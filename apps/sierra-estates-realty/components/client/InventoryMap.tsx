@@ -39,6 +39,8 @@ import {
   Compass,
   Radio,
   Zap,
+  Check,
+  Copy,
 } from "lucide-react";
 import {
   TARGET_14_COMPOUND_POLYGONS,
@@ -406,6 +408,7 @@ export default function InventoryMap({
 
   const [units, setUnits] = useState<InventoryUnit[]>(initialUnits || []);
   const [selectedUnit, setSelectedUnit] = useState<InventoryUnit | null>(null);
+  const [codeCopied, setCodeCopied] = useState(false);
   const [activeZone, setActiveZone] = useState<string>("all");
   const [modeFilter, setModeFilter] = useState<"all" | "sale" | "rent">("all");
   const [photoFilter, setPhotoFilter] = useState<boolean>(false);
@@ -1101,7 +1104,44 @@ export default function InventoryMap({
                   click: () => handleSelectUnit(u),
                 }}
                 zIndexOffset={isSelected ? 1000 : u.mode === "sale" ? 200 : 100}
-              />
+              >
+                {/* Sierra code on hover — codes are the canonical unit identity
+                    across Sheets / CRM / map, so surface them without a click. */}
+                <Tooltip direction="top" offset={[0, -14]} opacity={0.96}>
+                  <div className="text-xs p-1 font-sans">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono font-bold text-[#002b4b] tracking-tight">
+                        {u.code || u.id}
+                      </span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${
+                          u.mode === "sale"
+                            ? "bg-[#16a34a] text-white"
+                            : "bg-[#00aeff] text-[#002b4b]"
+                        }`}
+                      >
+                        {u.mode === "sale"
+                          ? isAr
+                            ? "بيع"
+                            : "SALE"
+                          : isAr
+                            ? "إيجار"
+                            : "RENT"}
+                      </span>
+                    </div>
+                    <div className="font-semibold text-slate-800">
+                      {u.compound || u.location}
+                    </div>
+                    <div className="text-emerald-700 font-bold">
+                      {u.price
+                        ? `${u.price.toLocaleString()} EGP`
+                        : isAr
+                          ? "السعر عند الطلب"
+                          : "Price on Inquiry"}
+                    </div>
+                  </div>
+                </Tooltip>
+              </Marker>
             );
           })}
 
@@ -1297,9 +1337,31 @@ export default function InventoryMap({
                           : "FOR RENT"}
                     </span>
                     {selectedUnit.code && (
-                      <span className="font-mono text-xs text-slate-300 font-semibold">
-                        {selectedUnit.code}
-                      </span>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard
+                            ?.writeText(selectedUnit.code!)
+                            .then(() => {
+                              setCodeCopied(true);
+                              setTimeout(() => setCodeCopied(false), 1600);
+                            })
+                            .catch(() => {});
+                        }}
+                        title={isAr ? "نسخ الكود" : "Copy unit code"}
+                        className="font-mono text-xs text-slate-300 font-semibold hover:text-[#00aeff] transition-colors cursor-pointer flex items-center gap-1"
+                      >
+                        {codeCopied ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-400" />
+                            {isAr ? "تم النسخ" : "COPIED"}
+                          </>
+                        ) : (
+                          <>
+                            {selectedUnit.code}
+                            <Copy className="w-3 h-3 opacity-60" />
+                          </>
+                        )}
+                      </button>
                     )}
                   </div>
                   <button
