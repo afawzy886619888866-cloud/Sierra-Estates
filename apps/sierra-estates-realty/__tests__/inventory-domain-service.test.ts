@@ -1,13 +1,10 @@
 import {
   InventoryDomainService,
   fingerprint,
-  priceBand,
-  areaBand,
   canTransition,
   assertTransition,
   isStale,
   checkGravityDedupe,
-  type IngestionSource,
   type UpsertPayload,
   type InventoryListing,
 } from '../lib/services/inventory';
@@ -23,7 +20,7 @@ describe('Inventory Domain Service & Lifecycle', () => {
     GravityMemory.reset();
 
     mockDb = {
-      collection: (name: string) => ({
+      collection: (_name: string) => ({
         doc: (id?: string) => {
           const docId = id || 'mock-id';
           return {

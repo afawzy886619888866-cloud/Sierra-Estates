@@ -19,7 +19,7 @@ const PRIORITIES = [
 export default function AdvicePage() {
   const { isAr } = useSite();
   // Phase 4/B3: real units from the public inventory API (no snapshot in bundle)
-  const { units, loading: listingsLoading } = usePublicListings(300);
+  const { units } = usePublicListings(300);
   const listings = units as CardListing[];
   const compounds = HZDATA.compounds as any[];
 

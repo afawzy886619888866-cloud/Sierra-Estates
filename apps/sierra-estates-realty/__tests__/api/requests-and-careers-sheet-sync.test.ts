@@ -2,13 +2,10 @@ import {
   syncCareerToSheet,
   getCareersSpreadsheetRows,
   loadLocalCareersMirror,
-  saveLocalCareersMirror,
 } from '@/lib/services/CareerSheetSyncService';
 import {
   syncRequestToSheet,
-  getRequestsSpreadsheetRows,
   loadLocalRequestsMirror,
-  saveLocalRequestsMirror,
 } from '@/lib/services/RequestSheetSyncService';
 
 jest.mock('@sierra-estates/db', () => ({

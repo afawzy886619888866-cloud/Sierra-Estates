@@ -50,6 +50,21 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/api/cron/apply-migrations': ['./supabase/migrations/*.sql'],
   },
+  outputFileTracingExcludes: {
+    '*': [
+      '../../data/whatsapp-phone-import/**',
+      '../../data/sierra-community-scraped-raw.json',
+      '../../workflows/.state/**',
+      '../../downloads_sheets/**',
+      '../../exports/**',
+      '../../scratch/**',
+      '../../sierra-estates.worktrees/**',
+      '../../.venv*/**',
+      '../../.git/**',
+      './public/cairo-plaza/**',
+      './public/media/**',
+    ],
+  },
   transpilePackages: [
     '@sierra-estates/memory-engine',
     '@sierra-estates/agents',

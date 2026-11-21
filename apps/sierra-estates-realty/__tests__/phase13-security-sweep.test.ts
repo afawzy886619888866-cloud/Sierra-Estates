@@ -14,7 +14,7 @@
  *     client under database RLS (Phase 4 least-privilege contract).
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { readFileSync, existsSync, readdirSync, statSync } from 'fs';
+import { readFileSync, existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 
 // ─── sync-pf route mocks ─────────────────────────────────────────────────────

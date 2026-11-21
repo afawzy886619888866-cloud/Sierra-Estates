@@ -73,7 +73,7 @@ function loadRealListings(opts: { publishableOnly?: boolean } = {}): Listing[] {
   const idx = (name: string) => header.indexOf(name);
   const iUnit = idx('unit_id'), iCompound = idx('compound'), iType = idx('property_type');
   const iDeal = idx('deal_type'), iPrice = idx('price'), iCur = idx('currency');
-  const iBeds = idx('bedrooms'), iArea = idx('area_sqm'), iFresh = idx('freshness');
+  const iBeds = idx('bedrooms'), iArea = idx('area_sqm');
   const iStatus = idx('publish_status'), iQ = idx('quality_score'), iZone = idx('district');
 
   const listings: Listing[] = [];
