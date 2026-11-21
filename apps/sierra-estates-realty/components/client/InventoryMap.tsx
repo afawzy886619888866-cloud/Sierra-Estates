@@ -144,6 +144,25 @@ interface PlacedUnit extends InventoryUnit {
  * Deterministically fan out overlapping compound units onto concentric rings
  * so all units remain distinct and clickable.
  */
+/**
+ * Price-band matcher for the HUD filter. Bands are mode-aware: sale prices
+ * live in millions of EGP, rents in thousands per month.
+ */
+function matchesPriceBand(price: number, band: string, mode: string): boolean {
+  if (band === "all") return true;
+  if (mode === "rent") {
+    if (band === "lt10") return price < 10_000;
+    if (band === "10to25") return price >= 10_000 && price <= 25_000;
+    if (band === "gt25") return price > 25_000;
+  } else {
+    if (band === "lt2") return price < 2_000_000;
+    if (band === "2to5") return price >= 2_000_000 && price <= 5_000_000;
+    if (band === "5to10") return price > 5_000_000 && price <= 10_000_000;
+    if (band === "gt10") return price > 10_000_000;
+  }
+  return true;
+}
+
 function placeUnits(units: InventoryUnit[]): PlacedUnit[] {
   const groups = new Map<string, InventoryUnit[]>();
   for (const u of units) {
@@ -412,6 +431,8 @@ export default function InventoryMap({
   const [activeZone, setActiveZone] = useState<string>("all");
   const [modeFilter, setModeFilter] = useState<"all" | "sale" | "rent">("all");
   const [photoFilter, setPhotoFilter] = useState<boolean>(false);
+  const [compoundFilter, setCompoundFilter] = useState<string>("all");
+  const [priceBand, setPriceBand] = useState<string>("all");
   const [tileStyle, setTileStyle] = useState<MapTileStyle>(
     isDarkMode ? "dark" : "light",
   );
@@ -533,6 +554,12 @@ export default function InventoryMap({
     return units.filter((u) => {
       if (modeFilter !== "all" && u.mode !== modeFilter) return false;
       if (photoFilter && hasPendingPhoto(u.img)) return false;
+      if (
+        compoundFilter !== "all" &&
+        (u.compound || u.location || "").trim() !== compoundFilter
+      )
+        return false;
+      if (!matchesPriceBand(u.price, priceBand, modeFilter)) return false;
       if (activeZone !== "all") {
         const zoneObj = ZONE_PRESETS.find((z) => z.id === activeZone);
         if (zoneObj && zoneObj.coords) {
@@ -545,7 +572,48 @@ export default function InventoryMap({
       }
       return true;
     });
-  }, [units, modeFilter, photoFilter, activeZone]);
+  }, [units, modeFilter, photoFilter, activeZone, compoundFilter, priceBand]);
+
+  // Unique compounds present in the live inventory (for the HUD dropdown)
+  const compoundOptions = useMemo(() => {
+    const set = new Set<string>();
+    units.forEach((u) => {
+      const c = (u.compound || u.location || "").trim();
+      if (c) set.add(c);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [units]);
+
+  // Shareable filter state — read once on mount (?deal=&compound=&price=)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const m = sp.get("deal");
+    if (m === "sale" || m === "rent") setModeFilter(m);
+    const c = sp.get("compound");
+    if (c) setCompoundFilter(c);
+    const pb = sp.get("price");
+    if (pb) setPriceBand(pb);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Keep the URL in sync so agents can share pre-filtered map links
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    if (modeFilter === "all") sp.delete("deal");
+    else sp.set("deal", modeFilter);
+    if (compoundFilter === "all") sp.delete("compound");
+    else sp.set("compound", compoundFilter);
+    if (priceBand === "all") sp.delete("price");
+    else sp.set("price", priceBand);
+    const qs = sp.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${qs ? `?${qs}` : ""}`,
+    );
+  }, [modeFilter, compoundFilter, priceBand]);
 
   const placedUnits = useMemo(() => placeUnits(filteredUnits), [filteredUnits]);
 
@@ -706,10 +774,13 @@ export default function InventoryMap({
 
           {/* Right: Filters & Tile Switcher */}
           <div className="flex items-center gap-2 shrink-0">
-            {/* Rent/Sale Mode Filter */}
+            {/* Rent/Sale Mode Filter — price bands are mode-aware, so reset on switch */}
             <div className="inline-flex rounded-lg p-0.5 bg-[#001f38] border border-white/15">
               <button
-                onClick={() => setModeFilter("all")}
+                onClick={() => {
+                  setModeFilter("all");
+                  setPriceBand("all");
+                }}
                 className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-all ${
                   modeFilter === "all"
                     ? "bg-[#00aeff] text-[#002b4b]"
@@ -719,7 +790,10 @@ export default function InventoryMap({
                 {isAr ? "الكل" : "All"}
               </button>
               <button
-                onClick={() => setModeFilter("sale")}
+                onClick={() => {
+                  setModeFilter("sale");
+                  setPriceBand("all");
+                }}
                 className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-all ${
                   modeFilter === "sale"
                     ? "bg-[#16a34a] text-white"
@@ -729,7 +803,10 @@ export default function InventoryMap({
                 {isAr ? "بيع" : "Sale"}
               </button>
               <button
-                onClick={() => setModeFilter("rent")}
+                onClick={() => {
+                  setModeFilter("rent");
+                  setPriceBand("all");
+                }}
                 className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-all ${
                   modeFilter === "rent"
                     ? "bg-[#00aeff] text-white"
@@ -739,6 +816,46 @@ export default function InventoryMap({
                 {isAr ? "إيجار" : "Rent"}
               </button>
             </div>
+
+            {/* Compound filter — only compounds present in live inventory */}
+            <select
+              value={compoundFilter}
+              onChange={(e) => setCompoundFilter(e.target.value)}
+              title={isAr ? "تصفية حسب الكمبوند" : "Filter by compound"}
+              className="px-2 py-1 rounded-lg text-xs font-semibold bg-[#001f38] border border-white/15 text-slate-300 hover:text-white cursor-pointer max-w-[140px] truncate"
+            >
+              <option value="all">{isAr ? "كل الكمبوندات" : "All compounds"}</option>
+              {compoundOptions.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+
+            {/* Price band filter — bands follow the active deal mode */}
+            <select
+              value={priceBand}
+              onChange={(e) => setPriceBand(e.target.value)}
+              title={isAr ? "تصفية حسب السعر" : "Filter by price band"}
+              className="px-2 py-1 rounded-lg text-xs font-semibold bg-[#001f38] border border-white/15 text-slate-300 hover:text-white cursor-pointer"
+            >
+              {modeFilter === "rent" ? (
+                <>
+                  <option value="all">{isAr ? "كل الأسعار" : "All rents"}</option>
+                  <option value="lt10">&lt; 10K EGP</option>
+                  <option value="10to25">10–25K EGP</option>
+                  <option value="gt25">&gt; 25K EGP</option>
+                </>
+              ) : (
+                <>
+                  <option value="all">{isAr ? "كل الأسعار" : "All prices"}</option>
+                  <option value="lt2">&lt; 2M EGP</option>
+                  <option value="2to5">2–5M EGP</option>
+                  <option value="5to10">5–10M EGP</option>
+                  <option value="gt10">&gt; 10M EGP</option>
+                </>
+              )}
+            </select>
 
             {/* Photo completeness filter */}
             <button
