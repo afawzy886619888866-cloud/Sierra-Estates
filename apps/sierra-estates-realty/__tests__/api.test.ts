@@ -8,7 +8,13 @@ jest.mock('@/lib/services/orchestrator', () => ({ OrchestratorService: { runPipe
 jest.mock('@/lib/services/WhatsAppParserService', () => ({ WhatsAppParserService: { parse: jest.fn() } }));
 jest.mock('@/lib/services/sheets-sync', () => ({ GoogleSheetsSync: jest.fn() }));
 jest.mock('@/lib/services/coding-algorithm', () => ({ buildSierraCodeMetadata: jest.fn(() => ({})) }));
-jest.mock('googleapis', () => ({ google: { auth: { GoogleAuth: jest.fn() }, sheets: jest.fn(() => ({ spreadsheets: { values: { get: jest.fn(), update: jest.fn() } } })) } }));
+jest.mock('@/lib/server/google-sheets-rest', () => ({
+  createSheets: jest.fn(() => ({ spreadsheets: { values: { get: jest.fn(), update: jest.fn(), append: jest.fn() } } })),
+  loadGoogleServiceAccount: jest.fn(() => null),
+  SHEETS_SCOPE: 'https://www.googleapis.com/auth/spreadsheets',
+  SHEETS_READONLY_SCOPE: 'https://www.googleapis.com/auth/spreadsheets.readonly',
+  CALENDAR_SCOPE: 'https://www.googleapis.com/auth/calendar',
+}));
 
 import { NextRequest } from 'next/server';
 

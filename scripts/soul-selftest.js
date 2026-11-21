@@ -120,5 +120,38 @@ check('OpenClaw gateway is non-streaming (honest 400 on stream:true)', !!ocChat 
 const ocModels = read('apps/sierra-estates-realty/app/api/agents/openclaw/v1/models/route.ts');
 check('OpenClaw models route exists (soul-auto + enabled defaults)', !!ocModels && /soul-auto/.test(ocModels) && /listProviders/.test(ocModels));
 
+// 9. Zero-dep Google client port (googleapis removed from the app, 2026-11-21)
+const gsr = read('apps/sierra-estates-realty/lib/server/google-sheets-rest.ts');
+check('google-sheets-rest port exists (RS256 + token cache + REST)', !!gsr && /RSA-SHA256/.test(gsr) && /jwt-bearer/.test(gsr) && /createSheets/.test(gsr));
+check('port keeps resource/requestBody + res.data parity', !!gsr && /requestBody/.test(gsr) && /res\.data|data: data as T/.test(gsr));
+check('port resolves env keys raw/base64 + GOOGLE_APPLICATION_CREDENTIALS + keyFile fallback',
+  !!gsr && /GOOGLE_SERVICE_ACCOUNT_KEY/.test(gsr) && /GOOGLE_SERVICE_ACCOUNT_JSON/.test(gsr) && /GOOGLE_APPLICATION_CREDENTIALS/.test(gsr) && /keyFileFallback/.test(gsr));
+const gsrTest = read('apps/sierra-estates-realty/__tests__/google-sheets-rest.test.ts');
+check('ported offline test suite exists (parity + loader coverage)', !!gsrTest && /signJwt/.test(gsrTest) && /loadGoogleServiceAccount/.test(gsrTest) && /values\.append/.test(gsrTest));
+let noGoogleapisImports = true;
+const appDir = path.join(APP);
+const skip = (p) => p.includes('node_modules') || p.includes('.next');
+const IMPORT_RE = /from ['"]googleapis['"]|require\(['"]googleapis['"]\)/;
+const scan = (dir) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (noGoogleapisImports) break;
+    const full = path.join(dir, entry.name);
+    if (skip(full)) continue;
+    if (entry.isDirectory()) { scan(full); continue; }
+    if (!/\.(ts|tsx|js|mjs)$/.test(entry.name)) continue;
+    const content = fs.readFileSync(full, 'utf8');
+    if (IMPORT_RE.test(content)) { noGoogleapisImports = false; console.log(`        googleapis import remains: ${path.relative(ROOT, full)}`); }
+  }
+};
+scan(appDir);
+check('no googleapis imports remain in apps/sierra-estates-realty', noGoogleapisImports);
+let pkgClean = true;
+try {
+  const pkg = JSON.parse(read('apps/sierra-estates-realty/package.json'));
+  pkgClean = !(pkg.dependencies && pkg.dependencies.googleapis) && !(pkg.devDependencies && pkg.devDependencies.googleapis);
+} catch { pkgClean = false; }
+check('googleapis removed from apps/sierra-estates-realty/package.json', pkgClean);
+check('pnpm lockfile has no googleapis', !(read('pnpm-lock.yaml') || '').includes('googleapis'));
+
 console.log(`\n=== RESULT: ${pass} PASS / ${fail} FAIL ===\n`);
 process.exit(fail ? 1 : 0);

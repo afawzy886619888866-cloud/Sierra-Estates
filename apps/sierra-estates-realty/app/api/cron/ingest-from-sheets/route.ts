@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'node:fs';
-import { google } from 'googleapis';
+import { createSheets, loadGoogleServiceAccount } from '@/lib/server/google-sheets-rest';
 import { insertRecord } from '@sierra-estates/db';
 import { buildSierraCodeMetadata } from '@/lib/services/coding-algorithm';
 import { WhatsAppParserService } from '@/lib/services/WhatsAppParserService';
@@ -31,23 +31,14 @@ const STATUS_COL_INDEX = 5; // F column (0-based index)
 const HEADER_ROWS = 1;       // Row 1 is header
 
 function getSheetsClient() {
-  const keyRaw = process.env.GOOGLE_SERVICE_ACCOUNT_KEY;
-
-  if (keyRaw) {
-    const credentials = JSON.parse(keyRaw);
-    const auth = new google.auth.GoogleAuth({
-      credentials,
-      scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-    });
-    return google.sheets({ version: 'v4', auth });
-  }
-
-  // Local dev fallback: use keyFile
-  const auth = new google.auth.GoogleAuth({
-    keyFile: './config/service_account.json',
-    scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+  // Env key (raw/base64) first, then the local-dev keyFile fallback — same
+  // order as the previous google.auth.GoogleAuth(keyFile) wiring. Returns
+  // null when nothing is configured; the caller degrades honestly.
+  const credentials = loadGoogleServiceAccount({
+    tag: 'CRON:ingest-from-sheets',
+    keyFileFallback: './config/service_account.json',
   });
-  return google.sheets({ version: 'v4', auth });
+  return credentials ? createSheets(credentials) : null;
 }
 
 function buildListingDocument(rawMessage: string, sender: string, group: string, parsed: any) {
@@ -137,6 +128,13 @@ export async function GET(req: NextRequest) {
   try {
     logger.info('[CRON:ingest-from-sheets] Starting — reading Sheets buffer...');
     const sheets = getSheetsClient();
+    if (!sheets) {
+      logger.warn('[CRON:ingest-from-sheets] Google Sheets credentials not configured — skipping sheets ingest.');
+      return NextResponse.json(
+        { skipped: true, reason: 'unconfigured', message: 'Google Sheets credentials not configured' },
+        { status: 200 },
+      );
+    }
 
     // Read all rows from the raw_messages tab
     const readRes = await sheets.spreadsheets.values.get({

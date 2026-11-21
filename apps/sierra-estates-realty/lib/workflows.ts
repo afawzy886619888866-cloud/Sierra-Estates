@@ -36,7 +36,7 @@
 
 /*
 const { Client, LocalAuth } = require('whatsapp-web.js');
-const { google } = require('googleapis');
+// Sheets writes go through the zero-dep REST client (lib/server/google-sheets-rest.ts).
 
 const GROUPS_TO_WATCH = [
   'مجموعة وسطاء التجمع',
@@ -264,30 +264,29 @@ async function addUnit() {
  */
 
 /*
-const { google } = require('googleapis');
+// Zero-dep Google client (see lib/server/google-sheets-rest.ts) — replaces
+// the former googleapis npm-package wiring everywhere.
 
 function getAuth() {
-  const credentials = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_KEY);
-  return new google.auth.GoogleAuth({
-    credentials,
-    scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-  });
+  return loadGoogleServiceAccount({ tag: 'workflows' }); // GOOGLE_SERVICE_ACCOUNT_KEY (raw/base64) → GOOGLE_APPLICATION_CREDENTIALS
 }
 
 async function appendToSheet(tabName, values) {
-  const auth   = await getAuth();
-  const sheets = google.sheets({ version: 'v4', auth });
+  const credentials = getAuth();
+  if (!credentials) throw new Error('Google Sheets credentials not configured');
+  const sheets = createSheets(credentials);
   await sheets.spreadsheets.values.append({
-    spreadsheetId:  process.env.MASTER_SHEET_ID,
-    range:          `${tabName}!A:Z`,
+    spreadsheetId:    process.env.MASTER_SHEET_ID,
+    range:            `${tabName}!A:Z`,
     valueInputOption: 'USER_ENTERED',
-    requestBody:    { values: [values] },
+    requestBody:      { values: [values] },
   });
 }
 
 async function getSheetRows(tabName, filters = {}) {
-  const auth   = await getAuth();
-  const sheets = google.sheets({ version: 'v4', auth });
+  const credentials = getAuth();
+  if (!credentials) throw new Error('Google Sheets credentials not configured');
+  const sheets = createSheets(credentials);
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: process.env.MASTER_SHEET_ID,
     range:         `${tabName}!A:Z`,

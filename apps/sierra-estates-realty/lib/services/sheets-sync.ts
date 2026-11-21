@@ -1,16 +1,11 @@
-import fs from 'node:fs';
-import { google } from 'googleapis';
+import {
+  createSheets,
+  loadGoogleServiceAccount,
+} from '@/lib/server/google-sheets-rest';
 
-function resolveServiceAccountCredentials(): Record<string, unknown> | null {
-  const keyRaw = process.env.GOOGLE_SERVICE_ACCOUNT_KEY || process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
-  if (!keyRaw) return null;
-  try {
-    return keyRaw.trim().startsWith('{')
-      ? JSON.parse(keyRaw)
-      : JSON.parse(Buffer.from(keyRaw, 'base64').toString('utf8'));
-  } catch {
-    return null;
-  }
+/** Env key (raw/base64 + alias) → local-dev keyFile fallback, same order as before. */
+function resolveServiceAccountCredentials() {
+  return loadGoogleServiceAccount({ tag: 'GoogleSheetsSync', keyFileFallback: './config/service_account.json' });
 }
 
 /**
@@ -30,23 +25,10 @@ export const GoogleSheetsSync = {
       }
 
       const credentials = resolveServiceAccountCredentials();
-      const keyFile = './config/service_account.json';
-      let auth: InstanceType<typeof google.auth.GoogleAuth>;
-      if (credentials) {
-        auth = new google.auth.GoogleAuth({
-          credentials,
-          scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-        });
-      } else if (fs.existsSync(keyFile)) {
-        auth = new google.auth.GoogleAuth({
-          keyFile,
-          scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-        });
-      } else {
+      if (!credentials) {
         return { success: false, skipped: true, error: 'Google Sheets credentials not configured' };
       }
-
-      const sheets = google.sheets({ version: 'v4', auth });
+      const sheets = createSheets(credentials);
       const values = [Object.values(data)];
 
       await sheets.spreadsheets.values.append({

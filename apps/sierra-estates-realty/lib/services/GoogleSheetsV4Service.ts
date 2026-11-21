@@ -28,10 +28,16 @@
  *   GOOGLE_SHEET_ID              master spreadsheet id (alias chain below)
  */
 
-import { google } from 'googleapis';
 import { logger } from '@/lib/logger';
+import {
+  createSheets,
+  loadGoogleServiceAccount,
+  SHEETS_SCOPE as GOOGLE_SHEETS_SCOPE,
+  type GoogleServiceAccountCredentials,
+  type SheetsClient,
+} from '@/lib/server/google-sheets-rest';
 
-export const SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
+export const SHEETS_SCOPE = GOOGLE_SHEETS_SCOPE;
 
 /** Canonical spreadsheet id, resolved through the documented alias chain. */
 export function resolveSpreadsheetId(): string {
@@ -44,24 +50,13 @@ export function resolveSpreadsheetId(): string {
   ).trim();
 }
 
-/** Service-account credentials from env (raw JSON or base64). */
-function parseServiceAccountKey(): Record<string, unknown> | null {
-  const keyRaw = process.env.GOOGLE_SERVICE_ACCOUNT_KEY || process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
-  if (!keyRaw) return null;
-  try {
-    return keyRaw.trim().startsWith('{')
-      ? JSON.parse(keyRaw)
-      : JSON.parse(Buffer.from(keyRaw, 'base64').toString('utf8'));
-  } catch (err) {
-    logger.warn(
-      `[GoogleSheetsV4] GOOGLE_SERVICE_ACCOUNT_KEY is set but not valid JSON/base64: ${err instanceof Error ? err.message : err}`,
-    );
-    return null;
-  }
+/** Service-account credentials from env (raw JSON or base64) / key file. */
+function parseServiceAccountKey(): GoogleServiceAccountCredentials | null {
+  return loadGoogleServiceAccount({ tag: 'GoogleSheetsV4' });
 }
 
 export interface SheetsV4Client {
-  sheets: ReturnType<typeof google.sheets>;
+  sheets: SheetsClient;
   spreadsheetId: string;
 }
 
@@ -83,8 +78,7 @@ export function getSheetsV4Client(): SheetsV4Client | null {
   }
 
   try {
-    const auth = new google.auth.GoogleAuth({ credentials, scopes: [SHEETS_SCOPE] });
-    const sheets = google.sheets({ version: 'v4', auth });
+    const sheets = createSheets(credentials);
     cachedClient = { sheets, spreadsheetId };
     return cachedClient;
   } catch (err) {
@@ -171,7 +165,7 @@ export async function ensureSheetTab({ tab, headers }: EnsureTabOptions): Promis
   try {
     const meta = await sheets.spreadsheets.get({ spreadsheetId });
     const existing = (meta.data.sheets ?? []).find(
-      (s) => (s.properties?.title ?? '') === tab,
+      (s: any) => (s.properties?.title ?? '') === tab,
     );
     if (!existing) {
       await sheets.spreadsheets.batchUpdate({
@@ -291,7 +285,7 @@ export async function updateSheetRowByKey({
     if (!rowNumber) return { ok: false, tab, error: 'key_not_found' };
 
     // Merge updates into the existing row (never blank out untouched cells).
-    const row = (rows[rowNumber - 1] ?? []).map((c) => String(c ?? ''));
+    const row = (rows[rowNumber - 1] ?? []).map((c: any) => String(c ?? ''));
     while (row.length < headers.length) row.push('');
     for (const [header, value] of Object.entries(updates)) {
       const idx = headers.indexOf(header);
