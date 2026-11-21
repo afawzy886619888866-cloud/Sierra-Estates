@@ -6,6 +6,7 @@
 jest.mock('@/lib/server/auth-guard', () => ({
   verifyAdminRequest: jest.fn(),
   verifyPortalRequest: jest.fn(),
+  verifyInventoryAgentOrAdmin: jest.fn(),
 }));
 
 jest.mock('@sierra-estates/db', () => ({
@@ -21,11 +22,11 @@ import { GET as inventoryOsGet, POST as inventoryOsPost } from '../app/api/admin
 import { GET as listingsGet } from '../app/api/admin/listings/route';
 import { GET as leadsGet } from '../app/api/admin/leads/route';
 import { PATCH as leadPatch } from '../app/api/admin/leads/[id]/route';
-import { verifyPortalRequest, verifyAdminRequest } from '@/lib/server/auth-guard';
+import { verifyPortalRequest, verifyInventoryAgentOrAdmin } from '@/lib/server/auth-guard';
 import { listRecords, getRecord, updateRecord } from '@sierra-estates/db';
 
 const verifyPortalRequestMock = verifyPortalRequest as jest.MockedFunction<typeof verifyPortalRequest>;
-const verifyAdminRequestMock = verifyAdminRequest as jest.MockedFunction<typeof verifyAdminRequest>;
+const verifyInventoryAgentOrAdminMock = verifyInventoryAgentOrAdmin as jest.MockedFunction<typeof verifyInventoryAgentOrAdmin>;
 const listRecordsMock = listRecords as jest.Mock;
 const getRecordMock = getRecord as jest.Mock;
 const updateRecordMock = updateRecord as jest.Mock;
@@ -97,7 +98,7 @@ describe('GET /api/admin/inventory-os — partner scope', () => {
   });
 
   it('keeps lifecycle mutations (POST) staff-only — partner rejected', async () => {
-    verifyAdminRequestMock.mockResolvedValue({ authenticated: false, method: 'none' });
+    verifyInventoryAgentOrAdminMock.mockResolvedValue({ authenticated: false, access: 'none', method: 'none' });
 
     const res = await inventoryOsPost(
       new NextRequest('http://localhost:3000/api/admin/inventory-os', {
