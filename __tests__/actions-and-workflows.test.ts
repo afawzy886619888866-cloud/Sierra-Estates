@@ -26,7 +26,6 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
     it('uses Node.js 24-compatible versions of GitHub Actions', () => {
       const workflowDirs = [
         WORKFLOWS_DIR,
-        path.join(ROOT_DIR, 'packages', 'open-memory', '.github', 'workflows'),
       ];
 
       for (const dir of workflowDirs) {

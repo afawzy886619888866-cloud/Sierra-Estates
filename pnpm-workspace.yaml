@@ -49,12 +49,10 @@ packages:
   # deploy/ is the legacy static SPA workspace outside pnpm; production now
   # runs via unified Cloudflare Workers (@opennextjs/cloudflare) from apps/sierra-estates-realty.
   - packages/agents
-  - packages/agents-api
   - packages/agents-core
   - packages/ai-agent-sdk
   - packages/ai-orchestrator
   - packages/api
-  - packages/config
   - packages/db
   - packages/deepseek-harness
   - packages/exchange

@@ -286,7 +286,6 @@ const TEXT_TARGETS = [
   // Docs carrying real owner numbers in prose/report tables:
   'docs/INVENTORY_WHATSAPP_REPORT.md',
   'docs/archive/reports/INVENTORY_WHATSAPP_REPORT.md',
-  'docs/CURRENT_STATE_REPORT.md',
   'docs/DATA_GAP_REPORT.md',
   'docs/DATA_QUALITY_REPORT.md',
   // PF draft feed: 500+ real owner phones in <contact_phone> fields:
@@ -297,7 +296,6 @@ const TEXT_TARGETS = [
   'scripts/GoogleAppsScript_SierraEstates_Engine.gs',
   'scripts/GoogleAppsScript_SierraEstates_Unified_Engine.gs',
   // Admin tools using a real owner number as the placeholder example:
-  'sierra-blu-manager.html',
   'workflows/sierra-admin.html',
 ];
 

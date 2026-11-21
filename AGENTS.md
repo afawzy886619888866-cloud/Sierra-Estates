@@ -193,3 +193,11 @@ reference implementation in `app/api/listings/add/route.ts` and `app/api/admin/l
 - **Single-Project Lock:** `.github/workflows/deploy-cloudflare.yml` ONLY updates existing `sierra-estates` and fails closed if any attempt would create a new Worker without explicit `ALLOW_CREATE_NEW_WORKER=true`.
 - **Retired Platforms:** Vercel and Firebase are permanently retired. Legacy `deploy-vercel.yml` and `deploy-admin-retry.yml` were deleted in the 2026-11-20 retirement sweep; `telegram-activation-watch.yml` is migrated to `deploy-cloudflare.yml`.
 - **Canonical Announcement & Sync Script:** See `docs/CLOUDFLARE_MIGRATION_ANNOUNCEMENT.md` and `scripts/sync-sierra-cloudflare-and-memory.ps1`.
+
+---
+
+## Chief Delivery & Self-Improving Zero-Cost RAG Manager Agent
+
+- **Always prioritize `$0` / free tier** (Cloudflare Workers Free `sierra-estates`, Supabase Postgres `gaxfqcietzoonlmatiot`, Free LLM Router `agent_llm_providers`) and minimize file/module count by merging and reusing existing services instead of creating parallel files or docs.
+- **Project Hub & Roadmap:** See [`docs/PROJECT_HUB.md`](docs/PROJECT_HUB.md) and [`docs/IDEAS_AND_ROADMAP.md`](docs/IDEAS_AND_ROADMAP.md).
+- **Manager Skill & Outsourcing Brief:** Any agent acting as Delivery / Engineering / RAG Manager MUST load [`.agents/skills/sierra-delivery-manager/SKILL.md`](.agents/skills/sierra-delivery-manager/SKILL.md) and use [`docs/MANAGER_AGENT_BRIEF.md`](docs/MANAGER_AGENT_BRIEF.md) for task delegation packets, strict file locks, player roles (CEO `a.fawzy8866@gmail.com`, scoped `sierraestatesrealty@gmail.com` Inventory/Bot account, Lane A/B, external agents like GLM-5.3), and the closed-loop `$0` self-improving RAG evaluation flywheel.
