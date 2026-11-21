@@ -10,6 +10,7 @@
 import { isAdminPortalRole } from "./types";
 import type { Session, Role } from "./types";
 import { findPartnerAccount } from "./server/partner-scope";
+import { isOwnerCeoEmail } from "./inventory-agent-access";
 
 const COOKIE_NAME = "sierra_sess";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12h
@@ -145,6 +146,7 @@ export function isAdminEmail(email: string): boolean {
   const bootstrapEmail = bootstrapAdminEmail();
 
   const envMatch =
+    isOwnerCeoEmail(clean) ||
     clean === bootstrapEmail ||
     configuredAdminEmails.some((entry) =>
       entry.startsWith("@") ? clean.endsWith(entry) : clean === entry
@@ -207,11 +209,12 @@ export function tryDemoLogin(email: string, password: string): Session | null {
   if (!isAdminEmail(cleanEmail)) return null;
   if (!safeEqual(cleanPass, configuredPass)) return null;
 
+  const isCeo = isOwnerCeoEmail(cleanEmail);
   return {
-    uid: `staff-${cleanEmail.replace(/[^a-z0-9]/g, "-")}`,
+    uid: isCeo ? "37284816-53f2-417e-9db4-a02b16992d5d" : `staff-${cleanEmail.replace(/[^a-z0-9]/g, "-")}`,
     email: cleanEmail,
-    name: "Sierra Estates Executive Admin",
-    role: "admin" as Role,
+    name: isCeo ? "Ahmed Fawzy — Owner & CEO" : "Sierra Estates Executive Admin",
+    role: (isCeo ? "superadmin" : "admin") as Role,
     exp: Date.now() + SESSION_TTL_MS,
   };
 }

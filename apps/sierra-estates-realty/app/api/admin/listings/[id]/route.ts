@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAdminRequest } from '@/lib/server/auth-guard';
+import { verifyAdminRequest, verifyInventoryAgentOrAdmin } from '@/lib/server/auth-guard';
+import { validateInventoryAgentPatch } from '@/lib/inventory-agent-access';
 import { updateRecord, deleteRecord, type RecordData } from '@sierra-estates/db';
 import { mapListingToSpa, mapSpaToListingPatch } from '@/lib/server/admin-spa-mappers';
 import { toListingColumns } from '@/lib/server/listing-columns';
@@ -23,15 +24,31 @@ function listingPatchToColumns(patch: Record<string, unknown>): RecordData {
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const authResult = await verifyAdminRequest(req);
+  const authResult = await verifyInventoryAgentOrAdmin(req);
   if (!authResult.authenticated) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
     const { id } = await params;
-    const body = await req.json();
-    const patch = listingPatchToColumns(mapSpaToListingPatch(body));
+    const body = (await req.json()) as Record<string, unknown>;
+
+    let patchSource: Record<string, unknown> = body;
+    if (authResult.access === 'inventory_agent') {
+      const validation = validateInventoryAgentPatch(body);
+      if (!validation.ok) {
+        return NextResponse.json(
+          {
+            error: 'Inventory agent may only edit availability/status fields.',
+            forbiddenFields: validation.forbiddenFields,
+          },
+          { status: 403 }
+        );
+      }
+      patchSource = validation.patch;
+    }
+
+    const patch = listingPatchToColumns(mapSpaToListingPatch(patchSource));
 
     // toListingColumns parks any non-column field (publishToClient, …) in
     // raw_data so the update can never fail on the deployed schema cache.

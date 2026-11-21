@@ -13,6 +13,7 @@
  */
 import { roleHasPermission, type Role } from './types';
 import { isPartnerRole, PARTNER_NAV_IDS } from './partner-access';
+import { INVENTORY_AGENT_NAV_IDS, isInventoryAgentEmail } from './inventory-agent-access';
 
 export interface NavAccessItem {
   id: string;
@@ -113,10 +114,16 @@ function requiredPermissionsFor(tab: string): readonly string[] | null {
  * True when `tab` is a nav id the given role may open.
  * Default-deny: unmapped tabs and unknown roles see nothing.
  */
-export function isNavTabAllowedForRole(tab: string, role: unknown): boolean {
+export function isNavTabAllowedForRole(tab: string, role: unknown, email?: string | null): boolean {
   // Partner accounts keep their exact three-workspace scope.
   if (isPartnerRole(role)) {
     return (PARTNER_NAV_IDS as readonly string[]).includes(tab);
+  }
+
+  // Scoped inventory & AI-bot operator sees only inventory + add listing + owner CRM.
+  if (isInventoryAgentEmail(email)) {
+    const canonical = NAV_ALIASES[tab] ?? tab;
+    return (INVENTORY_AGENT_NAV_IDS as readonly string[]).includes(canonical);
   }
 
   const perms = requiredPermissionsFor(tab);
@@ -129,12 +136,16 @@ export function isNavTabAllowedForRole(tab: string, role: unknown): boolean {
  * Filter a list of nav items down to what the role may see, preserving order.
  * Partners keep the canonical PARTNER_NAV_IDS order regardless of input order.
  */
-export function navItemsForRole<T extends NavAccessItem>(items: readonly T[], role: unknown): T[] {
+export function navItemsForRole<T extends NavAccessItem>(items: readonly T[], role: unknown, email?: string | null): T[] {
   if (isPartnerRole(role)) {
     const allowed = new Set<string>(PARTNER_NAV_IDS);
     return items.filter((item) => allowed.has(item.id));
   }
-  return items.filter((item) => isNavTabAllowedForRole(item.id, role));
+  if (isInventoryAgentEmail(email)) {
+    const allowed = new Set<string>(INVENTORY_AGENT_NAV_IDS);
+    return items.filter((item) => allowed.has(item.id));
+  }
+  return items.filter((item) => isNavTabAllowedForRole(item.id, role, email));
 }
 
 /** The permission(s) gating a tab — used by the 403 card to explain a denial. */

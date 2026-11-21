@@ -50,6 +50,11 @@ import AddListingForm from '@/components/client/AddListingForm';
 import FollowupsQueue from './FollowupsQueue';
 import DealsKanban from './DealsKanban';
 import { PARTNER_NAV_IDS, isPartnerRole } from '@/lib/partner-access';
+import {
+  INVENTORY_AGENT_NAV_IDS,
+  isInventoryAgentEmail,
+  isOwnerCeoEmail,
+} from '@/lib/inventory-agent-access';
 import { isNavTabAllowedForRole, navItemsForRole, navRequiredPermissionsFor } from '@/lib/admin-nav-access';
 import WhatsAppScheduledSender from '@/components/admin/WhatsAppScheduledSender';
 import WhatsAppChatScanner from '@/components/admin/WhatsAppChatScanner';
@@ -2164,9 +2169,15 @@ function AdminApp() {
   // (lib/admin-nav-access.ts → ROLE_PERMISSIONS). Partners additionally keep
   // their canonical three-workspace scope.
   const isPartner = isPartnerRole(currentUser?.role);
+  const isInventoryAgent = isInventoryAgentEmail(currentUser?.email);
+  const defaultLandingTab = isPartner
+    ? PARTNER_NAV_IDS[0]
+    : isInventoryAgent
+    ? INVENTORY_AGENT_NAV_IDS[0]
+    : 'overview';
   const guardedSetTab = useCallback((id: string) => {
-    setTab((current) => (isNavTabAllowedForRole(id, currentUser?.role) ? id : current));
-  }, [currentUser?.role]);
+    setTab((current) => (isNavTabAllowedForRole(id, currentUser?.role, currentUser?.email) ? id : current));
+  }, [currentUser?.role, currentUser?.email]);
 
   // Honor ?tab=<id> deep-link query param once session role resolves.
   const initialQueryTabApplied = useRef(false);
@@ -2175,19 +2186,19 @@ function AdminApp() {
     if (typeof window === 'undefined') return;
     const requestedTab = new URLSearchParams(window.location.search).get('tab');
     initialQueryTabApplied.current = true;
-    if (requestedTab && isNavTabAllowedForRole(requestedTab, currentUser.role)) {
+    if (requestedTab && isNavTabAllowedForRole(requestedTab, currentUser.role, currentUser.email)) {
       setTab(requestedTab);
     }
-  }, [currentUser?.role]);
+  }, [currentUser?.role, currentUser?.email]);
 
   // When the session resolves, a role that may not keep the current tab
-  // (stale state, deep link, partner landing on the staff dashboard) is
+  // (stale state, deep link, partner/inventory agent landing on the staff dashboard) is
   // moved to its first permitted workspace.
   useEffect(() => {
-    if (currentUser?.role && !isNavTabAllowedForRole(tab, currentUser.role)) {
-      setTab(isPartner ? PARTNER_NAV_IDS[0] : 'overview');
+    if (currentUser?.role && !isNavTabAllowedForRole(tab, currentUser.role, currentUser.email)) {
+      setTab(defaultLandingTab);
     }
-  }, [tab, currentUser?.role, isPartner]);
+  }, [tab, currentUser?.role, currentUser?.email, defaultLandingTab]);
 
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -2257,9 +2268,9 @@ function AdminApp() {
 
   const navItems=useMemo(()=>{
     // Permission-driven sidebar: a user only sees the tabs their role is
-    // granted; partners keep their canonical workspace order.
-    return navItemsForRole(NAV_ITEMS(T, currentUser?.role), currentUser?.role);
-  },[T, currentUser?.role]);
+    // granted; partners and scoped inventory agents keep their allowed tabs.
+    return navItemsForRole(NAV_ITEMS(T, currentUser?.role), currentUser?.role, currentUser?.email);
+  },[T, currentUser?.role, currentUser?.email]);
   const pageTitles=Object.fromEntries(navItems.map(n=>[n.id,n.label]));
 
   const commandItems = useMemo<CommandItem[]>(() => {
@@ -2672,13 +2683,13 @@ function AdminApp() {
     // RBAC 403 gate (Phase 1): a deep link, stale state or command-palette
     // jump to a tab the role is not granted renders an elegant fallback
     // card — never the view itself. Server APIs enforce the same rule.
-    if (!isNavTabAllowedForRole(tab, currentUser?.role)) {
+    if (!isNavTabAllowedForRole(tab, currentUser?.role, currentUser?.email)) {
       return (
         <AccessRestrictedCard
           T={T}
           tab={tab}
           role={currentUser?.role}
-          onBack={() => setTab(isPartner ? PARTNER_NAV_IDS[0] : 'overview')}
+          onBack={() => setTab(defaultLandingTab)}
         />
       );
     }
@@ -3110,6 +3121,10 @@ function AdminApp() {
               <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--tx)' }}>
                 {isPartner
                   ? (isAr ? 'حساب شريك · بروبرتي' : 'Partner Account')
+                  : isInventoryAgent
+                  ? (isAr ? 'وكيل المخزون · إضافة وتوافر' : 'Inventory Agent · Add & Availability')
+                  : isOwnerCeoEmail(currentUser?.email)
+                  ? (isAr ? 'المالك والرئيس التنفيذي' : 'Owner & CEO')
                   : currentUser?.role === 'superadmin' ? (isAr ? 'مشرف أعلى' : 'Superadmin') : (isAr ? 'مشرف' : 'Admin')}
               </span>
             </div>
@@ -3120,7 +3135,7 @@ function AdminApp() {
         </div>
         <div id="content">
           {/* Master orchestrator — staff fleet console (admin-only APIs) */}
-          {!isPartner && <SierraMasterOrchestrator lang={langKey} onNavigate={guardedSetTab} />}
+          {!isPartner && !isInventoryAgent && <SierraMasterOrchestrator lang={langKey} onNavigate={guardedSetTab} />}
 
           {/* Department Executive Sub-Navigation */}
           {!isPartner && (() => {

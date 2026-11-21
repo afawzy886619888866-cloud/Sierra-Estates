@@ -3,7 +3,7 @@ import { exec } from 'child_process';
 import { promisify } from 'util';
 import path from 'path';
 import fs from 'fs';
-import { verifyRequest, verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { verifyRequest, verifyInventoryAgentOrAdmin, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { getSupabaseAdmin } from '@/lib/supabase';
 
 const execAsync = promisify(exec);
@@ -273,9 +273,9 @@ async function checkAuth(request: NextRequest) {
   if (auth.authenticated && auth.method === 'secret-key') {
     return null; // internal secret key authorized
   }
-  const adminAuth = await verifyAdminRequest(request);
-  if (adminAuth.authenticated) {
-    return null; // admin session authorized
+  const staffAuth = await verifyInventoryAgentOrAdmin(request);
+  if (staffAuth.authenticated) {
+    return null; // admin or scoped inventory agent authorized
   }
   return unauthorizedResponse();
 }

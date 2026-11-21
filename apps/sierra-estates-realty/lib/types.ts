@@ -377,4 +377,11 @@ export interface Session {
    * own Inventory / Ad Listing / CRM data. See lib/server/partner-scope.ts.
    */
   scope?: { developers: string[]; compounds: string[] };
+  /**
+   * Scoped inventory & AI-bot agent workspace restriction (add listings +
+   * update listing/owner availability only). See lib/inventory-agent-access.ts.
+   */
+  scopeMode?: "inventory_agent";
+  /** Optional label identifying the automated bot / AI agent session. */
+  botName?: string;
 }

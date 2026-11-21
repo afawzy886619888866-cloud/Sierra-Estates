@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { verifyAdminRequest, verifyPortalRequest } from '@/lib/server/auth-guard';
+import { verifyPortalRequest, verifyInventoryAgentOrAdmin } from '@/lib/server/auth-guard';
 import { listRecords, getRecord, updateRecord, insertRecord, type RecordData } from '@sierra-estates/db';
 import { listingInScope } from '@/lib/server/partner-scope';
 import { logger } from '@/lib/logger';
@@ -49,7 +49,21 @@ const priceSchema = z.object({
 const bodySchema = z.discriminatedUnion('action', [transitionSchema, priceSchema]);
 
 export async function GET(req: NextRequest) {
-  const auth = await verifyPortalRequest(req);
+  let auth = await verifyPortalRequest(req);
+  if (!auth.authenticated) {
+    const invAuth = await verifyInventoryAgentOrAdmin(req);
+    if (invAuth.authenticated) {
+      auth = {
+        authenticated: true,
+        access: 'admin',
+        uid: invAuth.uid,
+        email: invAuth.email,
+        role: invAuth.role,
+        method: invAuth.method,
+        scope: null,
+      };
+    }
+  }
   if (!auth.authenticated) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
@@ -104,7 +118,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await verifyAdminRequest(req);
+  const auth = await verifyInventoryAgentOrAdmin(req);
   if (!auth.authenticated) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
@@ -113,6 +127,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid payload', details: parsed.error.flatten() }, { status: 400 });
     }
     const body = parsed.data;
+    if (auth.access === 'inventory_agent' && body.action !== 'transition') {
+      return NextResponse.json(
+        { error: 'Inventory agent may only update availability/status transitions (price edits are restricted to admins).' },
+        { status: 403 }
+      );
+    }
     const actor = body.actor || auth.email || 'admin';
 
     const unit = await getRecord('listings', body.id);

@@ -12,6 +12,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin, getRecord } from '@sierra-estates/db';
 import { verifySession, SESSION_COOKIE, parseCookies, isAdminEmail, enforceSessionAccountStatus } from '@/lib/auth';
 import { isPartnerRole } from '@/lib/partner-access';
+import {
+  INVENTORY_AGENT_EMAIL,
+  isInventoryAgentEmail,
+  isInventoryAgentSession,
+} from '@/lib/inventory-agent-access';
 import { normalizeScope, scopeFromProfile, type PartnerScope } from '@/lib/server/partner-scope';
 
 const SECRET_KEY = process.env.SBR_SECRET_KEY || '';
@@ -55,6 +60,12 @@ export interface AuthResult {
    */
   scope?: PartnerScope;
   /**
+   * Scoped inventory & AI-bot workspace mode (add listings + edit
+   * listing/owner availability only). See lib/inventory-agent-access.ts.
+   */
+  scopeMode?: 'inventory_agent';
+  botName?: string;
+  /**
    * How the caller proved who they are.
    *
    * 'supabase'       — a real user identity, carrying a uid and a profiles row.
@@ -85,10 +96,29 @@ export async function verifyRequest(req: NextRequest): Promise<AuthResult> {
     };
   }
 
-  // Method 1: Supabase access token.
+  // Method 1: Bearer token (signed bot/agent session token OR Supabase access token).
   const authHeader = req.headers.get('authorization');
   if (authHeader?.startsWith('Bearer ')) {
-    const token = authHeader.slice(7);
+    const token = authHeader.slice(7).trim();
+    if (token.split('.').length === 2) {
+      try {
+        const sess = await verifySession(token);
+        if (sess) {
+          return {
+            authenticated: true,
+            uid: sess.uid,
+            email: sess.email,
+            role: sess.role,
+            scope: sess.role === 'partner' ? normalizeScope(sess.scope) : undefined,
+            scopeMode: sess.scopeMode ?? (isInventoryAgentEmail(sess.email) ? 'inventory_agent' : undefined),
+            botName: sess.botName,
+            method: 'session-cookie',
+          };
+        }
+      } catch {
+        // Invalid signed session token — fall through to Supabase check
+      }
+    }
     try {
       const { data, error } = await getSupabaseAdmin().auth.getUser(token);
       if (!error && data?.user) {
@@ -128,6 +158,8 @@ export async function verifyRequest(req: NextRequest): Promise<AuthResult> {
           email: sess.email,
           role: sess.role,
           scope: sess.role === 'partner' ? normalizeScope(sess.scope) : undefined,
+          scopeMode: sess.scopeMode ?? (isInventoryAgentEmail(sess.email) ? 'inventory_agent' : undefined),
+          botName: sess.botName,
           method: 'session-cookie',
         };
       }
@@ -184,10 +216,8 @@ export async function verifyAdminRequest(req: NextRequest): Promise<AuthResult> 
       return { authenticated: false, method: 'none' };
     }
 
-    // A partner session is a partner — even when the email lands on an owned
-    // domain (isAdminEmail). The explicit role always wins over the email
-    // fallback, or a partner1@sierra-estates.net account would escalate to admin.
-    if (isPartnerRole(result.role)) {
+    // A partner session or scoped inventory agent session must never escalate to general admin.
+    if (isPartnerRole(result.role) || isInventoryAgentSession(result)) {
       return { authenticated: false, method: 'none' };
     }
     if (isAdminConsoleRole(result.role)) {
@@ -202,6 +232,7 @@ export async function verifyAdminRequest(req: NextRequest): Promise<AuthResult> 
   // A caller authenticated by the shared secret has no identity (no uid), so
   // there is no profiles row to carry a role.
   if (!result.uid) return { authenticated: false, method: 'none' };
+  if (isInventoryAgentEmail(result.email)) return { authenticated: false, method: 'none' };
 
   let profileRole: string | undefined;
   try {
@@ -351,5 +382,117 @@ export async function verifyPortalRequest(req: NextRequest): Promise<PortalAcces
   } catch {
     // A lookup failure must deny, never admit.
   }
+  return { authenticated: false, method: 'none' };
+}
+
+export type InventoryAgentAccess =
+  | { authenticated: false; method: 'none' }
+  | {
+      authenticated: true;
+      access: 'admin';
+      uid?: string;
+      email?: string;
+      role: string;
+      method: 'supabase' | 'session-cookie' | 'secret-key';
+    }
+  | {
+      authenticated: true;
+      access: 'inventory_agent';
+      uid?: string;
+      email: string;
+      role: 'agent';
+      scopeMode: 'inventory_agent';
+      botName?: string;
+      method: 'supabase' | 'session-cookie';
+    };
+
+/**
+ * Authorizes EITHER an admin-console operator OR the strictly scoped
+ * `sierraestatesrealty@gmail.com` inventory agent / AI-bot identity
+ * (add listings + edit listing/owner availability only).
+ */
+export async function verifyInventoryAgentOrAdmin(req: NextRequest): Promise<InventoryAgentAccess> {
+  const result = await verifyRequest(req);
+  if (!result.authenticated) return { authenticated: false, method: 'none' };
+
+  if (result.method === 'session-cookie') {
+    const statusCheck = await enforceSessionAccountStatus({
+      uid: result.uid,
+      email: result.email,
+      role: result.role,
+      name: '',
+      exp: Number.MAX_SAFE_INTEGER,
+    } as any);
+    if (!statusCheck.ok) {
+      return { authenticated: false, method: 'none' };
+    }
+    if (isPartnerRole(result.role)) {
+      return { authenticated: false, method: 'none' };
+    }
+    if (isInventoryAgentSession(result)) {
+      return {
+        authenticated: true,
+        access: 'inventory_agent',
+        uid: result.uid,
+        email: INVENTORY_AGENT_EMAIL,
+        role: 'agent',
+        scopeMode: 'inventory_agent',
+        botName: result.botName,
+        method: 'session-cookie',
+      };
+    }
+    if (isAdminConsoleRole(result.role) || (result.email && isAdminEmail(result.email))) {
+      return {
+        authenticated: true,
+        access: 'admin',
+        uid: result.uid,
+        email: result.email,
+        role: result.role ?? 'admin',
+        method: 'session-cookie',
+      };
+    }
+    return { authenticated: false, method: 'none' };
+  }
+
+  if (!result.uid) return { authenticated: false, method: 'none' };
+
+  try {
+    const profile = await getRecord<{ role?: string; status?: string | null; metadata?: Record<string, unknown> }>(
+      'profiles',
+      result.uid
+    );
+    const profileStatus = (profile?.status ?? '').toString().toLowerCase();
+    if (profileStatus === 'suspended' || profileStatus === 'deleted' || profileStatus === 'pending') {
+      return { authenticated: false, method: 'none' };
+    }
+    const profileRole = profile?.role;
+    if (isInventoryAgentEmail(result.email)) {
+      if (profileRole === 'agent' || profile?.metadata?.agent_scope === 'inventory_agent') {
+        return {
+          authenticated: true,
+          access: 'inventory_agent',
+          uid: result.uid,
+          email: INVENTORY_AGENT_EMAIL,
+          role: 'agent',
+          scopeMode: 'inventory_agent',
+          method: 'supabase',
+        };
+      }
+      return { authenticated: false, method: 'none' };
+    }
+    if (isAdminConsoleRole(profileRole)) {
+      return {
+        authenticated: true,
+        access: 'admin',
+        uid: result.uid,
+        email: result.email,
+        role: profileRole as string,
+        method: 'supabase',
+      };
+    }
+  } catch {
+    return { authenticated: false, method: 'none' };
+  }
+
   return { authenticated: false, method: 'none' };
 }

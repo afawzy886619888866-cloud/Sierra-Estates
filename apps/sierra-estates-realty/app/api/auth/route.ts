@@ -14,11 +14,19 @@
 import { NextResponse } from "next/server";
 import {
   signSession, verifySession, tryDemoLogin, tryPartnerLogin, cookieOpts, SESSION_COOKIE,
-  parseCookies, enforceSessionAccountStatus,
+  parseCookies, enforceSessionAccountStatus, safeEqual,
 } from "@/lib/auth";
 import { getSupabaseAdmin, getRecord, updateRecord, insertRecord, listRecords } from "@sierra-estates/db";
 import { isAdminPortalRole } from "@/lib/types";
 import { isPartnerRole } from "@/lib/partner-access";
+import {
+  INVENTORY_AGENT_EMAIL,
+  INVENTORY_AGENT_PERMISSIONS,
+  OWNER_CEO_EMAIL,
+  isInventoryAgentEmail,
+  isInventoryAgentSession,
+  isOwnerCeoEmail,
+} from "@/lib/inventory-agent-access";
 import { scopeFromProfile } from "@/lib/server/partner-scope";
 import { notifyAccessRequestCreated } from "@/lib/server/access-request-notifier";
 import type { Role, User } from "@/lib/types";
@@ -69,6 +77,13 @@ export async function GET(req: Request) {
       // Partners carry their portfolio scope so the portal shell can adapt
       // (restricted nav) without another round trip.
       ...(isPartnerRole(sess.role) ? { scope: sess.scope } : {}),
+      ...(isInventoryAgentSession(sess)
+        ? {
+            scopeMode: "inventory_agent" as const,
+            permissions: [...INVENTORY_AGENT_PERMISSIONS],
+            ...(sess.botName ? { botName: sess.botName } : {}),
+          }
+        : {}),
     },
     { headers: NO_STORE_HEADERS }
   );
@@ -106,14 +121,16 @@ export async function POST(req: Request) {
       );
     }
 
-    const targetEmail = (body.email || "a.fawzy8866@gmail.com").trim().toLowerCase();
+    const targetEmail = (body.email || OWNER_CEO_EMAIL).trim().toLowerCase();
     const adminEmails = (process.env.ADMIN_EMAILS || "")
       .split(",")
       .map((e) => e.trim().toLowerCase())
       .filter(Boolean);
 
+    const isInvAgent = isInventoryAgentEmail(targetEmail);
     const isAuthorized =
-      targetEmail === "a.fawzy8866@gmail.com" ||
+      isInvAgent ||
+      isOwnerCeoEmail(targetEmail) ||
       targetEmail === "admin@sierra-estates.net" ||
       adminEmails.includes(targetEmail) ||
       targetEmail.endsWith("@sierra-estates.net");
@@ -125,14 +142,147 @@ export async function POST(req: Request) {
       );
     }
 
+    const sessionRole: Role = isInvAgent ? "agent" : "superadmin";
     const sess = await signSession({
-      uid: targetEmail === "a.fawzy8866@gmail.com" ? "37284816-53f2-417e-9db4-a02b16992d5d" : "staff-admin-sierra-estates-net",
+      uid: isInvAgent
+        ? "cfc68fe3-395b-42d4-b45f-643f5e9750cc"
+        : isOwnerCeoEmail(targetEmail)
+        ? "37284816-53f2-417e-9db4-a02b16992d5d"
+        : "staff-admin-sierra-estates-net",
       email: targetEmail,
-      name: targetEmail === "a.fawzy8866@gmail.com" ? "Ahmed Fawzy (Owner)" : "Sierra Estates Executive Admin",
-      role: "superadmin",
+      name: isInvAgent
+        ? "Sierra Inventory Agent & AI Bots"
+        : isOwnerCeoEmail(targetEmail)
+        ? "Ahmed Fawzy — Owner & CEO"
+        : "Sierra Estates Executive Admin",
+      role: sessionRole,
+      ...(isInvAgent ? { scopeMode: "inventory_agent" as const } : {}),
     });
 
-    const res = NextResponse.json({ ok: true, role: "superadmin", email: targetEmail }, { headers: NO_STORE_HEADERS });
+    const res = NextResponse.json(
+      {
+        ok: true,
+        role: sessionRole,
+        email: targetEmail,
+        ...(isInvAgent ? { scopeMode: "inventory_agent" } : {}),
+      },
+      { headers: NO_STORE_HEADERS }
+    );
+    res.cookies.set(SESSION_COOKIE, sess, cookieOpts(reqHost));
+    return res;
+  }
+
+  // Path D — Bots & AI Agents Sign-In (scoped strictly to sierraestatesrealty@gmail.com)
+  if (body.action === "bot_signin") {
+    const sbrSecret = process.env.SBR_SECRET_KEY || "";
+    if (!sbrSecret) {
+      return NextResponse.json(
+        { error: "Bot sign-in is not configured (SBR_SECRET_KEY missing)." },
+        { status: 503, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const authHeader = req.headers.get("authorization") || "";
+    const bearerSecret = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    const headerSecret = (req.headers.get("x-sbr-secret-key") || "").trim();
+    const providedSecret = bearerSecret || headerSecret;
+
+    if (!providedSecret || !safeEqual(providedSecret, sbrSecret)) {
+      return NextResponse.json(
+        { error: "Unauthorized — invalid or missing bot secret." },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const requestedEmail = (typeof body.email === "string" && body.email.trim()
+      ? body.email
+      : INVENTORY_AGENT_EMAIL
+    ).trim().toLowerCase();
+
+    if (!isInventoryAgentEmail(requestedEmail)) {
+      return NextResponse.json(
+        {
+          error: `Bots and AI agents may only sign in as ${INVENTORY_AGENT_EMAIL} (add listings + availability updates only).`,
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    let profileRow: { id: string; fullName?: string; status?: string | null } | null = null;
+    try {
+      const rows = await listRecords<{ id: string; fullName?: string; status?: string | null }>("profiles", {
+        where: [{ column: "email", value: INVENTORY_AGENT_EMAIL }],
+        limit: 1,
+      });
+      profileRow = rows[0] ?? null;
+    } catch (err: any) {
+      if (process.env.NODE_ENV === "production") {
+        return NextResponse.json(
+          { error: `Failed to verify agent profile: ${err?.message ?? "unavailable"}` },
+          { status: 503, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
+
+    if (profileRow) {
+      const status = (profileRow.status ?? "").toString().toLowerCase();
+      if (status === "suspended" || status === "deleted" || status === "pending") {
+        return NextResponse.json(
+          { error: `Agent account is ${status}.` },
+          { status: 403, headers: NO_STORE_HEADERS }
+        );
+      }
+    } else if (process.env.NODE_ENV === "production") {
+      return NextResponse.json(
+        { error: "Inventory agent profile is not provisioned." },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const botName =
+      typeof body.botName === "string" && body.botName.trim().length > 0
+        ? body.botName.trim().slice(0, 64)
+        : undefined;
+
+    const uid = profileRow?.id || "cfc68fe3-395b-42d4-b45f-643f5e9750cc";
+    const displayName = botName
+      ? `${botName} (AI Bot)`
+      : profileRow?.fullName || "Sierra Inventory Agent & AI Bots";
+
+    const sess = await signSession({
+      uid,
+      email: INVENTORY_AGENT_EMAIL,
+      name: displayName,
+      role: "agent",
+      scopeMode: "inventory_agent",
+      ...(botName ? { botName } : {}),
+    });
+
+    try {
+      await insertRecord("audit_logs", {
+        actorUid: uid,
+        actorEmail: INVENTORY_AGENT_EMAIL,
+        action: "bot_agent.signin",
+        target: `profiles/${INVENTORY_AGENT_EMAIL}`,
+        after: { botName: botName ?? null, scopeMode: "inventory_agent" },
+        createdAt: new Date().toISOString(),
+      });
+    } catch {
+      // Non-fatal audit write
+    }
+
+    const res = NextResponse.json(
+      {
+        ok: true,
+        token: sess,
+        email: INVENTORY_AGENT_EMAIL,
+        role: "agent",
+        scopeMode: "inventory_agent",
+        ...(botName ? { botName } : {}),
+        permissions: [...INVENTORY_AGENT_PERMISSIONS],
+      },
+      { headers: NO_STORE_HEADERS }
+    );
     res.cookies.set(SESSION_COOKIE, sess, cookieOpts(reqHost));
     return res;
   }
@@ -229,7 +379,8 @@ export async function POST(req: Request) {
             );
           }
 
-          const role: Role = rawRole as Role;
+          const isInvAgent = isInventoryAgentEmail(verifiedEmail);
+          const role: Role = isInvAgent ? "agent" : (rawRole as Role);
 
           try {
             await updateRecord("profiles", user.id, { lastLogin: new Date().toISOString() });
@@ -242,15 +393,27 @@ export async function POST(req: Request) {
             email: user.email ?? verifiedEmail,
             name:
               profile?.fullName ??
-              (user.user_metadata?.full_name as string | undefined) ??
-              verifiedEmail.split("@")[0] ??
-              "Sierra Staff",
+              (isOwnerCeoEmail(verifiedEmail)
+                ? "Ahmed Fawzy — Owner & CEO"
+                : isInvAgent
+                ? "Sierra Inventory Agent & AI Bots"
+                : (user.user_metadata?.full_name as string | undefined) ??
+                  verifiedEmail.split("@")[0] ??
+                  "Sierra Staff"),
             role,
             // Partner accounts carry their portfolio scope into the session;
             // source of truth is profiles.metadata.partner_scope.
             ...(isPartnerRole(role) ? { scope: scopeFromProfile(profile) } : {}),
+            ...(isInvAgent ? { scopeMode: "inventory_agent" as const } : {}),
           });
-          const res = NextResponse.json({ ok: true, role }, { headers: NO_STORE_HEADERS });
+          const res = NextResponse.json(
+            {
+              ok: true,
+              role,
+              ...(isInvAgent ? { scopeMode: "inventory_agent" } : {}),
+            },
+            { headers: NO_STORE_HEADERS }
+          );
           res.cookies.set(SESSION_COOKIE, sess, cookieOpts(reqHost));
           return res;
         }

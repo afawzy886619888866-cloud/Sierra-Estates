@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { verifyAdminRequest, verifyPortalRequest } from '@/lib/server/auth-guard';
+import { verifyPortalRequest, verifyInventoryAgentOrAdmin } from '@/lib/server/auth-guard';
 import { listRecords, insertRecord, getRecord, type RecordData } from '@sierra-estates/db';
 import { mapListingToSpa, mapSpaToListingPatch } from '@/lib/server/admin-spa-mappers';
 import { toListingColumns } from '@/lib/server/listing-columns';
@@ -50,7 +50,21 @@ function listingPatchToColumns(patch: Record<string, unknown>): RecordData {
 
 /** Admin-scoped listings CRUD via the service-role client — unlike the public /api/listings. */
 export async function GET(req: NextRequest) {
-  const auth = await verifyPortalRequest(req);
+  let auth = await verifyPortalRequest(req);
+  if (!auth.authenticated) {
+    const invAuth = await verifyInventoryAgentOrAdmin(req);
+    if (invAuth.authenticated) {
+      auth = {
+        authenticated: true,
+        access: 'admin',
+        uid: invAuth.uid,
+        email: invAuth.email,
+        role: invAuth.role,
+        method: invAuth.method,
+        scope: null,
+      };
+    }
+  }
   if (!auth.authenticated) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -92,7 +106,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const authResult = await verifyAdminRequest(req);
+  const authResult = await verifyInventoryAgentOrAdmin(req);
   if (!authResult.authenticated) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

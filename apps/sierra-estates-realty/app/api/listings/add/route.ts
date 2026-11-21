@@ -19,7 +19,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { processAddListing } from '@/lib/services/AddListingPipeline';
 import { normalizeEgyptianPhone } from '@/lib/utils/phone';
-import { verifyAdminRequest } from '@/lib/server/auth-guard';
+import { verifyInventoryAgentOrAdmin } from '@/lib/server/auth-guard';
 import { revalidateTag } from 'next/cache';
 
 export const runtime = 'nodejs';
@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
 
   // Admin/Broker quick-add drawer calls with staff credentials → the listing
   // lands verified + PUBLISHABLE instead of the public REVIEW_REQUIRED queue.
-  const auth = await verifyAdminRequest(req).catch(() => ({ authenticated: false }));
+  const auth = await verifyInventoryAgentOrAdmin(req).catch(() => ({ authenticated: false as const }));
   const isInternal = auth.authenticated || parsed.data.submitterRole === 'Internal Agent';
 
   const result = await processAddListing(parsed.data, { isInternal });

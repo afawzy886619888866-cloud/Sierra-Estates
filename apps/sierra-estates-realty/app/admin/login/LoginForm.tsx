@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { isAdminPortalRole } from '@/lib/types';
 import '../admin-portal.css';
@@ -14,8 +13,16 @@ interface LoginTranslations {
   authBadge: string;
   quickSignInTitle: string;
   quickSignInOwner: string;
+  quickSignInOwnerRole: string;
+  quickSignInAgent: string;
+  quickSignInAgentRole: string;
+  quickSignInAgentScope: string;
   quickSignInAdmin: string;
+  instantLocalBtn: string;
+  botDrawerTitle: string;
+  botDrawerDesc: string;
   googleBtn: string;
+  googleAsBtn: string;
   divider: string;
   tabCredentialsTitle: string;
   tabMagic: string;
@@ -42,15 +49,23 @@ const T_EN: LoginTranslations = {
   brand: 'SIERRA ESTATES 3.0',
   subhead: 'Executive Admin & Intelligence OS',
   authBadge: 'Supabase Auth Engine',
-  quickSignInTitle: '👑 Sovereign Instant Access (1-Click)',
-  quickSignInOwner: 'Ahmed Fawzy (Owner)',
+  quickSignInTitle: '👑 Executive & Inventory Agent Access',
+  quickSignInOwner: 'Ahmed Fawzy — Owner & CEO',
+  quickSignInOwnerRole: 'OWNER & CEO',
+  quickSignInAgent: 'Sierra Inventory Agent & AI Bots',
+  quickSignInAgentRole: 'ADD & AVAILABILITY ONLY',
+  quickSignInAgentScope: 'Add Listings · Online Sheet · Owner Inventory CRM · AI Bots',
   quickSignInAdmin: 'Executive Admin',
+  instantLocalBtn: '⚡ Local 1-Click',
+  botDrawerTitle: '🤖 Bots & AI Agents Sign-In (API)',
+  botDrawerDesc: 'Automated bots sign in strictly under sierraestatesrealty@gmail.com (add listings + availability updates only).',
   googleBtn: 'Sign In with Google',
+  googleAsBtn: 'Continue with Google as',
   divider: 'OR CONTINUE WITH CREDENTIALS',
   tabCredentialsTitle: 'Password Sign-In',
   tabMagic: 'Magic Link OTP',
-  emailLabel: 'Executive Email or ID',
-  emailPlaceholder: 'admin@sierra-estates.net or admin',
+  emailLabel: 'Executive or Agent Email',
+  emailPlaceholder: 'a.fawzy8866@gmail.com or sierraestatesrealty@gmail.com',
   passLabel: 'Password',
   passPlaceholder: '••••••••••••',
   showPass: 'Show',
@@ -65,22 +80,30 @@ const T_EN: LoginTranslations = {
   magicLinkSent: 'Check your email! A Supabase Magic Link has been dispatched to your inbox.',
   secBadgeTls: 'TLS 1.3 / AES-256',
   secBadgeRls: 'Supabase RLS Protected',
-  secBadgeEdge: 'Vercel Edge Guard',
+  secBadgeEdge: 'Cloudflare Zero Trust Edge',
 };
 
 const T_AR: LoginTranslations = {
   brand: 'سييرا العقارية ٣.٠',
   subhead: 'نظام الاستخبارات والإدارة التنفيذية',
   authBadge: 'محرك مصادقة سوبابيز',
-  quickSignInTitle: '👑 الدخول السيادي الفوري (ضغطة واحدة)',
-  quickSignInOwner: 'أحمد فوزي (المالك)',
+  quickSignInTitle: '👑 دخول المالك والوكيل والذكاء الاصطناعي',
+  quickSignInOwner: 'أحمد فوزي — المالك والرئيس التنفيذي',
+  quickSignInOwnerRole: 'المالك والمدير العام',
+  quickSignInAgent: 'وكيل المخزون والروبوتات الذكية',
+  quickSignInAgentRole: 'إضافة وحدات وتحديث الإتاحة فقط',
+  quickSignInAgentScope: 'إضافة عقارات · الشيت الأونلاين · متابعة الملاك · روبوتات AI',
   quickSignInAdmin: 'الإدارة التنفيذية',
+  instantLocalBtn: '⚡ دخول فوري محلي',
+  botDrawerTitle: '🤖 دخول الروبوتات ووكلاء الذكاء الاصطناعي (API)',
+  botDrawerDesc: 'تسجّل الروبوتات دخولها حصريًا بحساب sierraestatesrealty@gmail.com (إضافة وحدات وتحديث الإتاحة فقط).',
   googleBtn: 'تسجيل الدخول عبر Google',
+  googleAsBtn: 'المتابعة عبر Google بحساب',
   divider: 'أو المتابعة ببيانات الدخول المعتمدة',
   tabCredentialsTitle: 'كلمة المرور',
   tabMagic: 'رابط الدخول السريع',
-  emailLabel: 'البريد التنفيذي أو المعرف',
-  emailPlaceholder: 'admin@sierra-estates.net أو admin',
+  emailLabel: 'البريد التنفيذي أو بريد الوكيل',
+  emailPlaceholder: 'a.fawzy8866@gmail.com أو sierraestatesrealty@gmail.com',
   passLabel: 'كلمة المرور',
   passPlaceholder: '••••••••••••',
   showPass: 'إظهار',
@@ -95,7 +118,7 @@ const T_AR: LoginTranslations = {
   magicLinkSent: 'تم الإرسال بنجاح! تفقد بريدك الإلكتروني لفتح رابط الدخول المباشر.',
   secBadgeTls: 'تشفير TLS 1.3 / AES-256',
   secBadgeRls: 'حماية RLS من سوبابيز',
-  secBadgeEdge: 'حماية Edge Proxy',
+  secBadgeEdge: 'حماية Cloudflare Zero Trust',
 };
 
 async function createAdminSession(session: { access_token: string; user: { email?: string; id: string; user_metadata?: { full_name?: string } } }, provider: string) {
@@ -119,13 +142,13 @@ async function createAdminSession(session: { access_token: string; user: { email
 }
 
 export default function LoginForm() {
-  const router = useRouter();
   const [lang, setLang] = useState<'en' | 'ar'>('en');
-  const [email, setEmail] = useState('admin@sierra-estates.net');
+  const [email, setEmail] = useState('a.fawzy8866@gmail.com');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isMagicLink, setIsMagicLink] = useState(false);
+  const [showBotGuide, setShowBotGuide] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
@@ -354,16 +377,21 @@ export default function LoginForm() {
   };
 
   // ── 5. Google Sign-In (Supabase OAuth) ───────────────────────────────────
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = async (hintEmail?: string) => {
     setError('');
     setSuccessMsg('');
     setLoading(true);
 
+    const loginHint = (hintEmail || email).trim();
     try {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/admin` : undefined,
+          queryParams: {
+            prompt: 'select_account',
+            ...(loginHint.includes('@') ? { login_hint: loginHint } : {}),
+          },
         },
       });
 
@@ -584,7 +612,7 @@ export default function LoginForm() {
           </div>
         </div>
 
-        {/* ── 1-Click Sovereign Instant Access ────────────────── */}
+        {/* ── Executive & Scoped Inventory Agent Role Cards ────── */}
         <div
           style={{
             marginBottom: 20,
@@ -619,77 +647,124 @@ export default function LoginForm() {
                 borderRadius: 6,
               }}
             >
-              SOVEREIGN
+              RBAC
             </span>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
-            <button
-              type="button"
-              onClick={() => handleQuickSignIn('a.fawzy8866@gmail.com')}
-              disabled={loading}
+            {/* Card 1: Owner & CEO */}
+            <div
+              onClick={() => setEmail('a.fawzy8866@gmail.com')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setEmail('a.fawzy8866@gmail.com'); }}
               style={{
-                width: '100%',
-                padding: '10px 14px',
-                borderRadius: 11,
-                border: '1px solid rgba(212,175,55,0.5)',
-                background: 'linear-gradient(135deg, rgba(212,175,55,0.22) 0%, rgba(200,150,26,0.12) 100%)',
-                color: '#FFF8E7',
-                fontSize: 12.5,
-                fontWeight: 700,
-                cursor: loading ? 'wait' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
+                padding: '10px 12px',
+                borderRadius: 12,
+                border: email.trim().toLowerCase() === 'a.fawzy8866@gmail.com'
+                  ? '1.5px solid rgba(212,175,55,0.85)'
+                  : '1px solid rgba(212,175,55,0.32)',
+                background: email.trim().toLowerCase() === 'a.fawzy8866@gmail.com'
+                  ? 'linear-gradient(135deg, rgba(212,175,55,0.26) 0%, rgba(200,150,26,0.14) 100%)'
+                  : 'rgba(212,175,55,0.08)',
+                cursor: 'pointer',
                 transition: 'all .18s ease',
-                fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit',
               }}
             >
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 14 }}>👑</span>
-                <span>{t.quickSignInOwner}</span>
-              </span>
-              <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.65)', fontFamily: 'monospace' }}>
-                a.fawzy8866@gmail.com
-              </span>
-            </button>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#FFF8E7', fontSize: 12.5, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
+                  <span>👑</span>
+                  <span>{t.quickSignInOwner}</span>
+                </span>
+                <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(212,175,55,0.25)', color: '#F5D76E', letterSpacing: '.06em' }}>
+                  {t.quickSignInOwnerRole}
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, gap: 8 }}>
+                <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', fontFamily: 'monospace' }}>
+                  a.fawzy8866@gmail.com
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setEmail('a.fawzy8866@gmail.com'); handleQuickSignIn('a.fawzy8866@gmail.com'); }}
+                  disabled={loading}
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 700,
+                    padding: '3px 8px',
+                    borderRadius: 7,
+                    border: '1px solid rgba(212,175,55,0.45)',
+                    background: 'rgba(0,0,0,0.3)',
+                    color: '#F5D76E',
+                    cursor: loading ? 'wait' : 'pointer',
+                  }}
+                >
+                  {t.instantLocalBtn}
+                </button>
+              </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => handleQuickSignIn('admin@sierra-estates.net')}
-              disabled={loading}
+            {/* Card 2: Scoped Inventory Agent & AI Bots */}
+            <div
+              onClick={() => setEmail('sierraestatesrealty@gmail.com')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setEmail('sierraestatesrealty@gmail.com'); }}
               style={{
-                width: '100%',
-                padding: '10px 14px',
-                borderRadius: 11,
-                border: '1px solid rgba(62,207,142,0.35)',
-                background: 'linear-gradient(135deg, rgba(62,207,142,0.14) 0%, rgba(9,30,25,0.3) 100%)',
-                color: '#E0F8EE',
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: loading ? 'wait' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
+                padding: '10px 12px',
+                borderRadius: 12,
+                border: email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com'
+                  ? '1.5px solid rgba(62,207,142,0.85)'
+                  : '1px solid rgba(62,207,142,0.3)',
+                background: email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com'
+                  ? 'linear-gradient(135deg, rgba(62,207,142,0.2) 0%, rgba(9,30,25,0.45) 100%)'
+                  : 'rgba(62,207,142,0.06)',
+                cursor: 'pointer',
                 transition: 'all .18s ease',
-                fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit',
               }}
             >
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 13 }}>🛡️</span>
-                <span>{t.quickSignInAdmin}</span>
-              </span>
-              <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.65)', fontFamily: 'monospace' }}>
-                admin@sierra-estates.net
-              </span>
-            </button>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#E0F8EE', fontSize: 12, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
+                  <span>🤖</span>
+                  <span>{t.quickSignInAgent}</span>
+                </span>
+                <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(62,207,142,0.2)', color: '#3ECF8E', letterSpacing: '.04em' }}>
+                  {t.quickSignInAgentRole}
+                </span>
+              </div>
+              <div style={{ fontSize: 10, color: 'rgba(240,237,229,0.62)', marginTop: 4, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
+                {t.quickSignInAgentScope}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, gap: 8 }}>
+                <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', fontFamily: 'monospace' }}>
+                  sierraestatesrealty@gmail.com
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setEmail('sierraestatesrealty@gmail.com'); handleQuickSignIn('sierraestatesrealty@gmail.com'); }}
+                  disabled={loading}
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 700,
+                    padding: '3px 8px',
+                    borderRadius: 7,
+                    border: '1px solid rgba(62,207,142,0.4)',
+                    background: 'rgba(0,0,0,0.3)',
+                    color: '#3ECF8E',
+                    cursor: loading ? 'wait' : 'pointer',
+                  }}
+                >
+                  {t.instantLocalBtn}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
         {/* ── Google OAuth Button ──────────────────────────────── */}
         <button
           type="button"
-          onClick={handleGoogleSignIn}
+          onClick={() => handleGoogleSignIn(email)}
           disabled={loading}
           style={{
             width: '100%',
@@ -728,7 +803,11 @@ export default function LoginForm() {
               d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
             />
           </svg>
-          <span>{t.googleBtn}</span>
+          <span>
+            {email.includes('@')
+              ? `${t.googleAsBtn} ${email.trim()}`
+              : t.googleBtn}
+          </span>
         </button>
 
         {/* ── Divider ─────────────────────────────────────────── */}
@@ -1066,6 +1145,63 @@ export default function LoginForm() {
               t.submitBtn
             )}
           </button>
+
+          {/* ── Bots & AI Agents API Sign-In Info Drawer ────── */}
+          <div style={{ marginTop: 16 }}>
+            <button
+              type="button"
+              onClick={() => setShowBotGuide((v) => !v)}
+              style={{
+                width: '100%',
+                background: 'rgba(62,207,142,0.06)',
+                border: '1px solid rgba(62,207,142,0.2)',
+                borderRadius: 10,
+                padding: '8px 12px',
+                color: '#3ECF8E',
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit',
+              }}
+            >
+              <span>{t.botDrawerTitle}</span>
+              <span>{showBotGuide ? '▲' : '▼'}</span>
+            </button>
+            {showBotGuide && (
+              <div
+                dir="ltr"
+                style={{
+                  marginTop: 8,
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: 'rgba(0,0,0,0.42)',
+                  border: '1px solid rgba(62,207,142,0.18)',
+                  fontSize: 10.5,
+                  color: 'rgba(240,237,229,0.78)',
+                  lineHeight: 1.5,
+                }}
+              >
+                <div style={{ marginBottom: 6 }}>{t.botDrawerDesc}</div>
+                <pre
+                  style={{
+                    margin: 0,
+                    padding: 8,
+                    borderRadius: 8,
+                    background: 'rgba(5,14,24,0.85)',
+                    color: '#3ECF8E',
+                    fontFamily: "'JetBrains Mono', monospace",
+                    fontSize: 9.5,
+                    overflowX: 'auto',
+                  }}
+                >{`POST /api/auth
+Authorization: Bearer <SBR_SECRET_KEY>
+{"action":"bot_signin","email":"sierraestatesrealty@gmail.com","botName":"openclaw-inventory"}`}</pre>
+              </div>
+            )}
+          </div>
 
           {/* ── Security Trust Badges ────────────────────────── */}
           <div
