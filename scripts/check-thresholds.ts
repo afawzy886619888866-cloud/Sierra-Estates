@@ -3,8 +3,29 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import pino from 'pino';
+// Pure module (zero imports, no server-only) — safe for tsx outside Next.
+import { evaluateRagThresholds } from '../apps/sierra-estates-realty/lib/server/rag-thresholds';
 
 const logger = pino({ name: 'check-thresholds-script' });
+
+/** CLI: `--rag-report <file>` (or RAG_REPORT_PATH env) feeds the RAG accuracy gate. */
+function parseArgs(argv: string[]): { ragReportPath?: string } {
+  const args = argv.slice(2);
+  const idx = args.indexOf('--rag-report');
+  const pathArg = idx >= 0 ? args[idx + 1] : undefined;
+  return { ragReportPath: pathArg || process.env.RAG_REPORT_PATH || undefined };
+}
+
+/** Load a saved /api/internal/run-harness report for the RAG gate (honest skip when absent). */
+function loadRagReport(ragReportPath?: string): Record<string, unknown> | null {
+  if (!ragReportPath) return null;
+  try {
+    return JSON.parse(fs.readFileSync(path.resolve(ragReportPath), 'utf8'));
+  } catch (err) {
+    logger.warn({ err }, `Could not read RAG report at ${ragReportPath} — RAG gate will be skipped`);
+    return null;
+  }
+}
 
 interface SystemMetricThreshold {
   name: string;
@@ -93,6 +114,8 @@ async function main(): Promise<void> {
   logger.info('Evaluating system operational thresholds and KPI bounds...');
 
   const metrics = await resolveMetrics();
+  const { ragReportPath } = parseArgs(process.argv);
+  const ragReport = loadRagReport(ragReportPath);
   let anyBreached = false;
 
   console.log('\n======================================================');
@@ -108,6 +131,23 @@ async function main(): Promise<void> {
       `[${status}] ${m.name.padEnd(32)} ${m.currentValue}${m.unit} (Limit: ${m.thresholdMax}${m.unit}) [${m.source}]`,
     );
   }
+
+  // ── RAG retrieval accuracy gate (self-improving flywheel, roadmap §3A) ────
+  // Feed it a saved /api/internal/run-harness report: `pnpm rag:check -- --rag-report report.json`
+  if (ragReport) {
+    const gate = evaluateRagThresholds(ragReport as never);
+    const status = gate.status === 'pass' ? '✓ OK' : gate.status === 'fail' ? '✗ BREACHED' : '◌ SKIPPED';
+    if (gate.status === 'fail') anyBreached = true;
+    console.log(
+      `[${status}] ${'RAG recall@5 / MRR gate'.padEnd(32)} status=${gate.status} (report: ${path.resolve(ragReportPath!)})`,
+    );
+    for (const failure of gate.failures) {
+      console.log(`        - ${failure}`);
+    }
+  } else {
+    console.log('[◌ SKIPPED] RAG recall@5 / MRR gate'.padEnd(43) + ' — pass --rag-report <file> (honest skip: no retrieval evaluated)');
+  }
+
   console.log('======================================================\n');
 
   if (anyBreached) {
