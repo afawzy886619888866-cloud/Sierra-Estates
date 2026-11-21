@@ -165,7 +165,7 @@ export async function ensureSheetTab({ tab, headers }: EnsureTabOptions): Promis
   try {
     const meta = await sheets.spreadsheets.get({ spreadsheetId });
     const existing = (meta.data.sheets ?? []).find(
-      (s) => (s.properties?.title ?? '') === tab,
+      (s: any) => (s.properties?.title ?? '') === tab,
     );
     if (!existing) {
       await sheets.spreadsheets.batchUpdate({
@@ -285,7 +285,7 @@ export async function updateSheetRowByKey({
     if (!rowNumber) return { ok: false, tab, error: 'key_not_found' };
 
     // Merge updates into the existing row (never blank out untouched cells).
-    const row = (rows[rowNumber - 1] ?? []).map((c) => String(c ?? ''));
+    const row = (rows[rowNumber - 1] ?? []).map((c: any) => String(c ?? ''));
     while (row.length < headers.length) row.push('');
     for (const [header, value] of Object.entries(updates)) {
       const idx = headers.indexOf(header);

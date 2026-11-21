@@ -184,7 +184,7 @@ async function fetchRealAvailableMatches(
   if (rows.length < 2) return [];
 
   // Column indexes per the canonical REAL_HEADERS layout.
-  const headers = rows[0].map((h) => String(h ?? '').trim());
+  const headers = rows[0].map((h: any) => String(h ?? '').trim());
   const col = (name: string) => headers.indexOf(name);
   const iCode = col('Unit_Code');
   const iCompound = col('Canonical_Compound');
