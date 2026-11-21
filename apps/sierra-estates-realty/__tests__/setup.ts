@@ -27,21 +27,6 @@ jest.mock('@/lib/services/legal-brain');
 jest.mock('@/lib/services/sales-engine');
 jest.mock('@/lib/services/closing-engine');
 
-// Mock googleapis
-jest.mock('googleapis', () => ({
-  google: {
-    auth: { GoogleAuth: jest.fn() },
-    sheets: jest.fn(() => ({
-      spreadsheets: {
-        values: {
-          get: jest.fn(),
-          update: jest.fn(),
-        },
-      },
-    })),
-  },
-}));
-
 // Global test timeout
 jest.setTimeout(10000);
 

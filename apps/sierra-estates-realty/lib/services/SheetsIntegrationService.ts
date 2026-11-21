@@ -20,7 +20,7 @@
  *   9. Automatically mirror ONLY Available + Verified Available units into Real_Available_Units tab & public GIS map.
  */
 
-import { google } from 'googleapis';
+import { createSheets, loadGoogleServiceAccount, type SheetsClient } from '@/lib/server/google-sheets-rest';
 import crypto from 'crypto';
 import { getSupabaseAdmin, listRecords, insertRecord, updateRecord } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
@@ -458,7 +458,7 @@ export class SheetsIntegrationService {
   /**
    * Resolves Google Sheets Client
    */
-  private static getSheetsClient(): { sheets: any; spreadsheetId: string } | null {
+  private static getSheetsClient(): { sheets: SheetsClient; spreadsheetId: string } | null {
     const spreadsheetId = (
       process.env.GOOGLE_SHEET_ID ||
       process.env.TELEGRAM_MASTER_SHEET_ID ||
@@ -467,19 +467,12 @@ export class SheetsIntegrationService {
       ''
     ).trim();
 
-    const keyRaw = process.env.GOOGLE_SERVICE_ACCOUNT_KEY || process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
-    if (!keyRaw || !spreadsheetId) return null;
+    if (!spreadsheetId) return null;
 
     try {
-      const credentials = keyRaw.startsWith('{')
-        ? JSON.parse(keyRaw)
-        : JSON.parse(Buffer.from(keyRaw, 'base64').toString('utf8'));
-
-      const auth = new google.auth.GoogleAuth({
-        credentials,
-        scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-      });
-      const sheets = google.sheets({ version: 'v4', auth });
+      const credentials = loadGoogleServiceAccount({ tag: 'SheetsIntegrationService' });
+      if (!credentials) return null;
+      const sheets = createSheets(credentials);
       return { sheets, spreadsheetId };
     } catch (err: any) {
       logger.warn(`[SheetsIntegrationService] Google Sheets auth initialization failed: ${err.message}`);

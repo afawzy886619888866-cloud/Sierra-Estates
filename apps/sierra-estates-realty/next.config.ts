@@ -92,7 +92,6 @@ const nextConfig: NextConfig = {
     '@grpc/grpc-js',
     '@opentelemetry/exporter-trace-otlp-grpc',
     '@opentelemetry/sdk-node',
-    'googleapis',
     'twilio',
   ],
   images: {

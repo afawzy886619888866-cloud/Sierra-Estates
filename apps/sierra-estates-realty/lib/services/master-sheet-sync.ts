@@ -1,4 +1,8 @@
-import { google } from 'googleapis';
+import {
+  createSheets,
+  loadGoogleServiceAccount,
+  SHEETS_READONLY_SCOPE,
+} from '@/lib/server/google-sheets-rest';
 import { listRecords, upsertRecords } from '@sierra-estates/db';
 import { COLLECTIONS, Unit, PropertyStatus, PropertyType, FurnishingCode } from '@/lib/models/schema';
 import { logger } from '@/lib/logger';
@@ -69,17 +73,15 @@ async function fetchSheetValues(spreadsheetId: string): Promise<string[][]> {
   const keyRaw = process.env.GOOGLE_SERVICE_ACCOUNT_KEY;
   if (keyRaw) {
     try {
-      const credentials = JSON.parse(keyRaw);
-      const auth = new google.auth.GoogleAuth({
-        credentials,
-        scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
-      });
-      const sheets = google.sheets({ version: 'v4', auth });
-      const res = await sheets.spreadsheets.values.get({
-        spreadsheetId,
-        range: 'A:R',
-      });
-      if (res.data.values && res.data.values.length > 0) {
+      const credentials = loadGoogleServiceAccount({ tag: 'MasterSheetSync' });
+      const sheets = credentials ? createSheets(credentials, SHEETS_READONLY_SCOPE) : null;
+      const res = sheets
+        ? await sheets.spreadsheets.values.get({
+            spreadsheetId,
+            range: 'A:R',
+          })
+        : null;
+      if (res && res.data.values && res.data.values.length > 0) {
         return res.data.values as string[][];
       }
     } catch (err: any) {
