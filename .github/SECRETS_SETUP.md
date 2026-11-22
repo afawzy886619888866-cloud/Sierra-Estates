@@ -23,6 +23,33 @@ Add integration-specific secrets only when the corresponding worker is enabled.
 Use the names in `scripts/setup-github-secrets.js`; it reads values from the
 operator environment and never contains credentials itself.
 
+## Common Cross-App / Vite Secrets
+
+The provisioner (`pnpm env:push` / `scripts/setup-github-secrets.js`) also keeps
+standard cross-app and Vite names in sync alongside Next.js names (auto-aliasing
+from local `.env` / `.env.local` keys when present):
+
+- `SUPABASE_URL` & `VITE_SUPABASE_URL` — **Supabase Dashboard → Project Settings → API → Project URL** (`https://gaxfqcietzoonlmatiot.supabase.co`, auto-mapped from `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_URL`)
+- `VITE_SUPABASE_ANON_KEY` — **Supabase Dashboard → Project Settings → API → `anon` / `public` key** (auto-mapped from `SUPABASE_ANON_KEY` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+- `SUPABASE_SERVICE_ROLE_KEY` — **Supabase Dashboard → Project Settings → API → `service_role` secret** (server-only, never `VITE_*` / `NEXT_PUBLIC_*`)
+- `ADMIN_PASSCODE` — Admin portal passcode (auto-mapped from `ADMIN_PASSWORD` / `ADMIN_BOOTSTRAP_PASSWORD` if `ADMIN_PASSCODE` is not set separately)
+- `VITE_GOOGLE_OAUTH_CLIENT_ID` — **Google Cloud Console → APIs & Services → Credentials → Create Credentials → OAuth client ID (Web application)**, adding `https://sierra-estates.net`, `https://admin.sierra-estates.net`, and `http://localhost:3000` to Authorized JavaScript origins
+
+To check readiness without printing values or uploading:
+
+```bash
+node scripts/setup-github-secrets.js --dry-run
+```
+
+To upload all configured secrets and variables to GitHub Secrets:
+
+```bash
+gh auth login -h github.com
+pnpm env:push
+# Or sync to both origin and fork repositories:
+node scripts/setup-github-secrets.js --all-repos
+```
+
 ## Validation
 
 Run the following before enabling production deployment:
