@@ -27,8 +27,10 @@ jest.mock('@/lib/services/legal-brain');
 jest.mock('@/lib/services/sales-engine');
 jest.mock('@/lib/services/closing-engine');
 
-// Global test timeout
-jest.setTimeout(10000);
+// Global test timeout. 10s flaked under CI's maxWorkers=2 load when the suite
+// grew past ~190 files (broker-saved-views + supabase-firebase-compat hit it
+// while passing in 1-2s locally) — 20s keeps headroom without masking hangs.
+jest.setTimeout(20000);
 
 // Suppress console noise from intentional error-path tests and function logs
 beforeEach(() => {

@@ -54,6 +54,7 @@
     "run-harness": "tsx scripts/run-harness.ts",
     "harness:eval": "tsx scripts/run-harness.ts",
     "rag:check": "tsx scripts/check-thresholds.ts",
+    "rag:harvest": "tsx --conditions react-server scripts/harvest-zero-hit-signals.ts",
     "deepseek:reason": "tsx scripts/deepseek-reasoning-cli.ts reason",
     "deepseek:eval": "tsx scripts/deepseek-reasoning-cli.ts eval",
     "deepseek:develop": "tsx scripts/deepseek-reasoning-cli.ts develop",
