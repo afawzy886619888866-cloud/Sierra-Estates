@@ -117,6 +117,7 @@ const SLUGS = [
   'archived-groups-harvest',
   'github-daily-radar',
   'idle-self-improve',
+  'rag-zero-hit-harvest',
 ];
 
 // Host role — two-host parallel outreach (Oct 2026). Comma-separated slugs
@@ -165,12 +166,14 @@ const SCRIPTS = {
   'archived-groups-harvest': '__builtin_archived_groups_harvest__',
   'github-daily-radar': '__builtin_github_daily_radar__',
   'idle-self-improve': '__builtin_idle_self_improve__',
+  'rag-zero-hit-harvest': '__builtin_rag_zero_hit_harvest__',
 };
 
 const BUILTIN_SLUGS = new Set([
   '__builtin_archived_groups_harvest__',
   '__builtin_github_daily_radar__',
   '__builtin_idle_self_improve__',
+  '__builtin_rag_zero_hit_harvest__',
 ]);
 
 function getGatewayAuthHeaders() {
@@ -387,6 +390,32 @@ async function runWorkflow(slug, trigger = 'cron') {
           exit = { code: 1, signal: null, out: '', err: iErr.message };
         }
       }
+    } else if (scriptRel === '__builtin_rag_zero_hit_harvest__') {
+      const repoRoot = path.resolve(WF_DIR, '..');
+      const tsxCli = path.join(repoRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+      const harvestScript = path.join(repoRoot, 'scripts', 'harvest-zero-hit-signals.ts');
+      exit = await new Promise((resolve) => {
+        const child = spawn(process.execPath, [tsxCli, '--conditions', 'react-server', harvestScript, '--write'], {
+          cwd: repoRoot,
+          env: process.env,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        let out = '';
+        let errOut = '';
+        child.stdout.on('data', (d) => { out += d.toString(); });
+        child.stderr.on('data', (d) => { errOut += d.toString(); });
+        const killer = setTimeout(() => {
+          try { child.kill('SIGKILL'); } catch (_e) {}
+        }, 60000);
+        child.on('exit', (code, signal) => {
+          clearTimeout(killer);
+          resolve({ code, signal, out: out.slice(-4000), err: errOut.slice(-4000) });
+        });
+        child.on('error', (e) => {
+          clearTimeout(killer);
+          resolve({ code: -1, signal: null, out: '', err: e.message });
+        });
+      });
     } else {
       exit = await new Promise((resolve) => {
         const childArgs = (slug === 'paced-outreach' || slug === '13-paced-outreach')
@@ -1547,6 +1576,14 @@ async function main() {
       name_ar: 'التحسين الذاتي اليومي المجاني ومراجعة البحث',
       description: 'Daily 03:30 Cairo ($0): runs RAG + DeepSeek benchmarks with free quota failover and persists diagnostic recommendations to Unified Brain.',
       schedule: '30 3 * * *',
+      category: 'intelligence',
+    },
+    {
+      slug: 'rag-zero-hit-harvest',
+      name: 'Daily $0 RAG Zero-Hit Signal Harvester',
+      name_ar: 'حصاد إشارات البحث الفارغة اليومي',
+      description: 'Daily 05:00 Cairo ($0): aggregates rag-zero-hit observations from Super Broker Memory into durable demand insights (pnpm rag:harvest -- --write).',
+      schedule: '0 5 * * *',
       category: 'intelligence',
     },
   ];
