@@ -1,6 +1,7 @@
 import { listRecords } from "@sierra-estates/db";
 import { Unit } from "../models/schema";
 import { GoogleSheetBridge } from "./GoogleSheetBridge";
+import { captureZeroHitQuery } from "./rag-zero-hit-capture";
 
 export class RagInventoryService {
   /**
@@ -12,6 +13,10 @@ export class RagInventoryService {
     compound?: string,
     propertyType?: string
   ): Promise<string> {
+    const criteriaText = [compound, propertyType, budgetMax ? `budget ${budgetMax} EGP` : '']
+      .filter(Boolean)
+      .join(' ')
+      .trim() || 'unspecified criteria';
     try {
       // Fetch a bounded page and filter in memory
       let units = await listRecords<Unit>("listings", {
@@ -72,6 +77,13 @@ export class RagInventoryService {
       const topMatches = units.slice(0, 5);
 
       if (topMatches.length === 0) {
+        // Flywheel step 1: remember the unanswered demand signal (PII-scrubbed).
+        await captureZeroHitQuery({
+          queryText: criteriaText,
+          surface: 'rag-inventory-service',
+          reason: 'zero-hit',
+          filters: { compound, propertyType, budgetMax },
+        });
         return "LIVE INVENTORY STATUS: No exact matches found for these specific criteria in the master inventory right now. Suggest alternative compounds or a slightly higher budget.";
       }
 
@@ -84,6 +96,13 @@ export class RagInventoryService {
       return `LIVE AVAILABLE MASTER INVENTORY FOR THIS CLIENT:\n${formatted}\n\nINSTRUCTION: Actively recommend one or two of these exact units to the client. Quote the Area and Price accurately, and mention that photos are available.`;
     } catch (error) {
       console.error("❌ [RagInventoryService] Failed to query master inventory:", error);
+      // Best-effort signal capture (never throws, never fakes success).
+      await captureZeroHitQuery({
+        queryText: criteriaText,
+        surface: 'rag-inventory-service',
+        reason: 'db-unreachable',
+        filters: { compound, propertyType, budgetMax },
+      });
       return "LIVE INVENTORY STATUS: Database temporarily unreachable. Offer to schedule a callback with a human broker.";
     }
   }
