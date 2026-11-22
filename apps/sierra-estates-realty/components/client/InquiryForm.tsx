@@ -79,10 +79,28 @@ const UNIT_TYPES = [
 const BEDROOM_OPTIONS = ['1', '2', '3', '4', '5+'];
 
 const FINISHING_OPTIONS = [
-  { val: 'Fully Finished', en: 'Fully Finished', ar: 'تشطيب كامل (الترا لوكس)' },
-  { val: 'Furnished', en: 'Furnished & Equipped', ar: 'مفروش بالكامل ومجهز' },
-  { val: 'Core & Shell', en: 'Core & Shell', ar: 'نصف تشطيب (محارة وحلوق)' },
+  { val: 'Fully Finished', en: 'Ultra Super Lux / Finished', ar: 'تشطيب كامل (ألترا لوكس)' },
+  { val: 'Semi Finished', en: 'Semi Finished', ar: 'نصف تشطيب' },
+  { val: 'Core & Shell', en: 'Core & Shell', ar: 'طوب أحمر (Core & Shell)' },
 ];
+
+const FURNISHING_OPTIONS = [
+  { val: 'Any', en: 'Any Furnishing', ar: 'أي مستوى' },
+  { val: 'Furnished', en: 'Fully Furnished', ar: 'مفروش بالكامل' },
+  { val: 'Semi-Furnished', en: 'Semi-Furnished', ar: 'نصف فرش' },
+  { val: 'Unfurnished', en: 'Unfurnished (Empty)', ar: 'فاضي (غير مفروش)' },
+];
+
+const ARABIC_INDIC = '٠١٢٣٤٥٦٧٨٩';
+
+function normalizeLocalMobile(raw: string): string {
+  const ascii = String(raw || '').replace(/[٠-٩]/g, (d) => String(ARABIC_INDIC.indexOf(d)));
+  let digits = ascii.replace(/\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('20') && digits.length === 12) return `0${digits.slice(2)}`;
+  if (digits.length === 10 && digits.startsWith('1')) return `0${digits}`;
+  return digits;
+}
 
 const URGENCY_OPTIONS = [
   { val: 'Immediate', en: 'Immediate (فوري)', ar: 'فوري (الآن)' },
@@ -109,25 +127,37 @@ const SALE_PRESETS = [
 export default function InquiryForm({
   initialService = 'Resale',
   initialCompound = '',
-  promoTitle = 'BLACK FRIDAY OFFER TILL 25TH NOV 2026 · خصم 25% على رسوم الخدمة من سييرا إستيتس حتى 25 نوفمبر 2026',
-  promoSubtitle = 'سجل طلبك العقاري الآن واحصل فوراً على كود خصم البلاك فرايداي الذهبي بنسبة 25% على رسوم الخدمة والوساطة العقارية (ساري حتى 25 نوفمبر 2026) مع ترشيحات فورية موثقة.',
+  promoTitle,
+  promoSubtitle,
   discountPercent = 25,
-  campaignKey = 'BLACK_FRIDAY_25_OFF_TILL_25_NOV_2026',
+  campaignKey = 'SIERRA_CLIENT_25_OFF',
   onSuccess,
   className,
   style,
 }: InquiryFormProps) {
   const { isAr } = useSite();
   const formId = useId();
+  const resolvedPromoTitle = promoTitle || (
+    isAr
+      ? 'عرض سييرا إستيتس الاستشاري · خصم 25% على العمولة ورسوم الخدمة'
+      : 'SIERRA ESTATES ADVISORY OFFER · 25% OFF COMMISSION & SERVICE FEE'
+  );
+  const resolvedPromoSubtitle = promoSubtitle || (
+    isAr
+      ? 'الذكاء الاصطناعي يكتشف، إحنا ننصح، وحضرتك بتقرر. سجل مواصفات وحدتك الآن واحصل فوراً على أقوى الوحدات المطابقة من مخزوننا المحدّث مع كود خصم 25%.'
+      : 'AI Discovers. We Advise. You Decide. Share your exact criteria to receive instant AI-matched listings from our freshly harvested inventory plus a 25% commission discount pass.'
+  );
 
   // Core filter states
   const [serviceType, setServiceType] = useState<'Rent' | 'Resale' | 'Primary' | 'Advisory'>(initialService);
   const [selectedCompounds, setSelectedCompounds] = useState<string[]>(
     initialCompound ? [initialCompound] : []
   );
+  const [customCompound, setCustomCompound] = useState<string>('');
   const [unitType, setUnitType] = useState<string>('Apartment');
   const [bedrooms, setBedrooms] = useState<string>('3');
   const [finishing, setFinishing] = useState<string>('Fully Finished');
+  const [furnishing, setFurnishing] = useState<string>('Any');
 
   // Budget states
   const isRent = serviceType === 'Rent';
@@ -161,6 +191,7 @@ export default function InquiryForm({
     unitType: string;
     bedrooms: string;
     finishing: string;
+    furnishing: string;
     budgetDisplay: string;
     urgency: string;
     targetDate: string;
@@ -169,11 +200,17 @@ export default function InquiryForm({
       id: string;
       code: string;
       compound: string;
-      beds: number;
-      area: number;
-      egpM: number;
-      score: number;
-      reasons: string[];
+      unitType?: string;
+      mode?: string;
+      beds?: number;
+      bedrooms?: number | null;
+      area?: number;
+      areaSqm?: number | null;
+      price?: number | null;
+      egpM?: number;
+      priceFormatted?: string;
+      score?: number;
+      reasons?: string[];
     }>;
   } | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
@@ -197,7 +234,7 @@ export default function InquiryForm({
 
   const generatePassCode = () => {
     const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-    return `SE-BF25-${rand}`;
+    return `SE-VIP25-${rand}`;
   };
 
   const handleCopyPass = () => {
@@ -218,29 +255,33 @@ export default function InquiryForm({
       setErrorMsg(isAr ? 'يرجى كتابة الاسم بالكامل بشكل صحيح.' : 'Please enter your full name.');
       return;
     }
-    // Egyptian mobile gate — same rule the server enforces on /api/inquiries.
-    const phoneDigits = trimmedPhone.replace(/\D/g, '');
+    const phoneDigits = normalizeLocalMobile(trimmedPhone);
     if (!/^01[0125]\d{8}$/.test(phoneDigits)) {
       setErrorMsg(
         isAr
-          ? 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678).'
-          : 'Please enter a valid Egyptian mobile number (e.g. 01012345678).'
+          ? 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678 أو +2010...).'
+          : 'Please enter a valid Egyptian mobile number (e.g. 01012345678 or +2010...).'
       );
       return;
     }
 
     setIsSubmitting(true);
     const passCode = generatePassCode();
+    const mergedCompounds = [
+      ...selectedCompounds,
+      ...(customCompound.trim() ? [customCompound.trim()] : []),
+    ];
 
     const structuredNotes = [
       `[Campaign: ${campaignKey}]`,
       `[Discount: ${discountPercent}%]`,
       `[VIP Pass: ${passCode}]`,
       `[Service: ${serviceType}]`,
-      selectedCompounds.length > 0 ? `[Preferred Compounds: ${selectedCompounds.join(', ')}]` : '[Preferred: Greater New Cairo]',
+      mergedCompounds.length > 0 ? `[Preferred Compounds: ${mergedCompounds.join(', ')}]` : '[Preferred: Greater New Cairo]',
       `[Unit Type: ${unitType}]`,
       `[Bedrooms: ${bedrooms}]`,
       `[Finishing: ${finishing}]`,
+      `[Furnishing: ${furnishing}]`,
       `[Urgency: ${urgency}]`,
       targetDate ? `[Target Move-in: ${targetDate}]` : null,
       notes.trim() ? `[Client Note: ${notes.trim()}]` : null,
@@ -255,9 +296,9 @@ export default function InquiryForm({
         body: JSON.stringify({
           mode: isRent ? 'rent' : 'sale',
           name: trimmedName,
-          phone: trimmedPhone,
+          phone: phoneDigits,
           email: email.trim() || undefined,
-          zone: selectedCompounds.slice(0, 2).join(', ') || undefined,
+          zone: mergedCompounds.slice(0, 3).join(', ') || undefined,
           type: unitType,
           budget: `${budget.toLocaleString()} EGP`,
           notes: structuredNotes,
@@ -265,12 +306,15 @@ export default function InquiryForm({
           discountPercent,
           voucherCode: passCode,
           dealType: isRent ? 'rent' : 'resale',
-          compounds: selectedCompounds,
+          compounds: mergedCompounds,
+          customCompound: customCompound.trim() || undefined,
           unitType,
           bedrooms: Number.parseInt(bedrooms, 10) || 3,
           finishing,
+          furnishing: furnishing === 'Any' ? undefined : furnishing,
           budgetMax: budget,
           targetDate: targetDate || undefined,
+          limit: 5,
         }),
       });
 
@@ -280,7 +324,7 @@ export default function InquiryForm({
       }
 
       setSubmittedPass({
-        id: data.id || `REQ-${Date.now().toString(36).toUpperCase()}`,
+        id: data.requestCode || data.id || `REQ-${Date.now().toString(36).toUpperCase()}`,
         code: passCode,
         discount: discountPercent,
         timestamp: new Date().toLocaleDateString(isAr ? 'ar-EG' : 'en-US', {
@@ -292,10 +336,11 @@ export default function InquiryForm({
         phone: trimmedPhone,
         email: email.trim(),
         serviceType,
-        compounds: selectedCompounds,
+        compounds: mergedCompounds,
         unitType,
         bedrooms,
         finishing,
+        furnishing,
         budgetDisplay: formatPriceDisplay(budget),
         urgency,
         targetDate,
@@ -332,8 +377,8 @@ export default function InquiryForm({
   const whatsAppDirectUrl = submittedPass
     ? `https://wa.me/201092048333?text=${encodeURIComponent(
         isAr
-          ? `مرحباً سييرا إيستيتس، قمت بتسجيل طلب عقاري جديد وحصلت على بطاقة خصم البلاك فرايداي 25% (كود: ${submittedPass.code}). أرجو تأكيد تسجيلي والبدء في ترشيح الوحدات المتاحة.`
-          : `Hello Sierra Estates, I have submitted a property request and received my 25% Black Friday VIP Pass (Code: ${submittedPass.code}). Please confirm and send me suitable inventory options.`
+          ? `مرحباً سييرا إستيتس، قمت بتسجيل طلب عقاري جديد وحصلت على بطاقة خصم 25% على العمولة (كود: ${submittedPass.code}). أرجو تأكيد تسجيلي وإرسال الوحدات المطابقة.`
+          : `Hello Sierra Estates, I submitted my property request and received my 25% Commission Discount VIP Pass (Code: ${submittedPass.code}). Please confirm and send matching units.`
       )}`
     : `https://wa.me/201092048333?text=${encodeURIComponent('Hello Sierra Estates, I want to request a property in New Cairo.')}`;
 
@@ -394,7 +439,7 @@ export default function InquiryForm({
             }}
           >
             <Flame style={{ width: 15, height: 15, color: '#061122' }} />
-            <span>25% OFF · BLACK FRIDAY TILL 25 NOV 2026</span>
+            <span>{isAr ? `خصم ${discountPercent}% على العمولة · التجمع الخامس` : `${discountPercent}% OFF COMMISSION · FIFTH SETTLEMENT`}</span>
           </div>
           <span
             style={{
@@ -408,7 +453,7 @@ export default function InquiryForm({
             }}
           >
             <Sparkles style={{ width: 14, height: 14 }} />
-            {isAr ? 'عرض البلاك فرايداي من سييرا إستيتس ساري حتى 25 نوفمبر 2026' : 'Sierra Estates Black Friday Offer Valid Till 25th November 2026'}
+            {isAr ? 'الذكاء الاصطناعي يكتشف · إحنا ننصح · وحضرتك بتقرر' : 'AI Discovers · We Advise · You Decide'}
           </span>
         </div>
 
@@ -422,7 +467,7 @@ export default function InquiryForm({
             textShadow: '0 0 20px rgba(201, 168, 76, 0.45)',
           }}
         >
-          {promoTitle}
+          {resolvedPromoTitle}
         </h2>
         <p
           style={{
@@ -433,7 +478,7 @@ export default function InquiryForm({
             margin: 0,
           }}
         >
-          {promoSubtitle}
+          {resolvedPromoSubtitle}
         </p>
       </div>
 
@@ -473,8 +518,8 @@ export default function InquiryForm({
           </h3>
           <p style={{ color: '#94a3b8', fontSize: 14, maxWidth: 640, margin: '0 auto 28px' }}>
             {isAr
-              ? 'تم تسجيل كافة مواصفات طلبك في شيت الطلبات والمخزون الحي، وتفعيل كود خصم البلاك فرايداي 25% على رسوم الخدمة.'
-              : 'All your property criteria have been logged into the live master inventory sheet with a 25% Black Friday service fee discount locked in.'}
+              ? 'تم تسجيل كافة مواصفات طلبك في قاعدة البيانات وشيت الطلبات، وتفعيل كود خصم 25% على العمولة مع ترشيح الوحدات المطابقة فوراً.'
+              : 'All your property criteria are registered in our live database and request sheet with your 25% commission discount locked in.'}
           </p>
 
           {/* Luxury Metallic Pass Container */}
@@ -491,7 +536,7 @@ export default function InquiryForm({
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <span style={{ fontSize: 11, fontWeight: 800, color: '#C9A84C', letterSpacing: '0.08em' }}>
-                SIERRA GOLD PASS · 25% OFF
+                {`SIERRA VIP PASS · ${submittedPass.discount}% OFF COMMISSION`}
               </span>
               <span style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'monospace' }}>
                 {submittedPass.timestamp}
@@ -598,6 +643,7 @@ export default function InquiryForm({
                 <span style={{ color: '#94a3b8', fontSize: 11, display: 'block' }}>{isAr ? 'مواصفات الوحدة' : 'Unit Specifications'}</span>
                 <strong style={{ color: '#ffffff' }}>
                   {submittedPass.unitType} · {submittedPass.bedrooms} {isAr ? 'غرف' : 'Beds'} · {submittedPass.finishing}
+                  {submittedPass.furnishing && submittedPass.furnishing !== 'Any' ? ` · ${submittedPass.furnishing}` : ''}
                 </strong>
               </div>
               <div style={{ background: 'rgba(255,255,255,0.04)', padding: '10px 14px', borderRadius: 10 }}>
@@ -629,54 +675,74 @@ export default function InquiryForm({
                 </h4>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-                {submittedPass.topMatches.map((unit) => (
-                  <div
-                    key={unit.code || unit.id}
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid rgba(201, 168, 76, 0.25)',
-                      borderRadius: 12,
-                      padding: '14px 16px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 800, color: '#ffffff' }}>{unit.compound}</span>
-                        <span style={{ fontSize: 10.5, fontFamily: 'monospace', color: '#c9a84c' }}>{unit.code}</span>
-                      </div>
-                      <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 6 }}>
-                        {unit.beds} {isAr ? 'غرف' : 'Beds'} · {unit.area} م²
-                      </div>
-                      <div style={{ fontSize: 14, fontWeight: 900, color: '#10b981' }}>
-                        {unit.egpM > 0 ? `${unit.egpM.toFixed(1)} M EGP` : (isAr ? 'حسب الطلب' : 'On Request')}
-                      </div>
-                    </div>
-                    <Link
-                      href={`/properties?search=${encodeURIComponent(unit.code)}`}
+                {submittedPass.topMatches.map((unit) => {
+                  const displayBeds = unit.beds ?? unit.bedrooms ?? 0;
+                  const displayArea = unit.area ?? unit.areaSqm ?? 0;
+                  const displayPrice =
+                    unit.priceFormatted ||
+                    (unit.egpM && unit.egpM > 0
+                      ? `${unit.egpM.toFixed(1)} M EGP`
+                      : unit.price && unit.price > 0
+                        ? `${Math.round(unit.price).toLocaleString()} EGP`
+                        : isAr
+                          ? 'حسب الطلب'
+                          : 'On Request');
+                  return (
+                    <div
+                      key={unit.code || unit.id}
                       style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        marginTop: 10,
-                        padding: '6px 12px',
-                        borderRadius: 8,
-                        background: 'rgba(201, 168, 76, 0.15)',
-                        border: '1px solid rgba(201, 168, 76, 0.4)',
-                        color: '#fde047',
-                        fontSize: 11.5,
-                        fontWeight: 700,
-                        textDecoration: 'none',
+                        background: 'rgba(255, 255, 255, 0.05)',
+                        border: '1px solid rgba(201, 168, 76, 0.25)',
+                        borderRadius: 12,
+                        padding: '14px 16px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
                       }}
                     >
-                      <span>{isAr ? 'معاينة الوحدة' : 'View Unit Details'}</span>
-                      <ArrowRight style={{ width: 12, height: 12 }} />
-                    </Link>
-                  </div>
-                ))}
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                          <span style={{ fontSize: 12, fontWeight: 800, color: '#ffffff' }}>{unit.compound}</span>
+                          <span style={{ fontSize: 10.5, fontFamily: 'monospace', color: '#c9a84c' }}>{unit.code}</span>
+                        </div>
+                        <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>
+                          {unit.unitType ? `${unit.unitType} · ` : ''}
+                          {displayBeds > 0 ? `${displayBeds} ${isAr ? 'غرف' : 'Beds'}` : (isAr ? 'مواصفات متعددة' : 'Flexible beds')}
+                          {displayArea > 0 ? ` · ${displayArea} ${isAr ? 'م²' : 'm²'}` : ''}
+                        </div>
+                        {Array.isArray(unit.reasons) && unit.reasons.length > 0 && (
+                          <div style={{ fontSize: 11, color: '#38bdf8', marginBottom: 6 }}>
+                            {unit.reasons.slice(0, 2).join(' · ')}
+                          </div>
+                        )}
+                        <div style={{ fontSize: 14, fontWeight: 900, color: '#10b981' }}>
+                          {displayPrice}
+                        </div>
+                      </div>
+                      <Link
+                        href={`/properties?search=${encodeURIComponent(unit.code)}`}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          marginTop: 10,
+                          padding: '6px 12px',
+                          borderRadius: 8,
+                          background: 'rgba(201, 168, 76, 0.15)',
+                          border: '1px solid rgba(201, 168, 76, 0.4)',
+                          color: '#fde047',
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        <span>{isAr ? 'معاينة الوحدة' : 'View Unit Details'}</span>
+                        <ArrowRight style={{ width: 12, height: 12 }} />
+                      </Link>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -830,6 +896,26 @@ export default function InquiryForm({
                 );
               })}
             </div>
+
+            <div style={{ marginTop: 12 }}>
+              <input
+                type="text"
+                placeholder={isAr ? 'كمبوند أو منطقة أخرى؟ (مثال: بريفادو، تاج سيتي، اللوتس…)' : 'Other compound or zone? (e.g. Privado, Taj City, Al Lotus...)'}
+                value={customCompound}
+                onChange={(e) => setCustomCompound(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '9px 14px',
+                  borderRadius: 10,
+                  background: 'rgba(255, 255, 255, 0.04)',
+                  border: '1px solid rgba(255, 255, 255, 0.14)',
+                  color: '#ffffff',
+                  fontSize: 12.5,
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                }}
+              />
+            </div>
           </div>
 
           {/* Section 3: Unit Type, Bedrooms & Finishing */}
@@ -898,34 +984,67 @@ export default function InquiryForm({
             </div>
           </div>
 
-          {/* Section 4: Finishing Level */}
-          <div style={{ marginBottom: 28 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 800, color: '#C9A84C', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              5. {isAr ? 'مستوى التشطيب والتأثيث' : 'Finishing & Furnishing'}
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
-              {FINISHING_OPTIONS.map((f) => {
-                const isSelected = finishing === f.val;
-                return (
-                  <button
-                    key={f.val}
-                    type="button"
-                    onClick={() => setFinishing(f.val)}
-                    style={{
-                      padding: '10px 14px',
-                      borderRadius: 10,
-                      fontSize: 12.5,
-                      fontWeight: isSelected ? 800 : 500,
-                      background: isSelected ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 255, 255, 0.04)',
-                      color: isSelected ? '#34D399' : '#E2E8F0',
-                      border: isSelected ? '1px solid #10B981' : '1px solid rgba(255, 255, 255, 0.1)',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {isAr ? f.ar : f.en}
-                  </button>
-                );
-              })}
+          {/* Section 4: Finishing & Furnishing Level */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 20, marginBottom: 28 }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 800, color: '#C9A84C', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                5. {isAr ? 'مستوى التشطيب' : 'Finishing Level'}
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
+                {FINISHING_OPTIONS.map((f) => {
+                  const isSelected = finishing === f.val;
+                  return (
+                    <button
+                      key={f.val}
+                      type="button"
+                      onClick={() => setFinishing(f.val)}
+                      style={{
+                        padding: '10px 14px',
+                        borderRadius: 10,
+                        fontSize: 12.5,
+                        fontWeight: isSelected ? 800 : 500,
+                        background: isSelected ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 255, 255, 0.04)',
+                        color: isSelected ? '#34D399' : '#E2E8F0',
+                        border: isSelected ? '1px solid #10B981' : '1px solid rgba(255, 255, 255, 0.1)',
+                        cursor: 'pointer',
+                        textAlign: isAr ? 'right' : 'left',
+                      }}
+                    >
+                      {isAr ? f.ar : f.en}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 800, color: '#C9A84C', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                6. {isAr ? 'مستوى الفرش المطلوب' : 'Furnishing Preference'}
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(110px, 1fr))', gap: 8 }}>
+                {FURNISHING_OPTIONS.map((fu) => {
+                  const isSelected = furnishing === fu.val;
+                  return (
+                    <button
+                      key={fu.val}
+                      type="button"
+                      onClick={() => setFurnishing(fu.val)}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 10,
+                        fontSize: 12.5,
+                        fontWeight: isSelected ? 800 : 500,
+                        background: isSelected ? 'rgba(0, 240, 255, 0.15)' : 'rgba(255, 255, 255, 0.04)',
+                        color: isSelected ? '#00F0FF' : '#E2E8F0',
+                        border: isSelected ? '1px solid #00F0FF' : '1px solid rgba(255, 255, 255, 0.1)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {isAr ? fu.ar : fu.en}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
@@ -933,7 +1052,7 @@ export default function InquiryForm({
           <div style={{ marginBottom: 32 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <label style={{ fontSize: 13, fontWeight: 800, color: '#C9A84C', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                6. {isAr ? 'الميزانية المستهدفة' : 'Target Budget'}
+                7. {isAr ? 'الميزانية المستهدفة' : 'Target Budget'}
               </label>
               <span
                 style={{
@@ -997,7 +1116,7 @@ export default function InquiryForm({
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 20, marginBottom: 32 }}>
             <div>
               <label style={{ display: 'block', fontSize: 13, fontWeight: 800, color: '#C9A84C', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                7. {isAr ? 'مدى الجدية وتوقيت الانتقال / التعاقد' : 'Urgency & Target Timeline'}
+                8. {isAr ? 'مدى الجدية وتوقيت الانتقال / التعاقد' : 'Urgency & Target Timeline'}
               </label>
               <div style={{ display: 'flex', gap: 8 }}>
                 {URGENCY_OPTIONS.map((u) => {
@@ -1057,7 +1176,7 @@ export default function InquiryForm({
           {/* Section 7: Contact Information */}
           <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.12)', paddingTop: 28, marginBottom: 28 }}>
             <label style={{ display: 'block', fontSize: 13, fontWeight: 800, color: '#C9A84C', marginBottom: 16, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              8. {isAr ? 'بيانات التواصل لإصدار كود الخصم وإرسال الوحدات' : 'Contact Details'}
+              9. {isAr ? 'بيانات التواصل لإصدار كود الخصم وإرسال الوحدات' : 'Contact Details'}
             </label>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginBottom: 16 }}>

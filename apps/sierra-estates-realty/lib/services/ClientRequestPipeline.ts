@@ -126,15 +126,40 @@ export async function matchInventoryForRequest(input: ClientRequestInput, limit 
   };
 
   let candidates: Listing[] = [];
+  const rawRows: Record<string, unknown>[] = [];
   try {
-    const rows = await listRecords<Record<string, unknown>>('listings', {
-      where: [
-        { column: 'status', op: 'in', value: ['active', 'available'] },
-        { column: 'publish_status', op: 'eq', value: 'PUBLISHABLE' },
-      ],
-      limit: 500,
-    });
-    candidates = rows.map(toListingRecord) as unknown as Listing[];
+    const [publishableRows, harvestedRows] = await Promise.all([
+      listRecords<Record<string, unknown>>('listings', {
+        where: [
+          { column: 'status', op: 'in', value: ['active', 'available'] },
+          { column: 'publish_status', op: 'eq', value: 'PUBLISHABLE' },
+        ],
+        orderBy: { column: 'updatedAt', ascending: false },
+        limit: 500,
+      }).catch(() => []),
+      listRecords<Record<string, unknown>>('listings', {
+        where: [
+          { column: 'status', op: 'in', value: ['active', 'available'] },
+          { column: 'syncSource', op: 'eq', value: 'whatsapp-30d-harvest' },
+          { column: 'publishToClient', op: 'eq', value: true },
+        ],
+        orderBy: { column: 'updatedAt', ascending: false },
+        limit: 200,
+      }).catch(() => []),
+    ]);
+
+    const seenIds = new Set<string>();
+    for (const r of [...publishableRows, ...harvestedRows]) {
+      const city = String(r.city ?? '').trim().toLowerCase();
+      const currency = String(r.priceCurrency ?? r.price_currency ?? '').trim().toLowerCase();
+      if (city === 'dubai' || currency === 'aed') continue;
+      const key = String(r.code ?? r.unitCode ?? r.id ?? '');
+      if (key && !seenIds.has(key)) {
+        seenIds.add(key);
+        rawRows.push(r);
+      }
+    }
+    candidates = rawRows.map(toListingRecord) as unknown as Listing[];
   } catch (err) {
     logger.warn(`[ClientRequestPipeline] Supabase listing read failed: ${err instanceof Error ? err.message : err}`);
   }
