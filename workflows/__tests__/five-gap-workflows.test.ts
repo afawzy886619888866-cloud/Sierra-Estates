@@ -235,7 +235,7 @@ describe('Gap Workflow 3: 04-email-sender/send.js', () => {
       property_id: 'SE-SL-MVD-77',
     });
     expect(rendered.subject).toContain('Villa in Mivida');
-    expect(rendered.html).toContain('https://sierra-estates.net/listings/SE-SL-MVD-77');
+    expect(rendered.html).toContain('https://sierra-estates.net/property/SE-SL-MVD-77');
     expect(rendered.html).toContain('25,000,000 EGP');
   });
 });
