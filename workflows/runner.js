@@ -119,6 +119,7 @@ const SLUGS = [
   'github-daily-radar',
   'idle-self-improve',
   'rag-zero-hit-harvest',
+  'rag-accuracy-gate',
 ];
 
 // Host role — two-host parallel outreach (Oct 2026). Comma-separated slugs
@@ -169,6 +170,7 @@ const SCRIPTS = {
   'github-daily-radar': '__builtin_github_daily_radar__',
   'idle-self-improve': '__builtin_idle_self_improve__',
   'rag-zero-hit-harvest': '__builtin_rag_zero_hit_harvest__',
+  'rag-accuracy-gate': '__builtin_rag_accuracy_gate__',
 };
 
 const BUILTIN_SLUGS = new Set([
@@ -177,6 +179,7 @@ const BUILTIN_SLUGS = new Set([
   '__builtin_github_daily_radar__',
   '__builtin_idle_self_improve__',
   '__builtin_rag_zero_hit_harvest__',
+  '__builtin_rag_accuracy_gate__',
 ]);
 
 function getGatewayAuthHeaders() {
@@ -438,6 +441,34 @@ async function runWorkflow(slug, trigger = 'cron') {
         const killer = setTimeout(() => {
           try { child.kill('SIGKILL'); } catch (_e) {}
         }, 60000);
+        child.on('exit', (code, signal) => {
+          clearTimeout(killer);
+          resolve({ code, signal, out: out.slice(-4000), err: errOut.slice(-4000) });
+        });
+        child.on('error', (e) => {
+          clearTimeout(killer);
+          resolve({ code: -1, signal: null, out: '', err: e.message });
+        });
+      });
+    } else if (scriptRel === '__builtin_rag_accuracy_gate__') {
+      // Daily 05:30 Cairo: fetch the live /api/internal/run-harness report,
+      // write the RAG gate report file, then run rag:check against it —
+      // an accuracy breach fails this workflow instead of logging into the void.
+      const repoRoot = path.resolve(WF_DIR, '..');
+      const gateScript = path.join(repoRoot, 'scripts', 'rag-accuracy-gate.mjs');
+      exit = await new Promise((resolve) => {
+        const child = spawn(process.execPath, [gateScript], {
+          cwd: repoRoot,
+          env: process.env,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        let out = '';
+        let errOut = '';
+        child.stdout.on('data', (d) => { out += d.toString(); });
+        child.stderr.on('data', (d) => { errOut += d.toString(); });
+        const killer = setTimeout(() => {
+          try { child.kill('SIGKILL'); } catch (_e) {}
+        }, 300000);
         child.on('exit', (code, signal) => {
           clearTimeout(killer);
           resolve({ code, signal, out: out.slice(-4000), err: errOut.slice(-4000) });
@@ -1623,6 +1654,14 @@ async function main() {
       name_ar: 'حصاد إشارات البحث الفارغة اليومي',
       description: 'Daily 05:00 Cairo ($0): aggregates rag-zero-hit observations from Super Broker Memory into durable demand insights (pnpm rag:harvest -- --write).',
       schedule: '0 5 * * *',
+      category: 'intelligence',
+    },
+    {
+      slug: 'rag-accuracy-gate',
+      name: 'Daily $0 RAG Accuracy Gate',
+      name_ar: 'بوابة دقة البحث اليومية',
+      description: 'Daily 05:30 Cairo ($0): fetches the live /api/internal/run-harness report, writes the RAG gate report file, and runs pnpm rag:check against it — a real accuracy breach fails the workflow (honest skip when credentials are absent, never a fabricated pass).',
+      schedule: '30 5 * * *',
       category: 'intelligence',
     },
   ];
