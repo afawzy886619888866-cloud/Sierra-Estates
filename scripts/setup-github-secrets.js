@@ -12,6 +12,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -19,10 +20,22 @@ import dotenv from 'dotenv';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-dotenv.config({ path: path.resolve(__dirname, '../.env.local') });
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
-dotenv.config({ path: path.resolve(__dirname, '../apps/sierra-estates-realty/.env.local') });
-dotenv.config({ path: path.resolve(__dirname, '../workflows/.env') });
+for (const relPath of [
+  '../.env.local',
+  '../.env',
+  '../apps/sierra-estates-realty/.env.local',
+  '../workflows/.env',
+]) {
+  const fullPath = path.resolve(__dirname, relPath);
+  if (!fs.existsSync(fullPath)) continue;
+  const parsed = dotenv.parse(fs.readFileSync(fullPath, 'utf8'));
+  for (const [k, v] of Object.entries(parsed)) {
+    const val = typeof v === 'string' ? v.trim() : '';
+    if (val && !(process.env[k] && process.env[k].trim())) {
+      process.env[k] = val;
+    }
+  }
+}
 
 // Remove GITHUB_TOKEN / GH_TOKEN from env so gh CLI uses the authenticated keyring
 delete process.env.GITHUB_TOKEN;
@@ -41,6 +54,7 @@ const DEFAULT_REPOS = [
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');
 const ALL_REPOS = args.includes('--all-repos');
+const ONLY_SECRETS = args.includes('--only-secrets');
 const repoFlagIndex = args.indexOf('--repo');
 const customRepo = repoFlagIndex >= 0 ? args[repoFlagIndex + 1] : '';
 
@@ -253,6 +267,8 @@ if (!DRY_RUN) {
 
 for (const repo of TARGET_REPOS) {
   console.log(`\n=== Target Repository: ${repo} ${DRY_RUN ? '(DRY RUN)' : ''} ===`);
-  for (const key of VARIABLES) setGitHubValue(repo, 'variable', key);
+  if (!ONLY_SECRETS) {
+    for (const key of VARIABLES) setGitHubValue(repo, 'variable', key);
+  }
   for (const key of SECRETS) setGitHubValue(repo, 'secret', key);
 }
