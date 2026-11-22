@@ -209,7 +209,6 @@ const SEED_PATH = path.resolve(__dirname, '..', '..', 'config', 'layla-scripts.s
 
 function loadSeedScripts() {
   try {
-    // eslint-disable-next-line import/no-dynamic-require
     const seed = require(SEED_PATH);
     const map = new Map();
     for (const s of Array.isArray(seed.scripts) ? seed.scripts : []) map.set(s.key, s);
