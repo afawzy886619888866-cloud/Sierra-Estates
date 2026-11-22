@@ -9,11 +9,34 @@ import { COLLECTIONS, type Lead, type Unit } from '../models/schema';
 import { GoogleAIService } from '../server/google-ai';
 import { TelegramAlertService } from './telegram-alert-service';
 import { MemoryService } from './memory-service';
+import { captureZeroHitQuery } from './rag-zero-hit-capture';
 
 export interface MatchResult {
   unitId: string;
   matchScore: number;
   matchReason: string;
+}
+
+/** Non-PII demand criteria of a lead — safe for memory capture (privacy lock). */
+function leadCriteriaSummary(lead: Lead): { queryText: string; filters: Record<string, unknown> } {
+  const filters = {
+    preferredPropertyType: lead.preferredPropertyType ?? null,
+    preferredLocations: lead.preferredLocations ?? [],
+    preferredBedrooms: lead.preferredBedrooms ?? null,
+    budgetMax: lead.budgetMax ?? lead.budget ?? null,
+  };
+  const queryText = [
+    ...(Array.isArray(filters.preferredLocations) ? filters.preferredLocations : []),
+    String(filters.preferredPropertyType ?? ''),
+    filters.preferredBedrooms ? `${filters.preferredBedrooms}BR` : '',
+    typeof filters.budgetMax === 'number' || typeof filters.budgetMax === 'string'
+      ? `budget ${filters.budgetMax} EGP`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .trim() || 'unspecified lead criteria';
+  return { queryText, filters };
 }
 
 /**
@@ -31,11 +54,21 @@ export async function runMatchingForLead(leadId: string): Promise<MatchResult[]>
     limit: 20, // Heuristic limit for AI processing
   });
 
-  if (candidateUnits.length === 0) return [];
+  if (candidateUnits.length === 0) {
+    // Flywheel step 1: remember unsatisfied demand (PII-scrubbed, best-effort).
+    const { queryText, filters } = leadCriteriaSummary(lead);
+    await captureZeroHitQuery({ queryText, surface: 'matching-engine', reason: 'zero-hit', filters });
+    return [];
+  }
 
   // 3. AI Scoring Logic
   // We use the OpenClaw gateway to perform sophisticated comparison
   const matches = await scoreMatchesWithAI(lead, candidateUnits);
+
+  if (matches.length === 0) {
+    const { queryText, filters } = leadCriteriaSummary(lead);
+    await captureZeroHitQuery({ queryText, surface: 'matching-engine', reason: 'low-confidence', filters });
+  }
 
   // 4. Update Lead with new matches
   // `aiProfiling` is one JSONB column, so the dotted paths become a merge onto
