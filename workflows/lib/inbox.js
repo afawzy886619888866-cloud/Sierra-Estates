@@ -844,7 +844,7 @@ async function handleInboundListingDrop(message) {
     try {
       await gateway.sendText(replyTarget, confirmationMsg, { timeoutMs: 8000 });
       replySent = true;
-    } catch (err) {
+    } catch (_err) {
       // Gateway not immediately online — enqueue in Supabase whatsapp_queue so it sends as soon as ready
       if (sb && replyTarget) {
         await requestJson(`${sb.url}/rest/v1/whatsapp_queue`, {

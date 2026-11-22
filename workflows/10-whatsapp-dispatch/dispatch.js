@@ -10,7 +10,6 @@ const path = require('path');
 const { loadWorkflowEnv } = require('../lib/google-sheets');
 loadWorkflowEnv(path.join(__dirname, '..'));
 const { GatewayClient, requestJson } = require('../lib/gateway-client');
-const { loadOptOutSet } = require('../lib/inbox');
 const { getMergedOptOutDigits } = require('../lib/opt-out-guard');
 const { toLocalPhone } = require('../lib/phone-utils');
 

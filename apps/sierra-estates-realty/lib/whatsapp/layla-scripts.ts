@@ -165,6 +165,21 @@ export function validateLaylaScriptInput(input: {
 
 function safeSupabase() {
   try {
+    const isMock = Boolean(
+      (getSupabaseAdmin as unknown as { _isMockFunction?: boolean })?._isMockFunction,
+    );
+    if (!isMock) {
+      const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+      const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
+      if (
+        !url ||
+        !key ||
+        /^(test-service-role-key|test-anon-key|undefined|null)$/i.test(key) ||
+        /example\.supabase\.co/i.test(url)
+      ) {
+        return null;
+      }
+    }
     if (typeof isSupabaseAdminConfigured === 'function' && !isSupabaseAdminConfigured()) {
       return null;
     }
