@@ -29,6 +29,21 @@ async function main() {
       console.log(`       Errors: ${r.validationErrors.join(', ')}`);
     }
   }
+
+  const freeEnvCandidates = [
+    'GEMINI_API_KEY',
+    'GOOGLE_GENAI_API_KEY',
+    'GROQ_API_KEY',
+    'CEREBRAS_API_KEY',
+    'OPENROUTER_API_KEY',
+    'CLOUDFLARE_AI_API_TOKEN',
+  ];
+  const configuredFreeEnvNames = freeEnvCandidates.filter((name) => Boolean(process.env[name]?.trim()));
+  console.log('------------------------------------------------------');
+  console.log(
+    `Free LLM Env Keys Detected: ${configuredFreeEnvNames.length ? configuredFreeEnvNames.join(', ') : 'none (Pollinations keyless fallback only)'}`
+  );
+  console.log('Live RAG + API Factory Endpoint: /api/internal/run-harness (idle cron: /api/cron/idle-self-improve)');
   console.log('======================================================\n');
 
   if (report.overallScore < 0.75) {

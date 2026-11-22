@@ -114,6 +114,9 @@ const SLUGS = [
   '13-paced-outreach',
   'number-verifier',
   'owner-feedback-registry',
+  'archived-groups-harvest',
+  'github-daily-radar',
+  'idle-self-improve',
 ];
 
 // Host role — two-host parallel outreach (Oct 2026). Comma-separated slugs
@@ -159,13 +162,37 @@ const SCRIPTS = {
   '13-paced-outreach': '13-paced-outreach/paced-outreach.js',
   'number-verifier': '11-number-verifier/verify.js',
   'owner-feedback-registry': 'lib/owner-feedback-registry.js',
+  'archived-groups-harvest': '__builtin_archived_groups_harvest__',
+  'github-daily-radar': '__builtin_github_daily_radar__',
+  'idle-self-improve': '__builtin_idle_self_improve__',
 };
+
+const BUILTIN_SLUGS = new Set([
+  '__builtin_archived_groups_harvest__',
+  '__builtin_github_daily_radar__',
+  '__builtin_idle_self_improve__',
+]);
+
+function getGatewayAuthHeaders() {
+  const gwKey = process.env.OPENWA_ADMIN_API_KEY
+    || process.env.WHATSAPP_API_KEY
+    || process.env.OPENWA_API_KEY
+    || process.env.OPENWA_OPERATOR_KEY
+    || process.env.WHATSAPP_API_TOKEN
+    || process.env.RUNNER_API_KEY
+    || '';
+  return {
+    'Content-Type': 'application/json',
+    ...(gwKey ? { 'x-api-key': gwKey } : {}),
+  };
+}
 
 const running = new Set(); // slugs currently executing
 const lastFiredMinute = new Map(); // slug → "YYYY-MM-DD HH:MM" already handled
 const lastFiredHour = new Map(); // slug → "YYYY-MM-DD-HH" already handled for hourly active slots
 const manualQueue = new Map(); // slug → trigger origin ('cron' | 'manual' | 'studio')
 let lastOutreachFinishedAt = 0;
+let lastDueRentedCheckDate = '';
 const lastFiredTwoHour = new Map(); // slug → "YYYY-MM-DD-HH"
 const startedAt = Date.now();
 
@@ -252,7 +279,7 @@ async function runWorkflow(slug, trigger = 'cron') {
   // whose persisted status is not 'active' — a paused/draft workflow can only
   // be executed through the authenticated explicit POST /run endpoint by a
   // human operator (deliberate emergency action, honestly labelled).
-  const AUTOMATIC_TRIGGERS = new Set(['cron', 'hourly-window', '30m-window', 'studio', 'run-requested']);
+  const AUTOMATIC_TRIGGERS = new Set(['cron', 'hourly-window', '30m-window', 'studio', 'run-requested', 'due-rented-followup']);
   if (AUTOMATIC_TRIGGERS.has(trigger) && sb.configured()) {
     try {
       const current = await sb.getWorkflows([slug]);
@@ -290,15 +317,91 @@ async function runWorkflow(slug, trigger = 'cron') {
       log(`${slug}: initial state.save failed: ${saveErr.message}`);
     }
 
-    const exit = await new Promise((resolve) => {
-      const childArgs = (slug === 'paced-outreach' || slug === '13-paced-outreach')
-        ? [path.join(WF_DIR, scriptRel), '--once']
-        : [path.join(WF_DIR, scriptRel)];
-      const child = spawn('node', childArgs, {
-        cwd: WF_DIR,
-        env: process.env,
-        stdio: ['ignore', 'pipe', 'pipe'],
+    let exit = null;
+    if (scriptRel === '__builtin_archived_groups_harvest__') {
+      const gwUrl = (process.env.WHATSAPP_API_URL || 'http://127.0.0.1:2785').replace(/\/+$/, '');
+      const lookbackDays = parseInt(process.env.WF_ARCHIVED_HARVEST_DAYS || '45', 10);
+      try {
+        const resp = await fetch(`${gwUrl}/api/harvester/scrape-archived`, {
+          method: 'POST',
+          headers: getGatewayAuthHeaders(),
+          body: JSON.stringify({ days: lookbackDays, includeAllArchivedGroups: true }),
+          signal: AbortSignal.timeout(120000),
+        });
+        const txt = await resp.text();
+        if (resp.ok) {
+          manualQueue.set('broker-sync', trigger);
+          manualQueue.set('sheets-supabase-sync', trigger);
+          exit = { code: 0, signal: null, out: `SUMMARY ${txt}`, err: '' };
+        } else {
+          exit = { code: resp.status === 503 ? 2 : 1, signal: null, out: txt, err: `HTTP ${resp.status}` };
+        }
+      } catch (hErr) {
+        exit = { code: 1, signal: null, out: '', err: hErr.message };
+      }
+    } else if (scriptRel === '__builtin_github_daily_radar__') {
+      const radarScript = path.resolve(WF_DIR, '..', 'scripts', 'ops', 'github-daily-radar.mjs');
+      exit = await new Promise((resolve) => {
+        const child = spawn('node', [radarScript], {
+          cwd: path.resolve(WF_DIR, '..'),
+          env: process.env,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        let out = '';
+        let errOut = '';
+        child.stdout.on('data', (d) => { out += d.toString(); });
+        child.stderr.on('data', (d) => { errOut += d.toString(); });
+        const killer = setTimeout(() => {
+          try { child.kill('SIGKILL'); } catch (_) {}
+        }, 60000);
+        child.on('exit', (code, signal) => {
+          clearTimeout(killer);
+          resolve({ code, signal, out: out.slice(-4000), err: errOut.slice(-4000) });
+        });
+        child.on('error', (e) => {
+          clearTimeout(killer);
+          resolve({ code: -1, signal: null, out: '', err: e.message });
+        });
       });
+    } else if (scriptRel === '__builtin_idle_self_improve__') {
+      const cronSecret = process.env.CRON_SECRET || '';
+      const baseUrl = (process.env.SIERRA_API_URL || 'https://sierra-estates.net').replace(/\/+$/, '');
+      if (!cronSecret) {
+        log('idle-self-improve skipped: CRON_SECRET is unset');
+        exit = { code: 0, signal: null, out: 'SUMMARY {"skipped":true,"reason":"CRON_SECRET_unset"}', err: '' };
+      } else {
+        try {
+          const resp = await fetch(`${baseUrl}/api/cron/idle-self-improve`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${cronSecret}`,
+            },
+            signal: AbortSignal.timeout(60000),
+          });
+          const txt = await resp.text();
+          exit = resp.ok
+            ? { code: 0, signal: null, out: `SUMMARY ${txt.slice(0, 3500)}`, err: '' }
+            : { code: 1, signal: null, out: txt.slice(0, 1000), err: `HTTP ${resp.status}` };
+        } catch (iErr) {
+          exit = { code: 1, signal: null, out: '', err: iErr.message };
+        }
+      }
+    } else {
+      exit = await new Promise((resolve) => {
+        const childArgs = (slug === 'paced-outreach' || slug === '13-paced-outreach')
+          ? [path.join(WF_DIR, scriptRel), '--once']
+          : (trigger === 'due-rented-followup' && slug === 'owner-outreach')
+            ? [path.join(WF_DIR, scriptRel), '--due-rented']
+            : [path.join(WF_DIR, scriptRel)];
+        const childEnv = trigger === 'due-rented-followup'
+          ? { ...process.env, RECONTACT_DUE_ONLY: '1', WF_SHEET_DEDUPE: '0' }
+          : process.env;
+        const child = spawn('node', childArgs, {
+          cwd: WF_DIR,
+          env: childEnv,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
       let out = '';
       let errOut = '';
       const cap = (s) => s.length > 8000 ? `${s.slice(0, 8000)}…[truncated]` : s;
@@ -327,7 +430,8 @@ async function runWorkflow(slug, trigger = 'cron') {
         clearTimeout(killer);
         resolve({ code: -1, signal: null, out: '', err: `spawn error: ${e.message}` });
       });
-    });
+      });
+    }
 
     const durationMs = Date.now() - started;
     const combined = `${exit.out}\n${exit.err}`.trim();
@@ -391,6 +495,16 @@ async function runWorkflow(slug, trigger = 'cron') {
     running.delete(slug);
     if (slug === 'owner-outreach') {
       lastOutreachFinishedAt = Date.now();
+      try {
+        const batchMarker = path.join(state.STATE_DIR, 'outreach-last-batch.json');
+        const prev = fs.existsSync(batchMarker) ? JSON.parse(fs.readFileSync(batchMarker, 'utf8')) : {};
+        fs.writeFileSync(batchMarker, JSON.stringify({
+          ...prev,
+          finishedAt: new Date(lastOutreachFinishedAt).toISOString(),
+          trigger,
+          processed: false,
+        }, null, 2), 'utf8');
+      } catch (_) {}
     }
   }
 }
@@ -546,6 +660,55 @@ async function schedulerTick() {
 
   const now = new Date();
   const minuteKey = `${now.toISOString().slice(0, 16)}`;
+
+  // ── Post-outreach 2-hour reply wait cycle & due-rented Next_Available_Date re-contact ──
+  try {
+    const batchWaitMs = parseInt(process.env.WF_POST_OUTREACH_WAIT_MS || String(2 * 3600 * 1000), 10);
+    const batchFile = path.join(state.STATE_DIR, 'outreach-last-batch.json');
+    if (fs.existsSync(batchFile)) {
+      const b = JSON.parse(fs.readFileSync(batchFile, 'utf8'));
+      const finishedMs = b?.finishedAt ? Date.parse(b.finishedAt) : 0;
+      if (finishedMs > 0 && !b.processed && Date.now() - finishedMs >= batchWaitMs) {
+        b.processed = true;
+        b.processedAt = new Date().toISOString();
+        fs.writeFileSync(batchFile, JSON.stringify(b, null, 2), 'utf8');
+        log('2-hour post-outreach wait elapsed — queueing classification & Sheet/Supabase sync');
+        if (!manualQueue.has('outreach-2h-digest')) manualQueue.set('outreach-2h-digest', 'cron');
+        if (!manualQueue.has('owner-feedback-registry')) manualQueue.set('owner-feedback-registry', 'cron');
+        if (!manualQueue.has('sheets-supabase-sync')) manualQueue.set('sheets-supabase-sync', 'cron');
+      }
+    }
+
+    const cairoParts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Cairo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      hour12: false,
+    }).formatToParts(now);
+    const cairoDateToday = `${cairoParts.find((p) => p.type === 'year')?.value}-${cairoParts.find((p) => p.type === 'month')?.value}-${cairoParts.find((p) => p.type === 'day')?.value}`;
+    const cairoHrNow = parseInt(cairoParts.find((p) => p.type === 'hour')?.value || '0', 10) % 24;
+    if (cairoHrNow >= 9 && cairoHrNow < 21 && lastDueRentedCheckDate !== cairoDateToday) {
+      lastDueRentedCheckDate = cairoDateToday;
+      const regFile = path.join(state.STATE_DIR, 'owner-feedback-registry.json');
+      const outreachActiveRow = rowBySlug.get('owner-outreach');
+      if (fs.existsSync(regFile) && outreachActiveRow && String(outreachActiveRow.status || '').toLowerCase() === 'active') {
+        const regData = JSON.parse(fs.readFileSync(regFile, 'utf8'));
+        const entries = Array.isArray(regData?.registry) ? regData.registry : (Array.isArray(regData) ? regData : []);
+        const hasDueRented = entries.some((e) => {
+          const nd = String(e?.nextAvailableDate || e?.next_available_date || '').slice(0, 10);
+          return /^\d{4}-\d{2}-\d{2}$/.test(nd) && nd <= cairoDateToday && !e?.recontactedAt;
+        });
+        if (hasDueRented && !running.has('owner-outreach') && !manualQueue.has('owner-outreach')) {
+          log(`Due Next_Available_Date rented owner(s) detected (${cairoDateToday}) — queueing follow-up`);
+          manualQueue.set('owner-outreach', 'due-rented-followup');
+        }
+      }
+    }
+  } catch (postErr) {
+    log(`post-outreach / due-rented check error: ${postErr.message}`);
+  }
 
   for (const row of rows) {
     const slug = row.slug;
@@ -985,6 +1148,38 @@ setInterval(tick,5000);
         return json(res, 200, { ok: true, slug: logsMatch[1], history: state.tail(logsMatch[1], n) });
       }
 
+      // ── Manual Triggers for 45-Day Archived Groups Harvest & Existing Owner DM Replies ──
+      if (p === '/api/harvester/run-archived' && req.method === 'POST') {
+        if (!authorized(req)) { deny(res, req); return; }
+        const out = await runWorkflow('archived-groups-harvest', 'manual');
+        return json(res, out?.exitKind === 'ok' ? 200 : 202, { ok: out?.exitKind === 'ok', result: out });
+      }
+
+      if (p === '/api/harvester/run-owner-replies' && req.method === 'POST') {
+        if (!authorized(req)) { deny(res, req); return; }
+        const gwUrl = (process.env.WHATSAPP_API_URL || 'http://127.0.0.1:2785').replace(/\/+$/, '');
+        let raw = '{}';
+        try { raw = await readBody(req, 64 * 1024); } catch (_) {}
+        const resp = await fetch(`${gwUrl}/api/harvester/harvest-owner-replies`, {
+          method: 'POST',
+          headers: getGatewayAuthHeaders(),
+          body: raw || '{}',
+          signal: AbortSignal.timeout(30000),
+        });
+        const parsed = await resp.json().catch(() => ({ ok: false }));
+        if (resp.ok) {
+          manualQueue.set('owner-feedback-registry', 'manual');
+          manualQueue.set('sheets-supabase-sync', 'manual');
+        }
+        return json(res, resp.status, parsed);
+      }
+
+      if (p === '/api/harvester/run-github-radar' && req.method === 'POST') {
+        if (!authorized(req)) { deny(res, req); return; }
+        const out = await runWorkflow('github-daily-radar', 'manual');
+        return json(res, out?.exitKind === 'ok' ? 200 : 202, { ok: out?.exitKind === 'ok', result: out });
+      }
+
       // ── Inbound WhatsApp webhook target (gateway → runner, same box) ──
       if (p === '/api/inbound' && req.method === 'POST') {
         if (!authorized(req)) { deny(res, req); return; }
@@ -992,6 +1187,37 @@ setInterval(tick,5000);
         let body = null;
         try { body = JSON.parse(raw); } catch (_) { body = { raw: String(raw).slice(0, 2000) } }
         const out = await inbox.handleInbound(body);
+
+        // Optional 3-branch DM auto-reply hook (guarded cleanly for parallel GLM Track B helpers)
+        try {
+          const msgObj = body?.data || body || {};
+          const textBody = String(msgObj.body || msgObj.caption || msgObj.text || '').trim();
+          const sessionId = String(body?.sessionId || body?.session || '').trim() || null;
+          if (!out?.isGroup && !msgObj.fromMe && textBody && out?.chatId && process.env.WF_AUTO_REPLY_ENABLED !== '0') {
+            const reportMod = require('./lib/daily-outreach-report');
+            const regMod = require('./lib/owner-feedback-registry');
+            if (typeof regMod?.buildAutoReplyDecision === 'function' && typeof reportMod?.classifyReply === 'function') {
+              const classification = reportMod.classifyReply(textBody);
+              if (classification && classification.category !== 'opt_out' && classification !== 'opt_out') {
+                const decision = await regMod.buildAutoReplyDecision({
+                  classification,
+                  chatId: out.chatId,
+                  text: textBody,
+                  askStructuredDetails: process.env.WF_ASK_STRUCTURED_DETAILS !== '0',
+                });
+                const replyText = typeof decision === 'string' ? decision : (decision?.replyText || null);
+                if (replyText) {
+                  await gw.sendText(out.chatId, replyText, { sessionId }).catch((sErr) => {
+                    log(`auto-reply send failed: ${sErr.message}`);
+                  });
+                }
+              }
+            }
+          }
+        } catch (replyErr) {
+          log(`auto-reply hook warning: ${replyErr.message}`);
+        }
+
         return json(res, 202, { ok: true, ...out });
       }
 
@@ -1299,9 +1525,37 @@ async function main() {
       schedule: '15 */2 * * *',
       category: 'outreach',
     },
+    {
+      slug: 'archived-groups-harvest',
+      name: 'Archived Real Estate Groups 45-Day Harvester',
+      name_ar: 'حصاد المجموعات العقارية المؤرشفة (45 يوم)',
+      description: 'Twice weekly (Sun & Wed 04:00 Cairo): scans archived WhatsApp real-estate groups from the last 45 days across all ready lines and syncs extracted listings to Sheet, Supabase, Map, and Shared Memory.',
+      schedule: '0 4 * * 0,3',
+      category: 'harvester',
+    },
+    {
+      slug: 'github-daily-radar',
+      name: 'Daily GitHub $0 OSS & Agent Skills Radar',
+      name_ar: 'رادار جيت هاب اليومي للأدوات المجانية والمهارات',
+      description: 'Daily 06:00 Cairo ($0): searches permissively licensed OSS repos, Cloudflare/Supabase RAG optimizations, and agent skills and publishes findings to Unified Brain.',
+      schedule: '0 6 * * *',
+      category: 'intelligence',
+    },
+    {
+      slug: 'idle-self-improve',
+      name: 'Daily $0 Idle Self-Improvement & RAG Audit',
+      name_ar: 'التحسين الذاتي اليومي المجاني ومراجعة البحث',
+      description: 'Daily 03:30 Cairo ($0): runs RAG + DeepSeek benchmarks with free quota failover and persists diagnostic recommendations to Unified Brain.',
+      schedule: '30 3 * * *',
+      category: 'intelligence',
+    },
   ];
   for (const g of GUARDIANS) {
     try {
+      const scriptEntry = SCRIPTS[g.slug];
+      const sourcePath = scriptEntry && !BUILTIN_SLUGS.has(scriptEntry)
+        ? `workflows/${scriptEntry}`
+        : `workflows/runner.js#${g.slug}`;
       const seeded = await sb.upsertWorkflowRow({
         slug: g.slug,
         name: g.name,
@@ -1311,7 +1565,7 @@ async function main() {
         schedule: g.schedule,
         category: g.category,
         trigger_type: 'cron',
-        source_path: `workflows/${SCRIPTS[g.slug]}`,
+        source_path: sourcePath,
       });
       if (seeded) log(`${g.slug} row present in workflows registry`);
     } catch (e) {

@@ -11,6 +11,7 @@ const { loadWorkflowEnv } = require('../lib/google-sheets');
 loadWorkflowEnv(path.join(__dirname, '..'));
 const { GatewayClient, requestJson } = require('../lib/gateway-client');
 const { loadOptOutSet } = require('../lib/inbox');
+const { getMergedOptOutDigits } = require('../lib/opt-out-guard');
 const { toLocalPhone } = require('../lib/phone-utils');
 
 const SB_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
@@ -90,7 +91,9 @@ async function run() {
   }
 
   console.log(`[whatsapp-dispatch] Found ${jobs.length} candidate jobs in queue.`);
-  const optedOut = loadOptOutSet();
+  // STRICT gatekeeper set: local ledger + canonical Supabase opt_out registry
+  // (admin manual blocks included) — merged, 60s cached (Phase 2).
+  const optedOut = await getMergedOptOutDigits();
 
   for (const job of jobs) {
     const phone = String(job.recipient_phone || '');

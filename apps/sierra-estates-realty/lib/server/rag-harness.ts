@@ -6,6 +6,7 @@ import {
   GEMINI_EMBEDDING_MODEL,
 } from '@/lib/server/gemini-embeddings';
 import { evaluateRagThresholds, RAG_DEFAULT_THRESHOLDS } from '@/lib/server/rag-thresholds';
+import { routeWithFreeQuota } from '@/lib/llm/agent-router';
 
 export { evaluateRagThresholds, RAG_DEFAULT_THRESHOLDS };
 export type { RagThresholds, RagGateReport, RagGateResult, RagGateStatus } from '@/lib/server/rag-thresholds';
@@ -128,6 +129,16 @@ export interface RagCategoryBreakdown {
   mrr: number;
 }
 
+export interface RagFreeLlmAudit {
+  attempted: boolean;
+  ok: boolean;
+  provider?: string;
+  model?: string;
+  summary?: string;
+  suggestedFixes?: string[];
+  error?: string;
+}
+
 export interface RagHarnessReport {
   configured: boolean;
   blocker?: string;
@@ -144,6 +155,7 @@ export interface RagHarnessReport {
   p95LatencyMs: number;
   categoryBreakdown: Partial<Record<RagQueryCategory, RagCategoryBreakdown>>;
   ranAt: string;
+  freeLlmAudit?: RagFreeLlmAudit;
 }
 
 interface MatchRow {
@@ -163,6 +175,7 @@ function percentile95(latenciesMs: number[]): number {
  */
 export async function runRagRetrievalHarness(
   queries: RagHarnessQuery[] = RAG_BENCHMARK_QUERIES,
+  options: { includeFreeLlmAudit?: boolean } = {},
 ): Promise<RagHarnessReport> {
   const ranAt = new Date().toISOString();
   const base = {
@@ -264,6 +277,65 @@ export async function runRagRetrievalHarness(
   }
 
   const accuracy = scenarios.length > 0 ? Number((passedCount / scenarios.length).toFixed(4)) : 0;
+
+  let freeLlmAudit: RagFreeLlmAudit | undefined;
+  const weakScenarios = scenarios.filter((s) => !s.passed || (s.topSimilarity ?? 0) < 0.55);
+  if (options.includeFreeLlmAudit && weakScenarios.length > 0) {
+    try {
+      const llmRes = await routeWithFreeQuota({
+        agent: 'rag-harness',
+        task: 'rag-gap-diagnosis',
+        preferFast: true,
+        jsonMode: true,
+        maxTokens: 350,
+        temperature: 0.2,
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You are a $0 PropTech RAG Engineer for Sierra Estates New Cairo. Diagnose weak retrieval scenarios and return JSON { "summary": string, "suggestedFixes": string[] } referencing only the scenarios given.',
+          },
+          {
+            role: 'user',
+            content: JSON.stringify({
+              accuracy,
+              weakScenarios: weakScenarios.map((w) => ({
+                id: w.id,
+                expectedCompound: w.expectedCompound,
+                topCompound: w.topCompound,
+                topSimilarity: w.topSimilarity,
+                note: w.note,
+              })),
+            }),
+          },
+        ],
+      });
+      if (llmRes.ok) {
+        let parsed: { summary?: string; suggestedFixes?: string[] } = {};
+        try {
+          parsed = JSON.parse(llmRes.content) as { summary?: string; suggestedFixes?: string[] };
+        } catch {
+          parsed = { summary: llmRes.content.slice(0, 300) };
+        }
+        freeLlmAudit = {
+          attempted: true,
+          ok: true,
+          provider: llmRes.provider,
+          model: llmRes.model,
+          summary: parsed.summary ?? llmRes.content.slice(0, 300),
+          suggestedFixes: Array.isArray(parsed.suggestedFixes) ? parsed.suggestedFixes.slice(0, 5) : [],
+        };
+      } else {
+        freeLlmAudit = { attempted: true, ok: false, error: llmRes.error };
+      }
+    } catch (auditErr) {
+      freeLlmAudit = {
+        attempted: true,
+        ok: false,
+        error: auditErr instanceof Error ? auditErr.message : 'free_llm_audit_failed',
+      };
+    }
+  }
   return {
     configured: true,
     model: GEMINI_EMBEDDING_MODEL,
@@ -276,5 +348,6 @@ export async function runRagRetrievalHarness(
     p95LatencyMs: percentile95(scenarios.map((s) => s.latencyMs)),
     categoryBreakdown,
     ranAt,
+    ...(freeLlmAudit ? { freeLlmAudit } : {}),
   };
 }

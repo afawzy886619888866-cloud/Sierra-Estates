@@ -27,6 +27,14 @@ const { loadWorkflowEnv, createSheetsClient } = require('./google-sheets');
 const { GatewayClient, requestJson } = require('./gateway-client');
 const { generateListingContent } = require('./listing-copywriter');
 const { studyCustomerChat, extractClientNeeds } = require('./customer-chat-learner');
+const {
+  isOptOutText,
+  recordOptOutSupabase,
+  cancelPendingFollowUps,
+  getMergedOptOutDigits,
+  isOptedOutDigits,
+  botScriptFor,
+} = require('./opt-out-guard');
 
 loadWorkflowEnv(path.resolve(__dirname, '..'));
 
@@ -151,8 +159,8 @@ function classifyOwnerReply(rawText) {
     .replace(/[أإآ]/g, 'ا')
     .replace(/ة/g, 'ه');
 
-  // 1. Explicit opt-out ("إلغاء", "الغاء", "stop", "unsubscribe")
-  if (/(?:^|\s)(الغاء|توقف|ازعاج|عدم ارسال|stop|unsubscribe|opt\s*out)(?:\s|$|[.!؟,])/i.test(normalized)) {
+  // 1. Explicit opt-out ("إلغاء", "الغاء", "الالغاء", "توقف", "stop", "unsubscribe")
+  if (isOptOutText(text)) {
     return 'opt_out';
   }
 
@@ -285,8 +293,45 @@ async function handleDirectOwnerReply(message) {
   const suffix9 = e164.replace(/\D/g, '').slice(-9);
 
   if (intent === 'opt_out') {
+    const mergedBefore = await getMergedOptOutDigits(STATE_DIR);
+    const wasAlreadyOptedOut = isOptedOutDigits(e164, mergedBefore);
     recordOptOut(e164, message.chatId, message.body);
+    await recordOptOutSupabase({
+      phone: e164,
+      rawPhone: message.chatId || message.sender,
+      triggerMessage: message.body,
+      sourceLine: message.sessionId || null,
+    });
+    const cancelledFollowUps = await cancelPendingFollowUps(e164);
     await writeOwnerReplyToSheet(e164, 'Not available', null);
+
+    let confirmationSent = false;
+    if (!wasAlreadyOptedOut) {
+      const confirmBody =
+        (await botScriptFor('opt_out')) ||
+        'تم إلغاء تسجيل رقم حضرتك من قائمة الرسائل بنجاح، ومش هتوصل لحضرتك أي رسائل تانية مننا. بنعتذر عن أي إزعاج وبنتمنى لحضرتك يوم سعيد.';
+      try {
+        await new GatewayClient().sendText(e164, confirmBody, { allowGroup: false, timeoutMs: 8000 });
+        confirmationSent = true;
+      } catch (err) {
+        console.warn(`inbox: opt-out confirmation send warning: ${err.message}`);
+      }
+    }
+
+    return {
+      routed: true,
+      intent: 'opt_out',
+      e164,
+      confirmedOnce: !wasAlreadyOptedOut,
+      confirmationSent,
+      cancelledFollowUps,
+    };
+  }
+
+  const mergedOptOut = await getMergedOptOutDigits(STATE_DIR);
+  if (isOptedOutDigits(e164, mergedOptOut)) {
+    console.log(`inbox: skipped_opt_out reply to ${e164}`);
+    return { routed: true, intent, e164, skippedOptOut: true };
   }
 
   const sb = sbConfig();
@@ -456,16 +501,13 @@ async function handleDirectOwnerReply(message) {
       console.warn(`inbox: lead upsert failed: ${err.message}`);
     }
 
-    // 3. Automated Photo-Harvest Follow-Up when owner confirms availability
+    // 3. Automated Photo-Harvest Follow-Up when owner confirms availability (PF min resolution: 800×600)
     const PF_AD_MIN_PHOTOS = 6;
     const imageList = Array.isArray(matchedListing?.images) ? matchedListing.images.filter((u) => /^https?:\/\//i.test(String(u || ''))) : [];
     if (intent === 'available' && matchedListing && imageList.length < PF_AD_MIN_PHOTOS) {
-      const compoundLabel = matchedListing.compound ? ` في ${matchedListing.compound}` : '';
       const photoPrompt =
-        `أهلاً وسهلاً بحضرتك يا فندم 🌿 أنا ليلى من Sierra Estates 🌸\n\n` +
-        `شكراً جزيلاً لتأكيد حضرتك إتاحة الوحدة${compoundLabel}؛ معانا عدد من العملاء المهتمين حالياً بالتجمع الخامس.\n\n` +
-        `ممكن المعلومات الحديثة والصور الخاصة بالوحدة (المساحة، السعر النهائي، والتشطيب، وصور واضحة بدقة 800×600 بكسل على الأقل) للتنسيق الفوري وعرضها عليهم؟ 🤝\n\n` +
-        `خالص التقدير — فريق سييرا العقارية\n(لعدم استقبال رسائل أخرى، أرسل كلمة "إلغاء")`;
+        (await botScriptFor('available_no_details')) ||
+        'ممتاز جداً يا فندم. هستأذن حضرتك تبعت لنا صور حديثة للوحدة، مع توضيح المساحة، عدد الغرف، التشطيب، والسعر المطلوب عشان نقدر نجهز لها الإعلان الممول ونرشحها لأقرب عملاء جاهزين للمعاينة في التجمع الخامس.';
       const qRes = await requestJson(`${sb.url}/rest/v1/whatsapp_queue`, {
         method: 'POST',
         headers: { ...sb.headers, Prefer: 'return=minimal' },

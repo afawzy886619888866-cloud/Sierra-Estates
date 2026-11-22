@@ -201,6 +201,38 @@ async function buildGrounding(prompt: string): Promise<string> {
     }
   }
 
+  try {
+    const { MemoryService } = await import("@/lib/services/memory-service");
+    const brain = await MemoryService.getBrainSnapshot();
+    const brainLines: string[] = [
+      `Unified Brain entries: ${brain.unifiedCount} (ECC entities=${brain.eccStats?.totalEntities ?? 0}, episodes=${brain.eccStats?.totalEpisodes ?? 0})`,
+    ];
+    if (brain.latestIdleImprove) {
+      const val = brain.latestIdleImprove.value;
+      const score = typeof val.harnessOverallScore === "number" ? `${Math.round(val.harnessOverallScore * 100)}%` : "n/a";
+      const ragAcc = typeof val.ragAccuracy === "number" ? `${Math.round(val.ragAccuracy * 100)}%` : "n/a";
+      brainLines.push(`Latest Idle Self-Improve (${brain.latestIdleImprove.updatedAt}): harness=${score}, rag=${ragAcc}`);
+    }
+    if (brain.latestGithubRadar) {
+      const items = Array.isArray(brain.latestGithubRadar.value?.items)
+        ? (brain.latestGithubRadar.value.items as Array<Record<string, unknown>>).slice(0, 3)
+        : [];
+      if (items.length > 0) {
+        brainLines.push(
+          "Top Daily GitHub Radar OSS suggestions: " +
+            items.map((it) => `${String(it.fullName ?? "repo")} (${String(it.stars ?? 0)}★)`).join(", "),
+        );
+      }
+    }
+    const recentEvents = brain.recentUnified.slice(0, 3).map((e) => `${e.agentId}/${e.key}`);
+    if (recentEvents.length > 0) {
+      brainLines.push(`Recent shared events: ${recentEvents.join(", ")}`);
+    }
+    parts.push("ONE BIG BRAIN SHARED CONTEXT (no PII):\n" + brainLines.join("\n"));
+  } catch {
+    // Best-effort only.
+  }
+
   return parts.join("\n\n");
 }
 
@@ -274,6 +306,29 @@ async function callLLM(prompt: string, grounding = ""): Promise<{ reply: string;
 
 export async function GET() {
   const { provider, apiKey, model } = resolveProviderConfig();
+  let apiFactory = null;
+  let oneBigBrain = { unifiedEntries: 0, hasGithubRadar: false, hasIdleSelfImprove: false };
+  try {
+    const [{ getApiFactoryQuotaSummary }, { MemoryService }] = await Promise.all([
+      import("@/lib/llm/agent-router"),
+      import("@/lib/services/memory-service"),
+    ]);
+    const [quota, brain] = await Promise.all([
+      getApiFactoryQuotaSummary().catch(() => null),
+      MemoryService.getBrainSnapshot().catch(() => null),
+    ]);
+    apiFactory = quota;
+    if (brain) {
+      oneBigBrain = {
+        unifiedEntries: brain.unifiedCount,
+        hasGithubRadar: Boolean(brain.latestGithubRadar),
+        hasIdleSelfImprove: Boolean(brain.latestIdleImprove),
+      };
+    }
+  } catch {
+    // Best-effort status telemetry.
+  }
+
   return NextResponse.json({
     status: "wired",
     worker: "sierra-estates",
@@ -283,6 +338,8 @@ export async function GET() {
       model,
       configured: Boolean(apiKey),
       failoverChain: (await resolveAllCandidates()).map((c) => c.provider),
+      apiFactory,
+      oneBigBrain,
       engines: {
         memory: true,
         ragAndGis: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL),
@@ -293,6 +350,9 @@ export async function GET() {
       endpoints: {
         harness: "/api/internal/run-harness",
         ragSearch: "/api/internal/rag-search",
+        memoryBrain: "/api/memory/brain",
+        idleSelfImprove: "/api/cron/idle-self-improve",
+        llmRouter: "/api/admin/llm-router",
         inventoryHub: "/api/inventory/hub",
         inventorySheets: "/api/inventory/sheets/all",
         videoTeaser: "/api/teasers/video",
@@ -327,6 +387,25 @@ export async function POST(request: NextRequest) {
 
     const grounding = await buildGrounding(prompt);
     const result = await callLLM(prompt, grounding);
+    try {
+      const { MemoryService } = await import("@/lib/services/memory-service");
+      const redactPhone = (s: string) => s.replace(/(?:\+?2?01[0125]\d{8}|\b0?1[0125]\d{8}\b)/g, "[PHONE_REDACTED]");
+      await MemoryService.rememberUnified({
+        agentId: "openclaw-advisor",
+        category: "advisor_turn",
+        key: `turn-${Date.now()}`,
+        source: "/api/openclaw-terminal",
+        ttlSeconds: 86400 * 14,
+        value: {
+          promptSummary: redactPhone(prompt).slice(0, 160),
+          replySummary: redactPhone(String(result.reply ?? "")).slice(0, 240),
+          hasDiff: Boolean(result.diff),
+          recordedAt: new Date().toISOString(),
+        },
+      });
+    } catch {
+      // Never block advisor reply if shared memory persistence fails.
+    }
     return NextResponse.json(result);
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Internal server error";

@@ -29,4 +29,5 @@ export { default as AdminInventoryTable } from './AdminInventoryTable';
 export { default as InvenTreeHubView } from './InvenTreeHubView';
 export { default as OwnerFeedbackRegistryView } from './OwnerFeedbackRegistryView';
 export { default as WhatsAppStationView } from './WhatsAppStationView';
+export { default as BotScriptsView } from './BotScriptsView';
 export { default as ListingWaitingListView } from './ListingWaitingListView';

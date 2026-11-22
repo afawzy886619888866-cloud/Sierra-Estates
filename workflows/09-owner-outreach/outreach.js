@@ -73,6 +73,7 @@ loadWorkflowEnv(path.join(__dirname, '..'));
 const { GatewayClient } = require('../lib/gateway-client');
 const { normalizePhone, toWesternDigits, toLocalPhone } = require('../lib/phone-utils');
 const { loadOptOutSet } = require('../lib/inbox');
+const { getMergedOptOutDigits } = require('../lib/opt-out-guard');
 const { loadFeedbackExcludeSet } = require('../lib/owner-feedback-registry');
 const { loadAllClaimedPhones, readLocalLedgers, claimOutreachPhone, releaseOutreachClaim } = require('../lib/outreach-dedupe');
 
@@ -808,7 +809,7 @@ async function main() {
 
   const contacted = loadLedgerPhones();
   for (const p of readLocalLedgers(STATE_DIR)) contacted.add(p);
-  const optedOut = loadOptOutSet(STATE_DIR);
+  const optedOut = await getMergedOptOutDigits(STATE_DIR);
   const feedbackExcluded = loadFeedbackExcludeSet();
   const invalidPhones = loadInvalidPhones();
   const daily = loadDaily();

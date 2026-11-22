@@ -251,31 +251,96 @@ function handleEasySent(data) {
   return ContentService.createTextOutput(JSON.stringify({ ok: true, marked: true })).setMimeType(ContentService.MimeType.JSON);
 }
 
+function findColByNames(headerRow, candidates) {
+  const normalized = headerRow.map(function (h) { return String(h || "").trim().toLowerCase(); });
+  for (var i = 0; i < candidates.length; i++) {
+    var idx = normalized.indexOf(String(candidates[i]).toLowerCase());
+    if (idx !== -1) return idx;
+  }
+  return -1;
+}
+
 function handleOutreachFeedback(data) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const master = ss.getSheetByName(SIERRA_CFG.MASTER_TAB);
   if (!master) return ContentService.createTextOutput(JSON.stringify({ error: "Master tab missing" })).setMimeType(ContentService.MimeType.JSON);
 
-  const phone = cleanPhoneLast7(data.phone);
   const rows = master.getDataRange().getValues();
+  if (rows.length < 2) return ContentService.createTextOutput(JSON.stringify({ ok: true, updated: false })).setMimeType(ContentService.MimeType.JSON);
+  const hdr = rows[0];
+  const colCode = Math.max(0, findColByNames(hdr, ["Unit Code", "Unit_Code"]));
+  const colPhone = findColByNames(hdr, ["Phone", "Owner_Mobile_Internal"]);
+  const colAvail = findColByNames(hdr, ["Availability", "Listing_Status"]);
+  const colLastContact = findColByNames(hdr, ["Last_Contact_Date", "تاريخ اخر تواصل"]);
+  const colNextAvail = findColByNames(hdr, ["Next_Available_Date", "Followup_Date"]);
+  const colFeedback = findColByNames(hdr, ["Feedback_Status", "Contact_Status"]);
+
+  const targetPhone = cleanPhoneLast7(data.phone || (data.match && data.match.phone_last7) || "");
+  const targetCode = String(data.unitCode || data.code || (data.match && data.match.unit_code) || "").trim();
+  const dateVal = data.lastContactDate || Utilities.formatDate(new Date(), "Africa/Cairo", "dd/MM/yyyy");
+  let updated = 0;
+
   for (let r = 1; r < rows.length; r++) {
-    const rowPhone = cleanPhoneLast7(rows[r][12]);
-    if (rowPhone && rowPhone === phone) {
-      if (data.contact_status === "Broker Excluded") {
-        master.getRange(r + 1, 15).setValue("Not Available");
-        // Move to Excluded_Brokers
-        let exc = ss.getSheetByName(SIERRA_CFG.EXCLUDED_BROKERS_TAB);
-        if (!exc) exc = ss.insertSheet(SIERRA_CFG.EXCLUDED_BROKERS_TAB);
-        exc.appendRow(rows[r]);
-      } else if (data.contact_status === "Verified Available") {
-        master.getRange(r + 1, 15).setValue("Available");
+    const rowCode = String(rows[r][colCode] || "").trim();
+    const rowPhone = colPhone >= 0 ? cleanPhoneLast7(rows[r][colPhone]) : "";
+    const matched = (targetCode && rowCode === targetCode) || (targetPhone && rowPhone === targetPhone);
+    if (!matched) continue;
+
+    if (colLastContact >= 0) master.getRange(r + 1, colLastContact + 1).setValue(dateVal);
+    if (colNextAvail >= 0 && data.nextAvailableDate) master.getRange(r + 1, colNextAvail + 1).setValue(data.nextAvailableDate);
+    const fbLabel = data.feedbackStatus || data.contact_status || data.status || "";
+    if (colFeedback >= 0 && fbLabel) master.getRange(r + 1, colFeedback + 1).setValue(fbLabel);
+
+    if (data.contact_status === "Broker Excluded" || data.status === "Broker Excluded" || /broker/i.test(fbLabel)) {
+      if (colAvail >= 0) master.getRange(r + 1, colAvail + 1).setValue("Broker");
+      const destTabName = data.moveToTab || SIERRA_CFG.EXCLUDED_BROKERS_TAB;
+      let exc = ss.getSheetByName(destTabName);
+      if (!exc) {
+        exc = ss.insertSheet(destTabName);
+        exc.appendRow(hdr);
       }
-      break;
+      exc.appendRow(rows[r]);
+    } else if (data.contact_status === "Verified Available" || /^available$/i.test(fbLabel)) {
+      if (colAvail >= 0) master.getRange(r + 1, colAvail + 1).setValue("Available");
+    } else if (/rented|not available|no answer/i.test(fbLabel)) {
+      if (colAvail >= 0) master.getRange(r + 1, colAvail + 1).setValue(fbLabel);
     }
+    updated++;
+    if (!data.updateAllMatches) break;
   }
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, updated: true })).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, updated: updated })).setMimeType(ContentService.MimeType.JSON);
 }
 
 function handleUpsertUnits(data) {
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, count: (data.units || []).length })).setMimeType(ContentService.MimeType.JSON);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tabName = data.tab || SIERRA_CFG.MASTER_TAB;
+  let sheet = ss.getSheetByName(tabName);
+  if (!sheet) sheet = ss.insertSheet(tabName);
+  const values = sheet.getDataRange().getValues();
+  const hdr = values[0] || [];
+  const colCode = Math.max(0, findColByNames(hdr, ["Unit Code", "Unit_Code"]));
+  const existingMap = {};
+  for (let r = 1; r < values.length; r++) {
+    const k = String(values[r][colCode] || "").trim();
+    if (k) existingMap[k] = r + 1;
+  }
+  const units = Array.isArray(data.rows) ? data.rows : (Array.isArray(data.units) ? data.units : []);
+  let appended = 0;
+  let patched = 0;
+  for (let i = 0; i < units.length; i++) {
+    const u = units[i];
+    if (Array.isArray(u)) {
+      const code = String(u[0] || "").trim();
+      if (code && existingMap[code]) {
+        const rowNum = existingMap[code];
+        const colCount = Math.min(u.length, Math.max(18, hdr.length));
+        sheet.getRange(rowNum, 1, 1, colCount).setValues([u.slice(0, colCount)]);
+        patched++;
+      } else {
+        sheet.appendRow(u);
+        appended++;
+      }
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, count: units.length, patched: patched, appended: appended })).setMimeType(ContentService.MimeType.JSON);
 }

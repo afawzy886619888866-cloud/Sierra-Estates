@@ -33,6 +33,55 @@ const USAGE_TABLE = 'agent_llm_usage_log';
 const CACHE_TTL_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 45_000;
 const MAX_ATTEMPTS = 3;
+const COOLDOWN_429_MS = 5 * 60_000;
+const COOLDOWN_5XX_MS = 90_000;
+
+const providerCooldownUntil = new Map<string, number>();
+let quotaRotationCursor = 0;
+
+export function markProviderCooldown(slug: string, durationMs: number): void {
+    if (!slug || durationMs <= 0) return;
+    providerCooldownUntil.set(slug, Date.now() + durationMs);
+}
+
+export function isProviderCoolingDown(slug: string, now = Date.now()): boolean {
+    const until = providerCooldownUntil.get(slug);
+    if (!until) return false;
+    if (until <= now) {
+        providerCooldownUntil.delete(slug);
+        return false;
+    }
+    return true;
+}
+
+export function clearProviderCooldowns(): void {
+    providerCooldownUntil.clear();
+    quotaRotationCursor = 0;
+}
+
+export interface ApiFactoryProviderQuota {
+    slug: string;
+    label: string;
+    kind: ProviderRow['kind'];
+    priority: number;
+    enabled: boolean;
+    hasKey: boolean;
+    healthStatus: 'ok' | 'error' | 'unknown';
+    latencyMs: number | null;
+    coolingDownUntil: string | null;
+}
+
+export interface ApiFactoryQuotaSummary {
+    totalProviders: number;
+    enabledCount: number;
+    keyedCount: number;
+    activeReadyCount: number;
+    coolingDownSlugs: string[];
+    healthySlugs: string[];
+    costTier: 'free-$0';
+    checkedAt: string;
+    providers: ApiFactoryProviderQuota[];
+}
 
 export interface ProviderRow {
     id: number;
@@ -382,7 +431,7 @@ async function logUsage(entry: {
 // WISE ROUTING
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Candidates in try-order: enabled → keyed → URL-resolvable → priority → health. */
+/** Candidates in try-order: enabled → keyed → URL-resolvable → priority → health (skipping cooled providers unless all are cooled). */
 export async function resolveCandidates(): Promise<Array<{ provider: ProviderRow; apiKey?: string; baseUrl: string }>> {
     const rows = await listProviders();
     const candidates = rows
@@ -399,7 +448,14 @@ export async function resolveCandidates(): Promise<Array<{ provider: ProviderRow
         }
         return (ha.latencyMs ?? Infinity) - (hb.latencyMs ?? Infinity);
     });
-    return candidates;
+
+    const now = Date.now();
+    const ready = candidates.filter((c) => !isProviderCoolingDown(c.provider.slug, now));
+    if (ready.length > 0) return ready;
+
+    return [...candidates].sort(
+        (a, b) => (providerCooldownUntil.get(a.provider.slug) ?? 0) - (providerCooldownUntil.get(b.provider.slug) ?? 0),
+    );
 }
 
 function pickModel(provider: ProviderRow, requested?: string): string {
@@ -409,11 +465,11 @@ function pickModel(provider: ProviderRow, requested?: string): string {
     return first || 'gpt-4o-mini';
 }
 
-/** One OpenAI-compatible chat completion with wise failover. NEVER fabricates:
- *  when every candidate fails the result is ok:false with the error chain. */
-export async function routeChatCompletion(req: RouteRequest): Promise<RouteResult> {
+async function executeCandidateChain(
+    req: RouteRequest,
+    candidates: Array<{ provider: ProviderRow; apiKey?: string; baseUrl: string }>,
+): Promise<RouteResult> {
     const startedAt = Date.now();
-    const candidates = (await resolveCandidates()).slice(0, MAX_ATTEMPTS);
     const attempts: RouteResult['attempts'] = [];
 
     if (candidates.length === 0) {
@@ -456,10 +512,13 @@ export async function routeChatCompletion(req: RouteRequest): Promise<RouteResul
                 const text = await res.text().catch(() => '');
                 lastError = `HTTP ${res.status} ${text.slice(0, 200)}`;
                 attempts.push({ provider: provider.slug, model, status: `http_${res.status}`, latencyMs, error: lastError });
+                if (res.status === 429) {
+                    markProviderCooldown(provider.slug, COOLDOWN_429_MS);
+                } else if (res.status === 502 || res.status === 503) {
+                    markProviderCooldown(provider.slug, COOLDOWN_5XX_MS);
+                }
                 await logUsage({ agent: req.agent, task: req.task, providerSlug: provider.slug, model, status: 'error', latencyMs, error: lastError });
                 await markHealth(provider, false, latencyMs, lastError);
-                // 4xx (auth/shape) — this provider will not get better by retrying here,
-                // but the next candidate may; continue the chain either way.
                 continue;
             }
 
@@ -476,6 +535,7 @@ export async function routeChatCompletion(req: RouteRequest): Promise<RouteResul
                 continue;
             }
 
+            providerCooldownUntil.delete(provider.slug);
             attempts.push({ provider: provider.slug, model, status: 'ok', latencyMs });
             await logUsage({
                 agent: req.agent,
@@ -506,6 +566,107 @@ export async function routeChatCompletion(req: RouteRequest): Promise<RouteResul
         latencyMs: Date.now() - startedAt,
         attempts,
         error: lastError || 'all candidates failed',
+    };
+}
+
+/** One OpenAI-compatible chat completion with wise failover. NEVER fabricates:
+ *  when every candidate fails the result is ok:false with the error chain. */
+export async function routeChatCompletion(req: RouteRequest): Promise<RouteResult> {
+    const candidates = (await resolveCandidates()).slice(0, MAX_ATTEMPTS);
+    return executeCandidateChain(req, candidates);
+}
+
+const FAST_FREE_SLUGS = new Set([
+    'gemini-openai',
+    'groq',
+    'cerebras',
+    'cloudflare-workers-ai',
+    'sambanova',
+    'mistral',
+    'freellmapi-upstream',
+]);
+
+/**
+ * Quota-distributed `$0` routing for background engines (Harness, RAG diagnosis,
+ * Idle Self-Improvement). Rotates cleanly across equal-priority healthy free
+ * providers while skipping candidates in rate-limit cooldown.
+ */
+export async function routeWithFreeQuota(
+    req: RouteRequest & { preferFast?: boolean; skipSlugs?: string[] },
+): Promise<RouteResult> {
+    const skip = new Set(req.skipSlugs ?? []);
+    let candidates = (await resolveCandidates()).filter((c) => !skip.has(c.provider.slug));
+
+    if (candidates.length > 1) {
+        if (req.preferFast) {
+            candidates.sort((a, b) => {
+                if (a.provider.priority !== b.provider.priority) return a.provider.priority - b.provider.priority;
+                const fa = FAST_FREE_SLUGS.has(a.provider.slug) ? 0 : 1;
+                const fb = FAST_FREE_SLUGS.has(b.provider.slug) ? 0 : 1;
+                return fa - fb;
+            });
+        }
+        const topPriority = candidates[0].provider.priority;
+        const primaryTier = candidates.filter((c) => c.provider.priority === topPriority);
+        const fallbackTier = candidates.filter((c) => c.provider.priority !== topPriority);
+        if (primaryTier.length > 1) {
+            const offset = quotaRotationCursor % primaryTier.length;
+            quotaRotationCursor = (quotaRotationCursor + 1) % primaryTier.length;
+            candidates = [...primaryTier.slice(offset), ...primaryTier.slice(0, offset), ...fallbackTier];
+        }
+    }
+
+    return executeCandidateChain(req, candidates.slice(0, MAX_ATTEMPTS));
+}
+
+export async function getApiFactoryQuotaSummary(): Promise<ApiFactoryQuotaSummary> {
+    const rows = await listProviders();
+    const now = Date.now();
+    const checkedAt = new Date(now).toISOString();
+    const coolingDownSlugs: string[] = [];
+    const healthySlugs: string[] = [];
+    let enabledCount = 0;
+    let keyedCount = 0;
+    let activeReadyCount = 0;
+
+    const providers: ApiFactoryProviderQuota[] = rows.map((p) => {
+        const hasKey = Boolean(resolveApiKey(p)) || p.slug === 'pollinations';
+        const hasUrl = !placeholderMissing(p);
+        const cooling = isProviderCoolingDown(p.slug, now);
+        const untilMs = cooling ? providerCooldownUntil.get(p.slug) : undefined;
+        const healthStatus = p.health?.status === 'ok' || p.health?.status === 'error' ? p.health.status : 'unknown';
+
+        if (p.enabled) enabledCount++;
+        if (hasKey) keyedCount++;
+        if (cooling) coolingDownSlugs.push(p.slug);
+        if (p.enabled && hasKey && hasUrl && !cooling) {
+            activeReadyCount++;
+            if (healthStatus !== 'error') healthySlugs.push(p.slug);
+        }
+
+        return {
+            slug: p.slug,
+            label: p.label,
+            kind: p.kind,
+            priority: p.priority,
+            enabled: p.enabled,
+            hasKey,
+            healthStatus,
+            latencyMs: typeof p.health?.latencyMs === 'number' ? p.health.latencyMs : null,
+            coolingDownUntil: untilMs ? new Date(untilMs).toISOString() : null,
+        };
+    });
+
+    return {
+        totalProviders: rows.length,
+        enabledCount,
+        keyedCount,
+        activeReadyCount,
+        coolingDownSlugs,
+        healthySlugs,
+        costTier: 'free-$0',
+        checkedAt,
+        providers,
     };
 }
 

@@ -17,6 +17,27 @@
 const fs = require('fs');
 const path = require('path');
 
+let resolveCanonicalCompound = null;
+try {
+  ({ resolveCanonicalCompound } = require(path.resolve(__dirname, '..', '..', '..', 'workflows', 'lib', 'compound-canonical.js')));
+} catch (_) {
+  resolveCanonicalCompound = null;
+}
+
+function normalizeEgyptPhoneE164(raw) {
+  if (!raw) return null;
+  let d = String(raw)
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) & 0xf))
+    .replace(/@.*$/, '')
+    .replace(/\D/g, '');
+  if (!d) return null;
+  if (d.startsWith('0020') && d.length === 14) d = d.slice(4);
+  else if (d.startsWith('20') && d.length === 12) d = d.slice(2);
+  if (d.startsWith('0') && d.length === 11 && /^01[0125]/.test(d)) return `+20${d.slice(1)}`;
+  if (d.length === 10 && /^1[0125]/.test(d)) return `+20${d}`;
+  return null;
+}
+
 // New Cairo Compound Gazetteer
 const GAZETTEER = [
   { keys: ['ميفيدا', 'mivida', 'mevida'], label: 'Mivida', zone: '5th Settlement', lat: 30.007, lng: 31.589 },
@@ -92,17 +113,25 @@ class BrokerHarvester {
   }
 
   /**
-   * Process an incoming WhatsApp message across any of the 8 lines
+   * Process an incoming WhatsApp message across active or archived chats.
+   * Supports opts: { allowArchived?: boolean, cutoffTs?: number, sourceTag?: string }
    */
-  async handleIncomingMessage(sessionId, msg) {
-    if (!msg || !msg.body) return null;
+  async handleIncomingMessage(sessionId, msg, opts = {}) {
+    if (!msg || (!msg.body && !msg.caption)) return null;
     if (msg.isGroupMsg === false || (msg.chat && !msg.chat.isGroup)) return null;
     if (typeof msg.from === 'string' && !msg.from.endsWith('@g.us') && !(msg.chat && msg.chat.isGroup)) {
       return null;
     }
+
+    const rawTs = Number(msg.t || msg.timestamp || 0);
+    const msgTsSec = rawTs > 1e12 ? Math.floor(rawTs / 1000) : rawTs;
+    if (opts.cutoffTs && msgTsSec > 0 && msgTsSec < opts.cutoffTs) {
+      return null; // outside 45-day lookback window
+    }
+
     this.stats.messagesProcessed++;
 
-    const text = String(msg.body).trim();
+    const text = String(msg.body || msg.caption || '').trim();
     if (text.length < 25) return null; // Skip conversational noise / greetings
 
     // STRICT ISOLATION RULE (real-estate-excel-processor §5.2):
@@ -116,11 +145,11 @@ class BrokerHarvester {
     // Check if message is a property listing
     if (!this.isPropertyListing(text)) return null;
 
-    const parsed = this.parseListing(text, msg, sessionId);
+    const parsed = this.parseListing(text, msg, sessionId, opts);
     if (!parsed) return null;
 
     // Deduplication check
-    const dedupeKey = `${parsed.dealType}_${parsed.compound}_${parsed.priceEgp || 0}_${parsed.areaSqm || 0}_${parsed.brokerPhone || ''}`;
+    const dedupeKey = `${parsed.dealMode}_${parsed.compound}_${parsed.priceEgp || 0}_${parsed.areaSqm || 0}_${parsed.brokerPhone || ''}`;
     const now = Date.now();
     if (this.dedupeMap.has(dedupeKey) && now - this.dedupeMap.get(dedupeKey) < 24 * 3600 * 1000) {
       return null; // duplicate within 24h
@@ -147,16 +176,15 @@ class BrokerHarvester {
       }
     } catch (_) {}
 
-    // Broadcast live alert to map station!
+    // Broadcast live alert to map station (strictly no raw phones logged)
     const safeSession = String(sessionId || '').replace(/[\r\n]/g, '');
     const safeCompound = String(parsed.compound || '').replace(/[\r\n]/g, '');
     const safeZone = String(parsed.zone || '').replace(/[\r\n]/g, '');
     const safeType = String(parsed.unitType || '').replace(/[\r\n]/g, '');
     const safeDeal = String(parsed.dealType || '').replace(/[\r\n]/g, '');
     const safePrice = String(parsed.priceText || '').replace(/[\r\n]/g, '');
-    const safeBroker = String(parsed.brokerPhone || 'Unknown').replace(/[\r\n]/g, '');
 
-    console.log(`\n🔥 [HARVESTER] New Unit Grabbed from Line ${safeSession}:`);
+    console.log(`\n🔥 [HARVESTER] New Unit Grabbed from Line ${safeSession} (${parsed.sourceTag || 'live'}):`);
     console.log(`   Compound: ${safeCompound} (${safeZone})`);
     console.log(`   Type: ${safeType} · ${safeDeal} · ${safePrice}`);
     this.broadcast('NEW_UNIT', {
@@ -240,19 +268,22 @@ class BrokerHarvester {
     return false;
   }
 
-  parseListing(text, msg, sessionId) {
+  parseListing(text, msg, sessionId, opts = {}) {
     const safeText = (text || '').slice(0, 1000);
     const t = safeText.toLowerCase();
 
-    // 1. Resolve Compound & Geo
+    // 1. Resolve Compound & Geo (canonicalized for PR #88 map filter parity)
     let location = DEFAULT_CENTER;
-    let compound = 'New Cairo';
+    let compound = 'New Cairo (General)';
     for (const entry of GAZETTEER) {
       if (entry.keys.some(k => t.includes(k))) {
         location = entry;
         compound = entry.label;
         break;
       }
+    }
+    if (resolveCanonicalCompound) {
+      compound = resolveCanonicalCompound(compound);
     }
 
     // 2. Deal Type
@@ -324,22 +355,23 @@ class BrokerHarvester {
       bedrooms = parseInt(bedMatch[1], 10);
     }
 
-    // 7. Contact Phone Number & Strict Advertiser Classification
+    // 7. Contact Phone Number (E.164 +20XXXXXXXXXX) & Strict Advertiser Classification
     const phones = [];
     const matches = text.match(PHONE_REGEX);
     if (matches) {
       for (const m of matches) {
-        let clean = m.replace(/[^\d+]/g, '');
-        if (clean.startsWith('01') && clean.length === 11) phones.push('2' + clean);
-        else if (clean.startsWith('201') && clean.length === 12) phones.push(clean);
-        else if (clean.startsWith('+201')) phones.push(clean.slice(1));
+        const e164 = normalizeEgyptPhoneE164(m);
+        if (e164) phones.push(e164);
       }
     }
     const sender = msg.author || msg.from || '';
-    const senderDigits = sender.replace(/[^\d]/g, '');
-    const brokerPhone = phones[0] || (senderDigits.startsWith('20') ? senderDigits : null);
-    const sourceChat = msg.chat?.name || (msg.isGroupMsg ? 'Broker Group' : 'Direct Message');
+    const senderE164 = normalizeEgyptPhoneE164(sender);
+    const brokerPhone = phones[0] || senderE164 || null;
+    const sourceChat = msg.chat?.name || msg.chatName || (msg.isGroupMsg ? 'Broker Group' : 'Direct Message');
     const advertiserType = this.classifyAdvertiser(text, sourceChat);
+    const rawTs = Number(msg.t || msg.timestamp || 0);
+    const msgTsSec = rawTs > 1e12 ? Math.floor(rawTs / 1000) : rawTs;
+    const dealMode = finalDealType === 'Rent' ? 'rent' : 'sale';
 
     return {
       id: `hw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -349,6 +381,7 @@ class BrokerHarvester {
       lat: location.lat + (Math.random() - 0.5) * 0.003,
       lng: location.lng + (Math.random() - 0.5) * 0.003,
       dealType: finalDealType,
+      dealMode,
       unitType,
       priceEgp,
       priceText,
@@ -359,14 +392,20 @@ class BrokerHarvester {
       brokerPhone,
       brokerName: msg.sender?.pushname || msg.notifyName || (advertiserType === 'Direct Owner' ? 'Direct Owner' : 'WhatsApp Broker'),
       sourceChat,
+      sourceTag: opts.sourceTag || (opts.allowArchived ? 'archived_45d' : 'live_group'),
+      messageTimestamp: msgTsSec > 0 ? new Date(msgTsSec * 1000).toISOString() : null,
       capturedByLine: sessionId,
       harvestedAt: new Date().toISOString()
     };
   }
 
   async syncToSierraBackend(parsed) {
-    const backendUrl = process.env.SIERRA_API_URL || 'http://localhost:3000';
-    const secretKey = process.env.SBR_SECRET_KEY || 'sierra-broker-relay-dev-secret';
+    const backendUrl = (process.env.SIERRA_API_URL || 'https://sierra-estates.net').replace(/\/+$/, '');
+    const secretKey = String(process.env.SBR_SECRET_KEY || '').trim();
+    if (!secretKey) {
+      console.warn('[HARVESTER] Skipping backend sync: SBR_SECRET_KEY is not configured (fail-closed).');
+      return;
+    }
     try {
       const payload = {
         message: parsed.rawText,
@@ -378,12 +417,15 @@ class BrokerHarvester {
           compound: parsed.compound,
           zone: parsed.zone,
           dealType: parsed.dealType,
+          dealMode: parsed.dealMode,
           unitType: parsed.unitType,
           priceEgp: parsed.priceEgp,
           areaSqm: parsed.areaSqm,
           bedrooms: parsed.bedrooms,
           lat: parsed.lat,
           lng: parsed.lng,
+          sourceTag: parsed.sourceTag,
+          messageTimestamp: parsed.messageTimestamp,
           harvestedAt: parsed.harvestedAt
         }
       };

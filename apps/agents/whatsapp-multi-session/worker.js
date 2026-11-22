@@ -179,6 +179,7 @@ function checkAuth(req, res, next) {
   const validKeys = [
     ADMIN_API_KEY,
     OPERATOR_KEY,
+    process.env.OPENWA_API_KEY,
     process.env.WHATSAPP_API_KEY,
     process.env.RUNNER_API_KEY,
   ].filter(Boolean);
@@ -298,12 +299,17 @@ async function initSession(sessionId) {
 
   // Session Vault Protection: prevent transient QR boots from wiping valid .data.json files
   try {
+    // Protect existing valid session vault: never overwrite >1 KB vault with smaller/truncated data,
+    // and mark stale/truncated files cleanly for auto-restore or QR relink.
     const dataFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json`);
     const vaultFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json.vault`);
     const bakFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json.bak`);
     const dataSize = fs.existsSync(dataFile) ? fs.statSync(dataFile).size : 0;
     if (dataSize > 1000) {
-      fs.copyFileSync(dataFile, vaultFile);
+      const prevVaultSize = fs.existsSync(vaultFile) ? fs.statSync(vaultFile).size : 0;
+      if (dataSize >= prevVaultSize * 0.5 || prevVaultSize <= 1000) {
+        fs.copyFileSync(dataFile, vaultFile);
+      }
       fs.copyFileSync(dataFile, bakFile);
     } else {
       const vaultSize = fs.existsSync(vaultFile) ? fs.statSync(vaultFile).size : 0;
@@ -470,9 +476,10 @@ async function initSession(sessionId) {
     let reconnectAttempts = 0;
     let reconnectTimer = null;
     const scheduleReconnect = (state) => {
+      if (s.manualLogout) return;
       if (reconnectTimer) clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(async () => {
-        if (!s.client || s.status === 'READY') return;
+        if (s.manualLogout || !s.client || s.status === 'READY') return;
         reconnectAttempts++;
         console.log(`[${sessionId}] Auto-restore attempt #${reconnectAttempts} (state was: ${state})...`);
         try {
@@ -505,6 +512,7 @@ async function initSession(sessionId) {
 
     client.onStateChanged((state) => {
       console.log(`[${sessionId}] State changed: ${state}`);
+      if (s.manualLogout) return;
       if (state === 'CONFLICT' || state === 'UNLAUNCHED' || state === 'DISCONNECTED' || state === 'TIMEOUT') {
         s.status = 'DISCONNECTED';
         scheduleReconnect(state);
@@ -519,7 +527,7 @@ async function initSession(sessionId) {
     // Periodic Multi-Device keep-alive watchdog (every 90s) so mobile lock/close never stalls session
     if (s.keepAliveTimer) clearInterval(s.keepAliveTimer);
     s.keepAliveTimer = setInterval(async () => {
-      if (!s.client) return;
+      if (s.manualLogout || !s.client) return;
       try {
         let evalErr = null;
         const conn = typeof s.client.evaluate === 'function'
@@ -981,6 +989,8 @@ app.get('/api/health', (req, res) => {
  * GET /api/sessions — compatible with GatewayClient.resolvePool()
  */
 app.get('/api/sessions', (req, res) => {
+  const isHeadless = process.env.HEADLESS === 'true';
+  const isPersistent = process.env.WA_PERSIST_SESSIONS !== 'false';
   const list = Array.from(sessions.values()).map(s => ({
     id: s.id,
     name: s.name,
@@ -992,6 +1002,9 @@ app.get('/api/sessions', (req, res) => {
     totalSent: s.totalSent,
     sentCountToday: s.sentCountToday || 0,
     hasQr: Boolean(s.qrDataUrl),
+    relinkRequired: s.status === 'AWAITING_QR' || s.status === 'ERROR' || s.status === 'SIGNED_OUT',
+    headless: isHeadless,
+    persistent: isPersistent,
     error: s.error
   }));
   res.json(list);
@@ -1018,6 +1031,9 @@ app.get('/api/sessions/:sessionId', (req, res) => {
     engineLoaded: s.engineLoaded,
     hasQr: Boolean(s.qrDataUrl),
     qrDataUrl: s.qrDataUrl,
+    relinkRequired: s.status === 'AWAITING_QR' || s.status === 'ERROR' || s.status === 'SIGNED_OUT',
+    headless: process.env.HEADLESS === 'true',
+    persistent: process.env.WA_PERSIST_SESSIONS !== 'false',
     error: s.error
   });
 });
@@ -1263,6 +1279,322 @@ app.post('/api/scrape-named-groups', async (req, res) => {
   }
 
   res.json({ ok: true, results });
+});
+
+/**
+ * POST /api/harvester/scrape-archived — 45-Day Archived Real Estate Groups Harvester
+ * Scans archived group chats (`chat.archive === true`) across all READY sessions,
+ * paginating earlier messages within the lookback window (`days`, default 45)
+ * and passing every listing into harvesterInstance → Supabase / Map / RAG.
+ */
+app.post('/api/harvester/scrape-archived', async (req, res) => {
+  const days = Math.min(90, Math.max(1, parseInt(String(req.body?.days ?? '45'), 10) || 45));
+  const maxPages = Math.min(25, Math.max(2, parseInt(String(req.body?.maxPages ?? '12'), 10) || 12));
+  const maxGroups = Math.min(150, Math.max(1, parseInt(String(req.body?.maxGroups ?? '40'), 10) || 40));
+  const limitPerGroup = Math.min(1500, Math.max(100, parseInt(String(req.body?.limit ?? '600'), 10) || 600));
+  const includeAll = req.body?.includeAllArchivedGroups !== false;
+  const queries = Array.isArray(req.body?.queries) && req.body.queries.length
+    ? req.body.queries.map((q) => String(q).toLowerCase())
+    : ['عقار', 'شقق', 'فيلات', 'فيلا', 'تجمع', 'كمبوند', 'مدينتي', 'الرحاب', 'هايد', 'ميفيدا', 'real estate', 'broker', 'owner', 'سوق', 'داتا', 'data'];
+
+  const cutoffTs = Math.floor(Date.now() / 1000) - (days * 86400);
+  const readySessions = Array.from(sessions.values()).filter((s) => s.status === 'READY' && s.client);
+  if (!readySessions.length) {
+    return res.status(503).json({ ok: false, error: 'No ready WhatsApp sessions connected (scan QR at :2785)' });
+  }
+
+  const withTimeout = (p, ms, fb) => Promise.race([
+    Promise.resolve(p).catch(() => fb),
+    new Promise((resolve) => setTimeout(() => resolve(fb), ms)),
+  ]);
+
+  const seenMsgIds = new Set();
+  const seenGroupIds = new Set();
+  const results = {
+    days,
+    cutoffIso: new Date(cutoffTs * 1000).toISOString(),
+    scannedGroups: 0,
+    messagesInWindow: 0,
+    unitsHarvested: 0,
+    groups: [],
+  };
+
+  for (const s of readySessions) {
+    if (typeof s.client.evaluate !== 'function') continue;
+    try {
+      const archivedGroups = await withTimeout(s.client.evaluate(() => {
+        const store = window.Store;
+        const allChats = store && store.Chat
+          ? (typeof store.Chat.getModelsArray === 'function' ? store.Chat.getModelsArray() : (store.Chat._models || store.Chat.models || []))
+          : [];
+        return allChats
+          .filter((c) => {
+            if (!c || !c.archive) return false;
+            const idStr = String(c.id?._serialized || c.id || '');
+            return Boolean(c.isGroup || idStr.endsWith('@g.us'));
+          })
+          .map((c) => ({
+            id: c.id?._serialized || c.id,
+            name: c.name || c.formattedTitle || c.contact?.name || '',
+            t: Number(c.t || 0),
+          }));
+      }), 10000, []);
+
+      archivedGroups.sort((a, b) => (b.t || 0) - (a.t || 0));
+
+      for (const group of archivedGroups) {
+        if (results.scannedGroups >= maxGroups) break;
+        if (!group || !group.id || seenGroupIds.has(group.id)) continue;
+        if (group.t > 0 && group.t < cutoffTs) continue;
+        const gName = String(group.name || '').trim();
+        const nameLower = gName.toLowerCase();
+        if (!includeAll && !queries.some((q) => nameLower.includes(q))) continue;
+        seenGroupIds.add(group.id);
+        results.scannedGroups += 1;
+
+        const msgs = await withTimeout(s.client.evaluate(async (gid, cutSec, pages) => {
+          try {
+            const store = window.Store;
+            if (!store || !store.Chat) return [];
+            const allChats = typeof store.Chat.getModelsArray === 'function'
+              ? store.Chat.getModelsArray()
+              : (store.Chat._models || store.Chat.models || []);
+            const chat = (typeof store.Chat.get === 'function' ? store.Chat.get(gid) : null)
+              || allChats.find((c) => c && (c.id?._serialized === gid || c.id === gid));
+            if (!chat) return [];
+            // Hydrate unopened archived chats on newly-paired Multi-Device profiles
+            const initialModels = chat.msgs
+              ? (typeof chat.msgs.getModelsArray === 'function' ? chat.msgs.getModelsArray() : (chat.msgs._models || chat.msgs.models || []))
+              : [];
+            if (initialModels.length <= 1) {
+              try {
+                const cmdMod = typeof window.require === 'function' ? window.require('WAWebCmd') : null;
+                if (cmdMod && cmdMod.Cmd && typeof cmdMod.Cmd.openChatBottom === 'function') {
+                  await cmdMod.Cmd.openChatBottom({ chat }).catch(() => null);
+                } else if (store.Cmd && typeof store.Cmd.openChatBottom === 'function') {
+                  await store.Cmd.openChatBottom(chat).catch(() => null);
+                }
+                await new Promise((r) => setTimeout(r, 450));
+              } catch (_) {}
+            }
+            try {
+              const loadMod = typeof window.require === 'function' ? window.require('WAWebChatLoadMessages') : null;
+              if (loadMod && typeof loadMod.loadEarlierMsgs === 'function') {
+                for (let k = 0; k < pages; k++) {
+                  const cur = chat.msgs ? (typeof chat.msgs.getModelsArray === 'function' ? chat.msgs.getModelsArray() : []) : [];
+                  const oldestTs = cur.reduce((min, m) => (Number(m.t || 0) > 0 && Number(m.t) < min ? Number(m.t) : min), Infinity);
+                  if (oldestTs !== Infinity && oldestTs < cutSec) break;
+                  const loaded = await loadMod.loadEarlierMsgs(chat).catch(() => null);
+                  if (!loaded) break;
+                  await new Promise((r) => setTimeout(r, 300));
+                }
+              }
+            } catch (_) {}
+
+            const models = chat.msgs
+              ? (typeof chat.msgs.getModelsArray === 'function' ? chat.msgs.getModelsArray() : (chat.msgs._models || chat.msgs.models || []))
+              : [];
+            return models
+              .filter((m) => {
+                const ts = Number(m.t || 0);
+                return ts === 0 || ts >= cutSec;
+              })
+              .map((m) => {
+                const rawCaption = typeof m.caption === 'string' ? m.caption.trim() : '';
+                const rawBody = typeof m.body === 'string' ? m.body.trim() : '';
+                const isBase64Thumb = rawBody.startsWith('/9j/') || rawBody.startsWith('iVBOR') || (m.type && m.type !== 'chat' && rawBody.length > 300 && !rawBody.includes(' '));
+                const cleanText = rawCaption || (isBase64Thumb ? '' : rawBody);
+                return {
+                  id: m.id?._serialized || m.id,
+                  body: cleanText,
+                  type: m.type || 'chat',
+                  t: Number(m.t || 0),
+                  from: gid,
+                  chatId: gid,
+                  chatName: chat.name || chat.formattedTitle || '',
+                  isGroupMsg: true,
+                  author: m.author?._serialized || m.author || gid,
+                  sender: {
+                    id: m.author?._serialized || gid,
+                    pushname: m.senderObj?.pushname || m.sender?.pushname || m.notifyName || m.pushname || '',
+                  },
+                };
+              });
+          } catch (_) {
+            return [];
+          }
+        }, group.id, cutoffTs, maxPages), 20000, []);
+
+        let finalMsgs = Array.isArray(msgs) ? msgs : [];
+        if (finalMsgs.length === 0 && typeof s.client.loadAndGetAllMessagesInChat === 'function') {
+          const fallbackMsgs = await withTimeout(
+            s.client.loadAndGetAllMessagesInChat(group.id, true, false).catch(() => []),
+            15000,
+            []
+          );
+          if (Array.isArray(fallbackMsgs)) {
+            finalMsgs = fallbackMsgs
+              .filter((m) => {
+                const ts = Number(m?.t || m?.timestamp || 0);
+                return ts === 0 || ts >= cutoffTs;
+              })
+              .map((m) => ({
+                id: m.id?._serialized || m.id,
+                body: String(m.caption || m.body || '').trim(),
+                type: m.type || 'chat',
+                t: Number(m.t || m.timestamp || 0),
+                from: group.id,
+                chatId: group.id,
+                chatName: gName || '',
+                isGroupMsg: true,
+                author: m.author?._serialized || m.author || group.id,
+                sender: {
+                  id: m.author?._serialized || group.id,
+                  pushname: m.sender?.pushname || m.notifyName || '',
+                },
+              }));
+          }
+        }
+
+        let groupUnits = 0;
+        const slice = finalMsgs.slice(-limitPerGroup);
+        for (const m of slice) {
+          if (m.id && seenMsgIds.has(m.id)) continue;
+          if (m.id) seenMsgIds.add(m.id);
+          results.messagesInWindow += 1;
+          try {
+            const harvested = await harvesterInstance.handleIncomingMessage(s.id, m, {
+              allowArchived: true,
+              cutoffTs,
+              sourceTag: 'archived_45d',
+            });
+            if (harvested) {
+              results.unitsHarvested += 1;
+              groupUnits += 1;
+            }
+          } catch (_) {}
+        }
+        results.groups.push({ sessionId: s.id, groupName: gName || group.id, messages: slice.length, unitsHarvested: groupUnits });
+      }
+    } catch (err) {
+      console.warn(`[${s.id}] Archived group scrape warning:`, err.message);
+    }
+  }
+
+  return res.json({ ok: true, results });
+});
+
+/**
+ * POST /api/harvester/harvest-owner-replies — Harvests existing 1-to-1 DM replies
+ * from previously contacted owners across all READY sessions and forwards them
+ * into `:2786/api/inbound` + Sierra webhook for closed-loop classification & Sheet update.
+ */
+app.post('/api/harvester/harvest-owner-replies', async (req, res) => {
+  const lookbackHours = Math.min(24 * 60, Math.max(1, parseInt(String(req.body?.lookbackHours ?? '168'), 10) || 168));
+  const cutoffTs = Math.floor(Date.now() / 1000) - (lookbackHours * 3600);
+  const readySessions = Array.from(sessions.values()).filter((s) => s.status === 'READY' && s.client);
+  if (!readySessions.length) {
+    return res.status(503).json({ ok: false, error: 'No ready WhatsApp sessions connected (scan QR at :2785)' });
+  }
+
+  // Load previously contacted phones (last 10 digits) from request or local outreach ledger
+  const phoneLast10Set = new Set();
+  const addLast10 = (raw) => {
+    const d = String(raw || '').replace(/\D/g, '');
+    if (d.length >= 10) phoneLast10Set.add(d.slice(-10));
+  };
+  if (Array.isArray(req.body?.phones)) {
+    for (const p of req.body.phones) addLast10(p);
+  }
+  const ledgerPath = path.resolve(__dirname, '..', '..', '..', 'workflows', '.state', 'owner-outreach-ledger.jsonl');
+  if (fs.existsSync(ledgerPath)) {
+    try {
+      const lines = fs.readFileSync(ledgerPath, 'utf8').split('\n').filter(Boolean);
+      for (const line of lines) {
+        try {
+          const entry = JSON.parse(line);
+          if (entry && entry.phone) addLast10(entry.phone);
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  const withTimeout = (p, ms, fb) => Promise.race([
+    Promise.resolve(p).catch(() => fb),
+    new Promise((resolve) => setTimeout(() => resolve(fb), ms)),
+  ]);
+
+  const seenMsgIds = new Set();
+  const summary = {
+    lookbackHours,
+    knownPhonesCount: phoneLast10Set.size,
+    chatsMatched: 0,
+    repliesForwarded: 0,
+  };
+
+  for (const s of readySessions) {
+    if (typeof s.client.evaluate !== 'function') continue;
+    try {
+      const targetList = Array.from(phoneLast10Set);
+      const inboundReplies = await withTimeout(s.client.evaluate((phonesLast10, cutSec) => {
+        const out = [];
+        const store = window.Store;
+        const allChats = store && store.Chat
+          ? (typeof store.Chat.getModelsArray === 'function' ? store.Chat.getModelsArray() : (store.Chat._models || store.Chat.models || []))
+          : [];
+        const phoneFilter = new Set(phonesLast10);
+
+        for (const c of allChats) {
+          if (!c || c.isGroup) continue;
+          const chatId = String(c.id?._serialized || c.id || '');
+          if (!chatId.endsWith('@c.us')) continue;
+          const digits = chatId.replace(/\D/g, '');
+          const last10 = digits.length >= 10 ? digits.slice(-10) : '';
+          if (phoneFilter.size > 0 && (!last10 || !phoneFilter.has(last10))) continue;
+
+          const models = c.msgs
+            ? (typeof c.msgs.getModelsArray === 'function' ? c.msgs.getModelsArray() : (c.msgs._models || c.msgs.models || []))
+            : [];
+          for (const m of models) {
+            if (!m || m.fromMe) continue;
+            const ts = Number(m.t || 0);
+            if (ts > 0 && ts < cutSec) continue;
+            const body = String(m.caption || m.body || '').trim();
+            if (!body) continue;
+            out.push({
+              id: m.id?._serialized || m.id,
+              body,
+              type: m.type || 'chat',
+              t: ts,
+              from: chatId,
+              chatId,
+              fromMe: false,
+              isGroupMsg: false,
+              sender: {
+                id: chatId,
+                pushname: c.contact?.pushname || c.name || m.notifyName || '',
+              },
+            });
+          }
+        }
+        return out;
+      }, targetList, cutoffTs), 15000, []);
+
+      const matchedChats = new Set();
+      for (const replyMsg of inboundReplies) {
+        if (replyMsg.id && seenMsgIds.has(replyMsg.id)) continue;
+        if (replyMsg.id) seenMsgIds.add(replyMsg.id);
+        matchedChats.add(replyMsg.chatId);
+        await appBridge.forwardMessage(s.id, replyMsg, s.webhooks).catch(() => {});
+        summary.repliesForwarded += 1;
+      }
+      summary.chatsMatched += matchedChats.size;
+    } catch (err) {
+      console.warn(`[${s.id}] Owner reply harvest warning:`, err.message);
+    }
+  }
+
+  return res.json({ ok: true, summary });
 });
 
 /**
@@ -2184,18 +2516,109 @@ app.post('/api/sessions/:sessionId/restart', async (req, res) => {
   const s = sessions.get(req.params.sessionId);
   if (!s) return res.status(404).json({ error: 'Session not found' });
 
+  if (s.keepAliveTimer) {
+    clearInterval(s.keepAliveTimer);
+    s.keepAliveTimer = null;
+  }
   if (s.client) {
     try {
       await s.client.kill();
     } catch (_) {}
     s.client = null;
   }
+  s.manualLogout = false;
   s.status = 'RESTARTING';
   s.qrDataUrl = null;
   s.phone = null;
 
   initSession(s.id);
   res.json({ ok: true, message: `Session ${s.id} restarted` });
+});
+
+/**
+ * POST /api/sessions/:sessionId/logout — Explicit manual Sign Out ONLY.
+ * Requires { confirm: true } in the request body; automatic reconnect/stateChange
+ * handlers never invoke credential deletion.
+ */
+app.post('/api/sessions/:sessionId/logout', async (req, res) => {
+  const expectedOpenwaKey = process.env.OPENWA_API_KEY || '';
+  if (expectedOpenwaKey) {
+    const provided = (
+      req.headers['x-api-key'] ||
+      req.headers['apikey'] ||
+      req.headers['authorization']?.replace(/^Bearer\s+/i, '') ||
+      req.query.key ||
+      ''
+    );
+    const allowed = [
+      expectedOpenwaKey,
+      ADMIN_API_KEY,
+      OPERATOR_KEY,
+      process.env.WHATSAPP_API_KEY,
+      process.env.RUNNER_API_KEY,
+    ].filter(Boolean);
+    if (!allowed.includes(String(provided))) {
+      return res.status(401).json({ error: 'Unauthorized: valid API key required for manual session logout' });
+    }
+  }
+
+  if (req.body?.confirm !== true) {
+    return res.status(400).json({ error: 'Confirmation required: pass { "confirm": true } to sign out' });
+  }
+
+  const s = sessions.get(req.params.sessionId);
+  if (!s) return res.status(404).json({ error: 'Session not found' });
+
+  s.manualLogout = true;
+  if (s.keepAliveTimer) {
+    clearInterval(s.keepAliveTimer);
+    s.keepAliveTimer = null;
+  }
+
+  if (s.client) {
+    try {
+      if (typeof s.client.logout === 'function') {
+        await s.client.logout().catch(() => {});
+      }
+    } catch (_) {}
+    try {
+      await s.client.kill().catch(() => {});
+    } catch (_) {}
+    s.client = null;
+  }
+
+  s.phone = null;
+  s.pushName = null;
+  s.qrDataUrl = null;
+  s.qrAscii = null;
+  s.engineLoaded = false;
+  s.status = 'SIGNED_OUT';
+  s.error = null;
+
+  const filesToDelete = [
+    path.join(AUTH_BASE_DIR, `${s.id}.data.json`),
+    path.join(AUTH_BASE_DIR, `${s.id}.data.json.vault`),
+    path.join(AUTH_BASE_DIR, `${s.id}.data.json.bak`),
+    path.join(AUTH_BASE_DIR, '.vault', `${s.id}.data.json.bak`),
+  ];
+  for (const fp of filesToDelete) {
+    try {
+      if (fs.existsSync(fp)) fs.unlinkSync(fp);
+    } catch (_) {}
+  }
+
+  if (req.body?.reinit === true) {
+    s.manualLogout = false;
+    initSession(s.id);
+  }
+
+  res.json({
+    ok: true,
+    sessionId: s.id,
+    status: s.status === 'READY' ? 'ready' : s.status.toLowerCase(),
+    relinkRequired: true,
+    manualLogout: true,
+  });
 });
 
 /**

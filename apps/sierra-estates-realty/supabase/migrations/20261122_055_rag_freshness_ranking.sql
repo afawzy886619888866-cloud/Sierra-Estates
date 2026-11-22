@@ -14,6 +14,8 @@
 --            /api/internal/run-harness (unchanged raw-RPC semantics).
 -- ─────────────────────────────────────────────────────────────────────────
 
+DROP FUNCTION IF EXISTS public.match_listings_gemini(vector(768), double precision, integer);
+
 CREATE OR REPLACE FUNCTION public.match_listings_gemini(
     query_embedding vector(768),
     match_threshold float DEFAULT 0.5,
@@ -57,3 +59,6 @@ $$;
 
 COMMENT ON FUNCTION public.match_listings_gemini(vector, float, int) IS
     'Gemini 768-dim vector search (schema.sql §16 + migration 055: appends freshness timestamp for rag-freshness re-ranking).';
+
+GRANT EXECUTE ON FUNCTION public.match_listings_gemini(vector(768), double precision, integer)
+    TO anon, authenticated, service_role;

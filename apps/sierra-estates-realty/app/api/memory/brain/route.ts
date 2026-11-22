@@ -6,6 +6,8 @@ import { mempalace, brainRAG } from '@sierra-estates/memory-engine';
 import { eccMemory } from '@/lib/eccMemoryEngine';
 import { evaluatePropertyValuation } from '@/lib/valuationArbitrageEngine';
 import { verifyAdminRequest } from '@/lib/server/auth-guard';
+import { MemoryService } from '@/lib/services/memory-service';
+import { getApiFactoryQuotaSummary } from '@/lib/llm/agent-router';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,6 +104,27 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: true, rag });
     }
 
+    // 4. Unified "One Big Brain" recall over Supabase unified_memory
+    if (action === 'unified_recall') {
+      const category = searchParams.get('category') || undefined;
+      const agentId = searchParams.get('agentId') || undefined;
+      const keyPrefix = searchParams.get('keyPrefix') || undefined;
+      const limitParam = parseInt(searchParams.get('limit') || '20', 10);
+      const items = await MemoryService.recallUnified({
+        category,
+        agentId,
+        keyPrefix,
+        limit: Number.isFinite(limitParam) ? limitParam : 20,
+      });
+      return NextResponse.json({ success: true, count: items.length, items });
+    }
+
+    // 5. Latest Daily GitHub Radar suggestions from Unified Brain
+    if (action === 'github_radar') {
+      const radar = await MemoryService.getLatestGithubRadar();
+      return NextResponse.json({ success: true, radar });
+    }
+
     // Default: Gather holistic intelligence telemetry
     const vaultNotes = getVaultNotes();
 
@@ -137,9 +160,16 @@ export async function GET(req: NextRequest) {
       expectedKeys: s.expectedOutputKeys,
     }));
 
+    const [unifiedBrain, apiFactory] = await Promise.all([
+      MemoryService.getBrainSnapshot().catch(() => null),
+      getApiFactoryQuotaSummary().catch(() => null),
+    ]);
+
     return NextResponse.json({
       success: true,
       timestamp: new Date().toISOString(),
+      unifiedBrain,
+      apiFactory,
       deepseek: {
         model: 'deepseek-v3 / deepseek-chat',
         status: process.env.DEEPSEEK_API_KEY ? 'configured' : 'unconfigured',
@@ -242,6 +272,30 @@ export async function POST(req: NextRequest) {
       }
       const valuation = evaluatePropertyValuation(property);
       return NextResponse.json({ success: true, valuation });
+    }
+
+    // Write sanitized shared memory into One Big Brain
+    if (action === 'unified_remember') {
+      const { agentId, category, key, value, source, ttlSeconds, sessionId } = body;
+      if (!agentId || !category || !key || !value || typeof value !== 'object' || Array.isArray(value)) {
+        return NextResponse.json(
+          { success: false, error: 'agentId, category, key, and object value are required' },
+          { status: 400 }
+        );
+      }
+      const result = await MemoryService.rememberUnified({
+        agentId: String(agentId),
+        category: String(category),
+        key: String(key),
+        value: value as Record<string, unknown>,
+        source: typeof source === 'string' ? source : undefined,
+        ttlSeconds: typeof ttlSeconds === 'number' && Number.isFinite(ttlSeconds) ? ttlSeconds : undefined,
+        sessionId: typeof sessionId === 'string' ? sessionId : undefined,
+      });
+      if (!result.ok) {
+        return NextResponse.json({ success: false, ...result }, { status: 400 });
+      }
+      return NextResponse.json({ success: true, ...result });
     }
 
     return NextResponse.json({ success: false, error: 'Unrecognized action' }, { status: 400 });

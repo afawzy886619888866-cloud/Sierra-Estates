@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { getRecord, insertRecord, updateRecord } from '@sierra-estates/db';
 import { WhatsAppParserService } from '@/lib/services/WhatsAppParserService';
+import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { logger } from '@/lib/logger';
 
 // Force dynamic rendering — reads the caller's identity at runtime
@@ -23,17 +24,34 @@ export async function POST(request: NextRequest) {
 
     // Fetch details of all requested leads
     const leadsList: any[] = [];
+    let skippedOptOut = 0;
     for (const leadId of leadIds) {
       const lead = await getRecord<Record<string, unknown>>('leads', leadId);
       if (lead) {
-        leadsList.push({ 
+        const phone = String(lead.phone ?? lead.whatsapp ?? '');
+        if (phone) {
+          const gate = await gateOutbound(phone);
+          if (!gate.allowed) {
+            skippedOptOut++;
+            continue;
+          }
+        }
+        leadsList.push({
           ...lead,
-          customMessage: customMessage || '' 
+          customMessage: customMessage || ''
         });
       }
     }
 
     if (leadsList.length === 0) {
+      if (skippedOptOut > 0) {
+        return NextResponse.json({
+          success: true,
+          skippedOptOut,
+          dispatched: 0,
+          message: 'All requested recipients are on the opt-out do-not-contact list',
+        });
+      }
       return NextResponse.json({ error: 'No valid leads found matching IDs' }, { status: 404 });
     }
 

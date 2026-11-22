@@ -43,6 +43,7 @@ import {
   AccessApprovalsView,
   OwnerFeedbackRegistryView,
   WhatsAppStationView,
+  BotScriptsView,
   ListingWaitingListView,
 } from './views';
 import EasyListingStudio from '@/components/admin/EasyListingStudio';
@@ -2109,6 +2110,7 @@ const DEPARTMENT_HUBS: Record<string, { parent: string; titleEn: string; titleAr
     titleAr: 'عمليات الواتساب',
     items: [
       { id: 'whatsapp_outreach', labelEn: 'WhatsApp Command', labelAr: 'مرسل الواتساب المجدول', icon: '💬' },
+      { id: 'bot_scripts', labelEn: 'Bot Scripts (Layla)', labelAr: 'سكريبتات ليلى · البوت', icon: '📝' },
       { id: 'owner_feedback', labelEn: 'Owner Feedback Registry', labelAr: 'سجل فيدباك الملاك', icon: '📋' },
       { id: 'workflow_ops', labelEn: 'Workflow Ops & Control', labelAr: 'مركز التحكم بمسارات العمل', icon: '⚙️' },
       { id: 'whatsapp_chat_import', labelEn: 'Chat Harvester & NLP', labelAr: 'استيراد محادثات الواتساب', icon: '📲' },
@@ -2770,6 +2772,7 @@ function AdminApp() {
       case 'excel_merger':return <ExcelMergerView lang={langKey}/>;
       case 'whatsapp_chat_import':return <WhatsAppChatImportView lang={langKey}/>;
       case 'whatsapp_station':return <WhatsAppStationView lang={langKey}/>;
+      case 'bot_scripts':return <BotScriptsView lang={langKey}/>;
       case 'listing_waiting_list':return <ListingWaitingListView lang={langKey}/>;
       case 'llm_router':return <LLMRouterView lang={langKey}/>;
       case 'super_broker_memory':return <SuperBrokerMemoryView lang={langKey}/>;

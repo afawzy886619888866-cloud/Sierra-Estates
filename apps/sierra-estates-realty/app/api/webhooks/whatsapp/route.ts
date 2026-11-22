@@ -15,6 +15,14 @@ import {
   finalizeWebhookLog,
   type WebhookFinalStatus,
 } from '@/lib/server/webhook-log';
+import {
+  cancelPendingFollowUps,
+  gateOutbound,
+  isOptedOut,
+  isOptOutText,
+  recordOptOut,
+} from '@/lib/whatsapp/opt-out';
+import { laylaScriptBody } from '@/lib/whatsapp/layla-scripts';
 
 /**
  * SIERRA ESTATES WEBHOOK ENTRY POINT
@@ -56,7 +64,18 @@ function verifyMetaSignature(payload: string, signatureHeader: string, appSecret
   }
 }
 
-async function sendWhatsAppReply(toPhone: string, text: string): Promise<boolean> {
+async function sendWhatsAppReply(
+  toPhone: string,
+  text: string,
+  opts: { bypassOptOutGate?: boolean } = {},
+): Promise<boolean> {
+  if (!opts.bypassOptOutGate) {
+    const gate = await gateOutbound(toPhone);
+    if (!gate.allowed) {
+      console.log(`⛔ [WhatsApp Webhook] skipped_opt_out reply to ${gate.phoneNormalized || 'blocked-number'}`);
+      return false;
+    }
+  }
   // Provider-aware reply: goes through the SAME sender chain as the queue
   // drain (OpenWA gateway first when WHATSAPP_PROVIDER=openwa, Twilio next,
   // graceful simulation last). The legacy inline Meta Graph call only worked
@@ -372,6 +391,32 @@ async function handleWhatsAppWebhook(req: NextRequest) {
         processed_at: new Date().toISOString()
       });
     } else {
+      // 0. Strict opt-out handling: record canonical number, cancel pending
+      // follow-ups across all lines, and send confirmation ONCE only.
+      if (isOptOutText(message)) {
+        const alreadyOptedOut = await isOptedOut(sender);
+        await recordOptOut({
+          phone: sender,
+          rawPhone: sender,
+          triggerMessage: message,
+          sourceLine: openwaSessionId || 'webhook',
+        });
+        const { cancelled } = await cancelPendingFollowUps(sender);
+        if (!alreadyOptedOut && sender) {
+          const confirmText =
+            (await laylaScriptBody('opt_out')) ||
+            'تم إلغاء تسجيل رقم حضرتك من قائمة الرسائل بنجاح، ومش هتوصل لحضرتك أي رسائل تانية مننا. بنعتذر عن أي إزعاج وبنتمنى لحضرتك يوم سعيد.';
+          await sendWhatsAppReply(sender, confirmText, { bypassOptOutGate: true });
+        }
+        return NextResponse.json({
+          status: 'success',
+          type: 'opt_out_recorded',
+          confirmedOnce: !alreadyOptedOut,
+          cancelledFollowUps: cancelled,
+          processed_at: new Date().toISOString(),
+        });
+      }
+
       // 1. Check if incoming message is an Owner/Broker replying to an Availability Request
       const { AvailabilityVerificationService } = await import('@/lib/services/AvailabilityVerificationService');
       const ownerReplyResult = await AvailabilityVerificationService.handleOwnerReply({

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { listRecords, updateRecord, type WhereClause } from '@sierra-estates/db';
 import { drainWhatsAppQueue } from '@/lib/server/whatsapp-drain';
+import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
@@ -330,6 +331,10 @@ export async function POST(req: NextRequest) {
       const normalizedPhone = normalizeWaPhone(phone);
       if (!normalizedPhone) {
         return NextResponse.json({ success: false, error: 'Invalid phone number format' }, { status: 400 });
+      }
+      const gate = await gateOutbound(normalizedPhone);
+      if (!gate.allowed) {
+        return NextResponse.json({ success: false, error: 'blocked_opt_out' }, { status: 403 });
       }
       const endpoints = getCandidateEndpoints();
       const key = process.env.OPENWA_ADMIN_API_KEY || ''; // fail-closed, no literal

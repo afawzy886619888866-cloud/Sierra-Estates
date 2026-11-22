@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { listRecords } from '@sierra-estates/db';
 import { COLLECTIONS, type WhatsAppMessagePurpose } from '@/lib/models/schema';
 import { enqueueWhatsAppJob, startOrContinueOwnerNegotiation } from '@/lib/server/whatsapp-queue';
+import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { logger } from '@/lib/logger';
 import { verifyAdminRequest } from '@/lib/server/auth-guard';
 
@@ -73,7 +74,13 @@ export async function POST(req: NextRequest) {
     }
 
     const jobIds: string[] = [];
+    let skippedOptOut = 0;
     for (const recipient of recipients) {
+      const gate = await gateOutbound(recipient.phone);
+      if (!gate.allowed) {
+        skippedOptOut++;
+        continue;
+      }
       // Personalize message body if recipient name is provided and placeholder exists
       let personalizedBody = msgBody;
       if (recipient.name) {
@@ -115,6 +122,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       count: jobIds.length,
+      skippedOptOut,
       jobIds,
       scheduledFor: targetDate ? targetDate.toISOString() : null,
       message: targetDate

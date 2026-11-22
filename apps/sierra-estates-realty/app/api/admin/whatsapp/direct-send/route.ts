@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { insertRecord } from '@sierra-estates/db';
+import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -102,6 +103,13 @@ export async function POST(req: NextRequest) {
       // Group safety guardrail
       if (chatId.includes('@g.us') || chatId.startsWith('120363')) {
         results.push({ phone: recipient.phone, ok: false, error: 'Group messaging blocked by safety guard' });
+        continue;
+      }
+
+      // Strict opt-out guardrail
+      const gate = await gateOutbound(normalizedDigits);
+      if (!gate.allowed) {
+        results.push({ phone: recipient.phone, ok: false, error: 'blocked_opt_out' });
         continue;
       }
 

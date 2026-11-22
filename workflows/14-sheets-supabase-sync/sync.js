@@ -370,13 +370,74 @@ function dbRowToSheetRow(r) {
   return row;
 }
 
+const SIERRA_API_URL = (process.env.SIERRA_API_URL || 'https://sierra-estates.net').replace(/\/+$/, '');
+const SIERRA_SECRET_KEY = (process.env.SIERRA_SECRET_KEY || '').trim();
+
+function firstDefined(obj, keys) {
+  for (const k of keys) {
+    if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== '') {
+      return obj[k];
+    }
+  }
+  return undefined;
+}
+
+function normalizeEgyptPhoneLocalOrE164(raw) {
+  if (!raw || String(raw).trim() === 'NULL') return undefined;
+  let d = String(raw).replace(/\D/g, '');
+  if (!d) return undefined;
+  if (d.startsWith('0020') && d.length === 14) d = d.slice(4);
+  else if (d.startsWith('20') && d.length === 12) d = d.slice(2);
+  if (d.startsWith('0') && d.length === 11 && /^01[0125]/.test(d)) return `+20${d.slice(1)}`;
+  if (d.length === 10 && /^1[0125]/.test(d)) return `+20${d}`;
+  return String(raw).trim();
+}
+
 function sheetRowToRecord(headerRow, row) {
-  const rec = {};
-  headerRow.forEach((h, i) => { rec[String(h).trim()] = row[i] === undefined || row[i] === '' ? undefined : row[i]; });
+  const raw = {};
+  headerRow.forEach((h, i) => { raw[String(h).trim()] = row[i] === undefined || row[i] === '' ? undefined : row[i]; });
+
+  // Bridge live 18+3 human headers ("Unit Code", "Compound", "Price (EGP)", "Phone", "Availability", ...)
+  // cleanly into canonical MASTER_HEADERS fields so both sheet formats stay 100% compatible.
+  const rec = { ...raw };
+  rec.Unit_Code = firstDefined(raw, ['Unit_Code', 'Unit Code', 'unit_code', 'Code', 'SE Code']);
+  rec.Deal_Type = firstDefined(raw, ['Deal_Type', 'Deal Type', 'Listing_Type', 'deal_type']);
+  rec.Canonical_Compound = firstDefined(raw, ['Canonical_Compound', 'Compound', 'compound']);
+  rec.Price_EGP = firstDefined(raw, ['Price_EGP', 'Price (EGP)', 'Price', 'price']);
+  rec.Area_SQM = firstDefined(raw, ['Area_SQM', 'Area (m²)', 'Area (m2)', 'Area']);
+  rec.Bedrooms = firstDefined(raw, ['Bedrooms', 'Beds']);
+  rec.Bathrooms = firstDefined(raw, ['Bathrooms', 'Baths']);
+  rec.Floor = firstDefined(raw, ['Floor']);
+  rec.Finishing = firstDefined(raw, ['Finishing']);
+  rec.Furnishing = firstDefined(raw, ['Furnishing']);
+  rec.Owner_Name_Internal = firstDefined(raw, ['Owner_Name_Internal', 'Contact Name', 'Owner_Name']);
+  const phoneVal = firstDefined(raw, ['Owner_Mobile_Internal', 'Phone', 'Mobile', 'owner_phone']);
+  rec.Owner_Mobile_Internal = normalizeEgyptPhoneLocalOrE164(phoneVal) || phoneVal;
+  rec.Advertiser_Type = firstDefined(raw, ['Advertiser Type', 'Advertiser_Type']);
+  rec.Media_Links = firstDefined(raw, ['Media_Links', 'Photo URLs']);
+  rec.Notes = firstDefined(raw, ['Notes', 'Description']);
+  rec.Last_Contact_Date = firstDefined(raw, ['Last_Contact_Date', 'تاريخ اخر تواصل']);
+  rec.Next_Available_Date = firstDefined(raw, ['Next_Available_Date', 'Followup_Date']);
+  rec.Feedback_Status = firstDefined(raw, ['Feedback_Status']);
+
+  // Derive Contact_Status & Listing_Status from Availability / Feedback_Status when missing
+  const availRaw = String(firstDefined(raw, ['Listing_Status', 'Availability', 'Contact_Status']) || '').trim();
+  if (!rec.Contact_Status) {
+    if (/verified\s*available/i.test(availRaw)) rec.Contact_Status = 'Verified Available';
+    else if (/no\s*answer/i.test(availRaw) || /no\s*answer/i.test(String(rec.Feedback_Status || ''))) rec.Contact_Status = 'Contacted - No Answer';
+    else if (/sold|rented|not\s*available/i.test(availRaw)) rec.Contact_Status = availRaw;
+    else if (/broker/i.test(String(rec.Feedback_Status || ''))) rec.Contact_Status = 'Broker Excluded';
+  }
+  if (!rec.Listing_Status && availRaw) {
+    if (/not\s*available/i.test(availRaw)) rec.Listing_Status = 'Unavailable';
+    else if (/sold/i.test(availRaw)) rec.Listing_Status = 'Sold';
+    else if (/rented/i.test(availRaw)) rec.Listing_Status = 'Rented';
+    else if (/^available$/i.test(availRaw)) rec.Listing_Status = 'Available';
+  }
   return rec;
 }
 
-const CODE_KEYS = ['Unit_Code'];
+const CODE_KEYS = ['Unit_Code', 'Unit Code'];
 function codeOf(rec) {
   return String(rec.Unit_Code || '').trim();
 }
@@ -584,17 +645,48 @@ async function main() {
     const patch = {};
     if (rec.Contact_Status && rec.Contact_Status !== match.Contact_Status) patch.contact_status = validation.coerceDropdown('Contact_Status', rec.Contact_Status) || rec.Contact_Status;
     if (rec.Listing_Status && rec.Listing_Status !== match.Listing_Status) patch.listing_status = validation.coerceDropdown('Listing_Status', rec.Listing_Status) || rec.Listing_Status;
+    if (rec.Canonical_Compound) patch.compound = validation.resolveCanonicalCompound(rec.Canonical_Compound);
     const sheetPrice = Number(String(rec.Price_EGP ?? '').replace(/[^\d.]/g, ''));
-    if (Number.isFinite(sheetPrice) && sheetPrice > 0 && sheetPrice !== Number(match.Price_EGP)) patch.price = sheetPrice;
+    if (Number.isFinite(sheetPrice) && sheetPrice > 0) {
+      const gate = validation.enforceDealTypePriceGate(rec.Deal_Type || match.Deal_Type, sheetPrice);
+      if (sheetPrice !== Number(match.Price_EGP)) patch.price = sheetPrice;
+      if (gate.dealType) patch.deal_type = gate.dealType.toLowerCase() === 'rent' ? 'rent' : 'sale';
+    } else if (rec.Deal_Type) {
+      const dl = String(rec.Deal_Type).toLowerCase();
+      patch.deal_type = dl === 'rent' ? 'rent' : 'sale';
+    }
+    if (rec.Last_Contact_Date) patch.last_contact_date = String(rec.Last_Contact_Date).trim();
     if (rec.Verified_By_Employee && rec.Verified_By_Employee !== match.Verified_By_Employee) patch.verified_by_employee = rec.Verified_By_Employee;
     if (rec.Notes && rec.Notes !== 'NULL' && rec.Notes !== match.Notes) patch.raw_notes = rec.Notes;
+    if (rec.Next_Available_Date || rec.Feedback_Status || /^broker$/i.test(String(rec.Advertiser_Type || ''))) {
+      const prevAuto = match.__automation && typeof match.__automation === 'object' ? match.__automation : {};
+      patch.automation = {
+        ...prevAuto,
+        ...(rec.Next_Available_Date ? { next_available_date: String(rec.Next_Available_Date).trim() } : {}),
+        ...(rec.Feedback_Status ? { feedback_status: String(rec.Feedback_Status).trim() } : {}),
+        ...(/broker/i.test(`${rec.Advertiser_Type || ''} ${rec.Feedback_Status || ''}`) ? { is_broker: true } : {}),
+      };
+    }
     if (!Object.keys(patch).length) continue;
     patch.updated_at = new Date().toISOString();
     // Verified Available promotion stamps the date (Mission 3 Tab 2 rule).
     if (patch.contact_status === 'Verified Available' && patch.listing_status === 'Available') {
       patch.verified_available_date = new Date().toISOString();
     }
-    dbUpdates.push({ id: match.__dbId, versionId: match.__versionId, patch });
+    dbUpdates.push({ id: match.__dbId, versionId: match.__versionId, patch, webhookRow: {
+      unitCode: code || undefined,
+      phone: rec.Owner_Mobile_Internal && rec.Owner_Mobile_Internal !== 'NULL' ? rec.Owner_Mobile_Internal : undefined,
+      date: rec.Last_Contact_Date || undefined,
+      availability: rec.Listing_Status || undefined,
+      listingStatus: rec.Listing_Status || undefined,
+      contactStatus: rec.Contact_Status || undefined,
+      feedbackStatus: rec.Feedback_Status || undefined,
+      nextAvailableDate: rec.Next_Available_Date || undefined,
+      isBroker: /broker/i.test(`${rec.Advertiser_Type || ''} ${rec.Feedback_Status || ''}`),
+      compound: patch.compound || undefined,
+      dealType: patch.deal_type || undefined,
+      price: patch.price || undefined,
+    } });
   }
 
   // Batched DB writes with backoff + optimistic locking.
@@ -754,6 +846,19 @@ async function main() {
     }
   } else {
     summary.unpublished = unpublishIds.length;
+  }
+
+  // Bust remote Cloudflare / Next.js inventory cache after any DB updates so Map, Site, & Admin stay fresh
+  if (!DRY_RUN && (dbUpdates.length > 0 || unpublishIds.length > 0) && SIERRA_SECRET_KEY) {
+    try {
+      const hookRows = dbUpdates.map((u) => u.webhookRow).filter(Boolean).slice(0, 100);
+      await fetch(`${SIERRA_API_URL}/api/sync/sheet-webhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ secret: SIERRA_SECRET_KEY, rows: hookRows }),
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
+      }).catch(() => {});
+    } catch (_) {}
   }
 
   log(`sync done: ${JSON.stringify(summary)}`);
