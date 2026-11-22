@@ -949,7 +949,10 @@ async function main() {
     const tabRow21 = [
       code,
       advertiserType,
-      dealType,
+      // Canonical PR #88 vocabulary for the Master Sheet Deal Type column:
+      // drift-check requires literal lowercase sale|rent ('Resale' fails the
+      // gate). Internal dedup/branching logic above keeps 'Rent'/'Resale'.
+      dealType === 'Rent' ? 'rent' : 'sale',
       compound,
       priceSheetStr,
       areaSqm != null ? areaSqm : 0,
