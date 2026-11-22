@@ -299,10 +299,13 @@ class BrokerHarvester {
       'متاح لدينا', 'شركة عقارات', 'مكتب عقارات', 'عمولة', 'عموله', 'كود الوحدة',
       'للتواصل واتساب فقط', 'وسطاء', 'بروكر', 'broker', 'real estate', 'consultancy', 'properties'
     ];
+    // Owner-groups (owner / owners / ملاك / augast) publish owner-offered
+    // units — group identity outranks keyword clues, mirroring the realtime
+    // inbound path (workflows/lib/inbox.js /owner|ملاك|augast/i): units from
+    // these groups are saved as Direct Owner inventory.
+    if (g.includes('owner') || g.includes('ملاك') || g.includes('augast')) return 'Direct Owner';
+    if (ownerClues.some((kw) => t.includes(kw))) return 'Direct Owner';
     if (brokerClues.some((kw) => t.includes(kw))) return 'Broker';
-    if (ownerClues.some((kw) => t.includes(kw)) || g.includes('owners') || g.includes('ملاك')) {
-      return 'Direct Owner';
-    }
     return 'Broker';
   }
 
