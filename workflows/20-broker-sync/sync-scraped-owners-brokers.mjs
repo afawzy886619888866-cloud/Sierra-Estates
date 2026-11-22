@@ -43,11 +43,17 @@ const STATE_DIR = process.env.WF_STATE_DIR || path.join(WF_DIR, '.state');
 const SCRATCH_DIR = process.env.SYNC_SCRATCH_DIR || STATE_DIR;
 
 const HARVESTED_JSONL = path.join(ROOT_DIR, 'apps', 'agents', 'whatsapp-multi-session', 'whatsapp-auth', 'harvested_units.jsonl');
+const SCRAPED_LISTINGS_JSONL = path.join(STATE_DIR, 'scraped-listings.jsonl');
 const HARVEST_30D_JSON = path.join(STATE_DIR, 'harvest-30d-latest.json');
 const HARVEST_30D_REQ_JSON = path.join(STATE_DIR, 'harvest-30d-requests.json');
 const CLIENT_REQ_JSONL = path.join(ROOT_DIR, 'apps', 'agents', 'whatsapp-multi-session', 'whatsapp-auth', 'client_requests.jsonl');
 const INBOX_JSONL = path.join(STATE_DIR, 'inbox.jsonl');
+const INBOX_OLD_JSONL = path.join(STATE_DIR, 'inbox.jsonl.old');
 const PARTITIONS_JSON = path.join(STATE_DIR, 'owner-partitions.json');
+const CODED_UNITS_CSV = path.join(ROOT_DIR, 'data', 'sierra-available-coded-units.csv');
+const DIRECT_OWNERS_CSV = path.join(ROOT_DIR, 'data', 'Sierra_Estates_Direct_Owners_By_Date.csv');
+const WA_INVENTORY_CSV = path.join(ROOT_DIR, 'data', 'Sierra_Estates_WhatsApp_Inventory_By_Date.csv');
+const COMMUNITY_DUMP_TXT = path.join(ROOT_DIR, 'data', 'sierra-community-messages-dump.txt');
 const SUMMARY_OUT = path.join(ROOT_DIR, 'data', 'scraped_sync_summary.json');
 const BATCH_OUT = path.join(SCRATCH_DIR, 'sync_scraped_batch.json');
 const GSHEETS_30D_OUT = path.join(STATE_DIR, 'gsheets-30d-rows.json');
@@ -162,8 +168,9 @@ function isClientRequestText(rawText, sourceChat = '') {
   return /(?:^|\n)\s*\*?\s*(?:urgent\s+request|client\s+request|buyer\s+request|looking\s+for|مطلوب\s+للشراء|مطلوب\s+للايجار|مطلوب\s+للإيجار|مطلوب\s+فورا|مطلوب\s+كود|طلب\s+عميل|مطلوب\s+شقة|مطلوب\s+شقه|مطلوب\s+فيلا|مطلوب\s+دوبلكس|مطلوب\s+تاون|مطلوب\s+توين|مطلوب\s+ستوديو|مطلوب\s+استوديو|مطلوب\s+ارض|مطلوب\s+أرضي|مطلوب\s+ارضي|مطلوب\s+مقر|مطلوب\s+صيدلية|مطلوب\s+محل|مطلوب\s+من\s+المالك|محتاج\s+شقة|محتاج\s+فيلا|محتاجه\s+للايجار|محتاجه\s+للإيجار|محتاجه\s+للبيع)/i.test(t);
 }
 
-function classifyAdvertiser(rawText, isDirectOwnerDm = false) {
+function classifyAdvertiser(rawText, isDirectOwnerDm = false, sourceChat = '') {
   if (isDirectOwnerDm) return 'Direct Owner';
+  if (/\bowners?\b|اونر|أونر|ملاك/i.test(String(sourceChat || ''))) return 'Direct Owner';
   const t = normalizeDigits(String(rawText || ''));
   if (/عموله كامله للبروكرز|للبروكرز|الوسطاء|شركة تسويق|marketing|brokerage/i.test(t)) {
     return 'Broker';
@@ -394,8 +401,29 @@ async function main() {
   }
 
   // 2. Collect raw scraped candidates from 30d checkpointed harvest, harvested_units.jsonl, client_requests.jsonl, and inbox.jsonl
+  const KNOWN_LID_PHONES = {
+    '203504559861920': '01032962712', // Heba Ahmad (داتا شقق التجمع / مدينتى /الرحاب)
+    '222716116361249': '01508181814', // Karima (kmehesen hr - Owners August 2026)
+    '275079887876319': '01147994848', // Mostafa
+    '27097452007465': '01061399688',
+  };
+  const resolveKnownSenderPhone = (rawPhone, contactName, sourceChat) => {
+    const cleanP = String(rawPhone || '').replace(/@.*$/, '').replace(/\D/g, '');
+    if (KNOWN_LID_PHONES[cleanP]) return KNOWN_LID_PHONES[cleanP];
+    const cn = String(contactName || '');
+    const sc = String(sourceChat || '');
+    if (/heba\s*ahmad/i.test(cn) || /داتا شقق التجمع\s*\/\s*مدينت[يى]/i.test(sc)) return '01032962712';
+    if (/kmehesen|كريمه|كريمة/i.test(cn)) return '01508181814';
+    if (/eman\s*zaki|ايمان|إيمان/i.test(cn) || /داتا ايمان/i.test(sc)) return '01067042440';
+    return rawPhone || '';
+  };
+
   const rawCandidates = [];
   const pushHarvesterRecord = (u) => {
+    const srcChat = u.sourceGroupName || u.sourceChat || 'WhatsApp Group';
+    const cName = u.submitterName || u.brokerName || 'WhatsApp Contact';
+    const resolvedHint = resolveKnownSenderPhone(u.ownerPhone || u.brokerPhone || '', cName, srcChat);
+    const isOwnerSourceGroup = /داتا شقق التجمع\s*\/\s*مدينت[يى]|فيلات مدينتي المميزه|owners\s*august|owners\s*units|داتا ايمان|\bdata\b/i.test(srcChat);
     rawCandidates.push({
       rawText: u.rawText || '',
       market: u.market || 'Egypt',
@@ -412,16 +440,16 @@ async function main() {
       finishingHint: u.finishingType || '',
       furnishingHint: u.furnishingStatus || '',
       mediaCount: u.mediaCount || 0,
-      phoneHint: u.ownerPhone || u.brokerPhone || '',
-      ownerPhone: u.ownerPhone || null,
+      phoneHint: resolvedHint,
+      ownerPhone: u.ownerPhone && /^\+?201[0125]\d{8}$/.test(String(u.ownerPhone)) ? u.ownerPhone : null,
       submitterPhone: u.submitterPhone || null,
-      sourcedBy: u.sourcedBy || null,
+      sourcedBy: u.sourcedBy || (isOwnerSourceGroup ? 'Owner' : null),
       syncHashHint: u.syncHash || null,
-      contactName: u.submitterName || u.brokerName || 'WhatsApp Contact',
-      sourceChat: u.sourceGroupName || u.sourceChat || 'WhatsApp Group',
+      contactName: cName,
+      sourceChat: srcChat,
       capturedByLine: u.capturedByLine || 'line-1',
       at: u.messageTimestamp || u.harvestedAt || new Date().toISOString(),
-      isDirectOwnerDm: u.advertiserType === 'Direct Owner' || u.sourcedBy === 'Owner',
+      isDirectOwnerDm: u.advertiserType === 'Direct Owner' || u.sourcedBy === 'Owner' || isOwnerSourceGroup,
     });
   };
 
@@ -462,6 +490,110 @@ async function main() {
         pushHarvesterRecord(JSON.parse(line));
       } catch (_) {}
     }
+  }
+
+  // 2b. Load historical 70-group + Data Madinaty scraped listings archive (workflows/.state/scraped-listings.jsonl)
+  if (fs.existsSync(SCRAPED_LISTINGS_JSONL)) {
+    for (const line of fs.readFileSync(SCRAPED_LISTINGS_JSONL, 'utf8').split(/\r?\n/).filter(Boolean)) {
+      try {
+        pushHarvesterRecord(JSON.parse(line));
+      } catch (_) {}
+    }
+  }
+
+  // 2c. Load curated Sierra community & Owners August 2026 / Planning / Owners Units coded inventory
+  for (const [csvPath, isDirectOwnerDefault] of [
+    [CODED_UNITS_CSV, true],
+    [DIRECT_OWNERS_CSV, true],
+    [WA_INVENTORY_CSV, false],
+  ]) {
+    if (!fs.existsSync(csvPath)) continue;
+    const rows = parseCsvRows(csvPath);
+    if (rows.length < 2) continue;
+    const header = rows[0].map((h) => String(h || '').replace(/^\uFEFF/, '').trim().toLowerCase());
+    const idx = (name) => header.indexOf(name.toLowerCase());
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r || r.length < 5) continue;
+      const partyOrAdv = String(r[idx('party')] ?? r[idx('advertiser_type')] ?? '').trim();
+      const srcGroup = String(r[idx('source_group')] || 'Owners Units').trim();
+      const isMadinatyOrOwnerSrc = /فيلات مدينتي المميزه|داتا شقق التجمع\s*\/\s*مدينت[يى]|owners\s*august|owners\s*units/i.test(srcGroup);
+      const isOwner = /owner|مالك/i.test(partyOrAdv) || isMadinatyOrOwnerSrc || (isDirectOwnerDefault && !/broker/i.test(partyOrAdv));
+      const deal = String(r[idx('deal_type')] || 'Sale').trim();
+      const comp = String(r[idx('compound')] || 'New Cairo').trim();
+      const prop = String(r[idx('property_type')] || 'Apartment').trim();
+      const priceVal = parseFloat(String(r[idx('price_egp')] || '0').replace(/,/g, '')) || 0;
+      const areaVal = parseFloat(String(r[idx('area_sqm')] || '0').replace(/,/g, '')) || null;
+      const bedsVal = parseInt(String(r[idx('bedrooms')] || '0'), 10) || null;
+      const bathsVal = parseInt(String(r[idx('bathrooms')] || '0'), 10) || null;
+      const finVal = String(r[idx('finishing')] || '').trim();
+      const contact = String(r[idx('sourced_by_name')] ?? r[idx('contact_name')] ?? (isOwner ? 'Direct Owner' : 'Broker')).trim();
+      const rawPhone = resolveKnownSenderPhone(
+        String(r[idx('owner_phone')] ?? r[idx('contact_phone')] ?? r[idx('sourced_by_phone')] ?? '').replace(/^'+/, '').trim(),
+        contact,
+        srcGroup
+      );
+      const desc = String(r[idx('description_ar')] ?? r[idx('original_message')] ?? '').trim();
+      if (!desc && !priceVal) continue;
+      if (/added \+20|created this group|changed the group/i.test(desc)) continue;
+      rawCandidates.push({
+        rawText: `${isOwner ? 'من المالك مباشرة: ' : ''}${desc || `${prop} in ${comp}`} (${comp} - ${deal})`,
+        compoundHint: comp,
+        dealHint: deal,
+        typeHint: prop,
+        priceHint: priceVal,
+        priceOriginal: priceVal,
+        areaHint: areaVal,
+        bedsHint: bedsVal,
+        bathsHint: bathsVal,
+        finishingHint: finVal,
+        phoneHint: rawPhone,
+        contactName: contact,
+        sourceChat: srcGroup,
+        capturedByLine: 'line-1',
+        at: new Date().toISOString(),
+        isDirectOwnerDm: isOwner,
+        sourcedBy: isOwner ? 'Owner' : 'Agent',
+      });
+    }
+  }
+
+  // 2d. Parse Sierra community dump (Owners Units, Owners August 2026, Data, داتا ايمان, معاينات سييرا بلو, Planning & Discussion)
+  if (fs.existsSync(COMMUNITY_DUMP_TXT)) {
+    try {
+      const dumpRaw = fs.readFileSync(COMMUNITY_DUMP_TXT, 'utf8');
+      const sections = dumpRaw.split(/={30,}\r?\n/);
+      for (let i = 1; i < sections.length; i += 2) {
+        const headerLine = (sections[i] || '').trim();
+        const groupName = headerLine.replace(/\s*\(\d+@g\.us\).*$/, '').trim() || 'Sierra Community';
+        const body = sections[i + 1] || '';
+        const isOwnerGroup = /owner|august|ملاك|اونر|أونر|planning|معاينات/i.test(groupName);
+        const msgRe = /\[(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})\]\s*([^\n(]*?)\s*\(([^)]+)\):\r?\n([\s\S]*?)(?=\r?\n\[\d{4}-\d{2}-\d{2}T|\s*$)/g;
+        let m;
+        while ((m = msgRe.exec(body)) !== null) {
+          const [, ts, senderName, senderPhone, msgBody] = m;
+          const cleanBody = String(msgBody || '').trim();
+          if (cleanBody.length < 25) continue;
+          const cleanSenderPhone = String(senderPhone || '').includes('@lid') ? '' : String(senderPhone || '').trim();
+          rawCandidates.push({
+            rawText: isOwnerGroup && !/مطلوب|request/i.test(cleanBody) ? `من المالك مباشرة — ${cleanBody}` : cleanBody,
+            compoundHint: '',
+            dealHint: '',
+            typeHint: '',
+            priceHint: 0,
+            areaHint: null,
+            bedsHint: null,
+            phoneHint: cleanSenderPhone,
+            contactName: senderName.trim() || 'Sierra Team',
+            sourceChat: groupName,
+            capturedByLine: 'line-1',
+            at: `${ts}:00.000Z`,
+            isDirectOwnerDm: isOwnerGroup && !/مطلوب|request/i.test(cleanBody),
+            sourcedBy: isOwnerGroup ? 'Owner' : 'Employee',
+          });
+        }
+      }
+    } catch (_) {}
   }
 
   if (fs.existsSync(CLIENT_REQ_JSONL)) {
@@ -524,11 +656,12 @@ async function main() {
     }
   }
 
-  // Also synthesize the consolidated Privado Madinaty 65m² Studio DM owner reply so it's saved as a clean unit!
+  // Also synthesize the consolidated Privado Madinaty 65m² Studio DM owner reply & all owner DM replies so they're saved as clean units!
   const dailyReport = generateDailyOutreachReport();
   for (const resp of dailyReport.respondents || []) {
     if (resp.category === 'available' || resp.category === 'negotiating') {
       if (resp.text && resp.text.length >= 20) {
+        const lidId = resp.phone.startsWith('LID:') ? resp.phone : '';
         rawCandidates.push({
           rawText: `من المالك مباشرة — رد واتساب مباشر: ${resp.text}`,
           compoundHint: /بريفادو|مدينتي/.test(resp.text) ? 'Madinaty' : '',
@@ -537,7 +670,8 @@ async function main() {
           priceHint: /30000/.test(resp.text) ? 30000 : (/٥٠٠ الف|500/.test(resp.text) ? 500000 : 0),
           areaHint: /65/.test(resp.text) ? 65 : null,
           bedsHint: /١ نوم/.test(resp.text) ? 1 : null,
-          phoneHint: resp.phone.startsWith('LID:') ? '' : resp.phone,
+          phoneHint: lidId ? '' : resp.phone,
+          ownerLid: lidId,
           contactName: `${resp.ownerName} (${resp.phone})`,
           sourceChat: `WhatsApp Owner Reply (${resp.sessionId})`,
           capturedByLine: resp.sessionId,
@@ -597,7 +731,7 @@ async function main() {
     const furnishing = c.furnishingHint || (/furnished|مفروش/i.test(finishing) ? 'Furnished' : 'Unfurnished');
     const floorStr = c.floorHint || 'Not Specified';
     const phoneObj = normalizePhoneObj(c.phoneHint, c.rawText);
-    const e164Phone = c.ownerPhone || (phoneObj ? toE164FromDigits(phoneObj.digits) : '') || '';
+    const e164Phone = c.ownerPhone || (phoneObj ? toE164FromDigits(phoneObj.digits) : '') || (c.ownerLid ? c.ownerLid : '') || '';
     const last7 = e164Phone ? e164Phone.replace(/\D/g, '').slice(-7) : (phoneObj ? phoneObj.last7 : '');
     const stamp = formatCairoStamp(c.at);
     const todayGb = new Date().toLocaleDateString('en-GB');
@@ -652,7 +786,7 @@ async function main() {
     if (seenSyncHashes.has(syncHash)) continue;
     seenSyncHashes.add(syncHash);
 
-    const advertiserType = classifyAdvertiser(c.rawText, c.isDirectOwnerDm);
+    const advertiserType = classifyAdvertiser(c.rawText, c.isDirectOwnerDm, c.sourceChat);
     const sourcedBy = c.sourcedBy || (advertiserType === 'Direct Owner' ? 'Owner' : 'Agent');
     const areaTag = isDubai
       ? 'DXB'
@@ -833,8 +967,12 @@ async function main() {
       }
     } catch (_) {}
 
-    // Batched dedup check against `dupe_check_hash` and clean insert in chunks
-    const candidates = supabaseUnits.slice(0, 1500);
+    // Batched dedup check against `dupe_check_hash` and clean insert in chunks (Direct Owners prioritized first)
+    const prioritizedUnits = [
+      ...supabaseUnits.filter((u) => u.advertiserType === 'Direct Owner' || u.sourcedBy === 'Owner'),
+      ...supabaseUnits.filter((u) => u.advertiserType !== 'Direct Owner' && u.sourcedBy !== 'Owner'),
+    ];
+    const candidates = prioritizedUnits.slice(0, 6000);
     const existingHashes = new Set();
     for (let i = 0; i < candidates.length; i += 100) {
       const chunkHashes = candidates.slice(i, i + 100).map((u) => u.dupeHash);
