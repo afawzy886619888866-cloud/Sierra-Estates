@@ -11,12 +11,16 @@ describe('workflows/lib/inbox.js — WhatsApp <-> Sheet <-> Client Map parity', 
     delete process.env.WF_SHEET_WRITE_SECRET;
   });
 
-  it('classifies Arabic and English owner replies accurately', () => {
+  it('classifies Arabic and English owner replies accurately and isolates client inquiries', () => {
     expect(inbox.classifyOwnerReply('إلغاء')).toBe('opt_out');
     expect(inbox.classifyOwnerReply('الوحدة غير متاحة حاليا')).toBe('unavailable');
     expect(inbox.classifyOwnerReply('تم البيع الحمد لله')).toBe('unavailable');
     expect(inbox.classifyOwnerReply('نعم متاحة للمعاينة')).toBe('available');
     expect(inbox.classifyOwnerReply('السعر النهائي ١٢ مليون كاش')).toBe('negotiation');
+    // Client inquiries must NOT be classified as owner 'available'
+    expect(inbox.classifyOwnerReply('عندكم شقق متاحة للإيجار في ميفيدا؟')).toBe('client_inquiry');
+    expect(inbox.classifyOwnerReply('بدور على شقة للبيع تكون متاحة')).toBe('client_inquiry');
+    expect(inbox.classifyOwnerReply('محتاج أعرف التفاصيل والسعر كام')).toBe('client_inquiry');
   });
 
   it('normalizes Egyptian mobile formats to E.164', () => {

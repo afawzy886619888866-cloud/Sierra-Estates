@@ -147,9 +147,20 @@ function extractMessage(body) {
   return { chatId: String(chatId), sender: String(sender), body: String(text), ts, isGroup, fromMe };
 }
 
+/** Detect whether a direct message is a client asking for units (buyer/tenant) vs an owner confirming availability. */
+function isClientInquiryText(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return false;
+  const normalized = text
+    .toLowerCase()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه');
+  return /(عندكم|في شقق|في شقه|في حاجه|في وحدات|بدور|ابحث|أبحث|محتاج|عايز|عاوز|اريد|أريد|تفاصيل|التفاصيل|السعر كام|بكام|بكم|هل يوجد|هل متاح|هل متوفر|looking for|do you have|i want|i need|any available|how much|price of)/i.test(normalized);
+}
+
 /**
  * Deterministic Arabic + English intent classifier for direct owner replies.
- * Returns 'opt_out' | 'unavailable' | 'available' | 'negotiation' | 'empty'.
+ * Returns 'opt_out' | 'client_inquiry' | 'unavailable' | 'available' | 'negotiation' | 'empty'.
  */
 function classifyOwnerReply(rawText) {
   const text = String(rawText || '').trim();
@@ -164,12 +175,17 @@ function classifyOwnerReply(rawText) {
     return 'opt_out';
   }
 
-  // 2. Explicit unavailable / sold / rented BEFORE available ("غير متاحة" contains "متاحة")
+  // 2. Client inquiries asking if units are available (must NOT be treated as owner availability confirmation)
+  if (isClientInquiryText(text)) {
+    return 'client_inquiry';
+  }
+
+  // 3. Explicit unavailable / sold / rented BEFORE available ("غير متاحة" contains "متاحة")
   if (/(غير متاح|مش متاح|ليست متاح|اتباع|تم البيع|اتاجر|اتأجر|تم الايجار|مؤجر|مؤجرة|ماجر|خلاص اتباع|خلاص اتاجر|not available|unavailable|sold|rented)/i.test(normalized)) {
     return 'unavailable';
   }
 
-  // 3. Explicit available confirmation
+  // 4. Explicit available confirmation
   if (/(متاح|موجود|لسه موجود|نعم متاح|ايوه متاح|available|still available)/i.test(normalized)) {
     return 'available';
   }
@@ -290,6 +306,24 @@ async function handleDirectOwnerReply(message) {
 
   const e164 = normalizeOwnerPhone(message.chatId || message.sender);
   if (!e164) return { routed: false, intent };
+
+  if (intent === 'client_inquiry') {
+    // Route client directly to Client Request Form (https://sierra-estates.net/request) with 25% discount incentive.
+    // NEVER send owner photo harvest prompts or treat client inquiries as owner availability confirmations.
+    const clientReply =
+      `أهلاً بحضرتك في Sierra Estates 🏛️\n` +
+      `يسعدنا مساعدتك في إيجاد أفضل الوحدات المناسبة لاحتياجاتك في التجمع الخامس والقاهرة الجديدة.\n\n` +
+      `لتسجيل تفاصيل طلبك وعرض أفضل الخيارات المتاحة فوراً مع خصم 25% على العمولة:\n` +
+      `https://sierra-estates.net/request\n\n` +
+      `وسيقوم مستشارنا العقاري بالتواصل مع حضرتك فوراً.`;
+    try {
+      await new GatewayClient().sendText(e164, clientReply, { allowGroup: false, timeoutMs: 12000 });
+    } catch (err) {
+      console.warn(`inbox: client inquiry response failed: ${err.message}`);
+    }
+    return { routed: true, intent: 'client_inquiry', e164 };
+  }
+
   const suffix9 = e164.replace(/\D/g, '').slice(-9);
 
   if (intent === 'opt_out') {
@@ -947,6 +981,7 @@ module.exports = {
   extractClientNeeds,
   writeOwnerReplyToSheet,
   classifyOwnerReply,
+  isClientInquiryText,
   normalizeOwnerPhone,
   loadOptOutSet,
   recordOptOut,

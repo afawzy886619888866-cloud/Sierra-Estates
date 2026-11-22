@@ -291,21 +291,31 @@ export class AvailabilityVerificationService {
     let matchedSession: BatchAvailabilitySession | null = null;
     let matchedUnit: VerificationUnitItem | null = null;
 
-    // Locate active unit inquiry matching sender phone
-    for (const sessionId of Object.keys(sessions)) {
-      const s = sessions[sessionId];
-      for (const u of s.units) {
-        const cleanContact = u.contactPhone.replace(/[^0-9]/g, '');
-        if (
-          (cleanContact.includes(cleanFrom) || cleanFrom.includes(cleanContact)) &&
-          u.status === 'inquiry_sent'
-        ) {
-          matchedSession = s;
-          matchedUnit = u;
-          break;
+    // Locate active unit inquiry matching sender phone (strict 9-digit suffix match & client exclusion)
+    if (cleanFrom.length >= 9) {
+      const fromSuffix9 = cleanFrom.slice(-9);
+      for (const sessionId of Object.keys(sessions)) {
+        const s = sessions[sessionId];
+        const cleanClient = (s.clientPhone || '').replace(/[^0-9]/g, '');
+        // Guard: Sender cannot be the client themselves
+        if (cleanClient.length >= 9 && cleanClient.slice(-9) === fromSuffix9) {
+          continue;
         }
+
+        for (const u of s.units) {
+          const cleanContact = (u.contactPhone || '').replace(/[^0-9]/g, '');
+          if (
+            cleanContact.length >= 9 &&
+            cleanContact.slice(-9) === fromSuffix9 &&
+            u.status === 'inquiry_sent'
+          ) {
+            matchedSession = s;
+            matchedUnit = u;
+            break;
+          }
+        }
+        if (matchedUnit) break;
       }
-      if (matchedUnit) break;
     }
 
     if (!matchedSession || !matchedUnit) {
@@ -380,23 +390,23 @@ Determine:
       logger.warn(`[AvailabilityService] Error syncing listing to Supabase: ${syncErr?.message}`);
     }
 
-    // If unit is confirmed available, forward refined details to the client
+    // If unit is confirmed available, forward sanitized advisory details to the client (ZERO RAW OWNER NOTES / ZERO PHONES)
     if (isAvailable) {
       const clientUpdate =
         `أهلاً أستاذ ${matchedSession.clientName}،\n` +
-        `بشرى سارة! 🌟 تم تأكيد توافر الوحدة التي طلبتها:\n\n` +
+        `بشرى سارة! 🌟 تم تأكيد توافر الوحدة التي طلبتها وجاهزيتها للمعاينة:\n\n` +
         `🏢 *الوحدة:* كود ${matchedUnit.unitCode} (${matchedUnit.propertyType})\n` +
         `📍 *الكمبوند:* ${matchedUnit.compound}\n` +
         `💰 *السعر:* ${matchedUnit.priceLabel}\n` +
-        `📝 *تأكيد المالك/الوسيط:* ${refinedSummary}\n` +
+        `✅ *حالة الوحدة:* جاهزة للمعاينة الفورية ومطابقة للمواصفات\n` +
         (matchedUnit.photoUrls.length > 0
-          ? `📸 *الصور المؤكدة:* تم إرفاق صور الوحدة الحديثة بنجاح.\n\n`
+          ? `📸 *الصور:* تم إرفاق صور الوحدة الحديثة بنجاح.\n\n`
           : `\n`) +
         `ما رأي حضرتك في الوحدة وتفاصيلها؟ وهل ترغب في تحديد موعد لمعاينتها على الطبيعة؟ 🗓️`;
 
       await this.sendWhatsApp(
         matchedSession.clientPhone,
-        this.maybeApplyNotice(clientUpdate, `${matchedUnit.compound} ${refinedSummary}`)
+        this.maybeApplyNotice(clientUpdate, `${matchedUnit.compound}`)
       );
       matchedSession.viewingProposed = true;
       await this.saveSessions(sessions);
@@ -405,12 +415,12 @@ Determine:
       const clientUnavailableUpdate =
         `أهلاً أستاذ ${matchedSession.clientName}،\n` +
         `إفادة سريعة بخصوص الوحدة كود ${matchedUnit.unitCode} في ${matchedUnit.compound}:\n` +
-        `أفادت جهة الاتصال بأن الوحدة غير متاحة حالياً (${refinedSummary}).\n` +
+        `تم التحقق من الوحدة وتبين أنها غير متاحة حالياً (تم حجزها أو تأجيرها مؤخراً).\n` +
         `نواصل فحص باقي الوحدات المختارة في رادارك وسنوافيكم بالمتاح فوراً! 🔍`;
 
       await this.sendWhatsApp(
         matchedSession.clientPhone,
-        this.maybeApplyNotice(clientUnavailableUpdate, `${matchedUnit.compound} ${refinedSummary}`)
+        this.maybeApplyNotice(clientUnavailableUpdate, `${matchedUnit.compound}`)
       );
       return { matchedUnitCode: matchedUnit.unitCode, clientNotified: true, responseSummary: 'Unit unavailable' };
     }
