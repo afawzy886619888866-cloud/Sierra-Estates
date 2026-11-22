@@ -508,7 +508,7 @@ const EMAIL_TEMPLATES = {
       <p><strong>{{property_title}}</strong></p>
       <p>Price: {{property_price}} EGP</p>
       <p>Location: {{property_location}}</p>
-      <p><a href="https://sierra-estates.vercel.app/listings/{{property_id}}">View Details</a></p>
+      <p><a href="https://sierra-estates.net/property/{{property_id}}">View Details</a></p>
     `,
   },
   viewing_reminder: {
@@ -516,7 +516,7 @@ const EMAIL_TEMPLATES = {
     html: `
       <h2>Viewing Appointment Reminder</h2>
       <p>Your scheduled viewing is coming up on {{viewing_date}} at {{viewing_time}}.</p>
-      <p><a href="https://sierra-estates.vercel.app/viewing-requests">Manage Appointment</a></p>
+      <p><a href="https://sierra-estates.net/request">Manage Appointment</a></p>
     `,
   },
 };

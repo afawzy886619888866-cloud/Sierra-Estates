@@ -23,7 +23,7 @@
 const { supabase, withBackoff, runGuardian } = require('../lib/guardian-kit');
 const { resolveCanonicalCompound } = require('../lib/compound-canonical');
 
-const CLIENT_REQUEST_FORM_URL = process.env.CLIENT_REQUEST_FORM_URL || 'https://sierra-estates.net/client-request';
+const CLIENT_REQUEST_FORM_URL = process.env.CLIENT_REQUEST_FORM_URL || 'https://sierra-estates.net/request';
 const WEBSITE_COMMISSION_DISCOUNT = '25%';
 
 const TELEGRAM_BOT_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();

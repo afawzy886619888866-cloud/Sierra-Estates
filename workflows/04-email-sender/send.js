@@ -128,7 +128,7 @@ const EMAIL_TEMPLATES = {
             <tr><td style="color: #94a3b8; padding: 6px 0; font-size: 13px;">Investment / Price:</td><td style="color: #34d399; font-weight: 600; font-size: 14px;">{{property_price}} EGP</td></tr>
           </table>
           <div style="text-align: center;">
-            <a href="${SITE_URL}/listings/{{property_id}}" style="background: #0284c7; color: #ffffff; padding: 12px 28px; text-decoration: none; border-radius: 6px; font-weight: 600; display: inline-block;">View Verified Details</a>
+            <a href="${SITE_URL}/property/{{property_id}}" style="background: #0284c7; color: #ffffff; padding: 12px 28px; text-decoration: none; border-radius: 6px; font-weight: 600; display: inline-block;">View Verified Details</a>
           </div>
         </div>
         <p style="color: #64748b; font-size: 12px; text-align: center; margin: 0;">Sierra Estates Realty · New Cairo, Cairo, Egypt</p>
@@ -151,7 +151,7 @@ const EMAIL_TEMPLATES = {
           </div>
           <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">Our senior consultant will meet you at the compound gate. Gate pass and location details have been forwarded via WhatsApp.</p>
           <div style="text-align: center; margin-top: 20px;">
-            <a href="${SITE_URL}/viewing-requests" style="background: #0284c7; color: #ffffff; padding: 10px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; display: inline-block;">Manage Appointment</a>
+            <a href="${SITE_URL}/request" style="background: #0284c7; color: #ffffff; padding: 10px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; display: inline-block;">Manage Appointment</a>
           </div>
         </div>
         <p style="color: #64748b; font-size: 12px; text-align: center; margin: 0;">Sierra Estates Realty · New Cairo, Cairo, Egypt</p>
