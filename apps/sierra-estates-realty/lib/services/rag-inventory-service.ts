@@ -2,6 +2,7 @@ import { listRecords } from "@sierra-estates/db";
 import { Unit } from "../models/schema";
 import { GoogleSheetBridge } from "./GoogleSheetBridge";
 import { captureZeroHitQuery } from "./rag-zero-hit-capture";
+import { resolveLocation } from "../inventory/gazetteer";
 
 export class RagInventoryService {
   /**
@@ -32,11 +33,30 @@ export class RagInventoryService {
       // 2. Filter by Compound (if specified and not 'any')
       if (compound && compound.toLowerCase() !== 'any') {
         const compoundLower = compound.toLowerCase();
-        units = units.filter((u: Unit) => 
+        const preCompoundUnits = units;
+        units = units.filter((u: Unit) =>
           (u.compound && u.compound.toLowerCase().includes(compoundLower)) ||
           (u.title && u.title.toLowerCase().includes(compoundLower)) ||
           (u.location && u.location.toLowerCase().includes(compoundLower))
         );
+
+        // P1-B flywheel integration: canonical retry through the gazetteer —
+        // dialect / Franco / misspelled aliases ('haid bark' → 'Hyde Park')
+        // resolve to their canonical label before we declare a zero-hit.
+        // Retry filters the PRE-compound list, not the already-empty result.
+        if (units.length === 0) {
+          const resolved = resolveLocation(compound);
+          if (!resolved.approx) {
+            const canonicalLower = resolved.label.toLowerCase();
+            if (canonicalLower !== compoundLower) {
+              units = preCompoundUnits.filter((u: Unit) =>
+                (u.compound && u.compound.toLowerCase().includes(canonicalLower)) ||
+                (u.title && u.title.toLowerCase().includes(canonicalLower)) ||
+                (u.location && u.location.toLowerCase().includes(canonicalLower))
+              );
+            }
+          }
+        }
       }
 
       // 3. Filter by Budget (allow 20% margin for up-selling)

@@ -233,6 +233,25 @@ export const GAZETTEER: Record<string, GazetteerEntry> = {
   'كايرو بلازا': { lat: 30.129, lng: 31.312, label: 'Cairo Plaza', zone: 'El-Mataria' },
 };
 
+// ─── Egyptian-dialect aliases (flywheel step 2 — rag-signal-harvest) ────────
+// Arabic-script spellings harvested from real buyer questions that the
+// resolver missed (P1-B unification). Each alias points at the SAME entry
+// object as its canonical key — add dialect spellings here, never duplicate
+// entries. Unresolved queries resurface in `rag:harvest` output.
+for (const [dialect, canonical] of Object.entries({
+  'مدينة نتية': 'madinaty',
+  'السوديك إيست': 'sodic east',
+  'سوان ليك': 'swan lake',
+  'كتمية هايتس': 'katameya heights',
+  'بالمر هيلز': 'palm hills',
+  'النرجس': 'al narges',
+  'بيوت الوطن': 'beit al watan',
+  'كايرو فيستيفال سيتي': 'cairo festival city',
+  'زد إيست': 'zed east',
+} as Record<string, string>)) {
+  if (GAZETTEER[canonical]) GAZETTEER[dialect] = GAZETTEER[canonical];
+}
+
 /**
  * Normalize a raw location string into a gazetteer lookup key:
  * lowercase, strip Arabic diacritics + bidi/zero-width marks, collapse
