@@ -120,6 +120,7 @@ const SLUGS = [
   'idle-self-improve',
   'rag-zero-hit-harvest',
   'rag-accuracy-gate',
+  'layla-academy',
 ];
 
 // Host role — two-host parallel outreach (Oct 2026). Comma-separated slugs
@@ -171,6 +172,7 @@ const SCRIPTS = {
   'idle-self-improve': '__builtin_idle_self_improve__',
   'rag-zero-hit-harvest': '__builtin_rag_zero_hit_harvest__',
   'rag-accuracy-gate': '__builtin_rag_accuracy_gate__',
+  'layla-academy': '23-layla-academy/index.js',
 };
 
 const BUILTIN_SLUGS = new Set([
