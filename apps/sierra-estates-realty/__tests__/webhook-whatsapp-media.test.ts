@@ -18,6 +18,19 @@ jest.mock('../lib/services/WhatsAppParserService', () => ({
   },
 }));
 
+// The opt-out guard queries Supabase per outbound reply (gateOutbound →
+// isOptedOut). Under CI's placeholder credentials each fetch waits out its
+// connect timeout, so the 3-message decline loop blew the 20s test timeout
+// (CI run 44976115556). Media-policy is orthogonal to opt-out — mock the
+// guard so this suite is fully hermetic, matching the mocks above.
+jest.mock('../lib/whatsapp/opt-out', () => ({
+  isOptOutText: jest.fn(() => false),
+  isOptedOut: jest.fn().mockResolvedValue(false),
+  recordOptOut: jest.fn().mockResolvedValue({ ok: true }),
+  cancelPendingFollowUps: jest.fn().mockResolvedValue({ cancelled: 0 }),
+  gateOutbound: jest.fn().mockResolvedValue({ allowed: true, phoneNormalized: '201000000001' }),
+}));
+
 import { POST } from '../app/api/webhooks/whatsapp/route';
 import { NextRequest } from 'next/server';
 import { WhatsAppParserService } from '../lib/services/WhatsAppParserService';
