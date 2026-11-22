@@ -38,6 +38,7 @@ loadWorkflowEnv(WF_DIR);
 const { resolveCanonicalCompound, isKnownCompound } = require(path.join(WF_DIR, 'lib', 'compound-canonical.js'));
 const { generateDailyOutreachReport } = require(path.join(WF_DIR, 'lib', 'daily-outreach-report.js'));
 const { createClient } = require('@supabase/supabase-js');
+const XLSX = require('xlsx');
 
 const STATE_DIR = process.env.WF_STATE_DIR || path.join(WF_DIR, '.state');
 const SCRATCH_DIR = process.env.SYNC_SCRATCH_DIR || STATE_DIR;
@@ -55,8 +56,108 @@ const DIRECT_OWNERS_CSV = path.join(ROOT_DIR, 'data', 'Sierra_Estates_Direct_Own
 const WA_INVENTORY_CSV = path.join(ROOT_DIR, 'data', 'Sierra_Estates_WhatsApp_Inventory_By_Date.csv');
 const COMMUNITY_DUMP_TXT = path.join(ROOT_DIR, 'data', 'sierra-community-messages-dump.txt');
 const SUMMARY_OUT = path.join(ROOT_DIR, 'data', 'scraped_sync_summary.json');
+const EXCEL_70_OUT = path.join(ROOT_DIR, 'data', 'Sierra_Estates_70Groups_Oct_Nov_2026.xlsx');
 const BATCH_OUT = path.join(SCRATCH_DIR, 'sync_scraped_batch.json');
 const GSHEETS_30D_OUT = path.join(STATE_DIR, 'gsheets-30d-rows.json');
+
+const TARGET_BROKER_GROUPS_70 = [
+  'TReasure-Data (RENT&Res', 'Inventory Resale & Rent in', 'Availability $€₩🤝', 'Porto new cairo compound',
+  'Mohamed Saeed inventory', 'Merak Real Estate', 'Urgent Request 3', 'ReQuEsTs 🟰 REHAB&MADI',
+  'Alpha inventory', 'Selective Investment', 'The Realty Co. X Partners', 'A.M. invent.& requests',
+  'Manazil Available Units', 'New Cairo With Brokers 🏘️', 'Big apartments rent (New', 'Make Money Availability 🏡',
+  'عقارات التجمع للايجار OCD', 'Urgent ‼️ Request 🚨🚨', 'Resale & Rent in new Cairo', 'Eastown&Mivida&rent&sale',
+  'Izone Data 🏘️', '~HOME WAY • REAL ESTAT', 'داتا شقق التجمع / مدينتى /الرحاب', 'Inventory & requests in Eg',
+  'Urgent Request 0', 'Properties inventory new', 'Active broker💪⚡', 'KW OVAK HOT DEALS 1🔥🔥',
+  '🏫 H. HOUSE ( اعلانات و ريكو', 'Property Bank (Dubai)', 'Urgent Request 1', "ACTIVE BROKER'S 🔥",
+  'Rent only 💡', 'VILLAS RESALE ONLY', 'Mahmoud Mukhtar Resale 3', 'The society of real estate',
+  'I-zone Brokar🏡', 'Edge holding &fast track', 'RCM | Availability', 'عقارات العالمي',
+  'عقارات مدينة نصر', 'اقوي سيلز في مصر 🇪🇬', 'داتا شركة المدينه', 'Society Of Broker 🏡',
+  'URGENT REQUEST-HOME', "URGENT REQUEST'S ⭕ | GO", 'Best broker 🏡 development.', 'RCM | Urgent Requests',
+  'Brokers Community', 'شركه ال كيوان العقاريه مفروش وق', 'Real estate rent and sale', 'Rent and sale of villas and a',
+  'Urgent Request', 'GOLD MARK INVENTORY 📍', 'شركه ايبو نفر ايجارات وبيع', 'Darcom (date)',
+  'داتا شركه الماسه العقاريه شقق وف', 'GOLD MARK AVAILABILITY', 'Investory Rent & Resale ( A', 'Nuzul Availability 🏡',
+  'Brokers Tagamo3 📢', 'Capital Property inventory', 'Hot Property Deals 🏡', 'B.HOME Pro Realtors / Re',
+  'Trust real estate ( inventory)', 'RENT New Cairo - WHITE RE', 'Real Estate Luxurious Prope', 'ايجارات مفروش فقط فوق ٧٠ الف',
+  'Dubai Deal Exchange | NAH', 'Trust homes 🏡',
+];
+
+function normGroupMatchStr(raw) {
+  return String(raw || '')
+    .replace(/[\uFE0F\u200B-\u200F]/g, '')
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}\s|&().~]/gu, ' ')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const TARGET_BROKER_TOKENS_70 = TARGET_BROKER_GROUPS_70
+  .map((name) => ({ raw: name, norm: normGroupMatchStr(name) }))
+  .sort((a, b) => b.norm.length - a.norm.length);
+
+function matchesTarget70Group(groupName) {
+  const gn = normGroupMatchStr(groupName);
+  if (!gn) return null;
+  for (const t of TARGET_BROKER_TOKENS_70) {
+    if (t.norm && (gn.includes(t.norm) || (t.norm.includes(gn) && gn.length >= 8))) return t.raw;
+  }
+  return null;
+}
+
+const GAZETTEER_COORDS = {
+  mivida: { lat: 30.007, lng: 31.589 },
+  'hyde park': { lat: 30.008, lng: 31.645 },
+  'mountain view hyde park': { lat: 30.008, lng: 31.645 },
+  'mountain view icity': { lat: 30.025, lng: 31.65 },
+  'fifth square': { lat: 30.046, lng: 31.617 },
+  'palm hills new cairo': { lat: 30.018, lng: 31.62 },
+  madinaty: { lat: 30.0984, lng: 31.6288 },
+  'privado (madinaty)': { lat: 30.105, lng: 31.66 },
+  'al rehab': { lat: 30.0608, lng: 31.4936 },
+  'cairo festival city': { lat: 30.016, lng: 31.469 },
+  'oriana (festival city)': { lat: 30.016, lng: 31.469 },
+  'taj city': { lat: 30.065, lng: 31.531 },
+  eastown: { lat: 30.033, lng: 31.606 },
+  villette: { lat: 30.013, lng: 31.633 },
+  sarai: { lat: 30.005, lng: 31.66 },
+  'al burouj': { lat: 30.155, lng: 31.725 },
+  'il bosco city': { lat: 30.045, lng: 31.71 },
+  'swan lake': { lat: 30.045, lng: 31.635 },
+  'swan lake residence': { lat: 30.045, lng: 31.635 },
+  'uptown cairo': { lat: 30.092, lng: 31.508 },
+  'the waterway': { lat: 30.028, lng: 31.612 },
+  'lake view residence': { lat: 30.052, lng: 31.582 },
+  'zed east': { lat: 30.041, lng: 31.628 },
+  'galleria moon valley': { lat: 30.035, lng: 31.575 },
+  'sodic east': { lat: 30.15, lng: 31.7 },
+  'katameya heights': { lat: 29.99, lng: 31.48 },
+  'katameya dunes': { lat: 29.985, lng: 31.492 },
+  'stone residence': { lat: 30.028, lng: 31.557 },
+  'the square': { lat: 30.033, lng: 31.542 },
+  'el patio oro': { lat: 30.029, lng: 31.56 },
+  '90 avenue': { lat: 30.028, lng: 31.572 },
+  'district 5': { lat: 30.012, lng: 31.5 },
+  bloomfields: { lat: 30.06, lng: 31.67 },
+  'al narges': { lat: 30.052, lng: 31.47 },
+  'al banafsaj': { lat: 30.045, lng: 31.485 },
+  'al banafseg': { lat: 30.045, lng: 31.485 },
+  'al yasmeen': { lat: 30.045, lng: 31.465 },
+  'al lotus': { lat: 30.025, lng: 31.525 },
+  'al andalus': { lat: 30.052, lng: 31.49 },
+  'beit al watan': { lat: 30.045, lng: 31.585 },
+  'south academy': { lat: 30.005, lng: 31.44 },
+  'gardenia city': { lat: 30.082, lng: 31.412 },
+  'al masrawya': { lat: 30.026, lng: 31.53 },
+  azad: { lat: 30.022, lng: 31.498 },
+  marassi: { lat: 31.18, lng: 29.65 },
+  'hacienda bay': { lat: 31.14, lng: 29.59 },
+  badya: { lat: 29.9281, lng: 30.8711 },
+  'sheikh zayed': { lat: 30.04, lng: 30.98 },
+  'new cairo (general)': { lat: 30.0263, lng: 31.4913 },
+};
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
@@ -180,7 +281,7 @@ function classifyAdvertiser(rawText, isDirectOwnerDm = false, sourceChat = '') {
 }
 
 function parsePriceEgp(rawText, fallbackPrice = 0) {
-  const t = normalizeDigits(String(rawText || ''));
+  const t = normalizeDigits(String(rawText || '')).replace(/،/g, ',');
 
   // 1. Explicit millions in Arabic/English (e.g., 7.2 مليون, 15.00M, 9 مليون)
   const milMatch = t.match(/(?:السعر|مطلوب|مقدم|توتال|total|price|asking)?[^\d\n]{0,20}(\d{1,3}(?:\.\d{1,3})?)\s*(?:مليون|million|\bM\b)/i);
@@ -620,8 +721,9 @@ async function main() {
     }
   }
 
-  if (fs.existsSync(INBOX_JSONL)) {
-    for (const line of fs.readFileSync(INBOX_JSONL, 'utf8').split(/\r?\n/).filter(Boolean)) {
+  const ingestInboxFile = (filePath) => {
+    if (!fs.existsSync(filePath)) return;
+    for (const line of fs.readFileSync(filePath, 'utf8').split(/\r?\n/).filter(Boolean)) {
       try {
         const env = JSON.parse(line);
         const inner = env.body && typeof env.body === 'object' ? env.body : env;
@@ -635,7 +737,14 @@ async function main() {
 
         const isGroup = Boolean(d.isGroupMsg || String(d.chatId || d.from || '').endsWith('@g.us'));
         const author = String(d.author || d.from || '');
-        const phoneFromJid = author.endsWith('@c.us') ? author.split('@')[0] : '';
+        const rawPhone = author.endsWith('@c.us') ? author.split('@')[0] : (author.endsWith('@lid') ? author.split('@')[0] : '');
+        const cName = d.sender?.pushname || (isGroup ? 'Group Broker' : 'Direct Owner DM');
+        const srcChat = isGroup ? (d.chatName || 'WhatsApp Group') : `Direct DM (${inner.sessionId || 'line'})`;
+        const phoneFromJid = resolveKnownSenderPhone(rawPhone, cName, srcChat);
+        const tsNum = Number(d.timestamp || d.t || 0);
+        const fallbackAt = tsNum > 0
+          ? new Date(tsNum < 1e11 ? tsNum * 1000 : tsNum).toISOString()
+          : new Date().toISOString();
 
         rawCandidates.push({
           rawText,
@@ -646,15 +755,18 @@ async function main() {
           areaHint: null,
           bedsHint: null,
           phoneHint: phoneFromJid,
-          contactName: d.sender?.pushname || (isGroup ? 'Group Broker' : 'Direct Owner DM'),
-          sourceChat: isGroup ? (d.chatName || 'WhatsApp Group') : `Direct DM (${inner.sessionId || 'line'})`,
+          contactName: cName,
+          sourceChat: srcChat,
           capturedByLine: inner.sessionId || 'line-1',
-          at: env.receivedAt || new Date().toISOString(),
+          at: env.receivedAt || fallbackAt,
           isDirectOwnerDm: !isGroup,
         });
       } catch (_) {}
     }
-  }
+  };
+
+  ingestInboxFile(INBOX_JSONL);
+  ingestInboxFile(INBOX_OLD_JSONL);
 
   // Also synthesize the consolidated Privado Madinaty 65m² Studio DM owner reply & all owner DM replies so they're saved as clean units!
   const dailyReport = generateDailyOutreachReport();

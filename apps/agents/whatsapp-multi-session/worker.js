@@ -1636,6 +1636,7 @@ const TARGET_BROKER_GROUPS_70 = [
 
 function normGroupMatchStr(raw) {
   return String(raw || '')
+    .replace(/[\uFE0F\u200B-\u200F]/g, '')
     .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
     .replace(/[أإآ]/g, 'ا')
     .replace(/ى/g, 'ي')
@@ -1646,16 +1647,18 @@ function normGroupMatchStr(raw) {
     .trim();
 }
 
-const TARGET_BROKER_TOKENS_70 = TARGET_BROKER_GROUPS_70.map((name) => ({
-  raw: name,
-  norm: normGroupMatchStr(name),
-}));
+const TARGET_BROKER_TOKENS_70 = TARGET_BROKER_GROUPS_70
+  .map((name) => ({
+    raw: name,
+    norm: normGroupMatchStr(name),
+  }))
+  .sort((a, b) => b.norm.length - a.norm.length);
 
 function matchesTarget70Group(groupName) {
   const gn = normGroupMatchStr(groupName);
   if (!gn) return null;
   for (const t of TARGET_BROKER_TOKENS_70) {
-    if (t.norm && gn.includes(t.norm)) return t.raw;
+    if (t.norm && (gn.includes(t.norm) || (t.norm.includes(gn) && gn.length >= 8))) return t.raw;
   }
   return null;
 }
@@ -1701,8 +1704,8 @@ function groupConsecutiveMessages180s(rawMsgs, windowSec = 180) {
 app.post('/api/harvester/harvest-30d', async (req, res) => {
   if (typeof req.setTimeout === 'function') req.setTimeout(0);
   if (typeof res.setTimeout === 'function') res.setTimeout(0);
-  const days = Math.min(60, Math.max(1, parseInt(String(req.body?.days ?? '30'), 10) || 30));
-  const maxPages = Math.min(12, Math.max(1, parseInt(String(req.body?.maxPages ?? '5'), 10) || 5));
+  const days = Math.min(90, Math.max(1, parseInt(String(req.body?.days ?? '30'), 10) || 30));
+  const maxPages = Math.min(25, Math.max(1, parseInt(String(req.body?.maxPages ?? '5'), 10) || 5));
   const maxGroupsPerLine = Math.min(250, Math.max(5, parseInt(String(req.body?.maxGroupsPerLine ?? '180'), 10) || 180));
   const includeOwnersContacts = req.body?.includeOwnersContacts !== false;
   const resetCheckpoint = req.body?.resetCheckpoint === true;
@@ -1904,7 +1907,7 @@ app.post('/api/harvester/harvest-30d', async (req, res) => {
               const cmdMod = typeof window.require === 'function' ? window.require('WAWebCmd') : null;
               if (cmdMod?.Cmd?.openChatBottom) await cmdMod.Cmd.openChatBottom({ chat }).catch(() => null);
               else if (store?.Cmd?.openChatBottom) await store.Cmd.openChatBottom(chat).catch(() => null);
-              await new Promise((r) => setTimeout(r, 350));
+              await new Promise((r) => setTimeout(r, 1200));
             } catch (_) {}
           }
 

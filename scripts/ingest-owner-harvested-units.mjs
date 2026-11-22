@@ -3,14 +3,13 @@
  * Uses admin API key so listings are auto-approved as PUBLISHABLE
  * Run: node scripts/ingest-owner-harvested-units.mjs [--dry-run]
  */
-import { readFileSync } from 'fs';
+import { readFileSync, writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DRY_RUN = process.argv.includes('--dry-run');
 const BASE_URL = 'https://sierra-estates.net';
-const ADMIN_API_KEY = 'ba5eb17b8cd715e93d87d4d55b8fc021b4817c155c465a082cb24600b27bb25c';
 
 // --- Phone normalizer (matches lib/utils/phone.ts) ---
 function normalizeEgyptianPhone(raw) {
@@ -107,29 +106,40 @@ function buildPayload(u) {
   const transaction = u.dealType === 'Rent' ? 'Rent' : 'Sale';
   const category = mapCategory(u.unitType);
   const compound = normalizeCompound(u.compound);
-  const areaSqm = u.areaSqm || u.area || 50;
-  const priceEgp = u.priceEgp || u.price || 0;
 
-  // Skip units with 0 price AND 0 area
-  if (priceEgp === 0 && areaSqm === 50) return null;
+  const rawArea = Number(u.areaSqm || u.area || 0);
+  const areaSqm = rawArea >= 20 && rawArea <= 10_000 ? Math.round(rawArea) : 50;
 
-  return {
+  const priceEgp = Number(u.priceEgp || u.price || 0);
+  // addListingSchema requires priceEgp >= 1000 and <= 1_000_000_000
+  if (!Number.isFinite(priceEgp) || priceEgp < 1000 || priceEgp > 1_000_000_000) return null;
+
+  const rawName = String(u.name || u.ownerName || u.brokerName || '').trim();
+  const contactName = rawName.length >= 2 ? rawName.slice(0, 120) : 'Direct Owner';
+
+  const payload = {
     submitterRole: 'Direct Owner',
-    contactName: u.name || u.ownerName || u.brokerName || 'Owner',
+    contactName,
     phone,
     transaction,
     category,
-    compound,
-    zone: u.zone || compound,
-    areaSqm: Number(areaSqm) || 50,
-    bedrooms: Number(u.bedrooms) || 0,
-    bathrooms: Number(u.bathrooms) || 0,
+    compound: compound.length >= 2 ? compound.slice(0, 120) : 'New Cairo',
+    zone: String(u.zone || compound).slice(0, 160),
+    areaSqm,
+    bedrooms: Math.min(20, Math.max(0, Math.trunc(Number(u.bedrooms) || 0))),
+    bathrooms: Math.min(20, Math.max(0, Math.trunc(Number(u.bathrooms) || 0))),
     finishing: mapFinishing(u.finishing),
-    priceEgp: Number(priceEgp),
-    floor: u.floor || null,
-    notes: u.rawText ? String(u.rawText).slice(0, 2000) : null,
-    source: 'whatsapp-owner-harvest',
+    priceEgp: Math.round(priceEgp),
   };
+
+  if (u.floor != null && String(u.floor).trim().length > 0) {
+    payload.floor = String(u.floor).trim().slice(0, 40);
+  }
+  if (u.rawText && String(u.rawText).trim().length > 0) {
+    payload.notes = String(u.rawText).trim().slice(0, 4000);
+  }
+
+  return payload;
 }
 
 const payloads = dedupedUnits.map(buildPayload).filter(Boolean);
@@ -159,8 +169,6 @@ for (let i = 0; i < payloads.length; i++) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-api-key': ADMIN_API_KEY,
-        'x-internal-request': 'true',
       },
       body: JSON.stringify(payload),
     });
@@ -170,7 +178,7 @@ for (let i = 0; i < payloads.length; i++) {
     if (res.ok) {
       successCount++;
       const code = json.unitCode || json.listingCode || json.id || 'N/A';
-      console.log(`  ✅ OK — Unit code: ${code} | Status: ${json.status || json.reviewStatus || 'created'}`);
+      console.log(`  ✅ OK — Unit code: ${code} | Action: ${json.action || 'created'}`);
       results.push({ status: 'success', payload, response: json });
     } else {
       failCount++;
@@ -196,7 +204,6 @@ console.log(`  📦 Total:   ${payloads.length}`);
 console.log('='.repeat(60));
 
 // Save results log
-import { writeFileSync } from 'fs';
 const logPath = join('H:\\Sierra Estates', 'workflows', '.state', `owner-ingest-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
 writeFileSync(logPath, JSON.stringify({ timestamp: new Date().toISOString(), successCount, failCount, results }, null, 2));
 console.log(`\n💾 Results saved to: ${logPath}`);
