@@ -34,6 +34,12 @@ describe('layla-academy curriculum seed — config/layla-academy.seed.json', () 
     expect(/\bstop\b/i.test(l1.body_en)).toBe(true);
   });
 
+  it('lesson 1 covers renting — EN "renting" + AR "الإيجار" (2026-11-22 directive)', () => {
+    const l1 = seed.lessons[0];
+    expect(/\brenting\b/.test(l1.body_en)).toBe(true);
+    expect(l1.body_ar.includes('الإيجار')).toBe(true);
+  });
+
   it('teaches qualitatively: no {placeholders} and no emoji glyphs in any body', () => {
     for (const l of seed.lessons) {
       expect(/\{[^}]+\}/.test(l.body_en)).toBe(false);
