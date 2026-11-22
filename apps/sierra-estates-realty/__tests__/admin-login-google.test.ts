@@ -192,7 +192,7 @@ describe('Admin Login & Google Mail Authentication', () => {
       expect(data.error).toBeDefined();
     });
 
-    it('handles signout action cleanly', async () => {
+    it('handles signout action cleanly and expires sierra_sess cookie', async () => {
       const req = new NextRequest('http://localhost:3000/api/auth', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -203,6 +203,9 @@ describe('Admin Login & Google Mail Authentication', () => {
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.ok).toBe(true);
+      const setCookie = res.headers.get('set-cookie') || '';
+      expect(setCookie).toContain('sierra_sess=');
+      expect(setCookie).toContain('Max-Age=0');
     });
   });
 

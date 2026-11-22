@@ -99,7 +99,10 @@ export async function POST(req: Request) {
 
   if (body.action === "signout") {
     const res = NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
-    res.cookies.delete(SESSION_COOKIE);
+    res.cookies.set(SESSION_COOKIE, "", {
+      ...cookieOpts(reqHost),
+      maxAge: 0,
+    });
     return res;
   }
 

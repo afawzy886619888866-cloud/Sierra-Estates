@@ -9,6 +9,24 @@ function getCookieValue(request: NextRequest, name: string): string | undefined 
   return request.cookies.get(name)?.value ?? parseCookies(request.headers.get('cookie') ?? '')[name];
 }
 
+function withPathname(
+  request: NextRequest,
+  targetPath: string,
+  isRewritten: boolean,
+): NextResponse {
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-pathname', targetPath);
+  const res = isRewritten
+    ? NextResponse.rewrite(new URL(targetPath, request.url), {
+        request: { headers: requestHeaders },
+      })
+    : NextResponse.next({
+        request: { headers: requestHeaders },
+      });
+  res.headers.set('x-pathname', targetPath);
+  return res;
+}
+
 /**
  * Edge proxy (proxy.ts).
  * Next.js 16 file convention update.
@@ -82,11 +100,7 @@ async function handleProxy(request: NextRequest) {
 
       // Always allow /admin/login without gating
       if (isAdminLoginPath) {
-        const res = isRewritten
-          ? NextResponse.rewrite(new URL(targetPath, request.url))
-          : NextResponse.next();
-        res.headers.set('x-pathname', targetPath);
-        return res;
+        return withPathname(request, targetPath, isRewritten);
       }
 
       const sessionToken = getCookieValue(request, SESSION_COOKIE);
@@ -108,11 +122,7 @@ async function handleProxy(request: NextRequest) {
         return NextResponse.redirect(loginUrl);
       }
 
-      const res = isRewritten
-        ? NextResponse.rewrite(new URL(targetPath, request.url))
-        : NextResponse.next();
-      res.headers.set('x-pathname', targetPath);
-      return res;
+      return withPathname(request, targetPath, isRewritten);
     }
 
     // 1) CORS Preflight Handling for API routes

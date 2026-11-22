@@ -193,6 +193,11 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
           ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
+          ADMIN_BOOTSTRAP_PASSWORD: ${{ secrets.ADMIN_BOOTSTRAP_PASSWORD }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+          ADMIN_HOST: ${{ vars.ADMIN_HOST || 'admin.sierra-estates.net' }}
+          COOKIE_DOMAIN: ${{ secrets.COOKIE_DOMAIN }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SBR_SECRET_KEY: ${{ secrets.SBR_SECRET_KEY }}
           SIERRA_SECRET_KEY: ${{ secrets.SIERRA_SECRET_KEY }}
@@ -230,6 +235,11 @@ jobs:
               SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
               SESSION_SECRET: env.SESSION_SECRET,
               ADMIN_API_KEY: env.ADMIN_API_KEY,
+              ADMIN_BOOTSTRAP_PASSWORD: env.ADMIN_BOOTSTRAP_PASSWORD,
+              ADMIN_PASSWORD: env.ADMIN_PASSWORD,
+              ADMIN_EMAILS: env.ADMIN_EMAILS,
+              ADMIN_HOST: env.ADMIN_HOST,
+              COOKIE_DOMAIN: env.COOKIE_DOMAIN,
               CRON_SECRET: env.CRON_SECRET,
               SBR_SECRET_KEY: env.SBR_SECRET_KEY,
               SIERRA_SECRET_KEY: env.SIERRA_SECRET_KEY,

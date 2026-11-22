@@ -6,6 +6,8 @@
  * 2. /admin/login is accessible without an active session (no infinite redirect).
  * 3. Authenticated admin requests are admitted.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { proxy } from '../proxy';
 import { NextRequest } from 'next/server';
 import { SESSION_COOKIE, signSession } from '../lib/auth';
@@ -66,5 +68,37 @@ describe('Admin Route Gate (proxy & layout)', () => {
     expect(res).toBeDefined();
     expect(res.status).toBe(200);
     expect(res.headers.get('location')).toBeNull();
+  });
+
+  it('forwards x-pathname on both response and request headers for /admin/login and /admin', async () => {
+    const loginReq = new NextRequest('http://localhost:3000/admin/login', {
+      headers: { host: 'localhost:3000' },
+    });
+    const loginRes = await proxy(loginReq);
+    expect(loginRes.status).toBe(200);
+    expect(loginRes.headers.get('x-pathname')).toBe('/admin/login');
+    expect(loginRes.headers.get('x-middleware-request-x-pathname')).toBe('/admin/login');
+
+    const token = await signSession({
+      uid: 'admin-test-pathname',
+      email: 'admin@sierra-estates.net',
+      role: 'admin',
+      name: 'Admin User',
+    });
+    const adminReq = new NextRequest('http://localhost:3000/admin', {
+      headers: {
+        host: 'localhost:3000',
+        cookie: `${SESSION_COOKIE}=${token}`,
+      },
+    });
+    const adminRes = await proxy(adminReq);
+    expect(adminRes.status).toBe(200);
+    expect(adminRes.headers.get('x-pathname')).toBe('/admin');
+    expect(adminRes.headers.get('x-middleware-request-x-pathname')).toBe('/admin');
+  });
+
+  it('does not contain stale static public/admin/index.html that would hijack /admin on Cloudflare Workers', () => {
+    const staticAdminIndex = path.resolve(__dirname, '../public/admin/index.html');
+    expect(fs.existsSync(staticAdminIndex)).toBe(false);
   });
 });

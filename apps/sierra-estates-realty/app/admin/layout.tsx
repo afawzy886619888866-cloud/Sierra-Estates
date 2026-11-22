@@ -17,7 +17,11 @@ export default async function AdminLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const headerList = await headers();
-  const pathname = headerList.get('x-pathname') || '';
+  const pathname =
+    headerList.get('x-pathname') ||
+    headerList.get('x-invoke-path') ||
+    headerList.get('next-url') ||
+    '';
   const isLoginPage = pathname === '/admin/login' || pathname.startsWith('/admin/login/');
 
   if (!isLoginPage) {
@@ -27,7 +31,8 @@ export default async function AdminLayout({
     const isAuthorized = session && isAdminPortalRole(session.role);
 
     if (!isAuthorized) {
-      const redirectParam = pathname ? `?redirect=${encodeURIComponent(pathname)}` : '';
+      const safePath = pathname && !pathname.startsWith('/admin/login') ? pathname : '';
+      const redirectParam = safePath ? `?redirect=${encodeURIComponent(safePath)}` : '';
       redirect(`/admin/login${redirectParam}`);
     }
   }

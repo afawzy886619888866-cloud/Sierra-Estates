@@ -395,6 +395,14 @@ export function CcError({ message, onRetry }: { message: string; onRetry?: () =>
 export function CcUnauthorized() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isLocalhost, setIsLocalhost] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const host = window.location.hostname;
+      setIsLocalhost(host === 'localhost' || host === '127.0.0.1' || host === '::1');
+    }
+  }, []);
 
   const handleInstantSignIn = async (email: string) => {
     setLoading(true);
@@ -435,40 +443,53 @@ export function CcUnauthorized() {
         </div>
       )}
 
-      {/* 1-Click Sovereign Admin Sign-in right from the admin page */}
-      <div className="mt-6 flex flex-col gap-2.5">
-        <button
-          type="button"
-          onClick={() => handleInstantSignIn('a.fawzy8866@gmail.com')}
-          disabled={loading}
-          className="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-between border border-gold-500/40 bg-gradient-to-r from-gold-500/20 to-amber-600/15 text-gold-100 hover:brightness-110 transition disabled:opacity-50"
-        >
-          <span className="flex items-center gap-2">
-            <span>👑</span>
-            <span>Sign in as Ahmed Fawzy (Owner)</span>
-          </span>
-          <span className="font-mono text-[10px] text-white/60">a.fawzy8866@gmail.com</span>
-        </button>
+      {isLocalhost ? (
+        <>
+          {/* 1-Click Sovereign Admin Sign-in right from the admin page (localhost only) */}
+          <div className="mt-6 flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleInstantSignIn('a.fawzy8866@gmail.com')}
+              disabled={loading}
+              className="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-between border border-gold-500/40 bg-gradient-to-r from-gold-500/20 to-amber-600/15 text-gold-100 hover:brightness-110 transition disabled:opacity-50"
+            >
+              <span className="flex items-center gap-2">
+                <span>👑</span>
+                <span>Sign in as Ahmed Fawzy (Owner)</span>
+              </span>
+              <span className="font-mono text-[10px] text-white/60">a.fawzy8866@gmail.com</span>
+            </button>
 
-        <button
-          type="button"
-          onClick={() => handleInstantSignIn('admin@sierra-estates.net')}
-          disabled={loading}
-          className="w-full py-2 px-4 rounded-xl font-semibold text-xs flex items-center justify-between border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 transition disabled:opacity-50"
-        >
-          <span className="flex items-center gap-2">
-            <span>🛡️</span>
-            <span>Sign in as Executive Admin</span>
-          </span>
-          <span className="font-mono text-[10px] text-white/60">admin@sierra-estates.net</span>
-        </button>
-      </div>
+            <button
+              type="button"
+              onClick={() => handleInstantSignIn('admin@sierra-estates.net')}
+              disabled={loading}
+              className="w-full py-2 px-4 rounded-xl font-semibold text-xs flex items-center justify-between border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 transition disabled:opacity-50"
+            >
+              <span className="flex items-center gap-2">
+                <span>🛡️</span>
+                <span>Sign in as Executive Admin</span>
+              </span>
+              <span className="font-mono text-[10px] text-white/60">admin@sierra-estates.net</span>
+            </button>
+          </div>
 
-      <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-center gap-4 text-xs">
-        <a href="/admin/login" className="text-white/40 hover:text-white/80 transition">
-          Full credentials sign-in →
-        </a>
-      </div>
+          <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-center gap-4 text-xs">
+            <a href="/admin/login" className="text-white/40 hover:text-white/80 transition">
+              Full credentials sign-in →
+            </a>
+          </div>
+        </>
+      ) : (
+        <div className="mt-6">
+          <a
+            href="/admin/login"
+            className="inline-flex w-full items-center justify-center py-3 px-5 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-400 to-amber-400 text-[#071422] hover:brightness-105 transition"
+          >
+            Sign in to Admin Portal →
+          </a>
+        </div>
+      )}
     </CcCard>
   );
 }

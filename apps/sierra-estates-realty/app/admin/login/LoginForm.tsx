@@ -1,11 +1,20 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { isAdminPortalRole } from '@/lib/types';
 import '../admin-portal.css';
+
+export function sanitizeAdminRedirect(raw: string | null): string {
+  if (!raw) return '/admin';
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/admin/login')) {
+    return '/admin';
+  }
+  return trimmed;
+}
 
 interface LoginTranslations {
   brand: string;
@@ -19,6 +28,7 @@ interface LoginTranslations {
   quickSignInAgentScope: string;
   quickSignInAdmin: string;
   instantLocalBtn: string;
+  selectedBadge: string;
   botDrawerTitle: string;
   botDrawerDesc: string;
   googleBtn: string;
@@ -57,6 +67,7 @@ const T_EN: LoginTranslations = {
   quickSignInAgentScope: 'Add Listings · Online Sheet · Owner Inventory CRM · AI Bots',
   quickSignInAdmin: 'Executive Admin',
   instantLocalBtn: '⚡ Local 1-Click',
+  selectedBadge: '✓ Selected',
   botDrawerTitle: '🤖 Bots & AI Agents Sign-In (API)',
   botDrawerDesc: 'Automated bots sign in strictly under sierraestatesrealty@gmail.com (add listings + availability updates only).',
   googleBtn: 'Sign In with Google',
@@ -95,6 +106,7 @@ const T_AR: LoginTranslations = {
   quickSignInAgentScope: 'إضافة عقارات · الشيت الأونلاين · متابعة الملاك · روبوتات AI',
   quickSignInAdmin: 'الإدارة التنفيذية',
   instantLocalBtn: '⚡ دخول فوري محلي',
+  selectedBadge: '✓ محدد',
   botDrawerTitle: '🤖 دخول الروبوتات ووكلاء الذكاء الاصطناعي (API)',
   botDrawerDesc: 'تسجّل الروبوتات دخولها حصريًا بحساب sierraestatesrealty@gmail.com (إضافة وحدات وتحديث الإتاحة فقط).',
   googleBtn: 'تسجيل الدخول عبر Google',
@@ -149,14 +161,39 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isMagicLink, setIsMagicLink] = useState(false);
   const [showBotGuide, setShowBotGuide] = useState(false);
+  const [isLocalhost, setIsLocalhost] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const passwordSubmitInFlightRef = useRef(false);
+  const sessionExchangeInFlightRef = useRef(false);
+
   const t = lang === 'ar' ? T_AR : T_EN;
   const isAr = lang === 'ar';
 
-  // ── 1. Hydrate saved language & remember-me state on mount ───────────────
+  const getDestination = () => {
+    if (typeof window === 'undefined') return '/admin';
+    return sanitizeAdminRedirect(new URLSearchParams(window.location.search).get('redirect'));
+  };
+
+  const buildCallbackUrl = () => {
+    if (typeof window === 'undefined') return undefined;
+    const safeRedirect = getDestination();
+    const base = `${window.location.origin}/admin/login`;
+    return safeRedirect !== '/admin' ? `${base}?redirect=${encodeURIComponent(safeRedirect)}` : base;
+  };
+
+  const selectRoleEmail = (target: string) => {
+    setEmail(target);
+    if (!isMagicLink) {
+      setTimeout(() => passwordInputRef.current?.focus(), 0);
+    }
+  };
+
+  // ── 1. Hydrate saved language, remember-me & workstation host on mount ──
   useEffect(() => {
     try {
       const savedLang = localStorage.getItem('sierra_admin_login_lang') as 'en' | 'ar' | null;
@@ -168,6 +205,11 @@ export default function LoginForm() {
         setEmail(remembered);
       }
     } catch (_storageErr) {}
+
+    if (typeof window !== 'undefined') {
+      const host = window.location.hostname;
+      setIsLocalhost(host === 'localhost' || host === '127.0.0.1' || host === '::1');
+    }
   }, []);
 
   const handleLangToggle = (nextLang: 'en' | 'ar') => {
@@ -177,53 +219,139 @@ export default function LoginForm() {
     } catch (_storageErr) {}
   };
 
-  // ── 2. Check existing session on mount (Strict single-attempt guard) ─────
+  // ── 2. Check existing session, OAuth/Magic Link callback & auth settings ─
   useEffect(() => {
-    // Prevent infinite redirect loops: verify session at most ONCE per session lifecycle
-    const alreadyChecked = typeof window !== 'undefined' && sessionStorage.getItem('sierra_admin_auth_checked') === '1';
-    if (alreadyChecked) {
-      return;
-    }
-
-    try {
-      sessionStorage.setItem('sierra_admin_auth_checked', '1');
-    } catch (_storageErr) {}
-
     let isMounted = true;
 
-    // Check server session cookie once
-    fetch('/api/auth')
-      .then((res) => res.json())
-      .then((data) => {
-        if (!isMounted) return;
-        if (data?.signedIn && isAdminPortalRole(data.role)) {
-          const searchParams = new URLSearchParams(window.location.search);
-          const destination = searchParams.get('redirect') || '/admin';
-          window.location.href = destination;
-        } else {
-          // Unauthenticated: safely clear any stale client Supabase session to prevent loops
-          supabase.auth.signOut().catch(() => {});
-        }
+    // Check which external OAuth providers are actually enabled on Supabase
+    const supaUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supaKey =
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (supaUrl && supaKey) {
+      fetch(`${supaUrl.replace(/\/+$/, '')}/auth/v1/settings`, {
+        headers: { apikey: supaKey },
       })
-      .catch((err) => {
-        console.warn('[LoginForm] Session verification:', err);
-      });
+        .then((r) => (r.ok ? r.json() : null))
+        .then((settings) => {
+          if (isMounted && settings?.external) {
+            setGoogleEnabled(Boolean(settings.external.google));
+          }
+        })
+        .catch(() => {});
+    }
 
-    // Listen ONLY for explicit user-triggered Google OAuth sign-in completion
+    // Always register Supabase auth listener first so same-tab Magic Link & OAuth
+    // callbacks are never missed.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!isMounted) return;
-      if (event === 'SIGNED_IN' && session?.user) {
+      if (
+        event === 'SIGNED_IN' &&
+        session?.user &&
+        !passwordSubmitInFlightRef.current &&
+        !sessionExchangeInFlightRef.current
+      ) {
+        sessionExchangeInFlightRef.current = true;
+        setLoading(true);
         try {
-          await createAdminSession(session, 'google');
-          const searchParams = new URLSearchParams(window.location.search);
-          const destination = searchParams.get('redirect') || '/admin';
-          window.location.href = destination;
+          const provider =
+            (session.user.app_metadata?.provider as string | undefined) || 'supabase';
+          await createAdminSession(session, provider);
+          try {
+            sessionStorage.setItem('sierra_admin_auth_checked', '1');
+          } catch (_e) {}
+          window.location.href = getDestination();
         } catch (err) {
+          sessionExchangeInFlightRef.current = false;
           setError(err instanceof Error ? err.message : 'Unable to establish the admin session.');
           setLoading(false);
         }
       }
     });
+
+    if (typeof window !== 'undefined') {
+      const searchParams = new URLSearchParams(window.location.search);
+      const hashRaw = window.location.hash.startsWith('#')
+        ? window.location.hash.slice(1)
+        : window.location.hash;
+      const hashParams = new URLSearchParams(hashRaw);
+
+      const callbackError =
+        searchParams.get('error_description') ||
+        searchParams.get('error') ||
+        hashParams.get('error_description') ||
+        hashParams.get('error');
+
+      if (callbackError) {
+        setError(callbackError);
+        const cleanParams = new URLSearchParams(searchParams);
+        cleanParams.delete('error');
+        cleanParams.delete('error_description');
+        cleanParams.delete('error_code');
+        const cleanSearch = cleanParams.toString();
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}`,
+        );
+      }
+
+      const code = searchParams.get('code');
+      const accessToken = hashParams.get('access_token');
+      const hasAuthCallback = Boolean(code || accessToken);
+
+      if (code && !sessionExchangeInFlightRef.current) {
+        sessionExchangeInFlightRef.current = true;
+        setLoading(true);
+        supabase.auth
+          .exchangeCodeForSession(code)
+          .then(async ({ data, error: exchangeError }) => {
+            if (!isMounted) return;
+            if (exchangeError || !data?.session?.user) {
+              throw exchangeError || new Error('Failed to verify login callback code.');
+            }
+            const provider =
+              (data.session.user.app_metadata?.provider as string | undefined) || 'oauth';
+            await createAdminSession(data.session, provider);
+            try {
+              sessionStorage.setItem('sierra_admin_auth_checked', '1');
+            } catch (_e) {}
+            window.location.href = getDestination();
+          })
+          .catch((err) => {
+            if (!isMounted) return;
+            sessionExchangeInFlightRef.current = false;
+            setError(err instanceof Error ? err.message : 'Authentication callback failed.');
+            setLoading(false);
+          });
+      } else if (!hasAuthCallback) {
+        // Check server session cookie once (skipped if returning from OAuth/Magic Link)
+        fetch('/api/auth', { credentials: 'same-origin', cache: 'no-store' })
+          .then((res) => res.json())
+          .then((data) => {
+            if (!isMounted) return;
+            if (data?.signedIn && isAdminPortalRole(data.role)) {
+              let recentlyRedirected = false;
+              try {
+                const lastTs = Number(sessionStorage.getItem('sierra_admin_auth_redirect_ts') || '0');
+                recentlyRedirected = Date.now() - lastTs < 3000;
+                if (!recentlyRedirected) {
+                  sessionStorage.setItem('sierra_admin_auth_redirect_ts', String(Date.now()));
+                }
+              } catch (_e) {}
+              if (!recentlyRedirected) {
+                window.location.href = getDestination();
+              }
+            } else {
+              // Safely clear any stale client Supabase session when no callback is in flight
+              supabase.auth.signOut().catch(() => {});
+            }
+          })
+          .catch((err) => {
+            console.warn('[LoginForm] Session verification:', err);
+          });
+      }
+    }
 
     return () => {
       isMounted = false;
@@ -231,7 +359,7 @@ export default function LoginForm() {
     };
   }, []);
 
-  // ── 2b. Instant Sovereign 1-Click Sign-In ─────────────────────────────────
+  // ── 2b. Instant Sovereign 1-Click Sign-In (localhost only) ────────────────
   const handleQuickSignIn = async (targetEmail: string) => {
     setError('');
     setSuccessMsg('');
@@ -254,9 +382,7 @@ export default function LoginForm() {
         try {
           sessionStorage.setItem('sierra_admin_auth_checked', '1');
         } catch (_e) {}
-        const searchParams = new URLSearchParams(window.location.search);
-        const destination = searchParams.get('redirect') || '/admin';
-        window.location.href = destination;
+        window.location.href = getDestination();
         return;
       }
 
@@ -284,6 +410,7 @@ export default function LoginForm() {
     setError('');
     setSuccessMsg('');
     setLoading(true);
+    passwordSubmitInFlightRef.current = true;
 
     const cleanEmail = email.trim();
     const supaEmail = cleanEmail.includes('@') ? cleanEmail : `${cleanEmail}@sierra-estates.net`;
@@ -299,8 +426,9 @@ export default function LoginForm() {
         } catch (_storageErr) {}
       }
 
-      // 1. Authenticate with Supabase Auth Client in background if possible
+      // 1. Authenticate with Supabase Auth Client if possible
       let supaToken: string | undefined = undefined;
+      let supaErrorMsg: string | null = null;
       try {
         const res = await supabase.auth.signInWithPassword({
           email: supaEmail,
@@ -308,6 +436,8 @@ export default function LoginForm() {
         });
         if (res.data?.session?.access_token) {
           supaToken = res.data.session.access_token;
+        } else if (res.error) {
+          supaErrorMsg = res.error.message;
         }
       } catch (_sErr) {
         // Fallback to server bootstrap auth
@@ -333,10 +463,16 @@ export default function LoginForm() {
         try {
           sessionStorage.setItem('sierra_admin_auth_checked', '1');
         } catch (_e) {}
-        const searchParams = new URLSearchParams(window.location.search);
-        const destination = searchParams.get('redirect') || '/admin';
-        window.location.href = destination;
+        window.location.href = getDestination();
         return;
+      }
+
+      if (supaErrorMsg && /email not confirmed/i.test(supaErrorMsg)) {
+        throw new Error(
+          isAr
+            ? 'يرجى تأكيد بريدك الإلكتروني أولاً أو التحقق من بيانات الدخول.'
+            : 'Email not confirmed in Supabase. Please check your inbox confirmation link.'
+        );
       }
 
       throw new Error(
@@ -345,6 +481,7 @@ export default function LoginForm() {
     } catch (err: any) {
       setError(err?.message || (isAr ? 'فشلت عملية التحقق. يرجى المحاولة مرة أخرى.' : 'Authentication failed. Please check your credentials.'));
     } finally {
+      passwordSubmitInFlightRef.current = false;
       setLoading(false);
     }
   };
@@ -356,11 +493,14 @@ export default function LoginForm() {
     setSuccessMsg('');
     setLoading(true);
 
+    const cleanEmail = email.trim();
+    const targetEmail = cleanEmail.includes('@') ? cleanEmail : `${cleanEmail}@sierra-estates.net`;
+
     try {
       const { error: otpError } = await supabase.auth.signInWithOtp({
-        email: email.trim(),
+        email: targetEmail,
         options: {
-          emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/admin` : undefined,
+          emailRedirectTo: buildCallbackUrl(),
         },
       });
 
@@ -387,7 +527,7 @@ export default function LoginForm() {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/admin` : undefined,
+          redirectTo: buildCallbackUrl(),
           queryParams: {
             prompt: 'select_account',
             ...(loginHint.includes('@') ? { login_hint: loginHint } : {}),
@@ -654,10 +794,10 @@ export default function LoginForm() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
             {/* Card 1: Owner & CEO */}
             <div
-              onClick={() => setEmail('a.fawzy8866@gmail.com')}
+              onClick={() => selectRoleEmail('a.fawzy8866@gmail.com')}
               role="button"
               tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setEmail('a.fawzy8866@gmail.com'); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') selectRoleEmail('a.fawzy8866@gmail.com'); }}
               style={{
                 padding: '10px 12px',
                 borderRadius: 12,
@@ -684,32 +824,40 @@ export default function LoginForm() {
                 <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', fontFamily: 'monospace' }}>
                   a.fawzy8866@gmail.com
                 </span>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setEmail('a.fawzy8866@gmail.com'); handleQuickSignIn('a.fawzy8866@gmail.com'); }}
-                  disabled={loading}
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    padding: '3px 8px',
-                    borderRadius: 7,
-                    border: '1px solid rgba(212,175,55,0.45)',
-                    background: 'rgba(0,0,0,0.3)',
-                    color: '#F5D76E',
-                    cursor: loading ? 'wait' : 'pointer',
-                  }}
-                >
-                  {t.instantLocalBtn}
-                </button>
+                {isLocalhost ? (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); selectRoleEmail('a.fawzy8866@gmail.com'); handleQuickSignIn('a.fawzy8866@gmail.com'); }}
+                    disabled={loading}
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      padding: '3px 8px',
+                      borderRadius: 7,
+                      border: '1px solid rgba(212,175,55,0.45)',
+                      background: 'rgba(0,0,0,0.3)',
+                      color: '#F5D76E',
+                      cursor: loading ? 'wait' : 'pointer',
+                    }}
+                  >
+                    {t.instantLocalBtn}
+                  </button>
+                ) : (
+                  email.trim().toLowerCase() === 'a.fawzy8866@gmail.com' && (
+                    <span style={{ fontSize: 10, fontWeight: 700, color: '#F5D76E' }}>
+                      {t.selectedBadge}
+                    </span>
+                  )
+                )}
               </div>
             </div>
 
             {/* Card 2: Scoped Inventory Agent & AI Bots */}
             <div
-              onClick={() => setEmail('sierraestatesrealty@gmail.com')}
+              onClick={() => selectRoleEmail('sierraestatesrealty@gmail.com')}
               role="button"
               tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setEmail('sierraestatesrealty@gmail.com'); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') selectRoleEmail('sierraestatesrealty@gmail.com'); }}
               style={{
                 padding: '10px 12px',
                 borderRadius: 12,
@@ -739,94 +887,106 @@ export default function LoginForm() {
                 <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', fontFamily: 'monospace' }}>
                   sierraestatesrealty@gmail.com
                 </span>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setEmail('sierraestatesrealty@gmail.com'); handleQuickSignIn('sierraestatesrealty@gmail.com'); }}
-                  disabled={loading}
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    padding: '3px 8px',
-                    borderRadius: 7,
-                    border: '1px solid rgba(62,207,142,0.4)',
-                    background: 'rgba(0,0,0,0.3)',
-                    color: '#3ECF8E',
-                    cursor: loading ? 'wait' : 'pointer',
-                  }}
-                >
-                  {t.instantLocalBtn}
-                </button>
+                {isLocalhost ? (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); selectRoleEmail('sierraestatesrealty@gmail.com'); handleQuickSignIn('sierraestatesrealty@gmail.com'); }}
+                    disabled={loading}
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      padding: '3px 8px',
+                      borderRadius: 7,
+                      border: '1px solid rgba(62,207,142,0.4)',
+                      background: 'rgba(0,0,0,0.3)',
+                      color: '#3ECF8E',
+                      cursor: loading ? 'wait' : 'pointer',
+                    }}
+                  >
+                    {t.instantLocalBtn}
+                  </button>
+                ) : (
+                  email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com' && (
+                    <span style={{ fontSize: 10, fontWeight: 700, color: '#3ECF8E' }}>
+                      {t.selectedBadge}
+                    </span>
+                  )
+                )}
               </div>
             </div>
           </div>
         </div>
 
-        {/* ── Google OAuth Button ──────────────────────────────── */}
-        <button
-          type="button"
-          onClick={() => handleGoogleSignIn(email)}
-          disabled={loading}
-          style={{
-            width: '100%',
-            padding: '11px 16px',
-            borderRadius: 12,
-            border: '1px solid rgba(255,255,255,0.14)',
-            background: 'rgba(255,255,255,0.06)',
-            color: '#F0EDE5',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: loading ? 'wait' : 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 10,
-            marginBottom: 18,
-            transition: 'all .2s ease',
-            fontFamily: 'inherit',
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24">
-            <path
-              fill="#4285F4"
-              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-            />
-          </svg>
-          <span>
-            {email.includes('@')
-              ? `${t.googleAsBtn} ${email.trim()}`
-              : t.googleBtn}
-          </span>
-        </button>
+        {googleEnabled && (
+          <>
+            {/* ── Google OAuth Button ──────────────────────────────── */}
+            <button
+              type="button"
+              onClick={() => handleGoogleSignIn(email)}
+              disabled={loading}
+              style={{
+                width: '100%',
+                padding: '11px 16px',
+                borderRadius: 12,
+                border: '1px solid rgba(255,255,255,0.14)',
+                background: 'rgba(255,255,255,0.06)',
+                color: '#F0EDE5',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: loading ? 'wait' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 10,
+                marginBottom: 18,
+                transition: 'all .2s ease',
+                fontFamily: 'inherit',
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24">
+                <path
+                  fill="#4285F4"
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                />
+              </svg>
+              <span>
+                {email.includes('@')
+                  ? `${t.googleAsBtn} ${email.trim()}`
+                  : t.googleBtn}
+              </span>
+            </button>
 
-        {/* ── Divider ─────────────────────────────────────────── */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            marginBottom: 18,
-            color: 'rgba(240,237,229,0.35)',
-            fontSize: 10,
-            fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
-            letterSpacing: isAr ? 'normal' : '.12em',
-          }}
-        >
-          <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
-          <span>{t.divider}</span>
-          <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
-        </div>
+            {/* ── Divider ─────────────────────────────────────────── */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                marginBottom: 18,
+                color: 'rgba(240,237,229,0.35)',
+                fontSize: 10,
+                fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
+                letterSpacing: isAr ? 'normal' : '.12em',
+              }}
+            >
+              <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
+              <span>{t.divider}</span>
+              <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
+            </div>
+          </>
+        )}
 
         {/* ── Mode Switcher (Password vs Magic Link) ──────────── */}
         <div
@@ -976,6 +1136,7 @@ export default function LoginForm() {
 
               <div style={{ position: 'relative', marginBottom: 12 }}>
                 <input
+                  ref={passwordInputRef}
                   className="f-in"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
