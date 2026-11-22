@@ -115,6 +115,7 @@ const SLUGS = [
   'number-verifier',
   'owner-feedback-registry',
   'archived-groups-harvest',
+  'owners-reply-daily-sweep',
   'github-daily-radar',
   'idle-self-improve',
   'rag-zero-hit-harvest',
@@ -164,6 +165,7 @@ const SCRIPTS = {
   'number-verifier': '11-number-verifier/verify.js',
   'owner-feedback-registry': 'lib/owner-feedback-registry.js',
   'archived-groups-harvest': '__builtin_archived_groups_harvest__',
+  'owners-reply-daily-sweep': '__builtin_owners_reply_daily_sweep__',
   'github-daily-radar': '__builtin_github_daily_radar__',
   'idle-self-improve': '__builtin_idle_self_improve__',
   'rag-zero-hit-harvest': '__builtin_rag_zero_hit_harvest__',
@@ -171,6 +173,7 @@ const SCRIPTS = {
 
 const BUILTIN_SLUGS = new Set([
   '__builtin_archived_groups_harvest__',
+  '__builtin_owners_reply_daily_sweep__',
   '__builtin_github_daily_radar__',
   '__builtin_idle_self_improve__',
   '__builtin_rag_zero_hit_harvest__',
@@ -323,14 +326,22 @@ async function runWorkflow(slug, trigger = 'cron') {
     let exit = null;
     if (scriptRel === '__builtin_archived_groups_harvest__') {
       const gwUrl = (process.env.WHATSAPP_API_URL || 'http://127.0.0.1:2785').replace(/\/+$/, '');
-      const lookbackDays = parseInt(process.env.WF_ARCHIVED_HARVEST_DAYS || '45', 10);
+      const lookbackDays = parseInt(process.env.WF_ARCHIVED_HARVEST_DAYS || '30', 10);
       try {
-        const resp = await fetch(`${gwUrl}/api/harvester/scrape-archived`, {
+        let resp = await fetch(`${gwUrl}/api/harvester/harvest-30d`, {
           method: 'POST',
           headers: getGatewayAuthHeaders(),
-          body: JSON.stringify({ days: lookbackDays, includeAllArchivedGroups: true }),
-          signal: AbortSignal.timeout(120000),
+          body: JSON.stringify({ days: lookbackDays, maxPages: 6, includeOwnersContacts: true }),
+          signal: AbortSignal.timeout(300000),
         });
+        if (resp.status === 404) {
+          resp = await fetch(`${gwUrl}/api/harvester/scrape-archived`, {
+            method: 'POST',
+            headers: getGatewayAuthHeaders(),
+            body: JSON.stringify({ days: lookbackDays, includeAllArchivedGroups: true }),
+            signal: AbortSignal.timeout(120000),
+          });
+        }
         const txt = await resp.text();
         if (resp.ok) {
           manualQueue.set('broker-sync', trigger);
@@ -341,6 +352,26 @@ async function runWorkflow(slug, trigger = 'cron') {
         }
       } catch (hErr) {
         exit = { code: 1, signal: null, out: '', err: hErr.message };
+      }
+    } else if (scriptRel === '__builtin_owners_reply_daily_sweep__') {
+      const gwUrl = (process.env.WHATSAPP_API_URL || 'http://127.0.0.1:2785').replace(/\/+$/, '');
+      try {
+        const resp = await fetch(`${gwUrl}/api/harvester/harvest-owner-replies`, {
+          method: 'POST',
+          headers: getGatewayAuthHeaders(),
+          body: JSON.stringify({ lookbackHours: 48, includeTaggedOwners: true }),
+          signal: AbortSignal.timeout(120000),
+        });
+        const txt = await resp.text();
+        if (resp.ok) {
+          manualQueue.set('broker-sync', trigger);
+          manualQueue.set('sheets-supabase-sync', trigger);
+          exit = { code: 0, signal: null, out: `SUMMARY ${txt}`, err: '' };
+        } else {
+          exit = { code: resp.status === 503 ? 2 : 1, signal: null, out: txt, err: `HTTP ${resp.status}` };
+        }
+      } catch (oErr) {
+        exit = { code: 1, signal: null, out: '', err: oErr.message };
       }
     } else if (scriptRel === '__builtin_github_daily_radar__') {
       const radarScript = path.resolve(WF_DIR, '..', 'scripts', 'ops', 'github-daily-radar.mjs');
@@ -1556,10 +1587,18 @@ async function main() {
     },
     {
       slug: 'archived-groups-harvest',
-      name: 'Archived Real Estate Groups 45-Day Harvester',
-      name_ar: 'حصاد المجموعات العقارية المؤرشفة (45 يوم)',
-      description: 'Twice weekly (Sun & Wed 04:00 Cairo): scans archived WhatsApp real-estate groups from the last 45 days across all ready lines and syncs extracted listings to Sheet, Supabase, Map, and Shared Memory.',
-      schedule: '0 4 * * 0,3',
+      name: 'Weekly 30-Day Full WhatsApp Groups & Owner Harvester',
+      name_ar: 'الحصاد الأسبوعي الشامل لمجموعات الواتساب والملاك (30 يوم)',
+      description: 'Weekly (Sun 04:00 Cairo): scans the 70 broker groups + admin/owners/data groups + owner-tagged DMs from the last 30 days across all ready lines and syncs extracted listings to Sheet, Supabase, Map, and Shared Memory.',
+      schedule: '0 4 * * 0',
+      category: 'harvester',
+    },
+    {
+      slug: 'owners-reply-daily-sweep',
+      name: 'Daily 20:00 Cairo Owners Reply & Tagged-Owner Sweep',
+      name_ar: 'فحص ردود الملاك اليومي الساعة 8 مساءً',
+      description: 'Daily 20:00 Cairo (8:00 PM): harvests all new replies from previously contacted owners and owner-tagged contacts across all 4 lines and propagates status/unit updates.',
+      schedule: '0 20 * * *',
       category: 'harvester',
     },
     {

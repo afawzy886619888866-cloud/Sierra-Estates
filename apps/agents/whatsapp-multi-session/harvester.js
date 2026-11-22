@@ -14,6 +14,7 @@
  *  5. Server-Sent Events (SSE) live push to the interactive web map
  */
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -22,6 +23,19 @@ try {
   ({ resolveCanonicalCompound } = require(path.resolve(__dirname, '..', '..', '..', 'workflows', 'lib', 'compound-canonical.js')));
 } catch (_) {
   resolveCanonicalCompound = null;
+}
+
+function formatCairoDate(d = new Date()) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Cairo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(d);
+  } catch (_) {
+    return d.toISOString().slice(0, 10);
+  }
 }
 
 function normalizeEgyptPhoneE164(raw) {
@@ -36,6 +50,29 @@ function normalizeEgyptPhoneE164(raw) {
   if (d.startsWith('0') && d.length === 11 && /^01[0125]/.test(d)) return `+20${d.slice(1)}`;
   if (d.length === 10 && /^1[0125]/.test(d)) return `+20${d}`;
   return null;
+}
+
+function normalizeUaePhoneE164(raw) {
+  if (!raw) return null;
+  let d = String(raw)
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) & 0xf))
+    .replace(/@.*$/, '')
+    .replace(/\D/g, '');
+  if (!d) return null;
+  if (d.startsWith('00971')) d = d.slice(2);
+  if (d.startsWith('971') && d.length >= 11 && d.length <= 12) return `+${d}`;
+  if (d.startsWith('05') && d.length === 10) return `+971${d.slice(1)}`;
+  return null;
+}
+
+function isDubaiContext(text, groupName = '') {
+  const g = String(groupName || '').toLowerCase();
+  const t = String(text || '').toLowerCase();
+  if (/dubai|دبي/.test(g)) return true;
+  if (/\b(?:aed|dubai|jvc|jvt|business bay|downtown dubai|dubai marina|palm jumeirah|damac hills|emaar beachfront|creek harbour)\b|درهم|دبي|\+971|00971/.test(t)) {
+    return true;
+  }
+  return false;
 }
 
 // New Cairo Compound Gazetteer
@@ -71,6 +108,7 @@ const GAZETTEER = [
 const DEFAULT_CENTER = { lat: 30.03, lng: 31.47, label: 'New Cairo Central', zone: 'New Cairo' };
 
 const PHONE_REGEX = /(?:\+?20[\s\-.]?)?0?1[0125](?:[\s\-.]?\d){8}/g;
+const UAE_PHONE_REGEX = /(?:\+?971|00971|05)(?:[\s\-.]?\d){8,9}/g;
 
 class BrokerHarvester {
   constructor() {
@@ -114,19 +152,30 @@ class BrokerHarvester {
 
   /**
    * Process an incoming WhatsApp message across active or archived chats.
-   * Supports opts: { allowArchived?: boolean, cutoffTs?: number, sourceTag?: string }
+   * Supports opts: {
+   *   allowArchived?: boolean,
+   *   allowDirectOwner?: boolean,
+   *   isTaggedOwner?: boolean,
+   *   isPreviouslyContactedOwner?: boolean,
+   *   isAdminGroup?: boolean,
+   *   sourcedBy?: 'Bot' | 'Agent' | 'Employee' | 'Owner',
+   *   mediaCount?: number,
+   *   skipLiveBackendPush?: boolean,
+   *   cutoffTs?: number,
+   *   sourceTag?: string
+   * }
    */
   async handleIncomingMessage(sessionId, msg, opts = {}) {
     if (!msg || (!msg.body && !msg.caption)) return null;
-    if (msg.isGroupMsg === false || (msg.chat && !msg.chat.isGroup)) return null;
-    if (typeof msg.from === 'string' && !msg.from.endsWith('@g.us') && !(msg.chat && msg.chat.isGroup)) {
-      return null;
-    }
+    const isGroup = msg.isGroupMsg === true
+      || Boolean(msg.chat && msg.chat.isGroup)
+      || (typeof msg.from === 'string' && msg.from.endsWith('@g.us'));
+    if (!isGroup && !opts.allowDirectOwner) return null;
 
     const rawTs = Number(msg.t || msg.timestamp || 0);
     const msgTsSec = rawTs > 1e12 ? Math.floor(rawTs / 1000) : rawTs;
     if (opts.cutoffTs && msgTsSec > 0 && msgTsSec < opts.cutoffTs) {
-      return null; // outside 45-day lookback window
+      return null; // outside lookback window
     }
 
     this.stats.messagesProcessed++;
@@ -142,16 +191,16 @@ class BrokerHarvester {
       return null;
     }
 
-    // Check if message is a property listing
+    // Check if message is a property listing (or explicit owner DM reply with unit info)
     if (!this.isPropertyListing(text)) return null;
 
     const parsed = this.parseListing(text, msg, sessionId, opts);
     if (!parsed) return null;
 
     // Deduplication check
-    const dedupeKey = `${parsed.dealMode}_${parsed.compound}_${parsed.priceEgp || 0}_${parsed.areaSqm || 0}_${parsed.brokerPhone || ''}`;
+    const dedupeKey = parsed.syncHash || `${parsed.dealMode}_${parsed.compound}_${parsed.priceEgp || 0}_${parsed.areaSqm || 0}_${parsed.ownerPhone || parsed.brokerPhone || ''}`;
     const now = Date.now();
-    if (this.dedupeMap.has(dedupeKey) && now - this.dedupeMap.get(dedupeKey) < 24 * 3600 * 1000) {
+    if (!opts.skipMemoryDedupe && this.dedupeMap.has(dedupeKey) && now - this.dedupeMap.get(dedupeKey) < 24 * 3600 * 1000) {
       return null; // duplicate within 24h
     }
     this.dedupeMap.set(dedupeKey, now);
@@ -159,7 +208,8 @@ class BrokerHarvester {
     // Save and track
     this.stats.unitsHarvested++;
     this.stats.lastHarvestTime = new Date().toISOString();
-    if (parsed.brokerPhone) this.stats.activeBrokers.add(parsed.brokerPhone);
+    const activeContact = parsed.ownerPhone || parsed.brokerPhone;
+    if (activeContact) this.stats.activeBrokers.add(activeContact);
     if (parsed.compound) this.stats.compoundsTracked.add(parsed.compound);
 
     this.recentUnits.unshift(parsed);
@@ -184,18 +234,22 @@ class BrokerHarvester {
     const safeDeal = String(parsed.dealType || '').replace(/[\r\n]/g, '');
     const safePrice = String(parsed.priceText || '').replace(/[\r\n]/g, '');
 
-    console.log(`\n🔥 [HARVESTER] New Unit Grabbed from Line ${safeSession} (${parsed.sourceTag || 'live'}):`);
-    console.log(`   Compound: ${safeCompound} (${safeZone})`);
-    console.log(`   Type: ${safeType} · ${safeDeal} · ${safePrice}`);
+    if (!opts.quiet) {
+      console.log(`\n🔥 [HARVESTER] New Unit Grabbed from Line ${safeSession} (${parsed.sourceTag || 'live'}):`);
+      console.log(`   Market: ${parsed.market} | Compound: ${safeCompound} (${safeZone}) | Sourced_By: ${parsed.sourcedBy}`);
+      console.log(`   Type: ${safeType} · ${safeDeal} · ${safePrice}`);
+    }
     this.broadcast('NEW_UNIT', {
       unit: parsed,
       stats: this.getStatsSummary()
     });
 
-    // Ingest asynchronously to Sierra backend
-    this.syncToSierraBackend(parsed).catch((err) => {
-      console.warn(`[HARVESTER] Backend sync failed: ${err.message}`);
-    });
+    // Ingest asynchronously to Sierra backend unless batched bulk sync handles it
+    if (!opts.skipLiveBackendPush) {
+      this.syncToSierraBackend(parsed).catch((err) => {
+        console.warn(`[HARVESTER] Backend sync failed: ${err.message}`);
+      });
+    }
 
     return parsed;
   }
@@ -269,117 +323,204 @@ class BrokerHarvester {
   }
 
   parseListing(text, msg, sessionId, opts = {}) {
-    const safeText = (text || '').slice(0, 1000);
+    const safeText = String(text || '')
+      .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) & 0xf))
+      .slice(0, 2000);
     const t = safeText.toLowerCase();
+    const sourceChat = msg.chat?.name || msg.chatName || (msg.isGroupMsg ? 'Broker Group' : 'Direct Message');
+    const contactName = String(msg.sender?.pushname || msg.notifyName || msg.contactName || '').trim();
+    const isDubai = isDubaiContext(safeText, sourceChat);
+    const market = isDubai ? 'Dubai' : 'Egypt';
 
-    // 1. Resolve Compound & Geo (canonicalized for PR #88 map filter parity)
-    let location = DEFAULT_CENTER;
-    let compound = 'New Cairo (General)';
-    for (const entry of GAZETTEER) {
-      if (entry.keys.some(k => t.includes(k))) {
-        location = entry;
-        compound = entry.label;
-        break;
+    // 1. Resolve Compound & Geo (canonicalized for PR #88 map filter parity; isolate Dubai from Egypt)
+    let location = isDubai ? { lat: null, lng: null, label: 'Dubai', zone: 'Dubai' } : DEFAULT_CENTER;
+    let compound = isDubai ? 'Dubai (General)' : 'New Cairo (General)';
+    if (!isDubai) {
+      for (const entry of GAZETTEER) {
+        if (entry.keys.some(k => t.includes(k))) {
+          location = entry;
+          compound = entry.label;
+          break;
+        }
       }
-    }
-    if (resolveCanonicalCompound) {
-      compound = resolveCanonicalCompound(compound);
+      if (resolveCanonicalCompound) {
+        compound = resolveCanonicalCompound(compound);
+      }
+    } else {
+      const dubaiMatches = [
+        { k: 'business bay', l: 'Business Bay' },
+        { k: 'dubai marina', l: 'Dubai Marina' },
+        { k: 'jvc', l: 'JVC Dubai' },
+        { k: 'downtown dubai', l: 'Downtown Dubai' },
+        { k: 'palm jumeirah', l: 'Palm Jumeirah' },
+        { k: 'damac hills', l: 'DAMAC Hills' },
+        { k: 'creek harbour', l: 'Dubai Creek Harbour' },
+      ];
+      for (const d of dubaiMatches) {
+        if (t.includes(d.k)) { compound = d.l; location.zone = d.l; break; }
+      }
     }
 
     // 2. Deal Type
-    const isRent = t.includes('للايجار') || t.includes('إيجار') || t.includes('ايجار') || t.includes('مفروش');
-    const isSale = t.includes('للبيع') || t.includes('بيع') || t.includes('كاش') || t.includes('اقساط') || t.includes('resale');
+    const isRent = t.includes('للايجار') || t.includes('إيجار') || t.includes('ايجار') || t.includes('مفروش') || /\brent\b|\bfor rent\b|\blease\b/i.test(t);
+    const isSale = t.includes('للبيع') || t.includes('بيع') || t.includes('كاش') || t.includes('اقساط') || /\bresale\b|\bfor sale\b|\bsale\b/i.test(t);
     const dealType = (isRent && !isSale) ? 'Rent' : 'Sale';
 
     // 3. Unit Type
     let unitType = 'Apartment';
-    if (t.includes('فيلا مستقلة') || t.includes('standalone') || t.includes('فيلا')) unitType = 'Standalone Villa';
+    if (t.includes('فيلا مستقلة') || t.includes('standalone') || t.includes('فيلا') || /\bvilla\b/i.test(t)) unitType = 'Standalone Villa';
     else if (t.includes('توين هاوس') || t.includes('twin house')) unitType = 'Twin House';
-    else if (t.includes('تاون هاوس') || t.includes('town house')) unitType = 'Townhouse';
+    else if (t.includes('تاون هاوس') || t.includes('town house') || t.includes('townhouse')) unitType = 'Townhouse';
     else if (t.includes('دوبلكس') || t.includes('duplex')) unitType = 'Duplex';
     else if (t.includes('بنتهاوس') || t.includes('penthouse') || t.includes('روف')) unitType = 'Penthouse';
-    else if (t.includes('استوديو') || t.includes('studio')) unitType = 'Studio';
-    else if (t.includes('اداري') || t.includes('تجاري') || t.includes('مكتب') || t.includes('عيادة')) unitType = 'Commercial/Admin';
+    else if (t.includes('استوديو') || t.includes('ستوديو') || t.includes('studio')) unitType = 'Studio';
+    else if (t.includes('اداري') || t.includes('إداري') || t.includes('تجاري') || t.includes('مكتب') || t.includes('عيادة') || t.includes('office')) unitType = 'Commercial/Admin';
 
-    // 4. Price Extraction
-    let priceEgp = 0;
+    // 4. Price Extraction (EGP for Egypt; AED stored as priceOriginal + priceEgp: 0 for Dubai isolation)
+    let rawPrice = 0;
     let priceText = 'Contact for Price';
+    const currencyLabel = isDubai ? 'AED' : 'EGP';
     const mMatch = t.match(/(\d{1,4}(?:[.,]\d{1,4})?)\s*(?:مليون|ملون|million|\bm\b)/i);
     if (mMatch) {
       const num = parseFloat(mMatch[1].replace(',', '.'));
       if (num > 0) {
-        priceEgp = Math.round(num * 1_000_000);
-        priceText = `${num} Million EGP`;
+        rawPrice = Math.round(num * 1_000_000);
+        priceText = `${num} Million ${currencyLabel}`;
       }
     }
-      if (!priceEgp) {
+    if (!rawPrice) {
       const kMatch = t.match(/(\d{1,6}(?:[.,]\d{1,4})?)\s*(?:الف|ألف|الاف|k\b)/i);
       if (kMatch) {
         const num = parseFloat(kMatch[1].replace(',', '.'));
         if (num > 0) {
-          priceEgp = Math.round(num * 1000);
-          priceText = `${priceEgp.toLocaleString()} EGP`;
+          rawPrice = Math.round(num * 1000);
+          priceText = `${rawPrice.toLocaleString()} ${currencyLabel}`;
         }
       }
     }
-    if (!priceEgp) {
+    if (!rawPrice) {
       const rawCommaMatch = t.match(/\b(\d{1,3}(?:,\d{3})+)\b/);
       if (rawCommaMatch) {
         const num = parseInt(rawCommaMatch[1].replace(/,/g, ''), 10);
         if (num >= 5000) {
-          priceEgp = num;
-          priceText = `${priceEgp.toLocaleString()} EGP`;
+          rawPrice = num;
+          priceText = `${rawPrice.toLocaleString()} ${currencyLabel}`;
         }
       }
     }
+    const priceEgp = isDubai ? 0 : rawPrice;
 
-    // Enforce 400,000 EGP Rent vs Resale Ceiling (real-estate-excel-processor §6)
+    // Enforce 400,000 EGP Rent vs Resale Ceiling for Egypt (real-estate-excel-processor §6)
     let finalDealType = dealType;
-    if (priceEgp > 400000) {
-      finalDealType = 'Sale';
-    } else if (priceEgp > 0 && priceEgp <= 400000 && !t.includes('مقدم') && !t.includes('down payment')) {
-      finalDealType = 'Rent';
+    if (!isDubai) {
+      if (priceEgp > 400000) {
+        finalDealType = 'Sale';
+      } else if (priceEgp > 0 && priceEgp <= 400000 && !t.includes('مقدم') && !t.includes('down payment')) {
+        finalDealType = 'Rent';
+      }
     }
 
-    // 5. Area Extraction
+    // 5. Area, Bedrooms, Bathrooms, Floor & Finishing Extraction
     let areaSqm = 0;
-    const areaMatch = t.match(/(\d{2,4})\s*(?:متر|م²|م2|م\b|sqm)/i);
+    const areaMatch = t.match(/(\d{2,4})\s*(?:متر|م²|م2|م\b|sqm|sq\.?\s*m)/i);
     if (areaMatch) {
       areaSqm = parseInt(areaMatch[1], 10);
     }
 
-    // 6. Bedrooms Extraction
     let bedrooms = 0;
-    const bedMatch = t.match(/(\d)\s*(?:غرف|نوم|غرفه|غرفة|beds|bed)/i);
+    const bedMatch = t.match(/(\d)\s*(?:غرف|نوم|غرفه|غرفة|bedrooms|bedroom|beds|bed|br\b)/i);
     if (bedMatch) {
       bedrooms = parseInt(bedMatch[1], 10);
     }
 
-    // 7. Contact Phone Number (E.164 +20XXXXXXXXXX) & Strict Advertiser Classification
-    const phones = [];
-    const matches = text.match(PHONE_REGEX);
-    if (matches) {
-      for (const m of matches) {
-        const e164 = normalizeEgyptPhoneE164(m);
-        if (e164) phones.push(e164);
+    let bathrooms = 0;
+    const bathMatch = t.match(/(\d)\s*(?:حمام|حمامات|bathrooms|bathroom|baths|bath)\b/i);
+    if (bathMatch) {
+      bathrooms = parseInt(bathMatch[1], 10);
+    }
+
+    let floor = null;
+    if (/ارضى|أرضي|ground/i.test(t)) floor = 'Ground';
+    else if (/متكرر|typical/i.test(t)) floor = 'Typical';
+    else if (/روف|penthouse|roof/i.test(t)) floor = 'Roof';
+    else {
+      const floorMatch = t.match(/(?:الدور|دور|floor)\s*[:\-]?\s*(\d{1,2}|الأول|الاول|الثاني|التاني|الثالث|التالت|الرابع|الخامس|first|second|third)/i);
+      if (floorMatch) floor = floorMatch[1];
+    }
+
+    let finishingType = 'Not Specified';
+    if (/الترا|ultra super lux|ultra lux/i.test(t)) finishingType = 'Ultra Super Lux';
+    else if (/سوبر لوكس|super lux/i.test(t)) finishingType = 'Super Lux';
+    else if (/متشطب|تشطيب كامل|fully finished|finished/i.test(t)) finishingType = 'Finished';
+    else if (/نص تشطيب|نصف تشطيب|semi finished/i.test(t)) finishingType = 'Semi Finished';
+    else if (/طوب احمر|طوب أحمر|core & shell|core and shell/i.test(t)) finishingType = 'Core & Shell';
+
+    let furnishingStatus = 'Unfurnished';
+    if (/مفروش بالكامل|بالفرش|فرش فندقي|fully furnished|furnished/i.test(t)) furnishingStatus = 'Furnished';
+    else if (/نص فرش|semi furnished/i.test(t)) furnishingStatus = 'Semi Furnished';
+
+    // 7. Contact Phone Number Extraction + Owner Tagging + Smart Attribution
+    const embeddedPhones = [];
+    const egyptMatches = safeText.match(PHONE_REGEX) || [];
+    for (const m of egyptMatches) {
+      const e164 = normalizeEgyptPhoneE164(m);
+      if (e164 && !embeddedPhones.includes(e164)) embeddedPhones.push(e164);
+    }
+    if (isDubai) {
+      const uaeMatches = safeText.match(UAE_PHONE_REGEX) || [];
+      for (const m of uaeMatches) {
+        const uae = normalizeUaePhoneE164(m);
+        if (uae && !embeddedPhones.includes(uae)) embeddedPhones.push(uae);
       }
     }
+
     const sender = msg.author || msg.from || '';
-    const senderE164 = normalizeEgyptPhoneE164(sender);
-    const brokerPhone = phones[0] || senderE164 || null;
-    const sourceChat = msg.chat?.name || msg.chatName || (msg.isGroupMsg ? 'Broker Group' : 'Direct Message');
-    const advertiserType = this.classifyAdvertiser(text, sourceChat);
+    const submitterPhone = isDubai ? (normalizeUaePhoneE164(sender) || normalizeEgyptPhoneE164(sender)) : normalizeEgyptPhoneE164(sender);
+    const taggedAsOwnerByName = Boolean(opts.isTaggedOwner) || /owner|اونر|أونر|مالك/i.test(contactName);
+    const directOwnerChat = taggedAsOwnerByName || Boolean(opts.isPreviouslyContactedOwner) || Boolean(opts.allowDirectOwner && !msg.isGroupMsg);
+
+    let advertiserType = directOwnerChat ? 'Direct Owner' : this.classifyAdvertiser(safeText, sourceChat);
+    if (directOwnerChat) advertiserType = 'Direct Owner';
+
+    // Rule: Any embedded phone in message details (e.g. posted by an Employee) = Owner_Phone!
+    const ownerPhone = embeddedPhones[0] || (directOwnerChat ? submitterPhone : null) || null;
+    const brokerPhone = ownerPhone || submitterPhone || null;
+
+    const isAdminOrSierraGroup = Boolean(opts.isAdminGroup) || /sierra|سييرا|admin|ادمن/i.test(sourceChat);
+    let sourcedBy = opts.sourcedBy || 'Agent';
+    if (!opts.sourcedBy) {
+      if (directOwnerChat || advertiserType === 'Direct Owner') {
+        sourcedBy = 'Owner';
+      } else if (isAdminOrSierraGroup || (embeddedPhones.length > 0 && submitterPhone && embeddedPhones[0] !== submitterPhone)) {
+        sourcedBy = 'Employee';
+      } else {
+        sourcedBy = 'Agent';
+      }
+    }
+
     const rawTs = Number(msg.t || msg.timestamp || 0);
     const msgTsSec = rawTs > 1e12 ? Math.floor(rawTs / 1000) : rawTs;
     const dealMode = finalDealType === 'Rent' ? 'rent' : 'sale';
+    const mediaCount = Math.max(0, parseInt(String(opts.mediaCount ?? (msg.hasMedia ? 1 : 0)), 10) || 0);
+    const lastContactDate = formatCairoDate(new Date());
+    const syncHash = crypto
+      .createHash('sha256')
+      .update(`${market}|${compound}|${dealMode}|${rawPrice || 0}|${areaSqm || 0}|${ownerPhone || submitterPhone || ''}|${safeText.slice(0, 120)}`)
+      .digest('hex')
+      .slice(0, 24);
 
     return {
       id: `hw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      rawText: text,
+      syncHash,
+      rawText: safeText,
+      market,
+      city: isDubai ? 'Dubai' : 'New Cairo',
+      priceCurrency: currencyLabel,
+      priceOriginal: rawPrice || 0,
       compound,
       zone: location.zone,
-      lat: location.lat + (Math.random() - 0.5) * 0.003,
-      lng: location.lng + (Math.random() - 0.5) * 0.003,
+      lat: location.lat !== null ? location.lat + (Math.random() - 0.5) * 0.003 : null,
+      lng: location.lng !== null ? location.lng + (Math.random() - 0.5) * 0.003 : null,
       dealType: finalDealType,
       dealMode,
       unitType,
@@ -387,12 +528,23 @@ class BrokerHarvester {
       priceText,
       areaSqm: areaSqm || null,
       bedrooms: bedrooms || null,
+      bathrooms: bathrooms || null,
+      floor,
+      finishingType,
+      furnishingStatus,
+      mediaCount,
       advertiserType,
       sourceType: advertiserType === 'Direct Owner' ? 'owner' : 'broker',
+      sourcedBy,
+      ownerPhone,
+      submitterPhone,
+      submitterName: contactName || null,
       brokerPhone,
-      brokerName: msg.sender?.pushname || msg.notifyName || (advertiserType === 'Direct Owner' ? 'Direct Owner' : 'WhatsApp Broker'),
+      brokerName: contactName || (advertiserType === 'Direct Owner' ? 'Direct Owner' : 'WhatsApp Broker'),
       sourceChat,
+      sourceGroupName: sourceChat,
       sourceTag: opts.sourceTag || (opts.allowArchived ? 'archived_45d' : 'live_group'),
+      lastContactDate,
       messageTimestamp: msgTsSec > 0 ? new Date(msgTsSec * 1000).toISOString() : null,
       capturedByLine: sessionId,
       harvestedAt: new Date().toISOString()
@@ -409,11 +561,16 @@ class BrokerHarvester {
     try {
       const payload = {
         message: parsed.rawText,
-        sender: parsed.brokerPhone || parsed.brokerName || 'WhatsApp Broker',
+        sender: parsed.ownerPhone || parsed.brokerPhone || parsed.brokerName || 'WhatsApp Broker',
         groupName: parsed.sourceChat || 'Broker Group',
         capturedByLine: parsed.capturedByLine,
         isListing: true,
         metadata: {
+          syncHash: parsed.syncHash,
+          market: parsed.market,
+          city: parsed.city,
+          priceCurrency: parsed.priceCurrency,
+          priceOriginal: parsed.priceOriginal,
           compound: parsed.compound,
           zone: parsed.zone,
           dealType: parsed.dealType,
@@ -422,6 +579,13 @@ class BrokerHarvester {
           priceEgp: parsed.priceEgp,
           areaSqm: parsed.areaSqm,
           bedrooms: parsed.bedrooms,
+          bathrooms: parsed.bathrooms,
+          floor: parsed.floor,
+          finishingType: parsed.finishingType,
+          furnishingStatus: parsed.furnishingStatus,
+          mediaCount: parsed.mediaCount,
+          sourcedBy: parsed.sourcedBy,
+          lastContactDate: parsed.lastContactDate,
           lat: parsed.lat,
           lng: parsed.lng,
           sourceTag: parsed.sourceTag,
@@ -463,5 +627,9 @@ class BrokerHarvester {
 
 module.exports = {
   BrokerHarvester,
-  harvesterInstance: new BrokerHarvester()
+  harvesterInstance: new BrokerHarvester(),
+  normalizeEgyptPhoneE164,
+  normalizeUaePhoneE164,
+  isDubaiContext,
+  formatCairoDate,
 };

@@ -1352,7 +1352,7 @@ app.post('/api/harvester/scrape-archived', async (req, res) => {
         seenGroupIds.add(group.id);
         results.scannedGroups += 1;
 
-        const msgs = await withTimeout(s.client.evaluate(async (gid, cutSec, pages) => {
+        const msgs = await withTimeout(s.client.evaluate(async ({ gid, cutSec, pages }) => {
           try {
             const store = window.Store;
             if (!store || !store.Chat) return [];
@@ -1423,7 +1423,7 @@ app.post('/api/harvester/scrape-archived', async (req, res) => {
           } catch (_) {
             return [];
           }
-        }, group.id, cutoffTs, maxPages), 20000, []);
+        }, { gid: group.id, cutSec: cutoffTs, pages: maxPages }), 20000, []);
 
         let finalMsgs = Array.isArray(msgs) ? msgs : [];
         if (finalMsgs.length === 0 && typeof s.client.loadAndGetAllMessagesInChat === 'function') {
@@ -1486,11 +1486,12 @@ app.post('/api/harvester/scrape-archived', async (req, res) => {
 
 /**
  * POST /api/harvester/harvest-owner-replies — Harvests existing 1-to-1 DM replies
- * from previously contacted owners across all READY sessions and forwards them
- * into `:2786/api/inbound` + Sierra webhook for closed-loop classification & Sheet update.
+ * from previously contacted owners AND owner-tagged contacts (owner/اونر/مالك)
+ * across all READY sessions and forwards them into `:2786/api/inbound` + Sierra webhook.
  */
 app.post('/api/harvester/harvest-owner-replies', async (req, res) => {
   const lookbackHours = Math.min(24 * 60, Math.max(1, parseInt(String(req.body?.lookbackHours ?? '168'), 10) || 168));
+  const includeTaggedOwners = req.body?.includeTaggedOwners !== false;
   const cutoffTs = Math.floor(Date.now() / 1000) - (lookbackHours * 3600);
   const readySessions = Array.from(sessions.values()).filter((s) => s.status === 'READY' && s.client);
   if (!readySessions.length) {
@@ -1528,7 +1529,9 @@ app.post('/api/harvester/harvest-owner-replies', async (req, res) => {
   const summary = {
     lookbackHours,
     knownPhonesCount: phoneLast10Set.size,
+    includeTaggedOwners,
     chatsMatched: 0,
+    ownerTaggedMatched: 0,
     repliesForwarded: 0,
   };
 
@@ -1536,21 +1539,26 @@ app.post('/api/harvester/harvest-owner-replies', async (req, res) => {
     if (typeof s.client.evaluate !== 'function') continue;
     try {
       const targetList = Array.from(phoneLast10Set);
-      const inboundReplies = await withTimeout(s.client.evaluate((phonesLast10, cutSec) => {
+      const inboundReplies = await withTimeout(s.client.evaluate(({ phonesLast10, cutSec, allowOwnerTag }) => {
         const out = [];
         const store = window.Store;
         const allChats = store && store.Chat
           ? (typeof store.Chat.getModelsArray === 'function' ? store.Chat.getModelsArray() : (store.Chat._models || store.Chat.models || []))
           : [];
-        const phoneFilter = new Set(phonesLast10);
+        const phoneFilter = new Set(phonesLast10 || []);
+        const ownerTagRe = /owner|اونر|أونر|مالك/i;
 
         for (const c of allChats) {
           if (!c || c.isGroup) continue;
           const chatId = String(c.id?._serialized || c.id || '');
-          if (!chatId.endsWith('@c.us')) continue;
+          if (!chatId.endsWith('@c.us') && !chatId.endsWith('@lid')) continue;
+          const contactObj = c.contact || (store?.Contact?.get ? store.Contact.get(chatId) : null);
+          const contactLabel = String(contactObj?.name || contactObj?.shortName || contactObj?.pushname || c.name || c.formattedTitle || '');
+          const isTaggedOwner = allowOwnerTag && ownerTagRe.test(contactLabel);
           const digits = chatId.replace(/\D/g, '');
           const last10 = digits.length >= 10 ? digits.slice(-10) : '';
-          if (phoneFilter.size > 0 && (!last10 || !phoneFilter.has(last10))) continue;
+          const inLedger = last10 && phoneFilter.has(last10);
+          if (!isTaggedOwner && (phoneFilter.size === 0 || !inLedger)) continue;
 
           const models = c.msgs
             ? (typeof c.msgs.getModelsArray === 'function' ? c.msgs.getModelsArray() : (c.msgs._models || c.msgs.models || []))
@@ -1570,31 +1578,541 @@ app.post('/api/harvester/harvest-owner-replies', async (req, res) => {
               chatId,
               fromMe: false,
               isGroupMsg: false,
+              isTaggedOwner,
+              isPreviouslyContactedOwner: Boolean(inLedger),
               sender: {
                 id: chatId,
-                pushname: c.contact?.pushname || c.name || m.notifyName || '',
+                pushname: contactLabel || m.notifyName || '',
               },
             });
           }
         }
         return out;
-      }, targetList, cutoffTs), 15000, []);
+      }, { phonesLast10: targetList, cutSec: cutoffTs, allowOwnerTag: includeTaggedOwners }), 20000, []);
 
       const matchedChats = new Set();
+      const taggedChats = new Set();
       for (const replyMsg of inboundReplies) {
         if (replyMsg.id && seenMsgIds.has(replyMsg.id)) continue;
         if (replyMsg.id) seenMsgIds.add(replyMsg.id);
         matchedChats.add(replyMsg.chatId);
+        if (replyMsg.isTaggedOwner) taggedChats.add(replyMsg.chatId);
         await appBridge.forwardMessage(s.id, replyMsg, s.webhooks).catch(() => {});
         summary.repliesForwarded += 1;
       }
       summary.chatsMatched += matchedChats.size;
+      summary.ownerTaggedMatched += taggedChats.size;
     } catch (err) {
       console.warn(`[${s.id}] Owner reply harvest warning:`, err.message);
     }
   }
 
   return res.json({ ok: true, summary });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 30-Day Checkpointed Full Harvest (70 Broker Groups + Admin/Owners/Data + Owner DMs)
+// ─────────────────────────────────────────────────────────────────────────────
+const TARGET_BROKER_GROUPS_70 = [
+  'TReasure-Data (RENT&Res', 'Inventory Resale & Rent in', 'Availability $€₩🤝', 'Porto new cairo compound',
+  'Mohamed Saeed inventory', 'Merak Real Estate', 'Urgent Request 3', 'ReQuEsTs 🟰 REHAB&MADI',
+  'Alpha inventory', 'Selective Investment', 'The Realty Co. X Partners', 'A.M. invent.& requests',
+  'Manazil Available Units', 'New Cairo With Brokers 🏘️', 'Big apartments rent (New', 'Make Money Availability 🏡',
+  'عقارات التجمع للايجار OCD', 'Urgent ‼️ Request 🚨🚨', 'Resale & Rent in new Cairo', 'Eastown&Mivida&rent&sale',
+  'Izone Data 🏘️', '~HOME WAY • REAL ESTAT', 'داتا شقق التجمع / مدينتى /الرحاب', 'Inventory & requests in Eg',
+  'Urgent Request 0', 'Properties inventory new', 'Active broker💪⚡', 'KW OVAK HOT DEALS 1🔥🔥',
+  '🏫 H. HOUSE ( اعلانات و ريكو', 'Property Bank (Dubai)', 'Urgent Request 1', "ACTIVE BROKER'S 🔥",
+  'Rent only 💡', 'VILLAS RESALE ONLY', 'Mahmoud Mukhtar Resale 3', 'The society of real estate',
+  'I-zone Brokar🏡', 'Edge holding &fast track', 'RCM | Availability', 'عقارات العالمي',
+  'عقارات مدينة نصر', 'اقوي سيلز في مصر 🇪🇬', 'داتا شركة المدينه', 'Society Of Broker 🏡',
+  'URGENT REQUEST-HOME', "URGENT REQUEST'S ⭕ | GO", 'Best broker 🏡 development.', 'RCM | Urgent Requests',
+  'Brokers Community', 'شركه ال كيوان العقاريه مفروش وق', 'Real estate rent and sale', 'Rent and sale of villas and a',
+  'Urgent Request', 'GOLD MARK INVENTORY 📍', 'شركه ايبو نفر ايجارات وبيع', 'Darcom (date)',
+  'داتا شركه الماسه العقاريه شقق وف', 'GOLD MARK AVAILABILITY', 'Investory Rent & Resale ( A', 'Nuzul Availability 🏡',
+  'Brokers Tagamo3 📢', 'Capital Property inventory', 'Hot Property Deals 🏡', 'B.HOME Pro Realtors / Re',
+  'Trust real estate ( inventory)', 'RENT New Cairo - WHITE RE', 'Real Estate Luxurious Prope', 'ايجارات مفروش فقط فوق ٧٠ الف',
+  'Dubai Deal Exchange | NAH', 'Trust homes 🏡',
+];
+
+function normGroupMatchStr(raw) {
+  return String(raw || '')
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}\s|&().~]/gu, ' ')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const TARGET_BROKER_TOKENS_70 = TARGET_BROKER_GROUPS_70.map((name) => ({
+  raw: name,
+  norm: normGroupMatchStr(name),
+}));
+
+function matchesTarget70Group(groupName) {
+  const gn = normGroupMatchStr(groupName);
+  if (!gn) return null;
+  for (const t of TARGET_BROKER_TOKENS_70) {
+    if (t.norm && gn.includes(t.norm)) return t.raw;
+  }
+  return null;
+}
+
+function groupConsecutiveMessages180s(rawMsgs, windowSec = 180) {
+  const sorted = [...rawMsgs].sort((a, b) => Number(a.t || 0) - Number(b.t || 0));
+  const grouped = [];
+  for (const m of sorted) {
+    if (!m) continue;
+    const senderKey = String(m.author || m.from || 'unknown');
+    const ts = Number(m.t || 0);
+    const hasMedia = Boolean(m.hasMedia || (m.type && !['chat', 'revoked', 'protocol', 'gp2'].includes(String(m.type).toLowerCase())));
+    const body = String(m.body || '').trim();
+    const prev = grouped.length ? grouped[grouped.length - 1] : null;
+    if (
+      prev &&
+      prev._senderKey === senderKey &&
+      ts > 0 &&
+      prev.t > 0 &&
+      Math.abs(ts - prev.t) <= windowSec
+    ) {
+      if (body && !prev.body.includes(body)) {
+        prev.body = prev.body ? `${prev.body}\n${body}` : body;
+      }
+      if (hasMedia) prev.mediaCount += 1;
+      prev.hasMedia = prev.hasMedia || hasMedia;
+      prev.mergedCount += 1;
+      prev.t = ts;
+    } else {
+      grouped.push({
+        ...m,
+        _senderKey: senderKey,
+        body,
+        hasMedia,
+        mediaCount: hasMedia ? 1 : 0,
+        mergedCount: 1,
+      });
+    }
+  }
+  return grouped;
+}
+
+app.post('/api/harvester/harvest-30d', async (req, res) => {
+  if (typeof req.setTimeout === 'function') req.setTimeout(0);
+  if (typeof res.setTimeout === 'function') res.setTimeout(0);
+  const days = Math.min(60, Math.max(1, parseInt(String(req.body?.days ?? '30'), 10) || 30));
+  const maxPages = Math.min(12, Math.max(1, parseInt(String(req.body?.maxPages ?? '5'), 10) || 5));
+  const maxGroupsPerLine = Math.min(250, Math.max(5, parseInt(String(req.body?.maxGroupsPerLine ?? '180'), 10) || 180));
+  const includeOwnersContacts = req.body?.includeOwnersContacts !== false;
+  const resetCheckpoint = req.body?.resetCheckpoint === true;
+  const sessionFilter = Array.isArray(req.body?.sessionIds) && req.body.sessionIds.length
+    ? new Set(req.body.sessionIds.map((x) => String(x)))
+    : null;
+  const cutoffTs = Math.floor(Date.now() / 1000) - (days * 86400);
+
+  const readySessions = Array.from(sessions.values()).filter(
+    (s) => s.status === 'READY' && s.client && (!sessionFilter || sessionFilter.has(s.id)),
+  );
+  if (!readySessions.length) {
+    return res.status(503).json({ ok: false, error: 'No ready WhatsApp sessions connected (scan QR at :2785)' });
+  }
+
+  const stateDir = path.resolve(__dirname, '..', '..', '..', 'workflows', '.state');
+  fs.mkdirSync(stateDir, { recursive: true });
+  const checkpointPath = path.join(stateDir, 'harvest-checkpoint.json');
+  const latestUnitsPath = path.join(stateDir, 'harvest-30d-latest.json');
+  const latestReqPath = path.join(stateDir, 'harvest-30d-requests.json');
+  const ledgerPath = path.join(stateDir, 'owner-outreach-ledger.jsonl');
+
+  let checkpoint = { updatedAt: null, lookbackDays: days, groups: {}, ownerChats: {} };
+  if (!resetCheckpoint && fs.existsSync(checkpointPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(checkpointPath, 'utf8'));
+      if (parsed && typeof parsed === 'object') {
+        checkpoint = {
+          updatedAt: parsed.updatedAt || null,
+          lookbackDays: days,
+          groups: parsed.groups || {},
+          ownerChats: parsed.ownerChats || {},
+        };
+      }
+    } catch (_) {}
+  }
+
+  const ledgerLast10 = new Set();
+  if (fs.existsSync(ledgerPath)) {
+    for (const line of fs.readFileSync(ledgerPath, 'utf8').split('\n')) {
+      if (!line.trim()) continue;
+      try {
+        const entry = JSON.parse(line);
+        const d = String(entry?.phone || '').replace(/\D/g, '');
+        if (d.length >= 10) ledgerLast10.add(d.slice(-10));
+      } catch (_) {}
+    }
+  }
+
+  const withTimeout = (p, ms, fb) => Promise.race([
+    Promise.resolve(p).catch(() => fb),
+    new Promise((resolve) => setTimeout(() => resolve(fb), ms)),
+  ]);
+
+  const seenSyncHashes = new Set();
+  const matched70Set = new Set();
+  const collectedUnits = [];
+  const collectedRequests = [];
+  if (!resetCheckpoint && sessionFilter && fs.existsSync(latestUnitsPath)) {
+    try {
+      const prevUnits = JSON.parse(fs.readFileSync(latestUnitsPath, 'utf8'));
+      for (const u of Array.isArray(prevUnits?.units) ? prevUnits.units : []) {
+        if (u?.syncHash && !seenSyncHashes.has(u.syncHash)) {
+          seenSyncHashes.add(u.syncHash);
+          collectedUnits.push(u);
+        }
+      }
+    } catch (_) {}
+  }
+  const lineSummaries = [];
+  let ownerChatsScanned = 0;
+
+  for (const s of readySessions) {
+    const lStats = {
+      sessionId: s.id,
+      totalChatsSeen: 0,
+      targetGroupsMatched: 0,
+      ownerChatsMatched: 0,
+      messagesScanned: 0,
+      unitsHarvested: 0,
+      requestsIsolated: 0,
+    };
+    if (typeof s.client.evaluate !== 'function') {
+      lineSummaries.push(lStats);
+      continue;
+    }
+
+    const catalog = await withTimeout(s.client.evaluate(({ phones10Arr }) => {
+      const store = window.Store;
+      const allChats = store && store.Chat
+        ? (typeof store.Chat.getModelsArray === 'function' ? store.Chat.getModelsArray() : (store.Chat._models || store.Chat.models || []))
+        : [];
+      const ledgerSet = new Set(phones10Arr || []);
+      const groups = [];
+      const owners = [];
+      for (const c of allChats) {
+        if (!c) continue;
+        const id = String(c.id?._serialized || c.id || '');
+        if (!id) continue;
+        const contactObj = c.contact || (store?.Contact?.get ? store.Contact.get(id) : null);
+        const name = String(c.name || c.formattedTitle || contactObj?.name || contactObj?.shortName || contactObj?.pushname || '').trim();
+        const isGrp = Boolean(c.isGroup || id.endsWith('@g.us'));
+        const t = Number(c.t || 0);
+        if (isGrp) {
+          groups.push({ id, name, archived: Boolean(c.archive), t });
+        } else if (id.endsWith('@c.us') || id.endsWith('@lid')) {
+          const digits = id.replace(/\D/g, '');
+          const last10 = digits.length >= 10 ? digits.slice(-10) : '';
+          const isTaggedOwner = /owner|اونر|أونر|مالك/i.test(name);
+          const inLedger = Boolean(last10 && ledgerSet.has(last10));
+          if (isTaggedOwner || inLedger) {
+            owners.push({ id, name, t, isTaggedOwner, isPreviouslyContactedOwner: inLedger });
+          }
+        }
+      }
+      return { total: allChats.length, groups, owners };
+    }, { phones10Arr: Array.from(ledgerLast10) }), 15000, { total: 0, groups: [], owners: [] });
+
+    lStats.totalChatsSeen = catalog.total || 0;
+
+    // Select Target Groups: any of 70 broker groups OR admin/sierra/owners/data/داتا
+    const targetGroups = [];
+    for (const g of catalog.groups || []) {
+      const m70 = matchesTarget70Group(g.name);
+      const extraHit = /admin|ادمن|sierra|سييرا|owner|owners|اونر|ملاك|data|داتا/i.test(normGroupMatchStr(g.name));
+      if (m70 || extraHit) {
+        if (m70) matched70Set.add(m70);
+        targetGroups.push({
+          ...g,
+          matched70: m70,
+          isAdminGroup: /admin|ادمن|sierra|سييرا/i.test(normGroupMatchStr(g.name)),
+        });
+      }
+    }
+    targetGroups.sort((a, b) => (b.t || 0) - (a.t || 0));
+    const cappedGroups = targetGroups.slice(0, maxGroupsPerLine);
+    lStats.targetGroupsMatched = cappedGroups.length;
+
+    const ownerChats = includeOwnersContacts ? (catalog.owners || []).sort((a, b) => (b.t || 0) - (a.t || 0)) : [];
+    lStats.ownerChatsMatched = ownerChats.length;
+
+    const chatsToHarvest = [
+      ...cappedGroups.map((g) => ({ ...g, kind: 'group' })),
+      ...ownerChats.slice(0, 120).map((o) => ({ ...o, kind: 'owner' })),
+    ];
+
+    for (const target of chatsToHarvest) {
+      if (target.kind === 'owner') ownerChatsScanned += 1;
+      const cpKey = `${s.id}:${target.id}`;
+      // Skip inactive chats whose latest timestamp predates cutoffTs (and still mark checkpoint)
+      if (target.t > 0 && target.t < cutoffTs) {
+        checkpoint[target.kind === 'group' ? 'groups' : 'ownerChats'][cpKey] = {
+          name: target.name || target.id,
+          sessionId: s.id,
+          skippedBeforeCutoff: true,
+          lastCheckedAt: new Date().toISOString(),
+        };
+        continue;
+      }
+
+      // First try native @open-wa loadEarlierMessages up to maxPages if chat needs deeper history
+      if (typeof s.client.loadEarlierMessages === 'function') {
+        for (let p = 0; p < maxPages; p++) {
+          const checkOldest = await withTimeout(s.client.evaluate(({ gid }) => {
+            const store = window.Store;
+            const c = store?.Chat?.get ? store.Chat.get(gid) : null;
+            if (!c || !c.msgs) return { count: 0, oldestTs: 0 };
+            const arr = typeof c.msgs.getModelsArray === 'function' ? c.msgs.getModelsArray() : (c.msgs._models || []);
+            let minT = Infinity;
+            for (const m of arr) {
+              const mt = Number(m?.t || 0);
+              if (mt > 0 && mt < minT) minT = mt;
+            }
+            return { count: arr.length, oldestTs: minT === Infinity ? 0 : minT };
+          }, { gid: target.id }), 4000, { count: 0, oldestTs: 0 });
+          if (checkOldest.oldestTs > 0 && checkOldest.oldestTs < cutoffTs) break;
+          const more = await withTimeout(s.client.loadEarlierMessages(target.id), 5000, null);
+          if (!more || (Array.isArray(more) && more.length === 0)) break;
+          await new Promise((r) => setTimeout(r, 150));
+        }
+      }
+
+      let rawMsgs = await withTimeout(s.client.evaluate(async ({ gid, cutSec, pages, isGrp }) => {
+        try {
+          const store = window.Store;
+          if (!store || !store.Chat) return [];
+          const allChats = typeof store.Chat.getModelsArray === 'function'
+            ? store.Chat.getModelsArray()
+            : (store.Chat._models || store.Chat.models || []);
+          const chat = (typeof store.Chat.get === 'function' ? store.Chat.get(gid) : null)
+            || allChats.find((c) => c && (c.id?._serialized === gid || c.id === gid));
+          if (!chat) return [];
+
+          const curModels = chat.msgs
+            ? (typeof chat.msgs.getModelsArray === 'function' ? chat.msgs.getModelsArray() : (chat.msgs._models || chat.msgs.models || []))
+            : [];
+          if (curModels.length <= 2) {
+            try {
+              const cmdMod = typeof window.require === 'function' ? window.require('WAWebCmd') : null;
+              if (cmdMod?.Cmd?.openChatBottom) await cmdMod.Cmd.openChatBottom({ chat }).catch(() => null);
+              else if (store?.Cmd?.openChatBottom) await store.Cmd.openChatBottom(chat).catch(() => null);
+              await new Promise((r) => setTimeout(r, 350));
+            } catch (_) {}
+          }
+
+          try {
+            const loadMod = typeof window.require === 'function' ? window.require('WAWebChatLoadMessages') : null;
+            if (loadMod && typeof loadMod.loadEarlierMsgs === 'function') {
+              for (let k = 0; k < pages; k++) {
+                const arr = chat.msgs ? (typeof chat.msgs.getModelsArray === 'function' ? chat.msgs.getModelsArray() : []) : [];
+                let minT = Infinity;
+                for (const m of arr) {
+                  const mt = Number(m?.t || 0);
+                  if (mt > 0 && mt < minT) minT = mt;
+                }
+                if (minT !== Infinity && minT < cutSec) break;
+                const loaded = await loadMod.loadEarlierMsgs(chat).catch(() => null);
+                if (!loaded) break;
+                await new Promise((r) => setTimeout(r, 200));
+              }
+            }
+          } catch (_) {}
+
+          const models = chat.msgs
+            ? (typeof chat.msgs.getModelsArray === 'function' ? chat.msgs.getModelsArray() : (chat.msgs._models || chat.msgs.models || []))
+            : [];
+          const chatName = String(chat.name || chat.formattedTitle || chat.contact?.name || '').trim();
+          return models
+            .filter((m) => {
+              if (!m) return false;
+              const ts = Number(m.t || 0);
+              return ts === 0 || ts >= cutSec;
+            })
+            .filter((m) => (isGrp ? true : !m.fromMe))
+            .map((m) => {
+              const rawCaption = typeof m.caption === 'string' ? m.caption.trim() : '';
+              const rawBody = typeof m.body === 'string' ? m.body.trim() : '';
+              const isBase64Thumb = rawBody.startsWith('/9j/') || rawBody.startsWith('iVBOR') || (m.type && m.type !== 'chat' && rawBody.length > 300 && !rawBody.includes(' '));
+              const cleanText = rawCaption || (isBase64Thumb ? '' : rawBody);
+              return {
+                id: m.id?._serialized || m.id,
+                body: cleanText,
+                type: m.type || 'chat',
+                hasMedia: Boolean(m.isMedia || (m.type && ['image', 'video', 'document'].includes(String(m.type).toLowerCase()))),
+                t: Number(m.t || 0),
+                from: gid,
+                chatId: gid,
+                chatName,
+                chat: { id: gid, name: chatName, isGroup: isGrp },
+                isGroupMsg: isGrp,
+                author: m.author?._serialized || m.author || gid,
+                sender: {
+                  id: m.author?._serialized || gid,
+                  pushname: isGrp ? (m.senderObj?.pushname || m.sender?.pushname || m.notifyName || m.pushname || '') : (chatName || m.notifyName || ''),
+                },
+              };
+            });
+        } catch (_) {
+          return [];
+        }
+      }, { gid: target.id, cutSec: cutoffTs, pages: maxPages, isGrp: target.kind === 'group' }), 18000, []);
+
+      // Native @open-wa fallback (e.g. getAllMessages / loadAndGetAllMessagesInChat)
+      if ((!Array.isArray(rawMsgs) || rawMsgs.length === 0) && (typeof s.client.loadAndGetAllMessagesInChat === 'function' || typeof s.client.getAllMessages === 'function')) {
+        const nativeMsgs = await withTimeout(
+          (typeof s.client.loadAndGetAllMessagesInChat === 'function'
+            ? s.client.loadAndGetAllMessagesInChat(target.id, true, false)
+            : s.client.getAllMessages(target.id)
+          ).catch(() => []),
+          15000,
+          [],
+        );
+        if (Array.isArray(nativeMsgs) && nativeMsgs.length) {
+          const isGrp = target.kind === 'group';
+          rawMsgs = nativeMsgs
+            .filter((m) => m && (isGrp ? true : !m.fromMe))
+            .filter((m) => {
+              const ts = Number(m.t || m.timestamp || 0);
+              return ts === 0 || ts >= cutoffTs;
+            })
+            .map((m) => {
+              const rawCaption = typeof m.caption === 'string' ? m.caption.trim() : '';
+              const rawBody = typeof m.body === 'string' ? m.body.trim() : '';
+              const isBase64Thumb = rawBody.startsWith('/9j/') || rawBody.startsWith('iVBOR') || (m.type && m.type !== 'chat' && rawBody.length > 300 && !rawBody.includes(' '));
+              return {
+                id: m.id?._serialized || m.id,
+                body: rawCaption || (isBase64Thumb ? '' : rawBody),
+                type: m.type || 'chat',
+                hasMedia: Boolean(m.isMedia || (m.type && ['image', 'video', 'document'].includes(String(m.type).toLowerCase()))),
+                t: Number(m.t || m.timestamp || 0),
+                from: target.id,
+                chatId: target.id,
+                chatName: target.name || '',
+                chat: { id: target.id, name: target.name || '', isGroup: isGrp },
+                isGroupMsg: isGrp,
+                author: m.author?._serialized || m.author || target.id,
+                sender: {
+                  id: m.author?._serialized || target.id,
+                  pushname: isGrp ? (m.sender?.pushname || m.notifyName || '') : (target.name || m.notifyName || ''),
+                },
+              };
+            });
+        }
+      }
+
+      const grouped = groupConsecutiveMessages180s(Array.isArray(rawMsgs) ? rawMsgs : [], 180);
+      lStats.messagesScanned += (Array.isArray(rawMsgs) ? rawMsgs.length : 0);
+
+      let chatUnits = 0;
+      let chatRequests = 0;
+      for (const gm of grouped) {
+        if (!gm.body || gm.body.length < 25) continue;
+        if (harvesterInstance.isClientRequest(gm.body)) {
+          harvesterInstance.persistClientRequest(gm.body, gm, s.id);
+          collectedRequests.push({
+            sessionId: s.id,
+            sourceChat: target.name || target.id,
+            rawText: gm.body.slice(0, 800),
+            capturedAt: gm.t ? new Date(gm.t * 1000).toISOString() : new Date().toISOString(),
+          });
+          lStats.requestsIsolated += 1;
+          chatRequests += 1;
+          continue;
+        }
+        try {
+          const parsed = await harvesterInstance.handleIncomingMessage(s.id, gm, {
+            allowArchived: true,
+            allowDirectOwner: target.kind === 'owner',
+            isTaggedOwner: Boolean(target.isTaggedOwner),
+            isPreviouslyContactedOwner: Boolean(target.isPreviouslyContactedOwner),
+            isAdminGroup: Boolean(target.isAdminGroup),
+            mediaCount: gm.mediaCount || 0,
+            skipLiveBackendPush: true,
+            skipMemoryDedupe: false,
+            quiet: true,
+            cutoffTs,
+            sourceTag: target.kind === 'owner' ? 'owner_dm_30d' : 'harvest_30d',
+          });
+          if (parsed && !seenSyncHashes.has(parsed.syncHash)) {
+            seenSyncHashes.add(parsed.syncHash);
+            collectedUnits.push(parsed);
+            lStats.unitsHarvested += 1;
+            chatUnits += 1;
+          }
+        } catch (_) {}
+      }
+
+      checkpoint[target.kind === 'group' ? 'groups' : 'ownerChats'][cpKey] = {
+        name: target.name || target.id,
+        matched70: target.matched70 || null,
+        sessionId: s.id,
+        rawMsgs: Array.isArray(rawMsgs) ? rawMsgs.length : 0,
+        groupedMsgs: grouped.length,
+        unitsHarvested: chatUnits,
+        requestsIsolated: chatRequests,
+        lastCheckedAt: new Date().toISOString(),
+      };
+      // Periodic checkpoint flush every chat so resume works even on interruption
+      try {
+        checkpoint.updatedAt = new Date().toISOString();
+        fs.writeFileSync(checkpointPath, JSON.stringify(checkpoint, null, 2));
+      } catch (_) {}
+      await new Promise((r) => setTimeout(r, 120));
+    }
+
+    lineSummaries.push(lStats);
+  }
+
+  try {
+    checkpoint.updatedAt = new Date().toISOString();
+    fs.writeFileSync(checkpointPath, JSON.stringify(checkpoint, null, 2));
+    fs.writeFileSync(latestUnitsPath, JSON.stringify({
+      generatedAt: new Date().toISOString(),
+      days,
+      cutoffIso: new Date(cutoffTs * 1000).toISOString(),
+      unitsCount: collectedUnits.length,
+      units: collectedUnits,
+    }, null, 2));
+    fs.writeFileSync(latestReqPath, JSON.stringify({
+      generatedAt: new Date().toISOString(),
+      requestsCount: collectedRequests.length,
+      requests: collectedRequests,
+    }, null, 2));
+  } catch (_) {}
+
+  const egyptUnits = collectedUnits.filter((u) => u.market !== 'Dubai').length;
+  const dubaiUnits = collectedUnits.filter((u) => u.market === 'Dubai').length;
+  const ownerSourced = collectedUnits.filter((u) => u.sourcedBy === 'Owner' || u.advertiserType === 'Direct Owner').length;
+  const missing70 = TARGET_BROKER_GROUPS_70.filter((t) => !matched70Set.has(t));
+
+  return res.json({
+    ok: true,
+    summary: {
+      days,
+      cutoffIso: new Date(cutoffTs * 1000).toISOString(),
+      readyLines: readySessions.map((s) => s.id),
+      target70Matched: matched70Set.size,
+      target70Missing: missing70.length,
+      target70MissingNames: missing70,
+      ownerChatsScanned,
+      unitsHarvested: collectedUnits.length,
+      egyptUnits,
+      dubaiUnits,
+      ownerSourcedUnits: ownerSourced,
+      requestsIsolated: collectedRequests.length,
+      lines: lineSummaries,
+      checkpointFile: 'workflows/.state/harvest-checkpoint.json',
+      unitsFile: 'workflows/.state/harvest-30d-latest.json',
+    },
+  });
 });
 
 /**

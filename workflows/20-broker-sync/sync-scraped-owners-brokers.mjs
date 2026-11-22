@@ -24,11 +24,13 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, '..');
-
 const WF_DIR = fs.existsSync(path.join(__dirname, '..', 'lib'))
   ? path.resolve(__dirname, '..')
-  : (fs.existsSync(path.join(__dirname, 'lib')) ? __dirname : path.join(ROOT_DIR, 'workflows'));
+  : (fs.existsSync(path.join(__dirname, 'lib')) ? __dirname : path.resolve(__dirname, '..', '..', 'workflows'));
+
+const ROOT_DIR = fs.existsSync(path.join(WF_DIR, '..', 'apps'))
+  ? path.resolve(WF_DIR, '..')
+  : path.resolve(__dirname, '..');
 
 const { loadWorkflowEnv } = require(path.join(WF_DIR, 'lib', 'google-sheets.js'));
 loadWorkflowEnv(WF_DIR);
@@ -37,19 +39,43 @@ const { resolveCanonicalCompound, isKnownCompound } = require(path.join(WF_DIR, 
 const { generateDailyOutreachReport } = require(path.join(WF_DIR, 'lib', 'daily-outreach-report.js'));
 const { createClient } = require('@supabase/supabase-js');
 
-const SCRATCH_DIR = process.env.SYNC_SCRATCH_DIR
-  || 'C:\\Users\\Sierr\\.gemini\\antigravity\\brain\\4f24c6b2-8a5e-412c-86f8-7dbfc95f1c77\\scratch';
+const STATE_DIR = process.env.WF_STATE_DIR || path.join(WF_DIR, '.state');
+const SCRATCH_DIR = process.env.SYNC_SCRATCH_DIR || STATE_DIR;
 
 const HARVESTED_JSONL = path.join(ROOT_DIR, 'apps', 'agents', 'whatsapp-multi-session', 'whatsapp-auth', 'harvested_units.jsonl');
+const HARVEST_30D_JSON = path.join(STATE_DIR, 'harvest-30d-latest.json');
+const HARVEST_30D_REQ_JSON = path.join(STATE_DIR, 'harvest-30d-requests.json');
 const CLIENT_REQ_JSONL = path.join(ROOT_DIR, 'apps', 'agents', 'whatsapp-multi-session', 'whatsapp-auth', 'client_requests.jsonl');
-const INBOX_JSONL = path.join(ROOT_DIR, 'workflows', '.state', 'inbox.jsonl');
-const PARTITIONS_JSON = path.join(ROOT_DIR, 'workflows', '.state', 'owner-partitions.json');
-const PENDING_WEB_JSONL = path.join(ROOT_DIR, 'data', 'pending_sheet_submissions.jsonl');
+const INBOX_JSONL = path.join(STATE_DIR, 'inbox.jsonl');
+const PARTITIONS_JSON = path.join(STATE_DIR, 'owner-partitions.json');
 const SUMMARY_OUT = path.join(ROOT_DIR, 'data', 'scraped_sync_summary.json');
 const BATCH_OUT = path.join(SCRATCH_DIR, 'sync_scraped_batch.json');
+const GSHEETS_30D_OUT = path.join(STATE_DIR, 'gsheets-30d-rows.json');
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+
+function formatCairoIsoDate(d = new Date()) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Cairo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(d);
+  } catch (_) {
+    return d.toISOString().slice(0, 10);
+  }
+}
+
+function toE164FromDigits(digits) {
+  const d = String(digits || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (/^01[0125]\d{8}$/.test(d)) return `+20${d.slice(1)}`;
+  if (/^201[0125]\d{8}$/.test(d)) return `+${d}`;
+  if (/^971\d{8,9}$/.test(d)) return `+${d}`;
+  return d.startsWith('0') ? `+20${d.slice(1)}` : `+${d}`;
+}
 
 function normalizeDigits(str) {
   return String(str || '')
@@ -367,28 +393,73 @@ async function main() {
     }
   }
 
-  // 2. Collect raw scraped candidates from harvested_units.jsonl, client_requests.jsonl, and inbox.jsonl
+  // 2. Collect raw scraped candidates from 30d checkpointed harvest, harvested_units.jsonl, client_requests.jsonl, and inbox.jsonl
   const rawCandidates = [];
+  const pushHarvesterRecord = (u) => {
+    rawCandidates.push({
+      rawText: u.rawText || '',
+      market: u.market || 'Egypt',
+      priceCurrency: u.priceCurrency || (u.market === 'Dubai' ? 'AED' : 'EGP'),
+      priceOriginal: u.priceOriginal || u.priceEgp || 0,
+      compoundHint: u.compound || '',
+      dealHint: u.dealType || '',
+      typeHint: u.unitType || '',
+      priceHint: u.market === 'Dubai' ? 0 : (u.priceEgp || 0),
+      areaHint: u.areaSqm || null,
+      bedsHint: u.bedrooms || null,
+      bathsHint: u.bathrooms || null,
+      floorHint: u.floor || null,
+      finishingHint: u.finishingType || '',
+      furnishingHint: u.furnishingStatus || '',
+      mediaCount: u.mediaCount || 0,
+      phoneHint: u.ownerPhone || u.brokerPhone || '',
+      ownerPhone: u.ownerPhone || null,
+      submitterPhone: u.submitterPhone || null,
+      sourcedBy: u.sourcedBy || null,
+      syncHashHint: u.syncHash || null,
+      contactName: u.submitterName || u.brokerName || 'WhatsApp Contact',
+      sourceChat: u.sourceGroupName || u.sourceChat || 'WhatsApp Group',
+      capturedByLine: u.capturedByLine || 'line-1',
+      at: u.messageTimestamp || u.harvestedAt || new Date().toISOString(),
+      isDirectOwnerDm: u.advertiserType === 'Direct Owner' || u.sourcedBy === 'Owner',
+    });
+  };
+
+  if (fs.existsSync(HARVEST_30D_JSON)) {
+    try {
+      const batch30 = JSON.parse(fs.readFileSync(HARVEST_30D_JSON, 'utf8'));
+      for (const u of Array.isArray(batch30?.units) ? batch30.units : []) pushHarvesterRecord(u);
+    } catch (_) {}
+  }
+
+  if (fs.existsSync(HARVEST_30D_REQ_JSON)) {
+    try {
+      const req30 = JSON.parse(fs.readFileSync(HARVEST_30D_REQ_JSON, 'utf8'));
+      for (const c of Array.isArray(req30?.requests) ? req30.requests : []) {
+        rawCandidates.push({
+          rawText: c.rawText || '',
+          compoundHint: '',
+          dealHint: '',
+          typeHint: '',
+          priceHint: 0,
+          areaHint: null,
+          bedsHint: null,
+          phoneHint: c.phone || '',
+          contactName: 'WhatsApp Requester',
+          sourceChat: c.sourceChat || 'WhatsApp Group',
+          capturedByLine: c.sessionId || 'line-1',
+          at: c.capturedAt || new Date().toISOString(),
+          isDirectOwnerDm: false,
+          forceRequest: true,
+        });
+      }
+    } catch (_) {}
+  }
 
   if (fs.existsSync(HARVESTED_JSONL)) {
     for (const line of fs.readFileSync(HARVESTED_JSONL, 'utf8').split(/\r?\n/).filter(Boolean)) {
       try {
-        const u = JSON.parse(line);
-        rawCandidates.push({
-          rawText: u.rawText || '',
-          compoundHint: u.compound || '',
-          dealHint: u.dealType || '',
-          typeHint: u.unitType || '',
-          priceHint: u.priceEgp || 0,
-          areaHint: u.areaSqm || null,
-          bedsHint: u.bedrooms || null,
-          phoneHint: u.brokerPhone || '',
-          contactName: u.brokerName || 'WhatsApp Contact',
-          sourceChat: u.sourceChat || 'WhatsApp Group',
-          capturedByLine: u.capturedByLine || 'line-1',
-          at: u.harvestedAt || new Date().toISOString(),
-          isDirectOwnerDm: false,
-        });
+        pushHarvesterRecord(JSON.parse(line));
       } catch (_) {}
     }
   }
@@ -479,12 +550,23 @@ async function main() {
 
   // 3. Deduplicate & route candidates into canonical buckets
   const seenTextHashes = new Set();
+  const seenSyncHashes = new Set();
   const newOwnersRent = [];
   const newOwnersResale = [];
   const newBrokers = [];
   const newRejectedNoMobile = [];
   const newClientRequests = [];
   const supabaseUnits = [];
+
+  // Exact Master Sheet rows (matched 1:1 to live 1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk columns)
+  const sheetMasterRows = [];
+  const sheetAvailableRows = [];
+  const sheetOwnersRentRows = [];
+  const sheetOwnersResaleRows = [];
+  const sheetBrokersRentRows = [];
+  const sheetBrokersResaleRows = [];
+  const sheetClientReqRows = [];
+  const todayCairo = formatCairoIsoDate();
 
   let idxCounter = 1;
   for (const c of rawCandidates) {
@@ -496,19 +578,35 @@ async function main() {
     if (seenTextHashes.has(textSig)) continue;
     seenTextHashes.add(textSig);
 
-    const compound = extractCompoundFromText(c.rawText, c.compoundHint);
-    const priceEgp = parsePriceEgp(c.rawText, c.priceHint);
-    const dealType = inferDealType(priceEgp, c.rawText, c.dealHint);
+    const isDubai = c.market === 'Dubai' || /dubai|دبي|\baed\b|درهم/i.test(`${c.sourceChat || ''} ${cleanText}`);
+    const market = isDubai ? 'Dubai' : 'Egypt';
+    const priceCurrency = isDubai ? 'AED' : 'EGP';
+    const compound = isDubai ? (c.compoundHint || 'Dubai (General)') : extractCompoundFromText(c.rawText, c.compoundHint);
+    const rawParsedPrice = c.priceOriginal > 0 ? c.priceOriginal : parsePriceEgp(c.rawText, c.priceHint);
+    const priceEgp = isDubai ? 0 : rawParsedPrice;
+    const priceOriginal = rawParsedPrice;
+    const dealType = isDubai
+      ? (/rent|للايجار|إيجار|ايجار/i.test(`${cleanText} ${c.dealHint || ''}`) ? 'Rent' : 'Resale')
+      : inferDealType(priceEgp, c.rawText, c.dealHint);
     const propType = parsePropertyType(c.rawText, c.typeHint);
     const areaSqm = parseAreaSqm(c.rawText, c.areaHint);
     const gardenSqm = parseGardenSqm(c.rawText);
     const beds = parseBedrooms(c.rawText, c.bedsHint);
-    const baths = parseBathrooms(c.rawText);
-    const finishing = parseFinishing(c.rawText);
+    const baths = c.bathsHint != null ? c.bathsHint : parseBathrooms(c.rawText);
+    const finishing = c.finishingHint || parseFinishing(c.rawText);
+    const furnishing = c.furnishingHint || (/furnished|مفروش/i.test(finishing) ? 'Furnished' : 'Unfurnished');
+    const floorStr = c.floorHint || 'Not Specified';
     const phoneObj = normalizePhoneObj(c.phoneHint, c.rawText);
+    const e164Phone = c.ownerPhone || (phoneObj ? toE164FromDigits(phoneObj.digits) : '') || '';
+    const last7 = e164Phone ? e164Phone.replace(/\D/g, '').slice(-7) : (phoneObj ? phoneObj.last7 : '');
     const stamp = formatCairoStamp(c.at);
     const todayGb = new Date().toLocaleDateString('en-GB');
-    const cleanNotes = cleanText.slice(0, 260) + (c.sourceChat ? ` | Src: ${c.sourceChat}` : '');
+    const safeText = (v, maxLen) => {
+      const s = String(v || '').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '');
+      return typeof maxLen === 'number' ? Array.from(s).slice(0, maxLen).join('') : s;
+    };
+    const cleanSourceChat = safeText(c.sourceChat || '', 80);
+    const cleanNotes = safeText(cleanText, 260) + (cleanSourceChat ? ` | Src: ${cleanSourceChat}` : '');
 
     // Check Rule 1.1: Client Request (`مطلوب`)
     if (c.forceRequest || isClientRequestText(c.rawText, c.sourceChat)) {
@@ -519,106 +617,183 @@ async function main() {
         dealType,
         compound,
         propType,
-        priceEgp > 0 ? priceEgp : 'Open Budget',
+        priceOriginal > 0 ? priceOriginal : 'Open Budget',
         areaSqm || 'Any',
         beds || 'Any',
         c.contactName || 'WhatsApp Requester',
-        phoneObj ? phoneObj.mobile : 'Via Group Sender',
+        e164Phone || (phoneObj ? phoneObj.mobile : 'Via Group Sender'),
         cleanNotes,
+      ]);
+      sheetClientReqRows.push([
+        reqCode,
+        c.contactName || 'WhatsApp Requester',
+        e164Phone || 'Via Group Sender',
+        last7 || '',
+        dealType,
+        compound,
+        priceOriginal > 0 ? `${priceOriginal} ${priceCurrency}` : 'Open Budget',
+        beds || 'Any',
+        areaSqm || 'Any',
+        safeText(cleanNotes, 220),
       ]);
       continue;
     }
 
     // Must look like a real property listing (has price, area, bedrooms, or real-estate offer keywords)
-    const hasRealEstateSignal = priceEgp > 0 || areaSqm != null || beds != null
+    const hasRealEstateSignal = priceOriginal > 0 || areaSqm != null || beds != null
       || /شقة|شقه|فيلا|تاون|توين|دوبلكس|ستوديو|استوديو|بنتهاوس|أرض|ارض|مكتب|محل|apartment|villa|townhouse|twinhouse|duplex|studio|penthouse|standalone/i.test(cleanText);
     if (!hasRealEstateSignal) continue;
 
+    const syncHash = c.syncHashHint || crypto
+      .createHash('sha256')
+      .update([market, compound, areaSqm || 0, priceOriginal || 0, beds || 0, propType.toLowerCase(), dealType, e164Phone || ''].join('|'))
+      .digest('hex')
+      .slice(0, 24);
+    if (seenSyncHashes.has(syncHash)) continue;
+    seenSyncHashes.add(syncHash);
+
     const advertiserType = classifyAdvertiser(c.rawText, c.isDirectOwnerDm);
-    const prefix = advertiserType === 'Direct Owner'
-      ? (dealType === 'Rent' ? 'OWN-R' : 'OWN-S')
-      : (dealType === 'Rent' ? 'BRK-R' : 'BRK-S');
-    let code = extractRefCode(c.rawText, prefix, idxCounter++);
+    const sourcedBy = c.sourcedBy || (advertiserType === 'Direct Owner' ? 'Owner' : 'Agent');
+    const areaTag = isDubai
+      ? 'DXB'
+      : String(compound || 'NC').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase().padEnd(3, 'X');
+    const prefix = isDubai
+      ? 'SE-DXB'
+      : `${dealType === 'Rent' ? 'SE-RNT' : 'SE-SL'}-${areaTag}`;
+    const shortSerial = crypto.createHash('md5').update(`${syncHash}|${idxCounter++}`).digest('hex').slice(0, 6).toUpperCase();
+    let code = `${prefix}-${shortSerial}`;
     if (existingUnitCodes.has(code)) {
       code = `${code}-${idxCounter}`;
     }
     existingUnitCodes.add(code);
 
-    const buildMasterRow = (mobStr, last7Str, availStatus) => [
-      stamp,                                            // A Timestamp
-      code,                                             // B Unit Code
-      dealType,                                         // C Deal Type
-      compound,                                         // D Compound (Canonical)
-      propType,                                         // E Property Type
-      priceEgp > 0 ? priceEgp : 'Ask Owner',            // F Asking Price (EGP)
-      areaSqm != null ? areaSqm : 'Not Specified',      // G Area (m²)
-      beds != null ? beds : 'Not Specified',            // H Bedrooms
-      baths != null ? baths : 'Not Specified',          // I Bathrooms
-      finishing,                                        // J Finishing Status
-      'Not Specified',                                  // K Floor
-      gardenSqm != null ? gardenSqm : 'No Info',        // L Garden (m²)
-      /pool|حمام\s*سباحة|بول/i.test(cleanText) ? 'Yes' : 'Not Specified', // M Pool
-      advertiserType,                                   // N Advertiser Type
-      c.contactName || (advertiserType === 'Direct Owner' ? 'Owner' : 'Broker'), // O Contact Name
-      mobStr,                                           // P Mobile Number
-      last7Str,                                         // Q Mobile (Last 7)
-      availStatus,                                      // R Availability Status
-      todayGb,                                          // S Last Action Date
-      cleanNotes,                                       // T Owner Call Response & Notes
-      'No Photos',                                      // U Photo URLs
-      `rag-unit-${code}`,                               // V RAG Memory ID
+    const priceSheetStr = priceOriginal > 0 ? `${Number(priceOriginal).toLocaleString('en-US')} ${priceCurrency}` : `0 ${priceCurrency}`;
+    const availStatus = advertiserType === 'Direct Owner' ? 'Available' : 'Not Confirmed';
+    const mediaLabel = c.mediaCount > 0 ? `${c.mediaCount} WhatsApp media` : '';
+
+    const buildLegacyRow = (mobStr, last7Str, avail) => [
+      stamp, code, dealType, compound, propType, priceOriginal > 0 ? priceOriginal : 'Ask Owner',
+      areaSqm != null ? areaSqm : 'Not Specified', beds != null ? beds : 'Not Specified',
+      baths != null ? baths : 'Not Specified', finishing, floorStr,
+      gardenSqm != null ? gardenSqm : 'No Info',
+      /pool|حمام\s*سباحة|بول/i.test(cleanText) ? 'Yes' : 'Not Specified',
+      advertiserType, c.contactName || (advertiserType === 'Direct Owner' ? 'Owner' : 'Broker'),
+      mobStr, last7Str, avail, todayGb, cleanNotes, mediaLabel || 'No Photos', `rag-unit-${code}`,
     ];
 
-    if (!phoneObj) {
-      // Quarantine into Rejected_No_Mobile (preserving DM respondent units and high-signal group offers with price > 0)
-      if (c.isDirectOwnerDm || (priceEgp > 0 && newRejectedNoMobile.length < 250)) {
-        const sig = `${compound}|${priceEgp}|${areaSqm || 'Not Specified'}|${cleanNotes.slice(0, 40)}`;
+    if (!e164Phone && !phoneObj) {
+      if (c.isDirectOwnerDm || (priceOriginal > 0 && newRejectedNoMobile.length < 250)) {
+        const sig = `${compound}|${priceOriginal}|${areaSqm || 'Not Specified'}|${cleanNotes.slice(0, 40)}`;
         if (!existingRejectedSigs.has(sig)) {
           existingRejectedSigs.add(sig);
-          newRejectedNoMobile.push(buildMasterRow('MISSING', 'MISSING', c.isDirectOwnerDm ? 'Available' : 'Not Confirmed'));
+          newRejectedNoMobile.push(buildLegacyRow('MISSING', 'MISSING', c.isDirectOwnerDm ? 'Available' : 'Not Confirmed'));
         }
       }
       continue;
     }
 
-    if (advertiserType === 'Direct Owner') {
-      if (dealType === 'Rent') {
-        if (existingOwnerRentLast7.has(phoneObj.last7)) continue;
-        existingOwnerRentLast7.add(phoneObj.last7);
-        newOwnersRent.push(buildMasterRow(phoneObj.mobile, phoneObj.last7, 'Available'));
-      } else {
-        if (existingOwnerResaleLast7.has(phoneObj.last7)) continue;
-        existingOwnerResaleLast7.add(phoneObj.last7);
-        newOwnersResale.push(buildMasterRow(phoneObj.mobile, phoneObj.last7, 'Available'));
-      }
-    } else {
-      const brokerKey = `${phoneObj.last7}|${Math.round(priceEgp)}`;
-      if (existingBrokerKeys.has(brokerKey)) continue;
-      existingBrokerKeys.add(brokerKey);
-      newBrokers.push(buildMasterRow(phoneObj.mobile, phoneObj.last7, 'Not Confirmed'));
+    // Standard 21-col tab row (A–U)
+    const tabRow21 = [
+      code,
+      advertiserType,
+      dealType,
+      compound,
+      priceSheetStr,
+      areaSqm != null ? areaSqm : 0,
+      beds != null ? beds : 0,
+      baths != null ? baths : 0,
+      floorStr,
+      finishing,
+      furnishing,
+      c.contactName || (advertiserType === 'Direct Owner' ? 'Owner' : 'Broker'),
+      e164Phone,
+      last7,
+      availStatus,
+      cleanNotes,
+      mediaLabel,
+      1,
+      todayCairo,
+      '',
+      availStatus,
+    ];
+
+    // Master_Inventory row extends with V: Sourced_By, W: Source_Group_Name, X: Market, Y: Owner_Phone
+    sheetMasterRows.push([
+      ...tabRow21,
+      sourcedBy,
+      c.sourceChat || 'WhatsApp',
+      market,
+      e164Phone,
+    ]);
+
+    if (availStatus === 'Available' && market !== 'Dubai') {
+      sheetAvailableRows.push(tabRow21.slice(0, 18));
     }
 
-    if (priceEgp > 0) {
+    if (advertiserType === 'Direct Owner') {
+      if (dealType === 'Rent') {
+        sheetOwnersRentRows.push(tabRow21);
+        if (!existingOwnerRentLast7.has(last7)) {
+          existingOwnerRentLast7.add(last7);
+          newOwnersRent.push(buildLegacyRow(e164Phone, last7, 'Available'));
+        }
+      } else {
+        sheetOwnersResaleRows.push(tabRow21);
+        if (!existingOwnerResaleLast7.has(last7)) {
+          existingOwnerResaleLast7.add(last7);
+          newOwnersResale.push(buildLegacyRow(e164Phone, last7, 'Available'));
+        }
+      }
+    } else {
+      if (dealType === 'Rent') sheetBrokersRentRows.push(tabRow21);
+      else sheetBrokersResaleRows.push(tabRow21);
+      const brokerKey = `${last7}|${Math.round(priceOriginal)}`;
+      if (!existingBrokerKeys.has(brokerKey)) {
+        existingBrokerKeys.add(brokerKey);
+        newBrokers.push(buildLegacyRow(e164Phone, last7, 'Not Confirmed'));
+      }
+    }
+
+    if (priceOriginal > 0) {
+      const dbHash = crypto
+        .createHash('sha256')
+        .update([market, compound, areaSqm || 0, priceOriginal, beds || 0, propType.toLowerCase(), dealType, e164Phone].join('|'))
+        .digest('hex');
+
       supabaseUnits.push({
         code,
+        syncHash,
+        dupeHash: dbHash,
+        market,
+        city: isDubai ? 'Dubai' : 'New Cairo',
+        priceCurrency,
+        priceOriginal,
         compound,
         propType,
         dealType: dealType === 'Rent' ? 'rent' : 'sale',
-        priceEgp,
+        priceEgp: isDubai ? priceOriginal : priceEgp,
         areaSqm: areaSqm || 0,
         beds: beds || 0,
         baths: baths || 0,
+        floor: floorStr,
         finishing,
+        furnishing,
+        mediaCount: c.mediaCount || 0,
         advertiserType,
-        contactName: c.contactName,
-        mobileDigits: phoneObj.digits,
-        sourceChat: c.sourceChat,
+        sourcedBy,
+        ownerPhone: e164Phone,
+        last7,
+        contactName: safeText(c.contactName || 'WhatsApp Contact', 80),
+        sourceChat: cleanSourceChat || 'WhatsApp',
+        capturedByLine: c.capturedByLine || 'line-1',
+        lastContactDate: todayCairo,
+        availStatus,
         notes: cleanNotes,
       });
     }
   }
 
-  // 4. Check Supabase for any recent `/add-listing` website submissions (`SE-SUB-*`) or spooled rows to mirror into `Website_Listings`
+  // 4. Mirror `/add-listing` submissions & upsert harvested units into Supabase `public.listings`
   const websiteRows = [];
   const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -643,94 +818,133 @@ async function main() {
         const mob = rd.mobile || rd.ownerPhone || '';
         const normMob = normalizePhoneObj(mob);
         websiteRows.push([
-          stamp,
-          stamp,
-          sub.code,
+          stamp, stamp, sub.code,
           String(sub.deal_type || '').toLowerCase() === 'rent' ? 'Rent' : 'Resale',
-          sub.compound || 'New Cairo (General)',
-          sub.property_type || 'Apartment',
-          sub.bedrooms ?? 'Not Specified',
-          sub.bathrooms ?? 'Not Specified',
-          sub.area_sqm ?? 'Not Specified',
-          rd.gardenArea ?? 0,
-          sub.price ?? 'Ask Owner',
-          sub.finishing_status || rd.finishing || 'Not Specified',
-          rd.ownerName || 'Website Submitter',
-          rd.ownerType || 'Owner',
+          sub.compound || 'New Cairo (General)', sub.property_type || 'Apartment',
+          sub.bedrooms ?? 'Not Specified', sub.bathrooms ?? 'Not Specified', sub.area_sqm ?? 'Not Specified',
+          rd.gardenArea ?? 0, sub.price ?? 'Ask Owner', sub.finishing_status || rd.finishing || 'Not Specified',
+          rd.ownerName || 'Website Submitter', rd.ownerType || 'Owner',
           normMob ? normMob.mobile : (mob || 'See Supabase'),
-          rd.comment || rd.rawPaste || 'Submitted via /add-listing',
-          'No Photos',
+          rd.comment || rd.rawPaste || 'Submitted via /add-listing', 'No Photos',
           `https://sierra-estates.net/property/${sub.id}`,
           `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${sub.compound || 'New Cairo'} Egypt`)}`,
-          '',
-          'بانتظار المراجعة',
-          sub.id,
+          '', 'بانتظار المراجعة', sub.id,
         ]);
       }
     } catch (_) {}
 
-    // Upsert verified scraped units into Supabase `public.listings` (capped cleanly, deduplicated by dupe_check_hash)
-    for (const u of supabaseUnits.slice(0, 150)) {
+    // Batched dedup check against `dupe_check_hash` and clean insert in chunks
+    const candidates = supabaseUnits.slice(0, 1500);
+    const existingHashes = new Set();
+    for (let i = 0; i < candidates.length; i += 100) {
+      const chunkHashes = candidates.slice(i, i + 100).map((u) => u.dupeHash);
       try {
-        const syncHash = crypto
-          .createHash('sha256')
-          .update([u.compound, u.areaSqm, u.priceEgp, u.beds, u.propType.toLowerCase(), u.dealType].join('|'))
-          .digest('hex');
-
-        const { data: existing } = await supabase
+        const { data: hits } = await supabase
           .from('listings')
-          .select('id')
-          .eq('dupe_check_hash', syncHash)
-          .limit(1);
-        if (existing && existing.length > 0) continue;
-
-        const nowIso = new Date().toISOString();
-        const { error: insErr } = await supabase.from('listings').insert({
-          code: u.code,
-          dupe_check_hash: syncHash,
-          title: `${u.beds ? `${u.beds}BR ` : ''}${u.propType} in ${u.compound}`,
-          compound: u.compound,
-          location_area: u.compound,
-          property_type: u.propType.toLowerCase(),
-          deal_type: u.dealType,
-          price: u.priceEgp,
-          bedrooms: u.beds,
-          bathrooms: u.baths,
-          area_sqm: u.areaSqm,
-          furnishing_status: u.finishing === 'Furnished' ? 'furnished' : 'unfurnished',
-          status: 'available',
-          publish_status: 'REVIEW_REQUIRED',
-          sync_source: 'whatsapp-scraper-sync',
-          source_channel: u.advertiserType === 'Direct Owner' ? 'whatsapp_owner' : 'whatsapp_broker',
-          raw_data: {
-            advertiserType: u.advertiserType,
-            contactName: u.contactName,
-            mobile: u.mobileDigits,
-            sourceChat: u.sourceChat,
-            notes: u.notes,
-          },
-          created_at: nowIso,
-          updated_at: nowIso,
-        });
-        if (!insErr) supabaseInserted += 1;
+          .select('dupe_check_hash')
+          .in('dupe_check_hash', chunkHashes);
+        for (const h of hits || []) {
+          if (h?.dupe_check_hash) existingHashes.add(h.dupe_check_hash);
+        }
       } catch (_) {}
+    }
+
+    const seenBatchDupeHashes = new Set();
+    const toInsert = candidates.filter((u) => {
+      if (existingHashes.has(u.dupeHash) || seenBatchDupeHashes.has(u.dupeHash)) return false;
+      seenBatchDupeHashes.add(u.dupeHash);
+      return true;
+    });
+    const nowIso = new Date().toISOString();
+    for (let i = 0; i < toInsert.length; i += 50) {
+      const rows = toInsert.slice(i, i + 50).map((u) => ({
+        code: u.code,
+        dupe_check_hash: u.dupeHash,
+        sync_hash: u.syncHash,
+        title: `${u.beds ? `${u.beds}BR ` : ''}${u.propType} in ${u.compound}`,
+        compound: u.compound,
+        location_area: u.compound,
+        city: u.city,
+        property_type: u.propType.toLowerCase(),
+        deal_type: u.dealType,
+        price: u.priceEgp,
+        price_currency: u.priceCurrency,
+        bedrooms: u.beds,
+        bathrooms: u.baths,
+        area_sqm: u.areaSqm,
+        floor: u.floor,
+        finishing_type: u.finishing,
+        furnishing_status: u.furnishing === 'Furnished' ? 'furnished' : 'unfurnished',
+        photo_count: u.mediaCount,
+        status: u.market === 'Dubai' ? 'pending' : (u.availStatus === 'Available' ? 'available' : 'pending_verification'),
+        availability: u.availStatus,
+        publish_status: u.market === 'Dubai' ? 'ARCHIVED_EXTERNAL' : 'REVIEW_REQUIRED',
+        publish_to_client: u.market !== 'Dubai' && u.availStatus === 'Available',
+        sync_source: 'whatsapp-30d-harvest',
+        last_sync_at: nowIso,
+        source_verified_at: nowIso,
+        last_contact_date: u.lastContactDate,
+        owner_phone: u.advertiserType === 'Direct Owner' || u.sourcedBy === 'Employee' ? u.ownerPhone : null,
+        owner_name: u.advertiserType === 'Direct Owner' ? u.contactName : null,
+        broker_phone: u.advertiserType === 'Broker' ? u.ownerPhone : null,
+        broker_name: u.advertiserType === 'Broker' ? u.contactName : null,
+        sourced_by_agent: u.sourcedBy,
+        source_channel: u.advertiserType === 'Direct Owner' ? 'whatsapp_owner' : 'whatsapp_broker',
+        automation: {
+          market: u.market,
+          sourced_by: u.sourcedBy,
+          source_group_name: u.sourceChat,
+          captured_by_line: u.capturedByLine,
+          last_contact_date: u.lastContactDate,
+          media_count: u.mediaCount,
+        },
+        raw_data: {
+          market: u.market,
+          priceCurrency: u.priceCurrency,
+          advertiserType: u.advertiserType,
+          sourcedBy: u.sourcedBy,
+          contactName: u.contactName,
+          mobile: u.ownerPhone,
+          sourceChat: u.sourceChat,
+          notes: u.notes,
+        },
+        created_at: nowIso,
+        updated_at: nowIso,
+      }));
+      try {
+        const { error: insErr } = await supabase.from('listings').insert(rows);
+        if (!insErr) supabaseInserted += rows.length;
+        else {
+          console.warn('[sync-scraped-owners-brokers] batch insert fallback:', insErr.message);
+          // Fallback row-by-row if any single row hits a unique code collision
+          for (const row of rows) {
+            const detSuffix = String(row.sync_hash || row.dupe_check_hash || 'DUP').slice(0, 4).toUpperCase();
+            const { error: singleErr } = await supabase.from('listings').insert({
+              ...row,
+              code: `${row.code}-${detSuffix}`,
+            });
+            if (!singleErr) supabaseInserted += 1;
+            else console.warn('[sync-scraped-owners-brokers] row insert error:', singleErr.message);
+          }
+        }
+      } catch (err) {
+        console.warn('[sync-scraped-owners-brokers] insert chunk exception:', err?.message || String(err));
+      }
     }
   }
 
   // 5. Build Daily_Outreach_Report row
-  let partitionSummary = '3 Ready Lines (line-1, line-2, line-3) × 100/day = 300 active (+100 line-4 pending QR)';
+  let partitionSummary = '3 Ready Lines (line-1, line-2, line-3) active (+ line-6 pending QR)';
   if (fs.existsSync(PARTITIONS_JSON)) {
     try {
       const p = JSON.parse(fs.readFileSync(PARTITIONS_JSON, 'utf8'));
       const linesList = Object.entries(p.partitions || {}).map(([lid, arr]) => `${lid}:${Array.isArray(arr) ? arr.length : (arr?.assignedCount || 0)}`);
-      if (linesList.length > 0) {
-        partitionSummary = linesList.join(', ');
-      }
+      if (linesList.length > 0) partitionSummary = linesList.join(', ');
     } catch (_) {}
   }
 
   const respondentDetails = (dailyReport.respondents || [])
-    .map((r, i) => `${i + 1}) [${r.sessionId} · ${r.label}] ${r.phone}: ${r.text.replace(/\s+/g, ' ').slice(0, 140)}`)
+    .map((r, i) => `${i + 1}) [${r.sessionId} · ${r.label}] [redacted]: ${r.text.replace(/\s+/g, ' ').slice(0, 140)}`)
     .join(' || ');
 
   const dailyReportRow = [[
@@ -748,45 +962,59 @@ async function main() {
     respondentDetails || 'No replies yet',
   ]];
 
-  // 6. Build gsheets mutate batch operations (ONLY non-destructive `append`)
+  // 6. Write legacy batch ops + canonical gsheets-30d-rows.json
   const batchOps = [];
-  if (newOwnersRent.length > 0) {
-    batchOps.push({ op: 'append', range: 'Owners_Rent_Master!A1', data: newOwnersRent });
-  }
-  if (newOwnersResale.length > 0) {
-    batchOps.push({ op: 'append', range: 'Owners_Resale_Master!A1', data: newOwnersResale });
-  }
-  if (newBrokers.length > 0) {
-    batchOps.push({ op: 'append', range: 'Brokers_Inventory!A1', data: newBrokers });
-  }
-  if (newRejectedNoMobile.length > 0) {
-    batchOps.push({ op: 'append', range: 'Rejected_No_Mobile!A1', data: newRejectedNoMobile });
-  }
-  if (newClientRequests.length > 0) {
-    batchOps.push({ op: 'append', range: 'Client_Requests!A1', data: newClientRequests });
-  }
-  if (websiteRows.length > 0) {
-    batchOps.push({ op: 'append', range: 'Website_Listings!A1', data: websiteRows });
-  }
+  if (newOwnersRent.length > 0) batchOps.push({ op: 'append', range: 'Owners_Rent_Master!A1', data: newOwnersRent });
+  if (newOwnersResale.length > 0) batchOps.push({ op: 'append', range: 'Owners_Resale_Master!A1', data: newOwnersResale });
+  if (newBrokers.length > 0) batchOps.push({ op: 'append', range: 'Brokers_Inventory!A1', data: newBrokers });
+  if (newRejectedNoMobile.length > 0) batchOps.push({ op: 'append', range: 'Rejected_No_Mobile!A1', data: newRejectedNoMobile });
+  if (newClientRequests.length > 0) batchOps.push({ op: 'append', range: 'Client_Requests!A1', data: newClientRequests });
+  if (websiteRows.length > 0) batchOps.push({ op: 'append', range: 'Website_Listings!A1', data: websiteRows });
   batchOps.push({ op: 'append', range: 'Daily_Outreach_Report!A1', data: dailyReportRow });
 
   fs.writeFileSync(BATCH_OUT, JSON.stringify(batchOps, null, 2), 'utf8');
+  fs.writeFileSync(GSHEETS_30D_OUT, JSON.stringify({
+    generatedAt: new Date().toISOString(),
+    todayCairo,
+    counts: {
+      masterRows: sheetMasterRows.length,
+      availableRows: sheetAvailableRows.length,
+      ownersRentRows: sheetOwnersRentRows.length,
+      ownersResaleRows: sheetOwnersResaleRows.length,
+      brokersRentRows: sheetBrokersRentRows.length,
+      brokersResaleRows: sheetBrokersResaleRows.length,
+      clientRequestRows: sheetClientReqRows.length,
+    },
+    masterRows: sheetMasterRows,
+    availableRows: sheetAvailableRows,
+    ownersRentRows: sheetOwnersRentRows,
+    ownersResaleRows: sheetOwnersResaleRows,
+    brokersRentRows: sheetBrokersRentRows,
+    brokersResaleRows: sheetBrokersResaleRows,
+    clientRequestRows: sheetClientReqRows,
+  }, null, 2), 'utf8');
 
+  const egyptCount = supabaseUnits.filter((u) => u.market !== 'Dubai').length;
+  const dubaiCount = supabaseUnits.filter((u) => u.market === 'Dubai').length;
+  const ownerSourcedCount = supabaseUnits.filter((u) => u.sourcedBy === 'Owner').length;
   const summary = {
     generatedAt: new Date().toISOString(),
     rawCandidatesScanned: rawCandidates.length,
     uniqueMessagesEvaluated: seenTextHashes.size,
+    uniqueHarvestedUnits: seenSyncHashes.size,
+    marketBreakdown: { Egypt: egyptCount, Dubai: dubaiCount },
+    ownerSourcedUnits: ownerSourcedCount,
     appendedToSheets: {
-      Owners_Rent_Master: newOwnersRent.length,
-      Owners_Resale_Master: newOwnersResale.length,
-      Brokers_Inventory: newBrokers.length,
-      Rejected_No_Mobile: newRejectedNoMobile.length,
-      Client_Requests: newClientRequests.length,
-      Website_Listings: websiteRows.length,
-      Daily_Outreach_Report: 1,
+      Master_Inventory: sheetMasterRows.length,
+      Available_Units: sheetAvailableRows.length,
+      Owners_Rent: sheetOwnersRentRows.length,
+      Owners_Resale: sheetOwnersResaleRows.length,
+      Brokers_Rent: sheetBrokersRentRows.length,
+      Brokers_Resale: sheetBrokersResaleRows.length,
+      Client_Requests: sheetClientReqRows.length,
     },
     supabaseListingsInserted: supabaseInserted,
-    outreachReport: dailyReport.metrics,
+    gsheetsRowsFile: GSHEETS_30D_OUT,
     batchFilePath: BATCH_OUT,
   };
 
