@@ -35,7 +35,6 @@ minimumReleaseAgeExclude:
   - stripe-replit-sync
   - '@ai-sdk/*'
   - '@rolldown/*'
-  - '@vercel/*'
   - '@workflow/*'
   - ai
   - experimental-ai-sdk-code-mode

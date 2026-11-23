@@ -14,7 +14,7 @@
  *   1. open https://t.me/<bot-username> and press START (private chat), or
  *      create an internal ops group and add the bot as a member;
  *   2. re-run this script — it prints the chat id it just saw;
- *   3. arm it:  vercel env add TELEGRAM_ADMIN_CHAT_ID production
+ *   3. arm it:  set TELEGRAM_ADMIN_CHAT_ID in GitHub Actions/Cloudflare secrets
  *               pnpm deploy:prod
  *
  * §21 anti-fabrication:
@@ -115,9 +115,9 @@ export function filterAdminCandidates(chats, { publicChatId } = {}) {
 }
 
 /** The exact operator arming commands for a discovered chat id. Pure. */
-export function vercelArmCommands(chatId) {
+export function cloudflareArmCommands(chatId) {
   return [
-    `vercel env add TELEGRAM_ADMIN_CHAT_ID production   # value: ${chatId}`,
+    `set TELEGRAM_ADMIN_CHAT_ID in GitHub Actions/Cloudflare secrets   # value: ${chatId}`,
     'pnpm deploy:prod                                   # rebuild with the secret',
     'node scripts/check-live-services.mjs               # ③ flips to ARMED',
   ];
@@ -131,7 +131,7 @@ async function main() {
 
   if (!token) {
     console.log('  ✗ TELEGRAM_BOT_TOKEN is not set. Nothing was probed.');
-    console.log('    → set: vercel env add TELEGRAM_BOT_TOKEN production   # from @BotFather');
+    console.log('    → set: TELEGRAM_BOT_TOKEN in GitHub Actions/Cloudflare secrets   # from @BotFather');
     console.log('      (or export it locally before running this tool)');
     process.exit(1);
   }

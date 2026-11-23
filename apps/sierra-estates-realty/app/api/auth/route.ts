@@ -569,7 +569,7 @@ async function recordPendingAccessRequest(params: {
     } else {
       logger.warn(
         `[auth] NEW ACCESS REQUEST: ${email} (${provider}) — admin alert not delivered (${adminAlert.error ?? 'unconfigured'}); ` +
-        `the request is durable in the admin queue. Arm TELEGRAM_BOT_TOKEN + TELEGRAM_ADMIN_CHAT_ID in Vercel for live alerts.`
+        `the request is durable in the admin queue. Arm TELEGRAM_BOT_TOKEN + TELEGRAM_ADMIN_CHAT_ID in Cloudflare/GitHub Actions for live alerts.`
       );
     }
 

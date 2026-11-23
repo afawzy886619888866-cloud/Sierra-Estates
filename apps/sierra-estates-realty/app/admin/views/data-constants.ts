@@ -114,7 +114,7 @@ export const AGENTS_DATA = (T: TranslationFn) => [
   {name:'The Curator',desc:T('lang')==='ar'?'إدارة المخزون S3-S5 — تسعير وتقييم':'S3-S5 inventory management — deduplication, quality scoring & AVM pricing.',emoji:'🎨',color:'#E9C176',status:'Online',load:68,tasks:3102},
   {name:'The Scribe',desc:T('lang')==='ar'?'خط استيعاب S1-S2 — يحلل بيانات القوائم الخام':'S1-S2 ingestion — parses raw listing data & normalizes to Sierra schema.',emoji:'✍️',color:'#E63946',status:'Idle',load:45,tasks:4821},
   {name:'Market Insights',desc:T('lang')==='ar'?'تحليلات سيولة السوق وعوائد الاستثمار':'DeepSeek AVM market liquidity, investor briefs and compound rental yields.',emoji:'📈',color:'#10B981',status:'Online',load:58,tasks:1850},
-  {name:'Sierra Ops',desc:T('lang')==='ar'?'عمليات النشر والبنية التحتية والمراقبة':'CI/CD pipeline, Vercel deployments, Sentry logs and fleet self-healing.',emoji:'🚀',color:'#6366F1',status:'Ready',load:30,tasks:980},
+  {name:'Sierra Ops',desc:T('lang')==='ar'?'عمليات النشر والبنية التحتية والمراقبة':'CI/CD pipeline, Cloudflare deployments, Sentry logs and fleet self-healing.',emoji:'🚀',color:'#6366F1',status:'Ready',load:30,tasks:980},
 ];
 
 export const WORKFLOWS_DATA = [

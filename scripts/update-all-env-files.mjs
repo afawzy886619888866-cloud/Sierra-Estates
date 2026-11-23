@@ -77,7 +77,7 @@ function upsertEnvFile(targetRelPath, specificKeys = null, customMappings = {}) 
   // Rebuild file preserving comments where possible or cleanly writing key-values
   const lines = [];
   lines.push(`# Sierra Estates — Auto-synchronized on ${new Date().toISOString()}`);
-  lines.push(`# Authoritative Stack: Supabase + Vercel + AWS EC2\n`);
+  lines.push(`# Authoritative Stack: Supabase + Cloudflare Workers + AWS EC2\n`);
 
   for (const [k, v] of Object.entries(existing)) {
     // If value contains spaces, quotes, or newlines, format appropriately
@@ -182,31 +182,6 @@ upsertEnvFile('workflows/.env', [
   'AWS_REGION',
   'NEXT_PUBLIC_SUPABASE_URL',
   'SUPABASE_SERVICE_ROLE_KEY',
-]);
-
-// 7. .env.vercel.local & .vercel/.env.production.local
-upsertEnvFile('.env.vercel.local', [
-  'NEXT_PUBLIC_SUPABASE_URL',
-  'NEXT_PUBLIC_SUPABASE_ANON_KEY',
-  'SUPABASE_SERVICE_ROLE_KEY',
-  'SUPABASE_PROPERTY_MEDIA_BUCKET',
-  'SUPABASE_MEDIA_BUCKET',
-  'VERCEL_TOKEN',
-  'VERCEL_ORG_ID',
-  'CLIENT_VERCEL_PROJECT_ID',
-  'ADMIN_VERCEL_PROJECT_ID',
-]);
-
-upsertEnvFile('.vercel/.env.production.local', [
-  'NEXT_PUBLIC_SUPABASE_URL',
-  'NEXT_PUBLIC_SUPABASE_ANON_KEY',
-  'SUPABASE_SERVICE_ROLE_KEY',
-  'SUPABASE_PROPERTY_MEDIA_BUCKET',
-  'SUPABASE_MEDIA_BUCKET',
-  'VERCEL_TOKEN',
-  'VERCEL_ORG_ID',
-  'CLIENT_VERCEL_PROJECT_ID',
-  'ADMIN_VERCEL_PROJECT_ID',
 ]);
 
 // 8. apps/agents/whatsapp-multi-session/.env

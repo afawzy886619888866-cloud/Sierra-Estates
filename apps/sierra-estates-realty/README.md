@@ -1,6 +1,6 @@
 # Sierra Estates Realty
 
-This app is the main Next.js codebase for Sierra Estates. The active deployment model is a Vercel-hosted web app backed by Supabase, with worker jobs isolated from the request path.
+This app is the main Next.js codebase for Sierra Estates. The active deployment model is Cloudflare Workers through OpenNext, backed by Supabase, with worker jobs isolated from the request path.
 
 ## Current runtime model
 
@@ -51,4 +51,4 @@ pnpm migrate:supabase
 
 ## Notes
 
-This is not a Firebase-hosted web app. The active architecture is Vercel + Supabase with isolated worker automation.
+This is not a Firebase-hosted web app. The active architecture is Cloudflare Workers + Supabase with isolated worker automation.

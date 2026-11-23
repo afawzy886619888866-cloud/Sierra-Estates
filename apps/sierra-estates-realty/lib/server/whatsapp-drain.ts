@@ -57,11 +57,8 @@ export function enforceOutreachNotice(
  * triggers so the queue can never become orphaned:
  *
  *   1. /api/cron/whatsapp-dispatch  (manual / external schedulers)
- *   2. /api/cron/sync-leads         (the daily Vercel cron piggybacks the drain
- *      right after importing fresh PF leads — Hobby caps Vercel crons at 2 per
- *      project and both slots are taken, and the GitHub Actions schedules are
- *      disabled by the account spending limit, so this piggyback is what keeps
- *      the queue draining every day inside the outreach window).
+ *   2. /api/cron/sync-leads         (GitHub Actions or an external scheduler
+ *      piggybacks the drain right after importing fresh PF leads).
  *
  * Sends are subject to the operating-hours window (12:00–20:00 Africa/Cairo by
  * default) and per-sender quota; anything that does not fit in this run stays
@@ -317,9 +314,8 @@ let piggybackInFlight = false;
 /**
  * Fire-and-forget drain triggered by inbound WhatsApp traffic.
  *
- * Both Hobby Vercel cron slots are taken (night/morning windows) and GitHub
- * Actions schedules are disabled by the account spending limit, so between
- * the daily sync-leads piggyback and external cron pings the queue could sit
+ * GitHub Actions and external cron scheduling are the supported Cloudflare-era
+ * triggers, so between the daily sync-leads piggyback and external cron pings the queue could sit
  * up to a full day even when jobs are DUE. Every inbound WhatsApp webhook hit
  * now opportunistically drains due jobs ~2s later (same serverless invocation
  * lifetime permitting), which makes scheduled sends dispatch within seconds

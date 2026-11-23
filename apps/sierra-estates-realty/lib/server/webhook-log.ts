@@ -25,7 +25,6 @@ const REDACTED_HEADER_KEYS = new Set([
   'x-hub-signature',
   'x-telegram-bot-api-secret-token',
   'x-api-key',
-  'x-vercel-signature',
   'cookie',
 ]);
 

@@ -46,7 +46,7 @@ export class StorageService {
     });
 
     if (error && (error.message?.toLowerCase().includes('bucket not found') || error.message?.toLowerCase().includes('does not exist'))) {
-      // Auto-ensure bucket exists on Supabase (e.g. fresh environment or Vercel production deployment)
+      // Auto-ensure bucket exists on Supabase (e.g. fresh environment or Cloudflare production deployment)
       await getSupabaseAdmin().storage.createBucket(PROPERTY_MEDIA_BUCKET, { public: true }).catch(() => {});
       const retry = await storage.upload(filePath, buffer, {
         contentType: mimeType,
@@ -54,7 +54,7 @@ export class StorageService {
       });
       error = retry.error;
     } else if (error && (error.message?.toLowerCase().includes('fetch failed') || error.message?.toLowerCase().includes('network') || error.message?.toLowerCase().includes('timeout'))) {
-      // Retry once on transient Vercel serverless network failure
+      // Retry once on transient Cloudflare serverless network failure
       const retry = await storage.upload(filePath, buffer, {
         contentType: mimeType,
         upsert: true,

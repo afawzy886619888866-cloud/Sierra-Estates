@@ -7,12 +7,10 @@ import { drainWhatsAppQueue } from '@/lib/server/whatsapp-drain';
 
 /**
  * sierra estates — CRON: PROPERTY FINDER LEAD SYNC + WHATSAPP QUEUE DRAIN
- * Scheduled daily via Vercel Cron at 10:00 UTC (13:00 Africa/Cairo in summer,
+ * Scheduled daily via GitHub Actions or external cron at 10:00 UTC (13:00 Africa/Cairo in summer,
  * 12:00 in winter — inside the WhatsApp outreach window either way).
  *
- * Two jobs, one trigger (Hobby caps Vercel crons at 2 per project and both
- * slots are taken; GitHub Actions schedules are disabled by the account
- * spending limit):
+ * GitHub Actions or external scheduling provides the trigger:
  *   1. Pull new Property Finder leads so the team starts with a fresh inbox.
  *   2. Drain the WhatsApp greeting/outreach queue (see whatsapp-drain.ts) —
  *      without this piggyback the queue would never drain, since nothing

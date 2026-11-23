@@ -199,14 +199,6 @@ export async function upsertListingInSupabase(params: {
 export function triggerPropertyFinderFeed(): PropertyFinderFeedResult {
   const operatorCommand = 'node scripts/generate-photos-propertyfinder-feed.mjs';
 
-  if (process.env.VERCEL === '1' || process.env.VERCEL_ENV) {
-    return {
-      triggered: false,
-      mode: 'unavailable',
-      note: `Serverless runtime cannot spawn the file-based feed pipeline. Run: ${operatorCommand}`,
-    };
-  }
-
   try {
     const cwd = process.cwd();
     const repoRoot = [cwd, path.join(cwd, '..', '..'), path.join(cwd, '..', '..', '..')].find(

@@ -393,13 +393,13 @@ export default function SierraMasterOrchestrator({
       if (q.includes('ao') || q.includes('orchestrator') || q.includes('desktop') || q.includes('windows') || q.includes('ويندوز') || q.includes('تطبيق') || q.includes('spawn') || q.includes('claude')) {
         setLastCmdReply({
           text: isAr
-            ? 'تطبيق Agent Orchestrator (ويندوز) متصل وجاهز على المنفذ 3001: تم توثيق مشروع se-vercel-deploy-main بنجاح وتجهيز محركات Claude Code وAgy وCopilot.'
-            : 'Windows Agent Orchestrator connected & ready on port 3001: Verified project [se-vercel-deploy-main] with authorized harnesses (Claude Code, Agy, Copilot).',
+            ? 'تطبيق Agent Orchestrator (ويندوز) متصل وجاهز على المنفذ 3001: تم توثيق مشروع Sierra Estates بنجاح وتجهيز محركات Claude Code وAgy وCopilot.'
+            : 'Windows Agent Orchestrator connected & ready on port 3001: Verified project [Sierra Estates] with authorized harnesses (Claude Code, Agy, Copilot).',
           actionLabel: isAr ? 'فتح لوحة الوكلاء' : 'View Agent Fleet',
           actionTab: 'agents',
           badges: [
             { label: 'AO Port', val: '3001 Ready', color: '#34D399' },
-            { label: 'Project', val: 'se-vercel-deploy-main', color: '#C8961A' },
+            { label: 'Project', val: 'sierra-estates', color: '#C8961A' },
             { label: 'Harnesses', val: 'Claude + Agy + Copilot', color: '#A78BFA' },
           ],
         });

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ============================================================
 # Sierra Estates — Canonical Production Deploy Script
-# Authoritative Stack: Supabase (PostgreSQL/Storage/Auth) + Vercel
+# Authoritative Stack: Supabase (PostgreSQL/Storage/Auth) + Cloudflare Workers
 # ============================================================
 set -euo pipefail
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "  Sierra Estates — Production Deployment (Supabase + Vercel)"
+echo "  Sierra Estates — Production Deployment (Supabase + Cloudflare)"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
@@ -22,30 +22,26 @@ echo ""
 echo "▶  Applying Supabase Schema & Policies..."
 node scripts/apply-supabase-schema.mjs
 
-# ── 3. Sync Environment Variables to Vercel ────────────
-echo ""
-echo "▶  Synchronizing environment variables to Vercel..."
-node scripts/sync-vercel-env.js
-
-# ── 4. Verify Pre-Flight Deployment Readiness ──────────
+# ── 3. Verify Pre-Flight Deployment Readiness ──────────
 echo ""
 echo "▶  Verifying pre-flight deploy readiness..."
 npx tsx scripts/verify-deploy-readiness.ts
 
-# ── 5. Deploy Unified Platform to Vercel Production ────
+# ── 4. Deploy Unified Platform to Cloudflare Production ────
 echo ""
-echo "▶  Deploying to Vercel production..."
-vercel --prod --yes
+echo "▶  Deploying to Cloudflare production..."
+pnpm --filter sierra-estates-client-page run build:cf
+pnpm --filter sierra-estates-client-page exec wrangler deploy --config wrangler.jsonc
 
-# ── 6. Register Telegram Bot Webhook (optional) ────────
+# ── 5. Register Telegram Bot Webhook (optional) ────────
 echo ""
 TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-}"
-VERCEL_URL="${VERCEL_URL:-https://admin.sierra-estates.net}"
+LIVE_APP_URL="${LIVE_APP_URL:-https://admin.sierra-estates.net}"
 if [ -n "$TELEGRAM_BOT_TOKEN" ]; then
   echo "▶  Registering Telegram webhook..."
   curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
     -H "Content-Type: application/json" \
-    -d "{\"url\": \"${VERCEL_URL}/api/telegram/webhook\", \"allowed_updates\": [\"message\", \"callback_query\"]}" \
+    -d "{\"url\": \"${LIVE_APP_URL}/api/telegram/webhook\", \"allowed_updates\": [\"message\", \"callback_query\"]}" \
     | jq '.ok // .description' || true
   echo "   ✅ Telegram webhook verified"
 else

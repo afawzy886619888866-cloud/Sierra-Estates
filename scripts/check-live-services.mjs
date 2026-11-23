@@ -19,7 +19,7 @@
  * (read-only, no secret values ever leave the server). Production gates that
  * route behind x-sbr-secret-key — set SBR_SECRET_KEY locally to probe
  * authenticated. Local environment variables are checked presence-only so
- * the same tool doubles as a pre-flight before `vercel --prod`.
+ * the same tool doubles as a live-production pre-flight.
  *
  * Deep probes (§21: presence is NOT validity):
  *   ① When authenticated, the tool also POSTs a one-word query to
@@ -44,15 +44,15 @@ const BASE_URL = (urlArg ? urlArg.slice(6) : process.env.LIVE_APP_URL || 'https:
 
 const ARM_INSTRUCTIONS = {
   GOOGLE_GENAI_API_KEY:
-    'vercel env add GOOGLE_GENAI_API_KEY production   # AI Studio key (AIza…) — then redeploy: pnpm deploy:prod',
+    'set GOOGLE_GENAI_API_KEY in GitHub Actions/Cloudflare secrets   # AI Studio key (AIza…) — then redeploy Cloudflare',
   SUPABASE_SERVICE_ROLE_KEY:
-    'vercel env add SUPABASE_SERVICE_ROLE_KEY production   # server-only — never NEXT_PUBLIC_*',
+    'set SUPABASE_SERVICE_ROLE_KEY in GitHub Actions/Cloudflare secrets   # server-only — never NEXT_PUBLIC_*',
   TELEGRAM_BOT_TOKEN:
-    'vercel env add TELEGRAM_BOT_TOKEN production   # from @BotFather',
+    'set TELEGRAM_BOT_TOKEN in GitHub Actions/Cloudflare secrets   # from @BotFather',
   TELEGRAM_CHAT_ID:
-    'vercel env add TELEGRAM_CHAT_ID production   # listings channel (default @SierraEstatesNewCairo)',
+    'set TELEGRAM_CHAT_ID in GitHub Actions/Cloudflare secrets   # listings channel',
   TELEGRAM_ADMIN_CHAT_ID:
-    'vercel env add TELEGRAM_ADMIN_CHAT_ID production   # internal ops chat for access alerts',
+    'set TELEGRAM_ADMIN_CHAT_ID in GitHub Actions/Cloudflare secrets   # internal ops chat',
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -211,7 +211,7 @@ function printService(name, { armed, detail, missing }) {
   console.log(`  ${badge} ${name}`);
   if (detail) console.log(`      ${detail}`);
   for (const key of missing) {
-    console.log(`      → set: ${ARM_INSTRUCTIONS[key] ?? `vercel env add ${key} production`}`);
+    console.log(`      → set: ${ARM_INSTRUCTIONS[key] ?? `set ${key} in GitHub Actions/Cloudflare secrets`}`);
   }
 }
 
@@ -362,8 +362,8 @@ async function main() {
     });
   }
 
-  console.log('\n─ Arming runbook (Vercel) ────────────────────────────────────────────');
-  console.log('  pnpm link:vercel                                   # once per machine');
+  console.log('\n─ Arming runbook (Cloudflare) ───────────────────────────────────');
+  console.log('  pnpm deploy:check:env                               # verify production secrets');
   for (const line of Object.values(ARM_INSTRUCTIONS)) console.log(`  ${line}`);
   console.log('  # after the last env add:');
   console.log('  pnpm deploy:prod                                   # rebuild with secrets');

@@ -59,5 +59,5 @@ SERVICE_URL=$(gcloud run services describe "$SERVICE_NAME" \
 echo "   ✅ Cloud Run deployed!"
 echo "   URL: $SERVICE_URL"
 echo ""
-echo "   ⚠️  Set PYTHON_API_URL=$SERVICE_URL in your Vercel project env vars."
+echo "   ⚠️  Set PYTHON_API_URL=$SERVICE_URL in Cloudflare and GitHub Actions secrets."
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

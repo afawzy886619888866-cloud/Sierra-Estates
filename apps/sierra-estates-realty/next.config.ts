@@ -17,8 +17,7 @@ const SERVER_ONLY_PACKAGES = [
 
 const nextConfig: NextConfig = {
   // Required by @opennextjs/cloudflare: the Workers transform reads the
-  // standalone server artifacts from .next/standalone. No effect on
-  // Vercel-style builders; CI's OpenNext transform smoke validates this.
+  // standalone server artifacts from .next/standalone.
   output: "standalone",
   // Local memory guard: cap dev-server RSS on 4GB boxes (verified live:
   // peak RSS 3.2GB without -> settled 2.3-2.7GB with the flag active).
@@ -74,13 +73,12 @@ const nextConfig: NextConfig = {
     '@sierra-estates/obsidian',
   ],
   generateBuildId: async () => {
-    return process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || 'sierra-estates-build';
+    return process.env.GITHUB_SHA || 'sierra-estates-build';
   },
 
   // Legacy path: /dashboard used to serve the retired Houyez /client portal.
   // Redirect to home instead of rewriting to a route that no longer exists.
-  // /old-landing was a permanent redirect in the retired root vercel.json —
-  // carried over here so the Cloudflare deployment keeps the same contract.
+  // Preserve the legacy /old-landing redirect contract on Cloudflare.
   async redirects() {
     return [
       { source: '/dashboard', destination: '/', permanent: false },
@@ -147,7 +145,7 @@ const nextConfig: NextConfig = {
               },
             ]),
 
-        // RFC 5785 rewrites: Map .well-known endpoints to /api/well-known to ensure clean Vercel deployments
+        // RFC 5785 rewrites: Map .well-known endpoints to /api/well-known for clean Cloudflare deployments
         {
           source: '/.well-known/oauth-authorization-server',
           destination: '/api/well-known/oauth-authorization-server',
@@ -170,9 +168,8 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'X-XSS-Protection', value: '1; mode=block' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          // Carried over from the retired root vercel.json global header set.
-          // Static asset dirs below override it with immutable caching (later
-          // rules win in Next's headers()), mirroring the old Vercel contract.
+          // Static asset directories below override this with immutable caching
+          // so the latest Cloudflare response contract is preserved.
           { key: 'Cache-Control', value: 'no-cache, no-transform' },
         ],
       },
