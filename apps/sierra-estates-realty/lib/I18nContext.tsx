@@ -1,11 +1,17 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
+import {
+  getCountry,
+  LANG_EVENT,
+  readStoredLang,
+  resolveInitialLang,
+  writeStoredLang,
+} from './site/locale-resolution';
 
 export type Locale = 'ar' | 'en';
 
 const DEFAULT_LOCALE: Locale = 'ar';
-const STORAGE_KEY = 'sierra-estates-locale';
 
 let localeState: Locale = DEFAULT_LOCALE;
 let initialized = false;
@@ -35,7 +41,7 @@ function setLocale(nextLocale: Locale) {
   if (localeState === normalized) return;
   localeState = normalized;
   if (typeof window !== 'undefined') {
-    window.localStorage.setItem(STORAGE_KEY, normalized);
+    writeStoredLang(normalized); // shared key; also notifies SiteProvider
   }
   syncDocument(normalized);
   emit();
@@ -44,14 +50,37 @@ function setLocale(nextLocale: Locale) {
 function initializeClientLocale() {
   if (initialized || typeof window === 'undefined') return;
   initialized = true;
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  const browser = window.navigator.language?.toLowerCase().startsWith('ar') ? 'ar' : 'en';
-  const next = normalizeLocale(stored ?? browser ?? DEFAULT_LOCALE);
+  window.addEventListener(LANG_EVENT, (e) => {
+    const v = (e as CustomEvent).detail;
+    if ((v === 'ar' || v === 'en') && v !== localeState) {
+      localeState = v;
+      syncDocument(v);
+      emit();
+    }
+  });
+  const stored = readStoredLang();
+  const next = resolveInitialLang({
+    stored,
+    browserLanguages: window.navigator.languages ?? [window.navigator.language],
+  });
   if (localeState !== next) {
     localeState = next;
     emit();
   }
   syncDocument(next);
+  if (!stored) {
+    // No manual choice: refine by country (Egypt -> ar, elsewhere -> en).
+    // Not persisted, so it follows the visitor's location until they switch.
+    void getCountry().then((country) => {
+      if (!country || readStoredLang()) return;
+      const byCountry = resolveInitialLang({ country });
+      if (localeState !== byCountry) {
+        localeState = byCountry;
+        syncDocument(byCountry);
+        emit();
+      }
+    });
+  }
 }
 
 export function useI18n() {
