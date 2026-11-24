@@ -12,6 +12,7 @@ import { Reveal } from '@/components/site/Reveal';
 import { useSite } from '@/lib/site/SiteContext';
 import { HZDATA } from '@/lib/site/data';
 import { CurrencyGoldSelector } from '@/components/site/CurrencyGoldSelector';
+import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import PropertyIntelligenceDossier from '@/components/site/PropertyIntelligenceDossier';
 
@@ -68,11 +69,10 @@ export default function PropertyDetail({ id }: { id: string }) {
     };
   }, [id]);
 
-  const p: CardListing | undefined = liveUnit ||
-    ((HZDATA as any).findListing?.(id) ||
-      listings.find((x) => String(x.id) === String(id) || String(x.code).toLowerCase() === String(id).toLowerCase()));
+  const p: CardListing | undefined = liveUnit || undefined;
 
   const [photo, setPhoto] = useState<string | null>(null);
+  const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   // ── Phase 8: real viewing request flow (PROPERTY → REQUEST → SLOT →
@@ -171,9 +171,9 @@ export default function PropertyDetail({ id }: { id: string }) {
   }
 
   const unitImages = Array.isArray(p.images) ? p.images : [];
-  const thumbs = Array.from(new Set([p.img, ...unitImages].filter((src): src is string => Boolean(src) && !isStockPhotoUrl(src!))));
+  const thumbs = listingPhotoLinks(p.img, unitImages).filter(src => !failedPhotos.includes(src));
   const heroImg = thumbs[0] || '';
-  const hero = photo || heroImg;
+  const hero = photo && !failedPhotos.includes(photo) ? photo : heroImg;
   const similar = listings.filter((x) => x.id !== p.id && x.cmp === p.cmp).slice(0, 3);
   const fallback = listings.filter((x) => x.id !== p.id).slice(0, 3);
   const related = similar.length ? similar : fallback;
@@ -342,7 +342,7 @@ export default function PropertyDetail({ id }: { id: string }) {
             <div>
               <div className="gallery-main rv" onClick={() => { if (hero) openLightbox(0); }} style={{ cursor: hero ? 'zoom-in' : 'default' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {hero ? <img src={hero} alt={`${p.type || 'Property'} in ${p.cmp || '—'}`} onError={e => { e.currentTarget.style.display = 'none'; }} /> : <div style={{ minHeight: 300, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', color: 'var(--muted)' }}>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos are not available yet'}</div>}
+                {hero ? <img src={hero} alt={`${p.type || 'Property'} in ${p.cmp || '—'}`} onError={() => setFailedPhotos(v => [...v, hero])} /> : <div style={{ minHeight: 300, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', color: 'var(--muted)' }}>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos are not available yet'}</div>}
                 <div className="gallery-badges flex flex-wrap gap-1.5">
                   <span className={`tag ${p.mode === 'rent' ? 'rent' : 'sale'}`}>
                     {p.mode === 'rent' ? t('modeRent') : t('modeSale')}
@@ -364,7 +364,7 @@ export default function PropertyDetail({ id }: { id: string }) {
                     aria-label={`Photo ${i + 1}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt="" loading="lazy" />
+                    <img src={src} alt="" loading="lazy" onError={() => setFailedPhotos(v => [...v, src])} />
                   </button>
                 ))}
               </div>

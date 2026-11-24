@@ -139,7 +139,7 @@ export default function HomeHero() {
             {lead} <span className="hl">{hl}</span>
           </h1>
           <p className="sub" style={captionStyle}>
-            {isAr ? (s.subAr || t('heroSub')) : (s.sub || t('heroSub'))}
+            {cur === 0 ? (isAr ? 'استكشف بيع وإيجار عقارات التجمع الخامس، بصور السجلات وتفاصيل واضحة.' : 'Explore Fifth Settlement sale and rental listings, with attached photos and clear recorded details.') : (isAr ? (s.subAr || t('heroSub')) : (s.sub || t('heroSub')))}
           </p>
 
           {s.href ? (
