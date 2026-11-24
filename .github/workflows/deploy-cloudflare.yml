@@ -301,6 +301,39 @@ jobs:
             echo "Custom domain $HOST -> $CF_WORKER_NAME: HTTP $HTTP_CODE"
           done
 
+      - name: Set mail CNAME records to DNS-only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          ZONE_ID=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/zones?name=sierra-estates.net" | jq -r '.result[0].id // empty')
+          if [ -z "$ZONE_ID" ]; then
+            echo "::error::zone sierra-estates.net is not visible to the deployment token."
+            exit 1
+          fi
+
+          for HOST in mail.sierra-estates.net autoconfig.sierra-estates.net autodiscover.sierra-estates.net; do
+            RECORD_JSON=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$HOST&type=CNAME")
+            RECORD_ID=$(printf '%s' "$RECORD_JSON" | jq -r '.result[0].id // empty')
+            if [ -z "$RECORD_ID" ]; then
+              echo "::error::Required CNAME record $HOST was not found."
+              exit 1
+            fi
+
+            HTTP_CODE=$(curl -sS -o /tmp/cf-dns.json -w '%{http_code}' -X PUT \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$RECORD_ID" \
+              -d "{\"type\":\"CNAME\",\"name\":\"$HOST\",\"content\":\"privateemail.com\",\"ttl\":1,\"proxied\":false}")
+            if [ "$HTTP_CODE" != "200" ]; then
+              echo "::error::Failed to set $HOST DNS-only: HTTP $HTTP_CODE $(head -c 300 /tmp/cf-dns.json)"
+              exit 1
+            fi
+            echo "PASS: $HOST -> privateemail.com (DNS-only)"
+          done
+
       - name: Smoke test live production domains & 4-Engine Brain
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
