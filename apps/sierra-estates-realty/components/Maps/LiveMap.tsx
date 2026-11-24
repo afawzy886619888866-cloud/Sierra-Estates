@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
@@ -255,7 +256,7 @@ function useLiveUnitCounts(): Record<string, number> {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/inventory', {
+    fetchInventoryResponse('/api/inventory', {
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
     })
       .then((r) => (r.ok ? r.json() : null))

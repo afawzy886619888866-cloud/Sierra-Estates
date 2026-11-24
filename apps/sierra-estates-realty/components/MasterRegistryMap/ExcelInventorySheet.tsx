@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 import React, { useState, useMemo, useEffect } from 'react';
 import { UnitListing, Compound, UNIT_LISTINGS, COMPOUNDS, hydrateRegistryWithLiveInventory } from './registryData';
 import { UnitComparisonModal } from './UnitComparisonModal';
@@ -55,7 +56,7 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
 
   useEffect(() => {
     let active = true;
-    fetch('/api/inventory?limit=500')
+    fetchInventoryResponse('/api/inventory?limit=500')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         if (!active || !data || !Array.isArray(data.units)) return;

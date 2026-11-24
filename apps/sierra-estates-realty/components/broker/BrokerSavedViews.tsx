@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 import React, { useState, useEffect } from 'react';
 import {
@@ -122,7 +123,7 @@ export default function BrokerSavedViews({ isAr = false }: { isAr?: boolean }) {
         }
       } else {
         // Run against /api/inventory for immediate live preview
-        const res = await fetch('/api/inventory?limit=20');
+        const res = await fetchInventoryResponse('/api/inventory?limit=20');
         const json = await res.json();
         if (json.units) {
           setActiveResults(json.units);

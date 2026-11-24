@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 /* eslint-disable @next/next/no-img-element */
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
@@ -366,7 +367,7 @@ export default function MasterplanPortal() {
     let active = true;
     async function load() {
       try {
-        const res = await fetch('/api/inventory?limit=300');
+        const res = await fetchInventoryResponse('/api/inventory?limit=300');
         if (!res.ok) return;
         const data = await res.json();
         if (active && Array.isArray(data.units) && data.units.length > 0) {

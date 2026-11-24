@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import L from 'leaflet';
@@ -638,7 +639,7 @@ export default function SpatialMasterplanMap({
   // 1. Fetch live inventory from Supabase endpoint to keep counts and pins real-time
   useEffect(() => {
     let isMounted = true;
-    fetch('/api/inventory?limit=300')
+    fetchInventoryResponse('/api/inventory?limit=300')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!isMounted || !data || !Array.isArray(data.units)) return;

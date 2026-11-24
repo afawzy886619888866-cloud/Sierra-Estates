@@ -1,4 +1,5 @@
 "use client";
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 import React, { useState, useEffect, useMemo } from "react";
 import {
@@ -114,7 +115,7 @@ export default function ExcelInventorySheet({
       ? `/api/inventory?compound=${encodeURIComponent(compoundName)}`
       : `/api/inventory?limit=500`;
 
-    fetch(url)
+    fetchInventoryResponse(url)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         setLoading(false);

@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
@@ -80,7 +81,7 @@ export default function SierraMasterRegistryApp({
 
     // Wire with live /api/inventory endpoint and hydrate registry
     const loadInventory = () => {
-      fetch('/api/inventory?limit=500')
+      fetchInventoryResponse('/api/inventory?limit=500')
         .then(res => (res.ok ? res.json() : null))
         .then(data => {
           if (data && Array.isArray(data.units)) {

@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 /* cspell:disable */
 
 import React, { useState, useMemo } from 'react';
@@ -309,7 +310,7 @@ export default function DashboardView({
 
     // Inventory distribution from the same public API clients see. Charts
     // render honest empty states until this returns real units.
-    fetch('/api/inventory?limit=1000')
+    fetchInventoryResponse('/api/inventory?limit=1000')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const units: Array<Record<string, unknown>> = Array.isArray(d?.units) ? d.units : [];

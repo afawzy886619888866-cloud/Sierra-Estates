@@ -1,0 +1,51 @@
+import { NextResponse } from 'next/server';
+import { getSupabase } from '@sierra-estates/db';
+import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+// Public columns only. RLS and explicit publication predicates both apply.
+const COLUMNS = 'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,updated_at';
+const FILTERS = ['compound', 'segment', 'mode', 'status', 'sheetOnly', 'withPhotoOnly'] as const;
+export async function GET(request: Request) {
+  const params = new URL(request.url).searchParams;
+  const size = Number(params.get('pageSize') ?? 100);
+  if (!Number.isInteger(size) || size < 1 || size > 200) return NextResponse.json({ error: 'Invalid page size' }, { status: 400 });
+  const filters = Object.fromEntries(FILTERS.map(k => [k, params.get(k)?.trim().toLowerCase() || '']));
+  if (filters.compound.length > 120 || /[%_(),]/.test(filters.compound)) return NextResponse.json({ error: 'Invalid compound filter' }, { status: 400 });
+  const signature = JSON.stringify({ v: 2, size, filters });
+  let after = '';
+  if (params.has('cursor')) {
+    try {
+      const encoded = params.get('cursor')!;
+      if (encoded.length > 3000) throw new Error();
+      const cursor = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+      if (cursor.signature !== signature || typeof cursor.after !== 'string' || !cursor.after || cursor.after.length > 256 || /[\u0000-\u001f]/.test(cursor.after)) throw new Error();
+      after = cursor.after;
+    } catch { return NextResponse.json({ error: 'Invalid cursor or changed filters' }, { status: 400 }); }
+  }
+  try {
+    const db = getSupabase(); // anonymous client, never admin/service role
+    let query = db.from('listings').select(COLUMNS).eq('status', 'active').eq('publish_status', 'PUBLISHABLE');
+    if (filters.compound) query = query.ilike('compound', `%${filters.compound}%`);
+    if (after) query = query.gt('id', after);
+    // One bounded database page plus lookahead. No full-feed read or hidden cap.
+    const result = await query.order('id', { ascending: true }).limit(size + 1);
+    if (result.error || !Array.isArray(result.data)) throw new Error('Inventory page unavailable');
+    const raw = result.data.slice(0, size);
+    const more = result.data.length > size;
+    const compounds = await db.from('compounds').select('name,lat,lng,zone').limit(1000);
+    let units = mapPublicInventoryPage(raw, compounds.error ? [] : compounds.data ?? []);
+    // Non-indexed/display filters apply within this bounded page; an empty page
+    // is NOT end-of-feed. The next cursor always derives from raw rows.
+    units = units.filter(u => (!filters.segment || filters.segment === 'all' || u.segment === filters.segment)
+      && (!filters.mode || filters.mode === 'all' || u.mode === filters.mode)
+      && (!filters.status || filters.status === 'all' || u.status === filters.status)
+      && (filters.sheetOnly !== 'true' || !u.hasPhoto)
+      && (filters.withPhotoOnly !== 'true' || Boolean(u.hasPhoto)));
+    const nextCursor = more && raw.length ? Buffer.from(JSON.stringify({ signature, after: raw[raw.length - 1].id })).toString('base64url') : null;
+    return NextResponse.json({ schemaVersion: 2, source: 'supabase', generatedAt: new Date().toISOString(), units, pageCount: units.length, scannedRows: raw.length, nextCursor, traversalComplete: !more, snapshotConsistent: false }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch {
+    // Never convert a failed read into an honest-looking empty inventory.
+    return NextResponse.json({ error: 'Inventory page unavailable', retryable: true }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+}

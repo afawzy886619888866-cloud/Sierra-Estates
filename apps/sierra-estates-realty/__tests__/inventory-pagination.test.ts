@@ -1,0 +1,86 @@
+import { loadInventoryPages, InventoryTraversalError, fetchInventoryResponse } from '@/lib/client/inventory-pages';
+import { GET } from '@/app/api/inventory/v2/route';
+import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
+import { getSupabase } from '@sierra-estates/db';
+jest.mock('@sierra-estates/db', () => ({ getSupabase: jest.fn() }));
+const row = (n: number) => ({ id: String(n).padStart(6,'0'), code: `UNIT-${n}`, compound: 'Mivida', status: 'active', publish_status: 'PUBLISHABLE', price: 10000000, area_sqm: 100, deal_type: 'sale' });
+function database(rows: any[], failure = false) {
+  const calls: {column: string; value: unknown}[] = [];
+  const limits: number[] = [];
+  const db = { from: jest.fn((table: string) => {
+    let after = ''; const predicates: Record<string,unknown> = {};
+    const chain: any = {
+      select: jest.fn(() => chain), eq: jest.fn((column,value) => { calls.push({column,value}); predicates[column]=value; return chain; }),
+      ilike: jest.fn(() => chain), gt: jest.fn((_column,value) => { after=value; return chain; }), order: jest.fn(() => chain),
+      limit: jest.fn(async (n: number) => { limits.push(n); return table === 'compounds' ? {data:[],error:null} : failure ? {data:null,error:{message:'offline'}} : {data:rows.filter(r => r.id > after && Object.entries(predicates).every(([k,v]) => r[k]===v)).slice(0,n),error:null}; }),
+    }; return chain;
+  }) };
+  (getSupabase as jest.Mock).mockReturnValue(db); return {db,calls,limits};
+}
+function mockPages(total: number, failAt = -1) {
+  let fail = failAt >= 0;
+  const requests: string[] = [];
+  const fetcher = jest.fn(async (input: any) => {
+    const url = new URL(String(input), 'https://local.invalid'); requests.push(url.toString());
+    const start = Number(url.searchParams.get('cursor') || 0);
+    if (start === failAt && fail) return new Response('unavailable',{status:503});
+    const end = Math.min(start+100,total);
+    return Response.json({schemaVersion:2,source:'supabase',generatedAt:'2026-11-24T16:00:00Z',units:Array.from({length:end-start},(_,i) => ({...row(start+i),mode:'sale',location:'Mivida',zone:'',lat:30,lng:31,beds:2,area:100})), nextCursor:end<total?String(end):null,traversalComplete:end===total,snapshotConsistent:false});
+  });
+  return {fetcher:fetcher as unknown as typeof fetch,requests,recover:()=>{fail=false;}};
+}
+describe('bounded live inventory v2', () => {
+  test.each([4753,6207])('drains all %i rows without a 5000 cap', async total => {
+    const mock=mockPages(total); const progress:number[]=[];
+    const data=await loadInventoryPages('',{fetcher:mock.fetcher,onProgress:p=>progress.push(p.count)});
+    expect(data.count).toBe(total);expect(data.complete).toBe(true);expect(data.snapshotConsistent).toBe(false);
+    expect(mock.requests).toHaveLength(Math.ceil(total/100));expect(progress[0]).toBe(100);
+  });
+  test.each([4753,6207])('actual route plus loader drains %i publication-gated rows end to end',async total=>{
+    const {limits}=database(Array.from({length:total},(_,i)=>row(i)));
+    const fetcher=jest.fn(async(input:any)=>GET(new Request(new URL(String(input),'https://local.invalid')))) as unknown as typeof fetch;
+    const result=await loadInventoryPages('',{fetcher});
+    expect(result.count).toBe(total);expect(result.complete).toBe(true);
+    expect(limits.filter(n=>n===101)).toHaveLength(Math.ceil(total/100));
+  });
+  test('retains partial rows and resumes exactly the failed cursor', async () => {
+    const mock=mockPages(350,200);let error:InventoryTraversalError|undefined;
+    try {await loadInventoryPages('',{fetcher:mock.fetcher});} catch(e) {error=e as InventoryTraversalError;}
+    expect(error).toBeInstanceOf(InventoryTraversalError);expect(error!.partial.count).toBe(200);expect(error!.partial.complete).toBe(false);
+    mock.recover();const result=await error!.resume();expect(result.count).toBe(350);expect(result.complete).toBe(true);
+  });
+  test('first-page failure is unavailable, never successful zero inventory',async()=>{
+    const mock=mockPages(200,0);await expect(loadInventoryPages('',{fetcher:mock.fetcher})).rejects.toMatchObject({partial:{count:0,complete:false}});
+  });
+  test('deduplicates case-insensitive codes across pages and follows empty filtered pages',async()=>{
+    let call=0; const fetcher=jest.fn(async()=>Response.json({schemaVersion:2,source:'supabase',generatedAt:'now',units:++call===2?[]:[{...row(call),code:call===3?'unit-1':'UNIT-1'}],nextCursor:call<3?String(call):null,traversalComplete:call===3,snapshotConsistent:false})) as unknown as typeof fetch;
+    const result=await loadInventoryPages('',{fetcher});expect(call).toBe(3);expect(result.count).toBe(1);
+  });
+  test('rejects truncated JSON and repeating cursors without declaring completion',async()=>{
+    await expect(loadInventoryPages('',{fetcher:jest.fn(async()=>new Response('{')) as any})).rejects.toBeInstanceOf(InventoryTraversalError);
+    await expect(loadInventoryPages('',{fetcher:jest.fn(async()=>Response.json({schemaVersion:2,source:'supabase',units:[],nextCursor:'same',traversalComplete:false,snapshotConsistent:false})) as any})).rejects.toBeInstanceOf(InventoryTraversalError);
+  });
+  test('page API gates publication, bounds DB reads and binds cursor to filters and size',async()=>{
+    const {calls,limits}=database([...Array.from({length:210},(_,i)=>row(i)),{...row(500),publish_status:'REVIEW_REQUIRED'},{...row(501),status:'inactive'}]);
+    const response=await GET(new Request('https://local.invalid/api/inventory/v2?pageSize=100'));
+    const first=await response.json();expect(first.units).toHaveLength(100);expect(first.traversalComplete).toBe(false);expect(limits[0]).toBe(101);
+    expect(calls).toEqual(expect.arrayContaining([{column:'status',value:'active'},{column:'publish_status',value:'PUBLISHABLE'}]));
+    const next=await GET(new Request(`https://local.invalid/api/inventory/v2?pageSize=100&cursor=${first.nextCursor}`));expect((await next.json()).units[0].id).toBe(row(100).id);
+    expect((await GET(new Request(`https://local.invalid/api/inventory/v2?pageSize=99&cursor=${first.nextCursor}`))).status).toBe(400);
+    expect((await GET(new Request(`https://local.invalid/api/inventory/v2?pageSize=100&compound=other&cursor=${first.nextCursor}`))).status).toBe(400);
+    expect((await GET(new Request('https://local.invalid/api/inventory/v2?pageSize=201'))).status).toBe(400);
+  });
+  test('DB failure returns 503 and empty successful database returns complete zero',async()=>{
+    database([],true);expect((await GET(new Request('https://local.invalid/api/inventory/v2'))).status).toBe(503);
+    database([]);const result=await (await GET(new Request('https://local.invalid/api/inventory/v2'))).json();expect(result.units).toEqual([]);expect(result.traversalComplete).toBe(true);
+  });
+  test('public projection excludes private keys and embedded phone/email/link contacts',()=>{
+    const mapped=mapPublicInventoryPage([{...row(1),owner_name:'PRIVATE OWNER',phone:'01012345678',raw_data:{secret:'PRIVATE'},ownerContact:'secret',agent_name:'PRIVATE AGENT',title:'call 01012345678 or private@example.com',description:'https://wa.me/201012345678',amenities:[{owner_phone:'01012345678'},'private@example.com']}]);
+    const json=JSON.stringify(mapped);for(const secret of ['PRIVATE OWNER','PRIVATE AGENT','01012345678','private@example.com','ownerContact','raw_data','owner_phone']) expect(json).not.toContain(secret);
+    expect(mapped[0].code).toBe('UNIT-1');
+  });
+  test('compatibility widgets drain first then explicitly mark display subset',async()=>{
+    const mock=mockPages(230);const old=global.fetch;global.fetch=mock.fetcher;
+    try { const data=await (await fetchInventoryResponse('/api/inventory?limit=20')).json();expect(data.count).toBe(20);expect(data.observedUniqueTotal).toBe(230);expect(data.subset).toBe(true);expect(data.complete).toBe(true); } finally {global.fetch=old;}
+  });
+});

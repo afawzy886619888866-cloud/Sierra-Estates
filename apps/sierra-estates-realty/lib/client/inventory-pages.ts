@@ -1,0 +1,80 @@
+import type { InventoryUnit } from '@/lib/inventory/types';
+export interface InventoryProgress {
+  units: InventoryUnit[];
+  count: number;
+  complete: boolean;
+  source: 'supabase';
+  generatedAt: string;
+  snapshotConsistent: false;
+  error?: string;
+}
+export class InventoryTraversalError extends Error {
+  constructor(public partial: InventoryProgress, public resume: () => Promise<InventoryProgress>) { super(partial.error || 'Inventory load incomplete'); }
+}
+interface Page { schemaVersion: number; source: string; units: InventoryUnit[]; generatedAt: string; nextCursor: string | null; traversalComplete: boolean; snapshotConsistent: false }
+export async function loadInventoryPages(query = '', options: { onProgress?: (progress: InventoryProgress) => void; signal?: AbortSignal; fetcher?: typeof fetch } = {}): Promise<InventoryProgress> {
+  const params = new URLSearchParams(query.replace(/^\?/, ''));
+  // Legacy widget limit is a display limit, NOT a server scan cap. Drain first,
+  // sort/dedup globally, then display the documented subset.
+  params.delete('limit'); params.delete('cursor'); params.set('pageSize', '100');
+  const seen = new Map<string, InventoryUnit>();
+  const visited = new Set<string>();
+  const seenIds = new Set<string>();
+  let cursor: string | null = null;
+  let generatedAt = '';
+  const state = (complete: boolean, error?: string): InventoryProgress => ({ units: [...seen.values()].sort((a,b) => Number(Boolean(b.hasPhoto)) - Number(Boolean(a.hasPhoto)) || (b.price || 0) - (a.price || 0)), count: seen.size, complete, source: 'supabase', generatedAt, snapshotConsistent: false, ...(error ? { error } : {}) });
+  const run = async (): Promise<InventoryProgress> => {
+    for (;;) {
+      if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      const pageParams = new URLSearchParams(params);
+      if (cursor) pageParams.set('cursor', cursor);
+      let page: Page | undefined;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const response = await (options.fetcher ?? fetch)(`/api/inventory/v2?${pageParams}`, { signal: options.signal, cache: 'no-store' });
+          if (!response.ok) throw new Error(`Inventory page HTTP ${response.status}`);
+          const candidate = await response.json();
+          if (candidate.schemaVersion !== 2 || candidate.source !== 'supabase' || !Array.isArray(candidate.units) || candidate.units.length > 200 || typeof candidate.traversalComplete !== 'boolean' || !(candidate.nextCursor === null || typeof candidate.nextCursor === 'string') || candidate.traversalComplete !== (candidate.nextCursor === null) || candidate.snapshotConsistent !== false) throw new Error('Invalid inventory page');
+          page = candidate; break;
+        } catch (error) {
+          if (options.signal?.aborted) throw error;
+          if (attempt === 1) {
+            const partial = state(false, 'Inventory is incomplete. Retry to continue.');
+            options.onProgress?.(partial);
+            throw new InventoryTraversalError(partial, run);
+          }
+        }
+      }
+      if (!page) throw new Error('Inventory page unavailable');
+      if (page.nextCursor && (visited.has(page.nextCursor) || page.nextCursor === cursor)) throw new InventoryTraversalError(state(false, 'Repeated inventory cursor'), run);
+      for (const unit of page.units) {
+        const key = String(unit.code || unit.id || '').trim().toUpperCase();
+        if (!unit.id || !key) continue;
+        // Stable id traversal, same case-insensitive code dedup across pages.
+        if (!seen.has(key) && !seenIds.has(unit.id)) { seen.set(key, unit); seenIds.add(unit.id); }
+      }
+      generatedAt = page.generatedAt;
+      cursor = page.nextCursor;
+      if (cursor) visited.add(cursor);
+      const progress = state(page.traversalComplete);
+      options.onProgress?.(progress);
+      if (page.traversalComplete) return progress;
+      // A filtered page can contain zero units but still have a next cursor.
+    }
+  };
+  return run();
+}
+/** Compatibility response for legacy widgets. Counts explicitly describe a
+ * completed traversal; the caller's limit applies only after draining. */
+export async function fetchInventoryResponse(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = new URL(String(input), 'https://inventory.invalid');
+  const limit = Number(url.searchParams.get('limit') || 0);
+  const data = await loadInventoryPages(url.search, { signal: init?.signal ?? undefined });
+  const units = Number.isInteger(limit) && limit > 0 ? data.units.slice(0, limit) : data.units;
+  const compoundCounts: Record<string, number> = {};
+  const compoundSheetCounts: Record<string, number> = {};
+  const segments: Record<string, number> = {total: data.count, owners_rent:0,owners_buy:0,broker_rent:0,broker_buy:0,unknown:0};
+  for (const u of data.units) { const key = u.compound || u.location || 'Unknown'; if (!u.hasPhoto) compoundSheetCounts[key] = (compoundSheetCounts[key] || 0) + 1; const segment = u.segment && u.segment in segments ? u.segment : 'unknown'; segments[segment]++; }
+  for (const u of units) { const key = u.compound || u.location || 'Unknown'; compoundCounts[key] = (compoundCounts[key] || 0) + 1; }
+  return new Response(JSON.stringify({ ...data, units, count: units.length, compoundCounts, compoundSheetCounts, segments, observedUniqueTotal: data.count, subset: units.length < data.count }), { headers: { 'Content-Type': 'application/json' } });
+}

@@ -1,4 +1,5 @@
 "use client";
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 /**
  * Inventory Command Center — redesigned with Insights summary and WhatsApp
@@ -852,7 +853,7 @@ export default function InventoryCommandView({
                 const data = await res.json().catch(() => ({}));
                 if (res.ok && data.success) {
                   setSheetSyncMsg(`✓ ${data.count || 0} units synced from Google Sheet`);
-                  await fetch('/api/inventory', { method: 'DELETE', headers: { 'x-admin-secret': '' } }).catch(() => {});
+                  await fetchInventoryResponse('/api/inventory', { method: 'DELETE', headers: { 'x-admin-secret': '' } }).catch(() => {});
                   loadLive();
                 } else {
                   setSheetSyncMsg(`✗ Sync failed: ${data.error || res.statusText}`);

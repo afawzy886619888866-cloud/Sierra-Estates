@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 /**
  * lib/site/usePublicListings.ts — Phase 4 / B3
@@ -30,12 +31,12 @@ let cache: { units: any[]; source: string | null; at: number } | null = null;
 let inflight: Promise<void> | null = null;
 const FRESH_MS = 5 * 60 * 1000;
 
-async function loadInventory(limit: number): Promise<void> {
+async function loadInventory(): Promise<void> {
   if (cache && Date.now() - cache.at < FRESH_MS) return;
   if (inflight) return inflight;
   inflight = (async () => {
     try {
-      const res = await fetch(`/api/inventory?limit=${limit}`, {
+      const res = await fetchInventoryResponse('/api/inventory', {
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
       });
       if (!res.ok) throw new Error(`inventory API ${res.status}`);
@@ -60,7 +61,7 @@ export function usePublicListings(limit = 48): PublicListingsState {
 
   useEffect(() => {
     let active = true;
-    loadInventory(limit)
+    loadInventory()
       .then(() => {
         if (active && cache) {
           setState({ units: cache.units.slice(0, limit), loading: false, error: false, source: cache.source });
