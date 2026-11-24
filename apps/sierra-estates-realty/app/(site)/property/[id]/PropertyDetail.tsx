@@ -4,8 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  MapPin, BedDouble, Bath, Scaling, Scan, Sparkles, Phone, Calendar, ArrowRight, FileText,
-  ShieldCheck, Paintbrush, CheckCircle2,
+  MapPin, BedDouble, Bath, Scaling, Phone, Calendar, ArrowRight, FileText, Paintbrush, CheckCircle2,
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
 import PropertyCard, { type CardListing } from '@/components/site/PropertyCard';
@@ -13,7 +12,7 @@ import { Reveal } from '@/components/site/Reveal';
 import { useSite } from '@/lib/site/SiteContext';
 import { HZDATA } from '@/lib/site/data';
 import { CurrencyGoldSelector } from '@/components/site/CurrencyGoldSelector';
-import { getCuratedListingImage, isStockPhotoUrl } from '@/lib/site/luxury-images';
+import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import PropertyIntelligenceDossier from '@/components/site/PropertyIntelligenceDossier';
 
 export default function PropertyDetail({ id }: { id: string }) {
@@ -171,13 +170,10 @@ export default function PropertyDetail({ id }: { id: string }) {
     );
   }
 
-  const heroImg = (p.img && !isStockPhotoUrl(p.img)) ? p.img : getCuratedListingImage({ code: p.code, compound: p.cmp, type: p.type }, 0);
+  const unitImages = Array.isArray(p.images) ? p.images : [];
+  const thumbs = Array.from(new Set([p.img, ...unitImages].filter((src): src is string => Boolean(src) && !isStockPhotoUrl(src!))));
+  const heroImg = thumbs[0] || '';
   const hero = photo || heroImg;
-  const unitImages = Array.isArray(p.images) && p.images.length > 0 ? p.images : [];
-  const gallery = unitImages.length > 1
-    ? unitImages
-    : [0, 1, 2, 3, 4].map((idx) => getCuratedListingImage({ code: p.code, compound: p.cmp, type: p.type }, idx));
-  const thumbs = Array.from(new Set([heroImg, ...gallery])).slice(0, 6);
   const similar = listings.filter((x) => x.id !== p.id && x.cmp === p.cmp).slice(0, 3);
   const fallback = listings.filter((x) => x.id !== p.id).slice(0, 3);
   const related = similar.length ? similar : fallback;
@@ -344,35 +340,15 @@ export default function PropertyDetail({ id }: { id: string }) {
 
           <div className="pdetail-layout">
             <div>
-              <div className="gallery-main rv" onClick={() => openLightbox(0)} style={{ cursor: 'zoom-in' }}>
+              <div className="gallery-main rv" onClick={() => { if (hero) openLightbox(0); }} style={{ cursor: hero ? 'zoom-in' : 'default' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={hero} alt={`${p.type || 'Property'} in ${p.cmp || '—'}`} />
+                {hero ? <img src={hero} alt={`${p.type || 'Property'} in ${p.cmp || '—'}`} onError={e => { e.currentTarget.style.display = 'none'; }} /> : <div style={{ minHeight: 300, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', color: 'var(--muted)' }}>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos are not available yet'}</div>}
                 <div className="gallery-badges flex flex-wrap gap-1.5">
-                  {!photo && !p.img && (
-                    <span
-                      className="tag"
-                      title={isAr ? 'صورة تعبيرية من الكتالوج — صور الوحدة الفعلية قيد التحقق' : 'Representative catalog imagery — actual unit photos pending verification'}
-                      style={{ background: 'rgba(15,23,42,0.85)', color: '#e2e8f0', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                    >
-                      {isAr ? '📷 صورة تعبيرية' : '📷 Representative imagery'}
-                    </span>
-                  )}
-                  <span className="tag" style={{ background: '#0A1628', color: '#C9A84C', border: '1px solid #C9A84C', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <ShieldCheck style={{ width: 12, height: 12 }} />
-                    <span>{isAr ? 'مالك مباشر' : 'Direct Owner'}</span>
-                  </span>
-                  <span className="tag" style={{ background: 'rgba(16, 185, 129, 0.9)', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <Sparkles style={{ width: 12, height: 12 }} />
-                    <span>{isAr ? 'تم التحقق حديثاً' : 'Verified Fresh'}</span>
-                  </span>
                   <span className={`tag ${p.mode === 'rent' ? 'rent' : 'sale'}`}>
                     {p.mode === 'rent' ? t('modeRent') : t('modeSale')}
                   </span>
                 </div>
-                <Link href="/virtual-tour" className="gallery-3d-btn" onClick={(e) => e.stopPropagation()}>
-                  <Scan style={{ width: 15, height: 15 }} />
-                  {isAr ? 'ابدأ الجولة ثلاثية الأبعاد' : 'Launch 3D Virtual Tour'}
-                </Link>
+
               </div>
 
               <div className="gallery-thumbs">

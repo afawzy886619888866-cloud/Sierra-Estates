@@ -2,6 +2,7 @@
 
 /** Wraps a ported page in the shared nav/footer chrome and scroll effects. */
 import React from 'react';
+import '@/app/site-styles/quiet-system.css';
 import SiteChrome, { type ActiveNav } from './SiteChrome';
 import SiteFooter from './SiteFooter';
 import WhatsAppConciergeFloating from './WhatsAppConciergeFloating';
@@ -18,11 +19,11 @@ export default function SiteShell({
   useCounters([]);
 
   return (
-    <>
+    <div className="se-site">
       <SiteChrome active={active} />
       {children}
       <WhatsAppConciergeFloating />
       <SiteFooter />
-    </>
+    </div>
   );
 }

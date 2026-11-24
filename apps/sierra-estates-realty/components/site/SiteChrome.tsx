@@ -20,7 +20,6 @@ import {
   Briefcase,
 } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
-import { SIERRA_ADD_LISTING_URL } from '@/lib/site/external-links';
 
 export type ActiveNav = 'home' | 'cpds' | 'best' | 'net' | 'properties' | 'contact' | 'projects' | 'career' | null;
 
@@ -57,16 +56,16 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
           <Link href="/" className="brand" aria-label="Sierra Estates Homepage">
             <span className="mark logo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/assets/logo-shield.png" alt="Sierra Estates" />
+              <img src="/assets/logo-mark.png" width={40} height={43} alt="Sierra Estates" />
             </span>
             <span>
               <b style={{ letterSpacing: '0.04em' }}>{isAr ? 'سييرا إيستيتس' : 'Sierra Estates'}</b>
-              <small style={{ letterSpacing: '0.08em', fontWeight: 700, color: '#EAB308' }}>{t('brandSub')}</small>
+              <small>{t('brandSub')}</small>
             </span>
           </Link>
 
           <div className="menu">
-            <Link href="/net" className={act('net')} style={active === 'net' ? { color: '#e9c176', fontWeight: 700 } : undefined}>
+            <Link href="/master-map" className={act('net')} style={active === 'net' ? { color: '#e9c176', fontWeight: 700 } : undefined}>
               {isAr ? 'الخريطة والرادار' : 'Map & Radar'}
             </Link>
             <Link href="/compounds" className={act('cpds')}>{t('navCpds')}</Link>
@@ -94,25 +93,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             >
               <span className="req-text">{t('reqNow')}</span>
               <span className="req-note">{t('reqNote')}</span>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  padding: '2px 8px',
-                  borderRadius: 999,
-                  background: 'linear-gradient(135deg, #c9a84c 0%, #dfad3a 100%)',
-                  color: '#061122',
-                  fontSize: 10,
-                  fontWeight: 900,
-                  letterSpacing: '0.04em',
-                  boxShadow: '0 0 14px rgba(201, 168, 76, 0.85)',
-                  marginLeft: isAr ? 0 : 6,
-                  marginRight: isAr ? 6 : 0,
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {isAr ? 'خصم 25% · 25 نوفمبر' : '25% OFF · TILL 25 NOV'}
-              </span>
+
             </Link>
             
             {/* High-End Theme Switcher */}
@@ -190,7 +171,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             <div className="mobile-drawer-header">
               <div className="drawer-brand" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/assets/logo-shield.png" alt="Sierra Estates" style={{ width: 34, height: 34, objectFit: 'contain' }} />
+                <img src="/assets/logo-mark.png" width={40} height={43} alt="Sierra Estates" style={{ width: 34, height: 34, objectFit: 'contain' }} />
                 <div>
                   <b style={{ color: '#ffffff', fontSize: 16, display: 'block', letterSpacing: '0.04em' }}>
                     {isAr ? 'سييرا إيستيتس' : 'Sierra Estates'}
@@ -223,7 +204,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             </div>
 
             <div className="mobile-drawer-links">
-              <Link href="/net" className={`mobile-drawer-link${active === 'net' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
+              <Link href="/master-map" className={`mobile-drawer-link${active === 'net' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Radar className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
                 <span>{isAr ? 'الخريطة والرادار' : 'Map & Radar'}</span>
               </Link>
@@ -380,7 +361,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
 
       {/* Mobile Bottom Navigation Bar: Exactly Map, Compounds, Add Listing, and Request */}
       <nav className="bottom-nav">
-        <Link href="/net" className={`bn-item${active === 'net' ? ' active' : ''}`} title={isAr ? 'الخريطة والرادار' : 'Map & Radar'}>
+        <Link href="/master-map" className={`bn-item${active === 'net' ? ' active' : ''}`} title={isAr ? 'الخريطة والرادار' : 'Map & Radar'}>
           <Radar className="i" style={active === 'net' ? { color: '#e9c176' } : undefined} />
           <span>{isAr ? 'الخريطة' : 'Map'}</span>
         </Link>

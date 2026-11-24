@@ -1,5 +1,5 @@
+import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { resolveLocation } from '@/lib/inventory/gazetteer';
-import { hasPendingPhoto } from '@/lib/inventory/normalize';
 import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { getCompoundGisData } from '@/lib/gis/compound-polygons';
 import type { InventoryUnit } from '@/lib/inventory/types';
@@ -94,13 +94,8 @@ export function mapPublicInventoryPage(listingsData: any[], compoundsData: any[]
       // with the curated img column as the primary.
       // Pick best available photo: curated img > first from images[] array.
       // Then check with hasPendingPhoto so stock images don't count as real.
-      const imagesArr: string[] = Array.isArray(listing.images)
-        ? listing.images.filter((x: unknown) => typeof x === "string" && String(x).startsWith("http"))
-        : [];
-      const primaryImg =
-        (listing.img && !hasPendingPhoto(listing.img as string) ? listing.img as string : null) ||
-        imagesArr.find((u) => !hasPendingPhoto(u)) ||
-        null;
+      const imageLinks = listingPhotoLinks(listing.img, listing.images);
+      const primaryImg = imageLinks[0] || null;
       const hasPhoto = Boolean(primaryImg);
 
       const compGis = getCompoundGisDataMemo(label);
@@ -158,6 +153,7 @@ export function mapPublicInventoryPage(listingsData: any[], compoundsData: any[]
             : formatPriceEn(price)
           : "Price on request",
         img: primaryImg ?? undefined,
+        images: imageLinks,
         hasPhoto,
         // Section D (2026-10-27): free text can embed owner phones — scrub to
         // the concierge contact (same doctrine as the download route).

@@ -26,10 +26,10 @@ const DATA: any = {
   slides: [
     {
       id: 1,
-      pre: 'FIRST & ONLY AI-DRIVEN PLATFORM FOR NEW CAIRO',
-      preAr: 'المنصة الأولى والوحيدة المدعومة بالذكاء الاصطناعي للقاهرة الجديدة',
-      main: 'The Best Decisions, AI-Driven. Exclusive Rent & Resale.',
-      mainAr: 'أفضل القرارات، مدعومة بالذكاء الاصطناعي. عقارات حصرية للبيع والإيجار.',
+      pre: 'SALE & RENT · FIFTH SETTLEMENT ONLY',
+      preAr: 'بيع وإيجار · التجمع الخامس فقط',
+      main: 'Egypt’s first property website exclusively for sale and rent in the Fifth Settlement.',
+      mainAr: 'أول موقع عقاري في مصر متخصص للبيع والإيجار في التجمع الخامس فقط.',
       sub: 'Algorithmic valuation, verified owner direct inventory, and instant cadastral GIS matching.',
       subAr: 'تقييم خوارزمي دقيق، وحدات حصرية مباشرة من الملاك، ومطابقة عقارية فورية بنظام GIS.',
       img: '/hero/hero-sierra-luxury-ai.webp',
