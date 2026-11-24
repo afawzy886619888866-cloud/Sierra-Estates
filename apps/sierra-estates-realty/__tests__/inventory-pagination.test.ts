@@ -41,7 +41,7 @@ describe('bounded live inventory v2', () => {
     const fetcher=jest.fn(async(input:any)=>GET(new Request(new URL(String(input),'https://local.invalid')))) as unknown as typeof fetch;
     const result=await loadInventoryPages('',{fetcher});
     expect(result.count).toBe(total);expect(result.complete).toBe(true);
-    expect(limits.filter(n=>n===101)).toHaveLength(Math.ceil(total/100));
+    expect(limits.filter(n=>n===51)).toHaveLength(Math.ceil(total/50));
   });
   test('retains partial rows and resumes exactly the failed cursor', async () => {
     const mock=mockPages(350,200);let error:InventoryTraversalError|undefined;
@@ -63,6 +63,36 @@ describe('bounded live inventory v2', () => {
   test('malformed unit payload preserves incomplete-state contract',async()=>{
     const fetcher=jest.fn(async()=>Response.json({schemaVersion:2,source:'supabase',units:[null],nextCursor:null,traversalComplete:true,snapshotConsistent:false})) as unknown as typeof fetch;
     await expect(loadInventoryPages('',{fetcher})).rejects.toBeInstanceOf(InventoryTraversalError);
+  });
+  test('50-row default halves serialized payload while preserving each unit field',async()=>{
+    database(Array.from({length:110},(_,i)=>({...row(i),description:'x'.repeat(1500)})));
+    const small=await GET(new Request('https://local.invalid/api/inventory/v2'));
+    const large=await GET(new Request('https://local.invalid/api/inventory/v2?pageSize=100'));
+    const smallText=await small.text(),largeText=await large.text();
+    const a=JSON.parse(smallText),b=JSON.parse(largeText);
+    expect(a.units).toHaveLength(50);expect(b.units).toHaveLength(100);
+    expect(a.units[0]).toEqual(b.units[0]);expect(smallText.length).toBeLessThan(largeText.length*.55);
+  });
+  test('integrity header measures actual UTF-8 response bytes and end marker',async()=>{
+    database([{...row(1),title:'وحدة القاهرة'}]);
+    const response=await GET(new Request('https://local.invalid/api/inventory/v2'));
+    const text=await response.text();
+    expect(Number(response.headers.get('X-Inventory-Body-Bytes'))).toBe(new TextEncoder().encode(text).byteLength);
+    expect(JSON.parse(text).endOfPage).toBe('inventory-v2-complete');
+  });
+  test('rejects header byte mismatch and missing end marker even for valid JSON',async()=>{
+    for(const headers of [{'X-Inventory-Body-Bytes':'1'},{'X-Inventory-Body-Bytes':'2'}]){
+      const fetcher=jest.fn(async()=>new Response('{}',{headers})) as unknown as typeof fetch;
+      await expect(loadInventoryPages('',{fetcher})).rejects.toBeInstanceOf(InventoryTraversalError);
+    }
+  });
+  test('parent-backed map counts skip the independent feed, including an empty progressive result',()=>{
+    const fs=require('fs');const path=require('path');
+    const map=fs.readFileSync(path.join(process.cwd(),'components/Maps/LiveMap.tsx'),'utf8');
+    expect(map).toContain('if (sourceInventory !== undefined) return;');
+    for(const file of ['components/site/ListingNetMap.tsx','app/(site)/properties/PropertiesPage.tsx']){
+      expect(fs.readFileSync(path.join(process.cwd(),file),'utf8')).toContain('sourceInventory={allUnits}');
+    }
   });
   test('page API gates publication, bounds DB reads and binds cursor to filters and size',async()=>{
     const {calls,limits}=database([...Array.from({length:210},(_,i)=>row(i)),{...row(500),publish_status:'REVIEW_REQUIRED'},{...row(501),status:'inactive'}]);

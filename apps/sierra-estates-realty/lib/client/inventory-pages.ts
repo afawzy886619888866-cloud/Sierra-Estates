@@ -16,7 +16,7 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
   const params = new URLSearchParams(query.replace(/^\?/, ''));
   // Legacy widget limit is a display limit, NOT a server scan cap. Drain first,
   // sort/dedup globally, then display the documented subset.
-  params.delete('limit'); params.delete('cursor'); params.set('pageSize', '100');
+  params.delete('limit'); params.delete('cursor'); params.set('pageSize', '50');
   const seen = new Map<string, InventoryUnit>();
   const visited = new Set<string>();
   const seenIds = new Set<string>();
@@ -33,7 +33,11 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
         try {
           const response = await (options.fetcher ?? fetch)(`/api/inventory/v2?${pageParams}`, { signal: options.signal, cache: 'no-store' });
           if (!response.ok) throw new Error(`Inventory page HTTP ${response.status}`);
-          const candidate = await response.json();
+          const text = await response.text();
+          const expected = response.headers.get('X-Inventory-Body-Bytes');
+          if (expected !== null && (!/^\d+$/.test(expected) || new TextEncoder().encode(text).byteLength !== Number(expected))) throw new Error('Incomplete inventory response bytes');
+          const candidate = JSON.parse(text);
+          if (expected !== null && candidate.endOfPage !== 'inventory-v2-complete') throw new Error('Missing inventory end marker');
           if (candidate.schemaVersion !== 2 || candidate.source !== 'supabase' || !Array.isArray(candidate.units) || candidate.units.length > 200 || candidate.units.some((u: unknown) => !u || typeof u !== 'object' || typeof (u as InventoryUnit).id !== 'string' || ((u as InventoryUnit).code != null && typeof (u as InventoryUnit).code !== 'string')) || typeof candidate.traversalComplete !== 'boolean' || !(candidate.nextCursor === null || typeof candidate.nextCursor === 'string') || candidate.traversalComplete !== (candidate.nextCursor === null) || candidate.snapshotConsistent !== false) throw new Error('Invalid inventory page');
           page = candidate; break;
         } catch (error) {

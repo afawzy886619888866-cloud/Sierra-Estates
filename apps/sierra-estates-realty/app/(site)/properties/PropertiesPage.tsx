@@ -1200,6 +1200,7 @@ export default function PropertiesPage() {
               <div className="props-sticky-map-wrap">
                 <div className="props-sticky-map-inner">
                   <LiveMap
+                sourceInventory={allUnits}
                     mode={theme === 'dark' ? 'dark' : 'light'}
                     units={mapPins}
                     activeUnitId={activeUnit?.id || activeUnit?.code || null}
