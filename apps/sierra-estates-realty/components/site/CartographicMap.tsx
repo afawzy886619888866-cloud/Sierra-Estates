@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
 import styles from "./CartographicMap.module.css";
+import { fetchInventory } from "@/lib/client/inventory-fetch";
 
 const InventoryMap = dynamic(() => import("@/components/client/InventoryMap"), {
   ssr: false,
@@ -111,12 +112,11 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
   // Sync with live /api/inventory when mounted
   useEffect(() => {
     let active = true;
-    fetch("/api/inventory?limit=500")
-      .then((res) => (res.ok ? res.json() : null))
+    fetchInventory("?limit=500")
       .then((data) => {
         if (!active || !data || !Array.isArray(data.units)) return;
         const { unitListings } = hydrateRegistryWithLiveInventory(
-          data.units,
+          data.units as any[],
           data.compoundCounts,
         );
         setRawLiveUnits(data.units || []);

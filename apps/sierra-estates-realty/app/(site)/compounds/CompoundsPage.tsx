@@ -29,6 +29,7 @@ import { compoundFlagCode } from '@/components/site/CompoundsMap';
 import SmartFilterBar, { type SmartCompoundOption } from '@/components/site/SmartFilterBar';
 import { type SmartFilterValue } from '@/lib/site/smart-search';
 import CompoundExcelSheetModal from '@/components/site/CompoundExcelSheetModal';
+import { fetchInventory } from '@/lib/client/inventory-fetch';
 
 const CompoundsMap = dynamic(() => import('@/components/site/CompoundsMap'), {
   ssr: false,
@@ -90,8 +91,7 @@ export default function CompoundsPage() {
   // Fetch the live inventory once (same source as /properties and the map):
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/inventory')
-      .then((r) => (r.ok ? r.json() : null))
+    fetchInventory<{ units: any[]; compoundSheetCounts?: Record<string, number> }>()
       .then((d) => {
         if (cancelled) return;
         setInventoryLoading(false);

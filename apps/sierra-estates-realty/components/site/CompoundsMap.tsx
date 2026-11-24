@@ -24,6 +24,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
+import { fetchInventory } from '@/lib/client/inventory-fetch';
 import {
   RENT_BUDGET_LADDER,
   SALE_BUDGET_LADDER,
@@ -1075,9 +1076,8 @@ export default function CompoundsMap({
   // Fetch live inventory
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/inventory')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((allData: InventoryApiData | null) => {
+    fetchInventory<InventoryApiData>()
+      .then((allData: InventoryApiData) => {
         if (cancelled) return;
         if (allData) setInventoryData(allData);
       })

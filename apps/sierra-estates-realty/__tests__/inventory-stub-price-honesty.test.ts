@@ -74,6 +74,16 @@ describe('stub prices never render as real prices on the public map', () => {
     jest.clearAllMocks();
   });
 
+  it('allows short-lived browser caching and longer shared stale reuse', async () => {
+    listingsRowsRef.rows = [row({ price: 125_000 })];
+
+    const res = await GET(new Request('http://localhost/api/inventory'));
+
+    expect(res.headers.get('Cache-Control')).toBe(
+      'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
+    );
+  });
+
   it('price 999 (rent stub) renders as "Price on request", not "EGP 999"', async () => {
     listingsRowsRef.rows = [row({ price: 999 })];
 
