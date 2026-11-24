@@ -25,6 +25,7 @@ function UnitPhoto({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
     </a> : <div className="au-no-photo"><span aria-hidden="true">▧</span><b>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos not available yet'}</b><small>{isAr ? 'لا نستخدم صور وحدات أخرى' : 'No substitute property photos'}</small></div>}
     <span className="au-deal">{unit.mode === 'rent' ? (isAr ? 'للإيجار' : 'For rent') : (isAr ? 'للبيع' : 'For sale')}</span>
     {photos.length > 1 && <div className="au-photo-controls"><button type="button" aria-label={isAr ? 'الصورة السابقة' : 'Previous photo'} onClick={() => setIndex(v => (v + photos.length - 1) % photos.length)}>‹</button><span>{index % photos.length + 1} / {photos.length}</span><button type="button" aria-label={isAr ? 'الصورة التالية' : 'Next photo'} onClick={() => setIndex(v => (v + 1) % photos.length)}>›</button></div>}
+    {current && <span className="au-sierra-badge" title="Sierra Estates"><img src="/assets/sierra-blue-shield.png" alt="Sierra Estates" /></span>}
     {current && <span className="au-photo-source">{isAr ? 'صور مرفقة بالسجل' : 'Listing photo links'}</span>}
   </div>;
 }
