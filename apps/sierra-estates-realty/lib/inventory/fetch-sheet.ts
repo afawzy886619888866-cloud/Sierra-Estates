@@ -1,59 +1,106 @@
 /**
  * Shared Google-Sheet reader for the inventory pipeline.
  *
- * Fetches the owner-inventory sheet as CSV, parses it, and returns public-safe
- * `InventoryUnit[]` (owner PII already stripped in normalize.js). Used by both
- * the sheets → domain ingestion cron and the /api/inventory fallback path.
+ * Reads the Master_Inventory tab through the repo's authenticated, read-only
+ * Sheets client (service account), validates the header contract, drops every
+ * designated contact and private workflow columns BEFORE normalization, and returns public-safe
+ * `InventoryUnit[]`.
+ *
+ * FAIL CLOSED: if private auth is not configured, the API call fails, the tab
+ * is empty, or the headers do not match the contract, this returns null. There
+ * is deliberately NO anonymous gviz/CSV fallback (that required the sheet to be
+ * link-readable by anyone) and callers must never present a database or
+ * snapshot fallback as "current sheet data".
  */
-import Papa from 'papaparse';
 import { resolveLocation } from '@/lib/inventory/gazetteer';
 import { normalizeRows } from '@/lib/inventory/normalize';
 import type { InventoryUnit } from '@/lib/inventory/types';
+import {
+  createSheets,
+  loadGoogleServiceAccount,
+  SHEETS_READONLY_SCOPE,
+} from '@/lib/server/google-sheets-rest';
+import {
+  MASTER_RANGE,
+  MasterSchemaError,
+  cellText,
+  resolveMasterColumns,
+  type MasterHeader,
+} from '@/lib/services/master-sheet-schema';
+import { logger } from '@/lib/logger';
 
 export const SHEET_ID =
   process.env.INVENTORY_SHEET_ID || '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
-export const SHEET_GID = process.env.INVENTORY_SHEET_GID || '1127958606';
-export const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`;
-export const SHEET_EXPORT_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`;
 
 /**
- * Read + normalize the sheet. Returns null on any failure (network, non-2xx,
- * empty) so callers can fall back gracefully.
+ * Allow-list of columns that may reach normalization. Contact Name, Phone,
+ * Phone (Last 7), Owner_Phone, Sourced_By, Source_Group_Name and the photo and
+ * feedback columns are never passed to normalization. Free-text descriptions and
+ * private contact dates are excluded too, rather than trusting a phone scrub.
+ */
+const PUBLIC_COLUMNS: readonly MasterHeader[] = [
+  'Unit Code',
+  'Deal Type',
+  'Compound',
+  'Price (EGP)',
+  'Area (m²)',
+  'Bedrooms',
+  'Bathrooms',
+  'Furnishing',
+  'Availability',
+];
+
+/**
+ * Pure transform (exported for tests): header-validated sheet values →
+ * public-safe units. Throws MasterSchemaError on a contract violation.
+ */
+export function unitsFromSheetValues(values: unknown[][]): InventoryUnit[] {
+  if (!Array.isArray(values) || values.length < 2) return [];
+  const { cols } = resolveMasterColumns(values[0] as unknown[]);
+  const records = values.slice(1).filter((row) => {
+    // Never invent a public identity or publish unconfirmed availability.
+    const code = cellText(row[cols['Unit Code']]);
+    const availability = cellText(row[cols['Availability']]).toLowerCase();
+    return Boolean(code) && ['available', 'متاح', 'متاحة'].includes(availability);
+  }).map((row) => {
+    const rec: Record<string, unknown> = {};
+    for (const h of PUBLIC_COLUMNS) {
+      const idx = cols[h];
+      if (idx >= 0) rec[h] = cellText((row as unknown[])[idx]);
+    }
+    return rec;
+  });
+  return normalizeRows(records, { resolveLocation });
+}
+
+/**
+ * Read + normalize the sheet. Returns null on any failure so callers can
+ * degrade honestly (and say the live sheet is unavailable).
  */
 export async function fetchSheetUnits(
-  opts: { revalidate?: number; timeoutMs?: number } = {},
+  _opts: { revalidate?: number; timeoutMs?: number } = {},
 ): Promise<InventoryUnit[] | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 8000);
   try {
-    // `next: { revalidate }` is a Next.js fetch extension not modeled by the
-    // DOM lib types — cast through RequestInit to keep the type-check clean.
-    const nextRevalidate = { revalidate: opts.revalidate ?? 300 } as RequestInit;
-    let res = await fetch(SHEET_CSV_URL, {
-      signal: controller.signal,
-      ...nextRevalidate,
-    });
-    if (!res.ok) {
-      res = await fetch(SHEET_EXPORT_URL, {
-        signal: controller.signal,
-        ...nextRevalidate,
-      });
-    }
-    if (!res.ok) return null;
-    const csv = await res.text();
-    // Guard against Google redirect HTML
-    if (csv.includes('<!DOCTYPE html>') || csv.includes('<html')) {
+    const credentials = loadGoogleServiceAccount({ tag: 'InventorySheet' });
+    if (!credentials) {
+      logger.warn('[fetchSheetUnits] No service-account credentials; refusing anonymous sheet access.');
       return null;
     }
-    const parsed = Papa.parse<Record<string, unknown>>(csv, {
-      header: true,
-      skipEmptyLines: true,
+    const sheets = createSheets(credentials, SHEETS_READONLY_SCOPE);
+    const res = await sheets.spreadsheets.values.get({
+      spreadsheetId: SHEET_ID,
+      range: MASTER_RANGE,
     });
-    const units = normalizeRows(parsed.data, { resolveLocation });
+    const values = res?.data?.values as unknown[][] | undefined;
+    if (!values || values.length < 2) return null;
+    const units = unitsFromSheetValues(values);
     return units.length ? units : null;
-  } catch {
+  } catch (err) {
+    if (err instanceof MasterSchemaError) {
+      logger.error(`[fetchSheetUnits] ${err.message}`);
+    } else {
+      logger.warn(`[fetchSheetUnits] Private sheet read failed: ${(err as Error)?.message ?? 'unknown error'}`);
+    }
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
