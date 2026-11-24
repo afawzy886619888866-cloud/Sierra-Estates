@@ -28,7 +28,7 @@ export const api = {
   },
 
   async compounds(): Promise<Compound[]> {
-    return json<Compound[]>(await fetch("/api/compounds", { cache: "no-store" }));
+    return json<Compound[]>(await fetch("/api/compounds", { cache: "force-cache" }));
   },
 
   async submitInquiry(payload: {
