@@ -23,7 +23,7 @@ import AvailabilityInquiryModal from './AvailabilityInquiryModal';
 import { NEW_CAIRO_COMPOUNDS } from '@/components/Maps/compounds-data';
 import type { MapUnitPin } from '@/components/Maps/LiveMap';
 import { unitMatchesCondition } from '@/lib/site/smart-search';
-import { fetchInventory } from '@/lib/client/inventory-fetch';
+import { loadInventoryPages, InventoryTraversalError } from '@/lib/client/inventory-pages';
 
 // Dynamic import for Leaflet map to ensure 100% SSR safety in Next.js
 const LiveMap = dynamic(() => import('@/components/Maps/LiveMap'), {
@@ -161,25 +161,26 @@ function ListingNetMapContent({
   const [viewMode, setViewMode] = useState<'split' | 'map' | 'grid'>('split');
   const [quotaWarning, setQuotaWarning] = useState(false);
 
-  // Fetch all inventory units
+  const [inventoryError, setInventoryError] = useState(false);
+  const [retryLoad, setRetryLoad] = useState<(() => Promise<unknown>) | null>(null);
   useEffect(() => {
-    let active = true;
-    fetchInventory<{ units: NetUnit[] }>()
-      .then((data) => {
-        if (!active) return;
-        if (data && Array.isArray(data.units)) {
-          setAllUnits(data.units);
-        }
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error('[ListingNetMap] Failed to load units:', err);
-        setLoading(false);
-      });
-
-    return () => {
-      active = false;
+    const controller = new AbortController();
+    const progress = (data: { units: unknown[]; complete: boolean }) => {
+      if (controller.signal.aborted) return;
+      setAllUnits(data.units as NetUnit[]);
+      setLoading(!data.complete);
+      setInventoryError(false);
     };
+    const failure = (error: unknown) => {
+      if (controller.signal.aborted) return;
+      setLoading(false); setInventoryError(true);
+      if (error instanceof InventoryTraversalError) setRetryLoad(() => () => {
+        setLoading(true); setInventoryError(false);
+        return error.resume().catch(failure);
+      });
+    };
+    loadInventoryPages('', { signal: controller.signal, onProgress: progress }).catch(failure);
+    return () => controller.abort();
   }, []);
 
   // Filter logic
@@ -401,7 +402,7 @@ function ListingNetMapContent({
               شبكة اصطياد الوحدات وخريطة القاهرة الجديدة
             </h2>
             <p className="text-sm text-white/70 leading-relaxed">
-              ابحث في قاعدة بياناتنا المعتمدة (أكثر من 7,600 وحدة)، وحدد حتى{' '}
+              ابحث في الوحدات المنشورة التي تم تحميلها، وحدد حتى{' '}
               <strong className="text-[#e9c176]">40 وحدة مستهدفة</strong>. اضغط{' '}
               <strong className="text-white">إرسال للتحقق</strong> وسيقوم روبوت سييرا بالتواصل الفوري مع الملاك والوسطاء عبر واتساب لجلب أحدث الصور وتأكيد التوافر خلال ساعة واحدة.
             </p>
@@ -686,14 +687,15 @@ function ListingNetMapContent({
               </span>
             </div>
 
-            {loading ? (
+            {(loading || inventoryError) && <div role="status" className="p-3 text-amber-200 text-sm">{inventoryError ? "التحميل غير مكتمل. العدد المعروض جزئي." : "جاري التحميل. العدد المعروض حتى الآن وليس الإجمالي."}{inventoryError && retryLoad && <button className="mx-3 underline" onClick={() => retryLoad()}>إعادة المحاولة</button>}</div>}
+            {loading && allUnits.length === 0 ? (
               <div className="h-130 rounded-2xl border border-white/10 bg-white/5 flex items-center justify-center text-sm text-white/50">
                 <div className="flex items-center gap-2">
                   <div className="w-5 h-5 border-2 border-[#c99436] border-t-transparent rounded-full animate-spin" />
                   <span>جاري تحميل بيانات الوحدات...</span>
                 </div>
               </div>
-            ) : filteredUnits.length === 0 ? (
+            ) : filteredUnits.length === 0 && !inventoryError ? (
               <div className="h-130 rounded-2xl border border-white/10 bg-white/5 flex flex-col items-center justify-center text-center p-6 space-y-3">
                 <Home className="w-10 h-10 text-white/30" />
                 <h4 className="text-base font-bold text-white">لا توجد وحدات مطابقة للفلتر المحدد</h4>

@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 /** Port of deploy/index.html with direct 3D virtual tour and embedded interactive masterplan map. */
 import React, { useEffect, useMemo, useState } from 'react';
@@ -302,7 +303,7 @@ export default function HomePage() {
   // Fetch real inventory from /api/inventory (Supabase + master Excel inventory) on mount
   useEffect(() => {
     let active = true;
-    fetch('/api/inventory?limit=300')
+    fetchInventoryResponse('/api/inventory?limit=300')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!active) return;
@@ -409,7 +410,7 @@ export default function HomePage() {
     }
     let cancelled = false;
     setCompoundLoading(true);
-    fetch(`/api/inventory?compound=${encodeURIComponent(selectedMapCompound)}`)
+    fetchInventoryResponse(`/api/inventory?compound=${encodeURIComponent(selectedMapCompound)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (cancelled) return;

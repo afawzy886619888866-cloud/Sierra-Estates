@@ -1,3 +1,4 @@
+import { fetchInventoryResponse } from './inventory-pages';
 type InventoryPayload = {
   units?: unknown[];
   compoundCounts?: Record<string, number>;
@@ -24,7 +25,7 @@ export async function fetchInventory<T = InventoryPayload>(
   const pending = inFlight.get(url);
   if (pending) return pending as Promise<T>;
 
-  const request = fetch(url)
+  const request = fetchInventoryResponse(url)
     .then(async (response) => {
       if (!response.ok) {
         throw new Error(`Inventory request failed with ${response.status}`);
