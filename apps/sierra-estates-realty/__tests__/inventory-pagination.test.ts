@@ -60,6 +60,10 @@ describe('bounded live inventory v2', () => {
     await expect(loadInventoryPages('',{fetcher:jest.fn(async()=>new Response('{')) as any})).rejects.toBeInstanceOf(InventoryTraversalError);
     await expect(loadInventoryPages('',{fetcher:jest.fn(async()=>Response.json({schemaVersion:2,source:'supabase',units:[],nextCursor:'same',traversalComplete:false,snapshotConsistent:false})) as any})).rejects.toBeInstanceOf(InventoryTraversalError);
   });
+  test('malformed unit payload preserves incomplete-state contract',async()=>{
+    const fetcher=jest.fn(async()=>Response.json({schemaVersion:2,source:'supabase',units:[null],nextCursor:null,traversalComplete:true,snapshotConsistent:false})) as unknown as typeof fetch;
+    await expect(loadInventoryPages('',{fetcher})).rejects.toBeInstanceOf(InventoryTraversalError);
+  });
   test('page API gates publication, bounds DB reads and binds cursor to filters and size',async()=>{
     const {calls,limits}=database([...Array.from({length:210},(_,i)=>row(i)),{...row(500),publish_status:'REVIEW_REQUIRED'},{...row(501),status:'inactive'}]);
     const response=await GET(new Request('https://local.invalid/api/inventory/v2?pageSize=100'));

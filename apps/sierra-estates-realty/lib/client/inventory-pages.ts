@@ -34,7 +34,7 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
           const response = await (options.fetcher ?? fetch)(`/api/inventory/v2?${pageParams}`, { signal: options.signal, cache: 'no-store' });
           if (!response.ok) throw new Error(`Inventory page HTTP ${response.status}`);
           const candidate = await response.json();
-          if (candidate.schemaVersion !== 2 || candidate.source !== 'supabase' || !Array.isArray(candidate.units) || candidate.units.length > 200 || typeof candidate.traversalComplete !== 'boolean' || !(candidate.nextCursor === null || typeof candidate.nextCursor === 'string') || candidate.traversalComplete !== (candidate.nextCursor === null) || candidate.snapshotConsistent !== false) throw new Error('Invalid inventory page');
+          if (candidate.schemaVersion !== 2 || candidate.source !== 'supabase' || !Array.isArray(candidate.units) || candidate.units.length > 200 || candidate.units.some((u: unknown) => !u || typeof u !== 'object' || typeof (u as InventoryUnit).id !== 'string' || ((u as InventoryUnit).code != null && typeof (u as InventoryUnit).code !== 'string')) || typeof candidate.traversalComplete !== 'boolean' || !(candidate.nextCursor === null || typeof candidate.nextCursor === 'string') || candidate.traversalComplete !== (candidate.nextCursor === null) || candidate.snapshotConsistent !== false) throw new Error('Invalid inventory page');
           page = candidate; break;
         } catch (error) {
           if (options.signal?.aborted) throw error;

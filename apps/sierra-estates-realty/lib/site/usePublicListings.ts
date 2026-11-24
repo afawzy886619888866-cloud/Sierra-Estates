@@ -8,8 +8,8 @@ import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
  * lib/inventory/snapshot.json no longer ships in the client bundle
  * (see lib/site/data.ts); pages fetch the public inventory API instead:
  *
- *   - server-backed (Supabase → live sheet → committed snapshot), with a
- *     5-minute server cache and owner-PII stripping already applied
+ *   - live anonymous Supabase pages with explicit publication gates and
+ *     public-only projection, with a five-minute client cache after completion
  *   - honest states: loading / error / empty — NEVER fabricated units
  *     (Master Rule 5: never invent property data)
  *

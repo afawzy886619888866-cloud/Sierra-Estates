@@ -406,7 +406,7 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
   const handleRefreshSheet = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      const res = await fetchInventoryResponse('/api/inventory?limit=2500', { cache: 'no-store' });
+      const res = await fetchInventoryResponse('/api/inventory', { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         if (json.units && json.units.length > 0) {

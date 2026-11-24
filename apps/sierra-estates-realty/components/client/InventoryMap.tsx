@@ -534,7 +534,7 @@ export default function InventoryMap({
   // If no units passed, fetch live /api/inventory
   useEffect(() => {
     if (!initialUnits || initialUnits.length === 0) {
-      fetchInventoryResponse("/api/inventory?limit=500")
+      fetchInventoryResponse("/api/inventory")
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data && Array.isArray(data.units)) {

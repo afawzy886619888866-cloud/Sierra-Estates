@@ -56,7 +56,7 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
 
   useEffect(() => {
     let active = true;
-    fetchInventoryResponse('/api/inventory?limit=500')
+    fetchInventoryResponse('/api/inventory')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         if (!active || !data || !Array.isArray(data.units)) return;

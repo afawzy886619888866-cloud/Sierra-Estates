@@ -81,7 +81,7 @@ export default function SierraMasterRegistryApp({
 
     // Wire with live /api/inventory endpoint and hydrate registry
     const loadInventory = () => {
-      fetchInventoryResponse('/api/inventory?limit=500')
+      fetchInventoryResponse('/api/inventory')
         .then(res => (res.ok ? res.json() : null))
         .then(data => {
           if (data && Array.isArray(data.units)) {

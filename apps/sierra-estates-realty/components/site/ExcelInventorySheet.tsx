@@ -113,7 +113,7 @@ export default function ExcelInventorySheet({
     setLoading(true);
     const url = compoundName
       ? `/api/inventory?compound=${encodeURIComponent(compoundName)}`
-      : `/api/inventory?limit=500`;
+      : `/api/inventory`;
 
     fetchInventoryResponse(url)
       .then((res) => (res.ok ? res.json() : null))
