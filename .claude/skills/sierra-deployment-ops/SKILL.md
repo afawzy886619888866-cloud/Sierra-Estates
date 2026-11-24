@@ -1,22 +1,22 @@
 ---
 name: sierra-deployment-ops
-description: Deployment and infrastructure management for Vercel, Supabase, and worker services.
+description: Deployment and infrastructure management for Cloudflare Workers, Supabase, and worker services.
 ---
 
 # Sierra Deployment Ops Skill
 
 ## Overview
 
-Automates and validates deployments for the Sierra Estates platform across Vercel,
-Supabase, and worker infrastructure. Firebase deployment is retired.
+Automates and validates deployments for the Sierra Estates platform across Cloudflare,
+Supabase, and worker infrastructure. Firebase and Vercel deployments are retired.
 
 ## Deployment Workflows
 
-### 1. Vercel Preview & Production
+### 1. Cloudflare Production
 
-- Preview Deployment: `pnpm deploy:preview`
-- Production Deployment: `pnpm deploy:prod`
-- Vercel Link / Environment Sync: `pnpm link:vercel`
+- Production deployment: `.github/workflows/deploy-cloudflare.yml`
+- Worker configuration: `apps/sierra-estates-realty/wrangler.jsonc`
+- Build and preview: `pnpm --filter sierra-estates-client-page build:cf`
 
 ### 2. Supabase Schema and Data
 

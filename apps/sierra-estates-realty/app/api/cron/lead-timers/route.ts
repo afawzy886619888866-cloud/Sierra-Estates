@@ -9,10 +9,9 @@
  *      (deduped against any open followup for that lead);
  *   3. write one honest summary activity to the admin feed (zero-run says 0).
  *
- * SCHEDULING NOTE: vercel.json deliberately keeps only the two existing
- * Hobby-tier crons (sync-leads, sync-listings). This endpoint is invoked
- * externally (GitHub Actions / EC2 / manual curl with CRON_SECRET) — Phase 11
- * (automation unification) will consolidate scheduling off the Hobby limit.
+ * SCHEDULING NOTE: the Phase 11 dispatcher and
+ * .github/workflows/automations.yml schedule this endpoint. Manual calls
+ * also require CRON_SECRET.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { insertRecord, insertRecords, listRecords, updateRecord } from '@sierra-estates/db';

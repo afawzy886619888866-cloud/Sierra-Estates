@@ -120,61 +120,34 @@
     "runtime-core"
   ],
   "managedFiles": [
-    ".claude/skills/SE-Vercel-deploy-main/SKILL.md",
-    ".agents/skills/SE-Vercel-deploy-main/SKILL.md",
-    ".agents/skills/SE-Vercel-deploy-main/agents/openai.yaml",
     ".claude/identity.json",
     ".codex/config.toml",
     ".codex/AGENTS.md",
     ".codex/agents/explorer.toml",
     ".codex/agents/reviewer.toml",
-    ".codex/agents/docs-researcher.toml",
-    ".claude/homunculus/instincts/inherited/SE-Vercel-deploy-main-instincts.yaml"
+    ".codex/agents/docs-researcher.toml"
   ],
   "packageFiles": {
     "runtime-core": [
-      ".claude/skills/SE-Vercel-deploy-main/SKILL.md",
-      ".agents/skills/SE-Vercel-deploy-main/SKILL.md",
-      ".agents/skills/SE-Vercel-deploy-main/agents/openai.yaml",
       ".claude/identity.json",
       ".codex/config.toml",
       ".codex/AGENTS.md",
       ".codex/agents/explorer.toml",
       ".codex/agents/reviewer.toml",
-      ".codex/agents/docs-researcher.toml",
-      ".claude/homunculus/instincts/inherited/SE-Vercel-deploy-main-instincts.yaml"
+      ".codex/agents/docs-researcher.toml"
     ]
   },
   "moduleFiles": {
     "runtime-core": [
-      ".claude/skills/SE-Vercel-deploy-main/SKILL.md",
-      ".agents/skills/SE-Vercel-deploy-main/SKILL.md",
-      ".agents/skills/SE-Vercel-deploy-main/agents/openai.yaml",
       ".claude/identity.json",
       ".codex/config.toml",
       ".codex/AGENTS.md",
       ".codex/agents/explorer.toml",
       ".codex/agents/reviewer.toml",
-      ".codex/agents/docs-researcher.toml",
-      ".claude/homunculus/instincts/inherited/SE-Vercel-deploy-main-instincts.yaml"
+      ".codex/agents/docs-researcher.toml"
     ]
   },
   "files": [
-    {
-      "moduleId": "runtime-core",
-      "path": ".claude/skills/SE-Vercel-deploy-main/SKILL.md",
-      "description": "Repository-specific Claude Code skill generated from git history."
-    },
-    {
-      "moduleId": "runtime-core",
-      "path": ".agents/skills/SE-Vercel-deploy-main/SKILL.md",
-      "description": "Codex-facing copy of the generated repository skill."
-    },
-    {
-      "moduleId": "runtime-core",
-      "path": ".agents/skills/SE-Vercel-deploy-main/agents/openai.yaml",
-      "description": "Codex skill metadata so the repo skill appears cleanly in the skill interface."
-    },
     {
       "moduleId": "runtime-core",
       "path": ".claude/identity.json",
@@ -188,7 +161,7 @@
     {
       "moduleId": "runtime-core",
       "path": ".codex/AGENTS.md",
-      "description": "Codex usage guide that points at the generated repo skill and workflow bundle."
+      "description": "Codex usage guide for repository conventions and workflow support."
     },
     {
       "moduleId": "runtime-core",
@@ -204,24 +177,17 @@
       "moduleId": "runtime-core",
       "path": ".codex/agents/docs-researcher.toml",
       "description": "Read-only docs researcher role config for API verification."
-    },
-    {
-      "moduleId": "runtime-core",
-      "path": ".claude/homunculus/instincts/inherited/SE-Vercel-deploy-main-instincts.yaml",
-      "description": "Continuous-learning instincts derived from repository patterns."
     }
   ],
   "workflows": [],
   "adapters": {
     "claudeCode": {
-      "skillPath": ".claude/skills/SE-Vercel-deploy-main/SKILL.md",
       "identityPath": ".claude/identity.json",
       "commandPaths": []
     },
     "codex": {
       "configPath": ".codex/config.toml",
-      "agentsGuidePath": ".codex/AGENTS.md",
-      "skillPath": ".agents/skills/SE-Vercel-deploy-main/SKILL.md"
+      "agentsGuidePath": ".codex/AGENTS.md"
     }
   }
 }

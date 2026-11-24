@@ -1,10 +1,9 @@
 /**
  * Migration-mirror parity guard.
  *
- * The Vercel build can only read SQL files that live inside
- * apps/sierra-estates-realty/supabase/migrations/ (see commit "fix(migrations):
- * move SQL files into app folder so Vercel build can access them"). The
- * canonical source of truth stays at the repo root supabase/migrations/.
+ * The Cloudflare build can only bundle SQL files that live inside
+ * apps/sierra-estates-realty/supabase/migrations/. The canonical source of
+ * truth stays at the repo root supabase/migrations/.
  *
  * History: migration 019 went missing from the app mirror for weeks
  * (documented as toolchain debt in docs/ACTIVATION_BASELINE.md) because
@@ -80,8 +79,8 @@ describe('App migration mirror parity (root supabase/migrations <-> app copy)', 
     it('every mirrored migration is COMMITTED to git (not just on disk)', () => {
         // .gitignore:132 ignores apps/sierra-estates-realty/supabase/, so plain
         // `git add` silently skips new mirror files — which is exactly how
-        // migration 019 went missing while the Vercel rootDirectory build kept
-        // reading the tracked mirror as its only migration source. New mirror
+        // migration 019 went missing while app-only builds read the tracked
+        // mirror as their only migration source. New mirror
         // files must be force-added (`git add -f`); this assertion makes a
         // forgotten force-add fail loudly instead of silently.
         const untracked: string[] = [];

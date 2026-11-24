@@ -1,7 +1,4 @@
 import 'server-only';
-import { spawn } from 'child_process';
-import fs from 'fs';
-import path from 'path';
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from '@sierra-estates/db';
 import { resolveUnitCode, normalizeDealType } from '@/lib/server/unit-codes';
 import { appendListingToOwnersRentMaster, type MasterCsvAppendResult } from '@/lib/server/master-csv-append';
@@ -24,8 +21,8 @@ import type { TelegramListingSpec } from '@/lib/server/telegram-listing-formatte
  *      the unit reflects on the interactive map (CompoundsMap reads compound
  *      coordinates + /api/inventory units).
  *   4. Property Finder feed refresh via
- *      scripts/generate-photos-propertyfinder-feed.mjs (spawned locally;
- *      serverless runtimes report the operator command honestly).
+ *      scripts/generate-photos-propertyfinder-feed.mjs (an operator task; the
+ *      request runtime reports the command rather than spawning a process).
  *
  * Every destination reports its own truth — failures never fabricate success.
  */
@@ -199,36 +196,11 @@ export async function upsertListingInSupabase(params: {
 export function triggerPropertyFinderFeed(): PropertyFinderFeedResult {
   const operatorCommand = 'node scripts/generate-photos-propertyfinder-feed.mjs';
 
-  try {
-    const cwd = process.cwd();
-    const repoRoot = [cwd, path.join(cwd, '..', '..'), path.join(cwd, '..', '..', '..')].find(
-      (base) => fs.existsSync(path.join(base, 'scripts', 'generate-photos-propertyfinder-feed.mjs')),
-    );
-    if (!repoRoot) {
-      return {
-        triggered: false,
-        mode: 'unavailable',
-        note: `generate-photos-propertyfinder-feed.mjs not reachable from ${cwd}. Run: ${operatorCommand}`,
-      };
-    }
-    const child = spawn(process.execPath, ['scripts/generate-photos-propertyfinder-feed.mjs'], {
-      cwd: repoRoot,
-      stdio: 'ignore',
-      detached: true,
-    });
-    child.unref();
-    return {
-      triggered: true,
-      mode: 'inline-script',
-      note: `Property Finder feed regeneration spawned (pid ${child.pid}) from ${repoRoot}.`,
-    };
-  } catch (err) {
-    return {
-      triggered: false,
-      mode: 'unavailable',
-      note: `Feed trigger failed: ${(err as Error)?.message}. Run: ${operatorCommand}`,
-    };
-  }
+  return {
+    triggered: false,
+    mode: 'unavailable',
+    note: `The file-based feed pipeline requires an operator-run Node.js process. Run: ${operatorCommand}`,
+  };
 }
 
 /**

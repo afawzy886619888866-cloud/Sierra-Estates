@@ -6,7 +6,7 @@ Quick start for anyone joining the monorepo.
 
 - Node.js ≥ 20 (recommended 22+)
 - pnpm 9.x (`corepack enable && corepack prepare pnpm@9.15.4 --activate`)
-- Access to the Supabase project + Vercel project
+- Access to the Supabase project and Cloudflare Workers account
 
 ## 2. Clone & Install
 

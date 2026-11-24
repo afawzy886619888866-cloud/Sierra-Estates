@@ -13,8 +13,8 @@ import { enqueueWhatsAppJob } from '@/lib/server/whatsapp-queue';
  * forever and disappeared from the sellable pool while the pipeline board
  * showed a countdown that had already hit zero.
  *
- * This monitor, driven by /api/cron/expire-reservations (daily, see
- * vercel.json), finds every reservation whose window has lapsed and:
+ * This monitor, driven by /api/cron/expire-reservations on the scheduled
+ * automation window, finds every reservation whose window has lapsed and:
  *
  *   1. returns the unit to the market — status reserved → published, which
  *      is on the lifecycle transition matrix, so the DB trigger records the

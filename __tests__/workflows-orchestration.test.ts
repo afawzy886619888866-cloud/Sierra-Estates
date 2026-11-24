@@ -25,7 +25,7 @@ describe('Multi-Agent Workflows & Orchestration Pipelines Test Suite', () => {
     });
 
     it('should execute 3-stage Debug Workflow (Archaeologist -> Debugger -> Tester)', async () => {
-      const results = await workflows.runDebugWorkflow('Fix Vercel 429 Deployment Collision');
+      const results = await workflows.runDebugWorkflow('Fix Cloudflare 429 Deployment Collision');
       expect(results).toHaveLength(3);
       expect(results[0].agentName).toBe('code-archaeologist');
       expect(results[1].agentName).toBe('debugger');

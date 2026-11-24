@@ -9,22 +9,20 @@ import { logger } from '@/lib/logger';
 /**
  * CRON / OPS: APPLY PENDING SCHEMA MIGRATIONS
  * ────────────────────────────────────────────
- * Applies pending SQL files from supabase/migrations/ at RUNTIME, where the
- * sensitive POSTGRES_URL env is available (Vercel excludes Sensitive values
- * from the BUILD environment, so the prebuild script cannot see them — this
- * route is the runtime half of that mechanism; whichever sees a usable
- * connection first wins, the other no-ops).
+ * Applies pending SQL files from supabase/migrations/ at runtime, where the
+ * database connection secret is available. The build-time script and this
+ * route share a migration ledger, so whichever sees a usable connection first
+ * applies each migration and the other no-ops.
  *
  * Safety:
  *  - Fail-closed CRON_SECRET auth (verifyCronRequest), same as every cron.
- *  - Postgres advisory lock serializes concurrent appliers (multi-instance
- *    serverless + the build-time script can never race).
+ *  - Postgres advisory lock serializes concurrent appliers (the runtime route
+ *    and build-time script can never race).
  *  - public.schema_migrations tracks applied files by name + checksum;
  *    each migration runs in ONE transaction (rollback on error).
  *
  * NOT scheduled — deliberately manual-dispatch only (window: null in
- * lib/server/automation-jobs.ts; the Vercel Hobby plan's two cron slots are
- * reserved for the night/morning windows). DDL moves from the migration
+ * lib/server/automation-jobs.ts). DDL moves from the migration
  * ledger only as a deliberate act: an authenticated call to this route, or
  * the GHA Automations workflow's apply-migrations dispatch (which requires
  * CRON_SECRET as a repository secret and Actions minutes to be available).
@@ -36,8 +34,8 @@ const ADVISORY_LOCK_KEY = 940011; // same key as scripts/apply-pending-migration
 
 function migrationsDir(): string | null {
   // Prebuild mirrors repo-root supabase/migrations into the app at
-  // ./supabase/migrations so output-file tracing bundles them into the
-  // serverless function (repo-root paths are unreachable at runtime).
+  // ./supabase/migrations so the Cloudflare build includes them in the
+  // worker bundle (repo-root paths are unreachable at runtime).
   const candidates = [
     path.join(process.cwd(), 'supabase', 'migrations'),
     path.join(process.cwd(), '..', 'supabase', 'migrations'),
@@ -157,7 +155,7 @@ async function applyPending(client: Client, dir: string, files: string[]): Promi
 
     for (const file of files) {
       const sql = fs.readFileSync(path.join(dir, file), 'utf8');
-      // EOL-normalize before hashing: git checkouts (e.g. Vercel builders) may produce
+      // EOL-normalize before hashing: CI or Windows checkouts may produce
       // CRLF for *.sql while the repo stores LF — same SQL semantics, must ledger identically.
       const checksum = crypto.createHash('sha256').update(sql.replace(/\r\n/g, '\n')).digest('hex').slice(0, 16);
       const seen = applied.get(file);

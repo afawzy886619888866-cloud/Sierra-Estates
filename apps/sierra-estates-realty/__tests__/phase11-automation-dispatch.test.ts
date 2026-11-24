@@ -5,9 +5,8 @@
  *     route existence and the dispatcher's handler-map completeness)
  *   · /api/cron/dispatch/[job] behaviour (window fan-out, dedupe guard,
  *     failure isolation, DLQ recording, retry signal)
- *   · Scheduling contracts: exactly TWO Vercel cron slots (Hobby cap) that
- *     point at dispatcher windows, plus the canonical GitHub Actions
- *     workflow with a schedule per target.
+ *   · Scheduling contracts: the GCP Cloud Scheduler and GitHub Actions
+ *     workflows dispatch scheduled windows and individual jobs.
  *
  * The sibling job routes are mocked here on purpose: the dispatcher's
  * contract is how it calls them (clean URL, propagated auth header, per-job
@@ -271,7 +270,7 @@ describe('/api/cron/dispatch/[job]', () => {
         expect(mockRecordRun.mock.calls[0][0]).toMatchObject({ status: 'success' });
     });
 
-    it('records a cronOwnerGuard-style {skipped:true} response as skipped, not failed', async () => {
+    it('records a handler {skipped:true} response as skipped, not failed', async () => {
         mockJobHandlers['whatsapp-dispatch'].mockResolvedValue(
             NextResponse.json({ skipped: true, reason: 'cron-owner-mismatch' }),
         );
@@ -298,17 +297,6 @@ describe('/api/cron/dispatch/[job]', () => {
 
 // ─── Scheduling contracts ────────────────────────────────────────────────────
 describe('scheduling configuration (Phase 11)', () => {
-    it('keeps vercel.json retired — scheduling lives in GitHub Actions', () => {
-        // 2026-11-20 Vercel retirement: the vercel.json cron files were removed
-        // with the rest of the Vercel pipeline (deploy-vercel.yml, env-sync
-        // scripts, root configs). The dispatch schedule contract is pinned
-        // against .github/workflows/automations.yml below; these guards keep
-        // the retired configs from resurrecting by accident.
-        for (const file of [join(APP_DIR, 'vercel.json'), join(REPO_ROOT, 'vercel.json')]) {
-            expect(existsSync(file)).toBe(false);
-        }
-    });
-
     it('has the canonical GitHub Actions scheduler with per-target schedules and retries', () => {
         const workflow = readFileSync(join(REPO_ROOT, '.github', 'workflows', 'automations.yml'), 'utf8');
         // Hourly WhatsApp drain, the two daily windows, the daily lead sync.

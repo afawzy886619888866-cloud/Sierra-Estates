@@ -9,8 +9,6 @@
  *  - apps/api/.env
  *  - infra/openwa/.env
  *  - workflows/.env
- *  - .env.vercel.local
- *  - .vercel/.env.production.local
  */
 
 import fs from 'fs';

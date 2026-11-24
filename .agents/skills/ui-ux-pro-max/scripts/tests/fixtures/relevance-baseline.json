@@ -1624,7 +1624,7 @@
         },
         {
           "Category": "Deployment",
-          "Guideline": "Use Vercel for easiest deploy"
+          "Guideline": "Use Cloudflare Workers for easiest deploy"
         }
       ],
       "diagnostics": {

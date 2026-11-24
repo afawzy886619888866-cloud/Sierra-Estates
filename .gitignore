@@ -16,8 +16,7 @@ dist/
 staging/
 graphify-out/
 
-# Vercel CLI cache & local configs
-.vercel/
+# Local tunnel URL
 .tunnel-url
 
 # TypeScript cache & compiled twins
@@ -165,8 +164,8 @@ obsidian-store.json
 # public map serves it as the offline fallback, so a clean checkout must
 # contain it. scripts/generate-inventory-snapshot.mjs refreshes it at build.
 # Build artifact: prebuild mirrors repo supabase/migrations into the app for
-# the runtime applier lambda. NOTE: when Vercel builds with
-# rootDirectory=apps/sierra-estates-realty the repo root is unreachable, so
+# the runtime applier. NOTE: when the app subtree is checked out on its own,
+# the repo root is unreachable, so
 # the TRACKED mirror files are the only migration source there — new mirror
 # migrations MUST be force-added (git add -f apps/sierra-estates-realty/
 # supabase/migrations/<file>). __tests__/supabase-migration-mirror.test.ts
@@ -205,7 +204,6 @@ tools/openai-agents-python/
 worklog.md
 dev.log
 obsidian-store.json
-.vercel
 .env*
 *se.env*
 !.env.example
@@ -222,7 +220,7 @@ tools/claude-proxy/
 # NOTE: apps/sierra-estates-realty/supabase/ is intentionally gitignored, but
 # ALL files in supabase/migrations/ inside it are FORCE-TRACKED (git add -f):
 # the turbo-cached build replay lstats them at their app-dir paths, and any
-# traced-but-absent file breaks Vercel builds with ENOENT (observed for both
+# traced-but-absent file breaks worker builds with ENOENT (observed for both
 # 011/012 and the mirrored 2025*/2026* files). Canonical copies live in
 # supabase/migrations/ at repo root; the prebuild mirror overwrites these app
 # copies with root content at every build, so no drift is possible.

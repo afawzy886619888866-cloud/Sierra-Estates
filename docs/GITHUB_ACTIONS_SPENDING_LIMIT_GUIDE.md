@@ -1,12 +1,10 @@
 # GitHub Actions Spending Limit & Billing Recovery Guide
 
-## 0. Current Status (2026-10-10): CI runs inside the Vercel build
+## 0. Current Status (2026-11-24): CI and deployment use GitHub Actions
 
-The primary CI gate NO LONGER runs on GitHub Actions. `vercel.json`'s `buildCommand` now chains `scripts/ci-preflight.sh` ahead of the app build, so every production deploy runs the full check set — master-inventory regeneration, workspace package builds, type-checks, canonical backend policy, public-env safety, legacy-runtime boundary, lint, and the complete app test suite — inside the Vercel build itself. Cost: roughly +2-3 minutes of build time per deploy; zero Actions minutes.
+`.github/workflows/ci.yml` runs on pushes to `main`, pull requests, and manual dispatch. The production deployment workflow runs only after CI completes successfully (or through an explicit manual dispatch). Scheduled automations are defined in `.github/workflows/automations.yml`. The production hosting target is Cloudflare Workers.
 
-`.github/workflows/ci.yml` is demoted to `workflow_dispatch` (a manual "Run workflow" fallback). It can be re-enabled as the automatic gate once a spending limit is configured per section 2 below and included minutes are available again. Until then, do NOT expect pushes or PRs to trigger Actions runs: that silence is by design, not a failure.
-
-The sections below remain the reference for restoring Actions capacity (spending limit configuration and quota hygiene).
+Use the sections below to review GitHub Actions spending limits and quota hygiene. Check the current workflow run and account billing state before changing triggers.
 
 ## 1. Root Cause: Why Actions Stop Running
 
@@ -52,7 +50,7 @@ To ensure you stay well within the monthly free tier moving forward, the reposit
 |---|---|---|---|
 | `ci.yml` | Triggered on broad file changes, redundant sub-jobs | Lean single-job pipeline running only type-check, lint, test, and build on `main` push/PR | **~75% reduction** in CI minutes |
 | `codeql.yml` | Ran on every push and PR | Scheduled **weekly** + manual `workflow_dispatch` only | **~85% reduction** in heavyweight SAST minutes |
-| `deploy-vercel.yml` | Delegated to Vercel native build engine | **Deleted** (2026-11-20) — production deploys moved to `deploy-cloudflare.yml` | Zero minutes |
+| `deploy-cloudflare.yml` | Runs after a successful CI workflow or manual dispatch | Updates the existing Cloudflare Worker and verifies production health | Deployment build minutes |
 | `deploy-supabase.yml` | Runs only on `supabase/schema.sql` change | Path-scoped trigger | Zero waste |
 | Redundant workflows | 8 workflows (`stale.yml`, `backend-tests.yml`, `pr-size.yml`, `labeler.yml`, etc.) running constantly | **Removed** | **100% elimination** of redundant runs |
 

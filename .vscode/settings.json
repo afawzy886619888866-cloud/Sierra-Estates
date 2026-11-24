@@ -39,7 +39,6 @@
   "github-actions.workflows.validations.schema": false,
   "github-actions.workflows.pinnedSecrets": [
     "CRON_SECRET",
-    "VERCEL_AUTH_TOKEN",
     "SUPABASE_ACCESS_TOKEN",
     "SUPABASE_DB_URL",
     "JIRA_BASE_URL",

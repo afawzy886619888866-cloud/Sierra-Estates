@@ -4,8 +4,7 @@ This supplements the root `AGENTS.md` with a repo-local ECC baseline.
 
 ## Repo Skill
 
-- Repo-generated Codex skill: `.agents/skills/SE-Vercel-deploy-main/SKILL.md`
-- Claude-facing companion skill: `.claude/skills/SE-Vercel-deploy-main/SKILL.md`
+- Follow repository-specific conventions in the root `AGENTS.md` and `CONTRIBUTING.md`.
 - Keep user-specific credentials and private MCPs in `~/.codex/config.toml`, not in this repo.
 
 ## MCP Baseline

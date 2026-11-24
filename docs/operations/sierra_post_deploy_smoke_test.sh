@@ -10,7 +10,7 @@
 #   2. /api/health reports healthy + supabase connected
 #   3. /api/inventory serves the LIVE published inventory from Supabase
 #      (source=supabase, pin count, geo sanity, publish gate intact)
-#   4. Security headers set (per vercel.json)
+#   4. Security headers set (per Next.js response configuration)
 #   5. sitemap.xml / robots.txt reachable
 #
 # Exit code 0 = all green; 1 = at least one failure (details printed).
@@ -99,7 +99,7 @@ print(f'  {\"✓\" if not ph else \"✗\"} no placeholder-price pins ({len(ph)})
 print(f'  modes: {\"sale\":>5}: {sale:>5}  rent: {rent:>5}')
 " 2>/dev/null
 
-echo "── 4. Security headers (vercel.json) ──"
+echo "── 4. Security headers (Next.js response configuration) ──"
 HDRS=$(curl -s -o /dev/null -D - --max-time 30 "$BASE/" 2>/dev/null)
 for h in "X-Content-Type-Options: nosniff" "X-Frame-Options: SAMEORIGIN" "Referrer-Policy: strict-origin-when-cross-origin"; do
   key=$(echo "$h" | cut -d: -f1)

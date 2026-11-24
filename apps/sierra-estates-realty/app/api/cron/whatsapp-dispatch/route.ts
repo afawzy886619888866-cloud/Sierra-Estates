@@ -17,8 +17,6 @@ import { verifyCronRequest } from '@/lib/server/cron-auth';
  * lib/server/whatsapp-drain.ts so the daily sync-leads cron can piggyback
  * the same drain — GitHub Actions or external scheduling guarantees a daily drain.
  */
-export const maxDuration = 60;
-
 export async function GET(req: NextRequest) {
   const denied = verifyCronRequest(req);
   if (denied) return denied;

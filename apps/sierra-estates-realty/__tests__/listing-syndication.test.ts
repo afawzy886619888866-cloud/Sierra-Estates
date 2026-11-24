@@ -6,7 +6,7 @@
  *  - coordinates resolved from the unit, else the compounds gazetteer;
  *  - Owners-Rent master CSV append/merge with merge-owners-rent-csv.mjs
  *    semantics (dedupe on unit code + phone tail, richer wins);
- *  - Property Finder feed trigger unavailable on serverless (honest note).
+ *  - Property Finder feed refresh reports the required operator command.
  */
 import fs from 'fs';
 
@@ -85,8 +85,6 @@ afterEach(() => {
   __fromMock.mockReset();
   __setAdminConfigured(true);
   jest.restoreAllMocks();
-  delete process.env.VERCEL;
-  delete process.env.VERCEL_ENV;
 });
 
 describe('resolveListingCoordinates', () => {
@@ -193,39 +191,11 @@ describe('upsertListingInSupabase', () => {
 });
 
 describe('triggerPropertyFinderFeed', () => {
-  const origVercel = process.env.VERCEL;
-  const origVercelEnv = process.env.VERCEL_ENV;
-
-  afterEach(() => {
-    if (origVercel !== undefined) {
-      process.env.VERCEL = origVercel;
-    } else {
-      delete process.env.VERCEL;
-    }
-    if (origVercelEnv !== undefined) {
-      process.env.VERCEL_ENV = origVercelEnv;
-    } else {
-      delete process.env.VERCEL_ENV;
-    }
-    jest.restoreAllMocks();
-  });
-
-  it('reports the operator command on serverless runtimes', () => {
-    process.env.VERCEL = '1';
+  it('reports the operator command instead of spawning a child process', () => {
     const result = triggerPropertyFinderFeed();
     expect(result.triggered).toBe(false);
     expect(result.mode).toBe('unavailable');
     expect(result.note).toContain('generate-photos-propertyfinder-feed.mjs');
-    expect(result.note).toContain('Run:');
-  });
-
-  it('reports unavailable when the script is not reachable from cwd', () => {
-    delete process.env.VERCEL;
-    delete process.env.VERCEL_ENV;
-    jest.spyOn(fs, 'existsSync').mockReturnValue(false);
-    const result = triggerPropertyFinderFeed();
-    expect(result.triggered).toBe(false);
-    expect(result.mode).toBe('unavailable');
     expect(result.note).toContain('Run:');
   });
 });

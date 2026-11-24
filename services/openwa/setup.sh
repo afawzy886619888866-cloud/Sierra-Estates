@@ -17,7 +17,7 @@
 #   OPENWA_REF=v0.23.7 bash services/openwa/setup.sh   # pin a tag/commit
 #
 # Run it ON THE GATEWAY HOST (VPS / EC2 / home box with Docker or Node 22+),
-# NOT on Vercel — the gateway is a long-running Puppeteer/Baileys process.
+# NOT in a Cloudflare Worker — the gateway is a long-running Puppeteer/Baileys process.
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
@@ -65,7 +65,7 @@ echo "║  Then (see services/openwa/README.md for the full runbook):      ║"
 echo "║   1. open http://<host>:2785  → dashboard → pair WhatsApp (QR)   ║"
 echo "║   2. create an API key      → POST /api/auth/api-keys            ║"
 echo "║   3. create a session       → POST /api/sessions                 ║"
-echo "║   4. wire Vercel env vars:                                       ║"
+echo "║  4. configure Cloudflare Worker runtime variables:              ║"
 echo "║        WHATSAPP_API_URL=http://<host>:2785                       ║"
 echo "║        WHATSAPP_API_TOKEN=<the api key>                          ║"
 echo "║        OPENWA_SESSION_ID=<the session id>                        ║"

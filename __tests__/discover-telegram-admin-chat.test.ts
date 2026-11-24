@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   extractChatsFromUpdates,
   filterAdminCandidates,
-  vercelArmCommands,
+  cloudflareArmCommands,
 } from '../scripts/discover-telegram-admin-chat.mjs';
 
 /**
@@ -14,8 +14,8 @@ import {
  *      staff PII and can never be routed to the public channel.
  *   ② Chat extraction is truthful: deduped, only chats that actually
  *      appear in updates, never a guessed or synthesized chat id.
- *   ③ The arming commands are verbatim and complete — the operator can
- *      copy-paste them straight into a shell.
+ *   ③ The arming commands identify the Cloudflare/GitHub configuration and
+ *      production deployment workflow without exposing credentials.
  */
 
 const ENV_KEYS = ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'] as const;
@@ -121,20 +121,21 @@ describe('filterAdminCandidates', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// vercelArmCommands — copy-pasteable, complete guidance (§21 ③)
+// cloudflareArmCommands — copy-pasteable, complete guidance (§21 ③)
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('vercelArmCommands', () => {
+describe('cloudflareArmCommands', () => {
   it('embeds the chat id and covers env add, redeploy and re-check', () => {
-    const lines = vercelArmCommands(-100123456);
-    expect(lines[0]).toContain('vercel env add TELEGRAM_ADMIN_CHAT_ID production');
+    const lines = cloudflareArmCommands(-100123456);
+    expect(lines[0]).toContain('TELEGRAM_ADMIN_CHAT_ID');
+    expect(lines[0]).toContain('GitHub Actions/Cloudflare secrets');
     expect(lines[0]).toContain('-100123456');
-    expect(lines[1]).toContain('pnpm deploy:prod');
+    expect(lines[1]).toContain('deploy-cloudflare.yml');
     expect(lines[2]).toContain('check-live-services');
   });
 
   it('never echoes the bot token', () => {
-    const joined = vercelArmCommands(42).join('\n');
+    const joined = cloudflareArmCommands(42).join('\n');
     expect(joined).not.toContain('TELEGRAM_BOT_TOKEN=');
   });
 });

@@ -5,7 +5,7 @@
  * WHY THIS EXISTS
  * ───────────────
  * `pnpm build` pins `NODE_OPTIONS=--max-old-space-size=6144` for `next build`,
- * which is correct on Vercel-class hosts (8 GB+) but gets the compiler and the
+ * which is correct on high-memory hosts (8 GB+) but gets the compiler and the
  * static-generation worker kernel-OOM-killed on small hosts (solo 4 GB CI
  * runners, dev sandboxes). Measured peak demand on this app (Next 16.4.3,
  * webpack, 127 static pages):
