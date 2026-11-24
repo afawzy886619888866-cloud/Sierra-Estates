@@ -407,12 +407,12 @@ export const APPS_CATALOG: AppService[] = [
     name: { en: 'Deployment & CI/CD Pipeline', ar: 'بوابة النشر وخطوط الإنتاج' },
     category: 'infra',
     description: {
-      en: 'Multi-stage CI/CD visualizer, manual approval gates, Vercel/Cloud Run health, and rollback controls.',
+      en: 'Multi-stage CI/CD visualizer, manual approval gates, Cloudflare/Cloud Run health, and rollback controls.',
       ar: 'مراقبة خط الإنتاج المتعدد، بوابات الموافقة اليدوية، وحالة النشر السحابي مع خيارات الاسترجاع.'
     },
     badge: 'CI / CD',
     badgeCls: 'nb-green',
-    tech: ['GitHub Actions', 'Vercel Edge', 'Cloud Run', 'Prometheus'],
+    tech: ['GitHub Actions', 'Cloudflare Workers', 'Cloud Run', 'Prometheus'],
     port: 'Automated',
     route: '/admin/deployment',
     repoPath: '.github/workflows',

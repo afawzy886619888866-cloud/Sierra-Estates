@@ -15,7 +15,7 @@
 #   2. dashboard → API Keys → create a real key
 #   3. edit /opt/openwa/.env → ALLOW_DEV_API_KEY=false, API_KEYS=key1:sk-live-...
 #   4. systemctl restart openwa
-#   5. Vercel env: WHATSAPP_API_URL / WHATSAPP_API_TOKEN / OPENWA_SESSION_ID
+#   5. Cloudflare Worker env: WHATSAPP_API_URL / WHATSAPP_API_TOKEN / OPENWA_SESSION_ID
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
@@ -87,7 +87,7 @@ cat <<'NEXT'
 ║       ALLOW_DEV_API_KEY=false                                    ║
 ║       API_KEYS=key1:sk-live-<paste-the-new-key>                  ║
 ║     then: systemctl restart openwa                               ║
-║  4. Vercel project env vars → redeploy:                          ║
+║  4. Cloudflare Worker env vars → redeploy:                       ║
 ║       WHATSAPP_API_URL=http://<VPS-IP>:2785                      ║
 ║       WHATSAPP_API_TOKEN=sk-live-<the-key>                       ║
 ║       OPENWA_SESSION_ID=session-default                          ║

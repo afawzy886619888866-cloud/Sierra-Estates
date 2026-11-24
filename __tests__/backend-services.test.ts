@@ -41,8 +41,7 @@ describe('Backend Services, Cloud Functions & APIs Test Suite', () => {
 
   describe('Cron Bridge Handlers Contract', () => {
     it('should schedule night + morning dispatch windows in GitHub Actions and pin the job registry', () => {
-      // 2026-11: Vercel (and its vercel.json cron slots) is retired — the
-      // scheduling contract moved to .github/workflows/automations.yml,
+      // The scheduling contract lives in .github/workflows/automations.yml,
       // which calls the Phase 11 dispatcher (see
       // apps/sierra-estates-realty/app/api/cron/dispatch/[job]/route.ts)
       // with the same Bearer CRON_SECRET contract over the job

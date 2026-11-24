@@ -26,15 +26,13 @@ export default function AgentOrchestratorCard({
     running: true,
     port: 3001,
     daemon: 'ready',
-    activeWorkspace: 'H:\\last\\Main\\SE-Vercel-deploy-main',
-    activeProjectId: 'se-vercel-deploy-main',
+    activeWorkspace: 'H:\\Sierra Estates',
+    activeProjectId: 'sierra-estates',
     installedHarnesses: ['agy', 'claude-code', 'copilot'],
     projects: [
-      { id: 'se-vercel-deploy-main', name: 'Sierra Estates Main', path: 'H:\\last\\Main\\SE-Vercel-deploy-main' },
-      { id: 'se-vercel-deploy', name: 'se-vercel-deploy', path: 'F:\\SE Vercel deploy\\SE-Vercel-deploy' },
+      { id: 'sierra-estates', name: 'Sierra Estates Main', path: 'H:\\Sierra Estates' },
     ],
     sessions: [
-      { id: 'se-vercel-deploy-1', role: 'orchestrator', harness: 'claude-code', status: 'ready', branch: 'ao/se-vercel-de-orchestrator' },
     ],
   });
 

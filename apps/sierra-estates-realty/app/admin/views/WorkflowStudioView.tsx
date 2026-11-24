@@ -279,7 +279,7 @@ function StudioCanvas({ wf, isAr, t, notify, onChanged, onRemove }: {
 
   /* run now — EC2 runner control plane via /api/admin/workflow-ops.
    * Tries the instant HTTP path first; when the runner is unreachable from
-   * Vercel egress (502) it falls back to the DB marker ('run-requested')
+   * Cloudflare egress (502) it falls back to the DB marker ('run-requested')
    * that the runner polls for within its 60 s loop. */
   const runNow = async () => {
     if (runBusy) return;

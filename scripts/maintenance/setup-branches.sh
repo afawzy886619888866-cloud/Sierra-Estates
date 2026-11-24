@@ -25,7 +25,7 @@ BRANCHES=(
   "clients-page"         # apps/client — client hub (uploaded later)
   "backend-agents-bots"  # apps/api, apps/agents, services/*, functions/*
   "workflows"            # workflows/, n8n, openclaw
-  "infra-deploy"         # firebase.json, vercel.json, .env, CI
+  "infra-deploy"         # Cloudflare/Wrangler, .env, CI
 )
 
 BASE="$(git rev-parse --abbrev-ref HEAD)"

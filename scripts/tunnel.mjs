@@ -54,7 +54,6 @@ function inspectLine(line) {
     // Auto-persist tunnel URL locally
     try {
       fs.writeFileSync('H:\\Sierra Estates\\.tunnel-url', tunnelUrl, 'utf8');
-      fs.writeFileSync('C:\\Users\\Sierr\\SE-Vercel-deploy-main\\.tunnel-url', tunnelUrl, 'utf8');
     } catch (_) {}
 
     // Asynchronously synchronize GitHub repository variables so GitHub Actions never drifts

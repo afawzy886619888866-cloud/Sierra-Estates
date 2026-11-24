@@ -6,8 +6,7 @@ import { verifyCronRequest } from '@/lib/server/cron-auth';
 
 /**
  * sierra estates — CRON: PROPERTY FINDER LISTING SYNC
- * Scheduled daily via Vercel Cron (06:00 UTC) to pull listings from PF.
- * 100 listings x 2 DB round-trips each needs the full Hobby plan ceiling.
+ * Scheduled daily via GitHub Actions or external cron (06:00 UTC) to pull listings from PF.
  */
 export const maxDuration = 60;
 

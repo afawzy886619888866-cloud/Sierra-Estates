@@ -24,9 +24,9 @@ every queued send lands on this gateway the moment the env vars below are set.
 
 ## 1. Install (on the gateway host — VPS / EC2 / always-on box)
 
-> ⚠️ The gateway is a long-running browser-automation process. It can NOT run
-> on Vercel serverless. Run it on any always-on host; the Next.js app on
-> Vercel calls it over HTTP.
+> ⚠️ The gateway is a long-running browser-automation process. It cannot run
+> inside a Cloudflare Worker. Run it on an always-on host; the Next.js Worker
+> calls it over HTTP.
 
 ### Quick install (fresh Ubuntu 22.04/24.04 VPS — one command)
 
@@ -37,7 +37,7 @@ bash /opt/se/services/openwa/bootstrap-vps.sh
 
 Installs Node 22 + Chromium libs, the gateway into `/opt/openwa`, a
 systemd unit (auto-restart + boot-enabled), and opens only SSH + 2785 in
-ufw. Ends with the pairing / API-key / Vercel-env checklist.
+ufw. Ends with the pairing / API-key / Cloudflare Worker env checklist.
 
 ### Manual install
 
@@ -66,7 +66,7 @@ Keep it alive: `services/openwa/openwa.service` is a systemd unit
 4. Session credentials persist in `DATA_DIR` — back that directory up;
    losing it means re-scanning the QR.
 
-## 3. Wire the app (Vercel project env vars)
+## 3. Wire the app (Cloudflare Worker runtime env vars)
 
 | Variable             | Example value                  | Meaning                          |
 |----------------------|--------------------------------|----------------------------------|

@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
         } catch (_) {}
       }
 
-      // Remote runner fallback/sync (essential when Admin OS runs on Vercel while runner is detached on PC/EC2)
+      // Remote runner fallback/sync (essential when Admin OS runs on Cloudflare while runner is detached on PC/EC2)
       if (!report) {
         try {
           const runnerUrl = (process.env.WORKFLOW_OPS_URL || 'http://127.0.0.1:2786').replace(/\/+$/, '');

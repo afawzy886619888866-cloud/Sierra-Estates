@@ -147,13 +147,13 @@ const DEFAULT_FLEET: AgentData[] = [
   {
     id: 'sierra-ops',
     name: 'Sierra Deployment Ops',
-    role: 'CI/CD Pipeline, Vercel Deployments & Sentry Monitoring',
+    role: 'CI/CD Pipeline, Cloudflare Deployments & Sentry Monitoring',
     status: 'READY',
     load: '30%',
     model: 'Local Engine',
     itemsProcessed: 980,
     lastActive: 'Just now',
-    capabilities: ['Vercel Production CI/CD', 'Sentry Telemetry', 'Self-Healing Health Checks'],
+    capabilities: ['Cloudflare Production CI/CD', 'Sentry Telemetry', 'Self-Healing Health Checks'],
     docLink: '/docs/roles.md#6-devops--infrastructure',
   },
 ];
@@ -236,9 +236,9 @@ const AGENT_BUSINESS_ROLES: Record<
   'sierra-ops': {
     badgeEn: '🚀 Production Ops & Health',
     badgeAr: '🚀 البنية التحتية والنشر',
-    summaryEn: 'Monitors Vercel deployments, Supabase health, Sentry errors, and triggers auto-repair protocols.',
-    summaryAr: 'يراقب عمليات نشر Vercel وسلامة Supabase وسجلات الأخطاء ويفعل بروتوكولات التعافي الذاتي.',
-    channel: 'Vercel CI/CD & Telemetry',
+    summaryEn: 'Monitors Cloudflare deployments, Supabase health, Sentry errors, and triggers auto-repair protocols.',
+    summaryAr: 'يراقب عمليات نشر Cloudflare وسلامة Supabase وسجلات الأخطاء ويفعل بروتوكولات التعافي الذاتي.',
+    channel: 'Cloudflare CI/CD & Telemetry',
   },
 };
 

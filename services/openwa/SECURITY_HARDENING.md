@@ -105,7 +105,7 @@ Per line budget ≈ 700 MB (engine + browser) + 300 MB process base. Do not run 
 
 ### 4.5 Network exposure (both ports currently answer 0.0.0.0/0)
 
-- Restrict `:2785` (gateway API) and `:2786` (runner/pairing portal) in ufw to the operator IP + Vercel egress ranges, or front them with nginx/Caddy providing TLS — the API keys currently transit cleartext HTTP to a raw IP (known finding, §8 of the production readiness report).
+- Restrict `:2785` (gateway API) and `:2786` (runner/pairing portal) in ufw to trusted operator IPs, or front them with nginx/Caddy providing TLS — the API keys currently transit cleartext HTTP to a raw IP (known finding, §8 of the production readiness report).
 - If fronted by a proxy, set `TRUSTED_PROXIES=<proxy-ip>` on the gateway so `ProxyAwareThrottlerGuard` keys rate limits per real client (otherwise one abuser throttles everyone — the exact self-DoS the guard documents).
 
 ### 4.6 Session credential resilience

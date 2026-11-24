@@ -20,7 +20,7 @@
  *
  * Why a route at all: operators egressing from Gemini-unsupported regions
  * cannot run the local script (generativelanguage.googleapis.com geo-blocks
- * them), while the Vercel deployment egresses from a supported region. The
+ * them), while Cloudflare deployment egresses from a supported region. The
  * route is idempotent — only rows with embedding_768 IS NULL are processed —
  * so re-driving it after any interruption never double-embeds a listing.
  *

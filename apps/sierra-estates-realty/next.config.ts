@@ -17,8 +17,7 @@ const SERVER_ONLY_PACKAGES = [
 
 const nextConfig: NextConfig = {
   // Required by @opennextjs/cloudflare: the Workers transform reads the
-  // standalone server artifacts from .next/standalone. No effect on
-  // Vercel-style builders; CI's OpenNext transform smoke validates this.
+  // standalone server artifacts from .next/standalone.
   output: "standalone",
   // Local memory guard: cap dev-server RSS on 4GB boxes (verified live:
   // peak RSS 3.2GB without -> settled 2.3-2.7GB with the flag active).
@@ -28,24 +27,19 @@ const nextConfig: NextConfig = {
     : {}),
   // The build script chain runs `tsc --noEmit` (type-check) BEFORE `next
   // build`, so the in-build TypeScript re-check is fully redundant — and
-  // since the 2026-09-20 firebase→supabase migration commit it
-  // deterministically kills the build: silent exit-1 during
-  // "Running TypeScript ..." reproduced locally and on Vercel for BOTH
-  // projects (cf522b25/05e2d53c). The turbo env-hash change from that
-  // commit forces a full cold rebuild, and the forked TS worker dies under
-  // peak memory pressure. Type safety is unchanged: the standalone pass
-  // gates the exact same tsconfig and still fails the build on errors.
+  // can exceed the build worker's memory budget. Type safety is unchanged:
+  // the standalone pass gates the same tsconfig and fails the build on errors.
   typescript: {
     ignoreBuildErrors: true,
   },
-  // Pin the monorepo root so output file tracing (which produces the
-  // serverless function file list for `vercel build`) resolves pnpm's
+  // Pin the monorepo root so output file tracing for the Cloudflare Worker
+  // resolves pnpm's
   // symlinked node_modules structure from the true workspace root instead
   // of inferring one from this app's subdirectory — mismatched from
   // turbopack.root below otherwise, which caused deployed middleware to
   // fail with "Cannot find module 'next/dist/build/adapter/setup-node-env.external'".
   outputFileTracingRoot: path.join(__dirname, '..', '..'),
-  // Bundle the mirrored SQL migrations into the runtime applier lambda
+  // Bundle the mirrored SQL migrations into the runtime applier
   // (prebuild copies repo supabase/migrations -> app supabase/migrations).
   outputFileTracingIncludes: {
     '/api/cron/apply-migrations': ['./supabase/migrations/*.sql'],
@@ -74,13 +68,12 @@ const nextConfig: NextConfig = {
     '@sierra-estates/obsidian',
   ],
   generateBuildId: async () => {
-    return process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || 'sierra-estates-build';
+    return process.env.GITHUB_SHA || 'sierra-estates-build';
   },
 
   // Legacy path: /dashboard used to serve the retired Houyez /client portal.
   // Redirect to home instead of rewriting to a route that no longer exists.
-  // /old-landing was a permanent redirect in the retired root vercel.json —
-  // carried over here so the Cloudflare deployment keeps the same contract.
+  // Preserve the legacy /old-landing redirect contract on Cloudflare.
   async redirects() {
     return [
       { source: '/dashboard', destination: '/', permanent: false },
@@ -147,7 +140,7 @@ const nextConfig: NextConfig = {
               },
             ]),
 
-        // RFC 5785 rewrites: Map .well-known endpoints to /api/well-known to ensure clean Vercel deployments
+        // RFC 5785 rewrites: Map .well-known endpoints to /api/well-known for clean Cloudflare deployments
         {
           source: '/.well-known/oauth-authorization-server',
           destination: '/api/well-known/oauth-authorization-server',
@@ -170,9 +163,8 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'X-XSS-Protection', value: '1; mode=block' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          // Carried over from the retired root vercel.json global header set.
-          // Static asset dirs below override it with immutable caching (later
-          // rules win in Next's headers()), mirroring the old Vercel contract.
+          // Static asset directories below override this with immutable caching
+          // so the latest Cloudflare response contract is preserved.
           { key: 'Cache-Control', value: 'no-cache, no-transform' },
         ],
       },
@@ -212,8 +204,3 @@ const nextConfig: NextConfig = {
 };
 
 export default withWorkflow(nextConfig);
-
-// cache-bust 2026-10-19: the f8ea737 Vercel build hit a poisoned FULL TURBO
-// remote-cache entry and failed at the "Deploying outputs" step on both
-// projects (local build of the same tree is green). This comment changes the
-// app's content hash so the next production build compiles from scratch.

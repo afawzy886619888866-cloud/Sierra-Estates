@@ -15,11 +15,8 @@ import { verifyCronRequest } from '@/lib/server/cron-auth';
  * see DEFAULT_OUTREACH_CONFIG) and per-number quota (40/hour window,
  * 80/day across the senders). The heavy lifting lives in
  * lib/server/whatsapp-drain.ts so the daily sync-leads cron can piggyback
- * the same drain — with GitHub Actions disabled and both Hobby Vercel cron
- * slots taken, that piggyback is what guarantees a daily drain.
+ * the same drain — GitHub Actions or external scheduling guarantees a daily drain.
  */
-export const maxDuration = 60;
-
 export async function GET(req: NextRequest) {
   const denied = verifyCronRequest(req);
   if (denied) return denied;

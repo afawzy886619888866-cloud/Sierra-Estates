@@ -806,7 +806,7 @@ export default function DashboardView({
                 <div className="grid grid-cols-3 gap-2 my-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80 font-mono text-[11px]">
                   <div>
                     <span className="text-slate-500 block text-[9px] uppercase">Scheduler</span>
-                    <span className="text-white font-bold">Vercel Cron</span>
+                    <span className="text-white font-bold">GitHub Actions</span>
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[9px] uppercase">EC2 Runner</span>

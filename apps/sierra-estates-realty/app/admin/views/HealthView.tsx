@@ -57,7 +57,7 @@ const SUBSYSTEMS: Subsystem[] = [
   },
   {
     id: 'cdn',
-    name: 'Vercel Edge Network',
+    name: 'Cloudflare Edge Network',
     status: 'HEALTHY',
     latency: '9ms',
     detail: 'Cache Hit Ratio 96.4% · Cairo & Frankfurt POPs',

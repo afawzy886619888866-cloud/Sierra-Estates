@@ -4,8 +4,8 @@ import dynamic from 'next/dynamic';
 
 // ssr:false, matching app/admin/intelligence/AgentIntelligenceShell.tsx and
 // app/admin/AdminPageShell.tsx — avoids Next.js generating a static prerendered
-// shell alongside the dynamic function for this route, which Vercel's builder
-// can't reconcile ("Unable to find lambda for route: ...").
+// shell alongside the dynamic function for this route, which the Cloudflare
+// OpenNext builder reconciles before deployment.
 const AppsControlCenter = dynamic(() => import('./AppsControlCenter'), {
   ssr: false,
   loading: () => (

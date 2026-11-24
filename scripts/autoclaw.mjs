@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * AutoClaw Autonomous Assistant Hub for Sierra Estates
- * Provides unified tooling for GitHub, Vercel, Supabase, and agent tasks.
+ * Provides unified tooling for GitHub, Supabase, and agent tasks.
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -37,9 +37,6 @@ loadEnvFile(rootEnv);
 loadEnvFile(projectEnv);
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
-const VERCEL_TOKEN = process.env.VERCEL_TOKEN || process.env.VERCEL_AUTH_TOKEN;
-const VERCEL_ORG_ID = process.env.VERCEL_ORG_ID || '';
-const VERCEL_PROJECT_ID = process.env.VERCEL_PROJECT_ID || '';
 const REPO = 'afawzy886619888866-cloud/Sierra-Estates';
 
 const command = process.argv[2] || 'status';
@@ -71,55 +68,10 @@ async function checkStatus() {
     console.log('⚠️ GitHub: GITHUB_TOKEN not configured.');
   }
 
-  // 2. Vercel
-  if (VERCEL_TOKEN) {
-    try {
-      const res = await fetch('https://api.vercel.com/v2/user', {
-        headers: { Authorization: `Bearer ${VERCEL_TOKEN}` },
-      });
-      if (res.ok) {
-        const v = await res.json();
-        console.log(`✅ Vercel: Connected as ${v.user.username || v.user.email}`);
-      } else {
-        console.log(`❌ Vercel: Auth error (${res.status})`);
-      }
-
-      const pRes = await fetch(`https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID}?teamId=${VERCEL_ORG_ID}`, {
-        headers: { Authorization: `Bearer ${VERCEL_TOKEN}` },
-      });
-      if (pRes.ok) {
-        const p = await pRes.json();
-        console.log(`✅ Vercel Project: ${p.name} (Production Target: ${p.targets?.production?.url || 'sierra-estates.net'})`);
-      }
-    } catch (e) {
-      console.log(`❌ Vercel: Network error (${e.message})`);
-    }
-  } else {
-    console.log('⚠️ Vercel: VERCEL_TOKEN not configured.');
-  }
-
-  // 3. Workspace
+  // 2. Workspace
   const ws = 'H:/Sierra Estates';
   console.log(`📁 Workspace: ${ws} (Exists: ${fs.existsSync(ws)})`);
   console.log('──────────────────────────────────────────────────────');
-}
-
-async function listDeployments() {
-  console.log('🚀 [AutoClaw Vercel Deployments]');
-  try {
-    const res = await fetch(
-      `https://api.vercel.com/v6/deployments?projectId=${VERCEL_PROJECT_ID}&teamId=${VERCEL_ORG_ID}&limit=5`,
-      { headers: { Authorization: `Bearer ${VERCEL_TOKEN}` } }
-    );
-    if (!res.ok) throw new Error(`Vercel API error: ${res.status}`);
-    const data = await res.json();
-    for (const d of data.deployments || []) {
-      const created = new Date(d.created).toLocaleString();
-      console.log(` • [${d.state}] ${d.url} (Created: ${created})`);
-    }
-  } catch (e) {
-    console.error('❌ Failed to list deployments:', e.message);
-  }
 }
 
 async function listGithubRuns() {
@@ -150,10 +102,6 @@ async function main() {
     case 'status':
       await checkStatus();
       break;
-    case 'deployments':
-    case 'vercel:deployments':
-      await listDeployments();
-      break;
     case 'runs':
     case 'github:runs':
       await listGithubRuns();
@@ -163,7 +111,6 @@ async function main() {
       console.log(`
 🐾 AutoClaw Commands:
   node autoclaw.mjs status               - Check tokens & connection status
-  node autoclaw.mjs vercel:deployments   - List recent Vercel deployments
   node autoclaw.mjs github:runs          - List recent GitHub Actions runs
 `);
       if (command !== 'help') await checkStatus();

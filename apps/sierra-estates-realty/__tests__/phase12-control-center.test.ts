@@ -137,7 +137,7 @@ describe('/api/admin/dashboard inventoryHealth + automationHealth', () => {
                     // Ordered newest-first, as the real started_at DESC query returns.
                     { job: 'sync-leads', status: 'success', finishedAt: daysAgo(0.1), durationMs: 1200, triggerSource: 'github-actions' },
                     { job: 'sync-leads', status: 'failed', finishedAt: daysAgo(0.2), durationMs: null, triggerSource: 'scheduled' },
-                    { job: 'maintenance', status: 'success', finishedAt: daysAgo(1), durationMs: 800, triggerSource: 'vercel-cron' },
+                    { job: 'maintenance', status: 'success', finishedAt: daysAgo(1), durationMs: 800, triggerSource: 'gcp-scheduler' },
                 ],
             },
             { profiles: 3, compounds: 2, failed_orchestrations: 2 },
@@ -204,7 +204,7 @@ describe('/api/admin/dashboard inventoryHealth + automationHealth', () => {
             }
             // automation_runs is readable here — 017 IS applied on this database.
             if (table === 'automation_runs') {
-                return [{ job: 'maintenance', status: 'success', finishedAt: daysAgo(1), durationMs: 10, triggerSource: 'vercel-cron' }];
+                return [{ job: 'maintenance', status: 'success', finishedAt: daysAgo(1), durationMs: 10, triggerSource: 'gcp-scheduler' }];
             }
             return [];
         });

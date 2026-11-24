@@ -119,7 +119,7 @@ async function sendToAdminChat(html: string, plain: string): Promise<AccessReque
         : 'TELEGRAM_ADMIN_CHAT_ID';
     logger.warn(
       `[access-notifier] ${gap} not configured — admin Telegram notification skipped. ` +
-      'The request/decision stays durable in the admin queue; add the secrets in Vercel to arm live alerts.',
+      'The request/decision stays durable in the admin queue; add the secrets in Cloudflare/GitHub Actions to arm live alerts.',
     );
     return { attempted: false, channel: 'log-only', ok: false, error: `${gap} not configured` };
   }

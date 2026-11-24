@@ -12,7 +12,6 @@ deploy/
 ├── logo-mark.png  logo-mark-96.png  logo-gold.png  logo-small.png
 ├── admin/                ← Intelligence OS (same origin, reads live leads)
 │   ├── index.html  firebase.js  firebase-config.js  assets/
-└── vercel.json           ← static, cleanUrls, no build
 ```
 
 **Why files instead of one bundle:** the previous single inlined `index.html` was
@@ -63,36 +62,10 @@ pays nothing for it. Same for Supabase, if you prefer Postgres: fill
 
 ## Deploy to sierra-estates.net
 
-**Option A — drag and drop**
-
-1. <https://vercel.com/new> → bottom of the page → drop this `deploy` folder
-2. Deploy (framework preset **Other**; leave build command and output empty)
-3. Settings → Domains → add `sierra-estates.net` + `www.sierra-estates.net`
-4. DNS: `A @ → 76.76.21.21`, `CNAME www → cname.vercel-dns.com`
-
-Result: `/` client site, `/add-listing` broker form, `/admin` Intelligence OS.
-
-**Option B — GitHub → Vercel (auto-deploy on push)**
-
-`SE-Vercel-deploy` is a Next.js monorepo at its root, so these files must live in
-a subfolder:
-
-```bash
-# from the repo root
-mkdir -p static-portal
-cp -R /path/to/deploy/* static-portal/
-git add static-portal
-git commit -m "Static client site: loader, new logo, lead capture, broker form, admin"
-git push origin main
-```
-
-Then Vercel → New Project → import `SE-Vercel-deploy` → **Root Directory =
-`static-portal`** → Deploy. That creates a second Vercel project beside the
-Next.js one, sharing the repo, and every push redeploys it.
-
-⚠️ `/admin` has **no login**. Put it behind Vercel Password Protection
-(Settings → Deployment Protection) or delete `admin/` before the domain goes
-public — with Firebase wired, staff read leads from Firestore instead.
+Deploy this static portal through the repository's Cloudflare Worker
+configuration in `deploy/wrangler.jsonc`. Production is managed through the
+GitHub Actions Cloudflare workflow and the unified OpenNext Worker. Do not
+create or configure a separate static host project.
 
 ## Regenerating
 

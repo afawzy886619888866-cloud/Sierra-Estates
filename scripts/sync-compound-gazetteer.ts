@@ -18,7 +18,7 @@
  *  - Rows that already carry coordinates are PRESERVED unless --overwrite
  *    (operator-curated pins win over the static list by default).
  *  - Requires SUPABASE_SERVICE_ROLE_KEY; without it the script exits 1 with
- *    the exact Vercel instruction (honest failure, never a silent no-op).
+ *    the exact Cloudflare/GitHub secret instruction (honest failure, never a silent no-op).
  *  - Zones are coarse-but-true district labels sourced from the CompoundsMap
  *    masterplan metadata and the gazetteer notes; unknown → 'Greater Cairo'.
  */
@@ -142,7 +142,7 @@ async function main(): Promise<void> {
 
   if (!SUPABASE_KEY) {
     console.error('❌ SUPABASE_SERVICE_ROLE_KEY is not set — cannot sync the gazetteer.');
-    console.error('   Add it in Vercel (Project → Settings → Environment Variables) or export it locally, then re-run:');
+    console.error('   Set it in GitHub Actions/Cloudflare secrets or export it locally, then re-run:');
     console.error('   pnpm gazetteer:sync');
     process.exit(1);
   }

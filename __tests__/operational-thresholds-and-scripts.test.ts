@@ -112,7 +112,7 @@ describe('Operational Thresholds, System Bounds & Scripts Test Suite', () => {
       const scriptPath = path.join(SCRIPTS_DIR, 'estimate-costs.ts');
       expect(fs.existsSync(scriptPath)).toBe(true);
       const code = fs.readFileSync(scriptPath, 'utf-8');
-      expect(code).toContain('Vercel');
+      expect(code).toContain('Cloudflare Workers');
       expect(code).toContain('Supabase');
     });
   });

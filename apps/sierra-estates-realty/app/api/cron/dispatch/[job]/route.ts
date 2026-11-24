@@ -13,14 +13,14 @@
  *   1. OBSERVABILITY — one automation_runs row per job execution (status,
  *      duration, trigger source, truncated response). Failures additionally
  *      upsert into the failed_orchestrations DLQ; a later success resolves it.
- *   2. DEDUPE — two independent schedulers (Vercel Cron fallback windows +
- *      GitHub Actions granular schedules) may both fire the same job inside a
+ *   2. DEDUPE — two independent schedulers (GitHub Actions granular schedules
+ *      and external cron pings) may both fire the same job inside a
  *      dedupe window; the second invocation records an honest `skipped` run
  *      instead of doing the work twice. `?force=1` bypasses the guard.
  *   3. ISOLATION — each job runs in its own try/catch; one bad job never
  *      aborts the rest of the window.
- *   4. RETRY SIGNAL — HTTP 500 when any job failed, so both Vercel's
- *      scheduler and GHA's `curl --retry` treat the dispatch as failed and
+ *   4. RETRY SIGNAL — HTTP 500 when any job failed, so both external
+ *      schedulers and GHA's `curl --retry` treat the dispatch as failed and
  *      re-run it; the dedupe guard then makes the retry execute ONLY the
  *      jobs that failed.
  *
@@ -29,7 +29,6 @@
  * job handler is called with its own clean URL, exactly like a scheduled call.
  *
  * Scheduling (see .github/workflows/automations.yml):
- *   · Vercel Hobby keeps TWO cron slots: night @ 02:00 UTC, morning @ 06:00 UTC.
  *   · GitHub Actions (canonical): hourly whatsapp-dispatch, 3-hourly timers,
  *     daily windows, plus a manual matrix over every job.
  */

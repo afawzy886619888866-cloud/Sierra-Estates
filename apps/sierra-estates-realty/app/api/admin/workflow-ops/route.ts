@@ -195,7 +195,7 @@ export async function POST(req: NextRequest) {
   }
 
   // 'request' path: DB marker the runner picks up within its 60s poll —
-  // resilient when the control plane is unreachable from Vercel egress.
+  // resilient when the control plane is unreachable from Cloudflare egress.
   if (action === 'request') {
     try {
       await updateRecord('workflows', slug, { last_run_label: 'run-requested' }, 'slug');

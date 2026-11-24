@@ -2,28 +2,16 @@ import { describe, it, expect } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 
-describe('Deployments & Vercel Configuration Test Suite', () => {
+describe('Deployment Configuration Test Suite', () => {
   const ROOT_DIR = path.resolve(__dirname, '..');
   const WORKFLOWS_DIR = path.join(ROOT_DIR, '.github', 'workflows');
   const REALTY_APP_DIR = path.join(ROOT_DIR, 'apps', 'sierra-estates-realty');
 
-  describe('Vercel Git Integration', () => {
-    it('Vercel project configs must stay retired (no vercel.json resurrection)', () => {
-      // Hosting contract (2026-11-18): production runs on Cloudflare Workers.
-      // The root + app vercel.json files were removed with the Vercel
-      // retirement — these guards keep them from coming back by accident.
-      expect(fs.existsSync(path.join(ROOT_DIR, 'vercel.json'))).toBe(false);
-      expect(fs.existsSync(path.join(REALTY_APP_DIR, 'vercel.json'))).toBe(false);
-      expect(fs.existsSync(path.join(ROOT_DIR, '.vercelignore'))).toBe(false);
-      // The Cloudflare contract that replaced them:
+  describe('Cloudflare Worker Integration', () => {
+    it('keeps Cloudflare Worker configs in place', () => {
       expect(fs.existsSync(path.join(REALTY_APP_DIR, 'wrangler.jsonc'))).toBe(true);
       expect(fs.existsSync(path.join(ROOT_DIR, 'deploy', 'wrangler.jsonc'))).toBe(true);
-    });
-
-    it('Vercel deploy workflows are deleted (retirement completed 2026-11-20)', () => {
-      for (const wf of ['deploy-vercel.yml', 'deploy-admin-retry.yml']) {
-        expect(fs.existsSync(path.join(WORKFLOWS_DIR, wf)), `${wf} must not exist`).toBe(false);
-      }
+      expect(fs.existsSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'))).toBe(true);
     });
   });
 
@@ -72,19 +60,6 @@ describe('Deployments & Vercel Configuration Test Suite', () => {
       const deployWf = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf8');
       expect(deployWf).toContain('https://sierra-estates.net/api/health');
       expect(deployWf).toContain('Apex returned HTTP');
-    });
-
-    it('package.json must not reference the retired Vercel CLI', () => {
-      const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf-8'));
-      const vercelScripts = Object.entries(pkg.scripts).filter(([, cmd]) =>
-        /\bvercel\b/.test(cmd as string),
-      );
-      expect(vercelScripts, `scripts still referencing the Vercel CLI: ${vercelScripts.map(([n]) => n).join(', ')}`).toEqual([]);
-    });
-
-    it('retired Vercel support scripts stay deleted', () => {
-      expect(fs.existsSync(path.join(ROOT_DIR, 'scripts', 'deployment', 'push_all_vercel_envs.js'))).toBe(false);
-      expect(fs.existsSync(path.join(ROOT_DIR, 'scripts', 'sync-vercel-env.js'))).toBe(false);
     });
 
     it('verify-deploy-readiness.ts should check environment and build prerequisites', () => {

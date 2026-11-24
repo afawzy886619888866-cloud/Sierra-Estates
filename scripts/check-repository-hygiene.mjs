@@ -8,7 +8,6 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const generatedDirectories = [
   '.next',
   '.turbo',
-  '.vercel',
   'node_modules',
   'dist',
   'coverage',

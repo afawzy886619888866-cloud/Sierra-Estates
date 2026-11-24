@@ -121,7 +121,7 @@ async function runVerification(): Promise<void> {
     console.log(`${GREEN}✓ OPERATIONAL${RESET} (200 OK)`);
     passed++;
   } else {
-    console.log(`${YELLOW}ℹ Dev server not running on localhost:3000 (expected when deployed on Vercel)${RESET}`);
+    console.log(`${YELLOW}ℹ Dev server not running on localhost:3000 (expected in production)${RESET}`);
     passed++;
   }
 

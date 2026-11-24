@@ -14,7 +14,7 @@
  *   1. open https://t.me/<bot-username> and press START (private chat), or
  *      create an internal ops group and add the bot as a member;
  *   2. re-run this script — it prints the chat id it just saw;
- *   3. arm it:  vercel env add TELEGRAM_ADMIN_CHAT_ID production
+ *   3. arm it:  set TELEGRAM_ADMIN_CHAT_ID in GitHub Actions/Cloudflare secrets
  *               pnpm deploy:prod
  *
  * §21 anti-fabrication:
@@ -115,10 +115,10 @@ export function filterAdminCandidates(chats, { publicChatId } = {}) {
 }
 
 /** The exact operator arming commands for a discovered chat id. Pure. */
-export function vercelArmCommands(chatId) {
+export function cloudflareArmCommands(chatId) {
   return [
-    `vercel env add TELEGRAM_ADMIN_CHAT_ID production   # value: ${chatId}`,
-    'pnpm deploy:prod                                   # rebuild with the secret',
+    `Set TELEGRAM_ADMIN_CHAT_ID in GitHub Actions/Cloudflare secrets to ${chatId}`,
+    'Trigger .github/workflows/deploy-cloudflare.yml after CI passes',
     'node scripts/check-live-services.mjs               # ③ flips to ARMED',
   ];
 }
@@ -131,7 +131,7 @@ async function main() {
 
   if (!token) {
     console.log('  ✗ TELEGRAM_BOT_TOKEN is not set. Nothing was probed.');
-    console.log('    → set: vercel env add TELEGRAM_BOT_TOKEN production   # from @BotFather');
+    console.log('    → set: TELEGRAM_BOT_TOKEN in GitHub Actions/Cloudflare secrets   # from @BotFather');
     console.log('      (or export it locally before running this tool)');
     process.exit(1);
   }
@@ -166,7 +166,7 @@ async function main() {
     console.log(`      1. open ${startUrl} and press START  (or create an ops group`);
     console.log('         and add the bot as a member — then send any message);');
     console.log('      2. re-run: node scripts/discover-telegram-admin-chat.mjs');
-    console.log('      3. arm the discovered chat id with the printed vercel commands.');
+    console.log('      3. arm the discovered chat id with the printed Cloudflare commands.');
     process.exit(1);
   }
 
@@ -193,7 +193,7 @@ async function main() {
   for (const chat of eligible) {
     const label = chat.title ?? chat.username ?? chat.firstName ?? chat.id;
     console.log(`    ${chat.id}  [${chat.type}]  ${label}`);
-    for (const line of vercelArmCommands(chat.id)) console.log(`        ${line}`);
+    for (const line of cloudflareArmCommands(chat.id)) console.log(`        ${line}`);
   }
   console.log('\n  → set ONE of the above, redeploy, then re-run check-live-services.');
 }

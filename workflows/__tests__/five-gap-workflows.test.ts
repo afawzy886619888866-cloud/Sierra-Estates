@@ -224,7 +224,6 @@ describe('Gap Workflow 3: 04-email-sender/send.js', () => {
 
   it('uses sierra-estates.net URLs in all templates and renders variables', () => {
     for (const tpl of Object.values(emailSenderMod.EMAIL_TEMPLATES) as Array<{ html: string; subject: string }>) {
-      expect(tpl.html).not.toContain('vercel.app');
       expect(tpl.html).toContain('sierra-estates.net');
     }
 

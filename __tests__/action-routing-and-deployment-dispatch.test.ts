@@ -181,9 +181,8 @@ describe('Action Routing & Deployment Dispatch Test Suite', () => {
   // ==========================================================================
   describe('5. Automations & Cron Dispatch', () => {
     it('all GitHub Actions cron schedules map to the implemented, auth-gated dispatcher route', () => {
-      // 2026-11: the Vercel cron fallback windows are retired with
-      // vercel.json; scheduling lives in automations.yml, which calls the
-      // Phase 11 dispatcher for each window/job target with Bearer CRON_SECRET.
+      // Scheduling lives in automations.yml, which calls the Phase 11
+      // dispatcher for each window/job target with Bearer CRON_SECRET.
       const wfPath = path.join(ROOT_DIR, '.github', 'workflows', 'automations.yml');
       const wf = fs.readFileSync(wfPath, 'utf-8');
       expect(wf).toContain('SITE_URL: https://sierra-estates.net');
