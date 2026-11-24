@@ -43,6 +43,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # exact-SHA CI gate queries workflow runs with GITHUB_TOKEN
 
 concurrency:
   group: deploy-cloudflare-production
