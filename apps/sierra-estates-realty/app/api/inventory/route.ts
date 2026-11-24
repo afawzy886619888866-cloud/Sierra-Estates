@@ -68,6 +68,10 @@ function deriveSegment(
 // In-memory cache for Supabase listings to ensure ultra-fast responses (1-2ms)
 // and avoid hitting Supabase rate limits or cold-start timeouts.
 let cachedSupabaseListings: { data: InventoryResponse; expiresAt: number } | null = null;
+const cachedCompoundListings = new Map<
+  string,
+  { data: InventoryResponse; expiresAt: number }
+>();
 const CACHE_TTL_MS = 60 * 1000; // 60 seconds
 
 // STALE-SERVE (2026-11-13): the last fully successful payload is kept beyond its
@@ -83,6 +87,7 @@ const STALE_SERVE_MS = 10 * 60 * 1000; // 10 minutes
 
 export function bustInventoryCache(): void {
   cachedSupabaseListings = null;
+  cachedCompoundListings.clear();
   // Cache-bust is an admin "this data changed NOW" signal — holding the old
   // payload as the stale-serve fallback would re-serve exactly the rows the
   // bust intends to refresh, so it drops together with the live cache.
@@ -107,6 +112,13 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
   const isAll = !compoundQuery;
   if (process.env.NODE_ENV !== "test" && isAll && cachedSupabaseListings && Date.now() < cachedSupabaseListings.expiresAt) {
     return cachedSupabaseListings.data;
+  }
+  if (compoundQuery) {
+    const compoundKey = compoundQuery.trim().toLowerCase();
+    const compoundCache = cachedCompoundListings.get(compoundKey);
+    if (compoundCache && Date.now() < compoundCache.expiresAt) {
+      return compoundCache.data;
+    }
   }
   try {
     const supabase = getSupabase();
@@ -337,6 +349,11 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
           expiresAt: Date.now() + CACHE_TTL_MS,
         };
         lastGoodListings = { data: res, fetchedAt: Date.now() };
+      } else if (compoundQuery && !partial) {
+        cachedCompoundListings.set(compoundQuery.trim().toLowerCase(), {
+          data: res,
+          expiresAt: Date.now() + CACHE_TTL_MS,
+        });
       }
       return res;
     }
@@ -577,6 +594,8 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
   cachedSupabaseListings = null;
+  cachedCompoundListings.clear();
+  lastGoodListings = null;
   logger.info('[inventory:DELETE] In-memory cache cleared by admin signal');
   return NextResponse.json({ ok: true, message: 'Inventory cache cleared' });
 }
