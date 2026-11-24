@@ -27,6 +27,19 @@ name: Deploy Cloudflare (Unified · sierra-estates)
 # dispatch is required, and the gate job still verifies CI for the exact SHA.
 on:
   workflow_dispatch:
+    inputs:
+      sync_runtime_secrets:
+        description: 'Explicitly refresh runtime secrets from GitHub (otherwise preserve live values)'
+        type: boolean
+        default: false
+      repair_custom_domains:
+        description: 'Explicitly repair Worker custom-domain bindings'
+        type: boolean
+        default: false
+      repair_mail_dns:
+        description: 'Explicitly rewrite mail DNS records (not needed for code deploy)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -185,7 +198,7 @@ jobs:
             echo "- Minified \`handler.mjs\` size: **$HANDLER_SIZE**" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Deploy unified worker sierra-estates & sync runtime secrets
+      - name: Deploy unified worker sierra-estates (preserve runtime configuration)
         working-directory: apps/sierra-estates-realty
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -229,7 +242,12 @@ jobs:
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
         run: |
           set -euo pipefail
-          npx wrangler deploy --name "$CF_WORKER_NAME"
+          npx wrangler deploy --name "$CF_WORKER_NAME" --keep-vars
+          if [ "${{ inputs.sync_runtime_secrets }}" != "true" ]; then
+            echo "Preserving current runtime secrets; explicit secret sync was not requested."
+            exit 0
+          fi
+          trap 'rm -f /tmp/cf-secrets-clean.json' EXIT
           jq -n '
             {
               NEXT_PUBLIC_SUPABASE_URL: env.NEXT_PUBLIC_SUPABASE_URL,
@@ -275,11 +293,11 @@ jobs:
               UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN
             } | with_entries(select(.value != null and .value != ""))
           ' > /tmp/cf-secrets-clean.json
-          npx wrangler secret bulk /tmp/cf-secrets-clean.json --name "$CF_WORKER_NAME" || \
-            echo "::warning::secret bulk sync failed for $CF_WORKER_NAME — deployment stands, sync manually with 'wrangler secret bulk'."
+          npx wrangler secret bulk /tmp/cf-secrets-clean.json --name "$CF_WORKER_NAME"
           rm -f /tmp/cf-secrets-clean.json
 
-      - name: Verify custom domains on sierra-estates
+      - name: Repair custom domains on sierra-estates (explicit opt-in)
+        if: ${{ inputs.repair_custom_domains }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -300,7 +318,8 @@ jobs:
             echo "Custom domain $HOST -> $CF_WORKER_NAME: HTTP $HTTP_CODE"
           done
 
-      - name: Set mail CNAME records to DNS-only
+      - name: Set mail CNAME records to DNS-only (explicit opt-in)
+        if: ${{ inputs.repair_mail_dns }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
