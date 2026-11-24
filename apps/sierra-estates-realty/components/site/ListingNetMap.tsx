@@ -23,6 +23,7 @@ import AvailabilityInquiryModal from './AvailabilityInquiryModal';
 import { NEW_CAIRO_COMPOUNDS } from '@/components/Maps/compounds-data';
 import type { MapUnitPin } from '@/components/Maps/LiveMap';
 import { unitMatchesCondition } from '@/lib/site/smart-search';
+import { fetchInventory } from '@/lib/client/inventory-fetch';
 
 // Dynamic import for Leaflet map to ensure 100% SSR safety in Next.js
 const LiveMap = dynamic(() => import('@/components/Maps/LiveMap'), {
@@ -163,8 +164,7 @@ function ListingNetMapContent({
   // Fetch all inventory units
   useEffect(() => {
     let active = true;
-    fetch('/api/inventory')
-      .then((res) => res.json())
+    fetchInventory<{ units: NetUnit[] }>()
       .then((data) => {
         if (!active) return;
         if (data && Array.isArray(data.units)) {
