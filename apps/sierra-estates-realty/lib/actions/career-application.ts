@@ -30,6 +30,7 @@ export interface CareerFormState {
   message: string;
   fieldErrors?: Record<string, string>;
   appId?: string;
+  delivery?: { sheet: boolean; telegram: boolean; statusRecorded: boolean };
 }
 
 export const initialCareerFormState: CareerFormState = { status: 'idle', message: '' };
@@ -218,7 +219,8 @@ export async function submitCareerApplication(
   // 2. Google Sheets `Careers_Applicants` (scorecard columns, tab
   //    auto-created). App_ID is the sheet key.
   const appCode = `APP-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${appId.slice(0, 8).toUpperCase()}`;
-  const sheetSync = await appendToManagedTab({
+  let sheetSync: { ok: boolean } = { ok: false };
+  try { sheetSync = await appendToManagedTab({
     tab: SHEET_TABS.careersApplicants,
     headers: SHEET_HEADERS.careersApplicants,
     values: [
@@ -236,7 +238,7 @@ export async function submitCareerApplication(
       'New',
       data.pitch.slice(0, 1000),
     ],
-  });
+  }); } catch { logger.warn('[careers/apply] Sheet delivery failed after application saved.'); }
   if (sheetSync.ok) {
     try {
       await updateRecord('career_applications', appId, {
@@ -248,7 +250,8 @@ export async function submitCareerApplication(
   }
 
   // 3. Instant Telegram HR alert.
-  const telegram = await sendTelegramNotification(
+  let telegram: { ok: boolean; error?: string } = { ok: false };
+  try { telegram = await sendTelegramNotification(
     formatCareerApplicantMessage({
       appId: appCode,
       fullName: data.fullName,
@@ -262,15 +265,24 @@ export async function submitCareerApplication(
       pitch: data.pitch,
     }),
     { role: 'hr' },
-  );
+  ); } catch { logger.warn('[careers/apply] HR alert failed after application saved.'); }
   if (!telegram.ok) {
     // Non-fatal for the applicant — the application is already persisted.
     logger.warn(`[careers/apply] Telegram HR alert skipped: ${telegram.error}`);
   }
 
+  let statusRecorded = true;
+  const deliveryNote = `[Delivery] Sheet: ${sheetSync.ok ? 'delivered' : 'pending'}; HR alert: ${telegram.ok ? 'delivered' : 'pending'}.`;
+  try {
+    await updateRecord('career_applications', appId, { stageNotes: `${data.pitch}\n\n${deliveryNote}` });
+  } catch {
+    statusRecorded = false;
+    logger.error(`[careers/apply] Delivery status could not be recorded for application ${appId}`);
+  }
   return {
-    status: 'success',
+    status: 'success', // application is saved, never invite a duplicate submission
     appId: appCode,
-    message: `Application received — your reference is ${appCode}. Our HR team reviews every application within 48 hours.`,
+    delivery: { sheet: sheetSync.ok, telegram: telegram.ok, statusRecorded },
+    message: `Application saved. Your reference is ${appCode}. Do not submit it again.`,
   };
 }
