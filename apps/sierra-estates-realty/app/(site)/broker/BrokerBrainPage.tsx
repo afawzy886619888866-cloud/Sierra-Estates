@@ -48,7 +48,14 @@ const QUICK_PROMPTS = [
 
 // ── Markdown-lite renderer ────────────────────────────────────────────────
 function renderMarkdown(text: string) {
-  return text
+  // Escape HTML first: msg.content is LLM/user-influenced and is injected via
+  // dangerouslySetInnerHTML, so raw tags/attributes must never survive.
+  const escaped = String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+  return escaped
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.*?)\*/g, '<em>$1</em>')
     .replace(/^(\d+)\.\s/gm, '<span class="br-num">$1.</span> ')

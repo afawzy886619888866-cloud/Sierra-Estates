@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import '../../site-styles/properties.css';
 import '../../site-styles/verified-collection.css';
-import PropertiesPage from './PropertiesPage';
+import PropertiesCatalog from './PropertiesCatalog';
 import VerifiedCollection from '@/components/site/VerifiedCollection';
 import LeadForm from '@/components/LeadForm';
 import { createClient } from '../../../utils/supabase/server';
@@ -78,7 +78,7 @@ export default async function Page() {
           </div>
         </div>
       </section>
-      <PropertiesPage />
+      <PropertiesCatalog />
     </>
   );
 }

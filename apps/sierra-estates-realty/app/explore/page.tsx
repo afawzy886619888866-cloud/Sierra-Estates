@@ -1,5 +1,5 @@
 import '../client/houzez.css';
-import ExplorePortal from '../client/ExplorePortal';
+import ExploreClient from './ExploreClient';
 
 export const metadata = {
   title: 'Sierra Estates · 3D Explorer',
@@ -8,5 +8,5 @@ export const metadata = {
 };
 
 export default function ExplorePage() {
-  return <ExplorePortal />;
+  return <ExploreClient />;
 }
