@@ -37,7 +37,8 @@ import { appendToExcelInventory } from "@/lib/services/ExcelInventoryService";
 import { scrubOwnerContactText } from "@/lib/server/owner-privacy";
 import { getCompoundGisData } from "@/lib/gis/compound-polygons";
 import type { InventoryResponse, InventoryUnit } from "@/lib/inventory/types";
-import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { verifyRequest, verifyInventoryAgentOrAdmin, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { safeEqual } from '@/lib/auth';
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -583,19 +584,19 @@ export async function GET(request: Request) {
  * Internal cache-bust hook. Called by admin mutations (listing status changes,
  * sheet-webhook write-backs) to clear the in-memory TTL cache immediately
  * without waiting for the 60-second natural expiry.
- * Security: requires the last 12 chars of SUPABASE_SERVICE_ROLE_KEY in x-admin-secret header.
+ * Security: admin session or dedicated internal secret. Never use a fragment of a DB key.
  */
 export async function DELETE(request: Request) {
-  const __auth = await verifyRequest(request as import('next/server').NextRequest);
-  if (!__auth.authenticated) return unauthorizedResponse();
-  const secret = request.headers.get('x-admin-secret');
-  const expected = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').slice(-12);
-  if (!secret || !expected || secret !== expected) {
-    return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+  const secret = request.headers.get('x-sbr-secret-key') || '';
+  const expected = process.env.SBR_SECRET_KEY || '';
+  const secretOk = Boolean(expected && safeEqual(secret, expected));
+  if (!secretOk) {
+    const staff = await verifyInventoryAgentOrAdmin(request as import('next/server').NextRequest);
+    if (!staff.authenticated || staff.access !== 'admin') {
+      return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+    }
   }
-  cachedSupabaseListings = null;
-  cachedCompoundListings.clear();
-  lastGoodListings = null;
+  bustInventoryCache();
   logger.info('[inventory:DELETE] In-memory cache cleared by admin signal');
   return NextResponse.json({ ok: true, message: 'Inventory cache cleared' });
 }

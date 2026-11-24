@@ -16,17 +16,16 @@ name: Deploy Cloudflare (Unified · sierra-estates)
 #   notice while bundle-reduction work shrinks `.open-next/.../handler.mjs`.
 #
 # Enhancements:
-#   - Clean trigger: runs ONLY after CI completes (`workflow_run`) or manual `workflow_dispatch`
+#   - Manual production approval gate: workflow_dispatch only after CI succeeds on main
 #     (no redundant failed-gate runs on raw pushes).
 #   - Next.js `.next/cache` caching for faster OpenNext builds.
 #   - Strict single-project lock: ONLY updates existing `sierra-estates` and REFUSES to create
 #     any brand-new Cloudflare Worker unless secret `ALLOW_CREATE_NEW_WORKER=true` is set.
 #   - Full 4-endpoint live verification asserting real HTML + healthy `/api/health` + Access on admin.
 
+# Human gate: merging a PR never deploys. A separate authorized manual
+# dispatch is required, and the gate job still verifies CI for the exact SHA.
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
   workflow_dispatch:
 
 permissions:

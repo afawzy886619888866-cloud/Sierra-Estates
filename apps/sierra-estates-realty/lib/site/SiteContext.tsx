@@ -23,11 +23,13 @@ const SiteCtx = createContext<SiteState | null>(null);
 export function SiteProvider({
   children,
   defaultTheme = 'light',
+  defaultLang = 'en',
 }: {
   children: React.ReactNode;
   defaultTheme?: Theme;
+  defaultLang?: Lang;
 }) {
-  const [lang, setLang] = useState<Lang>('en');
+  const [lang, setLang] = useState<Lang>(defaultLang);
   const [theme, setTheme] = useState<Theme>(defaultTheme);
 
   // Read persisted theme/language before the browser paints so users with a
