@@ -274,7 +274,8 @@ export async function submitCareerApplication(
   let statusRecorded = true;
   const deliveryNote = `[Delivery] Sheet: ${sheetSync.ok ? 'delivered' : 'pending'}; HR alert: ${telegram.ok ? 'delivered' : 'pending'}.`;
   try {
-    await updateRecord('career_applications', appId, { stageNotes: `${data.pitch}\n\n${deliveryNote}` });
+    const recorded = await updateRecord('career_applications', appId, { stageNotes: `${data.pitch}\n\n${deliveryNote}` });
+    if (!recorded) throw new Error('Application status row was not updated.');
   } catch {
     statusRecorded = false;
     logger.error(`[careers/apply] Delivery status could not be recorded for application ${appId}`);
