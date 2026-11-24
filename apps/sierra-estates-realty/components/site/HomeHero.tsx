@@ -145,7 +145,7 @@ export default function HomeHero() {
           {s.href ? (
             <div style={{ marginTop: '22px', display: 'flex', gap: '14px', flexWrap: 'wrap', ...captionStyle }}>
               <Link
-                href={isAr ? `/ar${s.href}` : s.href}
+                href={cur === 0 ? '/master-map' : (isAr ? `/ar${s.href}` : s.href)}
                 className="btn-hero-cinematic group"
               >
                 <span>{isAr ? (s.ctaAr || 'عرض تفاصيل المشروع') : (s.cta || 'Explore Project Evidence')}</span>
@@ -154,10 +154,10 @@ export default function HomeHero() {
                 </span>
               </Link>
               <Link
-                href={isAr ? `/ar${s.href}/inventory` : `${s.href}/inventory`}
+                href={cur === 0 ? '/properties' : (isAr ? `/ar${s.href}/inventory` : `${s.href}/inventory`)}
                 className="btn-hero-secondary group"
               >
-                <span>{isAr ? 'الوحدات المتاحة والأسعار' : 'Available Inventory & Yields'}</span>
+                <span>{isAr ? 'الوحدات المتاحة والأسعار' : 'Available properties'}</span>
                 <span className="btn-icon-capsule-glass">
                   <Sparkles className="i transition-transform duration-300 group-hover:scale-110" style={{ width: 14, height: 14 }} />
                 </span>
