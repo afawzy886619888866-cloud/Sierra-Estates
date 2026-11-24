@@ -658,6 +658,7 @@ function ListingNetMapContent({
             </div>
             <div className="h-130 rounded-2xl overflow-hidden border border-white/10 shadow-xl bg-[#080d18]">
               <LiveMap
+                sourceInventory={allUnits}
                 mode="dark"
                 lang="ar"
                 onSelectCompound={(c) => setSelectedCompound(c.nameEn)}
