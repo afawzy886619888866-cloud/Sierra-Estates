@@ -160,7 +160,7 @@ export async function POST(request: Request) {
       'New',
       applicationNotes.slice(0, 4000),
     ],
-  });
+  }).catch(() => ({ ok: false as const, error: 'Sheet sync unavailable after save' }));
   if (sheetSync.ok) {
     try {
       await updateRecord('career_applications', applicationId, {
@@ -188,7 +188,7 @@ export async function POST(request: Request) {
       pitch: applicationNotes || null,
     }),
     { role: 'hr' },
-  );
+  ).catch(() => ({ ok: false as const, error: 'HR notification unavailable after save' }));
   if (!telegram.ok) {
     logger.warn(`[careers/apply] Telegram HR alert skipped: ${telegram.error}`);
   }
