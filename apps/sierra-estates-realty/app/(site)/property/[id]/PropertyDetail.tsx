@@ -31,6 +31,8 @@ export default function PropertyDetail({ id }: { id: string }) {
   useEffect(() => {
     let cancelled = false;
     setLoadFailed(false);
+    setLoadingLive(true);
+    setLiveUnit(null);
     fetch(`/api/listings/${encodeURIComponent(String(id))}`)
       .then((r) => {
         if (r.status === 404) return null;
@@ -50,7 +52,8 @@ export default function PropertyDetail({ id }: { id: string }) {
           beds: u.beds ?? 0,
           bath: u.bath ?? 0,
           area: u.area ?? u.areaSqm ?? 0,
-          egpM: price > 0 ? Number((price / 1_000_000).toFixed(1)) : 0,
+          price, // Preserve the exact source asking amount, especially monthly rent.
+          egpM: price > 0 ? price / 1_000_000 : 0,
           usd: price > 0 ? (mode === 'rent' ? Math.round(price / 50) : Math.round(price / 48.5)) : 0,
           ai: Number(u.ai ?? 0),
           tag: u.tag || (mode === 'rent' ? 'Rent' : 'Sale'),
