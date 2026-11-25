@@ -6,6 +6,29 @@ export const dynamic = 'force-dynamic';
 // Public columns only. RLS and explicit publication predicates both apply.
 const COLUMNS = 'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,updated_at';
 const FILTERS = ['compound', 'segment', 'mode', 'status', 'sheetOnly', 'withPhotoOnly'] as const;
+const COMPOUNDS_TTL_MS = 5 * 60 * 1000;
+let compoundCache: { rows: any[]; expiresAt: number } | null = null;
+let compoundInFlight: Promise<any[]> | null = null;
+
+async function loadPublicCompounds(db: ReturnType<typeof getSupabase>): Promise<any[]> {
+  const now = Date.now();
+  if (compoundCache && compoundCache.expiresAt > now) return compoundCache.rows;
+  if (compoundInFlight) return compoundInFlight;
+  compoundInFlight = db
+    .from('compounds')
+    .select('name,lat,lng,zone')
+    .limit(1000)
+    .then((result: { data?: any[]; error?: unknown }) => {
+      const rows = result.error ? [] : result.data ?? [];
+      compoundCache = { rows, expiresAt: Date.now() + COMPOUNDS_TTL_MS };
+      return rows;
+    })
+    .finally(() => {
+      compoundInFlight = null;
+    });
+  return compoundInFlight;
+}
+
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const size = Number(params.get('pageSize') ?? 50);
@@ -33,8 +56,8 @@ export async function GET(request: Request) {
     if (result.error || !Array.isArray(result.data)) throw new Error('Inventory page unavailable');
     const raw = result.data.slice(0, size);
     const more = result.data.length > size;
-    const compounds = await db.from('compounds').select('name,lat,lng,zone').limit(1000);
-    let units = mapPublicInventoryPage(raw, compounds.error ? [] : compounds.data ?? []);
+    const compounds = await loadPublicCompounds(db);
+    let units = mapPublicInventoryPage(raw, compounds);
     // Non-indexed/display filters apply within this bounded page; an empty page
     // is NOT end-of-feed. The next cursor always derives from raw rows.
     units = units.filter(u => (!filters.segment || filters.segment === 'all' || u.segment === filters.segment)
