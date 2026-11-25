@@ -98,3 +98,5 @@
 [data-theme="light"] .se-site:has(#interactive-map) .nav .menu a.active{color:#8f7733;background:rgba(209,194,146,.22)}
 [data-theme="light"] .se-site:has(#interactive-map) .nav .brand small,
 [data-theme="light"] .se-site:has(#interactive-map) .nav .brand .sub{color:#6f6a5b}
+[data-theme="light"] .se-site:has(#interactive-map) .nav :where(a,span,b,small,button,svg):not(.req-now-btn):not(.pill-badge):not(.add-listing-btn){color:#17150f}
+[data-theme="light"] .se-site:has(#interactive-map) .nav .req-now-btn{color:#17150f}
