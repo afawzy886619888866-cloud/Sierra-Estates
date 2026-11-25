@@ -1,119 +1,23 @@
 'use client';
-
-/** Port of deploy/roi.html — ROI forecaster over the compound table. */
 import React, { useMemo, useState } from 'react';
 import AiToolPage from '@/components/site/AiToolPage';
-import { Reveal } from '@/components/site/Reveal';
 import { useSite } from '@/lib/site/SiteContext';
-import { HZDATA } from '@/lib/site/data';
-
-interface Row { n: string; z: string; priceM: number; rent: number; ai: number; g: string }
-
+import { calculateRoi } from '@/lib/site/roi-calculator';
 export default function RoiPage() {
   const { isAr } = useSite();
-  const compounds = HZDATA.compounds as Row[];
-
-  const [horizon, setHorizon] = useState(5);
-  const [zone, setZone] = useState('all');
-
-  const zones = useMemo(() => ['all', ...Array.from(new Set(compounds.map((c) => c.z)))], [compounds]);
-
-  const ranked = useMemo(() => {
-    return compounds
-      .filter((c) => zone === 'all' || c.z === zone)
-      .map((c) => {
-        const growth = parseFloat(String(c.g).replace(/[^\d.]/g, '')) || 0;
-        const annualRent = c.rent * 12;                 // USD/yr
-        const priceUsd = (c.priceM * 1_000_000) / 50;   // rough EGP→USD
-        const yieldPct = priceUsd ? (annualRent / priceUsd) * 100 : 0;
-        const projected = c.priceM * Math.pow(1 + growth / 100, horizon);
-        const totalReturn = ((projected - c.priceM) / c.priceM) * 100 + yieldPct * horizon;
-        return { ...c, growth, yieldPct, projected, totalReturn };
-      })
-      .sort((a, b) => b.totalReturn - a.totalReturn);
-  }, [compounds, zone, horizon]);
-
-  const top = ranked.slice(0, 12);
-
-  return (
-    <AiToolPage
-      crumb={isAr ? 'توقّع العائد' : 'ROI Forecaster'}
-      title={isAr ? 'توقّع عائد الاستثمار' : 'ROI Forecaster'}
-      sub={
-        isAr
-          ? 'رتّب كمبوندات القاهرة الجديدة حسب العائد المتوقع — نمو رأس المال زائد العائد الإيجاري.'
-          : 'Rank New Cairo compounds by projected return — capital growth plus rental yield.'
-      }
-    >
-      <section className="block">
-        <div className="wrap">
-          <div className="af-bar rv">
-            <div className="af-group">
-              <span className="af-label">{isAr ? 'المدة' : 'Horizon'}</span>
-              <div className="af-chips">
-                {[3, 5, 7, 10].map((h) => (
-                  <button
-                    key={h}
-                    type="button"
-                    className={`af-chip${horizon === h ? ' on' : ''}`}
-                    onClick={() => setHorizon(h)}
-                  >
-                    {h} {isAr ? 'سنوات' : 'yrs'}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="af-group">
-              <span className="af-label">{isAr ? 'المنطقة' : 'Zone'}</span>
-              <div className="af-chips">
-                {zones.map((z) => (
-                  <button
-                    key={z}
-                    type="button"
-                    className={`af-chip${zone === z ? ' on' : ''}`}
-                    onClick={() => setZone(z)}
-                  >
-                    {z === 'all' ? (isAr ? 'الكل' : 'All') : z}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <span className="af-count"><b>{ranked.length}</b> {isAr ? 'كمبوند' : 'compounds'}</span>
-          </div>
-
-          <Reveal className="roi-table">
-            <div className="roi-table-head">
-              <h3>{isAr ? 'أعلى عائد متوقع' : 'Highest projected return'}</h3>
-              <span className="live">{isAr ? 'مباشر' : 'Live'}</span>
-            </div>
-            {top.map((c, i) => (
-              <div className="roi-row" key={c.n}>
-                <span className="roi-rank">{i + 1}</span>
-                <div>
-                  <div className="roi-comp">{c.n}</div>
-                  <div className="roi-zone">{c.z}</div>
-                </div>
-                <div>
-                  <div className="roi-comp">EGP {c.priceM}M → {c.projected.toFixed(1)}M</div>
-                  <div className="roi-zone">
-                    {isAr ? 'نمو' : 'growth'} {c.g} · {isAr ? 'عائد' : 'yield'} {c.yieldPct.toFixed(1)}%
-                  </div>
-                </div>
-                <div style={{ textAlign: 'end' }}>
-                  <b style={{ color: '#1e8b7a', fontSize: 16 }}>+{c.totalReturn.toFixed(0)}%</b>
-                  <div className="roi-zone">{horizon}{isAr ? ' سنوات' : 'y total'}</div>
-                </div>
-              </div>
-            ))}
-          </Reveal>
-
-          <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 14, maxWidth: '70ch' }}>
-            {isAr
-              ? 'التقديرات إرشادية ومبنية على متوسطات السوق ومعدلات النمو المعلنة، وليست نصيحة استثمارية.'
-              : 'Projections are indicative, based on published growth rates and market averages — not investment advice.'}
-          </p>
-        </div>
-      </section>
-    </AiToolPage>
-  );
+  const [values,setValues] = useState({price:'',monthlyRent:'',annualCosts:'',annualGrowthPct:'',years:''});
+  const labels = isAr ? {price:'سعر الشراء (جنيه)',monthlyRent:'الإيجار الشهري (جنيه)',annualCosts:'المصاريف السنوية (جنيه)',annualGrowthPct:'افتراض النمو السنوي (%)',years:'مدة الاستثمار (سنوات)'} : {price:'Purchase price (EGP)',monthlyRent:'Monthly rent (EGP)',annualCosts:'Annual costs (EGP)',annualGrowthPct:'Assumed annual growth (%)',years:'Investment horizon (years)'};
+  const result=useMemo(()=>{if(Object.values(values).some(v=>v.trim()===''))return null;try{return calculateRoi({ price: Number(values.price), monthlyRent: Number(values.monthlyRent), annualCosts: Number(values.annualCosts), annualGrowthPct: Number(values.annualGrowthPct), years: Number(values.years) });}catch{return null}},[values]);
+  const money=(n:number)=>new Intl.NumberFormat(isAr?'ar-EG':'en-EG',{maximumFractionDigits:0}).format(n);
+  return <AiToolPage crumb={isAr?'حاسبة العائد':'ROI calculator'} title={isAr?'الأرقام منك. الحساب واضح.':'Your assumptions. Clear calculations.'} sub={isAr?'حاسبة سيناريو بالجنيه المصري، وليست توقعاً للسوق أو تقييماً للعقار.':'An EGP scenario calculator, not a market forecast or property valuation.'}>
+    <section className="wrap" style={{paddingBlock:40,maxWidth:1000}}><div className="se-careers-grid"><div className="se-careers-panel"><h2>{isAr?'أدخل افتراضاتك':'Enter your assumptions'}</h2><p>{isAr?'املأ كل الحقول بنفسك، بما فيها الصفر. أضف الصيانة والضرائب وفترات الشغور إلى المصاريف السنوية.':'Fill every field yourself, including zero values. Include maintenance, taxes and vacancy allowance in annual costs.'}</p>{(Object.keys(values) as Array<keyof typeof values>).map(k=><label key={k} style={{display:'block',marginBlock:18}}>{labels[k]}<input type="number" required value={values[k]} min={k==='annualGrowthPct'?-100:k==='price'||k==='years'?1:0} max={k==='years'?50:k==='annualGrowthPct'?100:undefined} step={k==='years'?1:'any'} onChange={e=>setValues(v=>({...v,[k]:e.target.value}))} style={{display:'block',width:'100%',padding:12,marginTop:8,border:'1px solid var(--line)',borderRadius:6,color:'var(--ink)',background:'var(--surface-2)'}} /></label>)}</div><div className="se-careers-panel" aria-live="polite"><h2>{isAr?'نتيجة السيناريو':'Scenario result'}</h2>{result?<dl>{[
+      [isAr?'العائد الإيجاري الإجمالي':'Gross rental yield',`${result.grossYield.toFixed(2)}%`],
+      [isAr?'العائد الإيجاري الصافي':'Net rental yield',`${result.netYield.toFixed(2)}%`],
+      [isAr?'صافي الإيجار السنوي':'Annual net rent',`${money(result.annualNet)} EGP`],
+      [isAr?'قيمة البيع المفترضة':'Assumed resale value',`${money(result.futureValue)} EGP`],
+      [isAr?'الربح الكلي المفترض':'Assumed total profit',`${money(result.profit)} EGP`],
+      [isAr?'العائد الكلي خلال المدة':'Total return over horizon',`${result.totalReturn.toFixed(2)}%`],
+      [isAr?'استرداد السعر من الإيجار فقط':'Rent-only payback',result.paybackYears===null?(isAr?'غير متحقق بإيجار صافٍ غير موجب':'Not reached with non-positive net rent'):`${result.paybackYears.toFixed(1)} ${isAr?'سنة':'years'}`],
+    ].map(([label,value])=><div key={label} style={{paddingBlock:13,borderBottom:'1px solid var(--line)'}}><dt style={{fontSize:13,color:'var(--muted)'}}>{label}</dt><dd style={{margin:0,fontSize:22,fontWeight:600}}>{value}</dd></div>)}</dl>:<p>{isAr?'أدخل قيماً صحيحة في كل الحقول. السعر أكبر من صفر، المدة من1 إلى50 سنة، والنمو من-100% إلى100%.':'Enter valid numbers in every field. Price must exceed zero, horizon1–50 whole years, growth−100% to100%.'}</p>}</div></div><div className="se-careers-panel" style={{marginTop:24}}><h2>{isAr?'طريقة الحساب':'How it is calculated'}</h2><p>{isAr?'صافي الإيجار السنوي = الإيجار الشهري ×12 − المصاريف السنوية. قيمة البيع = سعر الشراء × (1 + النمو السنوي) ^ عدد السنوات. العائد الكلي = (قيمة البيع − سعر الشراء + صافي الإيجار السنوي × السنوات) ÷ سعر الشراء ×100.':'Annual net rent = monthly rent ×12 − annual costs. Resale value = purchase price × (1 + annual growth) ^ years. Total return = (resale value − purchase price + annual net rent × years) ÷ purchase price ×100.'}</p><p>{isAr?'الإيجار والتكاليف ثابتة خلال المدة. لا تتضمن النتيجة تمويلاً أو مصاريف شراء وبيع أو تضخماً إلا إذا حسبتها أنت في المدخلات. لا توجد افتراضات سوق مخفية أو عوائد مضمونة.':'Rent and costs stay constant over the horizon. Financing, transaction costs and inflation are not modeled. No hidden market assumptions or guaranteed returns.'}</p></div></section>
+  </AiToolPage>;
 }

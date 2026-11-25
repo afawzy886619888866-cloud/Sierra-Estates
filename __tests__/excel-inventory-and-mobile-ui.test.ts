@@ -99,8 +99,8 @@ describe('Excel Master Inventory & Real Data Integration Suite', () => {
     // Key Pages in Mobile Drawer
     expect(content).toContain('/compounds');
     expect(content).toContain('/properties');
-    expect(content).toContain('/net');
-    expect(content.includes('/add-listing') || content.includes('SIERRA_ADD_LISTING_URL')).toBe(true);
+    expect(content).toContain('/master-map');
+    expect(content.includes('/easy-listing') || content.includes('/add-listing') || content.includes('SIERRA_ADD_LISTING_URL')).toBe(true);
     expect(content).toContain('infoBankHref');
   });
 

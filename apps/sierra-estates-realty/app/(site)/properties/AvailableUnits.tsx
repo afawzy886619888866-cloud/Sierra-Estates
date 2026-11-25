@@ -1,0 +1,69 @@
+'use client';
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import dynamic from 'next/dynamic';
+const RegistryMap = dynamic(() => import('@/components/site/RegistryMap'), { ssr: false, loading: () => <div className="registry-loading" role="status">Loading map…</div> });
+import SiteShell from '@/components/site/SiteShell';
+import { useSite } from '@/lib/site/SiteContext';
+import { loadInventoryPages, InventoryTraversalError } from '@/lib/client/inventory-pages';
+import type { InventoryUnit } from '@/lib/inventory/types';
+import { isStockPhotoUrl } from '@/lib/site/luxury-images';
+import '@/app/site-styles/available-units.css';
+
+function photoLinks(unit: InventoryUnit) {
+  return [...new Set([unit.img, ...(unit.images || [])].filter((v): v is string => typeof v === 'string' && /^https:\/\//.test(v) && !isStockPhotoUrl(v) && !/placeholder|dummyimage/.test(v)))];
+}
+function UnitPhoto({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
+  const [index, setIndex] = useState(0);
+  const [failed, setFailed] = useState<string[]>([]);
+  const photos = photoLinks(unit).filter(p => !failed.includes(p));
+  const current = photos[index % Math.max(photos.length, 1)];
+  return <div className="au-photo">
+    {current ? <a href={`/property/${encodeURIComponent(unit.code || unit.id)}`} aria-label={isAr ? 'تفاصيل الوحدة' : 'Property details'}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={current} alt={`${unit.propertyType || ''} · ${unit.compound || unit.location}`} loading="lazy" onError={() => { setFailed(v => [...v, current]); setIndex(0); }} />
+    </a> : <div className="au-no-photo"><span aria-hidden="true">▧</span><b>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos not available yet'}</b><small>{isAr ? 'لا نستخدم صور وحدات أخرى' : 'No substitute property photos'}</small></div>}
+    <span className="au-deal">{unit.mode === 'rent' ? (isAr ? 'للإيجار' : 'For rent') : (isAr ? 'للبيع' : 'For sale')}</span>
+    {photos.length > 1 && <div className="au-photo-controls"><button type="button" aria-label={isAr ? 'الصورة السابقة' : 'Previous photo'} onClick={() => setIndex(v => (v + photos.length - 1) % photos.length)}>‹</button><span>{index % photos.length + 1} / {photos.length}</span><button type="button" aria-label={isAr ? 'الصورة التالية' : 'Next photo'} onClick={() => setIndex(v => (v + 1) % photos.length)}>›</button></div>}
+    {current && <span className="au-sierra-badge" title="Sierra Estates"><img src="/assets/sierra-blue-shield.png" alt="Sierra Estates" /></span>}
+    {current && <span className="au-photo-source">{isAr ? 'صور مرفقة بالسجل' : 'Listing photo links'}</span>}
+  </div>;
+}
+export default function AvailableUnits({ mapMode = false }: { mapMode?: boolean }) {
+  const { isAr } = useSite();
+  const [units, setUnits] = useState<InventoryUnit[]>([]);
+  const [complete, setComplete] = useState(false);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [query, setQuery] = useState('');
+  const [mode, setMode] = useState('all');
+  const [photosOnly, setPhotosOnly] = useState(false);
+  const [visible, setVisible] = useState(18);
+  useEffect(() => {
+    const controller = new AbortController();
+    setError(false); setComplete(false);
+    loadInventoryPages('', { signal: controller.signal, onProgress: p => { setUnits(p.units); setComplete(p.complete); } })
+      .then(p => { setUnits(p.units); setComplete(p.complete); })
+      .catch(e => { if (controller.signal.aborted) return; if (e instanceof InventoryTraversalError) setUnits(e.partial.units); setError(true); });
+    return () => controller.abort();
+  }, [retry]);
+  const filtered = useMemo(() => units.filter(u => (mode === 'all' || u.mode === mode) && (!photosOnly || photoLinks(u).length > 0) && `${u.code} ${u.compound} ${u.location} ${u.propertyType}`.toLowerCase().includes(query.toLowerCase())).sort((a,b) => Number(photoLinks(b).length > 0) - Number(photoLinks(a).length > 0)), [units, mode, photosOnly, query]);
+  const withPhotos = units.filter(u => photoLinks(u).length > 0).length;
+  return <SiteShell active="properties"><main className={`au-main${mapMode ? ' au-master' : ''}`}>
+    <header className="au-heading"><div><p className="au-eyebrow">SIERRA ESTATES · FIFTH SETTLEMENT</p><h1>{mapMode ? (isAr ? 'خريطة الأماكن. تفاصيل حقيقية.' : 'Explore the map. Find your address.') : (isAr ? 'مكانك الجاي، بصورة أوضح.' : 'Your next address. A clearer view.')}</h1><p>{isAr ? 'بيع وإيجار من الكتالوج المنشور. صور مرفقة حيث تتوفر، وتفاصيل من سجل كل وحدة.' : 'Rent and resale from the published catalog. Attached photos where available, with each property’s recorded details.'}</p></div><Link href={mapMode ? "/properties" : "/master-map"} className="au-map-link">{mapMode ? (isAr ? 'عرض الوحدات ↗' : 'Browse properties ↗') : (isAr ? 'استكشف الخريطة ↗' : 'Explore the map ↗')}</Link></header>
+    {mapMode && <RegistryMap units={filtered} isAr={isAr} onCompound={name => { setQuery(name); setVisible(18); }} />}
+    <section className="au-search" aria-label={isAr ? 'تصفية الوحدات' : 'Filter properties'}>
+      <label className="au-query">{isAr ? 'ابحث عن مكان' : 'Find a place'}<input value={query} onChange={e => { setQuery(e.target.value); setVisible(18); }} placeholder={isAr ? 'الكمبوند، نوع العقار، أو الكود' : 'Compound, property type or reference'} /></label>
+      <label>{isAr ? 'نوع العرض' : 'Looking to'}<select value={mode} onChange={e => { setMode(e.target.value); setVisible(18); }}><option value="all">{isAr ? 'بيع وإيجار' : 'Buy or rent'}</option><option value="sale">{isAr ? 'شراء' : 'Buy'}</option><option value="rent">{isAr ? 'إيجار' : 'Rent'}</option></select></label>
+      <label className="au-toggle"><input type="checkbox" checked={photosOnly} onChange={e => { setPhotosOnly(e.target.checked); setVisible(18); }} />{isAr ? 'بصور مرفقة فقط' : 'With photo links only'}</label>
+    </section>
+    <div className="au-results" aria-live="polite"><h2>{isAr ? 'الوحدات المتاحة' : 'Available properties'}</h2><p>{filtered.length.toLocaleString()} {isAr ? 'نتيجة' : 'results'}{!complete && (isAr ? ' · التحميل لم يكتمل' : ' · still loading')} · {withPhotos.toLocaleString()} {isAr ? 'بسجلات صور مرفقة' : 'with attached photo links'}</p></div>
+    <p className="au-data-note">{isAr ? 'روابط الصور مسجلة مع الوحدات وليست تأكيداً مستقلاً لحالتها الحالية. بعض الروابط متكررة بين سجلات مختلفة؛ تأكد من الصور والتوافر مع المستشار قبل القرار.' : 'Photos are attached to listing records, not independently verified current-condition images. Some links are shared across records. Confirm the photos and availability with an advisor before deciding.'}</p>
+    {error && <div className="au-status" role="alert">{isAr ? 'تعذر استكمال تحميل الكتالوج. النتائج أدناه جزئية.' : 'The catalog could not finish loading. Results below are partial.'} <button type="button" onClick={() => setRetry(v => v + 1)}>{isAr ? 'إعادة المحاولة' : 'Retry'}</button></div>}
+    {!units.length && !error && <p className="au-status" role="status">{isAr ? 'جاري تحميل الوحدات المنشورة…' : 'Loading published properties…'}</p>}
+    <noscript><p className="au-status">Enable JavaScript to load the live catalog. Contact Sierra Estates for the current property list.</p></noscript>
+    <div className="au-grid">{filtered.slice(0,visible).map(u => <article className="au-card" key={u.id}><UnitPhoto unit={u} isAr={isAr} /><div className="au-card-body"><p className="au-price">{u.priceLabel || (isAr ? 'السعر عند الطلب' : 'Price on request')}{u.mode === 'rent' && u.price > 0 && !/\/mo|month|شهر/i.test(u.priceLabel || '') && <small> / {isAr ? 'شهر' : 'month'}</small>}</p><h3><Link href={`/property/${encodeURIComponent(u.code || u.id)}`}>{u.compound || u.location}</Link></h3><p className="au-type">{u.propertyType || (isAr ? 'تفاصيل النوع عند الطلب' : 'Property type on request')}</p><div className="au-specs">{u.beds != null && u.beds > 0 && <span>{u.beds} {isAr ? 'غرف' : 'beds'}</span>}{u.area != null && u.area > 0 && <span>{u.area.toLocaleString()} m²</span>}{!u.beds && !u.area && <span>{isAr ? 'المواصفات عند الطلب' : 'Specifications on request'}</span>}</div><div className="au-card-bottom"><span title={u.code || u.id}>{u.code || u.id}</span><Link href={`/property/${encodeURIComponent(u.code || u.id)}`}>{isAr ? 'التفاصيل ↗' : 'Details ↗'}</Link></div></div></article>)}</div>
+    {complete && !filtered.length && <p className="au-status">{isAr ? 'لا توجد نتائج مطابقة. جرّب تغيير الفلاتر.' : 'No matching properties. Try changing your filters.'}</p>}
+    {filtered.length > visible && <button className="au-more" type="button" onClick={() => setVisible(v => v+18)}>{isAr ? 'عرض وحدات أكثر' : 'Show more properties'}</button>}
+  </main></SiteShell>;
+}
