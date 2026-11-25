@@ -1,11 +1,12 @@
 import 'server-only';
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@sierra-estates/db';
 import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 
 // Public-safe columns only. Never read owner contacts or raw_data on this path.
-const PUBLIC_COLUMNS = 'id,code,sbr_code,ref_id,title,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,deal_type,img,images,description,status,publish_status,finishing_type,furnishing_status';
+const PUBLIC_COLUMNS = 'id,code,sbr_code,ref_id,title,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,deal_type,img,images,description,finishing_type,furnishing_status';
 export async function readPublicListing(identifier: string): Promise<Record<string, unknown> | null> {
+  const supabase = getSupabase(); // anonymous public reader, never the service-role client
   const key = identifier.trim();
   if (!key || key.length > 200) return null;
   const columns = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(key) ? ['id', 'code', 'sbr_code', 'ref_id'] : ['code', 'sbr_code', 'ref_id'];
