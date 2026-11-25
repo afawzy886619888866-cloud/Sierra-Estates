@@ -182,10 +182,16 @@ export default function HomePage() {
 
   const handleLocateOnMap = (compoundName: string) => {
     setSelectedMapCompound(compoundName);
+    scrollToInteractiveMap();
+  };
+
+  // Explicit offset scroll (sticky nav) instead of scrollIntoView: reliable on every browser.
+  const scrollToInteractiveMap = () => {
     const el = document.getElementById('interactive-map');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const top = el.getBoundingClientRect().top + window.scrollY - 76;
+    window.scrollTo({ top: Math.max(top, 0), behavior: reduce ? 'auto' : 'smooth' });
   };
 
   const [liveCompoundUnits, setLiveCompoundUnits] = useState<CardListing[]>([]);
@@ -564,8 +570,7 @@ export default function HomePage() {
                     if (search.compound.trim()) {
                       handleLocateOnMap(search.compound.trim());
                     } else {
-                      const el = document.getElementById('interactive-map');
-                      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      scrollToInteractiveMap();
                     }
                   }}
                   className="btn"

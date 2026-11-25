@@ -32,7 +32,7 @@ function splitHeadline(text: string) {
 }
 
 export default function HomeHero() {
-  const { t, isAr } = useSite();
+  const { t, isAr, theme } = useSite();
   const slides = HZDATA.slides as Slide[];
 
   const [cur, setCur] = useState(0);
@@ -46,6 +46,22 @@ export default function HomeHero() {
       duration: 1000, easing: 'cubic-bezier(.16,1,.3,1)',
     });
   }, [cur]);
+
+  // Light edition: scroll parallax. The video sits still-ish behind, the copy moves
+  // over it at a different speed. Only a CSS variable changes; content is never hidden.
+  useEffect(() => {
+    if (theme !== 'light') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      headerRef.current?.style.setProperty('--hero-py', `${Math.min(Math.max(window.scrollY, 0), 900)}px`);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(apply); };
+    apply();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); if (raf) cancelAnimationFrame(raf); };
+  }, [theme]);
 
   const s = slides[cur];
   const { lead, hl } = splitHeadline(isAr ? s.mainAr : s.main);
@@ -96,6 +112,13 @@ export default function HomeHero() {
           </div>
         ))}
       </div>
+      {theme === 'light' && (
+        <div className="hero-video" aria-hidden="true">
+          <video autoPlay muted loop playsInline preload="auto" poster="/hero/hero-loop-poster.webp">
+            <source src="/hero/hero-loop.mp4" type="video/mp4" />
+          </video>
+        </div>
+      )}
       <div className="scrim" />
       <div className="grain" aria-hidden="true" />
 
@@ -214,6 +237,20 @@ export default function HomeHero() {
         <span className="scroll-cue-line" />
         <span className="scroll-cue-label">SCROLL</span>
       </div>
+
+      {theme === 'light' && (
+        <a
+          className="hero-chevron"
+          href="#hero-search-btn"
+          aria-label={isAr ? 'انزل للبحث' : 'Scroll to search'}
+          onClick={(e) => {
+            e.preventDefault();
+            document.querySelector('.hero')?.nextElementSibling?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        >
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </a>
+      )}
 
       <div className="page-laser" aria-hidden="true">
         <div className="page-laser-beam" />
