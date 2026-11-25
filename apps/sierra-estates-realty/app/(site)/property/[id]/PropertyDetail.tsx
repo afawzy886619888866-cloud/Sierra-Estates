@@ -26,9 +26,11 @@ export default function PropertyDetail({ id }: { id: string }) {
   // 404 for unknown ids — no fabricated fallback (Master Rule 5).
   const [liveUnit, setLiveUnit] = useState<CardListing | null>(null);
   const [loadingLive, setLoadingLive] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setLoadFailed(false);
     fetch(`/api/listings/${encodeURIComponent(String(id))}`)
       .then((r) => {
         if (r.status === 404) return null;
@@ -60,7 +62,7 @@ export default function PropertyDetail({ id }: { id: string }) {
           tags: Array.isArray(u.tags) ? u.tags : [],
         });
       })
-      .catch(() => {})
+      .catch(() => { if (!cancelled) setLoadFailed(true); })
       .finally(() => {
         if (!cancelled) setLoadingLive(false);
       });
@@ -151,11 +153,9 @@ export default function PropertyDetail({ id }: { id: string }) {
               <span className="sep">/</span>
               <Link href="/properties">{t('navProps')}</Link>
             </div>
-            <h1>{isAr ? 'الوحدة غير متاحة' : 'Listing not found'}</h1>
+            <h1>{loadFailed ? (isAr ? 'تعذر تحميل الوحدة' : 'Listing temporarily unavailable') : (isAr ? 'الوحدة غير متاحة' : 'Listing not found')}</h1>
             <p className="sub">
-              {isAr
-                ? 'ربما تم بيع الوحدة أو إزالتها. تصفح باقي المعروض.'
-                : 'It may have been sold or withdrawn. Browse the rest of the inventory.'}
+              {loadFailed ? (isAr ? 'تعذر التحقق من السجل الآن. حاول مرة أخرى لاحقاً.' : 'We could not check this record right now. Please try again later.') : (isAr ? 'ربما تم بيع الوحدة أو إزالتها. تصفح باقي المعروض.' : 'It may have been sold or withdrawn. Browse the rest of the inventory.')}
             </p>
           </div>
         </header>
