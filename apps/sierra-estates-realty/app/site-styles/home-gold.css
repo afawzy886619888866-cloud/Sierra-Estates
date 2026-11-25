@@ -62,15 +62,10 @@
 
 /* Map: tint tiles only so markers keep full colour */
 .home-area-map{filter:none!important;background:#1b1b1d}
-.home-area-map .leaflet-tile-pane{filter:grayscale(.6) brightness(.78) contrast(1.08) sepia(.2)}
+.home-area-map .leaflet-tile-pane{filter:grayscale(.7) invert(.9) hue-rotate(180deg) brightness(.9) contrast(.95) sepia(.25)}
 .home-area-map .leaflet-tooltip{background:#151516;color:#f4f1e8;border:1px solid #d1c292;box-shadow:none}
 .home-area-map .leaflet-tooltip-top:before{border-top-color:#d1c292}
 .home-area-map .leaflet-control-zoom a{background:#151516;color:#d1c292;border-color:#2c2b27}
-
-/* Hero: the first slide photo has a baked-in shield and ghost wordmark on its left side.
-   Zoom into the building on the right so the frame is a clean architectural photo. */
-.se-site:has(#interactive-map) .hero .slide:first-child img,
-.se-site:has(#interactive-map) .hero #hero-slides > div:first-child img{object-position:82% 50%;transform:scale(1.5);transform-origin:84% 46%}
 
 /* Nav pills readable on dark */
 .se-site:has(#interactive-map) .nav-control-pill{background:#1b1b1d!important;color:#f4f1e8!important;border:1px solid #2c2b27!important}
@@ -90,3 +85,11 @@
 .se-site:has(#interactive-map) .search-card-inner{background:#151516!important;border:1px solid #2c2b27!important;box-shadow:0 24px 60px rgba(0,0,0,.5)!important;color:#f4f1e8}
 .se-site:has(#interactive-map) .search-tabs button{color:#c9c5b8}
 .se-site:has(#interactive-map) .search-tabs button.on,.se-site:has(#interactive-map) .search-tabs button[aria-pressed="true"]{background:#d1c292;color:#0d0d0e}
+
+.se-site:has(#interactive-map) .page-laser,.se-site:has(#interactive-map) .laser-badge{display:none!important}
+.se-site:has(#interactive-map) .hero .hero-punchline{color:#d1c292!important}
+.se-site:has(#interactive-map) .search-fields button:not(#hero-search-btn):not(#hero-radar-btn),
+.se-site:has(#interactive-map) .search-card button:not(.active):not(#hero-search-btn):not(#hero-radar-btn){background:#1b1b1d!important;color:#f4f1e8!important;border:1px solid #2c2b27!important}
+.se-site:has(#interactive-map) .search-tabs button.active{background:rgba(209,194,146,.16)!important;color:#d1c292!important;border-color:#d1c292!important}
+.se-site:has(#interactive-map) .search-card .btn-pri,.se-site:has(#interactive-map) #hero-search-btn{background:#d1c292!important;color:#0d0d0e!important}
+.se-site:has(#interactive-map) .search-card [id*="map-locate"]{background:#1b1b1d!important;color:#d1c292!important;border:1px solid rgba(209,194,146,.5)!important}
