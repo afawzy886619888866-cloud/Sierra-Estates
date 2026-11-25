@@ -30,6 +30,11 @@ import { HZDATA } from '@/lib/site/data';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import type { MapCompound } from '@/components/site/CompoundsMap';
 
+const HomeAreaMap = dynamic(() => import('@/components/site/HomeAreaMap'), {
+  ssr: false,
+  loading: () => <div style={{ height: 520 }} aria-hidden="true" />,
+});
+
 const PropertyShowcaseVideo = dynamic(() => import('@/components/site/PropertyShowcaseVideo'), {
   ssr: false,
   loading: () => <div style={{ height: 360, background: 'rgba(255,255,255,0.03)', borderRadius: 16 }} />,
@@ -656,63 +661,6 @@ export default function HomePage() {
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              {/* Dual Map Theme Switcher: Light vs Dark Edition */}
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  padding: 3,
-                  borderRadius: 12,
-                  background: 'rgba(200, 150, 26, 0.1)',
-                  border: '1px solid rgba(200, 150, 26, 0.3)',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setHomepageMapTheme('light')}
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: 9,
-                    fontSize: 12,
-                    fontWeight: 800,
-                    border: 'none',
-                    cursor: 'pointer',
-                    background: homepageMapTheme === 'light' ? '#ffffff' : 'transparent',
-                    color: homepageMapTheme === 'light' ? '#0f172a' : '#8a6a2c',
-                    boxShadow: homepageMapTheme === 'light' ? '0 2px 6px rgba(0,0,0,0.12)' : 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <Sun style={{ width: 14, height: 14, color: '#f59e0b' }} />
-                  <span>{isAr ? 'النسخة الفاتحة' : 'Light Edition'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHomepageMapTheme('dark')}
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: 9,
-                    fontSize: 12,
-                    fontWeight: 800,
-                    border: 'none',
-                    cursor: 'pointer',
-                    background: homepageMapTheme === 'dark' ? '#071523' : 'transparent',
-                    color: homepageMapTheme === 'dark' ? '#f5d78e' : '#8a6a2c',
-                    boxShadow: homepageMapTheme === 'dark' ? '0 2px 6px rgba(0,0,0,0.3)' : 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <Moon style={{ width: 14, height: 14, color: '#e9c176' }} />
-                  <span>{isAr ? 'النسخة الداكنة (Obsidian)' : 'Dark Edition'}</span>
-                </button>
-              </div>
-
               <Link href="/compounds" className="sec-link" style={{ color: '#8a6a2c', fontWeight: 700, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span>{t('allCpds')}</span> <ArrowRight className="i" style={{ width: 16, height: 16 }} />
               </Link>
@@ -721,7 +669,13 @@ export default function HomePage() {
 
           {/* Interactive Master Cartographic Map Canvas */}
           <div className="map-workspace rv" style={{ borderRadius: 20, overflow: 'hidden', border: theme === 'light' ? '1px solid rgba(0, 0, 0, 0.08)' : '1px solid rgba(200, 150, 26, 0.25)', boxShadow: theme === 'light' ? '0 16px 40px rgba(0, 0, 0, 0.05)' : '0 25px 60px rgba(0, 0, 0, 0.85)', background: theme === 'light' ? '#ffffff' : '#061122' }}>
-            <div style={{padding:'64px 24px',textAlign:'center'}}><h3>{isAr?'خريطة المواقع بمصادر واضحة':'Explore source-backed locations'}</h3><p>{isAr?'مواقع تقريبية للمناطق التي تم التحقق من مصدرها، وليست عناوين للوحدات.':'Approximate locations for source-checked areas, not individual unit addresses.'}</p><Link href="/master-map" className="btn">{isAr?'افتح الخريطة':'Open the master map'} ↗</Link></div>
+            <HomeAreaMap
+              areas={allCompounds.map((c) => ({ n: c.n, c: c.c, z: c.z }))}
+              selected={selectedMapCompound}
+              onSelect={(name) => setSelectedMapCompound(name)}
+              height={520}
+            />
+          
           </div>
           <div className="map-status" role="status" aria-live="polite">
             {inventoryStatus === 'loading' && (isAr ? 'جاري مزامنة المخزون الحي…' : 'Syncing live inventory…')}
@@ -733,7 +687,7 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* Flag-pin press → compact in-map units deck (rendered inside CompoundsMap) */}
+          <p className="map-note">{isAr ? 'المواقع على الخريطة تقريبية للمناطق وليست عناوين الوحدات. اضغط على أي نقطة لعرض وحداتها.' : 'Marker positions are approximate area locations, not unit addresses. Click a marker to see that compound\'s units.'}</p>
 
           {/* Synchronized Properties Deck for Active Compound */}
           {selectedMapCompound && (
