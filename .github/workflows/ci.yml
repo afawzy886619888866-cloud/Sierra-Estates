@@ -26,7 +26,7 @@ permissions:
 jobs:
   monorepo:
     name: Realty app + packages · Type-check + Lint + Test + Build
-    runs-on: [self-hosted, linux]
+    runs-on: [self-hosted, linux, sierra-pr113-ci]
     timeout-minutes: 15
     steps:
       - name: Checkout repository
