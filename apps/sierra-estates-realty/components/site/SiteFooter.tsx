@@ -22,7 +22,7 @@ export default function SiteFooter() {
             <Link href="/" className="brand">
               <span className="mark logo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/assets/sierra-blue-shield.png" alt="Sierra Estates" />
+                <img src="/assets/sierra-shield-v2.png" alt="Sierra Estates" />
               </span>
               <span>
                 <b style={{ letterSpacing: '0.04em' }}>{isAr ? 'سييرا إيستيتس' : 'Sierra Estates'}</b>
