@@ -26,12 +26,12 @@
 [data-theme="light"] .se-site:has(#interactive-map) .hero{min-height:clamp(600px,82vh,780px);padding:96px 0 140px;background:#17150f}
 [data-theme="light"] .se-site:has(#interactive-map) .hero .hero-video{position:absolute;left:0;right:0;top:-8%;bottom:-8%;z-index:0;overflow:hidden;transform:translate3d(0,calc(var(--hero-py,0px)*.32),0);will-change:transform}
 [data-theme="light"] .se-site:has(#interactive-map) .hero .hero-video video{width:100%;height:100%;object-fit:cover;display:block}
-[data-theme="light"] .se-site:has(#interactive-map) .hero .slide{display:none}
+[data-theme="light"] .se-site:has(#interactive-map) .hero .slide{transition:none}
 [data-theme="light"] .se-site:has(#interactive-map) .hero .scrim{background:linear-gradient(180deg,rgba(23,21,15,.55) 0%,rgba(23,21,15,.32) 45%,rgba(23,21,15,.7) 100%)}
 [data-theme="light"] .se-site:has(#interactive-map) .hero .grain,[data-theme="light"] .se-site:has(#interactive-map) .hero .dots,[data-theme="light"] .se-site:has(#interactive-map) .hero [class*="watermark"],[data-theme="light"] .se-site:has(#interactive-map) .hero [class*="shield"],[data-theme="light"] .se-site:has(#interactive-map) .hero .scroll-cue,[data-theme="light"] .se-site:has(#interactive-map) .hero .map-cta,[data-theme="light"] .se-site:has(#interactive-map) .hero .laser-badge,[data-theme="light"] .se-site:has(#interactive-map) .page-laser,[data-theme="light"] .se-site:has(#interactive-map) .laser-badge{display:none!important}
 [data-theme="light"] .se-site:has(#interactive-map) .hero .wrap{display:flex;justify-content:center;text-align:center}
-[data-theme="light"] .se-site:has(#interactive-map) .hero .hero-col{max-width:880px;margin-inline:auto;transform:translate3d(0,calc(var(--hero-py,0px)*-.1),0)!important;animation:hz-fade-up .9s var(--silk) both}
-[data-theme="light"] .se-site:has(#interactive-map) .hero .h-eyebrow{justify-content:center;color:#e8dcb4;letter-spacing:.34em;animation:hz-fade-down .9s var(--silk) both}
+[data-theme="light"] .se-site:has(#interactive-map) .hero .hero-col{max-width:880px;margin-inline:auto;transform:none!important;animation:hz-fade-in .6s ease both}
+[data-theme="light"] .se-site:has(#interactive-map) .hero .h-eyebrow{justify-content:center;color:#e8dcb4;letter-spacing:.34em;animation:none}
 [data-theme="light"] .se-site:has(#interactive-map) .hero .h-eyebrow::before{display:none}
 [data-theme="light"] .se-site:has(#interactive-map) .hero h1{max-width:none;margin-inline:auto;font-size:clamp(30px,4.2vw,56px);font-weight:300;letter-spacing:.04em;line-height:1.15;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.55)}
 [data-theme="light"] .se-site:has(#interactive-map) .hero h1 .hl{color:#d1c292;font-style:normal;font-weight:500}
@@ -100,3 +100,6 @@
 [data-theme="light"] .se-site:has(#interactive-map) .nav .brand .sub{color:#6f6a5b}
 [data-theme="light"] .se-site:has(#interactive-map) .nav :where(a,span,b,small,button,svg):not(.req-now-btn):not(.pill-badge):not(.add-listing-btn){color:#17150f}
 [data-theme="light"] .se-site:has(#interactive-map) .nav .req-now-btn{color:#17150f}
+
+@keyframes hz-fade-in{from{opacity:0}to{opacity:1}}
+[data-theme="light"] .se-site:has(#interactive-map) .hero .hero-video{display:none}
