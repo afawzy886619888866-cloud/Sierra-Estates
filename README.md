@@ -1,7 +1,17 @@
-# Sierra Estates
+<p align="center">
+  <img src="./assets/brand/sierra-logo.png" alt="Sierra Estates, the best decisions, AI-driven" width="220">
+</p>
 
-AI-run real estate brokerage and PropTech platform for New Cairo / East Cairo, Egypt.
-Live site: https://sierra-estates.net
+<h1 align="center">Sierra Estates</h1>
+
+<p align="center"><b>The best decisions, AI-driven.</b><br>
+AI-run real estate brokerage and PropTech platform for New Cairo / East Cairo, Egypt.<br>
+<a href="https://sierra-estates.net">sierra-estates.net</a></p>
+
+<p align="center">
+  <img alt="Status" src="https://img.shields.io/badge/progress-about%2042%25%20to%20full%20power-1f3a68?style=flat&labelColor=b87333">
+  <img alt="Site" src="https://img.shields.io/badge/site-live-1f3a68?style=flat&labelColor=b87333">
+</p>
 
 > **Status (27 Nov 2026):** about 42% of the way to full automation. The website is live and the data engine is partly built. The main gap is clean inventory data (one unit-code scheme, one sync writer, prices, photos). See [Status and roadmap](#status-and-roadmap). Percentages are estimates, not measurements.
 
@@ -117,7 +127,10 @@ Daemons (PM2, see `ecosystem.config.cjs`): FastAPI `:8000`, WhatsApp gateway `:2
 ## Documentation
 
 - [Architecture blueprint](./ARCHITECTURE.md)
-- [Project status and gaps](./PROJECT_STATUS_AND_GAPS.md)
+- [Roadmap to 100%](./docs/ROADMAP-TO-100.md)
+- [Owner to-do list](./docs/OWNER-TODO.md)
+- [Repository map and cleanup proposals](./docs/REPO-MAP.md)
+- [Brand assets](./assets/brand/README.md)
 - [Deployment manual](./DEPLOYMENT.md)
 - [Cloudflare setup](./docs/deployment/cloudflare-setup.md)
 - [Code maps](./docs/CODEMAPS/architecture.md)
