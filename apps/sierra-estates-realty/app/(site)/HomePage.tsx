@@ -24,6 +24,7 @@ import {
   type SmartFilterValue,
 } from '@/lib/site/smart-search';
 import HomeHero from '@/components/site/HomeHero';
+import HomeIntelLab, { type IntelComp } from '@/components/site/HomeIntelLab';
 import { AI_ICONS } from '@/components/site/AiIcons';
 import { useSite } from '@/lib/site/SiteContext';
 import { HZDATA } from '@/lib/site/data';
@@ -84,6 +85,7 @@ export default function HomePage() {
   const { t, isAr, theme } = useSite();
   const [listings, setListings] = useState<CardListing[]>([]);
   const [cardVariant, setCardVariant] = useState<PropertyCardVariant>('showcase');
+  const [intelComps, setIntelComps] = useState<IntelComp[]>([]);
   const [inventoryStatus, setInventoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [liveTotalCount, setLiveTotalCount] = useState<number | null>(null);
   const allCompounds = HZDATA.compounds as MapCompound[];
@@ -92,7 +94,7 @@ export default function HomePage() {
   // Fetch real inventory from /api/inventory (Supabase + master Excel inventory) on mount
   useEffect(() => {
     let active = true;
-    fetchInventoryResponse('/api/inventory?limit=300')
+    fetchInventoryResponse('/api/inventory?limit=300&comps=1')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!active) return;
@@ -101,6 +103,7 @@ export default function HomePage() {
           return;
         }
         setInventoryStatus('ready');
+        if (Array.isArray(data.comps)) setIntelComps(data.comps);
         const segmentsTotal =
           data.segments && typeof data.segments === 'object'
             ? Object.values(data.segments as Record<string, unknown>).reduce<number>(
@@ -630,6 +633,9 @@ export default function HomePage() {
           {ticker.map((s, i) => <span key={i}>{s}</span>)}
         </div>
       </div>
+
+      {/* PRICE & YIELD LAB (top of page: the differentiator) */}
+      <HomeIntelLab comps={intelComps} status={inventoryStatus} />
 
       {/* IMPORTANT PROJECTS */}
       <section className="block cairo-project-feature" id="important-projects" aria-labelledby="important-projects-title">
