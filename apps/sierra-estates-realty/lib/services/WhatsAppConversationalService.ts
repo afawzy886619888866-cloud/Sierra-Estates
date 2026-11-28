@@ -6,6 +6,7 @@ import { sharedMemory } from '@sierra-estates/memory-engine';
 import { SIERRA_BLUE_SYSTEM_PROMPT, SIERRA_BLUE_FALLBACK_MESSAGE } from '@/lib/prompts/sierra_blue_bot';
 import { routeChatCompletion, type ChatMessage as RouterChatMessage } from '@/lib/llm/agent-router';
 import { soulContext, soulRemember } from '@/lib/memory/broker-soul';
+import { getNlpPlaybookContext } from '@/lib/services/NlpMemoryService';
 
 const API_KEY = process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || "";
 const genAI = API_KEY ? new GoogleGenerativeAI(API_KEY) : null;
@@ -74,6 +75,11 @@ export class WhatsAppConversationalService {
 
       if (soulBlock) {
         dynamicSystemPrompt += `\n\nOPENCLAW SUPER BROKER SOUL:\n${soulBlock}`;
+      }
+
+      const nlpBlock = getNlpPlaybookContext(message, 3);
+      if (nlpBlock) {
+        dynamicSystemPrompt += `\n\n${nlpBlock}`;
       }
 
       if (stakeholder) {
