@@ -1,176 +1,136 @@
-# Sierra Estates Realty — Enterprise AI PropTech Platform
+<p align="center">
+  <img src="./assets/brand/sierra-logo.png" alt="Sierra Estates, the best decisions, AI-driven" width="220">
+</p>
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.4-black?style=flat&logo=next.js)](https://nextjs.org/)
-[![Turborepo](https://img.shields.io/badge/Turborepo-Monorepo-ef4444?style=flat&logo=turborepo)](https://turbo.build/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-blue?style=flat&logo=typescript)](https://www.typescriptlang.org/)
-[![Cloudflare](https://img.shields.io/badge/Cloudflare-DNS%20%26%20Edge%20Proxy-F38020?style=flat&logo=cloudflare)](https://dash.cloudflare.com/)
-[![Supabase](https://img.shields.io/badge/Supabase-15%2C668%20Units%20(PostgreSQL%20%26%20pgvector)-3ECF8E?style=flat&logo=supabase)](https://supabase.com/)
-[![Tests](https://img.shields.io/badge/Tests-107%20Files%20Passed%20(1%2C072%20Tests)-brightgreen)](https://github.com/afawzy886619888866-cloud/Sierra-Estates)
-[![Daemons](https://img.shields.io/badge/PM2%20Daemons-4%20Online%20(:8000%20:2785%20:2786%20:2790)-emerald)](./ecosystem.config.cjs)
+<h1 align="center">Sierra Estates</h1>
 
-> **Sierra Estates** is an enterprise luxury PropTech platform and autonomous brokerage engine operating in **New Cairo / East Cairo, Egypt**. It unites a high-performance Next.js buyer portal, an interactive administrative intelligence suite, Cloudflare edge routing, Supabase PostgreSQL with `pgvector`, Python FastAPI intelligence, Google Sheets two-way synchronization, and an autonomous multi-line WhatsApp & Telegram outreach fleet.
+<p align="center"><b>The best decisions, AI-driven.</b><br>
+AI-run real estate brokerage and PropTech platform for New Cairo / East Cairo, Egypt.<br>
+<a href="https://sierra-estates.net">sierra-estates.net</a></p>
 
----
+<p align="center">
+  <img alt="Status" src="https://img.shields.io/badge/progress-about%2042%25%20to%20full%20power-1f3a68?style=flat&labelColor=b87333">
+  <img alt="Site" src="https://img.shields.io/badge/site-live-1f3a68?style=flat&labelColor=b87333">
+</p>
 
-## 🗺️ System Architecture
+> **Status (27 Nov 2026):** about 42% of the way to full automation. The website is live and the data engine is partly built. The main gap is clean inventory data (one unit-code scheme, one sync writer, prices, photos). See [Status and roadmap](#status-and-roadmap). Percentages are estimates, not measurements.
+
+## Vision
+
+Every listing is clean, priced and photographed. Every client request is matched to the right units automatically. Owners and brokers are contacted with approved messages. The team closes deals while the system handles the repetitive work.
+
+## System at a glance
 
 ```mermaid
 flowchart TD
-    subgraph Clients["Clients & External Intake"]
-        U1["Web Buyers & Sellers"]
-        U2["WhatsApp Inbound Leads"]
-        U3["Telegram Concierge"]
-        U4["Property Finder Webhooks"]
+    subgraph IN["1. Intake"]
+        WA["WhatsApp groups and DMs"]
+        TG["Telegram intake"]
+        FORM["Website forms (add-listing, easy-listing)"]
+        SHEET["Google Sheet"]
+        PFL["Property Finder leads"]
     end
-
-    subgraph Edge["Cloudflare Edge & Security (sierra-estates.net)"]
-        CF_DNS["Cloudflare DNS & DDOS Shield"]
-        CF_MAIL["Email Routing (route1-3.mx.cloudflare.net)"]
-        CF_PROXY["Edge Caching & SSL Termination"]
+    subgraph BRAIN["2. Processing engines"]
+        PARSE["Parser agent (Arabic NLP)"]
+        CODE["Unit coder + dedupe + phone normalizer"]
+        MATCH["Matcher + lead qualifier"]
+        SCORE["Ad scorer + photo gate"]
     end
-
-    subgraph WebSurfaces["Web Applications"]
-        CLIENT["Next.js App Router (sierra-estates.net)"]
-        ADMIN["Admin Intelligence SPA (admin.sierra-estates.net)"]
-        FASTAPI["FastAPI Intelligence Engine (:8000)"]
+    subgraph TRUTH["3. Source of truth"]
+        DB[("Supabase: Postgres, pgvector, storage")]
+        MIRROR["Master sheet (mirror)"]
+        DAEMONS["Local daemons: FastAPI, workflow runner, WhatsApp gateway, admin bridge"]
     end
-
-    subgraph Storage["Authoritative Backend (Supabase)"]
-        DB[("Supabase PostgreSQL (15,668 Units)")]
-        AUTH["Supabase Auth & RLS Security"]
-        VEC["pgvector Embeddings"]
-        MEDIA["Supabase Storage (property-media)"]
+    subgraph OUT["4. Output"]
+        SITE["Client website (Cloudflare Worker)"]
+        ADMIN["Admin console"]
+        PFP["Property Finder publishing"]
+        OUTREACH["WhatsApp outreach (approval first)"]
+        SOCIAL["Social and ads"]
     end
-
-    subgraph Automation["Local PM2 Daemons"]
-        D1["Workflow Runner (:2786)"]
-        D2["OpenWA WhatsApp Gateway (:2785)"]
-        D3["Sierra Admin Bridge (:2790)"]
-        D4["FastAPI Engine (:8000)"]
-    end
-
-    U1 --> CF_DNS --> CF_PROXY --> CLIENT
-    U1 --> CF_PROXY --> ADMIN
-    CF_DNS --> CF_MAIL
-
-    CLIENT --> DB
-    CLIENT --> AUTH
-    ADMIN --> DB
-    ADMIN --> D3
-
-    U2 --> D2
-    U3 --> CLIENT
-    U4 --> CLIENT
-
-    D2 <--> D1 <--> D4
-    D1 <--> DB
-    DB --> VEC
-    DB --> MEDIA
+    IN --> PARSE --> CODE --> DB
+    DB <--> MIRROR
+    DB --> MATCH --> OUTREACH
+    DB --> SCORE --> PFP
+    DB --> SITE
+    DB --> ADMIN
+    DAEMONS <--> DB
+    SCORE --> SOCIAL
 ```
 
----
+## Engines
 
-## ⚡ Multi-Channel Ingestion & Syndication Pipeline
+| # | Engine | What it does | Where it lives | Est. progress |
+|---|---|---|---|---|
+| 1 | Inventory | Intake, dedupe, master data | `workflows/`, `supabase/`, master sheet | 55% |
+| 2 | Client website | Public site and tools | `apps/sierra-estates-realty` | 70% |
+| 3 | Lead and matching | Property Finder leads, client-to-unit matching | `packages/property-finder-api`, sheet tabs | 45% |
+| 4 | Outreach | WhatsApp / Telegram messages, approval first | `apps/whatsapp-bot`, `packages/whatsapp-*` | 35% |
+| 5 | AI agents | Parser, coder, matcher, qualifier, dispatcher | `packages/agents*`, `packages/ai-*` | 40% |
+| 6 | Syndication and ads | Property Finder publishing, social | `scripts/`, `packages/property-finder-api` | 15% |
+| 7 | Team and company pack | Roles, commission scheme | project docs | 60% |
+| 8 | DevOps and quality | CI, builds, deploys | `.github/`, `scripts/` | 40% |
+| 9 | Data hygiene and ops | Mail, files, backups | outside repo | 20% |
 
-```mermaid
-flowchart LR
-    subgraph Intake["1. Intake"]
-        WA["WhatsApp Groups / DMs"]
-        TG["Telegram Channels"]
-        WEB["Public Intake Form"]
-        SHEETS["Google Sheets Intake"]
-    end
+Overall: about 42% (simple average).
 
-    subgraph Processing["2. AI Parsing & Deduplication"]
-        NLP["Gemini Flash & Arabic NLP"]
-        NORM["Phone Normalization (+20XXXXXXXXXX)"]
-        CODE["Unit Code Generator (SE-SL/SE-RNT)"]
-        DEDUP["Dedup Check (Phone + Compound + Price)"]
-    end
+## Repository map
 
-    subgraph MasterDB["3. Database & Sync"]
-        SUPA[("Supabase Master (15,668 Units)")]
-        MIRROR["Google Sheets Master Mirror"]
-    end
-
-    subgraph Syndication["4. ML Scoring & Publishing"]
-        SCORER["LightGBM & Gemini Ad Scorer"]
-        PHOTO["Photo Gate (>= 3 HD Photos)"]
-        PF["Property Finder Syndication"]
-        CONCIERGE["WhatsApp Speed-to-Lead (P0_INBOUND)"]
-    end
-
-    WA --> NLP
-    TG --> NLP
-    WEB --> NLP
-    SHEETS --> NLP
-
-    NLP --> NORM --> CODE --> DEDUP --> SUPA
-    SUPA <--> MIRROR
-    SUPA --> SCORER --> PHOTO
-    PHOTO --> PF
-    PHOTO --> CONCIERGE
+```
+apps/
+  sierra-estates-realty/   Next.js client site (Cloudflare Worker "sierra-estates")
+  api/  agents/  automations/  whatsapp-bot/
+packages/                  Shared libraries (agents, db, arabic-nlp, property-finder-api, shared, ui, whatsapp-*)
+workflows/                 Numbered automation jobs (runner, intake, sync, outreach)
+supabase/                  Schema, migrations, RLS tests
+scripts/                   Operations and checks
+docs/                      Architecture, deployment, data and reports
 ```
 
----
+Top-level folders such as `.agents`, `.amazonq`, `.claude` and `.codex` are tool configuration for AI assistants, not product code.
 
-## 🖥️ Live Production Surfaces & Daemon Matrix
+## Rules the system must keep
 
-### Web Surfaces (Cloudflare & Supabase)
+1. **Owner privacy:** owner and broker phone numbers never appear in public views or API responses. Public inquiries go to the agency helpline.
+2. **Supabase is the source of truth.** Google Sheets are mirrors.
+3. **One identity per unit:** one canonical code per unit, other codes kept as aliases. (Open decision: see roadmap.)
+4. **Phones** go through `normalizeEgyptianPhone()` (`01xxxxxxxxx`).
+5. **Rent ceiling and AVM guard:** rent is capped at 400,000 EGP/month. Estimates come from compound benchmarks and are never invented.
+6. **No silent failures:** side effects return explicit success or error.
+7. **Nothing is sent, published or deleted without owner approval.**
 
-| Surface | Public URL | Engine / Architecture | Status |
-|---|---|---|:---:|
-| **Client Luxury Portal** | [sierra-estates.net](https://sierra-estates.net) | Next.js 16.4 App Router (React 19, Tailwind CSS) | 🟢 Configured |
-| **Admin Intelligence Console** | [admin.sierra-estates.net](https://admin.sierra-estates.net) | Standalone Executive HTML5/JS Dashboard (`deploy/`) | 🟢 Configured |
-| **Supabase Authoritative DB** | `gaxfqcietzoonlmatiot.supabase.co` | PostgreSQL 15, `pgvector`, Auth, Storage (15,668 units) | 🟢 Live |
+## Status and roadmap
 
-### Local Production Daemons (PM2 Supervised)
+**Done:** live website; master sheet consolidated; Property Finder leads read-only export (13,422 leads, 8,960 clients); client-to-unit matching for Oct-Nov 2026; company pack v4 drafted; homepage redesign and ROI/pricing tools in review (PR #114).
 
-All background services are supervised locally via PM2 ([`ecosystem.config.cjs`](./ecosystem.config.cjs)) with automatic restart and health monitoring:
+**Next, in order:**
+1. Ship PR #114 (needs CI minutes restored or a build on a machine with 4 GB+ free RAM).
+2. **Stage A, clean data:** pick one unit-code scheme, keep one sync writer, fix missing prices (about 3,971 units) and photos (about 173 of 15,780 available units), dry-run before any write.
+3. Fix the Property Finder flag so a unit is marked published only after PF confirms.
+4. Approve outreach text, then send in small batches.
+5. Matching with broker confirmation, then client follow-up.
+6. Ad scoring, social posting, dashboards.
 
-| Port | Service Name | Entrypoint | Healthcheck Endpoint | Status |
-|:---:|---|---|---|:---:|
-| **`:8000`** | `sierra-fastapi-engine` | `python ./sierra_webhook.py` | `http://127.0.0.1:8000/health` | 🟢 Online |
-| **`:2785`** | `sierra-openwa-gateway` | `node ./apps/agents/whatsapp-multi-session/worker.js` | `http://127.0.0.1:2785/api/health` | 🟢 Online |
-| **`:2786`** | `sierra-workflow-runner` | `node ./workflows/runner.js` | `http://127.0.0.1:2786/health` | 🟢 Online |
-| **`:2790`** | `sierra-admin-bridge` | `node ./workflows/sierra-admin-bridge.mjs` | `http://127.0.0.1:2790/health` | 🟢 Online |
+Counts above come from reports dated 27 Nov 2026 and drift; re-check before quoting them.
 
----
-
-## 🔒 Critical System Invariants
-
-1. **Owner Privacy Lock:** Owner and broker phone numbers are **strictly redacted** from public views (`public_properties_view`) and client-facing API responses. All public inquiries route exclusively to the agency concierge helpline (`+201092048333`).
-2. **Supabase is Authoritative:** Supabase PostgreSQL is the single source of truth for inventory, client requests, and lead states. Google Sheets are mirrors.
-3. **Canonical Phone & Unit Deduplication:** All Egyptian mobile numbers must pass through `normalizeEgyptianPhone()` into the canonical 11-digit `01xxxxxxxxx` format (`+20XXXXXXXXXX`). Units receive deterministic canonical codes (`SE-SL/SE-RNT-[AREA]-[SERIAL]`).
-4. **Rent Ceiling & AVM Guard:** Rental units enforce a maximum monthly ceiling of `400,000 EGP/month`. AVM estimates are computed algorithmically from compound benchmarks and never fabricated.
-5. **No Silent Failures:** All side effects (Google Sheets, Telegram notifications, Supabase RPC calls) report explicit boolean success and error payloads.
-
----
-
-## 🛠️ Verification & Developer Quickstart
+## Quickstart
 
 ```bash
-# 1. Check local daemon status
-npx pm2 status
-
-# 2. Run repository safety boundary checks
-node scripts/check-no-compiled-twins.mjs
-node scripts/check-legacy-runtime-boundary.mjs
-node scripts/check-public-env-safety.mjs
-
-# 3. Execute Vitest test suite (107 files / 1,072 tests)
-pnpm vitest run
-
-# 4. Next.js type check
+npx pm2 status                                   # local daemons
+pnpm vitest run                                  # root tests
 pnpm --filter sierra-estates-client-page type-check
+pnpm --filter sierra-estates-client-page build:low-memory   # needs about 3.3 GB RAM
 ```
 
----
+Daemons (PM2, see `ecosystem.config.cjs`): FastAPI `:8000`, WhatsApp gateway `:2785`, workflow runner `:2786`, admin bridge `:2790`.
 
-## 📚 Core Technical Documentation
+## Documentation
 
-- **[Project Status, Workflow Audit & Gap Analysis (`PROJECT_STATUS_AND_GAPS.md`)](./PROJECT_STATUS_AND_GAPS.md):** Live operational status across all server workflows, Nov 20 five-gap repairs (`14-sheets-supabase-sync`, `21-usb-phone-harvester`, `02-owner-search`, `04-email-sender`, `03-owner-contact`), and remaining external credential items.
-- **[Cloudflare Migration Announcement (`docs/CLOUDFLARE_MIGRATION_ANNOUNCEMENT.md`)](./docs/CLOUDFLARE_MIGRATION_ANNOUNCEMENT.md):** Unified Cloudflare Worker (`sierra-estates`) production cutover and Vercel/Firebase retirement record.
-- **[Architecture Blueprint (`ARCHITECTURE.md`)](./ARCHITECTURE.md):** In-depth system design, data models, package boundaries, and sequence diagrams.
-- **[Cloudflare Setup & DNS Guide (`docs/deployment/cloudflare-setup.md`)](./docs/deployment/cloudflare-setup.md):** Step-by-step custom domain and Cloudflare Email Routing configuration.
-- **[Deployment Manual (`DEPLOYMENT.md`)](./DEPLOYMENT.md):** Release procedures, environment hygiene, and operational runbooks.
+- [Architecture blueprint](./ARCHITECTURE.md)
+- [Roadmap to 100%](./docs/ROADMAP-TO-100.md)
+- [Owner to-do list](./docs/OWNER-TODO.md)
+- [Repository map and cleanup proposals](./docs/REPO-MAP.md)
+- [Brand assets](./assets/brand/README.md)
+- [Deployment manual](./DEPLOYMENT.md)
+- [Cloudflare setup](./docs/deployment/cloudflare-setup.md)
+- [Code maps](./docs/CODEMAPS/architecture.md)
