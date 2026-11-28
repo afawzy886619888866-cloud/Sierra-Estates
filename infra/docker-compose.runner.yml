@@ -90,6 +90,10 @@ services:
       - SITE_URL=${SITE_URL:-https://sierra-estates.net}
       - SIERRA_API_URL=${SIERRA_API_URL:-https://sierra-estates.net}
       - CRON_SECRET=${CRON_SECRET:-}
+      - SBR_SECRET_KEY=${SBR_SECRET_KEY:-}
+      - OPENCLAW_API_KEY=${OPENCLAW_API_KEY:-}
+      - OPENCLAW_TOKEN=${OPENCLAW_TOKEN:-}
+      - WHATSAPP_PROVIDER=${WHATSAPP_PROVIDER:-openwa}
       - RESEND_API_KEY=${RESEND_API_KEY:-}
       - SENDGRID_API_KEY=${SENDGRID_API_KEY:-}
       - SENDGRID_FROM_EMAIL=${SENDGRID_FROM_EMAIL:-}

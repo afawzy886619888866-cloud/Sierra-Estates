@@ -4,9 +4,15 @@ import { COLLECTIONS } from "../models/schema";
 import { logger } from '@/lib/logger';
 import { sharedMemory } from '@sierra-estates/memory-engine';
 import { SIERRA_BLUE_SYSTEM_PROMPT, SIERRA_BLUE_FALLBACK_MESSAGE } from '@/lib/prompts/sierra_blue_bot';
+import { routeChatCompletion, type ChatMessage as RouterChatMessage } from '@/lib/llm/agent-router';
+import { soulContext, soulRemember } from '@/lib/memory/broker-soul';
 
 const API_KEY = process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || "";
-const genAI = new GoogleGenerativeAI(API_KEY);
+const genAI = API_KEY ? new GoogleGenerativeAI(API_KEY) : null;
+
+function redactPhonesForSoul(text: string): string {
+  return text.replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, '[redacted-phone]');
+}
 
 interface ECCMessage {
   role: 'user' | 'model';
@@ -36,14 +42,9 @@ export class WhatsAppConversationalService {
   private static readonly SYSTEM_PROMPT = SIERRA_BLUE_SYSTEM_PROMPT;
 
   /**
-   * Processes a direct message using ECC Memory.
+   * Processes a direct message using OpenClaw Soul, API Factory, and ECC Memory.
    */
   static async processDirectMessage(message: string, sender: string): Promise<string> {
-    if (!API_KEY) {
-      logger.error("❌ [ConversationalService] No API key found for Gemini.");
-      return "نعتذر، نقوم حالياً بأعمال صيانة قصيرة، وسيتواصل معك فريقنا البشري في أقرب وقت. 🙏\nWe're briefly undergoing maintenance — our human team will be with you shortly.";
-    }
-
     try {
       // Keyed by phone number, as the Firestore document was.
       const chat = await getRecord<{ messages?: ECCMessage[] }>(
@@ -62,11 +63,18 @@ export class WhatsAppConversationalService {
         parts: [{ text: msg.content }],
       }));
 
-      // Unified Memory: Fetch Stakeholder Profile & Inject RAG Inventory Context
+      // Unified Memory: Fetch Stakeholder Profile, Soul Context & Inject RAG Inventory Context
       const cleanPhone = sender.replace(/[^0-9+]/g, '');
-      const stakeholder = await findStakeholderByPhone(cleanPhone);
+      const [stakeholder, soulBlock] = await Promise.all([
+        findStakeholderByPhone(cleanPhone),
+        soulContext(message, { limit: 5 }).catch(() => ''),
+      ]);
 
       let dynamicSystemPrompt = this.SYSTEM_PROMPT;
+
+      if (soulBlock) {
+        dynamicSystemPrompt += `\n\nOPENCLAW SUPER BROKER SOUL:\n${soulBlock}`;
+      }
 
       if (stakeholder) {
         const data = stakeholder;
@@ -83,40 +91,72 @@ export class WhatsAppConversationalService {
         dynamicSystemPrompt += `\n\n${ragContext}`;
       }
 
-      const modelName = process.env.AI_MODEL || process.env.GEMINI_MODEL || "gemini-2.5-flash";
-      const model = genAI.getGenerativeModel({ model: modelName, systemInstruction: dynamicSystemPrompt });
-      
-      const chatSession = model.startChat({
-        history: geminiHistory,
-        generationConfig: {
-          maxOutputTokens: 250,
-          temperature: 0.7,
-        },
-      });
+      logger.info(`💬 [OpenClaw+WhatsApp] Generating AI response for ${sender} via API Factory...`);
 
-      logger.info(`💬 Generating AI response for ${sender}...`);
-      
-      const aiPromise = (async () => {
-        const result = await chatSession.sendMessage(message);
-        return result.response.text();
-      })();
-
-      const timeoutPromise = new Promise<string>((_, reject) =>
-        setTimeout(() => reject(new Error('AI response timed out')), 8000)
-      );
-
-      let replyText: string;
+      // 1. Primary: API Factory (admin-ordered free LLM router with priority + health + failover)
+      let replyText = '';
       try {
-        replyText = await Promise.race([aiPromise, timeoutPromise]);
-      } catch (err: any) {
-        logger.warn(`[ConversationalService] Primary generation fallback: ${err?.message}`);
-        try {
-          const fallbackModel = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || "gemini-2.5-flash", systemInstruction: dynamicSystemPrompt });
-          const fallbackRes = await fallbackModel.generateContent(message);
-          replyText = fallbackRes.response.text();
-        } catch {
-          replyText = SIERRA_BLUE_FALLBACK_MESSAGE;
+        const routerMessages: RouterChatMessage[] = [
+          { role: 'system', content: dynamicSystemPrompt },
+          ...recentHistory.map((m): RouterChatMessage => ({
+            role: m.role === 'model' ? 'assistant' : 'user',
+            content: m.content,
+          })),
+          { role: 'user', content: message },
+        ];
+        const routed = await routeChatCompletion({
+          agent: 'openclaw-whatsapp',
+          task: 'whatsapp-dm',
+          messages: routerMessages,
+          temperature: 0.7,
+          maxTokens: 300,
+        });
+        if (routed.ok && routed.content.trim()) {
+          replyText = routed.content.trim();
+          logger.info(`✅ [OpenClaw+WhatsApp] Served via API Factory (${routed.provider}/${routed.model})`);
         }
+      } catch (routerErr: any) {
+        logger.warn(`[ConversationalService] API Factory routing skipped: ${routerErr?.message}`);
+      }
+
+      // 2. Fallback: Direct Gemini SDK when API Factory has no active/keyed providers
+      if (!replyText && genAI) {
+        const modelName = process.env.AI_MODEL || process.env.GEMINI_MODEL || "gemini-2.5-flash";
+        const model = genAI.getGenerativeModel({ model: modelName, systemInstruction: dynamicSystemPrompt });
+        const chatSession = model.startChat({
+          history: geminiHistory,
+          generationConfig: {
+            maxOutputTokens: 250,
+            temperature: 0.7,
+          },
+        });
+
+        const aiPromise = (async () => {
+          const result = await chatSession.sendMessage(message);
+          return result.response.text();
+        })();
+
+        const timeoutPromise = new Promise<string>((_, reject) =>
+          setTimeout(() => reject(new Error('AI response timed out')), 8000)
+        );
+
+        try {
+          replyText = await Promise.race([aiPromise, timeoutPromise]);
+        } catch (err: any) {
+          logger.warn(`[ConversationalService] Primary Gemini fallback: ${err?.message}`);
+          try {
+            const fallbackModel = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || "gemini-2.5-flash", systemInstruction: dynamicSystemPrompt });
+            const fallbackRes = await fallbackModel.generateContent(message);
+            replyText = fallbackRes.response.text();
+          } catch {
+            replyText = SIERRA_BLUE_FALLBACK_MESSAGE;
+          }
+        }
+      }
+
+      if (!replyText) {
+        logger.error("❌ [ConversationalService] Both API Factory and Gemini are unavailable.");
+        replyText = SIERRA_BLUE_FALLBACK_MESSAGE;
       }
 
       // Update ECC Memory
@@ -138,7 +178,7 @@ export class WhatsAppConversationalService {
         // Local dev or offline mode
       }
 
-      // Update Shared Memory Bus for Multi-Agent Pipeline Visibility
+      // Update Shared Memory Bus & OpenClaw Soul for Multi-Agent Pipeline Visibility
       try {
         await sharedMemory.write(
           `conversation:${sender}:last_turn`,
@@ -147,8 +187,16 @@ export class WhatsAppConversationalService {
             modelReply: replyText,
             timestamp: new Date().toISOString(),
           },
-          { author: 'hermes', tags: ['whatsapp', 'conversation', sender] }
+          { author: 'openclaw', tags: ['whatsapp', 'openclaw', 'conversation', sender] }
         );
+        await soulRemember({
+          kind: 'event',
+          scope: 'client',
+          agent: 'openclaw-whatsapp',
+          subject: `client:${cleanPhone.slice(-6)}`,
+          content: `Client: ${redactPhonesForSoul(message).slice(0, 240)} | OpenClaw Reply: ${redactPhonesForSoul(replyText).slice(0, 280)}`,
+          source: 'openclaw-whatsapp',
+        }).catch(() => {});
       } catch {}
 
       logger.info(`✅ AI Response sent and saved to ECC memory & Shared Memory Bus for ${sender}`);
@@ -178,7 +226,6 @@ export class WhatsAppConversationalService {
         .map(m => `${m.role.toUpperCase()}: ${m.content}`)
         .join('\n');
 
-      const model = genAI.getGenerativeModel({ model: process.env.AI_MODEL || process.env.GEMINI_MODEL || "gemini-2.5-flash" });
       // Phase 5 profile (master spec): the full qualification set, split into
       // HARD constraints (budget cap, location, minimum bedrooms, rent-vs-sale)
       // and SOFT preferences (furnishing, finishing, view, pool, move-in date…).
@@ -211,8 +258,25 @@ Respond ONLY with a JSON object:
   "summary": string
 }`;
 
-      const res = await model.generateContent(prompt);
-      const text = (await res.response).text().replace(/```json|```/g, "").trim();
+      let text = '';
+      const routedQualify = await routeChatCompletion({
+        agent: 'openclaw-whatsapp',
+        task: 'lead-qualification',
+        messages: [{ role: 'user', content: prompt }],
+        jsonMode: true,
+        temperature: 0.2,
+        maxTokens: 512,
+      }).catch(() => null);
+
+      if (routedQualify?.ok && routedQualify.content) {
+        text = routedQualify.content.replace(/```json|```/g, "").trim();
+      } else if (genAI) {
+        const model = genAI.getGenerativeModel({ model: process.env.AI_MODEL || process.env.GEMINI_MODEL || "gemini-2.5-flash" });
+        const res = await model.generateContent(prompt);
+        text = (await res.response).text().replace(/```json|```/g, "").trim();
+      }
+
+      if (!text) return;
       const intel = JSON.parse(text);
 
       if (intel.isQualified) {

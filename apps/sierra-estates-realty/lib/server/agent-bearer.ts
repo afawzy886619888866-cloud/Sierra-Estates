@@ -18,16 +18,24 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 export function verifyBearerSecret(req: Request, name: string): NextResponse | null {
-    const secret = process.env.SBR_SECRET_KEY;
-    if (!secret) {
+    const candidates = [
+        process.env.SBR_SECRET_KEY,
+        process.env.OPENCLAW_API_KEY,
+        process.env.OPENCLAW_TOKEN,
+    ]
+        .map((s) => s?.trim())
+        .filter((s): s is string => Boolean(s));
+
+    if (candidates.length === 0) {
         return NextResponse.json(
-            { error: { message: `${name}: SBR_SECRET_KEY is not configured on the worker.`, type: 'configuration_error' } },
+            { error: { message: `${name}: SBR_SECRET_KEY / OPENCLAW_API_KEY is not configured on the worker.`, type: 'configuration_error' } },
             { status: 503 }
         );
     }
     const header = req.headers.get('authorization') || '';
-    const provided = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-    if (!provided || !safeEqual(provided, secret)) {
+    const xApiKey = req.headers.get('x-api-key') || '';
+    const provided = header.startsWith('Bearer ') ? header.slice(7).trim() : xApiKey.trim();
+    if (!provided || !candidates.some((secret) => safeEqual(provided, secret))) {
         return NextResponse.json(
             { error: { message: 'Unauthorized — missing or invalid bearer secret.', type: 'authentication_error' } },
             { status: 401 }

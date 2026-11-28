@@ -209,9 +209,62 @@ export class WhatsAppBotRouter {
   }
 
   /**
+   * Call the centralized Sierra API Factory OpenClaw Gateway when configured.
+   */
+  private async callOpenClawApiFactory(task: string, context?: string): Promise<string | null> {
+    const token =
+      process.env.SBR_SECRET_KEY ||
+      process.env.OPENCLAW_API_KEY ||
+      process.env.OPENCLAW_TOKEN;
+    if (!token) return null;
+
+    const baseUrl = (
+      process.env.SIERRA_OPENCLAW_API_URL ||
+      `${(process.env.SIERRA_API_URL || process.env.SITE_URL || 'https://sierra-estates.net').replace(/\/+$/, '')}/api/agents/openclaw/v1`
+    ).replace(/\/+$/, '');
+
+    try {
+      const safeContext = (context || '').replace(/(?:\+?\d[\d\s().-]{8,}\d)/g, '[redacted-phone]');
+      const safeTask = task.replace(/(?:\+?\d[\d\s().-]{8,}\d)/g, '[redacted-phone]');
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          model: process.env.OPENCLAW_MODEL || 'soul-auto',
+          stream: false,
+          messages: [
+            ...(safeContext ? [{ role: 'system', content: safeContext.slice(0, 12000) }] : []),
+            { role: 'user', content: safeTask },
+          ],
+          temperature: 0.7,
+          max_tokens: 450,
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      const content = data?.choices?.[0]?.message?.content?.trim();
+      return content || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * Run an orchestrator agent task with bounded retry on transient failure.
+   * For OpenClaw, prefers the live Sierra API Factory gateway when configured.
    */
   private async runTaskWithRetry(agent: string, task: string, context?: string, maxAttempts: number = 2) {
+    if (agent === 'openclaw') {
+      const factoryOutput = await this.callOpenClawApiFactory(task, context);
+      if (factoryOutput) {
+        return { status: 'success' as const, output: factoryOutput };
+      }
+    }
+
     let attempt = 0;
     while (attempt < maxAttempts) {
       try {
