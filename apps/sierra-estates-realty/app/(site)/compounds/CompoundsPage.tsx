@@ -85,12 +85,14 @@ export default function CompoundsPage() {
       .then((d) => {
         if (cancelled) return;
         setInventoryLoading(false);
-        if (d && Array.isArray(d.units)) {
-          setLiveUnits(d.units);
-          if (d.compoundSheetCounts) {
-            setCompoundSheetCounts(d.compoundSheetCounts);
-          }
+        if (!d || !Array.isArray(d.units)) {
           setInventoryError(true);
+          return;
+        }
+        setInventoryError(false);
+        setLiveUnits(d.units);
+        if (d.compoundSheetCounts) {
+          setCompoundSheetCounts(d.compoundSheetCounts);
         }
       })
       .catch(() => {
@@ -262,8 +264,6 @@ export default function CompoundsPage() {
   const reset = useCallback(() => {
     setQ('');
     setZone('all');
-    setType('all');
-    setBeds(0);
     setSelected(null);
     setQuickFacet('all');
     setUnitSubTab('all');

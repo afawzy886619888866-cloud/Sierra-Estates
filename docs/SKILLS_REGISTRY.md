@@ -6,7 +6,7 @@ This registry provides the canonical catalog of all active AI agent skills, plug
 
 ## 1. Unified 4-Engine Skills Topology (`.agents/skills/`)
 
-These 31 core skills are version-controlled in Git, held at **Priority 1 (Highest Precedence)**, and structured to power the self-learning, adaptive real estate engine.
+These 19 core skills are version-controlled under `.agents/skills/` and grouped by their primary project responsibility. The nine MCD command skills are listed separately below.
 
 ### 🧠 Engine 1 · Memory Engine (Learning, Intent & Context)
 
@@ -14,7 +14,6 @@ These 31 core skills are version-controlled in Git, held at **Priority 1 (Highes
 
 - **`ecc-memory-engine`**: Episodic Context Cache (ECC) & Entity Graph Memory Engine tracking multi-turn buyer/owner episodes, historical price drops, and entity relations.
 - **`context-engineering`**: Session context budgeting, structured handoffs, and prevention of long-session drift.
-- **`openai-agents`**: OpenAI Agents SDK integration for Sierra Estates multi-agent workflows, handoffs, and guardrails connected to Supabase.
 - **`database-design`**: PostgreSQL schema design, indexing strategies, relationships, and serverless database optimization.
 - **`supabase`**: Official Supabase agent skill for Database, Auth, Edge Functions, Realtime, Storage, Vectors, and CLI/MCP.
 - **`supabase-postgres-best-practices`**: Official Postgres best practices maintained by Supabase (indexing, RLS security, EXPLAIN analysis, and pgvector).
@@ -23,47 +22,36 @@ These 31 core skills are version-controlled in Git, held at **Priority 1 (Highes
 
 *Matches buyer criteria against 20,281 listings across New Cairo compounds, spatial GIS coordinates, and verified media.*
 
-- **`sierra-map-agent`**: GIS boundary verification, compound-to-inventory mapping, and automated WhatsApp media harvesting.
+- **`arabic-egyptian-proptech-parser`**: Parses and normalizes Egyptian Arabic/Franco-Arabic listings, compound names, phones, and sale/rent terms.
 - **`rag-implementation`**: Retrieval-Augmented Generation architectures with vector stores and semantic search.
-- **`whatsapp-inventory-harvester`**: Scraper and NLP extraction for real estate WhatsApp groups. Normalizes Arabic/English listings and deduplicates records.
-- **`real-estate-excel-processor`**: End-to-end listing ingestion, bilingual column normalization, deduplication, and Excel workbook regeneration.
 
 ### ⚖️ Engine 3 · Evaluation & Reasoning Harness (Valuation, Arabic NLU & Quality Gates)
 
 *Evaluates market prices with Cairo AVM, ensures mathematical accuracy, and validates code/data safety.*
 
-- **`real-estate-valuation-analyzer`**: Evaluates rental and resale listings into financial decisions (Underpriced, Fair Value, Overpriced) via Cap Rates and pricing arbitrage.
-- **`vertex-omni-agent`**: Vertex AI and Gemini multimodal reasoning agent for property analysis, multi-agent coordination, and architectural appraisal.
-- **`notebookllm-agent`**: Grounded New Cairo real estate information bank, intelligent unit recommendation, and briefing generation.
 - **`karpathy-guidelines`**: Andrej Karpathy operational guidelines — disciplined analysis, surgical edits, and goal-driven verification.
 - **`security-reviewer`**: Security vulnerability detection and remediation specialist for Sierra Estates.
 - **`code-reviewer`**: Modern AI-powered code reviewer ensuring idiomatic TypeScript, security boundaries, and regression safety.
 - **`clean-code`**: Clean code principles: SOLID, DRY, naming conventions, and refactoring patterns.
-- **`code-review-and-quality`**: Multi-dimensional code quality, maintainability, and regression prevention.
 
 ### ⚙️ Engine 4 · Workflows, Closer & Experience Engine (Speed, Action & UI/UX)
 
-*Executes automated outreach, negotiates deals via closer bot, and delivers high-polish, ultra-fast client UX.*
+*Maintains delivery workflows, production performance, and polished client UX.*
 
-- **`sierra-closer-agent`**: Stage-9 Closer Bot & high-value deal negotiation. Executes 5-stage closing workflows, post-viewing feedback, due diligence, and Arabic/English negotiation.
+- **`sierra-delivery-manager`**: Coordinates scoped delivery work, agent delegation, and the zero-cost RAG improvement loop.
 - **`openclaw-architect`**: Autonomous task execution and architectural agent for codebase analysis and background worker tasks.
-- **`nodejs-backend-patterns`**: Scalable Node.js backend patterns, middleware pipelines, and error handling.
-- **`ci-cd-and-automation`**: Modern CI/CD pipelines, automated testing gates, and deployment reliability.
+- **`ci-cd-and-automation`**: CI quality gates, deployment automation, and release reliability aligned with the repository's Cloudflare hosting policy.
+- **`github-daily-radar`**: Maintains the free-tier GitHub discovery and improvement workflow.
+- **`cloudflare-worker-perf`**: Keeps Next.js/OpenNext routes and bundles within Cloudflare Workers Free runtime limits.
 - **`ui-ux-pro-max`**: Multi-domain design intelligence (79 styles, 192 product palettes, 74 font pairings, 119 UX guidelines, and interactive micro-interactions).
 - **`impeccable`**: Elite frontend UI/UX refinement, micro-interactions, layout polish, accessible contrast, and visual hierarchy.
-- **`taste-skill` (`design-taste-frontend`)**: Anti-slop frontend engineering, brief inference, and anti-default design architecture.
-- **`gpt-tasteskill`**: Advanced GSAP motion engineering, scroll triggers, and wide editorial typography.
-- **`stitch-design-taste`**: Google Stitch MCP integration for generative screens, variant testing, and `DESIGN.md` synthesis.
 - **`tailwind-patterns`**: Tailwind CSS principles, container queries, modern patterns, and design token architecture.
-- **`react-state-management`**: Modern React state architectures with Zustand, React Query, and Jotai.
-- **`vercel-react-view-transitions`**: Fluid view transitions and seamless page-state choreography.
-- **`using-agent-skills`**: Meta-skill for agent skill coordination, progressive activation, and tool discovery.
 
 ---
 
 ## 2. MCD Protocol Lifecycle Commands (`.agents/skills/`)
 
-These command skills govern deterministic phase transitions in accordance with `AGENTS.md` and `.clinerules`:
+These nine command skills govern deterministic phase transitions in accordance with `AGENTS.md` and `.clinerules`:
 
 - **`evaluate`**: Run MCD EVALUATE command to research, audit architecture, and present milestone findings.
 - **`contract`**: Run MCD CONTRACT command to author milestone-bound contract cards with acceptance criteria via the Command Deck API.
@@ -79,6 +67,8 @@ These command skills govern deterministic phase transitions in accordance with `
 
 ## 3. Archived Skills (`.agents/skills-archive/`)
 
-The following 65 non-core skills were safely archived to keep the active agent runtime lightweight, fast, and 100% focused on the 4-Engine Real Estate Machine:
+The following 74 skills are present in the archive and are not active under `.agents/skills/`:
 
-`ai-debt-detector`, `api-and-interface-design`, `async-python-patterns`, `auth-implementation-patterns`, `browser-testing-with-devtools`, `brutalist-skill`, `code-simplification`, `comps-analysis`, `concierge-lead-agent`, `constraint-driven-development`, `dcf-model`, `debugging-and-error-recovery`, `deploy-to-vercel`, `deprecation-and-migration`, `documentation-and-adrs`, `doubt-driven-development`, `e2e-testing-patterns`, `error-handling-patterns`, `excel-archive-processor`, `excel-author`, `frontend-ui-engineering`, `git-workflow-and-versioning`, `hybrid-search-implementation`, `idea-refine`, `image-to-code-skill`, `incremental-implementation`, `interview-me`, `inventory-csv-merger`, `minimalist-skill`, `nextjs-app-router-patterns`, `nextjs-supabase-auth`, `observability-and-instrumentation`, `output-skill`, `performance-optimization`, `planning-and-task-breakdown`, `postgresql-table-design`, `pptx-author`, `prompt-engineering-mastery`, `prompt-engineering-patterns`, `python-resilience`, `redesign-skill`, `SE-Vercel-deploy-main`, `security-and-hardening`, `session-guard`, `shipping-and-launch`, `sierra-deployment-ops`, `sierra-listing-pipeline-agent`, `silent-failure-hunter`, `soft-skill`, `source-driven-development`, `spec-driven-development`, `sql-optimization-patterns`, `stride-analysis-patterns`, `test-driven-development`, `threat-mitigation-mapping`, `typescript-advanced-types`, `vector-index-tuning`, `vercel-cli-with-tokens`, `vercel-composition-patterns`, `vercel-optimize`, `vercel-react-best-practices`, `vercel-react-native-skills`, `visual-edit-precision`, `web-design-guidelines`, `writing-guidelines`.
+`ai-debt-detector`, `api-and-interface-design`, `async-python-patterns`, `auth-implementation-patterns`, `browser-testing-with-devtools`, `brutalist-skill`, `code-review-and-quality`, `code-simplification`, `comps-analysis`, `concierge-lead-agent`, `constraint-driven-development`, `dcf-model`, `debugging-and-error-recovery`, `deprecation-and-migration`, `documentation-and-adrs`, `doubt-driven-development`, `e2e-testing-patterns`, `error-handling-patterns`, `excel-archive-processor`, `excel-author`, `floorplan`, `frontend-ui-engineering`, `git-workflow-and-versioning`, `gpt-tasteskill`, `hybrid-search-implementation`, `idea-refine`, `image-to-code-skill`, `incremental-implementation`, `interview-me`, `inventory-csv-merger`, `minimalist-skill`, `nextjs-app-router-patterns`, `nextjs-supabase-auth`, `nodejs-backend-patterns`, `notebookllm-agent`, `observability-and-instrumentation`, `openai-agents`, `output-skill`, `owner-outreach-simulation`, `performance-optimization`, `planning-and-task-breakdown`, `postgresql-table-design`, `pptx-author`, `prompt-engineering-mastery`, `prompt-engineering-patterns`, `python-resilience`, `react-state-management`, `real-estate-excel-processor`, `real-estate-valuation-analyzer`, `redesign-skill`, `SE-Vercel-deploy-main`, `security-and-hardening`, `session-guard`, `shipping-and-launch`, `sierra-closer-agent`, `sierra-listing-pipeline-agent`, `sierra-map-agent`, `silent-failure-hunter`, `soft-skill`, `source-driven-development`, `spec-driven-development`, `sql-optimization-patterns`, `stitch-design-taste`, `stride-analysis-patterns`, `taste-skill`, `test-driven-development`, `threat-mitigation-mapping`, `typescript-advanced-types`, `using-agent-skills`, `vector-index-tuning`, `vercel-react-view-transitions`, `vertex-omni-agent`, `visual-edit-precision`, `whatsapp-inventory-harvester`.
+
+The directly referenced `ci-cd-and-automation` skill was restored to active and aligned with the repository's Cloudflare hosting policy; no other archived skill folders were deleted.
