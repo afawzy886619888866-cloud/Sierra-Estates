@@ -38,7 +38,7 @@ function runBundledArabicPreFilter(rawText: string): IntakePreFilter {
     const req = createRequire(path.resolve(process.cwd(), 'package.json'));
     for (const candidate of candidates) {
       if (fs.existsSync(candidate)) {
-         
+
         const mod = req(candidate) as { preFilterArabicListing?: (t: string) => IntakePreFilter };
         if (typeof mod?.preFilterArabicListing === 'function') {
           return mod.preFilterArabicListing(rawText);

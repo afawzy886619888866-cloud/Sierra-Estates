@@ -1,14 +1,14 @@
 import path from 'path';
 
- 
+
 const arabicNlp = require(path.resolve(__dirname, '../../../packages/arabic-nlp'));
- 
+
 const classifier = require(path.resolve(__dirname, '../../../workflows/02-gemini-property-classifier'));
- 
+
 const mediaHarvester = require(path.resolve(__dirname, '../../../workflows/03-media-harvester'));
- 
+
 const sheetsSync = require(path.resolve(__dirname, '../../../workflows/14-sheets-supabase-sync/sync'));
- 
+
 const outreach = require(path.resolve(__dirname, '../../../workflows/09-owner-outreach/outreach'));
 
 describe('Phase 3: Arabic NLP Pre-Filter, WebP Media & Two-Way Sheets Sync', () => {

@@ -50,7 +50,7 @@ const args = [
 ];
 
 if (process.env.SE_TSC_VERBOSE === '1') {
-   
+
   console.log(`[tsc-adaptive] heap cap = ${heapCapMb} MB (totalmem=${Math.round(os.totalmem() / 1024 / 1024)} MB)`);
 }
 

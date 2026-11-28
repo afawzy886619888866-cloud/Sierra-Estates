@@ -76,6 +76,6 @@ export function applyFreshnessRerank<T extends FreshnessScored>(
       (a, b) =>
         b.freshnessWeighted - a.freshnessWeighted || a.__index - b.__index,
     )
-     
+
     .map(({ __index, ...rest }) => rest as FreshnessReranked<T>);
 }
