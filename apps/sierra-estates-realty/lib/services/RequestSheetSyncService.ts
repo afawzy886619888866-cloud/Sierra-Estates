@@ -10,7 +10,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { listRecords, insertRecord, updateRecord } from '@sierra-estates/db';
+import { listRecords } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 
 export interface RequestSheetRow {

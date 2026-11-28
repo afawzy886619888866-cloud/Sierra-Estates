@@ -1,7 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import { UnitListing, Compound, COMPOUNDS } from './registryData';
-import { X, CheckCircle2, ShieldCheck, Calendar, Phone, Mail, User, Building } from 'lucide-react';
+import { X, CheckCircle2, ShieldCheck, Phone, Mail, User } from 'lucide-react';
 
 interface VipInquiryModalProps {
   onClose: () => void;

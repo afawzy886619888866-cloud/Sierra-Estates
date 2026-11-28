@@ -6,17 +6,12 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  Search,
   RotateCcw,
   Compass,
   ShieldCheck,
   X,
   MessageCircle,
-  Building2,
-  Sparkles,
   ChevronRight,
-  TrendingUp,
-  Percent,
   Camera,
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';

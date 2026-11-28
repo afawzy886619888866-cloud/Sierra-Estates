@@ -5,14 +5,12 @@ import {
   syncRequestToSheet,
   loadLocalRequestsMirror,
   saveLocalRequestsMirror,
-  type RequestSheetRow,
 } from '@/lib/services/RequestSheetSyncService';
 import {
   getCareersSpreadsheetRows,
   syncCareerToSheet,
   loadLocalCareersMirror,
   saveLocalCareersMirror,
-  type CareerSheetRow,
 } from '@/lib/services/CareerSheetSyncService';
 import { logger } from '@/lib/logger';
 

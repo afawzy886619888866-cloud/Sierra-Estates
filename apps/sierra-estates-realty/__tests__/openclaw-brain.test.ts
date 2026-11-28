@@ -15,7 +15,7 @@ import {
 // resolveProviderCandidates is exported from the route for testability —
 // importing the route module is safe in Jest (same pattern as
 // rag-search-route.test.ts).
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const { resolveProviderCandidates } = require('../app/api/openclaw-terminal/route');
 
 const ENV_KEYS = [

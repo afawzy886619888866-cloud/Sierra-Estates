@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { ArrowRight, MapPin, Phone, Mail } from 'lucide-react';
 import { Facebook, Instagram, Linkedin, Twitter } from './SocialIcons';
 import { useSite } from '@/lib/site/SiteContext';
-import { SIERRA_ADD_LISTING_URL, SIERRA_RECRUITMENT_URL } from '@/lib/site/external-links';
 
 export default function SiteFooter() {
   const { t, lang } = useSite();

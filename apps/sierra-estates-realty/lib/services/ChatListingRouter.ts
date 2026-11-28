@@ -31,7 +31,6 @@ const MASTER_INVENTORY_HEADERS = [
   'Owner_Mobile_Internal', 'Contact_Status', 'Listing_Status', 'Sourced_By_Agent',
   'Verified_By_Employee', 'Media_Links', 'Notes',
 ] as const;
-import { sendTelegramNotification } from '@/lib/services/TelegramNotifier';
 import { logger } from '@/lib/logger';
 
 export interface ChatMessageInput {

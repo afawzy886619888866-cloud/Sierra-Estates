@@ -15,15 +15,12 @@ import {
   MapPin,
   ExternalLink,
   MessageCircle,
-  Sparkles,
   Check,
   Plus,
   Search,
   Layers,
   Navigation,
-  Eye,
   X,
-  Share2,
 } from 'lucide-react';
 
 import { CompoundLocation, NEW_CAIRO_COMPOUNDS, normalizeCompoundKey } from './compounds-data';

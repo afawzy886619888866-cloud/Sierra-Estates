@@ -8,7 +8,6 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  ShieldCheck,
   FileText,
   Sparkles,
   CheckCircle2,

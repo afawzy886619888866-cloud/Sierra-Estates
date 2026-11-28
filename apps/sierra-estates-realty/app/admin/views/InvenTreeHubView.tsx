@@ -7,23 +7,16 @@ import {
   RefreshCw,
   Search,
   QrCode,
-  Database,
   Sparkles,
   Share2,
   CheckCircle2,
-  Clock,
-  ExternalLink,
   ChevronRight,
   ChevronDown,
   Building2,
-  Home,
   Check,
-  Layers,
   Layers3,
   Bot,
   Brain,
-  Activity,
-  SlidersHorizontal,
 } from "lucide-react";
 import type { LocationTreeNode, CategoryTreeNode } from "@/lib/inventory/InvenTreeInventoryHub";
 

@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { COMPOUNDS, Compound } from './registryData';
-import { Box, Eye, Layers, Compass, Table2, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
+import { Table2, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface ThreeMasterPlanViewProps {
   lang: 'en' | 'ar';

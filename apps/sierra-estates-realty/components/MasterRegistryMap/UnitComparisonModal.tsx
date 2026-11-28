@@ -13,7 +13,6 @@ import {
   Scale,
   Award,
   Building2,
-  Maximize2,
   MessageCircle,
   Eye
 } from 'lucide-react';

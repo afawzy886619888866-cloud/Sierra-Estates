@@ -12,7 +12,6 @@ import {
   type VerificationMetadata,
   type FingerprintInput,
   checkGravityDedupe,
-  fingerprint,
 } from './inventory';
 import { createSupabaseDbAdapter } from './inventory/db-adapter';
 import { MaintenanceMonitor } from './MaintenanceMonitor';

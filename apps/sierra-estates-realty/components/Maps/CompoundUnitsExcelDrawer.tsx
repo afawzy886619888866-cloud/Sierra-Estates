@@ -14,8 +14,6 @@ import {
   Maximize2,
   Loader2,
   ExternalLink,
-  Building,
-  Sparkles,
   Navigation,
 } from 'lucide-react';
 import type { CompoundLocation, MapUnitPin } from './LiveMap';

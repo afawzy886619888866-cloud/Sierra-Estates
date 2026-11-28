@@ -139,7 +139,7 @@ function sweepOrphanedWorkers() {
     }
   }
   if (killed > 0) {
-    // eslint-disable-next-line no-console
+     
     console.log(`[build-low-memory] swept ${killed} orphaned build worker(s)`);
   }
 }
@@ -149,11 +149,11 @@ function run(label, cmd, args) {
   const result = spawnSync(cmd, args, { stdio: 'inherit', cwd: APP_DIR });
   const secs = elapsedMs(p.startedAt);
   if (result.status !== 0) {
-    // eslint-disable-next-line no-console
+     
     console.error(`[build-low-memory] ✗ ${label} failed after ${secs}s (exit ${result.status ?? 'signal ' + result.signal})`);
     return false;
   }
-  // eslint-disable-next-line no-console
+   
   console.log(`[build-low-memory] ✓ ${label} (${secs}s)`);
   return true;
 }
@@ -185,7 +185,7 @@ function artifactsComplete() {
 
 function main() {
   if (!fs.existsSync(NEXT_BIN)) {
-    // eslint-disable-next-line no-console
+     
     console.error('[build-low-memory] next CLI not found — run pnpm install first');
     process.exitCode = 1;
     return;
@@ -196,7 +196,7 @@ function main() {
   const totalMb = Math.round(os.totalmem() / (1024 * 1024));
   const singlePhase = totalMb >= SINGLE_PHASE_MIN_TOTAL_MB;
 
-  // eslint-disable-next-line no-console
+   
   console.log(
     `[build-low-memory] host=${totalMb} MB · mode=${singlePhase ? 'single-phase' : 'two-phase (compile+generate)'}`
   );
@@ -254,7 +254,7 @@ function main() {
     // rename ENOENTs after every page was generated. The artifact set is
     // complete in that case — treat it as success.
     if (artifactsComplete()) {
-      // eslint-disable-next-line no-console
+       
       console.log(
         '[build-low-memory] generate exited non-zero but the artifact set is complete — ' +
           'known Next 16.4.3 finalizer rename quirk (middleware.js already emitted).'

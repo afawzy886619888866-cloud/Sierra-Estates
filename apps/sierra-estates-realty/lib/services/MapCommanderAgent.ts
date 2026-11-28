@@ -8,7 +8,6 @@
 import { NEW_CAIRO_COMPOUNDS, type CompoundLocation } from '@/components/Maps/compounds-data';
 import type { MapUnitPin } from '@/components/Maps/LiveMap';
 import { hasPendingPhoto } from '@/lib/inventory/normalize';
-import { logger } from '@/lib/logger';
 
 export interface GisAuditResult {
   code: string;

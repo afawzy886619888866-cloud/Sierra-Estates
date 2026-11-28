@@ -22,7 +22,7 @@
 
 import { createSheets, loadGoogleServiceAccount, type SheetsClient } from '@/lib/server/google-sheets-rest';
 import crypto from 'crypto';
-import { getSupabaseAdmin, listRecords, insertRecord, updateRecord } from '@sierra-estates/db';
+import { getSupabaseAdmin } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 import { resolveLocation } from '@/lib/inventory/gazetteer';
 import { bustInventoryCache } from '@/app/api/inventory/route';

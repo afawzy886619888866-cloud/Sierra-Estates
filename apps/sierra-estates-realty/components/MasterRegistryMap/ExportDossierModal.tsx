@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
-import { COMPOUNDS, UNIT_LISTINGS, REGISTRY_STATS } from './registryData';
-import { X, Printer, Download, CheckCircle, ShieldCheck, QrCode } from 'lucide-react';
+import { UNIT_LISTINGS, REGISTRY_STATS } from './registryData';
+import { X, Printer } from 'lucide-react';
 
 interface ExportDossierModalProps {
   onClose: () => void;
