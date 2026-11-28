@@ -1138,8 +1138,6 @@ export default function LiveMap({
 
             const gMapUrl = getGoogleMapsSearchUrl(unit.lat, unit.lng, `${unit.code} ${unit.compound}`);
             const gDirUrl = getGoogleMapsDirectionsUrl(unit.lat, unit.lng);
-            const gStreetUrl = getGoogleStreetViewUrl(unit.lat, unit.lng);
-
             return (
               <Marker
                 key={`unit-${unit.id}`}
@@ -1330,7 +1328,6 @@ export default function LiveMap({
           units={units}
           lang={lang}
           onClose={() => setActiveExcelCompound(null)}
-          onSelectUnit={onSelectUnit}
         />
       )}
     </div>

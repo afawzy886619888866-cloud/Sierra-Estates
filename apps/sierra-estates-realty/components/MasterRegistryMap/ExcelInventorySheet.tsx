@@ -107,8 +107,9 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
   };
 
   // Filter units
+  const inventorySnapshot = useMemo(() => UNIT_LISTINGS.slice(), [liveSyncRevision]);
   const units = useMemo(() => {
-    return UNIT_LISTINGS.filter(u => {
+    return inventorySnapshot.filter(u => {
       const matchCompound = currentCompoundId === 'all' || u.compoundId === currentCompoundId;
       const matchPurpose = activePurpose === 'All' 
         || (activePurpose === 'Resale' && (u.purpose === 'Resale' || u.purpose === 'Both'))
@@ -130,7 +131,7 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
       }
       return a.unitCode.localeCompare(b.unitCode);
     });
-  }, [currentCompoundId, activePurpose, searchQuery, sortBy, liveSyncRevision]);
+  }, [currentCompoundId, activePurpose, searchQuery, sortBy, inventorySnapshot]);
 
   // Aggregate statistics for formula bar and status bar
   const stats = useMemo(() => {

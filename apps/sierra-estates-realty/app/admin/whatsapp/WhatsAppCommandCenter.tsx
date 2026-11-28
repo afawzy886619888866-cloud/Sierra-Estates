@@ -461,8 +461,7 @@ const LANGS: { key: Lang; label: string; flag: string }[] = [
   { key: 'ar', label: 'العربية', flag: '🇸🇦' },
 ];
 
-const SECTIONS = ['overview', 'lines', 'pairing', 'composer', 'outbox', 'dailyreport', 'livescreen'] as const;
-type Section = (typeof SECTIONS)[number];
+type Section = 'overview' | 'lines' | 'pairing' | 'composer' | 'outbox' | 'dailyreport' | 'livescreen';
 
 /* ─────────────────────────────────────────────────────────────────────────
    helpers

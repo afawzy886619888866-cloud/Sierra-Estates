@@ -182,6 +182,9 @@ export class MapCommanderAgent {
     }
 
     // Sort by priority (high first)
-    return targets.sort((a, b) => (a.priority === 'high' ? -1 : 1));
+    return targets.sort((a, b) => {
+      if (a.priority === b.priority) return 0;
+      return a.priority === 'high' ? -1 : 1;
+    });
   }
 }

@@ -106,7 +106,6 @@ export class UnitQualityKpiService {
     // 2. Images Quality KPI (0 - 30 Points)
     // ─────────────────────────────────────────────────────────────
     const photos = input.photoUrls || [];
-    const photoCount = photos.length;
 
     // Validate photo URLs
     let validHttpPhotos = 0;

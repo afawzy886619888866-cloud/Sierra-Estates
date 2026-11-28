@@ -3,6 +3,7 @@
 /** Port of deploy/compounds.html. */
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
@@ -45,9 +46,6 @@ const CartographicMap = dynamic(() => import('@/components/site/CartographicMap'
 import { UnitDetailModal } from '@/components/MasterRegistryMap/UnitDetailModal';
 import type { UnitListing as CadastralUnitListing } from '@/components/MasterRegistryMap/registryData';
 
-const TYPES = ['all', 'Apartment', 'Villa', 'Townhouse', 'Twin House'];
-const BEDS = [0, 1, 2, 3, 4, 5];
-
 export default function CompoundsPage() {
   const { t, isAr } = useSite();
   const reduce = useReducedMotion();
@@ -67,12 +65,9 @@ export default function CompoundsPage() {
 
   const [q, setQ] = useState('');
   const [zone, setZone] = useState('all');
-  const [type, setType] = useState('all');
-  const [beds, setBeds] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [quickFacet, setQuickFacet] = useState<'all' | 'owner' | 'resale' | 'rent' | 'yield' | 'growth'>('all');
   const [unitSubTab, setUnitSubTab] = useState<'all' | 'owner' | 'resale' | 'rent'>('all');
-  const [compareMode, setCompareMode] = useState(false);
   const [liveUnits, setLiveUnits] = useState<any[]>([]);
   const [compoundSheetCounts, setCompoundSheetCounts] = useState<Record<string, number>>({});
   const [sheetModalCompound, setSheetModalCompound] = useState<string | null>(null);
@@ -81,7 +76,6 @@ export default function CompoundsPage() {
   const [cpdMapEngine, setCpdMapEngine] = useState<'4k-cadastral' | 'hotspots'>('4k-cadastral');
   const [inspectedMapUnit, setInspectedMapUnit] = useState<CadastralUnitListing | null>(null);
   const [inventoryLoading, setInventoryLoading] = useState(true);
-  const [inventoryError, setInventoryError] = useState(false);
 
   // Fetch the live inventory once (same source as /properties and the map):
   useEffect(() => {
@@ -95,14 +89,11 @@ export default function CompoundsPage() {
           if (d.compoundSheetCounts) {
             setCompoundSheetCounts(d.compoundSheetCounts);
           }
-        } else {
-          setInventoryError(true);
         }
       })
       .catch(() => {
         if (!cancelled) {
           setInventoryLoading(false);
-          setInventoryError(true);
         }
       });
     return () => {
@@ -949,10 +940,13 @@ export default function CompoundsPage() {
                               {/* Photo / Pending Photo State */}
                               {u.hasPhoto && u.img ? (
                                 <div style={{ position: 'relative', width: '100%', height: 110, borderRadius: 8, overflow: 'hidden', marginTop: 2 }}>
-                                  <img
+                                  <Image
                                     src={u.img}
                                     alt={`Unit ${u.code}`}
-                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                    fill
+                                    sizes="(max-width: 700px) 100vw, 600px"
+                                    unoptimized
+                                    style={{ objectFit: 'cover' }}
                                     loading="lazy"
                                   />
                                   <div

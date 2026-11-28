@@ -329,35 +329,13 @@ const DATA: any = {
 (function (D: any) {
   'use strict';
   const cache: any = {};
-  const IMGS = [
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP77GHKVJJ8H7SA2PSZV90ZC/4bd02668-0045-41fd-aa4a-509cd7cb4f0a.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP77GHKVJJ8H7SA2PSZV90ZC/a2599019-6caa-4da5-bb70-540dcf392572.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP7G1HG6HKMHT5G9X75RCJHR/dec69831-74c5-4401-b2f6-7f1f305e89cd.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP7G1HG6HKMHT5G9X75RCJHR/45bf925e-1a3f-4274-935f-f50b87f45770.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP7G1HG6HKMHT5G9X75RCJHR/741febaa-9d85-47be-9a26-7c5ac65a7b5d.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP7G1HG6HKMHT5G9X75RCJHR/621e41a6-5e25-4ae7-a4dd-108d86d961dc.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP7G1HG6HKMHT5G9X75RCJHR/eb5a3e8b-f9a0-4d9d-9a13-03d16fb1c28e.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP7G1HG6HKMHT5G9X75RCJHR/3b0d80fc-2001-475a-80d1-7921d0882f75.png'
-  ];
-
-  function cleanCpd(s: any) {
-    return String(s || '')
-      .toLowerCase()
-      .replace(/\(.*?\)/g, '')
-      .replace(/\b(new cairo|residence|residences|district \d+|phase \d+)\b/g, '')
-      .trim();
-  }
-
   D.unitsFor = function (name: any) {
     if (cache[name]) return cache[name];
-    const target = cleanCpd(name);
 
     // Phase 4/B3: the snapshot no longer ships in the client bundle.
     // CompoundsPage passes live /api/inventory units first; when the live
     // fetch has no units for this compound the honest answer is an empty
     // list — the UI shows its \"request inventory\" state.
-    const matched: any[] = [];
-
     // 2. No fabrication: if the catalog has no real units for this compound,
   //    return an empty list and let the UI show an honest "request inventory"
   //    state. Fabricating units/prices for a brokerage is a data-integrity bug.

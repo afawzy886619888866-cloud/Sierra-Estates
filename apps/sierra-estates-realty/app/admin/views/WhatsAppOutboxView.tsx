@@ -17,6 +17,7 @@
  */
 
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import Image from 'next/image';
 import { HyouzCard, HyouzCounter, HyouzBeacon, HyouzMagneticButton } from '@/components/admin/HyouzMotion';
 
 interface GatewaySession {
@@ -137,7 +138,6 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
   const [testBoxOpen, setTestBoxOpen] = useState<string | null>(null);
   const [testPhone, setTestPhone] = useState('201092048333');
   const [testMsg, setTestMsg] = useState('Sierra Estates Luxury Property Ping');
-  const [simulating, setSimulating] = useState(false);
   const [showGuide, setShowGuide] = useState(true);
   const [quickSessionId, setQuickSessionId] = useState('line-1');
   const [quickPhone, setQuickPhone] = useState('201092048333');
@@ -157,7 +157,7 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
       );
       const json = (await res.json()) as OutboxResponse;
       setData(json);
-    } catch (err: any) {
+    } catch {
       showToast(isAr ? 'تعذر تحميل بيانات البوابة' : 'Failed to load gateway data', 'err');
     } finally {
       setLoading(false);
@@ -219,9 +219,9 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
   };
 
   const gw = data?.gateway;
-  const sessions = gw?.sessions || [];
+  const sessions = useMemo(() => gw?.sessions ?? [], [gw?.sessions]);
   const stats = data?.stats;
-  const jobs = data?.jobs || [];
+  const jobs = useMemo(() => data?.jobs ?? [], [data?.jobs]);
   const failedIds = useMemo(
     () => jobs.filter((j) => j.status === 'failed' && (j.errorMessage || '') !== 'Cancelled by admin').map((j) => j.id),
     [jobs]
@@ -329,7 +329,7 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <HyouzMagneticButton
             onClick={() => act('simulate_broker')}
-            disabled={busy || simulating}
+            disabled={busy}
             style={{
               padding: '8px 14px',
               fontSize: 11.5,
@@ -830,9 +830,12 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
                   ) : isScanQr ? (
                     <div>
                       {session.qrDataUrl ? (
-                        <img
+                        <Image
                           src={session.qrDataUrl}
                           alt="QR Code"
+                          width={86}
+                          height={86}
+                          unoptimized
                           onClick={() => setActiveQrModal(session)}
                           style={{
                             width: 86,
@@ -1281,9 +1284,12 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
               }}
             >
               {activeQrModal.qrDataUrl ? (
-                <img
+                <Image
                   src={activeQrModal.qrDataUrl}
                   alt="WhatsApp QR Code"
+                  width={240}
+                  height={240}
+                  unoptimized
                   style={{ width: 240, height: 240, display: 'block' }}
                 />
               ) : (

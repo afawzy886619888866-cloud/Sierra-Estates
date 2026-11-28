@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useCallback } from "react";
+import Image from "next/image";
 import {
   ShieldCheck,
   Phone,
@@ -157,11 +158,12 @@ export default function SierraBrandLogo({
             }}
           >
             <div className="relative w-full h-full overflow-hidden rounded-xl flex items-center justify-center">
-              <img
+              <Image
                 src="/assets/logo-shield.png"
                 alt="Sierra Estates Seal"
                 width={effectiveShieldSize}
                 height={effectiveShieldSize}
+                unoptimized
                 className="w-full h-full object-contain filter drop-shadow-[0_2px_8px_rgba(234,179,8,0.25)] transition-transform duration-300 group-hover:scale-105"
               />
               {/* Light Sheen Sweep on Hover */}
@@ -198,11 +200,12 @@ export default function SierraBrandLogo({
                   : "1px solid rgba(180, 83, 9, 0.35)",
               }}
             >
-              <img
+              <Image
                 src="/assets/logo-shield.png"
                 alt="Sierra Estates Shield"
                 width={effectiveShieldSize}
                 height={effectiveShieldSize}
+                unoptimized
                 className="w-full h-full object-contain filter drop-shadow-[0_4px_12px_rgba(234,179,8,0.3)] transition-transform duration-300 group-hover:scale-105"
               />
             </div>
@@ -246,11 +249,12 @@ export default function SierraBrandLogo({
                   : "0 4px 12px -2px rgba(0, 0, 0, 0.06)",
               }}
             >
-              <img
+              <Image
                 src="/assets/logo-shield.png"
                 alt="Sierra Estates Official Shield"
                 width={effectiveShieldSize}
                 height={effectiveShieldSize}
+                unoptimized
                 className="w-full h-full object-contain filter drop-shadow-[0_2px_6px_rgba(234,179,8,0.25)] transition-transform duration-300 group-hover:scale-105"
               />
             </div>
@@ -329,9 +333,12 @@ export default function SierraBrandLogo({
             {/* Header: Centered Shield Emblem */}
             <div className="flex flex-col items-center text-center">
               <div className="relative w-24 h-24 mb-3 rounded-2xl p-2 bg-linear-to-b from-stone-900/90 to-stone-950/90 border border-amber-500/40 shadow-xl flex items-center justify-center">
-                <img
+                <Image
                   src="/assets/logo-shield.png"
                   alt="Sierra Estates Shield Emblem"
+                  width={80}
+                  height={80}
+                  unoptimized
                   className="w-full h-full object-contain filter drop-shadow-[0_4px_12px_rgba(234,179,8,0.35)]"
                 />
               </div>
@@ -359,9 +366,12 @@ export default function SierraBrandLogo({
             {/* High-Resolution VIP WhatsApp QR Code */}
             <div className="mt-6 flex flex-col items-center">
               <div className="relative p-3 rounded-2xl bg-[#FAF8F5] border-2 border-amber-400/50 shadow-lg">
-                <img
+                <Image
                   src="/assets/whatsapp-business-qr.png"
                   alt="Official WhatsApp Business QR"
+                  width={176}
+                  height={176}
+                  unoptimized
                   className="w-44 h-44 object-contain rounded-lg"
                 />
               </div>

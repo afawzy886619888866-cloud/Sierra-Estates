@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import Image from 'next/image';
 import { UNIT_LISTINGS, REGISTRY_STATS } from './registryData';
 import { X, Printer } from 'lucide-react';
 
@@ -76,9 +77,12 @@ export const ExportDossierModal: React.FC<ExportDossierModalProps> = ({
 
           {/* Cartographic Artwork Framing */}
           <div className="relative rounded-xl overflow-hidden border border-amber-500/40">
-            <img 
+            <Image
               src="/assets/aistudio/Image_1_f1dc350b.jpeg" 
               alt="Master Registry" 
+              width={3840}
+              height={2143}
+              unoptimized
               className="w-full h-auto object-cover max-h-[340px]"
             />
             <div className="p-3 bg-stone-900/90 text-stone-200 text-xs font-mono flex items-center justify-between">
