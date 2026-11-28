@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
 import { useSite } from '@/lib/site/SiteContext';
+import CareerApplicationForm from '@/components/client/CareerApplicationForm';
 
 /* ------------------------------------------------------------------ */
 /*  DATA — BILINGUAL CAREERS (SALES & ADMIN FOCUS)                     */

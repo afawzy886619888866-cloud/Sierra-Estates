@@ -88,6 +88,8 @@ services:
       - GOOGLE_SERVICE_ACCOUNT_JSON=${GOOGLE_SERVICE_ACCOUNT_JSON:-}
       # ── Email & Site Config (Workflow 04) ──
       - SITE_URL=${SITE_URL:-https://sierra-estates.net}
+      - SIERRA_API_URL=${SIERRA_API_URL:-https://sierra-estates.net}
+      - CRON_SECRET=${CRON_SECRET:-}
       - RESEND_API_KEY=${RESEND_API_KEY:-}
       - SENDGRID_API_KEY=${SENDGRID_API_KEY:-}
       - SENDGRID_FROM_EMAIL=${SENDGRID_FROM_EMAIL:-}

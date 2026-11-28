@@ -14,18 +14,18 @@ async function loadPublicCompounds(db: ReturnType<typeof getSupabase>): Promise<
   const now = Date.now();
   if (compoundCache && compoundCache.expiresAt > now) return compoundCache.rows;
   if (compoundInFlight) return compoundInFlight;
-  compoundInFlight = db
-    .from('compounds')
-    .select('name,lat,lng,zone')
-    .limit(1000)
-    .then((result: { data?: any[]; error?: unknown }) => {
-      const rows = result.error ? [] : result.data ?? [];
+  compoundInFlight = (async () => {
+    try {
+      const res = await db.from('compounds').select('name,lat,lng,zone').limit(1000);
+      const rows = res.error || !res.data ? [] : (res.data as any[]);
       compoundCache = { rows, expiresAt: Date.now() + COMPOUNDS_TTL_MS };
       return rows;
-    })
-    .finally(() => {
+    } catch {
+      return [];
+    } finally {
       compoundInFlight = null;
-    });
+    }
+  })();
   return compoundInFlight;
 }
 
