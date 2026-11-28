@@ -73,7 +73,7 @@ async function handleProxy(request: NextRequest) {
     const adminHost = process.env.ADMIN_HOST;
     const requestHost = request.headers.get('host') ?? request.nextUrl.hostname;
 
-    // Identify admin host: exact match for ADMIN_HOST, or Vercel generated URLs that start with admin/sierra-admin
+    // Identify the admin host by its configured domain or admin-prefixed hostname.
     const onAdminHost =
       (Boolean(adminHost) && requestHost === adminHost) ||
       requestHost.startsWith('admin') ||

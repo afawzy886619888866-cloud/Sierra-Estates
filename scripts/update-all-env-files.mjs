@@ -9,8 +9,6 @@
  *  - apps/api/.env
  *  - infra/openwa/.env
  *  - workflows/.env
- *  - .env.vercel.local
- *  - .vercel/.env.production.local
  */
 
 import fs from 'fs';
@@ -184,32 +182,7 @@ upsertEnvFile('workflows/.env', [
   'SUPABASE_SERVICE_ROLE_KEY',
 ]);
 
-// 7. .env.vercel.local & .vercel/.env.production.local
-upsertEnvFile('.env.vercel.local', [
-  'NEXT_PUBLIC_SUPABASE_URL',
-  'NEXT_PUBLIC_SUPABASE_ANON_KEY',
-  'SUPABASE_SERVICE_ROLE_KEY',
-  'SUPABASE_PROPERTY_MEDIA_BUCKET',
-  'SUPABASE_MEDIA_BUCKET',
-  'VERCEL_TOKEN',
-  'VERCEL_ORG_ID',
-  'CLIENT_VERCEL_PROJECT_ID',
-  'ADMIN_VERCEL_PROJECT_ID',
-]);
-
-upsertEnvFile('.vercel/.env.production.local', [
-  'NEXT_PUBLIC_SUPABASE_URL',
-  'NEXT_PUBLIC_SUPABASE_ANON_KEY',
-  'SUPABASE_SERVICE_ROLE_KEY',
-  'SUPABASE_PROPERTY_MEDIA_BUCKET',
-  'SUPABASE_MEDIA_BUCKET',
-  'VERCEL_TOKEN',
-  'VERCEL_ORG_ID',
-  'CLIENT_VERCEL_PROJECT_ID',
-  'ADMIN_VERCEL_PROJECT_ID',
-]);
-
-// 8. apps/agents/whatsapp-multi-session/.env
+// 7. apps/agents/whatsapp-multi-session/.env
 upsertEnvFile('apps/agents/whatsapp-multi-session/.env', [
   'WHATSAPP_GATEWAY_PORT',
   'OPENWA_ADMIN_API_KEY',

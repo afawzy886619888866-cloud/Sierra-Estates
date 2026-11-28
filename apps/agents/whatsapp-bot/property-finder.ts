@@ -38,7 +38,7 @@ export interface ListingFetchResult {
   error?: string
 }
 
-const DEFAULT_BASE_URL = 'https://sierra-estates-realty.vercel.app'
+const DEFAULT_BASE_URL = 'https://sierra-estates.net'
 
 /**
  * Resolve the base URL of the client app. Prefer the configured env var;

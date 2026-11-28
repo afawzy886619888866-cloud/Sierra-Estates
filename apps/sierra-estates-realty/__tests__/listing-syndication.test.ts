@@ -193,25 +193,16 @@ describe('upsertListingInSupabase', () => {
 });
 
 describe('triggerPropertyFinderFeed', () => {
-  const origVercel = process.env.VERCEL;
-  const origVercelEnv = process.env.VERCEL_ENV;
+  const originalNodeEnv = process.env.NODE_ENV;
 
   afterEach(() => {
-    if (origVercel !== undefined) {
-      process.env.VERCEL = origVercel;
-    } else {
-      delete process.env.VERCEL;
-    }
-    if (origVercelEnv !== undefined) {
-      process.env.VERCEL_ENV = origVercelEnv;
-    } else {
-      delete process.env.VERCEL_ENV;
-    }
+    if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = originalNodeEnv;
     jest.restoreAllMocks();
   });
 
-  it('reports the operator command on serverless runtimes', () => {
-    process.env.VERCEL = '1';
+  it('reports the operator command on production runtimes', () => {
+    process.env.NODE_ENV = 'production';
     const result = triggerPropertyFinderFeed();
     expect(result.triggered).toBe(false);
     expect(result.mode).toBe('unavailable');
@@ -220,8 +211,7 @@ describe('triggerPropertyFinderFeed', () => {
   });
 
   it('reports unavailable when the script is not reachable from cwd', () => {
-    delete process.env.VERCEL;
-    delete process.env.VERCEL_ENV;
+    process.env.NODE_ENV = 'test';
     jest.spyOn(fs, 'existsSync').mockReturnValue(false);
     const result = triggerPropertyFinderFeed();
     expect(result.triggered).toBe(false);

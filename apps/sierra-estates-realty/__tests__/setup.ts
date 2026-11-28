@@ -5,12 +5,12 @@ if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
 if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
 }
-// FORCE the filtered service-key placeholder, unconditionally. CI wrappers
-// (scripts/ci-preflight.sh, .github/workflows/ci.yml) export placeholder
+// FORCE the filtered service-key placeholder, unconditionally. CI
+// (.github/workflows/ci.yml) exports placeholder
 // credentials so the presence-only backend-policy gate passes. Any value
 // other than the exact literals OwnerListingIntakeService.usableEnv() filters
 // builds a REAL Supabase client inside jest — intake tests then attempt real
-// network calls and fail closed ("TypeError: fetch failed") in the Vercel
+// network calls and fail closed ("TypeError: fetch failed") in the production
 // build container. Overwriting here keeps every suite hermetic regardless of
 // what the wrapper exported; suites that manage their own env do so on top.
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';

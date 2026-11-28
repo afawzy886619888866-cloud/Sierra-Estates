@@ -298,15 +298,9 @@ describe('/api/cron/dispatch/[job]', () => {
 
 // ─── Scheduling contracts ────────────────────────────────────────────────────
 describe('scheduling configuration (Phase 11)', () => {
-    it('keeps vercel.json retired — scheduling lives in GitHub Actions', () => {
-        // 2026-11-20 Vercel retirement: the vercel.json cron files were removed
-        // with the rest of the Vercel pipeline (deploy-vercel.yml, env-sync
-        // scripts, root configs). The dispatch schedule contract is pinned
-        // against .github/workflows/automations.yml below; these guards keep
-        // the retired configs from resurrecting by accident.
-        for (const file of [join(APP_DIR, 'vercel.json'), join(REPO_ROOT, 'vercel.json')]) {
-            expect(existsSync(file)).toBe(false);
-        }
+    it('uses the unified Cloudflare Worker configuration for the app', () => {
+        const config = readFileSync(join(APP_DIR, 'wrangler.jsonc'), 'utf8');
+        expect(config).toContain('\"name\": \"sierra-estates\"');
     });
 
     it('has the canonical GitHub Actions scheduler with per-target schedules and retries', () => {

@@ -16,7 +16,7 @@ def dict_constructor(loader, node):
 loader = yaml.SafeLoader
 loader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, dict_constructor)
 
-target = sys.argv[1] if len(sys.argv) > 1 else '.github/workflows/deploy-vercel.yml'
+target = sys.argv[1] if len(sys.argv) > 1 else '.github/workflows/deploy-cloudflare.yml'
 with open(target, 'r', encoding='utf-8') as f:
     try:
         yaml.load(f, Loader=loader)

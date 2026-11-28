@@ -68,9 +68,7 @@ describe('System Wiring & Integration Verification Test Suite', () => {
         path.join(ROOT_DIR, 'package.json'),
         path.join(ROOT_DIR, 'turbo.json'),
         path.join(ROOT_DIR, 'firebase.json'),
-        path.join(ROOT_DIR, 'vercel.json'),
         path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'package.json'),
-        path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'vercel.json'),
         path.join(ROOT_DIR, 'packages', 'agents-core', 'package.json'),
         path.join(ROOT_DIR, 'packages', 'shared', 'package.json'),
       ];
@@ -298,17 +296,10 @@ describe('System Wiring & Integration Verification Test Suite', () => {
       }).not.toThrow();
     });
 
-    it('Vercel project configs must stay retired (Cloudflare wrangler configs in place)', () => {
-      // Hosting contract (2026-11-18): production runs on Cloudflare
-      // Workers. vercel.json files were removed with the Vercel retirement;
-      // these guards keep them from coming back by accident.
-      expect(fs.existsSync(path.join(ROOT_DIR, 'vercel.json'))).toBe(false);
-      expect(
-        fs.existsSync(path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'vercel.json'))
-      ).toBe(false);
-      expect(
-        fs.existsSync(path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'wrangler.jsonc'))
-      ).toBe(true);
+    it('requires the unified Cloudflare Worker configuration', () => {
+      const wranglerConfig = path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'wrangler.jsonc');
+      expect(fs.existsSync(wranglerConfig)).toBe(true);
+      expect(fs.readFileSync(wranglerConfig, 'utf8')).toContain('\"name\": \"sierra-estates\"');
     });
 
     it('turbo.json must define pipelines for all core monorepo lifecycle stages', () => {

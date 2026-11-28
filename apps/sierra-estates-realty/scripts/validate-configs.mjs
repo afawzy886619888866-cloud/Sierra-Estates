@@ -75,9 +75,7 @@ function validateJavaScript(filePath) {
 console.log('Validating config files...\n');
 
 validateJSON(path.join(root, 'tsconfig.json'));
-// 2026-11-20 Vercel retirement: vercel.json no longer exists (workflows,
-// env-sync scripts and configs removed). The unified Cloudflare Worker
-// contract replaced it — validate the wrangler configs instead.
+// Validate the unified Cloudflare Worker configuration directly.
 validateJSONC(path.join(root, 'wrangler.jsonc'));
 validateJSONC(path.join(root, '../../deploy/wrangler.jsonc'));
 validateJSON(path.join(root, '../../turbo.json'));

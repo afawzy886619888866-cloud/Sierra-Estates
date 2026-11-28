@@ -143,7 +143,7 @@ describe('API Routes, Cron Jobs & Server Auth Contracts Test Suite', () => {
       });
     }
 
-    it('verifies whatsapp-dispatch cron specifies maxDuration = 60 for Vercel execution', () => {
+    it('verifies whatsapp-dispatch cron specifies its execution limit and auth contract', () => {
       const routePath = path.join(API_DIR, 'cron', 'whatsapp-dispatch', 'route.ts');
       const code = fs.readFileSync(routePath, 'utf-8');
       expect(code).toContain('export const maxDuration = 60');

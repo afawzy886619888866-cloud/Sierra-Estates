@@ -1,10 +1,10 @@
 # Contributing to Sierra Estates
 
-This repository is active around a Vercel + Supabase stack. Keep contributions aligned with the canonical architecture in `DEPLOYMENT.md` and `CLAUDE.md`.
+This repository deploys its web app to Cloudflare Workers and uses Supabase as its canonical backend. Keep contributions aligned with `DEPLOYMENT.md` and `CLAUDE.md`.
 
 ## Active architecture
 
-- Web app: `apps/sierra-estates-realty` on Vercel
+- Web app: `apps/sierra-estates-realty` on Cloudflare Workers via OpenNext
 - Public host: `sierra-estates.net`
 - Admin host: `admin.sierra-estates.net`
 - Canonical backend: Supabase PostgreSQL + Auth + Storage + pgvector + RLS
@@ -51,7 +51,7 @@ pnpm deploy:check
 - Prefer typed server-side logic over implicit runtime behavior.
 - Fail loudly when the canonical backend config is missing; do not silently fall back to legacy paths.
 - Keep long-running work in workers and services, not in the Next.js request lifecycle.
-- Keep docs and scripts consistent with the active Vercel + Supabase deployment model.
+- Keep docs and scripts consistent with the active Cloudflare Workers + Supabase deployment model.
 
 ## Canonical commands
 

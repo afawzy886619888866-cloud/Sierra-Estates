@@ -1,4 +1,4 @@
-﻿# ============================================================================
+# ============================================================================
 # SECURITY: Minimum release age for npm packages (supply-chain attack defense)
 # ============================================================================
 #
@@ -35,7 +35,6 @@ minimumReleaseAgeExclude:
   - stripe-replit-sync
   - '@ai-sdk/*'
   - '@rolldown/*'
-  - '@vercel/*'
   - '@workflow/*'
   - ai
   - experimental-ai-sdk-code-mode

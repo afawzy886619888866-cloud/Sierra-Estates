@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   extractChatsFromUpdates,
   filterAdminCandidates,
-  vercelArmCommands,
+  cloudflareArmCommands,
 } from '../scripts/discover-telegram-admin-chat.mjs';
 
 /**
@@ -121,20 +121,20 @@ describe('filterAdminCandidates', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// vercelArmCommands — copy-pasteable, complete guidance (§21 ③)
+// cloudflareArmCommands — copy-pasteable, complete guidance (§21 ③)
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('vercelArmCommands', () => {
-  it('embeds the chat id and covers env add, redeploy and re-check', () => {
-    const lines = vercelArmCommands(-100123456);
-    expect(lines[0]).toContain('vercel env add TELEGRAM_ADMIN_CHAT_ID production');
+describe('cloudflareArmCommands', () => {
+  it('embeds the chat id and covers secrets, redeploy and re-check', () => {
+    const lines = cloudflareArmCommands(-100123456);
+    expect(lines[0]).toContain('Add TELEGRAM_ADMIN_CHAT_ID to GitHub Actions secrets');
     expect(lines[0]).toContain('-100123456');
     expect(lines[1]).toContain('pnpm deploy:prod');
     expect(lines[2]).toContain('check-live-services');
   });
 
   it('never echoes the bot token', () => {
-    const joined = vercelArmCommands(42).join('\n');
+    const joined = cloudflareArmCommands(42).join('\n');
     expect(joined).not.toContain('TELEGRAM_BOT_TOKEN=');
   });
 });
