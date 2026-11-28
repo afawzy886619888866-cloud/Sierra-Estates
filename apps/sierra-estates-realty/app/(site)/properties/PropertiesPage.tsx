@@ -318,9 +318,22 @@ export default function PropertiesPage() {
   useEffect(() => {
     const RECONCILE_MS = 5 * 60 * 1000;
     const id = setInterval(() => {
-      loadInventory();
+      if (document.visibilityState === 'visible') {
+        loadInventory();
+      }
     }, RECONCILE_MS);
-    return () => clearInterval(id);
+
+    const reconcileOnVisible = () => {
+      if (document.visibilityState === 'visible') {
+        loadInventory();
+      }
+    };
+    document.addEventListener('visibilitychange', reconcileOnVisible);
+
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', reconcileOnVisible);
+    };
   }, [loadInventory]);
 
   // Live indicator now reflects the ACTUAL realtime subscription status
