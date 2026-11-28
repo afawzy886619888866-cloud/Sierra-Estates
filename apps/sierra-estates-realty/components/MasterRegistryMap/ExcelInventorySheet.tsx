@@ -107,9 +107,12 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
   };
 
   // Filter units
-  const inventorySnapshot = useMemo(() => UNIT_LISTINGS.slice(), [liveSyncRevision]);
+  const inventorySnapshot = useMemo(
+    () => ({ revision: liveSyncRevision, units: UNIT_LISTINGS.slice() }),
+    [liveSyncRevision],
+  );
   const units = useMemo(() => {
-    return inventorySnapshot.filter(u => {
+    return inventorySnapshot.units.filter(u => {
       const matchCompound = currentCompoundId === 'all' || u.compoundId === currentCompoundId;
       const matchPurpose = activePurpose === 'All' 
         || (activePurpose === 'Resale' && (u.purpose === 'Resale' || u.purpose === 'Both'))
