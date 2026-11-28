@@ -16,4 +16,4 @@ This command automates the derivation of your Project Strategy (Charter and High
     - Verify that both the Project Charter and High-Level PRD are canonical in `.amphion/control-plane/` and synced with Command Deck board artifacts.
     - Present a concise executive summary of the locked Charter and PRD (Target Users, Problem Statement, Core Value Proposition, and Hard Non-Goals) in chat.
     - Confirm Command Deck availability at `http://127.0.0.1:{resolvedPort}` (default `8888` from `.amphion/config.json`).
-    - Halt tool execution and prompt the operator: *"The Project PRD and Strategy documents are complete and locked! You can review them in the Command Deck dashboard. When ready, authorize `/evaluate` to initiate Phase 1 (Research & Scoping) for the active milestone."*
+    - Halt tool execution and prompt the operator to authorize `/evaluate` for the explicitly selected milestone before research begins.

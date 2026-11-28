@@ -1,6 +1,6 @@
 ---
 name: help
-description: "Provide MCD and AmphionAgent help using .amphion/control-plane/MCD_HELP_SOURCE.md"
+description: "Provide MCD and AmphionAgent workflow help using the canonical MCD docs"
 ---
 
 # HELP

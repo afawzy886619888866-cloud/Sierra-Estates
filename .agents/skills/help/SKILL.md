@@ -1,6 +1,6 @@
 ---
 name: help
-description: Provide MCD and AmphionAgent workflow help for Sierra Estates using .amphion/control-plane/MCD_HELP_SOURCE.md.
+description: Provide MCD and AmphionAgent workflow help for Sierra Estates using the canonical MCD docs.
 ---
 
 # HELP

@@ -1,6 +1,6 @@
 ---
 name: evaluate
-description: Run MCD EVALUATE command for Sierra Estates to research, audit architecture, and persist canonical milestone findings via the Command Deck API.
+description: Run MCD EVALUATE command for Sierra Estates to research and present findings; persist canonical findings during CONTRACT.
 ---
 
 # EVALUATE

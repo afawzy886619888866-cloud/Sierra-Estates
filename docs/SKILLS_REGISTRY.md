@@ -68,11 +68,11 @@ These command skills govern deterministic phase transitions in accordance with `
 - **`evaluate`**: Run MCD EVALUATE command to research, audit architecture, and present milestone findings.
 - **`contract`**: Run MCD CONTRACT command to author milestone-bound contract cards with acceptance criteria via the Command Deck API.
 - **`execute`**: Run MCD EXECUTE command to implement approved milestone contract cards and verify test and type-check gates.
-- **`closeout`**: Run MCD CLOSEOUT command to verify compliance, record outcomes artifacts, and finalize clean atomic commits.
-- **`help`**: Provide MCD and AmphionAgent workflow help using `.amphion/control-plane/MCD_HELP_SOURCE.md`.
+- **`closeout`**: Run MCD CLOSEOUT command to verify compliance and record outcomes; commit only when explicitly in scope.
+- **`help`**: Provide MCD and AmphionAgent workflow help using `.amphion/control-plane/mcd/HELP.md`.
 - **`remember`**: Capture compact operational memory checkpoints via the Command Deck API.
 - **`docs`**: Derive and synchronize Project Strategy (Charter and High-Level PRD).
-- **`bug`**: Create and link prioritized bug cards on the active Command Deck milestone.
+- **`bug`**: Create and link prioritized bug cards on the explicitly selected Command Deck milestone.
 - **`ingest-listings`**: Automated listing ingestion pipeline workflow.
 
 ---
