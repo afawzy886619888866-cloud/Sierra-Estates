@@ -296,13 +296,48 @@ function unitHash(code) {
   return crypto.createHash('sha256').update(`sierra-units|${code}`).digest('hex');
 }
 
+/**
+ * Header-name normalization for tolerant lookups (NFKC folds '²' → '2',
+ * collapses whitespace/nbsp, case-insensitive). Used ONLY as a fallback after
+ * the exact-name lookup misses, and ONLY when exactly one row key matches —
+ * two headers that normalize alike are ambiguous and resolve to "absent".
+ */
+function normHeaderName(h) {
+  return String(h ?? '').normalize('NFKC').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
 function rowToListing(row) {
+  let normIndex = null; // normalized header → [actual keys], built lazily
+  const lookup = (n) => {
+    const v = row[n];
+    if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+    if (!normIndex) {
+      normIndex = new Map();
+      for (const k of Object.keys(row)) {
+        const nk = normHeaderName(k);
+        normIndex.set(nk, [...(normIndex.get(nk) || []), k]);
+      }
+    }
+    const keys = normIndex.get(normHeaderName(n)) || [];
+    if (keys.length !== 1) return ''; // absent or ambiguous
+    const v2 = row[keys[0]];
+    return v2 !== undefined && v2 !== null && String(v2).trim() !== '' ? String(v2).trim() : '';
+  };
   const get = (...names) => {
     for (const n of names) {
-      const v = row[n];
-      if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+      const v = lookup(n);
+      if (v !== '') return v;
     }
     return '';
+  };
+  // Every distinct non-empty value across alias columns (ambiguity detection).
+  const getAll = (...names) => {
+    const seen = new Set();
+    for (const n of names) {
+      const v = lookup(n);
+      if (v !== '') seen.add(v);
+    }
+    return [...seen];
   };
   const code = get('Code', 'code', 'Unit Code', 'Unit code');
   if (!code) return null;
@@ -315,7 +350,12 @@ function rowToListing(row) {
   // Price: explicit-format parsing with quarantine (see parseUnitPrice).
   // Raw source text is ALWAYS preserved: verbatim in raw_data's sheet row
   // plus the parse decision envelope for the human review queue.
-  const priceParse = parseUnitPrice(get('Unit Price', 'Unit price', 'Price', 'Asking Price (EGP)', 'Asking Price'));
+  // Live Master_Inventory header is 'Price (EGP)'. If several price columns
+  // carry DIFFERENT values, picking one would fabricate data: quarantine.
+  const priceCandidates = getAll('Unit Price', 'Unit price', 'Price', 'Price (EGP)', 'Asking Price (EGP)', 'Asking Price');
+  const priceParse = priceCandidates.length > 1
+    ? { status: 'quarantined', price: 0, currency: null, reason: 'multiple_price_columns', raw: priceCandidates.join(' | ') }
+    : parseUnitPrice(priceCandidates[0] || '');
   if (priceParse.status === 'parsed') {
     summary.priceParsed = (summary.priceParsed || 0) + 1;
     if (!priceParse.currency) summary.priceNoCurrency = (summary.priceNoCurrency || 0) + 1;
@@ -336,16 +376,17 @@ function rowToListing(row) {
     // never assumed to be EGP (the sheet mixes EGP and USD rows).
     price_currency: priceParse.currency,
     bedrooms: digits(get('bedrooms', 'Bedrooms')),
-    bathrooms: 0,
+    // Plain whole numbers only: '2.5' or free text must not become 25 / garbage.
+    bathrooms: (() => { const b = get('Bathrooms', 'bathrooms', 'Baths'); return /^\d{1,2}$/.test(b) ? parseInt(b, 10) : 0; })(),
     area_sqm: digits(get('Space', 'space', 'Area (m²)', 'Area')),
     garden_sqm: digits(get('Garden', 'garden')),
-    furnishing_status: get('Furnished or not', 'Furnished', 'Finishing Status', 'Finishing status') || null,
+    furnishing_status: get('Furnished or not', 'Furnished', 'Furnishing', 'Finishing Status', 'Finishing status') || null,
     status: mapStatus(get('Availablty', 'Availability', 'Availability Status', 'Availability status')),
     availability: get('Availablty', 'Availability') || null,
     sync_source: 'sheets-units',
     source_channel: 'sheets',
     owner_name: get('Name', 'name', 'Contact Name', 'Contact name') || null,
-    owner_phone: get('Mobile', 'mobile', 'Mobile Number', 'Mobile number') || null,
+    owner_phone: get('Mobile', 'mobile', 'Mobile Number', 'Mobile number', 'Phone', 'Phone Number') || null,
     amenities: [],
     raw_data: { ...row, _price_parse: priceParse },
     updated_at: new Date().toISOString(),
@@ -499,7 +540,7 @@ async function main() {
 
 /* Unit-testable surface: the runner spawns this file as a child process
  * (it never require()s it), so exporting the pure helpers is safe. */
-module.exports = { rowToListing, mapStatus, detectDealType, unitHash, parseCsv, parseUnitPrice };
+module.exports = { normHeaderName, rowToListing, mapStatus, detectDealType, unitHash, parseCsv, parseUnitPrice };
 
 if (require.main === module) {
   main().catch((err) => {
