@@ -8,7 +8,6 @@ description: "Run MCD BUG command for ierra"
 This workflow handles the creation of a new bug card on the active Command Deck board.
 
 1. Ensure you have the context of the bug (title and description) from the user's request.
-2. Obtain the ID of the active board and active milestone. **CRITICAL: The bug card MUST be connected to the current active milestone.**
-3. Create a new card via `POST /api/cards` with `kind` set to `bug` and `milestoneId` set appropriately.
-4. If testing or verification is needed, outline or execute the steps.
-5. Provide the user with the issue number of the newly created bug card.
+2. Resolve the board and milestone through `GET /api/find`. Reuse the milestone of a referenced card; otherwise require the user to name the milestone when more than one is eligible. Never infer it from list order or open status.
+3. Create a bug card through `POST /api/cards` with the selected `boardId`, `milestoneId`, backlog `listId`, `title`, `description`, `acceptance`, and `kind: "bug"`. The server assigns the issue number.
+4. Do not implement the fix during bug-card creation. After creating the card, report its issue number and wait for `/execute`.
