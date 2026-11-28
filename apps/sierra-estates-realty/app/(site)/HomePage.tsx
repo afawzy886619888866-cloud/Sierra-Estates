@@ -27,7 +27,7 @@ import HomeHero from '@/components/site/HomeHero';
 import { AI_ICONS } from '@/components/site/AiIcons';
 import { useSite } from '@/lib/site/SiteContext';
 import { HZDATA } from '@/lib/site/data';
-import { getCuratedListingImage, isStockPhotoUrl } from '@/lib/site/luxury-images';
+import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import type { MapCompound } from '@/components/site/CompoundsMap';
 
 const PropertyShowcaseVideo = dynamic(() => import('@/components/site/PropertyShowcaseVideo'), {
@@ -52,15 +52,6 @@ const UnitDetailModal = dynamic(() => import('@/components/MasterRegistryMap/Uni
 });
 import type { UnitListing as CadastralUnitListing } from '@/components/MasterRegistryMap/registryData';
 
-const CartographicMap = dynamic(() => import('@/components/site/CartographicMap'), {
-  ssr: false,
-  loading: () => (
-    <div style={{ display: 'grid', placeItems: 'center', height: '100%', minHeight: 460, color: 'var(--muted)', fontSize: 13 }}>
-      Loading Cartographic Masterplan…
-    </div>
-  ),
-});
-
 // Flag-pin press now opens the compact in-map units deck rendered by
 // CompoundsMap itself — no fullscreen modal needed on the homepage.
 const COMPOUND_PICKS = ['Hyde Park', 'Mivida', 'Mountain View iCity', 'Eastown', 'Villette', 'Taj City', 'Al Rehab', 'Madinaty'];
@@ -76,226 +67,19 @@ const AI_TOOLS = [
   { k: 'tour', t: 'ai7t', s: 'ai7s', href: '/virtual-tour' },
 ];
 
-const TICKER_EN = [
-  'HYDE PARK AI SCORE 9.8', 'VILLETTE YIELD 8.1%', 'TAJ CITY DEMAND RISING',
-  'MOUNTAIN VIEW ICITY +24%', 'UPTOWN CAIRO +31%', 'MIVIDA RENTALS FROM $1,700/MO',
-  'PALM HILLS AI SCORE 9.2', 'EASTOWN DEMAND SURGING', 'AL BUROUJ CAPITAL GAIN +18%',
-];
-const TICKER_AR = [
-  'هايد بارك AI 9.8', 'فيليت عائد 8.1%', 'تاج سيتي طلب متزايد',
-  'ماونتن فيو +24%', 'أب تاون كايرو +31%', 'ميفيدا إيجارات من $1,700/شهر',
-  'بالم هيلز AI 9.2', 'إيستاون طلب متزايد', 'البروج نمو سنوي +18%',
-];
+const TICKER_EN = ['Fifth Settlement property sale and rental', 'Explore published listings', 'Confirm photos and availability with an advisor'];
+const TICKER_AR = ['بيع وإيجار عقارات التجمع الخامس', 'استكشف السجلات المنشورة', 'أكد الصور والتوافر مع المستشار'];
 
 const SMART_POPULAR_COMPOUNDS = new Set([
   'Cairo Plaza', 'Mivida', 'Hyde Park', 'Mountain View iCity',
   'Eastown', 'Villette', 'Al Rehab', 'Madinaty',
 ]);
 
-const INITIAL_MIVIDA_UNITS: CardListing[] = [
-  {
-    id: 'MI-S-3S-48M-D2',
-    code: 'MI-S-3S-48M',
-    cmp: 'Mivida',
-    zone: '5th Settlement',
-    type: 'Standalone Villa',
-    beds: 3,
-    bath: 2,
-    area: 200,
-    price: 48000000,
-    egpM: 48.0,
-    usd: 989690,
-    ai: 9.6,
-    tag: 'Direct Owner',
-    mode: 'sale',
-    agent: 'Verified Direct Owner',
-    img: '/hero/hero-07.webp',
-    imgCurated: true,
-    whatsapp: 'https://wa.me/201092048333',
-    segment: 'owners_buy',
-    finishing: 'semi_finished',
-    isDirectOwner: true,
-    ownerType: 'owner',
-  },
-  {
-    id: 'MI-S-4F-38M-D2',
-    code: 'MI-S-4F-38M',
-    cmp: 'Mivida',
-    zone: '5th Settlement',
-    type: 'Standalone Villa',
-    beds: 4,
-    bath: 3,
-    area: 450,
-    price: 38000000,
-    egpM: 38.0,
-    usd: 783505,
-    ai: 9.7,
-    tag: 'Direct Owner',
-    mode: 'sale',
-    agent: 'Verified Direct Owner',
-    img: '/hero/hero-01.webp',
-    imgCurated: true,
-    whatsapp: 'https://wa.me/201092048333',
-    segment: 'owners_buy',
-    finishing: 'fully_finished',
-    isDirectOwner: true,
-    ownerType: 'owner',
-  },
-  {
-    id: 'MU50A005-D2',
-    code: 'SE-MVD-S-170-D2',
-    cmp: 'Mivida',
-    zone: '5th Settlement',
-    type: 'Apartment',
-    beds: 3,
-    bath: 2,
-    area: 170,
-    price: 14500000,
-    egpM: 14.5,
-    usd: 298969,
-    ai: 9.3,
-    tag: 'Direct Owner',
-    mode: 'sale',
-    agent: 'Verified Direct Owner',
-    img: '/hero/hero-03.webp',
-    imgCurated: true,
-    whatsapp: 'https://wa.me/201092048333',
-    segment: 'owners_buy',
-    finishing: 'fully_finished',
-    isDirectOwner: true,
-    ownerType: 'owner',
-  },
-  {
-    id: 'MV-AV-2R-85K-RENT',
-    code: 'MV-AV-2R-85K',
-    cmp: 'Mivida',
-    zone: '5th Settlement',
-    type: 'Apartment',
-    beds: 2,
-    bath: 2,
-    area: 145,
-    price: 85000,
-    egpM: 85,
-    usd: 1700,
-    ai: 9.4,
-    tag: 'Direct Owner',
-    mode: 'rent',
-    agent: 'Verified Direct Owner',
-    img: '/hero/hero-05.webp',
-    imgCurated: true,
-    whatsapp: 'https://wa.me/201092048333',
-    segment: 'owners_rent',
-    finishing: 'Furnished',
-    isDirectOwner: true,
-    ownerType: 'owner',
-  },
-];
-
-const INITIAL_FEATURED_LISTINGS: CardListing[] = [
-  ...INITIAL_MIVIDA_UNITS,
-  {
-    id: 'HY-A-3F-11.5M-D2',
-    code: 'HY-A-3F-11.5M',
-    cmp: 'Hyde Park',
-    zone: '5th Settlement',
-    type: 'Apartment',
-    beds: 3,
-    bath: 2,
-    area: 190,
-    price: 11500000,
-    egpM: 11.5,
-    usd: 237113,
-    ai: 9.8,
-    tag: 'Direct Owner',
-    mode: 'sale',
-    agent: 'Verified Direct Owner',
-    img: 'https://static.shared.propertyfinder.eg/media/images/listing/01JNT5MNEX4J4DW9KD582MYGDH/02946d1e-a358-4e06-ae53-80ea1a458d23-90c501ae-c777-46c9-8f5f-4cdf5472eac6.png',
-    imgCurated: false,
-    whatsapp: 'https://wa.me/201092048333',
-    segment: 'owners_buy',
-    finishing: 'fully_finished',
-    isDirectOwner: true,
-    ownerType: 'owner',
-  },
-  {
-    id: 'OHF350-D2',
-    code: 'OHF350',
-    cmp: 'Hyde Park',
-    zone: '5th Settlement',
-    type: 'Town House',
-    beds: 4,
-    bath: 3,
-    area: 260,
-    price: 125000,
-    egpM: 125,
-    usd: 2500,
-    ai: 9.5,
-    tag: 'Direct Owner',
-    mode: 'rent',
-    agent: 'Verified Direct Owner',
-    img: 'https://static.shared.propertyfinder.eg/media/images/listing/01JNT5MNEX4J4DW9KD582MYGDH/02946d1e-a358-4e06-ae53-80ea1a458d23-90c501ae-c777-46c9-8f5f-4cdf5472eac6.png',
-    imgCurated: false,
-    whatsapp: 'https://wa.me/201092048333',
-    segment: 'owners_rent',
-    finishing: 'Furnished',
-    isDirectOwner: true,
-    ownerType: 'owner',
-  },
-  {
-    id: 'SET-2B-140M-110K-D2',
-    code: 'SET-2B-140M-110K',
-    cmp: 'Eastown',
-    zone: '5th Settlement',
-    type: 'Apartment',
-    beds: 2,
-    bath: 2,
-    area: 140,
-    price: 110000,
-    egpM: 110,
-    usd: 2200,
-    ai: 9.1,
-    tag: 'Direct Owner',
-    mode: 'rent',
-    agent: 'Verified Direct Owner',
-    img: 'https://static.shared.propertyfinder.eg/media/images/listing/01JNT5G6WQ0X89RGT5KH5THTH9/da58296a-ed1e-11ef-9c46-0a0bf5daed27-bf30c487-1959-4b13-8ae8-67e42d7658c1.png',
-    imgCurated: false,
-    whatsapp: 'https://wa.me/201092048333',
-    segment: 'owners_rent',
-    finishing: 'fully_finished',
-    isDirectOwner: true,
-    ownerType: 'owner',
-  },
-  {
-    id: 'OSA540-D2',
-    code: 'OSA540',
-    cmp: 'Eastown',
-    zone: '5th Settlement',
-    type: 'Apartment',
-    beds: 2,
-    bath: 2,
-    area: 160,
-    price: 95000,
-    egpM: 95,
-    usd: 1900,
-    ai: 9.0,
-    tag: 'Direct Owner',
-    mode: 'rent',
-    agent: 'Verified Direct Owner',
-    img: 'https://static.shared.propertyfinder.eg/media/images/listing/01JNT5G6WQ0X89RGT5KH5THTH9/da58296a-ed1e-11ef-9c46-0a0bf5daed27-bf30c487-1959-4b13-8ae8-67e42d7658c1.png',
-    imgCurated: false,
-    whatsapp: 'https://wa.me/201092048333',
-    segment: 'owners_rent',
-    finishing: 'Furnished',
-    isDirectOwner: true,
-    ownerType: 'owner',
-  },
-];
-
 export default function HomePage() {
   const { t, isAr, theme } = useSite();
-  const [listings, setListings] = useState<CardListing[]>(INITIAL_FEATURED_LISTINGS);
+  const [listings, setListings] = useState<CardListing[]>([]);
   const [cardVariant, setCardVariant] = useState<PropertyCardVariant>('showcase');
-  const [inventoryStatus, setInventoryStatus] = useState<'loading' | 'ready' | 'error'>('ready');
+  const [inventoryStatus, setInventoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [liveTotalCount, setLiveTotalCount] = useState<number | null>(null);
   const allCompounds = HZDATA.compounds as MapCompound[];
   const compoundCount = allCompounds.length || 38;
@@ -326,7 +110,7 @@ export default function HomePage() {
         if (Number.isFinite(reportedTotal) && reportedTotal > 0) {
           setLiveTotalCount(reportedTotal);
         }
-        if (data.units.length === 0) return;
+        if (data.units.length === 0) { setListings([]); return; }
         const mapped: CardListing[] = data.units.map((u: any, i: number) => {
           // §21 no-fabrication: real prices & verified direct owner detection
           const price = Number(u.price || u.price_egp || 0);
@@ -356,7 +140,7 @@ export default function HomePage() {
             tag: u.tag || (isDirectOwner ? (isAr ? 'مالك مباشر' : 'Direct Owner') : null),
             mode: u.mode || 'sale',
             agent: isDirectOwner ? (isAr ? 'مالك مباشر موثق' : 'Verified Direct Owner') : 'Sierra Advisor Desk',
-            img: getCuratedListingImage(u, i),
+            img: (u.img && !isStockPhotoUrl(u.img)) ? u.img : '',
             imgCurated: !u.img || isStockPhotoUrl(u.img) || u.img.includes('placeholder'),
             whatsapp: 'https://wa.me/201092048333',
             segment: u.segment || (u.mode === 'rent' ? (isDirectOwner ? 'owners_rent' : 'broker_rent') : (isDirectOwner ? 'owners_buy' : 'broker_buy')),
@@ -369,7 +153,7 @@ export default function HomePage() {
         setListings(mapped);
       })
       .catch((err) => {
-        if (active) setInventoryStatus('error');
+        if (active) { setInventoryStatus('error'); setListings([]); }
         console.warn('[HomePage] Live inventory fetch error:', err);
       });
     return () => {
@@ -399,7 +183,7 @@ export default function HomePage() {
     }
   };
 
-  const [liveCompoundUnits, setLiveCompoundUnits] = useState<CardListing[]>(INITIAL_MIVIDA_UNITS);
+  const [liveCompoundUnits, setLiveCompoundUnits] = useState<CardListing[]>([]);
   const [compoundLoading, setCompoundLoading] = useState<boolean>(false);
 
   useEffect(() => {
@@ -444,7 +228,7 @@ export default function HomePage() {
             tag: u.isNewListing ? (isAr ? 'عقار جديد' : 'New Listing') : (isDirectOwner ? (isAr ? 'مالك مباشر' : 'Direct Owner') : null),
             mode: u.mode || 'sale',
             agent: isDirectOwner ? (isAr ? 'مالك مباشر موثق' : 'Verified Direct Owner') : 'Sierra Advisor Desk',
-            img: getCuratedListingImage(u, i),
+            img: (u.img && !isStockPhotoUrl(u.img)) ? u.img : '',
             imgCurated: !u.img || isStockPhotoUrl(u.img) || u.img.includes('placeholder'),
             whatsapp: 'https://wa.me/201092048333',
             segment: u.segment || (u.mode === 'rent' ? (isDirectOwner ? 'owners_rent' : 'broker_rent') : (isDirectOwner ? 'owners_buy' : 'broker_buy')),
@@ -699,8 +483,8 @@ export default function HomePage() {
                   <Sparkles style={{ width: 13, height: 13 }} />
                   <span>
                     {hasActiveFilters && matchingCount > 0
-                      ? (isAr ? `${matchingCount.toLocaleString()} وحدة متوفرة ومؤكدة` : `${matchingCount.toLocaleString()} Verified Units Available`)
-                      : (isAr ? `${(liveTotalCount ?? 5000).toLocaleString()}+ وحدة متوفرة ومؤكدة` : `${(liveTotalCount ?? 5000).toLocaleString()}+ Verified Units Available`)}
+                      ? (isAr ? `${matchingCount.toLocaleString()} سجل مطابق` : `${matchingCount.toLocaleString()} matching records`)
+                      : (liveTotalCount === null ? (isAr ? 'جاري تحميل السجلات' : 'Loading catalog records') : (isAr ? `${liveTotalCount.toLocaleString()} سجل منشور` : `${liveTotalCount.toLocaleString()} published records`))}
                   </span>
                 </div>
 
@@ -937,25 +721,11 @@ export default function HomePage() {
 
           {/* Interactive Master Cartographic Map Canvas */}
           <div className="map-workspace rv" style={{ borderRadius: 20, overflow: 'hidden', border: theme === 'light' ? '1px solid rgba(0, 0, 0, 0.08)' : '1px solid rgba(200, 150, 26, 0.25)', boxShadow: theme === 'light' ? '0 16px 40px rgba(0, 0, 0, 0.05)' : '0 25px 60px rgba(0, 0, 0, 0.85)', background: theme === 'light' ? '#ffffff' : '#061122' }}>
-            <CartographicMap
-              lang={isAr ? 'ar' : 'en'}
-              isDarkMode={homepageMapTheme === 'dark'}
-              onToggleTheme={() => setHomepageMapTheme(prev => prev === 'dark' ? 'light' : 'dark')}
-              onSelectCompoundToExcel={(compound) => {
-                setSelectedMapCompound(compound.nameEn);
-                setSearch((prev) => ({ ...prev, compound: compound.nameEn }));
-                setSheetModalCompound(compound.nameEn);
-                setSheetModalOpen(true);
-              }}
-              onSelectUnit={(unit) => {
-                setSelectedMapCompound(unit.compoundNameEn);
-                setInspectedMapUnit(unit);
-              }}
-            />
+            <div style={{padding:'64px 24px',textAlign:'center'}}><h3>{isAr?'خريطة المواقع بمصادر واضحة':'Explore source-backed locations'}</h3><p>{isAr?'مواقع تقريبية للمناطق التي تم التحقق من مصدرها، وليست عناوين للوحدات.':'Approximate locations for source-checked areas, not individual unit addresses.'}</p><Link href="/master-map" className="btn">{isAr?'افتح الخريطة':'Open the master map'} ↗</Link></div>
           </div>
           <div className="map-status" role="status" aria-live="polite">
             {inventoryStatus === 'loading' && (isAr ? 'جاري مزامنة المخزون الحي…' : 'Syncing live inventory…')}
-            {inventoryStatus === 'error' && (isAr ? 'تعذر مزامنة المخزون الحي. يتم عرض البيانات المرجعية.' : 'Live inventory is unavailable. Showing reference inventory.')}
+            {inventoryStatus === 'error' && (isAr ? 'تعذر تحميل المخزون. لا نعرض بيانات بديلة.' : 'Inventory could not be loaded. No substitute inventory is shown.')}
             {inventoryStatus === 'ready' && (
               isAr
                 ? `${matchingCount.toLocaleString()} وحدة تطابق اختياراتك`
@@ -1276,7 +1046,7 @@ export default function HomePage() {
           agents, EGP 4.2B closed) had no data source. */}
       <section className="stats">
         <div className="wrap">
-          <div className="stat rv"><b>{(liveTotalCount ?? 5000).toLocaleString()}+</b><span>{t('stat1')}</span></div>
+          <div className="stat rv"><b>{liveTotalCount === null ? '…' : liveTotalCount.toLocaleString()}</b><span>{t('stat1')}</span></div>
           <div className="stat rv d1"><b data-count="38">{compoundCount || 38}</b><span>{t('stat2')}</span></div>
           <div className="stat rv d2"><b data-count="100" data-suffix="%">100%</b><span>{t('stat3')}</span></div>
           <div className="stat rv d3"><b data-count="100" data-suffix="%">100%</b><span>{t('stat4')}</span></div>

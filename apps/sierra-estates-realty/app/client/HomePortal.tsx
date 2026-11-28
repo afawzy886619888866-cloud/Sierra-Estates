@@ -110,7 +110,7 @@ export default function HomePortal() {
   const aiTools: { key: string; t: any; s: any; live?: boolean; href: string }[] = [
     { key: 'engine', t: 'ai1t', s: 'ai1s', live: true, href: '/compounds' },
     { key: 'match', t: 'ai2t', s: 'ai2s', href: '/properties' },
-    { key: 'roi', t: 'ai3t', s: 'ai3s', href: '/compounds' },
+    { key: 'roi', t: 'ai3t', s: 'ai3s', href: '/roi' },
     { key: 'price', t: 'ai4t', s: 'ai4s', href: '/compounds' },
     { key: 'dream', t: 'ai5t', s: 'ai5s', href: '/properties' },
     { key: 'imap', t: 'ai6t', s: 'ai6s', href: '/compounds' },

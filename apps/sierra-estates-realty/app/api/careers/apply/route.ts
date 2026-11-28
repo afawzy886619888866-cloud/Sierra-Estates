@@ -22,9 +22,8 @@ export const dynamic = 'force-dynamic';
  * Dual write: Supabase public.career_applications (system of record) +
  * Google Sheets `Careers_Applicants` tab with candidate-evaluation scorecard
  * columns (Sheets API v4 — tab + header auto-created when missing), plus an
- * instant Telegram HR alert. The /careers page uses the Server Action
- * (lib/actions/career-application.ts) which runs the same pipeline; this
- * route serves the legacy no-JS/programmatic path with the extended schema.
+ * instant Telegram HR alert. The /careers questionnaire submits to this route. The legacy Server Action
+ * remains separate and is not used by the public questionnaire.
  */
 
 const applicationSchema = z.object({
@@ -39,7 +38,8 @@ const applicationSchema = z.object({
     }),
   email: z.string().trim().email().max(200),
   role: z.string().trim().min(2).max(160),
-  workMode: z.enum(['Online', 'In-Office']).default('In-Office'),
+  workMode: z.enum(['Online', 'In-Office']).optional(),
+  questionnaire: z.object({ workedInRealEstate: z.enum(['yes', 'no']), educationStatus: z.enum(['studying', 'graduated']), previousJobs: z.string().trim().min(1).max(2000), workPreference: z.string().trim().min(1).max(600) }).optional(),
   experienceYears: z.coerce.number().min(0).max(50).optional(),
   brokerage: z.string().trim().max(160).optional(),
   cvUrl: z.union([z.string().trim().url().max(500), z.literal('')]).optional(),
@@ -90,7 +90,16 @@ export async function POST(request: Request) {
 
   const application = parsed.data;
   const phoneNormalized = normalizeEgyptianPhone(application.phone)!;
-  const position = application.role || application.position || 'Real Estate Consultant';
+  const position = application.role || application.position || 'General careers enquiry';
+  const questionnaireNotes = application.questionnaire ? [
+    `Worked in real estate: ${application.questionnaire.workedInRealEstate}`,
+    `Education: ${application.questionnaire.educationStatus}`,
+    `Previous jobs: ${application.questionnaire.previousJobs}`,
+    `Work preference: ${application.questionnaire.workPreference}`,
+    `Has car: ${application.hasVehicle === true ? 'yes' : application.hasVehicle === false ? 'no' : 'not supplied'}`,
+  ].join('\n') : '';
+  const applicationNotes = [questionnaireNotes, application.pitch || application.notes].filter(Boolean).join('\n\n');
+  const workMode = application.workMode || application.questionnaire?.workPreference || 'Not supplied';
 
   // 1. Supabase — system of record (legacy + Module-3 columns).
   let applicationId = '';
@@ -101,11 +110,11 @@ export async function POST(request: Request) {
       email: application.email,
       position,
       roleApplied: application.role || null,
-      workMode: application.workMode,
+      workMode: application.workMode || null,
       experienceYears: application.experienceYears ?? null,
       experience:
         application.experience ??
-        (application.experienceYears != null ? `${application.experienceYears} yrs New Cairo real estate` : null),
+        (application.experienceYears != null ? `${application.experienceYears} yrs real estate` : null),
       brokerage: application.brokerage || null,
       hasVehicle: application.hasVehicle ?? false,
       biggestAchievements: application.biggestAchievements ?? '',
@@ -115,8 +124,8 @@ export async function POST(request: Request) {
       cvUrl: application.cvUrl || null,
       stage: 'New',
       status: 'pending_review',
-      stageNotes: application.pitch || application.notes || null,
-      message: application.pitch || application.notes || null,
+      stageNotes: applicationNotes || null,
+      message: applicationNotes || null,
       source: 'careers_page',
       createdAt: new Date().toISOString(),
     });
@@ -143,15 +152,15 @@ export async function POST(request: Request) {
       phoneNormalized,
       application.email,
       position,
-      application.workMode,
+      workMode,
       application.experienceYears ?? '',
       application.brokerage ?? '',
       application.cvUrl ?? '',
       '', // Scorecard_Rating — HR fills during screening
       'New',
-      (application.pitch || application.notes || '').slice(0, 1000),
+      applicationNotes.slice(0, 4000),
     ],
-  });
+  }).catch(() => ({ ok: false as const, error: 'Sheet sync unavailable after save' }));
   if (sheetSync.ok) {
     try {
       await updateRecord('career_applications', applicationId, {
@@ -172,14 +181,14 @@ export async function POST(request: Request) {
       phone: phoneNormalized,
       email: application.email,
       role: position,
-      workMode: application.workMode,
+      workMode,
       experienceYears: application.experienceYears ?? null,
       brokerage: application.brokerage || null,
       cvLink: application.cvUrl || null,
-      pitch: application.pitch || application.notes || null,
+      pitch: applicationNotes || null,
     }),
     { role: 'hr' },
-  );
+  ).catch(() => ({ ok: false as const, error: 'HR notification unavailable after save' }));
   if (!telegram.ok) {
     logger.warn(`[careers/apply] Telegram HR alert skipped: ${telegram.error}`);
   }
@@ -199,13 +208,13 @@ export async function POST(request: Request) {
         email: application.email,
         position,
         experience: application.experience ?? (application.experienceYears != null ? `${application.experienceYears} yrs` : '—'),
-        workMode: application.workMode,
+        workMode,
         brokerage: application.brokerage ?? '—',
         biggestAchievements: application.biggestAchievements ?? '',
         expectedSalary: application.expectedSalary ?? '',
         realEstateKnowledge: application.realEstateKnowledge ?? '',
         availability: application.availability ?? '',
-        notes: application.pitch || application.notes || '',
+        notes: applicationNotes || '',
       }).map(([key, value]) => [key, escapeHtml(String(value))])
     );
 
@@ -255,6 +264,6 @@ export async function POST(request: Request) {
     notificationSent,
     sheetSynced: sheetSync.ok,
     whatsappInviteUrl: 'https://chat.whatsapp.com/BTjxkLJFO6m7lgaS4dzh1F',
-    message: 'Application received successfully. Our HR team will review it shortly.',
+    message: 'Application saved. Keep your reference; you do not need to apply again.',
   });
 }

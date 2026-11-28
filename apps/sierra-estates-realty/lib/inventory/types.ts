@@ -60,6 +60,8 @@ export interface InventoryUnit {
   agent?: string;
   whatsapp?: string;
   img?: string;
+  /** Stored listing photo links, not a verification of photo ownership. */
+  images?: string[];
   description?: string | null;
   comment?: string | null;
   featured?: boolean;

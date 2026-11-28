@@ -1,3 +1,4 @@
+import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 /**
  * GET /api/inventory → InventoryResponse
  *
@@ -301,13 +302,8 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
       // with the curated img column as the primary.
       // Pick best available photo: curated img > first from images[] array.
       // Then check with hasPendingPhoto so stock images don't count as real.
-      const imagesArr: string[] = Array.isArray(listing.images)
-        ? listing.images.filter((x: unknown) => typeof x === "string" && String(x).startsWith("http"))
-        : [];
-      const primaryImg =
-        (listing.img && !hasPendingPhoto(listing.img as string) ? listing.img as string : null) ||
-        imagesArr.find((u) => !hasPendingPhoto(u)) ||
-        null;
+      const imageLinks = listingPhotoLinks(listing.img, listing.images);
+      const primaryImg = imageLinks[0] || null;
       const hasPhoto = Boolean(primaryImg);
 
       const compGis = getCompoundGisDataMemo(label);
@@ -365,6 +361,7 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
             : formatPriceEn(price)
           : "Price on request",
         img: primaryImg ?? undefined,
+        images: imageLinks,
         hasPhoto,
         // Section D (2026-10-27): free text can embed owner phones — scrub to
         // the concierge contact (same doctrine as the download route).

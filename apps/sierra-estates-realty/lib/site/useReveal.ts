@@ -20,6 +20,14 @@ export function useReveal(deps: unknown[] = []) {
       (entries) => {
         entries.forEach((e) => {
           if (e.isIntersecting) {
+            // Visible HTML first. Motion adds depth, it never reveals hidden content.
+            if (e.target instanceof HTMLElement && typeof e.target.animate === 'function') {
+              const position = nodes.indexOf(e.target);
+              e.target.animate([{ translate: '0 32px' }, { translate: '0 0' }], {
+                duration: 850, delay: Math.min(position % 4, 3) * 100,
+                easing: 'cubic-bezier(.16,1,.3,1)', fill: 'none',
+              });
+            }
             e.target.classList.add('in');
             io.unobserve(e.target);
           }

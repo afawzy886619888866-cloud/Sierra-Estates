@@ -4,8 +4,7 @@ import CareerPage from './CareerPage';
 
 export const metadata: Metadata = {
   title: 'Careers',
-  description:
-    'Join Sierra Estates — where AI meets luxury property in New Cairo. Open roles across sales, engineering, marketing, and operations.',
+  description: 'Careers and opportunities at Sierra Estates in New Cairo.',
 };
 
 export default function Page() {

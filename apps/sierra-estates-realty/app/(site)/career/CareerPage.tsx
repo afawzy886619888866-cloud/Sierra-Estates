@@ -7,7 +7,6 @@ import {
   CheckCircle2, MessageSquare,
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
-import CareerApplicationForm from '@/components/client/CareerApplicationForm';
 import { useSite } from '@/lib/site/SiteContext';
 
 /* ------------------------------------------------------------------ */
