@@ -76,6 +76,7 @@ export default function CompoundsPage() {
   const [cpdMapEngine, setCpdMapEngine] = useState<'4k-cadastral' | 'hotspots'>('4k-cadastral');
   const [inspectedMapUnit, setInspectedMapUnit] = useState<CadastralUnitListing | null>(null);
   const [inventoryLoading, setInventoryLoading] = useState(true);
+  const [inventoryError, setInventoryError] = useState(false);
 
   // Fetch the live inventory once (same source as /properties and the map):
   useEffect(() => {
@@ -89,11 +90,13 @@ export default function CompoundsPage() {
           if (d.compoundSheetCounts) {
             setCompoundSheetCounts(d.compoundSheetCounts);
           }
+          setInventoryError(true);
         }
       })
       .catch(() => {
         if (!cancelled) {
           setInventoryLoading(false);
+          setInventoryError(true);
         }
       });
     return () => {
@@ -1051,7 +1054,9 @@ export default function CompoundsPage() {
                         ) : (
                           <div style={{ padding: '24px 12px', textAlign: 'center', borderRadius: 10, border: '1px dashed var(--line)' }}>
                             <p style={{ color: 'var(--muted)', fontSize: 11.5, margin: '0 0 10px' }}>
-                              {isAr ? 'لا توجد وحدات مطابقة للفلاتر المحددة حاليًا.' : 'No units match current filter criteria in this compound.'}
+                              {inventoryError
+                                ? (isAr ? 'تعذر تحميل الوحدات الحية حالياً. يمكنك طلب التوفر عبر واتساب.' : 'Could not load live inventory. You can request availability on WhatsApp.')
+                                : (isAr ? 'لا توجد وحدات مطابقة للفلاتر المحددة حاليًا.' : 'No units match current filter criteria in this compound.')}
                             </p>
                             <a
                               href={`https://wa.me/201092048333?text=${encodeURIComponent(

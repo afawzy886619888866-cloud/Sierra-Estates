@@ -55,6 +55,7 @@ import type { UnitListing as CadastralUnitListing } from '@/components/MasterReg
 // Flag-pin press now opens the compact in-map units deck rendered by
 // CompoundsMap itself — no fullscreen modal needed on the homepage.
 const COMPOUND_PICKS = ['Hyde Park', 'Mivida', 'Mountain View iCity', 'Eastown', 'Villette', 'Taj City', 'Al Rehab', 'Madinaty'];
+const SITE_COMPOUNDS = HZDATA.compounds as MapCompound[];
 
 const AI_TOOLS = [
   { k: 'radar', t: 'aiRadarT', s: 'aiRadarS', live: true, href: '/net' },
@@ -319,12 +320,12 @@ export default function HomePage() {
   }, [search, searchMode]);
 
   const compoundTiles = useMemo(
-    () =>
-      COMPOUND_PICKS.map((n) => ({
-        n,
-        c: (HZDATA.compounds as any[]).find((x) => x.n === n),
-        img: (HZDATA.compoundImgs as Record<string, string>)[n],
-      })).filter((x) => x.c),
+    () => COMPOUND_PICKS.flatMap((n) => {
+      const compound = SITE_COMPOUNDS.find((item) => item.n === n);
+      return compound
+        ? [{ n, c: compound, img: (HZDATA.compoundImgs as Record<string, string>)[n] }]
+        : [];
+    }),
     []
   );
 
@@ -866,16 +867,16 @@ export default function HomePage() {
                   <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted, #94a3b8)', marginRight: 4 }}>
                     {isAr ? 'تصفية العقارات:' : 'Filter Units:'}
                   </span>
-                  {[
+                  {([
                     { id: 'all', label: isAr ? 'جميع العقارات' : 'All Listings' },
                     { id: 'owner', label: isAr ? '🛡️ مباشر من المالك' : '🛡️ Direct Owner' },
                     { id: 'sale', label: isAr ? 'إعادة بيع' : 'Resale' },
                     { id: 'rent', label: isAr ? 'إيجار شهري' : 'Rent' },
-                  ].map((opt) => (
+                  ] as const).map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => setFeaturedFilter(opt.id as any)}
+                      onClick={() => setFeaturedFilter(opt.id)}
                       style={{
                         padding: '5px 13px',
                         borderRadius: 20,
