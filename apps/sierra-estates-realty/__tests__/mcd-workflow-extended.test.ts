@@ -69,7 +69,7 @@ describe('MCD Protocol & Workflow Automation Suite', () => {
   });
 
   describe('3. Workflow Files & Agent Routing Guard', () => {
-    it('verifies all MCD slash commands have corresponding workflow files', () => {
+    it('keeps all MCD workflow scaffolds in the disabled archive', () => {
       const expectedWorkflows = [
         'evaluate.md',
         'contract.md',
@@ -81,30 +81,15 @@ describe('MCD Protocol & Workflow Automation Suite', () => {
         'bug.md',
       ];
 
-      const candidateDirs = [
-        path.join(ROOT, '.agents', 'workflows'),
-        path.join(ROOT, '.agents/workflows'),
-        path.resolve(process.cwd(), '../../.agents/workflows'),
-        path.resolve(process.cwd(), '../..', '.agents', 'workflows'),
-        path.resolve(process.cwd(), '.agents', 'workflows'),
-      ];
-
-      const targetDir = candidateDirs.find((d) => fs.existsSync(d)) || candidateDirs[0];
-
+      const targetDir = path.join(ROOT, '.agents', 'workflows.disabled');
       expect(fs.existsSync(targetDir)).toBe(true);
       for (const wf of expectedWorkflows) {
         expect(fs.existsSync(path.join(targetDir, wf))).toBe(true);
       }
     });
 
-    it('verifies AGENTS.md references core governance guardrails', () => {
-      const candidatePaths = [
-        path.join(ROOT, 'AGENTS.md'),
-        path.resolve(process.cwd(), '../../AGENTS.md'),
-        path.resolve(process.cwd(), '..', '..', 'AGENTS.md'),
-      ];
-      const agentsMdPath = candidatePaths.find((p) => fs.existsSync(p)) || candidatePaths[0];
-
+    it('preserves core governance guidance in the disabled project guide', () => {
+      const agentsMdPath = path.join(ROOT, 'AGENTS.md.disabled');
       expect(fs.existsSync(agentsMdPath)).toBe(true);
       const content = fs.readFileSync(agentsMdPath, 'utf8');
       expect(content).toContain('MCD protocol');

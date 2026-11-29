@@ -285,7 +285,7 @@ describe('Sierra Estates 5-Phase System Architecture Alignment', () => {
       expect(archDoc).toContain('Stage 4');
       expect(archDoc).toContain('01092048333');
 
-      const agentsDoc = fs.readFileSync(path.join(rootDir, 'AGENTS.md'), 'utf-8');
+      const agentsDoc = fs.readFileSync(path.join(rootDir, 'AGENTS.md.disabled'), 'utf-8');
       expect(agentsDoc).toContain('BEGIN:turborepo-agent-rules');
       expect(agentsDoc).toContain('WhatsAppDispatcherAgent');
       expect(agentsDoc).toContain('CareerEvaluatorAgent');
