@@ -68,8 +68,8 @@ function nextSlot(prev) {
   let d = new Date(prev.getTime() + (6 + Math.floor(Math.random() * 5)) * 60000);
   if (cairoHour(d) >= 22 || cairoHour(d) < 9) {
     const n = new Date(d);
-    if (cairoHour(d) >= 22) n.setUTCDate(n.getUTCDate() + 1);
     n.setUTCHours(7, 0, 0, 0); // 09:00 Cairo
+    if (n.getTime() <= d.getTime()) n.setUTCDate(n.getUTCDate() + 1);
     d = n;
   }
   return d;
