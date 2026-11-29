@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "detectedIdeTargets": [
+    "agents",
+    "claude"
+  ],
+  "adapterDecisions": {},
+  "lastPromptAt": ""
+}

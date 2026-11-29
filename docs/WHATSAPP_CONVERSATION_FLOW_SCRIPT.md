@@ -4,16 +4,19 @@
 
 ---
 
-## Step 1 — First Message (Greeting & Warm Opening)
-**Goal:** Welcome the client with high-end Egyptian hospitality, acknowledge their inquiry, and ask 1–2 quick qualifying questions without overwhelming them.
+## Step 1 — First Message (Property Finder / Specific Unit Lead)
+**Goal:** Confirm we are checking unit availability with the owner, ask when the client wants to start/move in, and invite them to submit exact specs on `/request` for the **25% service discount** powered by our **AI + 300+ agencies & 1,000+ freelance brokers** shared inventory.
 
-- **Arabic (Default):**
-  > "أهلاً بحضرتك يا فندم في Sierra Estates 🌿  
-  > يسعدني جداً مساعدتك في اختيار الوحدة المناسبة لحضرتك في القاهرة الجديدة.  
-  > ممكن أعرف حضرتك بتدور على **شراء أم إيجار**، وفي أي **كمبوند أو منطقة** تحديداً؟"
+- **Arabic (Default — Concise WhatsApp Version):**
+  > "مساء الخير يا فندم، مع حضرتك ليلى من Sierra Estates 🌿  
+  > جاري التواصل مع المالك للتأكد من توافر الوحدة، وأستأذن حضرتك تقول لي حابب تبدأ من إمتى؟  
+  >  
+  > وكمان لو سجلت طلبك بالضبط على صفحتنا:  
+  > https://sierra-estates.net/ar/request  
+  > هتاخد **خصم 25%** على عمولة الخدمة، والـ AI عندنا هيختار لك أفضل وحدة بأفضل قيمة في التجمع الخامس من مخزون مجمع بالتعاون مع **أكتر من 300 شركة عقارية و1000 بروكر**."
 
 - **English:**
-  > "Welcome to Sierra Estates! 🌿 I would be delighted to help you find the right property in New Cairo. Are you looking to **buy or rent**, and do you have a preferred **compound or area** in mind?"
+  > "Good evening! This is Laila from Sierra Estates 🌿 We are checking the unit's availability with the owner now—may I ask when you are looking to move in? Also, if you register your exact requirements on https://sierra-estates.net/request, you'll receive a **25% discount** on our service fee and our AI will match you with the best-value unit across our shared New Cairo inventory of **300+ agencies & 1,000+ brokers**."
 
 ---
 
