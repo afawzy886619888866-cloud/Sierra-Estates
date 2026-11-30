@@ -50,7 +50,7 @@
 ## 4. Authoritative Docs Navigation
 
 - [README.md](../README.md) — Monorepo overview & quickstart
-- [AGENTS.md](../AGENTS.md) — Protocol rules, MCD workflow, APIs, invariants & Manager Agent hook
+- [AGENTS.md](../AGENTS.md) — Agent guide: ground-truth rules, how to work, and done-checks
 - [ARCHITECTURE.md](../ARCHITECTURE.md) — Runtime topology & boundaries
 - [DEPLOYMENT.md](../DEPLOYMENT.md) — Cloudflare Workers, Supabase & CI/CD gates
 - [SECURITY.md](../SECURITY.md) — Privacy lock, secret handling & auth guardrails
