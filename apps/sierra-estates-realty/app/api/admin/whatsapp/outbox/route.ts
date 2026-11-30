@@ -4,6 +4,7 @@ import { listRecords, updateRecord, type WhereClause } from '@sierra-estates/db'
 import { drainWhatsAppQueue } from '@/lib/server/whatsapp-drain';
 import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { logger } from '@/lib/logger';
+import { parseOpenwaSessions } from '@/lib/openwa-config';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -273,6 +274,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       provider: (process.env.WHATSAPP_PROVIDER || 'openwa_multisession').toLowerCase(),
+      configuredSessions: parseOpenwaSessions(process.env.OPENWA_SESSION_IDS),
       gateway,
       stats,
       jobs,
