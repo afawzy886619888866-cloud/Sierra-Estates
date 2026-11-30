@@ -204,6 +204,12 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
               ? (comp ? `تم التقاط وحدة وسيط جديدة: ${comp}` : 'تمت محاكاة رسالة الوسيط بنجاح')
               : (comp ? `Broker unit simulated: ${comp}` : 'Broker message simulated successfully')
           );
+        } else if (action === 'approve') {
+          showToast(
+            isAr
+              ? `تمت الموافقة على ${json.approved ?? 0} رسالة${json.skipped ? ` (تخطي ${json.skipped})` : ''}`
+              : `Approved ${json.approved ?? 0} message(s)${json.skipped ? ` (${json.skipped} skipped)` : ''}`
+          );
         } else {
           showToast(isAr ? 'تم تنفيذ العملية بنجاح' : 'Action completed');
         }
@@ -222,6 +228,7 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
   const sessions = useMemo(() => gw?.sessions ?? [], [gw?.sessions]);
   const stats = data?.stats;
   const jobs = useMemo(() => data?.jobs ?? [], [data?.jobs]);
+  const pendingIds = useMemo(() => jobs.filter((j) => j.status === 'pending').map((j) => j.id), [jobs]);
   const failedIds = useMemo(
     () => jobs.filter((j) => j.status === 'failed' && (j.errorMessage || '') !== 'Cancelled by admin').map((j) => j.id),
     [jobs]
@@ -1048,7 +1055,7 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         {/* Filter Pills */}
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {['all', 'queued', 'sending', 'sent', 'failed'].map((s) => (
+          {['all', 'pending', 'queued', 'sending', 'sent', 'failed'].map((s) => (
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
@@ -1067,6 +1074,35 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
             </button>
           ))}
         </div>
+
+        {/* Approve held (pending) rows: releases them to the queue, drain still paces them */}
+        {pendingIds.length > 0 && (
+          <button
+            onClick={() => {
+              const q = isAr
+                ? `الموافقة على ${pendingIds.length} رسالة معلقة؟ هتتبعت بالتوقيت المجدول.`
+                : `Approve ${pendingIds.length} held message(s)? They will be sent on their schedule.`;
+              if (window.confirm(q)) act('approve', { ids: pendingIds });
+            }}
+            disabled={busy}
+            style={{
+              padding: '7px 16px',
+              fontSize: 11.5,
+              fontWeight: 800,
+              borderRadius: 10,
+              cursor: 'pointer',
+              border: '1px solid #34d399',
+              background: 'rgba(16, 185, 129, 0.14)',
+              color: '#34d399',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <span>✓</span>
+            <span>{isAr ? `موافقة على كل المعلّق (${pendingIds.length})` : `Approve all pending (${pendingIds.length})`}</span>
+          </button>
+        )}
 
         {/* Failed batch retry */}
         {failedIds.length > 0 && (
@@ -1203,6 +1239,25 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
                           }}
                         >
                           ↻ {isAr ? 'إعادة' : 'Retry'}
+                        </button>
+                      )}
+                      {j.status === 'pending' && (
+                        <button
+                          onClick={() => act('approve', { ids: [j.id] })}
+                          disabled={busy}
+                          style={{
+                            padding: '4px 10px',
+                            fontSize: 11,
+                            fontWeight: 700,
+                            borderRadius: 6,
+                            cursor: 'pointer',
+                            marginInlineEnd: 6,
+                            color: '#34d399',
+                            background: 'rgba(16, 185, 129, 0.1)',
+                            border: '1px solid rgba(52, 211, 153, 0.3)',
+                          }}
+                        >
+                          ✓ {isAr ? 'موافقة' : 'Approve'}
                         </button>
                       )}
                       {['queued', 'pending'].includes(j.status || '') && (
