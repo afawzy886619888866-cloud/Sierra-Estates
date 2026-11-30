@@ -93,4 +93,4 @@ Operate this 5-step feedback loop after every milestone or weekly maintenance cy
 1. Read `docs/PROJECT_HUB.md`, `docs/IDEAS_AND_ROADMAP.md`, and check recent commits (`git log --oneline -10`) + GitHub `CI` / `production-smoke` status.
 2. Audit `agent_llm_providers` health, `/api/health`, and Worker `1102` errors (keep bundle & hot paths lean!).
 3. Review RAG evaluation metrics (`rag-harness`) and open Soul / CRM gap logs.
-4. Pick the top 1–3 highest-leverage, `$0`-cost improvements, assign strict non-overlapping task packets to players, verify green CI + Cloudflare deployment, and record a compact memory checkpoint in `.amphion` or Soul/docs without creating orphan markdown files.
+4. Pick the top 1–3 highest-leverage, `$0`-cost improvements, assign strict non-overlapping task packets to players, verify green CI + Cloudflare deployment, and record a compact memory checkpoint in Soul/docs without creating orphan markdown files.
