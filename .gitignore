@@ -211,15 +211,12 @@ obsidian-store.json
 !apps/easy-listing/.env.example
 
 # ============================================================================
-# Canonical root MCD governance is tracked; local Amphion runtime stays ignored.
-**/.amphion/
-!/.amphion/
-/.amphion/*
-!/.amphion/control-plane/
-!/.amphion/control-plane/**
-/.amphion/command-deck/
-/.amphion/memory/
-/.amphion/context/
+# MCD retired 2026-11. Governance archive is tracked in docs/archive/mcd/.
+# Local runtime state is never tracked.
+/.amphion/
+/.amphion.disabled/
+/docs/archive/mcd/**/memory/
+/docs/archive/mcd/**/context/
 tools/claude-proxy/
 
 # NOTE: apps/sierra-estates-realty/supabase/ is intentionally gitignored, but
