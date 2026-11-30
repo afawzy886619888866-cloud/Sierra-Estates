@@ -182,7 +182,7 @@ async function handleIdleSelfImprove(req: NextRequest) {
 
     // Proactive Notification Bot -> Telegram (CEO / General) + WhatsApp Executive
     const notifyEnabled = req.nextUrl.searchParams.get('notify') !== '0';
-    let notificationDelivery: { telegram?: unknown; whatsapp?: unknown } = {};
+    const notificationDelivery: { telegram?: unknown; whatsapp?: unknown } = {};
     if (notifyEnabled) {
       const tgText = [
         `🤖 <b>Sierra Self-Improvement &amp; Conflict Bot</b>`,
