@@ -21,7 +21,6 @@ describe('IDE Extensions, Tooling & Workflow Verification Suite', () => {
         'mtxr.sqltools',
         'dbaeumer.vscode-eslint',
         'vitest.explorer',
-        'active-twist.amphion-agent',
         'github.vscode-github-actions',
       ];
 
@@ -39,7 +38,8 @@ describe('IDE Extensions, Tooling & Workflow Verification Suite', () => {
       const data = JSON.parse(fs.readFileSync(mcpPath, 'utf-8'));
       expect(data.mcpServers).toBeDefined();
       expect(data.mcpServers['sierra-estates']).toBeDefined();
-      expect(data.mcpServers['amphion-command-deck']).toBeDefined();
+      // MCD retired 2026-11: the Command Deck MCP server no longer exists.
+      expect(data.mcpServers['amphion-command-deck']).toBeUndefined();
 
       // Ensure sierra-estates does not invoke npx (to avoid C: drive ENOSPC)
       const sierraCmd = data.mcpServers['sierra-estates'].command;
