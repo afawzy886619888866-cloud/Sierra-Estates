@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@sendgrid/mail": "^8.1.0",
-    "axios": "^1.18.1",
+    "axios": "^1.21.1",
     "@supabase/supabase-js": "^2.45.0",
     "dotenv": "^16.4.0",
     "@google/genai": "^2.4.0"
