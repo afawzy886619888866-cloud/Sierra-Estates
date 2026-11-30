@@ -37,7 +37,7 @@ jobs:
           submodules: false
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
           queries: security-extended
@@ -69,7 +69,7 @@ jobs:
       # TO REVERT once GHAS/code scanning is enabled (org transfer or license):
       # remove the upload/output inputs and the artifact step below.
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
         with:
           category: '/language:javascript-typescript'
           upload: never
@@ -79,7 +79,7 @@ jobs:
 
       - name: Archive CodeQL SARIF (code scanning disabled on this repo)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: codeql-sarif
           path: codeql-results/
