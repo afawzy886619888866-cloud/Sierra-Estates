@@ -42,9 +42,9 @@ set TZ=Africa/Cairo
 
 echo.
 echo =======================================================================
-echo Starting 8-Line Gateway...
+echo Starting 4-Line Gateway...
 echo Opening Pairing Dashboard at http://localhost:2785
-echo Scan the 8 QR codes from your 8 phones or web browser.
+echo Scan the 4 QR codes for your 4 phone lines.
 echo =======================================================================
 echo.
 
