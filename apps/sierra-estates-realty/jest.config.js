@@ -13,6 +13,10 @@ const config = {
     '<rootDir>/\\.next/',
     '<rootDir>/\\.open-next/',
   ],
+  testPathIgnorePatterns: [
+    '[/\\\\]\\.next[/\\\\]',
+    '[/\\\\]\\.open-next[/\\\\]',
+  ],
   testMatch: ['**/__tests__/**/*.test.ts', '**/__tests__/**/*.test.tsx'],
   // `tsc` without an outDir emits a .js next to every .ts source, and those
   // artifacts have been committed under lib/ and app/. Jest's default order
