@@ -49,19 +49,11 @@ These 19 core skills are version-controlled under `.agents/skills/` and grouped 
 
 ---
 
-## 2. MCD Protocol Lifecycle Commands (`.agents/skills/`)
+## 2. MCD Protocol Lifecycle Commands (retired 2026-11)
 
-These nine command skills govern deterministic phase transitions in accordance with `AGENTS.md` and `.clinerules`:
+MCD was retired in 2026-11. The six command skills (`bug`, `docs`, `evaluate`, `execute`, `help`, `remember`) are archived under `docs/archive/mcd/skills/`, and the phase workflows and slash commands under `docs/archive/mcd/workflows/` and `docs/archive/mcd/commands/`. The `contract` and `closeout` rows previously listed here had no skill folders and were removed with the retirement.
 
-- **`evaluate`**: Run MCD EVALUATE command to research, audit architecture, and present milestone findings.
-- **`contract`**: Run MCD CONTRACT command to author milestone-bound contract cards with acceptance criteria via the Command Deck API.
-- **`execute`**: Run MCD EXECUTE command to implement approved milestone contract cards and verify test and type-check gates.
-- **`closeout`**: Run MCD CLOSEOUT command to verify compliance and record outcomes; commit only when explicitly in scope.
-- **`help`**: Provide MCD and AmphionAgent workflow help using `.amphion/control-plane/mcd/HELP.md`.
-- **`remember`**: Capture compact operational memory checkpoints via the Command Deck API.
-- **`docs`**: Derive and synchronize Project Strategy (Charter and High-Level PRD).
-- **`bug`**: Create and link prioritized bug cards on the explicitly selected Command Deck milestone.
-- **`ingest-listings`**: Automated listing ingestion pipeline workflow.
+- **`ingest-listings`**: Automated listing ingestion pipeline workflow (operational skill, not an MCD command; still active).
 
 ---
 
