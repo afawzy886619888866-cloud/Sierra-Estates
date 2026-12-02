@@ -1,6 +1,7 @@
 import 'server-only';
 import { listRecords, updateRecord } from '@sierra-estates/db';
-import { sendWhatsApp, getConfiguredWhatsAppProvider, getTwilioStatusCallbackUrl } from '@/lib/server/twilio-client';
+import { sendWhatsApp, sendViaOpenwaGateway, sendMediaViaOpenwaGateway, getConfiguredWhatsAppProvider, getTwilioStatusCallbackUrl } from '@/lib/server/twilio-client';
+import { chooseSessions, isClientPurpose } from '@/lib/server/client-line-guard';
 import {
   getOutreachConfig,
   isWithinOperatingHours,
@@ -257,18 +258,38 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
         job.templateParams?.campaignName ?? job.metadata?.campaignName ?? undefined;
       const outboundBody = enforceOutreachNotice(job.purpose, job.messageBody, campaignName);
 
-      const result = await sendWhatsApp(
-        gatewayMode ? '' : claim!.e164Phone,
-        job.recipientPhone,
-        outboundBody,
-        statusCallback,
-        // 4-line pool: system_config whatsapp_outreach.gatewaySessions (names
-        // or UUIDs). Undefined/empty ⇒ the gateway client keeps today's
-        // single-session behavior — the pool is fully config-driven.
-        gatewayMode
-          ? { gatewaySessions: (config as unknown as Record<string, unknown>).gatewaySessions as string[] | undefined }
-          : undefined,
-      );
+      // Client-line guard: client-* purposes go out ONLY from
+      // WHATSAPP_CLIENT_SESSION; every other purpose is kept off that line.
+      const configuredPool = (config as unknown as Record<string, unknown>).gatewaySessions as string[] | undefined;
+      const choice = gatewayMode ? chooseSessions(job.purpose, configuredPool) : { sessions: undefined };
+      if (choice.error) throw new Error(choice.error);
+
+      const isMedia = job.messageType === 'image' && job.mediaUrl;
+      if (isMedia && !(gatewayMode && choice.sessions?.length === 1 && isClientPurpose(job.purpose))) {
+        throw new Error('media_only_supported_on_the_client_line');
+      }
+      const result = isMedia
+        ? await (async () => {
+            const g = await sendMediaViaOpenwaGateway(job.recipientPhone, String(job.mediaUrl), String(job.messageBody ?? ''), choice.sessions![0]);
+            if (!g.ok) throw new Error(g.error || 'media send failed');
+            return { sid: g.sid as string, provider: 'openwa', session: g.session };
+          })()
+        : isClientPurpose(job.purpose)
+        ? await (async () => {
+            // Client messages never degrade to Twilio/simulated: that would
+            // send from a different number than the approved client line.
+            if (!gatewayMode) throw new Error('client_messages_require_openwa_gateway_mode');
+            const g = await sendViaOpenwaGateway(job.recipientPhone, outboundBody, choice.sessions);
+            if (!g.ok) throw new Error(g.error || 'client line send failed');
+            return { sid: g.sid as string, provider: 'openwa', session: g.session };
+          })()
+        : await sendWhatsApp(
+            gatewayMode ? '' : claim!.e164Phone,
+            job.recipientPhone,
+            outboundBody,
+            statusCallback,
+            gatewayMode ? { gatewaySessions: choice.sessions } : undefined,
+          );
       await updateRecord('whatsapp_queue', job.id, {
         status: 'sent',
         twilioMessageSid: result.sid,
