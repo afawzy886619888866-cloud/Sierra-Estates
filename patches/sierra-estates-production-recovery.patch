@@ -294,28 +294,28 @@ index 90a798d1f..000000000
 +++ /dev/null
 @@ -1,23 +0,0 @@
 -﻿Unified_Code,Party,Deal_Type,Compound,Sub_Area,Property_Type,Price_EGP,Area_SQM,Garden_SQM,Bedrooms,Bathrooms,Finishing,Owner_Phone,Sourced_By_Name,Sourced_By_Phone,Source_Group,Availability,Missing_Information,Description_AR
--"ORK814","Owner","Rent","Al Rehab","Al Rehab Phase 2 (الرحاب ٢)","Apartment","40000","MISSING","","3","3","Furnished","'01508181814","Karima (kmehesen hr)","'01508181814","Owners August 2026","Available","Area (m²) not specified ; Direct Owner personal phone not written in post (only Karima 01508181814 attached)","شقة للإيجار مفروش في الرحاب ٢، الدور الثالث، ٣ غرف نوم، ٣ حمام، ريسبشن واسع ومطبخ كبير، مفروشة بالكامل (من المالك)"
--"ONK814","Owner","Rent","Al Narges","Narges Buildings (عمارات النرجس - بعد مسجد المصطفى)","Studio","45000","MISSING","","1","1","Furnished","'01508181814","Karima (kmehesen hr)","'01508181814","Owners August 2026","Available","Direct Owner (Sherif) phone number missing ([ضع رقم هاتفك هنا]) ; Area (m²) not specified ; Floor number not specified","استوديوهات فندقية مفروشة للإيجار في التجمع الخامس عمارات النرجس بعد مسجد المصطفى (شريف) شامل الإنترنت والتكييفات والأجهزة"
--"OFK814","Owner","Rent","Fifth Square","Al Marasem Fifth Square (كمبوند المراسم)","Apartment","50000","160","","3","3","Furnished","'01508181814","Karima (kmehesen hr)","'01508181814","Owners August 2026","Available","Direct Owner phone number missing ([أدخل رقم الهاتف] placeholder left in post)","شقة فندقية فاخرة للإيجار في كمبوند المراسم فيفث سكوير، ١٦٠ م²، ٣ غرف نوم (١ ماستر بدريسنج)، ٣ حمام، دور ثاني، باركيه، جراج خاص"
--"OEO356","Owner","Resale","Entrada (New Capital R7)","R7 New Capital - Entrada Compound","Apartment","8000000","208","","3","3","Not Specified","'01206532356","Direct Owner (.)","'01206532356","Owners August 2026","Available","Owner full name is ""."" (phone 01206532356 is present) ; Finishing status not explicitly stated","شقة للبيع في كمبوند انترادا R7 العاصمة الإدارية، ٢٠٨ م²، دور سادس، استلام فوري، ٣ غرف، ٣ حمام، ليفنج، مطبخ أمريكان، جراج، خالصة"
--"ONK814-2","Owner","Resale","1st Settlement (South Youth)","الشباب الجنوبي - نموذج اللوتس (بجوار بوابة 6 و 9 الرحاب)","Apartment","1850000","75","","2","1","Fully Finished","'01508181814","Karima (kmehesen hr)","'01508181814","Planning & Discussion","Available","Direct Owner personal phone number (only Karima 01508181814 listed)","شقة للبيع بالتجمع الأول الشباب الجنوبي نموذج اللوتس، ٧٥ م²، تشطيب عريس جديد، غرفتين كبار، ريسبشن، حمام، ٢ بلكونة، دور رابع أخير معزول"
--"OGK814","Owner","Resale","North Coast (Farah 2)","قرية فرح 2 - الكيلو 133 سيدي عبد الرحمن بجوار مراسي","Penthouse","7175000","130","","3","2","Fully Finished","'01508181814","Karima (kmehesen hr)","'01508181814","Planning & Discussion","Available","Direct Owner personal phone number (only Karima 01508181814 listed in post)","شاليه بالروف للبيع في قرية فرح ٢ الساحل الشمالي ك ١٣٣ بجوار مراسي، ١٣٠ م² + روف ١٣٠ م²، ٣ غرف، ٢ حمام، فيو حمام سباحة، من المالك مباشرة"
--"OMK814","Owner","Rent","Madinaty","Madinaty B10 - Naro Garden Building 101 (نارو جاردن عمارة 101)","Apartment","28000","78","","2","1","Furnished","'01508181814","Karima (kmehesen hr)","'01508181814","Planning & Discussion","Available","Direct Owner phone number left blank after ""📞 للتواصل والمعاينة:""","شقة مفروشة أول سكن للإيجار في مدينتي B10 نارو جاردن عمارة ١٠١، الدور الثاني، ٧٨ م²، ٢ غرف نوم، ١ حمام، ريسبشن"
--"OHK814","Owner","Resale","Hyde Park","Hyde Park - Park Corner (بارك كورنر)","Apartment","14500000","207","","MISSING","MISSING","Fully Finished","'01508181814","Karima (kmehesen hr)","'01508181814","Planning & Discussion","Available","Bedrooms count not specified ; Bathrooms count not specified ; Direct Owner phone number not written (Karima 01508181814)","شقة للبيع في كمبوند هايد بارك مرحلة بارك كورنر، ٢٠٧ م²، دور رابع قبل الأخير، بحري، فيو مفتوح لاندسكيب، متشطبة بالكامل بالتكييفات"
--"ORO125","Owner","Resale","Al Rehab","Al Rehab 2 - Group 131 Building 6 (مجموعة 131 عمارة 6)","Apartment","11300000","170","70","3","2","Fully Finished","'01223876125","Karima (kmehesen hr)","'01508181814","Planning & Discussion","Available","COMPLETE","شقة بالرحاب 2 للبيع من المالك مباشرة (01223876125)، مجموعة 131 عمارة 6، مساحة 170 م² + جاردن 70 م²، 3 غرف، 2 حمام، ريسبشن فيو جاردن"
--"OBK814","Owner","Rent","Al Banafseg","Al Banafseg 11 (البنفسج ١١)","Apartment","25000","200","","3","2","Fully Finished","'01508181814","Karima (kmehesen hr)","'01508181814","Planning & Discussion","Available","Direct Owner phone number missing from post (Karima 01508181814)","شقة للإيجار في البنفسج ١١ التجمع الخامس، ٢٠٠ م²، ألترا سوبر لوكس (ريسبشن رخام وغرف باركيه)، دور ثاني بدون أسانسير، ٣ غرف، ٢ حمام، تراس"
--"OAK814","Owner","Resale","Al Andalus","Al Andalus 2 - In front of Mivida Gate 2 (الأندلس ٢ أمام ميفيدا بوابة ٢)","Duplex","7200000","279","80","3","3","Fully Finished","'01508181814","Karima (kmehesen hr)","'01508181814","Planning & Discussion","Available","Direct Owner phone number missing from post (Karima 01508181814) ; Exact garden area (m²) not specified","دوبلكس للبيع في الأندلس ٢ أمام ميفيدا بوابة ٢، ٢٧٩ م² متشطب، أرضي مرتفع + بيزمنت بحديقة كبيرة، ٣ غرف (١ ماستر بدريسنج)، ٣ حمام، ليفنج"
--"ORE440","Owner","Rent","Al Rehab","Al Rehab Group 126 Building 16 Apt 53 (مجموعة 126 عمارة 16 شقة 53)","Apartment","37000","MISSING","","3","2","Furnished","'01067042440","Eman Zaki (ايمان)","'01067042440","Requests","Available","Area (m²) not specified ; Direct Owner personal phone number (posted by Eman Zaki 01067042440)","شقة مفروشة للإيجار في الرحاب مجموعة ١٢٦ عمارة ١٦ شقة ٥٣، ٣ غرف نوم، ٢ حمام، متاحة الآن للأجانب مدة قصيرة أو سنة"
--"OHE188","Owner","Rent","Hyde Park","Hyde Park Centerville (سنترفيل)","Apartment","50000","165","","3","3","Furnished","'01151089188","Heba Ahmad / Ehab","'01032962712","معاينات سييرا بلو","Available","Garden area (m²) not specified for ground floor unit ; Confirm whether Ehab (01151089188) is direct owner or co-broker","شقة أرضي مفروشة للإيجار في هايد بارك سنترفيل، ١٦٥ م²، ٣ غرف نوم، ٣ حمام، دور أرضي، مفروشة بالكامل"
--"OUK814","Owner","Rent","Uptown Cairo","Uptown Cairo - Levana (ليفانا)","Twinhouse","160000","227","143","3","3","Furnished","'01508181814","Karima (kmehesen hr)","'01508181814","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Available","Direct Owner personal phone number (posted by Karima 01508181814)","توين هاوس مفروش بالكامل للإيجار في أب تاون كايرو مرحلة ليفانا، مباني ٢٢٧ م² + جاردن ١٤٣ م²، ٣ غرف نوم + غرفة مربية، ٣ حمام"
--"OMK814-2","Owner","Resale","Madinaty","Madinaty B14 (مدينتي B14 أرضي بجاردن)","Apartment","2018000","67","35","2","1","Fully Finished","'01508181814","Karima (kmehesen hr)","'01508181814","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Available","Total contract price / remaining installments not specified ; Direct Owner phone number (posted by Karima 01508181814)","شقة أرضي بجاردن للبيع في مدينتي B14، مساحة ٦٧ م² + جاردن ٣٥ م²، المدفوع ١,٥١٨,٠٠٠ + أوفر ٥٠٠,٠٠٠ (إجمالي مطلوب ٢,٠١٨,٠٠٠)، استلام سنتين"
--"OMK814-3","Owner","Resale","Madinaty","Madinaty B8 Group 89 (مدينتي B8 مجموعة 89)","Apartment","2277000","77","","2","1","Fully Finished","'01508181814","Karima (kmehesen hr)","'01508181814","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Available","Total remaining installments not specified ; Direct Owner phone number (posted by Karima 01508181814)","شقة للبيع في مدينتي B8 مجموعة ٨٩، دور ثاني، ٧٧ م²، ٢ غرف نوم، المدفوع ١,٧٧٧,٠٠٠ + أوفر ٥٠٠,٠٠٠ (إجمالي مطلوب ٢,٢٧٧,٠٠٠)"
--"OGK814-2","Owner","Resale","North Coast (Southmed)","Southmed TMG North Coast (ساوث ميد الساحل الشمالي)","Penthouse","2500000","118","","2","2","Fully Finished","'01508181814","Karima (kmehesen hr)","'01508181814","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Available","Total contract price not specified ; Direct Owner phone number (posted by Karima 01508181814)","شاليه للبيع في ساوث ميد الساحل الشمالي (طلعت مصطفى)، ١١٨ م²، ٢ غرف، ٢ حمام، فيو كريستال لاجون، المدفوع ٢,٥٠٠,٠٠٠ بدون أوفر"
--"OUA333","Owner","Rent","Uptown Cairo","Uptown Cairo - Sector Fourteen (سيكتور فورتين)","Apartment","70000","235","","3","3","Fully Finished","'01092048333","Ahmed Fawzy (Sierra Estates)","'01092048333","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Available","COMPLETE","شقة للإيجار في أب تاون كايرو (Sector Fourteen)، دور ثالث، ٢٣٥ م²، ٣ غرف نوم + غرفة مربية، ٣ حمام، مطبخ وتكييفات"
--"BVP497","Broker","Rent","Mivida","Mivida Emaar","Duplex","180000","320","100","4","3","Furnished","'01103455497","Peter Midhat (Vilino Broker)","'01103455497","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Not Confirmed","Broker unit (not direct owner) — routed to Brokers_Inventory","دوبلكس مفروش بالكامل للإيجار في ميفيدا، ٣٢٠ م²، ٤ غرف، ٣ حمام، ٢ حديقة كبيرة (كود البروكر BR870)"
--"BWA768","Broker","Resale","The Waterway","Waterway 1 New Cairo","Apartment","15000000","167","","3","2","Fully Finished","'01147811768","Ahmed Villette Broker","'01147811768","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Not Confirmed","Broker unit (not direct owner) — routed to Brokers_Inventory","شقة للبيع في واتر واي ١ التجمع الخامس، ١٦٧ م²، ٣ غرف، ٢ حمام، متشطبة بالكامل"
--"BSA768","Broker","Resale","Villette","Sodic Villette Sky Condos","Apartment","16000000","162","","3","3","Semi Finished","'01147811768","Ahmed Villette Broker","'01147811768","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Not Confirmed","Broker unit (not direct owner) — routed to Brokers_Inventory","شقة للبيع في سوديك فيليت سكاي كوندوز، ١٦٢ م²، ٣ غرف، ٣ حمام، نصف تشطيب، فيو لاندسكيب"
--"BLA768","Broker","Resale","Lake View Residence","Lake View Residence Golden Square","Apartment","25500000","280","","3","3","Fully Finished","'01147811768","Ahmed Villette Broker","'01147811768","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Not Confirmed","Broker unit (not direct owner) — routed to Brokers_Inventory","شقة للبيع في ليك فيو ريزيدنس، ٢٨٠ م²، ٣ غرف، ٣ حمام، متشطبة بالكامل"
+-"ORK814","Owner","Rent","Al Rehab","Al Rehab Phase 2 (الرحاب ٢)","Apartment","40000","MISSING","","3","3","Furnished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","Owners August 2026","Available","Area (m²) not specified ; Direct Owner personal phone not written in post (only Karima 01XXXXXXXXX attached)","شقة للإيجار مفروش في الرحاب ٢، الدور الثالث، ٣ غرف نوم، ٣ حمام، ريسبشن واسع ومطبخ كبير، مفروشة بالكامل (من المالك)"
+-"ONK814","Owner","Rent","Al Narges","Narges Buildings (عمارات النرجس - بعد مسجد المصطفى)","Studio","45000","MISSING","","1","1","Furnished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","Owners August 2026","Available","Direct Owner (Sherif) phone number missing ([ضع رقم هاتفك هنا]) ; Area (m²) not specified ; Floor number not specified","استوديوهات فندقية مفروشة للإيجار في التجمع الخامس عمارات النرجس بعد مسجد المصطفى (شريف) شامل الإنترنت والتكييفات والأجهزة"
+-"OFK814","Owner","Rent","Fifth Square","Al Marasem Fifth Square (كمبوند المراسم)","Apartment","50000","160","","3","3","Furnished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","Owners August 2026","Available","Direct Owner phone number missing ([أدخل رقم الهاتف] placeholder left in post)","شقة فندقية فاخرة للإيجار في كمبوند المراسم فيفث سكوير، ١٦٠ م²، ٣ غرف نوم (١ ماستر بدريسنج)، ٣ حمام، دور ثاني، باركيه، جراج خاص"
+-"OEO356","Owner","Resale","Entrada (New Capital R7)","R7 New Capital - Entrada Compound","Apartment","8000000","208","","3","3","Not Specified","'01XXXXXXXXX","Direct Owner (.)","'01XXXXXXXXX","Owners August 2026","Available","Owner full name is ""."" (phone 01XXXXXXXXX is present) ; Finishing status not explicitly stated","شقة للبيع في كمبوند انترادا R7 العاصمة الإدارية، ٢٠٨ م²، دور سادس، استلام فوري، ٣ غرف، ٣ حمام، ليفنج، مطبخ أمريكان، جراج، خالصة"
+-"ONK814-2","Owner","Resale","1st Settlement (South Youth)","الشباب الجنوبي - نموذج اللوتس (بجوار بوابة 6 و 9 الرحاب)","Apartment","1850000","75","","2","1","Fully Finished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","Planning & Discussion","Available","Direct Owner personal phone number (only Karima 01XXXXXXXXX listed)","شقة للبيع بالتجمع الأول الشباب الجنوبي نموذج اللوتس، ٧٥ م²، تشطيب عريس جديد، غرفتين كبار، ريسبشن، حمام، ٢ بلكونة، دور رابع أخير معزول"
+-"OGK814","Owner","Resale","North Coast (Farah 2)","قرية فرح 2 - الكيلو 133 سيدي عبد الرحمن بجوار مراسي","Penthouse","7175000","130","","3","2","Fully Finished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","Planning & Discussion","Available","Direct Owner personal phone number (only Karima 01XXXXXXXXX listed in post)","شاليه بالروف للبيع في قرية فرح ٢ الساحل الشمالي ك ١٣٣ بجوار مراسي، ١٣٠ م² + روف ١٣٠ م²، ٣ غرف، ٢ حمام، فيو حمام سباحة، من المالك مباشرة"
+-"OMK814","Owner","Rent","Madinaty","Madinaty B10 - Naro Garden Building 101 (نارو جاردن عمارة 101)","Apartment","28000","78","","2","1","Furnished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","Planning & Discussion","Available","Direct Owner phone number left blank after ""📞 للتواصل والمعاينة:""","شقة مفروشة أول سكن للإيجار في مدينتي B10 نارو جاردن عمارة ١٠١، الدور الثاني، ٧٨ م²، ٢ غرف نوم، ١ حمام، ريسبشن"
+-"OHK814","Owner","Resale","Hyde Park","Hyde Park - Park Corner (بارك كورنر)","Apartment","14500000","207","","MISSING","MISSING","Fully Finished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","Planning & Discussion","Available","Bedrooms count not specified ; Bathrooms count not specified ; Direct Owner phone number not written (Karima 01XXXXXXXXX)","شقة للبيع في كمبوند هايد بارك مرحلة بارك كورنر، ٢٠٧ م²، دور رابع قبل الأخير، بحري، فيو مفتوح لاندسكيب، متشطبة بالكامل بالتكييفات"
+-"ORO125","Owner","Resale","Al Rehab","Al Rehab 2 - Group 131 Building 6 (مجموعة 131 عمارة 6)","Apartment","11300000","170","70","3","2","Fully Finished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","Planning & Discussion","Available","COMPLETE","شقة بالرحاب 2 للبيع من المالك مباشرة (01XXXXXXXXX)، مجموعة 131 عمارة 6، مساحة 170 م² + جاردن 70 م²، 3 غرف، 2 حمام، ريسبشن فيو جاردن"
+-"OBK814","Owner","Rent","Al Banafseg","Al Banafseg 11 (البنفسج ١١)","Apartment","25000","200","","3","2","Fully Finished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","Planning & Discussion","Available","Direct Owner phone number missing from post (Karima 01XXXXXXXXX)","شقة للإيجار في البنفسج ١١ التجمع الخامس، ٢٠٠ م²، ألترا سوبر لوكس (ريسبشن رخام وغرف باركيه)، دور ثاني بدون أسانسير، ٣ غرف، ٢ حمام، تراس"
+-"OAK814","Owner","Resale","Al Andalus","Al Andalus 2 - In front of Mivida Gate 2 (الأندلس ٢ أمام ميفيدا بوابة ٢)","Duplex","7200000","279","80","3","3","Fully Finished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","Planning & Discussion","Available","Direct Owner phone number missing from post (Karima 01XXXXXXXXX) ; Exact garden area (m²) not specified","دوبلكس للبيع في الأندلس ٢ أمام ميفيدا بوابة ٢، ٢٧٩ م² متشطب، أرضي مرتفع + بيزمنت بحديقة كبيرة، ٣ غرف (١ ماستر بدريسنج)، ٣ حمام، ليفنج"
+-"ORE440","Owner","Rent","Al Rehab","Al Rehab Group 126 Building 16 Apt 53 (مجموعة 126 عمارة 16 شقة 53)","Apartment","37000","MISSING","","3","2","Furnished","'01XXXXXXXXX","Eman Zaki (ايمان)","'01XXXXXXXXX","Requests","Available","Area (m²) not specified ; Direct Owner personal phone number (posted by Eman Zaki 01XXXXXXXXX)","شقة مفروشة للإيجار في الرحاب مجموعة ١٢٦ عمارة ١٦ شقة ٥٣، ٣ غرف نوم، ٢ حمام، متاحة الآن للأجانب مدة قصيرة أو سنة"
+-"OHE188","Owner","Rent","Hyde Park","Hyde Park Centerville (سنترفيل)","Apartment","50000","165","","3","3","Furnished","'01XXXXXXXXX","Heba Ahmad / Ehab","'01XXXXXXXXX","معاينات سييرا بلو","Available","Garden area (m²) not specified for ground floor unit ; Confirm whether Ehab (01XXXXXXXXX) is direct owner or co-broker","شقة أرضي مفروشة للإيجار في هايد بارك سنترفيل، ١٦٥ م²، ٣ غرف نوم، ٣ حمام، دور أرضي، مفروشة بالكامل"
+-"OUK814","Owner","Rent","Uptown Cairo","Uptown Cairo - Levana (ليفانا)","Twinhouse","160000","227","143","3","3","Furnished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Available","Direct Owner personal phone number (posted by Karima 01XXXXXXXXX)","توين هاوس مفروش بالكامل للإيجار في أب تاون كايرو مرحلة ليفانا، مباني ٢٢٧ م² + جاردن ١٤٣ م²، ٣ غرف نوم + غرفة مربية، ٣ حمام"
+-"OMK814-2","Owner","Resale","Madinaty","Madinaty B14 (مدينتي B14 أرضي بجاردن)","Apartment","2018000","67","35","2","1","Fully Finished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Available","Total contract price / remaining installments not specified ; Direct Owner phone number (posted by Karima 01XXXXXXXXX)","شقة أرضي بجاردن للبيع في مدينتي B14، مساحة ٦٧ م² + جاردن ٣٥ م²، المدفوع ١,٥١٨,٠٠٠ + أوفر ٥٠٠,٠٠٠ (إجمالي مطلوب ٢,٠١٨,٠٠٠)، استلام سنتين"
+-"OMK814-3","Owner","Resale","Madinaty","Madinaty B8 Group 89 (مدينتي B8 مجموعة 89)","Apartment","2277000","77","","2","1","Fully Finished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Available","Total remaining installments not specified ; Direct Owner phone number (posted by Karima 01XXXXXXXXX)","شقة للبيع في مدينتي B8 مجموعة ٨٩، دور ثاني، ٧٧ م²، ٢ غرف نوم، المدفوع ١,٧٧٧,٠٠٠ + أوفر ٥٠٠,٠٠٠ (إجمالي مطلوب ٢,٢٧٧,٠٠٠)"
+-"OGK814-2","Owner","Resale","North Coast (Southmed)","Southmed TMG North Coast (ساوث ميد الساحل الشمالي)","Penthouse","2500000","118","","2","2","Fully Finished","'01XXXXXXXXX","Karima (kmehesen hr)","'01XXXXXXXXX","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Available","Total contract price not specified ; Direct Owner phone number (posted by Karima 01XXXXXXXXX)","شاليه للبيع في ساوث ميد الساحل الشمالي (طلعت مصطفى)، ١١٨ م²، ٢ غرف، ٢ حمام، فيو كريستال لاجون، المدفوع ٢,٥٠٠,٠٠٠ بدون أوفر"
+-"OUA333","Owner","Rent","Uptown Cairo","Uptown Cairo - Sector Fourteen (سيكتور فورتين)","Apartment","70000","235","","3","3","Fully Finished","'01XXXXXXXXX","Ahmed Fawzy (Sierra Estates)","'01XXXXXXXXX","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Available","COMPLETE","شقة للإيجار في أب تاون كايرو (Sector Fourteen)، دور ثالث، ٢٣٥ م²، ٣ غرف نوم + غرفة مربية، ٣ حمام، مطبخ وتكييفات"
+-"BVP497","Broker","Rent","Mivida","Mivida Emaar","Duplex","180000","320","100","4","3","Furnished","'01XXXXXXXXX","Peter Midhat (Vilino Broker)","'01XXXXXXXXX","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Not Confirmed","Broker unit (not direct owner) — routed to Brokers_Inventory","دوبلكس مفروش بالكامل للإيجار في ميفيدا، ٣٢٠ م²، ٤ غرف، ٣ حمام، ٢ حديقة كبيرة (كود البروكر BR870)"
+-"BWA768","Broker","Resale","The Waterway","Waterway 1 New Cairo","Apartment","15000000","167","","3","2","Fully Finished","'01XXXXXXXXX","Ahmed Villette Broker","'01XXXXXXXXX","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Not Confirmed","Broker unit (not direct owner) — routed to Brokers_Inventory","شقة للبيع في واتر واي ١ التجمع الخامس، ١٦٧ م²، ٣ غرف، ٢ حمام، متشطبة بالكامل"
+-"BSA768","Broker","Resale","Villette","Sodic Villette Sky Condos","Apartment","16000000","162","","3","3","Semi Finished","'01XXXXXXXXX","Ahmed Villette Broker","'01XXXXXXXXX","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Not Confirmed","Broker unit (not direct owner) — routed to Brokers_Inventory","شقة للبيع في سوديك فيليت سكاي كوندوز، ١٦٢ م²، ٣ غرف، ٣ حمام، نصف تشطيب، فيو لاندسكيب"
+-"BLA768","Broker","Resale","Lake View Residence","Lake View Residence Golden Square","Apartment","25500000","280","","3","3","Fully Finished","'01XXXXXXXXX","Ahmed Villette Broker","'01XXXXXXXXX","New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)","Not Confirmed","Broker unit (not direct owner) — routed to Brokers_Inventory","شقة للبيع في ليك فيو ريزيدنس، ٢٨٠ م²، ٣ غرف، ٣ حمام، متشطبة بالكامل"
 \ No newline at end of file
 diff --git a/data/sierra-unit-code-registry.json b/data/sierra-unit-code-registry.json
 deleted file mode 100644
@@ -328,7 +328,7 @@ index 2efc77925..000000000
 -  "codingFormula": {
 -    "pattern": "[O/B][CompoundLetter][PersonInitial][Last3PhoneDigits]",
 -    "explanation": "Letter 1: O=Owner / B=Broker | Letter 2: Compound Initial (R=Rehab, M=Madinaty, F=Fifth Square, H=Hyde Park, U=Uptown, N=Narges/New Cairo, B=Banafseg, A=Andalus, E=Entrada) | Letter 3: Owner/Agent First Initial (K=Karima, A=Ahmed, E=Eman/Ehab, H=Heba, S=Sherif) | Digits: Last 3 digits of Owner/Agent phone number.",
--    "lookupExample": "Code ORK125 -> O (Owner) + R (Rehab) + K (Karima) + 125 (Phone ending in 125 = 01223876125)"
+-    "lookupExample": "Code ORK125 -> O (Owner) + R (Rehab) + K (Karima) + 125 (Phone ending in 125 = 01XXXXXXXXX)"
 -  },
 -  "totalCommunityUnits": 22,
 -  "communityOwnerUnitsCount": 18,
@@ -351,16 +351,16 @@ index 2efc77925..000000000
 -      "floor": "3rd Floor",
 -      "finishing": "Furnished",
 -      "ownerName": "Direct Owner (via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "Owners August 2026",
 -      "postedDate": "2026-10-16 14:43:29",
 -      "availability": "Available",
 -      "missingFields": [
 -        "Area (m²) not specified",
--        "Direct Owner personal phone not written in post (only Karima 01508181814 attached)"
+-        "Direct Owner personal phone not written in post (only Karima 01XXXXXXXXX attached)"
 -      ],
 -      "descriptionAr": "شقة للإيجار مفروش في الرحاب ٢، الدور الثالث، ٣ غرف نوم، ٣ حمام، ريسبشن واسع ومطبخ كبير، مفروشة بالكامل (من المالك)",
 -      "descriptionEn": "Furnished 3BR/3BA Apartment for Rent in Al Rehab 2, 3rd floor, wide reception & large kitchen (Direct from Owner via Karima)."
@@ -382,10 +382,10 @@ index 2efc77925..000000000
 -      "floor": "Not Specified",
 -      "finishing": "Furnished",
 -      "ownerName": "أ. شريف (Sherif - via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "Owners August 2026",
 -      "postedDate": "2026-10-17 19:21:18",
 -      "availability": "Available",
@@ -414,10 +414,10 @@ index 2efc77925..000000000
 -      "floor": "2nd Floor",
 -      "finishing": "Furnished",
 -      "ownerName": "Direct Owner (via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "Owners August 2026",
 -      "postedDate": "2026-10-18 14:43:39",
 -      "availability": "Available",
@@ -444,15 +444,15 @@ index 2efc77925..000000000
 -      "floor": "6th Floor",
 -      "finishing": "Not Specified",
 -      "ownerName": "مالك انترادا (.)",
--      "ownerPhone": "01206532356",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": true,
 -      "sourcedByName": "Direct Owner (.)",
--      "sourcedByPhone": "01206532356",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "Owners August 2026",
 -      "postedDate": "2026-11-01 23:25:17",
 -      "availability": "Available",
 -      "missingFields": [
--        "Owner full name is \".\" (phone 01206532356 is present)",
+-        "Owner full name is \".\" (phone 01XXXXXXXXX is present)",
 -        "Finishing status not explicitly stated"
 -      ],
 -      "descriptionAr": "شقة للبيع في كمبوند انترادا R7 العاصمة الإدارية، ٢٠٨ م²، دور سادس، استلام فوري، ٣ غرف، ٣ حمام، ليفنج، مطبخ أمريكان، جراج، خالصة",
@@ -475,15 +475,15 @@ index 2efc77925..000000000
 -      "floor": "4th & Last Floor (Insulated Roof)",
 -      "finishing": "Fully Finished",
 -      "ownerName": "Direct Owner (via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "Planning & Discussion",
 -      "postedDate": "2026-10-06 16:40:44",
 -      "availability": "Available",
 -      "missingFields": [
--        "Direct Owner personal phone number (only Karima 01508181814 listed)"
+-        "Direct Owner personal phone number (only Karima 01XXXXXXXXX listed)"
 -      ],
 -      "descriptionAr": "شقة للبيع بالتجمع الأول الشباب الجنوبي نموذج اللوتس، ٧٥ م²، تشطيب عريس جديد، غرفتين كبار، ريسبشن، حمام، ٢ بلكونة، دور رابع أخير معزول",
 -      "descriptionEn": "Apartment for Sale in 1st Settlement South Youth (Lotus Model), 75 m², newly finished, 2BR, 1BA, 2 balconies, 4th floor."
@@ -505,15 +505,15 @@ index 2efc77925..000000000
 -      "floor": "Upper with 130 m² Roof",
 -      "finishing": "Fully Finished",
 -      "ownerName": "Direct Owner (via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "Planning & Discussion",
 -      "postedDate": "2026-10-07 14:43:39",
 -      "availability": "Available",
 -      "missingFields": [
--        "Direct Owner personal phone number (only Karima 01508181814 listed in post)"
+-        "Direct Owner personal phone number (only Karima 01XXXXXXXXX listed in post)"
 -      ],
 -      "descriptionAr": "شاليه بالروف للبيع في قرية فرح ٢ الساحل الشمالي ك ١٣٣ بجوار مراسي، ١٣٠ م² + روف ١٣٠ م²، ٣ غرف، ٢ حمام، فيو حمام سباحة، من المالك مباشرة",
 -      "descriptionEn": "Chalet with Roof for Sale in Farah 2 North Coast (KM 133 next to Marassi), 130 m² + 130 m² roof, 3BR, 2BA, pool view."
@@ -535,10 +535,10 @@ index 2efc77925..000000000
 -      "floor": "2nd Floor",
 -      "finishing": "Furnished",
 -      "ownerName": "Direct Owner (via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "Planning & Discussion",
 -      "postedDate": "2026-10-08 17:17:17",
 -      "availability": "Available",
@@ -565,17 +565,17 @@ index 2efc77925..000000000
 -      "floor": "4th Floor (Penultimate)",
 -      "finishing": "Fully Finished",
 -      "ownerName": "Direct Owner (via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "Planning & Discussion",
 -      "postedDate": "2026-11-02 15:47:16",
 -      "availability": "Available",
 -      "missingFields": [
 -        "Bedrooms count not specified",
 -        "Bathrooms count not specified",
--        "Direct Owner phone number not written (Karima 01508181814)"
+-        "Direct Owner phone number not written (Karima 01XXXXXXXXX)"
 -      ],
 -      "descriptionAr": "شقة للبيع في كمبوند هايد بارك مرحلة بارك كورنر، ٢٠٧ م²، دور رابع قبل الأخير، بحري، فيو مفتوح لاندسكيب، متشطبة بالكامل بالتكييفات",
 -      "descriptionEn": "Apartment for Sale in Hyde Park (Park Corner), 207 m², 4th floor, north-facing landscape view, fully finished with ACs."
@@ -597,16 +597,16 @@ index 2efc77925..000000000
 -      "floor": "Ground Floor with Garden",
 -      "finishing": "Fully Finished",
 -      "ownerName": "مالك الرحاب 2 (مجموعة 131 عمارة 6)",
--      "ownerPhone": "01223876125",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": true,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "Planning & Discussion",
 -      "postedDate": "2026-11-02 17:19:45",
 -      "availability": "Available",
 -      "missingFields": [],
--      "descriptionAr": "شقة بالرحاب 2 للبيع من المالك مباشرة (01223876125)، مجموعة 131 عمارة 6، مساحة 170 م² + جاردن 70 م²، 3 غرف، 2 حمام، ريسبشن فيو جاردن",
--      "descriptionEn": "Ground Floor Apartment with Garden for Sale in Al Rehab 2 (Group 131 Bldg 6), 170 m² + 70 m² garden, 3BR, 2BA, Direct Owner 01223876125."
+-      "descriptionAr": "شقة بالرحاب 2 للبيع من المالك مباشرة (01XXXXXXXXX)، مجموعة 131 عمارة 6، مساحة 170 م² + جاردن 70 م²، 3 غرف، 2 حمام، ريسبشن فيو جاردن",
+-      "descriptionEn": "Ground Floor Apartment with Garden for Sale in Al Rehab 2 (Group 131 Bldg 6), 170 m² + 70 m² garden, 3BR, 2BA, Direct Owner 01XXXXXXXXX."
 -    },
 -    "OBK814": {
 -      "unifiedCode": "OBK814",
@@ -625,15 +625,15 @@ index 2efc77925..000000000
 -      "floor": "2nd Floor (No Elevator)",
 -      "finishing": "Fully Finished",
 -      "ownerName": "Direct Owner (via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "Planning & Discussion",
 -      "postedDate": "2026-11-04 16:40:28",
 -      "availability": "Available",
 -      "missingFields": [
--        "Direct Owner phone number missing from post (Karima 01508181814)"
+-        "Direct Owner phone number missing from post (Karima 01XXXXXXXXX)"
 -      ],
 -      "descriptionAr": "شقة للإيجار في البنفسج ١١ التجمع الخامس، ٢٠٠ م²، ألترا سوبر لوكس (ريسبشن رخام وغرف باركيه)، دور ثاني بدون أسانسير، ٣ غرف، ٢ حمام، تراس",
 -      "descriptionEn": "Apartment for Rent in Al Banafseg 11, 200 m², Ultra Super Lux (marble & parquet), 2nd floor, 3BR, 2BA, terrace."
@@ -655,15 +655,15 @@ index 2efc77925..000000000
 -      "floor": "High Ground + Basement with Large Garden",
 -      "finishing": "Fully Finished",
 -      "ownerName": "Direct Owner (via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "Planning & Discussion",
 -      "postedDate": "2026-11-09 22:26:52",
 -      "availability": "Available",
 -      "missingFields": [
--        "Direct Owner phone number missing from post (Karima 01508181814)",
+-        "Direct Owner phone number missing from post (Karima 01XXXXXXXXX)",
 -        "Exact garden area (m²) not specified"
 -      ],
 -      "descriptionAr": "دوبلكس للبيع في الأندلس ٢ أمام ميفيدا بوابة ٢، ٢٧٩ م² متشطب، أرضي مرتفع + بيزمنت بحديقة كبيرة، ٣ غرف (١ ماستر بدريسنج)، ٣ حمام، ليفنج",
@@ -686,16 +686,16 @@ index 2efc77925..000000000
 -      "floor": "5th Floor (Apt 53)",
 -      "finishing": "Furnished",
 -      "ownerName": "Direct Owner (via Eman Zaki)",
--      "ownerPhone": "01067042440",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Eman Zaki (ايمان)",
--      "sourcedByPhone": "01067042440",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "Requests",
 -      "postedDate": "2026-09-29 19:21:14",
 -      "availability": "Available",
 -      "missingFields": [
 -        "Area (m²) not specified",
--        "Direct Owner personal phone number (posted by Eman Zaki 01067042440)"
+-        "Direct Owner personal phone number (posted by Eman Zaki 01XXXXXXXXX)"
 -      ],
 -      "descriptionAr": "شقة مفروشة للإيجار في الرحاب مجموعة ١٢٦ عمارة ١٦ شقة ٥٣، ٣ غرف نوم، ٢ حمام، متاحة الآن للأجانب مدة قصيرة أو سنة",
 -      "descriptionEn": "Furnished Apartment for Rent in Al Rehab (Group 126 Bldg 16 Apt 53), 3BR, 2BA, available now for expats."
@@ -717,16 +717,16 @@ index 2efc77925..000000000
 -      "floor": "Ground Floor",
 -      "finishing": "Furnished",
 -      "ownerName": "Ehab / Owner (via Heba Ahmad)",
--      "ownerPhone": "01151089188",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": true,
 -      "sourcedByName": "Heba Ahmad / Ehab",
--      "sourcedByPhone": "01032962712",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "معاينات سييرا بلو",
 -      "postedDate": "2026-11-02 18:19:54",
 -      "availability": "Available",
 -      "missingFields": [
 -        "Garden area (m²) not specified for ground floor unit",
--        "Confirm whether Ehab (01151089188) is direct owner or co-broker"
+-        "Confirm whether Ehab (01XXXXXXXXX) is direct owner or co-broker"
 -      ],
 -      "descriptionAr": "شقة أرضي مفروشة للإيجار في هايد بارك سنترفيل، ١٦٥ م²، ٣ غرف نوم، ٣ حمام، دور أرضي، مفروشة بالكامل",
 -      "descriptionEn": "Furnished Ground Floor Apartment for Rent in Hyde Park Centerville, 165 m², 3BR, 3BA."
@@ -748,15 +748,15 @@ index 2efc77925..000000000
 -      "floor": "Twinhouse Villa + Garden",
 -      "finishing": "Furnished",
 -      "ownerName": "Direct Owner (via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)",
 -      "postedDate": "2026-10-05 16:45:12",
 -      "availability": "Available",
 -      "missingFields": [
--        "Direct Owner personal phone number (posted by Karima 01508181814)"
+-        "Direct Owner personal phone number (posted by Karima 01XXXXXXXXX)"
 -      ],
 -      "descriptionAr": "توين هاوس مفروش بالكامل للإيجار في أب تاون كايرو مرحلة ليفانا، مباني ٢٢٧ م² + جاردن ١٤٣ م²، ٣ غرف نوم + غرفة مربية، ٣ حمام",
 -      "descriptionEn": "Fully Furnished Twinhouse for Rent in Uptown Cairo (Levana), 227 m² BUA + 143 m² garden, 3BR + nanny room, 3BA."
@@ -778,16 +778,16 @@ index 2efc77925..000000000
 -      "floor": "Ground Floor with 35 m² Garden",
 -      "finishing": "Fully Finished",
 -      "ownerName": "Direct Owner (via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)",
 -      "postedDate": "2026-10-25 18:10:05",
 -      "availability": "Available",
 -      "missingFields": [
 -        "Total contract price / remaining installments not specified",
--        "Direct Owner phone number (posted by Karima 01508181814)"
+-        "Direct Owner phone number (posted by Karima 01XXXXXXXXX)"
 -      ],
 -      "descriptionAr": "شقة أرضي بجاردن للبيع في مدينتي B14، مساحة ٦٧ م² + جاردن ٣٥ م²، المدفوع ١,٥١٨,٠٠٠ + أوفر ٥٠٠,٠٠٠ (إجمالي مطلوب ٢,٠١٨,٠٠٠)، استلام سنتين",
 -      "descriptionEn": "Ground Floor Apartment with Garden in Madinaty B14, 67 m² + 35 m² garden, 2,018,000 EGP down (Paid 1.518M + Over 500K)."
@@ -809,16 +809,16 @@ index 2efc77925..000000000
 -      "floor": "2nd Floor",
 -      "finishing": "Fully Finished",
 -      "ownerName": "Direct Owner (via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)",
 -      "postedDate": "2026-10-25 18:10:12",
 -      "availability": "Available",
 -      "missingFields": [
 -        "Total remaining installments not specified",
--        "Direct Owner phone number (posted by Karima 01508181814)"
+-        "Direct Owner phone number (posted by Karima 01XXXXXXXXX)"
 -      ],
 -      "descriptionAr": "شقة للبيع في مدينتي B8 مجموعة ٨٩، دور ثاني، ٧٧ م²، ٢ غرف نوم، المدفوع ١,٧٧٧,٠٠٠ + أوفر ٥٠٠,٠٠٠ (إجمالي مطلوب ٢,٢٧٧,٠٠٠)",
 -      "descriptionEn": "Apartment for Sale in Madinaty B8 (Group 89), 2nd floor, 77 m², 2BR, 2,277,000 EGP down (Paid 1.777M + Over 500K)."
@@ -840,16 +840,16 @@ index 2efc77925..000000000
 -      "floor": "Lagoon View Chalet",
 -      "finishing": "Fully Finished",
 -      "ownerName": "Direct Owner (via Karima)",
--      "ownerPhone": "01508181814",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Karima (kmehesen hr)",
--      "sourcedByPhone": "01508181814",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)",
 -      "postedDate": "2026-10-25 18:10:20",
 -      "availability": "Available",
 -      "missingFields": [
 -        "Total contract price not specified",
--        "Direct Owner phone number (posted by Karima 01508181814)"
+-        "Direct Owner phone number (posted by Karima 01XXXXXXXXX)"
 -      ],
 -      "descriptionAr": "شاليه للبيع في ساوث ميد الساحل الشمالي (طلعت مصطفى)، ١١٨ م²، ٢ غرف، ٢ حمام، فيو كريستال لاجون، المدفوع ٢,٥٠٠,٠٠٠ بدون أوفر",
 -      "descriptionEn": "Chalet for Sale in Southmed North Coast (TMG), 118 m², 2BR, 2BA, Crystal Lagoon view, 2.5M EGP paid (zero over)."
@@ -871,10 +871,10 @@ index 2efc77925..000000000
 -      "floor": "3rd Floor",
 -      "finishing": "Fully Finished",
 -      "ownerName": "Direct Owner (via Ahmed Fawzy)",
--      "ownerPhone": "01092048333",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": true,
 -      "sourcedByName": "Ahmed Fawzy (Sierra Estates)",
--      "sourcedByPhone": "01092048333",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)",
 -      "postedDate": "2026-11-07 14:22:10",
 -      "availability": "Available",
@@ -899,10 +899,10 @@ index 2efc77925..000000000
 -      "floor": "Ground + First with 2 Big Gardens",
 -      "finishing": "Furnished",
 -      "ownerName": "Peter Midhat (Broker)",
--      "ownerPhone": "01103455497",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Peter Midhat (Vilino Broker)",
--      "sourcedByPhone": "01103455497",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)",
 -      "postedDate": "2026-09-13 13:15:00",
 -      "availability": "Not Confirmed",
@@ -910,7 +910,7 @@ index 2efc77925..000000000
 -        "Broker unit (not direct owner) — routed to Brokers_Inventory"
 -      ],
 -      "descriptionAr": "دوبلكس مفروش بالكامل للإيجار في ميفيدا، ٣٢٠ م²، ٤ غرف، ٣ حمام، ٢ حديقة كبيرة (كود البروكر BR870)",
--      "descriptionEn": "Fully Furnished Villa Duplex for Rent in Mivida, 320 m², 4BR, 3BA, two big gardens (Broker Peter Midhat 01103455497)."
+-      "descriptionEn": "Fully Furnished Villa Duplex for Rent in Mivida, 320 m², 4BR, 3BA, two big gardens (Broker Peter Midhat 01XXXXXXXXX)."
 -    },
 -    "BWA768": {
 -      "unifiedCode": "BWA768",
@@ -929,10 +929,10 @@ index 2efc77925..000000000
 -      "floor": "Typical Floor",
 -      "finishing": "Fully Finished",
 -      "ownerName": "Ahmed Villette (Broker)",
--      "ownerPhone": "01147811768",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Ahmed Villette Broker",
--      "sourcedByPhone": "01147811768",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)",
 -      "postedDate": "2026-09-17 15:20:00",
 -      "availability": "Not Confirmed",
@@ -940,7 +940,7 @@ index 2efc77925..000000000
 -        "Broker unit (not direct owner) — routed to Brokers_Inventory"
 -      ],
 -      "descriptionAr": "شقة للبيع في واتر واي ١ التجمع الخامس، ١٦٧ م²، ٣ غرف، ٢ حمام، متشطبة بالكامل",
--      "descriptionEn": "Apartment for Sale in Waterway 1, 167 m², 3BR, 2BA, Fully Finished (Broker Ahmed 01147811768)."
+-      "descriptionEn": "Apartment for Sale in Waterway 1, 167 m², 3BR, 2BA, Fully Finished (Broker Ahmed 01XXXXXXXXX)."
 -    },
 -    "BSA768": {
 -      "unifiedCode": "BSA768",
@@ -959,10 +959,10 @@ index 2efc77925..000000000
 -      "floor": "Typical Floor (Landscape View)",
 -      "finishing": "Semi Finished",
 -      "ownerName": "Ahmed Villette (Broker)",
--      "ownerPhone": "01147811768",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Ahmed Villette Broker",
--      "sourcedByPhone": "01147811768",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)",
 -      "postedDate": "2026-09-17 15:20:05",
 -      "availability": "Not Confirmed",
@@ -970,7 +970,7 @@ index 2efc77925..000000000
 -        "Broker unit (not direct owner) — routed to Brokers_Inventory"
 -      ],
 -      "descriptionAr": "شقة للبيع في سوديك فيليت سكاي كوندوز، ١٦٢ م²، ٣ غرف، ٣ حمام، نصف تشطيب، فيو لاندسكيب",
--      "descriptionEn": "Apartment for Sale in Sodic Villette Sky Condos, 162 m², 3BR, 3BA, Semi-Finished, Landscape View (Broker Ahmed 01147811768)."
+-      "descriptionEn": "Apartment for Sale in Sodic Villette Sky Condos, 162 m², 3BR, 3BA, Semi-Finished, Landscape View (Broker Ahmed 01XXXXXXXXX)."
 -    },
 -    "BLA768": {
 -      "unifiedCode": "BLA768",
@@ -989,10 +989,10 @@ index 2efc77925..000000000
 -      "floor": "Typical Floor",
 -      "finishing": "Fully Finished",
 -      "ownerName": "Ahmed Villette (Broker)",
--      "ownerPhone": "01147811768",
+-      "ownerPhone": "01XXXXXXXXX",
 -      "hasDirectOwnerPhone": false,
 -      "sourcedByName": "Ahmed Villette Broker",
--      "sourcedByPhone": "01147811768",
+-      "sourcedByPhone": "01XXXXXXXXX",
 -      "sourceGroup": "New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)",
 -      "postedDate": "2026-09-17 15:20:10",
 -      "availability": "Not Confirmed",
@@ -1000,7 +1000,7 @@ index 2efc77925..000000000
 -        "Broker unit (not direct owner) — routed to Brokers_Inventory"
 -      ],
 -      "descriptionAr": "شقة للبيع في ليك فيو ريزيدنس، ٢٨٠ م²، ٣ غرف، ٣ حمام، متشطبة بالكامل",
--      "descriptionEn": "Apartment for Sale in Lake View Residence, 280 m², 3BR, 3BA, Fully Finished (Broker Ahmed 01147811768)."
+-      "descriptionEn": "Apartment for Sale in Lake View Residence, 280 m², 3BR, 3BA, Fully Finished (Broker Ahmed 01XXXXXXXXX)."
 -    }
 -  }
 -}
@@ -1802,7 +1802,7 @@ index 7a8fbf712..8ce5fe660 100644
 -  OPENCLAW_TOKEN: process.env.OPENCLAW_TOKEN,
 -  ORCHESTRATOR_TOKEN: process.env.ORCHESTRATOR_TOKEN,
 -  WA_VERIFY_TOKEN: process.env.WA_VERIFY_TOKEN,
--  NEXT_PUBLIC_CONTACT_PHONE: process.env.NEXT_PUBLIC_CONTACT_PHONE || '+201092048333',
+-  NEXT_PUBLIC_CONTACT_PHONE: process.env.NEXT_PUBLIC_CONTACT_PHONE || '+201XXXXXXXXX',
 -
 -  // Admin Portal Bootstrap Credentials
 -  ADMIN_BOOTSTRAP_EMAIL: process.env.ADMIN_BOOTSTRAP_EMAIL || 'admin@sierra-estates.net',
@@ -2299,7 +2299,7 @@ index 7a8fbf712..8ce5fe660 100644
 +  OPENCLAW_TOKEN: process.env.OPENCLAW_TOKEN,
 +  ORCHESTRATOR_TOKEN: process.env.ORCHESTRATOR_TOKEN,
 +  WA_VERIFY_TOKEN: process.env.WA_VERIFY_TOKEN,
-+  NEXT_PUBLIC_CONTACT_PHONE: process.env.NEXT_PUBLIC_CONTACT_PHONE || '+201092048333',
++  NEXT_PUBLIC_CONTACT_PHONE: process.env.NEXT_PUBLIC_CONTACT_PHONE || '+201XXXXXXXXX',
 +
 +  // Admin Portal Bootstrap Credentials
 +  ADMIN_BOOTSTRAP_EMAIL: process.env.ADMIN_BOOTSTRAP_EMAIL || 'admin@sierra-estates.net',
