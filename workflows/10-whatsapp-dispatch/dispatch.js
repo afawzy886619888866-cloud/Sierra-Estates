@@ -56,6 +56,31 @@ async function run() {
     process.exit(2);
   }
 
+  // Expire stale queue rows (owner-approved 2026-12-03: older than 7 days are
+  // cancelled, never sent). Runs before the hours gate; it only marks rows.
+  const expireDays = Math.max(1, parseInt(process.env.WHATSAPP_QUEUE_EXPIRE_DAYS || '7', 10) || 7);
+  const expireBefore = new Date(Date.now() - expireDays * 86_400_000).toISOString();
+  summary.expired = 0;
+  try {
+    const exp = await requestJson(
+      `${SB_URL}/rest/v1/whatsapp_queue?status=in.(queued,pending)&created_at=lt.${encodeURIComponent(expireBefore)}`,
+      {
+        method: 'PATCH',
+        headers: sbHeaders({ Prefer: 'return=representation' }),
+        body: {
+          status: 'cancelled',
+          error_message: `expired_older_than_${expireDays}_days`,
+          updated_at: new Date().toISOString(),
+        },
+        timeoutMs: 30000,
+      },
+    );
+    if (exp.ok && Array.isArray(exp.data)) summary.expired = exp.data.length;
+    else if (!exp.ok) console.warn(`[whatsapp-dispatch] queue expiry skipped: HTTP ${exp.status}`);
+  } catch (expErr) {
+    console.warn(`[whatsapp-dispatch] queue expiry failed (dispatch continues): ${expErr.message}`);
+  }
+
   const force = String(process.env.FORCE_DISPATCH || '').trim() === '1';
   if (!force && !isWithinCairoHours()) {
     summary.skippedHours = true;
