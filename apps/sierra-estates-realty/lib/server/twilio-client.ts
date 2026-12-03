@@ -367,6 +367,41 @@ export async function sendViaOpenwaGateway(
   }
 }
 
+/**
+ * Sends ONE image through a specific gateway session (used for client unit
+ * photos). The session is mandatory: media never goes through the round-robin
+ * pool, so a client photo cannot leave from an owner-facing line.
+ * Requires the gateway endpoint POST /api/sessions/:id/messages/send-media.
+ */
+export async function sendMediaViaOpenwaGateway(
+  toPhone: string,
+  mediaUrl: string,
+  caption: string,
+  session: string,
+): Promise<GatewaySendResult> {
+  const openwaUrl = openwaUrlConfigured();
+  const openwaKey = WHATSAPP_API_TOKEN || process.env.OPENWA_ADMIN_API_KEY;
+  if (!openwaUrl || !openwaKey) return { ok: false, error: 'gateway_not_configured' };
+  if (!session) return { ok: false, error: 'media_requires_explicit_session' };
+  if (!/^https:\/\//i.test(mediaUrl)) return { ok: false, error: 'media_url_must_be_https' };
+  try {
+    const [uuid] = await resolveOpenwaSessionIds([session]);
+    if (!uuid) return { ok: false, error: `session ${session} not found on gateway` };
+    const chatId = `${toPhone.replace(/\D/g, '')}@c.us`;
+    const res = await fetch(`${openwaUrl.replace(/\/+$/, '')}/api/sessions/${uuid}/messages/send-media`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': openwaKey },
+      body: JSON.stringify({ chatId, mediaUrl, caption }),
+      signal: AbortSignal.timeout(30000),
+    });
+    const data = (await res.json().catch(() => ({}))) as { id?: string; messageId?: string; message?: string; error?: string };
+    if (!res.ok) return { ok: false, error: `(${res.status}): ${data.message || data.error || 'media send failed'}`, session: uuid };
+    return { ok: true, sid: data.id || data.messageId || `OPENWA_MEDIA_${Date.now()}`, session: uuid };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'gateway connection failed' };
+  }
+}
+
 function toWhatsApp(addr: string): string {
   return addr.startsWith('whatsapp:') ? addr : `whatsapp:${addr}`;
 }

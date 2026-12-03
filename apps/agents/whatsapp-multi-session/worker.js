@@ -2788,6 +2788,49 @@ app.post('/api/sessions/:sessionId/messages/send-text', async (req, res) => {
 });
 
 /**
+ * POST /api/sessions/:sessionId/messages/send-media — one image from an https URL.
+ * Session is explicit (never round-robin) so client photos stay on the client line.
+ * Body: { chatId, mediaUrl, caption? }. Groups are refused. Shares the per-line
+ * daily cap with text sends. The 3-5s jitter of the text queue is NOT applied
+ * here: the caller (queue drain) paces rows.
+ */
+app.post('/api/sessions/:sessionId/messages/send-media', async (req, res) => {
+  const s = resolveSession(req.params.sessionId);
+  if (!s) return res.status(404).json({ error: 'Session not found' });
+  if (s.status !== 'READY' || !s.client) {
+    return res.status(503).json({ error: `Session ${s.id} is not ready (status: ${s.status})` });
+  }
+  const { chatId, mediaUrl, caption } = req.body || {};
+  if (!chatId || !mediaUrl) return res.status(400).json({ error: 'Missing required parameters: chatId and mediaUrl' });
+  if (String(chatId).includes('@g.us') || String(chatId).startsWith('120363')) {
+    return res.status(400).json({ error: 'Safety guard: media to groups is disabled' });
+  }
+  if (!/^https:\/\//i.test(String(mediaUrl))) {
+    return res.status(400).json({ error: 'mediaUrl must be https' });
+  }
+  const digits = String(chatId).split('@')[0].replace(/\D/g, '');
+  if (digits.length < 8 || digits.length > 15) {
+    return res.status(400).json({ error: 'Safety guard: invalid phone number length' });
+  }
+  const todayStr = new Date().toISOString().slice(0, 10);
+  if (s.lastSentDay !== todayStr) { s.sentCountToday = 0; s.lastSentDay = todayStr; }
+  const maxDaily = parseInt(process.env.MAX_DAILY_MESSAGES_PER_LINE || '250', 10);
+  if (s.sentCountToday >= maxDaily) return res.status(429).json({ error: 'daily_send_cap_reached_safety_lock' });
+  try {
+    const jid = `${digits}@c.us`;
+    const filename = decodeURIComponent(String(mediaUrl).split('?')[0].split('/').pop() || 'photo.jpg');
+    const out = await s.client.sendFileFromUrl(jid, String(mediaUrl), filename, String(caption || ''));
+    if (typeof out === 'string' && out.startsWith('ERROR:')) {
+      return res.status(400).json({ ok: false, error: out });
+    }
+    s.sentCountToday = (s.sentCountToday || 0) + 1;
+    res.json({ ok: true, id: typeof out === 'string' ? out : undefined, session: s.id });
+  } catch (err) {
+    res.status(500).json({ error: `Media send failed on ${s.id}: ${err.message}` });
+  }
+});
+
+/**
  * POST /api/messages/send-text — Auto Round-Robin across any ready line
  */
 app.post('/api/messages/send-text', async (req, res) => {
