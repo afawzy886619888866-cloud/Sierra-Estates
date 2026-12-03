@@ -1,18 +1,15 @@
-import { hasPendingPhoto } from '@/lib/inventory/normalize';
-/** Normalize legacy pipe/newline-separated image fields. No photo-bank fallback. */
-export function listingPhotoLinks(img: unknown, images: unknown): string[] {
-  const values = [img, ...(Array.isArray(images) ? images : typeof images === 'string' ? [images] : [])];
-  const out = new Set<string>();
-  for (const value of values) {
-    if (typeof value !== 'string') continue;
-    for (const item of value.split(/\s*\|\s*|[\r\n]+/)) {
-      try {
-        const u = new URL(item.trim());
-        if (u.protocol !== 'https:' || /\s/.test(item.trim()) || !u.hostname.includes('.') || hasPendingPhoto(u.href)) continue;
-        out.add(u.href);
-      } catch { /* Missing or malformed links remain missing. */ }
-      if (out.size >= 40) return [...out];
-    }
-  }
-  return [...out];
+import { isStockPhotoUrl } from '@/lib/site/luxury-images';
+
+export function listingPhotoLinks(primary?: string | null, extra?: string[] | null): string[] {
+  const list = [primary, ...(Array.isArray(extra) ? extra : [])];
+  return Array.from(
+    new Set(
+      list.filter(
+        (v): v is string =>
+          typeof v === 'string' &&
+          v.startsWith('http') &&
+          !isStockPhotoUrl(v),
+      ),
+    ),
+  );
 }

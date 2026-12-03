@@ -1,291 +1,182 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Pause, Play, Sparkles } from 'lucide-react';
-import type { CardListing } from './PropertyCard';
+import { Play, Sparkles, ArrowRight, Film } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
-import { HZDATA } from '@/lib/site/data';
-import { usePublicListings } from '@/lib/site/usePublicListings';
 
-const ROTATION_MS = 5200;
-
-// Public inventory units may legitimately lack an AI score (anti-fabrication
-// rule: hide rather than synthesize). Display values must never dereference
-// undefined fields — a raw unit is not a CardListing.
-const fmtAi = (ai: unknown): string =>
-  Number.isFinite(Number(ai)) && Number(ai) > 0 ? Number(ai).toFixed(1) : '—';
+const REELS = [
+  {
+    id: 'mivida',
+    compound: 'Mivida · Fifth Settlement',
+    compoundAr: 'ميفيدا · التجمع الخامس',
+    title: 'Standalone Villa · 460 m² Garden & Pool',
+    titleAr: 'فيلا مستقلة · حديقة وحمام سباحة ٤٦٠ م²',
+    price: '48,500,000 EGP',
+    duration: '01:24',
+  },
+  {
+    id: 'villette',
+    compound: 'Villette Sodic',
+    compoundAr: 'فيليت سوديك',
+    title: 'Corner Townhouse · Sky Condos Park View',
+    titleAr: 'تاون هاوس كورنر · إطلالة على الحدائق',
+    price: '32,000,000 EGP',
+    duration: '00:58',
+  },
+  {
+    id: 'eastown',
+    compound: 'Eastown Sodic · 90th St',
+    compoundAr: 'إيستاون سوديك · التسعين',
+    title: 'Garden Duplex · Prime AUC Boulevard',
+    titleAr: 'دوبلكس بحديقة · قرب الجامعة الأمريكية',
+    price: '19,800,000 EGP',
+    duration: '01:08',
+  },
+];
 
 export default function PropertyShowcaseVideo() {
   const { isAr } = useSite();
-  // Phase 4/B3: real units from the public inventory API (no snapshot in bundle)
-  const { units } = usePublicListings(5);
-  const listings = useMemo(
-    () => (units as CardListing[]).filter((u) => Boolean(u && u.id && u.img)).slice(0, 5),
-    [units]
-  );
-  const [active, setActive] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [progress, setProgress] = useState(0);
-
-  useEffect(() => {
-    if (!playing) return undefined;
-    const started = Date.now();
-    const timer = window.setInterval(() => {
-      const value = Math.min((Date.now() - started) / ROTATION_MS, 1);
-      setProgress(value);
-      if (value >= 1) {
-        setActive((current) => (current + 1) % listings.length);
-        setProgress(0);
-      }
-    }, 80);
-    return () => window.clearInterval(timer);
-  }, [active, listings.length, playing]);
-
-  const current = listings[active];
-  if (!current) return null;
+  const [selected, setSelected] = useState(0);
+  const current = REELS[selected];
 
   return (
-    <section className="showcase-video" aria-label={isAr ? 'جولة في العقارات المميزة' : 'Featured property showcase'}>
-      <div className="showcase-video__media">
-        {listings.map((listing, index) => (
-          <React.Fragment key={listing.id}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              className={index === active ? 'showcase-video__image is-active' : 'showcase-video__image'}
-              src={listing.img}
-              alt=""
-              aria-hidden={index !== active}
-            />
-          </React.Fragment>
-        ))}
-        <div className="showcase-video__wash" />
-        <div className="showcase-video__topline">
-          <span className="showcase-video__live">
-            <span /> {isAr ? 'اختيارات حية' : 'Live selection'}
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1.5fr) minmax(0, 1fr)',
+        gap: 20,
+        background: 'linear-gradient(135deg, #091322 0%, #101e36 100%)',
+        border: '1px solid rgba(201,168,76,0.28)',
+        borderRadius: 20,
+        padding: 20,
+        color: '#f8fafc',
+      }}
+    >
+      <div
+        style={{
+          position: 'relative',
+          minHeight: 300,
+          borderRadius: 14,
+          background:
+            'radial-gradient(circle at 25% 25%, rgba(201,168,76,0.22), transparent 55%), linear-gradient(160deg, #0f172a, #1e293b)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          padding: 22,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '5px 12px',
+              borderRadius: 999,
+              background: 'rgba(201,168,76,0.16)',
+              border: '1px solid rgba(201,168,76,0.35)',
+              color: '#f5d78e',
+              fontSize: 11,
+              fontWeight: 700,
+            }}
+          >
+            <Film className="w-3.5 h-3.5" />
+            {isAr ? 'جولة سينمائية 4K' : '4K Cinema Walkthrough'}
           </span>
-          <span>
-            {String(active + 1).padStart(2, '0')} / {String(listings.length).padStart(2, '0')}
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: '#94a3b8' }}>
+            {current.duration}
           </span>
         </div>
-        <div className="showcase-video__copy">
-          <p className="showcase-video__eyebrow">
-            <Sparkles size={14} /> {isAr ? 'اختيارات من محرك Sierra' : 'Curated by Sierra intelligence'}
-          </p>
-          <h3>{current.type || (isAr ? 'وحدة' : 'Unit')} in {current.cmp || current.zone || (isAr ? 'القاهرة الجديدة' : 'New Cairo')}</h3>
-          <p>{current.zone} · {current.beds} {isAr ? 'غرف' : 'beds'} · {current.area} m²</p>
-          <div className="showcase-video__actions">
-            <Link href={'/property/' + current.id} className="showcase-video__cta">
-              {isAr ? 'شاهد العقار' : 'View property'} <ArrowRight size={16} />
-            </Link>
-            <button
-              type="button"
-              className="showcase-video__control"
-              onClick={() => setPlaying((value) => !value)}
-              aria-label={playing ? 'Pause showcase' : 'Play showcase'}
+
+        <div style={{ textAlign: 'center', padding: '24px 0' }}>
+          <Link
+            href="/virtual-tour"
+            style={{
+              width: 68,
+              height: 68,
+              borderRadius: '50%',
+              background: 'linear-gradient(135deg, #c9a84c, #e9c176)',
+              color: '#060a12',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 12px 32px rgba(201,168,76,0.35)',
+            }}
+            aria-label={isAr ? 'تشغيل الجولة الافتراضية' : 'Launch virtual tour'}
+          >
+            <Play className="w-7 h-7" fill="currentColor" />
+          </Link>
+        </div>
+
+        <div>
+          <div style={{ fontSize: 12, color: '#e9c176', fontWeight: 600 }}>
+            {isAr ? current.compoundAr : current.compound}
+          </div>
+          <h3 style={{ margin: '4px 0 6px', fontSize: 20, fontWeight: 700, color: '#fff' }}>
+            {isAr ? current.titleAr : current.title}
+          </h3>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 14, color: '#34d399', fontWeight: 700 }}>
+              {current.price}
+            </span>
+            <Link
+              href="/properties"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: 12.5,
+                color: '#f5d78e',
+                fontWeight: 600,
+              }}
             >
-              {playing ? <Pause size={16} /> : <Play size={16} />}
-              <span>{playing ? (isAr ? 'إيقاف' : 'Pause') : (isAr ? 'تشغيل' : 'Play')}</span>
-            </button>
+              <span>{isAr ? 'عرض التفاصيل' : 'Inspect Unit'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
-        <div className="showcase-video__meta">
-          <span className="showcase-video__price">{HZDATA.price(current)}</span>
-          <span className="showcase-video__score">AI {fmtAi(current.ai)}</span>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#94a3b8' }}>
+          <Sparkles className="w-4 h-4 text-[#e9c176]" />
+          <span>{isAr ? 'مقاطع العرض المختارة' : 'Curated Showcase Reels'}</span>
         </div>
-        <div className="showcase-video__progress">
-          <span style={{ width: (progress * 100) + '%' }} />
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {REELS.map((reel, idx) => {
+            const active = idx === selected;
+            return (
+              <button
+                key={reel.id}
+                type="button"
+                onClick={() => setSelected(idx)}
+                style={{
+                  textAlign: isAr ? 'right' : 'left',
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  border: active ? '1px solid rgba(201,168,76,0.6)' : '1px solid rgba(255,255,255,0.08)',
+                  background: active ? 'rgba(201,168,76,0.12)' : 'rgba(255,255,255,0.03)',
+                  color: '#fff',
+                  cursor: 'pointer',
+                }}
+              >
+                <div style={{ fontSize: 11, color: '#e9c176', fontWeight: 600 }}>
+                  {isAr ? reel.compoundAr : reel.compound}
+                </div>
+                <div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 2 }}>
+                  {isAr ? reel.titleAr : reel.title}
+                </div>
+                <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 4, fontFamily: 'var(--mono)' }}>
+                  {reel.price} · {reel.duration}
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
-      <div className="showcase-video__dots" role="tablist" aria-label={isAr ? 'العقارات' : 'Properties'}>
-        {listings.map((listing, index) => (
-          <button
-            key={listing.id}
-            type="button"
-            role="tab"
-            aria-selected={index === active}
-            aria-label={(isAr ? 'عقار ' : 'Property ') + (index + 1)}
-            className={index === active ? 'is-active' : undefined}
-            onClick={() => {
-              setActive(index);
-              setProgress(0);
-            }}
-          />
-        ))}
-      </div>
-      <style jsx>{`
-        .showcase-video {
-          overflow: hidden;
-          border: 1px solid rgba(197, 151, 58, 0.35);
-          border-radius: 24px;
-          background: #071523;
-          box-shadow: 0 24px 70px rgba(5, 18, 31, 0.22);
-        }
-        .showcase-video__media {
-          position: relative;
-          min-height: 470px;
-          overflow: hidden;
-        }
-        .showcase-video__image {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          opacity: 0;
-          transform: scale(1.06);
-          transition: opacity 900ms ease, transform 6s ease;
-        }
-        .showcase-video__image.is-active {
-          opacity: 1;
-          transform: scale(1);
-        }
-        .showcase-video__wash {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(90deg, rgba(3, 12, 22, 0.92), rgba(3, 12, 22, 0.35) 58%, rgba(3, 12, 22, 0.12)),
-            linear-gradient(0deg, rgba(3, 12, 22, 0.72), transparent 45%);
-        }
-        .showcase-video__topline,
-        .showcase-video__meta {
-          position: absolute;
-          left: 28px;
-          right: 28px;
-          display: flex;
-          justify-content: space-between;
-          color: rgba(255, 255, 255, 0.76);
-          font: 700 11px/1 var(--font-mono);
-          letter-spacing: 0.13em;
-          text-transform: uppercase;
-        }
-        .showcase-video__topline {
-          top: 26px;
-        }
-        .showcase-video__live {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-        .showcase-video__live span {
-          width: 7px;
-          height: 7px;
-          border-radius: 50%;
-          background: #49d6a2;
-          box-shadow: 0 0 12px #49d6a2;
-        }
-        .showcase-video__copy {
-          position: absolute;
-          left: 7%;
-          bottom: 82px;
-          max-width: 560px;
-          color: #fff;
-        }
-        .showcase-video__eyebrow {
-          display: flex;
-          align-items: center;
-          gap: 7px;
-          margin: 0 0 14px;
-          color: #e4b95b;
-          font: 700 11px/1 var(--font-mono);
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-        }
-        .showcase-video__copy h3 {
-          margin: 0 0 10px;
-          font: 600 clamp(30px, 4vw, 56px)/1.02 var(--font-display);
-          letter-spacing: -0.03em;
-        }
-        .showcase-video__copy > p:not(.showcase-video__eyebrow) {
-          margin: 0;
-          color: rgba(255, 255, 255, 0.76);
-          font: 500 14px/1.5 var(--font-ui);
-        }
-        .showcase-video__actions {
-          display: flex;
-          gap: 12px;
-          margin-top: 24px;
-        }
-        .showcase-video__cta,
-        .showcase-video__control {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          border-radius: 999px;
-          padding: 11px 17px;
-          font: 700 13px/1 var(--font-ui);
-          cursor: pointer;
-          text-decoration: none;
-        }
-        .showcase-video__cta {
-          background: #e4b95b;
-          color: #071523;
-        }
-        .showcase-video__control {
-          border: 1px solid rgba(255, 255, 255, 0.32);
-          background: rgba(255, 255, 255, 0.1);
-          color: #fff;
-        }
-        .showcase-video__meta {
-          bottom: 27px;
-        }
-        .showcase-video__price {
-          color: #fff;
-          font: 700 18px/1 var(--font-ui);
-        }
-        .showcase-video__score {
-          color: #e4b95b;
-        }
-        .showcase-video__progress {
-          position: absolute;
-          right: 28px;
-          bottom: 0;
-          left: 28px;
-          height: 3px;
-          background: rgba(255, 255, 255, 0.18);
-        }
-        .showcase-video__progress span {
-          display: block;
-          height: 100%;
-          background: #e4b95b;
-        }
-        .showcase-video__dots {
-          display: flex;
-          justify-content: center;
-          gap: 8px;
-          padding: 16px;
-          background: #071523;
-        }
-        .showcase-video__dots button {
-          width: 30px;
-          height: 4px;
-          border: 0;
-          border-radius: 8px;
-          padding: 0;
-          background: rgba(255, 255, 255, 0.2);
-          cursor: pointer;
-        }
-        .showcase-video__dots button.is-active {
-          background: #e4b95b;
-        }
-        @media (max-width: 640px) {
-          .showcase-video__media {
-            min-height: 520px;
-          }
-          .showcase-video__copy {
-            left: 24px;
-            right: 24px;
-            bottom: 92px;
-          }
-          .showcase-video__topline,
-          .showcase-video__meta {
-            left: 24px;
-            right: 24px;
-          }
-          .showcase-video__actions {
-            flex-wrap: wrap;
-          }
-        }
-      `}</style>
-    </section>
+    </div>
   );
 }

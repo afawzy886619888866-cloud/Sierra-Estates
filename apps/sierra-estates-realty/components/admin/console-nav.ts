@@ -1,29 +1,52 @@
-/**
- * Shared admin console navigation — the single source of truth for the
- * section list every admin console page renders.
- *
- * Command Center (dark theme, lucide icons) and WhatsApp Station (light
- * ITQANE theme, emoji icons) both render this list with their own styles,
- * icons and language state. Add or reorder sections here once and both
- * consoles follow; nothing visual is shared between the two themes.
- */
-export type ConsoleNavLang = 'en' | 'fr' | 'ar';
-
 export interface ConsoleNavItem {
   href: string;
-  key: string;
   emoji: string;
-  labels: Record<ConsoleNavLang, string>;
+  labels: {
+    en: string;
+    fr: string;
+    ar: string;
+  };
 }
 
 export const CONSOLE_NAV: ConsoleNavItem[] = [
-  { href: '/admin', key: 'overview', emoji: '📊', labels: { en: 'Overview', fr: "Vue d'ensemble", ar: 'نظرة عامة' } },
-  { href: '/admin/pipeline', key: 'pipeline', emoji: '🗂️', labels: { en: 'CRM Pipeline', fr: 'Pipeline CRM', ar: 'خط الصفقات' } },
-  { href: '/admin/properties', key: 'properties', emoji: '🏢', labels: { en: 'Properties Inventory', fr: 'Inventaire des biens', ar: 'مخزون العقارات' } },
-  { href: '/admin/leads', key: 'leads', emoji: '👥', labels: { en: 'Leads', fr: 'Prospects', ar: 'العملاء المحتملون' } },
-  { href: '/admin/bots', key: 'bots', emoji: '🤖', labels: { en: 'AI Agents Workflow', fr: 'Workflow des agents IA', ar: 'سير عمل وكلاء الذكاء' } },
-  { href: '/admin/applicants', key: 'applicants', emoji: '🧑‍💼', labels: { en: 'Applicants', fr: 'Candidats', ar: 'المتقدمون' } },
-  { href: '/admin/whatsapp', key: 'whatsapp', emoji: '💬', labels: { en: 'WhatsApp Station', fr: 'Station WhatsApp', ar: 'محطة واتساب' } },
-  { href: '/admin/apps', key: 'apps', emoji: '🧩', labels: { en: 'Applications', fr: 'Applications', ar: 'التطبيقات' } },
-  { href: '/admin/console', key: 'console', emoji: '🎛️', labels: { en: 'Console', fr: 'Console', ar: 'وحدة التحكم' } },
+  {
+    href: '/admin',
+    emoji: '🧭',
+    labels: { en: 'Overview', fr: 'Aperçu', ar: 'نظرة عامة' },
+  },
+  {
+    href: '/admin/pipeline',
+    emoji: '📊',
+    labels: { en: 'CRM Pipeline', fr: 'Pipeline CRM', ar: 'مراحل الصفقات' },
+  },
+  {
+    href: '/admin/properties',
+    emoji: '🏘️',
+    labels: { en: 'Properties Inventory', fr: 'Inventaire', ar: 'سجل الوحدات' },
+  },
+  {
+    href: '/admin/leads',
+    emoji: '🎯',
+    labels: { en: 'Leads & Matchmaker', fr: 'Prospects', ar: 'العملاء والمطابقة' },
+  },
+  {
+    href: '/admin/whatsapp',
+    emoji: '💬',
+    labels: { en: 'WhatsApp Console', fr: 'Console WhatsApp', ar: 'منصة واتساب' },
+  },
+  {
+    href: '/admin/bots',
+    emoji: '🤖',
+    labels: { en: 'AI Agents Workflow', fr: 'Agents IA', ar: 'منظومة الوكلاء' },
+  },
+  {
+    href: '/admin/applicants',
+    emoji: '👥',
+    labels: { en: 'Applicants', fr: 'Candidats', ar: 'المتقدمون للوظائف' },
+  },
+  {
+    href: '/admin/console',
+    emoji: '🖥️',
+    labels: { en: 'Full OS Portal', fr: 'Portail OS', ar: 'بوابة النظام الكاملة' },
+  },
 ];

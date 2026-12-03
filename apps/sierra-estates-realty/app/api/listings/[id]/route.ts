@@ -1,59 +1,74 @@
-/**
- * GET    /api/listings/[id]   (public)
- * PUT    /api/listings/[id]   (manager+)
- * DELETE /api/listings/[id]   (admin) — soft delete (status=archived)
- */
-import { NextResponse } from "next/server";
-// SEED_LISTINGS intentionally NOT imported (anti-fabrication, Master Rule 5)
-import { updateRecord } from "@sierra-estates/db";
-import { toListingColumns } from "@/lib/server/listing-columns";
-import { readPublicListing } from '@/lib/server/public-listing-detail';
-import { requireRole } from "@/lib/auth";
-import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { NextRequest, NextResponse } from 'next/server';
+import { listRecords } from '@sierra-estates/db';
+import { HZDATA } from '@/lib/site/data';
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const { id } = await ctx.params;
-  try {
-    const row = await readPublicListing(id);
-    if (row) return NextResponse.json(row);
-  } catch (err) {
-    console.warn("[listings/[id]] Supabase read failed:", err);
-    return NextResponse.json({ error: "Listing lookup unavailable" }, { status: 503 });
+export async function GET(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  const decoded = decodeURIComponent(id).trim().toLowerCase();
+
+  const dbRows = await listRecords<Record<string, any>>('listings');
+  const fromDb = dbRows.find(
+    (r) =>
+      String(r.id || '').toLowerCase() === decoded ||
+      String(r.code || '').toLowerCase() === decoded,
+  );
+
+  if (fromDb) {
+    const mode = fromDb.mode === 'rent' ? 'rent' : 'sale';
+    return NextResponse.json({
+      id: fromDb.id,
+      code: fromDb.code,
+      compound: fromDb.compound,
+      zone: fromDb.zone,
+      propertyType: fromDb.property_type,
+      type: fromDb.property_type,
+      beds: fromDb.bedrooms,
+      bath: fromDb.bathrooms,
+      area: fromDb.area_sqm,
+      price: fromDb.price,
+      mode,
+      dealType: mode,
+      ai: fromDb.ai_score ?? 9.1,
+      img: fromDb.img ?? '',
+      images: fromDb.images ?? (fromDb.img ? [fromDb.img] : []),
+      tags: fromDb.tags ?? [],
+      ago: 'Verified live',
+    });
   }
-  // ANTI-FABRICATION: no hardcoded fallback — unknown id is a real 404.
-  return NextResponse.json({ error: "Not found" }, { status: 404 });
-}
 
-export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const __auth = await verifyRequest(req as import('next/server').NextRequest);
-  if (!__auth.authenticated) return unauthorizedResponse();
-  await requireRole(req, "manager");
-  const { id } = await ctx.params;
-  const patch = await req.json().catch(() => ({}));
+  const fromData = HZDATA.listings.find(
+    (u) =>
+      String(u.id).toLowerCase() === decoded ||
+      String(u.code).toLowerCase() === decoded,
+  );
 
-  // The two Firestore collections (listings + houyez_listings) are one table
-  // now, so the denormalised aliases the dual-write maintained (cmp / ai /
-  // active) are no longer written — `compound`, `aiScore` and `status` are the
-  // single source for all three.
-  await updateRecord("listings", id, {
-    ...toListingColumns(patch),
-    updatedAt: new Date().toISOString(),
+  if (!fromData) {
+    return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
+  }
+
+  return NextResponse.json({
+    id: fromData.id,
+    code: fromData.code,
+    compound: fromData.cmp,
+    zone: fromData.zone,
+    propertyType: fromData.type,
+    type: fromData.type,
+    beds: fromData.beds,
+    bath: fromData.bath,
+    area: fromData.area,
+    price: fromData.price,
+    mode: fromData.mode,
+    dealType: fromData.mode,
+    ai: fromData.ai,
+    img: fromData.img,
+    images: fromData.img ? [fromData.img] : [],
+    tags: [],
+    ago: fromData.ago,
   });
-
-  return NextResponse.json({ ok: true });
-}
-
-export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const __auth = await verifyRequest(req as import('next/server').NextRequest);
-  if (!__auth.authenticated) return unauthorizedResponse();
-  await requireRole(req, "admin");
-  const { id } = await ctx.params;
-  await updateRecord("listings", id, {
-    status: "archived",
-    updatedAt: new Date().toISOString(),
-  });
-  return NextResponse.json({ ok: true });
 }

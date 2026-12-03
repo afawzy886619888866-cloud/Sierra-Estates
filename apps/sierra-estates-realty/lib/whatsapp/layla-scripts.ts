@@ -1,259 +1,83 @@
-import 'server-only';
-import { getSupabaseAdmin, isSupabaseAdminConfigured } from '@sierra-estates/db';
+export const LAYLA_VALID_CATEGORIES = [
+  'outreach',
+  'intent_reply',
+  'followup',
+  'commission_and_terms',
+] as const;
 
-export type LaylaScriptCategory =
-  | 'outreach'
-  | 'intent_reply'
-  | 'followup'
-  | 'commission_and_terms';
+export type LaylaScriptCategory = (typeof LAYLA_VALID_CATEGORIES)[number] | 'custom';
 
-export interface LaylaScriptSeedItem {
+export interface LaylaScriptRecord {
+  id: string | null;
   key: string;
   category: LaylaScriptCategory;
   title_ar: string;
   trigger_hint: string;
   body_ar: string;
-}
-
-export interface LaylaScriptRecord extends LaylaScriptSeedItem {
-  id: string | null;
   is_active: boolean;
   updated_at: string | null;
   seeded: boolean;
 }
 
-export const LAYLA_EMOJI_RE =
-  /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}\u{1F1E6}-\u{1F1FF}]/u;
-
-export const LAYLA_VALID_CATEGORIES: readonly LaylaScriptCategory[] = [
-  'outreach',
-  'intent_reply',
-  'followup',
-  'commission_and_terms',
-];
-
-export const LAYLA_SCRIPTS_SEED: LaylaScriptSeedItem[] = [
+export const LAYLA_SCRIPTS_SEED: Array<
+  Omit<LaylaScriptRecord, 'id' | 'is_active' | 'updated_at' | 'seeded'>
+> = [
   {
-    key: 'opening_message',
+    key: 'opening_buyer',
     category: 'outreach',
-    title_ar: 'الرسالة الافتتاحية',
-    trigger_hint: 'أول رسالة تُرسل للمالك عبر خطوط الواتساب الأربعة',
+    title_ar: 'رسالة الترحيب الافتتاحية للمشتري',
+    trigger_hint: 'تُرسل تلقائياً عند تسجيل طلب شراء أو معاينة جديد',
     body_ar:
-      'مساء الخير يا فندم، مع حضرتك ليلى، أول بوت مستشار عقاري عربي خاص بشركة سييرا إستيتس. بنطمن لو حضرتك معاك وحدة متاحة للبيع أو للإيجار في التجمع الخامس، هستأذن حضرتك ترسلها لنا وهيتم عمل إعلان ممول لجميع الوحدات وبدون أي تكلفة على حضرتك. لو الوحدة متاحة هستأذنك تبعت لي تفاصيلها، ولو مش متاحة قل لي هتبقى متاحة إمتى. وبنشكرك على وقت حضرتك وبنعتذر لو كنا أزعجناك. لإلغاء الرسائل المرسلة، أستأذنك ابعت لنا كلمة إلغاء.',
+      'أهلا بحضرتك مع فريق سييرا العقارية في التجمع الخامس. استلمنا طلبك وجاري ترشيح أفضل الوحدات المتاحة حاليا من الملاك والمطورين. لو تحب نوقف الرسائل في أي وقت اكتب إلغاء.',
   },
   {
-    key: 'available_no_details',
-    category: 'intent_reply',
-    title_ar: 'رد: الوحدة متاحة بدون تفاصيل أو صور',
-    trigger_hint: 'رد المالك: متاحة / موجودة بدون تفاصيل أو صور',
+    key: 'opening_owner',
+    category: 'outreach',
+    title_ar: 'رسالة التواصل مع المالك المباشر',
+    trigger_hint: 'تُرسل عند استلام عرض وحدة من مالك مباشر',
     body_ar:
-      'ممتاز جداً يا فندم. هستأذن حضرتك تبعت لنا صور حديثة للوحدة، مع توضيح المساحة، عدد الغرف، التشطيب، والسعر المطلوب عشان نقدر نجهز لها الإعلان الممول ونرشحها لأقرب عملاء جاهزين للمعاينة في التجمع الخامس.',
+      'أهلا بحضرتك من شركة سييرا العقارية. بخصوص الوحدة المعروضة من طرفكم في القاهرة الجديدة، نرجو تأكيد السعر الحالي وتوفر المعاينة لعرضها على عملائنا الجادين. للانسحاب اكتب إلغاء.',
   },
   {
-    key: 'details_received',
+    key: 'intent_viewing_slot',
     category: 'intent_reply',
-    title_ar: 'رد: تم استلام التفاصيل والصور',
-    trigger_hint: 'وصول تفاصيل أو صور للوحدة من المالك',
+    title_ar: 'الرد على طلب تحديد موعد معاينة',
+    trigger_hint: 'عند ذكر العميل رغبته في المعاينة أو زيارة الكمبوند',
     body_ar:
-      'تسلم يا فندم، تم استلام التفاصيل والصور بنجاح وتسجيل الوحدة على نظام سييرا إستيتس. هيتم مراجعتها وتجهيز الإعلان الممول، وهنتواصل مع حضرتك فور وجود عميل جاد وجاهز للمعاينة. شكراً لوقتك وتعاونك معانا.',
-  },
-  {
-    key: 'not_available',
-    category: 'intent_reply',
-    title_ar: 'رد: الوحدة غير متاحة / مأجرة',
-    trigger_hint: 'رد المالك: اتباعت / اتأجرت / مش متاحة',
-    body_ar:
-      'تمام يا فندم، ربنا يبارك لحضرتك فيها. هستأذنك لو تعرفنا تقريباً هتبقى متاحة إمتى أو ميعاد انتهاء العقد الحالي، عشان نسجلها عندنا ونتواصل مع حضرتك قبلها بوقت كافي بدون أي إزعاج.',
-  },
-  {
-    key: 'broker_intro',
-    category: 'intent_reply',
-    title_ar: 'رد: أنا بروكر / شركة تسويق',
-    trigger_hint: 'المرسل يعرّف عن نفسه كبروكر أو شركة تسويق',
-    body_ar:
-      'أهلاً بحضرتك يا فندم، يشرفنا جداً التعاون معاك. إحنا في سييرا إستيتس بنشتغل بشبكة شراكات مع البروكرز والشركات في التجمع الخامس والقاهرة الجديدة. لو عندك وحدات دايركت متاحة للبيع أو الإيجار ابعت لنا تفاصيلها وصورها، وهنسوقها معاك بنظام المشاركة المعتاد وهنتواصل معاك أول ما يكون عندنا عميل مناسب للمعاينة.',
-  },
-  {
-    key: 'who_are_you',
-    category: 'intent_reply',
-    title_ar: 'رد: إنتوا مين وإزاي الإعلان مجاني',
-    trigger_hint: 'سؤال عن هوية الشركة أو سبب مجانية الخدمة',
-    body_ar:
-      'إحنا شركة سييرا إستيتس للاستشارات والوساطة العقارية في التجمع الخامس، بنعتمد على الذكاء الاصطناعي في تحليل السوق وترشيح الوحدات للعملاء الجادين. الإعلان الممول والتسويق بيكونوا مجاناً بالكامل من طرفنا، ومفيش أي تكلفة على المالك غير العمولة المتعارف عليها فقط في حالة إتمام البيع أو الإيجار بنجاح.',
-  },
-  {
-    key: 'opt_out',
-    category: 'intent_reply',
-    title_ar: 'رد: إلغاء الرسائل',
-    trigger_hint: 'استلام كلمة إلغاء أو أي صيغة من صيغ الإلغاء — يُرسل مرة واحدة فقط',
-    body_ar:
-      'تم إلغاء تسجيل رقم حضرتك من قائمة الرسائل بنجاح، ومش هتوصل لحضرتك أي رسائل تانية مننا. بنعتذر عن أي إزعاج وبنتمنى لحضرتك يوم سعيد.',
+      'بكل سرور نرتب لحضرتك المعاينة في الموعد المناسب. نرجو تأكيد اليوم والساعة المفضلة وسيتواصل معك المستشار المختص لتأكيد تصريح الدخول.',
   },
   {
     key: 'followup_48h',
     category: 'followup',
-    title_ar: 'متابعة بعد 48 ساعة لعدم إرسال الصور',
-    trigger_hint: 'مر 48 ساعة بعد رد متاحة بدون استلام صور أو تفاصيل',
+    title_ar: 'متابعة بعد ٤٨ ساعة من إرسال الترشيحات',
+    trigger_hint: 'متابعة آلية للعملاء دون رد بعد يومين',
     body_ar:
-      'مساء الخير يا فندم، مع حضرتك ليلى من سييرا إستيتس. بفكر حضرتك بلطف بخصوص صور الوحدة عشان نبدأ في الإعلان الممول المجاني ونرشحها للعملاء الجادين. ابعتها في أي وقت يناسبك، وبنشكرك على وقتك.',
+      'أهلا بحضرتك مرة أخرى من سييرا العقارية. حابين نطمئن هل الترشيحات المرسلة مناسبة لميزانيتك أم نجهز اختيارات أخرى في التجمع الخامس. لإيقاف المتابعة اكتب إلغاء.',
   },
   {
-    key: 'commission_rate',
+    key: 'commission_policy',
     category: 'commission_and_terms',
-    title_ar: 'سؤال: نسبة العمولة كام',
-    trigger_hint: 'سؤال صريح عن نسبة العمولة',
+    title_ar: 'توضيح عمولة الوساطة والشروط',
+    trigger_hint: 'عند سؤال العميل أو المالك عن نسبة العمولة الرسمية',
     body_ar:
-      'العمولة عندنا هي النسبة المتعارف عليها في السوق العقاري، وبتكون فقط في حالة إتمام البيع أو الإيجار بنجاح وتوقيع العقد. في الإيجار بتكون عمولة السوق المعتادة، وفي البيع بتكون النسبة المتعارف عليها من قيمة الصفقة. ومفيش أي رسوم أو تكاليف نهائياً قبل التنفيذ، سواء للتسويق أو للإعلان الممول.',
-  },
-  {
-    key: 'upfront_fees',
-    category: 'commission_and_terms',
-    title_ar: 'سؤال: هل في مصاريف مقدم أو رسوم إعلان',
-    trigger_hint: 'سؤال عن رسوم مقدمة أو تكاليف إعلان',
-    body_ar:
-      'لا يا فندم نهائياً، مفيش أي مصاريف مقدم ولا أي تكلفة للتسويق أو الإعلانات الممولة. شركة سييرا إستيتس بتتحمل تكلفة الإعلان الممول والتسويق بالكامل، ومفيش أي التزام مالي على حضرتك إلا بعد إتمام التعاقد الفعلي مع العميل.',
-  },
-  {
-    key: 'commission_negotiation',
-    category: 'commission_and_terms',
-    title_ar: 'اعتراض: العمولة عالية / ممكن تخفيض',
-    trigger_hint: 'اعتراض على العمولة أو طلب تخفيضها',
-    body_ar:
-      'مقدرين جداً كلام حضرتك يا فندم، وأهم حاجة عندنا إننا نحقق لحضرتك أفضل سعر وأسرع تنفيذ للوحدة. لو الوحدة متاحة ومعانا تفاصيلها وصورها، نقدر نبدأ تسويقها فوراً، وعند الجدّية ووجود عرض فعلي من عميل، أحد مستشارينا العقاريين هيتواصل مع حضرتك مباشرة لمناقشة كل التفاصيل بما يرضي جميع الأطراف.',
-  },
-  {
-    key: 'broker_terms',
-    category: 'commission_and_terms',
-    title_ar: 'سؤال البروكر: شروط التعاون ونسبة المشاركة',
-    trigger_hint: 'بروكر يسأل عن شروط التعاون ونسبة المشاركة',
-    body_ar:
-      'أهلاً بحضرتك يا فندم. التعاون معانا بيكون بنظام المشاركة المعتاد في السوق (50 / 50) على العمولة المحصلة، بشرط إن الوحدة تكون دايركت مع حضرتك وتفاصيلها وسعرها محدثين. بنوثق بيانات العميل وميعاد المعاينة بوضوح قبل النزول عشان نضمن حق الطرفين، ويشرفنا جداً الشغل معاك في التجمع الخامس والقاهرة الجديدة.',
-  },
-  {
-    key: 'request_call',
-    category: 'commission_and_terms',
-    title_ar: 'طلب مكالمة أو تفاصيل تعاقدية',
-    trigger_hint: 'المرسل يطلب مكالمة أو تفاصيل التعاقد',
-    body_ar:
-      'تحت أمر حضرتك يا فندم. هستأذنك تأكد لنا الوقت المناسب لحضرتك للمكالمة، وهخلي أحد مستشاري سييرا إستيتس يتواصل معاك مباشرة لتوضيح كل تفاصيل التعاون والإجابة على أي استفسار.',
+      'نسبة العمولة الرسمية في شركة سييرا العقارية متوافقة مع أعراف السوق المصري ويتم توضيحها كتابياً قبل توقيع العقود النهائية دون أي رسوم خفية.',
   },
 ];
 
 export function validateLaylaScriptInput(input: {
-  key: string;
-  title_ar?: string | null;
+  key?: string;
+  title_ar?: string;
   body_ar: string;
 }): { ok: true } | { ok: false; error: string } {
   const body = String(input.body_ar ?? '').trim();
-  const title = String(input.title_ar ?? '').trim();
-  if (!body) {
-    return { ok: false, error: 'Script body cannot be empty' };
+  if (body.length < 5) {
+    return { ok: false, error: 'Script body must be at least 5 characters' };
   }
-  if (LAYLA_EMOJI_RE.test(body) || (title && LAYLA_EMOJI_RE.test(title))) {
-    return { ok: false, error: 'Emojis are strictly forbidden in Layla scripts' };
+  if (/[\u{1F300}-\u{1FAFF}]/u.test(body)) {
+    return { ok: false, error: 'Emojis are not permitted in official Layla WhatsApp scripts' };
   }
-  if (input.key === 'opening_message') {
-    if (/\{[^}]+\}/.test(body)) {
-      return { ok: false, error: 'Dynamic placeholders ({...}) are forbidden in opening_message' };
-    }
-    if (!body.includes('إلغاء')) {
-      return { ok: false, error: 'opening_message must keep the exact Arabic opt-out word إلغاء' };
-    }
+  if (input.key?.startsWith('opening_') && /\{[^}]+\}/.test(body)) {
+    return { ok: false, error: 'Placeholders like {name} are not allowed in opening messages' };
   }
   return { ok: true };
-}
-
-function safeSupabase() {
-  try {
-    const isMock = Boolean(
-      (getSupabaseAdmin as unknown as { _isMockFunction?: boolean })?._isMockFunction,
-    );
-    if (!isMock) {
-      const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-      const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
-      if (
-        !url ||
-        !key ||
-        /^(test-service-role-key|test-anon-key|undefined|null)$/i.test(key) ||
-        /example\.supabase\.co/i.test(url)
-      ) {
-        return null;
-      }
-    }
-    if (typeof isSupabaseAdminConfigured === 'function' && !isSupabaseAdminConfigured()) {
-      return null;
-    }
-    const sb = getSupabaseAdmin();
-    if (!sb || typeof sb.from !== 'function') return null;
-    return sb;
-  } catch {
-    return null;
-  }
-}
-
-export async function loadActiveLaylaScripts(): Promise<{
-  scripts: LaylaScriptRecord[];
-  source: 'supabase' | 'seed';
-}> {
-  const sb = safeSupabase();
-  if (sb) {
-    try {
-      const { data, error } = await sb
-        .from('bot_scripts')
-        .select('id, key, category, title_ar, trigger_hint, body_ar, is_active, updated_at')
-        .eq('is_active', true)
-        .order('key', { ascending: true })
-        .limit(200);
-      if (!error && Array.isArray(data) && data.length > 0) {
-        const dbByKey = new Map<string, LaylaScriptRecord>();
-        for (const r of data as Array<Record<string, unknown>>) {
-          const key = String(r.key ?? '');
-          if (!key) continue;
-          dbByKey.set(key, {
-            id: typeof r.id === 'string' ? r.id : null,
-            key,
-            category: (r.category as LaylaScriptCategory) ?? 'intent_reply',
-            title_ar: String(r.title_ar ?? key),
-            trigger_hint: String(r.trigger_hint ?? ''),
-            body_ar: String(r.body_ar ?? ''),
-            is_active: Boolean(r.is_active ?? true),
-            updated_at: typeof r.updated_at === 'string' ? r.updated_at : null,
-            seeded: false,
-          });
-        }
-        const merged: LaylaScriptRecord[] = LAYLA_SCRIPTS_SEED.map((s) =>
-          dbByKey.get(s.key) ?? {
-            ...s,
-            id: null,
-            is_active: true,
-            updated_at: null,
-            seeded: true,
-          },
-        );
-        for (const [k, row] of dbByKey.entries()) {
-          if (!LAYLA_SCRIPTS_SEED.some((s) => s.key === k)) merged.push(row);
-        }
-        return { scripts: merged, source: 'supabase' };
-      }
-    } catch {
-      // fall through to seed
-    }
-  }
-
-  return {
-    scripts: LAYLA_SCRIPTS_SEED.map((s) => ({
-      ...s,
-      id: null,
-      is_active: true,
-      updated_at: null,
-      seeded: true,
-    })),
-    source: 'seed',
-  };
-}
-
-export async function laylaScriptBody(key: string): Promise<string | null> {
-  const { scripts } = await loadActiveLaylaScripts();
-  const match = scripts.find((s) => s.key === key && s.is_active);
-  return match ? match.body_ar : null;
 }

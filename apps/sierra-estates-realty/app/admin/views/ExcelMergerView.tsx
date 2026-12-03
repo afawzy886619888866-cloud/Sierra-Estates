@@ -631,7 +631,6 @@ export default function ExcelMergerView({ lang = 'en' }: { lang?: string }) {
           <input
             ref={fileInputRef}
             type="file"
-            // @ts-expect-error — webkitdirectory is non-standard but universally supported
             webkitdirectory=""
             multiple
             accept=".xls,.xlsx,.xlsm,.xlsb"

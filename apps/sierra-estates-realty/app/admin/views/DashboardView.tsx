@@ -108,11 +108,13 @@ interface AutomationHealth {
 export default function DashboardView({
   lang = 'en',
   onNavigateAction,
+  onNavigate,
 }: {
   lang?: string;
   onNavigateAction?: (tab: string) => void;
+  onNavigate?: (tab: string) => void;
 }) {
-  const navigate = onNavigateAction;
+  const navigate = onNavigateAction ?? onNavigate;
   const isAr = lang === 'ar';
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | 'all'>('30d');
   const [liveData, setLiveData] = useState<{
