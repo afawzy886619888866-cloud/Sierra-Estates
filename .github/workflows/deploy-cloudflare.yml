@@ -142,6 +142,55 @@ jobs:
           node-version: '22'
           cache: pnpm
 
+      - name: Resolve Supabase configuration (fail fast on placeholders)
+        env:
+          NP_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NP_ANON: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NP_SRK: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LEGACY_URL: ${{ secrets.SUPABASE_URL }}
+          LEGACY_ANON: ${{ secrets.SUPABASE_ANON_KEY }}
+          LEGACY_SECRET: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          valid_url() {
+            local v="${1:-}"
+            case "$v" in https://*.supabase.co) ;; *) return 1 ;; esac
+            [ "${v#https://YOUR_PROJECT}" = "$v" ] || return 1
+            return 0
+          }
+          valid_key() {
+            local v="${1:-}"
+            [ "${#v}" -ge 40 ] || return 1
+            case "$v" in *YOUR*|*your*|*PLACEHOLDER*|*placeholder*) return 1 ;; esac
+            return 0
+          }
+
+          if valid_url "${NP_URL:-}" && valid_key "${NP_ANON:-}" && valid_key "${NP_SRK:-}"; then
+            PICK=primary
+            URL_V="$NP_URL"; ANON_V="$NP_ANON"; SRK_V="$NP_SRK"
+          elif valid_url "${LEGACY_URL:-}" && valid_key "${LEGACY_ANON:-}" && valid_key "${LEGACY_SECRET:-}"; then
+            PICK=legacy
+            URL_V="$LEGACY_URL"; ANON_V="$LEGACY_ANON"; SRK_V="$LEGACY_SECRET"
+          else
+            echo "::error::Supabase configuration is unusable. NEXT_PUBLIC_SUPABASE_URL must be a real https://<ref>.supabase.co URL (not the YOUR_PROJECT placeholder) and the keys must be real (>=40 chars). Neither the NEXT_PUBLIC_* set nor the legacy SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SECRET_KEY set passes. Refusing to deploy a build that cannot reach Supabase."
+            exit 1
+          fi
+
+          HOST="${URL_V#https://}"
+          echo "Using $PICK Supabase secret set (host=$HOST, anon_len=${#ANON_V}, service_len=${#SRK_V})."
+          CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$URL_V/rest/v1/" -H "apikey: $ANON_V" -H "Authorization: Bearer $ANON_V" || echo 000)
+          if [ "$CODE" != "200" ]; then
+            echo "::error::Supabase REST probe failed against $HOST (HTTP $CODE). Refusing to deploy a build that cannot reach Supabase."
+            exit 1
+          fi
+          echo "Supabase REST probe OK (HTTP 200) on $HOST."
+
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$URL_V"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_V"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SRK_V"
+          } >> "$GITHUB_ENV"
+
       - name: Verify credentials & enforce existing single-project lock
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -189,9 +238,6 @@ jobs:
           NEXT_PUBLIC_SITE_URL: https://sierra-estates.net
           NEXT_PUBLIC_CLIENT_URL: ${{ vars.NEXT_PUBLIC_CLIENT_URL }}
           NEXT_PUBLIC_ADMIN_URL: ${{ vars.NEXT_PUBLIC_ADMIN_URL }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
         run: |
           set -euo pipefail
@@ -212,9 +258,6 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
           ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
           ADMIN_BOOTSTRAP_PASSWORD: ${{ secrets.ADMIN_BOOTSTRAP_PASSWORD }}
