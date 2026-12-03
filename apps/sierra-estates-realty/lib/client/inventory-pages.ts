@@ -31,7 +31,7 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
       let page: Page | undefined;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const response = await (options.fetcher ?? fetch)(`/api/inventory/v2?${pageParams}`, { signal: options.signal, cache: 'no-store' });
+          const response = await (options.fetcher ?? fetch)(`/api/inventory/v2?${pageParams}`, { signal: options.signal });
           if (!response.ok) throw new Error(`Inventory page HTTP ${response.status}`);
           const text = await response.text();
           const expected = response.headers.get('X-Inventory-Body-Bytes');

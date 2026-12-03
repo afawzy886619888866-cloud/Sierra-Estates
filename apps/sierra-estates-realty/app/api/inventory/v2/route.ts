@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { getSupabase } from '@sierra-estates/db';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
 // Public columns only. RLS and explicit publication predicates both apply.
 const COLUMNS = 'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,updated_at';
 const FILTERS = ['compound', 'segment', 'mode', 'status', 'sheetOnly', 'withPhotoOnly'] as const;
@@ -68,7 +67,7 @@ export async function GET(request: Request) {
     const nextCursor = more && raw.length ? Buffer.from(JSON.stringify({ signature, after: raw[raw.length - 1].id })).toString('base64url') : null;
     const body = JSON.stringify({ schemaVersion: 2, source: 'supabase', generatedAt: new Date().toISOString(), units, pageCount: units.length, scannedRows: raw.length, nextCursor, traversalComplete: !more, snapshotConsistent: false, endOfPage: 'inventory-v2-complete' });
     const bytes = new TextEncoder().encode(body).byteLength;
-    return new NextResponse(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Inventory-Body-Bytes': String(bytes), 'X-Inventory-Integrity': 'utf8-length-and-end-marker' } });
+    return new NextResponse(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600', 'X-Inventory-Body-Bytes': String(bytes), 'X-Inventory-Integrity': 'utf8-length-and-end-marker' } });
   } catch {
     // Never convert a failed read into an honest-looking empty inventory.
     return NextResponse.json({ error: 'Inventory page unavailable', retryable: true }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
