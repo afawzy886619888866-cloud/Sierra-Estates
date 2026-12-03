@@ -79,6 +79,7 @@ describe('bounded live inventory v2', () => {
     const text=await response.text();
     expect(Number(response.headers.get('X-Inventory-Body-Bytes'))).toBe(new TextEncoder().encode(text).byteLength);
     expect(JSON.parse(text).endOfPage).toBe('inventory-v2-complete');
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=60, s-maxage=300, stale-while-revalidate=600');
   });
   test('rejects header byte mismatch and missing end marker even for valid JSON',async()=>{
     for(const headers of [{'X-Inventory-Body-Bytes':'1'},{'X-Inventory-Body-Bytes':'2'}]){
