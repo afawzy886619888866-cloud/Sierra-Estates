@@ -595,7 +595,7 @@ export default function InventoryMap({
     if (c) setCompoundFilter(c);
     const pb = sp.get("price");
     if (pb) setPriceBand(pb);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
   // Keep the URL in sync so agents can share pre-filtered map links

@@ -511,7 +511,7 @@ export default function AddListingForm({ defaultLang, isAdmin = false }: AddList
         setIsParsing(false);
       }
     },
-    [rawText, isAr],
+    [rawText, isAr, pfTitle],
   );
 
   // Resume an Owner / Bot Intake item into the 3-step studio

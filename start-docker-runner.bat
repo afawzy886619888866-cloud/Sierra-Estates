@@ -28,7 +28,7 @@ if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] Network sierra-rag-network not found.
     echo The runner shares the RAG station network to reach the 8-line
     echo gateway. Start the station first:
-    echo   start-rag-station.bat   (Docker mode)
+    echo   start-rag-station.bat   ^(Docker mode^)
     echo See infra/DOCKER-RUNNER-MIGRATION.md section 4.
     echo ===================================================================
     pause
@@ -52,7 +52,7 @@ if %ERRORLEVEL% NEQ 0 (
     echo.
     echo ===================================================================
     echo [ERROR] docker compose failed. Most likely cause: a required key
-    echo is missing in infra\.env (RUNNER_API_KEY / OPENWA_ADMIN_API_KEY).
+    echo is missing in infra\.env ^(RUNNER_API_KEY / OPENWA_ADMIN_API_KEY^).
     echo See infra/DOCKER-RUNNER-MIGRATION.md section 4 for the full env
     echo contract, including the optional Supabase telemetry vars.
     echo ===================================================================

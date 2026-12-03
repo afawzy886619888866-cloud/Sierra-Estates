@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import dynamic from 'next/dynamic';
 const RegistryMap = dynamic(() => import('@/components/site/RegistryMap'), { ssr: false, loading: () => <div className="registry-loading" role="status">Loading map…</div> });
 import SiteShell from '@/components/site/SiteShell';
@@ -20,12 +21,18 @@ function UnitPhoto({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
   const current = photos[index % Math.max(photos.length, 1)];
   return <div className="au-photo">
     {current ? <a href={`/property/${encodeURIComponent(unit.id)}`} aria-label={isAr ? 'تفاصيل الوحدة' : 'Property details'}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={current} alt={`${unit.propertyType || ''} · ${unit.compound || unit.location}`} loading="lazy" onError={() => { setFailed(v => [...v, current]); setIndex(0); }} />
+      <Image
+        src={current}
+        alt={`${unit.propertyType || ''} · ${unit.compound || unit.location}`}
+        fill
+        sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw"
+        unoptimized
+        onError={() => { setFailed(v => [...v, current]); setIndex(0); }}
+      />
     </a> : <div className="au-no-photo"><span aria-hidden="true">▧</span><b>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos not available yet'}</b><small>{isAr ? 'لا نستخدم صور وحدات أخرى' : 'No substitute property photos'}</small></div>}
     <span className="au-deal">{unit.mode === 'rent' ? (isAr ? 'للإيجار' : 'For rent') : (isAr ? 'للبيع' : 'For sale')}</span>
     {photos.length > 1 && <div className="au-photo-controls"><button type="button" aria-label={isAr ? 'الصورة السابقة' : 'Previous photo'} onClick={() => setIndex(v => (v + photos.length - 1) % photos.length)}>‹</button><span>{index % photos.length + 1} / {photos.length}</span><button type="button" aria-label={isAr ? 'الصورة التالية' : 'Next photo'} onClick={() => setIndex(v => (v + 1) % photos.length)}>›</button></div>}
-    {current && <span className="au-sierra-badge" title="Sierra Estates"><img src="/assets/sierra-blue-shield.png" alt="Sierra Estates" /></span>}
+    {current && <span className="au-sierra-badge" title="Sierra Estates"><Image src="/assets/sierra-blue-shield.png" alt="Sierra Estates" width={22} height={29} unoptimized /></span>}
     {current && <span className="au-photo-source">{isAr ? 'صور مرفقة بالسجل' : 'Listing photo links'}</span>}
   </div>;
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { deepseekReasoningEngine } from '@sierra-estates/deepseek-harness';
 import { eccMemory } from '@/lib/eccMemoryEngine';
 import { logger } from '@/lib/logger';
-import { requireStaffOrServiceKey, requireServiceKey } from '@/lib/server/route-guard';
+import { requireStaffOrServiceKey } from '@/lib/server/route-guard';
 import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 
 export async function GET(req: Request) {

@@ -3,20 +3,16 @@
 /** Port of deploy/compounds.html. */
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  Search,
   RotateCcw,
   Compass,
   ShieldCheck,
   X,
   MessageCircle,
-  Building2,
-  Sparkles,
   ChevronRight,
-  TrendingUp,
-  Percent,
   Camera,
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
@@ -50,9 +46,6 @@ const CartographicMap = dynamic(() => import('@/components/site/CartographicMap'
 import { UnitDetailModal } from '@/components/MasterRegistryMap/UnitDetailModal';
 import type { UnitListing as CadastralUnitListing } from '@/components/MasterRegistryMap/registryData';
 
-const TYPES = ['all', 'Apartment', 'Villa', 'Townhouse', 'Twin House'];
-const BEDS = [0, 1, 2, 3, 4, 5];
-
 export default function CompoundsPage() {
   const { t, isAr } = useSite();
   const reduce = useReducedMotion();
@@ -72,12 +65,9 @@ export default function CompoundsPage() {
 
   const [q, setQ] = useState('');
   const [zone, setZone] = useState('all');
-  const [type, setType] = useState('all');
-  const [beds, setBeds] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [quickFacet, setQuickFacet] = useState<'all' | 'owner' | 'resale' | 'rent' | 'yield' | 'growth'>('all');
   const [unitSubTab, setUnitSubTab] = useState<'all' | 'owner' | 'resale' | 'rent'>('all');
-  const [compareMode, setCompareMode] = useState(false);
   const [liveUnits, setLiveUnits] = useState<any[]>([]);
   const [compoundSheetCounts, setCompoundSheetCounts] = useState<Record<string, number>>({});
   const [sheetModalCompound, setSheetModalCompound] = useState<string | null>(null);
@@ -95,13 +85,14 @@ export default function CompoundsPage() {
       .then((d) => {
         if (cancelled) return;
         setInventoryLoading(false);
-        if (d && Array.isArray(d.units)) {
-          setLiveUnits(d.units);
-          if (d.compoundSheetCounts) {
-            setCompoundSheetCounts(d.compoundSheetCounts);
-          }
-        } else {
+        if (!d || !Array.isArray(d.units)) {
           setInventoryError(true);
+          return;
+        }
+        setInventoryError(false);
+        setLiveUnits(d.units);
+        if (d.compoundSheetCounts) {
+          setCompoundSheetCounts(d.compoundSheetCounts);
         }
       })
       .catch(() => {
@@ -273,8 +264,6 @@ export default function CompoundsPage() {
   const reset = useCallback(() => {
     setQ('');
     setZone('all');
-    setType('all');
-    setBeds(0);
     setSelected(null);
     setQuickFacet('all');
     setUnitSubTab('all');
@@ -954,10 +943,13 @@ export default function CompoundsPage() {
                               {/* Photo / Pending Photo State */}
                               {u.hasPhoto && u.img ? (
                                 <div style={{ position: 'relative', width: '100%', height: 110, borderRadius: 8, overflow: 'hidden', marginTop: 2 }}>
-                                  <img
+                                  <Image
                                     src={u.img}
                                     alt={`Unit ${u.code}`}
-                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                    fill
+                                    sizes="(max-width: 700px) 100vw, 600px"
+                                    unoptimized
+                                    style={{ objectFit: 'cover' }}
                                     loading="lazy"
                                   />
                                   <div
@@ -1062,7 +1054,9 @@ export default function CompoundsPage() {
                         ) : (
                           <div style={{ padding: '24px 12px', textAlign: 'center', borderRadius: 10, border: '1px dashed var(--line)' }}>
                             <p style={{ color: 'var(--muted)', fontSize: 11.5, margin: '0 0 10px' }}>
-                              {isAr ? 'لا توجد وحدات مطابقة للفلاتر المحددة حاليًا.' : 'No units match current filter criteria in this compound.'}
+                              {inventoryError
+                                ? (isAr ? 'تعذر تحميل الوحدات الحية حالياً. يمكنك طلب التوفر عبر واتساب.' : 'Could not load live inventory. You can request availability on WhatsApp.')
+                                : (isAr ? 'لا توجد وحدات مطابقة للفلاتر المحددة حاليًا.' : 'No units match current filter criteria in this compound.')}
                             </p>
                             <a
                               href={`https://wa.me/201092048333?text=${encodeURIComponent(

@@ -40,6 +40,20 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
       }
     });
 
+    it('uses current Node.js 24-compatible CodeQL and artifact actions', () => {
+      const codeql = fs.readFileSync(path.join(WORKFLOWS_DIR, 'codeql.yml'), 'utf-8');
+      expect(codeql).toContain('github/codeql-action/init@v4');
+      expect(codeql).toContain('github/codeql-action/analyze@v4');
+      expect(codeql).toContain('actions/upload-artifact@v7');
+      expect(codeql).not.toMatch(/github\/codeql-action\/(?:init|analyze)@v3/);
+      expect(codeql).not.toContain('actions/upload-artifact@v4');
+
+      for (const wf of ['agent-fleet.yml', 'sierra.yml']) {
+        const content = fs.readFileSync(path.join(WORKFLOWS_DIR, wf), 'utf-8');
+        expect(content, `${wf} should use the Node.js 24 artifact action`).toContain('actions/upload-artifact@v7');
+      }
+    });
+
     it('primary Node workflows should use Node.js 22 and pnpm setup', () => {
       const nodeWorkflows = [
         'ci.yml',

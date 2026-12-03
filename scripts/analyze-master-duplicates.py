@@ -2,7 +2,7 @@ import openpyxl, sys, io
 from collections import Counter
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
-wb = openpyxl.load_workbook(r'H:\last\Main\SE-Vercel-deploy-main\data\Sierra_Estates_Consolidated_Master_Inventory_All_Sheets.xlsx', read_only=True)
+wb = openpyxl.load_workbook(r'H:\Sierra Estates\data\Sierra_Estates_Consolidated_Master_Inventory_All_Sheets.xlsx', read_only=True)
 ws = wb['All Master Listings']
 
 rows = list(ws.iter_rows(values_only=True))

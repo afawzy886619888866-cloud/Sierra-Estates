@@ -1,9 +1,15 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+vi.mock('@/lib/inventory/snapshot.json', async (importOriginal) => {
+  const { withSyntheticContacts } = await import('./helpers/snapshot-synthetic-contacts');
+  return withSyntheticContacts(await importOriginal());
+});
+
 import {
   AvailabilityVerificationService,
 } from '../apps/sierra-estates-realty/lib/services/AvailabilityVerificationService';
 import { sharedMemory } from '@sierra-estates/memory-engine';
-import snapshot from '../apps/sierra-estates-realty/lib/inventory/snapshot.json';
+import snapshot from '@/lib/inventory/snapshot.json';
 
 /**
  * Real-data unit selection (repo policy: never fixtures).

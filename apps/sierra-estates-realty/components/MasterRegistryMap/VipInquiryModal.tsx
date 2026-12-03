@@ -1,7 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import { UnitListing, Compound, COMPOUNDS } from './registryData';
-import { X, CheckCircle2, ShieldCheck, Calendar, Phone, Mail, User, Building } from 'lucide-react';
+import { X, CheckCircle2, ShieldCheck, Phone, Mail, User } from 'lucide-react';
 
 interface VipInquiryModalProps {
   onClose: () => void;
@@ -140,6 +140,11 @@ export const VipInquiryModal: React.FC<VipInquiryModalProps> = ({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+              {submitError && (
+                <p role="alert" className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">
+                  {submitError}
+                </p>
+              )}
               
               {selectedUnit && (
                 <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-between text-xs">

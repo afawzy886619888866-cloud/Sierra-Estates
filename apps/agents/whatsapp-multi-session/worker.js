@@ -154,14 +154,9 @@ function checkAuth(req, res, next) {
     return next();
   }
 
-  // Allow browser UI and dashboard polling from local network / Docker host
+  // Allow browser UI and direct localhost requests from local scripts / operators
   if (isDirectLocal) {
-    if (req.path === '/' || req.path === '/dashboard' || req.path === '/map') {
-      return next();
-    }
-    if (req.method === 'GET' && (req.path === '/api/sessions' || req.path.startsWith('/api/sessions/'))) {
-      return next();
-    }
+    return next();
   }
 
   // Extract API key from headers or query parameters
@@ -1008,6 +1003,138 @@ app.get('/api/sessions', (req, res) => {
     error: s.error
   }));
   res.json(list);
+});
+
+/**
+ * GET /api/sessions/owner-contacts/all & /api/contacts/owners
+ * Extracts all contacts & chats containing owner/مالك across all ready lines
+ */
+app.get(['/api/sessions/owner-contacts/all', '/api/contacts/owners'], async (req, res) => {
+  const readySessions = Array.from(sessions.values()).filter((s) => s.status === 'READY' && s.client);
+  if (!readySessions.length) {
+    return res.status(503).json({ ok: false, error: 'No ready WhatsApp sessions' });
+  }
+
+  const allFound = [];
+
+  for (const s of readySessions) {
+    if (typeof s.client.evaluate !== 'function') continue;
+    try {
+      const extracted = await s.client.evaluate(() => {
+        try {
+          const store = window.Store;
+          if (!store) return [];
+          const out = [];
+          const seen = new Set();
+          const ownerRe = /owner|اونر|أونر|مالك/i;
+
+          function cleanDigits(val) {
+            if (!val) return '';
+            let d = String(val).replace(/[^\d٠١٢٣٤٥٦٧٨٩]/g, '');
+            d = d.replace(/[٠١٢٣٤٥٦٧٨٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x));
+            if (d.startsWith('20') && d.length === 12) d = '0' + d.slice(2);
+            if (d.startsWith('0020') && d.length === 14) d = '0' + d.slice(4);
+            return d;
+          }
+
+          // 1. Scan store.Contact
+          const contacts = store.Contact
+            ? (typeof store.Contact.getModelsArray === 'function' ? store.Contact.getModelsArray() : (store.Contact._models || store.Contact.models || []))
+            : [];
+
+          for (const c of contacts) {
+            if (!c) continue;
+            const id = String(c.id?._serialized || c.id || '');
+            if (c.isGroup || id.endsWith('@g.us')) continue;
+            const name = String(c.name || c.formattedTitle || c.formattedName || '').trim();
+            const push = String(c.pushname || '').trim();
+            const isMatch = ownerRe.test(name) || ownerRe.test(push);
+            if (!isMatch) continue;
+
+            const rawNum = c.phoneNumber?._serialized || c.phoneNumber?.user || c.userid || (id.endsWith('@c.us') ? id.replace('@c.us', '') : '');
+            const digits = cleanDigits(rawNum);
+            const key = digits || id;
+            if (seen.has(key)) continue;
+            seen.add(key);
+
+            out.push({
+              id,
+              name: name || push || 'Unknown Owner',
+              pushname: push,
+              phone: digits,
+              isMyContact: Boolean(c.isMyContact),
+              source: 'contact_book'
+            });
+          }
+
+          // 2. Scan store.Chat
+          const chats = store.Chat
+            ? (typeof store.Chat.getModelsArray === 'function' ? store.Chat.getModelsArray() : (store.Chat._models || store.Chat.models || []))
+            : [];
+
+          for (const ch of chats) {
+            if (!ch || ch.isGroup) continue;
+            const id = String(ch.id?._serialized || ch.id || '');
+            if (!id.endsWith('@c.us') && !id.endsWith('@lid')) continue;
+            const cObj = ch.contact || (store.Contact?.get ? store.Contact.get(id) : null);
+            const chatName = String(ch.name || ch.formattedTitle || cObj?.name || cObj?.formattedTitle || '').trim();
+            const push = String(cObj?.pushname || '').trim();
+            const isMatch = ownerRe.test(chatName) || ownerRe.test(push);
+            if (!isMatch) continue;
+
+            const rawNum = cObj?.phoneNumber?._serialized || cObj?.phoneNumber?.user || cObj?.userid || (id.endsWith('@c.us') ? id.replace('@c.us', '') : '');
+            const digits = cleanDigits(rawNum);
+            const key = digits || id;
+            if (seen.has(key)) continue;
+            seen.add(key);
+
+            let lastMsg = '';
+            let lastTs = Number(ch.t || 0);
+            try {
+              const msgs = ch.msgs
+                ? (typeof ch.msgs.getModelsArray === 'function' ? ch.msgs.getModelsArray() : (ch.msgs._models || ch.msgs.models || []))
+                : [];
+              if (msgs.length > 0) {
+                const lm = msgs[msgs.length - 1];
+                lastMsg = String(lm?.caption || lm?.body || '').trim().slice(0, 150);
+                if (Number(lm?.t || 0) > 0) lastTs = Number(lm.t);
+              }
+            } catch (_) {}
+
+            out.push({
+              id,
+              name: chatName || push || 'Unknown Owner',
+              pushname: push,
+              phone: digits,
+              isMyContact: Boolean(cObj?.isMyContact),
+              lastActive: lastTs > 0 ? new Date(lastTs * 1000).toISOString() : null,
+              lastMessage: lastMsg,
+              source: 'chat'
+            });
+          }
+
+          return out;
+        } catch (e) {
+          return [];
+        }
+      });
+
+      if (Array.isArray(extracted)) {
+        for (const item of extracted) {
+          allFound.push({
+            ...item,
+            lineId: s.id,
+            linePhone: s.phone ? `+${String(s.phone).replace(/^\+/, '')}` : null,
+            linePushName: s.pushName || null,
+          });
+        }
+      }
+    } catch (lineErr) {
+      console.warn(`[${s.id}] Owner contacts extraction error:`, lineErr.message);
+    }
+  }
+
+  res.json({ ok: true, total: allFound.length, contacts: allFound });
 });
 
 function resolveSession(id) {
@@ -2657,6 +2784,49 @@ app.post('/api/sessions/:sessionId/messages/send-text', async (req, res) => {
     res.json(result);
   } catch (err) {
     res.status(500).json({ error: `Send failed: ${err.message}` });
+  }
+});
+
+/**
+ * POST /api/sessions/:sessionId/messages/send-media — one image from an https URL.
+ * Session is explicit (never round-robin) so client photos stay on the client line.
+ * Body: { chatId, mediaUrl, caption? }. Groups are refused. Shares the per-line
+ * daily cap with text sends. The 3-5s jitter of the text queue is NOT applied
+ * here: the caller (queue drain) paces rows.
+ */
+app.post('/api/sessions/:sessionId/messages/send-media', async (req, res) => {
+  const s = resolveSession(req.params.sessionId);
+  if (!s) return res.status(404).json({ error: 'Session not found' });
+  if (s.status !== 'READY' || !s.client) {
+    return res.status(503).json({ error: `Session ${s.id} is not ready (status: ${s.status})` });
+  }
+  const { chatId, mediaUrl, caption } = req.body || {};
+  if (!chatId || !mediaUrl) return res.status(400).json({ error: 'Missing required parameters: chatId and mediaUrl' });
+  if (String(chatId).includes('@g.us') || String(chatId).startsWith('120363')) {
+    return res.status(400).json({ error: 'Safety guard: media to groups is disabled' });
+  }
+  if (!/^https:\/\//i.test(String(mediaUrl))) {
+    return res.status(400).json({ error: 'mediaUrl must be https' });
+  }
+  const digits = String(chatId).split('@')[0].replace(/\D/g, '');
+  if (digits.length < 8 || digits.length > 15) {
+    return res.status(400).json({ error: 'Safety guard: invalid phone number length' });
+  }
+  const todayStr = new Date().toISOString().slice(0, 10);
+  if (s.lastSentDay !== todayStr) { s.sentCountToday = 0; s.lastSentDay = todayStr; }
+  const maxDaily = parseInt(process.env.MAX_DAILY_MESSAGES_PER_LINE || '250', 10);
+  if (s.sentCountToday >= maxDaily) return res.status(429).json({ error: 'daily_send_cap_reached_safety_lock' });
+  try {
+    const jid = `${digits}@c.us`;
+    const filename = decodeURIComponent(String(mediaUrl).split('?')[0].split('/').pop() || 'photo.jpg');
+    const out = await s.client.sendFileFromUrl(jid, String(mediaUrl), filename, String(caption || ''));
+    if (typeof out === 'string' && out.startsWith('ERROR:')) {
+      return res.status(400).json({ ok: false, error: out });
+    }
+    s.sentCountToday = (s.sentCountToday || 0) + 1;
+    res.json({ ok: true, id: typeof out === 'string' ? out : undefined, session: s.id });
+  } catch (err) {
+    res.status(500).json({ error: `Media send failed on ${s.id}: ${err.message}` });
   }
 });
 

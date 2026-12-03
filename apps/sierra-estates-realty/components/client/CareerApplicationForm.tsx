@@ -80,9 +80,9 @@ export default function CareerApplicationForm({
           {state.appId}
         </div>
         <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 16 }}>
-          {isAr
-            ? 'فريق الموارد البشرية يراجع كل الطلبات خلال 48 ساعة — تم إرسال تنبيه فوري لقسم التوظيف.'
-            : 'Our HR team reviews every application within 48 hours — an instant alert has already reached the recruitment desk.'}
+          {state.delivery?.sheet && state.delivery?.telegram
+            ? (isAr ? 'تم حفظ الطلب وتسليمه للشيت وفريق التوظيف. لا تعِد إرساله.' : 'Saved and delivered to the HR sheet and recruitment desk. Do not submit again.')
+            : (isAr ? 'طلبك محفوظ. بعض خطوات التسليم الداخلي لم تكتمل بعد. لا تعِد إرسال الطلب.' : 'Your application is saved. Some internal delivery steps are still pending. Do not submit again.')}
         </p>
       </div>
     );

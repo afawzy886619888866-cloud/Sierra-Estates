@@ -278,8 +278,86 @@ Commands:
 /leads - View latest 5 leads
 /listings - View market inventory
 /diag - System diagnostics
+/openclaw &lt;question&gt; - Talk to OpenClaw (API Factory + Soul + NLP)
+/improve - Run RAG, Harness &amp; NLP self-improvement check
+/conflicts - Show active API Factory, RAG, or workflow conflicts
 Send a unit listing text or photos with a caption to open an owner intake.
       `);
+    } else if (text.startsWith('/openclaw')) {
+      const promptText = text.replace(/^\/openclaw\s*/i, '').trim();
+      if (!promptText) {
+        await sendMessage('🤖 <b>OpenClaw Ready</b>\nSend <code>/openclaw &lt;your question or task&gt;</code> to chat with OpenClaw (backed by API Factory + Super Broker Soul + NLP Playbook).');
+        return NextResponse.json({ ok: true });
+      }
+      try {
+        const [{ routeChatCompletion }, { soulContext }, { getNlpPlaybookContext }] = await Promise.all([
+          import('@/lib/llm/agent-router'),
+          import('@/lib/memory/broker-soul'),
+          import('@/lib/services/NlpMemoryService'),
+        ]);
+        const [soulBlock, nlpBlock] = await Promise.all([
+          soulContext(promptText, { limit: 5 }).catch(() => ''),
+          Promise.resolve(getNlpPlaybookContext(promptText, 3)),
+        ]);
+        const sysPrompt = [
+          'You are OpenClaw, the autonomous real estate executive operator for Sierra Estates (New Cairo / East Cairo). Reply concisely and helpfully in the user language (Arabic or English).',
+          soulBlock,
+          nlpBlock,
+        ].filter(Boolean).join('\n\n');
+        const res = await routeChatCompletion({
+          agent: 'openclaw-telegram',
+          task: 'telegram-chat',
+          messages: [
+            { role: 'system', content: sysPrompt },
+            { role: 'user', content: promptText },
+          ],
+          temperature: 0.6,
+          maxTokens: 500,
+        });
+        const reply = res.ok && res.content ? res.content : `⚠️ OpenClaw API Factory unavailable: ${res.error || 'no active provider'}`;
+        const { escapeTelegramHtml } = await import('@/lib/telegram');
+        await sendMessage(`🤖 <b>OpenClaw</b> (${escapeTelegramHtml(res.provider || 'router')})\n\n${escapeTelegramHtml(reply.slice(0, 3500))}`);
+      } catch (err: any) {
+        await sendMessage(`❌ OpenClaw error: ${err?.message}`);
+      }
+    } else if (text === '/improve' || text === '/conflicts') {
+      try {
+        const [{ getApiFactoryQuotaSummary }, { runRagRetrievalHarness }, { seedNlpCorpusToMemory }, { escapeTelegramHtml }] = await Promise.all([
+          import('@/lib/llm/agent-router'),
+          import('@/lib/server/rag-harness'),
+          import('@/lib/services/NlpMemoryService'),
+          import('@/lib/telegram'),
+        ]);
+        const [apiFactory, rag, nlp] = await Promise.all([
+          getApiFactoryQuotaSummary().catch(() => null),
+          runRagRetrievalHarness(undefined, { includeFreeLlmAudit: true }).catch(() => null),
+          seedNlpCorpusToMemory().catch(() => ({ ok: false, seededCount: 0, rulesTotal: 0 })),
+        ]);
+        const steps: string[] = [];
+        if ((apiFactory?.activeReadyCount ?? 0) === 0) {
+          steps.push('1. FIX API Factory: 0 active providers ready — configure keys in Admin -> LLM Router.');
+        }
+        if ((apiFactory?.coolingDownSlugs?.length ?? 0) > 0) {
+          steps.push(`2. CONFLICT Rate-Limit: Cooling down [${apiFactory!.coolingDownSlugs.join(', ')}].`);
+        }
+        if (rag && !rag.configured) {
+          steps.push(`3. FIX RAG: ${rag.blocker || 'Missing Supabase/embedding credentials.'}`);
+        } else if (rag && rag.accuracy < 0.8) {
+          steps.push(`3. IMPROVE RAG (${(rag.accuracy * 100).toFixed(0)}%): Run pnpm rag:harvest and re-embed listings.`);
+        }
+        if (steps.length === 0) {
+          steps.push('✅ No active conflicts — API Factory, RAG, and NLP Memory are healthy.');
+        }
+        await sendMessage(
+          `🔍 <b>Sierra Improvement &amp; Conflict Report</b>\n` +
+          `• API Factory: ${apiFactory?.activeReadyCount ?? 0} ready\n` +
+          `• RAG Accuracy: ${rag?.configured ? `${(rag.accuracy * 100).toFixed(0)}%` : 'Unconfigured'}\n` +
+          `• NLP Playbook: ${nlp.seededCount}/${nlp.rulesTotal} synced\n\n` +
+          `<b>Steps:</b>\n${steps.map((s) => escapeTelegramHtml(s)).join('\n')}`
+        );
+      } catch (err: any) {
+        await sendMessage(`❌ Diagnostic error: ${err?.message}`);
+      }
     } else if (text === '/diag') {
       await sendMessage(`
 <b>🛠 SYSTEM DIAGNOSTICS</b>

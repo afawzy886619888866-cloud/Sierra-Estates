@@ -121,6 +121,11 @@ const SLUGS = [
   'rag-zero-hit-harvest',
   'rag-accuracy-gate',
   'layla-academy',
+  'cron-night',
+  'cron-morning',
+  'cron-lead-timers',
+  'cron-sync-leads',
+  'cron-price-index',
 ];
 
 // Host role — two-host parallel outreach (Oct 2026). Comma-separated slugs
@@ -173,6 +178,11 @@ const SCRIPTS = {
   'rag-zero-hit-harvest': '__builtin_rag_zero_hit_harvest__',
   'rag-accuracy-gate': '__builtin_rag_accuracy_gate__',
   'layla-academy': '23-layla-academy/index.js',
+  'cron-night': '__builtin_cron_night__',
+  'cron-morning': '__builtin_cron_morning__',
+  'cron-lead-timers': '__builtin_cron_lead_timers__',
+  'cron-sync-leads': '__builtin_cron_sync_leads__',
+  'cron-price-index': '__builtin_cron_price_index__',
 };
 
 const BUILTIN_SLUGS = new Set([
@@ -182,6 +192,11 @@ const BUILTIN_SLUGS = new Set([
   '__builtin_idle_self_improve__',
   '__builtin_rag_zero_hit_harvest__',
   '__builtin_rag_accuracy_gate__',
+  '__builtin_cron_night__',
+  '__builtin_cron_morning__',
+  '__builtin_cron_lead_timers__',
+  '__builtin_cron_sync_leads__',
+  '__builtin_cron_price_index__',
 ]);
 
 function getGatewayAuthHeaders() {
@@ -424,6 +439,43 @@ async function runWorkflow(slug, trigger = 'cron') {
             : { code: 1, signal: null, out: txt.slice(0, 1000), err: `HTTP ${resp.status}` };
         } catch (iErr) {
           exit = { code: 1, signal: null, out: '', err: iErr.message };
+        }
+      }
+    } else if (
+      scriptRel === '__builtin_cron_night__' ||
+      scriptRel === '__builtin_cron_morning__' ||
+      scriptRel === '__builtin_cron_lead_timers__' ||
+      scriptRel === '__builtin_cron_sync_leads__' ||
+      scriptRel === '__builtin_cron_price_index__'
+    ) {
+      const targetMap = {
+        '__builtin_cron_night__': 'night',
+        '__builtin_cron_morning__': 'morning',
+        '__builtin_cron_lead_timers__': 'lead-timers,check-availability-sla,llm-catalog-refresh',
+        '__builtin_cron_sync_leads__': 'sync-leads',
+        '__builtin_cron_price_index__': 'price-index',
+      };
+      const target = targetMap[scriptRel];
+      const cronSecret = process.env.CRON_SECRET || '';
+      const baseUrl = (process.env.SIERRA_API_URL || process.env.SITE_URL || 'https://sierra-estates.net').replace(/\/+$/, '');
+      if (!cronSecret) {
+        log(`cron dispatch [${target}] skipped: CRON_SECRET is unset`);
+        exit = { code: 0, signal: null, out: `SUMMARY {"skipped":true,"target":"${target}","reason":"CRON_SECRET_unset"}`, err: '' };
+      } else {
+        try {
+          const resp = await fetch(`${baseUrl}/api/cron/dispatch/${target}?source=docker-runner`, {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${cronSecret}`,
+            },
+            signal: AbortSignal.timeout(120000),
+          });
+          const txt = await resp.text();
+          exit = resp.ok
+            ? { code: 0, signal: null, out: `SUMMARY ${txt.slice(0, 3500)}`, err: '' }
+            : { code: 1, signal: null, out: txt.slice(0, 1000), err: `HTTP ${resp.status}: ${txt.slice(0, 200)}` };
+        } catch (cErr) {
+          exit = { code: 1, signal: null, out: '', err: cErr.message };
         }
       }
     } else if (scriptRel === '__builtin_rag_zero_hit_harvest__') {
@@ -1665,6 +1717,46 @@ async function main() {
       description: 'Daily 05:30 Cairo ($0): fetches the live /api/internal/run-harness report, writes the RAG gate report file, and runs pnpm rag:check against it — a real accuracy breach fails the workflow (honest skip when credentials are absent, never a fabricated pass).',
       schedule: '30 5 * * *',
       category: 'intelligence',
+    },
+    {
+      slug: 'cron-night',
+      name: 'Night Automation Window (Docker fallback)',
+      name_ar: 'نافذة الأتمتة الليلية (بديل دوكر)',
+      description: 'Daily 04:10 Cairo (02:10 UTC): executes portfolio maintenance, reservation expiration, lead timers, and availability SLA monitors via /api/cron/dispatch/night.',
+      schedule: '10 2 * * *',
+      category: 'operations',
+    },
+    {
+      slug: 'cron-morning',
+      name: 'Morning Automation Window (Docker fallback)',
+      name_ar: 'نافذة الأتمتة الصباحية (بديل دوكر)',
+      description: 'Daily 08:10 Cairo (06:10 UTC): executes listings sync, master sheet sync, sheet ingestion, and CRM leads sync via /api/cron/dispatch/morning.',
+      schedule: '10 6 * * *',
+      category: 'operations',
+    },
+    {
+      slug: 'cron-lead-timers',
+      name: '3-Hourly Lead Timers & SLA Monitor (Docker fallback)',
+      name_ar: 'مؤقتات العملاء ومراقبة مستوى الخدمة كل 3 ساعات (بديل دوكر)',
+      description: 'Every 3 hours at :25: executes lead timers, availability SLA checks, and catalog refresh via /api/cron/dispatch/lead-timers,check-availability-sla,llm-catalog-refresh.',
+      schedule: '25 */3 * * *',
+      category: 'operations',
+    },
+    {
+      slug: 'cron-sync-leads',
+      name: 'Daily 12:10 Cairo Leads Sync (Docker fallback)',
+      name_ar: 'مزامنة العملاء اليومية الساعة 12:10 ظهراً (بديل دوكر)',
+      description: 'Daily 12:10 Cairo (10:10 UTC): executes lead sources synchronization and CRM alignment via /api/cron/dispatch/sync-leads.',
+      schedule: '10 10 * * *',
+      category: 'operations',
+    },
+    {
+      slug: 'cron-price-index',
+      name: 'Monthly Price Index Snapshot (Docker fallback)',
+      name_ar: 'لقطة مؤشر الأسعار الشهرية (بديل دوكر)',
+      description: 'Monthly on 1st at 06:15 Cairo (04:15 UTC): generates market price index snapshot via /api/cron/dispatch/price-index.',
+      schedule: '15 4 1 * *',
+      category: 'operations',
     },
   ];
   for (const g of GUARDIANS) {

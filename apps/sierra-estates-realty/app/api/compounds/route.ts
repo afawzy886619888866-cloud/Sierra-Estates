@@ -4,7 +4,6 @@ import { SEED_COMPOUNDS } from "@/lib/seed";
 import { listRecords } from "@sierra-estates/db";
 import type { Compound } from "@/lib/types";
 import {
-  TARGET_14_COMPOUND_POLYGONS,
   getCompoundGisData,
   calculateLandmarkDriveTimes,
 } from "@/lib/gis/compound-polygons";

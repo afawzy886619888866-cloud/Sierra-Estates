@@ -55,7 +55,7 @@ Adjust your rigor based on the Project Scale:
 
 | Scale | Deployment Strategy |
 | ------- | --------------------- |
-| **Instant (MVP)** | **Git-to-Deploy**: Push to `main` triggers Vercel/Railway. Basic health check. |
+| **Instant (MVP)** | **Git-to-Deploy**: A green CI run on `main` triggers the gated Cloudflare Worker deployment. Basic health check. |
 | **Creative (R&D)** | **Feature Previews**: PRs generate sandbox environments. Manual validation before merge. |
 | **SME (Enterprise)** | **Immutable Pipelines**: Build Artifact -> Staging -> Canary -> Prod (Progressive Delivery). |
 

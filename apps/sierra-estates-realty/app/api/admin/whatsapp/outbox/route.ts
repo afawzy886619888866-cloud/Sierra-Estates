@@ -4,6 +4,7 @@ import { listRecords, updateRecord, type WhereClause } from '@sierra-estates/db'
 import { drainWhatsAppQueue } from '@/lib/server/whatsapp-drain';
 import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { logger } from '@/lib/logger';
+import { parseOpenwaSessions } from '@/lib/openwa-config';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -16,6 +17,7 @@ export const maxDuration = 60;
  * POST → { action: 'drain' }                 run the queue drain now
  *        { action: 'retry',  ids: [...] }    requeue failed jobs
  *        { action: 'cancel', ids: [...] }    mark queued jobs as failed/cancelled
+ *        { action: 'approve', ids: [...] }   release 'pending' (held) jobs to 'queued'
  *
  * The status check constraint on public.whatsapp_queue only allows
  * ('pending','queued','processing','sending','sent','delivered','read','failed'),
@@ -272,6 +274,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       provider: (process.env.WHATSAPP_PROVIDER || 'openwa_multisession').toLowerCase(),
+      configuredSessions: parseOpenwaSessions(process.env.OPENWA_SESSION_IDS),
       gateway,
       stats,
       jobs,
@@ -402,6 +405,28 @@ export async function POST(req: NextRequest) {
         retried++;
       }
       return NextResponse.json({ success: true, action, retried });
+    }
+
+    if (action === 'approve') {
+      // Only rows still held as 'pending' can be approved; scheduledFor is kept,
+      // so the drain still paces them.
+      const held = await listRecords<{ id: string; status?: string }>('whatsapp_queue', {
+        where: [{ column: 'status', value: 'pending' }] as WhereClause[],
+        limit: 500,
+        select: 'id,status',
+      });
+      const pendingIds = new Set(held.map((r) => r.id));
+      let approved = 0;
+      let skipped = 0;
+      for (const id of ids) {
+        if (!pendingIds.has(id)) { skipped++; continue; }
+        await updateRecord('whatsapp_queue', id, {
+          status: 'queued',
+          updatedAt: new Date().toISOString(),
+        });
+        approved++;
+      }
+      return NextResponse.json({ success: true, action, approved, skipped });
     }
 
     if (action === 'cancel') {

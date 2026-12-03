@@ -3032,6 +3032,16 @@ DECLARE
   v_new_version INTEGER;
   v_updated_at TIMESTAMPTZ := NOW();
 BEGIN
+  -- Auth gate (2026-12-03 hardening, mirrors migration 058): SECURITY
+  -- DEFINER bypasses RLS, so only staff or the service role may patch
+  -- listings through this RPC. anon callers get a clean 'forbidden'.
+  IF NOT (
+    public.is_staff()
+    OR current_setting('request.jwt.claims.role', true) = 'service_role'
+  ) THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'forbidden');
+  END IF;
+
   SELECT COALESCE(version_id, 1)
     INTO v_current_version
     FROM public.listings
@@ -3066,6 +3076,25 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'version_id', v_new_version, 'updated_at', v_updated_at);
 END;
 $$;
+
+REVOKE EXECUTE ON FUNCTION public.rpc_update_unit_field(TEXT, INTEGER, JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.rpc_update_unit_field(TEXT, INTEGER, JSONB) TO service_role;
+GRANT EXECUTE ON FUNCTION public.rpc_update_unit_field(TEXT, INTEGER, JSONB) TO authenticated;
+
+-- ─── RLS enforcement sweep (2026-12-03 hardening) ─────────────────────────
+-- Policies without the ENABLE flag are inert. These tables carry policies
+-- in this file but previously relied on migrations to flip RLS on; enforce
+-- the flag here so a schema.sql-only apply is fully protected. (Idempotent.)
+ALTER TABLE public.map_sheet_entries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.viewing_feedback ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.unified_memory ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.agent_executions ENABLE ROW LEVEL SECURITY;
+
+-- DB-level exact-dedup gate for listings (was migration-013-only drift):
+-- two rows with the same composite dupe hash cannot coexist.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_listings_dupe_check_hash
+  ON public.listings (dupe_check_hash)
+  WHERE dupe_check_hash IS NOT NULL;
 
 -- Strict non-PII public view (excludes owner/broker PII columns)
 CREATE OR REPLACE VIEW public.public_properties_view

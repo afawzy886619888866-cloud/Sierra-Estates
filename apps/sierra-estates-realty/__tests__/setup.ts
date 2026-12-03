@@ -19,6 +19,17 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
 // under the jest node environment (outside the Next server runtime).
 jest.mock('server-only', () => ({}));
 
+// Keep pino-pretty's thread-stream worker from keeping Jest workers alive.
+jest.mock('pino', () => {
+  const logger = {
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+    debug: jest.fn(),
+  };
+  return { __esModule: true, default: jest.fn(() => logger) };
+});
+
 // Mock heavy services
 jest.mock('@/lib/services/orchestrator');
 jest.mock('@/lib/services/profiling-service');

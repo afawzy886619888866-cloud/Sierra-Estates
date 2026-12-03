@@ -9,7 +9,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Play, Save, RotateCcw, CheckCircle2, XCircle, Loader2, AlertTriangle, Zap } from 'lucide-react';
+import { RefreshCw, Play, Save, RotateCcw, CheckCircle2, Loader2, AlertTriangle, Zap } from 'lucide-react';
 
 interface ProviderRow {
   id: number;

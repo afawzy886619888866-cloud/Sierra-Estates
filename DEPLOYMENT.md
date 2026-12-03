@@ -6,7 +6,7 @@ This document is the **single source of truth** for all deployment, operations, 
 - **Authoritative Datastore:** **Supabase PostgreSQL** (`https://gaxfqcietzoonlmatiot.supabase.co`) with `pgvector`, Auth, Storage, and RLS.
 - **Worker & Outreach Control Plane:** Local / Docker Workflow Runner (`:2786`) and OpenWA 8-Line Pool (`:2785`) connected via **Cloudflare Tunnel**.
 - **Heavy / Background Processing:** Executes strictly in workers (`workflows/`, GitHub Actions, n8n), never inside user-facing Next.js request handlers.
-- **Retired Infrastructure:** Legacy Firebase deployments, the legacy AWS EC2 host (`54.89.162.250`) and the **Vercel hosting pipeline** (projects, `vercel.json` configs, `deploy-vercel.yml` — deleted in the 2026-11-20 sweep) are permanently deactivated.
+- **Retired Infrastructure:** Legacy Firebase deployments and the legacy AWS EC2 host (`54.89.162.250`) are permanently deactivated.
 
 ---
 
@@ -33,8 +33,6 @@ Cloudflare Workers deployments are managed through wrangler configuration files:
 * **Static Fallback (pending):** `deploy/wrangler.jsonc` + `deploy/_headers` hold a prepared, **not yet wired** Workers Assets config for the legacy portal — enabling it is a Lane A call (second static worker vs. `public/` ingestion into the unified worker).
 
 > [!WARNING]
-> Do NOT recreate Vercel projects or re-enable `deploy-vercel.yml` — the Vercel pipeline is retired. The workflow file was deleted in the 2026-11-20 sweep; restoring it would require reinstating the decommissioned Vercel secrets and vercel.json configs.
->
 > The unified worker is under a strict single-project lock: `deploy-cloudflare.yml` refuses to create any brand-new Cloudflare Worker unless secret `ALLOW_CREATE_NEW_WORKER=true` is explicitly set.
 
 ---
@@ -126,7 +124,6 @@ Scheduled jobs are **not** hosted by the web runtime — GitHub Actions drives t
 | `10 10 * * *` | `/api/cron/dispatch/sync-leads` | Daily CRM lead re-indexing & status hygiene |
 
 * **Mechanism:** `.github/workflows/automations.yml` calls `https://sierra-estates.net/api/cron/dispatch/<target>` with `Authorization: Bearer $CRON_SECRET` (fail-with-body; HTTP 500 signals retries, the dispatcher's dedupe guard makes retries re-run only failed jobs). GCP Cloud Scheduler (Secret Manager `cron_secret`) is the canonical scheduler per the workflow header; the GHA schedules are the always-on fallback and every job is also dispatchable manually via the workflow's matrix input.
-* **Retired:** the two Vercel cron fallback windows (`45 6 * * *` / `45 2 * * *`) lived in `vercel.json` and were removed with the Vercel retirement — the dispatcher and its `automation_runs` observability/DLQ are the single scheduling contract now.
 
 ---
 

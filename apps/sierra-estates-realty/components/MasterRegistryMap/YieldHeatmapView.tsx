@@ -1,25 +1,13 @@
 "use client";
 import React, { useState, useMemo } from "react";
-import { Compound, COMPOUNDS, UNIT_LISTINGS } from "./registryData";
+import { Compound, COMPOUNDS } from "./registryData";
 import {
   TrendingUp,
   Flame,
   Calculator,
-  Filter,
-  MapPin,
-  ArrowRight,
-  DollarSign,
-  Layers,
-  Sparkles,
-  CheckCircle2,
-  ChevronRight,
   Info,
-  Clock,
-  Building,
   Table2,
   Map,
-  ShieldCheck,
-  Percent,
 } from "lucide-react";
 
 interface YieldHeatmapViewProps {

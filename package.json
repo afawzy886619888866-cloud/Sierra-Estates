@@ -72,6 +72,7 @@
     "audit:arc3": "node scripts/arc3-auditor.mjs",
     "briefing:daily": "tsx scripts/generate-daily-briefing.ts",
     "deploy:check": "tsx scripts/verify-deploy-readiness.ts",
+    "deploy:prod": "pnpm --filter sierra-estates-client-page run deploy:cf",
     "deploy:check:env": "node scripts/verify-env-readiness.mjs",
     "env:push": "node scripts/setup-github-secrets.js",
     "cline:check": "node scripts/run-cline-task.mjs --check",
@@ -88,12 +89,12 @@
     "tsx": "^4.23.15",
     "turbo": "^2.3.3",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.70.0",
+    "typescript-eslint": "^8.74.0",
     "vite": "^8.3.2",
     "vitest": "^5.0.1"
   },
   "dependencies": {
-    "@cloudflare/computer": "^0.11.2",
+    "@cloudflare/computer": "^0.11.4",
     "@earendil-works/chord": "^1.5.2",
     "@earendil-works/pi-ai": "^1.5.2",
     "@earendil-works/pi-durable": "^1.5.2",

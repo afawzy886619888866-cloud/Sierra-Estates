@@ -234,7 +234,7 @@ export default function PipelineBoard() {
       }
     }, POLL_MS);
     return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
   // ── Derived groupings ────────────────────────────────────────────────────

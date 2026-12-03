@@ -48,13 +48,13 @@ To populate Firestore, call the seed endpoint:
 
 ```bash
 # Default: skip collections that already have docs
-curl -X POST https://your-app.vercel.app/api/houyez/seed \
+curl -X POST https://sierra-estates.net/api/houyez/seed \
   -H "Content-Type: application/json" \
   -H "x-admin-key: $ADMIN_API_KEY" \
   -d '{}'
 
 # Force re-seed (wipe + re-insert)
-curl -X POST https://your-app.vercel.app/api/houyez/seed \
+curl -X POST https://sierra-estates.net/api/houyez/seed \
   -H "Content-Type: application/json" \
   -H "x-admin-key: $ADMIN_API_KEY" \
   -d '{"overwrite": true}'

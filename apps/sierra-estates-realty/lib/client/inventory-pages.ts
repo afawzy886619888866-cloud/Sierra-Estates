@@ -31,7 +31,7 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
       let page: Page | undefined;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const response = await (options.fetcher ?? fetch)(`/api/inventory/v2?${pageParams}`, { signal: options.signal, cache: 'no-store' });
+          const response = await (options.fetcher ?? fetch)(`/api/inventory/v2?${pageParams}`, { signal: options.signal });
           if (!response.ok) throw new Error(`Inventory page HTTP ${response.status}`);
           const text = await response.text();
           const expected = response.headers.get('X-Inventory-Body-Bytes');
@@ -73,6 +73,9 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
 export async function fetchInventoryResponse(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = new URL(String(input), 'https://inventory.invalid');
   const limit = Number(url.searchParams.get('limit') || 0);
+  // Client-only flag (never sent to the server): also return slim comparables from the FULL drained set.
+  const wantComps = url.searchParams.get('comps') === '1';
+  url.searchParams.delete('comps');
   const data = await loadInventoryPages(url.search, { signal: init?.signal ?? undefined });
   const units = Number.isInteger(limit) && limit > 0 ? data.units.slice(0, limit) : data.units;
   const compoundCounts: Record<string, number> = {};
@@ -80,5 +83,6 @@ export async function fetchInventoryResponse(input: RequestInfo | URL, init?: Re
   const segments: Record<string, number> = {total: data.count, owners_rent:0,owners_buy:0,broker_rent:0,broker_buy:0,unknown:0};
   for (const u of data.units) { const key = u.compound || u.location || 'Unknown'; if (!u.hasPhoto) compoundSheetCounts[key] = (compoundSheetCounts[key] || 0) + 1; const segment = u.segment && u.segment in segments ? u.segment : 'unknown'; segments[segment]++; }
   for (const u of units) { const key = u.compound || u.location || 'Unknown'; compoundCounts[key] = (compoundCounts[key] || 0) + 1; }
-  return new Response(JSON.stringify({ ...data, units, count: units.length, compoundCounts, compoundSheetCounts, segments, observedUniqueTotal: data.count, subset: units.length < data.count }), { headers: { 'Content-Type': 'application/json' } });
+  const comps = wantComps ? data.units.map((u) => { const x = u as unknown as Record<string, unknown>; return { cmp: String(x.compound || x.location || ''), type: String(x.propertyType || x.type || ''), area: Number(x.area || 0), price: Number(x.price || x.price_egp || 0), mode: String(x.mode || 'sale') }; }).filter((c) => c.cmp && c.area > 0 && c.price > 0) : undefined;
+  return new Response(JSON.stringify({ ...data, ...(comps ? { comps } : {}), units, count: units.length, compoundCounts, compoundSheetCounts, segments, observedUniqueTotal: data.count, subset: units.length < data.count }), { headers: { 'Content-Type': 'application/json' } });
 }

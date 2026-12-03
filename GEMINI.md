@@ -4,7 +4,7 @@
 
 - **Supabase is the Sole Authoritative Backend**: All database tables, Auth, pgvector embeddings, real-time queues, and media storage live in Supabase Postgres (`https://gaxfqcietzoonlmatiot.supabase.co`).
 - **Cloudflare Workers (`sierra-estates`) is the Sole Authoritative Production Host**: Production runs on a **single unified Cloudflare Worker** (`sierra-estates`, Account `22804b3ba513993444a33357d7bca953`, Zone `sierra-estates.net` / `e2263fa4159f29a08a8d589d08e9ce8e`) built via `@opennextjs/cloudflare` and deployed exclusively by `.github/workflows/deploy-cloudflare.yml`. It serves `https://sierra-estates.net`, `https://www.sierra-estates.net`, and `https://admin.sierra-estates.net` (host-rewritten to `/admin` and protected by Cloudflare Zero Trust Access). Deployments must never create new Cloudflare Worker projects.
-- **Legacy Deployments Permanently Retired**: Both **Firebase** and **Vercel** deployments are permanently deactivated. Never deploy to Vercel or Firebase or reintroduce Vercel/Firebase hosting workflows or CNAMEs.
+- **Hosting**: Cloudflare Workers is the sole web deployment target; Firebase hosting is retired. Never add a second hosting provider.
 - **Environment & Secrets**: Never commit or expose service role keys, database secrets, or API tokens client-side. Always use `process.env.SUPABASE_SERVICE_ROLE_KEY` in server-only contexts and `NEXT_PUBLIC_*` strictly for public values.
 
 ## 2. Next.js App Router & TypeScript Standards
@@ -26,7 +26,7 @@ For the full catalog and architecture breakdown, see [`docs/SKILLS_REGISTRY.md`]
 - **Engine 1 · Memory & Learning**: `ecc-memory-engine`, `context-engineering`, `openai-agents`, `database-design`, `supabase`, `supabase-postgres-best-practices`.
 - **Engine 2 · RAG & GIS Map Matching**: `sierra-map-agent`, `rag-implementation`, `whatsapp-inventory-harvester`, `real-estate-excel-processor`.
 - **Engine 3 · Valuation & Reasoning**: `real-estate-valuation-analyzer`, `vertex-omni-agent`, `notebookllm-agent`, `karpathy-guidelines`, `security-reviewer`, `code-reviewer`, `clean-code`, `code-review-and-quality`.
-- **Engine 4 · Workflows, Closer & UI/UX**: `sierra-closer-agent`, `openclaw-architect`, `nodejs-backend-patterns`, `ci-cd-and-automation`, `ui-ux-pro-max`, `impeccable`, `taste-skill`, `gpt-tasteskill`, `stitch-design-taste`, `tailwind-patterns`, `react-state-management`, `vercel-react-view-transitions`, `using-agent-skills`.
+- **Engine 4 · Workflows, Closer & UI/UX**: `sierra-closer-agent`, `openclaw-architect`, `nodejs-backend-patterns`, `ci-cd-and-automation`, `ui-ux-pro-max`, `impeccable`, `taste-skill`, `gpt-tasteskill`, `stitch-design-taste`, `tailwind-patterns`, `react-state-management`, `using-agent-skills`.
 
 <!-- BEGIN AWS Agent Toolkit rules -->
 

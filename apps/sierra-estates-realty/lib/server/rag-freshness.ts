@@ -76,6 +76,6 @@ export function applyFreshnessRerank<T extends FreshnessScored>(
       (a, b) =>
         b.freshnessWeighted - a.freshnessWeighted || a.__index - b.__index,
     )
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     .map(({ __index, ...rest }) => rest as FreshnessReranked<T>);
 }

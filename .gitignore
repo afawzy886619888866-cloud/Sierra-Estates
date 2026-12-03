@@ -210,11 +210,21 @@ obsidian-store.json
 !infra/.env.example
 !apps/easy-listing/.env.example
 
+# Google / cloud service-account credential JSONs — never push
+*service-account*.json
+*service_account*.json
+*firebase-adminsdk*.json
+gcp-credentials*.json
+*-sa.json
+sa.json
+
 # ============================================================================
-# Removed from repo (kept local): AI tooling artifacts & vendored dev tooling.
-# Not referenced by any build, CI workflow, or runtime code. (2026-09 audit)
-# ============================================================================
-.amphion/
+# MCD retired 2026-11. Governance archive is tracked in docs/archive/mcd/.
+# Local runtime state is never tracked.
+/.amphion/
+/.amphion.disabled/
+/docs/archive/mcd/**/memory/
+/docs/archive/mcd/**/context/
 tools/claude-proxy/
 
 # NOTE: apps/sierra-estates-realty/supabase/ is intentionally gitignored, but
