@@ -1,47 +1,12 @@
-export interface RoiInput {
-  price: number;
-  monthlyRent: number;
-  annualCosts: number;
-  annualGrowthPct: number;
-  years: number;
-}
-
-export interface RoiResult {
-  grossYield: number;
-  netYield: number;
-  annualNet: number;
-  futureValue: number;
-  profit: number;
-  totalReturn: number;
-  paybackYears: number | null;
-}
-
-export function calculateRoi(input: RoiInput): RoiResult {
+export interface RoiInputs { price: number; monthlyRent: number; annualCosts: number; annualGrowthPct: number; years: number }
+export function calculateRoi(input: RoiInputs) {
   const { price, monthlyRent, annualCosts, annualGrowthPct, years } = input;
-  if (!Number.isFinite(price) || price <= 0) throw new Error('Invalid price');
-  if (!Number.isFinite(monthlyRent) || monthlyRent < 0) throw new Error('Invalid monthly rent');
-  if (!Number.isFinite(annualCosts) || annualCosts < 0) throw new Error('Invalid annual costs');
-  if (!Number.isFinite(annualGrowthPct) || annualGrowthPct < -100 || annualGrowthPct > 100) {
-    throw new Error('Invalid growth percentage');
-  }
-  if (!Number.isInteger(years) || years < 1 || years > 50) throw new Error('Invalid horizon');
-
+  if (!Object.values(input).every(Number.isFinite)) throw new Error('Enter a number in every field.');
+  if (price <= 0 || monthlyRent < 0 || annualCosts < 0 || annualGrowthPct < -100 || annualGrowthPct > 100 || !Number.isInteger(years) || years < 1 || years > 50) throw new Error('Check the input ranges.');
   const annualGross = monthlyRent * 12;
   const annualNet = annualGross - annualCosts;
-  const grossYield = (annualGross / price) * 100;
-  const netYield = (annualNet / price) * 100;
   const futureValue = price * Math.pow(1 + annualGrowthPct / 100, years);
-  const profit = futureValue - price + annualNet * years;
-  const totalReturn = (profit / price) * 100;
-  const paybackYears = annualNet > 0 ? price / annualNet : null;
-
-  return {
-    grossYield,
-    netYield,
-    annualNet,
-    futureValue,
-    profit,
-    totalReturn,
-    paybackYears,
-  };
+  const netRentTotal = annualNet * years;
+  const profit = futureValue - price + netRentTotal;
+  return { annualGross, annualNet, futureValue, netRentTotal, profit, grossYield: annualGross / price * 100, netYield: annualNet / price * 100, totalReturn: profit / price * 100, paybackYears: annualNet > 0 ? price / annualNet : null };
 }

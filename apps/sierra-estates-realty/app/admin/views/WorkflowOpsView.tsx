@@ -306,7 +306,7 @@ export default function WorkflowOpsView({ lang = 'en' }: { lang?: string }) {
 
       const serverList = Array.isArray(data?.workflows) ? data.workflows : [];
       if (serverList.length > 0) {
-        const serverMap = new Map<string, Wf>(serverList.map((w: Wf) => [w.slug, w]));
+        const serverMap = new Map(serverList.map((w: Wf) => [w.slug, w]));
         const merged = DEFAULT_WORKFLOWS.map((def) => {
           const live = serverMap.get(def.slug);
           return live ? { ...def, ...live } : def;

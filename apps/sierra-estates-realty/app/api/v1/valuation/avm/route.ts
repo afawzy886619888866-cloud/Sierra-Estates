@@ -12,8 +12,16 @@ export async function POST(req: NextRequest) {
     propertyType?: string;
     finishing?: string;
   };
-  const compound = String(body.compound || 'Mivida');
-  const area = Number(body.area || body.areaSqm || 200);
+  // §21 no-fabrication: no invented default compound/area — the caller must
+  // state what to value, otherwise the estimate is fiction.
+  const compound = String(body.compound || '').trim();
+  const area = Number(body.area ?? body.areaSqm ?? NaN);
+  if (!compound || !Number.isFinite(area) || area <= 0) {
+    return NextResponse.json(
+      { success: false, error: 'compound and area (sqm) are required' },
+      { status: 400 },
+    );
+  }
   const pricePerSqm = PriceIndexService.getBenchmarkPricePerSqm(compound);
   const estimatedValueEgp = Math.round(area * pricePerSqm);
 

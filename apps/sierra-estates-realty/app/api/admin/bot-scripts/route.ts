@@ -110,7 +110,7 @@ export async function PUT(req: NextRequest) {
         title_ar: body.title_ar ?? seedItem?.title_ar,
         body_ar: body.body_ar ?? seedItem?.body_ar ?? '',
       });
-      if (check.ok === false) {
+      if (!check.ok) {
         return NextResponse.json({ success: false, error: check.error }, { status: 422 });
       }
     }
@@ -202,7 +202,7 @@ export async function POST(req: NextRequest) {
       }
 
       const check = validateLaylaScriptInput({ key, title_ar, body_ar });
-      if (check.ok === false) {
+      if (!check.ok) {
         return NextResponse.json({ success: false, error: check.error }, { status: 422 });
       }
 

@@ -1,17 +1,19 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
+    "forceConsistentCasingInFileNames": true,
+    "target": "ES2017",
     "lib": ["dom", "dom.iterable", "esnext"],
+    "types": ["node"],
     "allowJs": true,
     "skipLibCheck": true,
-    "strict": false,
+    "strict": true,
     "noEmit": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "incremental": true,
     "plugins": [
       {
@@ -20,10 +22,33 @@
     ],
     "paths": {
       "@/*": ["./*"],
-      "@sierra-estates/db": ["./lib/db-stub.ts"],
-      "@workspace/aws": ["./lib/aws-stub.ts"]
+      "@agents-core/*": ["../../packages/agents-core/src/*"],
+      "@obsidian/*": ["../../packages/obsidian/src/*"],
+      "@sierra-estates/obsidian": ["../../packages/obsidian/src/index.ts"],
+      "@sierra-estates/obsidian/*": ["../../packages/obsidian/src/*"],
+      "@sierra-estates/memory-engine": ["../../packages/memory-engine/src/index.ts"],
+      "@sierra-estates/agents": ["../../packages/agents/src/index.ts"],
+      "@sierra-estates/agents/*": ["../../packages/agents/src/*"],
+      "@sierra-estates/ui": ["../../packages/ui/src/index.ts"],
+      "@sierra-estates/deepseek-harness": ["../../packages/deepseek-harness/src/index.ts"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "__tests__"]
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next",
+    ".open-next",
+    ".wrangler",
+    "__tests__",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.json"
+  ]
 }

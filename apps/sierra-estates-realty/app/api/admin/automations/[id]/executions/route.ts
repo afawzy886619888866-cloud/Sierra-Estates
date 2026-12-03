@@ -28,7 +28,7 @@ export async function GET(
     }
 
     // Fetch execution logs (sorted by most recent first)
-    const executions = await listRecords(AUTOMATION_COLLECTIONS.executions, {
+    const executions = await listRecords(AUTOMATION_COLLECTIONS.executionLogs, {
       where: [{ column: 'ruleId', value: id }],
       orderBy: { column: 'startedAt', ascending: false },
       limit,

@@ -272,10 +272,10 @@ function StudioCanvas({ wf, isAr, t, notify, onChanged, onRemove }: {
     finally { setSaving(false) }
   };
 
-  const saveGraph = () => put({ graph }, t(`Graph saved — ${graph.nodes.length} nodes · ${graph.edges.length} connections`, `تم حفظ الرسم — ${graph.nodes.length} عقدة · ${graph.edges.length} وصلات`)).then((ok) => { if (ok) setDirty(false); });
-  const saveScript = () => put({ script }, t(`Script saved — ${script.split('\n').length} lines persisted`, `تم حفظ السكربت — ${script.split('\n').length} سطرًا`)).then((ok) => { if (ok) setScriptDirty(false); onChanged(); });
-  const saveMeta = () => put({ name, desc, schedule }, t('Details updated', 'تم تحديث التفاصيل')).then((ok) => { if (ok) setMetaDirty(false); onChanged(); });
-  const setStatus = (s: string) => put({ status: s }, t(`Workflow ${s}`, `الحالة: ${s === 'active' ? 'نشط' : s === 'paused' ? 'متوقف' : 'مسودة'}`)).then((ok) => { if (ok) onChanged(); });
+  const saveGraph = () => put({ graph }, t(`Graph saved — ${graph.nodes.length} nodes · ${graph.edges.length} connections`, `تم حفظ الرسم — ${graph.nodes.length} عقدة · ${graph.edges.length} وصلات`)).then((ok) => ok && setDirty(false));
+  const saveScript = () => put({ script }, t(`Script saved — ${script.split('\n').length} lines persisted`, `تم حفظ السكربت — ${script.split('\n').length} سطرًا`)).then((ok) => ok && setScriptDirty(false) || onChanged());
+  const saveMeta = () => put({ name, desc, schedule }, t('Details updated', 'تم تحديث التفاصيل')).then((ok) => ok && setMetaDirty(false) || onChanged());
+  const setStatus = (s: string) => put({ status: s }, t(`Workflow ${s}`, `الحالة: ${s === 'active' ? 'نشط' : s === 'paused' ? 'متوقف' : 'مسودة'}`)).then((ok) => ok && onChanged());
 
   /* run now — EC2 runner control plane via /api/admin/workflow-ops.
    * Tries the instant HTTP path first; when the runner is unreachable from
