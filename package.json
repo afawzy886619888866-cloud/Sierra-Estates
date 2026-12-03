@@ -131,7 +131,15 @@
       "music-metadata": ">=11.16.0",
       "file-type": ">=21.3.1",
       "uuid": ">=11.1.1",
-      "effect": ">=3.22.1 <4"
+      "effect": ">=3.22.1 <4",
+      "cross-spawn": "7.1.0",
+      "ws@^8.0.0": "8.23.1",
+      "ws@^8.21.0": "8.23.1",
+      "ws@>=8": "8.23.1",
+      "ws@8.21.0": "8.23.1",
+      "ws@8.22.0": "8.23.1",
+      "terser@^5.16.0": "5.51.3",
+      "terser@5.46.0": "5.51.3"
     },
     "patchedDependencies": {
       "@opennextjs/cloudflare@1.20.17": "patches/@opennextjs__cloudflare@1.20.17.patch"
