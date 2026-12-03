@@ -82,9 +82,13 @@ critical suites green.
 
 - `pnpm install --frozen-lockfile`: exit 0
 - `tsc-shard-run.sh` on merged main: **6/6 ALL OK**
-- Next.js production build: **exit 0**
+- Full unit-test suite on merged main + react pair fix: **2,094 passed / 215 suites** (13 skipped, 0 failed)
 - Critical jest (admin portal, security sweep, deployment): **22/22**
 - Conflict-marker gate: 0 hits on the final tree
+- Build: CI's "Build workspace packages" (turbo, full monorepo) **passed on `d80782766`**; a local
+  sandbox build cannot allocate the configured 6 GB heap, so the authoritative build verdict is CI.
+  Note: the package was renamed to `sierra-estates-client-page` in the owner's bulk push —
+  `--filter sierra-estates-realty build` now matches nothing (false-positive exit 0); use turbo/CI.
 
 ## 7. Recommendations (owner actions)
 

@@ -139,7 +139,9 @@
       "ws@8.21.0": "8.23.1",
       "ws@8.22.0": "8.23.1",
       "terser@^5.16.0": "5.51.3",
-      "terser@5.46.0": "5.51.3"
+      "terser@5.46.0": "5.51.3",
+      "react": "19.3.1",
+      "react-dom": "19.3.1"
     },
     "patchedDependencies": {
       "@opennextjs/cloudflare@1.20.17": "patches/@opennextjs__cloudflare@1.20.17.patch"
