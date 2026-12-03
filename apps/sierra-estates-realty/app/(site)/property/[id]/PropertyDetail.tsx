@@ -646,7 +646,7 @@ export default function PropertyDetail({ id }: { id: string }) {
                       </>
                     ) : (
                       <>
-                        {viewingResult && viewingResult.ok === false && (
+                        {viewingResult && !viewingResult.ok && (
                           <p style={{ fontSize: 12, color: '#c75a4e', margin: 0 }} role="alert">⚠ {viewingResult.error}</p>
                         )}
                         <input type="date" value={viewingDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setViewingDate(e.target.value)} aria-label={isAr ? 'التاريخ المفضل' : 'Preferred date'} style={{ fontSize: 12 }} />

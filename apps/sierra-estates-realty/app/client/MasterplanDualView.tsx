@@ -1,94 +1,63 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import SiteShell from '@/components/site/SiteShell';
-import MasterplanMap from '@/components/Maps/MasterplanMap';
-import LiveMap, { type MapUnitPin } from '@/components/Maps/LiveMap';
-import { HZDATA } from '@/lib/site/data';
-import { useSite } from '@/lib/site/SiteContext';
+import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
+import MasterplanPortal from './MasterplanPortal';
+import { Map, FileSpreadsheet } from 'lucide-react';
+
+const SierraMasterRegistryApp = dynamic(
+  () => import('@/components/MasterRegistryMap/SierraMasterRegistryApp'),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-screen flex flex-col items-center justify-center gap-3 bg-[#061122] text-slate-300">
+        <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
+        <span className="text-xs font-mono uppercase text-amber-300">Loading Cadastral Master Registry…</span>
+      </div>
+    ),
+  }
+);
 
 export default function MasterplanDualView() {
-  const { isAr } = useSite();
-  const [viewMode, setViewMode] = useState<'masterplan' | 'live'>('masterplan');
-  const [selectedCompound, setSelectedCompound] = useState<string>('Mivida');
-
-  const pins: MapUnitPin[] = useMemo(() => {
-    const coords = new Map(HZDATA.compounds.map((c) => [c.n.toLowerCase(), c.c]));
-    return HZDATA.listings.map((u) => {
-      const c = coords.get(u.cmp.toLowerCase()) || [30.015, 31.495];
-      return {
-        id: String(u.id),
-        code: u.code,
-        compound: u.cmp,
-        lat: c[0],
-        lng: c[1],
-        priceLabel: u.mode === 'rent' ? `${Math.round(u.price / 1000)}K/mo` : `${u.egpM}M EGP`,
-        type: u.type,
-        mode: u.mode,
-        beds: u.beds,
-        area: u.area,
-        img: u.img,
-      };
-    });
-  }, []);
+  const [viewMode, setViewMode] = useState<'gis' | 'registry'>('registry');
 
   return (
-    <SiteShell active="compounds">
-      <section className="page-hero">
-        <div className="wrap">
-          <h1>
-            {isAr
-              ? 'المخطط ثلاثي الأبعاد وخريطة القاهرة الجديدة'
-              : 'Interactive 3D Masterplan & GIS Explorer'}
-          </h1>
-          <p className="sub">
-            {isAr
-              ? 'استعرض مجمعات التجمع الخامس ومؤشرات السعر والمساحة في عرض تفاعلي ثنائي وثلاثي الأبعاد.'
-              : 'Inspect Fifth Settlement gated compounds, cadastral benchmarks, and unit density in dual 3D/2D modes.'}
-          </p>
+    <div className="relative min-h-screen">
+      {/* Floating Engine Switcher Bar matching Sierra Estates identity */}
+      <div className="fixed top-20 right-4 lg:right-8 z-50 flex items-center bg-[#061122]/92 backdrop-blur-md border border-amber-500/40 rounded-full p-1 shadow-2xl shadow-black/60">
+        <button
+          onClick={() => setViewMode('gis')}
+          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            viewMode === 'gis'
+              ? 'bg-[#094cb2] text-white shadow-md shadow-[#094cb2]/40'
+              : 'text-slate-300 hover:text-white'
+          }`}
+          title="Switch to original 4K GIS Leaflet Spatial Masterplan"
+        >
+          <Map className="w-3.5 h-3.5 text-cyan-300" />
+          <span>GIS Masterplan (الأساسي)</span>
+        </button>
 
-          <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
-            <button
-              type="button"
-              onClick={() => setViewMode('masterplan')}
-              className={viewMode === 'masterplan' ? 'btn btn-navy' : 'btn btn-ghost'}
-            >
-              {isAr ? 'مخطط المساحات والكمبوندات' : 'Masterplan Sectors'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('live')}
-              className={viewMode === 'live' ? 'btn btn-navy' : 'btn btn-ghost'}
-            >
-              {isAr ? 'الخريطة التفاعلية الحية' : 'Live Coordinate GIS'}
-            </button>
-          </div>
-          {selectedCompound && (
-            <div style={{ marginTop: 10, fontSize: 13, color: 'var(--muted)' }}>
-              {isAr ? 'المجمع المحدد:' : 'Focused Compound:'} <strong>{selectedCompound}</strong>
-            </div>
-          )}
-        </div>
-      </section>
+        <button
+          onClick={() => setViewMode('registry')}
+          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            viewMode === 'registry'
+              ? 'bg-amber-600 text-white shadow-md shadow-amber-600/40'
+              : 'text-slate-300 hover:text-white'
+          }`}
+          title="Switch to Cadastral Master Registry with Excel sheets, comparison & yields"
+        >
+          <FileSpreadsheet className="w-3.5 h-3.5 text-amber-300" />
+          <span>Cadastral Registry (السجل الكارتوغرافي)</span>
+        </button>
+      </div>
 
-      <section className="block">
-        <div className="wrap">
-          {viewMode === 'masterplan' ? (
-            <MasterplanMap
-              units={pins}
-              initialLang={isAr ? 'ar' : 'en'}
-              initialTheme="dark"
-            />
-          ) : (
-            <LiveMap
-              units={pins}
-              lang={isAr ? 'ar' : 'en'}
-              mode="dark"
-              onSelectCompound={(c) => setSelectedCompound(c.nameEn)}
-            />
-          )}
-        </div>
-      </section>
-    </SiteShell>
+      {/* Active Map Engine - Default is original GIS MasterplanPortal */}
+      {viewMode === 'gis' ? (
+        <MasterplanPortal />
+      ) : (
+        <SierraMasterRegistryApp />
+      )}
+    </div>
   );
 }

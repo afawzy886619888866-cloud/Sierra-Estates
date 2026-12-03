@@ -1,48 +1,72 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { FxGoldValuationEngine, DEFAULT_FX_RATES, MultiCurrencyValuation } from '@sierra-estates/agents-core/src/fx-gold-engine';
 
-const RATES = [
-  { code: 'EGP', label: 'EGP', factor: 1 },
-  { code: 'USD', label: 'USD $', factor: 1 / 48.65 },
-  { code: 'SAR', label: 'SAR', factor: 3.75 / 48.65 },
-  { code: 'AED', label: 'AED', factor: 3.67 / 48.65 },
-  { code: 'GOLD_G', label: 'Gold (g)', factor: 1 / 3850 },
-] as const;
+export type SupportedCurrency = 'EGP' | 'USD' | 'AED' | 'SAR' | 'GOLD_21K' | 'GOLD_SOVEREIGN';
 
-export function CurrencyGoldSelector({ basePriceEGP }: { basePriceEGP: number }) {
-  const [selected, setSelected] = useState<(typeof RATES)[number]['code']>('EGP');
-  const active = RATES.find((r) => r.code === selected) ?? RATES[0];
-  const converted = basePriceEGP * active.factor;
+interface CurrencyGoldSelectorProps {
+  basePriceEGP: number;
+  className?: string;
+  onCurrencyChange?: (currency: SupportedCurrency) => void;
+}
+
+export function CurrencyGoldSelector({ basePriceEGP, className = '', onCurrencyChange }: CurrencyGoldSelectorProps) {
+  const [currency, setCurrency] = useState<SupportedCurrency>('EGP');
+  const [valuation, setValuation] = useState<MultiCurrencyValuation>(() =>
+    FxGoldValuationEngine.calculateParity(basePriceEGP, DEFAULT_FX_RATES)
+  );
+
+  useEffect(() => {
+    setValuation(FxGoldValuationEngine.calculateParity(basePriceEGP, DEFAULT_FX_RATES));
+  }, [basePriceEGP]);
+
+  const handleSelect = (c: SupportedCurrency) => {
+    setCurrency(c);
+    onCurrencyChange?.(c);
+  };
+
+  const renderDisplay = () => {
+    switch (currency) {
+      case 'USD':
+        return `$${valuation.usdEquivalent.toLocaleString()} USD`;
+      case 'AED':
+        return `${valuation.aedEquivalent.toLocaleString()} AED`;
+      case 'SAR':
+        return `${valuation.sarEquivalent.toLocaleString()} SAR`;
+      case 'GOLD_21K':
+        return `${valuation.formattedDisplay.gold21k} (21K Gold)`;
+      case 'GOLD_SOVEREIGN':
+        return `${valuation.formattedDisplay.goldSovereign}`;
+      case 'EGP':
+      default:
+        return `${basePriceEGP.toLocaleString()} EGP`;
+    }
+  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-        {RATES.map((r) => (
+    <div className={`inline-flex flex-col gap-1.5 ${className}`}>
+      <div className="flex items-center gap-2">
+        <span className="font-mono text-lg font-bold text-amber-400 tracking-tight">
+          {renderDisplay()}
+        </span>
+      </div>
+      <div className="flex items-center gap-1 bg-black/40 border border-white/10 rounded-lg p-0.5 backdrop-blur-md">
+        {(['EGP', 'USD', 'AED', 'GOLD_21K', 'GOLD_SOVEREIGN'] as SupportedCurrency[]).map((c) => (
           <button
-            key={r.code}
+            key={c}
+            onClick={() => handleSelect(c)}
             type="button"
-            onClick={() => setSelected(r.code)}
-            style={{
-              padding: '4px 9px',
-              borderRadius: 8,
-              fontSize: 11,
-              fontWeight: 700,
-              cursor: 'pointer',
-              border: selected === r.code ? '1px solid #c99436' : '1px solid var(--line)',
-              background: selected === r.code ? 'rgba(201, 148, 54, 0.2)' : 'var(--surface-2)',
-              color: selected === r.code ? '#e9c176' : 'var(--muted)',
-            }}
+            className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium transition-all ${
+              currency === c
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
+                : 'text-zinc-400 hover:text-white border border-transparent'
+            }`}
           >
-            {r.label}
+            {c === 'GOLD_21K' ? '21K Gold' : c === 'GOLD_SOVEREIGN' ? 'جنيه ذهب' : c}
           </button>
         ))}
       </div>
-      {selected !== 'EGP' && (
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 13.5, color: '#e9c176', fontWeight: 700 }}>
-          ≈ {converted >= 100 ? Math.round(converted).toLocaleString() : converted.toFixed(1)} {active.label}
-        </div>
-      )}
     </div>
   );
 }

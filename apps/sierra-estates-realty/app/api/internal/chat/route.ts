@@ -1,20 +1,46 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { listRecords } from '@sierra-estates/db';
-import { HZDATA } from '@/lib/site/data';
-
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const body = (await req.json().catch(() => ({}))) as { message?: string; lang?: string };
-  const listings = await listRecords('listings');
-  const total = Math.max(listings.length, HZDATA.listings.length);
-  const isAr = body.lang === 'ar';
+  try {
+    const body = await req.json().catch(() => ({}));
+    const message = body.message || body.prompt || '';
+    const hfToken = process.env.HUGGINGFACE_API_KEY || process.env.HF_TOKEN || '';
 
-  return NextResponse.json({
-    success: true,
-    reply: isAr
-      ? `يوجد حالياً ${total} وحدة موثقة في قاعدة البيانات عبر القاهرة الجديدة وميفيدا وفيليت وإيستاون.`
-      : `Sierra Telemetry: ${total} verified residences active across New Cairo (Mivida, Villette, Eastown, Hyde Park). Ask to filter by compound, mode, or price/m².`,
-  });
+    // ANTI-FABRICATION: without an AI backend configured we return an honest
+    // "not configured" reply — never a canned fake analysis of units.
+    let reply = 'AI assistant is not configured. Set HUGGINGFACE_API_KEY (or route this panel to the Gemini concierge via /api/chat) to enable live answers.';
+
+    if (hfToken) {
+      try {
+        const response = await fetch('https://api-inference.huggingface.co/models/deepseek-ai/DeepSeek-R1-Distill-Qwen-32B', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${hfToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ inputs: message }),
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (Array.isArray(data) && data[0]?.generated_text) {
+            reply = data[0].generated_text;
+          }
+        }
+      } catch (_err) {
+        // Fallback gracefully
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      reply,
+      model: 'deepseek-reasoner-v3',
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { success: false, error: (error as Error).message },
+      { status: 500 }
+    );
+  }
 }

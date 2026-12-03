@@ -1,52 +1,30 @@
-import { listRecords, getRecord } from '@sierra-estates/db';
+import 'server-only';
+import { getSupabase } from '@sierra-estates/db';
+import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
+import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 
-export interface PublicListingMeta {
-  id: string;
-  code: string;
-  propertyType: string;
-  compound: string;
-  locationArea: string;
-  beds: number;
-  bath: number;
-  area: number;
-  price: number;
-  mode: 'sale' | 'rent';
-  img: string;
-  images: string[];
-  description?: string;
-  finishing?: string;
-}
-
-export async function readPublicListing(idOrCode: string): Promise<PublicListingMeta | null> {
-  const key = decodeURIComponent(idOrCode).trim();
-  let found = await getRecord<Record<string, unknown>>('listings', key);
-  if (!found) {
-    const all = await listRecords<Record<string, unknown>>('listings');
-    found =
-      all.find(
-        (r) =>
-          String(r.id ?? '').toLowerCase() === key.toLowerCase() ||
-          String(r.code ?? '').toLowerCase() === key.toLowerCase(),
-      ) ?? null;
+// Public-safe columns only. Never read owner contacts or raw_data on this path.
+const PUBLIC_COLUMNS = 'id,code,sbr_code,ref_id,title,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,deal_type,img,images,description,finishing_type,furnishing_status';
+export async function readPublicListing(identifier: string): Promise<Record<string, unknown> | null> {
+  const supabase = getSupabase(); // anonymous public reader, never the service-role client
+  const key = identifier.trim();
+  if (!key || key.length > 200) return null;
+  const columns = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(key) ? ['id', 'code', 'sbr_code', 'ref_id'] : ['code', 'sbr_code', 'ref_id'];
+  for (const column of columns) {
+    const { data, error } = await supabase.from('listings').select(PUBLIC_COLUMNS)
+      .eq('publish_status', 'PUBLISHABLE').in('status', ['active', 'available']).eq(column, key).limit(1);
+    if (error) throw new Error('Public listing lookup unavailable');
+    const row = data?.[0];
+    if (!row) continue;
+    const images = listingPhotoLinks(row.img, row.images);
+    return { id: row.id, code: row.code || row.sbr_code || row.ref_id || row.id,
+      title: scrubOwnerContactText(row.title), compound: row.compound || row.location_area || '', locationArea: row.location_area || '',
+      propertyType: row.property_type, type: row.property_type, bedrooms: row.bedrooms, beds: row.bedrooms,
+      bathrooms: row.bathrooms, bath: row.bathrooms, areaSqm: row.area_sqm, area: row.area_sqm,
+      price: [999, 5_000_000].includes(Number(row.price)) ? 0 : Number(row.price) || 0,
+      priceCurrency: row.price_currency || null, dealType: row.deal_type, mode: row.deal_type,
+      img: images[0] || '', images, description: scrubOwnerContactText(row.description) || '',
+      finishing: row.finishing_type || '', furnishing: row.furnishing_status || '' };
   }
-  if (!found) return null;
-
-  const images = Array.isArray(found.images) ? (found.images as string[]) : [];
-  const img = String(found.img ?? images[0] ?? '');
-  return {
-    id: String(found.id ?? key),
-    code: String(found.code ?? found.id ?? key),
-    propertyType: String(found.property_type ?? found.type ?? 'Apartment'),
-    compound: String(found.compound ?? 'New Cairo'),
-    locationArea: String(found.location_area ?? found.zone ?? 'Fifth Settlement'),
-    beds: Number(found.bedrooms ?? found.beds ?? 3),
-    bath: Number(found.bathrooms ?? found.bath ?? 2),
-    area: Number(found.area_sqm ?? found.area ?? 160),
-    price: Number(found.price ?? found.price_egp ?? 0),
-    mode: String(found.mode ?? found.deal_type ?? 'sale').toLowerCase() === 'rent' ? 'rent' : 'sale',
-    img,
-    images: images.length > 0 ? images : img ? [img] : [],
-    description: found.description ? String(found.description) : undefined,
-    finishing: found.finishing ? String(found.finishing) : undefined,
-  };
+  return null;
 }
