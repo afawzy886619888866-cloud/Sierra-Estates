@@ -151,6 +151,47 @@ export function soulDedupeKey(input: Pick<SoulRememberInput, 'agent' | 'kind' | 
 
 const SOUL_NOT_MIGRATED = /relation .* does not exist|schema cache|could not find the table/i;
 
+/**
+ * Feed the main memory: durable Soul knowledge (insights, facts, reflections,
+ * digests, or anything rated importance >= 4) is mirrored into Supabase
+ * `unified_memory` through MemoryService.rememberUnified, so one recall covers
+ * brokers too. Raw low-importance observations stay in broker_memory_* only.
+ * Best-effort: a failure here never affects the Soul write.
+ */
+export async function mirrorSoulToUnified(
+    input: Pick<SoulRememberInput, 'agent' | 'kind' | 'scope' | 'subject' | 'content' | 'importance' | 'confidence' | 'source' | 'expiresAt'>,
+    dedupeKey: string,
+): Promise<boolean> {
+    const kind = input.kind || 'observation';
+    const importance = input.importance ?? 3;
+    if (kind === 'observation' && importance < 4) return false;
+    try {
+        const { MemoryService } = await import('@/lib/services/memory-service');
+        const ttlSeconds = input.expiresAt
+            ? Math.max(60, Math.round((new Date(input.expiresAt).getTime() - Date.now()) / 1000))
+            : undefined;
+        const res = await MemoryService.rememberUnified({
+            agentId: input.agent,
+            category: `broker_soul:${kind}`,
+            key: `soul:${dedupeKey}`,
+            value: {
+                kind,
+                scope: input.scope || 'global',
+                subject: input.subject || null,
+                content: (input.content || '').slice(0, MAX_CONTENT),
+                importance,
+                confidence: input.confidence ?? 0.8,
+            },
+            source: input.source || 'broker-soul',
+            ...(ttlSeconds && Number.isFinite(ttlSeconds) ? { ttlSeconds } : {}),
+        });
+        return res.ok;
+    } catch (err) {
+        logger.warn(`[soul] unified_memory mirror failed (Soul write unaffected): ${(err as Error).message}`);
+        return false;
+    }
+}
+
 export async function soulRemember(input: SoulRememberInput): Promise<SoulRememberResult> {
     const content = (input.content || '').slice(0, MAX_CONTENT).trim();
     if (!input.agent || !content) {
@@ -172,6 +213,8 @@ export async function soulRemember(input: SoulRememberInput): Promise<SoulRememb
             dedupeKey: soulDedupeKey({ agent: input.agent, kind: input.kind, subject: input.subject, content }),
             expiresAt: input.expiresAt || null,
         })) as { id?: number };
+        const dedupeKey = soulDedupeKey({ agent: input.agent, kind: input.kind, subject: input.subject, content });
+        await mirrorSoulToUnified({ ...input, content, importance, confidence }, dedupeKey);
         return { ok: true, id: inserted?.id };
     } catch (err) {
         const msg = (err as Error).message || '';
@@ -379,6 +422,10 @@ export async function soulConsolidate(period: 'day' | 'week' = 'day'): Promise<S
             model,
             entryCount: entries.length,
         })) as { id?: number };
+        await mirrorSoulToUnified(
+            { agent: 'soul-consolidator', kind: 'digest', scope: 'global', subject: `${period}:${sinceIso.slice(0, 10)}`, content: digestText, importance: 4, confidence: 0.85, source: `digest:${digest?.id ?? 'n/a'}` },
+            `digest-${period}-${sinceIso.slice(0, 10)}`,
+        );
         // Insights feed back into the spine as durable knowledge.
         for (const insight of insights) {
             await soulRemember({
