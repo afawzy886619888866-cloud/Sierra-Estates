@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { POST as directSend } from '../direct-send/route';
+import {
+  INTERNAL_FORWARD_HEADER,
+  INTERNAL_FORWARD_SECRET,
+  confirmCodeValid,
+  makeConfirmCode,
+  safeEqualStr,
+} from '@/lib/server/agent-forward';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,8 +35,16 @@ interface BatchItem {
  * At most MAX_ITEMS_PER_CALL items per call; the caller loops.
  */
 export async function POST(req: NextRequest) {
-  const auth = await verifyAdminRequest(req);
-  if (!auth.authenticated) return unauthorizedResponse('Authorized personnel only');
+  // Two ways in: (1) admin browser session (the UI page), (2) agent bearer token
+  // WHATSAPP_AGENT_TOKEN for an outside agent. Agent calls are dry-run unless
+  // WHATSAPP_AGENT_SEND_ENABLED=true AND a confirmCode from a matching dry run is sent.
+  const agentToken = (process.env.WHATSAPP_AGENT_TOKEN || '').trim();
+  const bearer = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const isAgent = Boolean(agentToken && bearer && safeEqualStr(bearer, agentToken));
+  if (!isAgent) {
+    const auth = await verifyAdminRequest(req);
+    if (!auth.authenticated) return unauthorizedResponse('Authorized personnel only');
+  }
 
   const json = await req.json().catch(() => ({}));
   const rawItems: unknown = json?.items;
@@ -59,12 +74,26 @@ export async function POST(req: NextRequest) {
     items.push({ phone, name: it?.name ? String(it.name) : undefined, body });
   }
 
-  const live = json?.confirm === CONFIRM_PHRASE;
+  let live: boolean;
+  if (isAgent) {
+    const enabled = process.env.WHATSAPP_AGENT_SEND_ENABLED === 'true';
+    const code = typeof json?.confirmCode === 'string' ? json.confirmCode : '';
+    live = enabled && code.length > 0 && confirmCodeValid(agentToken, items, code);
+    if (code && !live) {
+      return NextResponse.json(
+        { success: false, error: enabled ? 'confirmCode invalid or expired. Run a dry run again with the same items.' : 'Live sending is disabled (WHATSAPP_AGENT_SEND_ENABLED is not true).' },
+        { status: 403 },
+      );
+    }
+  } else {
+    live = json?.confirm === CONFIRM_PHRASE;
+  }
   if (!live) {
     return NextResponse.json({
       success: true,
       dryRun: true,
       wouldSend: items.map((i) => ({ phone: i.phone, chars: i.body.length })),
+      ...(isAgent ? { confirmCode: makeConfirmCode(agentToken, items), confirmCodeValidMinutes: 10, liveSendingEnabled: process.env.WHATSAPP_AGENT_SEND_ENABLED === 'true' } : {}),
       message: 'Dry run only. Nothing was sent.',
     });
   }
@@ -73,7 +102,11 @@ export async function POST(req: NextRequest) {
   for (const item of items) {
     const forwarded = new NextRequest(new URL('/api/admin/whatsapp/direct-send', req.url), {
       method: 'POST',
-      headers: req.headers,
+      headers: (() => {
+        const h = new Headers(req.headers);
+        h.set(INTERNAL_FORWARD_HEADER, INTERNAL_FORWARD_SECRET);
+        return h;
+      })(),
       body: JSON.stringify({
         recipients: [{ phone: item.phone, name: item.name }],
         body: item.body,

@@ -3,6 +3,7 @@ import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guar
 import { insertRecord } from '@sierra-estates/db';
 import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { logger } from '@/lib/logger';
+import { isInternalForward } from '@/lib/server/agent-forward';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,10 @@ interface RecipientItem {
  * (sendSeen, simulateTyping, natural typing delay, and jitter).
  */
 export async function POST(req: NextRequest) {
-  const auth = await verifyAdminRequest(req);
+  // In-process forward from broker-batch, which has already authenticated the caller.
+  const auth = isInternalForward(req)
+    ? { authenticated: true, uid: 'agent-token', email: 'whatsapp-agent' }
+    : await verifyAdminRequest(req);
   if (!auth.authenticated) {
     return unauthorizedResponse('Authorized personnel only');
   }
