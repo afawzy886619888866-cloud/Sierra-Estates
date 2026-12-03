@@ -210,6 +210,14 @@ obsidian-store.json
 !infra/.env.example
 !apps/easy-listing/.env.example
 
+# Google / cloud service-account credential JSONs — never push
+*service-account*.json
+*service_account*.json
+*firebase-adminsdk*.json
+gcp-credentials*.json
+*-sa.json
+sa.json
+
 # ============================================================================
 # MCD retired 2026-11. Governance archive is tracked in docs/archive/mcd/.
 # Local runtime state is never tracked.
