@@ -43,6 +43,28 @@ function readSent(): string[] {
 }
 
 export default function BrokerBatchClient() {
+  const [tokenInput, setTokenInput] = useState('');
+  const [tokenMsg, setTokenMsg] = useState('');
+  const [armMsg, setArmMsg] = useState('');
+  const arm = async (minutes: number) => {
+    const res = await fetch('/api/admin/whatsapp/agent-token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ armMinutes: minutes }),
+    });
+    const j = await res.json().catch(() => ({}));
+    setArmMsg(j.success ? (j.armedUntil ? `Live sending ARMED until ${new Date(j.armedUntil).toLocaleTimeString()}` : 'Live sending OFF') : `Error: ${j.error || res.status}`);
+  };
+  const saveToken = async () => {
+    const res = await fetch('/api/admin/whatsapp/agent-token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: tokenInput }),
+    });
+    const j = await res.json().catch(() => ({}));
+    setTokenMsg(j.success ? 'Token saved.' : `Error: ${j.error || res.status}`);
+    if (j.success) setTokenInput('');
+  };
   const [rows, setRows] = useState<Row[]>([]);
   const [approved, setApproved] = useState(false);
   const [log, setLog] = useState<string[]>([]);
@@ -115,6 +137,17 @@ export default function BrokerBatchClient() {
     <main style={{ padding: 24, maxWidth: 900, margin: '0 auto', color: '#e6e9f2' }} dir="ltr">
       <h1>Broker batch send</h1>
       <p>Upload the Broker_Messages_Final sheet as CSV (File, Download, CSV). Each broker gets their own approved message through the WhatsApp gateway. Nothing is sent until you tick the box and press Send.</p>
+      <section style={{ margin: '16px 0', padding: 12, border: '1px solid #334' }}>
+        <h3>Agent token (one time)</h3>
+        <p>Paste the token you copied from the vault link. Only a hash is stored.</p>
+        <input type="password" autoComplete="off" value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} style={{ width: '70%' }} />
+        <button disabled={tokenInput.trim().length < 32} onClick={saveToken}>Save token</button>
+        <p>{tokenMsg}</p>
+        <h3>Allow the agent to send (30 minutes)</h3>
+        <p>Off by default. Press only when you have told the assistant "send". It turns itself off.</p>
+        <button onClick={() => arm(30)}>Arm for 30 minutes</button> <button onClick={() => arm(0)}>Turn off</button>
+        <p>{armMsg}</p>
+      </section>
       <input type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])} />
       {error && <p style={{ color: '#ff8080' }}>{error}</p>}
       {rows.length > 0 && (

@@ -6,8 +6,8 @@ import {
   INTERNAL_FORWARD_SECRET,
   confirmCodeValid,
   makeConfirmCode,
-  safeEqualStr,
 } from '@/lib/server/agent-forward';
+import { isSendArmed, verifyAgentToken } from '@/lib/server/agent-token-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,11 +36,12 @@ interface BatchItem {
  */
 export async function POST(req: NextRequest) {
   // Two ways in: (1) admin browser session (the UI page), (2) agent bearer token
-  // WHATSAPP_AGENT_TOKEN for an outside agent. Agent calls are dry-run unless
+  // (WHATSAPP_AGENT_TOKEN env, or the one saved on the broker-batch admin page) for an outside agent. Agent calls are dry-run unless
   // WHATSAPP_AGENT_SEND_ENABLED=true AND a confirmCode from a matching dry run is sent.
-  const agentToken = (process.env.WHATSAPP_AGENT_TOKEN || '').trim();
   const bearer = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
-  const isAgent = Boolean(agentToken && bearer && safeEqualStr(bearer, agentToken));
+  const isAgent = await verifyAgentToken(bearer);
+  // The verified token itself keys the confirm-code HMAC.
+  const agentToken = isAgent ? bearer : '';
   if (!isAgent) {
     const auth = await verifyAdminRequest(req);
     if (!auth.authenticated) return unauthorizedResponse('Authorized personnel only');
@@ -76,12 +77,12 @@ export async function POST(req: NextRequest) {
 
   let live: boolean;
   if (isAgent) {
-    const enabled = process.env.WHATSAPP_AGENT_SEND_ENABLED === 'true';
+    const enabled = await isSendArmed();
     const code = typeof json?.confirmCode === 'string' ? json.confirmCode : '';
     live = enabled && code.length > 0 && confirmCodeValid(agentToken, items, code);
     if (code && !live) {
       return NextResponse.json(
-        { success: false, error: enabled ? 'confirmCode invalid or expired. Run a dry run again with the same items.' : 'Live sending is disabled (WHATSAPP_AGENT_SEND_ENABLED is not true).' },
+        { success: false, error: enabled ? 'confirmCode invalid or expired. Run a dry run again with the same items.' : 'Live sending is disabled (not armed on the admin page).' },
         { status: 403 },
       );
     }
@@ -93,7 +94,7 @@ export async function POST(req: NextRequest) {
       success: true,
       dryRun: true,
       wouldSend: items.map((i) => ({ phone: i.phone, chars: i.body.length })),
-      ...(isAgent ? { confirmCode: makeConfirmCode(agentToken, items), confirmCodeValidMinutes: 10, liveSendingEnabled: process.env.WHATSAPP_AGENT_SEND_ENABLED === 'true' } : {}),
+      ...(isAgent ? { confirmCode: makeConfirmCode(agentToken, items), confirmCodeValidMinutes: 10, liveSendingEnabled: await isSendArmed() } : {}),
       message: 'Dry run only. Nothing was sent.',
     });
   }

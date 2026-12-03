@@ -12,4 +12,4 @@ Sends a different approved message per recipient through `direct-send` (same opt
 Without the token and the flag the agent can only dry-run.
 
 ## Server env vars
-WHATSAPP_AGENT_TOKEN (long random secret), WHATSAPP_AGENT_SEND_ENABLED (leave unset until a send is approved), plus the gateway vars in docs/WHATSAPP_GATEWAY_4LINE_SETUP.md (WHATSAPP_API_URL, OPENWA_ADMIN_API_KEY, OPENWA_SESSION_IDS).
+Token and live-send switch are set from the admin page /admin/whatsapp/broker-batch (token stored as a hash; arming lasts 30 min). Env overrides: WHATSAPP_AGENT_TOKEN, WHATSAPP_AGENT_SEND_ENABLED=true (permanent).
