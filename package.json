@@ -93,7 +93,7 @@
     "vitest": "^5.0.1"
   },
   "dependencies": {
-    "@cloudflare/computer": "^0.11.2",
+    "@cloudflare/computer": "^0.11.4",
     "@earendil-works/chord": "^1.5.2",
     "@earendil-works/pi-ai": "^1.5.2",
     "@earendil-works/pi-durable": "^1.5.2",
