@@ -1,10 +1,9 @@
 name: CI
 
 # PRIMARY GATE (2026-10-19 re-enabled; Cloudflare cutover 2026-11-19):
-# the repository is PUBLIC, so GitHub-hosted standard runners cost zero
-# Actions minutes — the push/PR triggers run full checks before
-# deploy-cloudflare.yml triggers via workflow_run. IF this repository ever
-# becomes PRIVATE again, review minute usage carefully.
+# the repository is PRIVATE, so GitHub-hosted runners use paid Actions
+# minutes (free quota first). The push/PR triggers run full checks before
+# deploy-cloudflare.yml triggers via workflow_run. Keep an eye on minute usage.
 
 on:
   push:
