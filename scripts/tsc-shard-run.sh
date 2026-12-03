@@ -28,7 +28,13 @@ run_shard() {
     return 0
   fi
   # Write a temporary shard tsconfig with the explicit file list.
+  # Paths must be ABSOLUTE: tsc resolves "files" entries relative to the
+  # config file's directory (node_modules/.tmp), so relative entries make
+  # every shard fail with TS6053 "File not found".
   local cfg="node_modules/.tmp/tsconfig.shard-$name.json"
+  local tsclog="node_modules/.tmp/tsc-$name.log"
+  local appdir
+  appdir="$(pwd)"
   mkdir -p node_modules/.tmp
   {
     echo '{'
@@ -38,43 +44,53 @@ run_shard() {
     local first=1
     for f in $files; do
       if [ $first -eq 1 ]; then first=0; else echo ','; fi
-      printf '"%s"' "$f"
+      printf '"%s/%s"' "$appdir" "$f"
     done
     echo ''
     echo '  ]'
     echo '}'
   } > "$cfg"
   echo "[shard $name] $(echo $files | wc -w) files…"
-  if NODE_OPTIONS="--max-old-space-size=$HEAP" npx tsc -p "$cfg" 2>&1 | tee "node_modules/.tmp/tsc-$name.log" | grep -E "error TS" | head -10; then
-    :
-  fi
-  if grep -qE "error TS" "node_modules/.tmp/tsc-$name.log"; then
+  # Judge by tsc's EXIT CODE, not by grepping the log: a crashed tsc
+  # (heap abort) prints no "error TS" lines and must count as FAILED,
+  # never as a silent pass.
+  if NODE_OPTIONS="--max-old-space-size=$HEAP" npx tsc -p "$cfg" > "$tsclog" 2>&1; then
+    echo "[shard $name] OK"
+  else
+    if grep -qE "error TS" "$tsclog"; then
+      grep -E "error TS" "$tsclog" | head -10
+    else
+      echo "[shard $name] tsc exited non-zero with no diagnostics — crash tail:"
+      tail -5 "$tsclog"
+    fi
     echo "[shard $name] FAILED"
     FAIL=1
-  else
-    echo "[shard $name] OK"
   fi
   rm -f "$cfg"
 }
 
+# Enumeration mirrors the app tsconfig "exclude": __tests__ dirs and
+# *.test.ts(x) / *.spec.ts(x) files are not part of the checked program.
 # API routes: alphabetical halves.
-API_A=$(find app/api -name "*.ts" ! -path "*__tests__*" | sort | head -n $(($(find app/api -name "*.ts" | wc -l) / 2)))
-API_B=$(find app/api -name "*.ts" ! -path "*__tests__*" | sort | tail -n +$(($(find app/api -name "*.ts" | wc -l) / 2 + 1)))
+API_ALL=$(find app/api -name "*.ts" ! -path "*__tests__*" ! -name "*.test.ts" ! -name "*.spec.ts" | sort)
+API_N=$(echo "$API_ALL" | grep -c .)
+API_A=$(echo "$API_ALL" | head -n $((API_N / 2)))
+API_B=$(echo "$API_ALL" | tail -n +$((API_N / 2 + 1)))
 run_shard api-a $API_A
 run_shard api-b $API_B
 
 # Pages (app minus api).
-PAGES=$(find app -name "*.ts" -o -name "*.tsx" | grep -v "^app/api/" | grep -v __tests__ | sort)
+PAGES=$(find app \( -name "*.ts" -o -name "*.tsx" \) ! -path "*__tests__*" ! -name "*.test.ts" ! -name "*.test.tsx" ! -name "*.spec.ts" ! -name "*.spec.tsx" 2>/dev/null | grep -v "^app/api/" | sort)
 run_shard pages $PAGES
 
 # Lib + the rest.
-LIBS=$(find lib utils hooks types config messages -name "*.ts" -o -name "*.tsx" 2>/dev/null | grep -v __tests__ | sort)
+LIBS=$(find lib utils hooks types config messages \( -name "*.ts" -o -name "*.tsx" \) ! -path "*__tests__*" ! -name "*.test.ts" ! -name "*.test.tsx" ! -name "*.spec.ts" ! -name "*.spec.tsx" 2>/dev/null | sort)
 run_shard libs $LIBS
 
-COMP=$(find components client mcp-servers -name "*.ts" -o -name "*.tsx" 2>/dev/null | grep -v __tests__ | sort)
+COMP=$(find components client mcp-servers \( -name "*.ts" -o -name "*.tsx" \) ! -path "*__tests__*" ! -name "*.test.ts" ! -name "*.test.tsx" ! -name "*.spec.ts" ! -name "*.spec.tsx" 2>/dev/null | sort)
 run_shard comp $COMP
 
-ROOT=$(ls *.ts *.mts 2>/dev/null | grep -v next-env)
+ROOT=$(ls *.ts *.mts 2>/dev/null | grep -v next-env | grep -vE "\.(test|spec)\.")
 run_shard root $ROOT
 
 if [ "$FAIL" -eq 0 ]; then
