@@ -40,7 +40,7 @@
     "@opentelemetry/sdk-trace-node": "^2.12.0",
     "@opentelemetry/semantic-conventions": "^1.43.0",
     "@react-three/drei": "^10.7.7",
-    "@react-three/fiber": "^9.8.1",
+    "@react-three/fiber": "^9.8.2",
     "@sierra-estates/agents": "workspace:*",
     "@sierra-estates/agents-core": "workspace:*",
     "@sierra-estates/db": "workspace:*",
