@@ -34,6 +34,13 @@ jobs:
         with:
           submodules: false   # repo has no active submodules; prevents ghost-submodule fetch failures
 
+      - name: Fail fast on committed conflict markers
+        run: |
+          if git grep -nE '^(<{7}( |$)|={7}$|>{7}( |$))' -- '*.ts' '*.tsx' '*.js' '*.mjs' '*.json' '*.yml' '*.yaml' '*.sh' '*.py' | grep -vE 'pnpm-lock\.yaml'; then
+            echo "::error::Unresolved merge-conflict markers are committed. Run scripts/conflict_scan.py and resolve (see scripts/resolve_conflicts_keep_head.py)."
+            exit 1
+          fi
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v6.1.1
         with:
