@@ -30,8 +30,10 @@ npx tsx scripts/verify-deploy-readiness.ts
 # ── 4. Deploy Unified Platform to Cloudflare Production ────
 echo ""
 echo "▶  Deploying to Cloudflare production..."
-pnpm --filter sierra-estates-client-page run build:cf
-pnpm --filter sierra-estates-client-page exec wrangler deploy --config wrangler.jsonc
+# Route through the canonical root deploy script (build:cf + wrangler deploy)
+# so there is exactly one production deploy path. Deployment Configuration
+# Test Suite asserts this delegation.
+pnpm deploy:prod
 
 # ── 5. Register Telegram Bot Webhook (optional) ────────
 echo ""
