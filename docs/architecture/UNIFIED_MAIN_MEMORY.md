@@ -4,15 +4,17 @@ Status: DRAFT audit. Read-only review of `main` at c2fc8e0. Nothing here was run
 
 ## 1. The idea in plain words
 
-Sierra Estates is one system that finds owners and brokers in New Cairo, talks to them on WhatsApp, turns what they say into clean listings, and shows those listings on the website and Property Finder. It learns from every conversation.
+Sierra Estates is a real-estate system that develops itself. It learns from the real-estate market around it (listings, brokers, owners, clients, WhatsApp talk, inventory, prices) and uses what it learns to get better at the next conversation, listing and answer.
 
-1. **Collect**: owner and broker data from sheets, WhatsApp groups, Property Finder, Telegram.
-2. **Talk**: the WhatsApp gateway (8 lines) sends paced messages and receives replies. Every real send needs the user's explicit "send".
-3. **Understand**: replies are classified (available, sold, opt-out, price, photos) and written to Supabase.
-4. **Publish**: clean listings go to the website (Cloudflare Worker) and to Property Finder feeds.
-5. **Remember and improve**: one shared memory should hold facts, preferences and lessons, so every agent starts from what the others already learned. A nightly loop checks answer quality (RAG harness) and proposes improvements.
+The learning loop:
 
-Supabase is the source of truth. Sheets are a mirror for humans.
+1. **Sense the market**: listings and Property Finder data, sheets, WhatsApp groups and 1-on-1 replies, Telegram, client questions on the site, daily price index per compound.
+2. **Record**: Supabase is the source of truth (listings, leads, outreach log, `unified_memory`, `broker_memory_*`).
+3. **Learn**: replies are classified (available, sold, opt-out, price, photos); prices are learned into memory (`price-index`); the Soul digests broker memory (`memory-consolidation`); zero-hit RAG questions are harvested.
+4. **Check itself**: the RAG accuracy gate and run-harness score the answers; `idle-self-improve` proposes fixes.
+5. **Act, with approval**: WhatsApp sends, publishing and fixes still need the user's explicit go-ahead.
+
+What already feeds learning (built): WhatsApp ingest to broker Soul, Telegram to Soul, OpenClaw chat to Soul, price-index, RAG harness, inbox reply classifier. What is not closing the loop is in sections 2 and 3: durable storage is off by default, consolidation is not scheduled, and the gateway link is unverified.
 
 ## 2. Built vs switched on
 
