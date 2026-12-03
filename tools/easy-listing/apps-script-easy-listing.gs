@@ -42,7 +42,7 @@ const CONFIG = {
   DATE_COL_NAME: "تاريخ اخر تواصل",
   PRICE_RENT_MAX: 400000, // 400k EGP ceiling for Rent
   SUPABASE_URL: "https://gaxfqcietzoonlmatiot.supabase.co",
-  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdheGZxY2lldHpvb25sbWF0aW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzg1MjkxNDIsImV4cCI6MjA1NDEwNTE0Mn0.Uf7RkL6n3Z1b6hC3c9yD0w-E8vP7mN4s2xQ1yZ9a0bC",
+  SUPABASE_ANON_KEY: PropertiesService.getScriptProperties().getProperty("SUPABASE_ANON_KEY") || "",
   COLUMNS: {
     TIMESTAMP: 1,      // A
     UNIT_CODE: 2,      // B
