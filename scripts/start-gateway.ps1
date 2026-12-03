@@ -48,6 +48,23 @@ if (-not (Test-Path (Join-Path $gw 'node_modules\@open-wa\wa-automate'))) {
   if ($LASTEXITCODE -ne 0) { Write-Host 'STOP: npm install failed (see messages above, often disk space or network).' -ForegroundColor Red; return }
 } else { Write-Host 'Already installed.' }
 
+Write-Host '=== 5b. zstd (needed by @open-wa/wa-automate) ===' -ForegroundColor Cyan
+# open-wa loads session-sync -> simple-zstd, which throws "Can not access zstd!"
+# at require time when the zstd command is not on PATH. The Docker image
+# already installs it; on Windows install it once with winget.
+if (-not (Get-Command zstd.exe -ErrorAction SilentlyContinue)) {
+  if (Get-Command winget -ErrorAction SilentlyContinue) {
+    Write-Host 'zstd not found. Installing with winget (one time)...'
+    winget install -e --id Meta.Zstandard --accept-source-agreements --accept-package-agreements
+    $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')
+  }
+  if (-not (Get-Command zstd.exe -ErrorAction SilentlyContinue)) {
+    Write-Host 'STOP: zstd is still missing. Run:  winget install -e --id Meta.Zstandard   then open a NEW PowerShell window and run this script again.' -ForegroundColor Red
+    return
+  }
+}
+Write-Host 'zstd found.'
+
 Write-Host '=== 6. Starting gateway on port 2785 ===' -ForegroundColor Cyan
 $inUse = Get-NetTCPConnection -LocalPort 2785 -State Listen -ErrorAction SilentlyContinue
 if ($inUse) { Write-Host 'Port 2785 is already in use: a gateway may already be running. Open http://localhost:2785' -ForegroundColor Yellow; return }
