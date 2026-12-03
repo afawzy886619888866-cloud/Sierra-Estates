@@ -16,7 +16,8 @@
     "test": "node scripts/ensure-snapshot.mjs && jest --testPathPatterns=__tests__",
     "test:ci": "node scripts/ensure-snapshot.mjs && jest --ci --coverage --forceExit --maxWorkers=2 --testPathPatterns=__tests__",
     "build:cf": "node scripts/ensure-snapshot.mjs && next build --webpack && opennextjs-cloudflare build --skipNextBuild --minify",
-    "preview:cf": "opennextjs-cloudflare preview"
+    "preview:cf": "opennextjs-cloudflare preview",
+    "deploy:cf": "pnpm run build:cf && wrangler deploy"
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.62",

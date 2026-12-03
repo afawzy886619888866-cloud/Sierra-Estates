@@ -25,8 +25,14 @@ This project employs a multi-agent modular architecture. Each agent has specific
   - Dispatch tasks to Stage-9 Closer and OpenClaw.
 
 ## 4. Deployment & Infrastructure Agent
+<<<<<<< HEAD
 - **Role**: CI/CD, Cloudflare Workers, and Supabase Database & Vector Operations.
 - **Responsibilities**:
   - Deploy the unified Cloudflare Worker through the repository's GitHub Actions workflow.
+=======
+- **Role**: Cloudflare Workers CI/CD and Supabase Database & Vector Operations.
+- **Responsibilities**:
+  - Maintain the gated Cloudflare Workers production deployment.
+>>>>>>> origin/backup/vercel-removal-wip-20261128
   - Apply and validate Supabase PostgreSQL schemas, pgvector indexes, and RLS policies.
   - Run smoke tests and regression checks.

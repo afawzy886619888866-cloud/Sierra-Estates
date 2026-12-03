@@ -7,6 +7,8 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 const generatedDirectories = [
   '.next',
+  'apps/sierra-estates-realty/.open-next',
+  'apps/sierra-estates-realty/.wrangler',
   '.turbo',
   'node_modules',
   'dist',

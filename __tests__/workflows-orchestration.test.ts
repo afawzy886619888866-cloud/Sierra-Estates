@@ -25,7 +25,11 @@ describe('Multi-Agent Workflows & Orchestration Pipelines Test Suite', () => {
     });
 
     it('should execute 3-stage Debug Workflow (Archaeologist -> Debugger -> Tester)', async () => {
+<<<<<<< HEAD
       const results = await workflows.runDebugWorkflow('Fix Cloudflare 429 Deployment Collision');
+=======
+      const results = await workflows.runDebugWorkflow('Fix Cloudflare Worker deployment failure');
+>>>>>>> origin/backup/vercel-removal-wip-20261128
       expect(results).toHaveLength(3);
       expect(results[0].agentName).toBe('code-archaeologist');
       expect(results[1].agentName).toBe('debugger');

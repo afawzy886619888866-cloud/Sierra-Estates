@@ -41,7 +41,11 @@ describe('Backend Services, Cloud Functions & APIs Test Suite', () => {
 
   describe('Cron Bridge Handlers Contract', () => {
     it('should schedule night + morning dispatch windows in GitHub Actions and pin the job registry', () => {
+<<<<<<< HEAD
       // The scheduling contract lives in .github/workflows/automations.yml,
+=======
+      // Scheduled work is dispatched by .github/workflows/automations.yml,
+>>>>>>> origin/backup/vercel-removal-wip-20261128
       // which calls the Phase 11 dispatcher (see
       // apps/sierra-estates-realty/app/api/cron/dispatch/[job]/route.ts)
       // with the same Bearer CRON_SECRET contract over the job

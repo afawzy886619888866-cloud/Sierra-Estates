@@ -125,10 +125,16 @@ describe('filterAdminCandidates', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('cloudflareArmCommands', () => {
+<<<<<<< HEAD
   it('embeds the chat id and covers env add, redeploy and re-check', () => {
     const lines = cloudflareArmCommands(-100123456);
     expect(lines[0]).toContain('TELEGRAM_ADMIN_CHAT_ID');
     expect(lines[0]).toContain('GitHub Actions/Cloudflare secrets');
+=======
+  it('embeds the chat id and covers secrets, redeploy and re-check', () => {
+    const lines = cloudflareArmCommands(-100123456);
+    expect(lines[0]).toContain('Add TELEGRAM_ADMIN_CHAT_ID to GitHub Actions secrets');
+>>>>>>> origin/backup/vercel-removal-wip-20261128
     expect(lines[0]).toContain('-100123456');
     expect(lines[1]).toContain('deploy-cloudflare.yml');
     expect(lines[2]).toContain('check-live-services');

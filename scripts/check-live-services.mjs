@@ -19,7 +19,11 @@
  * (read-only, no secret values ever leave the server). Production gates that
  * route behind x-sbr-secret-key — set SBR_SECRET_KEY locally to probe
  * authenticated. Local environment variables are checked presence-only so
+<<<<<<< HEAD
  * the same tool doubles as a live-production pre-flight.
+=======
+ * the same tool doubles as a Cloudflare Workers deployment pre-flight.
+>>>>>>> origin/backup/vercel-removal-wip-20261128
  *
  * Deep probes (§21: presence is NOT validity):
  *   ① When authenticated, the tool also POSTs a one-word query to
@@ -44,6 +48,7 @@ const BASE_URL = (urlArg ? urlArg.slice(6) : process.env.LIVE_APP_URL || 'https:
 
 const ARM_INSTRUCTIONS = {
   GOOGLE_GENAI_API_KEY:
+<<<<<<< HEAD
     'set GOOGLE_GENAI_API_KEY in GitHub Actions/Cloudflare secrets   # AI Studio key (AIza…) — then redeploy Cloudflare',
   SUPABASE_SERVICE_ROLE_KEY:
     'set SUPABASE_SERVICE_ROLE_KEY in GitHub Actions/Cloudflare secrets   # server-only — never NEXT_PUBLIC_*',
@@ -53,6 +58,17 @@ const ARM_INSTRUCTIONS = {
     'set TELEGRAM_CHAT_ID in GitHub Actions/Cloudflare secrets   # listings channel',
   TELEGRAM_ADMIN_CHAT_ID:
     'set TELEGRAM_ADMIN_CHAT_ID in GitHub Actions/Cloudflare secrets   # internal ops chat',
+=======
+    'Add GOOGLE_GENAI_API_KEY to GitHub Actions secrets; Deploy Cloudflare syncs it to the Worker.',
+  SUPABASE_SERVICE_ROLE_KEY:
+    'Add SUPABASE_SERVICE_ROLE_KEY to GitHub Actions secrets; keep it server-only.',
+  TELEGRAM_BOT_TOKEN:
+    'Add TELEGRAM_BOT_TOKEN to GitHub Actions secrets; Deploy Cloudflare syncs it to the Worker.',
+  TELEGRAM_CHAT_ID:
+    'Add TELEGRAM_CHAT_ID to GitHub Actions secrets; Deploy Cloudflare syncs it to the Worker.',
+  TELEGRAM_ADMIN_CHAT_ID:
+    'Add TELEGRAM_ADMIN_CHAT_ID to GitHub Actions secrets; Deploy Cloudflare syncs it to the Worker.',
+>>>>>>> origin/backup/vercel-removal-wip-20261128
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -211,7 +227,11 @@ function printService(name, { armed, detail, missing }) {
   console.log(`  ${badge} ${name}`);
   if (detail) console.log(`      ${detail}`);
   for (const key of missing) {
+<<<<<<< HEAD
     console.log(`      → set: ${ARM_INSTRUCTIONS[key] ?? `set ${key} in GitHub Actions/Cloudflare secrets`}`);
+=======
+    console.log(`      → set: ${ARM_INSTRUCTIONS[key] ?? `Add ${key} to GitHub Actions secrets and run Deploy Cloudflare`}`);
+>>>>>>> origin/backup/vercel-removal-wip-20261128
   }
 }
 
@@ -362,11 +382,16 @@ async function main() {
     });
   }
 
+<<<<<<< HEAD
   console.log('\n─ Arming runbook (Cloudflare) ───────────────────────────────────');
   console.log('  pnpm deploy:check:env                               # verify production secrets');
+=======
+  console.log('\n─ Arming runbook (Cloudflare Workers) ────────────────────────────────');
+  console.log('  GitHub Actions → Deploy Cloudflare (syncs configured worker secrets)');
+>>>>>>> origin/backup/vercel-removal-wip-20261128
   for (const line of Object.values(ARM_INSTRUCTIONS)) console.log(`  ${line}`);
-  console.log('  # after the last env add:');
-  console.log('  pnpm deploy:prod                                   # rebuild with secrets');
+  console.log('  # deploy after runtime secrets are configured:');
+  console.log('  pnpm deploy:prod                                   # local code deployment; does not sync secrets');
   console.log('  pnpm gazetteer:sync                                # arm map pins in public.compounds');
   console.log('  pnpm embeddings:generate                           # 768-dim vectors for listings');
   console.log('  pnpm live:status                                   # re-run this check — all 🟢');

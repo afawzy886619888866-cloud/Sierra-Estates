@@ -3,7 +3,7 @@ import urllib.request, json, yaml, jsonschema
 req = urllib.request.urlopen('https://json.schemastore.org/github-workflow.json')
 schema = json.loads(req.read().decode('utf-8'))
 
-with open('.github/workflows/deploy-vercel.yml', 'r', encoding='utf-8') as f:
+with open('.github/workflows/deploy-cloudflare.yml', 'r', encoding='utf-8') as f:
     text = f.read()
 
 text = text.replace('\non:\n', '\n"on":\n')

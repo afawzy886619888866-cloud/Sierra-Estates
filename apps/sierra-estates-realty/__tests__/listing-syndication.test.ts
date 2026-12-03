@@ -191,13 +191,38 @@ describe('upsertListingInSupabase', () => {
 });
 
 describe('triggerPropertyFinderFeed', () => {
+<<<<<<< HEAD
   it('reports the operator command instead of spawning a child process', () => {
+=======
+  const originalNodeEnv = process.env.NODE_ENV;
+
+  afterEach(() => {
+    if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = originalNodeEnv;
+    jest.restoreAllMocks();
+  });
+
+  it('reports the operator command on production runtimes', () => {
+    process.env.NODE_ENV = 'production';
+>>>>>>> origin/backup/vercel-removal-wip-20261128
     const result = triggerPropertyFinderFeed();
     expect(result.triggered).toBe(false);
     expect(result.mode).toBe('unavailable');
     expect(result.note).toContain('generate-photos-propertyfinder-feed.mjs');
     expect(result.note).toContain('Run:');
   });
+<<<<<<< HEAD
+=======
+
+  it('reports unavailable when the script is not reachable from cwd', () => {
+    process.env.NODE_ENV = 'test';
+    jest.spyOn(fs, 'existsSync').mockReturnValue(false);
+    const result = triggerPropertyFinderFeed();
+    expect(result.triggered).toBe(false);
+    expect(result.mode).toBe('unavailable');
+    expect(result.note).toContain('Run:');
+  });
+>>>>>>> origin/backup/vercel-removal-wip-20261128
 });
 
 describe('appendListingToOwnersRentMaster', () => {

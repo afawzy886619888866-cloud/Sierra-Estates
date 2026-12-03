@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+<<<<<<< HEAD
 # ============================================================
 # Sierra Estates — Canonical Production Deploy Script
 # Authoritative Stack: Supabase (PostgreSQL/Storage/Auth) + Cloudflare Workers
@@ -55,3 +56,14 @@ echo "  Authoritative Backend: Supabase (https://gaxfqcietzoonlmatiot.supabase.c
 echo "  Live Client URL:       https://sierra-estates.net"
 echo "  Live Admin URL:        https://admin.sierra-estates.net"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+=======
+# Validate the repository, then deploy the unified Cloudflare Worker.
+# Cloudflare credentials and runtime secrets must already be configured by the operator.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+pnpm check:backend
+pnpm check:public-env
+pnpm deploy:check
+pnpm deploy:prod
+>>>>>>> origin/backup/vercel-removal-wip-20261128

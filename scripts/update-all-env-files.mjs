@@ -182,7 +182,11 @@ upsertEnvFile('workflows/.env', [
   'SUPABASE_SERVICE_ROLE_KEY',
 ]);
 
+<<<<<<< HEAD
 // 8. apps/agents/whatsapp-multi-session/.env
+=======
+// 7. apps/agents/whatsapp-multi-session/.env
+>>>>>>> origin/backup/vercel-removal-wip-20261128
 upsertEnvFile('apps/agents/whatsapp-multi-session/.env', [
   'WHATSAPP_GATEWAY_PORT',
   'OPENWA_ADMIN_API_KEY',

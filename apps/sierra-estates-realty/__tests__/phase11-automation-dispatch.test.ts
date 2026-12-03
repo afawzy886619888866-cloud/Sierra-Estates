@@ -297,6 +297,14 @@ describe('/api/cron/dispatch/[job]', () => {
 
 // ─── Scheduling contracts ────────────────────────────────────────────────────
 describe('scheduling configuration (Phase 11)', () => {
+<<<<<<< HEAD
+=======
+    it('uses the unified Cloudflare Worker configuration for the app', () => {
+        const config = readFileSync(join(APP_DIR, 'wrangler.jsonc'), 'utf8');
+        expect(config).toContain('\"name\": \"sierra-estates\"');
+    });
+
+>>>>>>> origin/backup/vercel-removal-wip-20261128
     it('has the canonical GitHub Actions scheduler with per-target schedules and retries', () => {
         const workflow = readFileSync(join(REPO_ROOT, '.github', 'workflows', 'automations.yml'), 'utf8');
         // Hourly WhatsApp drain, the two daily windows, the daily lead sync.

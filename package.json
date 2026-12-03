@@ -72,6 +72,7 @@
     "audit:arc3": "node scripts/arc3-auditor.mjs",
     "briefing:daily": "tsx scripts/generate-daily-briefing.ts",
     "deploy:check": "tsx scripts/verify-deploy-readiness.ts",
+    "deploy:prod": "pnpm --filter sierra-estates-client-page run deploy:cf",
     "deploy:check:env": "node scripts/verify-env-readiness.mjs",
     "env:push": "node scripts/setup-github-secrets.js",
     "cline:check": "node scripts/run-cline-task.mjs --check",

@@ -35,7 +35,7 @@ contacted_online = [p for p in online_phones.values() if p['contact_date']]
 print(f'Rows in Online Sheet with Contact Date written: {len(contacted_online)}')
 
 # 2. Inspect Local Master Sheet
-wb = openpyxl.load_workbook(r'H:\last\Main\SE-Vercel-deploy-main\data\Sierra_Estates_Unified_Master_Inventory.xlsx', read_only=True)
+wb = openpyxl.load_workbook(r'H:\Sierra Estates\data\Sierra_Estates_Unified_Master_Inventory.xlsx', read_only=True)
 ws = wb['Direct_Owners']
 local_rows = list(ws.iter_rows(values_only=True))
 local_headers = local_rows[0]
