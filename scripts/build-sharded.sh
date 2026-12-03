@@ -29,22 +29,31 @@ if ! bash ../../scripts/tsc-shard-run.sh; then
 fi
 
 echo "── phase 3: next build compile ──"
-COMPILE_CAP="${SE_BUILD_COMPILE_HEAP:-2800}"
-if ! node --max-old-space-size="$COMPILE_CAP" node_modules/next/dist/bin/next build --webpack --experimental-build-mode compile; then
-  echo "compile FAILED (exit $?)"
+# 1700 default: the webpack module-graph pass fits a 4 GB cgroup at this cap
+# (2800/2300 get SIGKILLed by the kernel OOM killer); larger hosts can raise
+# it via SE_BUILD_COMPILE_HEAP for less GC pressure.
+COMPILE_CAP="${SE_BUILD_COMPILE_HEAP:-1700}"
+node --max-old-space-size="$COMPILE_CAP" node_modules/next/dist/bin/next build --webpack --experimental-build-mode compile
+COMPILE_RC=$?
+if [ "$COMPILE_RC" -ne 0 ]; then
+  # 137 = SIGKILL: the kernel OOM killer took the process — lower the heap
+  # caps or build on a larger host. Other codes are ordinary build errors.
+  echo "compile FAILED (exit $COMPILE_RC)"
   exit 1
 fi
 
 echo "── phase 4: next build generate ──"
 GENERATE_CAP="${SE_BUILD_GENERATE_HEAP:-2400}"
-if ! node --max-old-space-size="$GENERATE_CAP" node_modules/next/dist/bin/next build --webpack --experimental-build-mode generate; then
+node --max-old-space-size="$GENERATE_CAP" node_modules/next/dist/bin/next build --webpack --experimental-build-mode generate
+GENERATE_RC=$?
+if [ "$GENERATE_RC" -ne 0 ]; then
   # Next 16.4.3 quirk: the generate finalizer renames proxy.js -> middleware.js
   # which compile already emitted — the artifact set is complete in that case.
   if [ -f .next/BUILD_ID ] && [ -f .next/export-marker.json ] && [ -f .next/prerender-manifest.json ]; then
-    echo "generate exited non-zero but the artifact set is complete — known Next 16.4.3 finalizer rename quirk."
+    echo "generate exited non-zero ($GENERATE_RC) but the artifact set is complete — known Next 16.4.3 finalizer rename quirk."
     exit 0
   fi
-  echo "generate FAILED (exit $?)"
+  echo "generate FAILED (exit $GENERATE_RC)"
   exit 1
 fi
 
