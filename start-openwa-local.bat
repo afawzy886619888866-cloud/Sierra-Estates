@@ -35,7 +35,7 @@ echo [INFO] Docker not detected. Checking Node.js for direct execution...
 where node >nul 2>&1
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] Neither Docker nor Node.js was found!
-    echo Please install Docker Desktop (https://www.docker.com) OR
+    echo Please install Docker Desktop ^(https://www.docker.com^) OR
     echo Node.js v20/v22 (https://nodejs.org) to run OpenWA locally.
     pause
     exit /b 1
