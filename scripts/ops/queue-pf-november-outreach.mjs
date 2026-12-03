@@ -68,18 +68,12 @@ function normalizeEgyptPhone(raw) {
   return null;
 }
 
-function buildFirstMessage(clientName) {
-  const greeting = clientName && !/^whatsapp|^unknown|^lead/i.test(clientName)
-    ? `مساء الخير يا فندم (${clientName})، مع حضرتك ليلى من Sierra Estates 🌿`
-    : 'مساء الخير يا فندم، مع حضرتك ليلى من Sierra Estates 🌿';
+// Exact owner-approved auto-reply (2026-12-03) — do not edit the wording.
+const CLIENT_FIRST_MESSAGE =
+  'مساء الخير يا فندم، تم التواصل مع المالك للتأكيد إن الوحدة متاحة بإذن الله وهيتم الرد على حضرتك في أقرب وقت. وأستأذنك برضه تقول لنا طلب حضرتك إيه تحديدًا وإحنا بنقدر إن إحنا نجيب لك أفضل حاجة موجودة في الماركت على حسب اختيارك بالضبط وعلى حسب احتياجك.';
 
-  return (
-    `${greeting}\n` +
-    `جاري التواصل مع المالك للتأكد من توافر الوحدة، وأستأذن حضرتك تقول لي حابب تبدأ من إمتى؟\n\n` +
-    `وكمان لو سجلت طلبك بالضبط على صفحتنا:\n` +
-    `${SITE_URL}/ar/request\n` +
-    `هتاخد خصم 25% على عمولة الخدمة، والـ AI عندنا هيختار لك أفضل وحدة بأفضل قيمة في التجمع الخامس من مخزون مجمع بالتعاون مع أكتر من 300 شركة عقارية و1000 بروكر.`
-  );
+function buildFirstMessage() {
+  return CLIENT_FIRST_MESSAGE;
 }
 
 async function sbFetch(urlPath, init = {}) {

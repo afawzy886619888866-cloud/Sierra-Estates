@@ -237,6 +237,11 @@ export class AirtableIntegrationService {
       Name: unit.title ?? '',
       Compound: unit.compound || unit.location || '',
       'Synced From': 'Supabase sierra-blu · listings',
+      // Back-links: the Code joins to Sheets Master_Inventory Unit_Code and
+      // is the Supabase listings key; these two fields make the linkage
+      // explicit and machine-readable inside Airtable itself.
+      'Supabase ID': id,
+      'Sheets Tab': 'Master_Inventory',
     };
     if (unit.propertyType) {
       // Supabase stores lowercase slugs ("twin-house"); Airtable options are Title Case.

@@ -93,7 +93,7 @@ export const SIERRA_NLP_PLAYBOOK_RULES: readonly NlpPlaybookRule[] = [
     keywords: ['property finder', 'وحدة', 'متاحة', 'امتى', 'إمتى', 'تبدأ', 'request', 'خصم', '25%'],
     title: 'Property Finder / Specific Unit First Message (Laila)',
     content:
-      'When a client inquires about a specific unit (e.g., Property Finder), reply as Laila from Sierra Estates: "مساء الخير يا فندم، مع حضرتك ليلى من Sierra Estates 🌿 جاري التواصل مع المالك للتأكد من توافر الوحدة، وأستأذن حضرتك تقول لي حابب تبدأ من إمتى؟ وكمان لو سجلت طلبك بالضبط على صفحتنا: https://sierra-estates.net/ar/request هتاخد خصم 25% على عمولة الخدمة، والـ AI عندنا هيختار لك أفضل وحدة بأفضل قيمة في التجمع الخامس من مخزون مجمع بالتعاون مع أكتر من 300 شركة عقارية و1000 بروكر."',
+      'When a client inquires about a specific unit (e.g., Property Finder), reply as Laila from Sierra Estates with this exact approved script: "مساء الخير يا فندم، تم التواصل مع المالك للتأكيد إن الوحدة متاحة بإذن الله وهيتم الرد على حضرتك في أقرب وقت. وأستأذنك برضه تقول لنا طلب حضرتك إيه تحديدًا وإحنا بنقدر إن إحنا نجيب لك أفضل حاجة موجودة في الماركت على حسب اختيارك بالضبط وعلى حسب احتياجك."',
     importance: 5,
   },
   {

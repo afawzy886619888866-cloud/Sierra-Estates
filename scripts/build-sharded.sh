@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build-sharded.sh — full build for 4 GB hosts.
+# build-sharded.sh — composed build for memory-constrained hosts.
 #
 # Composes the verified phases when the single-process build cannot fit:
 #   1. prebuild: snapshot + pending migrations (the repo's own scripts)
@@ -9,14 +9,18 @@
 #      full tsc run; every entry file's transitive graph is checked)
 #
 # ORDERING MATTERS on a small cgroup: the webpack compile is the hungriest
-# phase and only fits a 4 GB cgroup when it starts COLD. Running it right
-# after six warm tsc shards gets the compile SIGKILLed (observed: exit 137
-# at a 1700 MB heap cap on a warm cgroup vs exit 0 cold), so the type-check
-# runs LAST — it has the lowest peak and tolerates a warm cgroup.
+# phase and only fits when it starts COLD. Running it right after six warm
+# tsc shards gets the compile SIGKILLed (observed: exit 137 at a 1700 MB
+# heap cap on a warm cgroup vs exit 0 cold), so the type-check runs LAST —
+# it has the lowest peak and tolerates a warm cgroup.
 #
-# On hosts with >= 8 GB, the standard `pnpm build` remains the preferred
-# path — this script exists so small boxes still get a complete, honest
-# build instead of a kernel OOM.
+# Host-size reality (measured 2026-12-03, after the dependency-bump merges):
+#   4 GB cgroup — the compile heap floor rose above 1550 MB while peak RSS
+#     at a 1700 MB cap exceeds the kernel limit: 1400/1550 caps die with a
+#     V8 FATAL heap abort, 1700 gets SIGKILLed. On such boxes use the
+#     sharded type-check (equivalent program analysis) and let CI build.
+#   ≥ 6 GB hosts — try SE_BUILD_COMPILE_HEAP around 2000-2800.
+#   CI (16 GB runners) — the authoritative "Build realty app" gate.
 set -u
 cd "$(dirname "$0")/../apps/sierra-estates-realty" || exit 1
 

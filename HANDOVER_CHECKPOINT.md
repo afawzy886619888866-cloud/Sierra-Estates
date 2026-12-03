@@ -1,0 +1,76 @@
+# HANDOVER CHECKPOINT — Sierra Estates
+**Date:** 2026-12-03 · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
+
+> `H:\Sierra Estates` (the Windows workspace) is NOT readable from this Linux sandbox. Everything below was executed against the GitHub repo, which is the source of truth that CI deploys. Any unpushed local-only files on `H:\` were never visible to this run — push them (or paste their content) if you want them audited.
+
+## ✅ DONE (this session)
+
+### Module 1 — Git alignment & hygiene
+- Local `main` aligned with `origin/main` (was stale after one-shot-URL pushes); tree clean.
+- `.gitignore` hardened: Google/cloud service-account JSON patterns (`*service-account*.json`, `*firebase-adminsdk*.json`, `*-sa.json`, …) — commit `8a387deb7`. No tracked file matched (verified).
+- Credential-pattern sweep over tracked files: clean (no ghp_/AKIA/service-account JSON/PEM keys).
+- Merged 7 CI-green PRs into `main`: #159 (perf: cache public inventory pages), #154 lenis, #153 opentelemetry/sdk-node, #152 aws-sdk/client-ec2, #151 cloudflare/computer, #150 arizeai/openinference, #148 splinetool/react-spline. All had "Realty app + packages · Type-check + Lint + Test + Build: success" on their heads.
+- NOT merged (deliberate): #149 (@react-three/fiber — now has merge conflicts; dependabot will rebase), #156 (draft; author says "Do not merge before review"), #158 (mergeability still computing).
+- `infra/k8s/secret.yaml` + `scripts/setup-github-secrets.js` audited: placeholders/zero-exposure only.
+
+### Module 2 — Cleanup, completion, wiring
+- Deleted 4 stale/dead Python forks: `scripts/python/{bot-implementation, api-integration, system-prompt-deployment, send_garden_owners-broadcast}.py`. Canonical implementations live in `apps/agents/sierra-estates-bot/` (newer, complete, loads real inventory).
+- Ported PII redaction (`_redact_phone`/`_redact_email`/`_sanitize_lead_summary`) from the deleted fork into the canonical `sierra_estates_bot_implementation.py`; the demo tail no longer dumps raw lead JSON.
+- Removed unused client-bundle export `PROPERTY_FINDER_ENV_VARS_EXAMPLE` from `packages/agents/src/pf-hooks-routes.ts` (shipped server env-var NAMES incl. `SUPABASE_SERVICE_ROLE_KEY` into 'use client' code).
+- `deploy/wrangler.jsonc`: comment claimed deployment by a "legacy" matrix role that no workflow references — corrected to "NOT auto-deployed; manual only".
+- `docs/PYTHON_SCRIPTS.md` rewritten: removed nonexistent `firestore-exporter.py` + deleted forks; documents the Supabase env contract (scripts were migrated off Firestore long ago).
+- Webhook `.well-known/workflow/v1/webhook/[token]/route.js` TODO: that entire tree is untracked by design (own `.gitignore` with `*`, runtime-generated, `resumeWebhook` exists nowhere in the repo) — nothing to fix in tracked code.
+
+### Module 3 — Cloudflare & Supabase (no live mutation)
+- Cloudflare: `apps/sierra-estates-realty/wrangler.jsonc` consistent with the OpenNext deploy workflow; no committed secrets; secrets synced via `wrangler secret bulk`. Legacy `deploy/wrangler.jsonc` annotated (see Module 2).
+- Key separation: `SUPABASE_SERVICE_ROLE_KEY` only in server-only modules (`lib/server`, `app/api`, `packages/db`, server CLIs); the one client-file mention is now removed (Module 2). `writeClient()` in `packages/db` uses the service-role admin client — RLS policies are safe for the admin console.
+- **NEW migration `supabase/migrations/20261203_058_security_hardening_rls.sql`** (file only — NEVER applied to any live DB here):
+  1. `rpc_update_unit_field` (SECURITY DEFINER, previously callable by ANON) now gated by `is_staff() OR service_role` + `REVOKE EXECUTE FROM PUBLIC`. No app code calls it (verified) — tightening breaks nothing.
+  2. `agent_llm_providers` / `agent_llm_usage_log` (created with ZERO RLS in migration 053 — anon could rewrite `base_url` and hijack the worker's LLM calls): RLS enabled + service-role-only policies.
+  3. RLS-enforcement sweep: `map_sheet_entries`, `viewing_feedback`, `unified_memory`, `agent_executions` (idempotent).
+- `supabase/schema.sql` mirrored: RPC auth gate + REVOKE/GRANT, RLS sweep, and `uq_listings_dupe_check_hash` unique index (was migration-013-only drift).
+
+### Module 4 — Scraping, normalization, dedup (dry-run evidence)
+- Audit confirmed the 2 layers: exact `Unit_Code` (DB unique index + AddListingPipeline code preservation) and composite fingerprint with tolerance (phone|compound|type|±5% area bucket, ±5% price drift → `update_in_place`, else `PRICE_OUT_OF_BAND` DQE flag).
+- Executable dry-run (mock data, no network): AR compound `ميفيدا` == EN `Mivida`, phone `01001234567` == `+201001234567`, area 200→204 and price 8.0M→8.15M → `duplicate:true, update_in_place, drift 0.0187`; price 12M → `PRICE_OUT_OF_BAND, drift 0.5`. All as designed.
+- gspread: not used anywhere (N/A). Python Google API code is Calendar-only; single-shot failures noted as REMAINING polish.
+
+### Module 5 — Owners DM pipeline, auto-reply, consolidation, Airtable
+- **Auto-reply text** set EXACTLY as directed in both carriers: `lib/services/NlpMemoryService.ts` (`nlp:lifecycle:pf_first_message`) and `scripts/ops/queue-pf-november-outreach.mjs` (`buildFirstMessage()` → `CLIENT_FIRST_MESSAGE` const, marked do-not-edit).
+- **`scripts/ops/owners-dm-scan.mjs`** (NEW, READ-ONLY): scans WhatsApp chat exports — individual chats only (group detection: system markers + ≥3 senders), window `2026-06-01 → 2026-12-03` (`--from/--to`), targets contact names containing `اونر`/`owner` (any position, case-insensitive) + unlabelled direct owners (parse-engine `isDirectOwner`), normalizes phones (`01xxxxxxxxx`/`+201xxxxxxxxx`/`00201…` → `+20…`), extracts latest unit evidence, matches against inventory (JSON file or read-only Supabase lookup on `owners.primary_mobile`), emits `{updates: [update_unit_status + Master_Inventory row plan], newOwners: [مالك جديد + Owners Master row]}`. **Self-test: 11/11 checks. End-to-end dry-run on mock export files: exit 0.**
+- **`app/api/admin/owners-dm`** (NEW): GET owners mirror; POST applies a validated report (≤500 entries, E164 phone validation, only `Master_Inventory`/`Unit_Code` + `Owners Master` writes, string caps) through Supabase `owners` upsert (on `primary_mobile`) + Sheets V4. Auth: same guard as `/api/sync/airtable` (admin or service secret).
+- **`app/admin/views/OwnersConsoleView.tsx`** (NEW) + `AdminPortal.tsx` wired (4 touch points: label, nav, switch case, secondary nav) + views index export. Bilingual EN/AR. Sections: owners table (Supabase), apply-report (paste JSON), Airtable showcase (config check + export owner units with photos).
+- **Airtable back-links**: `unitToAirtableFields` now emits `Supabase ID` + `Sheets Tab: Master_Inventory` alongside the `Code` join key (photos + owner-scoping + upsert-on-Code already existed).
+- **`scripts/ops/sheets-consolidation-plan.mjs`** (NEW, READ-ONLY): classifies tabs (masters keep / owner-status tabs → merge into `Owners Master` / legacy inventory → `Master_Inventory` / unknown → archive-review, NEVER delete), live metadata read via service-account JWT (readonly scope) or `--tabs-from` mock. **Self-test: 6/6; mock run OK; unconfigured exit 2.**
+
+### Module 6 — Verification (see "Verification matrix" below)
+- Python: `py_compile` OK on all agent + utility scripts; `pytest scripts/python/test_lead_scorer.py`: **44/44**.
+- Jest (touched-area suites: admin-portal-extended, phase13-security-sweep, layla-opt-out-guard, partner-access, no-fabrication-routes): **96/96**.
+- ESLint on all new/edited TS files: exit 0.
+
+## 🔍 Verification matrix (final state)
+| Gate | Result |
+|---|---|
+| ESLint (changed files) | ✅ 0 |
+| Jest (affected suites) | ✅ 96/96 + 44/44 pytest |
+| Sharded type-check (`scripts/tsc-shard-run.sh`) | ✅ ALL 6 SHARDS OK, exit 0 (774 entry files, exit-code verdicts) |
+| Full local build (`build-sharded.sh`) | ⚠️ compile no longer fits this 4 GB sandbox AFTER the 7 dependency merges: 1400/1550 MB caps → V8 FATAL heap abort, 1700 → kernel SIGKILL (exit 137). Environment limit, not a code defect — every merged PR and both earlier pushes passed "Build realty app: success" on CI's 16 GB runners. Script header documents the measured host-size guidance. |
+| Upstream CI on this commit | verified after push (see final report) |
+
+## ⏳ REMAINING (exact next steps)
+
+1. **Run the DM scan on REAL data (the only Module 5 piece that needs your machine):**
+   - Export individual chats from the phone (WhatsApp → chat → ⋮ → Export chat, no media) into one folder, e.g. `H:\Sierra Estates\dm-exports\` (the scanner parses the standard `.txt` export format; USB/MTP transfers land the same files — mobile-first per directive).
+   - `node scripts/ops/owners-dm-scan.mjs --dir H:\Sierra Estates\dm-exports --out data/owners-dm-scan-report.json`
+   - Optional pre-step for inventory matching: export units with owner phones to JSON (`unit_code`, `owner_phone`, `status`) and pass `--inventory units.json`, or set `SUPABASE_URL` + `SUPABASE_ANON_KEY` and add `--supabase-lookup` (read-only).
+   - Review `data/owners-dm-scan-report.json`, then open **Admin → Owners & Inventory Console → paste report → Apply** (writes Supabase owners + Owners Master + Master_Inventory statuses through the auth-guarded route), or `POST /api/admin/owners-dm` with `X-SBR-SECRET-KEY`.
+   - DM/cursor progress: **0 of N real chats scanned — the scanner is built and self-tested, but no real chat data exists in this sandbox.**
+2. **Sheets consolidation (live):** with `GOOGLE_SERVICE_ACCOUNT_KEY` + `GOOGLE_SHEET_ID` env, run `node scripts/ops/sheets-consolidation-plan.mjs` → review `data/sheets-consolidation-plan.json` → apply manually tab-by-tab (the planner deliberately never writes).
+3. **Migration 058:** deploy normally (the Supabase pipeline applies pending migrations). It is non-destructive but locks anon out of `rpc_update_unit_field` and the LLM router tables — the admin window (service role) is unaffected.
+4. **PR queue:** #149 (rebases itself), #156 (await its author's review), #158 (mergeability pending). The failing dependabot "cross-spawn/terser/ws" updater run is a root-lockfile conflict — it self-heals as bumps land.
+5. **Production dispatch health (pre-existing):** Automations workflow intermittently fails on `sierra-estates.net` — CloudFront 403 blocks (sync-listings/sync-leads), Google 401 (sync-master-sheet), and `BROKER_INBOX_SHEET_ID is not configured`. Fix prod creds/WAF when convenient.
+6. **Polish (LOW):** dual compound gazetteers (parse-engine 26 entries vs compound-canonical 86 aliases); Google Calendar python code has no retry/backoff; `new-cairo-market-stats.ts` static placeholder figures; workflow-script.ts admin skeleton TODOs (the real workflow engine lives elsewhere).
+7. **Rotate the GitHub token** you shared in chat (used for this session's pushes).
+
+## ▶️ Continuation prompt
+> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. First read that file, then verify CI on `origin/main` is green. The DM scan pipeline (`scripts/ops/owners-dm-scan.mjs`) is built and self-tested but has NOT run on real chats — run it against `H:\Sierra Estates\dm-exports` (individual chats, 2026-06-01→today), review the report, and apply it via the Owners & Inventory Console. Then execute the REMAINING list top-to-bottom, keeping the READ-ONLY-first convention (scanner/planner never write; writes go through auth-guarded admin routes).
