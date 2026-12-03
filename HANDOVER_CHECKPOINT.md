@@ -55,7 +55,7 @@
 | Jest (affected suites) | ✅ 96/96 + 44/44 pytest |
 | Sharded type-check (`scripts/tsc-shard-run.sh`) | ✅ ALL 6 SHARDS OK, exit 0 (774 entry files, exit-code verdicts) |
 | Full local build (`build-sharded.sh`) | ⚠️ compile no longer fits this 4 GB sandbox AFTER the 7 dependency merges: 1400/1550 MB caps → V8 FATAL heap abort, 1700 → kernel SIGKILL (exit 137). Environment limit, not a code defect — every merged PR and both earlier pushes passed "Build realty app: success" on CI's 16 GB runners. Script header documents the measured host-size guidance. |
-| Upstream CI on this commit | verified after push (see final report) |
+| Upstream CI on this commit | ✅ `37c55af65`: CI success — Type-check realty app ✓, Unit tests (realty app, 2,104 tests) ✓, Build realty app ✓; CodeQL + Jira + Deploy-Supabase (chain validation) all success |
 
 ## ⏳ REMAINING (exact next steps)
 
@@ -71,6 +71,11 @@
 5. **Production dispatch health (pre-existing):** Automations workflow intermittently fails on `sierra-estates.net` — CloudFront 403 blocks (sync-listings/sync-leads), Google 401 (sync-master-sheet), and `BROKER_INBOX_SHEET_ID is not configured`. Fix prod creds/WAF when convenient.
 6. **Polish (LOW):** dual compound gazetteers (parse-engine 26 entries vs compound-canonical 86 aliases); Google Calendar python code has no retry/backoff; `new-cairo-market-stats.ts` static placeholder figures; workflow-script.ts admin skeleton TODOs (the real workflow engine lives elsewhere).
 7. **Rotate the GitHub token** you shared in chat (used for this session's pushes).
+
+## 🔁 CI round-trip (valuable convention learned)
+- First push `65792c33c` failed CI: `supabase-migration-mirror.test.ts` — the Cloudflare build bundles SQL only from `apps/sierra-estates-realty/supabase/migrations/` (gitignored dir!), so every root migration must be mirrored byte-identical AND force-added (`git add -f`). 058 initially existed at the root only.
+- Fix commit `37c55af65`: mirror copied + force-added; parity suite 5/5 locally; **CI green on 37c55af65 — Type-check realty app ✓, Unit tests (2,104) ✓, Build realty app ✓, CodeQL ✓** (only the 2 mirror assertions had failed on 65792c33c).
+- Supabase deploy pipeline on push: VALIDATES the migration chain only (058 validated ✓); applying requires a manual workflow dispatch with `dry_run=false` — the live DB was never touched by this session.
 
 ## ▶️ Continuation prompt
 > Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. First read that file, then verify CI on `origin/main` is green. The DM scan pipeline (`scripts/ops/owners-dm-scan.mjs`) is built and self-tested but has NOT run on real chats — run it against `H:\Sierra Estates\dm-exports` (individual chats, 2026-06-01→today), review the report, and apply it via the Owners & Inventory Console. Then execute the REMAINING list top-to-bottom, keeping the READ-ONLY-first convention (scanner/planner never write; writes go through auth-guarded admin routes).
