@@ -3,10 +3,16 @@
 #
 # Composes the verified phases when the single-process build cannot fit:
 #   1. prebuild: snapshot + pending migrations (the repo's own scripts)
-#   2. type-check: scripts/tsc-shard-run.sh (union of shards == the single
+#   2. next build compile phase (webpack, --experimental-build-mode compile)
+#   3. next build generate phase (SSG/page-data)
+#   4. type-check: scripts/tsc-shard-run.sh (union of shards == the single
 #      full tsc run; every entry file's transitive graph is checked)
-#   3. next build compile phase (webpack, --experimental-build-mode compile)
-#   4. next build generate phase (SSG/page-data; fresh lightweight parent)
+#
+# ORDERING MATTERS on a small cgroup: the webpack compile is the hungriest
+# phase and only fits a 4 GB cgroup when it starts COLD. Running it right
+# after six warm tsc shards gets the compile SIGKILLed (observed: exit 137
+# at a 1700 MB heap cap on a warm cgroup vs exit 0 cold), so the type-check
+# runs LAST — it has the lowest peak and tolerates a warm cgroup.
 #
 # On hosts with >= 8 GB, the standard `pnpm build` remains the preferred
 # path — this script exists so small boxes still get a complete, honest
@@ -22,13 +28,7 @@ node scripts/ensure-snapshot.mjs || FAIL=1
 node scripts/apply-pending-migrations.mjs || FAIL=1
 if [ "$FAIL" -eq 1 ]; then { echo "prebuild FAILED"; exit 1; } fi
 
-echo "── phase 2: type-check (sharded) ──"
-if ! bash ../../scripts/tsc-shard-run.sh; then
-  echo "type-check FAILED"
-  exit 1
-fi
-
-echo "── phase 3: next build compile ──"
+echo "── phase 2: next build compile (cold cgroup) ──"
 # 1700 default: the webpack module-graph pass fits a 4 GB cgroup at this cap
 # (2800/2300 get SIGKILLed by the kernel OOM killer); larger hosts can raise
 # it via SE_BUILD_COMPILE_HEAP for less GC pressure.
@@ -42,18 +42,26 @@ if [ "$COMPILE_RC" -ne 0 ]; then
   exit 1
 fi
 
-echo "── phase 4: next build generate ──"
+echo "── phase 3: next build generate ──"
 GENERATE_CAP="${SE_BUILD_GENERATE_HEAP:-2400}"
 node --max-old-space-size="$GENERATE_CAP" node_modules/next/dist/bin/next build --webpack --experimental-build-mode generate
 GENERATE_RC=$?
 if [ "$GENERATE_RC" -ne 0 ]; then
   # Next 16.4.3 quirk: the generate finalizer renames proxy.js -> middleware.js
   # which compile already emitted — the artifact set is complete in that case.
+  # Fall through to the type-check instead of exiting, so a full run still
+  # exercises every phase.
   if [ -f .next/BUILD_ID ] && [ -f .next/export-marker.json ] && [ -f .next/prerender-manifest.json ]; then
     echo "generate exited non-zero ($GENERATE_RC) but the artifact set is complete — known Next 16.4.3 finalizer rename quirk."
-    exit 0
+  else
+    echo "generate FAILED (exit $GENERATE_RC)"
+    exit 1
   fi
-  echo "generate FAILED (exit $GENERATE_RC)"
+fi
+
+echo "── phase 4: type-check (sharded) ──"
+if ! bash ../../scripts/tsc-shard-run.sh; then
+  echo "type-check FAILED"
   exit 1
 fi
 
