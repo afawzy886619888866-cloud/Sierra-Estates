@@ -23,9 +23,15 @@ name: Deploy Cloudflare (Unified · sierra-estates)
 #     any brand-new Cloudflare Worker unless secret `ALLOW_CREATE_NEW_WORKER=true` is set.
 #   - Full 4-endpoint live verification asserting real HTML + healthy `/api/health` + Access on admin.
 
-# Human gate: merging a PR never deploys. A separate authorized manual
-# dispatch is required, and the gate job still verifies CI for the exact SHA.
+# Deploy policy (2026-12-03, owner-approved): a green CI run on `main` deploys
+# automatically (workflow_run). Manual dispatch still works. The gate job still
+# verifies CI for the exact SHA, and runtime secrets are NOT refreshed on
+# automatic deploys (live values are preserved).
 on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       sync_runtime_secrets:
@@ -57,6 +63,8 @@ env:
 jobs:
   gate:
     name: CI gate (production) · audit + block
+    # Automatic path: only a successful CI run on main; other CI runs skip quietly.
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

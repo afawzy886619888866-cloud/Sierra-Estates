@@ -115,6 +115,7 @@ const SLUGS = [
   'number-verifier',
   'owner-feedback-registry',
   'archived-groups-harvest',
+  'nightly-groups-harvest',
   'owners-reply-daily-sweep',
   'github-daily-radar',
   'idle-self-improve',
@@ -172,6 +173,7 @@ const SCRIPTS = {
   'number-verifier': '11-number-verifier/verify.js',
   'owner-feedback-registry': 'lib/owner-feedback-registry.js',
   'archived-groups-harvest': '__builtin_archived_groups_harvest__',
+  'nightly-groups-harvest': '__builtin_archived_groups_harvest__',
   'owners-reply-daily-sweep': '__builtin_owners_reply_daily_sweep__',
   'github-daily-radar': '__builtin_github_daily_radar__',
   'idle-self-improve': '__builtin_idle_self_improve__',
@@ -346,7 +348,10 @@ async function runWorkflow(slug, trigger = 'cron') {
     let exit = null;
     if (scriptRel === '__builtin_archived_groups_harvest__') {
       const gwUrl = (process.env.WHATSAPP_API_URL || 'http://127.0.0.1:2785').replace(/\/+$/, '');
-      const lookbackDays = parseInt(process.env.WF_ARCHIVED_HARVEST_DAYS || '30', 10);
+      // The nightly sweep (23:00 Cairo) reads only the last day; the weekly one reads 30.
+      const lookbackDays = slug === 'nightly-groups-harvest'
+        ? parseInt(process.env.WF_NIGHTLY_HARVEST_DAYS || '1', 10)
+        : parseInt(process.env.WF_ARCHIVED_HARVEST_DAYS || '30', 10);
       try {
         let resp = await fetch(`${gwUrl}/api/harvester/harvest-30d`, {
           method: 'POST',
@@ -1676,6 +1681,14 @@ async function main() {
       name_ar: 'الحصاد الأسبوعي الشامل لمجموعات الواتساب والملاك (30 يوم)',
       description: 'Weekly (Sun 04:00 Cairo): scans the 70 broker groups + admin/owners/data groups + owner-tagged DMs from the last 30 days across all ready lines and syncs extracted listings to Sheet, Supabase, Map, and Shared Memory.',
       schedule: '0 4 * * 0',
+      category: 'harvester',
+    },
+    {
+      slug: 'nightly-groups-harvest',
+      name: 'Nightly 23:00 Cairo WhatsApp Groups New-Units Sweep',
+      name_ar: 'سحب الوحدات الجديدة من جروبات الواتساب كل ليلة الساعة 11',
+      description: 'Daily 23:00 Cairo: scans the broker groups across all ready lines for the last day through the gateway harvester (no second WhatsApp session), then queues broker-sync and sheets-supabase-sync so new units land in Sheets and Supabase as REVIEW_REQUIRED.',
+      schedule: '0 23 * * *',
       category: 'harvester',
     },
     {
