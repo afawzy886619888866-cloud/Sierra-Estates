@@ -1,5 +1,0 @@
-tsconfig.tsbuildinfo
-/public/agents
-eslint-results.json
-.env*
-/.swc
