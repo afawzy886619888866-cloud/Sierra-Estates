@@ -1,54 +1,55 @@
-# One main memory for the whole project (design, draft)
+# Sierra Estates: the project idea, and what is built but not switched on
 
-Goal (owner, 2026-12-03): every part (inventory, RAG, harness, agents, WhatsApp, Telegram, OpenClaw) keeps its own memory, and one main memory collects all of it and improves itself through the harness and RAG, like NotebookLM.
+Status: DRAFT audit. Read-only review of `main` at c2fc8e0. Nothing here was run against production, so anything that depends on live env values or Cloudflare/Supabase settings is marked "unverified".
 
-Status: map and proposal only. Nothing in this PR changes runtime behavior. The map comes from searching the code for who imports what; it is not a line-by-line audit.
+## 1. The idea in plain words
 
-## 1. What exists today
+Sierra Estates is one system that finds owners and brokers in New Cairo, talks to them on WhatsApp, turns what they say into clean listings, and shows those listings on the website and Property Finder. It learns from every conversation.
 
-| Piece | Where | Stores in |
-| --- | --- | --- |
-| Memory engine (agents, execution logs, learning, brain RAG, eval harness) | packages/memory-engine | in-process cache + MemoryStore (supabase-store / memory-store) |
-| SharedMemoryBus (agent namespaced memory, pub/sub) | packages/memory-engine/src/shared-memory-bus.ts | obsidian-store.json (file) via packages/obsidian |
-| MemoryService (remember/recall, unified facade) | apps/sierra-estates-realty/lib/services/memory-service.ts | Supabase table unified_memory |
-| Broker memory | migrations 054 (broker_memory_entries, broker_memory_digests), lib/memory/broker-soul | Supabase |
-| RAG retrieval + golden-set harness | lib/server/rag-harness.ts, rag-thresholds.ts, api/internal/run-harness | Supabase vectors (Gemini 768-dim, match_listings_gemini) |
-| Self-improve loop | api/cron/idle-self-improve (runs harness, seeds NLP corpus into memory, GitHub radar) | MemoryService |
-| Inventory memory | packages/gravity-memory (Python), InventoryDomainService, dedupe | Supabase inventory tables |
-| WhatsApp bot memory | packages/whatsapp-shared (unified-memory-engine.js, memory-service.js, hermes-agent.js), apps/agents/whatsapp-bot | its own JS memory layer (partly separate from MemoryService) |
-| Telegram | api/telegram/webhook (uses NLP memory, RAG harness) | MemoryService/NlpMemoryService |
-| OpenClaw | packages/agents/openclaw.ts, api/openclaw-terminal | MemoryService + OpenClaw local episodic JSONL on the owner PC |
-| DeepSeek reasoning | packages/deepseek-harness | reads SharedMemoryBus |
+1. **Collect**: owner and broker data from sheets, WhatsApp groups, Property Finder, Telegram.
+2. **Talk**: the WhatsApp gateway (8 lines) sends paced messages and receives replies. Every real send needs the user's explicit "send".
+3. **Understand**: replies are classified (available, sold, opt-out, price, photos) and written to Supabase.
+4. **Publish**: clean listings go to the website (Cloudflare Worker) and to Property Finder feeds.
+5. **Remember and improve**: one shared memory should hold facts, preferences and lessons, so every agent starts from what the others already learned. A nightly loop checks answer quality (RAG harness) and proposes improvements.
 
-## 2. The gaps (why it is not "one memory" yet)
-1. Three write paths: Supabase unified_memory (MemoryService), obsidian-store.json (SharedMemoryBus), and a separate JS layer in whatsapp-shared. They do not read each other.
-2. OpenClaw episodic memory lives in a file on the owner PC, invisible to the cloud app.
-3. Inventory (gravity-memory, Python) has its own facts and does not publish events to memory.
-4. The harness scores RAG retrieval for listings only; nothing feeds its results back into what gets remembered or retrieved.
-5. No single read API that searches all of it with provenance (which component said it, when, how sure).
+Supabase is the source of truth. Sheets are a mirror for humans.
 
-## 3. Proposed design (small steps, each its own PR)
-Keep every component's own memory. Add one main memory on top:
+## 2. Built vs switched on
 
-- **Main memory = Supabase `unified_memory` + one pgvector index.** It is already the cloud store, already has TTL, categories and agent ids. No new database.
-- **Event contract.** Each component publishes a small event: `{ source, kind, key, text, facts, confidence, ts }` through one function, `MemoryService.remember()`. Local memories stay as they are; they just also publish.
-- **Adapters (one PR each):**
-  1. SharedMemoryBus writes through to `unified_memory` (file stays as cache).
-  2. whatsapp-shared memory publishes conversations summaries and broker replies.
-  3. gravity-memory / inventory publishes unit changes (price, availability, owner confirmed).
-  4. OpenClaw publishes its episodic entries via an authenticated API route.
-  5. Telegram publishes intake and decisions.
-- **Main read API.** `recall(query, {sources?, since?})` returns top matches with source and confidence, using the existing Gemini embeddings.
-- **Self-improvement loop (uses what exists).** The nightly `idle-self-improve` job: (a) dedupes and merges near-duplicate memories, (b) expires stale facts (availability older than N days is marked unconfirmed), (c) runs the RAG golden set plus a new "memory recall" golden set built from real past questions, (d) writes the scores to memory, and opens an alert when a threshold drops. Changes to thresholds or prompts stay proposals that the owner approves.
-- **Safety.** Existing `validateMemorySafety` and `vault-sanitizer` run on every write; owner phone numbers stay in the private tables and are not copied into embeddings text without the existing owner-privacy rules (lib/server/owner-privacy.ts).
+| Piece | Built? | Switched on? | Evidence |
+|---|---|---|---|
+| Memory engine with Supabase store (`packages/memory-engine`) | Yes | NO by default. `MEMORY_PERSISTENCE` defaults to `memory` (RAM, lost on restart). Only `database`/`supabase` selects Supabase | `memory-engine.ts` L290-310; `.env.example` L27 has `database`, docs/ONBOARDING.md says required |
+| `unified_memory` + `agent_executions` tables | Yes, migration 051 | Unverified whether applied. `apply-migrations` is deliberately in no schedule | `supabase/migrations/20261120_051_agent_memory_tables.sql`; automation-jobs.ts |
+| Memory API routes (`/api/memory`, `/ecc`, `/brain`) and `MemoryService` | Yes | Work only if the store above is durable | `app/api/memory/*`, `lib/services/memory-service.ts` |
+| Broker "Soul" memory (`broker_memory_entries`, `broker_memory_digests`, `super_broker_memory`) | Yes | Entries are written by WhatsApp ingest, Telegram, OpenClaw chat | `lib/memory/broker-soul.ts` and 9 callers |
+| `memory-consolidation` cron (digest + insights) | Yes | NO. Registered in the dispatcher and described as running in the `25 */3 * * *` window, but that schedule in `.github/workflows/automations.yml` only runs `lead-timers,check-availability-sla,llm-catalog-refresh`. Its job entry has `window: null`. Nothing schedules it | automations.yml L38-46 and L80-87; automation-jobs.ts L117-122 |
+| `idle-self-improve` | Yes | Scheduled on the operator host runner (`workflows/runner.js`), so it runs only while the runner runs and `CRON_SECRET` is set. Not in GitHub schedules | runner.js L120, L177, L420-428 |
+| RAG accuracy gate + `/api/internal/run-harness` | Yes | Runner workflow, same condition as above | runner.js L508 |
+| OpenMemory adapter | Yes | NO unless `OM_URL`/`OPENMEMORY_URL` and `OM_API_KEY` are set. Not in any env example or wrangler file | `openmemory-adapter.ts`; grep of wrangler.jsonc and .env.example |
+| Obsidian / brain-RAG | Yes | NO unless `OBSIDIAN_VAULT_DIR` is set. Needs a path on the operator machine, not available in the Worker | `brain-rag-engine.ts`, docs/OBSIDIAN_MEMORY.md |
+| `unified-memory-engine.js` in `whatsapp-shared` | Yes | Imported by `hermes-agent.js` and `index.js`. Unverified whether the running gateway uses hermes-agent | `packages/whatsapp-shared/src` |
+| `gravity-memory` (Python) | Yes | No caller found outside its own package. Treat as NOT connected | `packages/gravity-memory` |
+| Learning and audit flags | Yes | On by default (`MEMORY_LEARNING`, `MEMORY_AUDIT` are only off if set to `false`) | memory-engine.ts L307-308 |
 
-## 4. Order of work
-1. Adapter 1 (SharedMemoryBus -> unified_memory) + the event contract + tests.
-2. Main `recall` route + admin search box.
-3. Adapters 2 to 5.
-4. Nightly consolidation + memory golden set.
+Why it feels like separate memories: there are three stores (`unified_memory` for agents, `broker_memory_*` for brokers, files for Obsidian) and the first falls back to RAM unless one env value is set.
 
-## 5. Decisions needed from the owner
-- Is Supabase `unified_memory` the main memory (recommended), or should it be a separate store?
-- Which sources first: WhatsApp conversations, inventory changes, or OpenClaw?
-- Should the nightly loop only report, or also auto-merge duplicates?
+## 3. Switch on, in this order
+
+No new code is needed for steps 1 to 4.
+
+1. **Make sure the tables exist.** Confirm migration 051 (`unified_memory`, `agent_executions`) and 054 (`super_broker_memory`) are applied. Use the existing admin `apply-migrations` action; do not schedule it.
+2. **Set `MEMORY_PERSISTENCE=database`** in the Worker secrets and on the operator host (runner and gateway). Without it every restart wipes memory. Check afterwards that a row appears in `unified_memory` after one WhatsApp message.
+3. **Schedule `memory-consolidation`.** One line: add it to the `25 */3 * * *` target list in `.github/workflows/automations.yml` (it already has a 12h dedupe). This workflow file needs the full-access token to push. Until then the "Run" button in Admin → Super Broker Memory works by hand.
+4. **Confirm the runner is up** on the operator PC (`idle-self-improve` and the RAG gate live there) and `CRON_SECRET` is set. This is the nightly loop. Today it only reports; it changes nothing without approval.
+5. **WhatsApp first** (user priority): confirm the gateway loads `hermes-agent` with the unified engine, so replies and lessons land in `unified_memory`.
+6. **Optional later:** OpenMemory (`OM_URL`, `OM_API_KEY`) and Obsidian (`OBSIDIAN_VAULT_DIR`). Both need a host or path the user must provide. `gravity-memory` has no caller; decide whether to wire or retire it.
+
+## 4. Open items for the user
+
+- Do you want `unified_memory` to be the one main memory, with the broker Soul feeding into it? (Today they are separate tables.)
+- OK to push the one-line schedule change in step 3 with the full-access token?
+- Which machine runs the runner and gateway, so steps 2 and 4 are done once?
+
+## 5. Not verified
+
+Live Worker/Supabase env values, whether migrations are applied, whether the gateway process uses `hermes-agent`. Each needs a live check or a one-line admin status page.
