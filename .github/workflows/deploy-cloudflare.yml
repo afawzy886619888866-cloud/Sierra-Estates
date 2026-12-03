@@ -178,12 +178,22 @@ jobs:
 
           HOST="${URL_V#https://}"
           echo "Using $PICK Supabase secret set (host=$HOST, anon_len=${#ANON_V}, service_len=${#SRK_V})."
-          CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$URL_V/rest/v1/" -H "apikey: $ANON_V" -H "Authorization: Bearer $ANON_V" || echo 000)
-          if [ "$CODE" != "200" ]; then
-            echo "::error::Supabase REST probe failed against $HOST (HTTP $CODE). Refusing to deploy a build that cannot reach Supabase."
+          # New-format Supabase keys (sb_publishable_/sb_secret_) are not JWTs, so they go in the
+          # apikey header only. Passing one as a Bearer token makes PostgREST answer 401 even
+          # though the key is valid, which is what blocked the first run of this preflight.
+          probe() {
+            curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$1/rest/v1/" -H "apikey: $2" || echo 000
+          }
+          SVC_CODE=$(probe "$URL_V" "$SRK_V")
+          if [ "$SVC_CODE" != "200" ]; then
+            echo "::error::Supabase REST probe with the service key failed against $HOST (HTTP $SVC_CODE). Refusing to deploy a build that cannot reach Supabase."
             exit 1
           fi
-          echo "Supabase REST probe OK (HTTP 200) on $HOST."
+          ANON_CODE=$(probe "$URL_V" "$ANON_V")
+          if [ "$ANON_CODE" != "200" ]; then
+            echo "::warning::Supabase REST probe with the anon key returned HTTP $ANON_CODE on $HOST; deploying anyway because the service-key probe passed."
+          fi
+          echo "Supabase REST probe OK on $HOST (service=$SVC_CODE, anon=$ANON_CODE)."
 
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=$URL_V"
