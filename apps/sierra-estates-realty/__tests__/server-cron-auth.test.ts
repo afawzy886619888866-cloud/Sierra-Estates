@@ -128,7 +128,3 @@ describe('verifyCronRequest — CRON_SECRET set', () => {
     expect(verifyCronRequest(request({ authorization: 'Bearer CRON-S3CRET' }))!.status).toBe(401);
   });
 });
-<<<<<<< HEAD
-=======
-
->>>>>>> origin/backup/vercel-removal-wip-20261128

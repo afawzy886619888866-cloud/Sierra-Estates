@@ -75,11 +75,7 @@ function validateJavaScript(filePath) {
 console.log('Validating config files...\n');
 
 validateJSON(path.join(root, 'tsconfig.json'));
-<<<<<<< HEAD
 // The unified Cloudflare Worker is the active deployment contract.
-=======
-// Validate the unified Cloudflare Worker configuration directly.
->>>>>>> origin/backup/vercel-removal-wip-20261128
 validateJSONC(path.join(root, 'wrangler.jsonc'));
 validateJSONC(path.join(root, '../../deploy/wrangler.jsonc'));
 validateJSON(path.join(root, '../../turbo.json'));

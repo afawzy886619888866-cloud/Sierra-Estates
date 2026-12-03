@@ -102,7 +102,6 @@ function getDefaultFleet(): AgentHeartbeat[] {
       id: 'sierra-ops',
       name: 'Sierra Deployment Ops',
       status: 'READY',
-<<<<<<< HEAD
       role: 'CI/CD pipeline, Cloudflare deployments & Sentry monitoring',
       load: '30%',
       heartbeat: now,
@@ -111,13 +110,6 @@ function getDefaultFleet(): AgentHeartbeat[] {
         ...(!process.env.CLOUDFLARE_API_TOKEN ? ['CLOUDFLARE_API_TOKEN'] : []),
         ...(!process.env.CLOUDFLARE_ACCOUNT_ID ? ['CLOUDFLARE_ACCOUNT_ID'] : []),
       ],
-=======
-      role: 'CI/CD pipeline, Cloudflare Workers deployments & Sentry monitoring',
-      load: '30%',
-      heartbeat: now,
-      needs: ['GitHub Actions deploy workflow', 'SENTRY_DSN'],
-      missingSecrets: [],
->>>>>>> origin/backup/vercel-removal-wip-20261128
       docLink: '/docs/roles.md#6-devops--infrastructure',
     },
     {

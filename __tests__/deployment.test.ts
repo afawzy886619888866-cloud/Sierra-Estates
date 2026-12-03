@@ -2,28 +2,17 @@ import { describe, it, expect } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 
-<<<<<<< HEAD
 describe('Deployment Configuration Test Suite', () => {
-=======
-describe('Cloudflare deployment contract', () => {
->>>>>>> origin/backup/vercel-removal-wip-20261128
   const ROOT_DIR = path.resolve(__dirname, '..');
   const WORKFLOWS_DIR = path.join(ROOT_DIR, '.github', 'workflows');
   const REALTY_APP_DIR = path.join(ROOT_DIR, 'apps', 'sierra-estates-realty');
 
-<<<<<<< HEAD
   describe('Cloudflare Worker Integration', () => {
     it('keeps Cloudflare Worker configs in place', () => {
       expect(fs.existsSync(path.join(REALTY_APP_DIR, 'wrangler.jsonc'))).toBe(true);
       expect(fs.existsSync(path.join(ROOT_DIR, 'deploy', 'wrangler.jsonc'))).toBe(true);
       expect(fs.existsSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'))).toBe(true);
     });
-=======
-  it('uses the existing unified Worker configuration and production workflow', () => {
-    expect(fs.existsSync(path.join(REALTY_APP_DIR, 'wrangler.jsonc'))).toBe(true);
-    expect(fs.existsSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'))).toBe(true);
-    expect(fs.existsSync(path.join(ROOT_DIR, 'deploy', 'wrangler.jsonc'))).toBe(true);
->>>>>>> origin/backup/vercel-removal-wip-20261128
   });
 
   it('keeps provider-only configuration, scripts, and assets out of the repo', () => {
@@ -38,7 +27,6 @@ describe('Cloudflare deployment contract', () => {
     }
   });
 
-<<<<<<< HEAD
   describe('Cloudflare Scripts & Deployment Tools', () => {
     it('deploy-cloudflare.yml must fail visibly when Cloudflare credentials are absent', () => {
       const deployWf = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf8');
@@ -66,20 +54,6 @@ describe('Cloudflare deployment contract', () => {
       // The script refers to the client app by path, not by package name.
       expect(code).toContain('apps/sierra-estates-realty');
     });
-=======
-  it('keeps direct package dependencies and active workspace configuration provider-neutral', () => {
-    const manifests = [
-      JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8')),
-      JSON.parse(fs.readFileSync(path.join(REALTY_APP_DIR, 'package.json'), 'utf8')),
-    ];
-    const directProviderDeps = manifests.flatMap((pkg) =>
-      ['dependencies', 'devDependencies', 'optionalDependencies'].flatMap((section) =>
-        Object.keys(pkg[section] || {}).filter((name) => name.startsWith('@vercel/')),
-      ),
-    );
-    expect(directProviderDeps).toEqual([]);
-    expect(fs.readFileSync(path.join(ROOT_DIR, 'pnpm-workspace.yaml'), 'utf8')).not.toContain("'@vercel/*'");
->>>>>>> origin/backup/vercel-removal-wip-20261128
   });
 
   it('exposes an explicit Cloudflare production deploy command', () => {

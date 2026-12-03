@@ -143,11 +143,7 @@ describe('API Routes, Cron Jobs & Server Auth Contracts Test Suite', () => {
       });
     }
 
-<<<<<<< HEAD
     it('verifies whatsapp-dispatch cron authenticates access and drains the queue', () => {
-=======
-    it('verifies whatsapp-dispatch cron specifies its execution limit and auth contract', () => {
->>>>>>> origin/backup/vercel-removal-wip-20261128
       const routePath = path.join(API_DIR, 'cron', 'whatsapp-dispatch', 'route.ts');
       const code = fs.readFileSync(routePath, 'utf-8');
       expect(code).toContain('verifyCronRequest');

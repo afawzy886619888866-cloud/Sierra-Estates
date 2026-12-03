@@ -196,52 +196,11 @@ export async function upsertListingInSupabase(params: {
 export function triggerPropertyFinderFeed(): PropertyFinderFeedResult {
   const operatorCommand = 'node scripts/generate-photos-propertyfinder-feed.mjs';
 
-<<<<<<< HEAD
   return {
     triggered: false,
     mode: 'unavailable',
     note: `The file-based feed pipeline requires an operator-run Node.js process. Run: ${operatorCommand}`,
   };
-=======
-  if (process.env.NODE_ENV === 'production') {
-    return {
-      triggered: false,
-      mode: 'unavailable',
-      note: `Production runtimes cannot spawn the file-based feed pipeline. Run: ${operatorCommand}`,
-    };
-  }
-
-  try {
-    const cwd = process.cwd();
-    const repoRoot = [cwd, path.join(cwd, '..', '..'), path.join(cwd, '..', '..', '..')].find(
-      (base) => fs.existsSync(path.join(base, 'scripts', 'generate-photos-propertyfinder-feed.mjs')),
-    );
-    if (!repoRoot) {
-      return {
-        triggered: false,
-        mode: 'unavailable',
-        note: `generate-photos-propertyfinder-feed.mjs not reachable from ${cwd}. Run: ${operatorCommand}`,
-      };
-    }
-    const child = spawn(process.execPath, ['scripts/generate-photos-propertyfinder-feed.mjs'], {
-      cwd: repoRoot,
-      stdio: 'ignore',
-      detached: true,
-    });
-    child.unref();
-    return {
-      triggered: true,
-      mode: 'inline-script',
-      note: `Property Finder feed regeneration spawned (pid ${child.pid}) from ${repoRoot}.`,
-    };
-  } catch (err) {
-    return {
-      triggered: false,
-      mode: 'unavailable',
-      note: `Feed trigger failed: ${(err as Error)?.message}. Run: ${operatorCommand}`,
-    };
-  }
->>>>>>> origin/backup/vercel-removal-wip-20261128
 }
 
 /**

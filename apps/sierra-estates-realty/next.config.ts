@@ -27,7 +27,6 @@ const nextConfig: NextConfig = {
     : {}),
   // The build script chain runs `tsc --noEmit` (type-check) BEFORE `next
   // build`, so the in-build TypeScript re-check is fully redundant — and
-<<<<<<< HEAD
   // can exceed the build worker's memory budget. Type safety is unchanged:
   // the standalone pass gates the same tsconfig and fails the build on errors.
   typescript: {
@@ -35,19 +34,6 @@ const nextConfig: NextConfig = {
   },
   // Pin the monorepo root so output file tracing for the Cloudflare Worker
   // resolves pnpm's
-=======
-  // since the 2026-09-20 firebase→supabase migration commit it
-  // deterministically kills the build: silent exit-1 during
-  // "Running TypeScript ..." reproduced locally and in CI for BOTH
-  // projects (cf522b25/05e2d53c). The turbo env-hash change from that
-  // commit forces a full cold rebuild, and the forked TS worker dies under
-  // peak memory pressure. Type safety is unchanged: the standalone pass
-  // gates the exact same tsconfig and still fails the build on errors.
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  // Pin the monorepo root so OpenNext output tracing resolves pnpm's
->>>>>>> origin/backup/vercel-removal-wip-20261128
   // symlinked node_modules structure from the true workspace root instead
   // of inferring one from this app's subdirectory — mismatched from
   // turbopack.root below otherwise, which caused deployed middleware to
@@ -87,11 +73,7 @@ const nextConfig: NextConfig = {
 
   // Legacy path: /dashboard used to serve the retired Houyez /client portal.
   // Redirect to home instead of rewriting to a route that no longer exists.
-<<<<<<< HEAD
   // Preserve the legacy /old-landing redirect contract on Cloudflare.
-=======
-  // Preserve the legacy /old-landing redirect for the Cloudflare deployment.
->>>>>>> origin/backup/vercel-removal-wip-20261128
   async redirects() {
     return [
       { source: '/dashboard', destination: '/', permanent: false },
@@ -158,11 +140,7 @@ const nextConfig: NextConfig = {
               },
             ]),
 
-<<<<<<< HEAD
         // RFC 5785 rewrites: Map .well-known endpoints to /api/well-known for clean Cloudflare deployments
-=======
-        // RFC 5785 rewrites: route .well-known endpoints through the app handler.
->>>>>>> origin/backup/vercel-removal-wip-20261128
         {
           source: '/.well-known/oauth-authorization-server',
           destination: '/api/well-known/oauth-authorization-server',
@@ -185,13 +163,8 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'X-XSS-Protection', value: '1; mode=block' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-<<<<<<< HEAD
           // Static asset directories below override this with immutable caching
           // so the latest Cloudflare response contract is preserved.
-=======
-          // Keep dynamic responses uncacheable; static asset paths below
-          // override this with immutable caching.
->>>>>>> origin/backup/vercel-removal-wip-20261128
           { key: 'Cache-Control', value: 'no-cache, no-transform' },
         ],
       },
@@ -231,7 +204,3 @@ const nextConfig: NextConfig = {
 };
 
 export default withWorkflow(nextConfig);
-<<<<<<< HEAD
-=======
-
->>>>>>> origin/backup/vercel-removal-wip-20261128
