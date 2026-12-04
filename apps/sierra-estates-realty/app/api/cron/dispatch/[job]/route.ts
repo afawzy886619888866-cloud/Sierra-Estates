@@ -71,6 +71,7 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
     'llm-catalog-refresh': () => import('../../llm-catalog-refresh/route'),
     'memory-consolidation': () => import('../../memory-consolidation/route'),
     'price-index': () => import('../../price-index/route'),
+    'client-matches': () => import('../../client-matches/route'),
 };
 
 interface JobOutcome {

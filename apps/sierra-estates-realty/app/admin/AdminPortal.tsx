@@ -43,6 +43,7 @@ import {
   AccessApprovalsView,
   OwnerFeedbackRegistryView,
   OwnersConsoleView,
+  InventoryAISearchView,
   WhatsAppStationView,
   BotScriptsView,
   AcademyView,
@@ -176,6 +177,7 @@ function pageLabelFor(tab: string, T: TranslationFn): string {
     workflow_ops: isAr ? 'تشغيل سير العمل' : 'Workflow Ops',
     owner_feedback: isAr ? 'سجل فيدباك الملاك' : 'Owner Feedback Registry',
     owners_dm: isAr ? 'وحدة الملاك والمخزون' : 'Owners & Inventory Console',
+    inventory_ai: isAr ? 'ذكاء المخزون والمطابقات' : 'Inventory AI Command',
     requests_sheet: isAr ? 'شيت طلبات العملاء أونلاين' : 'Requests Online Spreadsheet',
     openclaw: isAr ? 'طرفية أوبن كلو' : 'OpenClaw Terminal',
     nexus: isAr ? 'نيكسوس المباشر' : 'Nexus Telemetry',
@@ -2117,6 +2119,7 @@ const DEPARTMENT_HUBS: Record<string, { parent: string; titleEn: string; titleAr
       { id: 'layla_academy', labelEn: 'Layla Bilingual Academy', labelAr: 'أكاديمية ليلى ثنائية اللغة', icon: '🎓' },
       { id: 'owner_feedback', labelEn: 'Owner Feedback Registry', labelAr: 'سجل فيدباك الملاك', icon: '📋' },
       { id: 'owners_dm', labelEn: 'Owners & Inventory Console', labelAr: 'وحدة الملاك والمخزون', icon: '👥' },
+      { id: 'inventory_ai', labelEn: 'Inventory AI Command', labelAr: 'ذكاء المخزون والمطابقات', icon: '🤖' },
       { id: 'workflow_ops', labelEn: 'Workflow Ops & Control', labelAr: 'مركز التحكم بمسارات العمل', icon: '⚙️' },
       { id: 'whatsapp_chat_import', labelEn: 'Chat Harvester & NLP', labelAr: 'استيراد محادثات الواتساب', icon: '📲' },
     ],
@@ -2717,6 +2720,7 @@ function AdminApp() {
       case 'whatsapp_sender':return <WhatsAppHubWrapper lang={langKey} />;
       case 'owner_feedback':return <OwnerFeedbackRegistryView lang={langKey} />;
       case 'owners_dm':return <OwnersConsoleView lang={langKey} />;
+      case 'inventory_ai':return <InventoryAISearchView lang={langKey} />;
       case 'openclaw':return <OpenClawPage T={T}/>;
       case 'nexus':return <NexusAIPage T={T}/>;
       case 'leads':return <LeadsPage T={T}/>;
@@ -3041,6 +3045,7 @@ function AdminApp() {
                     { id: 'whatsapp_outreach', label: isAr ? 'محطة الواتساب' : 'WhatsApp Station', icon: '🛰️' },
                     { id: 'owner_feedback', label: isAr ? 'سجل فيدباك الملاك' : 'Owner Feedback Registry', icon: '📋' },
                     { id: 'owners_dm', label: isAr ? 'وحدة الملاك والمخزون' : 'Owners & Inventory Console', icon: '👥' },
+                    { id: 'inventory_ai', label: isAr ? 'ذكاء المخزون والمطابقات' : 'Inventory AI Command', icon: '🤖' },
                     { id: 'workflow_ops', label: isAr ? 'مركز التحكم بمسارات العمل' : 'Workflow Ops & Control', icon: '⚙️' },
                     // Stage 2 · Autonomous AI & Workflows
                     { id: 'agents', label: isAr ? 'أسطول الوكلاء الذكي' : 'Autonomous Agents Fleet', icon: '🤖' },

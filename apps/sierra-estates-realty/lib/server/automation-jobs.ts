@@ -114,6 +114,12 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         description: 'Monthly Sierra Price Index snapshot (1st of the month, 04:15 UTC). The monthly cadence lives in the schedule; dedupe only guards dispatch races — recordMonthlySnapshot upserts per YYYY-MM period, so a re-run is idempotent.',
     },
     {
+        name: 'client-matches',
+        window: 'morning',
+        dedupeHours: 20,
+        description: 'Daily client matching: runs the ClientRequestPipeline matcher for active client requests and queues top matches into client_matches (migration 061) for the admin command center.',
+    },
+    {
         name: 'memory-consolidation',
         window: null,
         dedupeHours: 12,
