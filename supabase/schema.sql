@@ -1362,7 +1362,7 @@ DO $$
 BEGIN
     ALTER TABLE public.whatsapp_queue DROP CONSTRAINT IF EXISTS whatsapp_queue_status_check;
     ALTER TABLE public.whatsapp_queue ADD CONSTRAINT whatsapp_queue_status_check
-        CHECK (status IN ('pending', 'queued', 'processing', 'sending', 'sent', 'delivered', 'read', 'failed'));
+        CHECK (status IN ('pending', 'queued', 'processing', 'sending', 'sent', 'delivered', 'read', 'failed', 'skipped-quota', 'skipped-hours', 'expired'));
 END $$;
 
 -- ─── Media correlation (lib/services/ImageLinkHub.ts) ────────────────────────
@@ -2372,7 +2372,8 @@ ALTER TABLE public.whatsapp_queue ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPT
 ALTER TABLE public.whatsapp_queue DROP CONSTRAINT IF EXISTS whatsapp_queue_status_check;
 ALTER TABLE public.whatsapp_queue ADD CONSTRAINT whatsapp_queue_status_check
     CHECK (status IN ('pending', 'queued', 'processing', 'sending', 'sent',
-                      'delivered', 'read', 'failed', 'skipped-quota', 'skipped-hours'));
+                      'delivered', 'read', 'failed', 'skipped-quota',
+                      'skipped-hours', 'expired'));
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_whatsapp_queue_twilio_sid
     ON public.whatsapp_queue(twilio_message_sid) WHERE twilio_message_sid IS NOT NULL;

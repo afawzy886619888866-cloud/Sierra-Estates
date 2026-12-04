@@ -3,6 +3,7 @@ import { MaintenanceMonitor } from '@/lib/services/MaintenanceMonitor';
 import { insertRecord, listRecords } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
+import { expireStaleQueuedJobs } from '@/lib/server/whatsapp-drain';
 import { getInventoryService } from '@/lib/services/inventory/ingest-bridge';
 import type { InventoryListing } from '@/lib/services/inventory/types';
 
@@ -16,6 +17,12 @@ import type { InventoryListing } from '@/lib/services/inventory/types';
  * verifiedAt is older than FRESHNESS_SLA_DAYS transition to `expired` through
  * the guarded lifecycle (audited status_history entry), which removes them
  * from the public site until a human re-verifies them.
+ *
+ * WhatsApp queue hygiene (2026-12-04): queued outreach jobs that were due
+ * more than 30 days ago and never dispatched (scheduler congestion — the
+ * 5134-message backlog the agent-fleet threshold check caught) are flipped
+ * to `expired` here so the backlog reflects messages that still mean
+ * something. Batched at 500/day; see lib/server/whatsapp-drain.ts.
  */
 
 /** Batch size per sweep pass — keeps the cron inside a single request budget. */
@@ -55,26 +62,37 @@ export async function GET(req: NextRequest) {
       }, { status: 500 });
     }
 
+    // ── WhatsApp queue hygiene (2026-12-04) ──────────────────────────────────
+    // Soft-fail on purpose: queue expiry must never erase the sweep results,
+    // and a degraded pass simply retries on the next daily run.
+    let expiredQueueJobs = 0;
+    try {
+      expiredQueueJobs = await expireStaleQueuedJobs();
+    } catch (queueErr) {
+      logger.error('🚨 [CRON] WhatsApp queue expiry failed:', queueErr);
+    }
+
     // Log maintenance activity to the Supabase activity feed
-    if (flaggedCount > 0 || sweptIds.length > 0) {
+    if (flaggedCount > 0 || sweptIds.length > 0 || expiredQueueJobs > 0) {
       await insertRecord('activities', {
         type: 'maintenance_completed',
         actorId: 'system',
         actorName: 'Maintenance Monitor',
-        description: `Maintenance Audit: **${flaggedCount} assets** flagged as stale or archived due to inactivity. **${sweptIds.length} published listings** expired by the 30-day freshness SLA.`,
-        text: `Maintenance Audit: **${flaggedCount} assets** flagged as stale or archived due to inactivity. **${sweptIds.length} published listings** expired by the 30-day freshness SLA.`,
+        description: `Maintenance Audit: **${flaggedCount} assets** flagged as stale or archived due to inactivity. **${sweptIds.length} published listings** expired by the 30-day freshness SLA. **${expiredQueueJobs} WhatsApp queue jobs** expired after 30+ days without dispatch.`,
+        text: `Maintenance Audit: **${flaggedCount} assets** flagged as stale or archived due to inactivity. **${sweptIds.length} published listings** expired by the 30-day freshness SLA. **${expiredQueueJobs} WhatsApp queue jobs** expired after 30+ days without dispatch.`,
         color: 'var(--amber-light)',
         createdAt: new Date().toISOString(),
       });
     }
 
-    logger.info(`✅ [CRON] Maintenance complete: ${flaggedCount} assets flagged, ${sweptIds.length} expired by freshness SLA.`);
+    logger.info(`✅ [CRON] Maintenance complete: ${flaggedCount} assets flagged, ${sweptIds.length} expired by freshness SLA, ${expiredQueueJobs} WhatsApp queue jobs expired.`);
 
     return NextResponse.json({
       success: true,
       flaggedCount,
       sweptCount: sweptIds.length,
       sweptIds,
+      expiredQueueJobs,
       timestamp: new Date().toISOString(),
     });
   } catch (error: any) {
