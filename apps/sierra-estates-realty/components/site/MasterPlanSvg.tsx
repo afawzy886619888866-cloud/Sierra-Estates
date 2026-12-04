@@ -22,8 +22,8 @@ const px = (lon: number) => ((lon - LON0) / (LON1 - LON0)) * W;
 const py = (lat: number) => ((LAT0 - lat) / (LAT0 - LAT1)) * H;
 
 const PAL = {
-  light: { bg: '#f2f6f9', land: '#fbfaf6', zone: '#1b2f4b', zoneOp: 0.9, grid: '#d7dee6', ink: '#1b2f4b', sub: '#5c6b7f', copper: '#c68b58', road: '#d9b48f', label: '#ffffff', panel: 'rgba(255,255,255,.92)' },
-  dark: { bg: '#07101c', land: '#0c1a2c', zone: '#16355c', zoneOp: 0.95, grid: '#1a2c44', ink: '#eaf1f8', sub: '#9fb2c6', copper: '#d9a06c', road: '#8a6a4c', label: '#f4f8fc', panel: 'rgba(12,26,44,.92)' },
+  light: { bg: '#f2f6f9', land: '#f4f1ea', zone: '#1b2f4b', zoneOp: 0.9, grid: '#d7dee6', ink: '#1b2f4b', sub: '#5c6b7f', copper: '#c68b58', road: '#d9b48f', label: '#ffffff', panel: 'rgba(255,255,255,.92)' },
+  dark: { bg: '#050c18', land: '#060e1c', zone: '#16355c', zoneOp: 0.95, grid: '#1a2c44', ink: '#eaf1f8', sub: '#9fb2c6', copper: '#d9a06c', road: '#8a6a4c', label: '#f4f8fc', panel: 'rgba(12,26,44,.92)' },
 } as const;
 
 const TITLE = {
@@ -40,6 +40,7 @@ export default function MasterPlanSvg() {
   const svgRef = useRef<SVGSVGElement>(null);
   const p = PAL[look.theme];
   const ar = look.lang === 'ar';
+  const DK = look.theme === 'dark';
   const zl = W / vb.w;
   const fz = (n: number) => n / Math.pow(zl, 0.7);
   useEffect(() => {
@@ -116,18 +117,41 @@ export default function MasterPlanSvg() {
         }}
         onPointerUp={() => { drag.current = null; }}
       >
+        <defs>
+          <linearGradient id="mpZone" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor={DK ? '#0f2a54' : '#152a52'} />
+            <stop offset="1" stopColor={DK ? '#0b1f40' : '#2a4678'} />
+          </linearGradient>
+          <filter id="mpGlow" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="5" /></filter>
+          <filter id="mpShadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="9" floodColor="#0a1830" floodOpacity={DK ? 0.6 : 0.22} /></filter>
+        </defs>
         <rect x={0} y={0} width={W} height={H} fill={p.land} />
-        {grid}
-        <path d={OSM_RESIDENTIAL} fill={p.zone} fillOpacity={look.theme === 'dark' ? 0.55 : 0.82} stroke={p.zone} strokeWidth={0.6} aria-hidden="true" />
-        <path d={OSM_GOLF} fill={look.theme === 'dark' ? '#1d4a3c' : '#cfe3d2'} fillOpacity={0.9} aria-hidden="true" />
+        {DK && grid}
+        {!DK && <path d={OSM_ROADS.primary} fill="none" stroke="#e4ddd0" strokeWidth={1.4} strokeLinecap="round" aria-hidden="true" />}
+        <path d={OSM_RESIDENTIAL} fill="url(#mpZone)" fillOpacity={DK ? 0.92 : 0.97} stroke={DK ? '#1f4f86' : '#1b3260'} strokeWidth={DK ? 4 : 7} strokeLinejoin="round" aria-hidden="true" />
+        <path d={OSM_GOLF} fill={DK ? '#1d4a3c' : '#cfe3d2'} fillOpacity={0.9} stroke={DK ? '#1d4a3c' : '#cfe3d2'} strokeWidth={4} strokeLinejoin="round" aria-hidden="true" />
         <g fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d={OSM_ROADS.primary} stroke={p.road} strokeWidth={1.2} strokeOpacity={0.75} />
-          <path d={OSM_ROADS.trunk} stroke={p.road} strokeWidth={2.4} />
-          <path d={OSM_ROADS.motorway} stroke={p.copper} strokeWidth={3.4} />
+          {DK ? (
+            <>
+              <path d={OSM_ROADS.primary} stroke="#2bbbd8" strokeWidth={1.6} strokeOpacity={0.75} />
+              <path d={OSM_ROADS.trunk} stroke="#e8b878" strokeWidth={7} strokeOpacity={0.3} filter="url(#mpGlow)" />
+              <path d={OSM_ROADS.motorway} stroke="#e8b878" strokeWidth={10} strokeOpacity={0.32} filter="url(#mpGlow)" />
+              <path d={OSM_ROADS.trunk} stroke="#f0cf9d" strokeWidth={3} />
+              <path d={OSM_ROADS.motorway} stroke="#f6dcae" strokeWidth={4.4} />
+            </>
+          ) : (
+            <>
+              <path d={OSM_ROADS.primary} stroke="#d9c7ab" strokeWidth={2.2} strokeOpacity={0.9} />
+              <path d={OSM_ROADS.trunk} stroke="#c9ae88" strokeWidth={7.5} />
+              <path d={OSM_ROADS.trunk} stroke="#e6d3b6" strokeWidth={4.6} />
+              <path d={OSM_ROADS.motorway} stroke="#c9ae88" strokeWidth={10.5} />
+              <path d={OSM_ROADS.motorway} stroke="#ecdcc2" strokeWidth={7} />
+            </>
+          )}
         </g>
         <g fontFamily='Inter, "IBM Plex Sans Arabic", sans-serif' aria-hidden="true" textAnchor="middle">
           {OSM_PLACE_LABELS.slice(0, zl >= 2 ? 30 : 6).map((o) => (
-            <text key={o.en} x={o.x} y={o.y} fontSize={fz(15)} letterSpacing={ar ? 0 : 2} fill={p.sub} fillOpacity={0.85} stroke={p.land} strokeWidth={2} paintOrder="stroke" style={{ textTransform: ar ? 'none' : 'uppercase' }}>{ar ? o.ar : o.en}</text>
+            <text key={o.en} x={o.x} y={o.y} fontSize={fz(15)} letterSpacing={ar ? 0 : 2} fill={p.sub} fillOpacity={0.9} stroke={p.land} strokeWidth={2.5} paintOrder="stroke" style={{ textTransform: ar ? 'none' : 'uppercase' }}>{ar ? o.ar : o.en}</text>
           ))}
           {zl >= 1.4 && OSM_ROAD_LABELS.slice(0, zl >= 2.5 ? 14 : 6).map((o) => (
             <text key={o.en} transform={`translate(${o.x} ${o.y}) rotate(${o.a})`} fontSize={fz(11)} fontStyle="italic" fill={p.copper} stroke={p.land} strokeWidth={3} paintOrder="stroke">{ar ? o.ar : o.en}</text>
@@ -140,33 +164,63 @@ export default function MasterPlanSvg() {
             {(zl >= 3 || (zl >= 1.6 && c.r >= 22) || c.r >= 28) && <text x={c.x} y={c.y - c.r - 6} textAnchor="middle" fontSize={fz(13)} fontWeight={600} fill={p.ink} stroke={p.land} strokeWidth={3} paintOrder="stroke" style={{ fontFamily: 'Inter, "IBM Plex Sans Arabic", sans-serif' }}>{c.name}</text>}
           </g>
         ))}
-        <g transform="translate(34 34)">
-          <rect width={430} height={74} rx={14} fill={p.panel} stroke={p.grid} />
-          <text x={ar ? 414 : 16} y={30} textAnchor={ar ? 'end' : 'start'} fontSize={18} fontWeight={700} fill={p.ink} style={{ fontFamily: 'Inter, "IBM Plex Sans Arabic", sans-serif' }}>{TITLE[look.lang][0]}</text>
-          <text x={ar ? 414 : 16} y={56} textAnchor={ar ? 'end' : 'start'} fontSize={14} fill={p.sub} style={{ fontFamily: 'Inter, "IBM Plex Sans Arabic", sans-serif' }}>{TITLE[look.lang][1]}</text>
+        <g transform="translate(34 34)" filter="url(#mpShadow)">
+          {DK ? (
+            <>
+              <rect width={W - 68} height={58} rx={12} fill="rgba(8,18,36,.9)" stroke="#2bbbd8" strokeOpacity={0.45} />
+              <text x={24} y={39} fontSize={30} fill="#eaf1f8" style={{ fontFamily: 'Inter, "IBM Plex Sans Arabic", sans-serif' }}>{ar ? 'خريطة القاهرة الجديدة' : 'New Cairo Master Map'}</text>
+              <text x={W - 92} y={40} textAnchor="end" fontSize={30} fill="#f0cf9d" style={{ fontFamily: '"IBM Plex Sans Arabic", Inter, sans-serif' }}>{ar ? 'المخطط العام للكمبوندات' : 'المخطط العام للقاهرة الجديدة'}</text>
+            </>
+          ) : (
+            <>
+              <rect width={640} height={104} rx={20} fill="rgba(255,255,255,.96)" stroke="#e2dccf" />
+              <text x={ar ? 616 : 24} y={46} textAnchor={ar ? 'end' : 'start'} fontSize={ar ? 30 : 29} fontWeight={800} fill="#1b2f4b" style={{ fontFamily: 'Inter, "IBM Plex Sans Arabic", sans-serif' }}>{TITLE[look.lang][0]}</text>
+              <text x={ar ? 616 : 24} y={84} textAnchor={ar ? 'end' : 'start'} fontSize={28} fill="#1b2f4b" style={{ fontFamily: '"IBM Plex Sans Arabic", Inter, sans-serif' }}>{ar ? 'NEW CAIRO & EASTERN EXPANSIONS' : TITLE.ar[0]}</text>
+            </>
+          )}
         </g>
-        <g transform={`translate(${W - 90} ${H - 96})`} fill="none" stroke={p.copper} strokeWidth={2}>
-          <circle r={34} cx={0} cy={0} />
-          <path d="M0 -30 L7 0 L0 30 L-7 0 Z" fill={p.copper} />
-          <text x={0} y={-40} textAnchor="middle" fontSize={14} fontWeight={700} fill={p.ink} stroke="none">{ar ? 'ش' : 'N'}</text>
+        <g transform={`translate(${W - 434} ${DK ? 120 : 152})`} filter="url(#mpShadow)" fontFamily='Inter, "IBM Plex Sans Arabic", sans-serif'>
+          <rect width={400} height={206} rx={16} fill={DK ? 'rgba(10,22,42,.92)' : 'rgba(255,255,255,.96)'} stroke={DK ? '#2bbbd8' : '#e2dccf'} strokeOpacity={DK ? 0.4 : 1} />
+          <text x={22} y={42} fontSize={21} fontWeight={700} fill={p.ink}>{ar ? 'سجل الكمبوندات' : 'Compound registry'}</text>
+          <text x={378} y={42} textAnchor="end" fontSize={17} fill={p.sub} style={{ fontFamily: '"IBM Plex Sans Arabic", Inter, sans-serif' }}>{ar ? 'Compound registry' : 'سجل الكمبوندات'}</text>
+          <line x1={20} x2={380} y1={60} y2={60} stroke={p.grid} />
+          {[
+            [ar ? 'كمبوندات على الخريطة' : 'Compounds on map', items.length],
+            [ar ? 'تم التحقق على خرائط جوجل' : 'Checked on Google Maps', items.filter((i) => i.checked).length],
+            [ar ? 'موقع تقريبي' : 'Approximate location', items.filter((i) => !i.checked).length],
+          ].map((r, i) => (
+            <g key={i} transform={`translate(0 ${96 + i * 46})`}>
+              <circle cx={30} cy={-6} r={7} fill={DK ? '#0c1a2c' : '#fff'} stroke={p.copper} strokeWidth={2} strokeDasharray={i === 2 ? '3 2.5' : undefined} />
+              <text x={48} y={0} fontSize={16} fill={p.sub}>{r[0]}</text>
+              <text x={378} y={2} textAnchor="end" fontSize={22} fontWeight={700} fill={p.ink}>{r[1]}</text>
+              <line x1={20} x2={380} y1={18} y2={18} stroke={p.grid} strokeOpacity={0.7} />
+            </g>
+          ))}
         </g>
-        <text x={W - 20} y={H - 12} textAnchor="end" fontSize={11} fill={p.sub}>{OSM_ATTRIBUTION} · Google Maps checked points</text>
-        <g transform={`translate(34 ${H - 48})`}>
+        <g transform={`translate(100 ${H - 150})`}>
+          <circle r={62} fill={DK ? 'rgba(8,18,36,.55)' : 'rgba(255,255,255,.6)'} stroke={p.copper} strokeWidth={2} />
+          <circle r={50} fill="none" stroke={p.copper} strokeWidth={0.8} />
+          <path d="M0 -58 L9 -9 L58 0 L9 9 L0 58 L-9 9 L-58 0 L-9 -9 Z" fill={p.copper} fillOpacity={0.9} />
+          <path d="M0 -42 L5 -5 L42 0 L5 5 L0 42 L-5 5 L-42 0 L-5 -5 Z" fill={DK ? '#0c1a2c' : '#1b2f4b'} transform="rotate(45)" />
+          <text y={-70} textAnchor="middle" fontSize={17} fontWeight={700} fill={p.ink}>{ar ? 'ش' : 'N'}</text>
+          <text y={82} textAnchor="middle" fontSize={15} fill={p.sub}>{ar ? 'ج' : 'S'}</text>
+          <text x={-76} y={5} textAnchor="middle" fontSize={15} fill={p.sub}>{ar ? 'غ' : 'W'}</text>
+          <text x={76} y={5} textAnchor="middle" fontSize={15} fill={p.sub}>{ar ? 'ق' : 'E'}</text>
+        </g>
+        <g transform={`translate(34 ${H - 34})`} fill={p.ink} fontSize={13} fontFamily="Inter, sans-serif">
           <line x1={0} x2={km(5)} y1={0} y2={0} stroke={p.ink} strokeWidth={3} />
           <line x1={0} x2={0} y1={-6} y2={6} stroke={p.ink} strokeWidth={2} />
           <line x1={km(5)} x2={km(5)} y1={-6} y2={6} stroke={p.ink} strokeWidth={2} />
-          <text x={km(5) + 10} y={5} fontSize={13} fill={p.ink}>{ar ? '٥ كم' : '5 km'}</text>
+          <text x={0} y={-12} letterSpacing={2}>0</text>
+          <text x={km(5) / 2} y={-12} textAnchor="middle" letterSpacing={3}>{ar ? 'مقياس' : 'METRIC'}</text>
+          <text x={km(5)} y={-12} textAnchor="end">{ar ? '٥ كم' : '5 KM'}</text>
         </g>
-        <g transform={`translate(${W - 330} 34)`} fontSize={12} fill={p.sub}>
-          <rect width={296} height={46} rx={12} fill={p.panel} stroke={p.grid} />
-          <circle cx={22} cy={23} r={8} fill={look.theme === 'dark' ? '#0c1a2c' : '#fff'} stroke={p.copper} strokeWidth={2} />
-          <text x={38} y={27}>{ar ? 'موقع تم التحقق منه على خرائط جوجل' : 'Checked on Google Maps'}</text>
+        <g transform={`translate(${W - 180} ${H - 76})`} fontFamily="Inter, sans-serif">
+          <image href="/assets/logo-mark-96.png" x={0} y={0} width={46} height={46} />
+          <text x={58} y={20} fontSize={19} fontWeight={800} letterSpacing={2} fill={p.ink}>SIERRA</text>
+          <text x={58} y={38} fontSize={11} letterSpacing={4} fill={p.sub}>ESTATES</text>
         </g>
-        <g transform={`translate(${W - 330} 88)`} fontSize={12} fill={p.sub}>
-          <rect width={296} height={46} rx={12} fill={p.panel} stroke={p.grid} />
-          <circle cx={22} cy={23} r={8} fill={look.theme === 'dark' ? '#0c1a2c' : '#fff'} stroke={p.copper} strokeWidth={2} strokeDasharray="4 3" />
-          <text x={38} y={27}>{ar ? 'موقع تقريبي' : 'Approximate location'}</text>
-        </g>
+        <text x={W / 2} y={H - 10} textAnchor="middle" fontSize={11} fill={p.sub}>{OSM_ATTRIBUTION} · Google Maps checked points</text>
       </svg>
     </section>
   );
