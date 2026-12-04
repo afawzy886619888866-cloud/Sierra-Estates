@@ -5,6 +5,7 @@ import { verifyHmacSignature } from '@/lib/server/webhook-auth';
 import { enqueueWhatsAppJob, claimEligibleNumber, DEFAULT_OUTREACH_CONFIG } from '@/lib/server/whatsapp-queue';
 import { sendWhatsApp, getTwilioStatusCallbackUrl } from '@/lib/server/twilio-client';
 import { generateLeadGreeting } from '@/lib/server/pf-lead-greeting';
+import { approvedFirstReply } from '@/lib/server/approved-first-reply';
 import { resolveGreetingLanguage } from '@/lib/server/whatsapp-language';
 import { dispatchP0InboundToWorkflowRunner } from '@/lib/server/p0-inbound-dispatch';
 
@@ -185,12 +186,20 @@ export async function POST(request: NextRequest) {
         if (clientPhone) {
           const greetingLanguage = resolveGreetingLanguage(clientPhone);
           const inquiry = lead.message || lead.inquiry || lead.notes || '';
-          const greeting = await generateLeadGreeting({
-            clientName,
-            listingRef,
-            message: typeof inquiry === 'string' ? inquiry : '',
-            language: greetingLanguage,
-          });
+          // Phase-2 (2026-12-04): Arabic leads (+20/+966) get the
+          // owner-approved EXACT first reply — the 20% discount / 300-network
+          // claims and the request-form URL are compliance copy, sent
+          // verbatim, never AI-regenerated. Non-Arabic leads keep the
+          // AI/template greeting (the approved copy exists only in Arabic).
+          const approved = approvedFirstReply(greetingLanguage);
+          const greeting = approved
+            ? { body: approved, source: 'approved-template' as const }
+            : await generateLeadGreeting({
+                clientName,
+                listingRef,
+                message: typeof inquiry === 'string' ? inquiry : '',
+                language: greetingLanguage,
+              });
 
           const jobId = await enqueueWhatsAppJob({
             purpose: 'general-outreach',
