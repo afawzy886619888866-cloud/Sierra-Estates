@@ -9,6 +9,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { HZDATA } from '@/lib/site/data';
 import { GOOGLE_CHECKED_COMPOUNDS } from '@/lib/site/map-verified';
+import { OSM_ROADS, OSM_RESIDENTIAL, OSM_GOLF, OSM_ATTRIBUTION } from '@/lib/site/osm-roads';
 import { useSite } from '@/lib/site/SiteContext';
 
 type Look = { theme: 'light' | 'dark'; lang: 'en' | 'ar' };
@@ -21,8 +22,8 @@ const px = (lon: number) => ((lon - LON0) / (LON1 - LON0)) * W;
 const py = (lat: number) => ((LAT0 - lat) / (LAT0 - LAT1)) * H;
 
 const PAL = {
-  light: { bg: '#f2f6f9', land: '#fbfaf6', zone: '#1b2f4b', zoneOp: 0.9, grid: '#d7dee6', ink: '#1b2f4b', sub: '#5c6b7f', copper: '#c68b58', label: '#ffffff', panel: 'rgba(255,255,255,.92)' },
-  dark: { bg: '#07101c', land: '#0c1a2c', zone: '#16355c', zoneOp: 0.95, grid: '#1a2c44', ink: '#eaf1f8', sub: '#9fb2c6', copper: '#d9a06c', label: '#f4f8fc', panel: 'rgba(12,26,44,.92)' },
+  light: { bg: '#f2f6f9', land: '#fbfaf6', zone: '#1b2f4b', zoneOp: 0.9, grid: '#d7dee6', ink: '#1b2f4b', sub: '#5c6b7f', copper: '#c68b58', road: '#d9b48f', label: '#ffffff', panel: 'rgba(255,255,255,.92)' },
+  dark: { bg: '#07101c', land: '#0c1a2c', zone: '#16355c', zoneOp: 0.95, grid: '#1a2c44', ink: '#eaf1f8', sub: '#9fb2c6', copper: '#d9a06c', road: '#8a6a4c', label: '#f4f8fc', panel: 'rgba(12,26,44,.92)' },
 } as const;
 
 const TITLE = {
@@ -110,9 +111,16 @@ export default function MasterPlanSvg() {
       >
         <rect x={0} y={0} width={W} height={H} fill={p.land} />
         {grid}
+        <path d={OSM_RESIDENTIAL} fill={p.zone} fillOpacity={look.theme === 'dark' ? 0.55 : 0.82} stroke={p.zone} strokeWidth={0.6} aria-hidden="true" />
+        <path d={OSM_GOLF} fill={look.theme === 'dark' ? '#1d4a3c' : '#cfe3d2'} fillOpacity={0.9} aria-hidden="true" />
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={OSM_ROADS.primary} stroke={p.road} strokeWidth={1.2} strokeOpacity={0.75} />
+          <path d={OSM_ROADS.trunk} stroke={p.road} strokeWidth={2.4} />
+          <path d={OSM_ROADS.motorway} stroke={p.copper} strokeWidth={3.4} />
+        </g>
         {items.map((c) => (
           <g key={c.id}>
-            <circle cx={c.x} cy={c.y} r={c.r} fill={p.zone} fillOpacity={p.zoneOp} stroke={p.copper} strokeWidth={2.2} strokeDasharray={c.checked ? undefined : '5 4'} />
+            <circle cx={c.x} cy={c.y} r={c.r} fill={look.theme === 'dark' ? '#0c1a2c' : '#ffffff'} fillOpacity={0.88} stroke={p.copper} strokeWidth={2.4} strokeDasharray={c.checked ? undefined : '5 4'} />
             <circle cx={c.x} cy={c.y} r={3.2} fill={p.copper} />
             <text x={c.x} y={c.y - c.r - 6} textAnchor="middle" fontSize={13} fontWeight={600} fill={p.ink} stroke={p.land} strokeWidth={3} paintOrder="stroke" style={{ fontFamily: 'Inter, "IBM Plex Sans Arabic", sans-serif' }}>{c.name}</text>
           </g>
@@ -127,6 +135,7 @@ export default function MasterPlanSvg() {
           <path d="M0 -30 L7 0 L0 30 L-7 0 Z" fill={p.copper} />
           <text x={0} y={-40} textAnchor="middle" fontSize={14} fontWeight={700} fill={p.ink} stroke="none">{ar ? 'ش' : 'N'}</text>
         </g>
+        <text x={W - 20} y={H - 12} textAnchor="end" fontSize={11} fill={p.sub}>{OSM_ATTRIBUTION} · Google Maps checked points</text>
         <g transform={`translate(34 ${H - 48})`}>
           <line x1={0} x2={km(5)} y1={0} y2={0} stroke={p.ink} strokeWidth={3} />
           <line x1={0} x2={0} y1={-6} y2={6} stroke={p.ink} strokeWidth={2} />
@@ -135,12 +144,12 @@ export default function MasterPlanSvg() {
         </g>
         <g transform={`translate(${W - 330} 34)`} fontSize={12} fill={p.sub}>
           <rect width={296} height={46} rx={12} fill={p.panel} stroke={p.grid} />
-          <circle cx={22} cy={23} r={8} fill={p.zone} stroke={p.copper} strokeWidth={2} />
+          <circle cx={22} cy={23} r={8} fill={look.theme === 'dark' ? '#0c1a2c' : '#fff'} stroke={p.copper} strokeWidth={2} />
           <text x={38} y={27}>{ar ? 'موقع تم التحقق منه على خرائط جوجل' : 'Checked on Google Maps'}</text>
         </g>
         <g transform={`translate(${W - 330} 88)`} fontSize={12} fill={p.sub}>
           <rect width={296} height={46} rx={12} fill={p.panel} stroke={p.grid} />
-          <circle cx={22} cy={23} r={8} fill={p.zone} stroke={p.copper} strokeWidth={2} strokeDasharray="4 3" />
+          <circle cx={22} cy={23} r={8} fill={look.theme === 'dark' ? '#0c1a2c' : '#fff'} stroke={p.copper} strokeWidth={2} strokeDasharray="4 3" />
           <text x={38} y={27}>{ar ? 'موقع تقريبي' : 'Approximate location'}</text>
         </g>
       </svg>
