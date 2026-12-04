@@ -209,14 +209,26 @@ else
 fi
 
 # --- 12: /api/health ---------------------------------------------------------
-code=$(http_code_retry "$BASE_URL/api/health" "$TMP/health.json" 3)
-if [ "$code" = "200" ] && python3 - "$TMP/health.json" <<'PY'
+# The health route is honest by design: it reports "degraded" (HTTP 503) while
+# its Supabase count-probe fails, so uptime monitors always see the truth.
+# Right after a deploy that probe can fail for a short settling window (new
+# isolates warming their DB connections) before the site self-heals — observed
+# on both post-deploy smokes (2026-12-03 21:35 and 22:38). Retry the WHOLE
+# check — status code and body — for up to ~60s before declaring failure.
+h_ok=0
+for attempt in 1 2 3 4 5; do
+  code=$(http_code "$BASE_URL/api/health" "$TMP/health.json")
+  if [ "$code" = "200" ] && python3 - "$TMP/health.json" <<'PY'
 import json, sys
 h = json.load(open(sys.argv[1]))
 assert h.get("status") == "healthy", h.get("status")
 assert (h.get("components") or {}).get("supabase", {}).get("status") == "healthy"
 PY
-then ok "/api/health → healthy (supabase connected)"; else bad "/api/health → $code or unhealthy"; fi
+  then h_ok=1; note "health attempt $attempt → healthy"; break; fi
+  note "health attempt $attempt → $code (degraded), retrying in 15s…"
+  [ "$attempt" -lt 5 ] && sleep 15
+done
+[ "$h_ok" = "1" ] && ok "/api/health → healthy (supabase connected)" || bad "/api/health → 503 or unhealthy (after 5 attempts)"
 
 # --- 13: robots.txt ------------------------------------------------------------
 code=$(http_code_retry "$BASE_URL/robots.txt" "$TMP/robots.txt" 3)
