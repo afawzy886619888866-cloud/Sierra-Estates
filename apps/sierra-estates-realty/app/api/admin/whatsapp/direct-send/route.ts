@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
       // Strict opt-out guardrail
       const gate = await gateOutbound(normalizedDigits);
       if (!gate.allowed) {
-        results.push({ phone: recipient.phone, ok: false, error: 'blocked_opt_out' });
+        results.push({ phone: recipient.phone, ok: false, error: gate.reason || 'outbound_gate_unavailable' });
         continue;
       }
 

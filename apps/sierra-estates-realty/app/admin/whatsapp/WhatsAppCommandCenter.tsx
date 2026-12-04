@@ -132,6 +132,12 @@ const DICT = {
     outDrain: 'Drain Now',
     outRetry: 'Retry Selected',
     outCancel: 'Cancel Selected',
+    outApproval: 'Approval',
+    outApprove: 'Approve exact message',
+    outAwaitingApproval: 'Approval required',
+    outUnsupportedApproval: 'Unsupported payload',
+    outApproved: 'Exact message approved and released.',
+    outApproveConfirm: (to: string, message: string) => `Approve this exact message to ${to}?\n\n${message}`,
     outSelected: (n: number) => `${n} selected`,
     // cold outreach queue
     coldTitle: 'Cold Outreach Queue — Unverified Apartment Owners',
@@ -266,6 +272,12 @@ const DICT = {
     outDrain: 'Vider la file',
     outRetry: 'Relancer la sélection',
     outCancel: 'Annuler la sélection',
+    outApproval: 'Approbation',
+    outApprove: 'Approuver ce message exact',
+    outAwaitingApproval: 'Approbation requise',
+    outUnsupportedApproval: 'Contenu non pris en charge',
+    outApproved: 'Message exact approuvé et libéré.',
+    outApproveConfirm: (to: string, message: string) => `Approuver ce message exact pour ${to} ?\n\n${message}`,
     outSelected: (n: number) => `${n} sélectionné(s)`,
     contactTitle: 'Contactez-nous',
     contactNote: 'Touchez le logo pour ouvrir le portail Sierra Estates',
@@ -382,6 +394,12 @@ const DICT = {
     outDrain: 'نفّذ الطابور',
     outRetry: 'أعد المحدد',
     outCancel: 'ألغِ المحدد',
+    outApproval: 'الموافقة',
+    outApprove: 'وافق على هذه الرسالة بالنص الظاهر',
+    outAwaitingApproval: 'تتطلب موافقة',
+    outUnsupportedApproval: 'محتوى غير مدعوم',
+    outApproved: 'تمت الموافقة على الرسالة وإتاحتها للإرسال.',
+    outApproveConfirm: (to: string, message: string) => `هل توافق على إرسال هذه الرسالة كما هي إلى ${to}؟\n\n${message}`,
     outSelected: (n: number) => `${n} محدد`,
     contactTitle: 'تواصل معنا',
     contactNote: 'اضغط الشعار لفتح بوابة سييرا إستيتس',
@@ -443,6 +461,10 @@ interface OutboxStats {
 
 interface QueueJob {
   id: string;
+  recipientPhone?: string;
+  messageBody?: string;
+  messageType?: string;
+  mediaUrl?: string | null;
   toPhone?: string;
   body?: string;
   status?: string;
@@ -451,6 +473,12 @@ interface QueueJob {
   createdAt?: string;
   sentAt?: string | null;
   errorMessage?: string | null;
+  approvalState?: 'approved' | 'pending' | 'unsupported';
+  approvalPreviewBody?: string;
+  approvalPreviewFingerprint?: string | null;
+  approvedBy?: string;
+  approvedByEmail?: string | null;
+  approvedAt?: string | null;
 }
 
 // 4 physical SIM lines by default; the live pool comes from OPENWA_SESSION_IDS
@@ -952,6 +980,32 @@ export default function WhatsAppCommandCenter() {
     }
   };
 
+  const approveJob = async (job: QueueJob) => {
+    const fingerprint = job.approvalPreviewFingerprint;
+    if (!fingerprint || job.approvalState === 'unsupported') return;
+    const recipient = fmtPhone(job.toPhone || job.recipientPhone);
+    const message = job.approvalPreviewBody || job.body || '';
+    if (!window.confirm(t.outApproveConfirm(recipient, message))) return;
+    try {
+      const res = await fetch('/api/admin/whatsapp/outbox', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'approve',
+          ids: [job.id],
+          expectedFingerprints: { [job.id]: fingerprint },
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (json && json.success) showToast(t.outApproved, 'ok');
+      else showToast(String((json && json.error) || t.tError), 'bad');
+    } catch {
+      showToast(t.tError, 'bad');
+    } finally {
+      pollOutbox(true);
+    }
+  };
+
   const toggleJob = (id: string) => {
     setSelectedJobs((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
@@ -1405,6 +1459,8 @@ export default function WhatsAppCommandCenter() {
                               <th>{t.outPurpose}</th>
                               <th>{t.outWhen}</th>
                               <th>{t.compBody}</th>
+                              <th>{t.outApproval}</th>
+                              <th />
                             </tr>
                           </thead>
                           <tbody>
@@ -1425,7 +1481,29 @@ export default function WhatsAppCommandCenter() {
                                   <td><span className={`iq-chip ${cls}`}>{st || '—'}</span></td>
                                   <td className="iq-mono">{j.purpose || '—'}</td>
                                   <td className="iq-mono">{j.scheduledFor ? new Date(j.scheduledFor).toLocaleString() : (j.createdAt ? new Date(j.createdAt).toLocaleString() : '—')}</td>
-                                  <td className="iq-mono" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>{j.errorMessage ? `⚠ ${j.errorMessage}` : (j.body || '—').slice(0, 80)}</td>
+                                  <td className="iq-mono" style={{ maxWidth: 360, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                                    {j.errorMessage ? `⚠ ${j.errorMessage}\n` : ''}
+                                    {j.approvalPreviewBody || j.body || '—'}
+                                    {j.mediaUrl ? `\n${j.mediaUrl}` : ''}
+                                  </td>
+                                  <td>
+                                    <span className={`iq-chip ${j.approvalState === 'approved' ? 'ok' : j.approvalState === 'unsupported' ? 'bad' : 'warn'}`}>
+                                      {j.approvalState === 'approved'
+                                        ? `${j.approvedByEmail || j.approvedBy || 'staff'} · ${j.approvedAt ? new Date(j.approvedAt).toLocaleString() : ''}`
+                                        : j.approvalState === 'unsupported' ? t.outUnsupportedApproval : t.outAwaitingApproval}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    {j.approvalState !== 'approved' && j.approvalState !== 'unsupported' && (
+                                      <button
+                                        className="iq-btn iq-btn-gold iq-btn-sm"
+                                        disabled={!j.approvalPreviewFingerprint}
+                                        onClick={() => approveJob(j)}
+                                      >
+                                        {t.outApprove}
+                                      </button>
+                                    )}
+                                  </td>
                                 </tr>
                               );
                             })}
