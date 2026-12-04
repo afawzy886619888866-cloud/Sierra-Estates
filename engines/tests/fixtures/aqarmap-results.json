@@ -1,0 +1,31 @@
+{
+  "_comment": "SYNTHETIC aqarmap JSON-payload fixture (offline/test mode of their SPA search API). Fake data.",
+  "query": { "owner": "true", "area": "new-cairo" },
+  "results": [
+    {
+      "id": "98765",
+      "title": "شقة 170 متر للبيع في ميفيدا — من المالك",
+      "compound": "Mivida",
+      "price": 4200000,
+      "area_sqm": 170,
+      "bedrooms": 3,
+      "bathrooms": 2,
+      "phone": "01098765432",
+      "owner": true,
+      "url": "/ar/property/98765/",
+      "photos": ["https://cdn.aqarmap.com.eg/synthetic/a1.jpg"]
+    },
+    {
+      "id": "98766",
+      "title": "تاون هاوس 250 متر في هايد بارك",
+      "compound": "Hyde Park",
+      "price": 9000000,
+      "area_sqm": 250,
+      "bedrooms": 4,
+      "bathrooms": 3,
+      "owner": false,
+      "url": "/ar/property/98766/",
+      "photos": []
+    }
+  ]
+}

@@ -327,3 +327,12 @@ sierra-live-cutover/
 .open-next/
 .wrangler/
 sierra-estates.worktrees/
+
+# Python engines runtime state (sessions, cursors, captures, caches) — 061
+engines/**/state/*
+!engines/**/state/.gitkeep
+!engines/**/state/.gitignore
+**/fb_state.json
+**/wa_state*.json
+**/embed_cache.json
+__pycache__/

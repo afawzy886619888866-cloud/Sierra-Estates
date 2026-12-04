@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!--
+  SYNTHETIC Facebook mobile-feed fixture — m.facebook group feed structure
+  (story_body_container / header h3 strong / abbr timestamp). Fake names,
+  fake posts; used to test parse_feed_posts() without Playwright.
+-->
+<html lang="ar">
+<body>
+  <div id="mGroupFeed">
+    <!-- Post 1: direct owner with unit details + phone -->
+    <div id="MFeedStory_1" class="story_body_container" data-sierra-post="p1001">
+      <header>
+        <h3>
+          <strong><a href="/ahmed.owner.1">Ahmed Hassan</a></strong>
+          <span> posted in New Cairo Owners</span>
+        </h3>
+        <abbr data-utime="1798200000">December 3 at 10:20 AM</abbr>
+      </header>
+      <div class="story_body" data-testid="post_message">
+        انا المالك ومبيع شقتي في ميفيدا، مساحة 150 متر، الدور الثالث، تشطيب كامل.
+        السعر 3.6 مليون. للتواصل 01001112233
+      </div>
+      <footer>
+        <a href="/groups/1234567890/posts/678901/">Full Story</a>
+        <span aria-label="14 reactions">14</span>
+      </footer>
+    </div>
+    <!-- Post 2: broker office post (no phone, no unit evidence parsed) -->
+    <div id="MFeedStory_2" class="story_body_container" data-sierra-post="p1002">
+      <header>
+        <h3><strong><a href="/mona.estate.2">Mona Estate</a></strong></h3>
+        <abbr data-utime="1798201000">December 3 at 10:36 AM</abbr>
+      </header>
+      <div class="story_body" data-testid="post_message">
+        متاح لدينا وحدات أخرى في التجمع الخامس، مكتب عقاري معتمد
+      </div>
+      <footer>
+        <a href="/groups/1234567890/posts/678902/">Full Story</a>
+        <span aria-label="3 reactions">3</span>
+      </footer>
+    </div>
+    <!-- Post 3: chatter ("bump") — too short to be a listing -->
+    <div id="MFeedStory_3" class="story_body_container" data-sierra-post="p1003">
+      <header>
+        <h3><strong><a href="/samy.farouk.3">Samy Farouk</a></strong></h3>
+        <abbr data-utime="1798202000">December 3 at 10:55 AM</abbr>
+      </header>
+      <div class="story_body" data-testid="post_message">bump</div>
+      <footer><span aria-label="1 reaction">1</span></footer>
+    </div>
+  </div>
+</body>
+</html>
