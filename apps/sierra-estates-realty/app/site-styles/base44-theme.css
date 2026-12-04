@@ -114,3 +114,37 @@
 @keyframes vision-in{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes vision-laser{from{background-position:200% 0}to{background-position:-200% 0}}
 @media(max-width:860px){.vision-steps-grid{grid-template-columns:1fr}}
+
+/* Header fit: the nav row must stay on one line and never clip its last pill
+   (reported clipping at ~1290px). Steps down by width instead of overflowing. */
+@media(max-width:1500px){
+  .se-site .nav .wrap{gap:16px!important;padding-inline:20px!important;max-width:100%!important}
+  .se-site .nav .menu{gap:18px!important}
+  .se-site .nav .menu a{font-size:10.5px!important;letter-spacing:.12em!important}
+  .se-site .nav .nav-right{gap:8px!important;flex-shrink:0}
+  .se-site .nav .add-listing-btn,.se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{padding:9px 13px!important;letter-spacing:.1em!important;white-space:nowrap!important}
+}
+@media(max-width:1340px){
+  .se-site .nav .wrap{gap:12px!important;padding-inline:16px!important}
+  .se-site .nav .brand b{font-size:15px!important;letter-spacing:.1em!important}
+  .se-site .nav .brand img{width:34px!important;height:36px!important}
+  .se-site .nav .menu{gap:13px!important}
+  .se-site .nav .menu a{font-size:9.5px!important;letter-spacing:.08em!important}
+  .se-site .nav .add-listing-btn,.se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{padding:8px 11px!important;font-size:10px!important;gap:5px!important}
+  .se-site .nav .nav-wa-pill{width:38px!important;min-width:38px!important;padding:8px!important;justify-content:center!important}
+  .se-site .nav .nav-wa-pill .pill-text{display:none!important}
+}
+@media(max-width:1180px){
+  .se-site .nav .menu{gap:10px!important}
+  .se-site .nav .menu a{font-size:9px!important;letter-spacing:.06em!important}
+  .se-site .nav .add-listing-btn,.se-site .nav .req-now-btn{padding:7px 10px!important;font-size:9.5px!important}
+}
+
+/* One-row pills: the older stacked (column) variant made "Add Listing" two lines
+   and taller than the pills beside it, which is what pushed the row into clipping.
+   Scoped to the narrow band so the desktop pill keeps its designed shape. */
+@media(max-width:1500px){
+  .se-site .nav .add-listing-btn{flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-height:36px!important;padding:9px 14px!important;line-height:1!important}
+  .se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{min-height:36px!important}
+  .se-site .nav .add-listing-btn .al-text{line-height:1!important;white-space:nowrap!important}
+}
