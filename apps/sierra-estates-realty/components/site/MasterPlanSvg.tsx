@@ -9,7 +9,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { HZDATA } from '@/lib/site/data';
 import { GOOGLE_CHECKED_COMPOUNDS } from '@/lib/site/map-verified';
-import { OSM_ROADS, OSM_RESIDENTIAL, OSM_GOLF, OSM_ATTRIBUTION } from '@/lib/site/osm-roads';
+import { OSM_ROADS, OSM_RESIDENTIAL, OSM_GOLF, OSM_ATTRIBUTION, OSM_ROAD_LABELS, OSM_PLACE_LABELS } from '@/lib/site/osm-roads';
 import { useSite } from '@/lib/site/SiteContext';
 
 type Look = { theme: 'light' | 'dark'; lang: 'en' | 'ar' };
@@ -35,11 +35,18 @@ export default function MasterPlanSvg() {
   const { theme: siteTheme, isAr } = useSite();
   const [look, setLook] = useState<Look>({ theme: siteTheme === 'dark' ? 'dark' : 'light', lang: isAr ? 'ar' : 'en' });
   const [vb, setVb] = useState({ x: 0, y: 0, w: W, h: H });
-  useEffect(() => { setLook({ theme: siteTheme === 'dark' ? 'dark' : 'light', lang: isAr ? 'ar' : 'en' }); }, [siteTheme, isAr]);
+  useEffect(() => { if (typeof window !== 'undefined' && /[?&](theme|lang)=/.test(window.location.search)) return; setLook({ theme: siteTheme === 'dark' ? 'dark' : 'light', lang: isAr ? 'ar' : 'en' }); }, [siteTheme, isAr]);
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const p = PAL[look.theme];
   const ar = look.lang === 'ar';
+  const zl = W / vb.w;
+  const fz = (n: number) => n / Math.pow(zl, 0.7);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const t = q.get('theme'), l = q.get('lang');
+    if (t || l) setLook((o) => ({ theme: t === 'dark' ? 'dark' : t === 'light' ? 'light' : o.theme, lang: l === 'ar' ? 'ar' : l === 'en' ? 'en' : o.lang }));
+  }, []);
 
   const items = useMemo(
     () =>
@@ -96,7 +103,7 @@ export default function MasterPlanSvg() {
       <svg
         ref={svgRef}
         viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
-        style={{ width: '100%', height: 'auto', borderRadius: 24, border: `1px solid ${look.theme === 'dark' ? '#1a2c44' : '#dce1ea'}`, background: p.bg, touchAction: 'none', cursor: drag.current ? 'grabbing' : 'grab' }}
+        style={{ width: '100%', height: 'auto', borderRadius: 24, border: `1px solid ${look.theme === 'dark' ? '#1a2c44' : '#dce1ea'}`, background: p.bg, direction: 'ltr', touchAction: 'none', cursor: drag.current ? 'grabbing' : 'grab' }}
         role="img"
         aria-label={TITLE[look.lang][0]}
         onWheel={(e) => { e.preventDefault(); const c = toSvg(e); zoom(e.deltaY < 0 ? 0.85 : 1 / 0.85, c.x, c.y); }}
@@ -118,11 +125,19 @@ export default function MasterPlanSvg() {
           <path d={OSM_ROADS.trunk} stroke={p.road} strokeWidth={2.4} />
           <path d={OSM_ROADS.motorway} stroke={p.copper} strokeWidth={3.4} />
         </g>
+        <g fontFamily='Inter, "IBM Plex Sans Arabic", sans-serif' aria-hidden="true" textAnchor="middle">
+          {OSM_PLACE_LABELS.slice(0, zl >= 2 ? 30 : 6).map((o) => (
+            <text key={o.en} x={o.x} y={o.y} fontSize={fz(15)} letterSpacing={ar ? 0 : 2} fill={p.sub} fillOpacity={0.85} stroke={p.land} strokeWidth={2} paintOrder="stroke" style={{ textTransform: ar ? 'none' : 'uppercase' }}>{ar ? o.ar : o.en}</text>
+          ))}
+          {zl >= 1.4 && OSM_ROAD_LABELS.slice(0, zl >= 2.5 ? 14 : 6).map((o) => (
+            <text key={o.en} transform={`translate(${o.x} ${o.y}) rotate(${o.a})`} fontSize={fz(11)} fontStyle="italic" fill={p.copper} stroke={p.land} strokeWidth={3} paintOrder="stroke">{ar ? o.ar : o.en}</text>
+          ))}
+        </g>
         {items.map((c) => (
           <g key={c.id}>
             <circle cx={c.x} cy={c.y} r={c.r} fill={look.theme === 'dark' ? '#0c1a2c' : '#ffffff'} fillOpacity={0.88} stroke={p.copper} strokeWidth={2.4} strokeDasharray={c.checked ? undefined : '5 4'} />
             <circle cx={c.x} cy={c.y} r={3.2} fill={p.copper} />
-            <text x={c.x} y={c.y - c.r - 6} textAnchor="middle" fontSize={13} fontWeight={600} fill={p.ink} stroke={p.land} strokeWidth={3} paintOrder="stroke" style={{ fontFamily: 'Inter, "IBM Plex Sans Arabic", sans-serif' }}>{c.name}</text>
+            {(zl >= 3 || (zl >= 1.6 && c.r >= 22) || c.r >= 28) && <text x={c.x} y={c.y - c.r - 6} textAnchor="middle" fontSize={fz(13)} fontWeight={600} fill={p.ink} stroke={p.land} strokeWidth={3} paintOrder="stroke" style={{ fontFamily: 'Inter, "IBM Plex Sans Arabic", sans-serif' }}>{c.name}</text>}
           </g>
         ))}
         <g transform="translate(34 34)">
