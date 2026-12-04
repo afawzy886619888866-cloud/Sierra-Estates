@@ -64,9 +64,15 @@ export function enforceOutreachNotice(
  * Sends are subject to the operating-hours window (12:00–20:00 Africa/Cairo by
  * default) and per-sender quota; anything that does not fit in this run stays
  * 'queued' and rolls into the next trigger.
+ *
+ * Bounded at 20 (was 80): every row costs 2-4 Supabase REST subrequests and
+ * the Workers free plan caps an invocation at 50 — see isSubrequestLimitError.
+ * 20 rows ≈ 40-50 subrequests, which is the deepest a free-plan invocation
+ * can drain; Workers Paid drains the same batch trivially and hourly runs
+ * keep the throughput (gateway caps already send ≤20/hour).
  */
 
-export const MAX_PER_RUN = 80;
+export const MAX_PER_RUN = 20;
 
 /**
  * Gateway-mode rate caps (WHATSAPP_PROVIDER=openwa). The gateway historically
@@ -102,7 +108,25 @@ export interface WhatsAppDrainSummary {
   failed: number;
   skippedQuota: number;
   deferredScheduled: number;
+  /** Set when the run stopped early to stay inside the invocation's subrequest budget. */
+  aborted?: 'subrequest-limit';
   timestamp: string;
+}
+
+/**
+ * Cloudflare Workers caps the subrequests (fetch calls) a single invocation
+ * may make: 50 on the Free plan, 1000 on Workers Paid. Every queue row costs
+ * 2-4 Supabase REST calls (claim + status flips), so an unbounded drain
+ * against a large backlog dies mid-flight with "Too many subrequests" — the
+ * whole route answers 500, the dispatch records a failure, and NOTHING is
+ * drained (observed live 2026-12-04: the 5134-message backlog could never
+ * drain on the free plan for exactly this reason). The drain therefore runs
+ * in a bounded batch and STOPS CLEANLY at the limit, returning the partial
+ * summary instead of throwing. On Workers Paid the same code simply drains
+ * deeper per run.
+ */
+function isSubrequestLimitError(err: unknown): boolean {
+  return err instanceof Error && err.message.includes('Too many subrequests');
 }
 
 export const STALE_SENDING_TIMEOUT_MS = 10 * 60 * 1000;
@@ -119,7 +143,10 @@ export async function recoverStaleSendingJobs(staleTimeoutMs = STALE_SENDING_TIM
         { column: 'status', value: 'sending' },
         { column: 'updatedAt', op: 'lte', value: staleThresholdIso },
       ],
-      limit: 50,
+      // Subrequest budget: each recovery is one REST update, and the drain
+      // shares the same invocation budget as everything below it. 10 keeps
+      // the pre-drain recovery pass comfortably inside the free-plan cap.
+      limit: 10,
     });
 
     let recovered = 0;
@@ -169,6 +196,9 @@ export async function expireStaleQueuedJobs(
   expiryMs: number = STALE_QUEUED_JOB_EXPIRY_MS,
 ): Promise<number> {
   const cutoffIso = new Date(Date.now() - expiryMs).toISOString();
+  // Declared outside the try so a mid-pass failure still reports the rows
+  // that DID flip (honest partial counts, never all-or-nothing).
+  let expired = 0;
   try {
     const overdue = await listRecords<Record<string, any>>('whatsapp_queue', {
       where: [
@@ -180,20 +210,33 @@ export async function expireStaleQueuedJobs(
     });
     if (overdue.length === 0) return 0;
 
-    let expired = 0;
     for (const job of overdue) {
-      await updateRecord('whatsapp_queue', job.id, {
-        status: 'expired',
-        errorMessage: `expired by maintenance: due ${cutoffIso} never dispatched within ${Math.round(expiryMs / 86_400_000)}d`,
-        updatedAt: new Date().toISOString(),
-      });
-      expired++;
+      try {
+        await updateRecord('whatsapp_queue', job.id, {
+          status: 'expired',
+          errorMessage: `expired by maintenance: due ${cutoffIso} never dispatched within ${Math.round(expiryMs / 86_400_000)}d`,
+          updatedAt: new Date().toISOString(),
+        });
+        expired++;
+      } catch (rowErr) {
+        // Subrequest budget exhausted (Workers free plan: 50 REST calls per
+        // invocation): keep the partial pass — the next daily run continues
+        // from wherever this one stopped. Plan-adaptive by construction:
+        // free expires ~40/pass, Workers Paid the full batch.
+        if (isSubrequestLimitError(rowErr)) {
+          logger.warn(
+            `[whatsapp-drain] expiry pass stopped early at ${expired}/${overdue.length} rows (subrequest limit) — continues next daily pass`,
+          );
+          break;
+        }
+        throw rowErr;
+      }
     }
     logger.info(`[whatsapp-drain] expired ${expired} stale queued job(s) older than ${Math.round(expiryMs / 86_400_000)}d`);
     return expired;
   } catch (err: any) {
-    logger.warn('[whatsapp-drain] Failed to expire stale queued jobs:', err?.message);
-    return 0;
+    logger.warn(`[whatsapp-drain] Failed to expire stale queued jobs (after ${expired} row(s) flipped):`, err?.message);
+    return expired;
   }
 }
 
@@ -270,6 +313,7 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
   let failed = 0;
   let skippedQuota = 0;
   let deferredScheduled = 0;
+  let aborted: 'subrequest-limit' | undefined;
   const nowMs = Date.now();
 
   for (const job of queued) {
@@ -294,11 +338,22 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
         break;
       }
     }
-    await updateRecord('whatsapp_queue', job.id, {
-      status: 'sending',
-      ...(claim ? { assignedNumberId: claim.id } : {}),
-      updatedAt: new Date().toISOString(),
-    });
+    // Pre-send claim flip. A subrequest-limit failure here means the
+    // invocation's REST budget is exhausted: stop CLEANLY (partial summary,
+    // honest `aborted` flag) rather than throwing 500 and draining nothing.
+    try {
+      await updateRecord('whatsapp_queue', job.id, {
+        status: 'sending',
+        ...(claim ? { assignedNumberId: claim.id } : {}),
+        updatedAt: new Date().toISOString(),
+      });
+    } catch (claimErr) {
+      if (isSubrequestLimitError(claimErr)) {
+        aborted = 'subrequest-limit';
+        break;
+      }
+      throw claimErr;
+    }
 
     try {
       // Disclaimer choke point — see enforceOutreachNotice above. Campaign name
@@ -357,15 +412,40 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
       });
       sent++;
     } catch (err: any) {
-      await updateRecord('whatsapp_queue', job.id, {
-        status: 'failed',
-        errorMessage: err?.message || String(err),
-        attempts: (job.attempts ?? 0) + 1,
-        updatedAt: new Date().toISOString(),
-      });
-      failed++;
+      // The message itself may have been delivered and only the status-flip
+      // REST call hit the invocation's subrequest budget — never mark a sent
+      // message 'failed' in that case; stop cleanly and let the next pass
+      // reconcile from the provider-side state (row stays 'sending').
+      if (isSubrequestLimitError(err)) {
+        aborted = 'subrequest-limit';
+        break;
+      }
+      // Mark the row failed; if THAT write hits the subrequest limit, stop
+      // cleanly — the send result is already recorded by the provider, and
+      // the next drain pass re-evaluates the row from its persisted state.
+      try {
+        await updateRecord('whatsapp_queue', job.id, {
+          status: 'failed',
+          errorMessage: err?.message || String(err),
+          attempts: (job.attempts ?? 0) + 1,
+          updatedAt: new Date().toISOString(),
+        });
+        failed++;
+      } catch (markErr) {
+        if (isSubrequestLimitError(markErr)) {
+          aborted = 'subrequest-limit';
+          break;
+        }
+        throw markErr;
+      }
       logger.error(`[whatsapp-drain] send failed for job ${job.id}:`, err);
     }
+  }
+
+  if (aborted) {
+    logger.warn(
+      `[whatsapp-drain] stopped early (${aborted}): sent ${sent}, failed ${failed} of ${queued.length} — the rest roll into the next pass (Workers subrequest budget)`,
+    );
   }
 
   return {
@@ -374,6 +454,7 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
     failed,
     skippedQuota,
     deferredScheduled,
+    ...(aborted ? { aborted } : {}),
     timestamp: new Date().toISOString(),
   };
 }
