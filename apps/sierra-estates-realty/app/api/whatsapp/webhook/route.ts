@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '@sierra-estates/db';
 import { WhatsAppParserService } from '@/lib/services/WhatsAppParserService';
 import { processLailaIntake, resetLailaSession } from '@/lib/services/LailaLeadIntakeService';
 import { logger } from '@/lib/logger';
+import { recordActivity } from '@/lib/server/activity-journal';
 import { verifySharedSecret } from '@/lib/server/webhook-auth';
 
 /**
@@ -105,6 +106,20 @@ export async function POST(req: NextRequest) {
     if (!rawMessage && !mediaData) {
       return NextResponse.json({ error: 'No valid message content found' }, { status: 400 });
     }
+
+    // Journal the inbound message BEFORE routing. Replies used to disappear
+    // unless they happened to become a listing or a lead, which is why earlier
+    // rounds had no record of who answered.
+    await recordActivity({
+      kind: 'reply',
+      channel: 'whatsapp',
+      actor: sender,
+      entity: isBrokerGroup(group, isGroup) ? 'group' : 'direct',
+      entityId: phone,
+      summary: `Inbound from ${sender}${group ? ` in ${group}` : ''}: ${(rawMessage || '[media]').slice(0, 160)}`,
+      details: { group: group || null, isGroup: isGroup ?? null, phone, hasMedia: Boolean(mediaData) },
+      source: 'whatsapp-webhook',
+    });
 
     // ── Route 1: Broker groups → The Scribe (inventory parser) ────
     if (isBrokerGroup(group, isGroup)) {

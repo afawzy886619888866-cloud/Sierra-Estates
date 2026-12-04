@@ -1,5 +1,6 @@
 import 'server-only';
 import { listRecords, updateRecord } from '@sierra-estates/db';
+import { recordActivity } from '@/lib/server/activity-journal';
 import { sendWhatsApp, sendViaOpenwaGateway, sendMediaViaOpenwaGateway, getConfiguredWhatsAppProvider, getTwilioStatusCallbackUrl } from '@/lib/server/twilio-client';
 import { chooseSessions, isClientPurpose } from '@/lib/server/client-line-guard';
 import {
@@ -355,6 +356,24 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
         },
         updatedAt: new Date().toISOString(),
       });
+      // Journal every real dispatch: this is the row that makes "who was
+      // contacted, when, on which line" answerable later.
+      await recordActivity({
+        kind: 'send',
+        channel: 'whatsapp',
+        actor: 'queue-drain',
+        entity: 'whatsapp_queue',
+        entityId: String(job.id),
+        summary: `Sent WhatsApp message to ${job.recipientPhone} via ${result.provider || 'unknown'}`,
+        details: {
+          provider: result.provider ?? null,
+          session: result.session ?? null,
+          messageSid: result.sid ?? null,
+          gatewayMode,
+          purpose: (job as { purpose?: string }).purpose ?? null,
+        },
+        source: 'whatsapp-drain',
+      });
       sent++;
     } catch (err: any) {
       await updateRecord('whatsapp_queue', job.id, {
@@ -365,6 +384,16 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
       });
       failed++;
       logger.error(`[whatsapp-drain] send failed for job ${job.id}:`, err);
+      await recordActivity({
+        kind: 'send',
+        channel: 'whatsapp',
+        actor: 'queue-drain',
+        entity: 'whatsapp_queue',
+        entityId: String(job.id),
+        summary: `Send failed for ${job.recipientPhone}: ${err?.message || String(err)}`,
+        details: { error: err?.message || String(err), attempts: (job.attempts ?? 0) + 1 },
+        source: 'whatsapp-drain',
+      });
     }
   }
 

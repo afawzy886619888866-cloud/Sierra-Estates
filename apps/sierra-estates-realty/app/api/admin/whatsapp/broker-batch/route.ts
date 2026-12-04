@@ -8,6 +8,7 @@ import {
   makeConfirmCode,
 } from '@/lib/server/agent-forward';
 import { isSendArmed, verifyAgentToken } from '@/lib/server/agent-token-store';
+import { recordActivityBatch } from '@/lib/server/activity-journal';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -127,5 +128,21 @@ export async function POST(req: NextRequest) {
   }
 
   const sent = results.filter((r) => r.ok).length;
+  // Journal the real sends only (this branch runs after the arm + confirm-code
+  // gates); a dry run returns above and writes nothing.
+  await recordActivityBatch(
+    results.map((r) => ({
+      kind: 'send' as const,
+      channel: 'whatsapp',
+      actor: 'broker-batch',
+      entity: 'broker',
+      entityId: r.phone,
+      summary: r.ok
+        ? `Broker message sent to ${r.phone}`
+        : `Broker message failed for ${r.phone}: ${r.error ?? 'unknown error'}`,
+      details: { ok: r.ok, messageId: r.messageId ?? null, session: r.session ?? null, batchSize: items.length },
+      source: 'broker-batch',
+    })),
+  );
   return NextResponse.json({ success: sent > 0, dryRun: false, sent, failed: results.length - sent, results });
 }
