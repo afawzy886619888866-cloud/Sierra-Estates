@@ -93,3 +93,7 @@
 [data-theme="light"] .se-site .mobile-bottom-nav,[data-theme="light"] .se-site nav.mobile-bar,[data-theme="light"] .se-site .mobile-bar{background:rgba(255,255,255,.96)!important;color:#1b2f4b!important;border-color:#dce1ea!important}
 [data-theme="light"] .se-site .mobile-bar a{color:#5c6b7f!important}
 @media(max-width:1400px){.se-site .nav .menu{gap:18px}.se-site .nav .menu a{letter-spacing:.12em;font-size:10.5px}.se-site .nav .wrap{gap:16px}.se-site .nav .add-listing-btn,.se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{padding:9px 13px;letter-spacing:.1em}[data-theme="light"] .se-site nav.nav .brand small{display:none}}
+
+/* Gold pill CTA style (from the Arabic request form), consistent with light theme: copper pill, soft glow */
+[data-theme="light"] .se-site .btn-hero-cinematic,[data-theme="light"] .se-site .btn-gold,[data-theme="light"] .se-site .hx-btn-copper,[data-theme="light"] .se-site .vision-btn-pri{background:linear-gradient(180deg,#d29a68,#c68b58);color:#fff;border:1px solid #b27a4b;border-radius:999px;box-shadow:0 12px 26px -14px rgba(198,139,88,.9),inset 0 1px 0 rgba(255,255,255,.35);font-weight:600}
+[data-theme="light"] .se-site .nav .req-now-btn{background:linear-gradient(180deg,#d29a68,#c68b58)!important;box-shadow:0 12px 26px -14px rgba(198,139,88,.9),inset 0 1px 0 rgba(255,255,255,.35)!important}
