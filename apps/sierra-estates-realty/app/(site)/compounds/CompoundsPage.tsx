@@ -121,7 +121,7 @@ export default function CompoundsPage() {
 
   const filtered = useMemo(() => {
     const needle = (smartFilter.compound || q).trim().toLowerCase();
-    return all.filter((c) => {
+    const rows = all.filter((c) => {
       if (needle && !c.n.toLowerCase().includes(needle) && !c.z.toLowerCase().includes(needle)) {
         return false;
       }
@@ -130,6 +130,8 @@ export default function CompoundsPage() {
       if (quickFacet === 'growth' && !c.g?.includes('+2')) return false;
       return true;
     });
+    // Cairo Plaza always comes last in the list (stable for everything else).
+    return [...rows.filter((c) => c.n !== 'Cairo Plaza'), ...rows.filter((c) => c.n === 'Cairo Plaza')];
   }, [all, q, smartFilter.compound, zone, quickFacet]);
 
   const normalize = (s: string) =>
