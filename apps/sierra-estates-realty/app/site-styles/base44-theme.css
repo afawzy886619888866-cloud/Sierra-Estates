@@ -1,0 +1,55 @@
+/* Base44 editorial theme: Instrument Serif + Inter (+ IBM Plex Sans Arabic), navy / copper / alabaster.
+   Applied to the public site only (.se-site). Dark theme keeps its own surfaces; only fonts and the
+   copper accent change there. Palette values come from the base44 app's CSS variables. */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap');
+
+.se-site{
+  --font:'Inter','IBM Plex Sans Arabic',var(--font-cairo,'Cairo'),system-ui,sans-serif;
+  --display:'Instrument Serif','IBM Plex Sans Arabic',var(--font-cairo,'Cairo'),Georgia,serif;
+  --gold:#c68b58;--gold-accent:#c68b58;
+}
+[data-theme="light"] .se-site,.se-site{
+  --navy:#1b2f4b;--ink:#081526;--text:#5c6b7f;--muted:#5c6b7f;
+  --line:#dce1ea;--line-2:#dce1ea;--bg:#f9f9fb;--surface:#ffffff;--surface-2:#fdfdfc;
+  --pri:#c68b58;--pri-d:#b27a4b;--pri-soft:#f6ece3;--accent:#c68b58;
+  --r-card:20px;--r-btn:999px;
+}
+[data-theme="dark"] .se-site{--navy:#0A1628;--ink:#F8F9FA;--pri:#c68b58;--pri-d:#b27a4b;--accent:#c68b58}
+.se-site h1,.se-site h2,.se-site h3{font-family:var(--display);font-weight:500;letter-spacing:-.01em}
+.se-site h4{font-family:var(--font)}
+.se-site body,.se-site{font-family:var(--font)}
+[data-theme="light"] .se-site{background:#fdfdfc;color:#5c6b7f}
+.se-site .btn-primary,.se-site .btn.pri{background:#c68b58;color:#fff;border-radius:999px}
+.se-site .sec-head h2{font-size:clamp(1.9rem,3.2vw,2.8rem);color:var(--ink)}
+.se-site .sec-head p{color:var(--text)}
+
+/* Compounds list: base44 card style (image on top, copy below) */
+.se-site .grid-comp{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:24px}
+.se-site .grid-comp .comp{height:auto;display:flex;flex-direction:column;background:#fff;border:1px solid #dce1ea;border-radius:24px;overflow:hidden;box-shadow:0 20px 50px -34px rgba(8,21,38,.35);transition:transform .3s var(--silk),box-shadow .3s var(--silk),border-color .3s var(--silk)}
+.se-site .grid-comp .comp:hover{transform:translateY(-4px);border-color:#c68b58;box-shadow:0 30px 60px -30px rgba(8,21,38,.45)}
+.se-site .grid-comp .comp>img{height:190px;width:100%;object-fit:cover;flex:none}
+.se-site .grid-comp .comp .co-scrim{height:190px;bottom:auto;background:linear-gradient(180deg,rgba(8,21,38,0) 50%,rgba(8,21,38,.45) 100%)}
+.se-site .grid-comp .comp .co-count{position:absolute;top:12px;left:12px;inset-inline-end:auto;font-family:var(--font);z-index:3;background:rgba(255,255,255,.92);color:#1b2f4b;border-radius:999px;padding:5px 11px;font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+[dir="rtl"] .se-site .grid-comp .comp .co-count{left:auto;right:12px}
+.se-site .grid-comp .comp .co-body{position:static;color:#1b2f4b;padding:16px 18px 20px;pointer-events:auto}
+.se-site .grid-comp .comp .co-body h4{margin:0;font-family:var(--display);font-size:1.5rem;font-weight:500;color:#081526}
+.se-site .grid-comp .comp .co-body span{display:block;margin-top:6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c68b58;font-weight:600}
+.se-site .grid-comp .comp.is-active{border-color:#c68b58;box-shadow:0 0 0 2px rgba(198,139,88,.35)}
+
+/* Vision page */
+.vision-hero{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;max-width:1180px;margin:0 auto;padding:72px 24px 80px}
+.vision-eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#c68b58;margin:0 0 20px}
+.vision-copy h1{font-size:clamp(2.4rem,4.6vw,4rem);line-height:1.04;color:#1b2f4b;margin:0}
+.vision-copy h1 em{display:block;color:#c68b58;font-style:italic}
+.vision-rule{display:block;width:120px;height:1px;background:linear-gradient(90deg,#20d3ee,transparent);margin:28px 0}
+.vision-copy p{color:#5c6b7f;line-height:1.7;max-width:520px}
+.vision-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.vision-btn{border:1px solid #dce1ea;border-radius:999px;padding:14px 24px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#1b2f4b;background:#fff}
+.vision-btn-pri{background:#c68b58;border-color:#c68b58;color:#fff}
+.vision-visual{position:relative;border-radius:32px;overflow:hidden;aspect-ratio:4/5;box-shadow:0 40px 80px -40px rgba(8,21,38,.5)}
+.vision-visual img{width:100%;height:100%;object-fit:cover}
+.vision-chips{position:absolute;inset-inline:16px;bottom:16px;display:flex;gap:10px}
+.vision-chips div{background:rgba(255,255,255,.92);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.vision-chips b{font-family:var(--display);font-size:1.6rem;color:#1b2f4b;font-weight:500}
+.vision-chips span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#5c6b7f}
+@media(max-width:860px){.vision-hero{grid-template-columns:1fr;gap:32px;padding:40px 20px}}

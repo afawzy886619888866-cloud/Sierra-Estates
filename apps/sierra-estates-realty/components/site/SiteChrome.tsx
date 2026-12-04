@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
 
-export type ActiveNav = 'home' | 'cpds' | 'best' | 'net' | 'properties' | 'contact' | 'projects' | 'career' | null;
+export type ActiveNav = 'home' | 'cpds' | 'best' | 'net' | 'properties' | 'contact' | 'projects' | 'career' | 'vision' | null;
 
 export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
   const { t, theme, toggleTheme, toggleLang, lang } = useSite();
@@ -68,7 +68,10 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             <Link href="/master-map" className={act('net')} style={active === 'net' ? { color: '#e9c176', fontWeight: 700 } : undefined}>
               {isAr ? 'الخريطة والرادار' : 'Map & Radar'}
             </Link>
+            <Link href="/vision" className={act('vision')}>{isAr ? 'الرؤية' : 'Vision'}</Link>
             <Link href="/compounds" className={act('cpds')}>{t('navCpds')}</Link>
+            <Link href="/properties" className={act('properties')}>{isAr ? 'العقارات' : 'Residences'}</Link>
+            <Link href="/roi">{isAr ? 'استثمر' : 'Invest'}</Link>
           </div>
 
           <div className="nav-right">
