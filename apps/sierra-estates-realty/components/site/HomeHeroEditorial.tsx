@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { ArrowRight, BadgeCheck, Map as MapIcon, ShieldCheck, Sparkles } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
 import { HZDATA } from '@/lib/site/data';
+import { usePublicListings } from '@/lib/site/usePublicListings';
 import '../../app/site-styles/hero-editorial.css';
 
 interface Slide {
@@ -37,6 +38,14 @@ export default function HomeHeroEditorial() {
     ? splitHeadline(s.mainAr)
     : { lead: "Egypt's first property platform built exclusively for", hl: 'the Fifth Settlement.' };
   const compoundCount = HZDATA.compounds.length;
+  const { units } = usePublicListings(6000);
+  // Real listing only: sale unit with a photo and a plausible price per m2. Nothing is invented;
+  // when no unit qualifies the floating cards simply do not render.
+  const pick = units.find((u: any) => {
+    const price = Number(u.price), area = Number(u.area);
+    return u.mode === 'sale' && u.img && area >= 60 && price >= 1_000_000 && price <= 200_000_000 && price / area >= 15_000 && price / area <= 200_000;
+  });
+  const fmtM = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 2).replace(/\.?0+$/, '')}M` : n.toLocaleString());
   const prefix = isAr ? '/ar' : '';
 
   return (
@@ -92,11 +101,27 @@ export default function HomeHeroEditorial() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="hx-img" src={s.img} alt={isAr ? 'فيلا في التجمع الخامس' : 'Villa in the Fifth Settlement'} width={1200} height={900} fetchPriority="high" />
           <div className="hx-shade" aria-hidden="true" />
+          {pick && (
+            <div className="hx-float" aria-label="Featured listing">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={pick.img} alt="" loading="lazy" />
+              <b>{pick.compound || pick.location}</b>
+              <small>{pick.area} m² · {pick.beds ? `${pick.beds} bd` : 'published record'}</small>
+            </div>
+          )}
           <div className="hx-live" aria-label="Live registry">
             <span className="hx-live-k"><i />{isAr ? 'السجل المباشر' : 'Live registry'}</span>
-            <b>{compoundCount}</b>
-            <small>{isAr ? 'كمبوند مسجل' : 'Compounds mapped'}</small>
+            <div className="hx-live-grid">
+              <div><b>{compoundCount}</b><small>{isAr ? 'كمبوند' : 'Compounds'}</small></div>
+              {units.length > 0 && <div><b>{units.length.toLocaleString()}</b><small>{isAr ? 'وحدة منشورة' : 'Published units'}</small></div>}
+            </div>
           </div>
+          {pick && (
+            <div className="hx-from">
+              <small>{pick.compound || pick.location}</small>
+              <b>{isAr ? 'من' : 'From'} EGP {fmtM(Number(pick.price))}</b>
+            </div>
+          )}
           <div className="hx-chip">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/assets/logo-mark-96.png" alt="" width={34} height={34} />
