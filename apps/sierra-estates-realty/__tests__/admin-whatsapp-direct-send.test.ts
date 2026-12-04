@@ -91,13 +91,22 @@ describe('POST /api/admin/whatsapp/direct-send', () => {
       role: 'admin',
     });
 
-    (global.fetch as jest.Mock).mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: async () => ({
+    // The gateway needs a configured URL + API key, and the send goes through the
+    // shared helper, which first resolves the session list.
+    process.env.WHATSAPP_API_URL = 'https://gateway.test';
+    process.env.WHATSAPP_API_TOKEN = 'test-gateway-key';
+    (global.fetch as jest.Mock).mockImplementation(async (url: string) => {
+      if (String(url).endsWith('/api/sessions')) {
+        return { ok: true, status: 200, json: async () => [{ id: 'line-1', name: 'line-1' }] };
+      }
+      return {
         ok: true,
-        data: { messageId: 'msg_test_123', status: 'sent', session: 'line-1' },
-      }),
+        status: 200,
+        json: async () => ({
+          ok: true,
+          data: { messageId: 'msg_test_123', status: 'sent', session: 'line-1' },
+        }),
+      };
     });
 
     const POST = await loadRoute();
@@ -129,6 +138,8 @@ describe('POST /api/admin/whatsapp/direct-send', () => {
           chatId: '201001534224@c.us',
           text: 'Hello Karim, we have a unit for you.',
         }),
+        // The gateway rejects keyless mutations with 403 — the key is required.
+        headers: expect.objectContaining({ 'X-API-Key': 'test-gateway-key' }),
       })
     );
 
