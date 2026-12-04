@@ -24,6 +24,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { getRecord, upsertRecord, listRecords } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 import { sharedMemory, eccMemory } from '@sierra-estates/memory-engine';
+import { APPROVED_FIRST_REPLY_AR } from '@/lib/server/approved-first-reply';
 
 const genAI = new GoogleGenerativeAI(
   process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || ''
@@ -57,10 +58,19 @@ export interface IntakeSession {
 
 /* ─────────────────────────────────────────────── static copy ─── */
 
-/** All Q&A copy for both languages. */
+/**
+ * Greeting (first contact or session reset).
+ *
+ * Phase-2 (2026-12-04): the Arabic greeting is the OWNER-APPROVED EXACT
+ * first reply (approved-first-reply.ts) — the 20% discount / 300-network
+ * claims and the request-form URL are compliance copy sent verbatim.
+ * The intake flow continues on the client's next message: intent parsing
+ * is free-text NLP, so no menu options are lost. English keeps the
+ * menu-style greeting (the approved copy exists only in Arabic).
+ */
 const COPY = {
   greeting: {
-    ar: `أهلاً وسهلاً! 🏡✨\nأنا *ليلى* — مستشارتك العقارية الشخصية من *Sierra Estates*.\n\nلأقدملك أفضل وحدة بالظبط بحسب احتياجك — ممكن تقولي:\n\nهل تبحث عن:\n1️⃣ شراء وحدة\n2️⃣ إيجار\n3️⃣ استثمار\n4️⃣ عرض وحدتك للبيع أو الإيجار\n5️⃣ بس بتتفرج 😄`,
+    ar: APPROVED_FIRST_REPLY_AR,
     en: `Hello! 🏡✨\nI'm *Laila* — your personal real estate advisor at *Sierra Estates*.\n\nTo find your perfect match, please tell me:\n\nAre you looking to:\n1️⃣ Buy a unit\n2️⃣ Rent\n3️⃣ Invest\n4️⃣ List your property\n5️⃣ Just browsing 😄`,
   },
   intent_ack: {
