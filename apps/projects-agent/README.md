@@ -2,7 +2,9 @@
 
 Based on the [eve Coding Agent template](https://eve.dev/templates/eve-coding-agent-template).
 
-The selected channels are configured through Vercel Connect. Mention @sierra-estates-projects-agent in a GitHub issue or pull request comment after deployment. Set GITHUB_BOT_NAME to your GitHub App slug if it differs from the project name. GitHub invocations require repository owner, member, or collaborator standing.
+This app is imported into the Sierra Estates workspace. Its Vercel Connect integration is retained, but its Vercel deployment configuration is intentionally omitted; the app is not attached to production, which remains on the existing Cloudflare Worker.
+
+The source template's channels use Vercel Connect. Adapt this app to the repository's Cloudflare Worker before any production deployment; do not follow the source template's Vercel deployment instructions. Set GITHUB_BOT_NAME to your GitHub App slug if it differs from the project name. GitHub invocations require repository owner, member, or collaborator standing.
 
 The code extension provides investigation, review, and read-only worker skills. Edits use code__apply_patch.
 
