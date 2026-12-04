@@ -147,6 +147,56 @@ export async function recoverStaleSendingJobs(staleTimeoutMs = STALE_SENDING_TIM
   }
 }
 
+/**
+ * Queued/pending jobs that were due this long ago and still have not been
+ * dispatched are dead weight: a viewing reminder or a follow-up from a month
+ * back is stale the moment its moment has passed. The daily maintenance cron
+ * flips them to 'expired' so the backlog number reflects messages that still
+ * mean something, and the threshold alert (limit 250) can breathe again.
+ *
+ * Age is measured from scheduledFor (which the schema defaults to NOW() at
+ * enqueue time), so a job deliberately scheduled for a future date is never
+ * touched — only due-long-ago rows are. Bounded per pass: a first run against
+ * a big legacy backlog expires EXPIRY_BATCH_LIMIT rows and the next daily
+ * pass continues until the backlog is honest.
+ */
+export const STALE_QUEUED_JOB_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Rows flipped per pass — keeps the maintenance cron inside its request budget. */
+export const EXPIRY_BATCH_LIMIT = 500;
+
+export async function expireStaleQueuedJobs(
+  expiryMs: number = STALE_QUEUED_JOB_EXPIRY_MS,
+): Promise<number> {
+  const cutoffIso = new Date(Date.now() - expiryMs).toISOString();
+  try {
+    const overdue = await listRecords<Record<string, any>>('whatsapp_queue', {
+      where: [
+        { column: 'status', op: 'in', value: ['queued', 'pending'] },
+        { column: 'scheduledFor', op: 'lt', value: cutoffIso },
+      ],
+      orderBy: { column: 'scheduledFor', ascending: true },
+      limit: EXPIRY_BATCH_LIMIT,
+    });
+    if (overdue.length === 0) return 0;
+
+    let expired = 0;
+    for (const job of overdue) {
+      await updateRecord('whatsapp_queue', job.id, {
+        status: 'expired',
+        errorMessage: `expired by maintenance: due ${cutoffIso} never dispatched within ${Math.round(expiryMs / 86_400_000)}d`,
+        updatedAt: new Date().toISOString(),
+      });
+      expired++;
+    }
+    logger.info(`[whatsapp-drain] expired ${expired} stale queued job(s) older than ${Math.round(expiryMs / 86_400_000)}d`);
+    return expired;
+  } catch (err: any) {
+    logger.warn('[whatsapp-drain] Failed to expire stale queued jobs:', err?.message);
+    return 0;
+  }
+}
+
 export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
   // Automatically recover stale in-flight claims before processing new queue items
   await recoverStaleSendingJobs();

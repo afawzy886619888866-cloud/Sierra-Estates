@@ -77,7 +77,15 @@ jobs:
           SCHEDULE=$(jq -r '.schedule // empty' "$GITHUB_EVENT_PATH" 2>/dev/null || true)
           case "${SCHEDULE}" in
             '10 * * * *')    TARGET='whatsapp-dispatch' ;;
-            '25 */3 * * *')  TARGET='lead-timers,check-availability-sla,llm-catalog-refresh,memory-consolidation' ;;
+            # 2026-12-04: whatsapp-dispatch rides the 3-hourly slot too. GitHub's
+            # cron congestion fires only a fraction of the hourly schedules (5
+            # runs/day observed vs 24 declared, plus transient CRON_SECRET
+            # resolution failures) — the WhatsApp queue backed up to 5134
+            # messages against a 250 limit. 6 of 8 3-hourly slots fall inside
+            # the Cairo outreach window, and the server-side dedupe guard
+            # (0.5h window on whatsapp-dispatch) makes the double coverage
+            # harmless.
+            '25 */3 * * *')  TARGET='lead-timers,check-availability-sla,llm-catalog-refresh,memory-consolidation,whatsapp-dispatch' ;;
             '10 2 * * *')    TARGET='night' ;;
             '10 6 * * *')    TARGET='morning' ;;
             '10 10 * * *')   TARGET='sync-leads' ;;
