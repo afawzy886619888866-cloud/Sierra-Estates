@@ -1,5 +1,5 @@
 /* Editorial home hero: light alabaster, navy text, copper accent. Scoped to .hx. */
-.se-site .hx{position:relative;overflow:hidden;background:#fbfaf7;color:#0f2747;padding:112px 0 64px}
+.se-site .hx{position:relative;overflow:hidden;background:#eef6fb;color:#0f2747;padding:112px 0 64px}
 .se-site .hx-bg{position:absolute;inset:0;pointer-events:none;background:
  radial-gradient(520px circle at -5% -10%,rgba(198,139,89,.16),transparent 70%),
  radial-gradient(460px circle at 105% 30%,rgba(34,211,238,.10),transparent 70%),
