@@ -1,9 +1,72 @@
 # HANDOVER CHECKPOINT — Sierra Estates
-**Date:** 2026-12-03 · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
+**Date:** 2026-12-04 (engines session) · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
 
-> `H:\Sierra Estates` (the Windows workspace) is NOT readable from this Linux sandbox. Everything below was executed against the GitHub repo, which is the source of truth that CI deploys. Any unpushed local-only files on `H:\` were never visible to this run — push them (or paste their content) if you want them audited.
+> `H:\Sierra Estates` (the Windows workspace) is NOT readable from this Linux sandbox. Everything below was executed against the GitHub repo, which is the source of truth that CI deploys. Any unpushed local-only files on `H:\` were never visible to this run.
 
-## ✅ DONE (this session)
+## ✅ DONE (this session — engines build, 4 commits)
+
+### Engines (owner directive 2026-12-04, all four sections)
+- **`engines/hunter/` — 24/7 owner hunter (NEW Python package, 69 offline tests)**
+  - Adapters: `dubizzle.py` (grounded `q-direct-from-owner` URL pattern), `bayut.py` (bayut.eg, JSON-LD/INITIAL_STATE/DOM fallbacks), `aqarmap.py` (SPA → StealthBrowser + `owner=true` param, JSON fixture mode), `facebook_groups.py` (Playwright persistent `engines/hunter/state/fb_state.json` — login instructions on first run, never credentials), `whatsapp_dm_owners.py` (individual DMs 2026-06-01→2026-12-04, groups skipped; verbatim port of `workflows/21-usb-phone-harvester/parse-engine.mjs` + `owners-dm-scan.mjs` report shape → applies through the existing `POST /api/admin/owners-dm`; optional OpenWA live mode via `WHATSAPP_API_URL`).
+  - `core/broker_filter.py`: stage 1 rules (broker keywords عمولة/تواصل مع شركتنا/متاح لدينا وحدات أخرى + >3 distinct units across different areas in 60 days) → stage 2 AI classifier (owner_confidence 0-100 + compound/unit_type/area/price/floor/finishing/payment_terms; heuristic offline default, DeepSeek/OpenAI-compatible when configured; phones masked before any LLM call).
+  - `core/stealth_browser.py`: playwright-stealth, `Africa/Cairo`, proxy-rotation hook (`SIERRA_HUNTER_PROXY_POOL_URL`), human scroll/click pacing, **18–42 min jitter**, **02:00–07:00 quiet hours**, **4–6 h circuit breaker** on captcha/403/429 (persisted state).
+  - `core/availability.py`: daily listing-URL re-checker → sold/rented/archived marks (dry-run report default; `--apply` writes through Supabase only).
+- **`engines/inventory_rag/` — hybrid RAG (82 offline tests)**
+  - `indexer/dedup_guard.py`: layer-1 exact unit_code/ref_id/reference_code/code; layer-2 canonical `fingerprint()` **byte-compatible with `lib/services/inventory/dedupe.ts`** (sha256[:24], ±5% log price bands, 5 sqm area bands); layer-2b owner composite (+normalized phone). Harvested listings enter as `status='pending'` — never auto-published.
+  - `indexer/sync_pipeline.py`: Sheets tab consolidation (masters keep / owner tabs → Owners Master / legacy → Master_Inventory / unknown → archive-review, never delete), owner upsert by `primary_mobile`, Airtable photo sync (upsert on `Code`, the TS field map), re-embed plan + direct `embedding_768` PATCH under `--apply`.
+  - `retrieval/`: `intent_parser.py` (AR/EN/franco → p_filters), `query_api.py` (<800 ms budget, hybrid/fts-only modes, phones masked), `embedder.py` (gemini-embedding-001 768d REST, §21 no-fake-vectors, disk cache).
+  - `memory/`: `user_memory.py` (session TTL + persistent `client_interactions` — rejected/shown units never re-served, reason tags سعر عالي/دور أرضي…), `learning_store.py` (harness_learnings + ANALYTICS_AND_LEARNING.md regeneration).
+- **`engines/harness_memory/`**: batch evaluator (Contacted→Replied%→Saved%, honest provenance markers until lead/feedback wiring) + gap detector (demand/supply per compound×type×50sqm segment, hunting directives for the hunter).
+- **`engines/clients/auto_reply.py`**: owner-approved first reply, byte-identical to `lib/server/approved-first-reply.ts` (verified by test).
+
+### Migration 061 (`20261204_061_hybrid_rag_owner_hunting.sql`, root + app mirror + schema.sql §15b)
+- `listings.search_tsv` generated tsvector + GIN; `match_properties_hybrid` RPC (±10% tolerance, excluded client-rejected ids, vector-optional + FTS + 0.15 owner boost, SECURITY INVOKER under listings RLS); `client_interactions` / `client_matches` / `harness_learnings` tables with 058-style service-role-write + admin-read RLS. 100% additive/idempotent. **Not applied to production — deliberate manual step (SQL editor or the migrations pipeline).**
+- Repaired pre-existing mirror drift: `20261204_059_whatsapp_queue_approval.sql` was root-only (the mirror test would have failed CI); now mirrored byte-identical.
+
+### Web wiring (admin command center)
+- `lib/server/intent-parser.ts` (TS twin of the Python parser) + `/api/admin/inventory-ai` (admin/SBR gated; POST = hybrid search with memory exclusions + shown-recording; GET `?section=kpis|matches`).
+- `InventoryAISearchView` (Ask Inventory AI bar with photo cards/score chips/latency badge + Harness KPIs tab + Daily Client Matches tab), wired into AdminPortal at 6 points.
+- `/api/cron/client-matches` daily queue builder (morning window 06:10 UTC, 7-day idempotency, automation_runs audit) + dispatcher map + registry entries.
+
+### Hygiene / security
+- Pre-existing CI blocker fixed: `admin-whatsapp-direct-send.test` (route gained the opt-out guardrail upstream but the test mock didn't provide a Supabase client → every send failed closed; gate now mocked open + a new test pins the blocked case).
+- Junk terminal-dump files removed (`itory`, `e --abbrev-ref HEAD`, `chedule…`). `.gitignore`: engine runtime state, `fb_state.json`, `wa_state*.json`, `embed_cache.json`, `__pycache__/`. `.env.example`: all `SIERRA_*` keys documented. Service-role doctrine held: engines write only under `--apply` with the service key present in server envs.
+
+### Verification matrix (this session's head, pre-push)
+| Gate | Result |
+|---|---|
+| pytest `engines/tests` | ✅ 163 passed (fully offline) |
+| App jest (full) | ✅ 2,168 passed / 224 suites (incl. 21 new intent-parser + inventory-ai tests) |
+| Root vitest | ✅ 114 files / 1,124 passed |
+| Sharded type-check (`scripts/tsc-shard-run.sh`) | ✅ ALL 6 SHARDS OK |
+| ESLint (all changed TS) | ✅ 0 problems |
+| Migration mirror parity + dispatch registry drift tests | ✅ |
+| Secret scan on staged diff | ✅ clean (no ghp_/sk-/keys) |
+
+## ⏳ REMAINING (exact next steps, in order)
+
+1. **Apply migration 061 to production** (Supabase SQL editor → paste `supabase/migrations/20261204_061_hybrid_rag_owner_hunting.sql`, or the migrations pipeline). Until then the Ask Inventory AI bar shows the honest "apply migration 20261204_061 first" hint. (Migration 059's `expired` CHECK note from the previous session also still needs the same manual apply.)
+2. **On the app PC** (`H:\Sierra Estates`): `git pull`, `pip install -r engines/requirements.txt && playwright install chromium`, then run the engines in dry-run:
+   - `python -m engines.hunter.run --sources whatsapp --wa-dir "H:\Sierra Estates\dm-exports"` (real DM exports, window 2026-06-01→2026-12-04)
+   - `python -m engines.inventory_rag.retrieval.query_api "شقة 150م تجمع 3 مليون"` (after migration 061)
+   - `python -m engines.harness_memory.evaluator --regen` after the first outreach batches.
+3. **Facebook session**: first `--live` run opens a logged-in Chrome profile at `engines/hunter/state/fb_profile` — log in once manually; state persists. Set `SIERRA_HUNTER_FB_GROUP_URLS` to the New Cairo / Fifth Settlement group URLs.
+4. **Sheets webapp**: `read_tab`/`list_tabs` actions need adding on the Apps Script side (client surfaces a clear error naming supported actions; `upsert_units` works today).
+5. **Embeddings**: hybrid mode needs `GOOGLE_GENAI_API_KEY` (currently dead — owner action from the previous session). FTS-only mode works without it. `scripts/generate-supabase-embeddings.ts` has no `--ids` flag yet (use `--continuous` to backfill NULL rows).
+6. **True reply/saved wiring** for the harness evaluator (lead/feedback tables) — provenance markers are already in place.
+7. **Rotate the GitHub token shared in chat** (used for this session's pushes — this is the third session it has appeared in plaintext).
+8. Previous-session owner actions still open: Cloudflare Workers Paid ($5/mo — CPU 1102s + 50-subrequest drain ceiling), `SUPABASE_SERVICE_ROLE_KEY` repo secret stale (agent-fleet monitoring gap), PF WAF 403 intermittent.
+
+## ▶️ Continuation prompt
+> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. First read that file, then verify CI on `origin/main` is green. The engines (hunter + inventory_rag + harness_memory) and migration 061 are built and tested but the engines have NOT run on real data and migration 061 is NOT applied — apply it (SQL editor), then run the dry-run commands in REMAINING step 2 on the app PC, and wire the remaining external steps (FB session login, Sheets webapp read actions, Gemini key). Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
+
+---
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ARCHIVE — previous session records (2026-12-03 → 2026-12-04 morning)
+# ─────────────────────────────────────────────────────────────────────────────
+
+## ✅ DONE (2026-12-03 sessions — archived)
 
 ### Module 1 — Git alignment & hygiene
 - Local `main` aligned with `origin/main` (was stale after one-shot-URL pushes); tree clean.
