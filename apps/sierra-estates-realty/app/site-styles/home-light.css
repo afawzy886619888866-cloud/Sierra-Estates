@@ -3,19 +3,19 @@
    Applies only when data-theme="light". Dark edition lives in home-gold.css and is untouched.
    Animations only ever move or fade content in; nothing starts hidden without a CSS fallback to visible. */
 [data-theme="light"] .se-site:has(#interactive-map){
-  --bg:#f2f8fc;--surface:#ffffff;--surface-2:#e9f2f9;--ink:#0f2747;--text:#5c6b7f;--muted:#5c6b7f;--line:#dce1ea;
+  --bg:#e9f2f9;--surface:#ffffff;--surface-2:#e9f2f9;--ink:#0f2747;--text:#5c6b7f;--muted:#5c6b7f;--line:#dce1ea;
   --pri:#c68b58;--pri-d:#b27a4b;--gold:#c68b58;--accent:#c68b58;--navy:#0f2747;--royal-navy:#0f2747;--display:var(--font);
-  background:#f2f8fc;color:#0f2747;
+  background:#e9f2f9;color:#0f2747;
 }
 [data-theme="light"] .se-site:has(#interactive-map) a:not(.btn):not([class*="btn"]):not(.map-cta):not(.hero-chevron):not(.menu a){color:#b27a4b}
 [data-theme="light"] .se-site:has(#interactive-map) .block{background:#ffffff;padding-top:80px;padding-bottom:80px}
-[data-theme="light"] .se-site:has(#interactive-map) .block.well{background:#f2f8fc}
+[data-theme="light"] .se-site:has(#interactive-map) .block.well{background:#e9f2f9}
 [data-theme="light"] .se-site:has(#interactive-map) h1,[data-theme="light"] .se-site:has(#interactive-map) h2,[data-theme="light"] .se-site:has(#interactive-map) h3{color:#0f2747}
 [data-theme="light"] .se-site:has(#interactive-map) h2{font-weight:600;letter-spacing:-.01em}
 
 /* Nav */
 [data-theme="light"] .se-site:has(#interactive-map) .nav{background:rgba(255,255,255,.94)!important;border-bottom:1px solid #dce1ea;backdrop-filter:blur(10px)}
-[data-theme="light"] .se-site:has(#interactive-map) .nav-control-pill{background:#f2f8fc!important;color:#0f2747!important;border:1px solid #dce1ea!important}
+[data-theme="light"] .se-site:has(#interactive-map) .nav-control-pill{background:#e9f2f9!important;color:#0f2747!important;border:1px solid #dce1ea!important}
 [data-theme="light"] .se-site:has(#interactive-map) .nav-control-pill .pill-text{color:#0f2747!important}
 [data-theme="light"] .se-site:has(#interactive-map) .nav-control-pill .pill-badge{background:#efe8d3!important;color:#8c5a2f!important}
 [data-theme="light"] .se-site:has(#interactive-map) .nav-control-pill:hover{border-color:#c68b58!important}
@@ -60,8 +60,8 @@
 [data-theme="light"] .se-site:has(#interactive-map) .search-tabs button{color:#5c6b7f}
 [data-theme="light"] .se-site:has(#interactive-map) .search-tabs button.on,[data-theme="light"] .se-site:has(#interactive-map) .search-tabs button.active,[data-theme="light"] .se-site:has(#interactive-map) .search-tabs button[aria-pressed="true"]{background:#c68b58!important;color:#0f2747!important;border-color:#c68b58!important}
 [data-theme="light"] .se-site:has(#interactive-map) .search-fields > div,[data-theme="light"] .se-site:has(#interactive-map) .search-fields > div > div{background:#fff!important;color:#0f2747}
-[data-theme="light"] .se-site:has(#interactive-map) .search-fields button:not(#hero-search-btn):not(#hero-radar-btn),[data-theme="light"] .se-site:has(#interactive-map) .search-card button:not(.active):not(.on):not(#hero-search-btn):not(#hero-radar-btn):not([aria-pressed="true"]){background:#f2f8fc!important;color:#0f2747!important;border:1px solid #dce1ea!important}
-[data-theme="light"] .se-site:has(#interactive-map) .search-card [id*="map-locate"]{background:#f2f8fc!important;color:#8c5a2f!important;border:1px solid #c68b58!important}
+[data-theme="light"] .se-site:has(#interactive-map) .search-fields button:not(#hero-search-btn):not(#hero-radar-btn),[data-theme="light"] .se-site:has(#interactive-map) .search-card button:not(.active):not(.on):not(#hero-search-btn):not(#hero-radar-btn):not([aria-pressed="true"]){background:#e9f2f9!important;color:#0f2747!important;border:1px solid #dce1ea!important}
+[data-theme="light"] .se-site:has(#interactive-map) .search-card [id*="map-locate"]{background:#e9f2f9!important;color:#8c5a2f!important;border:1px solid #c68b58!important}
 [data-theme="light"] .se-site:has(#interactive-map) .smart-filter,[data-theme="light"] .se-site:has(#interactive-map) [class*="smart-filter"],[data-theme="light"] .se-site:has(#interactive-map) [class*="SmartFilter"]{background:#fff;color:#0f2747;border-color:#dce1ea}
 
 /* Cards: white, hairline border, lift on hover (Houzez card motion) */
@@ -78,7 +78,7 @@
 [data-theme="light"] .se-site:has(#interactive-map) .stats{background:#0f2747;border-top:0;border-bottom:0}
 [data-theme="light"] .se-site:has(#interactive-map) .stats,[data-theme="light"] .se-site:has(#interactive-map) .stats *{color:#f4f1e8}
 [data-theme="light"] .se-site:has(#interactive-map) .stats .num,[data-theme="light"] .se-site:has(#interactive-map) .stats [class*="num"],[data-theme="light"] .se-site:has(#interactive-map) .stats strong{color:#c68b58}
-[data-theme="light"] .se-site:has(#interactive-map) .testi-band{background:#f2f8fc}
+[data-theme="light"] .se-site:has(#interactive-map) .testi-band{background:#e9f2f9}
 [data-theme="light"] .se-site:has(#interactive-map) .cta,[data-theme="light"] .se-site:has(#interactive-map) .cp-cta-inner{background:#c68b58;color:#0f2747}
 [data-theme="light"] .se-site:has(#interactive-map) .cta h2,[data-theme="light"] .se-site:has(#interactive-map) .cta p{color:#0f2747}
 [data-theme="light"] .se-site:has(#interactive-map) .ai-hub{background:#0f2747}

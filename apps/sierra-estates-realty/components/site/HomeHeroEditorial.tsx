@@ -33,7 +33,10 @@ function splitHeadline(text: string) {
 export default function HomeHeroEditorial() {
   const { t, isAr } = useSite();
   const s = (HZDATA.slides as Slide[])[0];
-  const { lead, hl } = splitHeadline(isAr ? s.mainAr : s.main);
+  const { lead, hl } = isAr
+    ? splitHeadline(s.mainAr)
+    : { lead: "Egypt's first property platform built exclusively for", hl: 'the Fifth Settlement.' };
+  const compoundCount = HZDATA.compounds.length;
   const prefix = isAr ? '/ar' : '';
 
   return (
@@ -52,7 +55,7 @@ export default function HomeHeroEditorial() {
             </span>
           </div>
 
-          <p className="hx-eyebrow">{isAr ? s.preAr : s.pre}</p>
+          <p className="hx-eyebrow">{isAr ? s.preAr : 'New Cairo · Fifth Settlement · The Eastern Expansion'}</p>
           <h1 className="hx-title">
             {lead} <span className="hx-hl">{hl}</span>
           </h1>
@@ -89,6 +92,11 @@ export default function HomeHeroEditorial() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="hx-img" src={s.img} alt={isAr ? 'فيلا في التجمع الخامس' : 'Villa in the Fifth Settlement'} width={1200} height={900} fetchPriority="high" />
           <div className="hx-shade" aria-hidden="true" />
+          <div className="hx-live" aria-label="Live registry">
+            <span className="hx-live-k"><i />{isAr ? 'السجل المباشر' : 'Live registry'}</span>
+            <b>{compoundCount}</b>
+            <small>{isAr ? 'كمبوند مسجل' : 'Compounds mapped'}</small>
+          </div>
           <div className="hx-chip">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/assets/logo-mark-96.png" alt="" width={34} height={34} />
