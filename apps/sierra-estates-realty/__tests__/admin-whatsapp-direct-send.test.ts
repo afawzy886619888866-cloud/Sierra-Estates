@@ -101,13 +101,11 @@ describe('POST /api/admin/whatsapp/direct-send', () => {
       if (String(url).endsWith('/api/sessions')) {
         return { ok: true, status: 200, json: async () => [{ id: 'line-1', name: 'line-1' }] };
       }
+      // The gateway answers with the message id at the top level.
       return {
         ok: true,
         status: 200,
-        json: async () => ({
-          ok: true,
-          data: { messageId: 'msg_test_123', status: 'sent', session: 'line-1' },
-        }),
+        json: async () => ({ ok: true, id: 'msg_test_123', status: 'sent' }),
       };
     });
 
