@@ -131,4 +131,33 @@ describe('SIE-121-002: expireStaleQueuedJobs — WhatsApp backlog hygiene', () =
 
     await expect(expireStaleQueuedJobs()).resolves.toBe(0);
   });
+
+  it('keeps the partial count when the subrequest budget runs out mid-pass', async () => {
+    // Workers free plan caps an invocation at 50 subrequests: each expiry is
+    // one REST update, so a big legacy backlog cannot flip in a single pass.
+    // The pass must STOP at the limit and report the rows that DID flip —
+    // the next daily run continues from there (plan-adaptive by design).
+    store.push(
+      { id: 'ok-1', status: 'queued', scheduledFor: iso(45 * DAY) },
+      { id: 'ok-2', status: 'queued', scheduledFor: iso(40 * DAY) },
+      { id: 'ok-3', status: 'queued', scheduledFor: iso(39 * DAY) },
+    );
+    const { updateRecord } = require('@sierra-estates/db');
+    // First update flips ok-1, second throws the Cloudflare budget error.
+    (updateRecord as jest.Mock)
+      .mockImplementationOnce(async (_t: string, id: string, patch: any) => {
+        Object.assign(store.find((j) => j.id === id)!, patch);
+      })
+      .mockImplementationOnce(async () => {
+        throw new Error('Too many subrequests by single Worker invocation');
+      });
+
+    const expired = await expireStaleQueuedJobs();
+
+    // One row flipped, the next hit the budget → stop, report 1, no throw.
+    expect(expired).toBe(1);
+    expect(store.find((j) => j.id === 'ok-1')?.status).toBe('expired');
+    expect(store.find((j) => j.id === 'ok-2')?.status).toBe('queued');
+    expect(store.find((j) => j.id === 'ok-3')?.status).toBe('queued');
+  });
 });
