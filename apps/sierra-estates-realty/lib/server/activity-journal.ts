@@ -108,6 +108,55 @@ export function buildActivityRow(entry: ActivityEntry): ActivityRow {
   };
 }
 
+const SHEET_TAB = 'Activity_Log';
+const SHEET_HEADERS = [
+  'Occurred_At',
+  'Kind',
+  'Channel',
+  'Actor',
+  'Entity',
+  'Entity_Id',
+  'Summary',
+  'Source',
+];
+let sheetReady = false;
+
+/**
+ * Append the rows to the Activity_Log sheet tab, so the record is readable
+ * where the work actually happens. Best effort: a Sheets failure is logged and
+ * dropped, never retried in the request path.
+ */
+async function mirrorToSheet(rows: ActivityRow[]): Promise<void> {
+  try {
+    const sheets = await import('@/lib/services/GoogleSheetsV4Service');
+    if (!sheetReady) {
+      const tab = await sheets.ensureSheetTab({ tab: SHEET_TAB, headers: SHEET_HEADERS });
+      sheetReady = Boolean(tab?.ok);
+      if (!sheetReady) {
+        logger.warn('[activity-journal] Activity_Log tab unavailable:', tab?.error ?? 'unknown');
+        return;
+      }
+    }
+    for (const row of rows) {
+      await sheets.appendSheetRow(SHEET_TAB, [
+        row.occurred_at,
+        row.kind,
+        row.channel ?? '',
+        row.actor ?? '',
+        row.entity ?? '',
+        row.entity_id ?? '',
+        row.summary,
+        row.source ?? '',
+      ]);
+    }
+  } catch (err) {
+    logger.warn(
+      '[activity-journal] sheet mirror failed:',
+      err instanceof Error ? err.message : String(err),
+    );
+  }
+}
+
 /** Mirror the newest event per kind into unified_memory. Best effort, never throws. */
 async function mirrorLatest(rows: ActivityRow[]): Promise<void> {
   try {
@@ -168,6 +217,7 @@ export async function recordActivityBatch(entries: ActivityEntry[]): Promise<num
       return 0;
     }
     await mirrorLatest(rows);
+    await mirrorToSheet(rows);
     return rows.length;
   } catch (err) {
     logger.warn('[activity-journal] write threw:', err instanceof Error ? err.message : String(err));

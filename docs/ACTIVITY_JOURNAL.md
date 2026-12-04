@@ -23,9 +23,11 @@ important event writes to, dated.
 
 Append only: a correction is a new row, never an edit. Dry runs write nothing.
 
-The newest row per kind is also mirrored into `unified_memory` under
-`activity:<kind>`, so the memory brain can answer "when did we last send /
-scrape / change inventory" without scanning the journal.
+Every row is also appended to the **`Activity_Log`** sheet tab (created on the
+first write), and the newest row per kind is mirrored into `unified_memory`
+under `activity:<kind>`, so both the sheet and the memory brain can answer
+"when did we last send / scrape / change inventory" without scanning the
+journal.
 
 ## Who writes what
 
@@ -33,7 +35,7 @@ scrape / change inventory" without scanning the journal.
 | --- | --- |
 | message actually sent (or failed) | `lib/server/whatsapp-drain.ts` — one row per queue job, with provider and line |
 | broker batch send | `app/api/admin/whatsapp/broker-batch/route.ts` — one row per recipient, live sends only |
-| inbound message / reply | `app/api/whatsapp/webhook/route.ts` — every inbound message, before routing |
+| inbound message / reply | `app/api/whatsapp/webhook/route.ts` — every inbound message, before routing; `app/api/webhooks/whatsapp/route.ts` — the ledgered lane, so both inbound endpoints leave a row |
 | owners-DM inventory apply | `app/api/admin/owners-dm/route.ts` — counts of owners upserted and sheet rows touched |
 | harvester / scraper run | the local runner posts to `POST /api/admin/activity` with `kind: "scrape"` |
 | anything else | `POST /api/admin/activity` with `kind: "system"` |

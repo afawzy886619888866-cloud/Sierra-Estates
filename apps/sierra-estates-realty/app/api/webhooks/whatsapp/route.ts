@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { recordActivity } from '@/lib/server/activity-journal';
 import { WhatsAppStatusService } from '@/lib/services/WhatsAppStatusService';
 import { WhatsAppParserService } from '@/lib/services/WhatsAppParserService';
 import { verifySharedSecret } from '@/lib/server/webhook-auth';
@@ -125,6 +126,27 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
   }
   await finalizeWebhookLog(logId, finalStatus, startedAt);
+  // The ledgered lane used to stop at webhook_logs, a raw payload store: no
+  // dated, per-contact "who replied" record reached the journal or the sheet.
+  // Journal it here too, so both inbound endpoints leave a row.
+  try {
+    const preview = (await req.clone().json().catch(() => null)) as Record<string, unknown> | null;
+    const nested = (preview?.data && typeof preview.data === 'object' ? preview.data : {}) as Record<string, unknown>;
+    const sender = String(preview?.sender ?? preview?.from ?? nested.sender ?? 'Unknown');
+    const text = String(preview?.message ?? preview?.text ?? preview?.Body ?? nested.message ?? '');
+    await recordActivity({
+      kind: 'reply',
+      channel: 'whatsapp',
+      actor: sender,
+      entity: 'direct',
+      entityId: String(preview?.phone ?? preview?.senderPhone ?? sender),
+      summary: `Inbound via ledgered webhook (${finalStatus}) from ${sender}: ${text.slice(0, 140)}`,
+      details: { logId, finalStatus, path: req.nextUrl.pathname },
+      source: 'webhooks/whatsapp',
+    });
+  } catch {
+    // journaling must never change the webhook response contract
+  }
   return res;
 }
 

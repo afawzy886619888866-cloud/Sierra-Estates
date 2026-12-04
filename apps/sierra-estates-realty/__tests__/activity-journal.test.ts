@@ -1,4 +1,8 @@
 jest.mock('@sierra-estates/db', () => ({ getSupabaseAdmin: jest.fn() }));
+jest.mock('@/lib/services/GoogleSheetsV4Service', () => ({
+  ensureSheetTab: jest.fn(async () => ({ ok: true })),
+  appendSheetRow: jest.fn(async () => ({ ok: true })),
+}));
 
 import { getSupabaseAdmin } from '@sierra-estates/db';
 import {
