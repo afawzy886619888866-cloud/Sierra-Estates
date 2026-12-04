@@ -3,6 +3,11 @@
  */
 import { NextRequest } from 'next/server';
 
+// twilio-client captures its gateway URL + API key from env at module load, and
+// the route imports it on first load — so set them before any dynamic import.
+process.env.WHATSAPP_API_URL = 'https://gateway.test';
+process.env.WHATSAPP_API_TOKEN = 'test-gateway-key';
+
 const verifyAdminRequestMock = jest.fn();
 jest.mock('@/lib/server/auth-guard', () => ({
   verifyAdminRequest: (...args: unknown[]) => verifyAdminRequestMock(...args),
@@ -91,13 +96,17 @@ describe('POST /api/admin/whatsapp/direct-send', () => {
       role: 'admin',
     });
 
-    (global.fetch as jest.Mock).mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: async () => ({
+    // The send goes through the shared helper, which first resolves the session list.
+    (global.fetch as jest.Mock).mockImplementation(async (url: string) => {
+      if (String(url).endsWith('/api/sessions')) {
+        return { ok: true, status: 200, json: async () => [{ id: 'line-1', name: 'line-1' }] };
+      }
+      // The gateway answers with the message id at the top level.
+      return {
         ok: true,
-        data: { messageId: 'msg_test_123', status: 'sent', session: 'line-1' },
-      }),
+        status: 200,
+        json: async () => ({ ok: true, id: 'msg_test_123', status: 'sent' }),
+      };
     });
 
     const POST = await loadRoute();
@@ -129,6 +138,8 @@ describe('POST /api/admin/whatsapp/direct-send', () => {
           chatId: '201001534224@c.us',
           text: 'Hello Karim, we have a unit for you.',
         }),
+        // The gateway rejects keyless mutations with 403 — the key is required.
+        headers: expect.objectContaining({ 'X-API-Key': 'test-gateway-key' }),
       })
     );
 
