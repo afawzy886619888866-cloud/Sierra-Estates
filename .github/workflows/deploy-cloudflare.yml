@@ -16,17 +16,18 @@ name: Deploy Cloudflare (Unified · sierra-estates)
 #   notice while bundle-reduction work shrinks `.open-next/.../handler.mjs`.
 #
 # Enhancements:
-#   - Manual production approval gate: workflow_dispatch only after CI succeeds on main
-#     (no redundant failed-gate runs on raw pushes).
+#   - Automatic production deployment after successful CI on main; manual dispatch
+#     remains available for intentional redeploys and explicit repair operations.
+#   - Automatic deployments skip a commit that already has a successful production deployment.
 #   - Next.js `.next/cache` caching for faster OpenNext builds.
 #   - Strict single-project lock: ONLY updates existing `sierra-estates` and REFUSES to create
 #     any brand-new Cloudflare Worker unless secret `ALLOW_CREATE_NEW_WORKER=true` is set.
 #   - Full 4-endpoint live verification asserting real HTML + healthy `/api/health` + Access on admin.
 
 # Deploy policy (2026-12-03, owner-approved): a green CI run on `main` deploys
-# automatically (workflow_run). Manual dispatch still works. The gate job still
-# verifies CI for the exact SHA, and runtime secrets are NOT refreshed on
-# automatic deploys (live values are preserved).
+# automatically (workflow_run). The gate verifies CI for the exact SHA and
+# skips duplicate automatic deployments for an already-successful SHA. Manual
+# dispatch still works; runtime secrets are NOT refreshed on automatic deploys.
 on:
   workflow_run:
     workflows: ["CI"]
@@ -50,6 +51,7 @@ on:
 permissions:
   contents: read
   actions: read # exact-SHA CI gate queries workflow runs with GITHUB_TOKEN
+  deployments: read # avoid repeating a successful automatic deployment for the same SHA
 
 concurrency:
   group: deploy-cloudflare-production
@@ -87,6 +89,26 @@ jobs:
             if [ "$CI_CONCLUSION" = "success" ] && \
                [ "$CI_HEAD_BRANCH" = "main" ] && \
                [ "$CI_HEAD_REPOSITORY" = "${{ github.repository }}" ]; then
+              DEPLOYMENT_IDS=$(gh api --paginate \
+                "repos/${GITHUB_REPOSITORY}/deployments?environment=Cloudflare%20Production&sha=${CI_HEAD_SHA}&per_page=100" \
+                --jq '.[].id') || {
+                echo "::error::Failed to query prior Cloudflare Production deployments for ${CI_HEAD_SHA}."
+                exit 1
+              }
+              while IFS= read -r DEPLOYMENT_ID; do
+                [ -n "$DEPLOYMENT_ID" ] || continue
+                HAS_SUCCESSFUL_DEPLOYMENT=$(gh api \
+                  "repos/${GITHUB_REPOSITORY}/deployments/${DEPLOYMENT_ID}/statuses?per_page=100" \
+                  --jq 'any(.[]; .state == "success")') || {
+                  echo "::error::Failed to inspect deployment status ${DEPLOYMENT_ID}."
+                  exit 1
+                }
+                if [ "$HAS_SUCCESSFUL_DEPLOYMENT" = "true" ]; then
+                  echo "::notice::Commit ${CI_HEAD_SHA} already has a successful Cloudflare Production deployment; skipping duplicate automatic deployment."
+                  echo "proceed=false" >> "$GITHUB_OUTPUT"
+                  exit 0
+                fi
+              done <<< "$DEPLOYMENT_IDS"
               echo "::notice::CI gate satisfied for tested main commit ${CI_HEAD_SHA}."
               echo "proceed=true" >> "$GITHUB_OUTPUT"
             else

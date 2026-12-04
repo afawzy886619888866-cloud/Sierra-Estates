@@ -2,12 +2,16 @@ name: CI
 
 # PRIMARY GATE (2026-10-19 re-enabled; Cloudflare cutover 2026-11-19):
 # the repository is PRIVATE, so GitHub-hosted runners use paid Actions
-# minutes (free quota first). The push/PR triggers run full checks before
-# deploy-cloudflare.yml triggers via workflow_run. Keep an eye on minute usage.
+# minutes (free quota first). Pull requests and manual runs always get full
+# checks; main pushes that change only documentation do not need a production
+# build/deploy. Successful code pushes trigger deploy-cloudflare.yml.
 
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   pull_request:
   workflow_dispatch:
 
