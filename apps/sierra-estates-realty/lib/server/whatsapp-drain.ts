@@ -15,6 +15,11 @@ import {
   withCairoPlazaNotice,
 } from '@/lib/server/cairo-plaza-notice';
 import { logger } from '@/lib/logger';
+import { gateOutbound } from '@/lib/whatsapp/opt-out';
+import {
+  buildWhatsAppApprovalSnapshot,
+  hasCurrentWhatsAppApproval,
+} from '@/lib/server/whatsapp-approval';
 
 /**
  * Purposes that are business-to-business (owner-side) threads. Per the
@@ -100,6 +105,8 @@ export interface WhatsAppDrainSummary {
   processed: number;
   sent: number;
   failed: number;
+  skippedOptOut: number;
+  skippedApproval: number;
   skippedQuota: number;
   deferredScheduled: number;
   timestamp: string;
@@ -160,6 +167,8 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
       processed: 0,
       sent: 0,
       failed: 0,
+      skippedOptOut: 0,
+      skippedApproval: 0,
       skippedQuota: 0,
       deferredScheduled: 0,
       timestamp: new Date().toISOString(),
@@ -200,6 +209,8 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
         processed: 0,
         sent: 0,
         failed: 0,
+        skippedOptOut: 0,
+        skippedApproval: 0,
         skippedQuota: 1,
         deferredScheduled: 0,
         timestamp: new Date().toISOString(),
@@ -218,6 +229,8 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
 
   let sent = 0;
   let failed = 0;
+  let skippedOptOut = 0;
+  let skippedApproval = 0;
   let skippedQuota = 0;
   let deferredScheduled = 0;
   const nowMs = Date.now();
@@ -235,12 +248,42 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
       }
     }
 
+    const campaignName: string | undefined =
+      job.templateParams?.campaignName ?? job.metadata?.campaignName ?? undefined;
+    const outboundBody = enforceOutreachNotice(job.purpose, job.messageBody, campaignName);
+
+    const gate = await gateOutbound(String(job.recipientPhone ?? ''));
+    if (!gate.allowed) {
+      if (gate.reason === 'blocked_opt_out' || gate.reason === 'invalid_phone') {
+        await updateRecord('whatsapp_queue', job.id, {
+          status: 'failed',
+          errorMessage: gate.reason,
+          updatedAt: new Date().toISOString(),
+        });
+        if (gate.reason === 'blocked_opt_out') skippedOptOut++;
+        else failed++;
+        continue;
+      }
+      throw new Error(gate.reason ?? 'opt_out_check_unavailable');
+    }
+
+    const approvalSnapshot = buildWhatsAppApprovalSnapshot(job, outboundBody);
+    if (!approvalSnapshot || !(await hasCurrentWhatsAppApproval(job, approvalSnapshot))) {
+      await updateRecord('whatsapp_queue', job.id, {
+        status: 'pending',
+        errorMessage: approvalSnapshot ? 'approval_required_or_payload_changed' : 'approval_requires_text_message',
+        updatedAt: new Date().toISOString(),
+      });
+      skippedApproval++;
+      continue;
+    }
+
     let claim: ClaimedNumber | null = null;
     if (!gatewayMode) {
       claim = await claimEligibleNumber(config);
       if (!claim) {
         // No sender has remaining quota this window — leave the rest queued.
-        skippedQuota = queued.length - sent - failed;
+        skippedQuota = queued.length - sent - failed - skippedOptOut - skippedApproval;
         break;
       }
     }
@@ -254,10 +297,6 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
       // Disclaimer choke point — see enforceOutreachNotice above. Campaign name
       // (when the job was enqueued through /api/admin/whatsapp/schedule) rides
       // in templateParams/metadata; it participates in the mention evidence.
-      const campaignName: string | undefined =
-        job.templateParams?.campaignName ?? job.metadata?.campaignName ?? undefined;
-      const outboundBody = enforceOutreachNotice(job.purpose, job.messageBody, campaignName);
-
       // Client-line guard: client-* purposes go out ONLY from
       // WHATSAPP_CLIENT_SESSION; every other purpose is kept off that line.
       const configuredPool = (config as unknown as Record<string, unknown>).gatewaySessions as string[] | undefined;
@@ -322,6 +361,8 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
     processed: sent + failed,
     sent,
     failed,
+    skippedOptOut,
+    skippedApproval,
     skippedQuota,
     deferredScheduled,
     timestamp: new Date().toISOString(),

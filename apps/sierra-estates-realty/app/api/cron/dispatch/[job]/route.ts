@@ -90,6 +90,16 @@ function extractErrorMessage(body: unknown, fallback: string): string {
             const value = record[key];
             if (typeof value === 'string' && value.length > 0) return value;
         }
+        if (typeof record.failed === 'number' && record.failed > 0) {
+            return `${record.failed} downstream operation(s) failed`;
+        }
+        const summary = record.summary;
+        if (summary && typeof summary === 'object') {
+            const failed = (summary as Record<string, unknown>).failed;
+            if (typeof failed === 'number' && failed > 0) {
+                return `${failed} downstream operation(s) failed`;
+            }
+        }
     }
     return fallback;
 }
@@ -99,7 +109,14 @@ function isRealSuccess(httpStatus: number, body: unknown): boolean {
     if (httpStatus < 200 || httpStatus >= 300) return false;
     if (body && typeof body === 'object') {
         const record = body as Record<string, unknown>;
-        if (record.success === false) return false;
+        if (record.success === false || record.ok === false || record.failed === true) return false;
+        if (typeof record.failed === 'number' && record.failed > 0) return false;
+        if (record.status === 'failed' || record.status === 'error') return false;
+        const summary = record.summary;
+        if (summary && typeof summary === 'object') {
+            const failed = (summary as Record<string, unknown>).failed;
+            if (typeof failed === 'number' && failed > 0) return false;
+        }
         // cronOwnerGuard-style skip is not a failure — recorded as skipped.
         if (record.skipped === true) return false;
     }
@@ -205,7 +222,10 @@ async function executeJob(
             return { job: job.name, status: 'skipped', reason: 'owner-mismatch', durationMs };
         }
 
-        const error = extractErrorMessage(body, `HTTP ${response.status}`);
+        const error = extractErrorMessage(
+            body,
+            `Job reported an unsuccessful result (HTTP ${response.status})`,
+        );
         await recordAutomationRun({
             job: job.name,
             triggerSource,

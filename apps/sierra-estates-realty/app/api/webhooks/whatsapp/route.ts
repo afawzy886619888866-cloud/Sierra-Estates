@@ -72,7 +72,7 @@ async function sendWhatsAppReply(
   if (!opts.bypassOptOutGate) {
     const gate = await gateOutbound(toPhone);
     if (!gate.allowed) {
-      console.log(`⛔ [WhatsApp Webhook] skipped_opt_out reply to ${gate.phoneNormalized || 'blocked-number'}`);
+      console.log(`[WhatsApp Webhook] outbound reply blocked: ${gate.reason || 'outbound_gate_unavailable'}`);
       return false;
     }
   }
