@@ -134,10 +134,11 @@ export default function BrokerBatchClient() {
   };
 
   return (
-    <main style={{ padding: 24, maxWidth: 900, margin: '0 auto', color: '#e6e9f2' }} dir="ltr">
-      <h1>Broker batch send</h1>
+    <main style={{ position: 'relative', zIndex: 5, padding: 24, maxWidth: 900, margin: '24px auto', color: '#1b2f4b', background: '#ffffff', border: '1px solid #dce1ea', borderRadius: 16, boxShadow: '0 10px 30px -20px rgba(8,21,38,.35)', fontSize: 15, lineHeight: 1.5 }} dir="ltr">
+      <style>{`.bb button{padding:8px 16px;border-radius:999px;border:1px solid #c68b58;background:#c68b58;color:#fff;font-weight:600;cursor:pointer;margin-right:8px}.bb button:disabled{opacity:.45;cursor:not-allowed}.bb input[type=password]{padding:8px 10px;border:1px solid #c5ccd8;border-radius:8px;margin-right:8px}.bb h1,.bb h3{color:#1b2f4b;margin:8px 0}`}</style>
+      <div className="bb"><h1>Broker batch send</h1>
       <p>Upload the Broker_Messages_Final sheet as CSV (File, Download, CSV). Each broker gets their own approved message through the WhatsApp gateway. Nothing is sent until you tick the box and press Send.</p>
-      <section style={{ margin: '16px 0', padding: 12, border: '1px solid #334' }}>
+      <section style={{ margin: '16px 0', padding: 14, border: '1px solid #dce1ea', borderRadius: 12, background: '#f7f9fc' }}>
         <h3>Agent token (one time)</h3>
         <p>Paste the token you copied from the vault link. Only a hash is stored.</p>
         <input type="password" autoComplete="off" value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} style={{ width: '70%' }} />
@@ -166,6 +167,7 @@ export default function BrokerBatchClient() {
         </>
       )}
       <pre style={{ whiteSpace: 'pre-wrap' }}>{log.join('\n')}</pre>
+      </div>
     </main>
   );
 }
