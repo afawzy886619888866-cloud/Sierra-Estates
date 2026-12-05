@@ -83,7 +83,7 @@ def test_arabic_indic_dates_count_as_replies():
     assert result.metrics["replied"] == 1
 
 
-# ── operational evaluation from supabase (honest proxies) ──────────────────
+# ── operational evaluation from supabase (honest proxies + true signals) ───
 class FakeSupabase:
     def select(self, table, columns="*", params=None):
         if table == "automation_runs":
@@ -107,10 +107,84 @@ def test_evaluate_from_supabase_marks_provenance():
     result = evaluate_from_supabase(FakeSupabase(), days=30)
     metrics = result.metrics
     assert metrics["contacted"] == 3  # sent rows (send-side proxy only)
-    assert metrics["replied"] == 0  # NEVER fabricated from whatsapp_queue
+    assert metrics["replied"] == 0  # no client_interactions rows → measured zero, never fabricated
+    assert metrics["saved"] == 0
     assert metrics["jobs_succeeded"] == 2 and metrics["jobs_failed"] == 1
     assert "PROXY" in result.provenance["contacted"].upper()
-    assert "needs lead/feedback" in result.provenance["replied"]
+    # honest provenance: measured zero from the (empty) client_interactions read
+    assert "client_interactions" in result.provenance["replied"]
+    assert "client_interactions" in result.provenance["saved"]
+
+
+class FakeSupabaseWithInteractions(FakeSupabase):
+    """Send side identical to FakeSupabase; client_interactions carries real
+    client-side rows: 1 shown-only client (no reaction) + 3 responders
+    (inquired / saved / rejected) of which 1 saved."""
+
+    def select(self, table, columns="*", params=None):
+        if table == "client_interactions":
+            return [
+                {"client_key": "+201000000001", "action": "shown", "created_at": "2026-12-03T10:00:00Z"},
+                {"client_key": "+201000000001", "action": "inquired", "created_at": "2026-12-03T11:00:00Z"},
+                {"client_key": "+201000000002", "action": "saved", "created_at": "2026-12-03T12:00:00Z"},
+                {"client_key": "+201000000003", "action": "rejected", "created_at": "2026-12-03T13:00:00Z"},
+                {"client_key": "+201000000003", "action": "shown", "created_at": "2026-12-03T13:30:00Z"},
+                {"client_key": "+201000000004", "action": "shown", "created_at": "2026-12-03T14:00:00Z"},
+            ]
+        return super().select(table, columns=columns, params=params)
+
+
+def test_evaluate_from_supabase_true_client_signals():
+    result = evaluate_from_supabase(FakeSupabaseWithInteractions(), days=30)
+    metrics = result.metrics
+    # send side unchanged
+    assert metrics["contacted"] == 3
+    # TRUE client-side signals: A/B/C responded (inquired/saved/rejected);
+    # D (shown-only) is NOT a responder — that is the whole point.
+    assert metrics["replied"] == 3
+    assert metrics["saved"] == 1
+    assert metrics["reply_rate"] == 1.0  # 3 responders / 3 sends (upper bound, unit mismatch documented)
+    assert metrics["save_rate"] == round(1 / 3, 4)
+    assert metrics["interaction_actions"] == {"shown": 3, "inquired": 1, "saved": 1, "rejected": 1}
+    assert "TRUE" in result.provenance["replied"].upper()
+    assert "client_interactions" in result.provenance["saved"]
+
+
+class FakeSupabaseBrokenInteractions(FakeSupabase):
+    """client_interactions read fails (e.g. table not yet migrated) — the
+    evaluator must keep replied/saved at 0 with an explicit unavailable
+    marker instead of guessing."""
+
+    def select(self, table, columns="*", params=None):
+        if table == "client_interactions":
+            raise RuntimeError("relation client_interactions does not exist")
+        return super().select(table, columns=columns, params=params)
+
+
+def test_evaluate_from_supabase_failed_interactions_read_stays_honest():
+    result = evaluate_from_supabase(FakeSupabaseBrokenInteractions(), days=30)
+    metrics = result.metrics
+    assert metrics["contacted"] == 3  # send side still measured
+    assert metrics["replied"] == 0
+    assert metrics["saved"] == 0
+    assert metrics["interaction_actions"] == {}
+    assert "unavailable" in result.provenance["replied"].lower()
+    assert "unavailable" in result.provenance["saved"].lower()
+
+
+def test_evaluate_from_supabase_shown_only_clients_are_not_responders():
+    class FakeShownOnly(FakeSupabase):
+        def select(self, table, columns="*", params=None):
+            if table == "client_interactions":
+                return [
+                    {"client_key": "+201000000009", "action": "shown", "created_at": "2026-12-03T10:00:00Z"},
+                    {"client_key": "", "action": "inquired", "created_at": "2026-12-03T10:00:00Z"},
+                ]
+            return super().select(table, columns=columns, params=params)
+
+    result = evaluate_from_supabase(FakeShownOnly(), days=30)
+    assert result.metrics["replied"] == 0  # shown-only + empty client_key → nobody responded
+    assert result.metrics["interaction_actions"] == {"shown": 1, "inquired": 1}
 
 
 # ── gap detection thresholds ───────────────────────────────────────────────
