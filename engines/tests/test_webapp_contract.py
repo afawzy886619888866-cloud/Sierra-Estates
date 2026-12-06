@@ -18,7 +18,7 @@ from pathlib import Path
 
 from engines.common.sheets_gateway import SUPPORTED_ACTIONS
 
-REPO_ROOT = Path(____file____).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 GS_PATH = (
     REPO_ROOT
     / "scripts"
