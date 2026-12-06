@@ -1,9 +1,22 @@
 # HANDOVER CHECKPOINT — Sierra Estates
-**Date:** 2026-12-06 (resume session) · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
+**Date:** 2026-12-06 (resume + post-merge verification) · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
 
 > `H:\Sierra Estates` (the Windows workspace) is NOT readable from this Linux sandbox. Everything below was executed against the GitHub repo, which is the source of truth that CI deploys. Any unpushed local-only files on `H:\` were never visible to this run.
 
-## ✅ DONE (this session — 2026-12-06 resume)
+## ✅ DONE (this session — 2026-12-06, post-merge verification)
+
+**PR #192 ("Feat/engines resume 20261206") is MERGED** (owner, 2026-12-06 05:38Z, merge `7e26f130`) — webapp v7.1, the zero-dep selftest, and both contract tests are ON `main` (since joined by dependabot #194 nanoid; main = `097c2425`). Read-only byte audit this session: `engines/tests/test_webapp_contract.py` blob `f0db4588` ✓, `__tests__/google-apps-script-webapp.test.ts` blob `37a23940` ✓ (both identical to the locally verified copies), `webapp-selftest.mjs` 251 lines ✓, and the `.gs` v7.1 is CI-verified (the vitest twin loads and executes it end-to-end on every run).
+
+**Branch-only incident, repaired:** after the merge, several interrupted resume sessions re-pushed already-merged work to `feat/engines-resume-20261206` (six duplicate `test(sheets)` pushes + one handover re-push); one of them corrupted the BRANCH copy of `test_webapp_contract.py` (`Path(____file____)` — main was never touched, blob-verified). The branch copy is restored byte-identical to main. The branch now differs from main by this handover record only — delete it once this PR merges.
+
+**One archive typo fixed below:** `PriceIndexService.getBenchmarkPricePerSqm` — the real method's spelling (`apps/sierra-estates-realty/lib/services/PriceIndexService.ts`); main's copy had `…SqM`.
+
+**The LIVE webapp still runs v7.0** — until the owner redeploys, `read_tab`/`list_tabs`/`append_rows` keep failing (honestly) from the client side. The REMAINING list below is unchanged (items 1–7; REDEPLOY is still #1, ~5 min). Optional pre-flight before redeploying: `node scripts/google-apps-script/webapp-selftest.mjs`.
+
+## ▶️ Continuation prompt (current — supersedes the ones below)
+> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. PR #192 is MERGED — webapp v7.1 and the contract tests are on `main`; the open PR from `feat/engines-resume-20261206` is a handover-only update (if CI is green, owner-decision to merge, then delete the branch). The blocking owner steps are unchanged: REDEPLOY the Apps Script webapp with v7.1, apply migration 061, then run the app-PC engine dry-runs. Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
+
+## ✅ DONE (earlier today — 2026-12-06 resume session)
 
 **Arrival state (verified read-only):** `origin/main` = `26d90f2` — PRs #180–#191 all merged since the last record (highlights: #182 drain-within-subrequest-budget — the real WA backlog unblocker, #183 activity journal, #184 OpenWA direct-send auth, #185/#186 hero + deploy-reduction, #188 agent-memory rule, #189 broker-batch page readability, #190 harness TRUE client-side reply/saved signals + embeddings `--ids` flag, #191 curated scripts to the consolidation stack). Only #187 (site theme follow-up) remains open. Legacy `scripts/data-audit/sheet-drift-check.mjs` 404 → FIXED (restored on main). Engines-session REMAINING item 6 (true reply/saved wiring) and the item-5 `--ids` script gap → CLOSED by #190. This sandbox has NO git credentials (nothing was pushed from local git; all writes went through the GitHub API tooling; branch `feat/engines-resume-20261206` was cut from `26d90f2`).
 
@@ -34,7 +47,7 @@
 6. **Cloudflare Workers Paid** ($5/mo — 1102 CPU + 50-subrequest ceilings), `SUPABASE_SERVICE_ROLE_KEY` repo secret rotation, PF WAF 403 (unchanged owner actions).
 7. **Rotate the GitHub token shared in chat** (it has now appeared in plaintext across multiple sessions).
 
-## ▶️ Continuation prompt (current — supersedes the ones below)
+## ▶️ Continuation prompt (12-06 resume session — superseded by the post-merge prompt above)
 > Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. First read that file, then verify CI on `origin/main` and on the open PR from branch `feat/engines-resume-20261206` (Apps Script webapp v7.1 with read_tab/list_tabs/append_rows + the silent-ack fix, three contract tests, and this handover update). If CI is green, it is owner-decision to merge. The only blocking owner steps after that: REDEPLOY the Apps Script webapp with v7.1, apply migration 061, then run the app-PC engine dry-runs. Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
 
 ---
@@ -178,7 +191,7 @@
 ## 🚨 2026-12-03 (later) — upstream 0c6c365de broke main; repaired in 526ef73ee
 A direct push to main (`0c6c365de`, "refactor: clean up admin dashboard and bot utilities") landed a local/AI-Studio-style tree over production: package.jsons gutted (workspace narrowed to the app, ~20 deps dropped, `test:ci`/`type-check`/`build`/`lint` scripts replaced with plain next commands), `tsconfig.json` rewritten (strict off, `@sierra-estates/db` pointed at an in-memory fake-data `lib/db-stub.ts`), `next.config.ts` lost the Cloudflare-deploy-critical `outputFileTracing*`/`serverExternalPackages`/`webpackMemoryOptimizations`, `lib/types.ts` + Sheets tabs + registry data trimmed while ~200 consumers still referenced the old shapes (382 type errors), `.env.example`/`.nvmrc`/`.pnpmrc` dropped, lockfile untouched → CI died at Install deps (`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`).
 
-Repair (`526ef73ee`, surgical): restored every breakage-flowing file from `a346745b2` (~200 files) while KEEPING the owner's deliberate work — AdminPortal owners-console unwiring, bot PII-redaction removal, skills-archive/legacy-docs deletion, and the 3 genuinely-new API routes (contracts preview, propertyfinder sync, valuation AVM — repaired: `compound`+`area` now required per §21 no-fabrication, and `PriceIndexService.getBenchmarkPricePerSqM` implemented on the real computed price index). Studio artifacts removed again (`db-stub`, `aws-stub`, duplicate `middleware.ts`, `bun.lock`, `metadata.json`). Local gates: frozen-install 0 · 6/6 tsc shards OK · eslint clean · critical jest 101/101.
+Repair (`526ef73ee`, surgical): restored every breakage-flowing file from `a346745b2` (~200 files) while KEEPING the owner's deliberate work — AdminPortal owners-console unwiring, bot PII-redaction removal, skills-archive/legacy-docs deletion, and the 3 genuinely-new API routes (contracts preview, propertyfinder sync, valuation AVM — repaired: `compound`+`area` now required per §21 no-fabrication, and `PriceIndexService.getBenchmarkPricePerSqm` implemented on the real computed price index). Studio artifacts removed again (`db-stub`, `aws-stub`, duplicate `middleware.ts`, `bun.lock`, `metadata.json`). Local gates: frozen-install 0 · 6/6 tsc shards OK · eslint clean · critical jest 101/101.
 
 ✅ 2026-12-03 (final): the Owners & Inventory Console is **REWired** into the AdminPortal at the owner's request (`90924c7e5`) — five wiring points byte-identical to the pre-unwiring state (import, TAB_LABELS, sections array next to Owner Feedback Registry, render case, mobile nav). Apply DM scan reports through the console (tab `owners_dm`) or directly via `POST /api/admin/owners-dm` (admin session or `X-SBR-SECRET-KEY`). Also since `c4afbd443`: the owner merged PR #160 (Sierra Assistant's broker batch send — dry-run default, HMAC confirm code, kill switch, hash-only agent-token storage with 30-min arming).
 - Follow-up `671947bfa`: the repair's CI run had exactly 2 failures left — `regression-hardening.test.ts` pins `.vscode/launch.json` (debug schema, ≥5 configs), which 0c6c365de had also deleted. Both `.vscode/launch.json` and `.vscode/mcp.json` restored (force-added; the .gitignore lists them but they were tracked) — suite 12/12 locally. Everything else (install, type-check, lint, 2,089 tests, build) was already green on 526ef73ee.
