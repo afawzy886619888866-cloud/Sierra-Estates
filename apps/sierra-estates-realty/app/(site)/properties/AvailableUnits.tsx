@@ -36,7 +36,7 @@ function UnitPhoto({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
     {current && <span className="au-photo-source">{isAr ? 'صور مرفقة بالسجل' : 'Listing photo links'}</span>}
   </div>;
 }
-export default function AvailableUnits({ mapMode = false }: { mapMode?: boolean }) {
+export default function AvailableUnits({ mapMode = false, topSlot = null }: { mapMode?: boolean; topSlot?: React.ReactNode }) {
   const { isAr } = useSite();
   const [units, setUnits] = useState<InventoryUnit[]>([]);
   const [complete, setComplete] = useState(false);
@@ -58,6 +58,7 @@ export default function AvailableUnits({ mapMode = false }: { mapMode?: boolean 
   const withPhotos = units.filter(u => photoLinks(u).length > 0).length;
   return <SiteShell active="properties"><main className={`au-main${mapMode ? ' au-master' : ''}`}>
     <header className="au-heading"><div><p className="au-eyebrow">SIERRA ESTATES · FIFTH SETTLEMENT</p><h1>{mapMode ? (isAr ? 'خريطة الأماكن. تفاصيل حقيقية.' : 'Explore the map. Find your address.') : (isAr ? 'مكانك الجاي، بصورة أوضح.' : 'Your next address. A clearer view.')}</h1><p>{isAr ? 'بيع وإيجار من الكتالوج المنشور. صور مرفقة حيث تتوفر، وتفاصيل من سجل كل وحدة.' : 'Rent and resale from the published catalog. Attached photos where available, with each property’s recorded details.'}</p></div><Link href={mapMode ? "/properties" : "/master-map"} className="au-map-link">{mapMode ? (isAr ? 'عرض الوحدات ↗' : 'Browse properties ↗') : (isAr ? 'استكشف الخريطة ↗' : 'Explore the map ↗')}</Link></header>
+    {mapMode && topSlot}
     {mapMode && <RegistryMap units={filtered} isAr={isAr} onCompound={name => { setQuery(name); setVisible(18); }} />}
     <section className="au-search" aria-label={isAr ? 'تصفية الوحدات' : 'Filter properties'}>
       <label className="au-query">{isAr ? 'ابحث عن مكان' : 'Find a place'}<input value={query} onChange={e => { setQuery(e.target.value); setVisible(18); }} placeholder={isAr ? 'الكمبوند، نوع العقار، أو الكود' : 'Compound, property type or reference'} /></label>

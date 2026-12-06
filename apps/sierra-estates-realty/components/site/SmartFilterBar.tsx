@@ -501,6 +501,38 @@ export default function SmartFilterBar({
         </div>
       )}
 
+      {/* ── Unit type chip ─────────────────────────────────────────────── */}
+      <div style={{ position: 'relative' }}>
+        <button
+          type="button"
+          id={`${idPrefix}-type`}
+          aria-expanded={openChip === 'type'}
+          aria-haspopup="listbox"
+          onClick={() => toggleChip('type')}
+          style={openChip === 'type' ? chipOpen : value.unitType ? chipActive : chipIdle}
+        >
+          <Building2 style={{ width: 13, height: 13, color: value.unitType ? '#e9c176' : 'rgba(255,255,255,0.55)', flexShrink: 0 }} />
+          <span>{value.unitType && activeType ? (isAr ? activeType.ar : activeType.en) : isAr ? 'النوع' : 'Unit Type'}</span>
+          {chevron(openChip === 'type')}
+        </button>
+        {openChip === 'type' && (
+          <div style={panelStyle(240)} role="listbox" aria-label={isAr ? 'نوع الوحدة' : 'Unit type'}>
+            <label style={panelLabel}>{isAr ? 'نوع الوحدة' : 'Unit type'}</label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 3, maxHeight: 250, overflowY: 'auto' }}>
+              {UNIT_TYPE_OPTIONS.map((o) => {
+                const isOn = value.unitType === o.val;
+                return (
+                  <button key={o.val || 'any'} type="button" onClick={() => { patch({ unitType: o.val }); setOpenChip(null); }} style={optionRow(isOn)}>
+                    <span>{isAr ? o.ar : o.en}</span>
+                    {isOn && <Check style={{ width: 14, height: 14 }} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* ── Rooms chip ─────────────────────────────────────────────────── */}
       <div style={{ position: 'relative' }}>
         <button
@@ -557,38 +589,6 @@ export default function SmartFilterBar({
                 const isOn = value.budget === o.val;
                 return (
                   <button key={o.val || 'any'} type="button" onClick={() => { patch({ budget: o.val }); setOpenChip(null); }} style={optionRow(isOn)}>
-                    <span>{isAr ? o.ar : o.en}</span>
-                    {isOn && <Check style={{ width: 14, height: 14 }} />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ── Unit type chip ─────────────────────────────────────────────── */}
-      <div style={{ position: 'relative' }}>
-        <button
-          type="button"
-          id={`${idPrefix}-type`}
-          aria-expanded={openChip === 'type'}
-          aria-haspopup="listbox"
-          onClick={() => toggleChip('type')}
-          style={openChip === 'type' ? chipOpen : value.unitType ? chipActive : chipIdle}
-        >
-          <Building2 style={{ width: 13, height: 13, color: value.unitType ? '#e9c176' : 'rgba(255,255,255,0.55)', flexShrink: 0 }} />
-          <span>{value.unitType && activeType ? (isAr ? activeType.ar : activeType.en) : isAr ? 'النوع' : 'Unit Type'}</span>
-          {chevron(openChip === 'type')}
-        </button>
-        {openChip === 'type' && (
-          <div style={panelStyle(240)} role="listbox" aria-label={isAr ? 'نوع الوحدة' : 'Unit type'}>
-            <label style={panelLabel}>{isAr ? 'نوع الوحدة' : 'Unit type'}</label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 3, maxHeight: 250, overflowY: 'auto' }}>
-              {UNIT_TYPE_OPTIONS.map((o) => {
-                const isOn = value.unitType === o.val;
-                return (
-                  <button key={o.val || 'any'} type="button" onClick={() => { patch({ unitType: o.val }); setOpenChip(null); }} style={optionRow(isOn)}>
                     <span>{isAr ? o.ar : o.en}</span>
                     {isOn && <Check style={{ width: 14, height: 14 }} />}
                   </button>
