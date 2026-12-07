@@ -87,7 +87,7 @@
 [data-theme="dark"] .se-site:has(#interactive-map) .search-tabs button{color:#c9c5b8}
 [data-theme="dark"] .se-site:has(#interactive-map) .search-tabs button.on,[data-theme="dark"] .se-site:has(#interactive-map) .search-tabs button[aria-pressed="true"]{background:#d1c292;color:#0d0d0e}
 
-[data-theme="dark"] .se-site:has(#interactive-map) .page-laser,[data-theme="dark"] .se-site:has(#interactive-map) .laser-badge{display:none!important}
+[data-theme="dark"] .se-site:has(#interactive-map) .page-laser,[data-theme="dark"] .se-site:has(#interactive-map) .hero .laser-badge{display:none!important}
 [data-theme="dark"] .se-site:has(#interactive-map) .hero .hero-punchline{color:#d1c292!important}
 [data-theme="dark"] .se-site:has(#interactive-map) .search-fields button:not(#hero-search-btn):not(#hero-radar-btn),
 [data-theme="dark"] .se-site:has(#interactive-map) .search-card button:not(.active):not(#hero-search-btn):not(#hero-radar-btn){background:#1b1b1d!important;color:#f4f1e8!important;border:1px solid #2c2b27!important}
