@@ -283,6 +283,12 @@ footer .news button{background:var(--pri);border:none;color:#fff;padding:0 16px;
   .grid-props{grid-template-columns:repeat(2,1fr);}
   .menu{display:none;}
 }
+/* Tablet: the five footer columns only fit above ~1000px. Between there and the
+   680px stack they were squeezed to their min-content widths and the contact
+   column (address, phone, email) ran off the right edge. Two columns fit. */
+@media(max-width:1000px){
+  .foot-grid{grid-template-columns:repeat(2,1fr);gap:28px;}
+}
 @media(max-width:680px){
   .grid-props,.foot-grid{grid-template-columns:1fr;}
   .topbar .tb-left span:not(:first-child){display:none;}
