@@ -66,3 +66,17 @@
 @property --hx-laser{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes hxLaserSpin{to{--hx-laser:360deg}}
 @media(prefers-reduced-motion:reduce){.se-site .hx .laser-badge::before{animation:none}}
+
+/* Hero media motion — parity with the base44 export, which runs a slow Ken
+   Burns zoom on the hero photo (.hero-media-img, 1.02 -> 1.09 over 18s) and a
+   gentle drift on the floating cards (.hero-float-a/b). Our floats overhang
+   the photo, so the zoom lives inside .hx-media-clip and the cards sit outside
+   it. Reduced-motion turns all three off. */
+.se-site .hx-media-clip{position:relative;border-radius:32px;overflow:hidden;isolation:isolate}
+.se-site .hx-media-clip .hx-img{transform-origin:50% 55%;will-change:transform;animation:hxKenBurns 18s ease-in-out infinite alternate}
+.se-site .hx-float{animation:hxFloatA 4.2s ease-in-out infinite alternate}
+.se-site .hx-live{animation:hxFloatB 5.6s ease-in-out infinite alternate}
+@keyframes hxKenBurns{from{transform:scale(1.02)}to{transform:scale(1.09)}}
+@keyframes hxFloatA{from{transform:translateY(0)}to{transform:translateY(-9px)}}
+@keyframes hxFloatB{from{transform:translateY(0)}to{transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.se-site .hx-media-clip .hx-img,.se-site .hx-float,.se-site .hx-live{animation:none}}

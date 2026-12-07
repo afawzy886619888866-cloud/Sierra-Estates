@@ -98,9 +98,15 @@ export default function HomeHeroEditorial() {
         </div>
 
         <div className="hx-media">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="hx-img" src={s.img} alt={isAr ? 'فيلا في التجمع الخامس' : 'Villa in the Fifth Settlement'} width={1200} height={900} fetchPriority="high" />
-          <div className="hx-shade" aria-hidden="true" />
+          {/* Clip wrapper: the hero photo runs a slow Ken Burns zoom (base44
+              parity), so it needs its own overflow-clipped box. The floating
+              cards stay outside it because .hx-media itself is overflow:visible
+              so they can overhang the photo. */}
+          <div className="hx-media-clip">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="hx-img" src={s.img} alt={isAr ? 'فيلا في التجمع الخامس' : 'Villa in the Fifth Settlement'} width={1200} height={900} fetchPriority="high" />
+            <div className="hx-shade" aria-hidden="true" />
+          </div>
           {pick && (
             <div className="hx-float" aria-label="Featured listing">
               {/* eslint-disable-next-line @next/next/no-img-element */}
