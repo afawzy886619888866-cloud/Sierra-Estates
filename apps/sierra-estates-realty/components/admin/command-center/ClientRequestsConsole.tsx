@@ -276,7 +276,7 @@ export default function ClientRequestsConsole() {
                               {row.email ? ` · ${row.email}` : ''}
                             </p>
                           </td>
-                          <td className="px-4 py-3 font-mono text-[0.7rem] text-gold-300">
+                          <td className="whitespace-nowrap px-4 py-3 font-mono text-[0.68rem] text-gold-300">
                             {row.requestCode ?? '—'}
                           </td>
                           <td className="px-4 py-3 text-[0.75rem] text-[#f5f3ec]/75">
@@ -287,19 +287,23 @@ export default function ClientRequestsConsole() {
                               </span>
                             ) : null}
                           </td>
-                          <td className="px-4 py-3 text-[0.75rem] text-[#f5f3ec]/75">
+                          <td className="whitespace-nowrap px-4 py-3 text-[0.75rem] text-[#f5f3ec]/75">
                             {budgetLabel(row)}
                           </td>
                           <td className="px-4 py-3">
                             {matches > 0 ? (
-                              <CcPill tone="green">{matches} unit{matches === 1 ? '' : 's'}</CcPill>
+                              <span className="whitespace-nowrap">
+                                <CcPill tone="green">{matches} unit{matches === 1 ? '' : 's'}</CcPill>
+                              </span>
                             ) : (
                               <span className="text-[0.66rem] text-[#f5f3ec]/30">none</span>
                             )}
                           </td>
                           <td className="px-4 py-3">
                             {row.promoApplied ? (
-                              <CcPill tone="gold">{row.promoApplied}</CcPill>
+                              <span className="whitespace-nowrap">
+                                <CcPill tone="gold">{row.promoApplied}</CcPill>
+                              </span>
                             ) : (
                               <span className="text-[0.66rem] text-[#f5f3ec]/30">—</span>
                             )}
