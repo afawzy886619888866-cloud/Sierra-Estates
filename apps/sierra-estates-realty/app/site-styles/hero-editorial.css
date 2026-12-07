@@ -46,7 +46,13 @@
 @keyframes hxSweep{0%{left:-25%}100%{left:105%}}
 @keyframes hxPulse{50%{opacity:.35}}
 @media(max-width:980px){.se-site .hx{padding:92px 0 48px}.se-site .hx-wrap{grid-template-columns:1fr;gap:32px;padding:0 24px}.se-site .hx-img{height:300px}}
-@media(max-width:560px){.se-site .hx-title{font-size:2rem}.se-site .hx-btn{width:100%;justify-content:center}.se-site .hx .laser-badge-text{font-size:10px;letter-spacing:.1em}}
+@media(max-width:560px){.se-site .hx-title{font-size:2rem}.se-site .hx-btn{width:100%;justify-content:center}.se-site .hx .laser-badge-text{font-size:10px;letter-spacing:.1em}
+ /* Phones: the badge label is the widest thing in the copy column and used to
+    force the whole hero grid ~16px past the viewport, so the right edge of the
+    hero was clipped. Let grid children shrink and let the label wrap. */
+ .se-site .hx-wrap>*{min-width:0}
+ .se-site .hx .laser-badge{max-width:100%}
+ .se-site .hx .laser-badge-text{white-space:normal;line-height:1.35}}
 @media(prefers-reduced-motion:reduce){.se-site .hx-laser span,.se-site .hx .laser-badge-dot{animation:none}}
 .se-site .hx-media{overflow:visible}
 .se-site .hx-media .hx-img{border-radius:32px}
