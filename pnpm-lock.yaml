@@ -58,8 +58,8 @@ importers:
   .:
     dependencies:
       '@cloudflare/computer':
-        specifier: ^0.11.4
-        version: 0.11.4(ai@7.0.166(zod@4.6.7))(vite@8.3.3(@types/node@26.6.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))(zod@4.6.7)
+        specifier: ^0.11.5
+        version: 0.11.5(ai@7.0.166(zod@4.6.7))(vite@8.3.3(@types/node@26.6.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))(zod@4.6.7)
       '@earendil-works/chord':
         specifier: ^1.5.2
         version: 1.5.2(esbuild@0.28.2)(react@19.3.1)(ws@8.23.1)
@@ -1682,8 +1682,8 @@ packages:
   '@chevrotain/types@11.1.2':
     resolution: {integrity: sha512-U+HFai5+zmJCkK86QsaJtoITlboZHBqrVketcO2ROv865xfCMSFpELQoz1GkX5GzME8pTa+3kbKrZHQtI0gdbw==}
 
-  '@cloudflare/computer@0.11.4':
-    resolution: {integrity: sha512-OFjc8pTkXmc/lYEcLQHDE8OEfIYD1051xLv7K1eoeQLCrkHqKLuHntfB4K7u5AkO7JfXIEGy3sgmbtDoSou0KQ==}
+  '@cloudflare/computer@0.11.5':
+    resolution: {integrity: sha512-F6EqP2OQFrmMZXqcPqD95VedDy+bDvPrsqwi9LJgBNBIR8XF4YFV1u8TboIUCTfeQX44mGJS4ZNNzBaptb3sIw==}
     peerDependencies:
       '@cloudflare/workers-types': ^4.20260616.1 || ^5.20260921.1
       '@platformatic/vfs': '*'
@@ -11701,7 +11701,7 @@ snapshots:
 
   '@chevrotain/types@11.1.2': {}
 
-  '@cloudflare/computer@0.11.4(ai@7.0.166(zod@4.6.7))(vite@8.3.3(@types/node@26.6.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))(zod@4.6.7)':
+  '@cloudflare/computer@0.11.5(ai@7.0.166(zod@4.6.7))(vite@8.3.3(@types/node@26.6.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))(zod@4.6.7)':
     dependencies:
       capnweb: 0.12.0
     optionalDependencies:
