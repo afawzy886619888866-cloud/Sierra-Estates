@@ -340,11 +340,14 @@ export default function CompoundsPage() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 5,
-                  padding: '4px 10px',
+                  padding: '5px 11px',
                   borderRadius: 8,
-                  background: 'rgba(255, 255, 255, 0.06)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  color: 'var(--muted)',
+                  background: 'rgba(255, 255, 255, 0.09)',
+                  border: '1px solid rgba(255, 255, 255, 0.22)',
+                  // Fixed light ink, not var(--muted): this button sits on the
+                  // dark filter deck in BOTH themes, and the light-theme
+                  // --muted was unreadable there.
+                  color: '#e2e8f0',
                   fontSize: 11,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -352,7 +355,9 @@ export default function CompoundsPage() {
                 }}
               >
                 <RotateCcw style={{ width: 11, height: 11 }} />
-                <span>{isAr ? 'إعادة ضبط' : 'Reset'}</span>
+                {/* "Reset all" so it is not confused with the filter bar's own
+                    "Reset", which only clears the smart-filter facets. */}
+                <span>{isAr ? 'إعادة ضبط الكل' : 'Reset all'}</span>
               </button>
             </div>
 
