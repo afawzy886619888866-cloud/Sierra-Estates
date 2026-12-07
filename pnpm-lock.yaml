@@ -590,8 +590,8 @@ importers:
   packages/agents:
     dependencies:
       '@google/genai':
-        specifier: ^2.27.0
-        version: 2.27.0
+        specifier: ^3.7.0
+        version: 3.7.0
       '@sierra-estates/agents-core':
         specifier: workspace:*
         version: link:../agents-core
@@ -630,8 +630,8 @@ importers:
   packages/agents-core:
     dependencies:
       '@google/genai':
-        specifier: ^2.27.0
-        version: 2.27.0
+        specifier: ^3.7.0
+        version: 3.7.0
       '@google/generative-ai':
         specifier: ^0.24.1
         version: 0.24.1
@@ -2073,9 +2073,9 @@ packages:
       '@modelcontextprotocol/sdk':
         optional: true
 
-  '@google/genai@2.27.0':
-    resolution: {integrity: sha512-W6F9Y9d4h7cVQNa85IPCOVVP9PiUzve/ZQPBvQnBmnBJcLvxstEw+R2X/RyCH0SOe0HVDQzeKDpDUf6ZRtbmdQ==}
-    engines: {node: '>=20.0.0'}
+  '@google/genai@3.7.0':
+    resolution: {integrity: sha512-WiPge/smwzi7Mzg9q1UrUs5R9nNWkpvLf0eBwcBz3FPHomygGFnJ7A9/BxTNgyvr26Jx/kBpURSMa+nB7DBe/g==}
+    engines: {node: '>=22.0.0'}
     peerDependencies:
       '@modelcontextprotocol/sdk': ^1.25.2
     peerDependenciesMeta:
@@ -12045,7 +12045,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@google/genai@2.27.0':
+  '@google/genai@3.7.0':
     dependencies:
       google-auth-library: 10.9.1
       p-retry: 4.6.2
