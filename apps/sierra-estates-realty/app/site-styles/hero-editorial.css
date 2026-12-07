@@ -12,6 +12,15 @@
 .se-site .hx .laser-badge-dot{display:block;width:6px;height:6px;border-radius:50%;background:#22d3ee;animation:hxPulse 1.8s ease-in-out infinite}
 .se-site .hx .laser-badge-text{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(15,39,71,.75)}
 .se-site .hx-eyebrow{margin:0;font-size:11px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:#c68b59}
+/* Dark theme: the hero band stays a light island by design (base44 parity),
+   so the hero's ink must not follow the dark theme's global heading colour.
+   Pin it here, at a specificity the global override cannot beat. */
+[data-theme="dark"] .se-site .hx,
+[data-theme="dark"] .se-site .hx-title,
+[data-theme="dark"] .se-site .hx-sub,
+[data-theme="dark"] .se-site .hx-trust li,
+[data-theme="dark"] .se-site .hx-btn-line{color:#0f2747}
+[data-theme="dark"] .se-site .hx-title .hx-hl{color:#c68b59}
 .se-site .hx-title{margin:12px 0 0;font-family:var(--font-display,Georgia,serif);font-weight:500;font-size:clamp(2.1rem,4.9vw,4rem);line-height:1.04;color:#0f2747;text-wrap:balance}
 .se-site .hx-hl{font-style:italic;color:#c68b59}
 .se-site .hx-laser{margin-top:20px;width:176px;height:1px;position:relative;overflow:hidden;background:linear-gradient(90deg,transparent,rgba(198,139,89,.7),rgba(34,211,238,.85),transparent);box-shadow:0 0 18px rgba(34,211,238,.35),0 0 40px rgba(198,139,89,.25)}
