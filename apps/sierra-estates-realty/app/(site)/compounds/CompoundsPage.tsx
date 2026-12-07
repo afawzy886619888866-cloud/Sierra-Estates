@@ -303,11 +303,11 @@ export default function CompoundsPage() {
           <div
             style={{
               marginBottom: 16,
-              background: 'rgba(7, 21, 35, 0.95)',
-              border: '1px solid rgba(223, 173, 58, 0.28)',
+              background: 'var(--sf-panel)',
+              border: '1px solid var(--sf-gold-a32)',
               borderRadius: 16,
               padding: '12px 16px',
-              boxShadow: '0 12px 36px rgba(0, 0, 0, 0.35)',
+              boxShadow: '0 12px 36px var(--sf-shadow-soft)',
               backdropFilter: 'blur(20px)',
               WebkitBackdropFilter: 'blur(20px)',
             }}
