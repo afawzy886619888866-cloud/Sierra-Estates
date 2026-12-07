@@ -55,6 +55,19 @@
 .vision-chips b{font-family:var(--display);font-size:1.6rem;color:#1b2f4b;font-weight:500}
 .vision-chips span{font-size:8.5px;line-height:1.3;letter-spacing:.14em;text-transform:uppercase;color:#5c6b7f}
 @media(max-width:860px){.vision-hero{grid-template-columns:1fr;gap:32px;padding:40px 20px}}
+/* Phones: the vision hero column used to keep its min-content width (a long
+   unbreakable run in the Arabic block) and pushed the copy past the viewport,
+   clipping the right edge. Let the grid children shrink and wrap. */
+@media(max-width:860px){
+  .vision-hero>*{min-width:0}
+  .vision-copy,.vision-copy>*{min-width:0;max-width:100%}
+  .vision-copy h1,.vision-copy p,.vision-other,.vision-other p{overflow-wrap:anywhere}
+  /* Four chips across 350px forced their min-content width and hung off the
+     right edge; two columns fit and stay readable. */
+  .vision-chips{grid-template-columns:repeat(2,1fr);margin:-40px 8px 0}
+  .vision-chips div{min-width:0}
+  .vision-chips span{overflow-wrap:anywhere}
+}
 
 /* Header + button polish (premium): hairline borders, soft shadow, even spacing, copper/navy only */
 [data-theme="light"] .se-site .nav{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid #dce1ea;box-shadow:0 12px 32px -26px rgba(8,21,38,.35)}
