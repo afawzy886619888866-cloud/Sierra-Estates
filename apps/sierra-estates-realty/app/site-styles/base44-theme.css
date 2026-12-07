@@ -157,3 +157,21 @@
   .se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{min-height:36px!important}
   .se-site .nav .add-listing-btn .al-text{line-height:1!important;white-space:nowrap!important}
 }
+
+/* Below ~1100px the header has no room for the language pill next to the menu
+   and the other pills, so the language moves into the drawer and the menu
+   collapses behind the hamburger. Nothing is removed, only relocated. */
+@media(max-width:1100px){
+  .se-site nav.nav .nav-lang-pill{display:none!important}
+  .se-site nav.nav .menu{display:none!important}
+  .se-site nav.nav .mobile-nav-toggle{display:inline-flex!important;color:var(--gold,#e9c176)}
+  .se-site nav.nav .wrap{justify-content:space-between!important}
+  .se-site nav.nav .nav-right{gap:8px!important}
+  .se-site .hx .laser-badge{white-space:nowrap}
+  .se-site .hx .laser-badge-text{font-size:9.5px!important;letter-spacing:.1em!important}
+}
+@media(min-width:1101px) and (max-width:1340px){
+  .se-site nav.nav .nav-right{gap:7px!important}
+  .se-site nav.nav .menu{gap:12px!important}
+  .se-site nav.nav .add-listing-btn,.se-site nav.nav .req-now-btn,.se-site nav.nav .nav-control-pill{padding:8px 10px!important}
+}
