@@ -79,6 +79,9 @@
 .se-site .nav .add-listing-btn,
 .se-site .nav .req-now-btn{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;white-space:nowrap!important;text-transform:uppercase!important;letter-spacing:.16em!important;font-size:11px!important;font-weight:500!important;line-height:1!important;border-radius:999px!important;padding:11px 20px!important;min-height:0!important}
 .se-site .nav .add-listing-btn .al-text,.se-site .nav .req-now-btn .req-text{white-space:nowrap!important}
+/* Some theme rule still forces the Add Listing pill into a column in dark mode;
+   pin the row layout at a specificity nothing else reaches. */
+[data-theme="dark"] .se-site .nav .add-listing-btn{flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:7px!important}
 .se-site .btn,.se-site button.btn,.se-site .hx-btn{font-family:var(--font);font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:11px;border-radius:999px;transition:background .25s var(--silk),transform .25s var(--silk),box-shadow .25s var(--silk),border-color .25s var(--silk)}
 .se-site .btn:focus-visible,.se-site .nav a:focus-visible,.se-site .hx-btn:focus-visible{outline:2px solid #c68b58;outline-offset:3px}
 
