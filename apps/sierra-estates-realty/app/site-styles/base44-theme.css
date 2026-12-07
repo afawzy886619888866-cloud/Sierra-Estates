@@ -73,6 +73,12 @@
 .se-site .nav .req-now-btn{background:#c68b58;color:#fff;border:1px solid #c68b58;box-shadow:0 14px 28px -18px rgba(198,139,88,.95)}
 .se-site .nav .req-now-btn:hover{background:#b27a4b;border-color:#b27a4b;transform:translateY(-1px)}
 .se-site .nav .al-note,.se-site .nav .req-note{display:none}
+/* base44 parity for the two nav CTAs. quiet-system.css forces these to
+   sentence case and the old index.css stacks the icon above the label; base44
+   has single-line, uppercase, letter-spaced pills with a trailing arrow. */
+.se-site .nav .add-listing-btn,
+.se-site .nav .req-now-btn{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;white-space:nowrap!important;text-transform:uppercase!important;letter-spacing:.16em!important;font-size:11px!important;font-weight:500!important;line-height:1!important;border-radius:999px!important;padding:11px 20px!important;min-height:0!important}
+.se-site .nav .add-listing-btn .al-text,.se-site .nav .req-now-btn .req-text{white-space:nowrap!important}
 .se-site .btn,.se-site button.btn,.se-site .hx-btn{font-family:var(--font);font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:11px;border-radius:999px;transition:background .25s var(--silk),transform .25s var(--silk),box-shadow .25s var(--silk),border-color .25s var(--silk)}
 .se-site .btn:focus-visible,.se-site .nav a:focus-visible,.se-site .hx-btn:focus-visible{outline:2px solid #c68b58;outline-offset:3px}
 

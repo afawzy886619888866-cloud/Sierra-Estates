@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   PlusCircle,
+  ArrowUpRight,
   Radar,
   Briefcase,
 } from 'lucide-react';
@@ -95,6 +96,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
               }
             >
               <span className="req-text">{t('reqNow')}</span>
+              <ArrowUpRight style={{ width: 13, height: 13, flexShrink: 0 }} aria-hidden="true" />
               <span className="req-note">{t('reqNote')}</span>
 
             </Link>
