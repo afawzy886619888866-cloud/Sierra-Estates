@@ -16,6 +16,10 @@ Doctrine (owner directive 2026-12-04):
     an open breaker downgrades live fetches to fixtures; quiet hours defer
     live fetches (scheduler sleep) because the directive is "no traffic at
     all" between 02:00–07:00 Cairo.
+  * ``--apply`` runs also write an ``automation_runs`` heartbeat
+    (job='hunter', PII-safe counts) so the admin command center's Owner
+    Hunter status panel (/api/admin/hunter-status) shows engine runs next
+    to cron runs. Dry-run reports stay local by design.
 
 Exit codes: 0 ok · 2 nothing found / not configured · 1 error.
 """
@@ -45,7 +49,7 @@ ALL_SOURCES = ("dubizzle", "bayut", "aqarmap", "facebook", "whatsapp")
 DEFAULT_OUT = ENGINE_STATE_DIR / "hunt-report.json"
 
 
-# ── adapter registry ────────────────────────────────────────────────────────
+# ── adapter registry ──────────────────────────────────────────────────────
 def build_adapter(source_id: str, *, live: bool, settings: Settings):
     """Instantiate an adapter by source id (live flag passed through)."""
     if source_id == "dubizzle":
@@ -67,7 +71,7 @@ def build_adapter(source_id: str, *, live: bool, settings: Settings):
     raise ValueError(f"unknown source: {source_id}")
 
 
-# ── classification ──────────────────────────────────────────────────────────
+# ── classification ──────────────────────────────────────────────────────
 def classify_listings(
     listings: List[PropertyListing], broker_filter: BrokerFilter
 ) -> List[Dict[str, Any]]:
@@ -123,7 +127,7 @@ def classify_listings(
     return entries
 
 
-# ── apply (opt-in writes) ───────────────────────────────────────────────────
+# ── apply (opt-in writes) ──────────────────────────────────────────────
 def apply_rows(listings: List[PropertyListing], supabase: Any) -> Dict[str, Any]:
     """Push non-duplicate OWNER listings to ``listings`` via upsert_listing.
 
@@ -189,7 +193,46 @@ def apply_rows(listings: List[PropertyListing], supabase: Any) -> Dict[str, Any]
     return {"created": created, "skipped": skipped, "errors": errors}
 
 
-# ── main hunt ───────────────────────────────────────────────────────────────
+# ── automation_runs heartbeat (apply runs only) ────────────────────────
+def write_run_heartbeat(
+    supabase: Any,
+    report: Dict[str, Any],
+    *,
+    started_at: str,
+    live: bool,
+) -> bool:
+    """Record this run in the ``automation_runs`` ledger (job='hunter').
+
+    PII-safe by construction: the summary carries counts only. Best-effort —
+    a heartbeat failure never fails the hunt (returns False).
+    """
+    apply_report = report.get("apply")
+    apply_errors = []
+    if isinstance(apply_report, dict):
+        apply_errors = list(apply_report.get("errors") or [])
+    try:
+        supabase.insert_automation_run(
+            {
+                "job": "hunter",
+                "trigger_source": "engine-cli",
+                "status": "failed" if apply_errors else "success",
+                "started_at": started_at,
+                "finished_at": datetime.now(timezone.utc).isoformat(),
+                "summary": {
+                    **dict(report.get("summary") or {}),
+                    "mode": report.get("mode"),
+                    "live": live,
+                },
+                "error": "; ".join(str(e.get("error") or "") for e in apply_errors[:3]) or None,
+            }
+        )
+        return True
+    except Exception as exc:  # noqa: BLE001 — heartbeat is best-effort
+        print(f"[hunter] automation_runs heartbeat skipped: {exc}")
+        return False
+
+
+# ── main hunt ──────────────────────────────────────────────────────────
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="engines.hunter.run",
@@ -208,6 +251,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--wa-inventory", default="", help="inventory JSON for the owners-dm report matching")
     args = parser.parse_args(argv)
 
+    started_at = datetime.now(timezone.utc).isoformat()
     settings = get_settings()
     sources = [s.strip() for s in args.sources.split(",") if s.strip()]
     unknown = [s for s in sources if s not in ALL_SOURCES]
@@ -216,7 +260,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
     out_path = Path(args.out) if args.out else DEFAULT_OUT
 
-    # ── pacing / breaker decisions (printed, per spec) ──────────────────────
+    # ── pacing / breaker decisions (printed, per spec) ──────────────────
     scheduler = PacingScheduler(config=settings.hunter)
     breaker = CircuitBreaker(config=settings.hunter)
     breaker_open = breaker.is_open()
@@ -237,7 +281,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             "rerun after the quiet window or use the scheduler loop"
         )
 
-    # ── broker filter (history provider best-effort) ────────────────────────
+    # ── broker filter (history provider best-effort) ────────────────────
     history = InMemoryBrokerHistory()
     supabase: Optional[Any] = None
     if settings.supabase_url:
@@ -260,7 +304,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     per_source: Dict[str, int] = {}
     fixtures_used = False
 
-    # ── portal / facebook adapters ──────────────────────────────────────────
+    # ── portal / facebook adapters ────────────────────────────────────
     for source in sources:
         if source == "whatsapp":
             continue  # handled below (person-level, not listing cards)
@@ -279,7 +323,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         adapter_notes.extend(f"{source}: {note}" for note in adapter.notes)
         fixtures_used = fixtures_used or bool(getattr(adapter, "used_fixtures", False))
 
-    # ── whatsapp (exports primary; per-candidate classification) ────────────
+    # ── whatsapp (exports primary; per-candidate classification) ────────
     whatsapp_report: Optional[Dict[str, Any]] = None
     wa_candidates_classified = 0
     if "whatsapp" in sources:
@@ -357,7 +401,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if whatsapp_report is not None:
         report["whatsapp"] = whatsapp_report
 
-    # ── apply (opt-in) ──────────────────────────────────────────────────────
+    # ── apply (opt-in) ────────────────────────────────────────────────
     if args.apply:
         if supabase is None:
             print(
@@ -378,7 +422,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"[hunter] cannot write report: {exc}", file=sys.stderr)
         return 1
 
-    # ── summary (PII-safe) ──────────────────────────────────────────────────
+    # ── automation_runs heartbeat (apply runs only; PII-safe) ──────────
+    if args.apply and supabase is not None:
+        write_run_heartbeat(supabase, report, started_at=started_at, live=live)
+
+    # ── summary (PII-safe) ────────────────────────────────────────────
     print("═" * 60)
     print(f"[hunter] mode={'APPLY' if args.apply else 'DRY-RUN'} live={live} sources={','.join(sources)}")
     print(
