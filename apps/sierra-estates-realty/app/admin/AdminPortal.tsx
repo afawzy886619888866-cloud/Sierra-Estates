@@ -75,6 +75,8 @@ import AdminCopilotDrawer from '@/components/admin/AdminCopilotDrawer';
 import CommandPalette, { CommandItem } from '@/components/admin/CommandPalette';
 import SierraMasterOrchestrator from '@/components/admin/SierraMasterOrchestrator';
 import { HyouzPageTransition, AnimatePresence, HyouzBeacon } from '@/components/admin/HyouzMotion';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { LANG, AGENTS_DATA, WORKFLOWS_DATA, LEADS_DATA, COMPOUNDS_DATA, NAV_ITEMS, OPENCLAW_LOGS, NEXUS_INIT, type TranslationFn, type NavItem } from './views/data-constants';
 import { Ic, ShieldLogo, Sparkline, exportCSV } from './views/admin-shared';
 
@@ -85,6 +87,7 @@ import { Ic, ShieldLogo, Sparkline, exportCSV } from './views/admin-shared';
 function SidebarContent({ T, tab, setTab, collapsed, setCollapsed, onClose, items }: { T: TranslationFn; tab: string; setTab: (id: string) => void; collapsed: boolean; setCollapsed: (fn: (c: boolean) => boolean) => void; onClose: (() => void) | null; items: NavItem[] }) {
   // `items` arrives pre-filtered by role permissions (AdminApp →
   // navItemsForRole): a user only ever sees the tabs their role is granted.
+  const pathname = usePathname();
   const navItems = items;
   const sections = [...new Set(navItems.map(n => n.section))];
   return (
@@ -98,13 +101,29 @@ function SidebarContent({ T, tab, setTab, collapsed, setCollapsed, onClose, item
         {sections.map(sec => (
           <div key={sec}>
             {!collapsed && <div className="nav-section">{sec}</div>}
-            {navItems.filter(n => n.section===sec).map(n => (
-              <div key={n.id} className={`nav-item ${tab===n.id?'active':''}`} onClick={()=>{setTab(n.id);onClose&&onClose();}} title={n.label}>
-                <span className="nav-icon">{n.icon}</span>
-                <span>{n.label}</span>
-                {n.badge && !collapsed && <span className={`nav-badge ${n.badgeCls}`}>{n.badge}</span>}
-              </div>
-            ))}
+            {navItems.filter(n => n.section===sec).map(n => {
+              const inner = (
+                <>
+                  <span className="nav-icon">{n.icon}</span>
+                  <span>{n.label}</span>
+                  {n.badge && !collapsed && <span className={`nav-badge ${n.badgeCls}`}>{n.badge}</span>}
+                </>
+              );
+              // An entry with an href is a real page rather than a console tab:
+              // it navigates, and it is active when the browser is on that route.
+              if (n.href) {
+                return (
+                  <Link key={n.id} href={n.href} className={`nav-item ${pathname===n.href?'active':''}`} onClick={()=>{onClose&&onClose();}} title={n.label}>
+                    {inner}
+                  </Link>
+                );
+              }
+              return (
+                <div key={n.id} className={`nav-item ${tab===n.id?'active':''}`} onClick={()=>{setTab(n.id);onClose&&onClose();}} title={n.label}>
+                  {inner}
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>

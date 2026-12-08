@@ -94,7 +94,10 @@ export default async function CommissionReportPage() {
   const { totals } = report;
 
   return (
-    <main style={{ padding: '28px 32px 64px', maxWidth: 1180, margin: '0 auto', color: '#081426' }}>
+    // Opaque surface: the admin shell paints a fixed watermark behind the page,
+    // and a transparent page lets it show through the tables.
+    <div style={{ background: '#fbfcfd', minHeight: '100vh', color: '#081426' }}>
+    <main style={{ padding: '28px 32px 64px', maxWidth: 1180, margin: '0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 600, margin: 0 }}>Commission and owner report</h1>
@@ -173,5 +176,6 @@ export default async function CommissionReportPage() {
         )}
       </section>
     </main>
+    </div>
   );
 }
