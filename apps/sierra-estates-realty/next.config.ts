@@ -10,7 +10,7 @@ const SERVER_ONLY_PACKAGES = [
   '@opentelemetry/exporter-logs-otlp-http',
   '@opentelemetry/sdk-node',
   '@opentelemetry/sdk-logs',
-  '@opentelemetry/sdk-trace-node',
+  '@opentelemetry/sdk-trace',
   '@opentelemetry/instrumentation-http',
   '@opentelemetry/instrumentation-express',
 ];
@@ -187,7 +187,7 @@ const nextConfig: NextConfig = {
       '@opentelemetry/exporter-logs-otlp-http': './lib/stubs/empty.js',
       '@opentelemetry/sdk-node': './lib/stubs/empty.js',
       '@opentelemetry/sdk-logs': './lib/stubs/empty.js',
-      '@opentelemetry/sdk-trace-node': './lib/stubs/empty.js',
+      '@opentelemetry/sdk-trace': './lib/stubs/empty.js',
       '@opentelemetry/instrumentation-http': './lib/stubs/empty.js',
       '@opentelemetry/instrumentation-express': './lib/stubs/empty.js',
     }
