@@ -65,6 +65,14 @@ const RENT_BANDS: Band[] = [
   { key: 'r-100p', max: 0, en: '100k+ / month', ar: 'أكثر من ١٠٠ ألف / شهر' },
 ];
 
+const CAMPAIGN_KEY = 'SIERRA_CLIENT_25_OFF';
+const DISCOUNT_PERCENT = 25;
+
+function generatePassCode(): string {
+  const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `SE-VIP25-${rand}`;
+}
+
 const DEFAULT_SALE_BAND = 's-6-10';
 const DEFAULT_RENT_BAND = 'r-40-70';
 const DEFAULT_BEDS = '3';
@@ -78,6 +86,7 @@ function normalizeLocalMobile(raw: string): string {
 
 interface Submitted {
   code: string;
+  passCode: string;
   compound: string;
   mode: Mode;
   beds: string;
@@ -136,8 +145,12 @@ export default function RequestFilterFlow() {
 
     setSubmitting(true);
     try {
+      const passCode = generatePassCode();
       const notes = [
         '[Flow: smart filter]',
+        `[Campaign: ${CAMPAIGN_KEY}]`,
+        `[Discount: ${DISCOUNT_PERCENT}%]`,
+        `[VIP Pass: ${passCode}]`,
         compound ? `[Preferred Compounds: ${compound}]` : '[Preferred: Greater New Cairo]',
         `[Mode: ${mode}]`,
         `[Bedrooms: ${beds}]`,
@@ -158,6 +171,9 @@ export default function RequestFilterFlow() {
           budgetMax: band.max || undefined,
           dealType: mode === 'rent' ? 'rent' : 'resale',
           notes,
+          campaign: CAMPAIGN_KEY,
+          discountPercent: DISCOUNT_PERCENT,
+          voucherCode: passCode,
           limit: 5,
         }),
       });
@@ -169,6 +185,7 @@ export default function RequestFilterFlow() {
 
       setDone({
         code: data.requestCode || data.id || `REQ-${Date.now().toString(36).toUpperCase()}`,
+        passCode,
         compound: compoundLabel,
         mode,
         beds,
@@ -209,6 +226,10 @@ export default function RequestFilterFlow() {
         <div className="srf-code">
           <span>{isAr ? 'رقم الطلب' : 'Request'}</span>
           <strong>{done.code}</strong>
+        </div>
+        <div className="srf-code" style={{ marginTop: 8 }}>
+          <span>{isAr ? 'كود الخصم' : 'Discount pass'}</span>
+          <strong>{done.passCode}</strong>
         </div>
         <ul className="srf-summary">
           <li><MapPin style={{ width: 14, height: 14 }} /> {done.compound}</li>
