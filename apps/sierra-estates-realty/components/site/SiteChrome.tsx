@@ -88,11 +88,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             <Link
               href="/request"
               className="req-now-btn"
-              title={
-                isAr
-                  ? 'عرض البلاك فرايداي من سييرا إستيتس · خصم 25% على رسوم الخدمة حتى 25 نوفمبر 2026'
-                  : 'Sierra Estates Black Friday Offer · 25% OFF Service till 25th November 2026'
-              }
+              title={isAr ? 'أضف طلبك · استمارة الطلب' : 'Add Request · Property Request Form'}
             >
               <span className="req-text">{t('reqNow')}</span>
               <span className="req-note">{t('reqNote')}</span>
@@ -246,21 +242,6 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
               <Link href="/request" className={`mobile-drawer-link${active === 'contact' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Phone className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
                 <span>{t('reqNow')}</span>
-                <span
-                  style={{
-                    padding: '2px 8px',
-                    borderRadius: 999,
-                    background: 'linear-gradient(135deg, #c9a84c 0%, #dfad3a 100%)',
-                    color: '#061122',
-                    fontSize: 9.5,
-                    fontWeight: 900,
-                    marginLeft: isAr ? 0 : 'auto',
-                    marginRight: isAr ? 'auto' : 0,
-                    boxShadow: '0 0 10px rgba(201, 168, 76, 0.7)',
-                  }}
-                >
-                  {isAr ? 'خصم 25% · 25 نوفمبر' : '25% OFF · 25 NOV'}
-                </span>
               </Link>
 
               <div style={{ margin: '14px 0 6px', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 10 }}>
