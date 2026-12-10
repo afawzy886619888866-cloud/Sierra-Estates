@@ -5,50 +5,23 @@ import '../../site-styles/site-refinements.css';
 import React from 'react';
 import Link from 'next/link';
 import SiteShell from '@/components/site/SiteShell';
-import InquiryForm from '@/components/client/InquiryForm';
+import RequestFilterFlow from '@/components/site/RequestFilterFlow';
 import { useSite } from '@/lib/site/SiteContext';
-import { Sparkles, PlusCircle, ShieldCheck, Clock, Compass } from 'lucide-react';
+import { Sparkles, PlusCircle } from 'lucide-react';
 
 export default function RequestPage() {
   const { lang } = useSite();
   const isAr = lang === 'ar';
 
-  const highlights = [
-    {
-      icon: Compass,
-      title: isAr ? 'مخزون التجمع المحدّث + ١٠٠ شريك' : 'Fresh New Cairo Supply + 100+ Partners',
-      desc: isAr
-        ? 'نمسح قاعدة بيانات سييرا والوحدات المضافة حديثاً لأكثر من ١٠٠ شركة شريكة لتفادي المعاينات المكررة.'
-        : 'AI scans freshly harvested verified units and over 100 partner agencies so you skip wasted viewings.',
-    },
-    {
-      icon: Clock,
-      title: isAr ? 'ترشيح فوري + مراجعة خلال ٦٠ دقيقة' : 'Instant AI Match + 60-Min Advisor Review',
-      desc: isAr
-        ? 'استلم أقوى الترشيحات فوراً على الشاشة، وملف مقارنة متكامل من مستشارك خلال ٢٤ ساعة بحد أقصى.'
-        : 'Get top matching units right away on submit, plus a curated advisor comparison within 24 hours.',
-    },
-    {
-      icon: ShieldCheck,
-      title: isAr ? 'خصم ٢٥٪ مضمون على العمولة' : '25% OFF Commission Locked In',
-      desc: isAr
-        ? 'سجّل طلبك أو جدّده الآن للحصول على بطاقة خصم ٢٥٪ على عمولة سييرا إستيتس ورسوم الخدمة.'
-        : 'Register or update your search criteria now to lock in 25% off Sierra Estates commission and advisory fees.',
-    },
-  ];
-
   return (
     <SiteShell active="contact">
-      <div className="page-hero">
+      <style>{`@media (max-width:640px){.req-hero-extra{display:none}.page-hero{padding-bottom:14px}}`}</style>
+      <div className="page-hero" style={{ paddingBottom: 26 }}>
         <div className="wrap">
           <div className="crumbs">
             <Link href="/">{isAr ? 'الرئيسية' : 'Home'}</Link>
             <span className="sep">/</span>
-            <span>
-              {isAr
-                ? 'اطلب عقارك · خصم ٢٥٪ على العمولة'
-                : 'Property Request · 25% OFF Commission'}
-            </span>
+            <span>{isAr ? 'اطلب عقارك' : 'Property Request'}</span>
           </div>
 
           <div
@@ -75,52 +48,14 @@ export default function RequestPage() {
             </span>
           </div>
 
-          <h1>
-            {isAr
-              ? 'الذكاء الاصطناعي يكتشف، إحنا ننصح، وحضرتك بتقرر.'
-              : 'AI Discovers. We Advise. You Decide.'}
-          </h1>
+          <h1>{isAr ? 'فلتر طلبك في خمس خطوات.' : 'Filter your search in five taps.'}</h1>
           <p className="sub">
             {isAr
-              ? 'سجّل مواصفات وحدتك في التجمع الخامس واحصل فوراً على أقوى الترشيحات من مخزوننا المحدّث ومطابقة الذكاء الاصطناعي مع تثبيت خصم 25% على العمولة.'
-              : 'Share your Fifth Settlement criteria below to receive instant AI-matched listings from our freshly harvested verified inventory and lock in your 25% commission discount.'}
+              ? 'الكمبوند، بيع أو إيجار، عدد الغرف، الميزانية، ورقمك. من غير حساب، وفي شاشة واحدة.'
+              : 'Compound, buy or rent, bedrooms, budget, your number. No account, one screen.'}
           </p>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: 12,
-              marginTop: 22,
-              maxWidth: 880,
-            }}
-          >
-            {highlights.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  style={{
-                    background: 'rgba(13, 33, 54, 0.72)',
-                    border: '1px solid rgba(201, 168, 76, 0.28)',
-                    borderRadius: 14,
-                    padding: '14px 16px',
-                    backdropFilter: 'blur(12px)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                    <Icon style={{ width: 16, height: 16, color: '#e9c176', flexShrink: 0 }} />
-                    <strong style={{ fontSize: 13.5, color: '#ffffff' }}>{item.title}</strong>
-                  </div>
-                  <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'rgba(226, 232, 240, 0.84)' }}>
-                    {item.desc}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-
-          <div style={{ marginTop: 18 }}>
+          <div className="req-hero-extra" style={{ marginTop: 18 }}>
             <Link
               href="/easy-listing"
               style={{
@@ -148,9 +83,9 @@ export default function RequestPage() {
         </div>
       </div>
 
-      <section className="block">
-        <div className="wrap" style={{ maxWidth: 880 }}>
-          <InquiryForm />
+      <section className="block" style={{ paddingTop: 18 }}>
+        <div className="wrap" style={{ maxWidth: 720 }}>
+          <RequestFilterFlow />
         </div>
       </section>
     </SiteShell>
