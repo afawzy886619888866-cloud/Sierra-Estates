@@ -91,7 +91,6 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
               title={isAr ? 'أضف طلبك · استمارة الطلب' : 'Add Request · Property Request Form'}
             >
               <span className="req-text">{t('reqNow')}</span>
-              <span className="req-note">{t('reqNote')}</span>
 
             </Link>
             
