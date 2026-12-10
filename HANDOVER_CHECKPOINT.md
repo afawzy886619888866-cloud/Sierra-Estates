@@ -1,9 +1,29 @@
 # HANDOVER CHECKPOINT — Sierra Estates
-**Date:** 2026-12-06 (resume + post-merge verification) · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
+**Date:** 2026-12-10 (finish-and-merge session) · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
 
 > `H:\Sierra Estates` (the Windows workspace) is NOT readable from this Linux sandbox. Everything below was executed against the GitHub repo, which is the source of truth that CI deploys. Any unpushed local-only files on `H:\` were never visible to this run.
 
-## ✅ DONE (this session — 2026-12-06, post-merge verification)
+## ✅ DONE (this session — 2026-12-10, finish & merge-all)
+
+**Full branch/PR audit → the only real unmerged work was `feat/phase3-owner-verification-hunter-status` (11 commits: ClientMatchVerification owner-verification loop, migration 062 `20261205_062_client_match_owner_verification.sql`, bilingual HunterStatusView admin panel, daily-cron wiring, `engines/hunter/core/{availability,broker_filter,stealth_browser}.py`, `engines/tests/test_phase3_wiring.py`).** Trial merge was conflict-free (`git merge-tree`), executed locally on canonical main `4be9896` as merge `71cda83`, then fully validated BEFORE pushing:
+
+| Gate | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` (pinned pnpm 9.15.4) | ✅ exit 0 |
+| `pytest engines/tests/` | ✅ 181 passed |
+| `jest __tests__` (app suite) | ✅ 226 suites / 2189 tests passed (13 skipped) |
+
+**All other branches audited and absorbed — do NOT merge them; they are stale supersets/subsets of main:**
+- `feat/site-experience-refresh` (`434ac25`, 124 behind): quiet-system.css + hero/vision/base44 theme all already on main in newer form; branch `.gs` copy is v7.0 (main is v7.1).
+- PR #198 (`afawzy886619888866-cloud-reconcile-sierra-main` → base `feat/site-experience-refresh`): every file byte-identical or newer-on-main (VisionPage, base44-theme.css, hero-editorial, HomeHeroEditorial, BASE44_MERGE_PLAN, supabase-secrets-check.yml); head CI green but merging adds nothing. Machine-generated reconcile PR — safe to close.
+- `feat/admin-client-requests`, `ci/supabase-secrets-preflight`, `afawzy886619888866-cloud-agent-org-foundation`, `-reconcile-sierra-main`, `backup-pre-sync`, `backup/*`: 0 ahead of main — pure subsets.
+- `afawzy886619888866-cloud-monorepo-consolidation`: 3 ahead = PR #191 merge artifacts; its `tools/sierra-estate-scripts/…Engine.gs` embeds a stale anon key — main's `scripts/` copies are canonical.
+- `easy-listing` (`fb02425`): 2 housekeeping commits (media-route removal, lockfile fix) — superseded; app deliberately retired during consolidation.
+
+## ▶️ Continuation prompt (current — supersedes the ones below)
+> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. Phase-3 owner-verification work is MERGED to main (merge `71cda83`) — migration 062 joins 061 in the to-apply list. The blocking owner steps are unchanged: REDEPLOY the Apps Script webapp with v7.1, apply migrations 061 + 062, then run the app-PC engine dry-runs (now including `pytest engines/tests/test_phase3_wiring.py`). The only open PR (#198, machine-generated reconcile into a stale branch) is safe to close. Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
+
+## ✅ DONE (2026-12-06 — post-merge verification)
 
 **PR #192 ("Feat/engines resume 20261206") is MERGED** (owner, 2026-12-06 05:38Z, merge `7e26f130`) — webapp v7.1, the zero-dep selftest, and both contract tests are ON `main` (since joined by dependabot #194 nanoid; main = `097c2425`). Read-only byte audit this session: `engines/tests/test_webapp_contract.py` blob `f0db4588` ✓, `__tests__/google-apps-script-webapp.test.ts` blob `37a23940` ✓ (both identical to the locally verified copies), `webapp-selftest.mjs` 251 lines ✓, and the `.gs` v7.1 is CI-verified (the vitest twin loads and executes it end-to-end on every run).
 
@@ -13,7 +33,7 @@
 
 **The LIVE webapp still runs v7.0** — until the owner redeploys, `read_tab`/`list_tabs`/`append_rows` keep failing (honestly) from the client side. The REMAINING list below is unchanged (items 1–7; REDEPLOY is still #1, ~5 min). Optional pre-flight before redeploying: `node scripts/google-apps-script/webapp-selftest.mjs`.
 
-## ▶️ Continuation prompt (current — supersedes the ones below)
+## ▶️ Continuation prompt (12-06 post-merge session — superseded by the 12-10 prompt above)
 > Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. PR #192 is MERGED — webapp v7.1 and the contract tests are on `main`; the open PR from `feat/engines-resume-20261206` is a handover-only update (if CI is green, owner-decision to merge, then delete the branch). The blocking owner steps are unchanged: REDEPLOY the Apps Script webapp with v7.1, apply migration 061, then run the app-PC engine dry-runs. Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
 
 ## ✅ DONE (earlier today — 2026-12-06 resume session)
