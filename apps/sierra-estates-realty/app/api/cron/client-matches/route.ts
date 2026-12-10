@@ -202,7 +202,7 @@ export async function GET(req: NextRequest) {
 }
 
 /** Best-effort owner-verification dispatch — never fails the cron. */
-async function dispatchVerification(): Promise<Record<string, unknown> | null> {
+async function dispatchVerification(): Promise<import('@/lib/services/ClientMatchVerification').DispatchSummary | null> {
   try {
     const { dispatchOwnerVerificationForPendingMatches } = await import(
       '@/lib/services/ClientMatchVerification'

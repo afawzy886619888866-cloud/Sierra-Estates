@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     // Phase-3 wiring (migration 062): settle client_matches verify rows from
     // their sessions after the sweep — available / unavailable / no_contact.
     // Soft-fail: the sweep results always win.
-    let matchSync: Record<string, unknown> | null = null;
+    let matchSync: import('@/lib/services/ClientMatchVerification').SyncSummary | null = null;
     try {
       const { syncMatchVerificationFromSessions } = await import(
         '@/lib/services/ClientMatchVerification'
