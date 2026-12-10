@@ -4,6 +4,7 @@ import { logger } from '@/lib/logger';
 import { scheduleViewing } from './viewing-engine';
 import { loadSnapshotUnits } from '@/lib/inventory/snapshot-lazy';
 import { mentionsCairoPlaza, withCairoPlazaNotice } from '@/lib/server/cairo-plaza-notice';
+import { buildOwnerInquiryMessage } from './ClientMatchVerification';
 import {
   SESSIONS_STORE_KEY,
   getSessions as storeGetSessions,
@@ -210,17 +211,16 @@ export class AvailabilityVerificationService {
 
       // Dispatch WhatsApp to unit owner/broker — only when a real contact exists
       if (hasContact) {
-        const compoundPhrase = compound ? `في كمبوند *${compound}* ` : '';
-        const typePhrase = propertyType ? `${propertyType} ` : '';
-        const inquiryMsg =
-          `مرحباً ${contactName}،\n` +
-          `مع حضرتك مستشار العمليات من سييرا العقارية (Sierra Estates).\n\n` +
-          `نستفسر بخصوص الوحدة كود: *${unitCode}* ${compoundPhrase}(${typePhrase}معروضة لـ ${operation === 'rent' ? 'الإيجار' : 'البيع'} بسعر ${priceLabel}).\n\n` +
-          `🎯 لدينا عميل مباشر يرغب في الحجز والمعاينة.\n` +
-          `برجاء التكرم بالتأكيد:\n` +
-          `1. هل الوحدة ما زالت متاحة حالياً؟\n` +
-          `2. برجاء إرسال أحدث صور وفيديو للوحدة إن وجد.\n\n` +
-          `⏱️ نرجو الرد خلال ساعة لتأكيد الحجز للعميل.\nشكراً لتعاونكم المثمر.`;
+        // Template lives in ClientMatchVerification.buildOwnerInquiryMessage
+        // (shared byte-for-byte with the client-matches verification flow).
+        const inquiryMsg = buildOwnerInquiryMessage({
+          contactName,
+          unitCode,
+          compound,
+          propertyType,
+          operation,
+          priceLabel,
+        });
 
         await this.sendWhatsApp(contactPhone, inquiryMsg);
       } else {
