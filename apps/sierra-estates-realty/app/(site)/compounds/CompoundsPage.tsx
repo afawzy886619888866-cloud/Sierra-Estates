@@ -303,11 +303,11 @@ export default function CompoundsPage() {
           <div
             style={{
               marginBottom: 16,
-              background: 'rgba(7, 21, 35, 0.95)',
-              border: '1px solid rgba(223, 173, 58, 0.28)',
+              background: 'var(--sf-panel)',
+              border: '1px solid var(--sf-gold-a32)',
               borderRadius: 16,
               padding: '12px 16px',
-              boxShadow: '0 12px 36px rgba(0, 0, 0, 0.35)',
+              boxShadow: '0 12px 36px var(--sf-shadow-soft)',
               backdropFilter: 'blur(20px)',
               WebkitBackdropFilter: 'blur(20px)',
             }}
@@ -321,13 +321,13 @@ export default function CompoundsPage() {
                     fontWeight: 800,
                     letterSpacing: '0.12em',
                     textTransform: 'uppercase',
-                    color: '#dfad3a',
+                    color: 'var(--sf-gold)',
                   }}
                 >
                   {isAr ? 'فلتر الخريطة الذكي' : 'Smart Masterplan Filter'}
                 </span>
-                <span style={{ fontSize: 11, color: 'var(--muted)' }}>•</span>
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: '#f8fafc', fontWeight: 600 }}>
+                <span style={{ fontSize: 11, color: 'var(--sf-ink-55)' }}>•</span>
+                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--sf-ink-2)', fontWeight: 600 }}>
                   <b>{filtered.length}</b> {isAr ? 'كمبوند' : 'Compounds'}
                 </span>
               </div>
@@ -340,11 +340,14 @@ export default function CompoundsPage() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 5,
-                  padding: '4px 10px',
+                  padding: '5px 11px',
                   borderRadius: 8,
-                  background: 'rgba(255, 255, 255, 0.06)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  color: 'var(--muted)',
+                  background: 'var(--sf-fill-06)',
+                  border: '1px solid var(--sf-line-15)',
+                  // Fixed light ink, not var(--muted): this button sits on the
+                  // dark filter deck in BOTH themes, and the light-theme
+                  // --muted was unreadable there.
+                  color: 'var(--sf-ink-2)',
                   fontSize: 11,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -352,7 +355,9 @@ export default function CompoundsPage() {
                 }}
               >
                 <RotateCcw style={{ width: 11, height: 11 }} />
-                <span>{isAr ? 'إعادة ضبط' : 'Reset'}</span>
+                {/* "Reset all" so it is not confused with the filter bar's own
+                    "Reset", which only clears the smart-filter facets. */}
+                <span>{isAr ? 'إعادة ضبط الكل' : 'Reset all'}</span>
               </button>
             </div>
 
@@ -378,7 +383,7 @@ export default function CompoundsPage() {
                 flexWrap: 'wrap',
                 marginTop: 12,
                 paddingTop: 10,
-                borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                borderTop: '1px solid var(--sf-line-08)',
               }}
             >
               {[
@@ -411,11 +416,11 @@ export default function CompoundsPage() {
                       transition: 'all 0.18s ease',
                       background: isActive
                         ? 'linear-gradient(135deg, #c8961a, #dfad3a)'
-                        : 'rgba(255, 255, 255, 0.05)',
-                      color: isActive ? '#071523' : '#cbd5e1',
+                        : 'var(--sf-fill-05)',
+                      color: isActive ? '#071523' : 'var(--sf-ink-80)',
                       border: isActive
                         ? '1px solid #dfad3a'
-                        : '1px solid rgba(255, 255, 255, 0.1)',
+                        : '1px solid var(--sf-line-12)',
                       boxShadow: isActive ? '0 2px 10px rgba(223, 173, 58, 0.35)' : 'none',
                     }}
                   >
@@ -430,11 +435,11 @@ export default function CompoundsPage() {
                     fontFamily: 'var(--mono)',
                     fontSize: 10.5,
                     fontWeight: 700,
-                    color: '#dfad3a',
+                    color: 'var(--sf-gold)',
                     padding: '3px 9px',
                     borderRadius: 6,
-                    background: 'rgba(223, 173, 58, 0.12)',
-                    border: '1px solid rgba(223, 173, 58, 0.25)',
+                    background: 'var(--sf-gold-a12)',
+                    border: '1px solid var(--sf-gold-a24)',
                   }}
                 >
                   62 Compounds · {liveUnits.length > 0 ? `${liveUnits.length.toLocaleString()} Units` : '5,834 Verified'}

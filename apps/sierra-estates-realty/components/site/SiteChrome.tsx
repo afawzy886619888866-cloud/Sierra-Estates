@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   PlusCircle,
+  ArrowUpRight,
   Radar,
   Briefcase,
 } from 'lucide-react';
@@ -91,6 +92,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
               title={isAr ? 'أضف طلبك · استمارة الطلب' : 'Add Request · Property Request Form'}
             >
               <span className="req-text">{t('reqNow')}</span>
+              <ArrowUpRight style={{ width: 13, height: 13, flexShrink: 0 }} aria-hidden="true" />
 
             </Link>
             
@@ -226,6 +228,33 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
                 <Briefcase className="i" style={{ width: 18, height: 18, color: '#6366f1' }} />
                 <span>{isAr ? 'الوظائف والانضمام لفريقنا' : 'Careers & Join Team'}</span>
               </Link>
+
+              {/* Language lives here below ~1100px, where the header pill is
+                  collapsed to keep the nav on one line. */}
+              <button
+                type="button"
+                className="mobile-drawer-link drawer-lang"
+                onClick={() => { toggleLang(); setMobileMenuOpen(false); }}
+                aria-label={isAr ? 'Switch to English' : 'التبديل إلى العربية'}
+              >
+                <Languages className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
+                <span>{isAr ? 'English' : 'عربي'}</span>
+                <span
+                  style={{
+                    marginLeft: isAr ? 0 : 'auto',
+                    marginRight: isAr ? 'auto' : 0,
+                    fontSize: 10,
+                    fontWeight: 800,
+                    letterSpacing: '0.1em',
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    border: '1px solid rgba(233,193,118,.45)',
+                    color: '#e9c176',
+                  }}
+                >
+                  {isAr ? 'EN' : 'AR'}
+                </span>
+              </button>
 
               <a 
                 href="https://wa.me/201092048333?text=Hello%20Sierra%20Estates" 
