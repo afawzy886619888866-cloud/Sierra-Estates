@@ -154,8 +154,8 @@ importers:
         specifier: 3.23.0
         version: 3.23.0
       '@shikijs/engine-oniguruma':
-        specifier: 3.23.0
-        version: 3.23.0
+        specifier: 4.6.1
+        version: 4.6.1
       '@streamdown/cjk':
         specifier: 1.0.3
         version: 1.0.3(@types/mdast@4.0.4)(micromark-util-types@2.0.3)(micromark@4.0.3)(react@19.3.1)(unified@11.0.5)
