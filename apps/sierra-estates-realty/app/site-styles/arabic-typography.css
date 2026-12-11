@@ -1,0 +1,175 @@
+/* ============================================================================
+   SIERRA ESTATES — ARABIC TYPOGRAPHY SYSTEM
+   ----------------------------------------------------------------------------
+   One place that owns how Arabic looks on every public page.
+
+   Faces (self-hosted, no runtime request to Google Fonts):
+     · Alexandria          — display. Geometric Kufi-adjacent Arabic with tall
+                             ascenders; sits next to Instrument Serif in Latin.
+                             Variable weight axis 400–700.
+     · IBM Plex Sans Arabic — body. Neutral, very legible at 14–18px, full
+                             Arabic + Latin, real 400/500/600/700 weights.
+
+   Rules applied to every page when <html lang="ar">:
+     · No faux bold or faux italic (font-synthesis: none).
+     · No letter-spacing and no text-transform on Arabic (tracking breaks the
+       cursive joins and uppercasing does nothing but damage the shape).
+     · Line heights opened up for Arabic (1.85 body, 1.3 display) because
+       Arabic ascenders/descenders are taller than Latin.
+     · Numerals stay as authored (Arabic-Indic in Arabic copy), never forced.
+   ========================================================================== */
+
+/* ── Alexandria (display, variable 400–700) ─────────────────────────────── */
+@font-face {
+  font-family: 'Alexandria';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/Alexandria-arabic-var.woff2') format('woff2-variations'),
+       url('/fonts/Alexandria-arabic-var.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF,
+    U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74,
+    U+FE76-FEFC, U+10E60-10E7E, U+1EE00-1EEBB;
+}
+@font-face {
+  font-family: 'Alexandria';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/Alexandria-latin-var.woff2') format('woff2-variations'),
+       url('/fonts/Alexandria-latin-var.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── IBM Plex Sans Arabic (body, static weights) ────────────────────────── */
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSansArabic-arabic-400.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF,
+    U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74,
+    U+FE76-FEFC, U+10E60-10E7E, U+1EE00-1EEBB;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSansArabic-arabic-500.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF,
+    U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74,
+    U+FE76-FEFC, U+10E60-10E7E, U+1EE00-1EEBB;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSansArabic-arabic-600.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF,
+    U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74,
+    U+FE76-FEFC, U+10E60-10E7E, U+1EE00-1EEBB;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSansArabic-arabic-700.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF,
+    U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74,
+    U+FE76-FEFC, U+10E60-10E7E, U+1EE00-1EEBB;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSansArabic-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSansArabic-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSansArabic-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── Family tokens for Arabic pages ─────────────────────────────────────── */
+html[lang='ar'] {
+  --font-ar: 'IBM Plex Sans Arabic', 'Alexandria', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  --display-ar: 'Alexandria', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+}
+
+/* Site-wide Arabic type: family, no faux styles, no tracking. */
+html[lang='ar'] .se-site,
+html[lang='ar'] .se-site :where(p, li, span, small, b, strong, em, a, button, label, div, td, th, figcaption, blockquote, input, textarea, select) {
+  font-family: var(--font-ar);
+  font-synthesis: none;
+  letter-spacing: normal;
+  text-transform: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1;
+}
+
+html[lang='ar'] .se-site :where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--display-ar);
+  font-synthesis: none;
+  letter-spacing: normal;
+  text-transform: none;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1;
+}
+
+/* Arabic needs more leading than Latin at the same size. */
+html[lang='ar'] .se-site :where(p, li, blockquote) { line-height: 1.85; }
+html[lang='ar'] .se-site :where(h1, h2, h3) { line-height: 1.32; }
+html[lang='ar'] .se-site :where(h4, h5, h6) { line-height: 1.45; }
+
+/* Weight ladder: Arabic reads heavier than Latin at the same weight, so body
+   copy sits at 400 and headings stop at 600 rather than 700. */
+html[lang='ar'] .se-site :where(p, li) { font-weight: 400; }
+html[lang='ar'] .se-site :where(h1, h2) { font-weight: 600; }
+html[lang='ar'] .se-site :where(h3, h4) { font-weight: 500; }
+
+/* Small-caps / tracked micro-labels are a Latin device; in Arabic they turn
+   into mush. Every tracked label in the Arabic site gets real Arabic type. */
+html[lang='ar'] .se-site :where(.vision-eyebrow, .vision-chips span, .co-count,
+  .sec-head p, .kicker, .eyebrow, .label, .chip, .pill, .tag, .badge,
+  .vision-other-label, .hx-eyebrow, .hx-badge-text, .vision-step > span) {
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: max(11px, 0.72em);
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+/* Numerals stay as authored; no tabular figures that would break the joins. */
+html[lang='ar'] .se-site { font-variant-numeric: normal; }
+
+/* Keep genuinely Latin fragments (an English card, a code, a URL) in the Latin
+   face even inside an Arabic page. */
+html[lang='ar'] .se-site :where(.latin, [dir='ltr']) {
+  font-family: var(--font);
+  letter-spacing: normal;
+}

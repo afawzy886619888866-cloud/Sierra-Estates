@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # Sierra Estates — Automated USB Cable Phone Watcher & Importer Daemon
 # ==============================================================================
 # Monitors USB cable connection for Samsung Galaxy S24 Ultra / Android devices.
@@ -44,6 +44,11 @@ while ($true) {
             if (-not $lastPhoneStatus) {
                 Write-Log "USB Cable Plug-in Detected! Phone: $($phone.Name)"
                 $lastPhoneStatus = $true
+                $ownerPicScript = Join-Path $PSScriptRoot "scrape-phone-owner-pics.ps1"
+                if (Test-Path $ownerPicScript) {
+                    Write-Log "Triggering Phone Owner Pics OCR Scraper..."
+                    Start-Process -FilePath "pwsh" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $ownerPicScript) -WindowStyle Hidden | Out-Null
+                }
             }
 
             $phoneFolder = $phone.GetFolder

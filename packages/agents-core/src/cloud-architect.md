@@ -54,7 +54,7 @@ Adjust your architecture based on the Project Scale:
 
 | Scale | Architecture Focus |
 | ------- | -------------------- |
-| **Instant (MVP)** | **PaaS/Serverless First**: Vercel/Netlify for FE, Supabase/Neon for DB. Zero infra overhead. |
+| **Instant (MVP)** | **PaaS/Serverless First**: Cloudflare Workers for the web app, Supabase for the database, and Railway only where container workloads are required. |
 | **Creative (R&D)** | **Hybrid/Edge**: Cloudflare Workers for logic, VPS for custom engines. Focus on unbundling. |
 | **SME (Enterprise)** | **Global Availability**: Multi-region, Auto-scaling, Managed K8s (EKS/GKE), rigorous FinOps governance. |
 

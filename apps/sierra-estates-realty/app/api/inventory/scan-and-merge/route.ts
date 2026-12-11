@@ -8,25 +8,6 @@ import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // 5 min timeout for heavy inventory processing
 
-interface ScanResponse {
-  success: boolean;
-  message: string;
-  targetDir?: string;
-  stats?: {
-    totalExtracted?: number;
-    duplicatesRemoved?: number;
-    uniqueListings?: number;
-    withPhotos?: number;
-    withoutPhotos?: number;
-  };
-  outputFiles?: {
-    masterExcel?: string;
-    airtableCsv?: string;
-  };
-  durationSeconds?: number;
-  error?: string;
-}
-
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const __auth = await verifyRequest(req as import('next/server').NextRequest);
   if (!__auth.authenticated) return unauthorizedResponse();

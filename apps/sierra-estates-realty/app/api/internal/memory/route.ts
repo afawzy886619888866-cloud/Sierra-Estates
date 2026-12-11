@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import fs from 'node:fs';
 import path from 'node:path';
-import { requireStaffOrServiceKey, requireServiceKey } from '@/lib/server/route-guard';
+import { requireServiceKey } from '@/lib/server/route-guard';
 
 export async function GET(req: Request) {
   try {

@@ -593,6 +593,7 @@ async function main() {
   let grandTotalPfEligible = 0;
   let grandTotalInserted = 0;
   let grandTotalPhotosUploaded = 0;
+  let fileProcessingErrors = 0;
   const allExtractedUnits = [];
 
   for (const f of targetFiles) {
@@ -607,6 +608,7 @@ async function main() {
       grandTotalPhotosUploaded += res.photosUploaded;
       allExtractedUnits.push(...res.units);
     } catch (err) {
+      fileProcessingErrors++;
       console.error(`  Error processing ${f}:`, err.message);
     }
   }
@@ -627,6 +629,10 @@ async function main() {
   console.log(`Top Ready Units for Property Finder Ads (${eligibleUnits.length} units):`);
   for (const [idx, u] of eligibleUnits.slice(0, 5).entries()) {
     console.log(`  ${idx + 1}. [${u.dealType}] ${u.propertyType} in ${u.compound} - ${u.price?.toLocaleString()} EGP (${u.localPhotos?.length} photos, ${u.localPhotos?.filter(p=>p.qualifying).length} qualifying)`);
+  }
+
+  if (fileProcessingErrors > 0) {
+    throw new Error(`${fileProcessingErrors} chat file(s) failed to process`);
   }
 }
 

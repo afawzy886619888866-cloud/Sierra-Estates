@@ -33,6 +33,8 @@ interface SystemMetricThreshold {
   thresholdMax: number;
   unit: string;
   source: 'live-supabase' | 'baseline';
+  /** Optional triage hint printed under the metric row (backlog age split). */
+  detail?: string;
 }
 
 function loadEnvFiles(): void {
@@ -57,6 +59,7 @@ async function resolveMetrics(): Promise<SystemMetricThreshold[]> {
   let avgWorkflowLatencyMs = 240;
   let workflowErrorRatePct = 0.8;
   let queueBacklogDepth = 0;
+  let queueBacklogStale: number | null = null;
   let telemetrySource: 'live-supabase' | 'baseline' = 'baseline';
 
   if (sbUrl && sbKey) {
@@ -97,6 +100,21 @@ async function resolveMetrics(): Promise<SystemMetricThreshold[]> {
         queueBacklogDepth = qCount;
         telemetrySource = 'live-supabase';
       }
+
+      // Backlog triage (2026-12-04): when the backlog breaches, the 5134-style
+      // number alone can't say whether it is dead weight (scheduler congestion
+      // left due messages unsent for weeks) or healthy fresh pressure (a
+      // campaign just enqueued). One extra head-count splits the backlog into
+      // ">7d stale" vs fresh so the run log carries the decision datum.
+      const { count: qStale, error: qStaleErr } = await sb
+        .from('whatsapp_queue')
+        .select('*', { count: 'exact', head: true })
+        .in('status', ['queued', 'pending'])
+        .lt('scheduled_for', new Date(Date.now() - 7 * 86_400_000).toISOString());
+
+      if (!qStaleErr && typeof qStale === 'number') {
+        queueBacklogStale = qStale;
+      }
     } catch (err) {
       logger.warn({ err }, 'Live Supabase threshold probe degraded to baseline metrics');
     }
@@ -105,7 +123,7 @@ async function resolveMetrics(): Promise<SystemMetricThreshold[]> {
   return [
     { name: 'Average Control Plane Latency', currentValue: avgWorkflowLatencyMs, thresholdMax: 15000, unit: 'ms', source: telemetrySource },
     { name: 'Active Workflow Error Rate', currentValue: workflowErrorRatePct, thresholdMax: 25.0, unit: '%', source: telemetrySource },
-    { name: 'WhatsApp Queue Backlog Depth', currentValue: queueBacklogDepth, thresholdMax: 250, unit: 'messages', source: telemetrySource },
+    { name: 'WhatsApp Queue Backlog Depth', currentValue: queueBacklogDepth, thresholdMax: 250, unit: 'messages', source: telemetrySource, detail: queueBacklogStale !== null ? `${queueBacklogStale} of them due >7d ago (stale weight)` : undefined },
     { name: 'AVM Price Divergence Rate', currentValue: 2.1, thresholdMax: 10.0, unit: '%', source: 'baseline' },
   ];
 }
@@ -130,6 +148,9 @@ async function main(): Promise<void> {
     console.log(
       `[${status}] ${m.name.padEnd(32)} ${m.currentValue}${m.unit} (Limit: ${m.thresholdMax}${m.unit}) [${m.source}]`,
     );
+    if (m.detail) {
+      console.log(`         ${m.detail}`);
+    }
   }
 
   // ── RAG retrieval accuracy gate (self-improving flywheel, roadmap §3A) ────

@@ -27,7 +27,6 @@ import {
   FileText,
   Gem,
   Handshake,
-  Layers,
   Play,
   Send,
   Shield,

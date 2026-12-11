@@ -35,7 +35,7 @@ const SUPABASE_URL =
 const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdheGZxY2lldHpvb25sbWF0aW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgxNjI3ODAsImV4cCI6MjEwMzczODc4MH0.Eb43G38s9ODOAkR2Nextp4mtVAa_XTyqJ8nQWgwCsnk';
+  '';
 
 export type BriefingQueryOutcome = 'ok' | 'error';
 export type BriefingDataStatus = 'OK' | 'DEGRADED' | 'BLOCKED';

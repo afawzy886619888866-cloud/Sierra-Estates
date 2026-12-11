@@ -14,8 +14,6 @@ import {
   Maximize2,
   Loader2,
   ExternalLink,
-  Building,
-  Sparkles,
   Navigation,
 } from 'lucide-react';
 import type { CompoundLocation, MapUnitPin } from './LiveMap';
@@ -26,7 +24,6 @@ export interface CompoundUnitsExcelDrawerProps {
   units: MapUnitPin[];
   lang?: 'en' | 'ar';
   onClose: () => void;
-  onSelectUnit?: (unit: MapUnitPin) => void;
 }
 
 export default function CompoundUnitsExcelDrawer({
@@ -34,7 +31,6 @@ export default function CompoundUnitsExcelDrawer({
   units,
   lang = 'ar',
   onClose,
-  onSelectUnit,
 }: CompoundUnitsExcelDrawerProps) {
   const isAr = lang === 'ar';
   const [searchTerm, setSearchTerm] = useState('');

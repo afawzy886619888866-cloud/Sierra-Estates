@@ -3,6 +3,11 @@
  */
 import { NextRequest } from 'next/server';
 
+// twilio-client captures its gateway URL + API key from env at module load, and
+// the route imports it on first load — so set them before any dynamic import.
+process.env.WHATSAPP_API_URL = 'https://gateway.test';
+process.env.WHATSAPP_API_TOKEN = 'test-gateway-key';
+
 const verifyAdminRequestMock = jest.fn();
 jest.mock('@/lib/server/auth-guard', () => ({
   verifyAdminRequest: (...args: unknown[]) => verifyAdminRequestMock(...args),
@@ -18,6 +23,20 @@ jest.mock('@sierra-estates/db', () => ({
   insertRecord: (...args: unknown[]) => insertRecordMock(...args),
 }));
 
+// The route's strict opt-out guardrail (lib/whatsapp/opt-out gateOutbound)
+// reads the `opt_out` table through the admin client. The db mock above
+// carries no client, so the gate would fail closed on every send and the
+// happy-path test would exercise nothing — mock the gate itself here and
+// pin its contract with a dedicated blocked case below.
+const gateOutboundMock = jest.fn().mockResolvedValue({
+  allowed: true,
+  phoneNormalized: '+201001534224',
+});
+jest.mock('@/lib/whatsapp/opt-out', () => ({
+  gateOutbound: (...args: unknown[]) => gateOutboundMock(...args),
+  cancelPendingFollowUps: jest.fn().mockResolvedValue({ cancelled: 0 }),
+}));
+
 // Mock global fetch for gateway calls
 const originalFetch = global.fetch;
 
@@ -25,6 +44,10 @@ describe('POST /api/admin/whatsapp/direct-send', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     global.fetch = jest.fn();
+    gateOutboundMock.mockResolvedValue({
+      allowed: true,
+      phoneNormalized: '+201001534224',
+    });
   });
 
   afterAll(() => {
@@ -91,13 +114,17 @@ describe('POST /api/admin/whatsapp/direct-send', () => {
       role: 'admin',
     });
 
-    (global.fetch as jest.Mock).mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: async () => ({
+    // The send goes through the shared helper, which first resolves the session list.
+    (global.fetch as jest.Mock).mockImplementation(async (url: string) => {
+      if (String(url).endsWith('/api/sessions')) {
+        return { ok: true, status: 200, json: async () => [{ id: 'line-1', name: 'line-1' }] };
+      }
+      // The gateway answers with the message id at the top level.
+      return {
         ok: true,
-        data: { messageId: 'msg_test_123', status: 'sent', session: 'line-1' },
-      }),
+        status: 200,
+        json: async () => ({ ok: true, id: 'msg_test_123', status: 'sent' }),
+      };
     });
 
     const POST = await loadRoute();
@@ -129,6 +156,8 @@ describe('POST /api/admin/whatsapp/direct-send', () => {
           chatId: '201001534224@c.us',
           text: 'Hello Karim, we have a unit for you.',
         }),
+        // The gateway rejects keyless mutations with 403 — the key is required.
+        headers: expect.objectContaining({ 'X-API-Key': 'test-gateway-key' }),
       })
     );
 
@@ -140,5 +169,45 @@ describe('POST /api/admin/whatsapp/direct-send', () => {
         actorId: 'admin-1',
       })
     );
+  });
+
+  it('refuses recipients who opted out (guardrail: gateOutbound blocks the send)', async () => {
+    verifyAdminRequestMock.mockResolvedValueOnce({
+      authenticated: true,
+      uid: 'admin-1',
+      role: 'admin',
+    });
+    gateOutboundMock.mockResolvedValueOnce({
+      allowed: false,
+      reason: 'blocked_opt_out',
+      phoneNormalized: '+201001534224',
+    });
+    (global.fetch as jest.Mock).mockImplementation(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => [{ id: 'line-1', name: 'line-1' }],
+    }));
+
+    const POST = await loadRoute();
+    const req = new NextRequest('http://localhost:3000/api/admin/whatsapp/direct-send', {
+      method: 'POST',
+      body: JSON.stringify({
+        recipients: [{ phone: '+201001534224', name: 'Karim' }],
+        body: 'Hello {{name}}',
+        sessionId: 'line-1',
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.success).toBe(false);
+    expect(json.sentCount).toBe(0);
+    expect(json.results[0]).toMatchObject({ ok: false, error: 'blocked_opt_out' });
+    // The gateway was never called for a blocked recipient.
+    const sendCalls = (global.fetch as jest.Mock).mock.calls.filter(([url]: [string]) =>
+      String(url).includes('/send-text'),
+    );
+    expect(sendCalls).toHaveLength(0);
   });
 });

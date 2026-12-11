@@ -202,7 +202,7 @@ notebook = {
         "\n",
         "### Insights or Next Steps\n",
         "- **Automate WhatsApp Broadcasts:** Wire Hermes scheduled broadcast triggers directly to targeted CRM stakeholder segments.\n",
-        "- **Live Cloud Run / Vercel Sync:** Keep Google Sheets, Airtable, and Firebase Firestore synchronized via cron tasks."
+        "- **Live Cloud Run / Cloudflare Worker Sync:** Keep Google Sheets, Airtable, and Firebase Firestore synchronized via cron tasks."
       ]
     }
   ],

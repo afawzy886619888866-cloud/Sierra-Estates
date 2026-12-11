@@ -201,8 +201,7 @@ const LANGS: { key: Lang; label: string; flag: string }[] = [
   { key: 'ar', label: 'العربية', flag: '🇸🇦' },
 ];
 
-const SECTIONS = ['overview', 'local', 'cloud'] as const;
-type Section = (typeof SECTIONS)[number];
+type Section = 'overview' | 'local' | 'cloud';
 
 interface GatewaySession {
   id: string;

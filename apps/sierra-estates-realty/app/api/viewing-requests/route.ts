@@ -315,7 +315,6 @@ export async function POST(request: NextRequest) {
     const waText = encodeURIComponent(
       `Hello Sierra Estates — confirming my viewing request for unit [${data.propertyCode}] on ${data.preferredDate}${data.preferredTime ? ` (${data.preferredTime})` : ''}. Name: ${data.visitorName}.`
     );
-    const waNumber = phone.startsWith('+') ? phone.replace('+', '') : `2${phone.replace(/^0+/, '')}`;
     const calendarLink = staffCalendarLink;
 
     // ── 5. Mirror to Online Requests Spreadsheet ────────────────────────

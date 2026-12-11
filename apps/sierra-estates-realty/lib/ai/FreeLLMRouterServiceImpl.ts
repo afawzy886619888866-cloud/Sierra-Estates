@@ -1,5 +1,5 @@
 import 'server-only';
-import { AIService, AIPrompt, AIOptions, AIModel } from './AIServiceInterface';
+import { AIService, AIPrompt, AIOptions } from './AIServiceInterface';
 import { routeChatCompletion, type ChatMessage } from '@/lib/llm/agent-router';
 import { logger } from '@/lib/logger';
 

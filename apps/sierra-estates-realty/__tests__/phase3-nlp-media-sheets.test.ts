@@ -1,14 +1,14 @@
 import path from 'path';
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+
 const arabicNlp = require(path.resolve(__dirname, '../../../packages/arabic-nlp'));
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+
 const classifier = require(path.resolve(__dirname, '../../../workflows/02-gemini-property-classifier'));
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+
 const mediaHarvester = require(path.resolve(__dirname, '../../../workflows/03-media-harvester'));
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+
 const sheetsSync = require(path.resolve(__dirname, '../../../workflows/14-sheets-supabase-sync/sync'));
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+
 const outreach = require(path.resolve(__dirname, '../../../workflows/09-owner-outreach/outreach'));
 
 describe('Phase 3: Arabic NLP Pre-Filter, WebP Media & Two-Way Sheets Sync', () => {

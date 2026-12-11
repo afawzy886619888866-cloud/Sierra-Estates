@@ -40,9 +40,13 @@ describe('GET /api/harvester/stream (HARV-030-003)', () => {
     const req = new NextRequest('http://localhost:3000/api/harvester/stream', { headers: { 'x-sbr-secret-key': 'test-sbr-secret' } });
     const res = await GET(req);
 
-    expect(res.status).toBe(200);
-    expect(res.headers.get('Content-Type')).toContain('text/event-stream');
-    expect(res.headers.get('Cache-Control')).toContain('no-cache');
+    try {
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Content-Type')).toContain('text/event-stream');
+      expect(res.headers.get('Cache-Control')).toContain('no-cache');
+    } finally {
+      await res.body?.cancel();
+    }
   });
 
   it('delivers initial connection and pubsub opportunity events through the stream', async () => {
@@ -51,45 +55,46 @@ describe('GET /api/harvester/stream (HARV-030-003)', () => {
 
     expect(res.body).toBeDefined();
     const reader = res.body!.getReader();
-    const decoder = new TextDecoder();
+    try {
+      const decoder = new TextDecoder();
 
-    // 1. Read first chunk (initial connected event)
-    const chunk1 = await reader.read();
-    expect(chunk1.done).toBe(false);
-    const text1 = decoder.decode(chunk1.value);
-    expect(text1).toContain('event: connected');
-    expect(text1).toContain('Sierra Harvester Live Stream');
+      // 1. Read first chunk (initial connected event)
+      const chunk1 = await reader.read();
+      expect(chunk1.done).toBe(false);
+      const text1 = decoder.decode(chunk1.value);
+      expect(text1).toContain('event: connected');
+      expect(text1).toContain('Sierra Harvester Live Stream');
 
-    // 2. Publish an opportunity through sharedPubSub
-    await sharedPubSub.publishHarvesterEvent({
-      id: 'SE-TEST-HYP-001',
-      compound: 'Hyde Park',
-      type: 'Villa',
-      price: 15500000,
-      areaSqm: 320,
-      pricePerSqm: 48437,
-      mode: 'sale',
-      discountPct: 9.5,
-      hotDeal: true,
-      lat: 30.008,
-      lng: 31.645,
-    });
+      // 2. Publish an opportunity through sharedPubSub
+      await sharedPubSub.publishHarvesterEvent({
+        id: 'SE-TEST-HYP-001',
+        compound: 'Hyde Park',
+        type: 'Villa',
+        price: 15500000,
+        areaSqm: 320,
+        pricePerSqm: 48437,
+        mode: 'sale',
+        discountPct: 9.5,
+        hotDeal: true,
+        lat: 30.008,
+        lng: 31.645,
+      });
 
-    // 3. Read transmitted opportunity event
-    const chunk2 = await reader.read();
-    expect(chunk2.done).toBe(false);
-    const text2 = decoder.decode(chunk2.value);
-    expect(text2).toContain('event: opportunity');
-    expect(text2).toContain('Hyde Park');
-    expect(text2).toContain('15500000');
-    expect(text2).toContain('"hotDeal":true');
+      // 3. Read transmitted opportunity event
+      const chunk2 = await reader.read();
+      expect(chunk2.done).toBe(false);
+      const text2 = decoder.decode(chunk2.value);
+      expect(text2).toContain('event: opportunity');
+      expect(text2).toContain('Hyde Park');
+      expect(text2).toContain('15500000');
+      expect(text2).toContain('"hotDeal":true');
 
-    // Zero PII check: Ensure no phone numbers or personal keys exist in the payload
-    expect(text2).not.toContain('phone');
-    expect(text2).not.toContain('+20');
-    expect(text2).not.toContain('brokerContact');
-
-    // Cancel reader to close stream gracefully
-    await reader.cancel();
+      // Zero PII check: Ensure no phone numbers or personal keys exist in the payload
+      expect(text2).not.toContain('phone');
+      expect(text2).not.toContain('+20');
+      expect(text2).not.toContain('brokerContact');
+    } finally {
+      await reader.cancel();
+    }
   });
 });

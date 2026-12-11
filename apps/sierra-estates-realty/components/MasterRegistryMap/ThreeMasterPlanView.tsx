@@ -1,9 +1,10 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { COMPOUNDS, Compound } from './registryData';
-import { Box, Eye, Layers, Compass, Table2, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
+import { Table2, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface ThreeMasterPlanViewProps {
   lang: 'en' | 'ar';
@@ -30,10 +31,15 @@ export const ThreeMasterPlanView: React.FC<ThreeMasterPlanViewProps> = ({
   // References to communicate with three loop without re-triggering effect
   const activePresetRef = useRef<'overview' | 'auc' | 'golden' | 'cinematic'>('overview');
   const hoveredMeshRef = useRef<THREE.Group | null>(null);
+  const onSelectCompoundToExcelRef = useRef(onSelectCompoundToExcel);
 
   useEffect(() => {
     activePresetRef.current = cameraPreset;
   }, [cameraPreset]);
+
+  useEffect(() => {
+    onSelectCompoundToExcelRef.current = onSelectCompoundToExcel;
+  }, [onSelectCompoundToExcel]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -223,7 +229,7 @@ export const ThreeMasterPlanView: React.FC<ThreeMasterPlanViewProps> = ({
       if (hoveredMeshRef.current && (hoveredMeshRef.current as any).userData?.compound) {
         const comp = (hoveredMeshRef.current as any).userData.compound as Compound;
         setSelectedCompound(comp);
-        onSelectCompoundToExcel(comp);
+        onSelectCompoundToExcelRef.current(comp);
       }
     };
 
@@ -310,8 +316,8 @@ export const ThreeMasterPlanView: React.FC<ThreeMasterPlanViewProps> = ({
 
         {/* Top Minimal Spec Badge */}
         <div className="absolute top-4 left-4 z-20 pointer-events-none bg-black/60 backdrop-blur-xs px-3.5 py-2 rounded-xl border border-white/20 text-white flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg overflow-hidden border border-amber-400 bg-stone-900 p-0.5">
-            <img src="/assets/aistudio/8e9559f6f_image__1__4350f848.png" alt="Sierra Logo" className="w-full h-full object-contain" />
+          <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-amber-400 bg-stone-900 p-0.5">
+            <Image src="/assets/aistudio/8e9559f6f_image__1__4350f848.png" alt="Sierra Logo" width={28} height={28} unoptimized className="w-full h-full object-contain" />
           </div>
           <div>
             <div className="font-cinzel font-bold text-xs">

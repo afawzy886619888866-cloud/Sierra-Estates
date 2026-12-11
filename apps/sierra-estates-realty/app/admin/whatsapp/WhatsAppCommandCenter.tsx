@@ -18,6 +18,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../itqane-console.css';
+import { CONSOLE_NAV } from '../../../components/admin/console-nav';
+import { DEFAULT_OPENWA_SESSIONS } from '../../../lib/openwa-config';
 
 type Lang = 'en' | 'fr' | 'ar';
 
@@ -57,7 +59,7 @@ const DICT = {
     cardQueued: 'Queued',
     cardSentToday: 'Sent Today',
     cardFailed: 'Failed',
-    ofEight: (n: number) => `${n} / 8`,
+    ofEight: (n: number, total: number) => `${n} / ${total}`,
     ok: 'OK',
     offline: 'OFFLINE',
     none: 'none',
@@ -76,15 +78,15 @@ const DICT = {
     gwChartSub: 'last 15 min · one point per probe',
     gwChartIdle: 'idle — no messages dispatched in the window',
     linesGauge: 'Line health',
-    linesGaugeSub: (n: number) => `${n} of 8 lines READY`,
-    osName: '8-Line Gateway',
+    linesGaugeSub: (n: number, total: number) => `${n} of ${total} lines READY`,
+    osName: (total: number) => `${total}-Line Gateway`,
     osOk: 'System OK',
     osSub: 'All paired lines are running normally',
     osDown: 'Gateway Offline',
-    osDownSub: 'Start the local worker on port 2785',
+    osDownSub: 'Runs on your PC: start start-openwa-4lines.bat, then run a cloudflared tunnel for port 2785 and set WHATSAPP_API_URL',
     // line wall
     linesTitle: 'SIM Lines — Live Wall',
-    linesMeta: 'line-1 … line-8',
+    linesMeta: (ids: string[]) => ids.join(' … '),
     lineReady: 'READY',
     lineAwait: 'SCAN QR',
     lineStarting: 'STARTING',
@@ -130,6 +132,12 @@ const DICT = {
     outDrain: 'Drain Now',
     outRetry: 'Retry Selected',
     outCancel: 'Cancel Selected',
+    outApproval: 'Approval',
+    outApprove: 'Approve exact message',
+    outAwaitingApproval: 'Approval required',
+    outUnsupportedApproval: 'Unsupported payload',
+    outApproved: 'Exact message approved and released.',
+    outApproveConfirm: (to: string, message: string) => `Approve this exact message to ${to}?\n\n${message}`,
     outSelected: (n: number) => `${n} selected`,
     // cold outreach queue
     coldTitle: 'Cold Outreach Queue — Unverified Apartment Owners',
@@ -153,7 +161,7 @@ const DICT = {
     // footer
     footVer: 'Sierra Estates WhatsApp Control v1.0.0',
     footB1: 'Live status',
-    footB2: '8 SIM lines',
+    footB2: (total: number) => `${total} SIM lines`,
     footB3: 'Direct dispatch',
     footB4: 'Admin-guarded',
     // toasts
@@ -196,7 +204,7 @@ const DICT = {
     cardQueued: 'En file',
     cardSentToday: 'Envoyés aujourd’hui',
     cardFailed: 'Échecs',
-    ofEight: (n: number) => `${n} / 8`,
+    ofEight: (n: number, total: number) => `${n} / ${total}`,
     ok: 'OK',
     offline: 'HORS LIGNE',
     none: 'aucun',
@@ -214,14 +222,14 @@ const DICT = {
     gwChartSub: '15 dernières min · un point par sonde',
     gwChartIdle: 'inactif — aucun message envoyé dans la fenêtre',
     linesGauge: 'Santé des lignes',
-    linesGaugeSub: (n: number) => `${n} lignes sur 8 PRÊTES`,
-    osName: 'Passerelle 8 lignes',
+    linesGaugeSub: (n: number, total: number) => `${n} lignes sur ${total} PRÊTES`,
+    osName: (total: number) => `Passerelle ${total} lignes`,
     osOk: 'Système OK',
     osSub: 'Toutes les lignes appairées fonctionnent normalement',
     osDown: 'Passerelle hors ligne',
-    osDownSub: 'Démarrez le worker local sur le port 2785',
+    osDownSub: 'Sur votre PC : lancez start-openwa-4lines.bat, puis un tunnel cloudflared pour le port 2785 et définissez WHATSAPP_API_URL',
     linesTitle: 'Lignes SIM — Mur en direct',
-    linesMeta: 'line-1 … line-8',
+    linesMeta: (ids: string[]) => ids.join(' … '),
     lineReady: 'PRÊTE',
     lineAwait: 'SCANNER QR',
     lineStarting: 'DÉMARRAGE',
@@ -264,13 +272,19 @@ const DICT = {
     outDrain: 'Vider la file',
     outRetry: 'Relancer la sélection',
     outCancel: 'Annuler la sélection',
+    outApproval: 'Approbation',
+    outApprove: 'Approuver ce message exact',
+    outAwaitingApproval: 'Approbation requise',
+    outUnsupportedApproval: 'Contenu non pris en charge',
+    outApproved: 'Message exact approuvé et libéré.',
+    outApproveConfirm: (to: string, message: string) => `Approuver ce message exact pour ${to} ?\n\n${message}`,
     outSelected: (n: number) => `${n} sélectionné(s)`,
     contactTitle: 'Contactez-nous',
     contactNote: 'Touchez le logo pour ouvrir le portail Sierra Estates',
     contactBtn: 'Discuter sur WhatsApp',
     footVer: 'Sierra Estates Contrôle WhatsApp v1.0.0',
     footB1: 'État en direct',
-    footB2: '8 lignes SIM',
+    footB2: (total: number) => `${total} lignes SIM`,
     footB3: 'Envoi direct',
     footB4: 'Accès admin protégé',
     tSent: (n: number, f: number) => `${n} message(s) envoyé(s)${f ? `, ${f} en échec` : ''}`,
@@ -312,7 +326,7 @@ const DICT = {
     cardQueued: 'في الطابور',
     cardSentToday: 'أُرسلت اليوم',
     cardFailed: 'فشلت',
-    ofEight: (n: number) => `${n} / 8`,
+    ofEight: (n: number, total: number) => `${n} / ${total}`,
     ok: 'سليم',
     offline: 'غير متصل',
     none: 'لا شيء',
@@ -330,14 +344,14 @@ const DICT = {
     gwChartSub: 'آخر ١٥ دقيقة · نقطة لكل فحص',
     gwChartIdle: 'خامل — لا رسائل مُرسلة خلال النافذة',
     linesGauge: 'صحة الخطوط',
-    linesGaugeSub: (n: number) => `${n} من ٨ خطوط جاهزة`,
-    osName: 'بوابة 8 خطوط',
+    linesGaugeSub: (n: number, total: number) => `${n} من ${total} خطوط جاهزة`,
+    osName: (total: number) => `بوابة ${total} خطوط`,
     osOk: 'النظام سليم',
     osSub: 'جميع الخطوط المرتبطة تعمل بشكل طبيعي',
     osDown: 'البوابة غير متصلة',
-    osDownSub: 'شغّل العامل المحلي على المنفذ 2785',
+    osDownSub: 'تعمل على جهازك: شغّل start-openwa-4lines.bat ثم نفق cloudflared للمنفذ 2785 واضبط WHATSAPP_API_URL',
     linesTitle: 'خطوط الشريحة — الجدار الحي',
-    linesMeta: 'line-1 … line-8',
+    linesMeta: (ids: string[]) => ids.join(' … '),
     lineReady: 'جاهز',
     lineAwait: 'امسح QR',
     lineStarting: 'يبدأ',
@@ -380,13 +394,19 @@ const DICT = {
     outDrain: 'نفّذ الطابور',
     outRetry: 'أعد المحدد',
     outCancel: 'ألغِ المحدد',
+    outApproval: 'الموافقة',
+    outApprove: 'وافق على هذه الرسالة بالنص الظاهر',
+    outAwaitingApproval: 'تتطلب موافقة',
+    outUnsupportedApproval: 'محتوى غير مدعوم',
+    outApproved: 'تمت الموافقة على الرسالة وإتاحتها للإرسال.',
+    outApproveConfirm: (to: string, message: string) => `هل توافق على إرسال هذه الرسالة كما هي إلى ${to}؟\n\n${message}`,
     outSelected: (n: number) => `${n} محدد`,
     contactTitle: 'تواصل معنا',
     contactNote: 'اضغط الشعار لفتح بوابة سييرا إستيتس',
     contactBtn: 'تحدث عبر واتساب',
     footVer: 'سييرا إستيتس تحكم الواتساب v1.0.0',
     footB1: 'حالة حية',
-    footB2: '8 خطوط شريحة',
+    footB2: (total: number) => `${total} خطوط شريحة`,
     footB3: 'إرسال مباشر',
     footB4: 'محمي بصلاحيات الإدارة',
     tSent: (n: number, f: number) => `تم إرسال ${n} رسالة${f ? ` وفشل ${f}` : ''}`,
@@ -441,6 +461,10 @@ interface OutboxStats {
 
 interface QueueJob {
   id: string;
+  recipientPhone?: string;
+  messageBody?: string;
+  messageType?: string;
+  mediaUrl?: string | null;
   toPhone?: string;
   body?: string;
   status?: string;
@@ -449,9 +473,17 @@ interface QueueJob {
   createdAt?: string;
   sentAt?: string | null;
   errorMessage?: string | null;
+  approvalState?: 'approved' | 'pending' | 'unsupported';
+  approvalPreviewBody?: string;
+  approvalPreviewFingerprint?: string | null;
+  approvedBy?: string;
+  approvedByEmail?: string | null;
+  approvedAt?: string | null;
 }
 
-const LINE_IDS = ['line-1', 'line-2', 'line-3', 'line-4', 'line-5', 'line-6', 'line-7', 'line-8'];
+// 4 physical SIM lines by default; the live pool comes from OPENWA_SESSION_IDS
+// via the outbox API (configuredSessions).
+const DEFAULT_LINE_IDS: string[] = [...DEFAULT_OPENWA_SESSIONS];
 
 /* Send-activity waveform window: 60 probes ≈ 15 min at the 15 s poll cadence. */
 const ACTIVITY_WINDOW = 60;
@@ -461,8 +493,7 @@ const LANGS: { key: Lang; label: string; flag: string }[] = [
   { key: 'ar', label: 'العربية', flag: '🇸🇦' },
 ];
 
-const SECTIONS = ['overview', 'lines', 'pairing', 'composer', 'outbox', 'dailyreport', 'livescreen'] as const;
-type Section = (typeof SECTIONS)[number];
+type Section = 'overview' | 'lines' | 'pairing' | 'composer' | 'outbox' | 'dailyreport' | 'livescreen';
 
 /* ─────────────────────────────────────────────────────────────────────────
    helpers
@@ -545,6 +576,7 @@ export default function WhatsAppCommandCenter() {
   const [section, setSection] = useState<Section>('overview');
 
   const [gateway, setGateway] = useState<GatewayInfo | null>(null);
+  const [lineIds, setLineIds] = useState<string[]>(DEFAULT_LINE_IDS);
   const [stats, setStats] = useState<OutboxStats | null>(null);
   const [jobs, setJobs] = useState<QueueJob[]>([]);
   const [provider, setProvider] = useState('openwa_multisession');
@@ -653,6 +685,9 @@ export default function WhatsAppCommandCenter() {
         setGateway(json.gateway || null);
         setStats(json.stats || null);
         setJobs(Array.isArray(json.jobs) ? json.jobs : []);
+        if (Array.isArray(json.configuredSessions) && json.configuredSessions.length) {
+          setLineIds(json.configuredSessions);
+        }
         setProvider(String(json.provider || 'openwa_multisession'));
         setLastCheck(new Date().toLocaleTimeString());
         const sentNow = Number(json.stats?.sentToday ?? 0);
@@ -794,8 +829,8 @@ export default function WhatsAppCommandCenter() {
   const reachable = Boolean(gateway?.reachable);
 
   const lines = useMemo(
-    () => LINE_IDS.map((id) => byId.get(id) || { id, name: id, status: 'starting' as string }),
-    [byId],
+    () => lineIds.map((id) => byId.get(id) || { id, name: id, status: 'starting' as string }),
+    [byId, lineIds],
   );
 
   const primaryLine = useMemo(() => {
@@ -803,7 +838,8 @@ export default function WhatsAppCommandCenter() {
     return ready || sessions[0] || null;
   }, [sessions]);
 
-  const linePct = readyCount / 8;
+  const lineTotal = Math.max(1, lineIds.length);
+  const linePct = readyCount / lineTotal;
   const queued = stats?.queued ?? 0;
   const sentToday = stats?.sentToday ?? 0;
   const failed = stats?.failed ?? 0;
@@ -944,6 +980,32 @@ export default function WhatsAppCommandCenter() {
     }
   };
 
+  const approveJob = async (job: QueueJob) => {
+    const fingerprint = job.approvalPreviewFingerprint;
+    if (!fingerprint || job.approvalState === 'unsupported') return;
+    const recipient = fmtPhone(job.toPhone || job.recipientPhone);
+    const message = job.approvalPreviewBody || job.body || '';
+    if (!window.confirm(t.outApproveConfirm(recipient, message))) return;
+    try {
+      const res = await fetch('/api/admin/whatsapp/outbox', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'approve',
+          ids: [job.id],
+          expectedFingerprints: { [job.id]: fingerprint },
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (json && json.success) showToast(t.outApproved, 'ok');
+      else showToast(String((json && json.error) || t.tError), 'bad');
+    } catch {
+      showToast(t.tError, 'bad');
+    } finally {
+      pollOutbox(true);
+    }
+  };
+
   const toggleJob = (id: string) => {
     setSelectedJobs((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
@@ -974,7 +1036,7 @@ export default function WhatsAppCommandCenter() {
             </button>
             <button className={`iq-nav-item ${section === 'lines' ? 'is-active' : ''}`} onClick={() => goSection('lines')}>
               <span className="iq-nav-ic">📶</span><span>{t.navLines}</span>
-              <span className={`iq-nav-badge ${readyCount === 0 ? 'is-bad' : ''}`}>{readyCount}/8</span>
+              <span className={`iq-nav-badge ${readyCount === 0 ? 'is-bad' : ''}`}>{readyCount}/{lineIds.length}</span>
             </button>
             <button className={`iq-nav-item ${section === 'pairing' ? 'is-active' : ''}`} onClick={() => goSection('pairing')}>
               <span className="iq-nav-ic">🔗</span><span>{t.navPairing}</span>
@@ -996,21 +1058,11 @@ export default function WhatsAppCommandCenter() {
             </button>
 
             <div className="iq-nav-label">{t.navSectionSwitch}</div>
-            <button className="iq-nav-item" onClick={() => window.open('/admin/pipeline', '_self')}>
-              <span className="iq-nav-ic">📊</span><span>{t.navCrm}</span>
-            </button>
-            <button className="iq-nav-item" onClick={() => window.open('/admin/properties', '_self')}>
-              <span className="iq-nav-ic">🏢</span><span>{t.navInventory}</span>
-            </button>
-            <button className="iq-nav-item" onClick={() => window.open('/admin/bots', '_self')}>
-              <span className="iq-nav-ic">🤖</span><span>{t.navBots}</span>
-            </button>
-            <button className="iq-nav-item" onClick={() => window.open('/admin/apps', '_self')}>
-              <span className="iq-nav-ic">🧩</span><span>{t.navApps}</span>
-            </button>
-            <button className="iq-nav-item" onClick={() => window.open('/admin', '_self')}>
-              <span className="iq-nav-ic">🎛️</span><span>{t.navBackAdmin}</span>
-            </button>
+            {CONSOLE_NAV.filter((i) => i.href !== '/admin/whatsapp').map((i) => (
+              <button key={i.href} className="iq-nav-item" onClick={() => window.open(i.href, '_self')}>
+                <span className="iq-nav-ic">{i.emoji}</span><span>{i.labels[lang]}</span>
+              </button>
+            ))}
           </nav>
 
           <div className="iq-side-foot">
@@ -1102,7 +1154,7 @@ export default function WhatsAppCommandCenter() {
                         <dt>{t.gwProvider}</dt>
                         <dd className="iq-mono">{provider}</dd>
                         <dt>{t.gwLines}</dt>
-                        <dd className="iq-mono">{readyCount} / {gateway?.totalSessions ?? 8}</dd>
+                        <dd className="iq-mono">{readyCount} / {gateway?.totalSessions ?? lineIds.length}</dd>
                         <dt>{t.gwPrimary}</dt>
                         <dd className="iq-mono">
                           {primaryLine ? `${primaryLine.id} ${primaryLine.phone ? '· ' + fmtPhone(primaryLine.phone) : ''}` : '—'}
@@ -1118,7 +1170,7 @@ export default function WhatsAppCommandCenter() {
                             <div key={i} style={{ height: 15, borderRadius: 2, background: 'rgba(56,189,248,.55)' }} />
                           ))}
                         </div>
-                        <div className="iq-os-name">{t.osName}</div>
+                        <div className="iq-os-name">{t.osName(lineIds.length)}</div>
                         {reachable ? (
                           <>
                             <div className="iq-os-ok">✓ {t.osOk}</div>
@@ -1159,7 +1211,7 @@ export default function WhatsAppCommandCenter() {
                 <div className="iq-statcard">
                   <div className="iq-stat-ic">📶</div>
                   <div className="iq-stat-label">{t.cardActive}</div>
-                  <div className="iq-stat-value">{readyCount}<small> / 8</small></div>
+                  <div className="iq-stat-value">{readyCount}<small> / {lineIds.length}</small></div>
                   <div className={`iq-stat-ok ${readyCount > 0 ? 'ok' : 'bad'}`}>{readyCount > 0 ? `✓ ${t.ok}` : t.offline}</div>
                   <div className="iq-bar"><div className={`iq-bar-fill ${readyCount >= 4 ? 'ok' : readyCount > 0 ? 'warn' : 'bad'}`} style={{ width: `${Math.round(linePct * 100)}%` }} /></div>
                 </div>
@@ -1194,10 +1246,10 @@ export default function WhatsAppCommandCenter() {
                   <div className="iq-panel-hd">
                     <span className="iq-panel-ic">📲</span>
                     <span className="iq-panel-title">{t.linesTitle}</span>
-                    <span className="iq-panel-meta">{t.linesMeta}</span>
+                    <span className="iq-panel-meta">{t.linesMeta(lineIds)}</span>
                     <LineHealthGauge
                       pct={linePct * 100}
-                      center={`${readyCount}/8`}
+                      center={`${readyCount}/${lineIds.length}`}
                       label={t.linesGauge}
                     />
                   </div>
@@ -1265,7 +1317,7 @@ export default function WhatsAppCommandCenter() {
                         value={pairLine}
                         onChange={(e) => setPairLine(e.target.value)}
                       >
-                        {LINE_IDS.map((id) => (
+                        {lineIds.map((id) => (
                           <option key={id} value={id}>{id}</option>
                         ))}
                       </select>
@@ -1315,7 +1367,7 @@ export default function WhatsAppCommandCenter() {
                       <label>{t.compLine}</label>
                       <select className="iq-select" value={sendLine} onChange={(e) => setSendLine(e.target.value)}>
                         <option value="auto">{t.compAuto}</option>
-                        {LINE_IDS.map((id) => {
+                        {lineIds.map((id) => {
                           const s = byId.get(id);
                           const ready = statusKeyOf(s?.status) === 'ready';
                           return (
@@ -1407,6 +1459,8 @@ export default function WhatsAppCommandCenter() {
                               <th>{t.outPurpose}</th>
                               <th>{t.outWhen}</th>
                               <th>{t.compBody}</th>
+                              <th>{t.outApproval}</th>
+                              <th />
                             </tr>
                           </thead>
                           <tbody>
@@ -1427,7 +1481,29 @@ export default function WhatsAppCommandCenter() {
                                   <td><span className={`iq-chip ${cls}`}>{st || '—'}</span></td>
                                   <td className="iq-mono">{j.purpose || '—'}</td>
                                   <td className="iq-mono">{j.scheduledFor ? new Date(j.scheduledFor).toLocaleString() : (j.createdAt ? new Date(j.createdAt).toLocaleString() : '—')}</td>
-                                  <td className="iq-mono" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>{j.errorMessage ? `⚠ ${j.errorMessage}` : (j.body || '—').slice(0, 80)}</td>
+                                  <td className="iq-mono" style={{ maxWidth: 360, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                                    {j.errorMessage ? `⚠ ${j.errorMessage}\n` : ''}
+                                    {j.approvalPreviewBody || j.body || '—'}
+                                    {j.mediaUrl ? `\n${j.mediaUrl}` : ''}
+                                  </td>
+                                  <td>
+                                    <span className={`iq-chip ${j.approvalState === 'approved' ? 'ok' : j.approvalState === 'unsupported' ? 'bad' : 'warn'}`}>
+                                      {j.approvalState === 'approved'
+                                        ? `${j.approvedByEmail || j.approvedBy || 'staff'} · ${j.approvedAt ? new Date(j.approvedAt).toLocaleString() : ''}`
+                                        : j.approvalState === 'unsupported' ? t.outUnsupportedApproval : t.outAwaitingApproval}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    {j.approvalState !== 'approved' && j.approvalState !== 'unsupported' && (
+                                      <button
+                                        className="iq-btn iq-btn-gold iq-btn-sm"
+                                        disabled={!j.approvalPreviewFingerprint}
+                                        onClick={() => approveJob(j)}
+                                      >
+                                        {t.outApprove}
+                                      </button>
+                                    )}
+                                  </td>
                                 </tr>
                               );
                             })}
@@ -1585,7 +1661,7 @@ export default function WhatsAppCommandCenter() {
                     <span className="iq-panel-ic">📺</span>
                     <span className="iq-panel-title">{isAr ? 'شاشة الواتساب الحية — متابعة الإرسال المباشر' : 'Live Screen Monitor — Real-Time Visual Stream'}</span>
                     <span className="iq-panel-meta">
-                      {LINE_IDS.slice(0, 4).map((lid) => {
+                      {lineIds.slice(0, 4).map((lid) => {
                         const ls = byId.get(lid);
                         const isReady = statusKeyOf(ls?.status) === 'ready';
                         return (
@@ -1650,7 +1726,7 @@ export default function WhatsAppCommandCenter() {
             <span className="iq-foot-ver">{t.footVer}</span>
             <span className="iq-foot-badges">
               <span className="iq-foot-badge"><span className={`iq-dot ${reachable ? 'ok' : 'bad'}`} /> {t.footB1}</span>
-              <span className="iq-foot-badge">📶 {t.footB2}</span>
+              <span className="iq-foot-badge">📶 {t.footB2(lineIds.length)}</span>
               <span className="iq-foot-badge">⚡ {t.footB3}</span>
               <span className="iq-foot-badge">🛡 {t.footB4}</span>
             </span>

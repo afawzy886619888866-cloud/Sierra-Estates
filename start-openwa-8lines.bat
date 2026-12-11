@@ -1,7 +1,7 @@
 @echo off
 title Sierra Estates - 8-Line WhatsApp Multi-Session Gateway
 echo =======================================================================
-echo   Sierra Estates — 8-LINE DEDICATED WHATSAPP GATEWAY (OpenWA)
+echo   Sierra Estates - 8-LINE DEDICATED WHATSAPP GATEWAY (OpenWA)
 echo =======================================================================
 echo Engine: @open-wa/wa-automate (https://github.com/open-wa/wa-automate-nodejs)
 echo Sessions: line-1, line-2, line-3, line-4, line-5, line-6, line-7, line-8
@@ -25,7 +25,7 @@ cd "apps\agents\whatsapp-multi-session"
 
 REM Check dependencies
 if not exist "node_modules\@open-wa\wa-automate" (
-    echo [SETUP] Installing required WhatsApp dependencies (@open-wa/wa-automate, express, qrcode)...
+    echo [SETUP] Installing required WhatsApp dependencies ^(@open-wa/wa-automate, express, qrcode^)...
     echo This is a one-time setup and may take 1-2 minutes...
     call npm install --no-audit --no-fund
     if %ERRORLEVEL% NEQ 0 (

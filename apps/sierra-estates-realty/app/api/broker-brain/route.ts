@@ -180,7 +180,7 @@ export async function POST(req: NextRequest) {
   const rateLimitResponse = await applyRateLimit(req, publicEndpointLimiter);
   if (rateLimitResponse) return rateLimitResponse;
     const body = await req.json();
-    const { message, sessionId = 'default', language = 'en' } = body;
+    const { message, sessionId = 'default' } = body;
 
     if (!message?.trim()) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });

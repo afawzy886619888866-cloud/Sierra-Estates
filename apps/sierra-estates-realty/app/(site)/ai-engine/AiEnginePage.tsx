@@ -23,7 +23,7 @@ const MODULES = [
 export default function AiEnginePage() {
   const { isAr } = useSite();
   // Phase 4/B3: real unit count from the public inventory API (no snapshot in bundle)
-  const { units: listings, loading: listingsLoading } = usePublicListings(300);
+  const { units: listings } = usePublicListings(300);
   const compounds = HZDATA.compounds as any[];
 
   const stats = [

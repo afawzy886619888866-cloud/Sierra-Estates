@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import dynamic from 'next/dynamic';
 const RegistryMap = dynamic(() => import('@/components/site/RegistryMap'), { ssr: false, loading: () => <div className="registry-loading" role="status">Loading map…</div> });
 import SiteShell from '@/components/site/SiteShell';
@@ -20,16 +21,22 @@ function UnitPhoto({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
   const current = photos[index % Math.max(photos.length, 1)];
   return <div className="au-photo">
     {current ? <a href={`/property/${encodeURIComponent(unit.id)}`} aria-label={isAr ? 'تفاصيل الوحدة' : 'Property details'}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={current} alt={`${unit.propertyType || ''} · ${unit.compound || unit.location}`} loading="lazy" onError={() => { setFailed(v => [...v, current]); setIndex(0); }} />
+      <Image
+        src={current}
+        alt={`${unit.propertyType || ''} · ${unit.compound || unit.location}`}
+        fill
+        sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw"
+        unoptimized
+        onError={() => { setFailed(v => [...v, current]); setIndex(0); }}
+      />
     </a> : <div className="au-no-photo"><span aria-hidden="true">▧</span><b>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos not available yet'}</b><small>{isAr ? 'لا نستخدم صور وحدات أخرى' : 'No substitute property photos'}</small></div>}
     <span className="au-deal">{unit.mode === 'rent' ? (isAr ? 'للإيجار' : 'For rent') : (isAr ? 'للبيع' : 'For sale')}</span>
     {photos.length > 1 && <div className="au-photo-controls"><button type="button" aria-label={isAr ? 'الصورة السابقة' : 'Previous photo'} onClick={() => setIndex(v => (v + photos.length - 1) % photos.length)}>‹</button><span>{index % photos.length + 1} / {photos.length}</span><button type="button" aria-label={isAr ? 'الصورة التالية' : 'Next photo'} onClick={() => setIndex(v => (v + 1) % photos.length)}>›</button></div>}
-    {current && <span className="au-sierra-badge" title="Sierra Estates"><img src="/assets/sierra-blue-shield.png" alt="Sierra Estates" /></span>}
+    {current && <span className="au-sierra-badge" title="Sierra Estates"><Image src="/assets/sierra-blue-shield.png" alt="Sierra Estates" width={22} height={29} unoptimized /></span>}
     {current && <span className="au-photo-source">{isAr ? 'صور مرفقة بالسجل' : 'Listing photo links'}</span>}
   </div>;
 }
-export default function AvailableUnits({ mapMode = false }: { mapMode?: boolean }) {
+export default function AvailableUnits({ mapMode = false, topSlot = null }: { mapMode?: boolean; topSlot?: React.ReactNode }) {
   const { isAr } = useSite();
   const [units, setUnits] = useState<InventoryUnit[]>([]);
   const [complete, setComplete] = useState(false);
@@ -51,6 +58,7 @@ export default function AvailableUnits({ mapMode = false }: { mapMode?: boolean 
   const withPhotos = units.filter(u => photoLinks(u).length > 0).length;
   return <SiteShell active="properties"><main className={`au-main${mapMode ? ' au-master' : ''}`}>
     <header className="au-heading"><div><p className="au-eyebrow">SIERRA ESTATES · FIFTH SETTLEMENT</p><h1>{mapMode ? (isAr ? 'خريطة الأماكن. تفاصيل حقيقية.' : 'Explore the map. Find your address.') : (isAr ? 'مكانك الجاي، بصورة أوضح.' : 'Your next address. A clearer view.')}</h1><p>{isAr ? 'بيع وإيجار من الكتالوج المنشور. صور مرفقة حيث تتوفر، وتفاصيل من سجل كل وحدة.' : 'Rent and resale from the published catalog. Attached photos where available, with each property’s recorded details.'}</p></div><Link href={mapMode ? "/properties" : "/master-map"} className="au-map-link">{mapMode ? (isAr ? 'عرض الوحدات ↗' : 'Browse properties ↗') : (isAr ? 'استكشف الخريطة ↗' : 'Explore the map ↗')}</Link></header>
+    {mapMode && topSlot}
     {mapMode && <RegistryMap units={filtered} isAr={isAr} onCompound={name => { setQuery(name); setVisible(18); }} />}
     <section className="au-search" aria-label={isAr ? 'تصفية الوحدات' : 'Filter properties'}>
       <label className="au-query">{isAr ? 'ابحث عن مكان' : 'Find a place'}<input value={query} onChange={e => { setQuery(e.target.value); setVisible(18); }} placeholder={isAr ? 'الكمبوند، نوع العقار، أو الكود' : 'Compound, property type or reference'} /></label>

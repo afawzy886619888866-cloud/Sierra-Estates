@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { VoiceBriefingEngine } from '@sierra-estates/agents-core';
-import { requireStaffOrServiceKey, requireServiceKey } from '@/lib/server/route-guard';
+import { requireStaffOrServiceKey } from '@/lib/server/route-guard';
 import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 
 export const dynamic = 'force-dynamic';

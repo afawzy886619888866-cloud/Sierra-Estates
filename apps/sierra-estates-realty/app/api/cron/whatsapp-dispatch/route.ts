@@ -23,7 +23,11 @@ export async function GET(req: NextRequest) {
 
   try {
     const summary = await drainWhatsAppQueue();
-    return NextResponse.json({ success: true, ...summary });
+    const success = summary.failed === 0;
+    return NextResponse.json(
+      { success, ...summary },
+      { status: success ? 200 : 500 },
+    );
   } catch (error: any) {
     return NextResponse.json(
       { success: false, error: error?.message || 'dispatch failed' },

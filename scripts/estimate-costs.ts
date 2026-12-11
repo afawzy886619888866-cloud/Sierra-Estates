@@ -10,5 +10,5 @@ console.log('  3. Supabase PostgreSQL & pgvector Database:        $5.00');
 console.log('  4. Cloudflare Workers Hosting:                    $20.00');
 console.log('  5. Twilio & WhatsApp Cloud API Message Routing:  $35.00');
 console.log('  ------------------------------------------------------------');
-console.log('  Total Estimated Monthly Infrastructure Cost:     $90.00 / month');
+console.log('  Total Estimated Monthly Infrastructure Cost:     $70.00 / month');
 console.log('');

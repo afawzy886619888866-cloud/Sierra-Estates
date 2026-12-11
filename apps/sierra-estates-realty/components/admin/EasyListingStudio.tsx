@@ -13,7 +13,6 @@ import {
   Send,
   RefreshCw,
   Leaf,
-  Zap,
 } from "lucide-react";
 import { ECO_SMART_TAGS, extractEcoSmartTags } from "@/lib/services/listing-normalize";
 

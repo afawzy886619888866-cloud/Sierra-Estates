@@ -1,9 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
-import { listRecords, updateRecord, type WhereClause } from '@sierra-estates/db';
-import { drainWhatsAppQueue } from '@/lib/server/whatsapp-drain';
+import { getRecord, insertRecord, listRecords, updateRecord, type WhereClause } from '@sierra-estates/db';
+import { drainWhatsAppQueue, enforceOutreachNotice } from '@/lib/server/whatsapp-drain';
 import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { logger } from '@/lib/logger';
+import { parseOpenwaSessions } from '@/lib/openwa-config';
+import {
+  buildWhatsAppApprovalSnapshot,
+  fingerprintWhatsAppApproval,
+  hasCurrentWhatsAppApproval,
+  type WhatsAppApprovalAuditRecord,
+  type WhatsAppApprovalJob,
+} from '@/lib/server/whatsapp-approval';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -16,6 +24,8 @@ export const maxDuration = 60;
  * POST → { action: 'drain' }                 run the queue drain now
  *        { action: 'retry',  ids: [...] }    requeue failed jobs
  *        { action: 'cancel', ids: [...] }    mark queued jobs as failed/cancelled
+ *        { action: 'approve', ids: [...], expectedFingerprints: { id: sha256 } }
+ *                                            record approval for exact messages
  *
  * The status check constraint on public.whatsapp_queue only allows
  * ('pending','queued','processing','sending','sent','delivered','read','failed'),
@@ -254,6 +264,20 @@ export async function GET(req: NextRequest) {
       }),
       fetchGatewayStatus(),
     ]);
+    const approvalJobs = await Promise.all(jobs.map(async (job) => {
+      const campaignName = job.templateParams?.campaignName ?? job.metadata?.campaignName;
+      const previewBody = enforceOutreachNotice(job.purpose, job.messageBody, campaignName);
+      const snapshot = buildWhatsAppApprovalSnapshot(job, previewBody);
+      const approved = snapshot ? await hasCurrentWhatsAppApproval(job, snapshot) : false;
+      return {
+        ...job,
+        toPhone: job.recipientPhone,
+        body: job.messageBody,
+        approvalPreviewBody: previewBody,
+        approvalPreviewFingerprint: snapshot ? fingerprintWhatsAppApproval(snapshot) : null,
+        approvalState: snapshot ? (approved ? 'approved' : 'pending') : 'unsupported',
+      };
+    }));
 
     // Counters over the recent window
     const allRecent = await listRecords<{ status?: string; sentAt?: string; createdAt?: string }>(
@@ -272,9 +296,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       provider: (process.env.WHATSAPP_PROVIDER || 'openwa_multisession').toLowerCase(),
+      configuredSessions: parseOpenwaSessions(process.env.OPENWA_SESSION_IDS),
       gateway,
       stats,
-      jobs,
+      jobs: approvalJobs,
       timestamp: new Date().toISOString(),
     });
   } catch (error: any) {
@@ -290,6 +315,101 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const action = body?.action as string;
+
+    if (action === 'approve') {
+      const ids = Array.isArray(body?.ids) ? body.ids : [];
+      const expectedFingerprints = body?.expectedFingerprints;
+      if (
+        ids.length === 0 ||
+        ids.length > 20 ||
+        ids.some((id: unknown) => typeof id !== 'string' || id.length === 0) ||
+        !expectedFingerprints ||
+        typeof expectedFingerprints !== 'object' ||
+        Array.isArray(expectedFingerprints)
+      ) {
+        return NextResponse.json(
+          { success: false, error: 'ids and an expected fingerprint for each message are required' },
+          { status: 400 },
+        );
+      }
+      const approvedBy = auth.uid;
+      if (typeof approvedBy !== 'string' || !approvedBy.trim()) {
+        return NextResponse.json(
+          { success: false, error: 'A verified staff identity is required for approval audit' },
+          { status: 403 },
+        );
+      }
+      const fingerprints = expectedFingerprints as Record<string, unknown>;
+
+      const uniqueIds = [...new Set(ids as string[])];
+      if (uniqueIds.length !== ids.length) {
+        return NextResponse.json({ success: false, error: 'Duplicate message IDs are not allowed' }, { status: 400 });
+      }
+
+      const approvals: Array<{
+        id: string;
+        job: Record<string, any>;
+        snapshot: NonNullable<ReturnType<typeof buildWhatsAppApprovalSnapshot>>;
+        fingerprint: string;
+      }> = [];
+      for (const id of uniqueIds) {
+        const job = await getRecord<Record<string, any>>('whatsapp_queue', id);
+        if (!job || !['queued', 'pending'].includes(String(job.status))) {
+          return NextResponse.json({ success: false, error: `Message ${id} is not awaiting approval` }, { status: 409 });
+        }
+        if (job.direction && job.direction !== 'outbound') {
+          return NextResponse.json({ success: false, error: `Message ${id} is not outbound` }, { status: 409 });
+        }
+        const campaignName = job.templateParams?.campaignName ?? job.metadata?.campaignName;
+        const previewBody = enforceOutreachNotice(job.purpose, job.messageBody, campaignName);
+        const snapshot = buildWhatsAppApprovalSnapshot(job as WhatsAppApprovalJob, previewBody);
+        if (!snapshot) {
+          return NextResponse.json(
+            { success: false, error: `Message ${id} is not a supported text-only approval payload` },
+            { status: 422 },
+          );
+        }
+        const fingerprint = fingerprintWhatsAppApproval(snapshot);
+        if (fingerprints[id] !== fingerprint) {
+          return NextResponse.json(
+            { success: false, error: `Message ${id} changed after review; reload and review it again` },
+            { status: 409 },
+          );
+        }
+        approvals.push({ id, job, snapshot, fingerprint });
+      }
+
+      const approvedAt = new Date().toISOString();
+      const approved: Array<{ id: string; auditId: string; approvedAt: string; approvedBy: string }> = [];
+      for (const item of approvals) {
+        const audit = await insertRecord<WhatsAppApprovalAuditRecord>('whatsapp_queue_approval_audit', {
+          ...item.snapshot,
+          approvedBy,
+          approvedByEmail: auth.email ?? null,
+          approvedAt,
+          payloadFingerprint: item.fingerprint,
+        });
+        if (!audit?.id) throw new Error('Approval audit insert did not return an ID');
+        const updated = await updateRecord('whatsapp_queue', item.id, {
+          status: 'queued',
+          approvedBy,
+          approvedByEmail: auth.email ?? null,
+          approvedAt,
+          approvalFingerprint: item.fingerprint,
+          approvalAuditId: audit.id,
+          errorMessage: null,
+          updatedAt: approvedAt,
+        });
+        if (!updated) {
+          return NextResponse.json(
+            { success: false, error: `Approval audit saved but message ${item.id} changed before release` },
+            { status: 409 },
+          );
+        }
+        approved.push({ id: item.id, auditId: audit.id, approvedAt, approvedBy });
+      }
+      return NextResponse.json({ success: true, action, approved });
+    }
 
     // 1. Drain Queue action
     if (action === 'drain') {
@@ -334,7 +454,11 @@ export async function POST(req: NextRequest) {
       }
       const gate = await gateOutbound(normalizedPhone);
       if (!gate.allowed) {
-        return NextResponse.json({ success: false, error: 'blocked_opt_out' }, { status: 403 });
+        const status = gate.reason === 'blocked_opt_out' ? 403 : gate.reason === 'opt_out_check_unavailable' ? 503 : 400;
+        return NextResponse.json(
+          { success: false, error: gate.reason || 'outbound_gate_unavailable' },
+          { status },
+        );
       }
       const endpoints = getCandidateEndpoints();
       const key = process.env.OPENWA_ADMIN_API_KEY || ''; // fail-closed, no literal

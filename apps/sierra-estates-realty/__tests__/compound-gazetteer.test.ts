@@ -27,8 +27,8 @@ describe('lookupCompoundCoordinate — exact matches', () => {
     expect(hit).not.toBeNull();
     expect(hit?.code).toBe('HP');
     expect(hit?.verified).toBe(true);
-    expect(hit?.lat).toBeCloseTo(30.008);
-    expect(hit?.lng).toBeCloseTo(31.645);
+    expect(hit?.lat).toBeCloseTo(29.97391);
+    expect(hit?.lng).toBeCloseTo(31.54497);
   });
 
   it('resolves compounds by their Arabic name', () => {

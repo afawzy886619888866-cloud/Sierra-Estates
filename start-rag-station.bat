@@ -15,7 +15,7 @@ cd /d "%~dp0"
 REM Step 1: Check Docker
 docker info >nul 2>&1
 if %ERRORLEVEL% EQU 0 (
-    echo [INFO] Docker detected. Do you want to run in Docker container? (Y/N)
+    echo [INFO] Docker detected. Do you want to run in Docker container? ^(Y/N^)
     set /p USE_DOCKER="Run with Docker? (Default: N for fast local execution): "
     if /i "%USE_DOCKER%"=="Y" (
         echo [DOCKER] Starting RAG Station and Cloudflare Tunnel via Docker...
@@ -24,7 +24,7 @@ if %ERRORLEVEL% EQU 0 (
             echo.
             echo ===================================================================
             echo [ERROR] docker compose failed. Most likely cause: gateway keys are
-            echo required on this path (it is exposed via a PUBLIC tunnel). Copy
+            echo required on this path ^(it is exposed via a PUBLIC tunnel^). Copy
             echo infra/.env.example to infra/.env and set OPENWA_ADMIN_API_KEY.
             echo ===================================================================
             pause

@@ -195,11 +195,6 @@ function buildQuery(opts: Record<string, unknown>): string {
   return qs ? `?${qs}` : '';
 }
 
-/** Accept `resource` (classic) or `requestBody` (modern) — googleapis parity. */
-function extractBody(opts: { resource?: unknown; requestBody?: unknown }): unknown {
-  return opts.resource !== undefined ? opts.resource : opts.requestBody;
-}
-
 export interface SpreadsheetsGetParams {
   spreadsheetId: string;
 }

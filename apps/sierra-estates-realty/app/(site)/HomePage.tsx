@@ -23,12 +23,18 @@ import {
   unitPriceEgp,
   type SmartFilterValue,
 } from '@/lib/site/smart-search';
-import HomeHero from '@/components/site/HomeHero';
+import VisionHero from '@/components/site/VisionHero';
+import HomeIntelLab, { type IntelComp } from '@/components/site/HomeIntelLab';
 import { AI_ICONS } from '@/components/site/AiIcons';
 import { useSite } from '@/lib/site/SiteContext';
 import { HZDATA } from '@/lib/site/data';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import type { MapCompound } from '@/components/site/CompoundsMap';
+
+const HomeAreaMap = dynamic(() => import('@/components/site/HomeAreaMap'), {
+  ssr: false,
+  loading: () => <div style={{ height: 520 }} aria-hidden="true" />,
+});
 
 const PropertyShowcaseVideo = dynamic(() => import('@/components/site/PropertyShowcaseVideo'), {
   ssr: false,
@@ -55,6 +61,7 @@ import type { UnitListing as CadastralUnitListing } from '@/components/MasterReg
 // Flag-pin press now opens the compact in-map units deck rendered by
 // CompoundsMap itself — no fullscreen modal needed on the homepage.
 const COMPOUND_PICKS = ['Hyde Park', 'Mivida', 'Mountain View iCity', 'Eastown', 'Villette', 'Taj City', 'Al Rehab', 'Madinaty'];
+const SITE_COMPOUNDS = HZDATA.compounds as MapCompound[];
 
 const AI_TOOLS = [
   { k: 'radar', t: 'aiRadarT', s: 'aiRadarS', live: true, href: '/net' },
@@ -79,6 +86,7 @@ export default function HomePage() {
   const { t, isAr, theme } = useSite();
   const [listings, setListings] = useState<CardListing[]>([]);
   const [cardVariant, setCardVariant] = useState<PropertyCardVariant>('showcase');
+  const [intelComps, setIntelComps] = useState<IntelComp[]>([]);
   const [inventoryStatus, setInventoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [liveTotalCount, setLiveTotalCount] = useState<number | null>(null);
   const allCompounds = HZDATA.compounds as MapCompound[];
@@ -87,7 +95,7 @@ export default function HomePage() {
   // Fetch real inventory from /api/inventory (Supabase + master Excel inventory) on mount
   useEffect(() => {
     let active = true;
-    fetchInventoryResponse('/api/inventory?limit=300')
+    fetchInventoryResponse('/api/inventory?limit=300&comps=1')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!active) return;
@@ -96,6 +104,7 @@ export default function HomePage() {
           return;
         }
         setInventoryStatus('ready');
+        if (Array.isArray(data.comps)) setIntelComps(data.comps);
         const segmentsTotal =
           data.segments && typeof data.segments === 'object'
             ? Object.values(data.segments as Record<string, unknown>).reduce<number>(
@@ -177,10 +186,16 @@ export default function HomePage() {
 
   const handleLocateOnMap = (compoundName: string) => {
     setSelectedMapCompound(compoundName);
+    scrollToInteractiveMap();
+  };
+
+  // Explicit offset scroll (sticky nav) instead of scrollIntoView: reliable on every browser.
+  const scrollToInteractiveMap = () => {
     const el = document.getElementById('interactive-map');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const top = el.getBoundingClientRect().top + window.scrollY - 76;
+    window.scrollTo({ top: Math.max(top, 0), behavior: reduce ? 'auto' : 'smooth' });
   };
 
   const [liveCompoundUnits, setLiveCompoundUnits] = useState<CardListing[]>([]);
@@ -319,12 +334,12 @@ export default function HomePage() {
   }, [search, searchMode]);
 
   const compoundTiles = useMemo(
-    () =>
-      COMPOUND_PICKS.map((n) => ({
-        n,
-        c: (HZDATA.compounds as any[]).find((x) => x.n === n),
-        img: (HZDATA.compoundImgs as Record<string, string>)[n],
-      })).filter((x) => x.c),
+    () => COMPOUND_PICKS.flatMap((n) => {
+      const compound = SITE_COMPOUNDS.find((item) => item.n === n);
+      return compound
+        ? [{ n, c: compound, img: (HZDATA.compoundImgs as Record<string, string>)[n] }]
+        : [];
+    }),
     []
   );
 
@@ -411,7 +426,7 @@ export default function HomePage() {
 
   return (
     <SiteShell active="home">
-      <HomeHero />
+      <VisionHero variant="home" />
 
       {/* SEARCH CARD */}
       <div className="wrap searchbar">
@@ -559,8 +574,7 @@ export default function HomePage() {
                     if (search.compound.trim()) {
                       handleLocateOnMap(search.compound.trim());
                     } else {
-                      const el = document.getElementById('interactive-map');
-                      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      scrollToInteractiveMap();
                     }
                   }}
                   className="btn"
@@ -621,28 +635,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* IMPORTANT PROJECTS */}
-      <section className="block cairo-project-feature" id="important-projects" aria-labelledby="important-projects-title">
-        <div className="wrap">
-          <div className="sec-head rv">
-            <div>
-              <div className="eyebrow">{t('cairoProjectEyebrow')}</div>
-              <h2 id="important-projects-title">{t('cairoProjectTitle')}</h2>
-              <p>{t('cairoProjectBody')}</p>
-            </div>
-            <Link href="/cairo-plaza" className="sec-link">
-              <span>{t('cairoProjectLink')}</span> <ArrowRight className="i" />
-            </Link>
-          </div>
-          <Link href="/cairo-plaza" className="cairo-project-feature__link rv" aria-label={t('cairoProjectLink')}>
-            <span className="cairo-project-feature__index">01</span>
-            <span className="cairo-project-feature__name">{isAr ? 'كايرو بلازا' : 'Cairo Plaza'}</span>
-            <span className="cairo-project-feature__place">{isAr ? 'أمام محطة مترو المطرية' : 'In front of Al-Mataria Metro Station'}</span>
-            <ArrowRight className="i" aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-
       {/* INTERACTIVE MASTERPLAN MAP SECTION (CANONICAL 4K & GIS ENGINE) */}
       <section className="block well" id="interactive-map">
         <div className="wrap">
@@ -656,63 +648,6 @@ export default function HomePage() {
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              {/* Dual Map Theme Switcher: Light vs Dark Edition */}
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  padding: 3,
-                  borderRadius: 12,
-                  background: 'rgba(200, 150, 26, 0.1)',
-                  border: '1px solid rgba(200, 150, 26, 0.3)',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setHomepageMapTheme('light')}
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: 9,
-                    fontSize: 12,
-                    fontWeight: 800,
-                    border: 'none',
-                    cursor: 'pointer',
-                    background: homepageMapTheme === 'light' ? '#ffffff' : 'transparent',
-                    color: homepageMapTheme === 'light' ? '#0f172a' : '#8a6a2c',
-                    boxShadow: homepageMapTheme === 'light' ? '0 2px 6px rgba(0,0,0,0.12)' : 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <Sun style={{ width: 14, height: 14, color: '#f59e0b' }} />
-                  <span>{isAr ? 'النسخة الفاتحة' : 'Light Edition'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHomepageMapTheme('dark')}
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: 9,
-                    fontSize: 12,
-                    fontWeight: 800,
-                    border: 'none',
-                    cursor: 'pointer',
-                    background: homepageMapTheme === 'dark' ? '#071523' : 'transparent',
-                    color: homepageMapTheme === 'dark' ? '#f5d78e' : '#8a6a2c',
-                    boxShadow: homepageMapTheme === 'dark' ? '0 2px 6px rgba(0,0,0,0.3)' : 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <Moon style={{ width: 14, height: 14, color: '#e9c176' }} />
-                  <span>{isAr ? 'النسخة الداكنة (Obsidian)' : 'Dark Edition'}</span>
-                </button>
-              </div>
-
               <Link href="/compounds" className="sec-link" style={{ color: '#8a6a2c', fontWeight: 700, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span>{t('allCpds')}</span> <ArrowRight className="i" style={{ width: 16, height: 16 }} />
               </Link>
@@ -721,7 +656,13 @@ export default function HomePage() {
 
           {/* Interactive Master Cartographic Map Canvas */}
           <div className="map-workspace rv" style={{ borderRadius: 20, overflow: 'hidden', border: theme === 'light' ? '1px solid rgba(0, 0, 0, 0.08)' : '1px solid rgba(200, 150, 26, 0.25)', boxShadow: theme === 'light' ? '0 16px 40px rgba(0, 0, 0, 0.05)' : '0 25px 60px rgba(0, 0, 0, 0.85)', background: theme === 'light' ? '#ffffff' : '#061122' }}>
-            <div style={{padding:'64px 24px',textAlign:'center'}}><h3>{isAr?'خريطة المواقع بمصادر واضحة':'Explore source-backed locations'}</h3><p>{isAr?'مواقع تقريبية للمناطق التي تم التحقق من مصدرها، وليست عناوين للوحدات.':'Approximate locations for source-checked areas, not individual unit addresses.'}</p><Link href="/master-map" className="btn">{isAr?'افتح الخريطة':'Open the master map'} ↗</Link></div>
+            <HomeAreaMap
+              areas={allCompounds.map((c) => ({ n: c.n, c: c.c, z: c.z }))}
+              selected={selectedMapCompound}
+              onSelect={(name) => setSelectedMapCompound(name)}
+              height={520}
+            />
+          
           </div>
           <div className="map-status" role="status" aria-live="polite">
             {inventoryStatus === 'loading' && (isAr ? 'جاري مزامنة المخزون الحي…' : 'Syncing live inventory…')}
@@ -733,7 +674,7 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* Flag-pin press → compact in-map units deck (rendered inside CompoundsMap) */}
+          <p className="map-note">{isAr ? 'المواقع على الخريطة تقريبية للمناطق وليست عناوين الوحدات. اضغط على أي نقطة لعرض وحداتها.' : 'Marker positions are approximate area locations, not unit addresses. Click a marker to see that compound\'s units.'}</p>
 
           {/* Synchronized Properties Deck for Active Compound */}
           {selectedMapCompound && (
@@ -850,6 +791,31 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* PRICE & YIELD LAB (top of page: the differentiator) */}
+      <HomeIntelLab comps={intelComps} status={inventoryStatus} />
+
+      {/* IMPORTANT PROJECTS */}
+      <section className="block cairo-project-feature" id="important-projects" aria-labelledby="important-projects-title">
+        <div className="wrap">
+          <div className="sec-head rv">
+            <div>
+              <div className="eyebrow">{t('cairoProjectEyebrow')}</div>
+              <h2 id="important-projects-title">{t('cairoProjectTitle')}</h2>
+              <p>{t('cairoProjectBody')}</p>
+            </div>
+            <Link href="/cairo-plaza" className="sec-link">
+              <span>{t('cairoProjectLink')}</span> <ArrowRight className="i" />
+            </Link>
+          </div>
+          <Link href="/cairo-plaza" className="cairo-project-feature__link rv" aria-label={t('cairoProjectLink')}>
+            <span className="cairo-project-feature__index">01</span>
+            <span className="cairo-project-feature__name">{isAr ? 'كايرو بلازا' : 'Cairo Plaza'}</span>
+            <span className="cairo-project-feature__place">{isAr ? 'أمام محطة مترو المطرية' : 'In front of Al-Mataria Metro Station'}</span>
+            <ArrowRight className="i" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+
       {/* FEATURED PROPERTIES */}
       <section className="block" id="properties">
         <div className="wrap">
@@ -866,16 +832,16 @@ export default function HomePage() {
                   <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted, #94a3b8)', marginRight: 4 }}>
                     {isAr ? 'تصفية العقارات:' : 'Filter Units:'}
                   </span>
-                  {[
+                  {([
                     { id: 'all', label: isAr ? 'جميع العقارات' : 'All Listings' },
                     { id: 'owner', label: isAr ? '🛡️ مباشر من المالك' : '🛡️ Direct Owner' },
                     { id: 'sale', label: isAr ? 'إعادة بيع' : 'Resale' },
                     { id: 'rent', label: isAr ? 'إيجار شهري' : 'Rent' },
-                  ].map((opt) => (
+                  ] as const).map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => setFeaturedFilter(opt.id as any)}
+                      onClick={() => setFeaturedFilter(opt.id)}
                       style={{
                         padding: '5px 13px',
                         borderRadius: 20,
@@ -1097,15 +1063,6 @@ export default function HomePage() {
             </div>
 
             <form className="inq" id="inq-form" onSubmit={submitInquiry}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 6 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'linear-gradient(135deg, #C9A84C 0%, #DFAD3A 100%)', color: '#061122', padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 900, boxShadow: '0 0 12px rgba(201, 168, 76, 0.5)' }}>
-                  <Sparkles style={{ width: 12, height: 12 }} />
-                  <span>{isAr ? 'خصم 25% بلاك فرايداي حتى 25 نوفمبر 2026' : '25% OFF · BLACK FRIDAY TILL 25 NOV 2026'}</span>
-                </span>
-                <Link href="/request" style={{ fontSize: 12, color: '#00F0FF', fontWeight: 700, textDecoration: 'underline' }}>
-                  {isAr ? 'فتح استمارة خصم 25% الكاملة ←' : 'Open Full 25% OFF Request Portal →'}
-                </Link>
-              </div>
               <h3>{t('inqTit')}</h3>
               <p>{t('inqSub')}</p>
               <div className="seg" id="inq-seg">
@@ -1257,7 +1214,7 @@ export default function HomePage() {
             </div>
             <div className="ct-act">
               <Link href="/request" className="btn btn-pri" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <Sparkles className="i" style={{ color: '#061122' }} /> <span>{isAr ? 'اطلب وحدتك (خصم 25% حتى 25 نوفمبر)' : 'Request Property (25% OFF till 25 Nov)'}</span>
+                <Sparkles className="i" style={{ color: '#061122' }} /> <span>{isAr ? 'اطلب وحدتك' : 'Request Property'}</span>
               </Link>
               <Link href="/easy-listing" className="btn btn-white" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }}>
                 <Plus className="i" /> <span>{t('ctaBtn1')}</span>

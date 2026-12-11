@@ -19,7 +19,7 @@ const fmtAi = (ai: unknown): string =>
 export default function PropertyShowcaseVideo() {
   const { isAr } = useSite();
   // Phase 4/B3: real units from the public inventory API (no snapshot in bundle)
-  const { units, loading } = usePublicListings(5);
+  const { units } = usePublicListings(5);
   const listings = useMemo(
     () => (units as CardListing[]).filter((u) => Boolean(u && u.id && u.img)).slice(0, 5),
     [units]

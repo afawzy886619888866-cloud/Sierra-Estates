@@ -24,6 +24,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { CONSOLE_NAV } from '../console-nav';
 import {
   Activity,
   Bot,
@@ -36,6 +37,7 @@ import {
   Grid2x2,
   Home,
   KanbanSquare,
+  LayoutGrid,
   MessageCircle,
   Phone,
   RefreshCw,
@@ -318,15 +320,21 @@ function Sparkline({ values, stroke = '#00d2ff', id }: { values: number[]; strok
 
 /* ── nav model ───────────────────────────────────────────────────────────── */
 
-const NAV: { href: string; key: StrKey; icon: React.ReactNode; badgeKey?: StrKey }[] = [
-  { href: '/admin', key: 'navOverview', icon: <Grid2x2 /> },
-  { href: '/admin/pipeline', key: 'navPipeline', icon: <KanbanSquare /> },
-  { href: '/admin/properties', key: 'navProperties', icon: <Home /> },
-  { href: '/admin/leads', key: 'navLeads', icon: <Users /> },
-  { href: '/admin/bots', key: 'navBots', icon: <Bot /> },
-  { href: '/admin/applicants', key: 'navApplicants', icon: <UserPlus /> },
-  { href: '/admin/console', key: 'navConsole', icon: <ClipboardList /> },
-];
+// Shared console navigation (components/admin/console-nav.ts) rendered with
+// this console's dark-theme lucide icons. WhatsApp Station renders the same
+// list with its own light-theme styling, so both consoles stay in sync.
+const NAV_ICONS: Record<string, React.ReactNode> = {
+  overview: <Grid2x2 />,
+  pipeline: <KanbanSquare />,
+  properties: <Home />,
+  leads: <Users />,
+  bots: <Bot />,
+  applicants: <UserPlus />,
+  whatsapp: <MessageCircle />,
+  apps: <LayoutGrid />,
+  console: <ClipboardList />,
+};
+const NAV = CONSOLE_NAV.map((item) => ({ ...item, icon: NAV_ICONS[item.key] }));
 
 /* ── component ───────────────────────────────────────────────────────────── */
 
@@ -408,7 +416,7 @@ export default function CommandCenterOverview() {
               className={`dg-nav-item${item.href === '/admin' ? ' active' : ''}`}
             >
               {item.icon}
-              <span>{t(item.key)}</span>
+              <span>{item.labels[lang]}</span>
               {item.href === '/admin' && <span className="dg-nav-badge">LIVE</span>}
             </Link>
           ))}

@@ -11,7 +11,6 @@ import { UnitDetailModal } from "@/components/MasterRegistryMap/UnitDetailModal"
 import {
   Compound,
   UnitListing,
-  COMPOUNDS,
   resolveCompoundFromInventoryName,
 } from "@/components/MasterRegistryMap/registryData";
 import { FileText, FileSpreadsheet, Moon, Sun, X } from "lucide-react";

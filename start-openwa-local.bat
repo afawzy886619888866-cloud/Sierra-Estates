@@ -35,8 +35,8 @@ echo [INFO] Docker not detected. Checking Node.js for direct execution...
 where node >nul 2>&1
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] Neither Docker nor Node.js was found!
-    echo Please install Docker Desktop (https://www.docker.com) OR
-    echo Node.js v20/v22 (https://nodejs.org) to run OpenWA locally.
+    echo Please install Docker Desktop ^(https://www.docker.com^) OR
+    echo Node.js v20/v22 ^(https://nodejs.org^) to run OpenWA locally.
     pause
     exit /b 1
 )
@@ -49,7 +49,7 @@ if not exist "openwa" (
 
 cd openwa
 if not exist "node_modules" (
-    echo Installing OpenWA dependencies (this may take 1-2 minutes)...
+    echo Installing OpenWA dependencies ^(this may take 1-2 minutes^)...
     call npm install --no-audit --no-fund
 )
 

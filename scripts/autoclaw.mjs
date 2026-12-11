@@ -3,10 +3,12 @@
  * AutoClaw Autonomous Assistant Hub for Sierra Estates
  * Provides unified tooling for GitHub, Supabase, and agent tasks.
  */
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-// Dependency-free .env parser
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
 function loadEnvFile(filePath) {
   if (!fs.existsSync(filePath)) return;
   const content = fs.readFileSync(filePath, 'utf-8');
@@ -14,58 +16,46 @@ function loadEnvFile(filePath) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
     const match = trimmed.match(/^([A-Za-z0-9_]+)\s*=\s*(.*)$/);
-    if (match) {
-      const key = match[1];
-      let val = match[2];
-      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-        val = val.slice(1, -1);
-      }
-      if (!process.env[key]) {
-        process.env[key] = val;
-      }
+    if (!match) continue;
+    const [, key] = match;
+    let value = match[2];
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
     }
+    if (!process.env[key]) process.env[key] = value;
   }
 }
 
-// Load environment variables from AutoClaw and project root
-const autoclawEnv = path.resolve('H:/Sierra Estates/tools/autoclaw/.env');
-const projectEnv = path.resolve('H:/Sierra Estates/.env.local');
-const rootEnv = path.resolve('H:/Sierra Estates/.env');
-
-loadEnvFile(autoclawEnv);
-loadEnvFile(rootEnv);
-loadEnvFile(projectEnv);
+loadEnvFile(path.join(ROOT, 'tools/autoclaw/.env'));
+loadEnvFile(path.join(ROOT, '.env'));
+loadEnvFile(path.join(ROOT, '.env.local'));
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
 const REPO = 'afawzy886619888866-cloud/Sierra-Estates';
-
 const command = process.argv[2] || 'status';
+const githubHeaders = {
+  Authorization: `Bearer ${GITHUB_TOKEN || ''}`,
+  'User-Agent': 'AutoClaw-Agent',
+  Accept: 'application/vnd.github+json',
+};
 
 async function checkStatus() {
   console.log('🐾 [AutoClaw Status Check]');
   console.log('──────────────────────────────────────────────────────');
-  
-  // 1. GitHub
-  if (GITHUB_TOKEN) {
+  if (!GITHUB_TOKEN) {
+    console.log('⚠️ GitHub: GITHUB_TOKEN not configured.');
+  } else {
     try {
-      const res = await fetch('https://api.github.com/user', {
-        headers: {
-          Authorization: `Bearer ${GITHUB_TOKEN}`,
-          'User-Agent': 'AutoClaw-Agent',
-          Accept: 'application/vnd.github.v3+json',
-        },
-      });
+      const res = await fetch('https://api.github.com/user', { headers: githubHeaders });
       if (res.ok) {
-        const u = await res.json();
-        console.log(`✅ GitHub: Connected as ${u.login} (ID: ${u.id})`);
+        const user = await res.json();
+        console.log(`✅ GitHub: Connected as ${user.login} (ID: ${user.id})`);
       } else {
         console.log(`❌ GitHub: Auth error (${res.status})`);
       }
-    } catch (e) {
-      console.log(`❌ GitHub: Network error (${e.message})`);
+    } catch (error) {
+      console.log(`❌ GitHub: Network error (${error.message})`);
     }
-  } else {
-    console.log('⚠️ GitHub: GITHUB_TOKEN not configured.');
   }
 
   // 2. Workspace
@@ -75,25 +65,13 @@ async function checkStatus() {
 }
 
 async function listGithubRuns() {
-  console.log('⚙️ [AutoClaw GitHub Actions Recent Runs]');
-  try {
-    const res = await fetch(
-      `https://api.github.com/repos/${REPO}/actions/runs?per_page=5`,
-      {
-        headers: {
-          Authorization: `Bearer ${GITHUB_TOKEN}`,
-          'User-Agent': 'AutoClaw-Agent',
-          Accept: 'application/vnd.github.v3+json',
-        },
-      }
-    );
-    if (!res.ok) throw new Error(`GitHub API error: ${res.status}`);
-    const data = await res.json();
-    for (const r of data.workflow_runs || []) {
-      console.log(` • [${r.status}/${r.conclusion || 'running'}] ${r.name} (#${r.run_number}) -> ${r.html_url}`);
-    }
-  } catch (e) {
-    console.error('❌ Failed to list GitHub runs:', e.message);
+  if (!GITHUB_TOKEN) throw new Error('GITHUB_TOKEN or GH_TOKEN is required to read workflow runs.');
+  const res = await fetch(`https://api.github.com/repos/${REPO}/actions/runs?per_page=5`, { headers: githubHeaders });
+  if (!res.ok) throw new Error(`GitHub Actions API error: ${res.status}`);
+  const data = await res.json();
+  console.log('⚙️ [Recent GitHub Actions runs]');
+  for (const run of data.workflow_runs || []) {
+    console.log(` • [${run.status}/${run.conclusion || 'running'}] ${run.name} (#${run.run_number}) -> ${run.html_url}`);
   }
 }
 
@@ -118,4 +96,7 @@ async function main() {
   }
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error('AutoClaw failed:', error.message);
+  process.exitCode = 1;
+});

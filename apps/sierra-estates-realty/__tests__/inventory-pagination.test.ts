@@ -1,4 +1,4 @@
-import { loadInventoryPages, InventoryTraversalError, fetchInventoryResponse } from '@/lib/client/inventory-pages';
+import { loadInventoryPages, InventoryTraversalError, fetchInventoryResponse, clearInventoryPageCache } from '@/lib/client/inventory-pages';
 import { GET } from '@/app/api/inventory/v2/route';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 import { getSupabase } from '@sierra-estates/db';
@@ -30,6 +30,38 @@ function mockPages(total: number, failAt = -1) {
   return {fetcher:fetcher as unknown as typeof fetch,requests,recover:()=>{fail=false;}};
 }
 describe('bounded live inventory v2', () => {
+  test('deduplicates concurrent browser loads and caches a completed result', async () => {
+    clearInventoryPageCache();
+    const originalFetch = global.fetch;
+    const fetcher = jest.fn(async () => Response.json({
+      schemaVersion: 2,
+      source: 'supabase',
+      generatedAt: 'now',
+      units: [{ ...row(1), mode: 'sale', location: 'Mivida', zone: '', lat: 30, lng: 31, beds: 2, area: 100 }],
+      nextCursor: null,
+      traversalComplete: true,
+      snapshotConsistent: false,
+    }));
+    global.fetch = fetcher as unknown as typeof fetch;
+    try {
+      const [first, second] = await Promise.all([
+        loadInventoryPages(''),
+        loadInventoryPages(''),
+      ]);
+      expect(first.count).toBe(1);
+      expect(second.count).toBe(1);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+
+      await loadInventoryPages('');
+      expect(fetcher).toHaveBeenCalledTimes(1);
+
+      await loadInventoryPages('', { forceRefresh: true });
+      expect(fetcher).toHaveBeenCalledTimes(2);
+    } finally {
+      clearInventoryPageCache();
+      global.fetch = originalFetch;
+    }
+  });
   test.each([4753,6207])('drains all %i rows without a 5000 cap', async total => {
     const mock=mockPages(total); const progress:number[]=[];
     const data=await loadInventoryPages('',{fetcher:mock.fetcher,onProgress:p=>progress.push(p.count)});
@@ -79,6 +111,7 @@ describe('bounded live inventory v2', () => {
     const text=await response.text();
     expect(Number(response.headers.get('X-Inventory-Body-Bytes'))).toBe(new TextEncoder().encode(text).byteLength);
     expect(JSON.parse(text).endOfPage).toBe('inventory-v2-complete');
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=60, s-maxage=300, stale-while-revalidate=600');
   });
   test('rejects header byte mismatch and missing end marker even for valid JSON',async()=>{
     for(const headers of [{'X-Inventory-Body-Bytes':'1'},{'X-Inventory-Body-Bytes':'2'}]){

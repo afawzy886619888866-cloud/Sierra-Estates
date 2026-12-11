@@ -1,10 +1,8 @@
 # GitHub Actions environment setup
 
 The active deployment uses **Cloudflare Workers + Supabase** (unified worker
-via `.github/workflows/deploy-cloudflare.yml`; Vercel was fully retired in
-PR #74 — `VERCEL_*` secrets are obsolete and must NOT be recreated). Do not
-add Firebase credentials or any other provider credentials to the active
-workflow.
+via `.github/workflows/deploy-cloudflare.yml`). Do not add Firebase credentials
+or credentials for another hosting provider to the active workflow.
 
 ## Required values
 
@@ -18,6 +16,7 @@ Configure these in GitHub repository **Secrets and variables → Actions**:
 - `SESSION_SECRET`
 - `SBR_SECRET_KEY`
 - `CRON_SECRET`
+- `TELEGRAM_CHAT_ID` and `TELEGRAM_ADMIN_CHAT_ID` (when Telegram notifications are enabled)
 
 Add integration-specific secrets only when the corresponding worker is enabled.
 Use the names in `scripts/setup-github-secrets.js`; it reads values from the
