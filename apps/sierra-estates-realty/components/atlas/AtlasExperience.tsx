@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ATLAS_COMPOUNDS, ATLAS_TOTALS, ATLAS_ZONES, stockFor } from '@/lib/atlas/compounds';
+import { ATLAS_COMPOUNDS, ATLAS_TOTALS, ATLAS_ZONES, chipsFor, stockFor } from '@/lib/atlas/compounds';
 import '@/app/site-styles/atlas.css';
 
 const AtlasMap = dynamic(() => import('./AtlasMap'), {
@@ -34,6 +34,12 @@ export default function AtlasExperience() {
   const active = ATLAS_COMPOUNDS.find((c) => c.code === (hovered || selected)) || null;
   const activeZone = active ? ATLAS_ZONES.find((z) => z.nameEn === active.zoneEn) : null;
   const stock = active ? stockFor(active) : null;
+  const chips = active ? chipsFor(active) : [];
+  const askHref = active
+    ? `https://wa.me/201092048333?text=${encodeURIComponent(
+        `مرحبًا سيرا إستيتس، عايز أعرف المتاح في ${active.nameAr} — وحدات وأسعار وخطة السداد.`
+      )}`
+    : '#';
 
   const withStock = useMemo(
     () => ATLAS_COMPOUNDS.filter((c) => (stockFor(c) || 0) > 0).sort((a, b) => (stockFor(b) || 0) - (stockFor(a) || 0)),
@@ -133,10 +139,25 @@ export default function AtlasExperience() {
                   {CONFIDENCE_LABEL[active.confidence].ar}
                 </p>
                 {active.noteAr ? <p className="atlas-note">{active.noteAr}</p> : null}
-                <Link className="atlas-panel__link" href={`/compounds`}>
-                  صفحة الكومباوند
-                  <span aria-hidden>←</span>
-                </Link>
+                {chips.length > 0 ? (
+                  <div className="atlas-chips">
+                    {chips.map((chip) => (
+                      <span key={`${chip.tone}-${chip.labelAr}`} className={`atlas-chip atlas-chip--${chip.tone}`}>
+                        <b>{chip.count}</b>
+                        {chip.labelAr}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+                <div className="atlas-actions">
+                  <a className="atlas-cta atlas-cta--ask" href={askHref} target="_blank" rel="noopener noreferrer">
+                    اسأل عن {active.nameAr}
+                  </a>
+                  <Link className="atlas-panel__link" href={`/compounds`}>
+                    صفحة الكومباوند
+                    <span aria-hidden>←</span>
+                  </Link>
+                </div>
               </>
             ) : (
               <>
