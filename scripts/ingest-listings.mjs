@@ -28,6 +28,10 @@ import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 import dotenv from 'dotenv';
 import { createRequire } from 'node:module';
+import {
+  createListingIngestPlan,
+  summarizeListingIngestCompletion,
+} from './lib/listing-ingest-plan.mjs';
 
 const require = createRequire(import.meta.url);
 const { generateListingContent } = require('../workflows/lib/listing-copywriter.js');
@@ -60,42 +64,55 @@ async function checkPhoneUsbCable() {
 
 async function runImport() {
   const args = process.argv.slice(2);
-  const syncDb = args.includes('--sync-db') || !args.includes('--dry-run');
-  const syncSheets = args.includes('--sync-sheets');
-  const syncMap = args.includes('--sync-map') || true;
+  const plan = createListingIngestPlan(args);
+  const { syncDb, syncSheets, syncMap } = plan;
+  const failedStages = [];
+  const recordStageFailure = (stage, error) => {
+    failedStages.push(stage);
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn(`[ingest] ${stage} failed: ${message}`);
+  };
 
   console.log('\n╔════════════════════════════════════════════════════════════════╗');
   console.log('║        SIERRA ESTATES — UNIFIED LISTINGS INGESTION ENGINE     ║');
   console.log('╚════════════════════════════════════════════════════════════════╝');
   console.log(`Timestamp: ${new Date().toISOString()}`);
-  console.log(`Target Backend: Supabase Postgres (${SB_URL || 'Configured'})`);
+  console.log(
+    plan.dryRun
+      ? 'Execution mode: local-only dry run'
+      : `Target Backend: Supabase Postgres (${SB_URL || 'Configured'})`,
+  );
   console.log(`Sync DB: ${syncDb} | Sync Map: ${syncMap} | Sync Sheets: ${syncSheets}\n`);
 
   // Step 1: Check USB Cable Connection
-  process.stdout.write('🔍 Checking S24 Ultra USB cable status... ');
-  const phoneStatus = await checkPhoneUsbCable();
-  if (phoneStatus.connected) {
-    console.log('📱 Connected! Initiating automatic chat and media pull...');
-    try {
-      execSync(`pwsh -NoProfile -ExecutionPolicy Bypass -File "${path.join(ROOT, 'scripts', 'pull-s24-whatsapp.ps1')}"`, {
-        stdio: 'inherit',
-        timeout: 60000,
-      });
-    } catch (e) {
-      console.warn(`[ingest] Warning during phone pull: ${e.message}`);
+  if (plan.checkPhone) {
+    process.stdout.write('🔍 Checking S24 Ultra USB cable status... ');
+    const phoneStatus = await checkPhoneUsbCable();
+    if (phoneStatus.connected) {
+      console.log('📱 Connected! Initiating automatic chat and media pull...');
+      try {
+        execSync(`pwsh -NoProfile -ExecutionPolicy Bypass -File "${path.join(ROOT, 'scripts', 'pull-s24-whatsapp.ps1')}"`, {
+          stdio: 'inherit',
+          timeout: 60000,
+        });
+      } catch (e) {
+        recordStageFailure('phone pull', e);
+      }
+    } else {
+      console.log('ℹ️  No active USB cable detected. Scanning local staging directory.');
     }
   } else {
-    console.log('ℹ️  No active USB cable detected. Scanning local staging directory.');
+    console.log('Dry-run: skipping phone checks and device pulls.');
   }
 
   // Step 1b: Live Mobile WhatsApp Multi-Session CDP Scrape (line-1, line-2, line-3, line-6)
   const cdpScrapeScript = path.join(ROOT, 'scripts', 'scrape-sierra-community-cdp.mjs');
-  if (fs.existsSync(cdpScrapeScript) && !args.includes('--skip-live-scrape')) {
+  if (fs.existsSync(cdpScrapeScript) && plan.liveScrape) {
     console.log('\n📲 Scraping live mobile WhatsApp sessions (line-1, line-2, line-3, line-6)...');
     try {
       execSync(`node "${cdpScrapeScript}"`, { stdio: 'inherit', timeout: 180000 });
     } catch (e) {
-      console.warn(`[ingest] Live mobile scrape notice: ${e.message}`);
+    recordStageFailure('live scrape', e);
     }
   }
 
@@ -117,12 +134,12 @@ async function runImport() {
 
   // Step 2b: Consolidate Scraped Mobile Owners, Brokers, DMs & Requests into Inventory
   const scrapedSyncScript = path.join(ROOT, 'scripts', 'sync-scraped-owners-brokers.mjs');
-  if (fs.existsSync(scrapedSyncScript)) {
+  if (fs.existsSync(scrapedSyncScript) && plan.syncScraped) {
     console.log('\n🔄 Consolidating & upserting all scraped mobile units into Supabase & Master Sheets batch...');
     try {
       execSync(`node "${scrapedSyncScript}"`, { stdio: 'inherit', timeout: 180000 });
     } catch (err) {
-      console.warn(`[ingest] Scraped owners/brokers sync notice: ${err.message}`);
+      recordStageFailure('scraped-owner sync', err);
     }
   }
 
@@ -134,7 +151,7 @@ async function runImport() {
       try {
         execSync(`node "${mapScript}"`, { stdio: 'inherit', timeout: 30000 });
       } catch (err) {
-        console.warn(`[ingest] Map sync notice: ${err.message}`);
+        recordStageFailure('map sync', err);
       }
     }
   }
@@ -147,13 +164,15 @@ async function runImport() {
       try {
         execSync(`node "${sheetScript}" --direction=db-to-sheet`, { stdio: 'inherit', timeout: 60000 });
       } catch (err) {
-        console.warn(`[ingest] Google Sheet sync notice: ${err.message}`);
+        recordStageFailure('Sheets sync', err);
       }
     }
   }
 
   console.log('\n════════════════════════════════════════════════════════════════');
-  console.log('✅ Ingestion pipeline complete! All units synced & ready.');
+  const completion = summarizeListingIngestCompletion(plan, failedStages);
+  console.log(completion.message);
+  if (!completion.success) process.exitCode = completion.exitCode;
   console.log('════════════════════════════════════════════════════════════════\n');
 }
 

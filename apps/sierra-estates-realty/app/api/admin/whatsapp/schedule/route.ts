@@ -75,12 +75,23 @@ export async function POST(req: NextRequest) {
 
     const jobIds: string[] = [];
     let skippedOptOut = 0;
+    const eligibleRecipients: typeof recipients = [];
     for (const recipient of recipients) {
       const gate = await gateOutbound(recipient.phone);
       if (!gate.allowed) {
-        skippedOptOut++;
-        continue;
+        if (gate.reason === 'blocked_opt_out') {
+          skippedOptOut++;
+          continue;
+        }
+        return NextResponse.json(
+          { success: false, error: gate.reason || 'outbound_gate_unavailable' },
+          { status: gate.reason === 'opt_out_check_unavailable' ? 503 : 400 },
+        );
       }
+      eligibleRecipients.push(recipient);
+    }
+
+    for (const recipient of eligibleRecipients) {
       // Personalize message body if recipient name is provided and placeholder exists
       let personalizedBody = msgBody;
       if (recipient.name) {

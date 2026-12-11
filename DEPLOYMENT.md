@@ -16,6 +16,7 @@ This document is the **single source of truth** for all deployment, operations, 
 |---|---|---|---|---|
 | **Client Luxury Portal** | `https://sierra-estates.net` | `sierra-estates` (unified) | Next.js 16.4 (App Router) via OpenNext | Green CI `workflow_run` / manual dispatch → `deploy-cloudflare.yml` |
 | **Admin Intelligence OS** | `https://admin.sierra-estates.net` | `sierra-estates` (unified, host rewrite to `/admin` + Zero Trust Access) | Next.js 16.4 (App Router) via OpenNext | Same workflow — single worker, no separate deploy |
+| **Projects Agent (imported, not production-ready)** | `apps/projects-agent` — no production URL | Not configured; no additional worker | Next.js + Eve; auth/runtime still expects Vercel environment values | No deployment until adapted to the unified Cloudflare Worker |
 | **Static Portal (Fallback)** | `deploy/` directory — **hosting pending a Lane A decision** (config prepared: `deploy/wrangler.jsonc` + `deploy/_headers`; unified worker creation is locked by design) | not yet deployed | Workers Static Assets (prepared) | Manual / future Lane A wiring |
 | **Authoritative Database** | Supabase Postgres | `gaxfqcietzoonlmatiot.supabase.co` | PostgreSQL 15 + pgvector | Supabase CLI & `scripts/apply-supabase-schema.mjs` (27 migrations) |
 | **WhatsApp RAG Gateway** | OpenWA 8-Line Pool (`:2785`) | Container / Cloudflare Tunnel | Node.js OpenWA | `infra/docker-compose.rag-station.yml` |

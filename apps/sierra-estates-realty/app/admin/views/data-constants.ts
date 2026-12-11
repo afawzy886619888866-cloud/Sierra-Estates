@@ -17,6 +17,7 @@ export const LANG: Record<string, Record<string, string>> = {
     access_approvals:'Access Approvals',
     listings:'Listings Hub', curator:'The Curator', scribe:'The Scribe',
     closer:'Stage-9 Closer', reports:'Reports', intelligence:'Fleet Intelligence', settings:'System Config',
+    commission_report:'Commission & Owners',
     main:'Main', operations:'Operations', analytics:'Analytics', system:'System',
     collapse:'Collapse', livesite:'Live Site', theme:'Theme', lang:'Language',
     addLead:'+ Add Lead', exportCSV:'Export CSV', importCSV:'Import CSV',
@@ -56,6 +57,7 @@ export const LANG: Record<string, Record<string, string>> = {
     access_approvals:'طلبات الوصول',
     listings:'قاعدة العقارات', curator:'المنظم · Curate', scribe:'الكاتب · Scribe',
     closer:'المغلق · المرحلة 9', reports:'التقارير التحليلية', intelligence:'ذكاء أسطول الوكلاء', settings:'الإعدادات',
+    commission_report:'تقرير العمولات والملاك',
     memory_brain:'الذاكرة المركزية وDeepSeek',
     main:'رئيسي', operations:'العمليات', analytics:'التحليلات', system:'النظام',
     collapse:'طي القائمة', livesite:'الموقع المباشر', theme:'المظهر', lang:'اللغة',
@@ -151,6 +153,8 @@ export interface NavItem {
   section: string;
   badge?: string;
   badgeCls?: string;
+  /** When set, the entry is a real page: the sidebar links to it instead of switching tabs. */
+  href?: string;
 }
 
 export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
@@ -204,6 +208,17 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
       badge: 'Live',
       badgeCls: 'nb-green',
+    },
+    // 3c. Commission & owners — the read-only report page at
+    // /admin/reports/commission. It is a real route, not a console tab, so the
+    // sidebar links to it (NavItem.href). Gated by
+    // NAV_REQUIRED_PERMISSIONS.commission_report = ['leads:read:all'].
+    {
+      id: 'commission_report',
+      href: '/admin/reports/commission',
+      label: T('commission_report'),
+      icon: '📊',
+      section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
     },
     // 4. WhatsApp Command & Outreach (Multi-Host Runner, 24h Scheduler, Chat Harvester)
     {

@@ -1,0 +1,13 @@
+# engines/ — Sierra Estates Python engine dependencies
+# Install on the app host:  pip install -r engines/requirements.txt
+# (playwright browsers:  playwright install chromium)
+
+python-dotenv>=1.0.1
+requests>=2.32.0
+beautifulsoup4>=4.12.0
+lxml>=5.2.0
+playwright>=1.48.0
+playwright-stealth>=1.0.6
+
+# dev / tests
+pytest>=8.3.0

@@ -29,7 +29,45 @@ jobs:
         with:
           submodules: false
 
+      # The compare API is not available on private repos without GHAS
+      # (403 Forbidden even for admins); probe it so the job can skip
+      # gracefully instead of failing on every dependency-change PR.
+      # Dependabot alerts remain the active vulnerability layer either way.
+      - name: Probe dependency-graph compare API availability
+        id: probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          BASE="$PR_BASE"; [ -z "$BASE" ] && BASE="$BEFORE_SHA"
+          HEAD="$PR_HEAD"; [ -z "$HEAD" ] && HEAD="$HEAD_SHA"
+          if [ -z "$BASE" ] || [ -z "$HEAD" ]; then
+            # Manual dispatch without a diff range: keep legacy behavior (run the action).
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/dependency-graph/compare/$BASE...$HEAD")
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          if [ "$CODE" = "200" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Note unavailable dependency graph
+        if: steps.probe.outputs.available != 'true'
+        run: |
+          echo "::notice::Dependency-graph compare API unavailable (HTTP ${{ steps.probe.outputs.code }}) on this plan — dependency review skipped. Vulnerability gates remain enforced by Dependabot alerts."
+
       - name: Dependency Review
+        if: steps.probe.outputs.available == 'true'
         uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high

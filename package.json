@@ -83,18 +83,18 @@
     "fleet:run-all": "pnpm openclaw:task \"ingest:sample\" && pnpm sync-propertyfinder && pnpm vertex-agent && pnpm run-harness && pnpm check-thresholds"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^0.133.0",
-    "eslint": "^10",
+    "@anthropic-ai/sdk": "^1.19.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-unused-imports": "^4.4.1",
     "tsx": "^4.23.15",
-    "turbo": "^2.3.3",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.74.0",
-    "vite": "^8.3.2",
-    "vitest": "^5.0.1"
+    "turbo": "^2.11.14",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@cloudflare/computer": "^0.11.4",
+    "@cloudflare/computer": "^0.11.5",
     "@earendil-works/chord": "^1.5.2",
     "@earendil-works/pi-ai": "^1.5.2",
     "@earendil-works/pi-durable": "^1.5.2",
@@ -115,12 +115,12 @@
       "uuid@11.0.0": "11.1.1",
       "handlebars": "^4.7.10",
       "follow-redirects": ">=1.16.2",
-      "dompurify": ">=3.4.17",
+      "dompurify": ">=3.4.18",
       "ip-address": ">=10.7.4",
       "zod@>=4.0.0-alpha.0 <4.6.6": "4.6.7",
       "body-parser": ">=2.4.0",
       "undici": ">=7.30.1",
-      "next": "16.4.5",
+      "next": "16.5.0",
       "js-yaml": ">=4.3.2",
       "deepmerge-ts": ">=8.0.0",
       "deepmerge": ">=2.1.1",
@@ -144,7 +144,7 @@
       "react-dom": "19.3.1"
     },
     "patchedDependencies": {
-      "@opennextjs/cloudflare@1.20.17": "patches/@opennextjs__cloudflare@1.20.17.patch"
+      "@opennextjs/cloudflare@1.20.20": "patches/@opennextjs__cloudflare@1.20.20.patch"
     }
   }
 }

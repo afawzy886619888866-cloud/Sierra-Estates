@@ -67,6 +67,10 @@ export const NAV_REQUIRED_PERMISSIONS: Readonly<Record<string, readonly string[]
   scribe: ['inventory:write'],
   closer: ['leads:write:all', 'leads:write:assigned'],
   contracts: ['leads:write:all'],
+  // Read-only commission & owner report (/admin/reports/commission). Anyone who
+  // can read the whole pipeline may open it; partners and scoped inventory
+  // agents are excluded by their own allow-lists above.
+  commission_report: ['leads:read:all'],
 
   // System
   health: ['automation:read'],

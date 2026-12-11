@@ -3,6 +3,7 @@ import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { getRecord, listRecords, upsertRecord } from '@sierra-estates/db';
 import { appendSheetRow, ensureSheetTab, updateSheetRowByKey } from '@/lib/services/GoogleSheetsV4Service';
 import { logger } from '@/lib/logger';
+import { recordActivity } from '@/lib/server/activity-journal';
 
 /**
  * OWNERS DM MIRROR API
@@ -234,6 +235,21 @@ export async function POST(request: NextRequest) {
       results.errors.push(`Owners Master append: ${(error as Error).message}`);
     }
   }
+
+  await recordActivity({
+    kind: 'inventory',
+    channel: 'sheet',
+    actor: 'owners-dm',
+    entity: 'owners',
+    summary: `Owners-DM report applied: ${results.ownersUpserted} owners upserted, ${results.sheetRowsUpdated} sheet rows updated, ${results.sheetRowsAppended} appended, ${results.errors.length} errors`,
+    details: {
+      ownersUpserted: results.ownersUpserted,
+      sheetRowsUpdated: results.sheetRowsUpdated,
+      sheetRowsAppended: results.sheetRowsAppended,
+      errorCount: results.errors.length,
+    },
+    source: 'api/admin/owners-dm',
+  });
 
   return NextResponse.json({
     ok: results.errors.length === 0,
