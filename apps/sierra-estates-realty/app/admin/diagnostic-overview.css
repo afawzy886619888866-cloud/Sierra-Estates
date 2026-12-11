@@ -1242,7 +1242,12 @@
   overflow: hidden;
 }
 .dg-info-body {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 190px);
+  /* One column, always. The card is ~370px wide at a 1280 desktop (242px
+     sidebar, 1.85fr of a five-column row), so a second 190px status column
+     never fits: with the two-column grid the key/value rows ran underneath the
+     status block. Stacking is what the 860px breakpoint already did; do it at
+     every width so the layout cannot depend on how wide the row happens to be. */
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 .dg-info-main {
@@ -1253,6 +1258,9 @@
   max-width: 100%;
   text-align: center;
   overflow-wrap: anywhere;
+  border-inline-start: none;
+  border-top: 1px dashed var(--dg-line);
+  padding-top: 14px;
 }
 
 @media (prefers-reduced-motion: reduce) {
