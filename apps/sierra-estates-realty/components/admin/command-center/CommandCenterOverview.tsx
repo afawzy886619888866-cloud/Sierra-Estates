@@ -24,6 +24,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { CONSOLE_NAV } from '../console-nav';
 import {
   Activity,
@@ -57,6 +58,7 @@ import {
   formatNumber,
   useAdminApi,
 } from '@/components/admin/command-center/ui';
+import SystemPulseCard from './SystemPulseCard';
 
 interface OverviewKpis {
   totalDealsValue: number;
@@ -339,6 +341,8 @@ const NAV = CONSOLE_NAV.map((item) => ({ ...item, icon: NAV_ICONS[item.key] }));
 /* ── component ───────────────────────────────────────────────────────────── */
 
 export default function CommandCenterOverview() {
+
+  const pathname = usePathname();
   const { data, loading, error, unauthorized, reload } = useAdminApi<OverviewData>(
     '/api/admin/overview',
   );
@@ -413,7 +417,7 @@ export default function CommandCenterOverview() {
             <Link
               key={item.href}
               href={item.href}
-              className={`dg-nav-item${item.href === '/admin' ? ' active' : ''}`}
+              className={`dg-nav-item${pathname === item.href ? ' active' : ''}`}
             >
               {item.icon}
               <span>{item.labels[lang]}</span>
@@ -661,6 +665,9 @@ export default function CommandCenterOverview() {
                 </span>
               </Link>
             </section>
+
+            {/* ── SYSTEM PULSE · the local bridge (PC heartbeat) ───────── */}
+            <SystemPulseCard lang={lang} />
 
             {/* ── ROW 2 · pipeline / leads / inventory detail cards ────── */}
             <section className="dg-row2">

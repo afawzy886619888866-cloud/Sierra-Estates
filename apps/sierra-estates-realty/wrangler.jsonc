@@ -13,6 +13,11 @@
   // Enables per-version preview URLs (wrangler versions upload) without
   // changing production traffic.
   "preview_urls": true,
+  "ai": {
+    // Workers AI: free tier, 10,000 Neurons/day, no API key. Accessed in code
+    // through getCloudflareContext().env.AI (lib/server/cloudflare-ai.ts).
+    "binding": "AI"
+  },
   "upload_source_maps": false,
   "assets": {
     "directory": ".open-next/assets",

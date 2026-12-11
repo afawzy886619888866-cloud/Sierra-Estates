@@ -372,46 +372,11 @@ async function initSession(sessionId) {
         '--allow-running-insecure-content',
         '--keep-alive-for-test'
       ],
-      qrCallback: async (qrCode, asciiQR, urlCode) => {
-        if (s.status === 'READY' && s.engineLoaded && s.phone) return;
-        s.status = 'AWAITING_QR';
-        s.qrAscii = asciiQR;
-        try {
-          if (QRCode) {
-            s.qrDataUrl = await QRCode.toDataURL(qrCode, { scale: 6, margin: 2 });
-            const pngBuf = await QRCode.toBuffer(qrCode, { scale: 6, margin: 2 });
-            fs.writeFileSync(path.join(__dirname, `qr_${sessionId}.png`), pngBuf);
-          } else {
-            s.qrDataUrl = qrCode.startsWith('data:') ? qrCode : null;
-          }
-        } catch (_) {
-          s.qrDataUrl = qrCode.startsWith('data:') ? qrCode : null;
-        }
-
-        console.log(`\n══════════════════════════════════════════════════════════`);
-        console.log(`  [${sessionId}] QR Code Ready! Scan with phone on line ${sessionId}:`);
-        console.log(`══════════════════════════════════════════════════════════`);
-        try {
-          if (qrcodeTerminal) {
-            qrcodeTerminal.generate(qrCode, { small: true });
-          }
-        } catch (_) {}
-        console.log(`Or view live in browser: http://localhost:${PORT}\n`);
-      },
-      statusFind: (statusSession) => {
-        console.log(`[${sessionId}] Status update: ${statusSession}`);
-        if (statusSession === 'isLogged' || statusSession === 'chatsAvailable') {
-          s.status = 'READY';
-          s.qrDataUrl = null;
-          s.qrAscii = null;
-        } else if (statusSession === 'notLogged') {
-          if (!(s.status === 'READY' && s.engineLoaded && s.phone)) {
-            s.status = 'AWAITING_QR';
-          }
-        } else if (statusSession === 'qrReadSuccess') {
-          s.status = 'AUTHENTICATING';
-        }
-      }
+      // NOTE: qrCallback and statusFind are v4-only options. @open-wa/wa-automate
+      // 5.15.1 does not implement them and its config schema drops unknown keys
+      // silently, so they never fired here. The QR is delivered through the CLI
+      // output sink installed in ensureCliSink(), and line state through
+      // client.onStateChanged() below.
     });
 
     s.client = client;
@@ -3694,6 +3659,36 @@ function renderDashboardHtml() {
       }
     }
 
+    // Turns the engine's raw error into one sentence an operator can act on,
+    // so the page explains itself without a curl.
+    function whyDown(err) {
+      const e = String(err || '');
+      if (/Cannot find module/i.test(e)) {
+        return 'A dependency is missing. Run: npm ci  (in apps/agents/whatsapp-multi-session), then restart the gateway.';
+      }
+      if (/Could not find (expected )?browser|Failed to launch the browser process/i.test(e)) {
+        return 'No usable Chrome. Install Chrome, or set CHROME_BIN to chrome.exe, then restart the line.';
+      }
+      if (/Target closed|Protocol error|browser has disconnected/i.test(e)) {
+        return 'The browser crashed or was closed. Press Restart on this line.';
+      }
+      if (/SingletonLock|EBUSY|EPERM|profile/i.test(e)) {
+        return 'The session profile is locked by another process. Close every chrome.exe and press Restart.';
+      }
+      if (/Timeout|timed out/i.test(e)) {
+        return 'The engine did not answer in time. Press Restart; if it repeats, run the doctor.';
+      }
+      return '';
+    }
+
+    function escapeHtml(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function renderSessions(list) {
       const grid = document.getElementById('sessions-grid');
       let readyCount = 0;
@@ -3708,6 +3703,7 @@ function renderDashboardHtml() {
         if (s.status === 'ready') { badgeClass = 'badge-ready'; badgeText = 'READY'; }
         else if (s.status === 'scan_qr' || s.hasQr) { badgeClass = 'badge-qr'; badgeText = 'SCAN QR'; }
         else if (s.status === 'starting' || s.status === 'initializing') { badgeClass = 'badge-starting'; badgeText = 'STARTING'; }
+        else if (s.status === 'error') { badgeClass = 'badge-disconnected'; badgeText = 'ERROR'; }
 
         let bodyContent = '';
         if (s.status === 'ready') {
@@ -3724,12 +3720,23 @@ function renderDashboardHtml() {
             <img class="qr-img" src="/api/sessions/\${s.id}" onerror="this.src=''" id="qr-\${s.id}" />
             <div class="qr-hint">Scan with WhatsApp on SIM \${s.name}</div>
           \`;
+        } else if (s.error) {
+          // Never hide the engine error behind a generic spinner again: the card
+          // shows the actual message the worker recorded in s.error.
+          bodyContent = \`
+            <div style="text-align:center; color: var(--text-muted); font-size: 13px;">
+              <div style="font-size: 32px; margin-bottom: 8px;">⚠️</div>
+              <div style="color: #f87171; font-weight: 600; margin-bottom: 6px; word-break: break-word;">\${escapeHtml(s.error)}</div>
+              \${whyDown(s.error) ? \`<div style="font-size: 12px; color: #fbbf24; margin-bottom: 6px; line-height: 1.4;">\${escapeHtml(whyDown(s.error))}</div>\` : ''}
+              <div style="font-size: 11px; color: #64748b;">status: \${escapeHtml(s.status)}</div>
+            </div>
+          \`;
         } else {
           bodyContent = \`
             <div style="text-align:center; color: var(--text-muted); font-size: 13px;">
               <div style="font-size: 32px; margin-bottom: 8px;">⏳</div>
               <div>Starting browser engine...</div>
-              <div style="font-size: 11px; margin-top: 4px; color: #64748b;">(Staggered launch)</div>
+              <div style="font-size: 11px; margin-top: 4px; color: #64748b;">status: \${escapeHtml(s.status)} — (Staggered launch)</div>
             </div>
           \`;
         }

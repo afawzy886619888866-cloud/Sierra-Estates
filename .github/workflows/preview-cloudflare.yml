@@ -14,6 +14,7 @@ on:
   push:
     branches:
       - 'feat/atlas-map-page'
+      - 'feat/workers-ai-binding'
 
 permissions:
   contents: read
@@ -67,6 +68,9 @@ jobs:
           NEXT_PUBLIC_SITE_URL: https://sierra-estates.net
           NEXT_PUBLIC_CLIENT_URL: ${{ vars.NEXT_PUBLIC_CLIENT_URL }}
           NEXT_PUBLIC_ADMIN_URL: ${{ vars.NEXT_PUBLIC_ADMIN_URL }}
+          # Public Supabase config comes from the resolve step above via GITHUB_ENV.
+          # Runtime secrets (service role, session signing) are inherited from the
+          # deployed Worker by `wrangler versions upload`; nothing new is stored here.
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
           # Preview-only public config: the same two values production inlines.
           # Runtime secrets (service role, session signing) are inherited from the
@@ -79,6 +83,18 @@ jobs:
           pnpm exec next build --webpack
           npx opennextjs-cloudflare build --skipNextBuild --minify
           find .open-next -name '*.map' -delete
+
+      # The resolver cannot see what Next inlines, so fail here rather than upload a
+      # preview whose auth calls a host that does not exist.
+      - name: Guard - no placeholder Supabase host in the build output
+        working-directory: apps/sierra-estates-realty
+        run: |
+          set -euo pipefail
+          if grep -rl 'YOUR_PROJECT' .open-next .next 2>/dev/null | head -1 | grep -q .; then
+            echo "::error::The build inlined the YOUR_PROJECT placeholder; the preview cannot reach Supabase."
+            exit 1
+          fi
+          echo "Build output carries no placeholder Supabase host."
 
       - name: Upload preview version (no traffic change)
         id: upload
