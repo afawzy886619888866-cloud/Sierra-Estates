@@ -15,6 +15,7 @@
  * falls back to the curated list, marked as such.
  */
 import { getSupabase } from '@sierra-estates/db';
+import { comparePriority, priorityTier, type PriorityTier } from '@/lib/inventory/priority';
 
 export interface AtlasLiveUnit {
   code: string;
@@ -25,6 +26,7 @@ export interface AtlasLiveUnit {
   bedrooms: number | null;
   hasPhoto: boolean;
   image: string | null;
+  tier: PriorityTier;
 }
 
 export interface AtlasLiveCompound {
@@ -38,6 +40,10 @@ export interface AtlasLiveCompound {
   maxPrice: number;
   avgPrice: number;
   withPhotos: number;
+  /** Units per display tier: 1 owners-available, 2 premium brokers, 3 rest, 4 unavailable. */
+  tiers: Record<PriorityTier, number>;
+  /** Best (lowest) tier present, used to order the compound list. */
+  priority: PriorityTier;
   samples: AtlasLiveUnit[];
 }
 
@@ -66,7 +72,7 @@ export async function loadAtlasInventory(): Promise<AtlasLiveData | null> {
     for (let from = 0; from < MAX_ROWS; from += PAGE) {
       const { data, error } = await supabase
         .from('listings')
-        .select('code,title,compound,location_area,city,deal_type,price,area_sqm,bedrooms,latitude,longitude,images,img,updated_at')
+        .select('code,title,compound,location_area,city,deal_type,price,area_sqm,bedrooms,latitude,longitude,images,img,updated_at,source_channel,tag,featured,owner_type,status,availability')
         .eq('status', 'active')
         .eq('publish_status', 'PUBLISHABLE')
         .order('updated_at', { ascending: false })
@@ -95,18 +101,46 @@ export async function loadAtlasInventory(): Promise<AtlasLiveData | null> {
       if (lat == null || lng == null) continue;
       const rent = list.filter((r) => r.deal_type === 'rent').length;
       const withPhotos = list.filter((r) => (r.images?.length ?? 0) > 0 || r.img).length;
-      const samples = list
-        .filter((r) => (r.images?.length ?? 0) > 0 || r.img)
-        .slice(0, 4)
-        .map((r) => ({
-          code: r.code || '',
-          title: r.title || null,
-          price: Number(r.price) || 0,
-          dealType: r.deal_type || '',
-          areaSqm: r.area_sqm ? Number(r.area_sqm) : null,
-          bedrooms: r.bedrooms ?? null,
-          hasPhoto: true,
-          image: r.img || r.images?.[0] || null,
+
+      // Display priority (owner's instruction, 11 Dec 2026): owners with
+      // available units, then premium brokers, then the rest. Samples are the
+      // top rows under that order — photographed ones lead inside a tier, but
+      // an unphotographed unit still shows rather than leaving the panel empty.
+      const classified = list.map((r) => {
+        const hasPhoto = (r.images?.length ?? 0) > 0 || Boolean(r.img);
+        const tier = priorityTier({
+          tag: r.tag,
+          featured: r.featured,
+          status: r.status,
+          availability: r.availability,
+          published: true,
+          ownerType: r.owner_type,
+          sourceChannel: r.source_channel,
+        });
+        return { row: r, tier, hasPhoto, price: Number(r.price) || 0 };
+      });
+
+      const tiers: Record<PriorityTier, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      for (const c of classified) tiers[c.tier] += 1;
+
+      const samples = [...classified]
+        .sort((a, b) =>
+          comparePriority(
+            { tier: a.tier, hasPhoto: a.hasPhoto, price: a.price, code: a.row.code },
+            { tier: b.tier, hasPhoto: b.hasPhoto, price: b.price, code: b.row.code }
+          )
+        )
+        .slice(0, 5)
+        .map((c) => ({
+          code: c.row.code || '',
+          title: c.row.title || null,
+          price: c.price,
+          dealType: c.row.deal_type || '',
+          areaSqm: c.row.area_sqm ? Number(c.row.area_sqm) : null,
+          bedrooms: c.row.bedrooms ?? null,
+          hasPhoto: c.hasPhoto,
+          image: c.row.img || c.row.images?.[0] || null,
+          tier: c.tier,
         }));
       compounds.push({
         name: (list[0].compound || list[0].location_area || '').trim(),
@@ -119,11 +153,18 @@ export async function loadAtlasInventory(): Promise<AtlasLiveData | null> {
         maxPrice: prices.length ? Math.max(...prices) : 0,
         avgPrice: prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length) : 0,
         withPhotos,
+        tiers,
+        priority: (Math.min(...classified.map((c) => c.tier)) as PriorityTier) || 3,
         samples,
       });
     }
 
-    compounds.sort((a, b) => b.units - a.units);
+    // Compounds whose stock is mostly owner-supplied and available lead.
+    compounds.sort((a, b) => {
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      if (a.tiers[1] !== b.tiers[1]) return b.tiers[1] - a.tiers[1];
+      return b.units - a.units;
+    });
     return {
       generatedAt: new Date().toISOString(),
       totalUnits: compounds.reduce((sum, c) => sum + c.units, 0),

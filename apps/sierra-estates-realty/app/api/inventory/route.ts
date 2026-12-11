@@ -35,6 +35,7 @@ import { resolveLocation } from "@/lib/inventory/gazetteer";
 import { hasPendingPhoto } from "@/lib/inventory/normalize";
 import { getSupabase } from "@sierra-estates/db";
 import { scrubOwnerContactText } from "@/lib/server/owner-privacy";
+import { comparePriority, priorityTier } from "@/lib/inventory/priority";
 import { getCompoundGisData } from "@/lib/gis/compound-polygons";
 import type { InventoryResponse, InventoryUnit } from "@/lib/inventory/types";
 import { verifyRequest, verifyInventoryAgentOrAdmin, unauthorizedResponse } from '@/lib/server/auth-guard';
@@ -336,6 +337,14 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
         compound: label,
         mode,
         segment: deriveSegment(listing.source_channel, mode),
+        tier: priorityTier({
+          segment: deriveSegment(listing.source_channel, mode),
+          tag: listing.tag,
+          featured: listing.featured,
+          status: listing.status,
+          published: true,
+          sourceChannel: listing.source_channel,
+        }),
         status: "available",
         statusLabel: "Available",
         location: label,
@@ -370,18 +379,10 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
       };
     });
 
-    // Priority Ranking: Real photo listings always rank first across map & catalogs
-    units.sort((a, b) => {
-      const aPhoto = a.hasPhoto ? 1 : 0;
-      const bPhoto = b.hasPhoto ? 1 : 0;
-      if (aPhoto !== bPhoto) return bPhoto - aPhoto;
-      const aFeat = a.featured ? 1 : 0;
-      const bFeat = b.featured ? 1 : 0;
-      if (aFeat !== bFeat) return bFeat - aFeat;
-      const aAi = typeof a.aiScore === 'number' ? a.aiScore : 0;
-      const bAi = typeof b.aiScore === 'number' ? b.aiScore : 0;
-      return bAi - aAi;
-    });
+    // DISPLAY PRIORITY (owner's instruction, 11 Dec 2026): owners with
+    // available units first, then premium brokers, then the rest. Within a
+    // tier, photographed rows lead. Nothing is filtered out.
+    units.sort(comparePriority);
 
     if (units.length) {
       const res: InventoryResponse = {
@@ -542,15 +543,10 @@ export async function GET(request: Request) {
     }
   }
 
-  // Prioritize units that have real photos so they appear first across the system
-  deduplicatedUnits.sort((a, b) => {
-    const aPhoto = a.hasPhoto ? 1 : 0;
-    const bPhoto = b.hasPhoto ? 1 : 0;
-    if (bPhoto !== aPhoto) {
-      return bPhoto - aPhoto;
-    }
-    return (b.price || 0) - (a.price || 0);
-  });
+  // DISPLAY PRIORITY (owner's instruction, 11 Dec 2026): the same ordering the
+  // map panel uses — owners with available units, premium brokers, then the
+  // rest — applied to the list every consumer of this endpoint reads.
+  deduplicatedUnits.sort(comparePriority);
 
   // Calculate unphotographed / sheet units counts per compound
   const compoundSheetCounts: Record<string, number> = {};

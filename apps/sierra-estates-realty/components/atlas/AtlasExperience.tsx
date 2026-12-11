@@ -34,10 +34,20 @@ export default function AtlasExperience({ view }: { view: AtlasView }) {
     if (params.get('theme') === 'dark') setTheme('dark');
   }, []);
 
-  const withStock = useMemo(
-    () => view.pins.filter((p) => p.units > 0).sort((a, b) => b.units - a.units),
+  // Owner's display order (11 Dec 2026): owners with available units first,
+  // then premium brokers, then the rest, and only then the compounds with no
+  // available stock. Everything stays in the list.
+  const ordered = useMemo(
+    () =>
+      [...view.pins].sort((a, b) => {
+        if (a.priority !== b.priority) return a.priority - b.priority;
+        if (a.tiers[1] !== b.tiers[1]) return b.tiers[1] - a.tiers[1];
+        if (a.units !== b.units) return b.units - a.units;
+        return a.nameEn.localeCompare(b.nameEn);
+      }),
     [view.pins]
   );
+  const withStock = ordered;
 
   // Open on a real compound rather than the city-wide "New Cairo" bucket, so
   // the first thing the panel says is about a place, not an aggregate.
@@ -159,6 +169,14 @@ export default function AtlasExperience({ view }: { view: AtlasView }) {
                         <dt>بالفوتوغرافيا</dt>
                         <dd>{active.withPhotos.toLocaleString('en-US')}</dd>
                       </div>
+                      <div>
+                        <dt>الترتيب</dt>
+                        <dd>
+                          {active.tiers[1].toLocaleString('en-US')} ملاك متاح ·{' '}
+                          {active.tiers[2].toLocaleString('en-US')} بروكرز مميزين ·{' '}
+                          {(active.tiers[3] + active.tiers[4]).toLocaleString('en-US')} الباقي
+                        </dd>
+                      </div>
                     </>
                   ) : null}
                 </dl>
@@ -166,7 +184,10 @@ export default function AtlasExperience({ view }: { view: AtlasView }) {
                   <ul className="atlas-list">
                     {active.samples.map((u) => (
                       <li key={u.code} className="atlas-unit">
-                        <span title={u.code}>{u.code}</span>
+                        <span title={u.code}>
+                          <i className={`atlas-tier atlas-tier--${u.tier}`} aria-hidden />
+                          {u.code}
+                        </span>
                         <b>{u.price > 0 ? money(u.price) : 'بالسؤال'}</b>
                       </li>
                     ))}
@@ -187,7 +208,7 @@ export default function AtlasExperience({ view }: { view: AtlasView }) {
                 <h2 className="atlas-panel__name">مرّر على أي كومباوند</h2>
                 <p className="atlas-panel__en">Hover a compound to light it and its zone</p>
                 <ul className="atlas-list">
-                  {withStock.slice(0, 40).map((c) => (
+                  {withStock.map((c) => (
                     <li key={c.code}>
                       <button type="button" onClick={() => setSelected(c.code)}>
                         <span>{c.nameAr}</span>

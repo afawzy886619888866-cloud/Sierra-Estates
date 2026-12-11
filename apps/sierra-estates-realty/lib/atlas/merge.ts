@@ -27,6 +27,8 @@ export interface AtlasPin {
   maxPrice: number;
   avgPrice: number;
   withPhotos: number;
+  tiers: Record<1 | 2 | 3 | 4, number>;
+  priority: 1 | 2 | 3 | 4;
   confidence: Confidence;
   kind: 'compound' | 'zone' | 'city';
   noteEn?: string;
@@ -117,6 +119,8 @@ export function buildAtlasView(live: AtlasLiveData | null): AtlasView {
       maxPrice: l.maxPrice,
       avgPrice: l.avgPrice,
       withPhotos: l.withPhotos,
+      tiers: l.tiers,
+      priority: l.priority,
       confidence: match?.confidence || 'medium',
       kind: match?.kind || 'compound',
       noteEn: match?.noteEn,
@@ -148,6 +152,8 @@ export function buildAtlasView(live: AtlasLiveData | null): AtlasView {
       maxPrice: 0,
       avgPrice: 0,
       withPhotos: 0,
+      tiers: { 1: 0, 2: 0, 3: 0, 4: 0 },
+      priority: 4,
       confidence: c.confidence,
       kind: c.kind,
       noteEn: c.noteEn,

@@ -398,6 +398,21 @@
   color: var(--ink-soft);
 }
 
+.atlas-tier {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+  vertical-align: middle;
+}
+
+.atlas-tier--1 { background: var(--gold); }
+.atlas-tier--2 { background: #6b7c8f; }
+.atlas-tier--3 { background: #c2b49a; }
+.atlas-tier--4 { background: #d8d2c4; }
+
 .atlas-list li.atlas-unit b {
   flex: 0 0 auto;
   font-size: 11px;
