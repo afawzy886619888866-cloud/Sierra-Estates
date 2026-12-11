@@ -187,7 +187,7 @@ function convexHull(points: LatLng[]): LatLng[] {
 }
 
 /** Push a hull outward from its centre so neighbouring zones meet. */
-function expandHull(hull: LatLng[], factor = 1.16): LatLng[] {
+function expandHull(hull: LatLng[], factor = 1.07): LatLng[] {
   if (hull.length < 3) return hull;
   const cLat = hull.reduce((s, p) => s + p.lat, 0) / hull.length;
   const cLng = hull.reduce((s, p) => s + p.lng, 0) / hull.length;
@@ -440,11 +440,16 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
     zoneMembers.set(z.nameEn, entry);
   }
 
-  const zones: MasterplanZone[] = [...zoneMembers.entries()].map(([nameEn, entry]) => ({
-    nameEn,
-    nameAr: entry.nameAr,
-    points: expandHull(convexHull(entry.shapes)).map((p) => project(p.lat, p.lng)),
-  }));
+  // A zone needs at least three compounds to read as a body; with one or two
+  // the hull is a coarse triangle that looks like a drawing error, and the
+  // parcels' own dilation already joins them.
+  const zones: MasterplanZone[] = [...zoneMembers.entries()]
+    .filter(([, entry]) => entry.shapes.length >= 3)
+    .map(([nameEn, entry]) => ({
+      nameEn,
+      nameAr: entry.nameAr,
+      points: expandHull(convexHull(entry.shapes)).map((p) => project(p.lat, p.lng)),
+    }));
 
   const regions: MasterplanRegion[] = raw
     .map((r) => {

@@ -107,8 +107,11 @@
 }
 
 .mp-zone {
-  fill: #24395a;
-  opacity: 0.55;
+  fill: #1e3350;
+  stroke: #1e3350;
+  stroke-width: 22;
+  stroke-linejoin: round;
+  opacity: 0.92;
 }
 
 .mp-shape {
