@@ -283,18 +283,11 @@ const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypo
     waypoints: [[30.074, 31.418], [30.04, 31.452], [30.006, 31.49], [29.968, 31.522]],
   },
   {
-    id: 'sokhna-link',
-    nameEn: 'Sokhna Link',
-    nameAr: 'وصلة العين السخنة',
-    major: false,
-    waypoints: [[30.098, 31.512], [30.06, 31.55], [30.02, 31.6], [29.99, 31.64]],
-  },
-  {
     id: 'east-axis',
     nameEn: 'Eastern Axis',
     nameAr: 'المحور الشرقي',
     major: false,
-    waypoints: [[30.104, 31.322], [30.075, 31.39], [30.05, 31.46], [30.03, 31.53]],
+    waypoints: [[30.09, 31.36], [30.065, 31.42], [30.045, 31.47]],
   },
 ];
 

@@ -113,7 +113,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
                   d={road.path}
                   fill="none"
                   stroke="#E7D6AE"
-                  strokeWidth={road.major ? 22 : 13}
+                  strokeWidth={road.major ? 26 : 16}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   opacity="0.75"
@@ -122,7 +122,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
                   d={road.path}
                   fill="none"
                   stroke="#C9A84C"
-                  strokeWidth={road.major ? 9 : 5}
+                  strokeWidth={road.major ? 12 : 7}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -130,7 +130,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
                   d={road.path}
                   fill="none"
                   stroke="#F1E3C4"
-                  strokeWidth={road.major ? 2.4 : 1.4}
+                  strokeWidth={road.major ? 3 : 1.8}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   opacity="0.9"

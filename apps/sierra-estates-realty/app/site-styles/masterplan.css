@@ -107,9 +107,10 @@
 }
 
 .mp-fabric {
-  fill: #2b4767;
-  stroke: #2b4767;
-  stroke-width: 10;
+  /* Only a shade lighter than the parcels: land with depth, not a ring. */
+  fill: #203450;
+  stroke: #203450;
+  stroke-width: 12;
   stroke-linejoin: round;
 }
 
