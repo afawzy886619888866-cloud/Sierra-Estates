@@ -354,6 +354,7 @@ export default function CommandCenterOverview() {
   }, [reload]);
 
   const [lang, setLang] = useState<Lang>('en');
+
   const t = (key: StrKey): string => STR[lang][key];
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
 
