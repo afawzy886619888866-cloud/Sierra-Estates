@@ -5,16 +5,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { isAdminPortalRole } from '@/lib/types';
+import { sanitizeAdminRedirect } from '@/lib/utils/admin-redirect';
+import styles from './LoginForm.module.css';
 import '../admin-portal.css';
-
-export function sanitizeAdminRedirect(raw: string | null): string {
-  if (!raw) return '/admin';
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/admin/login')) {
-    return '/admin';
-  }
-  return trimmed;
-}
 
 interface LoginTranslations {
   brand: string;
@@ -59,16 +52,16 @@ const T_EN: LoginTranslations = {
   brand: 'SIERRA ESTATES 3.0',
   subhead: 'Executive Admin & Intelligence OS',
   authBadge: 'Supabase Auth Engine',
-  quickSignInTitle: '👑 Executive & Inventory Agent Access',
+  quickSignInTitle: 'Executive & Inventory Agent Access',
   quickSignInOwner: 'Ahmed Fawzy — Owner & CEO',
   quickSignInOwnerRole: 'OWNER & CEO',
   quickSignInAgent: 'Sierra Inventory Agent & AI Bots',
   quickSignInAgentRole: 'ADD & AVAILABILITY ONLY',
   quickSignInAgentScope: 'Add Listings · Online Sheet · Owner Inventory CRM · AI Bots',
   quickSignInAdmin: 'Executive Admin',
-  instantLocalBtn: '⚡ Local 1-Click',
-  selectedBadge: '✓ Selected',
-  botDrawerTitle: '🤖 Bots & AI Agents Sign-In (API)',
+  instantLocalBtn: 'Local 1-Click',
+  selectedBadge: 'Selected',
+  botDrawerTitle: 'Bots & AI Agents Sign-In (API)',
   botDrawerDesc: 'Automated bots sign in strictly under sierraestatesrealty@gmail.com (add listings + availability updates only).',
   googleBtn: 'Sign In with Google',
   googleAsBtn: 'Continue with Google as',
@@ -98,16 +91,16 @@ const T_AR: LoginTranslations = {
   brand: 'سييرا العقارية ٣.٠',
   subhead: 'نظام الاستخبارات والإدارة التنفيذية',
   authBadge: 'محرك مصادقة سوبابيز',
-  quickSignInTitle: '👑 دخول المالك والوكيل والذكاء الاصطناعي',
+  quickSignInTitle: 'دخول المالك والوكيل والذكاء الاصطناعي',
   quickSignInOwner: 'أحمد فوزي — المالك والرئيس التنفيذي',
   quickSignInOwnerRole: 'المالك والمدير العام',
   quickSignInAgent: 'وكيل المخزون والروبوتات الذكية',
   quickSignInAgentRole: 'إضافة وحدات وتحديث الإتاحة فقط',
   quickSignInAgentScope: 'إضافة عقارات · الشيت الأونلاين · متابعة الملاك · روبوتات AI',
   quickSignInAdmin: 'الإدارة التنفيذية',
-  instantLocalBtn: '⚡ دخول فوري محلي',
-  selectedBadge: '✓ محدد',
-  botDrawerTitle: '🤖 دخول الروبوتات ووكلاء الذكاء الاصطناعي (API)',
+  instantLocalBtn: 'دخول فوري محلي',
+  selectedBadge: 'محدد',
+  botDrawerTitle: 'دخول الروبوتات ووكلاء الذكاء الاصطناعي (API)',
   botDrawerDesc: 'تسجّل الروبوتات دخولها حصريًا بحساب sierraestatesrealty@gmail.com (إضافة وحدات وتحديث الإتاحة فقط).',
   googleBtn: 'تسجيل الدخول عبر Google',
   googleAsBtn: 'المتابعة عبر Google بحساب',
@@ -602,46 +595,8 @@ export default function LoginForm() {
   };
 
   return (
-    <div
-      dir={isAr ? 'rtl' : 'ltr'}
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background:
-          'radial-gradient(1000px 700px at 85% 5%, rgba(62,207,142,.14), transparent 60%), radial-gradient(900px 600px at 15% 95%, rgba(0,174,255,.12), transparent 60%), #050E18',
-        padding: '24px 16px',
-        position: 'relative',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Ambient background decoration */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          backgroundImage:
-            'radial-gradient(circle at 50% 50%, rgba(212,175,55,0.03) 0%, transparent 70%)',
-          pointerEvents: 'none',
-        }}
-      />
-
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 440,
-          background: 'rgba(11, 22, 35, 0.82)',
-          border: '1px solid rgba(62, 207, 142, 0.26)',
-          borderRadius: 24,
-          padding: '36px 32px',
-          boxShadow:
-            '0 30px 70px rgba(0,0,0,0.75), 0 0 50px rgba(62,207,142,0.08), inset 0 1px 1px rgba(255,255,255,0.1)',
-          backdropFilter: 'blur(24px)',
-          position: 'relative',
-          zIndex: 1,
-        }}
-      >
+    <div className={styles.page} dir={isAr ? 'rtl' : 'ltr'}>
+      <div className={styles.card}>
         {/* ── Top Utility Row: Back Link & Language Switcher ── */}
         <div
           style={{
@@ -675,7 +630,7 @@ export default function LoginForm() {
               background: 'rgba(0,0,0,0.35)',
               padding: 2,
               borderRadius: 14,
-              border: '1px solid rgba(255,255,255,0.08)',
+              border: '1px solid rgba(234,179,8,0.16)',
             }}
           >
             <button
@@ -685,8 +640,8 @@ export default function LoginForm() {
                 padding: '3px 10px',
                 borderRadius: 10,
                 border: 'none',
-                background: lang === 'en' ? 'rgba(62,207,142,0.25)' : 'transparent',
-                color: lang === 'en' ? '#3ECF8E' : 'rgba(240,237,229,0.45)',
+                background: lang === 'en' ? 'rgba(212,175,55,0.2)' : 'transparent',
+                color: lang === 'en' ? '#D4AF37' : 'rgba(240,237,229,0.55)',
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -702,8 +657,8 @@ export default function LoginForm() {
                 padding: '3px 10px',
                 borderRadius: 10,
                 border: 'none',
-                background: lang === 'ar' ? 'rgba(62,207,142,0.25)' : 'transparent',
-                color: lang === 'ar' ? '#3ECF8E' : 'rgba(240,237,229,0.45)',
+                background: lang === 'ar' ? 'rgba(212,175,55,0.2)' : 'transparent',
+                color: lang === 'ar' ? '#D4AF37' : 'rgba(240,237,229,0.55)',
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -717,17 +672,7 @@ export default function LoginForm() {
 
         {/* ── Official Brand Logo with Gold Glow ───────────────────────── */}
         <div style={{ textAlign: 'center', marginBottom: 18 }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              padding: 5,
-              borderRadius: 20,
-              background:
-                'linear-gradient(135deg, rgba(212,175,55,0.4), rgba(62,207,142,0.35), rgba(0,174,255,0.25))',
-              boxShadow: '0 10px 30px rgba(0,0,0,0.5), 0 0 20px rgba(212,175,55,0.15)',
-              marginBottom: 12,
-            }}
-          >
+          <div className={styles.logoFrame}>
             <Image
               src="/assets/sierra-estates-official-logo.png"
               alt="Sierra Estates Official Emblem"
@@ -752,8 +697,8 @@ export default function LoginForm() {
               gap: 8,
               padding: '4px 12px',
               borderRadius: 20,
-              background: 'rgba(62, 207, 142, 0.12)',
-              border: '1px solid rgba(62, 207, 142, 0.3)',
+              background: 'rgba(212,175,55,0.08)',
+              border: '1px solid rgba(212,175,55,0.22)',
               marginBottom: 12,
             }}
           >
@@ -775,7 +720,7 @@ export default function LoginForm() {
                 fontSize: 10,
                 fontWeight: 600,
                 letterSpacing: '.14em',
-                color: '#3ECF8E',
+                color: '#D4AF37',
                 textTransform: 'uppercase',
               }}
             >
@@ -783,17 +728,7 @@ export default function LoginForm() {
             </span>
           </div>
 
-          <div
-            style={{
-              fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
-              fontSize: 16,
-              fontWeight: 800,
-              letterSpacing: isAr ? 'normal' : '.20em',
-              background: 'linear-gradient(135deg, #d4af37 0%, #f5d76e 50%, #ffffff 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
-          >
+          <div className={styles.brand} style={{ fontFamily: isAr ? "'Cairo', sans-serif" : undefined }}>
             {t.brand}
           </div>
           <div
@@ -815,7 +750,7 @@ export default function LoginForm() {
             marginBottom: 20,
             padding: '14px',
             borderRadius: 16,
-            background: 'linear-gradient(180deg, rgba(212,175,55,0.08) 0%, rgba(62,207,142,0.05) 100%)',
+            background: '#0F1E36',
             border: '1px solid rgba(212,175,55,0.28)',
           }}
         >
@@ -837,9 +772,9 @@ export default function LoginForm() {
               style={{
                 fontSize: 9,
                 fontWeight: 700,
-                color: '#3ECF8E',
-                background: 'rgba(62,207,142,0.14)',
-                border: '1px solid rgba(62,207,142,0.25)',
+                color: '#D4AF37',
+                background: 'rgba(212,175,55,0.1)',
+                border: '1px solid rgba(212,175,55,0.2)',
                 padding: '2px 7px',
                 borderRadius: 6,
               }}
@@ -870,7 +805,6 @@ export default function LoginForm() {
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#FFF8E7', fontSize: 12.5, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
-                  <span>👑</span>
                   <span>{t.quickSignInOwner}</span>
                 </span>
                 <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(212,175,55,0.25)', color: '#F5D76E', letterSpacing: '.06em' }}>
@@ -919,21 +853,20 @@ export default function LoginForm() {
                 padding: '10px 12px',
                 borderRadius: 12,
                 border: email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com'
-                  ? '1.5px solid rgba(62,207,142,0.85)'
-                  : '1px solid rgba(62,207,142,0.3)',
+                  ? '1.5px solid rgba(45,212,191,0.75)'
+                  : '1px solid rgba(45,212,191,0.28)',
                 background: email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com'
-                  ? 'linear-gradient(135deg, rgba(62,207,142,0.2) 0%, rgba(9,30,25,0.45) 100%)'
-                  : 'rgba(62,207,142,0.06)',
+                  ? 'rgba(45,212,191,0.12)'
+                  : 'rgba(45,212,191,0.04)',
                 cursor: 'pointer',
                 transition: 'all .18s ease',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#E0F8EE', fontSize: 12, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
-                  <span>🤖</span>
                   <span>{t.quickSignInAgent}</span>
                 </span>
-                <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(62,207,142,0.2)', color: '#3ECF8E', letterSpacing: '.04em' }}>
+                <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(45,212,191,0.12)', color: '#2DD4BF', letterSpacing: '.04em' }}>
                   {t.quickSignInAgentRole}
                 </span>
               </div>
@@ -954,9 +887,9 @@ export default function LoginForm() {
                       fontWeight: 700,
                       padding: '3px 8px',
                       borderRadius: 7,
-                      border: '1px solid rgba(62,207,142,0.4)',
+                      border: '1px solid rgba(45,212,191,0.32)',
                       background: 'rgba(0,0,0,0.3)',
-                      color: '#3ECF8E',
+                      color: '#2DD4BF',
                       cursor: loading ? 'wait' : 'pointer',
                     }}
                   >
@@ -964,7 +897,7 @@ export default function LoginForm() {
                   </button>
                 ) : (
                   email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com' && (
-                    <span style={{ fontSize: 10, fontWeight: 700, color: '#3ECF8E' }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: '#2DD4BF' }}>
                       {t.selectedBadge}
                     </span>
                   )
@@ -1058,14 +991,15 @@ export default function LoginForm() {
         >
           <button
             type="button"
+            aria-pressed={!isMagicLink}
             onClick={() => { setIsMagicLink(false); setError(''); setSuccessMsg(''); }}
             style={{
               flex: 1,
               padding: '8px 0',
               borderRadius: 9,
               border: 'none',
-              background: !isMagicLink ? 'rgba(62,207,142,0.2)' : 'transparent',
-              color: !isMagicLink ? '#3ECF8E' : 'rgba(240,237,229,0.5)',
+              background: !isMagicLink ? 'rgba(212,175,55,0.18)' : 'transparent',
+              color: !isMagicLink ? '#D4AF37' : 'rgba(240,237,229,0.58)',
               fontSize: 12,
               fontWeight: 600,
               cursor: 'pointer',
@@ -1077,14 +1011,15 @@ export default function LoginForm() {
           </button>
           <button
             type="button"
+            aria-pressed={isMagicLink}
             onClick={() => { setIsMagicLink(true); setError(''); setSuccessMsg(''); }}
             style={{
               flex: 1,
               padding: '8px 0',
               borderRadius: 9,
               border: 'none',
-              background: isMagicLink ? 'rgba(62,207,142,0.2)' : 'transparent',
-              color: isMagicLink ? '#3ECF8E' : 'rgba(240,237,229,0.5)',
+              background: isMagicLink ? 'rgba(212,175,55,0.18)' : 'transparent',
+              color: isMagicLink ? '#D4AF37' : 'rgba(240,237,229,0.58)',
               fontSize: 12,
               fontWeight: 600,
               cursor: 'pointer',
@@ -1099,6 +1034,7 @@ export default function LoginForm() {
         {/* ── Main Form ───────────────────────────────────────── */}
         <form onSubmit={isMagicLink ? handleMagicLinkSubmit : handlePasswordSubmit}>
           <label
+            htmlFor="admin-login-email"
             style={{
               display: 'block',
               fontSize: 10,
@@ -1113,6 +1049,7 @@ export default function LoginForm() {
             {t.emailLabel}
           </label>
           <input
+            id="admin-login-email"
             className="f-in"
             type="text"
             inputMode="email"
@@ -1124,7 +1061,7 @@ export default function LoginForm() {
             style={{
               marginBottom: isMagicLink ? 18 : 14,
               color: '#F0EDE5',
-              border: '1px solid rgba(62,207,142,0.24)',
+              border: '1px solid rgba(212,175,55,0.24)',
               background: 'rgba(0,0,0,0.3)',
               borderRadius: 10,
               padding: '10px 14px',
@@ -1136,63 +1073,25 @@ export default function LoginForm() {
 
           {!isMagicLink && (
             <>
-              <div
+              <label
+                htmlFor="admin-login-password"
                 style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
+                  display: 'block',
+                  fontSize: 10,
+                  fontWeight: 600,
+                  letterSpacing: isAr ? 'normal' : '.15em',
+                  textTransform: 'uppercase',
+                  color: 'rgba(240,237,229,.65)',
                   marginBottom: 6,
+                  fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit',
                 }}
               >
-                <label
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 600,
-                    letterSpacing: isAr ? 'normal' : '.15em',
-                    textTransform: 'uppercase',
-                    color: 'rgba(240,237,229,.65)',
-                    fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit',
-                  }}
-                >
-                  {t.passLabel}
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#3ECF8E',
-                    fontSize: 11,
-                    cursor: 'pointer',
-                    padding: 0,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                >
-                  {showPassword ? (
-                    <>
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                        <line x1="1" y1="1" x2="23" y2="23" />
-                      </svg>
-                      <span>{t.hidePass}</span>
-                    </>
-                  ) : (
-                    <>
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                      <span>{t.showPass}</span>
-                    </>
-                  )}
-                </button>
-              </div>
+                {t.passLabel}
+              </label>
 
               <div style={{ position: 'relative', marginBottom: 12 }}>
                 <input
+                  id="admin-login-password"
                   ref={passwordInputRef}
                   className="f-in"
                   type={showPassword ? 'text' : 'password'}
@@ -1205,7 +1104,7 @@ export default function LoginForm() {
                     marginBottom: 0,
                     paddingInlineEnd: 42,
                     color: '#F0EDE5',
-                    border: '1px solid rgba(62,207,142,0.24)',
+                    border: '1px solid rgba(212,175,55,0.24)',
                     background: 'rgba(0,0,0,0.3)',
                     width: '100%',
                     boxSizing: 'border-box',
@@ -1227,7 +1126,7 @@ export default function LoginForm() {
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: showPassword ? '#3ECF8E' : 'rgba(240,237,229,0.45)',
+                    color: showPassword ? '#D4AF37' : 'rgba(240,237,229,0.55)',
                     padding: 6,
                     display: 'flex',
                     alignItems: 'center',
@@ -1273,12 +1172,12 @@ export default function LoginForm() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    style={{ accentColor: '#3ECF8E', cursor: 'pointer' }}
+                    style={{ accentColor: '#D4AF37', cursor: 'pointer' }}
                   />
                   <span>{t.rememberMe}</span>
                 </label>
 
-                <span style={{ color: '#3ECF8E', fontFamily: 'monospace', fontSize: 10 }}>
+                <span style={{ color: '#D4AF37', fontFamily: 'monospace', fontSize: 10 }}>
                   {t.constantTimeVerified}
                 </span>
               </div>
@@ -1291,7 +1190,7 @@ export default function LoginForm() {
                 marginBottom: 16,
                 padding: '12px 14px',
                 borderRadius: 12,
-                border: '1px dashed rgba(62,207,142,0.28)',
+                border: '1px dashed rgba(212,175,55,0.28)',
                 background: 'rgba(0,0,0,0.22)',
               }}
             >
@@ -1318,7 +1217,7 @@ export default function LoginForm() {
                   width: '100%',
                   boxSizing: 'border-box',
                   color: '#F0EDE5',
-                  border: '1px solid rgba(62,207,142,0.24)',
+                  border: '1px solid rgba(212,175,55,0.24)',
                   background: 'rgba(0,0,0,0.3)',
                   borderRadius: 10,
                   padding: '9px 12px',
@@ -1334,9 +1233,9 @@ export default function LoginForm() {
                   width: '100%',
                   padding: '9px 12px',
                   borderRadius: 10,
-                  border: '1px solid rgba(62,207,142,0.4)',
-                  background: pasting ? 'rgba(62,207,142,0.16)' : 'rgba(62,207,142,0.1)',
-                  color: '#3ECF8E',
+                  border: '1px solid rgba(212,175,55,0.4)',
+                  background: pasting ? 'rgba(212,175,55,0.16)' : 'rgba(212,175,55,0.1)',
+                  color: '#D4AF37',
                   fontSize: 12,
                   fontWeight: 700,
                   cursor: pasting ? 'wait' : 'pointer',
@@ -1349,6 +1248,8 @@ export default function LoginForm() {
 
           {error && (
             <div
+              role="alert"
+              aria-live="assertive"
               style={{
                 color: '#FF6B6B',
                 fontSize: 12,
@@ -1366,6 +1267,8 @@ export default function LoginForm() {
 
           {successMsg && (
             <div
+              role="status"
+              aria-live="polite"
               style={{
                 color: '#3ECF8E',
                 fontSize: 12,
@@ -1389,13 +1292,13 @@ export default function LoginForm() {
               padding: '13px 0',
               borderRadius: 12,
               border: 'none',
-              background: 'linear-gradient(135deg, #3ECF8E 0%, #C8961A 100%)',
-              color: '#071422',
+              background: '#D4AF37',
+              color: '#061122',
               fontWeight: 800,
               fontSize: 13,
               cursor: loading ? 'wait' : 'pointer',
               fontFamily: 'inherit',
-              boxShadow: '0 6px 20px rgba(62,207,142,0.28)',
+              boxShadow: '0 8px 18px rgba(0,0,0,0.24)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1406,7 +1309,7 @@ export default function LoginForm() {
             {loading ? (
               <>
                 <svg
-                  style={{ animation: 'spin 1s linear infinite' }}
+                  className={styles.spinner}
                   width="16"
                   height="16"
                   viewBox="0 0 24 24"
@@ -1433,11 +1336,11 @@ export default function LoginForm() {
               onClick={() => setShowBotGuide((v) => !v)}
               style={{
                 width: '100%',
-                background: 'rgba(62,207,142,0.06)',
-                border: '1px solid rgba(62,207,142,0.2)',
+                background: 'rgba(212,175,55,0.06)',
+                border: '1px solid rgba(212,175,55,0.2)',
                 borderRadius: 10,
                 padding: '8px 12px',
-                color: '#3ECF8E',
+                color: '#D4AF37',
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -1458,7 +1361,7 @@ export default function LoginForm() {
                   padding: '10px 12px',
                   borderRadius: 10,
                   background: 'rgba(0,0,0,0.42)',
-                  border: '1px solid rgba(62,207,142,0.18)',
+                  border: '1px solid rgba(45,212,191,0.18)',
                   fontSize: 10.5,
                   color: 'rgba(240,237,229,0.78)',
                   lineHeight: 1.5,
@@ -1471,7 +1374,7 @@ export default function LoginForm() {
                     padding: 8,
                     borderRadius: 8,
                     background: 'rgba(5,14,24,0.85)',
-                    color: '#3ECF8E',
+                    color: '#2DD4BF',
                     fontFamily: "'JetBrains Mono', monospace",
                     fontSize: 9.5,
                     overflowX: 'auto',
@@ -1499,25 +1402,13 @@ Authorization: Bearer <SBR_SECRET_KEY>
               fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
             }}
           >
-            <span>🔒 {t.secBadgeTls}</span>
-            <span>•</span>
-            <span>🛡 {t.secBadgeRls}</span>
-            <span>•</span>
-            <span>⚡ {t.secBadgeEdge}</span>
+            <span className={styles.securityBadge}>{t.secBadgeTls}</span>
+            <span className={styles.securityBadge}>{t.secBadgeRls}</span>
+            <span className={styles.securityBadge}>{t.secBadgeEdge}</span>
           </div>
         </form>
       </div>
 
-      <style jsx>{`
-        @keyframes spin {
-          from {
-            transform: rotate(0deg);
-          }
-          to {
-            transform: rotate(360deg);
-          }
-        }
-      `}</style>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
+import styles from './LoginForm.module.css';
 
 // ssr:false — Next.js was otherwise generating BOTH a static prerendered shell
 // AND a dynamic serverless function for this route despite
@@ -13,41 +14,11 @@ import Image from 'next/image';
 const LoginForm = dynamic(() => import('./LoginForm'), {
   ssr: false,
   loading: () => (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background:
-          'radial-gradient(900px 600px at 85% 0%, rgba(0,174,255,.10), transparent 60%), #07111E',
-        padding: 16,
-      }}
-    >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 400,
-          background: 'rgba(255,255,255,.055)',
-          border: '1px solid rgba(255,255,255,.08)',
-          borderRadius: 16,
-          padding: 32,
-          boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
-          backdropFilter: 'blur(16px)',
-        }}
-      >
+    <div className={styles.page}>
+      <div className={styles.card}>
         {/* Brand */}
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              padding: 4,
-              borderRadius: 16,
-              background: 'linear-gradient(135deg, rgba(212,175,55,0.25), rgba(62,207,142,0.25))',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
-              marginBottom: 10,
-            }}
-          >
+          <div className={styles.logoFrame}>
             <Image
               src="/assets/sierra-estates-official-logo.png"
               alt="Sierra Estates Official Logo"
@@ -61,17 +32,7 @@ const LoginForm = dynamic(() => import('./LoginForm'), {
               }}
             />
           </div>
-          <div
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 13,
-              fontWeight: 700,
-              letterSpacing: '.22em',
-              background: 'linear-gradient(135deg, #d4af37, #f5d76e)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
-          >
+          <div className={styles.brand}>
             SIERRA ESTATES 3.0
           </div>
           <div

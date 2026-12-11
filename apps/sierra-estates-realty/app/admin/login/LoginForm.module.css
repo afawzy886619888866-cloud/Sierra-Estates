@@ -1,0 +1,95 @@
+.page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: clamp(16px, 3vw, 32px);
+  overflow-x: hidden;
+  position: relative;
+  color: #f4f0e8;
+  color-scheme: dark;
+  background:
+    radial-gradient(800px 420px at 50% 0%, rgba(212, 175, 55, 0.06), transparent 72%),
+    #061122;
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  padding: 32px 28px;
+  border: 1px solid rgba(234, 179, 8, 0.22);
+  border-radius: 16px;
+  background: #0b1526;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
+}
+
+.logoFrame {
+  display: inline-flex;
+  padding: 4px;
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  border-radius: 14px;
+  background: #0f1e36;
+  margin-bottom: 10px;
+}
+
+.brand {
+  color: #d4af37;
+  font-family: Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+.securityBadge {
+  white-space: nowrap;
+}
+
+.securityBadge + .securityBadge {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid rgba(240, 237, 229, 0.16);
+}
+
+.page :global(input:focus-visible),
+.page :global(button:focus-visible),
+.page :global(a:focus-visible),
+.page :global([role='button']:focus-visible) {
+  outline: 2px solid #d4af37;
+  outline-offset: 3px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 480px), (max-height: 760px) {
+  .page {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding: 12px;
+  }
+
+  .card {
+    padding: 24px 18px;
+    border-radius: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
