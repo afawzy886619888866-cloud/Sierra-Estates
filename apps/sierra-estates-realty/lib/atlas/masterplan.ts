@@ -2,17 +2,19 @@
  * Master plan model — the drawn atlas.
  *
  * The design is an illustrated master plan of New Cairo and the Eastern
- * Expansions: navy compound regions on cream, gold arterial roads, bilingual
- * labels, a compass rose, a scale bar and a live unit registry. No tile
- * basemap.
+ * Expansions: a continuous navy urban fabric on cream, gold arterial roads
+ * threading through it, bilingual labels, a compass rose, a scale bar and a
+ * live unit registry. No tile basemap.
  *
  * Geography is real, not decorative:
  *   - a compound with a survey polygon in lib/gis/compound-polygons is drawn
  *     from that polygon;
- *   - a compound without one is drawn as a region around its real pin, sized
- *     by how much stock it holds, and marked as a region rather than a survey;
- *   - every point on the sheet comes from a latitude/longitude through one
- *     projection, so relative positions and distances are honest.
+ *   - a compound without one is drawn as an extent around its real pin, sized
+ *     by how much stock it holds, and dashed to say so;
+ *   - zones are the convex hull of their member compounds, so neighbouring
+ *     compounds meet and the plan reads as one city rather than islands;
+ *   - every point comes from a latitude/longitude through one projection, and
+ *     the frame is the extent of the inventory itself.
  */
 import {
   TARGET_14_COMPOUND_POLYGONS,
@@ -20,6 +22,7 @@ import {
   NEW_CAIRO_LANDMARKS,
   type CompoundGisData,
 } from '@/lib/gis/compound-polygons';
+import { ATLAS_ZONES } from './compounds';
 import type { AtlasLiveData, AtlasLiveUnit } from './live';
 
 export interface Point {
@@ -27,11 +30,18 @@ export interface Point {
   y: number;
 }
 
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
 export interface MasterplanRegion {
   code: string;
   nameEn: string;
   nameAr: string;
   developer: string;
+  zoneEn: string;
+  zoneAr: string;
   points: Point[];
   labelAt: Point;
   units: number;
@@ -42,10 +52,14 @@ export interface MasterplanRegion {
   medianRent: number;
   tiers: Record<1 | 2 | 3 | 4, number>;
   priority: 1 | 2 | 3 | 4;
-  /** True when the shape is the compound's own polygon, false when drawn from its pin. */
   surveyed: boolean;
-  /** True when the compound has live stock. */
   live: boolean;
+}
+
+export interface MasterplanZone {
+  nameEn: string;
+  nameAr: string;
+  points: Point[];
 }
 
 export interface MasterplanRoad {
@@ -64,36 +78,32 @@ export interface MasterplanLandmark {
   at: Point;
 }
 
+export interface MasterplanLabel {
+  code: string;
+  x: number;
+  y: number;
+  nameEn: string;
+  nameAr: string;
+  units: number;
+  anchor: 'middle' | 'start';
+}
+
 export interface MasterplanModel {
   regions: MasterplanRegion[];
+  zones: MasterplanZone[];
   roads: MasterplanRoad[];
   landmarks: MasterplanLandmark[];
+  labels: MasterplanLabel[];
   registry: (AtlasLiveUnit & { compound: string })[];
   totals: { units: number; compounds: number; withPhotos: number };
   generatedAt: string | null;
   live: boolean;
+  view: { width: number; height: number };
 }
 
 const VIEW_W = 1600;
 const VIEW_H = 900;
-const PAD = 70;
-
-/** New Cairo + Eastern Expansions, the frame the design draws. */
-const BOUNDS = { minLat: 29.94, maxLat: 30.12, minLng: 31.28, maxLng: 31.72 };
-
-const project = (lat: number, lng: number): Point => {
-  const midLat = (BOUNDS.minLat + BOUNDS.maxLat) / 2;
-  const kx = Math.cos((midLat * Math.PI) / 180);
-  const spanX = (BOUNDS.maxLng - BOUNDS.minLng) * kx;
-  const spanY = BOUNDS.maxLat - BOUNDS.minLat;
-  const scale = Math.min((VIEW_W - PAD * 2) / spanX, (VIEW_H - PAD * 2) / spanY);
-  const offsetX = (VIEW_W - spanX * scale) / 2;
-  const offsetY = (VIEW_H - spanY * scale) / 2;
-  return {
-    x: offsetX + (lng - BOUNDS.minLng) * kx * scale,
-    y: offsetY + (BOUNDS.maxLat - lat) * scale,
-  };
-};
+const PAD = 46;
 
 const norm = (s: string) =>
   String(s || '')
@@ -136,22 +146,55 @@ function gisFor(name: string): CompoundGisData | undefined {
   return GIS_INDEX.get(key) || GIS_INDEX.get(ALIASES[key] || '');
 }
 
-/** A region drawn from a pin: an ellipse sized by stock, in metres on the sheet. */
-function pinRegion(lat: number, lng: number, units: number): Point[] {
-  const center = project(lat, lng);
-  const radius = 26 + Math.min(Math.sqrt(Math.max(units, 1)) * 2.6, 46);
-  const ry = radius * 0.72;
-  const points: Point[] = [];
-  const sides = 9;
+/** A compound extent drawn from its pin, in degrees, sized by stock. */
+function pinExtent(lat: number, lng: number, units: number): LatLng[] {
+  const radiusM = 320 + Math.min(Math.sqrt(Math.max(units, 1)) * 34, 620);
+  const dLat = radiusM / 111_320;
+  const dLng = radiusM / (111_320 * Math.cos((lat * Math.PI) / 180));
+  const points: LatLng[] = [];
+  const sides = 10;
   for (let i = 0; i < sides; i++) {
     const angle = (i / sides) * Math.PI * 2;
-    const wobble = 1 + 0.08 * Math.sin(i * 2.1);
+    const wobble = 1 + 0.09 * Math.sin(i * 2.3 + lat * 7);
     points.push({
-      x: center.x + Math.cos(angle) * radius * wobble,
-      y: center.y + Math.sin(angle) * ry * wobble,
+      lat: lat + Math.sin(angle) * dLat * 0.78 * wobble,
+      lng: lng + Math.cos(angle) * dLng * wobble,
     });
   }
   return points;
+}
+
+/** Monotone-chain convex hull, so a zone reads as one filled body. */
+function convexHull(points: LatLng[]): LatLng[] {
+  if (points.length < 3) return points;
+  const pts = [...points].sort((a, b) => (a.lng === b.lng ? a.lat - b.lat : a.lng - b.lng));
+  const cross = (o: LatLng, a: LatLng, b: LatLng) =>
+    (a.lng - o.lng) * (b.lat - o.lat) - (a.lat - o.lat) * (b.lng - o.lng);
+  const lower: LatLng[] = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper: LatLng[] = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  upper.pop();
+  lower.pop();
+  return lower.concat(upper);
+}
+
+/** Push a hull outward from its centre so neighbouring zones meet. */
+function expandHull(hull: LatLng[], factor = 1.16): LatLng[] {
+  if (hull.length < 3) return hull;
+  const cLat = hull.reduce((s, p) => s + p.lat, 0) / hull.length;
+  const cLng = hull.reduce((s, p) => s + p.lng, 0) / hull.length;
+  return hull.map((p) => ({
+    lat: cLat + (p.lat - cLat) * factor,
+    lng: cLng + (p.lng - cLng) * factor,
+  }));
 }
 
 const centroidOf = (points: Point[]): Point => ({
@@ -159,12 +202,11 @@ const centroidOf = (points: Point[]): Point => ({
   y: points.reduce((s, p) => s + p.y, 0) / points.length,
 });
 
-const toPath = (points: Point[]) =>
+export const toPath = (points: Point[]) =>
   points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ' Z';
 
 /**
- * Arterial roads, as waypoints on the real corridors. These are the lines the
- * design names; they run through the coordinates the compounds actually sit on.
+ * Arterial roads, as waypoints on the real corridors the design names.
  */
 const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypoints: [number, number][] }[] = [
   {
@@ -173,11 +215,11 @@ const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypo
     nameAr: 'طريق السويس',
     major: true,
     waypoints: [
-      [30.118, 31.32],
-      [30.112, 31.42],
-      [30.105, 31.52],
-      [30.098, 31.62],
-      [30.09, 31.72],
+      [30.108, 31.33],
+      [30.102, 31.42],
+      [30.097, 31.5],
+      [30.092, 31.6],
+      [30.086, 31.71],
     ],
   },
   {
@@ -186,11 +228,11 @@ const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypo
     nameAr: 'الطريق الدائري',
     major: true,
     waypoints: [
-      [30.115, 31.30],
-      [30.075, 31.315],
-      [30.035, 31.33],
-      [29.995, 31.36],
-      [29.965, 31.41],
+      [30.1, 31.32],
+      [30.06, 31.325],
+      [30.02, 31.345],
+      [29.985, 31.38],
+      [29.962, 31.43],
     ],
   },
   {
@@ -199,12 +241,12 @@ const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypo
     nameAr: 'الطريق الدائري الأوسطي',
     major: true,
     waypoints: [
-      [29.955, 31.47],
+      [29.958, 31.47],
       [29.99, 31.45],
       [30.03, 31.44],
-      [30.07, 31.45],
-      [30.10, 31.50],
-      [30.115, 31.58],
+      [30.07, 31.46],
+      [30.1, 31.51],
+      [30.112, 31.58],
     ],
   },
   {
@@ -213,10 +255,10 @@ const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypo
     nameAr: 'طريق العين السخنة',
     major: true,
     waypoints: [
-      [30.02, 31.46],
-      [29.995, 31.53],
-      [29.975, 31.6],
-      [29.955, 31.68],
+      [30.012, 31.46],
+      [29.99, 31.52],
+      [29.972, 31.59],
+      [29.955, 31.66],
     ],
   },
   {
@@ -225,10 +267,10 @@ const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypo
     nameAr: 'التسعين الشمالي',
     major: false,
     waypoints: [
-      [30.09, 31.47],
-      [30.06, 31.485],
+      [30.083, 31.47],
+      [30.055, 31.487],
       [30.03, 31.5],
-      [30.0, 31.515],
+      [30.005, 31.514],
     ],
   },
   {
@@ -237,10 +279,10 @@ const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypo
     nameAr: 'التسعين الجنوبي',
     major: false,
     waypoints: [
-      [30.05, 31.5],
-      [30.02, 31.515],
-      [29.99, 31.53],
-      [29.96, 31.55],
+      [30.045, 31.5],
+      [30.018, 31.516],
+      [29.992, 31.53],
+      [29.965, 31.548],
     ],
   },
   {
@@ -249,15 +291,14 @@ const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypo
     nameAr: 'محور جمال عبد الناصر',
     major: false,
     waypoints: [
-      [30.075, 31.42],
-      [30.04, 31.46],
-      [30.0, 31.5],
-      [29.965, 31.53],
+      [30.072, 31.42],
+      [30.038, 31.458],
+      [30.002, 31.498],
+      [29.968, 31.528],
     ],
   },
 ];
 
-/** A smooth path through the projected waypoints. */
 function smoothPath(points: Point[]): string {
   if (points.length < 2) return '';
   let d = `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
@@ -272,6 +313,23 @@ function smoothPath(points: Point[]): string {
   return d;
 }
 
+interface RawRegion {
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  developer: string;
+  shape: LatLng[];
+  surveyed: boolean;
+  units: number;
+  rent: number;
+  sale: number;
+  withPhotos: number;
+  medianSale: number;
+  medianRent: number;
+  tiers: Record<1 | 2 | 3 | 4, number>;
+  priority: 1 | 2 | 3 | 4;
+}
+
 export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
   const liveByName = new Map<string, AtlasLiveData['compounds'][number]>();
   for (const c of live?.compounds ?? []) {
@@ -280,52 +338,45 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
     if (alias) liveByName.set(alias, c);
   }
 
-  const regions: MasterplanRegion[] = [];
+  const raw: RawRegion[] = [];
   const drawn = new Set<string>();
 
-  // 1. Every surveyed compound gets its own shape, whether or not it has stock.
+  // 1. Surveyed compounds, drawn from their own polygons.
   for (const gis of Object.values(ALL_GIS)) {
-    const liveHit = liveByName.get(norm(gis.nameEn));
-    const points = gis.polygon.map(([lat, lng]) => project(lat, lng));
-    regions.push({
+    const hit = liveByName.get(norm(gis.nameEn));
+    raw.push({
       code: gis.code,
       nameEn: gis.nameEn,
       nameAr: gis.nameAr,
       developer: gis.developer,
-      points,
-      labelAt: centroidOf(points),
-      units: liveHit?.units ?? 0,
-      rent: liveHit?.rent ?? 0,
-      sale: liveHit?.sale ?? 0,
-      withPhotos: liveHit?.withPhotos ?? 0,
-      medianSale: liveHit?.medianSale ?? 0,
-      medianRent: liveHit?.medianRent ?? 0,
-      tiers: liveHit?.tiers ?? { 1: 0, 2: 0, 3: 0, 4: 0 },
-      priority: liveHit?.priority ?? 4,
+      shape: gis.polygon.map(([lat, lng]) => ({ lat, lng })),
       surveyed: true,
-      live: Boolean(liveHit?.units),
+      units: hit?.units ?? 0,
+      rent: hit?.rent ?? 0,
+      sale: hit?.sale ?? 0,
+      withPhotos: hit?.withPhotos ?? 0,
+      medianSale: hit?.medianSale ?? 0,
+      medianRent: hit?.medianRent ?? 0,
+      tiers: hit?.tiers ?? { 1: 0, 2: 0, 3: 0, 4: 0 },
+      priority: hit?.priority ?? 4,
     });
     drawn.add(norm(gis.nameEn));
   }
 
-  // 2. Live compounds the GIS registry does not know are drawn from their pin.
+  // 2. Live compounds without a survey, drawn from their pin.
   for (const c of live?.compounds ?? []) {
     const key = norm(c.name);
     if (drawn.has(key) || ALIASES[key] === '' || gisFor(c.name)) continue;
-    // City-wide buckets ("New Cairo") are not a place on a master plan.
     if (/^new cairo$/i.test(c.name.trim())) continue;
-    // The plan covers New Cairo and the Eastern Expansions. Inventory in the
-    // North Coast or Sahel is real but belongs on another sheet, and one point
-    // outside the frame would stretch the whole drawing.
+    // The plan covers New Cairo and the Eastern Expansions.
     if (c.lat < 29.9 || c.lat > 30.15 || c.lng < 31.2 || c.lng > 31.8) continue;
-    const points = pinRegion(c.lat, c.lng, c.units);
-    regions.push({
+    raw.push({
       code: key.replace(/\s+/g, '-'),
       nameEn: c.name,
       nameAr: c.name,
       developer: '',
-      points,
-      labelAt: centroidOf(points),
+      shape: pinExtent(c.lat, c.lng, c.units),
+      surveyed: false,
       units: c.units,
       rent: c.rent,
       sale: c.sale,
@@ -334,17 +385,130 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
       medianRent: c.medianRent,
       tiers: c.tiers,
       priority: c.priority,
-      surveyed: false,
-      live: true,
     });
     drawn.add(key);
   }
 
-  regions.sort((a, b) => {
-    if (a.priority !== b.priority) return a.priority - b.priority;
-    if (a.units !== b.units) return b.units - a.units;
-    return a.nameEn.localeCompare(b.nameEn);
+  // 3. Frame: the inventory's own extent, so the plan fills the sheet.
+  const allPoints = raw.flatMap((r) => r.shape);
+  const minLat = Math.min(...allPoints.map((p) => p.lat));
+  const maxLat = Math.max(...allPoints.map((p) => p.lat));
+  const minLng = Math.min(...allPoints.map((p) => p.lng));
+  const maxLng = Math.max(...allPoints.map((p) => p.lng));
+  const padLat = (maxLat - minLat) * 0.06;
+  const padLng = (maxLng - minLng) * 0.06;
+  const bounds = {
+    minLat: minLat - padLat,
+    maxLat: maxLat + padLat,
+    minLng: minLng - padLng,
+    maxLng: maxLng + padLng,
+  };
+
+  const midLat = (bounds.minLat + bounds.maxLat) / 2;
+  const kx = Math.cos((midLat * Math.PI) / 180);
+  const spanX = (bounds.maxLng - bounds.minLng) * kx;
+  const spanY = bounds.maxLat - bounds.minLat;
+  const scale = Math.min((VIEW_W - PAD * 2) / spanX, (VIEW_H - PAD * 2) / spanY);
+  const offsetX = (VIEW_W - spanX * scale) / 2;
+  const offsetY = (VIEW_H - spanY * scale) / 2;
+  const project = (lat: number, lng: number): Point => ({
+    x: offsetX + (lng - bounds.minLng) * kx * scale,
+    y: offsetY + (bounds.maxLat - lat) * scale,
   });
+
+  // 4. Zone bodies: the hull of a zone's compounds, expanded so zones meet.
+  const zoneOf = (r: RawRegion): { nameEn: string; nameAr: string } => {
+    const c = centroidOf(r.shape.map((p) => project(p.lat, p.lng)));
+    let best = ATLAS_ZONES[0];
+    let bestD = Infinity;
+    for (const z of ATLAS_ZONES) {
+      const zp = project(z.lat, z.lng);
+      const d = Math.hypot(zp.x - c.x, zp.y - c.y);
+      if (d < bestD) {
+        bestD = d;
+        best = z;
+      }
+    }
+    return { nameEn: best.nameEn, nameAr: best.nameAr };
+  };
+
+  const zoneMembers = new Map<string, { nameAr: string; shapes: LatLng[] }>();
+  for (const r of raw) {
+    const z = zoneOf(r);
+    const entry = zoneMembers.get(z.nameEn) || { nameAr: z.nameAr, shapes: [] };
+    entry.shapes.push(...r.shape);
+    zoneMembers.set(z.nameEn, entry);
+  }
+
+  const zones: MasterplanZone[] = [...zoneMembers.entries()].map(([nameEn, entry]) => ({
+    nameEn,
+    nameAr: entry.nameAr,
+    points: expandHull(convexHull(entry.shapes)).map((p) => project(p.lat, p.lng)),
+  }));
+
+  const regions: MasterplanRegion[] = raw
+    .map((r) => {
+      const points = r.shape.map((p) => project(p.lat, p.lng));
+      const zone = zoneOf(r);
+      return {
+        code: r.code,
+        nameEn: r.nameEn,
+        nameAr: r.nameAr,
+        developer: r.developer,
+        zoneEn: zone.nameEn,
+        zoneAr: zone.nameAr,
+        points,
+        labelAt: centroidOf(points),
+        units: r.units,
+        rent: r.rent,
+        sale: r.sale,
+        withPhotos: r.withPhotos,
+        medianSale: r.medianSale,
+        medianRent: r.medianRent,
+        tiers: r.tiers,
+        priority: r.priority,
+        surveyed: r.surveyed,
+        live: r.units > 0,
+      };
+    })
+    .sort((a, b) => {
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      if (a.units !== b.units) return b.units - a.units;
+      return a.nameEn.localeCompare(b.nameEn);
+    });
+
+  // 5. Labels: the biggest compounds only, placed greedily so none collide.
+  const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
+  const labels: MasterplanLabel[] = [];
+  const candidates = regions
+    .filter((r) => r.units > 0)
+    .sort((a, b) => b.units - a.units);
+
+  for (const r of candidates) {
+    if (labels.length >= 22) break;
+    const width = Math.max(r.nameEn.length * 5.6, 54) + 8;
+    const height = 34;
+    const box = {
+      x1: r.labelAt.x - width / 2,
+      y1: r.labelAt.y - 18,
+      x2: r.labelAt.x + width / 2,
+      y2: r.labelAt.y - 18 + height,
+    };
+    const overlaps = placed.some(
+      (p) => box.x1 < p.x2 && box.x2 > p.x1 && box.y1 < p.y2 && box.y2 > p.y1
+    );
+    if (overlaps) continue;
+    placed.push(box);
+    labels.push({
+      code: r.code,
+      x: r.labelAt.x,
+      y: r.labelAt.y,
+      nameEn: r.nameEn,
+      nameAr: r.nameAr,
+      units: r.units,
+      anchor: 'middle',
+    });
+  }
 
   const roads: MasterplanRoad[] = ROADS.map((r) => {
     const pts = r.waypoints.map(([lat, lng]) => project(lat, lng));
@@ -366,10 +530,7 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
     at: project(l.coords[0], l.coords[1]),
   }));
 
-  // The registry: live rows, already ordered by tier upstream, flattened here
-  // with the compound attached so the panel reads like the design's table.
-  // The panel shows a readable slice of the book, not the whole table: the
-  // highest-priority rows first, one row per unit code.
+  // 6. Registry: the highest-priority live rows, one per unit code.
   const registry: (AtlasLiveUnit & { compound: string })[] = [];
   const seen = new Set<string>();
   for (const c of live?.compounds ?? []) {
@@ -384,8 +545,10 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
 
   return {
     regions,
+    zones,
     roads,
     landmarks,
+    labels,
     registry,
     totals: {
       units: live?.totalUnits ?? 0,
@@ -394,8 +557,6 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
     },
     generatedAt: live?.generatedAt ?? null,
     live: Boolean(live),
+    view: { width: VIEW_W, height: VIEW_H },
   };
 }
-
-export const MASTERPLAN_VIEW = { width: VIEW_W, height: VIEW_H };
-export { toPath, project };

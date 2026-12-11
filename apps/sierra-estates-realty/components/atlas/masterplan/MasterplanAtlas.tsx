@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { MasterplanModel, MasterplanRegion } from '@/lib/atlas/masterplan';
-import { toPath, MASTERPLAN_VIEW } from '@/lib/atlas/masterplan';
+import { toPath } from '@/lib/atlas/masterplan';
 import '@/app/site-styles/masterplan.css';
 
 const money = (n: number) =>
@@ -27,17 +27,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
     return model.registry.filter((u) => u.compound === region.nameEn);
   }, [model.registry, model.regions, selectedCode]);
 
-  // Only the compounds that carry the most stock are labelled on the sheet.
-  // Labelling all 133 turns the centre of the plan into a pile of overlapping
-  // text; every compound still names itself in the panel on hover.
-  const labelled = useMemo(
-    () =>
-      [...model.regions]
-        .filter((r) => r.units > 0)
-        .sort((a, b) => b.units - a.units)
-        .slice(0, 16),
-    [model.regions]
-  );
+  // Labels arrive pre-placed and collision-free from the model.
 
   return (
     <div className="mp-root">
@@ -65,7 +55,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
       <div className="mp-body">
         <div className="mp-canvas">
           <svg
-            viewBox={`0 0 ${MASTERPLAN_VIEW.width} ${MASTERPLAN_VIEW.height}`}
+            viewBox={`0 0 ${model.view.width} ${model.view.height}`}
             role="img"
             aria-label="مخطط القاهرة الجديدة والتوسعات الشرقية"
             className="mp-svg"
@@ -80,10 +70,42 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
               </radialGradient>
             </defs>
 
-            <rect width={MASTERPLAN_VIEW.width} height={MASTERPLAN_VIEW.height} fill="#F7F2E7" />
-            <rect width={MASTERPLAN_VIEW.width} height={MASTERPLAN_VIEW.height} fill="url(#mp-grid)" opacity="0.55" />
+            <rect width={model.view.width} height={model.view.height} fill="#F7F2E7" />
+            <rect width={model.view.width} height={model.view.height} fill="url(#mp-grid)" opacity="0.5" />
 
-            {/* Arterial roads, drawn under the districts */}
+            {/* Zone bodies first: the city reads as one continuous fabric, with
+                the compounds as parcels inside it, and the roads threading
+                through. */}
+            {model.zones.map((zone) => (
+              <path key={`zone-${zone.nameEn}`} d={toPath(zone.points)} className="mp-zone" />
+            ))}
+
+            {/* Compound regions */}
+            {model.regions.map((region) => {
+              const isActive = (activeCode || selectedCode) === region.code;
+              const isSelected = selectedCode === region.code;
+              return (
+                <g
+                  key={region.code}
+                  className="mp-region"
+                  onMouseEnter={() => setActiveCode(region.code)}
+                  onMouseLeave={() => setActiveCode(null)}
+                  onClick={() => setSelectedCode(isSelected ? null : region.code)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') setSelectedCode(region.code);
+                  }}
+                >
+                  <path
+                    d={toPath(region.points)}
+                    className={`mp-shape${region.units > 0 ? '' : ' mp-shape--empty'}${isActive ? ' is-active' : ''}${isSelected ? ' is-selected' : ''}`}
+                  />
+                </g>
+              );
+            })}
+
+            {/* Arterial roads, drawn over the fabric, under the labels */}
             {model.roads.map((road) => (
               <g key={road.id}>
                 <path
@@ -113,48 +135,20 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
               </g>
             ))}
 
-            {/* Compound regions */}
-            {model.regions.map((region) => {
-              const isActive = (activeCode || selectedCode) === region.code;
-              const isSelected = selectedCode === region.code;
-              return (
-                <g
-                  key={region.code}
-                  className="mp-region"
-                  onMouseEnter={() => setActiveCode(region.code)}
-                  onMouseLeave={() => setActiveCode(null)}
-                  onClick={() => setSelectedCode(isSelected ? null : region.code)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') setSelectedCode(region.code);
-                  }}
-                >
-                  <path
-                    d={toPath(region.points)}
-                    className={`mp-shape${region.units > 0 ? '' : ' mp-shape--empty'}${isActive ? ' is-active' : ''}${isSelected ? ' is-selected' : ''}`}
-                    strokeDasharray={region.surveyed ? undefined : '7 5'}
-                  />
-                </g>
-              );
-            })}
-
             {/* Labels last, so they sit above every shape */}
-            {labelled.map((region) => {
-              const isActive = (activeCode || selectedCode) === region.code;
+            {model.labels.map((label) => {
+              const isActive = (activeCode || selectedCode) === label.code;
               return (
-                <g key={`lbl-${region.code}`} className={`mp-label${isActive ? ' is-active' : ''}`} pointerEvents="none">
-                  <text x={region.labelAt.x} y={region.labelAt.y - 4} textAnchor="middle" className="mp-label__en">
-                    {region.nameEn.toUpperCase()}
+                <g key={`lbl-${label.code}`} className={`mp-label${isActive ? ' is-active' : ''}`} pointerEvents="none">
+                  <text x={label.x} y={label.y - 4} textAnchor="middle" className="mp-label__en">
+                    {label.nameEn.toUpperCase()}
                   </text>
-                  <text x={region.labelAt.x} y={region.labelAt.y + 14} textAnchor="middle" className="mp-label__ar">
-                    {region.nameAr}
+                  <text x={label.x} y={label.y + 13} textAnchor="middle" className="mp-label__ar">
+                    {label.nameAr}
                   </text>
-                  {region.units > 0 ? (
-                    <text x={region.labelAt.x} y={region.labelAt.y + 30} textAnchor="middle" className="mp-label__units">
-                      {region.units.toLocaleString('en-US')} وحدة
-                    </text>
-                  ) : null}
+                  <text x={label.x} y={label.y + 28} textAnchor="middle" className="mp-label__units">
+                    {label.units.toLocaleString('en-US')} وحدة
+                  </text>
                 </g>
               );
             })}

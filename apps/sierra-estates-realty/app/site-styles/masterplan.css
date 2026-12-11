@@ -106,29 +106,38 @@
   outline: none;
 }
 
+.mp-zone {
+  fill: #24395a;
+  opacity: 0.55;
+}
+
 .mp-shape {
   fill: var(--mp-navy);
-  stroke: var(--mp-gold);
-  stroke-width: 1.6;
+  /* Same colour as the fill, so neighbouring compounds merge into one fabric
+     instead of reading as islands with gaps between them. */
+  stroke: var(--mp-navy);
+  stroke-width: 6;
+  stroke-linejoin: round;
   transition: fill 160ms ease, stroke-width 160ms ease, filter 160ms ease;
 }
 
 .mp-shape--empty {
-  fill: #c9d0d9;
-  stroke: var(--mp-gold-soft);
-  stroke-width: 1.2;
-  opacity: 0.75;
+  fill: #b9c2cd;
+  stroke: #b9c2cd;
+  stroke-width: 4;
+  opacity: 0.7;
 }
 
 .mp-shape.is-active {
   fill: var(--mp-navy-soft);
-  stroke-width: 2.6;
-  filter: drop-shadow(0 0 14px rgba(201, 168, 76, 0.55));
+  stroke: var(--mp-navy-soft);
+  stroke-width: 6;
+  filter: drop-shadow(0 0 16px rgba(201, 168, 76, 0.65));
 }
 
 .mp-shape.is-selected {
-  stroke: #b98a5e;
-  stroke-width: 3;
+  stroke: #d8b072;
+  stroke-width: 7;
 }
 
 /* ---------- labels ---------- */
