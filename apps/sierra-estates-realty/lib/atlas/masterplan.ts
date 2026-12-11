@@ -487,7 +487,7 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
     .sort((a, b) => b.units - a.units);
 
   for (const r of candidates) {
-    if (labels.length >= 12) break;
+    if (labels.length >= 8) break;
     const width = Math.max(r.nameEn.length * 5.6, 54) + 18;
     const height = 40;
     const box = {

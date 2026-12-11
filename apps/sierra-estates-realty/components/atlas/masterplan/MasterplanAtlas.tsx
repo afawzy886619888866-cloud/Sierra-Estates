@@ -178,7 +178,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             ))}
 
             {/* Compass rose */}
-            <g transform="translate(120, 780)" className="mp-compass" pointerEvents="none">
+            <g transform="translate(118, 770)" className="mp-compass" pointerEvents="none">
               <circle r="52" fill="none" stroke="#C9A84C" strokeWidth="1" opacity="0.6" />
               <circle r="38" fill="none" stroke="#C9A84C" strokeWidth="0.6" opacity="0.4" />
               <path d="M0,-46 L9,0 L0,46 L-9,0 Z" fill="#1B2F4B" opacity="0.9" />
@@ -190,7 +190,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             </g>
 
             {/* Scale bar — 3 km across the same projection */}
-            <g transform="translate(240, 830)" pointerEvents="none" className="mp-scale">
+            <g transform="translate(252, 842)" pointerEvents="none" className="mp-scale">
               <line x1="0" y1="0" x2="220" y2="0" stroke="#1B2F4B" strokeWidth="2" />
               <line x1="0" y1="-6" x2="0" y2="6" stroke="#1B2F4B" strokeWidth="2" />
               <line x1="110" y1="-4" x2="110" y2="4" stroke="#1B2F4B" strokeWidth="1.4" />
@@ -201,12 +201,6 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             </g>
           </svg>
 
-          <div className="mp-legend">
-            <span><i className="mp-dot mp-dot--live" /> كومباوند بمخزون</span>
-            <span><i className="mp-dot mp-dot--empty" /> بلا مخزون</span>
-            <span><i className="mp-dot mp-dot--pin" /> منطقة مرسومة من الإحداثيات</span>
-            <span><i className="mp-dot mp-dot--road" /> محور مروري</span>
-          </div>
         </div>
 
         <aside className="mp-panel">
@@ -257,6 +251,13 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
               ))}
             </ul>
             {registry.length === 0 ? <p className="mp-empty">لا توجد وحدات في هذا الكومباوند.</p> : null}
+          </div>
+
+          <div className="mp-key">
+            <span><i className="mp-dot mp-dot--live" /> كومباوند بمخزون</span>
+            <span><i className="mp-dot mp-dot--empty" /> بلا مخزون</span>
+            <span><i className="mp-dot mp-dot--road" /> محور مروري</span>
+            <span><i className="mp-dot mp-dot--landmark" /> علامة مميزة</span>
           </div>
 
           <p className="mp-foot">
