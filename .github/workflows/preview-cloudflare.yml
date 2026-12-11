@@ -97,7 +97,11 @@ jobs:
             sname="${u%%:*}"; uval="${u#*:}"
             for k in "${KEYS[@]}"; do
               kname="${k%%:*}"; kval="${k#*:}"
-              code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "${uval}/rest/v1/" -H "apikey: ${kval}" || echo 000)
+              # /auth/v1/settings is the surface the login page actually calls, and it
+              # answers 200 for a valid publishable key. (PostgREST's /rest/v1/ root
+              # returns 401 for sb_publishable_ keys even when the key is good, so it
+              # is not a usable probe here.)
+              code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "${uval}/auth/v1/settings" -H "apikey: ${kval}" || echo 000)
               echo "probe set=${sname} key=${kname} host=${uval#https://} http=${code}"
               if [ "${code}" = "200" ]; then URL_V="${uval}"; KEY_V="${kval}"; KEY_NAME="${kname}"; SET="${sname}"; break 2; fi
             done
