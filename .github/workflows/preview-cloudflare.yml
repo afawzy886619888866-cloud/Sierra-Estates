@@ -14,7 +14,7 @@ on:
   push:
     branches:
       - 'feat/atlas-map-page'
-      - 'feat/workers-ai-binding'
+      - 'feat/inventory-pipeline'
 
 permissions:
   contents: read
@@ -128,11 +128,6 @@ jobs:
           # Runtime secrets (service role, session signing) are inherited from the
           # deployed Worker by `wrangler versions upload`; nothing new is stored here.
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-          # Preview-only public config: the same two values production inlines.
-          # Runtime secrets (service role, session signing) are inherited from the
-          # deployed Worker by `wrangler versions upload`; nothing new is stored here.
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
           node scripts/ensure-snapshot.mjs
