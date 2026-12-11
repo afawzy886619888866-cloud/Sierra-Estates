@@ -23,7 +23,7 @@ import {
   unitPriceEgp,
   type SmartFilterValue,
 } from '@/lib/site/smart-search';
-import VisionHero from '@/components/site/VisionHero';
+import HomeHeroEditorial from '@/components/site/HomeHeroEditorial';
 import HomeIntelLab, { type IntelComp } from '@/components/site/HomeIntelLab';
 import { AI_ICONS } from '@/components/site/AiIcons';
 import { useSite } from '@/lib/site/SiteContext';
@@ -426,7 +426,7 @@ export default function HomePage() {
 
   return (
     <SiteShell active="home">
-      <VisionHero variant="home" />
+      <HomeHeroEditorial />
 
       {/* SEARCH CARD */}
       <div className="wrap searchbar">
