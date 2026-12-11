@@ -12,11 +12,31 @@ export class InventoryTraversalError extends Error {
   constructor(public partial: InventoryProgress, public resume: () => Promise<InventoryProgress>) { super(partial.error || 'Inventory load incomplete'); }
 }
 interface Page { schemaVersion: number; source: string; units: InventoryUnit[]; generatedAt: string; nextCursor: string | null; traversalComplete: boolean; snapshotConsistent: false }
-export async function loadInventoryPages(query = '', options: { onProgress?: (progress: InventoryProgress) => void; signal?: AbortSignal; fetcher?: typeof fetch } = {}): Promise<InventoryProgress> {
+const INVENTORY_CLIENT_TTL_MS = 60 * 1000;
+const inventoryResultCache = new Map<string, { result: InventoryProgress; expiresAt: number }>();
+const inventoryLoadCache = new Map<string, Promise<InventoryProgress>>();
+
+export function clearInventoryPageCache(): void {
+  inventoryResultCache.clear();
+  inventoryLoadCache.clear();
+}
+
+export async function loadInventoryPages(query = '', options: { onProgress?: (progress: InventoryProgress) => void; signal?: AbortSignal; fetcher?: typeof fetch; forceRefresh?: boolean } = {}): Promise<InventoryProgress> {
   const params = new URLSearchParams(query.replace(/^\?/, ''));
   // Legacy widget limit is a display limit, NOT a server scan cap. Drain first,
   // sort/dedup globally, then display the documented subset.
   params.delete('limit'); params.delete('cursor'); params.set('pageSize', '50');
+  const cacheable = !options.fetcher;
+  const cacheKey = params.toString();
+  if (cacheable && !options.forceRefresh) {
+    const cached = inventoryResultCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      options.onProgress?.(cached.result);
+      return cached.result;
+    }
+    const inFlight = inventoryLoadCache.get(cacheKey);
+    if (inFlight) return inFlight;
+  }
   const seen = new Map<string, InventoryUnit>();
   const visited = new Set<string>();
   const seenIds = new Set<string>();
@@ -66,7 +86,29 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
       // A filtered page can contain zero units but still have a next cursor.
     }
   };
-  return run();
+  const execute = async (): Promise<InventoryProgress> => {
+    const result = await run();
+    if (cacheable && result.complete) {
+      inventoryResultCache.set(cacheKey, {
+        result,
+        expiresAt: Date.now() + INVENTORY_CLIENT_TTL_MS,
+      });
+    }
+    return result;
+  };
+
+  if (cacheable) {
+    const promise = execute();
+    inventoryLoadCache.set(cacheKey, promise);
+    const clearInFlight = () => {
+      if (inventoryLoadCache.get(cacheKey) === promise) {
+        inventoryLoadCache.delete(cacheKey);
+      }
+    };
+    void promise.then(clearInFlight, clearInFlight);
+    return promise;
+  }
+  return execute();
 }
 /** Compatibility response for legacy widgets. Counts explicitly describe a
  * completed traversal; the caller's limit applies only after draining. */

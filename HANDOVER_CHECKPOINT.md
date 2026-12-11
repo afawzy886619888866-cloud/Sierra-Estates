@@ -1,9 +1,140 @@
 # HANDOVER CHECKPOINT — Sierra Estates
-**Date:** 2026-12-03 · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
+**Date:** 2026-12-10 (finish-and-merge session) · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
 
-> `H:\Sierra Estates` (the Windows workspace) is NOT readable from this Linux sandbox. Everything below was executed against the GitHub repo, which is the source of truth that CI deploys. Any unpushed local-only files on `H:\` were never visible to this run — push them (or paste their content) if you want them audited.
+> `H:\Sierra Estates` (the Windows workspace) is NOT readable from this Linux sandbox. Everything below was executed against the GitHub repo, which is the source of truth that CI deploys. Any unpushed local-only files on `H:\` were never visible to this run.
 
-## ✅ DONE (this session)
+## ✅ DONE (this session — 2026-12-10, finish & merge-all)
+
+**Full branch/PR audit → the only real unmerged work was `feat/phase3-owner-verification-hunter-status` (11 commits: ClientMatchVerification owner-verification loop, migration 062 `20261205_062_client_match_owner_verification.sql`, bilingual HunterStatusView admin panel, daily-cron wiring, `engines/hunter/core/{availability,broker_filter,stealth_browser}.py`, `engines/tests/test_phase3_wiring.py`).** Trial merge was conflict-free (`git merge-tree`), executed locally on canonical main `4be9896` as merge `71cda83`, then fully validated BEFORE pushing:
+
+| Gate | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` (pinned pnpm 9.15.4) | ✅ exit 0 |
+| `pytest engines/tests/` | ✅ 181 passed |
+| `jest __tests__` (app suite) | ✅ 226 suites / 2189 tests passed (13 skipped) |
+
+**All other branches audited and absorbed — do NOT merge them; they are stale supersets/subsets of main:**
+- `feat/site-experience-refresh` (`434ac25`, 124 behind): quiet-system.css + hero/vision/base44 theme all already on main in newer form; branch `.gs` copy is v7.0 (main is v7.1).
+- PR #198 (`afawzy886619888866-cloud-reconcile-sierra-main` → base `feat/site-experience-refresh`): every file byte-identical or newer-on-main (VisionPage, base44-theme.css, hero-editorial, HomeHeroEditorial, BASE44_MERGE_PLAN, supabase-secrets-check.yml); head CI green but merging adds nothing. Machine-generated reconcile PR — safe to close.
+- `feat/admin-client-requests`, `ci/supabase-secrets-preflight`, `afawzy886619888866-cloud-agent-org-foundation`, `-reconcile-sierra-main`, `backup-pre-sync`, `backup/*`: 0 ahead of main — pure subsets.
+- `afawzy886619888866-cloud-monorepo-consolidation`: 3 ahead = PR #191 merge artifacts; its `tools/sierra-estate-scripts/…Engine.gs` embeds a stale anon key — main's `scripts/` copies are canonical.
+- `easy-listing` (`fb02425`): 2 housekeeping commits (media-route removal, lockfile fix) — superseded; app deliberately retired during consolidation.
+
+## ▶️ Continuation prompt (current — supersedes the ones below)
+> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. Phase-3 owner-verification work is MERGED to main (merge `71cda83`) — migration 062 joins 061 in the to-apply list. The blocking owner steps are unchanged: REDEPLOY the Apps Script webapp with v7.1, apply migrations 061 + 062, then run the app-PC engine dry-runs (now including `pytest engines/tests/test_phase3_wiring.py`). The only open PR (#198, machine-generated reconcile into a stale branch) is safe to close. Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
+
+## ✅ DONE (2026-12-06 — post-merge verification)
+
+**PR #192 ("Feat/engines resume 20261206") is MERGED** (owner, 2026-12-06 05:38Z, merge `7e26f130`) — webapp v7.1, the zero-dep selftest, and both contract tests are ON `main` (since joined by dependabot #194 nanoid; main = `097c2425`). Read-only byte audit this session: `engines/tests/test_webapp_contract.py` blob `f0db4588` ✓, `__tests__/google-apps-script-webapp.test.ts` blob `37a23940` ✓ (both identical to the locally verified copies), `webapp-selftest.mjs` 251 lines ✓, and the `.gs` v7.1 is CI-verified (the vitest twin loads and executes it end-to-end on every run).
+
+**Branch-only incident, repaired:** after the merge, several interrupted resume sessions re-pushed already-merged work to `feat/engines-resume-20261206` (six duplicate `test(sheets)` pushes + one handover re-push); one of them corrupted the BRANCH copy of `test_webapp_contract.py` (`Path(____file____)` — main was never touched, blob-verified). The branch copy is restored byte-identical to main. The branch now differs from main by this handover record only — delete it once this PR merges.
+
+**One archive typo fixed below:** `PriceIndexService.getBenchmarkPricePerSqm` — the real method's spelling (`apps/sierra-estates-realty/lib/services/PriceIndexService.ts`); main's copy had `…SqM`.
+
+**The LIVE webapp still runs v7.0** — until the owner redeploys, `read_tab`/`list_tabs`/`append_rows` keep failing (honestly) from the client side. The REMAINING list below is unchanged (items 1–7; REDEPLOY is still #1, ~5 min). Optional pre-flight before redeploying: `node scripts/google-apps-script/webapp-selftest.mjs`.
+
+## ▶️ Continuation prompt (12-06 post-merge session — superseded by the 12-10 prompt above)
+> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. PR #192 is MERGED — webapp v7.1 and the contract tests are on `main`; the open PR from `feat/engines-resume-20261206` is a handover-only update (if CI is green, owner-decision to merge, then delete the branch). The blocking owner steps are unchanged: REDEPLOY the Apps Script webapp with v7.1, apply migration 061, then run the app-PC engine dry-runs. Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
+
+## ✅ DONE (earlier today — 2026-12-06 resume session)
+
+**Arrival state (verified read-only):** `origin/main` = `26d90f2` — PRs #180–#191 all merged since the last record (highlights: #182 drain-within-subrequest-budget — the real WA backlog unblocker, #183 activity journal, #184 OpenWA direct-send auth, #185/#186 hero + deploy-reduction, #188 agent-memory rule, #189 broker-batch page readability, #190 harness TRUE client-side reply/saved signals + embeddings `--ids` flag, #191 curated scripts to the consolidation stack). Only #187 (site theme follow-up) remains open. Legacy `scripts/data-audit/sheet-drift-check.mjs` 404 → FIXED (restored on main). Engines-session REMAINING item 6 (true reply/saved wiring) and the item-5 `--ids` script gap → CLOSED by #190. This sandbox has NO git credentials (nothing was pushed from local git; all writes went through the GitHub API tooling; branch `feat/engines-resume-20261206` was cut from `26d90f2`).
+
+**Shipped — Sheets webapp read/write actions IN-REPO (closes REMAINING item 4's code side; the 12-04 entry assumed "Apps Script side" meant an external blocker, but the webapp source lives in this repo — so it was a code fix):**
+- `scripts/google-apps-script/GoogleAppsScript_SierraEstates_OS.gs` → **v7.1**:
+  - `list_tabs` → `{ok, tabs, count}` — consumed by `SheetsGateway.list_tabs` (sync_pipeline tab classification).
+  - `read_tab` → `{ok, tab, headers, rows, row_count, total_rows, offset, truncated}` — full-dump semantics (header row first, like `getValues`), `limit` default 2000 / max 5000, `offset` paging, Date cells → ISO strings, blanks → `""` — consumed by `SheetsGateway.read_tab` via the `rows` key.
+  - `append_rows` → real chunked (400 rows/call) rectangular append that creates missing tabs. **This fixes a live silent-corruption trap in v7.0:** the Python client and sync_pipeline already issued `append_rows`, but v7.0 fell through to the unknown-action handler that answered `{ok: true, received: "append_rows"}` — callers saw success while NOTHING was written.
+  - Unknown actions now answer `{error: "unknown action 'x'", supported_actions: [8 actions]}` — the silent-ack fallback is gone.
+  - Secret gate, `easy_*` pre-secret dispatch, `upsert_units`, `outreach_feedback`, sheet menus: untouched (all regression-pinned by tests).
+- **Contract pinned in CI from three angles:** `scripts/google-apps-script/webapp-selftest.mjs` (NEW — zero-dep plain `node`, 34 checks; owner-runnable on the app PC right after pasting the .gs, before redeploying) · `__tests__/google-apps-script-webapp.test.ts` (NEW vitest twin — stubs SpreadsheetApp/PropertiesService/ContentService/Utilities, exercises doPost end-to-end: secret gate, list/read/append, upsert regression, unknown-action error, easy_listing pre-secret) · `engines/tests/test_webapp_contract.py` (NEW pytest parity guard — every `SheetsGateway.SUPPORTED_ACTIONS` entry must have a doPost dispatch line, the advertised `supported_actions` array must equal the real dispatch set, the silent-ack must stay gone, read_tab envelope keys pinned).
+
+**Verification (this session, offline sandbox, ZERO live-data writes):**
+| Gate | Result |
+|---|---|
+| `node scripts/google-apps-script/webapp-selftest.mjs` | ✅ 34/34 checks, exit 0 |
+| `node --check` on the .gs (as JS) | ✅ syntax OK |
+| `pytest engines/tests/test_gateways.py` (exact current-main files) | ✅ 15 passed |
+| `pytest engines/tests/test_webapp_contract.py` (new) | ✅ 5 passed |
+| CI type-check / lint / vitest on the PR | runs on the PR — the plugin's check-runs scope was denied this session, verify on the PR page |
+
+**⏳ REMAINING (updated, in order):**
+1. **REDEPLOY the webapp** (owner, ~5 min): master sheet → Extensions → Apps Script → replace ALL code with `scripts/google-apps-script/GoogleAppsScript_SierraEstates_OS.gs` → save → Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy. The URL and secret stay the same, so `WF_SHEET_WRITE_URL` needs no change. If you edited the Apps Script directly in the editor since v7.0 was pasted, port those edits into the repo file first. Optional pre-flight: `node scripts/google-apps-script/webapp-selftest.mjs`. Until redeployed, the LIVE webapp still runs the old build and read_tab/list_tabs/append_rows keep failing (honestly) from the client side.
+2. **Apply migration 061** (unchanged): Supabase SQL editor or the migrations pipeline (`20261204_061_hybrid_rag_owner_hunting.sql`; also covers 059's `expired` CHECK note).
+3. **App-PC engine dry-runs** (unchanged): `git pull`, `pip install -r engines/requirements.txt`, hunter WhatsApp dry-run on `H:\Sierra Estates\dm-exports`, `query_api` FTS-only probe (after 061), `evaluator --regen` after the first outreach batches.
+4. **FB session** login once on first `--live` run + set `SIERRA_HUNTER_FB_GROUP_URLS` (unchanged).
+5. **Embeddings**: `GOOGLE_GENAI_API_KEY` still dead (owner action) — the `--ids` flag now EXISTS (#190); only the key remains.
+6. **Cloudflare Workers Paid** ($5/mo — 1102 CPU + 50-subrequest ceilings), `SUPABASE_SERVICE_ROLE_KEY` repo secret rotation, PF WAF 403 (unchanged owner actions).
+7. **Rotate the GitHub token shared in chat** (it has now appeared in plaintext across multiple sessions).
+
+## ▶️ Continuation prompt (12-06 resume session — superseded by the post-merge prompt above)
+> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. First read that file, then verify CI on `origin/main` and on the open PR from branch `feat/engines-resume-20261206` (Apps Script webapp v7.1 with read_tab/list_tabs/append_rows + the silent-ack fix, three contract tests, and this handover update). If CI is green, it is owner-decision to merge. The only blocking owner steps after that: REDEPLOY the Apps Script webapp with v7.1, apply migration 061, then run the app-PC engine dry-runs. Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
+
+---
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ARCHIVE — previous session records (2026-12-03 → 2026-12-05)
+# ─────────────────────────────────────────────────────────────────────────────
+
+## ✅ DONE (2026-12-04 engines session — previous record)
+
+### Engines (owner directive 2026-12-04, all four sections)
+- **`engines/hunter/` — 24/7 owner hunter (NEW Python package, 69 offline tests)**
+  - Adapters: `dubizzle.py` (grounded `q-direct-from-owner` URL pattern), `bayut.py` (bayut.eg, JSON-LD/INITIAL_STATE/DOM fallbacks), `aqarmap.py` (SPA → StealthBrowser + `owner=true` param, JSON fixture mode), `facebook_groups.py` (Playwright persistent `engines/hunter/state/fb_state.json` — login instructions on first run, never credentials), `whatsapp_dm_owners.py` (individual DMs 2026-06-01→2026-12-04, groups skipped; verbatim port of `workflows/21-usb-phone-harvester/parse-engine.mjs` + `owners-dm-scan.mjs` report shape → applies through the existing `POST /api/admin/owners-dm`; optional OpenWA live mode via `WHATSAPP_API_URL`).
+  - `core/broker_filter.py`: stage 1 rules (broker keywords عمولة/تواصل مع شركتنا/متاح لدينا وحدات أخرى + >3 distinct units across different areas in 60 days) → stage 2 AI classifier (owner_confidence 0-100 + compound/unit_type/area/price/floor/finishing/payment_terms; heuristic offline default, DeepSeek/OpenAI-compatible when configured; phones masked before any LLM call).
+  - `core/stealth_browser.py`: playwright-stealth, `Africa/Cairo`, proxy-rotation hook (`SIERRA_HUNTER_PROXY_POOL_URL`), human scroll/click pacing, **18–42 min jitter**, **02:00–07:00 quiet hours**, **4–6 h circuit breaker** on captcha/403/429 (persisted state).
+  - `core/availability.py`: daily listing-URL re-checker → sold/rented/archived marks (dry-run report default; `--apply` writes through Supabase only).
+- **`engines/inventory_rag/` — hybrid RAG (82 offline tests)**
+  - `indexer/dedup_guard.py`: layer-1 exact unit_code/ref_id/reference_code/code; layer-2 canonical `fingerprint()` **byte-compatible with `lib/services/inventory/dedupe.ts`** (sha256[:24], ±5% log price bands, 5 sqm area bands); layer-2b owner composite (+normalized phone). Harvested listings enter as `status='pending'` — never auto-published.
+  - `indexer/sync_pipeline.py`: Sheets tab consolidation (masters keep / owner tabs → Owners Master / legacy → Master_Inventory / unknown → archive-review, never delete), owner upsert by `primary_mobile`, Airtable photo sync (upsert on `Code`, the TS field map), re-embed plan + direct `embedding_768` PATCH under `--apply`.
+  - `retrieval/`: `intent_parser.py` (AR/EN/franco → p_filters), `query_api.py` (<800 ms budget, hybrid/fts-only modes, phones masked), `embedder.py` (gemini-embedding-001 768d REST, §21 no-fake-vectors, disk cache).
+  - `memory/`: `user_memory.py` (session TTL + persistent `client_interactions` — rejected/shown units never re-served, reason tags سعر عالي/دور أرضي…), `learning_store.py` (harness_learnings + ANALYTICS_AND_LEARNING.md regeneration).
+- **`engines/harness_memory/`**: batch evaluator (Contacted→Replied%→Saved%, honest provenance markers until lead/feedback wiring) + gap detector (demand/supply per compound×type×50sqm segment, hunting directives for the hunter).
+- **`engines/clients/auto_reply.py`**: owner-approved first reply, byte-identical to `lib/server/approved-first-reply.ts` (verified by test).
+
+### Migration 061 (`20261204_061_hybrid_rag_owner_hunting.sql`, root + app mirror + schema.sql §15b)
+- `listings.search_tsv` generated tsvector + GIN; `match_properties_hybrid` RPC (±10% tolerance, excluded client-rejected ids, vector-optional + FTS + 0.15 owner boost, SECURITY INVOKER under listings RLS); `client_interactions` / `client_matches` / `harness_learnings` tables with 058-style service-role-write + admin-read RLS. 100% additive/idempotent. **Not applied to production — deliberate manual step (SQL editor or the migrations pipeline).**
+- Repaired pre-existing mirror drift: `20261204_059_whatsapp_queue_approval.sql` was root-only (the mirror test would have failed CI); now mirrored byte-identical.
+
+### Web wiring (admin command center)
+- `lib/server/intent-parser.ts` (TS twin of the Python parser) + `/api/admin/inventory-ai` (admin/SBR gated; POST = hybrid search with memory exclusions + shown-recording; GET `?section=kpis|matches`).
+- `InventoryAISearchView` (Ask Inventory AI bar with photo cards/score chips/latency badge + Harness KPIs tab + Daily Client Matches tab), wired into AdminPortal at 6 points.
+- `/api/cron/client-matches` daily queue builder (morning window 06:10 UTC, 7-day idempotency, automation_runs audit) + dispatcher map + registry entries.
+
+### Hygiene / security
+- Pre-existing CI blocker fixed: `admin-whatsapp-direct-send.test` (route gained the opt-out guardrail upstream but the test mock didn't provide a Supabase client → every send failed closed; gate now mocked open + a new test pins the blocked case).
+- Junk terminal-dump files removed (`itory`, `e --abbrev-ref HEAD`, `chedule…`). `.gitignore`: engine runtime state, `fb_state.json`, `wa_state*.json`, `embed_cache.json`, `__pycache__/`. `.env.example`: all `SIERRA_*` keys documented. Service-role doctrine held: engines write only under `--apply` with the service key present in server envs.
+
+### Verification matrix (this session's head, pre-push)
+| Gate | Result |
+|---|---|
+| pytest `engines/tests` | ✅ 163 passed (fully offline) |
+| App jest (full) | ✅ 2,168 passed / 224 suites (incl. 21 new intent-parser + inventory-ai tests) |
+| Root vitest | ✅ 114 files / 1,124 passed |
+| Sharded type-check (`scripts/tsc-shard-run.sh`) | ✅ ALL 6 SHARDS OK |
+| ESLint (all changed TS) | ✅ 0 problems |
+| Migration mirror parity + dispatch registry drift tests | ✅ |
+| Secret scan on staged diff | ✅ clean (no ghp_/sk-/keys) |
+
+## ⏳ REMAINING (2026-12-04 engines session — superseded by the 2026-12-06 list above; kept as the historical record)
+1. **Apply migration 061 to production** (Supabase SQL editor → paste `supabase/migrations/20261204_061_hybrid_rag_owner_hunting.sql`, or the migrations pipeline). Until then the Ask Inventory AI bar shows the honest "apply migration 20261204_061 first" hint. (Migration 059's `expired` CHECK note from the previous session also still needs the same manual apply.)
+2. **On the app PC** (`H:\Sierra Estates`): `git pull`, `pip install -r engines/requirements.txt && playwright install chromium`, then run the engines in dry-run:
+   - `python -m engines.hunter.run --sources whatsapp --wa-dir "H:\Sierra Estates\dm-exports"` (real DM exports, window 2026-06-01→2026-12-04)
+   - `python -m engines.inventory_rag.retrieval.query_api "شقة 150م تجمع 3 مليون"` (after migration 061)
+   - `python -m engines.harness_memory.evaluator --regen` after the first outreach batches.
+3. **Facebook session**: first `--live` run opens a logged-in Chrome profile at `engines/hunter/state/fb_profile` — log in once manually; state persists. Set `SIERRA_HUNTER_FB_GROUP_URLS` to the New Cairo / Fifth Settlement group URLs.
+4. **Sheets webapp**: `read_tab`/`list_tabs` actions need adding on the Apps Script side (client surfaces a clear error naming supported actions; `upsert_units` works today). *(→ closed in-repo by the 2026-12-06 session: webapp v7.1.)*
+5. **Embeddings**: hybrid mode needs `GOOGLE_GENAI_API_KEY` (currently dead — owner action from the previous session). FTS-only mode works without it. `scripts/generate-supabase-embeddings.ts` has no `--ids` flag yet (use `--continuous` to backfill NULL rows). *(→ `--ids` shipped in PR #190; only the key remains.)*
+6. **True reply/saved wiring** for the harness evaluator (lead/feedback tables) — provenance markers are already in place. *(→ closed by PR #190.)*
+7. **Rotate the GitHub token shared in chat** (used for this session's pushes — this is the third session it has appeared in plaintext).
+8. Previous-session owner actions still open: Cloudflare Workers Paid ($5/mo — CPU 1102s + 50-subrequest drain ceiling), `SUPABASE_SERVICE_ROLE_KEY` repo secret stale (agent-fleet monitoring gap), PF WAF 403 intermittent.
+
+## ▶️ Continuation prompt (2026-12-04 engines session — superseded)
+> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. First read that file, then verify CI on `origin/main` is green. The engines (hunter + inventory_rag + harness_memory) and migration 061 are built and tested but the engines have NOT run on real data and migration 061 is NOT applied — apply it (SQL editor), then run the dry-run commands in REMAINING step 2 on the app PC, and wire the remaining external steps (FB session login, Sheets webapp read actions, Gemini key). Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
+
+---
+
+## ✅ DONE (2026-12-03 sessions — archived)
 
 ### Module 1 — Git alignment & hygiene
 - Local `main` aligned with `origin/main` (was stale after one-shot-URL pushes); tree clean.
@@ -37,7 +168,7 @@
 
 ### Module 5 — Owners DM pipeline, auto-reply, consolidation, Airtable
 - **Auto-reply text** set EXACTLY as directed in both carriers: `lib/services/NlpMemoryService.ts` (`nlp:lifecycle:pf_first_message`) and `scripts/ops/queue-pf-november-outreach.mjs` (`buildFirstMessage()` → `CLIENT_FIRST_MESSAGE` const, marked do-not-edit).
-- **`scripts/ops/owners-dm-scan.mjs`** (NEW, READ-ONLY): scans WhatsApp chat exports — individual chats only (group detection: system markers + ≥3 senders), window `2026-06-01 → 2026-12-03` (`--from/--to`), targets contact names containing `اونر`/`owner` (any position, case-insensitive) + unlabelled direct owners (parse-engine `isDirectOwner`), normalizes phones (`01xxxxxxxxx`/`+201xxxxxxxxx`/`00201…` → `+20…`), extracts latest unit evidence, matches against inventory (JSON file or read-only Supabase lookup on `owners.primary_mobile`), emits `{updates: [update_unit_status + Master_Inventory row plan], newOwners: [مالك جديد + Owners Master row]}`. **Self-test: 11/11 checks. End-to-end dry-run on mock export files: exit 0.**
+- **`scripts/ops/owners-dm-scan.mjs`** (NEW, READ-ONLY): scans WhatsApp chat exports — individual chats only (group detection: system markers + ≥3 senders), window `2026-06-01 → 2026-12-03` (`--from/--to`), targets contact names containing `اونر`/`owner` (any position, case-insensitive) + unlabelled direct owners (parse-engine `isDirectOwner`), normalizes phones (`01xxxxxxxxx`/`+201xxxxxxxxx`/`00201…` → `+20…`), extracts latest unit evidence, matches against inventory (JSON file or read-only Supabase lookup on `owners.primary_mobile`), emits `{updates: [update_unit_status + Master_Inventory row plan], newOwners: [مالك جديد + Owners Master row plan]}`. **Self-test: 11/11 checks. End-to-end dry-run on mock export files: exit 0.**
 - **`app/api/admin/owners-dm`** (NEW): GET owners mirror; POST applies a validated report (≤500 entries, E164 phone validation, only `Master_Inventory`/`Unit_Code` + `Owners Master` writes, string caps) through Supabase `owners` upsert (on `primary_mobile`) + Sheets V4. Auth: same guard as `/api/sync/airtable` (admin or service secret).
 - **`app/admin/views/OwnersConsoleView.tsx`** (NEW) + `AdminPortal.tsx` wired (4 touch points: label, nav, switch case, secondary nav) + views index export. Bilingual EN/AR. Sections: owners table (Supabase), apply-report (paste JSON), Airtable showcase (config check + export owner units with photos).
 - **Airtable back-links**: `unitToAirtableFields` now emits `Supabase ID` + `Sheets Tab: Master_Inventory` alongside the `Code` join key (photos + owner-scoping + upsert-on-Code already existed).
@@ -103,9 +234,9 @@ Repair (`526ef73ee`, surgical): restored every breakage-flowing file from `a3467
   - **Merged #174**: (a) Dependabot alert #327 (dompurify < 3.4.18, SAFE_FOR_TEMPLATES bypass, medium) fixed by raising the existing `pnpm.overrides` floor to `>=3.4.18` (lockfile resolves **3.5.1**; sole consumer is `html2pdf.js@0.14.0`, transitive, no direct imports) — local gates 6/6 shards + jest 2,097 + vitest 1,110 all green; alert auto-resolved (open alerts: 0). (b) Repaired `dependency-review.yml`: the `dependency-review-action@v5` was 403-failing on every dep-change PR because the **dependency-graph compare API is unavailable on this private plan** (403 even with an admin PAT; SBOM export works, compare doesn't). Added a preflight probe step: HTTP 200 → run the action (full vuln/license gates); otherwise skip gracefully with a `::notice::` (Dependabot remains the active layer). Pinned test `__tests__/actions-and-workflows.test.ts` still passes (workflow exists, action@v5, checkout@v7, explicit permissions).
   - **Merged #175** (`fix/gateway-zstd-prereq`): owner's local Windows gateway hit "Can not access zstd" (open-wa → session-sync → simple-zstd at require time); `scripts/start-gateway.ps1` now checks `zstd.exe` and installs it via `winget install -e --id Meta.Zstandard` with PATH refresh + honest STOP fallback. Sound, idempotent, additive only.
   - **Evening outcome — deploy pipeline arc resolved**: the owner rotated `CLOUDFLARE_API_TOKEN` (deploy "Verify credentials" now passes ✓) and landed **#177** (deploy refuses to bake unusable Supabase config: fail-fast placeholder + REST probe before building). The 21:30 deploy's `api/health 503` root cause: **repo Supabase keys fail the REST probe with HTTP 401** (URL host is fine: `gaxfqcietzoonlmatiot.supabase.co`). Production stayed healthy throughout (runtime worker still has working baked creds). Current state: CI green on `1c4f217e8`; auto-deploy correctly fail-closes on the 401 until the owner updates `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` (or the legacy set) — then the next green main CI deploys end-to-end with zero code changes. **Owner's open draft #176** (`ci/supabase-secrets-preflight`) is their live diagnostic for exactly this — left untouched on purpose.
-- 🧹 2026-12-03 (late-night session) — **auto-deploy is fully working end-to-end**: the owner's **#178** ("probe Supabase with the apikey header only" — the earlier 401 was the PROBE double-sending auth headers, not bad keys) unblocked the pipeline: **first fully green auto-deploy landed on `072eea258` at 22:32** (CI green → deploy success → all 11 page/API smoke checks green). Owner closed draft #176 unmerged. The one remaining flake: the **smoke's `/api/health` check failed on both post-deploy runs (21:35, 22:38)** while every other check passed — the health route is honest by design (503 while its Supabase count-probe fails) and new isolates warm their DB connections for a short settling window after each deploy; the site self-healed each time. **#179 (merged, `f7673d9bf`)** fixes the smoke: the health check now retries the WHOLE check (status code AND body) up to 5 × 15s before declaring failure (sitemap-style pattern), verified against a mock server (transient 503 → ok, sustained 503 → fails after exactly 5 attempts) + root vitest 112 files / 1,110 tests.
+- 🧹 2026-12-03 (late-night session) — **auto-deploy is fully working end-to-end**: the owner's **#178** ("probe Supabase with the apikey header only" — the earlier 401 was the PROBE double-sending auth headers, not bad keys) unblocked the pipeline: **first fully green auto-deploy landed on `072eea258` at 22:32** (CI green → deploy success → all 11 page/API smoke checks green). Owner closed draft #176 unmerged. The one remaining flake: the **smoke's `/api/health` check failed on both post-deploy runs (21:35, 22:38)** while every other check passed — the health route is honest by design (503 while its Supabase count-probe fails) and new isolates warm their DB connections for a short settling window after each deploy; the site self-healed each time. **#179 (merged, `f76c3d9bf`)** fixes the smoke: the health check now retries the WHOLE check (status code AND body) up to 5 × 15s before declaring failure (sitemap-style pattern), verified against a mock server (transient 503 → ok, sustained 503 → fails after exactly 5 attempts) + root vitest 112 files / 1,110 tests.
 - 🧹 2026-12-04 (overnight check) — steady state verified, one external flake root-caused:
-  - **Three consecutive green auto-deploys** (`072eea258` 22:32, `f7673d9bf` 01:28, `a9c298600` 01:44) and **two green smokes with #179's retry** — the push → CI → deploy → smoke pipeline is fully hands-off. Queue empty, 0 Dependabot alerts, live site healthy.
+  - **Three consecutive green auto-deploys** (`072eea258` 22:32, `f76c3d9bf` 01:28, `a9c298600` 01:44) and **two green smokes with #179's retry** — the push → CI → deploy → smoke pipeline is fully hands-off. Queue empty, 0 Dependabot alerts, live site healthy.
   - **Scheduled automations**: GitHub cron paused 18:08→03:04 (congestion drops under the evening's heavy CI load), then resumed green at 03:04 — scheduler healthy, no action needed. Root cause of the 12:34 `sync-leads` failure: **Property Finder's CloudFront WAF returns 403 "Request blocked" to the Worker's PF auth requests** — external blocking, intermittent (18:08 window passed), recorded in the `failed_orchestrations` DLQ by design. If it recurs daily, the owner may need to route sync-leads off the Worker egress (residential proxy / local machine) — not fixable in-repo.
   - Owner has several workflows **deliberately disabled** (`ec2-automations`, `telegram-activation-watch`, plus temporary quarantine/retriage/env-hygiene/ops ones) — left as-is on purpose.
   - Garden: deleted stale no-op branch `fix/openwa-4lines-bat-parens` (0 unique commits — pointed at an old main ancestor); kept `ci/supabase-secrets-preflight` (the owner's unmerged #176 diagnostic work — only copy of it).

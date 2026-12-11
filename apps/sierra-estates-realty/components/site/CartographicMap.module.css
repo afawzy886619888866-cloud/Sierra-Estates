@@ -1561,3 +1561,26 @@
     transition: none !important;
   }
 }
+
+/* Tablet widths (and the 768 block below): the control cluster is a nowrap
+   flex row with flex-shrink:0, so at 1024 its ~1250px of buttons pushed the
+   engine toggles, the feature buttons and the zoom group past the right edge
+   where they were clipped. Let the cluster wrap and shrink inside the toolbar
+   instead of widening it. Layout only: nothing about the map, its layers or
+   its pins changes. */
+@media (max-width: 1100px) {
+  .toolbar {
+    row-gap: 8px;
+  }
+  .toolbarControls {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    row-gap: 6px;
+  }
+  .zoneFilters {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}

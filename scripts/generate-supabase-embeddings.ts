@@ -8,6 +8,7 @@
  *   pnpm embeddings:generate
  *   pnpm embeddings:generate -- --batch=200
  *   pnpm embeddings:generate -- --continuous
+ *   pnpm embeddings:generate -- --ids=<id1,id2,...>   # embed exactly these rows (re-embeds even rows that already carry a vector)
  *   pnpm embeddings:generate -- --dry-run   # capability pre-flight, zero writes
  */
 import { createClient } from '@supabase/supabase-js';
@@ -30,6 +31,18 @@ const GEMINI_KEY = process.env.GOOGLE_GENAI_API_KEY || process.env.GEMINI_API_KE
 const args = process.argv.slice(2);
 const isDryRun = args.includes('--dry-run');
 
+// --ids=<comma-separated listing ids>: embed exactly these rows instead of
+// backfilling pending rows. Rows are re-embedded even when embedding_768 is
+// already set (use after a re-listing or a bad batch). Capped at 1000 ids.
+const idsArg = args.find(a => a.startsWith('--ids='));
+const TARGET_IDS = idsArg
+    ? idsArg.split('=')[1].split(',').map(s => s.trim()).filter(Boolean).slice(0, 1000)
+    : [];
+const isIdsMode = TARGET_IDS.length > 0;
+const idsPreview = TARGET_IDS.length
+    ? `${TARGET_IDS.length} id(s): ${TARGET_IDS.slice(0, 10).join(', ')}${TARGET_IDS.length > 10 ? ' …' : ''}`
+    : 'no — backfill NULL rows';
+
 if (isDryRun) {
     // Capability pre-flight — reports exactly what is armed and what blocks
     // a live run (§21: honest gaps, zero network calls, zero writes).
@@ -40,10 +53,13 @@ if (isDryRun) {
     console.log(`  SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_KEY ? '✓ present' : '✗ MISSING — add in GitHub Secrets / Cloudflare Workers (deploy-cloudflare.yml)'}`);
     console.log(`  GOOGLE_GENAI_API_KEY:      ${GEMINI_KEY ? '✓ present' : '✗ MISSING — add in GitHub Secrets / Cloudflare Workers (deploy-cloudflare.yml)'}`);
     console.log(`  Model:               gemini-embedding-001 (768 dimensions)`);
+    console.log(`  Explicit --ids mode: ${idsPreview}`);
     console.log('');
     if (!SUPABASE_KEY || !GEMINI_KEY) {
         console.log('  Result: NOT READY — add the missing secret(s), redeploy, re-run this dry-run, then:');
-        console.log('          pnpm embeddings:generate -- --continuous');
+        console.log(isIdsMode
+            ? `          pnpm embeddings:generate -- --ids=${TARGET_IDS.slice(0, 5).join(',')}${TARGET_IDS.length > 5 ? ',…' : ''}`
+            : '          pnpm embeddings:generate -- --continuous');
         process.exit(1);
     }
     console.log('  Result: READY — run `pnpm embeddings:generate -- --continuous` to embed every pending listing.');
@@ -79,6 +95,10 @@ const skipFlagshipPriority = args.includes('--all-order');
 const BATCH_SIZE = batchArg ? parseInt(batchArg.split('=')[1], 10) : 100;
 const PACING_DELAY_MS = delayArg ? parseInt(delayArg.split('=')[1], 10) : 120;
 const TARGET_COMPOUND = compoundArg ? compoundArg.split('=')[1].trim() : '';
+
+if (isContinuous && isIdsMode) {
+    console.warn('⚠️  --continuous ignored: --ids processes exactly the listed rows in one pass.');
+}
 
 const FLAGSHIP_COMPOUNDS = [
     'Hyde Park',
@@ -187,7 +207,22 @@ async function processBatch(batchSize: number): Promise<number> {
     console.log(`🚀 Fetching next batch of up to ${batchSize} listings...`);
 
     let listings: any[] = [];
-    if (TARGET_COMPOUND) {
+    if (isIdsMode) {
+        // Explicit --ids mode: fetch exactly these rows — re-embeds even rows
+        // that already carry a vector (post-migration / re-listing repair).
+        const { data, error } = await supabase
+            .from('listings')
+            .select('id, ref_id, title, compound, property_type, deal_type, price, bedrooms, bathrooms, area_sqm, finishing_type, description')
+            .in('id', TARGET_IDS)
+            .limit(TARGET_IDS.length);
+        if (error) console.error('❌ Error fetching --ids listings:', error.message);
+        listings = data || [];
+        const found = new Set(listings.map(l => l.id));
+        const missing = TARGET_IDS.filter(id => !found.has(id));
+        if (missing.length) {
+            console.warn(`⚠️ ${missing.length} id(s) not found in listings: ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? ' …' : ''}`);
+        }
+    } else if (TARGET_COMPOUND) {
         const { data, error } = await supabase
             .from('listings')
             .select('id, ref_id, title, compound, property_type, deal_type, price, bedrooms, bathrooms, area_sqm, finishing_type, description')
@@ -271,9 +306,10 @@ async function main() {
     console.log(`- Model: gemini-embedding-001 (768 dimensions)`);
     console.log(`- Batch Size: ${BATCH_SIZE}`);
     console.log(`- Pacing Delay: ${PACING_DELAY_MS}ms`);
-    console.log(`- Mode: ${isContinuous ? 'Continuous (Loop until finished)' : 'Single Batch'}`);
+    console.log(`- Explicit --ids mode: ${idsPreview}`);
+    console.log(`- Mode: ${isContinuous && !isIdsMode ? 'Continuous (Loop until finished)' : isIdsMode ? 'Explicit ids (one pass)' : 'Single Batch'}`);
 
-    if (isContinuous) {
+    if (isContinuous && !isIdsMode) {
         let totalEmbedded = 0;
         let round = 1;
         while (true) {

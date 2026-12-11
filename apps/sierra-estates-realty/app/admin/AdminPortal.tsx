@@ -43,6 +43,7 @@ import {
   AccessApprovalsView,
   OwnerFeedbackRegistryView,
   OwnersConsoleView,
+  InventoryAISearchView,
   WhatsAppStationView,
   BotScriptsView,
   AcademyView,
@@ -74,6 +75,8 @@ import AdminCopilotDrawer from '@/components/admin/AdminCopilotDrawer';
 import CommandPalette, { CommandItem } from '@/components/admin/CommandPalette';
 import SierraMasterOrchestrator from '@/components/admin/SierraMasterOrchestrator';
 import { HyouzPageTransition, AnimatePresence, HyouzBeacon } from '@/components/admin/HyouzMotion';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { LANG, AGENTS_DATA, WORKFLOWS_DATA, LEADS_DATA, COMPOUNDS_DATA, NAV_ITEMS, OPENCLAW_LOGS, NEXUS_INIT, type TranslationFn, type NavItem } from './views/data-constants';
 import { Ic, ShieldLogo, Sparkline, exportCSV } from './views/admin-shared';
 
@@ -84,6 +87,7 @@ import { Ic, ShieldLogo, Sparkline, exportCSV } from './views/admin-shared';
 function SidebarContent({ T, tab, setTab, collapsed, setCollapsed, onClose, items }: { T: TranslationFn; tab: string; setTab: (id: string) => void; collapsed: boolean; setCollapsed: (fn: (c: boolean) => boolean) => void; onClose: (() => void) | null; items: NavItem[] }) {
   // `items` arrives pre-filtered by role permissions (AdminApp →
   // navItemsForRole): a user only ever sees the tabs their role is granted.
+  const pathname = usePathname();
   const navItems = items;
   const sections = [...new Set(navItems.map(n => n.section))];
   return (
@@ -97,13 +101,29 @@ function SidebarContent({ T, tab, setTab, collapsed, setCollapsed, onClose, item
         {sections.map(sec => (
           <div key={sec}>
             {!collapsed && <div className="nav-section">{sec}</div>}
-            {navItems.filter(n => n.section===sec).map(n => (
-              <div key={n.id} className={`nav-item ${tab===n.id?'active':''}`} onClick={()=>{setTab(n.id);onClose&&onClose();}} title={n.label}>
-                <span className="nav-icon">{n.icon}</span>
-                <span>{n.label}</span>
-                {n.badge && !collapsed && <span className={`nav-badge ${n.badgeCls}`}>{n.badge}</span>}
-              </div>
-            ))}
+            {navItems.filter(n => n.section===sec).map(n => {
+              const inner = (
+                <>
+                  <span className="nav-icon">{n.icon}</span>
+                  <span>{n.label}</span>
+                  {n.badge && !collapsed && <span className={`nav-badge ${n.badgeCls}`}>{n.badge}</span>}
+                </>
+              );
+              // An entry with an href is a real page rather than a console tab:
+              // it navigates, and it is active when the browser is on that route.
+              if (n.href) {
+                return (
+                  <Link key={n.id} href={n.href} className={`nav-item ${pathname===n.href?'active':''}`} onClick={()=>{onClose&&onClose();}} title={n.label}>
+                    {inner}
+                  </Link>
+                );
+              }
+              return (
+                <div key={n.id} className={`nav-item ${tab===n.id?'active':''}`} onClick={()=>{setTab(n.id);onClose&&onClose();}} title={n.label}>
+                  {inner}
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>
@@ -176,6 +196,7 @@ function pageLabelFor(tab: string, T: TranslationFn): string {
     workflow_ops: isAr ? 'تشغيل سير العمل' : 'Workflow Ops',
     owner_feedback: isAr ? 'سجل فيدباك الملاك' : 'Owner Feedback Registry',
     owners_dm: isAr ? 'وحدة الملاك والمخزون' : 'Owners & Inventory Console',
+    inventory_ai: isAr ? 'ذكاء المخزون والمطابقات' : 'Inventory AI Command',
     requests_sheet: isAr ? 'شيت طلبات العملاء أونلاين' : 'Requests Online Spreadsheet',
     openclaw: isAr ? 'طرفية أوبن كلو' : 'OpenClaw Terminal',
     nexus: isAr ? 'نيكسوس المباشر' : 'Nexus Telemetry',
@@ -2117,6 +2138,7 @@ const DEPARTMENT_HUBS: Record<string, { parent: string; titleEn: string; titleAr
       { id: 'layla_academy', labelEn: 'Layla Bilingual Academy', labelAr: 'أكاديمية ليلى ثنائية اللغة', icon: '🎓' },
       { id: 'owner_feedback', labelEn: 'Owner Feedback Registry', labelAr: 'سجل فيدباك الملاك', icon: '📋' },
       { id: 'owners_dm', labelEn: 'Owners & Inventory Console', labelAr: 'وحدة الملاك والمخزون', icon: '👥' },
+      { id: 'inventory_ai', labelEn: 'Inventory AI Command', labelAr: 'ذكاء المخزون والمطابقات', icon: '🤖' },
       { id: 'workflow_ops', labelEn: 'Workflow Ops & Control', labelAr: 'مركز التحكم بمسارات العمل', icon: '⚙️' },
       { id: 'whatsapp_chat_import', labelEn: 'Chat Harvester & NLP', labelAr: 'استيراد محادثات الواتساب', icon: '📲' },
     ],
@@ -2717,6 +2739,7 @@ function AdminApp() {
       case 'whatsapp_sender':return <WhatsAppHubWrapper lang={langKey} />;
       case 'owner_feedback':return <OwnerFeedbackRegistryView lang={langKey} />;
       case 'owners_dm':return <OwnersConsoleView lang={langKey} />;
+      case 'inventory_ai':return <InventoryAISearchView lang={langKey} />;
       case 'openclaw':return <OpenClawPage T={T}/>;
       case 'nexus':return <NexusAIPage T={T}/>;
       case 'leads':return <LeadsPage T={T}/>;
@@ -3041,6 +3064,7 @@ function AdminApp() {
                     { id: 'whatsapp_outreach', label: isAr ? 'محطة الواتساب' : 'WhatsApp Station', icon: '🛰️' },
                     { id: 'owner_feedback', label: isAr ? 'سجل فيدباك الملاك' : 'Owner Feedback Registry', icon: '📋' },
                     { id: 'owners_dm', label: isAr ? 'وحدة الملاك والمخزون' : 'Owners & Inventory Console', icon: '👥' },
+                    { id: 'inventory_ai', label: isAr ? 'ذكاء المخزون والمطابقات' : 'Inventory AI Command', icon: '🤖' },
                     { id: 'workflow_ops', label: isAr ? 'مركز التحكم بمسارات العمل' : 'Workflow Ops & Control', icon: '⚙️' },
                     // Stage 2 · Autonomous AI & Workflows
                     { id: 'agents', label: isAr ? 'أسطول الوكلاء الذكي' : 'Autonomous Agents Fleet', icon: '🤖' },

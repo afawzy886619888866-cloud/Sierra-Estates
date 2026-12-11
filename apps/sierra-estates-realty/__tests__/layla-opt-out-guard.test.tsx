@@ -205,6 +205,24 @@ describe('3. إلغاء → opt_out row → subsequent outreach BLOCKED (accepta
     expect(await isOptedOut('01012345678')).toBe(true);
   });
 
+  it('fails closed when the canonical opt-out lookup is unavailable', async () => {
+    getSupabaseAdminMock.mockReturnValueOnce({
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            limit: async () => ({ data: null, error: { message: 'database unavailable' } }),
+          }),
+        }),
+      }),
+    } as never);
+
+    await expect(gateOutbound('01012345678')).resolves.toMatchObject({
+      allowed: false,
+      reason: 'opt_out_check_unavailable',
+      phoneNormalized: '201012345678',
+    });
+  });
+
   it('cancelPendingFollowUps cancels queued/pending jobs for the number', async () => {
     const res = await cancelPendingFollowUps('01012345678');
     expect(res.cancelled).toBe(2); // fixture returns 2 job rows

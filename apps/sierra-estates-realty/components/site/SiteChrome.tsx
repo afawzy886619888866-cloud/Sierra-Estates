@@ -16,12 +16,13 @@ import {
   Menu,
   X,
   PlusCircle,
+  ArrowUpRight,
   Radar,
   Briefcase,
 } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
 
-export type ActiveNav = 'home' | 'cpds' | 'best' | 'net' | 'properties' | 'contact' | 'projects' | 'career' | null;
+export type ActiveNav = 'home' | 'cpds' | 'best' | 'net' | 'properties' | 'contact' | 'projects' | 'career' | 'vision' | null;
 
 export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
   const { t, theme, toggleTheme, toggleLang, lang } = useSite();
@@ -68,7 +69,10 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             <Link href="/master-map" className={act('net')} style={active === 'net' ? { color: '#e9c176', fontWeight: 700 } : undefined}>
               {isAr ? 'الخريطة والرادار' : 'Map & Radar'}
             </Link>
+            <Link href="/vision" className={act('vision')}>{isAr ? 'الرؤية' : 'Vision'}</Link>
             <Link href="/compounds" className={act('cpds')}>{t('navCpds')}</Link>
+            <Link href="/properties" className={act('properties')}>{isAr ? 'العقارات' : 'Residences'}</Link>
+            <Link href="/roi">{isAr ? 'استثمر' : 'Invest'}</Link>
           </div>
 
           <div className="nav-right">
@@ -85,14 +89,10 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             <Link
               href="/request"
               className="req-now-btn"
-              title={
-                isAr
-                  ? 'عرض البلاك فرايداي من سييرا إستيتس · خصم 25% على رسوم الخدمة حتى 25 نوفمبر 2026'
-                  : 'Sierra Estates Black Friday Offer · 25% OFF Service till 25th November 2026'
-              }
+              title={isAr ? 'أضف طلبك · استمارة الطلب' : 'Add Request · Property Request Form'}
             >
               <span className="req-text">{t('reqNow')}</span>
-              <span className="req-note">{t('reqNote')}</span>
+              <ArrowUpRight style={{ width: 13, height: 13, flexShrink: 0 }} aria-hidden="true" />
 
             </Link>
             
@@ -229,6 +229,33 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
                 <span>{isAr ? 'الوظائف والانضمام لفريقنا' : 'Careers & Join Team'}</span>
               </Link>
 
+              {/* Language lives here below ~1100px, where the header pill is
+                  collapsed to keep the nav on one line. */}
+              <button
+                type="button"
+                className="mobile-drawer-link drawer-lang"
+                onClick={() => { toggleLang(); setMobileMenuOpen(false); }}
+                aria-label={isAr ? 'Switch to English' : 'التبديل إلى العربية'}
+              >
+                <Languages className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
+                <span>{isAr ? 'English' : 'عربي'}</span>
+                <span
+                  style={{
+                    marginLeft: isAr ? 0 : 'auto',
+                    marginRight: isAr ? 'auto' : 0,
+                    fontSize: 10,
+                    fontWeight: 800,
+                    letterSpacing: '0.1em',
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    border: '1px solid rgba(233,193,118,.45)',
+                    color: '#e9c176',
+                  }}
+                >
+                  {isAr ? 'EN' : 'AR'}
+                </span>
+              </button>
+
               <a 
                 href="https://wa.me/201092048333?text=Hello%20Sierra%20Estates" 
                 target="_blank" 
@@ -243,21 +270,6 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
               <Link href="/request" className={`mobile-drawer-link${active === 'contact' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Phone className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
                 <span>{t('reqNow')}</span>
-                <span
-                  style={{
-                    padding: '2px 8px',
-                    borderRadius: 999,
-                    background: 'linear-gradient(135deg, #c9a84c 0%, #dfad3a 100%)',
-                    color: '#061122',
-                    fontSize: 9.5,
-                    fontWeight: 900,
-                    marginLeft: isAr ? 0 : 'auto',
-                    marginRight: isAr ? 'auto' : 0,
-                    boxShadow: '0 0 10px rgba(201, 168, 76, 0.7)',
-                  }}
-                >
-                  {isAr ? 'خصم 25% · 25 نوفمبر' : '25% OFF · 25 NOV'}
-                </span>
               </Link>
 
               <div style={{ margin: '14px 0 6px', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 10 }}>
