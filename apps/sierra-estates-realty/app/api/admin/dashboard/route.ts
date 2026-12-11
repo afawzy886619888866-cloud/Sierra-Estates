@@ -375,6 +375,7 @@ export async function GET(req: Request) {
     .slice(0, 5);
 
   return NextResponse.json<DashboardKPIs>({
+    generatedAt: new Date().toISOString(),
     totalListings: listings.length,
     activeListings: activeListings.length,
     newInquiries7d,

@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Circle, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { AtlasPin } from '@/lib/atlas/merge';
-import type { AtlasZone } from '@/lib/atlas/compounds';
+import { ATLAS_COMPOUNDS, ATLAS_ZONES, stockFor } from '@/lib/atlas/compounds';
 
 export interface AtlasMapProps {
   theme: 'light' | 'dark';
@@ -14,8 +13,6 @@ export interface AtlasMapProps {
   onSelect: (code: string) => void;
   zoom: number;
   onZoom: (z: number) => void;
-  pins: AtlasPin[];
-  zones: AtlasZone[];
 }
 
 const PALETTE = {
@@ -42,6 +39,8 @@ const PALETTE = {
   },
 };
 
+const SELECT_ZOOM = 14;
+
 function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
   const map = useMap();
   useEffect(() => {
@@ -61,21 +60,34 @@ function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
   return null;
 }
 
-export default function AtlasMap({
-  theme,
-  hovered,
-  selected,
-  onHover,
-  onSelect,
-  zoom,
-  onZoom,
-  pins,
-  zones,
-}: AtlasMapProps) {
+/**
+ * Flies to the compound the moment it is selected. Only a change of selection
+ * moves the camera, so hovering never yanks the map around.
+ */
+function FlyToSelected({ selected }: { selected: string | null }) {
+  const map = useMap();
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    if (!selected || selected === last.current) return;
+    const c = ATLAS_COMPOUNDS.find((x) => x.code === selected);
+    if (!c) return;
+    last.current = selected;
+    map.flyTo([c.lat, c.lng], Math.max(map.getZoom(), SELECT_ZOOM), { duration: 0.7 });
+  }, [selected, map]);
+  return null;
+}
+
+export default function AtlasMap({ theme, hovered, selected, onHover, onSelect, zoom, onZoom }: AtlasMapProps) {
   const p = PALETTE[theme];
   const active = hovered || selected;
-  const activePin = pins.find((c) => c.code === active) || null;
-  const activeZone = activePin?.zoneEn || null;
+  const activeCompound = ATLAS_COMPOUNDS.find((c) => c.code === active) || null;
+  const activeZone = activeCompound?.zoneEn || null;
+  const selectedCompound = ATLAS_COMPOUNDS.find((c) => c.code === selected) || null;
+
+  // Zone halos are a low-zoom context cue only: past z13 they swell into grey
+  // discs that cover the streets, so they fade out and disappear.
+  const zoneOpacity = zoom >= 14 ? 0 : zoom >= 13 ? 0.35 : 1;
+  const showLabels = zoom >= 12;
 
   return (
     <MapContainer
@@ -90,36 +102,37 @@ export default function AtlasMap({
     >
       <TileLayer url={p.tiles} maxZoom={16} maxNativeZoom={16} />
       <ZoomWatcher onZoom={onZoom} />
+      <FlyToSelected selected={selected} />
 
-      {zones.map((z) => {
-        const isActive = activeZone === z.nameEn;
-        return (
-          <Circle
-            key={z.nameEn}
-            center={[z.lat, z.lng]}
-            radius={z.radius}
-            pathOptions={{
-              color: p.zoneStroke,
-              weight: isActive ? 1.6 : 0.8,
-              opacity: isActive ? 0.9 : 0.4,
-              fillColor: p.zoneFill,
-              fillOpacity: isActive ? 0.12 : 0.045,
-              dashArray: '3 6',
-            }}
-            interactive={false}
-          />
-        );
-      })}
+      {zoneOpacity > 0 &&
+        ATLAS_ZONES.map((z) => {
+          const isActive = activeZone === z.nameEn;
+          return (
+            <Circle
+              key={z.nameEn}
+              center={[z.lat, z.lng]}
+              radius={z.radius}
+              pathOptions={{
+                color: p.zoneStroke,
+                weight: isActive ? 1.6 : 0.8,
+                opacity: (isActive ? 0.9 : 0.4) * zoneOpacity,
+                fillColor: p.zoneFill,
+                fillOpacity: (isActive ? 0.12 : 0.045) * zoneOpacity,
+                dashArray: '3 6',
+              }}
+              interactive={false}
+            />
+          );
+        })}
 
-      {pins.map((c) => {
+      {ATLAS_COMPOUNDS.map((c) => {
+        const stock = stockFor(c);
         const isActive = active === c.code;
+        const isSelected = selected === c.code;
         const inActiveZone = activeZone === c.zoneEn;
-        // Radius tracks real stock: a compound with 400 units is visibly bigger
-        // than one with 3, and an empty compound stays small.
-        const base = c.kind === 'zone' ? 5 : c.units > 0 ? 6 + Math.min(Math.sqrt(c.units), 8) : 6;
-        const r = isActive ? base + 4 : base;
-        const fill =
-          c.confidence === 'estimated' ? p.estimated : c.kind === 'zone' ? p.markerZone : p.marker;
+        const base = c.kind === 'zone' ? 5 : stock ? 6 + Math.min(stock, 6) : 6;
+        const r = isSelected ? base + 6 : isActive ? base + 4 : base;
+        const fill = c.confidence === 'estimated' ? p.estimated : c.kind === 'zone' ? p.markerZone : p.marker;
         return (
           <CircleMarker
             key={c.code}
@@ -127,7 +140,7 @@ export default function AtlasMap({
             radius={r}
             pathOptions={{
               color: isActive ? p.active : inActiveZone ? p.active : theme === 'light' ? '#ffffff' : '#0a0f16',
-              weight: isActive ? 3 : inActiveZone ? 2 : 1.4,
+              weight: isSelected ? 3.5 : isActive ? 3 : inActiveZone ? 2 : 1.4,
               opacity: 1,
               fillColor: fill,
               fillOpacity: isActive ? 1 : 0.92,
@@ -143,15 +156,32 @@ export default function AtlasMap({
               <span className="atlas-tip__ar">{c.nameAr}</span>
               <span className="atlas-tip__en">{c.nameEn}</span>
               <span className="atlas-tip__meta">
-                {c.units > 0 ? `${c.units.toLocaleString('en-US')} وحدة متاحة` : 'لا يوجد مخزون'}
+                {stock === null ? 'منطقة' : stock > 0 ? `${stock} وحدة متاحة` : 'لا يوجد مخزون'}
               </span>
             </Tooltip>
           </CircleMarker>
         );
       })}
 
-      {zoom >= 13 &&
-        pins.map((c) => (
+      {/* the selected pin gets a gold ring so it reads as chosen, not just hovered */}
+      {selectedCompound && (
+        <CircleMarker
+          center={[selectedCompound.lat, selectedCompound.lng]}
+          radius={18}
+          pathOptions={{
+            color: '#c8961a',
+            weight: 2,
+            opacity: 0.95,
+            fillColor: '#c8961a',
+            fillOpacity: 0.08,
+          }}
+          interactive={false}
+        />
+      )}
+
+      {/* permanent labels from z12, so the map reads as a map before you zoom in */}
+      {showLabels &&
+        ATLAS_COMPOUNDS.filter((c) => c.code !== selected).map((c) => (
           <CircleMarker
             key={`lbl-${c.code}`}
             center={[c.lat, c.lng]}
@@ -159,11 +189,31 @@ export default function AtlasMap({
             pathOptions={{ opacity: 0, fillOpacity: 0 }}
             interactive={false}
           >
-            <Tooltip permanent direction="right" offset={[6, 0]} opacity={0.92} className={`atlas-tip atlas-tip--static atlas-tip--${theme}`}>
-              {c.nameAr}
+            <Tooltip
+              permanent
+              direction="right"
+              offset={[7, 0]}
+              opacity={1}
+              className={`atlas-tip atlas-tip--static atlas-tip--${theme}`}
+            >
+              {c.nameEn}
             </Tooltip>
           </CircleMarker>
         ))}
+
+      {/* the selected compound's name in a white pill, above the pin */}
+      {selectedCompound && (
+        <CircleMarker
+          center={[selectedCompound.lat, selectedCompound.lng]}
+          radius={0.1}
+          pathOptions={{ opacity: 0, fillOpacity: 0 }}
+          interactive={false}
+        >
+          <Tooltip permanent direction="top" offset={[0, -20]} opacity={1} className="atlas-tip atlas-tip--pill">
+            {selectedCompound.nameAr}
+          </Tooltip>
+        </CircleMarker>
+      )}
     </MapContainer>
   );
 }

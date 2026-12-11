@@ -173,3 +173,18 @@ html[lang='ar'] .se-site :where(.latin, [dir='ltr']) {
   font-family: var(--font);
   letter-spacing: normal;
 }
+
+/* Avatar initials are set in the mono face, which is right for "AF" and wrong
+   for Arabic initials like "أو": mono fonts have no Arabic coverage, so the
+   browser falls back to whatever it finds and the badge stops matching the page.
+   Keep mono for Latin, use the Arabic stack when the page is Arabic. */
+/* No :where() here on purpose: wrapping these in :where() zeroes their
+   specificity, and `.tcard .who .av` (0,3,0) then beats the override, which is
+   exactly how the first attempt shipped and changed nothing. */
+html[lang='ar'] .se-site .tcard .who .av,
+html[lang='ar'] .se-site .pcard .agent .av,
+html[lang='ar'] .se-site .agent-banner .av {
+  font-family: var(--font-ar);
+  letter-spacing: normal;
+  font-weight: 600;
+}

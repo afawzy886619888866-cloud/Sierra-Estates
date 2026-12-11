@@ -116,6 +116,8 @@ export default function DashboardView({
   const isAr = lang === 'ar';
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | 'all'>('30d');
   const [liveData, setLiveData] = useState<{
+    generatedAt?: string;
+    inventoryHealth?: { totalListings: number; needsVerification: number } | null;
     totalListings?: number;
     activeListings?: number;
     newInquiries7d?: number;
@@ -137,6 +139,19 @@ export default function DashboardView({
       pipelineFunnel: Array<{ stage: string; count: number }>;
     } | null;
   } | null>(null);
+  // Canonical numbers: every figure below is read live and shows its own source
+  // and its own age. A missing value renders as a dash, never as a typed number.
+  const nListings = typeof liveData?.totalListings === 'number' ? liveData.totalListings : null;
+  const nVerified =
+    liveData?.inventoryHealth && typeof liveData.inventoryHealth.totalListings === 'number'
+      ? liveData.inventoryHealth.totalListings - liveData.inventoryHealth.needsVerification
+      : null;
+  const numbersAsOf = liveData?.generatedAt
+    ? new Date(liveData.generatedAt).toLocaleTimeString(isAr ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' })
+    : null;
+  const numbersCaption = isAr
+    ? `مباشر من جدول listings${numbersAsOf ? ` · ${numbersAsOf}` : ''}`
+    : `live from the listings table${numbersAsOf ? ` · ${numbersAsOf}` : ''}`;
   // Real activity feed: events emitted by the server from actual inquiries
   // and leads (/api/admin/dashboard → recentActivity). Empty until real
   // events exist — never synthesized.
@@ -584,7 +599,7 @@ export default function DashboardView({
                     <Building2 className="w-5 h-5" />
                   </div>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-800 text-emerald-300 text-[10px] font-mono font-bold">
-                    <HyouzCounter value={12088} /> Units
+                    {nListings === null ? '—' : <HyouzCounter value={nListings} />} {isAr ? 'وحدة' : 'Units'}
                   </span>
                 </div>
                 <h4 className="text-base font-bold text-white font-mono group-hover:text-emerald-300 transition-colors">
@@ -592,19 +607,20 @@ export default function DashboardView({
                 </h4>
                 <p className="text-xs text-slate-400 mt-1 line-clamp-2">
                   {isAr
-                    ? 'قاعدة البيانات الموحدة لـ 12,088 وحدة، مع فلاتر الإيجار والبيع والتحقق من التكرارات.'
-                    : '12,088 consolidated & deduplicated units across New Cairo, direct owners & brokers.'}
+                    ? 'الوحدات المسجلة في المنصة الآن، مع فلاتر الإيجار والبيع وحالة التحقق.'
+                    : 'Listings registered in the platform right now, with rent, sale and verification filters.'}
                 </p>
                 <div className="grid grid-cols-2 gap-2 my-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80 font-mono text-[11px]">
                   <div>
-                    <span className="text-slate-500 block text-[9px] uppercase">Unique Units</span>
-                    <span className="text-white font-bold"><HyouzCounter value={8486} /></span>
+                    <span className="text-slate-500 block text-[9px] uppercase">{isAr ? 'إجمالي الوحدات' : 'Total Listings'}</span>
+                    <span className="text-white font-bold">{nListings === null ? '—' : <HyouzCounter value={nListings} />}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[9px] uppercase">Direct Rent</span>
-                    <span className="text-emerald-400 font-bold"><HyouzCounter value={1831} /></span>
+                    <span className="text-slate-500 block text-[9px] uppercase">{isAr ? 'متحققة' : 'Verified'}</span>
+                    <span className="text-emerald-400 font-bold">{nVerified === null ? '—' : <HyouzCounter value={nVerified} />}</span>
                   </div>
                 </div>
+                <p className="text-[9px] font-mono text-slate-500 uppercase tracking-wide">{numbersCaption}</p>
               </div>
               <div className="flex items-center gap-2 pt-2 border-t border-slate-800/80">
                 <button
@@ -852,7 +868,10 @@ export default function DashboardView({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-white tracking-wide flex items-center gap-2 font-mono">
-                    <span>{isAr ? 'المخزون الرئيسي الموحد (12,443 وحدة)' : 'Consolidated Master Inventory'}</span>
+                    <span>{isAr ? 'المخزون الرئيسي الموحد' : 'Consolidated Master Inventory'}</span>
+                    <span className="text-[10px] font-mono font-normal text-slate-400 normal-case">
+                      {isAr ? 'غير متصل · لا مزامنة بعد' : 'not connected · no sync yet'}
+                    </span>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-700/60 text-emerald-400 text-[10px] font-bold">
                       PRIORITY #1 GDRIVE + SYSTEM MERGED
                     </span>
@@ -876,65 +895,39 @@ export default function DashboardView({
               </a>
             </div>
 
-            {/* Inventory Metric Tiles */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 my-5">
+            {/* Inventory Metric Tiles — only figures a live source backs, each with
+                its own source line and age. Anything without a source reads as
+                "not connected" instead of a typed number. */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-5">
               <div className="clay-inset p-3 border border-emerald-900/40 bg-emerald-950/20">
                 <div className="text-[10px] font-mono text-emerald-400 font-bold uppercase tracking-wider">
-                  {isAr ? 'إيجار مباشر (ملاك)' : 'Direct Owners Rent'}
+                  {isAr ? 'إجمالي الوحدات' : 'Total Listings'}
                 </div>
-                <div className="text-2xl font-extrabold text-white font-mono mt-1">1,831</div>
-                <div className="text-[10px] font-mono text-slate-400 mt-0.5">
-                  {isAr ? 'أولوية 1 من جوجل شيت' : 'GDrive Priority #1 verified'}
+                <div className="text-2xl font-extrabold text-white font-mono mt-1">
+                  {nListings === null ? '—' : <HyouzCounter value={nListings} />}
                 </div>
+                <div className="text-[10px] font-mono text-slate-400 mt-0.5">{numbersCaption}</div>
               </div>
 
               <div className="clay-inset p-3 border border-[#C8961A]/40 bg-[#211A0D]/40">
                 <div className="text-[10px] font-mono text-[#E9C176] font-bold uppercase tracking-wider">
-                  {isAr ? 'إعادة بيع مباشر (ملاك)' : 'Direct Owners Resale'}
+                  {isAr ? 'متحققة' : 'Verified'}
                 </div>
-                <div className="text-2xl font-extrabold text-[#F5D78E] font-mono mt-1">948</div>
-                <div className="text-[10px] font-mono text-slate-400 mt-0.5">
-                  {isAr ? 'جولدن سكوير والتجمع' : 'Prime New Cairo enclaves'}
+                <div className="text-2xl font-extrabold text-[#F5D78E] font-mono mt-1">
+                  {nVerified === null ? '—' : <HyouzCounter value={nVerified} />}
                 </div>
-              </div>
-
-              <div className="clay-inset p-3 border border-blue-900/40 bg-blue-950/20">
-                <div className="text-[10px] font-mono text-blue-400 font-bold uppercase tracking-wider">
-                  {isAr ? 'إيجار وسطاء' : 'Brokers Rent'}
-                </div>
-                <div className="text-2xl font-extrabold text-white font-mono mt-1">4,985</div>
-                <div className="text-[10px] font-mono text-slate-400 mt-0.5">
-                  {isAr ? 'مع تطهير أرقام الهاتف' : 'Phone last-7 validated'}
-                </div>
-              </div>
-
-              <div className="clay-inset p-3 border border-purple-900/40 bg-purple-950/20">
-                <div className="text-[10px] font-mono text-purple-400 font-bold uppercase tracking-wider">
-                  {isAr ? 'إعادة بيع وسطاء' : 'Brokers Resale'}
-                </div>
-                <div className="text-2xl font-extrabold text-white font-mono mt-1">4,584</div>
-                <div className="text-[10px] font-mono text-slate-400 mt-0.5">
-                  {isAr ? 'قاعدة عريضة مسعرة' : 'Full market cross-inventory'}
-                </div>
-              </div>
-
-              <div className="clay-inset p-3 border border-amber-900/40 bg-amber-950/20">
-                <div className="text-[10px] font-mono text-amber-400 font-bold uppercase tracking-wider">
-                  {isAr ? 'وحدات الفريق' : 'Team Exclusive Units'}
-                </div>
-                <div className="text-2xl font-extrabold text-white font-mono mt-1">95</div>
-                <div className="text-[10px] font-mono text-slate-400 mt-0.5">
-                  {isAr ? 'حصرية لشركة سييرا' : 'Sierra internal contracts'}
-                </div>
+                <div className="text-[10px] font-mono text-slate-400 mt-0.5">{numbersCaption}</div>
               </div>
 
               <div className="clay-inset p-3 border border-slate-700/60 bg-slate-900/50">
                 <div className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider">
-                  {isAr ? 'إجمالي المخزون الموحد' : 'Total Master Listings'}
+                  {isAr ? 'المخزون الرئيسي (ماستر)' : 'Master Inventory'}
                 </div>
-                <div className="text-2xl font-extrabold text-[#E9C176] font-mono mt-1">12,443</div>
-                <div className="text-[10px] font-mono text-emerald-400 mt-0.5">
-                  100% {isAr ? 'خالٍ من التكرار' : 'deduplicated & clean'}
+                <div className="text-2xl font-extrabold text-slate-400 font-mono mt-1">
+                  {isAr ? 'غير متصل' : 'Not connected'}
+                </div>
+                <div className="text-[10px] font-mono text-slate-500 mt-0.5">
+                  {isAr ? 'لا مزامنة بعد · بانتظار الـ bridge' : 'no sync yet · waiting on the bridge'}
                 </div>
               </div>
             </div>

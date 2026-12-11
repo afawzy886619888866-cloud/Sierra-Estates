@@ -109,6 +109,73 @@ function compoundMatchesRequest(listingCompound: string, compoundZone?: string |
 }
 
 /**
+ * Sourcing-tier cascade fill (owner directive 2026-12-11): tier 1 (owner-
+ * workflow / direct-owner units) first, tier 2 (newest Property Finder ads)
+ * second, tier 3 (brokers, capped at 50 by the hybrid RPC / migration 063)
+ * last. Mirrors the SQL classifier public.listing_source_tier so this
+ * pipeline (which reads listings directly, not through the RPC) applies the
+ * same strict order.
+ */
+const TIER_REASONS: Record<number, string> = {
+  1: 'Owner-workflow unit — owner-direct priority',
+  2: 'Newest Property Finder ad',
+  3: 'Broker inventory unit',
+};
+
+function sourceTierOf(row: Record<string, unknown>): number | null {
+  const ownerType = String(row.owner_type ?? row.ownerType ?? '').toLowerCase();
+  const tag = String(row.tag ?? '').toLowerCase();
+  const channel = String(row.source_channel ?? row.sourceChannel ?? '').toLowerCase();
+  const sync = String(row.sync_source ?? row.syncSource ?? '').toLowerCase();
+
+  if (
+    ownerType.startsWith('owner') ||
+    tag.includes('owner') ||
+    channel.includes('direct owner') ||
+    channel === 'direct' ||
+    sync.startsWith('owner-hunter-')
+  ) {
+    return 1;
+  }
+  if (
+    (channel.includes('property') && channel.includes('finder')) ||
+    channel === 'property-finder' ||
+    channel === 'pf' ||
+    sync.includes('propertyfinder') ||
+    sync.includes('property_finder')
+  ) {
+    return 2;
+  }
+  return channel || sync || tag || ownerType ? 3 : null;
+}
+
+function fillInTierOrder(
+  rows: Record<string, unknown>[],
+  rankedCodes: Set<string>,
+  quota: number,
+): Record<string, unknown>[] {
+  const inRanked = (r: Record<string, unknown>) =>
+    rankedCodes.has(String(r.code ?? r.unitCode ?? r.id ?? ''));
+  const tiered: Record<string, unknown>[] = [];
+  for (const tier of [1, 2, 3]) {
+    tiered.push(...rows.filter((r) => sourceTierOf(r) === tier && inRanked(r)));
+  }
+  const seen = new Set(tiered.map((r) => String(r.code ?? r.unitCode ?? r.id ?? '')));
+  const rest = rows.filter(
+    (r) => inRanked(r) && !seen.has(String(r.code ?? r.unitCode ?? r.id ?? '')),
+  );
+  // Tier-2 rows are "newest first" — sort those by updatedAt descending.
+  const tier2 = tiered.filter((r) => sourceTierOf(r) === 2);
+  tier2.sort(
+    (a, b) =>
+      new Date(String(b.updatedAt ?? b.updated_at ?? 0)).getTime() -
+      new Date(String(a.updatedAt ?? a.updated_at ?? 0)).getTime(),
+  );
+  return [...tiered.filter((r) => sourceTierOf(r) !== 2), ...tier2, ...rest]
+    .slice(0, quota);
+}
+
+/**
  * Automated inventory matcher — active Supabase listings first (the same
  * rows the public map serves), Real_Available_Units sheet fallback when the
  * database returns fewer than 3 candidates. Returns the top-N unit codes.
@@ -164,14 +231,40 @@ export async function matchInventoryForRequest(input: ClientRequestInput, limit 
     logger.warn(`[ClientRequestPipeline] Supabase listing read failed: ${err instanceof Error ? err.message : err}`);
   }
 
-  const ranked = rankMatches(candidates, answers, limit);
+  // Rank a WIDER set than the quota (mirrors the engine patch): if the
+  // best-scoring rows are all tier-3 (broker), lower-scoring tier-1
+  // (owner-workflow) and tier-2 (Property Finder) rows must still enter
+  // before any broker row — the cascade re-orders the ranked picks.
+  const ranked = rankMatches(candidates, answers, limit * 3);
+  // Sourcing-tier cascade (owner directive 2026-12-11): re-order the ranked
+  // picks strictly by sourcing tier — owner-workflow units first, newest
+  // Property Finder ads second, broker units last — keeping each tier's
+  // internal relevance order.
+  const scoreByCode = new Map(ranked.map((m) => [m.listing.code, Math.round(m.score)]));
+  const rankedCodes = new Set(scoreByCode.keys());
+  const tieredRows = fillInTierOrder(rawRows, rankedCodes, limit);
+  const tieredSummaries: MatchedUnitSummary[] = tieredRows.map((r) => {
+    const code = String(r.code ?? r.unitCode ?? r.id ?? '');
+    return {
+      code,
+      compound: String(r.compound ?? ''),
+      score: scoreByCode.get(code) ?? 0,
+      reason:
+        (sourceTierOf(r) !== null
+          ? TIER_REASONS[sourceTierOf(r) as number]
+          : undefined) ?? 'Inventory match',
+    };
+  });
 
-  const summaries = ranked.map((m) => ({
-    code: m.listing.code,
-    compound: m.listing.compound,
-    score: Math.round(m.score),
-    reason: m.reasons[0] ?? 'Inventory match',
-  }));
+  const summaries: MatchedUnitSummary[] =
+    tieredSummaries.length > 0
+      ? tieredSummaries
+      : ranked.map((m) => ({
+          code: m.listing.code,
+          compound: m.listing.compound,
+          score: Math.round(m.score),
+          reason: m.reasons[0] ?? 'Inventory match',
+        }));
 
   // Sheet fallback when the DB is thin — never fabricate units.
   if (summaries.length < 3) {

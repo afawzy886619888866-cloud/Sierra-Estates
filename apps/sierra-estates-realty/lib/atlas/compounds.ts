@@ -69,6 +69,35 @@ export function stockFor(c: AtlasCompound): number | null {
   return available[c.registryId] ?? 0;
 }
 
+export interface StockChip {
+  labelAr: string;
+  count: number;
+  tone: 'sale' | 'rent' | 'type';
+}
+
+/**
+ * What the registry actually holds for one compound: resale, rent, and the
+ * unit types that are really available. Rows are counted, never estimated, and
+ * a compound with no available rows gets no chips at all.
+ */
+export function chipsFor(c: AtlasCompound): StockChip[] {
+  if (!c.registryId) return [];
+  type Row = { compoundId: string; statusEn: string; purpose: string; typeAr: string };
+  const rows = (UNIT_LISTINGS as Row[]).filter((u) => u.compoundId === c.registryId && u.statusEn === 'Available');
+  if (!rows.length) return [];
+  const sale = rows.filter((u) => u.purpose === 'Resale' || u.purpose === 'Both').length;
+  const rent = rows.filter((u) => u.purpose === 'Rent' || u.purpose === 'Both').length;
+  const chips: StockChip[] = [];
+  if (sale) chips.push({ labelAr: 'إعادة بيع', count: sale, tone: 'sale' });
+  if (rent) chips.push({ labelAr: 'إيجار', count: rent, tone: 'rent' });
+  const types = new Map<string, number>();
+  for (const u of rows) types.set(u.typeAr, (types.get(u.typeAr) || 0) + 1);
+  for (const [label, count] of [...types.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2)) {
+    chips.push({ labelAr: label, count, tone: 'type' });
+  }
+  return chips;
+}
+
 export const ATLAS_TOTALS = {
   compounds: ATLAS_COMPOUNDS.filter((c) => c.kind === 'compound').length,
   zones: new Set(ATLAS_COMPOUNDS.map((c) => c.zoneEn)).size,

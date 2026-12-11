@@ -326,6 +326,11 @@ jobs:
           PF_WEBHOOK_SECRET: ${{ secrets.PF_WEBHOOK_SECRET }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          # Local bridge (PC heartbeat). The owner chooses the value in GitHub;
+          # nothing here hardcodes one. Absent repo secret -> empty env -> the
+          # jq filter below drops the key, so the deploy still succeeds and the
+          # Worker simply keeps whatever it had.
+          LOCAL_HEARTBEAT_KEY: ${{ secrets.LOCAL_HEARTBEAT_KEY }}
         run: |
           set -euo pipefail
           npx wrangler deploy --name "$CF_WORKER_NAME" --keep-vars
@@ -378,7 +383,8 @@ jobs:
               PROPERTY_FINDER_API_SECRET: env.PROPERTY_FINDER_API_SECRET,
               PF_WEBHOOK_SECRET: env.PF_WEBHOOK_SECRET,
               UPSTASH_REDIS_REST_URL: env.UPSTASH_REDIS_REST_URL,
-              UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN
+              UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN,
+              LOCAL_HEARTBEAT_KEY: env.LOCAL_HEARTBEAT_KEY
             } | with_entries(select(.value != null and .value != ""))
           ' > /tmp/cf-secrets-clean.json
           npx wrangler secret bulk /tmp/cf-secrets-clean.json --name "$CF_WORKER_NAME"

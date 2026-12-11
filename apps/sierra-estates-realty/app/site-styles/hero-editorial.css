@@ -95,3 +95,24 @@
 @keyframes hxFloatA{from{transform:translateY(0)}to{transform:translateY(-9px)}}
 @keyframes hxFloatB{from{transform:translateY(0)}to{transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){.se-site .hx-media-clip .hx-img,.se-site .hx-float,.se-site .hx-live{animation:none}}
+
+/* ── Arabic display type for the editorial hero ───────────────────────────
+   arabic-typography.css sets every h1/h2 on an Arabic page to Alexandria and
+   the body copy to IBM Plex Sans Arabic, and that works everywhere except
+   here: this hero's own `.se-site .hx-title` rule pins the Latin display face
+   (`--font-display`, which resolves to the Latin stack), so the headline was
+   the last piece of the front page still rendering in the old type while its
+   own sub-copy was already on the new stack. Measured on production: title
+   font was Cairo, sub-copy font was IBM Plex Sans Arabic.
+   Preview only — nothing here is deployed by this branch. */
+html[lang='ar'] .se-site .hx-copy .hx-title,
+html[lang='ar'] .se-site .hx-live b,
+html[lang='ar'] .se-site .hx-from b {
+  font-family: var(--display-ar);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.32;
+}
+html[lang='ar'] .se-site .hx-eyebrow {
+  font-family: var(--font-ar);
+}
