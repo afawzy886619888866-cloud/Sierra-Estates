@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- 20261211_063 — Sourcing-tier cascade for client matching (Phase-3 wiring)
+-- 20261211_064 — Sourcing-tier cascade for client matching (Phase-3 wiring)
 -- Owner directive 2026-12-11: when matching units for client requests, take
 -- units in a strict source-priority order:
 --     tier 1  — units from the owners the owner-workflow found/contacted
@@ -60,7 +60,7 @@ AS $$
 $$;
 
 COMMENT ON FUNCTION public.listing_source_tier(TEXT, TEXT, TEXT, TEXT) IS
-    'Sourcing-tier classifier (migration 063): 1 = owner-workflow/direct-owner unit, 2 = Property Finder ad, 3 = broker/other. Strict priority order per the owner directive 2026-12-11.';
+    'Sourcing-tier classifier (migration 064): 1 = owner-workflow/direct-owner unit, 2 = Property Finder ad, 3 = broker/other. Strict priority order per the owner directive 2026-12-11.';
 
 GRANT EXECUTE ON FUNCTION public.listing_source_tier(TEXT, TEXT, TEXT, TEXT)
     TO anon, authenticated, service_role;
@@ -346,7 +346,7 @@ END;
 $$;
 
 COMMENT ON FUNCTION public.match_properties_hybrid(TEXT, vector, JSONB, TEXT[], INT) IS
-    'Hybrid inventory search (migration 061 + 063 sourcing-tier cascade): hard filters (status/publish gate, ±10% budget/area tolerance, excluded client-rejected ids) + vector cosine (embedding_768, nullable → FTS-only mode) + FTS (search_tsv) + owner priority boost. STRICT source-tier ordering (owner directive 2026-12-11): tier 1 owner-workflow/direct-owner units first, tier 2 newest Property Finder ads, tier 3 broker units capped by p_filters.tier3_cap (default 50). SECURITY INVOKER — listings RLS applies.';
+    'Hybrid inventory search (migration 061 + 064 sourcing-tier cascade): hard filters (status/publish gate, ±10% budget/area tolerance, excluded client-rejected ids) + vector cosine (embedding_768, nullable → FTS-only mode) + FTS (search_tsv) + owner priority boost. STRICT source-tier ordering (owner directive 2026-12-11): tier 1 owner-workflow/direct-owner units first, tier 2 newest Property Finder ads, tier 3 broker units capped by p_filters.tier3_cap (default 50). SECURITY INVOKER — listings RLS applies.';
 
 GRANT EXECUTE ON FUNCTION public.match_properties_hybrid(TEXT, vector, JSONB, TEXT[], INT)
     TO anon, authenticated, service_role;
