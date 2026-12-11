@@ -2181,7 +2181,7 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
   // A section route seeds the tab; the ?tab= deep link and role guard below
   // still apply, so an unpermitted section falls back to the role landing tab.
   const [tab,setTab]=useState(initialTab || 'overview');
-  const [theme,setTheme]=useState(()=>(typeof window!=='undefined'&&localStorage.getItem('admin_theme'))||'light');
+  const [theme,setTheme]=useState(()=>(typeof window!=='undefined'&&localStorage.getItem('admin_theme'))||'dark');
   const [langKey,setLangKey]=useState(()=>(typeof window!=='undefined'&&localStorage.getItem('admin_lang'))||'en');
   const [collapsed,setCollapsed]=useState(false);
   const [mobileOpen,setMobileOpen]=useState(false);

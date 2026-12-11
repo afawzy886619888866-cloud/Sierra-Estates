@@ -40,12 +40,10 @@ import {
   KanbanSquare,
   LayoutGrid,
   MessageCircle,
-  Moon,
   Phone,
   RefreshCw,
   ShieldCheck,
   Sparkles,
-  Sun,
   TrendingUp,
   UserPlus,
   Users,
@@ -356,25 +354,6 @@ export default function CommandCenterOverview() {
 
   const [lang, setLang] = useState<Lang>('en');
 
-  // Theme is shared with the console portal through the same `admin_theme` key,
-  // so a choice made here holds on the next admin route instead of resetting.
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem('admin_theme');
-      if (stored === 'dark' || stored === 'light') setTheme(stored);
-    } catch (_storageErr) {}
-  }, []);
-  const toggleTheme = () => {
-    setTheme((prev) => {
-      const next = prev === 'dark' ? 'light' : 'dark';
-      try {
-        localStorage.setItem('admin_theme', next);
-      } catch (_storageErr) {}
-      return next;
-    });
-  };
-
   const t = (key: StrKey): string => STR[lang][key];
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
 
@@ -419,7 +398,7 @@ export default function CommandCenterOverview() {
   }
 
   return (
-    <div className="dg-root" dir={dir} data-theme={theme}>
+    <div className="dg-root" dir={dir}>
       {/* ══ SIDEBAR ═══════════════════════════════════════════════════════ */}
       <aside className="dg-side">
         <div className="dg-brand">
@@ -516,16 +495,6 @@ export default function CommandCenterOverview() {
           </div>
 
           <div className="dg-langs">
-            <button
-              type="button"
-              className="dg-lang-btn"
-              onClick={toggleTheme}
-              title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            >
-              {theme === 'dark' ? <Sun /> : <Moon />}
-              {theme === 'dark' ? 'Light' : 'Dark'}
-            </button>
             <button
               type="button"
               className={`dg-lang-btn${lang === 'en' ? ' active' : ''}`}
