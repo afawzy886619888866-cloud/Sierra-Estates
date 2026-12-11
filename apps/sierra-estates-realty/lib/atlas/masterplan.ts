@@ -249,7 +249,7 @@ const ROADS: {
     nameEn: 'Suez Road',
     nameAr: 'طريق السويس',
     major: true,
-    waypoints: [J.suezWest, [30.101, 31.42], J.middleEast, J.suezEast],
+    waypoints: [J.suezWest, [30.101, 31.42], J.middleEast, [30.08, 31.618]],
   },
   {
     id: 'ring',
@@ -270,7 +270,7 @@ const ROADS: {
     nameEn: 'Ain Sokhna Road',
     nameAr: 'طريق العين السخنة',
     major: true,
-    waypoints: [J.ainNorth, [29.992, 31.518], [29.972, 31.588], [29.955, 31.662]],
+    waypoints: [J.ainNorth, [29.992, 31.512], [29.972, 31.556], [29.958, 31.596]],
   },
   {
     id: 'n90',
@@ -315,7 +315,7 @@ const ROADS: {
     nameAr: 'الطريق الإقليمي',
     major: true,
     angle: -72,
-    waypoints: [[30.15, 31.585], [30.09, 31.63], [30.02, 31.672], [29.95, 31.712]],
+    waypoints: [[30.12, 31.556], [30.07, 31.592], [30.02, 31.624], [29.96, 31.652]],
   },
 ];
 
@@ -433,7 +433,8 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
   const spanY = bounds.maxLat - bounds.minLat;
   // Fill the frame and let the outer edge crop: the design runs the city off
   // the sheet rather than floating it in cream.
-  const scale = Math.max((VIEW_W - PAD * 2) / spanX, (VIEW_H - PAD * 2) / spanY);
+  const ZOOM = 1.55;
+  const scale = Math.max((VIEW_W - PAD * 2) / spanX, (VIEW_H - PAD * 2) / spanY) * ZOOM;
   const offsetX = (VIEW_W - spanX * scale) / 2;
   const offsetY = (VIEW_H - spanY * scale) / 2;
   const project = (lat: number, lng: number): Point => ({

@@ -61,7 +61,7 @@
   --mp-parcel-selected: #27344f;
   --mp-fabric: #0e1220;
   --mp-grid: #171a20;
-  --mp-street: #1b2c45;
+  --mp-street: #26405f;
   --mp-road-casing: #7a5f22;
   --mp-road-core: #c9a84c;
   --mp-road-line: #f0d79a;
@@ -242,7 +242,7 @@
 }
 
 .mp-root--dark .mp-streets {
-  opacity: 0.30;
+  opacity: 0.55;
 }
 
 .mp-street-line {
@@ -354,25 +354,25 @@
 /* labels */
 .mp-label__en {
   font-family: var(--mp-font-label);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
   fill: #f4efe3;
 }
 
 .mp-label__en--big {
-  font-size: 10.5px;
+  font-size: 13px;
 }
 
 .mp-label__ar {
   font-family: var(--mp-font-body);
-  font-size: 9.5px;
+  font-size: 11px;
   fill: #e6dcc8;
 }
 
 .mp-label__units {
   font-family: var(--mp-font-label);
-  font-size: 8.5px;
+  font-size: 9.5px;
   letter-spacing: 0.03em;
   fill: #c9bda4;
 }
@@ -655,7 +655,7 @@
 .mp-registry__head,
 .mp-registry li {
   display: grid;
-  grid-template-columns: 1.9fr 0.85fr 0.7fr 1fr;
+  grid-template-columns: 2.3fr 0.8fr 0.65fr 1fr;
   gap: 8px;
   align-items: center;
   padding: 7px 12px;
