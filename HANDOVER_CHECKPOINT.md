@@ -1,9 +1,21 @@
 # HANDOVER CHECKPOINT — Sierra Estates
-**Date:** 2026-12-10 (finish-and-merge session) · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
+**Date:** 2026-12-11 (resume session) · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
 
 > `H:\Sierra Estates` (the Windows workspace) is NOT readable from this Linux sandbox. Everything below was executed against the GitHub repo, which is the source of truth that CI deploys. Any unpushed local-only files on `H:\` were never visible to this run.
 
-## ✅ DONE (this session — 2026-12-10, finish & merge-all)
+## ✅ DONE (this session — 2026-12-11, resume)
+
+**Verified arrival state:** `origin/main` = `9c09e26` (unchanged since the 12-10 session — phase-3 merge `71cda83` + handover `7f29c5f` + the cron TS fix `9c09e26`). Main CI re-confirmed 10/10 green (deploy, smoke, build, CodeQL, CI gate). Owner-side cleanup continues: `feat/admin-client-requests` branch deleted since last session.
+
+**PR #224 (`feat/home-vision-hero-arabic-type`) audited — DRAFT-LOCKED, not merged (owner-approval gate).** This is new since the 12-10 session: the front-page vision hero + site-wide Arabic typography (Alexandria display + IBM Plex Sans Arabic body, self-hosted woff2) + the vision WebP. Its own description says "Preview only — nothing deploys until he approves", and the API confirms `draft: true`. The audit (posted as PR comment id 7606993713):
+- **CI 4/4 green** on head `497acdc` (Review dependency changes, Supabase Preview, Jira sync, app build).
+- **Trial merge into `9c09e26` is conflict-free; the cron TS fixes survive** — the branch carries the same `SyncSummary`/`DispatchSummary` inline `import()` types (it was rebased after the fix), so merging will NOT revert `9c09e26`.
+- **Net change vs main is exactly the 9 hero/typography files + fonts** (+386/−118). The phase-3 files in the PR's diff listing (ClientMatchVerification, migration 062, HunterStatusView, hunter core) are ALREADY on main — the branch was cut before the phase-3 merge, so its single squashed commit re-lists them. Do not be alarmed by the 5101-line PR diff; the true delta is tiny.
+- **Local gates on the merged tree all green:** `pnpm install --frozen-lockfile` ✅ · jest 226 suites / 2189 tests ✅ · `tsc-adaptive` exit 0 ✅.
+
+**→ NEXT: owner marks #224 ready-for-review / approves → merge via API (`PUT /pulls/224/merge` will then succeed; it currently answers "Pull Request is still a draft") or locally (merge is clean). Then confirm main CI green.** No other open PRs; no other branch moved.
+
+## ✅ DONE (2026-12-10 — finish & merge-all)
 
 **Full branch/PR audit → the only real unmerged work was `feat/phase3-owner-verification-hunter-status` (11 commits: ClientMatchVerification owner-verification loop, migration 062 `20261205_062_client_match_owner_verification.sql`, bilingual HunterStatusView admin panel, daily-cron wiring, `engines/hunter/core/{availability,broker_filter,stealth_browser}.py`, `engines/tests/test_phase3_wiring.py`).** Trial merge was conflict-free (`git merge-tree`), executed locally on canonical main `4be9896` as merge `71cda83`, then fully validated BEFORE pushing:
 
@@ -21,7 +33,7 @@
 - `easy-listing` (`fb02425`): 2 housekeeping commits (media-route removal, lockfile fix) — superseded; app deliberately retired during consolidation.
 
 ## ▶️ Continuation prompt (current — supersedes the ones below)
-> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. Phase-3 owner-verification work is MERGED to main (merge `71cda83`) — migration 062 joins 061 in the to-apply list. The blocking owner steps are unchanged: REDEPLOY the Apps Script webapp with v7.1, apply migrations 061 + 062, then run the app-PC engine dry-runs (now including `pytest engines/tests/test_phase3_wiring.py`). The only open PR (#198, machine-generated reconcile into a stale branch) is safe to close. Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
+> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. Main = `9c09e26`, CI green, phase-3 merged. The one open PR is **#224 (front-page vision hero + Arabic typography) — audited and ready, but DRAFT-locked per the owner's own "preview only" note: do not merge until he approves** (then `PUT /pulls/224/merge` works; trial merge into current main is conflict-free and preserves the cron TS fixes). Owner steps unchanged: REDEPLOY the Apps Script webapp v7.1, apply migrations 061 + 062, run app-PC engine dry-runs, rotate the GitHub token (4th session in plaintext). Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
 
 ## ✅ DONE (2026-12-06 — post-merge verification)
 
