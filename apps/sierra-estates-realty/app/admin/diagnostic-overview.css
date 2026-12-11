@@ -1229,6 +1229,32 @@
 .dg-skel-block { background: linear-gradient(100deg, rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 60%); }
 .dg-root :where(a,button):focus-visible { outline: 3px solid #D4AF37; outline-offset: 3px; }
 
+/* Containment for the portfolio-information card. `.dg-info-body` is a
+   `1fr auto` grid whose status column declares a 190px minimum; at desktop the
+   card is narrower than that, and with nothing clipping the card the status
+   block (logo, pulse ring, "ALL SYSTEMS OPERATIONAL", its sub-line) escaped its
+   card and floated over the KPI gauges as ghost text. Fix at the container so a
+   future layout change cannot let any child escape: the card clips, the body's
+   columns may shrink below their content, and the status column wraps instead
+   of forcing width. */
+.dg-row1 > .dg-info-card {
+  min-width: 0;
+  overflow: hidden;
+}
+.dg-info-body {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 190px);
+  min-width: 0;
+}
+.dg-info-main {
+  min-width: 0;
+}
+.dg-info-status {
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dg-status-bar i,
   .dg-spin,
