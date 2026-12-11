@@ -180,6 +180,7 @@ const SCRIPTS = {
   'rag-zero-hit-harvest': '__builtin_rag_zero_hit_harvest__',
   'rag-accuracy-gate': '__builtin_rag_accuracy_gate__',
   'layla-academy': '23-layla-academy/index.js',
+  'propertyfinder-ad-push': '24-propertyfinder-ad-push/push.js',
   'cron-night': '__builtin_cron_night__',
   'cron-morning': '__builtin_cron_morning__',
   'cron-lead-timers': '__builtin_cron_lead_timers__',

@@ -15,6 +15,20 @@ Read this first. It replaces the retired MCD protocol; the archive is in `docs/a
 - Nothing in this repo depends on a server on port 8888. If a tool or doc asks you to start a Command Deck, it is stale: say so and continue.
 - Smallest correct diff. Fix the cause, not the symptom. No unrelated refactors.
 
+## Write new facts to unified memory, right away
+Whenever a new fact about the business or project arrives (a number, a decision, a correction, a stated preference), write it into `unified_memory` in the same working session, so no knowledge lives in one place only (a chat, a PR description, one agent's head).
+
+How to write (pick one):
+- Code: `MemoryService.rememberUnified({ agentId, category, key, value, source })` in `apps/sierra-estates-realty/lib/services/memory-service.ts`. It checks for secrets, publishes to the shared bus and upserts into `unified_memory` (unique on `agent_id,key`, so re-writing a key updates it).
+- HTTP (admin-authenticated): `POST /api/memory` with `{ "action": "write", "key": "...", "data": { ... }, "agentId": "..." }`.
+- Seed files: put the fact in `docs/memory-seed/*.json` in the same PR. Each entry has `agentId`, `category`, `key`, `value`, `source`. Load them with the call above once the PR is merged.
+
+Rules:
+- Write the fact, its source (who said it, when) and whether it is an owner-stated figure or a measured one.
+- Do not put secrets or tokens in memory.
+- A correction replaces the old value under the same key; do not leave both.
+- Memory only persists if `MEMORY_PERSISTENCE=database` is set. See `docs/architecture/UNIFIED_MAIN_MEMORY.md`.
+
 ## Checks before you call it done
 pnpm lint
 pnpm type-check

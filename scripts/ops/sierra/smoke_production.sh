@@ -19,10 +19,18 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 PASS=0; FAIL=0; FAILED_NAMES=()
+# Flap counter (2026-12-04): the page checks retry transient 5xx/1102s, so an
+# intermittently failing homepage can pass 3-attempt smoke while real users
+# see a 503 every fourth request (Cloudflare 1102 = Worker CPU-limit kill,
+# observed live on 2026-12-04 at ~25% of homepage hits). Retries that were
+# NEEDED are surfaced here as a WARN line — visible in every smoke run
+# summary without turning CI red on a known-free-plan flake.
+FLAPS=0
 
 ok()   { PASS=$((PASS+1)); printf '  \033[32mPASS\033[0m %s\n' "$1"; }
 bad()  { FAIL=$((FAIL+1)); FAILED_NAMES+=("$1"); printf '  \033[31mFAIL\033[0m %s\n' "$1"; }
 note() { printf '  \033[2m·····\033[0m %s\n' "$1"; }
+flap() { FLAPS=$((FLAPS+1)); printf '  \033[33mFLAP\033[0m %s\n' "$1"; }
 
 UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36'
 
@@ -35,6 +43,9 @@ http_code_retry() { # url outfile [max_attempts] -> retries transient 000/502/50
   while [ "$attempt" -le "$max" ]; do
     code=$(http_code "$url" "$out")
     if [ "$code" = "200" ]; then
+      # >&2: this helper usually runs inside $( ) — stdout is the RETURN
+      # channel, the flap notice must not pollute it.
+      [ "$attempt" -gt 1 ] && flap "$url needed $attempt attempts (transient 5xx/1102 under the retries — real users see these)" >&2
       echo "$code"
       return 0
     fi
@@ -283,6 +294,12 @@ if [ "$FAIL" -eq 0 ]; then
 else
   printf ' RESULT: \033[31m%s failed\033[0m of %s:\n' "$FAIL" "$TOTAL"
   for f in "${FAILED_NAMES[@]}"; do echo "   ✗ $f"; done
+fi
+if [ "$FLAPS" -gt 0 ]; then
+  # Non-failing by design, but persistent FLAP lines across runs mean the
+  # Worker is being CPU-killed often enough that paying users notice —
+  # escalate to the Workers Paid plan (30s CPU) or shrink the bundle.
+  printf ' NOTE: \033[33m%s route(s) needed retries (transient 5xx/1102)\033[0m — see FLAP lines above\n' "$FLAPS"
 fi
 echo "================================================================"
 exit "$FAIL"

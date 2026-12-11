@@ -32,6 +32,15 @@ export type {
   PFWebhookSubscription,
 };
 
+/**
+ * Property Finder's edge (CloudFront) answers a request with no User-Agent
+ * with an HTML 403 "Request blocked" page, before the API ever sees it.
+ * Cloudflare Workers' fetch sends no User-Agent by default, which is why every
+ * PF call from the deployed worker failed at the token step while the same
+ * credential worked from a normal client.
+ */
+const PF_USER_AGENT = 'SierraEstates/1.0 (+https://sierra-estates.net)';
+
 interface ResolvedPFConfig {
   env: PFEnvironment;
   baseUrl: string;
@@ -102,6 +111,7 @@ class PropertyFinderClient {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
         'X-PF-Error-Format': 'problem-json-v2',
+        'User-Agent': PF_USER_AGENT,
       },
       body: JSON.stringify({ apiKey: cfg.apiKey, apiSecret: cfg.apiSecret }),
     });
@@ -129,6 +139,7 @@ class PropertyFinderClient {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
         'X-PF-Error-Format': 'problem-json-v2',
+        'User-Agent': PF_USER_AGENT,
         ...options.headers,
       },
     });

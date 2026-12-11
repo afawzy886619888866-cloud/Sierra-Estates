@@ -63,7 +63,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'check-availability-sla',
         window: 'night',
         dedupeHours: 2,
-        description: 'Availability SLA monitor — flags listings that breached the freshness SLA.',
+        description: 'Availability SLA monitor — sweeps verification sessions (1h SLA) and settles client_matches verify rows (migration 062).',
     },
     {
         name: 'sync-listings',
@@ -112,6 +112,12 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         window: null,
         dedupeHours: 6,
         description: 'Monthly Sierra Price Index snapshot (1st of the month, 04:15 UTC). The monthly cadence lives in the schedule; dedupe only guards dispatch races — recordMonthlySnapshot upserts per YYYY-MM period, so a re-run is idempotent.',
+    },
+    {
+        name: 'client-matches',
+        window: 'morning',
+        dedupeHours: 20,
+        description: 'Daily client matching: queues top matches for active client requests into client_matches (migration 061), then dispatches owner-availability verification pings for pending rows through the WhatsApp queue (migration 062, bounded 25/run).',
     },
     {
         name: 'memory-consolidation',
