@@ -59,6 +59,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             role="img"
             aria-label="مخطط القاهرة الجديدة والتوسعات الشرقية"
             className="mp-svg"
+            preserveAspectRatio="xMidYMid slice"
           >
             <defs>
               <pattern id="mp-grid" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -73,12 +74,11 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             <rect width={model.view.width} height={model.view.height} fill="#F7F2E7" />
             <rect width={model.view.width} height={model.view.height} fill="url(#mp-grid)" opacity="0.5" />
 
-            {/* Ground fabric: each compound's own extent, thickened, so the
-                city reads as one continuous body. Built from the shapes
-                themselves rather than a hull, so no wedge-shaped artefacts
-                appear where a zone's compounds are strung out in a line. */}
-            {model.regions.map((region) => (
-              <path key={`halo-${region.code}`} d={toPath(region.points)} className="mp-halo" />
+            {/* Ground fabric: one solid tone under every compound, built from
+                the compound shapes themselves so it follows the parcels and
+                fills the ground between neighbours. */}
+            {model.fabric.map((shape, i) => (
+              <path key={`fabric-${i}`} d={toPath(shape)} className="mp-fabric" />
             ))}
 
             {/* Compound regions */}
@@ -112,28 +112,41 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
                 <path
                   d={road.path}
                   fill="none"
-                  stroke="#D9C08A"
-                  strokeWidth={road.major ? 16 : 11}
+                  stroke="#E7D6AE"
+                  strokeWidth={road.major ? 22 : 13}
                   strokeLinecap="round"
-                  opacity="0.55"
+                  strokeLinejoin="round"
+                  opacity="0.75"
                 />
                 <path
                   d={road.path}
                   fill="none"
                   stroke="#C9A84C"
-                  strokeWidth={road.major ? 5 : 3.2}
+                  strokeWidth={road.major ? 9 : 5}
                   strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d={road.path}
+                  fill="none"
+                  stroke="#F1E3C4"
+                  strokeWidth={road.major ? 2.4 : 1.4}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   opacity="0.9"
                 />
-                <text
-                  x={road.labelAt.x}
-                  y={road.labelAt.y}
-                  className="mp-road-label"
-                  textAnchor="middle"
-                >
-                  {road.nameAr}
-                </text>
               </g>
+            ))}
+            {model.roads.map((road) => (
+              <text
+                key={`lbl-${road.id}`}
+                x={road.labelAt.x}
+                y={road.labelAt.y}
+                className="mp-road-label"
+                textAnchor="middle"
+              >
+                {road.nameAr}
+              </text>
             ))}
 
             {/* Labels last, so they sit above every shape */}

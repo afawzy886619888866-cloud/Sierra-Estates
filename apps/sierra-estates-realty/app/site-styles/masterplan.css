@@ -106,36 +106,35 @@
   outline: none;
 }
 
-.mp-halo {
-  fill: #24405f;
-  stroke: #24405f;
-  stroke-width: 26;
+.mp-fabric {
+  fill: #2b4767;
+  stroke: #2b4767;
+  stroke-width: 10;
   stroke-linejoin: round;
-  opacity: 0.55;
 }
 
 .mp-shape {
-  fill: var(--mp-navy);
-  /* Same colour as the fill, so neighbouring compounds merge into one fabric
-     instead of reading as islands with gaps between them. */
-  stroke: var(--mp-navy);
-  stroke-width: 6;
+  fill: #16283f;
+  /* No ring: the parcel is one solid fill, and the thin stroke of the same
+     colour only closes the seam between it and the fabric beneath. */
+  stroke: #16283f;
+  stroke-width: 3;
   stroke-linejoin: round;
   transition: fill 160ms ease, stroke-width 160ms ease, filter 160ms ease;
 }
 
 .mp-shape--empty {
-  fill: #b9c2cd;
-  stroke: #b9c2cd;
-  stroke-width: 4;
-  opacity: 0.7;
+  fill: #8b98a8;
+  stroke: #8b98a8;
+  stroke-width: 3;
+  opacity: 0.85;
 }
 
 .mp-shape.is-active {
-  fill: var(--mp-navy-soft);
-  stroke: var(--mp-navy-soft);
-  stroke-width: 6;
-  filter: drop-shadow(0 0 16px rgba(201, 168, 76, 0.65));
+  fill: #2f5c86;
+  stroke: #2f5c86;
+  stroke-width: 4;
+  filter: drop-shadow(0 0 16px rgba(201, 168, 76, 0.7));
 }
 
 .mp-shape.is-selected {

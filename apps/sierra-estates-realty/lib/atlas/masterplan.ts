@@ -90,6 +90,7 @@ export interface MasterplanLabel {
 
 export interface MasterplanModel {
   regions: MasterplanRegion[];
+  fabric: Point[][];
   zones: MasterplanZone[];
   roads: MasterplanRoad[];
   landmarks: MasterplanLandmark[];
@@ -197,6 +198,17 @@ function expandHull(hull: LatLng[], factor = 1.07): LatLng[] {
   }));
 }
 
+/** A solid, slightly larger copy of a shape about its own centre. */
+function inflate(shape: LatLng[], factor: number): LatLng[] {
+  if (shape.length < 3) return shape;
+  const cLat = shape.reduce((s, p) => s + p.lat, 0) / shape.length;
+  const cLng = shape.reduce((s, p) => s + p.lng, 0) / shape.length;
+  return shape.map((p) => ({
+    lat: cLat + (p.lat - cLat) * factor,
+    lng: cLng + (p.lng - cLng) * factor,
+  }));
+}
+
 const centroidOf = (points: Point[]): Point => ({
   x: points.reduce((s, p) => s + p.x, 0) / points.length,
   y: points.reduce((s, p) => s + p.y, 0) / points.length,
@@ -206,111 +218,93 @@ export const toPath = (points: Point[]) =>
   points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ' Z';
 
 /**
- * Arterial roads, as waypoints on the real corridors the design names.
+ * Arterial roads on the real corridors the design names. Straight segments
+ * between shared junctions, so the network visibly connects and crosses the
+ * way a road map does.
  */
+const J = {
+  ringNorth: [30.104, 31.322] as [number, number],
+  suezWest: [30.104, 31.322] as [number, number],
+  middleEast: [30.098, 31.512] as [number, number],
+  suezEast: [30.086, 31.712] as [number, number],
+  middleSouth: [30.03, 31.44] as [number, number],
+  ainNorth: [30.03, 31.44] as [number, number],
+  ringSouth: [29.962, 31.432] as [number, number],
+};
+
 const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypoints: [number, number][] }[] = [
   {
     id: 'suez',
     nameEn: 'Suez Road',
     nameAr: 'طريق السويس',
     major: true,
-    waypoints: [
-      [30.108, 31.33],
-      [30.102, 31.42],
-      [30.097, 31.5],
-      [30.092, 31.6],
-      [30.086, 31.71],
-    ],
+    waypoints: [J.suezWest, [30.101, 31.42], J.middleEast, J.suezEast],
   },
   {
     id: 'ring',
     nameEn: 'Cairo Ring Road',
     nameAr: 'الطريق الدائري',
     major: true,
-    waypoints: [
-      [30.1, 31.32],
-      [30.06, 31.325],
-      [30.02, 31.345],
-      [29.985, 31.38],
-      [29.962, 31.43],
-    ],
+    waypoints: [J.ringNorth, [30.06, 31.325], [30.02, 31.345], [29.985, 31.382], J.ringSouth],
   },
   {
     id: 'middle-ring',
     nameEn: 'Middle Ring Road',
     nameAr: 'الطريق الدائري الأوسطي',
     major: true,
-    waypoints: [
-      [29.958, 31.47],
-      [29.99, 31.45],
-      [30.03, 31.44],
-      [30.07, 31.46],
-      [30.1, 31.51],
-      [30.112, 31.58],
-    ],
+    waypoints: [J.ringSouth, [29.99, 31.452], J.middleSouth, J.middleEast, [30.112, 31.578]],
   },
   {
     id: 'ain-sokhna',
     nameEn: 'Ain Sokhna Road',
     nameAr: 'طريق العين السخنة',
     major: true,
-    waypoints: [
-      [30.012, 31.46],
-      [29.99, 31.52],
-      [29.972, 31.59],
-      [29.955, 31.66],
-    ],
+    waypoints: [J.ainNorth, [29.992, 31.518], [29.972, 31.588], [29.955, 31.662]],
   },
   {
     id: 'n90',
     nameEn: 'North 90th Street',
     nameAr: 'التسعين الشمالي',
     major: false,
-    waypoints: [
-      [30.083, 31.47],
-      [30.055, 31.487],
-      [30.03, 31.5],
-      [30.005, 31.514],
-    ],
+    waypoints: [[30.086, 31.452], [30.058, 31.472], [30.03, 31.492], [30.004, 31.512]],
   },
   {
     id: 's90',
     nameEn: 'South 90th Street',
     nameAr: 'التسعين الجنوبي',
     major: false,
-    waypoints: [
-      [30.045, 31.5],
-      [30.018, 31.516],
-      [29.992, 31.53],
-      [29.965, 31.548],
-    ],
+    waypoints: [[30.05, 31.472], [30.022, 31.5], [29.995, 31.526], [29.966, 31.55]],
   },
   {
     id: 'nasser',
     nameEn: 'Gamal Abdel Nasser Axis',
     nameAr: 'محور جمال عبد الناصر',
     major: false,
-    waypoints: [
-      [30.072, 31.42],
-      [30.038, 31.458],
-      [30.002, 31.498],
-      [29.968, 31.528],
-    ],
+    waypoints: [[30.074, 31.418], [30.04, 31.452], [30.006, 31.49], [29.968, 31.522]],
+  },
+  {
+    id: 'sokhna-link',
+    nameEn: 'Sokhna Link',
+    nameAr: 'وصلة العين السخنة',
+    major: false,
+    waypoints: [[30.098, 31.512], [30.06, 31.55], [30.02, 31.6], [29.99, 31.64]],
+  },
+  {
+    id: 'east-axis',
+    nameEn: 'Eastern Axis',
+    nameAr: 'المحور الشرقي',
+    major: false,
+    waypoints: [[30.104, 31.322], [30.075, 31.39], [30.05, 31.46], [30.03, 31.53]],
   },
 ];
 
 function smoothPath(points: Point[]): string {
   if (points.length < 2) return '';
-  let d = `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
-  for (let i = 1; i < points.length; i++) {
-    const prev = points[i - 1];
-    const cur = points[i];
-    const midX = (prev.x + cur.x) / 2;
-    const midY = (prev.y + cur.y) / 2;
-    d += ` Q${prev.x.toFixed(1)},${prev.y.toFixed(1)} ${midX.toFixed(1)},${midY.toFixed(1)}`;
-    if (i === points.length - 1) d += ` T${cur.x.toFixed(1)},${cur.y.toFixed(1)}`;
-  }
-  return d;
+  return (
+    points
+      .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+      .join(' ') + ''
+  );
 }
 
 interface RawRegion {
@@ -408,7 +402,9 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
   const kx = Math.cos((midLat * Math.PI) / 180);
   const spanX = (bounds.maxLng - bounds.minLng) * kx;
   const spanY = bounds.maxLat - bounds.minLat;
-  const scale = Math.min((VIEW_W - PAD * 2) / spanX, (VIEW_H - PAD * 2) / spanY);
+  // Fill the frame and let the outer edge crop: the design runs the city off
+  // the sheet rather than floating it in cream.
+  const scale = Math.max((VIEW_W - PAD * 2) / spanX, (VIEW_H - PAD * 2) / spanY);
   const offsetX = (VIEW_W - spanX * scale) / 2;
   const offsetY = (VIEW_H - spanY * scale) / 2;
   const project = (lat: number, lng: number): Point => ({
@@ -490,7 +486,7 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
     .sort((a, b) => b.units - a.units);
 
   for (const r of candidates) {
-    if (labels.length >= 22) break;
+    if (labels.length >= 12) break;
     const width = Math.max(r.nameEn.length * 5.6, 54) + 8;
     const height = 34;
     const box = {
@@ -550,6 +546,7 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
 
   return {
     regions,
+    fabric: raw.map((r) => inflate(r.shape, 1.34).map((p) => project(p.lat, p.lng))),
     zones,
     roads,
     landmarks,
