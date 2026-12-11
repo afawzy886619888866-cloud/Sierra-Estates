@@ -289,6 +289,8 @@ export interface MatchResult {
 
 /* Dashboard KPIs returned by /api/admin/dashboard */
 export interface DashboardKPIs {
+  /** ISO time the payload was computed, so every number can carry its own age. */
+  generatedAt?: string;
   totalListings: number;
   activeListings: number;
   newInquiries7d: number;
