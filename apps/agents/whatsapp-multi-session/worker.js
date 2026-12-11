@@ -3694,6 +3694,14 @@ function renderDashboardHtml() {
       }
     }
 
+    function escapeHtml(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function renderSessions(list) {
       const grid = document.getElementById('sessions-grid');
       let readyCount = 0;
@@ -3708,6 +3716,7 @@ function renderDashboardHtml() {
         if (s.status === 'ready') { badgeClass = 'badge-ready'; badgeText = 'READY'; }
         else if (s.status === 'scan_qr' || s.hasQr) { badgeClass = 'badge-qr'; badgeText = 'SCAN QR'; }
         else if (s.status === 'starting' || s.status === 'initializing') { badgeClass = 'badge-starting'; badgeText = 'STARTING'; }
+        else if (s.status === 'error') { badgeClass = 'badge-disconnected'; badgeText = 'ERROR'; }
 
         let bodyContent = '';
         if (s.status === 'ready') {
@@ -3724,12 +3733,22 @@ function renderDashboardHtml() {
             <img class="qr-img" src="/api/sessions/\${s.id}" onerror="this.src=''" id="qr-\${s.id}" />
             <div class="qr-hint">Scan with WhatsApp on SIM \${s.name}</div>
           \`;
+        } else if (s.error) {
+          // Never hide the engine error behind a generic spinner again: the card
+          // shows the actual message the worker recorded in s.error.
+          bodyContent = \`
+            <div style="text-align:center; color: var(--text-muted); font-size: 13px;">
+              <div style="font-size: 32px; margin-bottom: 8px;">⚠️</div>
+              <div style="color: #f87171; font-weight: 600; margin-bottom: 6px; word-break: break-word;">\${escapeHtml(s.error)}</div>
+              <div style="font-size: 11px; color: #64748b;">status: \${escapeHtml(s.status)}</div>
+            </div>
+          \`;
         } else {
           bodyContent = \`
             <div style="text-align:center; color: var(--text-muted); font-size: 13px;">
               <div style="font-size: 32px; margin-bottom: 8px;">⏳</div>
               <div>Starting browser engine...</div>
-              <div style="font-size: 11px; margin-top: 4px; color: #64748b;">(Staggered launch)</div>
+              <div style="font-size: 11px; margin-top: 4px; color: #64748b;">status: \${escapeHtml(s.status)} — (Staggered launch)</div>
             </div>
           \`;
         }

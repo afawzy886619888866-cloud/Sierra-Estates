@@ -343,10 +343,12 @@
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-    // Dark Matter Tiles
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; CARTO &copy; OpenStreetMap contributors',
-      maxZoom: 19
+    // Dark canvas basemap - keyless Esri Gray Canvas (same provider the atlas
+    // uses). CARTO dark_all now returns an "API KEY REQUIRED" watermark without
+    // a paid key, which is what broke this map.
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+      maxZoom: 16
     }).addTo(map);
 
     const markersGroup = L.featureGroup().addTo(map);
