@@ -69,6 +69,8 @@ export interface MasterplanRoad {
   path: string;
   labelAt: Point;
   major: boolean;
+  /** Degrees to rotate the road's name so it runs along the corridor. */
+  labelAngle: number;
 }
 
 export interface MasterplanLandmark {
@@ -232,7 +234,14 @@ const J = {
   ringSouth: [29.962, 31.432] as [number, number],
 };
 
-const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypoints: [number, number][] }[] = [
+const ROADS: {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  major: boolean;
+  angle?: number;
+  waypoints: [number, number][];
+}[] = [
   {
     id: 'suez',
     nameEn: 'Suez Road',
@@ -287,7 +296,24 @@ const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypo
     nameEn: 'Eastern Axis',
     nameAr: 'المحور الشرقي',
     major: false,
+    angle: -58,
     waypoints: [[30.09, 31.36], [30.065, 31.42], [30.045, 31.47]],
+  },
+  {
+    id: 'mohamed-nasser',
+    nameEn: 'Mohamed Nasser Axis',
+    nameAr: 'محور محمد ناصر',
+    major: false,
+    angle: -74,
+    waypoints: [[30.058, 31.462], [30.03, 31.482], [30.002, 31.502], [29.974, 31.52]],
+  },
+  {
+    id: 'regional',
+    nameEn: 'Regional Ring Road',
+    nameAr: 'الطريق الإقليمي',
+    major: true,
+    angle: -72,
+    waypoints: [[30.15, 31.585], [30.09, 31.63], [30.02, 31.672], [29.95, 31.712]],
   },
 ];
 
@@ -487,9 +513,9 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
     .sort((a, b) => b.units - a.units);
 
   for (const r of candidates) {
-    if (labels.length >= 8) break;
-    const width = Math.max(r.nameEn.length * 5.6, 54) + 18;
-    const height = 40;
+    if (labels.length >= 24) break;
+    const width = Math.max(r.nameEn.length * 5.2, 52) + 16;
+    const height = 34;
     const box = {
       x1: r.labelAt.x - width / 2,
       y1: r.labelAt.y - 20,
@@ -522,6 +548,7 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
       path: smoothPath(pts),
       labelAt: { x: mid.x, y: mid.y - 12 },
       major: r.major,
+      labelAngle: r.angle ?? 0,
     };
   });
 
