@@ -109,7 +109,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             role="img"
             aria-label="مخطط القاهرة الجديدة والتوسعات الشرقية"
             className="mp-svg"
-            preserveAspectRatio="xMidYMid slice"
+            preserveAspectRatio="xMidYMid meet"
           >
             <defs>
               <pattern id="mp-grid" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -118,9 +118,9 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
               {/* Street texture. The design's background is a dense real street
                   grid; our data has no street network behind the compounds, so
                   this is a drawn texture, not a claim about streets on the ground. */}
-              <pattern id="mp-streets" width="26" height="26" patternUnits="userSpaceOnUse">
-                <path d="M0 6H26M6 0V26" fill="none" className="mp-street-line" strokeWidth="0.7" />
-                <path d="M0 19H26" fill="none" className="mp-street-line mp-street-line--fine" strokeWidth="0.5" />
+              <pattern id="mp-streets" width="18" height="18" patternUnits="userSpaceOnUse">
+                <path d="M0 5H18M5 0V18" fill="none" className="mp-street-line" strokeWidth="0.6" />
+                <path d="M0 13H18" fill="none" className="mp-street-line mp-street-line--fine" strokeWidth="0.4" />
               </pattern>
               <radialGradient id="mp-glow" cx="50%" cy="50%" r="50%">
                 <stop offset="0%" className="mp-glow-inner" stopOpacity="0.30" />
@@ -169,7 +169,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
                   d={road.path}
                   fill="none"
                   className="mp-road__casing"
-                  strokeWidth={road.major ? 26 : 16}
+                  strokeWidth={road.major ? 20 : 12}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -177,7 +177,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
                   d={road.path}
                   fill="none"
                   className="mp-road__core"
-                  strokeWidth={road.major ? 12 : 7}
+                  strokeWidth={road.major ? 9 : 5}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -185,7 +185,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
                   d={road.path}
                   fill="none"
                   className="mp-road__line"
-                  strokeWidth={road.major ? 3 : 1.8}
+                  strokeWidth={road.major ? 2.4 : 1.4}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -212,18 +212,26 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             {/* Region names, placed on their own regions */}
             {model.labels.map((label) => {
               const isActive = (activeCode || selectedCode) === label.code;
-              const big = label.units >= 800;
+              const big = !label.compact && label.units >= 800;
               return (
                 <g key={`lbl-${label.code}`} className={`mp-label${isActive ? ' is-active' : ''}`} pointerEvents="none">
-                  <text x={label.x} y={label.y - 3} textAnchor="middle" className={`mp-label__en${big ? ' mp-label__en--big' : ''}`}>
+                  <text x={label.x} y={label.y - 2} textAnchor="middle" className={`mp-label__en${big ? ' mp-label__en--big' : ''}`}>
                     {label.nameEn.toUpperCase()}
                   </text>
-                  <text x={label.x} y={label.y + 12} textAnchor="middle" className="mp-label__ar">
-                    {label.nameAr}
-                  </text>
-                  <text x={label.x} y={label.y + 26} textAnchor="middle" className="mp-label__units">
-                    {label.units.toLocaleString('en-US')} وحدة
-                  </text>
+                  {label.compact ? (
+                    <text x={label.x} y={label.y + 12} textAnchor="middle" className="mp-label__units">
+                      {label.units.toLocaleString('en-US')} وحدة
+                    </text>
+                  ) : (
+                    <>
+                      <text x={label.x} y={label.y + 12} textAnchor="middle" className="mp-label__ar">
+                        {label.nameAr}
+                      </text>
+                      <text x={label.x} y={label.y + 25} textAnchor="middle" className="mp-label__units">
+                        {label.units.toLocaleString('en-US')} وحدة
+                      </text>
+                    </>
+                  )}
                 </g>
               );
             })}
@@ -267,7 +275,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             ) : null}
 
             {/* Compass rose */}
-            <g transform="translate(118, 768)" className="mp-compass" pointerEvents="none">
+            <g transform="translate(104, 748)" className="mp-compass" pointerEvents="none">
               <circle r="52" className="mp-compass__ring" />
               <circle r="38" className="mp-compass__ring mp-compass__ring--inner" />
               <path d="M0,-46 L9,0 L0,46 L-9,0 Z" className="mp-compass__needle" />
@@ -279,7 +287,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             </g>
 
             {/* Scale bar — 3 km across the same projection */}
-            <g transform="translate(252, 840)" pointerEvents="none" className="mp-scale">
+            <g transform="translate(226, 826)" pointerEvents="none" className="mp-scale">
               <line x1="0" y1="0" x2="220" y2="0" className="mp-scale__bar" />
               <line x1="0" y1="-6" x2="0" y2="6" className="mp-scale__bar" />
               <line x1="110" y1="-4" x2="110" y2="4" className="mp-scale__bar mp-scale__bar--mid" />

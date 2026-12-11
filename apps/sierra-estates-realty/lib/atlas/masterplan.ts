@@ -88,6 +88,8 @@ export interface MasterplanLabel {
   nameAr: string;
   units: number;
   anchor: 'middle' | 'start';
+  /** Parcel too small for three lines: draw name and count only. */
+  compact: boolean;
 }
 
 export interface MasterplanModel {
@@ -505,22 +507,35 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
       return a.nameEn.localeCompare(b.nameEn);
     });
 
-  // 5. Labels: the biggest compounds only, placed greedily so none collide.
+  // 5. Labels: a name only goes on a parcel that can hold it. The sheet is
+  // drawn to scale, so a compound whose own shape is 40px wide cannot carry
+  // three lines of type without spilling over its neighbours. Those stay
+  // unlabelled on the sheet and are read from the panel on hover instead.
   const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
   const labels: MasterplanLabel[] = [];
   const candidates = regions
     .filter((r) => r.units > 0)
-    .sort((a, b) => b.units - a.units);
+    .map((r) => {
+      const xs = r.points.map((p) => p.x);
+      const ys = r.points.map((p) => p.y);
+      const w = Math.max(...xs) - Math.min(...xs);
+      const h = Math.max(...ys) - Math.min(...ys);
+      return { region: r, w, h };
+    })
+    .filter(({ w, h }) => w >= 62 && h >= 44)
+    .sort((a, b) => b.region.units - a.region.units);
 
-  for (const r of candidates) {
-    if (labels.length >= 24) break;
-    const width = Math.max(r.nameEn.length * 5.2, 52) + 16;
-    const height = 34;
+  for (const { region, w, h } of candidates) {
+    if (labels.length >= 16) break;
+    const compact = w < 104 || h < 62;
+    const textW = Math.max(region.nameEn.length * (compact ? 5.2 : 5.6), 44);
+    if (textW > w + 26) continue;
+    const boxH = compact ? 24 : 36;
     const box = {
-      x1: r.labelAt.x - width / 2,
-      y1: r.labelAt.y - 20,
-      x2: r.labelAt.x + width / 2,
-      y2: r.labelAt.y - 20 + height,
+      x1: region.labelAt.x - textW / 2 - 6,
+      y1: region.labelAt.y - 13,
+      x2: region.labelAt.x + textW / 2 + 6,
+      y2: region.labelAt.y - 13 + boxH,
     };
     const overlaps = placed.some(
       (p) => box.x1 < p.x2 && box.x2 > p.x1 && box.y1 < p.y2 && box.y2 > p.y1
@@ -528,13 +543,14 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
     if (overlaps) continue;
     placed.push(box);
     labels.push({
-      code: r.code,
-      x: r.labelAt.x,
-      y: r.labelAt.y,
-      nameEn: r.nameEn,
-      nameAr: r.nameAr,
-      units: r.units,
+      code: region.code,
+      x: region.labelAt.x,
+      y: region.labelAt.y,
+      nameEn: region.nameEn,
+      nameAr: region.nameAr,
+      units: region.units,
       anchor: 'middle',
+      compact,
     });
   }
 

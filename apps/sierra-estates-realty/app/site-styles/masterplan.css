@@ -208,7 +208,7 @@
 
 .mp-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 384px;
   flex: 1;
   min-height: 0;
 }
@@ -216,8 +216,11 @@
 .mp-canvas {
   position: relative;
   min-height: 460px;
-  background: var(--mp-paper-2);
+  background: var(--mp-paper);
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .mp-svg {
@@ -239,7 +242,7 @@
 }
 
 .mp-root--dark .mp-streets {
-  opacity: 0.55;
+  opacity: 0.30;
 }
 
 .mp-street-line {
@@ -351,26 +354,26 @@
 /* labels */
 .mp-label__en {
   font-family: var(--mp-font-label);
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   fill: #f4efe3;
 }
 
 .mp-label__en--big {
-  font-size: 12.5px;
+  font-size: 10.5px;
 }
 
 .mp-label__ar {
   font-family: var(--mp-font-body);
-  font-size: 11px;
+  font-size: 9.5px;
   fill: #e6dcc8;
 }
 
 .mp-label__units {
   font-family: var(--mp-font-label);
-  font-size: 9.5px;
-  letter-spacing: 0.04em;
+  font-size: 8.5px;
+  letter-spacing: 0.03em;
   fill: #c9bda4;
 }
 
@@ -652,7 +655,7 @@
 .mp-registry__head,
 .mp-registry li {
   display: grid;
-  grid-template-columns: 1.5fr 0.9fr 0.7fr 1fr;
+  grid-template-columns: 1.9fr 0.85fr 0.7fr 1fr;
   gap: 8px;
   align-items: center;
   padding: 7px 12px;
@@ -698,8 +701,8 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--mp-font-label);
-  font-size: 10.5px;
-  letter-spacing: 0.02em;
+  font-size: 9.5px;
+  letter-spacing: 0;
 }
 
 .mp-tier {
