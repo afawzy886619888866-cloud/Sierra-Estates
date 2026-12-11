@@ -185,7 +185,8 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       label: isAr ? 'منظومة المخزون الموحد' : 'Unified Inventory OS',
       icon: '🏢',
       section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
-      badge: '21.3k',
+      // No static count: inventory is only shown where a live source backs it.
+      badge: '—',
       badgeCls: 'nb-green',
     },
     // 3. Sales, CRM & Viewing Ops (Leads, Pipeline S1-S10, Tasks, Viewings & Feedback, Stage-9 Closer, Contracts)
