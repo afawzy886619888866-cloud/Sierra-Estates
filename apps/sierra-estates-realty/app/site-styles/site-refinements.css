@@ -1107,7 +1107,7 @@ section.block:has(.cta){background:linear-gradient(180deg,var(--white) 0%,var(--
 
 [dir="rtl"] .req-now-btn .req-note {
   letter-spacing: 0.02em !important;
-  font-family: var(--font, 'Cairo', sans-serif) !important;
+  font-family: var(--font-ar,'IBM Plex Sans Arabic','Alexandria',sans-serif) !important;
   font-size: 9.5px !important;
 }
 
@@ -1168,7 +1168,7 @@ section.block:has(.cta){background:linear-gradient(180deg,var(--white) 0%,var(--
 
 [dir="rtl"] .add-listing-btn .al-note {
   letter-spacing: 0.02em !important;
-  font-family: var(--font, 'Cairo', sans-serif) !important;
+  font-family: var(--font-ar,'IBM Plex Sans Arabic','Alexandria',sans-serif) !important;
   font-size: 9.5px !important;
 }
 
