@@ -364,9 +364,18 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
 
   // The registry: live rows, already ordered by tier upstream, flattened here
   // with the compound attached so the panel reads like the design's table.
+  // The panel shows a readable slice of the book, not the whole table: the
+  // highest-priority rows first, one row per unit code.
   const registry: (AtlasLiveUnit & { compound: string })[] = [];
+  const seen = new Set<string>();
   for (const c of live?.compounds ?? []) {
-    for (const u of c.samples) registry.push({ ...u, compound: c.name });
+    for (const u of c.samples) {
+      if (!u.code || seen.has(u.code)) continue;
+      seen.add(u.code);
+      registry.push({ ...u, compound: c.name });
+      if (registry.length >= 60) break;
+    }
+    if (registry.length >= 60) break;
   }
 
   return {

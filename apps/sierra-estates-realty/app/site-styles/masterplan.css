@@ -78,11 +78,15 @@
      collapsing to zero (a percentage height needs a resolved parent). */
   height: calc(100vh - 112px);
   min-height: 560px;
+  /* One constrained row: without this the row grows to the panel's content and
+     the SVG (height:100%) stretches with it. */
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .mp-canvas {
   position: relative;
   min-height: 0;
+  overflow: hidden;
   padding: 12px;
 }
 
@@ -236,6 +240,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
 }
 
 .mp-panel__active {
@@ -405,6 +410,7 @@
   .mp-body {
     height: auto;
     min-height: 0;
+    grid-template-rows: auto auto;
   }
 
   .mp-head {
