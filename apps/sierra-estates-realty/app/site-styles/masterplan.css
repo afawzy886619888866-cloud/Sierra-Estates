@@ -74,12 +74,15 @@
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
-  min-height: 0;
+  /* A definite height, so the SVG inside can size itself to it instead of
+     collapsing to zero (a percentage height needs a resolved parent). */
+  height: calc(100vh - 112px);
+  min-height: 560px;
 }
 
 .mp-canvas {
   position: relative;
-  min-height: 520px;
+  min-height: 0;
   padding: 12px;
 }
 
@@ -399,6 +402,11 @@
 /* ---------- small screens ---------- */
 
 @media (max-width: 900px) {
+  .mp-body {
+    height: auto;
+    min-height: 0;
+  }
+
   .mp-head {
     flex-direction: column;
     align-items: flex-start;
