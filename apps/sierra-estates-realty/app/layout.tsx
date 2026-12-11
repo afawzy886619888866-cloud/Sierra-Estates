@@ -9,6 +9,7 @@ import {
   Playfair_Display,
 } from 'next/font/google';
 import './globals.css';
+import './site-styles/arabic-typography.css';
 
 /*
  * Self-hosted brand typography (was: render-blocking Google Fonts @import in

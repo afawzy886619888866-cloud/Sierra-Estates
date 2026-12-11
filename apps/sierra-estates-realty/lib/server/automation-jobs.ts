@@ -63,7 +63,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'check-availability-sla',
         window: 'night',
         dedupeHours: 2,
-        description: 'Availability SLA monitor — flags listings that breached the freshness SLA.',
+        description: 'Availability SLA monitor — sweeps verification sessions (1h SLA) and settles client_matches verify rows (migration 062).',
     },
     {
         name: 'sync-listings',
@@ -117,7 +117,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'client-matches',
         window: 'morning',
         dedupeHours: 20,
-        description: 'Daily client matching: runs the ClientRequestPipeline matcher for active client requests and queues top matches into client_matches (migration 061) for the admin command center.',
+        description: 'Daily client matching: queues top matches for active client requests into client_matches (migration 061), then dispatches owner-availability verification pings for pending rows through the WhatsApp queue (migration 062, bounded 25/run).',
     },
     {
         name: 'memory-consolidation',

@@ -5,19 +5,27 @@ import { matchInventoryForRequest } from '@/lib/services/ClientRequestPipeline';
 import { logger } from '@/lib/logger';
 
 /**
- * CRON: DAILY CLIENT MATCHES QUEUE
- * ─────────────────────────────────
+ * CRON: DAILY CLIENT MATCHES QUEUE + OWNER VERIFICATION DISPATCH
+ * ─────────────────────────────────────────────────────────
  * Wires the daily client matching (owner directive 2026-12-04): for every
  * client request still in status 'New'/'Contacted', run the canonical
  * matcher (ClientRequestPipeline.matchInventoryForRequest) and queue the
  * top matches into `client_matches` (migration 061) so the admin command
  * center has a Daily Client Matches queue to work through.
  *
+ * Phase-3 addition (migration 062): after queueing, the route dispatches
+ * owner-availability verification for pending rows (both this cron's fresh
+ * rows AND rows queued by engines/clients/daily_matching.py) through
+ * lib/services/ClientMatchVerification — bounded 25/run, WhatsApp queue
+ * (rate-limited drain), one BatchAvailabilitySession per client request.
+ * Owner replies settle on the existing webhook path; the
+ * check-availability-sla cron syncs the rows afterwards.
+ *
  * Idempotency: a (client_key, listing_id) pair is only queued once per
  * 7-day window — re-runs never duplicate the queue.
  *
  * Auth: CRON_SECRET (verifyCronRequest) — same doctrine as every /api/cron
- * route. Never destructive: inserts only.
+ * route. Never destructive: inserts + verify-status flips only.
  */
 
 export const runtime = 'nodejs';
@@ -69,7 +77,16 @@ export async function GET(req: NextRequest) {
     }).catch(() => [])) as unknown as ClientRequestRow[];
 
     if (requests.length === 0) {
-      return NextResponse.json({ ok: true, requests: 0, queued: 0, note: 'no active client requests' });
+      // Still run the verification dispatch — the Python engine may have
+      // queued rows since the last cron pass.
+      const verificationOnly = await dispatchVerification();
+      return NextResponse.json({
+        ok: true,
+        requests: 0,
+        queued: 0,
+        verification: verificationOnly,
+        note: 'no active client requests',
+      });
     }
 
     // 2. Existing queue rows inside the re-queue window (idempotency set).
@@ -149,13 +166,24 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // 4. Audit trail in automation_runs (soft-fail).
+    // 4. Owner-verification dispatch (Phase 3, migration 062) — covers every
+    //    pending row, including the ones queued just above. Lazy import keeps
+    //    this cron's cold start light (same doctrine as the SLA route).
+    const verification = await dispatchVerification();
+
+    // 5. Audit trail in automation_runs (soft-fail).
     await insertRecord('automation_runs', {
       job: 'client-matches',
       triggerSource: 'scheduled',
       status: failures.length === 0 ? 'success' : 'failed',
       startedAt: new Date().toISOString(),
-      summary: { requests: requests.length, requestsTouched, queued, failures: failures.length },
+      summary: {
+        requests: requests.length,
+        requestsTouched,
+        queued,
+        failures: failures.length,
+        verification,
+      },
       error: failures.length > 0 ? failures.slice(0, 5).join('; ') : null,
     }).catch(() => undefined);
 
@@ -164,10 +192,24 @@ export async function GET(req: NextRequest) {
       requests: requests.length,
       requestsTouched,
       queued,
+      verification,
       failures: failures.slice(0, 5),
     });
   } catch (err) {
     logger.error(`[CRON_CLIENT_MATCHES] fatal: ${(err as Error).message}`);
     return NextResponse.json({ ok: false, error: (err as Error).message }, { status: 500 });
+  }
+}
+
+/** Best-effort owner-verification dispatch — never fails the cron. */
+async function dispatchVerification(): Promise<import('@/lib/services/ClientMatchVerification').DispatchSummary | null> {
+  try {
+    const { dispatchOwnerVerificationForPendingMatches } = await import(
+      '@/lib/services/ClientMatchVerification'
+    );
+    return await dispatchOwnerVerificationForPendingMatches();
+  } catch (err) {
+    logger.warn(`[CRON_CLIENT_MATCHES] verification dispatch skipped: ${(err as Error).message}`);
+    return null;
   }
 }

@@ -94,7 +94,7 @@ class SupabaseRest:
             return None
         return resp.json()
 
-    # ── reads (anon; RLS applies) ────────────────────────────────────────
+    # ── reads (anon; RLS applies) ──────────────────────────────────────
     def select(
         self,
         table: str,
@@ -110,7 +110,7 @@ class SupabaseRest:
     def rpc(self, fn: str, payload: Dict[str, Any], *, use_service: bool = False) -> Any:
         return self._request("POST", f"rpc/{fn}", use_service=use_service, json_body=payload)
 
-    # ── history lookups for the broker rule gate (read-only) ─────────────
+    # ── history lookups for the broker rule gate (read-only) ───────────
     def listing_history_for_phone(self, phone_normalized: str, days: int) -> List[Dict[str, Any]]:
         """Distinct (compound, unit identity) rows for a phone in a window."""
         params = {
@@ -121,7 +121,7 @@ class SupabaseRest:
         }
         return self.select("listings", params=params)
 
-    # ── audited writes (service role only, server envs only) ─────────────
+    # ── audited writes (service role only, server envs only) ─────────
     def _require_service(self) -> None:
         if not self._allow_service_writes:
             raise SupabaseError(
@@ -175,6 +175,18 @@ class SupabaseRest:
     def insert_client_match(self, row: Dict[str, Any]) -> Any:
         self._require_service()
         return self._request("POST", "client_matches", use_service=True, json_body=row)
+
+    def insert_automation_run(self, row: Dict[str, Any]) -> Any:
+        """Audit/heartbeat write into the Phase-11 run ledger.
+
+        Used by engine CLIs (e.g. ``engines.hunter.run --apply``) to record a
+        run summary in the SAME ledger the cron dispatcher writes, so the
+        admin hunter-status panel (``/api/admin/hunter-status``, job LIKE
+        'hunter%') sees engine runs next to cron runs. PII-safe payloads
+        only — callers must pass counts, never names/phones.
+        """
+        self._require_service()
+        return self._request("POST", "automation_runs", use_service=True, json_body=row)
 
 
 def listings_visible_filter() -> Dict[str, str]:
