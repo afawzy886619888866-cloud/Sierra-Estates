@@ -7,6 +7,6 @@ const AdminPortal = dynamic(() => import('./AdminPortal'), {
   loading: () => <div className="min-h-screen bg-slate-950" />,
 });
 
-export default function AdminPageShell() {
-  return <AdminPortal />;
+export default function AdminPageShell({ initialTab }: { initialTab?: string }) {
+  return <AdminPortal initialTab={initialTab} />;
 }

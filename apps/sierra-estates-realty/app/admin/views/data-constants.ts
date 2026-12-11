@@ -147,6 +147,8 @@ export const COMPOUNDS_DATA: Record<string, {units:number; avgM:string; growth:s
 };
 
 export interface NavItem {
+  /** Real route for this section. Every console section is addressable. */
+  href?: string;
   id: string;
   label: string;
   icon: string;
@@ -173,6 +175,7 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
     // 1. Executive Suite (Main command KPIs, revenue pipeline, deals closed, performance)
     {
       id: 'overview',
+      href: '/admin',
       label: isAr ? 'القيادة والتحليلات العليا' : 'Executive Suite',
       icon: '🏛️',
       section: isAr ? 'القيادة التنفيذية' : 'Executive Command',
@@ -182,6 +185,7 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
     // 2. Unified Inventory OS (All Master Units: Rent & Resale, Direct Owners & Brokers, Account Managers, Studio, Excel Sync, 3D Map)
     {
       id: 'inventory_command',
+      href: '/admin/inventory_command',
       label: isAr ? 'منظومة المخزون الموحد' : 'Unified Inventory OS',
       icon: '🏢',
       section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
@@ -191,6 +195,7 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
     // 3. Sales, CRM & Viewing Ops (Leads, Pipeline S1-S10, Tasks, Viewings & Feedback, Stage-9 Closer, Contracts)
     {
       id: 'leads',
+      href: '/admin/leads',
       label: isAr ? 'العملاء والمعاينات والصفقات' : 'Sales, CRM & Viewings',
       icon: '💼',
       section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
@@ -203,6 +208,7 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
     // by NAV_REQUIRED_PERMISSIONS.pipeline = ['leads:read:all'].
     {
       id: 'pipeline',
+      href: '/admin/pipeline',
       label: isAr ? 'مراحل الصفقات (لوحة مباشرة)' : 'Deals Pipeline',
       icon: '📋',
       section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
@@ -223,6 +229,7 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
     // 4. WhatsApp Command & Outreach (Multi-Host Runner, 24h Scheduler, Chat Harvester)
     {
       id: 'whatsapp_outreach',
+      href: '/admin/whatsapp_outreach',
       label: isAr ? 'غرفة عمليات الواتساب' : 'WhatsApp Operations',
       icon: '💬',
       section: isAr ? 'المراسلات والتسويق' : 'Outreach & Comms',
@@ -232,6 +239,7 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
     // 4b. Owner Feedback Registry (سجل فيدباك الملاك)
     {
       id: 'owner_feedback',
+      href: '/admin/owner_feedback',
       label: isAr ? 'سجل فيدباك الملاك' : 'Owner Feedback',
       icon: '📋',
       section: isAr ? 'المراسلات والتسويق' : 'Outreach & Comms',
@@ -241,6 +249,7 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
     // 4b-2. WhatsApp Station (portable scraping skill — QR/USB → waiting list)
     {
       id: 'whatsapp_station',
+      href: '/admin/whatsapp_station',
       label: isAr ? 'محطة واتساب (حصاد العروض)' : 'WhatsApp Station (Harvest)',
       icon: '📡',
       section: isAr ? 'المراسلات والتسويق' : 'Outreach & Comms',
@@ -250,6 +259,7 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
     // 4b-3. Listing Waiting List (staging triage → approve → PF ad → site/map)
     {
       id: 'listing_waiting_list',
+      href: '/admin/listing_waiting_list',
       label: isAr ? 'قائمة انتظار العروض' : 'Listing Waiting List',
       icon: '⏳',
       section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
@@ -259,6 +269,7 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
     // 4c. Server-Side Workflow Control Plane (10 background automation jobs & runner control)
     {
       id: 'workflow_ops',
+      href: '/admin/workflow_ops',
       label: isAr ? 'مركز التحكم بمسارات العمل' : 'Workflow Ops & Control',
       icon: '⚙️',
       section: isAr ? 'المراسلات والتسويق' : 'Outreach & Comms',
@@ -268,6 +279,7 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
     // 5. AI Intelligence Hub (Autonomous Fleet, Workflows & Studio, Memory Brain, DeepSeek, NotebookLM)
     {
       id: 'intelligence',
+      href: '/admin/intelligence',
       label: isAr ? 'أسطول الذكاء الاصطناعي' : 'AI Intelligence Hub',
       icon: '🧠',
       section: isAr ? 'الذكاء والأسطول' : 'AI Fleet & Insights',
@@ -277,6 +289,7 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
     // 6. Platform Administration & Governance (Roles & RBAC, Health, Security, Deployment CI/CD, API)
     {
       id: 'settings',
+      href: '/admin/settings',
       label: isAr ? 'إدارة النظام والحوكمة' : 'Platform & Governance',
       icon: '🛡️',
       section: isAr ? 'الحوكمة والإدارة' : 'Platform Governance',
@@ -286,6 +299,7 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
     // 7. Access Approvals Queue (Superadmin-only gated queue for elevated role and access requests)
     {
       id: 'access_approvals',
+      href: '/admin/access_approvals',
       label: isAr ? 'طلبات وترقيات الوصول' : 'Access Approvals',
       icon: '✅',
       section: isAr ? 'الحوكمة والإدارة' : 'Platform Governance',
