@@ -15,17 +15,33 @@ What it does:
        they appear on the Client Map & Inventory (`/api/inventory`).
   4. Saves telemetry to `workflows/.state/stable-sheet-supabase-sync.json`.
 """
+import glob
 import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
-GSHEETS_EXE = r"C:\Users\Sierr\.gemini\antigravity\plugin_data\gsheets\bin\gsheets-986250228.exe"
+
+def resolve_gsheets_exe():
+    candidates = [
+        os.environ.get("GSHEETS_EXE"),
+        r"C:\Users\Sierr\.gemini\antigravity\plugin_bin\gsheets\gsheets.exe",
+        *sorted(glob.glob(r"C:\Users\Sierr\.gemini\antigravity\plugin_data\gsheets\bin\gsheets-*.exe"), reverse=True),
+        shutil.which("gsheets"),
+    ]
+    for path in candidates:
+        if path and os.path.exists(path):
+            return path
+    raise FileNotFoundError("Could not locate gsheets CLI executable")
+
+
+GSHEETS_EXE = resolve_gsheets_exe()
 SPREADSHEET_ID = "1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk"
 ENV_PATH = r"H:\Sierra Estates\workflows\.env"
 STATE_OUT = r"H:\Sierra Estates\workflows\.state\stable-sheet-supabase-sync.json"
