@@ -14,15 +14,19 @@
 Date parsing is tolerant: ISO, ``dd/mm/yyyy`` (Egyptian WhatsApp locale) and
 Arabic-Indic digits all parse (``to_western_digits`` first).
 
-``evaluate_from_supabase`` pulls OPERATIONAL proxies — ``automation_runs``
-(jobs like '%outreach%' / '%dispatch%', status counts) and
-``whatsapp_queue`` send-side status counts. HONESTY NOTE (§21): those are
-*send-side* proxies only — a queued/sent row proves a message left, NOT that
-a client replied. True client replies come from the lead/feedback tables
-when they are wired; until then every metric this function produces carries
-a ``provenance`` marker saying exactly where the number came from, and the
-reply metrics stay explicitly marked as proxies (0 with
-``'unavailable — needs lead/feedback wiring'``) rather than fabricated.
+``evaluate_from_supabase`` combines two sources:
+
+  * SEND-SIDE (proxy): ``automation_runs`` (jobs like '%outreach%' /
+    '%dispatch%') and ``whatsapp_queue`` status counts. Those prove a message
+    left — never that a client answered.
+  * CLIENT-SIDE (TRUE, migration 061 ``client_interactions``): a row with a
+    non-``shown`` action (``inquired`` / ``saved`` / ``rejected``) proves the
+    client actually responded to what we served. ``replied`` counts DISTINCT
+    client keys with such an action; ``saved`` counts distinct client keys
+    with ``action='saved'``. When the table is readable, these are real
+    measured signals — including honest measured zeros when it is empty; a
+    FAILED read keeps the explicit ``unavailable`` marker instead of guessing
+    (§21 no-fabrication).
 
 Writes go through ``LearningStore`` (kind='batch_eval').
 CLI: ``python -m engines.harness_memory.evaluator --regen [--days 30]``.
@@ -33,12 +37,16 @@ import statistics
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from engines.common.arabic import to_western_digits
 from engines.common.supabase_rest import SupabaseRest
 
 DEFAULT_REPLY_WINDOW_DAYS = 30
+
+# Actions that prove a client responded (anything except a bare 'shown').
+RESPONSE_ACTIONS = ("inquired", "saved", "rejected")
+SAVED_ACTION = "saved"
 
 _DATE_FORMATS = (
     "%Y-%m-%dT%H:%M:%S%z",
@@ -162,24 +170,52 @@ def evaluate_batch(
     )
 
 
+def _client_response_sets(
+    interactions: List[Dict[str, Any]],
+) -> tuple:
+    """Reduce client_interactions rows to (responding_clients, saved_clients,
+    action_counts). Only actions in RESPONSE_ACTIONS prove a response; a bare
+    'shown' row means the unit was served with no client reaction."""
+    responding: Set[str] = set()
+    saved: Set[str] = set()
+    action_counts: Dict[str, int] = {}
+    for row in interactions:
+        action = str(row.get("action") or "unknown").lower()
+        client_key = str(row.get("client_key") or "").strip()
+        action_counts[action] = action_counts.get(action, 0) + 1
+        if not client_key:
+            continue
+        if action in RESPONSE_ACTIONS:
+            responding.add(client_key)
+            if action == SAVED_ACTION:
+                saved.add(client_key)
+    return responding, saved, action_counts
+
+
 def evaluate_from_supabase(
     supabase: SupabaseRest,
     days: int = DEFAULT_REPLY_WINDOW_DAYS,
     learning: Optional[Any] = None,
 ) -> BatchEval:
-    """Operational (send-side) evaluation from automation_runs + whatsapp_queue.
+    """Operational evaluation: send-side proxies + TRUE client-side signals.
 
-    HONESTY NOTE — these are operational proxies, NOT client replies:
-    ``automation_runs`` tells us whether the outreach/dispatch jobs themselves
-    succeeded; ``whatsapp_queue`` status counts tell us how many messages were
-    actually sent. Neither proves a client answered. True reply metrics come
-    from the lead/feedback tables once they are wired into the harness —
-    until then ``replied``/``saved`` are reported as 0 with the explicit
-    provenance string below, never guessed.
+    Send side (PROXY): ``automation_runs`` job health + ``whatsapp_queue``
+    status counts tell us whether the outreach/dispatch machinery worked and
+    how many messages actually left. Neither proves a client answered.
+
+    Client side (TRUE — migration 061 ``client_interactions``): rows with a
+    non-``shown`` action (``inquired`` / ``saved`` / ``rejected``) prove the
+    client responded to what we served; ``action='saved'`` proves a saved
+    unit. When the table is readable, ``replied`` / ``saved`` come from here
+    — measured values including honest measured zeros. When the read fails,
+    they stay 0 with the explicit ``unavailable`` provenance — never guessed
+    (§21 no-fabrication).
     """
     cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
     runs: List[Dict[str, Any]] = []
     queue_rows: List[Dict[str, Any]] = []
+    interactions: List[Dict[str, Any]] = []
+    interactions_ok = True
     try:
         runs = supabase.select(
             "automation_runs",
@@ -200,6 +236,15 @@ def evaluate_from_supabase(
         )
     except Exception:
         queue_rows = []
+    try:
+        interactions = supabase.select(
+            "client_interactions",
+            columns="client_key,action,created_at",
+            params={"created_at": f"gte.{cutoff}", "limit": "10000"},
+        )
+    except Exception:
+        interactions_ok = False
+        interactions = []
 
     run_status: Dict[str, int] = {}
     for run in runs:
@@ -210,24 +255,57 @@ def evaluate_from_supabase(
         status = str(row.get("status") or "unknown")
         queue_status[status] = queue_status.get(status, 0) + 1
 
+    responding_clients, saved_clients, action_counts = _client_response_sets(interactions)
+    responses = len(responding_clients)
+    saved_count = len(saved_clients)
+
     contacted = queue_status.get("sent", 0) + queue_status.get("delivered", 0) + queue_status.get("read", 0)
+    if interactions_ok:
+        if interactions:
+            replied_provenance = (
+                "client_interactions: DISTINCT client keys with a response action "
+                f"(in {'|'.join(RESPONSE_ACTIONS)}) within {days}d — TRUE client-side signal"
+            )
+            saved_provenance = (
+                "client_interactions: DISTINCT client keys with action='saved' "
+                f"within {days}d — TRUE client-side signal"
+            )
+            rate_provenance = (
+                "responses (client_interactions distinct clients) / contacted "
+                "(whatsapp_queue sends) — client-vs-send unit mismatch, upper bound"
+            )
+            save_rate_provenance = "saved clients / responding clients (funnel step)"
+        else:
+            replied_provenance = (
+                f"0 measured — no client_interactions response rows in the {days}d window"
+            )
+            saved_provenance = f"0 measured — no client_interactions 'saved' rows in the {days}d window"
+            rate_provenance = "0 by construction: no client_interactions rows in window"
+            save_rate_provenance = "0 by construction: no responding clients in window"
+    else:
+        replied_provenance = "unavailable — client_interactions read failed (never fabricated)"
+        saved_provenance = "unavailable — client_interactions read failed (never fabricated)"
+        rate_provenance = "0 by construction: client_interactions unreadable"
+        save_rate_provenance = "0 by construction: client_interactions unreadable"
+
     metrics = {
         "contacted": contacted,
-        "replied": 0,
-        "reply_rate": 0.0,
-        "saved": 0,
-        "save_rate": 0.0,
+        "replied": responses if interactions_ok else 0,
+        "reply_rate": _rate(responses, contacted) if interactions_ok else 0.0,
+        "saved": saved_count if interactions_ok else 0,
+        "save_rate": _rate(saved_count, responses) if interactions_ok else 0.0,
         "automation_runs": run_status,
         "queue_status": queue_status,
+        "interaction_actions": action_counts,
         "jobs_succeeded": run_status.get("success", 0),
         "jobs_failed": run_status.get("failed", 0),
     }
     provenance = {
         "contacted": "whatsapp_queue sent/delivered/read counts (SEND-SIDE PROXY — a send is not a reply)",
-        "replied": "unavailable — needs lead/feedback table wiring (never fabricated)",
-        "saved": "unavailable — needs lead/feedback table wiring (never fabricated)",
-        "reply_rate": "0 by construction: replies are not measurable from whatsapp_queue",
-        "save_rate": "0 by construction: saves are not measurable from whatsapp_queue",
+        "replied": replied_provenance,
+        "saved": saved_provenance,
+        "reply_rate": rate_provenance,
+        "save_rate": save_rate_provenance,
         "automation_runs": "automation_runs rows (job like '%outreach%' or '%dispatch%' in window)",
     }
     result = BatchEval(

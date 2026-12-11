@@ -82,3 +82,40 @@
 @media(max-width:760px){.se-site .hero{padding-top:48px!important;min-height:680px!important}.se-site .hero .sub{font-size:15px!important}.se-site .hero .dots{margin-top:20px!important;gap:10px!important}.se-site .hero .dots button{flex:0 0 10px!important;width:10px!important;height:10px!important;min-width:10px!important;min-height:10px!important}}
 .se-site .searchbar{margin-top:0!important;padding-top:28px;padding-bottom:28px}.se-site .search-card .search-fields,.se-site .search-card .sf-wrap,.se-site .search-card .field{opacity:1!important;visibility:visible!important;transform:none!important}.se-site .search-card{color:var(--ink)!important}.se-site .search-card input,.se-site .search-card select,.se-site .search-card label{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;opacity:1!important;visibility:visible!important}.se-site .search-card .field.searchbtn button{color:#0b1724!important}.se-site .search-card .search-tabs button{color:#17232e!important}.se-site .hero .dots button::before,.se-site .hero .dots button::after{display:none!important}
 .se-site .search-card .search-fields button{color:#17232e!important;background:#f7f6f2!important;border-color:#c4cdd3!important}.se-site .search-card .search-fields button svg{color:#9c8243!important}.se-site .search-card .search-fields button[aria-expanded="true"]{background:#e8dfc6!important}.se-site .search-card .search-fields [role="listbox"]{background:#fff!important;color:#17232e!important}
+
+/* Houzez-inspired Sierra palette: clean alabaster, airy blue, and restrained gold. */
+.se-site{--pri:#168bbb;--pri-d:#0e6f98;--gold:#d7b05d;--gold-accent:#d7b05d;--accent:#168bbb;--bg:#f4faff;--surface:#fff;--surface-2:#edf7fc;--ink:#12324a;--text:#506a7e;--muted:#60798c;--line:#dbeaf3;--display:var(--font-playfair,'Playfair Display'),var(--font-cairo,'Cairo'),serif}
+[data-theme="dark"] .se-site{--pri:#8ecdea;--pri-d:#b5e3f5;--bg:#0b1724;--surface:#122231;--surface-2:#172b3b;--ink:#f7f6f2;--text:#c4cdd3;--muted:#b4c0c9;--line:#304352;--display:var(--font-playfair,'Playfair Display'),var(--font-cairo,'Cairo'),serif}
+.se-site h1,.se-site h2,.se-site h3{font-family:var(--display)}
+[dir="rtl"] .se-site h1,[dir="rtl"] .se-site h2,[dir="rtl"] .se-site h3{font-family:var(--font-cairo,'Cairo'),sans-serif}
+.se-site nav.nav,.se-site nav.nav.scrolled{background:#0b1724!important;border-color:#304352!important;box-shadow:0 10px 30px rgba(4,12,24,.32)!important}
+.se-site nav.nav .brand b{color:#f7f6f2!important}
+.se-site nav.nav .brand small{color:#d1c292!important}
+.se-site nav.nav .menu a{color:#d4e0e8!important}
+.se-site nav.nav .menu a:hover,.se-site nav.nav .menu a.active{color:#b5e3f5!important;background:rgba(142,205,234,.12)!important}
+.se-site .btn-pri,.se-site .btn-hero-cinematic,.se-site .req-now-btn,.se-site .se-careers-panel .btn{background:linear-gradient(115deg,#ad2d3e,#9b6b10)!important;color:#fff!important;border:1px solid #aa7330!important;box-shadow:0 8px 20px rgba(144,48,54,.2)!important}
+.se-site .btn-pri:hover,.se-site .btn-hero-cinematic:hover,.se-site .req-now-btn:hover,.se-site .se-careers-panel .btn:hover{filter:brightness(1.06);transform:translateY(-2px)}
+.se-site .add-listing-btn{background:#e9f5fb!important;border-color:#b9dbe9!important;color:#174e68!important}
+.se-site .add-listing-btn .al-text{color:inherit!important}
+.se-site .bottom-nav{background:rgba(255,255,255,.97)!important;border-color:#dbeaf3!important;box-shadow:0 -6px 24px rgba(18,50,74,.1)!important}
+.se-site .bottom-nav .bn-item{color:#60798c!important}
+.se-site .bottom-nav .bn-item.active,.se-site .bottom-nav .bn-item:hover{color:#147da5!important}
+[data-theme="dark"] .se-site .bottom-nav{background:rgba(11,23,36,.98)!important;border-color:#304352!important}
+[data-theme="dark"] .se-site .bottom-nav .bn-item{color:#b4c0c9!important}
+[data-theme="dark"] .se-site .bottom-nav .bn-item.active{color:#8ecdea!important}
+.se-site .mobile-footer-actions{display:none}
+.se-site .hero .laser-badge{display:inline-flex!important;align-items:center;gap:8px;width:fit-content;padding:6px 12px!important;border:1px solid rgba(215,176,93,.65)!important;border-radius:999px;background:rgba(12,40,58,.82)!important;box-shadow:0 6px 18px rgba(18,50,74,.2)!important;backdrop-filter:blur(8px)!important;margin-bottom:18px}
+.se-site .hero .laser-badge img,.se-site .hero .laser-badge-dot{display:block!important;flex:none}
+.se-site .hero .laser-badge-dot{width:7px;height:7px;border-radius:50%;background:#e2bb62;box-shadow:0 0 0 3px rgba(226,187,98,.18),0 0 12px rgba(226,187,98,.55)}
+.se-site .hero .laser-badge-text{color:#f3d790!important;font-size:10px;font-weight:800;letter-spacing:.1em;text-shadow:none}
+.se-site nav.nav .req-now-btn,.se-site nav.nav .req-now-btn :where(span,svg){color:#fff!important}
+@media(max-width:680px){
+  .se-site .mobile-footer-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:20px 0 28px}
+  .se-site .mobile-footer-action{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 12px;border:1px solid #cfe3ee;border-radius:10px;background:#f7fbfe;color:#174e68;font-size:13px;font-weight:700;text-align:center;transition:transform 180ms cubic-bezier(.16,1,.3,1),box-shadow 180ms ease,background-color 180ms ease}
+  .se-site .mobile-footer-action:active{transform:scale(.97)}
+  .se-site .mobile-footer-action svg{width:17px;height:17px;flex:none;color:#168bbb}
+  .se-site .mobile-footer-action-primary{background:linear-gradient(115deg,#ad2d3e,#9b6b10);border-color:#aa7330;color:#fff;box-shadow:0 6px 16px rgba(144,48,54,.18)}
+  .se-site .mobile-footer-action-primary svg{color:#fff}
+  [data-theme="dark"] .se-site .mobile-footer-action{background:#172b3b;border-color:#304352;color:#e3edf3}
+}
+@media(prefers-reduced-motion:reduce){.se-site .mobile-footer-action{transition:none!important}}

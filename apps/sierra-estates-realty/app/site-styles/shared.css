@@ -24,8 +24,9 @@
   --r-btn:8px;
   --r-card:10px;
   --r-chip:6px;
-  --shadow-s:0 2px 10px rgba(13,33,54,.06);
-  --shadow-m:0 12px 34px rgba(13,33,54,.10);
+  /* base44 parity: navy-tinted shadow scale (8% / 18% on 8px / 18px blur). */
+  --shadow-s:0 2px 8px rgba(8,20,38,.08);
+  --shadow-m:0 6px 18px rgba(8,20,38,.18);
   --font:var(--font-jakarta,'Plus Jakarta Sans'),var(--font-cairo,'Cairo'),system-ui,sans-serif;
   --mono:var(--font-mono,'JetBrains Mono'),ui-monospace,monospace;
   --display:var(--font-playfair,'Playfair Display'),var(--font-cairo,'Cairo'),Georgia,serif;
@@ -281,6 +282,12 @@ footer .news button{background:var(--pri);border:none;color:#fff;padding:0 16px;
 @media(max-width:1080px){
   .grid-props{grid-template-columns:repeat(2,1fr);}
   .menu{display:none;}
+}
+/* Tablet: the five footer columns only fit above ~1000px. Between there and the
+   680px stack they were squeezed to their min-content widths and the contact
+   column (address, phone, email) ran off the right edge. Two columns fit. */
+@media(max-width:1000px){
+  .foot-grid{grid-template-columns:repeat(2,1fr);gap:28px;}
 }
 @media(max-width:680px){
   .grid-props,.foot-grid{grid-template-columns:1fr;}

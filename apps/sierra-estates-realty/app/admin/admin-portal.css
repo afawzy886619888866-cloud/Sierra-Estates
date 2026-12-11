@@ -11,11 +11,11 @@
   --gold-deep: #A87A12;
   --gold-luxury: #D4AF37;
   --gold-champagne: #F5D76E;
-  --cyan: #C8961A;
-  --cyan-lt: #E9C176;
+  --cyan: #168BBB;
+  --cyan-lt: #78C5E5;
   --red: #E63946;
   --emerald: #34D399;
-  --blue: #1E88D9;
+  --blue: #287FB2;
   --purple: #7C3AED;
   --amber: #f59e0b;
   --clay-rad-2xl: 26px;
@@ -67,18 +67,18 @@
 }
 
 [data-theme="light"] {
-  --bg: #F6F8FC;
+  --bg: #F3F9FD;
   --bg-s: #FFFFFF;
   --bg-e: #FFFFFF;
-  --bg-e2: #F2F5FB;
+  --bg-e2: #EAF5FB;
   --surf: rgba(15, 23, 42, 0.04);
   --surf2: rgba(15, 23, 42, 0.02);
   --tx: #0F172A;
   --tx-s: #020617;
   --tx-m: rgba(15, 23, 42, 0.72);
   --tx-f: rgba(15, 23, 42, 0.45);
-  --bd: rgba(148, 163, 184, 0.28);
-  --bd-s: rgba(148, 163, 184, 0.42);
+  --bd: rgba(75, 145, 177, 0.2);
+  --bd-s: rgba(75, 145, 177, 0.34);
   --clay-bg-card: linear-gradient(155deg, #ffffff 0%, #f8faff 65%, #eef3fb 100%);
   --clay-bg-card-elevated: linear-gradient(155deg, #ffffff 0%, #fafcff 65%, #f0f5fc 100%);
   --clay-bg-card-gold: linear-gradient(155deg, #fffdf7 0%, #fef7e6 65%, #f9edd0 100%);
@@ -95,11 +95,11 @@
 }
 
 [data-theme="light"] body {
-  background: fixed radial-gradient(900px 600px at 85% 0%, rgba(200, 150, 26, 0.10), transparent 60%), radial-gradient(800px 600px at 0% 100%, rgba(168, 122, 18, 0.07), transparent 55%), var(--bg);
+  background: fixed radial-gradient(900px 600px at 85% 0%, rgba(22, 139, 187, 0.09), transparent 60%), radial-gradient(800px 600px at 0% 100%, rgba(89, 175, 211, 0.07), transparent 55%), var(--bg);
 }
 
 [data-theme="light"] #content {
-  background: radial-gradient(900px 600px at 90% -5%, rgba(200, 150, 26, 0.08), transparent 55%), radial-gradient(700px 500px at -5% 105%, rgba(168, 122, 18, 0.06), transparent 50%);
+  background: radial-gradient(900px 600px at 90% -5%, rgba(22, 139, 187, 0.07), transparent 55%), radial-gradient(700px 500px at -5% 105%, rgba(89, 175, 211, 0.06), transparent 50%);
 }
 
 * {
@@ -196,12 +196,7 @@ table, th, td {
 }
 
 .gold-text {
-  background: linear-gradient(90deg, #E9C176, #C8961A, #F5D78E, #C8961A, #E9C176);
-  background-size: 200%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: goldShimmer 5s linear infinite;
+  color: var(--gold-deep);
 }
 
 .fade-up {
@@ -560,7 +555,7 @@ table, th, td {
   flex: 1;
   border-radius: 4px 4px 0 0;
   min-height: 4px;
-  transition: height 0.8s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: none;
 }
 
 .card {
@@ -833,7 +828,6 @@ table, th, td {
 .clay-bar-fill {
   border-radius: var(--clay-rad-pill);
   box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3), inset 1px 1px 2px rgba(255, 255, 255, 0.35);
-  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .clay-segmented-toggle {
@@ -1100,15 +1094,16 @@ table, th, td {
 }
 
 .btn-gold {
-  background: linear-gradient(135deg, var(--gold), var(--gold-lt));
-  color: #071422;
+  background: linear-gradient(115deg, #AD2D3E, #9B6B10);
+  color: #FFFFFF;
   font-weight: 700;
-  box-shadow: 0 8px 22px rgba(200, 150, 26, 0.35), inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.6), inset -2.5px -2.5px 5px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 20px rgba(144, 48, 54, 0.2);
 }
 
 .btn-gold:hover {
-  transform: translateY(-2.5px);
-  box-shadow: 0 12px 28px rgba(200, 150, 26, 0.45), inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.75);
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 26px rgba(144, 48, 54, 0.25);
 }
 
 .btn-ghost {
@@ -1184,7 +1179,6 @@ table, th, td {
 .progress-fill {
   height: 100%;
   border-radius: 3px;
-  transition: width 1.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* ── WORKFLOW NODES ──────────────────────────────────────────────────── */
@@ -1888,21 +1882,20 @@ kbd {
 }
 
 .nav-item.active {
-  background: linear-gradient(90deg, rgba(200, 150, 26, 0.16) 0%, rgba(200, 150, 26, 0.04) 100%) !important;
-  color: var(--gold-lt) !important;
+  background: rgba(22, 139, 187, 0.12) !important;
+  color: var(--blue) !important;
   font-weight: 700 !important;
-  border-left: 3px solid var(--gold) !important;
-  box-shadow: inset 0 0 16px rgba(200, 150, 26, 0.08) !important;
+  border: 1px solid rgba(22, 139, 187, 0.22) !important;
+  box-shadow: none !important;
 }
 
 [dir="rtl"] .nav-item.active {
-  border-left: none !important;
-  border-right: 3px solid var(--gold) !important;
+  border: 1px solid rgba(22, 139, 187, 0.22) !important;
 }
 
 .nav-item.active .nav-icon {
-  color: var(--gold-lt) !important;
-  filter: drop-shadow(0 0 6px rgba(200, 150, 26, 0.5));
+  color: var(--blue) !important;
+  filter: none;
 }
 
 /* ── 2. KPI Cards & Clay Containers Elevation ──────────────────────────── */

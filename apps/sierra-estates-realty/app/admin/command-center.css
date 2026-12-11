@@ -128,15 +128,15 @@
 }
 
 .cc-btn-gold {
-  background: linear-gradient(155deg, rgba(212, 175, 55, 0.16) 0%, rgba(170, 130, 34, 0.1) 100%);
-  border-color: rgba(212, 175, 55, 0.42);
-  color: #f5d77f;
+  background: linear-gradient(115deg, #ad2d3e, #9b6b10);
+  border-color: rgba(201, 145, 48, 0.8);
+  color: #ffffff;
 }
 
 .cc-btn-gold:hover:not(:disabled) {
-  background: linear-gradient(155deg, rgba(212, 175, 55, 0.28) 0%, rgba(170, 130, 34, 0.18) 100%);
-  border-color: rgba(212, 175, 55, 0.7);
-  box-shadow: 0 0 24px rgba(212, 175, 55, 0.22);
+  background: linear-gradient(115deg, #bd3548, #aa7818);
+  border-color: #d3a64e;
+  box-shadow: 0 8px 20px rgba(144, 48, 54, 0.22);
 }
 
 .cc-btn-ghost {
