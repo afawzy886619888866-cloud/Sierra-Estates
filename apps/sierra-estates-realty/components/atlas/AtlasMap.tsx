@@ -32,9 +32,9 @@ const PALETTE = {
       'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
     marker: '#e8d9c0',
     markerZone: '#6b7c8f',
-    active: '#7fe3ff',
-    zoneStroke: '#8f7a52',
-    zoneFill: '#7fe3ff',
+    active: '#d8b072',
+    zoneStroke: '#a98b5c',
+    zoneFill: '#d8b072',
     estimated: '#ff9d6b',
   },
 };

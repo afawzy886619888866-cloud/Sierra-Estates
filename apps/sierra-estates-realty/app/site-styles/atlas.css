@@ -155,7 +155,7 @@
 }
 
 .atlas-root--light .atlas-leaflet .leaflet-tile-pane {
-  filter: saturate(0.55) contrast(0.92) brightness(1.05) sepia(0.12);
+  filter: saturate(0.6) contrast(1.05) brightness(1.02) sepia(0.08);
 }
 
 .atlas-attrib {
@@ -170,7 +170,8 @@
 }
 
 .atlas-root--dark .atlas-leaflet .leaflet-tile-pane {
-  filter: saturate(0.85) brightness(0.9);
+  /* grey Esri canvas pushed toward the brand navy, so the dark variant reads navy + gold */
+  filter: brightness(0.62) sepia(0.5) hue-rotate(178deg) saturate(2.1);
 }
 
 .atlas-map-loading {
