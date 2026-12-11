@@ -7,6 +7,9 @@ import {
   JetBrains_Mono,
   Cormorant_Garamond,
   Playfair_Display,
+  Noto_Serif,
+  Public_Sans,
+  Geist,
 } from 'next/font/google';
 import './globals.css';
 import './site-styles/arabic-typography.css';
@@ -61,6 +64,32 @@ const playfair = Playfair_Display({
   display: 'swap',
 });
 
+/*
+ * Atlas design systems (11 Dec 2026 design pack).
+ *   Alexandria (light): Noto Serif headlines, Inter body, Public Sans labels.
+ *   Obsidian (dark): Geist throughout.
+ * Declared here so the atlas can switch theme without a second webfont load.
+ */
+const notoSerif = Noto_Serif({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-noto-serif',
+  display: 'swap',
+});
+
+const publicSans = Public_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-public-sans',
+  display: 'swap',
+});
+
+const geist = Geist({
+  subsets: ['latin'],
+  variable: '--font-geist',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: 'Sierra Estates - Luxury Real Estate New Cairo',
   description: 'Discover premium properties in New Cairo with Sierra Estates',
@@ -92,18 +121,16 @@ export default function RootLayout({
         jetbrains.variable,
         cormorant.variable,
         playfair.variable,
+        notoSerif.variable,
+        publicSans.variable,
+        geist.variable,
       ].join(' ')}
       suppressHydrationWarning
     >
       <head>
         <script
           dangerouslySetInnerHTML={{
-            // The public site is light by design; every admin route is dark by
-            // design (command center + console both ship dark tokens). Without
-            // this branch the admin pages inherit the site's light attribute and
-            // the shared [data-theme="light"] tokens in admin-portal.css repaint
-            // the dark dashboards on white, where their text disappears.
-            __html: `(function(){try{var admin=location.pathname.indexOf('/admin')===0;var t=admin?'dark':(localStorage.getItem('hzp-theme')||'light');document.documentElement.setAttribute('data-theme',t);if(!admin&&!localStorage.getItem('hzp-theme')){localStorage.setItem('hzp-theme','light');}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('hzp-theme')||'light';document.documentElement.setAttribute('data-theme',t);if(!localStorage.getItem('hzp-theme')){localStorage.setItem('hzp-theme','light');}}catch(e){}})();`,
           }}
         />
       </head>

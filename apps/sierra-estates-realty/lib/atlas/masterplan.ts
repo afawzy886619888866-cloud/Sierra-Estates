@@ -69,6 +69,8 @@ export interface MasterplanRoad {
   path: string;
   labelAt: Point;
   major: boolean;
+  /** Degrees to rotate the road's name so it runs along the corridor. */
+  labelAngle: number;
 }
 
 export interface MasterplanLandmark {
@@ -86,10 +88,19 @@ export interface MasterplanLabel {
   nameAr: string;
   units: number;
   anchor: 'middle' | 'start';
+  /** Parcel too small for three lines: draw name and count only. */
+  compact: boolean;
+}
+
+export interface MasterplanEdgeLabel {
+  nameEn: string;
+  nameAr: string;
+  at: Point;
 }
 
 export interface MasterplanModel {
   regions: MasterplanRegion[];
+  edgeLabels: MasterplanEdgeLabel[];
   fabric: Point[][];
   zones: MasterplanZone[];
   roads: MasterplanRoad[];
@@ -232,13 +243,20 @@ const J = {
   ringSouth: [29.962, 31.432] as [number, number],
 };
 
-const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypoints: [number, number][] }[] = [
+const ROADS: {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  major: boolean;
+  angle?: number;
+  waypoints: [number, number][];
+}[] = [
   {
     id: 'suez',
     nameEn: 'Suez Road',
     nameAr: 'طريق السويس',
     major: true,
-    waypoints: [J.suezWest, [30.101, 31.42], J.middleEast, J.suezEast],
+    waypoints: [J.suezWest, [30.101, 31.42], J.middleEast, [30.08, 31.618]],
   },
   {
     id: 'ring',
@@ -259,7 +277,7 @@ const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypo
     nameEn: 'Ain Sokhna Road',
     nameAr: 'طريق العين السخنة',
     major: true,
-    waypoints: [J.ainNorth, [29.992, 31.518], [29.972, 31.588], [29.955, 31.662]],
+    waypoints: [J.ainNorth, [29.992, 31.512], [29.972, 31.556], [29.958, 31.596]],
   },
   {
     id: 'n90',
@@ -287,17 +305,44 @@ const ROADS: { id: string; nameEn: string; nameAr: string; major: boolean; waypo
     nameEn: 'Eastern Axis',
     nameAr: 'المحور الشرقي',
     major: false,
+    angle: -58,
     waypoints: [[30.09, 31.36], [30.065, 31.42], [30.045, 31.47]],
+  },
+  {
+    id: 'mohamed-nasser',
+    nameEn: 'Mohamed Nasser Axis',
+    nameAr: 'محور محمد ناصر',
+    major: false,
+    angle: -74,
+    waypoints: [[30.058, 31.462], [30.03, 31.482], [30.002, 31.502], [29.974, 31.52]],
+  },
+  {
+    id: 'regional',
+    nameEn: 'Regional Ring Road',
+    nameAr: 'الطريق الإقليمي',
+    major: true,
+    angle: -72,
+    waypoints: [[30.12, 31.556], [30.07, 31.592], [30.02, 31.624], [29.96, 31.652]],
   },
 ];
 
+/** Quadratic smoothing through the waypoints, so a road bends instead of kinking. */
 function smoothPath(points: Point[]): string {
   if (points.length < 2) return '';
-  return (
-    points
-      .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-      .join(' ') + ''
-  );
+  if (points.length === 2) {
+    return `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)} L${points[1].x.toFixed(1)},${points[1].y.toFixed(1)}`;
+  }
+  let d = `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const cur = points[i];
+    const next = points[i + 1];
+    const mx = (cur.x + next.x) / 2;
+    const my = (cur.y + next.y) / 2;
+    d += ` Q${cur.x.toFixed(1)},${cur.y.toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)}`;
+  }
+  const last = points[points.length - 1];
+  d += ` L${last.x.toFixed(1)},${last.y.toFixed(1)}`;
+  return d;
 }
 
 interface RawRegion {
@@ -405,9 +450,15 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
   const spanY = bounds.maxLat - bounds.minLat;
   // Fill the frame and let the outer edge crop: the design runs the city off
   // the sheet rather than floating it in cream.
-  const scale = Math.max((VIEW_W - PAD * 2) / spanX, (VIEW_H - PAD * 2) / spanY);
-  const offsetX = (VIEW_W - spanX * scale) / 2;
-  const offsetY = (VIEW_H - spanY * scale) / 2;
+  const ZOOM = 1.55;
+  const scale = Math.max((VIEW_W - PAD * 2) / spanX, (VIEW_H - PAD * 2) / spanY) * ZOOM;
+  // Centre on the stock, not on the bounding box: the inventory is dense in the
+  // west and thins out east, so the box centre leaves empty paper top-right.
+  const weight = raw.reduce((sum, r) => sum + Math.max(r.units, 1), 0);
+  const cLat = raw.reduce((sum, r) => sum + (r.shape.reduce((a, p) => a + p.lat, 0) / r.shape.length) * Math.max(r.units, 1), 0) / weight;
+  const cLng = raw.reduce((sum, r) => sum + (r.shape.reduce((a, p) => a + p.lng, 0) / r.shape.length) * Math.max(r.units, 1), 0) / weight;
+  const offsetX = VIEW_W / 2 - (cLng - bounds.minLng) * kx * scale;
+  const offsetY = VIEW_H / 2 - (bounds.maxLat - cLat) * scale;
   const project = (lat: number, lng: number): Point => ({
     x: offsetX + (lng - bounds.minLng) * kx * scale,
     y: offsetY + (bounds.maxLat - lat) * scale,
@@ -479,36 +530,51 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
       return a.nameEn.localeCompare(b.nameEn);
     });
 
-  // 5. Labels: the biggest compounds only, placed greedily so none collide.
+  // 5. Labels: a name only goes on a parcel that can hold it. The sheet is
+  // drawn to scale, so a compound whose own shape is 40px wide cannot carry
+  // three lines of type without spilling over its neighbours. Those stay
+  // unlabelled on the sheet and are read from the panel on hover instead.
   const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
   const labels: MasterplanLabel[] = [];
   const candidates = regions
     .filter((r) => r.units > 0)
-    .sort((a, b) => b.units - a.units);
+    .map((r) => {
+      const xs = r.points.map((p) => p.x);
+      const ys = r.points.map((p) => p.y);
+      const w = Math.max(...xs) - Math.min(...xs);
+      const h = Math.max(...ys) - Math.min(...ys);
+      return { region: r, w, h };
+    })
+    .filter(({ w, h }) => w >= 62 && h >= 44)
+    .sort((a, b) => b.region.units - a.region.units);
 
-  for (const r of candidates) {
-    if (labels.length >= 8) break;
-    const width = Math.max(r.nameEn.length * 5.6, 54) + 18;
-    const height = 40;
+  for (const { region, w, h } of candidates) {
+    if (labels.length >= 16) break;
+    const compact = w < 104 || h < 62;
+    const textW = Math.max(region.nameEn.length * (compact ? 5.2 : 5.6), 44);
+    if (textW > w + 26) continue;
+    const boxH = compact ? 24 : 36;
     const box = {
-      x1: r.labelAt.x - width / 2,
-      y1: r.labelAt.y - 20,
-      x2: r.labelAt.x + width / 2,
-      y2: r.labelAt.y - 20 + height,
+      x1: region.labelAt.x - textW / 2 - 6,
+      y1: region.labelAt.y - 13,
+      x2: region.labelAt.x + textW / 2 + 6,
+      y2: region.labelAt.y - 13 + boxH,
     };
-    const overlaps = placed.some(
+    const nearCentre = Math.hypot(region.labelAt.x - VIEW_W / 2, region.labelAt.y - VIEW_H / 2) < 96;
+    const overlaps = nearCentre || placed.some(
       (p) => box.x1 < p.x2 && box.x2 > p.x1 && box.y1 < p.y2 && box.y2 > p.y1
     );
     if (overlaps) continue;
     placed.push(box);
     labels.push({
-      code: r.code,
-      x: r.labelAt.x,
-      y: r.labelAt.y,
-      nameEn: r.nameEn,
-      nameAr: r.nameAr,
-      units: r.units,
+      code: region.code,
+      x: region.labelAt.x,
+      y: region.labelAt.y,
+      nameEn: region.nameEn,
+      nameAr: region.nameAr,
+      units: region.units,
       anchor: 'middle',
+      compact,
     });
   }
 
@@ -522,6 +588,7 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
       path: smoothPath(pts),
       labelAt: { x: mid.x, y: mid.y - 12 },
       major: r.major,
+      labelAngle: r.angle ?? 0,
     };
   });
 
@@ -545,8 +612,19 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
     if (registry.length >= 60) break;
   }
 
+  // 7. Cities around the plan, placed from their real coordinates. The design
+  // names them at the edge of the sheet; they carry no inventory of their own.
+  const edgeLabels: MasterplanEdgeLabel[] = [
+    { nameEn: 'El Shorouk City', nameAr: 'مدينة الشروق', lat: 30.148, lng: 31.63 },
+    { nameEn: 'Mostakbal City', nameAr: 'مدينة المستقبل', lat: 30.02, lng: 31.71 },
+    { nameEn: 'Madinaty', nameAr: 'مدينتي', lat: 30.108, lng: 31.635 },
+    { nameEn: 'New Administrative Capital', nameAr: 'العاصمة الإدارية', lat: 30.005, lng: 31.735 },
+    { nameEn: 'Katameya', nameAr: 'قطامية', lat: 29.955, lng: 31.44 },
+  ].map((l) => ({ nameEn: l.nameEn, nameAr: l.nameAr, at: project(l.lat, l.lng) }));
+
   return {
     regions,
+    edgeLabels,
     fabric: raw.map((r) => inflate(r.shape, 1.34).map((p) => project(p.lat, p.lng))),
     zones,
     roads,
