@@ -1,7 +1,61 @@
 # HANDOVER CHECKPOINT — Sierra Estates
-**Date:** 2026-12-11 (retry session — corrected branch audit) · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
+**Date:** 2026-12-11 (second resume — main repaired after the owner's merges #228–#233) · **Agent:** ZCode continuation run · **Repo:** `afawzy886619888866-cloud/Sierra-Estates` (private; token-authenticated) · **App:** `apps/sierra-estates-realty`
 
 > `H:\Sierra Estates` (the Windows workspace) is NOT readable from this Linux sandbox. Everything below was executed against the GitHub repo, which is the source of truth that CI deploys. Any unpushed local-only files on `H:\` were never visible to this run.
+
+## ✅ DONE (2026-12-11 second resume — main repaired after the owner's merges #228–#233)
+
+**Arrival state.** Between 03:41 and 03:45 UTC the owner's other sessions merged five PRs in four minutes: #228 (dependency upgrade: Next 16.5.0, OpenNext 1.20.20 with a new patch, ESLint 10.16.0, OpenTelemetry 0.302; plus Property Finder lead-sync batching), #229, #230/#232 (CI secrets preflight and the new `preview-cloudflare.yml`) and #231 (atlas page). Main came out red at `63eedf3`, so the deploy and the smoke checks were skipped and production stayed on the previous green build `a770396`.
+
+**Three separate faults were behind the red build. CI stops at its first failing step, so only the third was visible.** They were repaired in an order that never lets main turn green while a regression is on it: the restore and the workflow fix were pushed first, while main was still failing the type-check; then the type fix landed.
+
+| # | Fault | Repair |
+|---|---|---|
+| 1 | 35 tracked image files deleted. Commit `ecef741` ("chore: save local work", 2026-12-10) bundles the dependency manifests with their removal; they reached main through the #228 merge `50ca3e8`. | `c00761d` restores all 35 byte-for-byte from `a770396`. Four are the legacy site's logos (`deploy/logo-*.png`), which `deploy/__tests__/client-pages.test.ts` asserts — that test fails with "Missing logo-gold.png" on main before the restore. The other 31 are not what the Next.js app loads (its code points inside its own `public/`); 25 of the 35 are mentioned nowhere in the repository. All 35 were restored rather than guessed: removing truly unused assets is a decision for its own small PR. |
+| 2 | `.github/workflows/preview-cloudflare.yml` (from #232) pinned `pnpm/action-setup@v4`; the workflow standards test rejects that major. | `4d7c94d` moves it to `@v6.1.1`, the pin `ci.yml` and `deploy-cloudflare.yml` already use. |
+| 3 | `TS2578` in `ExcelMergerView.tsx`: the `@ts-expect-error` above `webkitdirectory` became an unused directive after the upgrade. | The owner's PR #233 was merged as `84423e8` (its patch is identical to the fix prepared in the sandbox, so the duplicate was not pushed). |
+
+Compared with `a770396`, main is now missing exactly one file: `patches/@opennextjs__cloudflare@1.20.17.patch`, replaced by the 1.20.20 patch that the upgrade registers. That removal is intended and was left alone. (Count with `git diff --no-renames --diff-filter=D`: with rename detection on, git pairs the old and new patch and hides the deletion.)
+
+**Final state of this pass: `origin/main` = the handover commit after `0c898dc`, with no open pull requests.** The last code change on main is `0c898dc`, where all 7 checks are green.
+
+**Verification.** Local gates on the exact merged tree (tree hash compared with the locally tested one, identical): frozen install, package builds, all three type-checks, public-env, legacy-runtime boundary, lint, app jest 227 suites / 2,193 tests, root vitest 115 files / 1,137 tests, CSS purity — all pass; `check:backend` needs CI secrets and passed in CI. On `84423e8`: CI job, OpenNext deploy and CI gate all succeeded, and the site now runs the upgraded build.
+
+**Smoke check: one transient failure, then green.** The smoke run that fires right after the deploy failed 1 of 17 checks: `/api/openclaw-terminal` answered 503 three times in the first minute after the deploy (the sitemap also needed one retry in that run). A manual re-run of the same workflow four minutes later passed 17/17, and eleven direct probes all returned 200. Every earlier smoke run on record passed. The endpoint is slow on a cold isolate (1.1–5.9 s against 0.3 s for the home page), which is the likely cause; if the post-deploy smoke fails again on this route, re-run the workflow once before treating it as a regression. Production checked at 04:28 UTC: `/api/health` healthy, the front-page hero from #224 live, `/atlas` from #231 live with its poster, admin host answering.
+
+**Dependency alerts on the default branch (GitHub reported two).**
+- `cross-spawn`, high severity, [GHSA-w3gc-668g-rf8f](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-w3gc-668g-rf8f): caused by the repository's own `pnpm.overrides` pin `"cross-spawn": "7.1.0"`. Moved to the first patched release 7.1.1 in `0c898dc`; the lockfile diff contains only cross-spawn. Local gates on that commit all passed, and so did its CI job, deploy and post-deploy smoke run (7 of 7 checks green); GitHub has closed the alert.
+- `katex`, low severity, [GHSA-238p-pmpm-9mq7](https://github.com/KaTeX/KaTeX/security/advisories/GHSA-238p-pmpm-9mq7): **not changed.** The vulnerable `katex@0.16.47` reaches main only through `mermaid 11.17.2` ← `@streamdown/mermaid` in `apps/projects-agent` (an internal tool), and mermaid 11.17.2 declares `katex ^0.16.47`. The patched 0.18.2 is two minor versions ahead and untested with mermaid, so forcing it needs a deliberate upgrade of that chain. Owner decision.
+
+**Found while verifying production — NOT changed, owner decision.** Ten image and video URLs that the app's code refers to return 404 in production. They have been missing since 2026-11-19, when `d5e66c1` ("chore: remove empty file") deleted 43 non-empty files (154 MB). The ten total 39 MB, which is why they were not simply restored into the deployed assets:
+
+| Missing URL | Used by |
+|---|---|
+| `/cairo-plaza/real-entrance-enhanced.png`, `/real-frontage-context-ai-enhanced.jpg`, `/real-interior-context-ai-enhanced.jpg`, `/real-site-context-ai-enhanced.jpg` | `CairoPlazaScene.tsx`, `CairoPlazaExperience.tsx`, which the `/cairo-plaza` pages (English and Arabic) render through `CairoPlazaRouteShell.tsx` |
+| `/cairo-plaza/site-photos/cp-exterior-banque-misr-frontage.png`, `/cp-tower-metro-elevation.png` | `CairoPlazaAdminView.tsx`, `ListingsView.tsx`, `CairoPlazaScene.tsx` |
+| `/cairo-plaza/cairo-plaza-commercial-reel-2026.mp4` (20 MB) | `CairoPlazaAdminView.tsx` |
+| `/maps/new-cairo-masterplan-dark.jpg`, `/maps/new-cairo-masterplan-light.jpg` | `AdminMiniMap.tsx`, `CartographicMap.tsx`, `CompoundsMap.tsx` |
+| `/assets/aistudio/Image_1_f1dc350b.jpeg` | `MasterplanPortal.tsx`, `ExportDossierModal.tsx`, `InventoryPdfDossierModal.tsx` |
+
+The files exist only in git history at `d5e66c1^`; the same-named files under `public/registry-map/` are smaller variants, not copies. To restore them (39 MB more deployed assets; consider hosting the video outside the Worker):
+
+```bash
+git checkout d5e66c1^ -- \
+  apps/sierra-estates-realty/public/assets/aistudio/Image_1_f1dc350b.jpeg \
+  apps/sierra-estates-realty/public/cairo-plaza/cairo-plaza-commercial-reel-2026.mp4 \
+  apps/sierra-estates-realty/public/cairo-plaza/real-entrance-enhanced.png \
+  apps/sierra-estates-realty/public/cairo-plaza/real-frontage-context-ai-enhanced.jpg \
+  apps/sierra-estates-realty/public/cairo-plaza/real-interior-context-ai-enhanced.jpg \
+  apps/sierra-estates-realty/public/cairo-plaza/real-site-context-ai-enhanced.jpg \
+  apps/sierra-estates-realty/public/cairo-plaza/site-photos/cp-exterior-banque-misr-frontage.png \
+  apps/sierra-estates-realty/public/cairo-plaza/site-photos/cp-tower-metro-elevation.png \
+  apps/sierra-estates-realty/public/maps/new-cairo-masterplan-dark.jpg \
+  apps/sierra-estates-realty/public/maps/new-cairo-masterplan-light.jpg
+```
+
+Sandbox script that produced the list: `/home/z/my-project/scripts/se_missing_static_assets.py`.
+
+**Branches.** `dependabot/npm_and_yarn/eslint-10.16.0` is now completely contained in main (#228 and #233) and can be deleted; this supersedes the "do not delete" advice in the retry section below. `ci/supabase-secrets-preflight`, `feat/home-vision-hero-arabic-type` and `feat/phase3-owner-verification-hunter-status` are also fully contained in main. Unchanged and still owner decisions: `feat/site-experience-refresh` (one commit not on main) and `easy-listing` (separate history). A note describing the repair was left on PR #228.
 
 ## ✅ DONE (2026-12-11 retry session — corrected branch audit)
 
@@ -11,7 +65,7 @@
 |---|---|---|
 | `easy-listing` (`fb02425`, 9 commits, no common ancestor with main, never had a PR) | The standalone `apps/easy-listing` app (85 files, v0.2.1, formerly `sierra-easy-listing.vercel.app`); an early draft of the Mode D sheet mirror; removal of the admin media-upload route | **Superseded — do not merge.** Mode D is on main in newer form (`lib/services/GoogleSheetSyncService.ts` + `AddListingPipeline.ts`); the standalone app was retired in favour of the integrated `/easy-listing`, studio and admin pages inside the realty app; `api/admin/media/upload` is a documented private endpoint on main (`StorageService.ts`). Merging would lay the Nov-02 draft back over newer routes (7 conflicts). |
 | `feat/site-experience-refresh` (`434ac25`, one commit titled "merge", +253/−91, 2026-12-06) | A blue accent palette with a dark navy header (`quiet-system.css`, `home-intel.css`), crimson-gold buttons, an admin CSS recolour (`admin-portal.css`, `command-center.css`, `diagnostic-overview.css`), a mobile quick-actions footer and a "Staff sign in" link in the mobile drawer (`SiteFooter.tsx`, `SiteChrome.tsx`) with a test | **Owner decision — not merged.** It is a visual direction (airy blue, navy header) different from the navy/copper hero the owner approved in #224, and it conflicts with main in `home-gold.css` and `home-light.css`. The mobile-navigation pieces are small and can be separated out if wanted. |
-| `dependabot/npm_and_yarn/eslint-10.16.0` (`929958a`) | After PR #216 merged, the owner's local commits landed on this branch: the gsheets CLI path fix; a dependency-upgrade work in progress (Next 16.5.0, OpenTelemetry 0.302, an `@opennextjs/cloudflare` 1.20.20 patch); accidental deletions of 36 image assets and `workflows/package-lock.json` | **Fix salvaged, the rest not merged.** `929958a` is cherry-picked to main (authorship preserved). The upgrade conflicts on 7 manifest/lock files; the deletions must never reach main. Do not delete this branch until the owner confirms the upgrade work is not needed. |
+| `dependabot/npm_and_yarn/eslint-10.16.0` (`929958a`) | After PR #216 merged, the owner's local commits landed on this branch: the gsheets CLI path fix; a dependency-upgrade work in progress (Next 16.5.0, OpenTelemetry 0.302, an `@opennextjs/cloudflare` 1.20.20 patch); accidental deletions of 36 image assets and `workflows/package-lock.json` | **Fix salvaged, the rest not merged.** `929958a` is cherry-picked to main (authorship preserved). The upgrade conflicts on 7 manifest/lock files; the deletions must never reach main. Do not delete this branch until the owner confirms the upgrade work is not needed. **Update (second resume): superseded.** The owner merged this branch as #228 and #233, so it is now completely on main and can be deleted. The deletions did reach main through #228 (35 image files, not 36) and were reverted in `c00761d`. |
 
 **Owner's gsheets fix is on main (cherry-pick of `929958a`, `scripts/stable-sheet-supabase-sync.py`).** It resolves the CLI from `GSHEETS_EXE`, the current plugin path, a `gsheets-*.exe` glob, then `PATH`, instead of one hard-coded versioned `.exe`. Checked in isolation: the override is honoured, a non-existent override falls through to the other candidates, and a clear `FileNotFoundError` is raised when nothing is found. PC-only script — no CI or production effect.
 
@@ -47,7 +101,7 @@
 - `easy-listing` (`fb02425`): 9 commits on a separate history, not two — the retired standalone `apps/easy-listing` app plus housekeeping. See the retry section; disposition unchanged (superseded, keep unmerged).
 
 ## ▶️ Continuation prompt (current — supersedes the ones below)
-> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. Main has no open PRs and its CI is green; PR #224 (front-page hero + Arabic type) is verified live in production. Three branches still hold content that is not on main, and each needs an OWNER decision rather than a merge: `feat/site-experience-refresh` (an unapproved blue-palette / dark-header design plus mobile quick actions; conflicts in `home-gold.css` and `home-light.css`), the dependency-upgrade work parked on `dependabot/npm_and_yarn/eslint-10.16.0` (do not delete that branch without the owner), and the retired standalone app on `easy-listing` (keep unmerged unless the owner asks to archive it in-repo). Owner steps: apply the pending migrations (Actions → "Deploy Supabase (schema + migrations)" → Run workflow → `dry_run` = false — pushing to main only validates them), REDEPLOY the Apps Script webapp with v7.1, run the app-PC engine dry-runs (`pytest engines/tests/`, including `test_phase3_wiring.py`), and rotate the GitHub token (it has now appeared in plaintext across six sessions). Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
+> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. Main is green and production runs the upgraded build (Next 16.5.0, OpenNext 1.20.20) with the atlas page, verified by a 17/17 smoke run. No open PRs. Two branches need an OWNER decision rather than a merge: `feat/site-experience-refresh` (an unapproved blue-palette / dark-header design plus mobile quick actions; conflicts in `home-gold.css` and `home-light.css`) and `easy-listing` (the retired standalone app on a separate history). Six non-backup branches (`ci/supabase-secrets-preflight`, `feat/home-vision-hero-arabic-type`, `feat/phase3-owner-verification-hunter-status`, `dependabot/npm_and_yarn/eslint-10.16.0`, `…-agent-org-foundation`, `…-reconcile-sierra-main`) are completely contained in main and can be deleted; the three `backup/*` branches are contained too and are left to the owner. Owner decisions waiting: restore or drop the ten media files missing since `d5e66c1` (list in the second-resume section), the low-severity `katex` advisory behind mermaid, the pending migrations (Actions → "Deploy Supabase (schema + migrations)" → Run workflow → `dry_run` = false; pushing to main only validates them), the Apps Script webapp redeploy with v7.1, the app-PC engine dry-runs (`pytest engines/tests/`), and rotation of the GitHub token (it has appeared in plaintext across seven sessions). Working conventions that mattered: repair main in an order that never leaves it green with a regression on it; CI stops at its first failing step, so run the local gates (`/home/z/my-project/scripts/se_local_gates.sh`) to see every fault at once; count deletions against the last green tree with rename detection off; if the post-deploy smoke run fails, re-run the workflow once before treating it as a regression. Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
 
 ## ✅ DONE (2026-12-06 — post-merge verification)
 
