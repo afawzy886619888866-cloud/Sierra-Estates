@@ -24,12 +24,7 @@ import {
   Mail,
   Flame,
   RotateCcw,
-  Building,
-  MapPin,
-  Calendar,
-  Clock,
   ArrowRight,
-  ExternalLink,
   ShieldCheck,
 } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';

@@ -93,7 +93,7 @@ export const AUTOMATION_REGISTRY: AutomationSpec[] = [
     description: 'Syncs buyer demands, viewing requests, and employee career applications into Client_Requests & Career_Applications Google Sheet tabs.',
   },
   {
-    id: 'vercel-cron-leads-listings',
+    id: 'cloudflare-cron-leads-listings',
     name: 'Cloudflare & GitHub Scheduled Daily Crons (Leads, Listings, Reservations)',
     category: 'cron',
     entryPoint: 'apps/sierra-estates-realty/app/api/cron/sync-leads/route.ts',

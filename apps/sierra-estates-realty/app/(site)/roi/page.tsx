@@ -4,8 +4,8 @@ import '../../site-styles/site-refinements.css';
 import RoiPage from './RoiPage';
 
 export const metadata: Metadata = {
-  title: 'ROI Forecaster',
-  description: 'Rank New Cairo compounds by projected return — capital growth plus rental yield.',
+  title: 'ROI calculator',
+  description: 'Calculate an EGP investment scenario using your own price, rent, costs, growth and horizon.',
 };
 
 export default function Page() {

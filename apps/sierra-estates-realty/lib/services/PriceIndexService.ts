@@ -203,6 +203,20 @@ export const PriceIndexService = {
   },
 
   /**
+   * Benchmark average price per sqm for a compound (falls back to the market
+   * average). Backs the public AVM valuation endpoint; sync because
+   * computeIndex() is a pure in-memory calculation.
+   */
+  getBenchmarkPricePerSqm(compound: string): number {
+    const lower = compound.trim().toLowerCase();
+    const index = this.computeIndex(new Date().toISOString().substring(0, 7));
+    const match = index.compounds.find(
+      (c) => c.nameEn.toLowerCase().includes(lower) || lower.includes(c.nameEn.toLowerCase()),
+    );
+    return match ? match.avgPricePerSqm : index.marketSummary.avgPricePerSqm;
+  },
+
+  /**
    * Generates Schema.org Dataset & DataCatalog JSON-LD for rich snippet indexing.
    */
   generateDatasetSchema(index: MonthlyPriceIndex, siteUrl = 'https://sierra-estates.net') {

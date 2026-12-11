@@ -1,4 +1,5 @@
 "use client";
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 /**
  * Sierra Estates — Compound Units Deck (compact in-map Excel sheet)
@@ -74,7 +75,7 @@ export default function CompoundUnitsDeck({
     }
     let cancelled = false;
     setLoading(true);
-    fetch(`/api/inventory?compound=${encodeURIComponent(compoundName)}`)
+    fetchInventoryResponse(`/api/inventory?compound=${encodeURIComponent(compoundName)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (cancelled) return;

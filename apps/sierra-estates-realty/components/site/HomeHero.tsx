@@ -1,7 +1,7 @@
 'use client';
 
 /** Hero slideshow — port of the hero block + slide logic in deploy/index.html. */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, BadgeCheck, Map, ShieldCheck, Sparkles } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
@@ -32,107 +32,30 @@ function splitHeadline(text: string) {
 }
 
 export default function HomeHero() {
-  const { t, isAr } = useSite();
+  const { t, isAr, theme } = useSite();
   const slides = HZDATA.slides as Slide[];
 
   const [cur, setCur] = useState(0);
-  const [leaving, setLeaving] = useState<number | null>(null);
-  const [captionOut, setCaptionOut] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
-  const rafRef = useRef<number | null>(null);
-  const firstPaint = useRef(true);
-  const timerRef = useRef<number | null>(null);
-
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLElement>) => {
-    const el = headerRef.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const xPct = Math.round(((e.clientX - rect.left) / rect.width) * 100);
-    const yPct = Math.round(((e.clientY - rect.top) / rect.height) * 100);
-    const tx = (((e.clientX - rect.left) / rect.width) - 0.5) * 18;
-    const ty = (((e.clientY - rect.top) / rect.height) - 0.5) * 18;
-
-    if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
-    rafRef.current = window.requestAnimationFrame(() => {
-      el.style.setProperty('--hero-mx', `${xPct}%`);
-      el.style.setProperty('--hero-my', `${yPct}%`);
-      el.style.setProperty('--hero-tx', `${tx.toFixed(2)}px`);
-      el.style.setProperty('--hero-ty', `${ty.toFixed(2)}px`);
-    });
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
-    const el = headerRef.current;
-    if (!el) return;
-    el.style.setProperty('--hero-tx', '0px');
-    el.style.setProperty('--hero-ty', '0px');
-  }, []);
-
-  const startTimer = useCallback(() => {
-    if (timerRef.current) window.clearInterval(timerRef.current);
-    if (typeof document !== 'undefined' && document.hidden) return;
-    timerRef.current = window.setInterval(() => {
-      setCur((prev) => {
-        const next = (prev + 1) % slides.length;
-        setLeaving(prev);
-        window.setTimeout(() => setLeaving(null), 1500);
-        return next;
-      });
-      // Fade the caption out, swap copy at the midpoint, fade back in.
-      setCaptionOut(true);
-      window.setTimeout(() => setCaptionOut(false), 320);
-    }, 7000);
-  }, [slides.length]);
-
+  // Manual slides keep the useful copy stable. No auto-rotation or hidden captions.
+  const go = (n: number) => setCur(n);
   useEffect(() => {
-    startTimer();
-    const onVis = () => {
-      if (document.hidden) {
-        if (timerRef.current) {
-          window.clearInterval(timerRef.current);
-          timerRef.current = null;
-        }
-      } else {
-        startTimer();
-      }
-    };
-    document.addEventListener('visibilitychange', onVis);
-    return () => {
-      document.removeEventListener('visibilitychange', onVis);
-      if (timerRef.current) window.clearInterval(timerRef.current);
-      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
-    };
-  }, [startTimer]);
-
-  const go = (n: number) => {
-    if (n === cur) return;
-    setLeaving(cur);
-    window.setTimeout(() => setLeaving(null), 1500);
-    setCaptionOut(true);
-    window.setTimeout(() => setCaptionOut(false), 320);
-    setCur(n);
-    firstPaint.current = false;
-    // Restart the auto-advance timer so a manual selection isn't immediately
-    // overridden by the old cycle.
-    startTimer();
-  };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const copy = headerRef.current?.querySelector('.hero-col');
+    copy?.animate?.([{ translate: '0 30px' }, { translate: '0 0' }], {
+      duration: 1000, easing: 'cubic-bezier(.16,1,.3,1)',
+    });
+  }, [cur]);
 
   const s = slides[cur];
   const { lead, hl } = splitHeadline(isAr ? s.mainAr : s.main);
 
-  const captionStyle: React.CSSProperties = {
-    transition: 'opacity .45s var(--ease-out),transform .45s var(--ease-out)',
-    opacity: captionOut ? 0 : 1,
-    transform: captionOut ? 'translateY(10px)' : 'translateY(0)',
-  };
+  const captionStyle: React.CSSProperties = { opacity: 1 };
 
   return (
     <header
       ref={headerRef}
       className="hero"
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
       style={{
         position: 'relative',
         overflow: 'hidden',
@@ -146,7 +69,7 @@ export default function HomeHero() {
           inset: 0,
           pointerEvents: 'none',
           zIndex: 2,
-          background: 'radial-gradient(850px circle at var(--hero-mx, 50%) var(--hero-my, 50%), rgba(200, 150, 26, 0.14) 0%, transparent 65%)',
+          background: 'radial-gradient(850px circle at 50% 50%, rgba(209, 194, 146, 0.08) 0%, transparent 65%)',
           transition: 'background 0.15s ease-out',
         }}
       />
@@ -155,7 +78,7 @@ export default function HomeHero() {
         {slides.map((sl, i) => (
           <div
             key={i}
-            className={`slide${i === cur ? ' on' : ''}${leaving === i ? ' leaving' : ''}`}
+            className={`slide${i === cur ? ' on' : ''}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -164,9 +87,9 @@ export default function HomeHero() {
               loading={i === 0 ? 'eager' : 'lazy'}
               fetchPriority={i === 0 ? 'high' : 'low'}
               decoding={i === 0 ? 'sync' : 'async'}
+              width={1920}
+              height={1080}
               style={{
-                transform: 'translate3d(calc(var(--hero-tx, 0px) * -0.6), calc(var(--hero-ty, 0px) * -0.6), 0) scale(1.04)',
-                transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
                 ...(sl.objectPosition ? { objectPosition: sl.objectPosition } : {}),
               }}
             />
@@ -216,13 +139,13 @@ export default function HomeHero() {
             {lead} <span className="hl">{hl}</span>
           </h1>
           <p className="sub" style={captionStyle}>
-            {isAr ? (s.subAr || t('heroSub')) : (s.sub || t('heroSub'))}
+            {cur === 0 ? (isAr ? 'استكشف بيع وإيجار عقارات التجمع الخامس، بصور السجلات وتفاصيل واضحة.' : 'Explore Fifth Settlement sale and rental listings, with attached photos and clear recorded details.') : (isAr ? (s.subAr || t('heroSub')) : (s.sub || t('heroSub')))}
           </p>
 
           {s.href ? (
             <div style={{ marginTop: '22px', display: 'flex', gap: '14px', flexWrap: 'wrap', ...captionStyle }}>
               <Link
-                href={isAr ? `/ar${s.href}` : s.href}
+                href={cur === 0 ? '/master-map' : (isAr ? `/ar${s.href}` : s.href)}
                 className="btn-hero-cinematic group"
               >
                 <span>{isAr ? (s.ctaAr || 'عرض تفاصيل المشروع') : (s.cta || 'Explore Project Evidence')}</span>
@@ -231,14 +154,18 @@ export default function HomeHero() {
                 </span>
               </Link>
               <Link
-                href={isAr ? `/ar${s.href}/inventory` : `${s.href}/inventory`}
+                href={cur === 0 ? '/properties' : (isAr ? `/ar${s.href}/inventory` : `${s.href}/inventory`)}
                 className="btn-hero-secondary group"
               >
-                <span>{isAr ? 'الوحدات المتاحة والأسعار' : 'Available Inventory & Yields'}</span>
+                <span>{isAr ? 'الوحدات المتاحة والأسعار' : 'Available properties'}</span>
                 <span className="btn-icon-capsule-glass">
                   <Sparkles className="i transition-transform duration-300 group-hover:scale-110" style={{ width: 14, height: 14 }} />
                 </span>
               </Link>
+              <a href="#interactive-map" className="btn-hero-secondary group hero-map-btn" onClick={(e) => { e.preventDefault(); document.getElementById('interactive-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+                <span>{isAr ? 'افتح الخريطة' : 'Open the map'}</span>
+                <span className="btn-icon-capsule-glass"><Map className="i" style={{ width: 14, height: 14 }} /></span>
+              </a>
             </div>
           ) : (
             <>
@@ -280,6 +207,7 @@ export default function HomeHero() {
             type="button"
             className={i === cur ? 'on' : undefined}
             aria-label={`Slide ${i + 1}`}
+            aria-pressed={i === cur}
             onClick={() => go(i)}
           />
         ))}
@@ -290,6 +218,7 @@ export default function HomeHero() {
         <span className="scroll-cue-line" />
         <span className="scroll-cue-label">SCROLL</span>
       </div>
+
 
       <div className="page-laser" aria-hidden="true">
         <div className="page-laser-beam" />

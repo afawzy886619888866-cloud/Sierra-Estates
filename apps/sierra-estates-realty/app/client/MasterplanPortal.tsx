@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 /* eslint-disable @next/next/no-img-element */
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
@@ -366,7 +367,7 @@ export default function MasterplanPortal() {
     let active = true;
     async function load() {
       try {
-        const res = await fetch('/api/inventory?limit=300');
+        const res = await fetchInventoryResponse('/api/inventory?limit=300');
         if (!res.ok) return;
         const data = await res.json();
         if (active && Array.isArray(data.units) && data.units.length > 0) {
@@ -541,13 +542,13 @@ export default function MasterplanPortal() {
                 </button>
               </div>
 
-              {/* CRS & Vercel Pulse */}
+              {/* CRS & Cloudflare Pulse */}
               <div className="hidden sm:flex items-center gap-2 bg-[#f5f3f4] px-3 py-1.5 rounded-lg border border-[#e3e2e3]">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#6d5e00] opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-[#6d5e00]" />
                 </span>
-                <span className="text-[11px] text-[#434653] font-medium">Vercel Edge Synced</span>
+                <span className="text-[11px] text-[#434653] font-medium">Cloudflare Edge Synced</span>
                 <span className="text-[#c3c6d5] text-[11px]">•</span>
                 <span className="font-mono text-[11px] text-[#1b1c1d] font-semibold">EPSG:32636</span>
               </div>
@@ -1188,7 +1189,7 @@ export default function MasterplanPortal() {
           </div>
         </section>
 
-        {/* GitHub Repo & Vercel Deployment Integration Bar */}
+        {/* GitHub Repo & Cloudflare Deployment Integration Bar */}
         <section className="w-full bg-[#f5f3f4] px-4 lg:px-8 py-6">
           <div className="max-w-[1720px] mx-auto bg-white p-6 lg:p-8 rounded-2xl shadow-sm border border-[#e3e2e3]">
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
@@ -1197,7 +1198,7 @@ export default function MasterplanPortal() {
                 <div className="flex items-center gap-2">
                   <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono text-[10px] font-bold uppercase flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                    Vercel Production: Ready
+                    Cloudflare Production: Ready
                   </span>
                   <span className="text-[#c3c6d5] text-xs">•</span>
                   <span className="font-mono text-xs text-[#434653] font-medium">

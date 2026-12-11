@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { Compound, UnitListing, COMPOUNDS } from './registryData';
 import {
   X,
@@ -8,7 +9,6 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  ShieldCheck,
   FileText,
   Sparkles,
   CheckCircle2,
@@ -499,10 +499,13 @@ export const InventoryPdfDossierModal: React.FC<InventoryPdfDossierModalProps> =
             {/* Dossier Official Letterhead */}
             <div className="border-b-2 border-amber-500/40 pb-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-xl overflow-hidden border-2 border-amber-500/60 bg-[#061122] p-1 shrink-0">
-                  <img
+                <div className="relative w-12 h-12 rounded-xl overflow-hidden border-2 border-amber-500/60 bg-[#061122] p-1 shrink-0">
+                  <Image
                     src="/assets/aistudio/8e9559f6f_image__1__4350f848.png"
                     alt="Sierra Estates Seal"
+                    fill
+                    sizes="48px"
+                    unoptimized
                     className="w-full h-full object-contain"
                   />
                 </div>
@@ -590,9 +593,12 @@ export const InventoryPdfDossierModal: React.FC<InventoryPdfDossierModalProps> =
                   <span>3840 × 2143 PX + VECTOR SVG</span>
                 </div>
                 <div className="relative w-full aspect-[16/9] overflow-hidden">
-                  <img
+                  <Image
                     src="/assets/aistudio/Image_1_f1dc350b.jpeg"
                     alt="New Cairo 4K Masterplan"
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    unoptimized
                     className="w-full h-full object-cover"
                   />
                   {/* Crisp Vector Target Overlay */}

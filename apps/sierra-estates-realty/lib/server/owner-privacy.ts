@@ -23,8 +23,6 @@ export const CONCIERGE_WA_LINK = `https://wa.me/${CONCIERGE_PHONE.replace(/[^\d]
  * leading zero ('01012345678') so the full local number is replaced rather
  * than leaving a stray '0' behind. */
 export const OWNER_PHONE_SCRUB_RE = /0?(?:\+?20)?1[0125][0-9]{8}/g;
-const WA_ME_SCRUB_RE = /https?:\/\/wa\.me\/[0-9]+/gi;
-
 /** Single-pass contact scrub: the wa.me alternative is tried FIRST at each
  * position so a URL is consumed wholesale — a separate phone pass would
  * otherwise bite into the already-replaced concierge URL digits and

@@ -1,4 +1,5 @@
 'use client';
+import { loadInventoryPages, InventoryTraversalError } from '@/lib/client/inventory-pages';
 
 /**
  * Sierra Estates · Luxury Properties & Interactive Map Portal
@@ -270,32 +271,32 @@ export default function PropertiesPage() {
   // Degrades gracefully when Supabase env vars are absent (dev/CI builds).
   // loadInventory doubles as the reconcile callback: after a channel drop the
   // hook re-subscribes and refetches the authoritative snapshot.
-  const loadInventory = useCallback(async () => {
-    try {
-      const res = await fetch('/api/inventory', {
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+  const [inventoryIncomplete, setInventoryIncomplete] = useState(true);
+  const [inventoryFailed, setInventoryFailed] = useState(false);
+  const [inventoryRetry, setInventoryRetry] = useState<(() => Promise<unknown>) | null>(null);
+  const inventoryRun = useRef(0);
+  const loadInventory = useCallback(async (forceRefresh = false) => {
+    const run = ++inventoryRun.current;
+    setInventoryLoading(true); setInventoryIncomplete(true); setInventoryFailed(false);
+    const failure = (error: unknown) => {
+      if (run !== inventoryRun.current) return;
+      setInventoryFailed(true); setInventoryLoading(false);
+      if (error instanceof InventoryTraversalError) setInventoryRetry(() => () => {
+        setInventoryLoading(true); setInventoryFailed(false);
+        return error.resume().catch(failure);
       });
-      if (res.status === 401 || res.status === 403) {
-        console.error('[PropertiesPage] Authorization failed fetching inventory:', res.status);
-        return;
-      }
-      const data = res.ok ? await res.json() : null;
-      if (!data?.units || !Array.isArray(data.units)) return;
-      const validUnits = data.units.filter(
-        (raw: any) =>
-          raw.party !== 'Owner' &&
-          raw.sourceType !== 'owner' &&
-          raw.segment !== 'owners_rent' &&
-          raw.segment !== 'owners_buy' &&
-          raw.tag !== 'Direct Owner'
-      );
-      setAllUnits(validUnits.map(sanitizeUnit));
-    } catch (err) {
-      console.warn('[PropertiesPage] inventory fetch failed:', err);
-    }
+    };
+    try {
+      await loadInventoryPages('', { forceRefresh, onProgress: data => {
+        if (run !== inventoryRun.current) return;
+        const validUnits = data.units.filter((raw: any) => raw.party !== 'Owner' && raw.sourceType !== 'owner' && raw.segment !== 'owners_rent' && raw.segment !== 'owners_buy' && raw.tag !== 'Direct Owner');
+        setAllUnits(validUnits.map(sanitizeUnit));
+        setInventoryIncomplete(!data.complete); setInventoryLoading(!data.complete);
+      } });
+    } catch (error) { failure(error); }
   }, []);
 
-  useListingsRealtime(setAllUnits, setRealtimeLive, loadInventory);
+  useListingsRealtime(setAllUnits, setRealtimeLive, () => loadInventory(true));
 
   // Single authoritative inventory fetch on mount. The previous duplicate
   // ?limit=500 fetch raced this one and was removed.
@@ -318,9 +319,22 @@ export default function PropertiesPage() {
   useEffect(() => {
     const RECONCILE_MS = 5 * 60 * 1000;
     const id = setInterval(() => {
-      loadInventory();
+      if (document.visibilityState === 'visible') {
+        loadInventory(true);
+      }
     }, RECONCILE_MS);
-    return () => clearInterval(id);
+
+    const reconcileOnVisible = () => {
+      if (document.visibilityState === 'visible') {
+        loadInventory(true);
+      }
+    };
+    document.addEventListener('visibilitychange', reconcileOnVisible);
+
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', reconcileOnVisible);
+    };
   }, [loadInventory]);
 
   // Live indicator now reflects the ACTUAL realtime subscription status
@@ -682,17 +696,21 @@ export default function PropertiesPage() {
               </h1>
               <p className="props-hero-sub">
                 {isAr
-                  ? `تصفح المعروض الحقيقي من الملاك والوسطاء (أكثر من ${allUnits.length.toLocaleString()} وحدة). خريطة تفاعلية بالأسعار وتواصل فوري — التحقق من كل وحدة يتم قبل نشرها.`
+                  ? `تصفح المعروض الحقيقي من الملاك والوسطاء (أكثر من ${allUnits.length.toLocaleString()} وحدة محملة). خريطة تفاعلية بالأسعار وتواصل فوري — التحقق من كل وحدة يتم قبل نشرها.`
                   : `Browse live listings from owners and brokers across New Cairo's top premier compounds (${allUnits.length.toLocaleString()} units). Interactive map and instant advisor contact — every unit is verified before publication.`}
               </p>
             </div>
 
+            {inventoryIncomplete && <div role="status" style={{padding:12,color:"#f5ce72",fontSize:14,border:"1px solid #7d6227",borderRadius:8,marginBottom:12}}>
+              {isAr ? (inventoryFailed ? 'التحميل غير مكتمل. العدد المعروض جزئي.' : 'جاري التحميل. العدد المعروض حتى الآن وليس الإجمالي.') : (inventoryFailed ? 'Incomplete inventory. Count is partial.' : 'Loading inventory. Count is results loaded so far, not a total.')}
+              {inventoryFailed && inventoryRetry && <button style={{marginInline:12,textDecoration:"underline"}} onClick={() => inventoryRetry()}>{isAr ? 'إعادة المحاولة' : 'Retry'}</button>}
+            </div>}
             {/* Total verified units badge + realtime live indicator */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <div className="props-badge-verified">
                 <CheckCircle2 style={{ width: 16, height: 16 }} />
                 <span>
-                  {filteredListings.length.toLocaleString()} {isAr ? 'وحدة مطابقة' : 'verified units found'}
+                  {filteredListings.length.toLocaleString()} {isAr ? (inventoryIncomplete ? 'وحدة محملة حتى الآن' : 'وحدة مطابقة') : (inventoryIncomplete ? 'units loaded so far' : 'units found')}
                 </span>
               </div>
               {realtimeLive && (
@@ -987,11 +1005,11 @@ export default function PropertiesPage() {
                       ? `عرض ${(currentPage - 1) * pageSize + 1} - ${Math.min(
                           currentPage * pageSize,
                           sortedListings.length
-                        )} من إجمالي ${sortedListings.length.toLocaleString()} وحدة معتمدة`
+                        )} من ${sortedListings.length.toLocaleString()} ${inventoryIncomplete ? 'وحدة محملة حتى الآن' : 'وحدة منشورة'}`
                       : `Showing ${(currentPage - 1) * pageSize + 1}–${Math.min(
                           currentPage * pageSize,
                           sortedListings.length
-                        )} of ${sortedListings.length.toLocaleString()} verified real listings`}
+                        )} of ${sortedListings.length.toLocaleString()} ${inventoryIncomplete ? 'listings loaded so far' : 'published listings'}`}
                   </span>
                   <span style={{ color: '#0f9d76', fontWeight: 700, fontFamily: 'var(--mono)' }}>
                     {isAr ? 'قاعدة بيانات سييرا المعتمدة' : 'Sierra Verified Master Index'}
@@ -1004,7 +1022,7 @@ export default function PropertiesPage() {
                     <h3>{isAr ? 'جاري تحميل الجرد العقاري…' : 'Loading inventory…'}</h3>
                     <p>{isAr ? 'يتم جلب الوحدات الحقيقية من قاعدة البيانات.' : 'Fetching real units from the live inventory.'}</p>
                   </div>
-                ) : sortedListings.length === 0 ? (
+                ) : inventoryFailed && sortedListings.length === 0 ? (<div className="empty-state">{isAr ? 'تعذر تحميل الجرد. أعد المحاولة من التنبيه أعلاه.' : 'Inventory unavailable. Retry using the notice above.'}</div>) : sortedListings.length === 0 ? (
                   <div className="empty-state">
                     <Building style={{ width: 48, height: 48, margin: '0 auto 16px', opacity: 0.4 }} />
                     <h3>{isAr ? 'لم يتم العثور على وحدات مطابقة' : 'No properties match your filters'}</h3>
@@ -1195,6 +1213,7 @@ export default function PropertiesPage() {
               <div className="props-sticky-map-wrap">
                 <div className="props-sticky-map-inner">
                   <LiveMap
+                sourceInventory={allUnits}
                     mode={theme === 'dark' ? 'dark' : 'light'}
                     units={mapPins}
                     activeUnitId={activeUnit?.id || activeUnit?.code || null}
@@ -1220,11 +1239,11 @@ export default function PropertiesPage() {
                     ? `عرض ${(currentPage - 1) * pageSize + 1} - ${Math.min(
                         currentPage * pageSize,
                         sortedListings.length
-                      )} من إجمالي ${sortedListings.length.toLocaleString()} وحدة معتمدة`
+                      )} من ${sortedListings.length.toLocaleString()} ${inventoryIncomplete ? 'وحدة محملة حتى الآن' : 'وحدة منشورة'}`
                     : `Showing ${(currentPage - 1) * pageSize + 1}–${Math.min(
                         currentPage * pageSize,
                         sortedListings.length
-                      )} of ${sortedListings.length.toLocaleString()} verified real listings`}
+                      )} of ${sortedListings.length.toLocaleString()} ${inventoryIncomplete ? 'listings loaded so far' : 'published listings'}`}
                 </span>
                 <span style={{ color: '#0f9d76', fontWeight: 700, fontFamily: 'var(--mono)' }}>
                   {isAr ? 'قاعدة بيانات سييرا المعتمدة' : 'Sierra Verified Master Index'}

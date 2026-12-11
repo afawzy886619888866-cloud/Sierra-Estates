@@ -14,8 +14,8 @@ import {
  *      staff PII and can never be routed to the public channel.
  *   ② Chat extraction is truthful: deduped, only chats that actually
  *      appear in updates, never a guessed or synthesized chat id.
- *   ③ The arming commands are verbatim and complete — the operator can
- *      copy-paste them straight into a shell.
+ *   ③ The arming commands identify the Cloudflare/GitHub configuration and
+ *      production deployment workflow without exposing credentials.
  */
 
 const ENV_KEYS = ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'] as const;
@@ -125,11 +125,12 @@ describe('filterAdminCandidates', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('cloudflareArmCommands', () => {
-  it('embeds the chat id and covers secrets, redeploy and re-check', () => {
+  it('embeds the chat id and covers env add, redeploy and re-check', () => {
     const lines = cloudflareArmCommands(-100123456);
-    expect(lines[0]).toContain('Add TELEGRAM_ADMIN_CHAT_ID to GitHub Actions secrets');
+    expect(lines[0]).toContain('TELEGRAM_ADMIN_CHAT_ID');
+    expect(lines[0]).toContain('GitHub Actions/Cloudflare secrets');
     expect(lines[0]).toContain('-100123456');
-    expect(lines[1]).toContain('pnpm deploy:prod');
+    expect(lines[1]).toContain('deploy-cloudflare.yml');
     expect(lines[2]).toContain('check-live-services');
   });
 

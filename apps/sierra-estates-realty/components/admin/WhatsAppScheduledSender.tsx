@@ -13,11 +13,6 @@ import {
   ListFilter,
   Zap,
   ShieldCheck,
-  Sparkles,
-  PhoneCall,
-  Trash2,
-  ArrowRight,
-  ExternalLink,
 } from 'lucide-react';
 
 interface ScheduledJobItem {

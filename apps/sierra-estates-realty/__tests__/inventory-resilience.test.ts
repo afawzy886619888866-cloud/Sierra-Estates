@@ -112,6 +112,26 @@ describe('GET /api/inventory resilience (2026-11-13 regression)', () => {
   });
 
   const get = () => route.GET(new Request('http://localhost/api/inventory'));
+  const getCompound = (compound: string) =>
+    route.GET(new Request(`http://localhost/api/inventory?compound=${encodeURIComponent(compound)}`));
+
+  it('caches compound-filtered inventory reads for 60 seconds', async () => {
+    const compoundRow = { ...unitRow('mivida-1'), compound: 'Mivida', location_area: 'New Cairo' };
+    const { client, calls } = fakeSupabase([{ data: [compoundRow] }, { data: [] }]);
+    db.__setClient(client);
+
+    const first = await (await getCompound('Mivida')).json();
+    const callsAfterFirst = calls.length;
+    const second = await (await getCompound('Mivida')).json();
+
+    expect(first.count).toBe(1);
+    expect(second.count).toBe(1);
+    expect(calls.length).toBe(callsAfterFirst);
+
+    route.bustInventoryCache();
+    await getCompound('Mivida');
+    expect(calls.length).toBeGreaterThan(callsAfterFirst);
+  });
 
   it('serves full inventory when all pages succeed (baseline)', async () => {
     const { client } = fakeSupabase([

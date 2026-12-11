@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { applyRateLimit, publicEndpointLimiter } from '@/lib/server/rate-limit';
 import { z } from 'zod';
 import { insertRecord } from '@sierra-estates/db';
 import { processClientRequest } from '@/lib/services/ClientRequestPipeline';
@@ -34,6 +35,8 @@ const inquirySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const rateLimitResponse = await applyRateLimit(request, publicEndpointLimiter);
+  if (rateLimitResponse) return rateLimitResponse;
   if (request.headers.get('content-length') && Number(request.headers.get('content-length')) > 24_000) {
     return NextResponse.json({ error: 'Request is too large.' }, { status: 413 });
   }

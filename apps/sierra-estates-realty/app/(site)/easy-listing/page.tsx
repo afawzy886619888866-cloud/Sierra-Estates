@@ -1,18 +1,19 @@
 import '../../site-styles/index.css';
 import '../../site-styles/site-refinements.css';
 import SiteShell from '@/components/site/SiteShell';
-import AddListingForm from '@/components/client/AddListingForm';
+import EasyListingPaste from '@/components/client/EasyListingPaste';
 
 export const metadata = {
-  title: 'Add Property Listing — Sierra Estates | 3-Step Stitch Multi-Sync & Bot Resume',
+  title: 'Add a Listing | إضافة وحدة — Sierra Estates',
   description:
-    'Submit your property for sale or rent in New Cairo. Auto-extract WhatsApp listings, define Owner/Broker/Agent/Employee role, resume Bot intakes, and sync to Supabase, Google Sheets, and the GIS Map in 1 click.',
+    'Paste a unit post from WhatsApp and send it. Sierra Estates structures, codes and stages it for review.',
 };
 
+/** Simple one-screen intake. The previous 3-step studio lives at /easy-listing/studio. */
 export default function EasyListingPage() {
   return (
     <SiteShell active={null}>
-      <AddListingForm />
+      <EasyListingPaste />
     </SiteShell>
   );
 }

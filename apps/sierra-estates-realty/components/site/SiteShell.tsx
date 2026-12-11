@@ -18,11 +18,11 @@ export default function SiteShell({
   useCounters([]);
 
   return (
-    <>
+    <div className="se-site">
       <SiteChrome active={active} />
       {children}
       <WhatsAppConciergeFloating />
       <SiteFooter />
-    </>
+    </div>
   );
 }

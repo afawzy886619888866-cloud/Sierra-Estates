@@ -73,7 +73,7 @@ async function handleProxy(request: NextRequest) {
     const adminHost = process.env.ADMIN_HOST;
     const requestHost = request.headers.get('host') ?? request.nextUrl.hostname;
 
-    // Identify the admin host by its configured domain or admin-prefixed hostname.
+    // Identify admin host by its configured hostname or an admin-prefixed hostname.
     const onAdminHost =
       (Boolean(adminHost) && requestHost === adminHost) ||
       requestHost.startsWith('admin') ||

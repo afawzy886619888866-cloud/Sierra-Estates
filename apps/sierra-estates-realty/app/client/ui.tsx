@@ -140,7 +140,7 @@ export function Nav({ active }: { active?: 'home' | 'props' | 'inv' | 'cpds' | '
         <div className="menu">
           <Link href="/" className={active === 'home' ? 'active' : ''}>{t('navHome')}</Link>
           <Link href="/properties" className={active === 'props' ? 'active' : ''}>{t('navProps')}</Link>
-          <Link href="/inventory" className={active === 'inv' ? 'active' : ''}>{t('navInv')}</Link>
+          <Link href="/net" className={active === 'inv' ? 'active' : ''}>{t('navInv')}</Link>
           <Link href="/compounds" className={active === 'cpds' ? 'active' : ''}>{t('navCpds')}</Link>
           <Link href="/explore" className={active === 'explore' ? 'active' : ''}>{t('navExplore')}</Link>
           <Link href="/#ai">{t('navAI')}</Link>

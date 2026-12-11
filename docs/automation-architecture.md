@@ -2,27 +2,26 @@
 
 > **Authoritative Plan Reference**: For the full unified specification including Master Inventory V3 Ingestion, Owner Rent-First Outreach, WhatsApp Chat Learning, and Omnichannel Syndication, see **[docs/REPOSITORY_AUTOMATION_AND_WORKFLOW_PLAN.md](REPOSITORY_AUTOMATION_AND_WORKFLOW_PLAN.md)**.
 
-**Updated:** 2026-10-30 (Unified Master Ingestion & Outreach Automation Update)
+**Updated:** 2026-11-24 (Cloudflare hosting and GitHub Actions scheduling)
 
-## Scheduling topology (target state)
+## Scheduling topology
 
 ```text
-Google Cloud Scheduler (5 jobs, europe-west1)
-  └─> Google Cloud Workflow  se-automation-dispatch  (infra/google-cloud/workflows/dispatch.yaml)
-        └─> HTTPS  {SITE_URL}/api/cron/dispatch/{target}?source=gcp-scheduler  (Bearer cron_secret)
-              └─> Vercel dispatcher  app/api/cron/dispatch/[job]/route.ts
-                    ├─ verifyCronRequest (CRON_SECRET, fail-closed; cronOwnerGuard)
-                    ├─ hasRecentSuccess(job, dedupeHours)  ← overlap guard
-                    ├─ in-process job invocation (dynamic import)
-                    └─ automation_runs ledger + failed_orchestrations DLQ
+GitHub Actions (scheduled + manual)  .github/workflows/automations.yml
+  └─> HTTPS https://sierra-estates.net/api/cron/dispatch/{target} (Bearer CRON_SECRET)
+        └─> Cloudflare Worker dispatcher app/api/cron/dispatch/[job]/route.ts
+              ├─ verifyCronRequest (CRON_SECRET, fail-closed; cronOwnerGuard)
+              ├─ hasRecentSuccess(job, dedupeHours)  ← overlap guard
+              ├─ in-process job invocation (dynamic import)
+              └─ automation_runs ledger + failed_orchestrations DLQ
 
-Vercel Cron (temporary fallback)   02:45 / 06:45 UTC   night | morning
-GitHub Actions (manual only)       workflow_dispatch   12-target matrix
+Google Cloud Workflow (optional)  infra/google-cloud/workflows/dispatch.yaml
+  └─> the same authenticated dispatcher
 ```
 
-- **GCP is the intended production scheduler** (5 jobs: night 02:10, morning 06:10, whatsapp hourly :10, timers :25/3h, sync-leads 10:10 — see `infra/google-cloud/scripts/create-scheduler-jobs.sh`).
-- **Vercel crons stay as fallback** until one safe overlap cycle is observed (GCP `:10` runs; Vercel `:45` must record `skipped (recent_success)`).
-- **GitHub Actions is manual-only** (`on: workflow_dispatch`) — never a production scheduler.
+- **GitHub Actions is the configured production scheduler** (hourly WhatsApp dispatch, 3-hourly lead timers and SLA checks, daily windows and syncs; see `.github/workflows/automations.yml`).
+- **Cloudflare Workers hosts the authenticated dispatcher**; it does not depend on provider-specific cron fallbacks.
+- **Google Cloud Workflow is an optional additional trigger**; it calls the same dispatcher when provisioned.
 - Unscheduled by design: `scraper`, `apply-migrations`. Orphan (no schedule anywhere): `price-index` cron route.
 
 ## 2026-10-11 repairs
@@ -86,7 +85,7 @@ REVIEW_REQUIRED means private staging — the public website/map/feeds gate
 
 - GCP scheduler jobs not yet created (needs authenticated `gcloud` + billing check).
 - OpenWA media download endpoint unverified against the deployed gateway build.
-- `automation_runs` last live rows predate the GCP design (Vercel-cron era).
+- `automation_runs` contains older rows from prior scheduler configurations.
 - Two applied migrations share ledger number `026` (tolerated; do not rename applied files).
 
 ## 2026-10-12 — EC2 runner hardening (P0-9)

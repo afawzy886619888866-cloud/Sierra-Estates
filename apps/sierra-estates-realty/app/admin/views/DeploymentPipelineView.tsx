@@ -85,7 +85,7 @@ export default function DeploymentPipelineView({ lang = 'en' }: { lang?: string 
       name: { en: '6. Production Deploy', ar: '6. النشر للإنتاج' },
       status: approvalStatus === 'approved' ? 'completed' : 'pending',
       duration: approvalStatus === 'approved' ? '18s' : '--',
-      details: { en: 'Promoting canary rollout to Vercel Edge & Cloud Run', ar: 'ترقية النشر التراكمي إلى سيرفرات الإنتاج' },
+      details: { en: 'Promoting canary rollout to Cloudflare Workers & Cloud Run', ar: 'ترقية النشر التراكمي إلى سيرفرات الإنتاج' },
       icon: '🚀',
     },
     {
@@ -208,7 +208,7 @@ export default function DeploymentPipelineView({ lang = 'en' }: { lang?: string 
               {isAr ? 'خطوط النشر والإنتاج' : 'MULTI-STAGE CI/CD CONTROL'}
             </span>
             <span style={{ fontSize: 11, color: '#34D399', display: 'flex', alignItems: 'center', gap: 5 }}>
-              <span className="pulse-dot">●</span> {isAr ? 'الإنتاج مستقر · Vercel Edge' : 'Production Nominal · Vercel Edge'}
+              <span className="pulse-dot">●</span> {isAr ? 'الإنتاج مستقر · Cloudflare' : 'Production Nominal · Cloudflare'}
             </span>
           </div>
           <h1
@@ -290,7 +290,7 @@ export default function DeploymentPipelineView({ lang = 'en' }: { lang?: string 
         }}
       >
         {[
-          { name: 'Vercel Edge Global', status: 'HEALTHY', latency: '42ms', uptime: '99.99%', tech: 'Next.js 15 SSR', color: '#C8961A' },
+          { name: 'Cloudflare Workers', status: 'HEALTHY', latency: '42ms', uptime: '99.99%', tech: 'Next.js OpenNext', color: '#C8961A' },
           { name: 'Cloud Run Python API', status: 'HEALTHY', latency: '128ms', uptime: '99.95%', tech: 'FastAPI 3.12', color: '#10B981' },
           { name: 'Supabase Postgres 16', status: 'HEALTHY', latency: '18ms', uptime: '99.99%', tech: 'pgvector + RLS', color: '#34D399' },
           { name: 'n8n Automation Engine', status: 'RUNNING', latency: '85ms', uptime: '99.90%', tech: 'Docker :5678', color: '#8B5CF6' },

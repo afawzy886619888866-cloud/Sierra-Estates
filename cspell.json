@@ -18,7 +18,6 @@
     "**/uv.lock",
     "**/pnpm-workspace.yaml",
     "**/.github/workflows/**",
-    "**/.vercelignore",
     "**/.gitignore",
     "**/*.toml",
     "**/coverage/**",

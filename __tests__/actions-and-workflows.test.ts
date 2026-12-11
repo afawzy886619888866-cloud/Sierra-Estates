@@ -40,6 +40,20 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
       }
     });
 
+    it('uses current Node.js 24-compatible CodeQL and artifact actions', () => {
+      const codeql = fs.readFileSync(path.join(WORKFLOWS_DIR, 'codeql.yml'), 'utf-8');
+      expect(codeql).toContain('github/codeql-action/init@v4');
+      expect(codeql).toContain('github/codeql-action/analyze@v4');
+      expect(codeql).toContain('actions/upload-artifact@v7');
+      expect(codeql).not.toMatch(/github\/codeql-action\/(?:init|analyze)@v3/);
+      expect(codeql).not.toContain('actions/upload-artifact@v4');
+
+      for (const wf of ['agent-fleet.yml', 'sierra.yml']) {
+        const content = fs.readFileSync(path.join(WORKFLOWS_DIR, wf), 'utf-8');
+        expect(content, `${wf} should use the Node.js 24 artifact action`).toContain('actions/upload-artifact@v7');
+      }
+    });
+
     it('primary Node workflows should use Node.js 22 and pnpm setup', () => {
       const nodeWorkflows = [
         'ci.yml',
@@ -78,6 +92,27 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
       expect(content).toContain('fleet:run-all');
       expect(content).toContain('concurrency:');
       expect(content).toContain('cancel-in-progress: false');
+    });
+
+    it('documentation-only main pushes do not trigger CI or production deployments', () => {
+      const ci = fs.readFileSync(path.join(WORKFLOWS_DIR, 'ci.yml'), 'utf-8');
+      expect(ci).toMatch(/push:\s*\n\s+branches:\s*\[main\]\s*\n\s+paths-ignore:/);
+      expect(ci).toContain("'docs/**'");
+      expect(ci).toContain("'**/*.md'");
+      expect(ci).toContain('  pull_request:');
+      expect(ci).toContain('  workflow_dispatch:');
+      const pullRequestTrigger = ci.slice(ci.indexOf('  pull_request:'), ci.indexOf('  workflow_dispatch:'));
+      expect(pullRequestTrigger).not.toContain('paths-ignore:');
+    });
+
+    it('automatic Cloudflare deploys skip SHAs already successfully deployed', () => {
+      const deploy = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf-8');
+      expect(deploy).toContain('deployments: read');
+      expect(deploy).toContain('if [ "$EVENT_NAME" = "workflow_run" ]; then');
+      expect(deploy).toContain('environment=Cloudflare%20Production&sha=${CI_HEAD_SHA}');
+      expect(deploy).toContain('any(.[]; .state == "success")');
+      expect(deploy).toContain('already has a successful Cloudflare Production deployment');
+      expect(deploy).toContain('  workflow_dispatch:');
     });
 
     it('CI and deployment workflows must declare concurrency groups to cancel obsolete runs', () => {

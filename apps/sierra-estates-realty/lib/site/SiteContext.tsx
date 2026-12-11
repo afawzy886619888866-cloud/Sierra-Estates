@@ -6,6 +6,14 @@
  */
 import React, { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
 import { I18N, type Lang } from './i18n-dict';
+import {
+  getCountry,
+  LANG_EVENT,
+  normalizeStoredLang,
+  readStoredLang,
+  resolveInitialLang,
+  writeStoredLang,
+} from './locale-resolution';
 
 type Theme = 'light' | 'dark';
 
@@ -23,20 +31,39 @@ const SiteCtx = createContext<SiteState | null>(null);
 export function SiteProvider({
   children,
   defaultTheme = 'light',
+  defaultLang = 'en',
 }: {
   children: React.ReactNode;
   defaultTheme?: Theme;
+  defaultLang?: Lang;
 }) {
-  const [lang, setLang] = useState<Lang>('en');
+  const [lang, setLang] = useState<Lang>(defaultLang);
   const [theme, setTheme] = useState<Theme>(defaultTheme);
 
   // Read persisted theme/language before the browser paints so users with a
   // saved dark mode or Arabic preference never see a flash on load.
   // Defaults strictly to Sierra Alabaster Light Luxury ("light").
   useLayoutEffect(() => {
-    const storedLang = window.localStorage.getItem('hzp-lang');
+    let cleanupGeo: (() => void) | undefined;
+    const storedLang = readStoredLang();
     const storedTheme = window.localStorage.getItem('hzp-theme');
-    if (storedLang === 'ar' || storedLang === 'en') setLang(storedLang);
+    if (storedLang) {
+      setLang(storedLang);
+    } else {
+      // First visit, no manual choice yet: browser language right away, then
+      // refine by country (Egypt -> Arabic, elsewhere -> English). The result
+      // is NOT saved as a manual choice, so it follows the visitor's location.
+      setLang(resolveInitialLang({ browserLanguages: window.navigator.languages ?? [window.navigator.language] }));
+      let cancelled = false;
+      void getCountry().then((country) => {
+        if (cancelled || !country) return;
+        if (readStoredLang()) return; // user switched meanwhile
+        setLang(resolveInitialLang({ country }));
+      });
+      cleanupGeo = () => {
+        cancelled = true;
+      };
+    }
     if (storedTheme === 'dark') {
       setTheme('dark');
     } else {
@@ -45,6 +72,15 @@ export function SiteProvider({
         window.localStorage.setItem('hzp-theme', 'light');
       } catch {}
     }
+    const onLang = (e: Event) => {
+      const next = normalizeStoredLang((e as CustomEvent).detail);
+      if (next) setLang(next);
+    };
+    window.addEventListener(LANG_EVENT, onLang);
+    return () => {
+      window.removeEventListener(LANG_EVENT, onLang);
+      cleanupGeo?.();
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -63,12 +99,10 @@ export function SiteProvider({
   );
 
   const toggleLang = useCallback(() => {
-    setLang((prev) => {
-      const next: Lang = prev === 'ar' ? 'en' : 'ar';
-      window.localStorage.setItem('hzp-lang', next);
-      return next;
-    });
-  }, []);
+    const next: Lang = lang === 'ar' ? 'en' : 'ar';
+    setLang(next);
+    writeStoredLang(next); // outside any state updater: it notifies other listeners
+  }, [lang]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {

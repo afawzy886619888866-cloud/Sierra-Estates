@@ -1,21 +1,14 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import {
   Mail, Phone, Briefcase, Clock, MapPin, ArrowRight, Rocket, ChevronDown,
   GraduationCap, Coffee, Palmtree, HeartPulse, Sparkles, Award, DollarSign, Building,
   CheckCircle2, MessageSquare,
 } from 'lucide-react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useGSAP } from '@gsap/react';
 import SiteShell from '@/components/site/SiteShell';
-import CareerApplicationForm from '@/components/client/CareerApplicationForm';
 import { useSite } from '@/lib/site/SiteContext';
-
-if (typeof window !== 'undefined') {
-  gsap.registerPlugin(ScrollTrigger, useGSAP);
-}
+import CareerApplicationForm from '@/components/client/CareerApplicationForm';
 
 /* ------------------------------------------------------------------ */
 /*  DATA — BILINGUAL CAREERS (SALES & ADMIN FOCUS)                     */
@@ -288,7 +281,6 @@ const PROCESS = [
 
 export default function CareerPage() {
   const { isAr } = useSite();
-  const containerRef = useRef<HTMLDivElement>(null);
 
   const [deptFilter, setDeptFilter] = useState<'all' | 'sales' | 'admin'>('all');
   const [selectedPosition, setSelectedPosition] = useState('');
@@ -297,70 +289,9 @@ export default function CareerPage() {
     ? JOBS
     : JOBS.filter((j) => j.dept === deptFilter);
 
-  // ── GSAP Scroll Animations ───────────────────────────────────────
-  useGSAP(
-    () => {
-      if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        return;
-      }
-
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-      tl.from('.cr-hero .cr-badge', { opacity: 0, y: 15, duration: 0.5 })
-        .from('.cr-hero .cr-hero-title', { opacity: 0, y: 25, duration: 0.65 }, '-=0.3')
-        .from('.cr-hero .cr-hero-sub', { opacity: 0, y: 20, duration: 0.5 }, '-=0.35')
-        .from('.cr-hero .cr-stat', { opacity: 0, y: 20, stagger: 0.08, duration: 0.5 }, '-=0.3')
-        .from('.cr-hero .cr-hero-actions a', { opacity: 0, y: 15, stagger: 0.1, duration: 0.5 }, '-=0.25');
-
-      gsap.from('.cr-spotlight-card', {
-        scrollTrigger: {
-          trigger: '.cr-dept-spotlight',
-          start: 'top 85%',
-        },
-        opacity: 0,
-        y: 35,
-        stagger: 0.15,
-        duration: 0.75,
-        ease: 'power3.out',
-      });
-
-      gsap.from('.cr-job-card', {
-        scrollTrigger: {
-          trigger: '.cr-jobs-list',
-          start: 'top 85%',
-        },
-        opacity: 0,
-        y: 25,
-        stagger: 0.08,
-        duration: 0.6,
-        ease: 'power2.out',
-      });
-
-      gsap.from('.cr-perk-card', {
-        scrollTrigger: {
-          trigger: '.cr-perks-grid',
-          start: 'top 85%',
-        },
-        opacity: 0,
-        y: 30,
-        stagger: 0.08,
-        duration: 0.7,
-        ease: 'power3.out',
-      });
-
-      gsap.from('.cr-process-step', {
-        scrollTrigger: {
-          trigger: '.cr-process',
-          start: 'top 85%',
-        },
-        opacity: 0,
-        y: 30,
-        stagger: 0.1,
-        duration: 0.65,
-        ease: 'power3.out',
-      });
-    },
-    { scope: containerRef, dependencies: [deptFilter] }
-  );
+  // Recruitment content is visible from the first render. Do not gate job,
+  // benefit or process cards behind scroll-triggered opacity animations:
+  // delayed hydration and filter changes must never hide application content.
 
   const applyViaWhatsApp = (job?: JobListing) => {
     const jobTitle = job ? (isAr ? job.titleAr : job.titleEn) : (selectedPosition || (isAr ? 'وظائف المبيعات / الإدارة' : 'Sales / Admin Role'));
@@ -372,7 +303,7 @@ export default function CareerPage() {
 
   return (
     <SiteShell active="career">
-      <div ref={containerRef} dir={isAr ? 'rtl' : 'ltr'} className="cr-page-wrapper">
+      <div dir={isAr ? 'rtl' : 'ltr'} className="cr-page-wrapper">
         
         {/* ── HERO SECTION ────────────────────────────────────────── */}
         <header className="cr-hero">

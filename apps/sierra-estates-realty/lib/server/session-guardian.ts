@@ -8,18 +8,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { insertRecord } from '@sierra-estates/db';
 
-export const MONITORED_WHATSAPP_LINES = [
-  'line-1',
-  'line-2',
-  'line-3',
-  'line-4',
-  'line-5',
-  'line-6',
-  'line-7',
-  'line-8',
-] as const;
+/**
+ * Monitored pool: the 4 physical SIM lines by default. OPENWA_SESSION_IDS
+ * (comma-separated) overrides the pool when a different set is configured.
+ */
+export function getMonitoredWhatsAppLines(): string[] {
+  const fromEnv = String(process.env.OPENWA_SESSION_IDS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return fromEnv.length ? fromEnv : ['line-1', 'line-2', 'line-3', 'line-4'];
+}
 
-export type MonitoredLine = (typeof MONITORED_WHATSAPP_LINES)[number] | string;
+export const MONITORED_WHATSAPP_LINES: readonly string[] = getMonitoredWhatsAppLines();
+
+export type MonitoredLine = string;
 
 export type SocketConnectionState =
   | 'open'

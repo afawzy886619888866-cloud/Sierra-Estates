@@ -16,21 +16,42 @@ name: Deploy Cloudflare (Unified · sierra-estates)
 #   notice while bundle-reduction work shrinks `.open-next/.../handler.mjs`.
 #
 # Enhancements:
-#   - Clean trigger: runs ONLY after CI completes (`workflow_run`) or manual `workflow_dispatch`
-#     (no redundant failed-gate runs on raw pushes).
+#   - Automatic production deployment after successful CI on main; manual dispatch
+#     remains available for intentional redeploys and explicit repair operations.
+#   - Automatic deployments skip a commit that already has a successful production deployment.
 #   - Next.js `.next/cache` caching for faster OpenNext builds.
 #   - Strict single-project lock: ONLY updates existing `sierra-estates` and REFUSES to create
 #     any brand-new Cloudflare Worker unless secret `ALLOW_CREATE_NEW_WORKER=true` is set.
 #   - Full 4-endpoint live verification asserting real HTML + healthy `/api/health` + Access on admin.
 
+# Deploy policy (2026-12-03, owner-approved): a green CI run on `main` deploys
+# automatically (workflow_run). The gate verifies CI for the exact SHA and
+# skips duplicate automatic deployments for an already-successful SHA. Manual
+# dispatch still works; runtime secrets are NOT refreshed on automatic deploys.
 on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      sync_runtime_secrets:
+        description: 'Explicitly refresh runtime secrets from GitHub (otherwise preserve live values)'
+        type: boolean
+        default: false
+      repair_custom_domains:
+        description: 'Explicitly repair Worker custom-domain bindings'
+        type: boolean
+        default: false
+      repair_mail_dns:
+        description: 'Explicitly rewrite mail DNS records (not needed for code deploy)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read # exact-SHA CI gate queries workflow runs with GITHUB_TOKEN
+  deployments: read # avoid repeating a successful automatic deployment for the same SHA
 
 concurrency:
   group: deploy-cloudflare-production
@@ -44,6 +65,8 @@ env:
 jobs:
   gate:
     name: CI gate (production) · audit + block
+    # Automatic path: only a successful CI run on main; other CI runs skip quietly.
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -66,6 +89,26 @@ jobs:
             if [ "$CI_CONCLUSION" = "success" ] && \
                [ "$CI_HEAD_BRANCH" = "main" ] && \
                [ "$CI_HEAD_REPOSITORY" = "${{ github.repository }}" ]; then
+              DEPLOYMENT_IDS=$(gh api --paginate \
+                "repos/${GITHUB_REPOSITORY}/deployments?environment=Cloudflare%20Production&sha=${CI_HEAD_SHA}&per_page=100" \
+                --jq '.[].id') || {
+                echo "::error::Failed to query prior Cloudflare Production deployments for ${CI_HEAD_SHA}."
+                exit 1
+              }
+              while IFS= read -r DEPLOYMENT_ID; do
+                [ -n "$DEPLOYMENT_ID" ] || continue
+                HAS_SUCCESSFUL_DEPLOYMENT=$(gh api \
+                  "repos/${GITHUB_REPOSITORY}/deployments/${DEPLOYMENT_ID}/statuses?per_page=100" \
+                  --jq 'any(.[]; .state == "success")') || {
+                  echo "::error::Failed to inspect deployment status ${DEPLOYMENT_ID}."
+                  exit 1
+                }
+                if [ "$HAS_SUCCESSFUL_DEPLOYMENT" = "true" ]; then
+                  echo "::notice::Commit ${CI_HEAD_SHA} already has a successful Cloudflare Production deployment; skipping duplicate automatic deployment."
+                  echo "proceed=false" >> "$GITHUB_OUTPUT"
+                  exit 0
+                fi
+              done <<< "$DEPLOYMENT_IDS"
               echo "::notice::CI gate satisfied for tested main commit ${CI_HEAD_SHA}."
               echo "proceed=true" >> "$GITHUB_OUTPUT"
             else
@@ -121,6 +164,65 @@ jobs:
           node-version: '22'
           cache: pnpm
 
+      - name: Resolve Supabase configuration (fail fast on placeholders)
+        env:
+          NP_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NP_ANON: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NP_SRK: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LEGACY_URL: ${{ secrets.SUPABASE_URL }}
+          LEGACY_ANON: ${{ secrets.SUPABASE_ANON_KEY }}
+          LEGACY_SECRET: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          valid_url() {
+            local v="${1:-}"
+            case "$v" in https://*.supabase.co) ;; *) return 1 ;; esac
+            [ "${v#https://YOUR_PROJECT}" = "$v" ] || return 1
+            return 0
+          }
+          valid_key() {
+            local v="${1:-}"
+            [ "${#v}" -ge 40 ] || return 1
+            case "$v" in *YOUR*|*your*|*PLACEHOLDER*|*placeholder*) return 1 ;; esac
+            return 0
+          }
+
+          if valid_url "${NP_URL:-}" && valid_key "${NP_ANON:-}" && valid_key "${NP_SRK:-}"; then
+            PICK=primary
+            URL_V="$NP_URL"; ANON_V="$NP_ANON"; SRK_V="$NP_SRK"
+          elif valid_url "${LEGACY_URL:-}" && valid_key "${LEGACY_ANON:-}" && valid_key "${LEGACY_SECRET:-}"; then
+            PICK=legacy
+            URL_V="$LEGACY_URL"; ANON_V="$LEGACY_ANON"; SRK_V="$LEGACY_SECRET"
+          else
+            echo "::error::Supabase configuration is unusable. NEXT_PUBLIC_SUPABASE_URL must be a real https://<ref>.supabase.co URL (not the YOUR_PROJECT placeholder) and the keys must be real (>=40 chars). Neither the NEXT_PUBLIC_* set nor the legacy SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SECRET_KEY set passes. Refusing to deploy a build that cannot reach Supabase."
+            exit 1
+          fi
+
+          HOST="${URL_V#https://}"
+          echo "Using $PICK Supabase secret set (host=$HOST, anon_len=${#ANON_V}, service_len=${#SRK_V})."
+          # New-format Supabase keys (sb_publishable_/sb_secret_) are not JWTs, so they go in the
+          # apikey header only. Passing one as a Bearer token makes PostgREST answer 401 even
+          # though the key is valid, which is what blocked the first run of this preflight.
+          probe() {
+            curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$1/rest/v1/" -H "apikey: $2" || echo 000
+          }
+          SVC_CODE=$(probe "$URL_V" "$SRK_V")
+          if [ "$SVC_CODE" != "200" ]; then
+            echo "::error::Supabase REST probe with the service key failed against $HOST (HTTP $SVC_CODE). Refusing to deploy a build that cannot reach Supabase."
+            exit 1
+          fi
+          ANON_CODE=$(probe "$URL_V" "$ANON_V")
+          if [ "$ANON_CODE" != "200" ]; then
+            echo "::warning::Supabase REST probe with the anon key returned HTTP $ANON_CODE on $HOST; deploying anyway because the service-key probe passed."
+          fi
+          echo "Supabase REST probe OK on $HOST (service=$SVC_CODE, anon=$ANON_CODE)."
+
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$URL_V"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_V"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SRK_V"
+          } >> "$GITHUB_ENV"
+
       - name: Verify credentials & enforce existing single-project lock
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -168,9 +270,6 @@ jobs:
           NEXT_PUBLIC_SITE_URL: https://sierra-estates.net
           NEXT_PUBLIC_CLIENT_URL: ${{ vars.NEXT_PUBLIC_CLIENT_URL }}
           NEXT_PUBLIC_ADMIN_URL: ${{ vars.NEXT_PUBLIC_ADMIN_URL }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
         run: |
           set -euo pipefail
@@ -186,14 +285,11 @@ jobs:
             echo "- Minified \`handler.mjs\` size: **$HANDLER_SIZE**" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Deploy unified worker sierra-estates & sync runtime secrets
+      - name: Deploy unified worker sierra-estates (preserve runtime configuration)
         working-directory: apps/sierra-estates-realty
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
           ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
           ADMIN_BOOTSTRAP_PASSWORD: ${{ secrets.ADMIN_BOOTSTRAP_PASSWORD }}
@@ -232,7 +328,12 @@ jobs:
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
         run: |
           set -euo pipefail
-          npx wrangler deploy --name "$CF_WORKER_NAME"
+          npx wrangler deploy --name "$CF_WORKER_NAME" --keep-vars
+          if [ "${{ inputs.sync_runtime_secrets }}" != "true" ]; then
+            echo "Preserving current runtime secrets; explicit secret sync was not requested."
+            exit 0
+          fi
+          trap 'rm -f /tmp/cf-secrets-clean.json' EXIT
           jq -n '
             {
               NEXT_PUBLIC_SUPABASE_URL: env.NEXT_PUBLIC_SUPABASE_URL,
@@ -280,11 +381,11 @@ jobs:
               UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN
             } | with_entries(select(.value != null and .value != ""))
           ' > /tmp/cf-secrets-clean.json
-          npx wrangler secret bulk /tmp/cf-secrets-clean.json --name "$CF_WORKER_NAME" || \
-            echo "::warning::secret bulk sync failed for $CF_WORKER_NAME — deployment stands, sync manually with 'wrangler secret bulk'."
+          npx wrangler secret bulk /tmp/cf-secrets-clean.json --name "$CF_WORKER_NAME"
           rm -f /tmp/cf-secrets-clean.json
 
-      - name: Verify custom domains on sierra-estates
+      - name: Repair custom domains on sierra-estates (explicit opt-in)
+        if: ${{ inputs.repair_custom_domains }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -303,6 +404,40 @@ jobs:
               "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains" \
               -d "{\"zone_id\":\"$ZONE_ID\",\"hostname\":\"$HOST\",\"service\":\"$CF_WORKER_NAME\",\"environment\":\"production\"}")
             echo "Custom domain $HOST -> $CF_WORKER_NAME: HTTP $HTTP_CODE"
+          done
+
+      - name: Set mail CNAME records to DNS-only (explicit opt-in)
+        if: ${{ inputs.repair_mail_dns }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          ZONE_ID=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/zones?name=sierra-estates.net" | jq -r '.result[0].id // empty')
+          if [ -z "$ZONE_ID" ]; then
+            echo "::error::zone sierra-estates.net is not visible to the deployment token."
+            exit 1
+          fi
+
+          for HOST in mail.sierra-estates.net autoconfig.sierra-estates.net autodiscover.sierra-estates.net; do
+            RECORD_JSON=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$HOST&type=CNAME")
+            RECORD_ID=$(printf '%s' "$RECORD_JSON" | jq -r '.result[0].id // empty')
+            if [ -z "$RECORD_ID" ]; then
+              echo "::error::Required CNAME record $HOST was not found."
+              exit 1
+            fi
+
+            HTTP_CODE=$(curl -sS -o /tmp/cf-dns.json -w '%{http_code}' -X PUT \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$RECORD_ID" \
+              -d "{\"type\":\"CNAME\",\"name\":\"$HOST\",\"content\":\"privateemail.com\",\"ttl\":1,\"proxied\":false}")
+            if [ "$HTTP_CODE" != "200" ]; then
+              echo "::error::Failed to set $HOST DNS-only: HTTP $HTTP_CODE $(head -c 300 /tmp/cf-dns.json)"
+              exit 1
+            fi
+            echo "PASS: $HOST -> privateemail.com (DNS-only)"
           done
 
       - name: Smoke test live production domains & 4-Engine Brain

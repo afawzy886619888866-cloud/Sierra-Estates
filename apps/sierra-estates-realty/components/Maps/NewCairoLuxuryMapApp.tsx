@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
@@ -821,7 +822,7 @@ export default function NewCairoLuxuryMapApp() {
   // Wire with Live Supabase Inventory (/api/inventory)
   useEffect(() => {
     let active = true;
-    fetch('/api/inventory?limit=60')
+    fetchInventoryResponse('/api/inventory?limit=60')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data || !Array.isArray(data.units) || data.units.length === 0) return;

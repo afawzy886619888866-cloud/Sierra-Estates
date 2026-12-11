@@ -43,52 +43,9 @@ async function run() {
       }
     }
 
-    // 2. Check Vercel CLI & Environment Secrets Setup
-    console.log('\x1b[33m%s\x1b[0m', '\n[2/4] Syncing Environment Secrets with Vercel...');
-    const hasVercel = (() => {
-      try {
-        execSync('vercel --version', { stdio: 'ignore' });
-        return true;
-      } catch {
-        return false;
-      }
-    })();
-
-    if (hasVercel) {
-      console.log('✅ Vercel CLI detected.');
-      const syncVercel = await question('❓ Would you like to upload your local .env keys to Vercel? (y/n): ');
-      if (syncVercel.toLowerCase() === 'y') {
-        const envFilePath = path.join(process.cwd(), '.env');
-        if (fs.existsSync(envFilePath)) {
-          console.log('Parsing .env file...');
-          const envContent = fs.readFileSync(envFilePath, 'utf8');
-          const lines = envContent.split('\n');
-          
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (trimmed && !trimmed.startsWith('#') && trimmed.includes('=')) {
-              const [key, ...valueParts] = trimmed.split('=');
-              const val = valueParts.join('=').replace(/(^["']|["']$)/g, ''); // strip quotes
-              
-              if (val && !val.includes('your_') && !val.includes('appXXXX')) {
-                console.log(`📤 Pushing ${key} to Vercel Production...`);
-                try {
-                  // vercel env add [name] [environment]
-                  execSync(`echo "${val}" | vercel env add ${key} production --force`, { stdio: 'ignore' });
-                } catch (err) {
-                  console.error(`❌ Failed to push ${key}: ${err.message}`);
-                }
-              }
-            }
-          }
-          console.log('✅ Vercel environment variables populated.');
-        } else {
-          console.log('⚠️ No root .env file found to sync.');
-        }
-      }
-    } else {
-      console.log('ℹ️ Vercel CLI not detected. Please upload environment secrets manually in the Vercel dashboard.');
-    }
+    // 2. Cloudflare-managed environment setup
+    console.log('\x1b[33m%s\x1b[0m', '\n[2/4] Cloudflare Environment Secrets');
+    console.log('ℹ️ Configure runtime secrets in GitHub Actions and the Cloudflare Worker dashboard.');
 
     // 3. Bootstrapping Admin User account
     console.log('\x1b[33m%s\x1b[0m', '\n[3/4] Bootstrapping Initial Admin User...');

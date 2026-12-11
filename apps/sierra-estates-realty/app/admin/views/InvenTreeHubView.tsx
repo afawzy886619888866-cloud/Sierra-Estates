@@ -7,23 +7,16 @@ import {
   RefreshCw,
   Search,
   QrCode,
-  Database,
   Sparkles,
   Share2,
   CheckCircle2,
-  Clock,
-  ExternalLink,
   ChevronRight,
   ChevronDown,
   Building2,
-  Home,
   Check,
-  Layers,
   Layers3,
   Bot,
   Brain,
-  Activity,
-  SlidersHorizontal,
 } from "lucide-react";
 import type { LocationTreeNode, CategoryTreeNode } from "@/lib/inventory/InvenTreeInventoryHub";
 
@@ -68,7 +61,6 @@ interface RAGResultItem {
 export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
   const isAr = lang === "ar";
   const [activeTab, setActiveTab] = useState<"tree" | "rag" | "map" | "sync">("tree");
-  const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
 
@@ -95,7 +87,6 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
   };
 
   const loadTreeAndPins = useCallback(async () => {
-    setLoading(true);
     try {
       const [treeRes, mapRes] = await Promise.all([
         fetch("/api/inventory/hub?view=tree"),
@@ -113,8 +104,6 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
       }
     } catch (err) {
       console.error("Failed to load InvenTree Hub data:", err);
-    } finally {
-      setLoading(false);
     }
   }, []);
 

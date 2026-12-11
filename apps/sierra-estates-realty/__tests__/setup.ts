@@ -10,7 +10,7 @@ if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
 // credentials so the presence-only backend-policy gate passes. Any value
 // other than the exact literals OwnerListingIntakeService.usableEnv() filters
 // builds a REAL Supabase client inside jest — intake tests then attempt real
-// network calls and fail closed ("TypeError: fetch failed") in the production
+// network calls and fail closed ("TypeError: fetch failed") in the CI
 // build container. Overwriting here keeps every suite hermetic regardless of
 // what the wrapper exported; suites that manage their own env do so on top.
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
@@ -18,6 +18,17 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
 // Neutralize Next.js `server-only` guard so server modules can be unit-tested
 // under the jest node environment (outside the Next server runtime).
 jest.mock('server-only', () => ({}));
+
+// Keep pino-pretty's thread-stream worker from keeping Jest workers alive.
+jest.mock('pino', () => {
+  const logger = {
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+    debug: jest.fn(),
+  };
+  return { __esModule: true, default: jest.fn(() => logger) };
+});
 
 // Mock heavy services
 jest.mock('@/lib/services/orchestrator');

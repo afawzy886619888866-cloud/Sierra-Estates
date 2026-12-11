@@ -95,7 +95,6 @@ function validateProductionEnvironment() {
   const isProductionTarget =
     process.env.CLOUDFLARE_ENV === "production" ||
     process.env.CF_PAGES === "1" ||
-    process.env.VERCEL_ENV === "production" ||
     process.env.NODE_ENV === "production" ||
     process.env.VERIFY_STRICT_PROD === "true";
 
@@ -129,11 +128,8 @@ console.log("\n🚀 SIERRA ESTATES PRODUCTION DEPLOYMENT VERIFICATION\n");
 
 // 1. Check root configuration files
 check("Root Configuration Files", () => {
-  // `.amphion/config.json` was deliberately removed from git (commit 6ec9f0a
-  // "remove AI tooling artifacts from git, extend .vercelignore for deploy
-  // slim-down") and is now .gitignored — requiring it here contradicted the
-  // repo's own decision and made the gate permanently red. The three real
-  // build roots stay required.
+  // `.amphion/config.json` is intentionally ignored and is not required for
+  // production builds. The three real build roots stay required.
   const requiredFiles = ["package.json", "turbo.json", "tsconfig.json"];
   for (const f of requiredFiles) {
     const fullPath = path.resolve(process.cwd(), f);

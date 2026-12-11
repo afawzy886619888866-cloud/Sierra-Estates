@@ -19,7 +19,7 @@
  * (read-only, no secret values ever leave the server). Production gates that
  * route behind x-sbr-secret-key — set SBR_SECRET_KEY locally to probe
  * authenticated. Local environment variables are checked presence-only so
- * the same tool doubles as a Cloudflare Workers deployment pre-flight.
+ * the same tool doubles as a live-production pre-flight.
  *
  * Deep probes (§21: presence is NOT validity):
  *   ① When authenticated, the tool also POSTs a one-word query to
@@ -44,15 +44,15 @@ const BASE_URL = (urlArg ? urlArg.slice(6) : process.env.LIVE_APP_URL || 'https:
 
 const ARM_INSTRUCTIONS = {
   GOOGLE_GENAI_API_KEY:
-    'Add GOOGLE_GENAI_API_KEY to GitHub Actions secrets; Deploy Cloudflare syncs it to the Worker.',
+    'set GOOGLE_GENAI_API_KEY in GitHub Actions/Cloudflare secrets   # AI Studio key (AIza…) — then redeploy Cloudflare',
   SUPABASE_SERVICE_ROLE_KEY:
-    'Add SUPABASE_SERVICE_ROLE_KEY to GitHub Actions secrets; keep it server-only.',
+    'set SUPABASE_SERVICE_ROLE_KEY in GitHub Actions/Cloudflare secrets   # server-only — never NEXT_PUBLIC_*',
   TELEGRAM_BOT_TOKEN:
-    'Add TELEGRAM_BOT_TOKEN to GitHub Actions secrets; Deploy Cloudflare syncs it to the Worker.',
+    'set TELEGRAM_BOT_TOKEN in GitHub Actions/Cloudflare secrets   # from @BotFather',
   TELEGRAM_CHAT_ID:
-    'Add TELEGRAM_CHAT_ID to GitHub Actions secrets; Deploy Cloudflare syncs it to the Worker.',
+    'set TELEGRAM_CHAT_ID in GitHub Actions/Cloudflare secrets   # listings channel',
   TELEGRAM_ADMIN_CHAT_ID:
-    'Add TELEGRAM_ADMIN_CHAT_ID to GitHub Actions secrets; Deploy Cloudflare syncs it to the Worker.',
+    'set TELEGRAM_ADMIN_CHAT_ID in GitHub Actions/Cloudflare secrets   # internal ops chat',
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -211,7 +211,7 @@ function printService(name, { armed, detail, missing }) {
   console.log(`  ${badge} ${name}`);
   if (detail) console.log(`      ${detail}`);
   for (const key of missing) {
-    console.log(`      → set: ${ARM_INSTRUCTIONS[key] ?? `Add ${key} to GitHub Actions secrets and run Deploy Cloudflare`}`);
+    console.log(`      → set: ${ARM_INSTRUCTIONS[key] ?? `set ${key} in GitHub Actions/Cloudflare secrets`}`);
   }
 }
 
@@ -362,8 +362,8 @@ async function main() {
     });
   }
 
-  console.log('\n─ Arming runbook (Cloudflare Workers) ────────────────────────────────');
-  console.log('  GitHub Actions → Deploy Cloudflare (syncs configured worker secrets)');
+  console.log('\n─ Arming runbook (Cloudflare) ───────────────────────────────────');
+  console.log('  pnpm deploy:check:env                               # verify production secrets');
   for (const line of Object.values(ARM_INSTRUCTIONS)) console.log(`  ${line}`);
   console.log('  # deploy after runtime secrets are configured:');
   console.log('  pnpm deploy:prod                                   # local code deployment; does not sync secrets');

@@ -1,176 +1,210 @@
-# Sierra Estates Realty — Enterprise AI PropTech Platform
+# Sierra Estates
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.4-black?style=flat&logo=next.js)](https://nextjs.org/)
-[![Turborepo](https://img.shields.io/badge/Turborepo-Monorepo-ef4444?style=flat&logo=turborepo)](https://turbo.build/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-blue?style=flat&logo=typescript)](https://www.typescriptlang.org/)
-[![Cloudflare](https://img.shields.io/badge/Cloudflare-DNS%20%26%20Edge%20Proxy-F38020?style=flat&logo=cloudflare)](https://dash.cloudflare.com/)
-[![Supabase](https://img.shields.io/badge/Supabase-15%2C668%20Units%20(PostgreSQL%20%26%20pgvector)-3ECF8E?style=flat&logo=supabase)](https://supabase.com/)
-[![Tests](https://img.shields.io/badge/Tests-107%20Files%20Passed%20(1%2C072%20Tests)-brightgreen)](https://github.com/afawzy886619888866-cloud/Sierra-Estates)
-[![Daemons](https://img.shields.io/badge/PM2%20Daemons-4%20Online%20(:8000%20:2785%20:2786%20:2790)-emerald)](./ecosystem.config.cjs)
+AI-assisted real-estate platform for New Cairo / East Cairo, Egypt. It runs a public property website, an admin console, a Supabase-backed inventory, and a set of automation engines that collect listings, talk to owners over WhatsApp, and publish ads.
 
-> **Sierra Estates** is an enterprise luxury PropTech platform and autonomous brokerage engine operating in **New Cairo / East Cairo, Egypt**. It unites a high-performance Next.js buyer portal, an interactive administrative intelligence suite, Cloudflare edge routing, Supabase PostgreSQL with `pgvector`, Python FastAPI intelligence, Google Sheets two-way synchronization, and an autonomous multi-line WhatsApp & Telegram outreach fleet.
+Live site: https://sierra-estates.net
 
----
+> Status labels used below: **Live** (serving users), **Operational** (runs, but on an operator machine or Docker host, not at the edge), **Partial** (code exists, not fully wired or not verified end to end), **Planned** (design or docs only). When code and this file disagree, the code wins. Please fix this file.
 
-## 🗺️ System Architecture
+## Contents
+
+1. [What is in this repo](#1-what-is-in-this-repo)
+2. [How the parts connect](#2-how-the-parts-connect)
+3. [The four engines](#3-the-four-engines)
+4. [Repository layout](#4-repository-layout)
+5. [Live vs planned](#5-live-vs-planned)
+6. [Requirements](#6-requirements)
+7. [Setup and run](#7-setup-and-run)
+8. [Test and check](#8-test-and-check)
+9. [Deploy](#9-deploy)
+10. [Rules the system must keep](#10-rules-the-system-must-keep)
+11. [More documentation](#11-more-documentation)
+
+## 1. What is in this repo
+
+| Part | Where | Tech | Status |
+|---|---|---|---|
+| Public site and admin console | `apps/sierra-estates-realty` | Next.js (App Router), React, Tailwind, deployed as one Cloudflare Worker through OpenNext | Live |
+| Database, auth, storage | `supabase/` (migrations) | Supabase Postgres with RLS, `pgvector`, Storage | Live |
+| Workflow runner (scheduled automations) | `workflows/` | Node.js, PM2 or Docker | Operational |
+| WhatsApp multi-line gateway | `apps/agents/whatsapp-multi-session`, `services/openwa` | Node.js (OpenWA) | Operational |
+| Intelligence API | `apps/api`, `sierra_webhook.py` | Python FastAPI | Operational |
+| Shared TypeScript libraries | `packages/*` | TypeScript | Used by the app and scripts |
+| Operator scripts | `scripts/` | Node.js, tsx, Python | Operational |
+| Legacy static SPA | `deploy/` | Plain HTML/JS | Legacy, kept for reference |
+
+## 2. How the parts connect
 
 ```mermaid
 flowchart TD
-    subgraph Clients["Clients & External Intake"]
-        U1["Web Buyers & Sellers"]
-        U2["WhatsApp Inbound Leads"]
-        U3["Telegram Concierge"]
-        U4["Property Finder Webhooks"]
+    Visitor["Visitors (web)"] --> CF["Cloudflare DNS and edge"]
+    CF --> Worker["Cloudflare Worker 'sierra-estates'\napps/sierra-estates-realty"]
+    Worker -->|"public, redacted views"| DB[("Supabase\nPostgres, Auth, Storage, pgvector")]
+    Admin["Admin (admin host, behind Cloudflare Access)"] --> Worker
+
+    subgraph Operator["Operator host (PM2 or Docker)"]
+        Runner["Workflow runner\nworkflows/runner.js"]
+        WA["WhatsApp gateway\napps/agents/whatsapp-multi-session"]
+        Bridge["Admin bridge\nworkflows/sierra-admin-bridge.mjs"]
+        API["FastAPI\nsierra_webhook.py, apps/api"]
     end
 
-    subgraph Edge["Cloudflare Edge & Security (sierra-estates.net)"]
-        CF_DNS["Cloudflare DNS & DDOS Shield"]
-        CF_MAIL["Email Routing (route1-3.mx.cloudflare.net)"]
-        CF_PROXY["Edge Caching & SSL Termination"]
-    end
-
-    subgraph WebSurfaces["Web Applications"]
-        CLIENT["Next.js App Router (sierra-estates.net)"]
-        ADMIN["Admin Intelligence SPA (admin.sierra-estates.net)"]
-        FASTAPI["FastAPI Intelligence Engine (:8000)"]
-    end
-
-    subgraph Storage["Authoritative Backend (Supabase)"]
-        DB[("Supabase PostgreSQL (15,668 Units)")]
-        AUTH["Supabase Auth & RLS Security"]
-        VEC["pgvector Embeddings"]
-        MEDIA["Supabase Storage (property-media)"]
-    end
-
-    subgraph Automation["Local PM2 Daemons"]
-        D1["Workflow Runner (:2786)"]
-        D2["OpenWA WhatsApp Gateway (:2785)"]
-        D3["Sierra Admin Bridge (:2790)"]
-        D4["FastAPI Engine (:8000)"]
-    end
-
-    U1 --> CF_DNS --> CF_PROXY --> CLIENT
-    U1 --> CF_PROXY --> ADMIN
-    CF_DNS --> CF_MAIL
-
-    CLIENT --> DB
-    CLIENT --> AUTH
-    ADMIN --> DB
-    ADMIN --> D3
-
-    U2 --> D2
-    U3 --> CLIENT
-    U4 --> CLIENT
-
-    D2 <--> D1 <--> D4
-    D1 <--> DB
-    DB --> VEC
-    DB --> MEDIA
+    Runner <--> DB
+    Runner <--> WA
+    Runner <--> API
+    Bridge <--> Runner
+    Owners["Owners and brokers (WhatsApp)"] <--> WA
+    Sheets["Google Sheets (mirror)"] <--> Runner
+    API --> PF["Property Finder API"]
+    Telegram["Telegram intake"] --> Runner
 ```
 
----
+Reading the diagram:
 
-## ⚡ Multi-Channel Ingestion & Syndication Pipeline
+- The website only reads public, redacted data from Supabase. Owner contact data never reaches the browser.
+- Everything that talks to owners (WhatsApp, Telegram, email) runs on the operator host, not at the edge. The runner schedules it and records results in Supabase.
+- Google Sheets are a mirror for humans. Supabase is the source of truth.
+- Worker secrets and `.env` values live outside git. See `.env.example` for the variable names.
+
+### Data flow for a listing
 
 ```mermaid
 flowchart LR
-    subgraph Intake["1. Intake"]
-        WA["WhatsApp Groups / DMs"]
-        TG["Telegram Channels"]
-        WEB["Public Intake Form"]
-        SHEETS["Google Sheets Intake"]
-    end
-
-    subgraph Processing["2. AI Parsing & Deduplication"]
-        NLP["Gemini Flash & Arabic NLP"]
-        NORM["Phone Normalization (+20XXXXXXXXXX)"]
-        CODE["Unit Code Generator (SE-SL/SE-RNT)"]
-        DEDUP["Dedup Check (Phone + Compound + Price)"]
-    end
-
-    subgraph MasterDB["3. Database & Sync"]
-        SUPA[("Supabase Master (15,668 Units)")]
-        MIRROR["Google Sheets Master Mirror"]
-    end
-
-    subgraph Syndication["4. ML Scoring & Publishing"]
-        SCORER["LightGBM & Gemini Ad Scorer"]
-        PHOTO["Photo Gate (>= 3 HD Photos)"]
-        PF["Property Finder Syndication"]
-        CONCIERGE["WhatsApp Speed-to-Lead (P0_INBOUND)"]
-    end
-
-    WA --> NLP
-    TG --> NLP
-    WEB --> NLP
-    SHEETS --> NLP
-
-    NLP --> NORM --> CODE --> DEDUP --> SUPA
-    SUPA <--> MIRROR
-    SUPA --> SCORER --> PHOTO
-    PHOTO --> PF
-    PHOTO --> CONCIERGE
+    In["Intake: WhatsApp groups, Telegram, web form, Sheets"] --> Parse["Parse and classify (Gemini, Arabic NLP)"]
+    Parse --> Norm["Normalize phone, build unit code"]
+    Norm --> Dedup["Deduplicate"]
+    Dedup --> DB[("Supabase listings")]
+    DB --> Gate["Publish gates (photos, data quality)"]
+    Gate --> Site["Website and map"]
+    Gate --> PF["Property Finder feed"]
+    DB <--> Sheets["Sheets mirror"]
 ```
 
----
+## 3. The four engines
 
-## 🖥️ Live Production Surfaces & Daemon Matrix
+The automation side is organised as four engines. Details: `docs/FOUR_ENGINE_AUTOMATION_ARCHITECTURE.md`.
 
-### Web Surfaces (Cloudflare & Supabase)
+| Engine | Job | Main code | Command |
+|---|---|---|---|
+| 1. Memory | Leads, owner history, price-drop tracking, notes | `packages/memory-engine`, `packages/obsidian`, `packages/agents` | `pnpm write-memory` |
+| 2. Inventory, RAG and map | Serve geocoded listings, match photos to compounds, queue photo gaps | `apps/sierra-estates-realty/app/api/inventory`, `scripts/openclaw-task-runner.ts` | `pnpm harvest:photos` |
+| 3. Evaluation harness | Reasoning scenarios (valuation, Arabic intent) and health thresholds | `packages/deepseek-harness`, `scripts/run-harness.ts`, `scripts/check-thresholds.ts` | `pnpm run-harness`, `pnpm check-thresholds` |
+| 4. Workflows and syndication | Scheduled WhatsApp, Sheets and Supabase loops, Property Finder ads and leads | `workflows/`, `packages/property-finder-api`, `scripts/sync-propertyfinder.ts` | `pnpm automation:cycle` |
 
-| Surface | Public URL | Engine / Architecture | Status |
-|---|---|---|:---:|
-| **Client Luxury Portal** | [sierra-estates.net](https://sierra-estates.net) | Next.js 16.4 App Router (React 19, Tailwind CSS) | 🟢 Configured |
-| **Admin Intelligence Console** | [admin.sierra-estates.net](https://admin.sierra-estates.net) | Standalone Executive HTML5/JS Dashboard (`deploy/`) | 🟢 Configured |
-| **Supabase Authoritative DB** | `gaxfqcietzoonlmatiot.supabase.co` | PostgreSQL 15, `pgvector`, Auth, Storage (15,668 units) | 🟢 Live |
+## 4. Repository layout
 
-### Local Production Daemons (PM2 Supervised)
+pnpm monorepo (`pnpm-workspace.yaml`) with Turborepo for build, lint and test.
 
-All background services are supervised locally via PM2 ([`ecosystem.config.cjs`](./ecosystem.config.cjs)) with automatic restart and health monitoring:
+```
+apps/
+  sierra-estates-realty/   Website and admin (Next.js). The only app deployed to the edge.
+  api/                     FastAPI services (ad scoring, Property Finder sync, memory)
+  agents/                  Bots: WhatsApp multi-session, scraper, Vertex agent, Telegram bot
+  automations/, whatsapp-bot/   Smaller TypeScript services
+packages/                  Shared libraries (db, shared, ui, agents, memory-engine, ...)
+workflows/                 Numbered automations 01..23, runner.js, admin bridge
+supabase/                  SQL migrations, RLS tests
+scripts/                   Operator and maintenance scripts (build, sync, checks)
+infra/                     Docker, Cloudflare, AWS, Kubernetes, n8n definitions
+deploy/                    Legacy static SPA (not the production path)
+services/openwa/           WhatsApp gateway service files
+docs/                      Architecture notes, runbooks, reports
+.github/workflows/         CI, deploy and scheduled jobs
+```
 
-| Port | Service Name | Entrypoint | Healthcheck Endpoint | Status |
-|:---:|---|---|---|:---:|
-| **`:8000`** | `sierra-fastapi-engine` | `python ./sierra_webhook.py` | `http://127.0.0.1:8000/health` | 🟢 Online |
-| **`:2785`** | `sierra-openwa-gateway` | `node ./apps/agents/whatsapp-multi-session/worker.js` | `http://127.0.0.1:2785/api/health` | 🟢 Online |
-| **`:2786`** | `sierra-workflow-runner` | `node ./workflows/runner.js` | `http://127.0.0.1:2786/health` | 🟢 Online |
-| **`:2790`** | `sierra-admin-bridge` | `node ./workflows/sierra-admin-bridge.mjs` | `http://127.0.0.1:2790/health` | 🟢 Online |
+A fuller map, including what is safe to move and what is not, is in [`docs/REPO-MAP.md`](./docs/REPO-MAP.md).
 
----
+## 5. Live vs planned
 
-## 🔒 Critical System Invariants
+| Area | Status | Notes |
+|---|---|---|
+| Public website, search, map, listing pages | Live | One Cloudflare Worker serves the main, `www` and admin hosts |
+| Price & Yield Lab on the home page | In review | Uses recorded listings only; says "too few listings" under 3 comparables |
+| Admin console | Live | Behind Cloudflare Access |
+| Supabase inventory and RLS | Live | Migrations in `supabase/migrations` |
+| Workflow runner and WhatsApp gateway | Operational | Run on an operator host. Exact host state is not tracked in git |
+| Property Finder syndication | Partial | Code and feeds exist; live publishing depends on account credentials |
+| GitHub-hosted CI | Blocked | Actions minutes are exhausted, so CI cannot gate merges until billing is restored |
+| GitHub scheduled workflows | Overlap | They duplicate the runner. Do not run both for owner outreach |
+| Docker runner migration | Planned | `infra/DOCKER-RUNNER-MIGRATION.md` |
+| Multi-agent fleet, omnichannel syndication | Planned | See `docs/MULTI_AGENT_ENGINE_ARCHITECTURE.md`, `docs/OMNICHANNEL_SOCIAL_SYNDICATION_PLAN.md` |
 
-1. **Owner Privacy Lock:** Owner and broker phone numbers are **strictly redacted** from public views (`public_properties_view`) and client-facing API responses. All public inquiries route exclusively to the agency concierge helpline (`+201092048333`).
-2. **Supabase is Authoritative:** Supabase PostgreSQL is the single source of truth for inventory, client requests, and lead states. Google Sheets are mirrors.
-3. **Canonical Phone & Unit Deduplication:** All Egyptian mobile numbers must pass through `normalizeEgyptianPhone()` into the canonical 11-digit `01xxxxxxxxx` format (`+20XXXXXXXXXX`). Units receive deterministic canonical codes (`SE-SL/SE-RNT-[AREA]-[SERIAL]`).
-4. **Rent Ceiling & AVM Guard:** Rental units enforce a maximum monthly ceiling of `400,000 EGP/month`. AVM estimates are computed algorithmically from compound benchmarks and never fabricated.
-5. **No Silent Failures:** All side effects (Google Sheets, Telegram notifications, Supabase RPC calls) report explicit boolean success and error payloads.
+## 6. Requirements
 
----
+- Node.js 20 or newer
+- pnpm 9 (`packageManager` is pinned to 9.15.4)
+- Python 3.10 or newer for `apps/api` and Python scripts
+- A Supabase project, a Cloudflare account, and the credentials listed in `.env.example`
+- Memory: a full production build of the website needs roughly 4 GB free RAM. Use `pnpm --filter sierra-estates-client-page build:low-memory` on hosts with less than 7 GB
 
-## 🛠️ Verification & Developer Quickstart
+Never commit secrets. `.env` files are ignored by git.
+
+## 7. Setup and run
 
 ```bash
-# 1. Check local daemon status
-npx pm2 status
-
-# 2. Run repository safety boundary checks
-node scripts/check-no-compiled-twins.mjs
-node scripts/check-legacy-runtime-boundary.mjs
-node scripts/check-public-env-safety.mjs
-
-# 3. Execute Vitest test suite (107 files / 1,072 tests)
-pnpm vitest run
-
-# 4. Next.js type check
-pnpm --filter sierra-estates-client-page type-check
+pnpm install
+cp .env.example .env            # fill in values locally
+pnpm dev                        # website on http://localhost:3000
 ```
 
----
+Other parts, each in its own terminal:
 
-## 📚 Core Technical Documentation
+```bash
+pip install -r requirements.txt
+python sierra_webhook.py        # FastAPI, port 8000
+node workflows/runner.js        # workflow runner, port 2786
+pnpm openwa:8lines              # WhatsApp gateway, port 2785
+npx pm2 start ecosystem.config.cjs   # all four daemons under PM2
+npx pm2 status
+```
 
-- **[Project Status, Workflow Audit & Gap Analysis (`PROJECT_STATUS_AND_GAPS.md`)](./PROJECT_STATUS_AND_GAPS.md):** Live operational status across all server workflows, Nov 20 five-gap repairs (`14-sheets-supabase-sync`, `21-usb-phone-harvester`, `02-owner-search`, `04-email-sender`, `03-owner-contact`), and remaining external credential items.
-- **[Cloudflare Migration Announcement (`docs/CLOUDFLARE_MIGRATION_ANNOUNCEMENT.md`)](./docs/CLOUDFLARE_MIGRATION_ANNOUNCEMENT.md):** Unified Cloudflare Worker (`sierra-estates`) production cutover.
-- **[Architecture Blueprint (`ARCHITECTURE.md`)](./ARCHITECTURE.md):** In-depth system design, data models, package boundaries, and sequence diagrams.
-- **[Cloudflare Setup & DNS Guide (`docs/deployment/cloudflare-setup.md`)](./docs/deployment/cloudflare-setup.md):** Step-by-step custom domain and Cloudflare Email Routing configuration.
-- **[Deployment Manual (`DEPLOYMENT.md`)](./DEPLOYMENT.md):** Release procedures, environment hygiene, and operational runbooks.
+Do not start the runner or the gateway against real owner data unless you mean to: they send real messages.
+
+## 8. Test and check
+
+```bash
+pnpm lint                       # repo boundary checks plus lint
+pnpm type-check
+pnpm test                       # package tests plus root Vitest suite
+pnpm --filter sierra-estates-client-page test
+pnpm check:public-env           # no secrets in public env vars
+pnpm check:hygiene
+pnpm test:rls                   # Supabase row-level security tests
+```
+
+## 9. Deploy
+
+Website (Cloudflare Worker `sierra-estates`), from `apps/sierra-estates-realty`:
+
+```bash
+node scripts/ensure-snapshot.mjs
+pnpm exec next build --webpack            # or: pnpm build:low-memory (app script)
+npx opennextjs-cloudflare build --skipNextBuild --minify
+npx wrangler deploy                       # needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+```
+
+The GitHub workflow `deploy-cloudflare.yml` does the same and needs manual approval. Merging to `main` does not deploy.
+
+Rollback: `wrangler versions list`, then `wrangler rollback <version-id>`, or redeploy the previous version from the Cloudflare dashboard.
+
+Database: migrations in `supabase/migrations`, applied with `pnpm deploy:schema` or the `deploy-supabase.yml` workflow.
+
+More: [`DEPLOYMENT.md`](./DEPLOYMENT.md), `docs/deployment/`.
+
+## 10. Rules the system must keep
+
+1. Owner and broker phone numbers never appear in public views or client-facing API responses. Public inquiries go to the agency contact only.
+2. Supabase is the source of truth. Sheets and feeds are mirrors.
+3. Phones go through `normalizeEgyptianPhone()`. Units get deterministic codes.
+4. Valuations and yields come from recorded listings and visible user inputs. Nothing on the site is invented. When data is too thin, the page says so.
+5. Side effects (Sheets, Telegram, Supabase calls) return explicit success or error. No silent failures.
+6. Merging never deploys. A deploy needs an explicit go-ahead.
+
+## 11. More documentation
+
+- [`ARCHITECTURE.md`](./ARCHITECTURE.md): system design and diagrams
+- [`docs/REPO-MAP.md`](./docs/REPO-MAP.md): folder-by-folder map and cleanup proposals
+- [`docs/FOUR_ENGINE_AUTOMATION_ARCHITECTURE.md`](./docs/FOUR_ENGINE_AUTOMATION_ARCHITECTURE.md): the four engines
+- [`DEPLOYMENT.md`](./DEPLOYMENT.md), [`SECURITY.md`](./SECURITY.md), [`CONTRIBUTING.md`](./CONTRIBUTING.md), [`API.md`](./API.md), [`TEST_INFRA.md`](./TEST_INFRA.md)
+- [`workflows/README.md`](./workflows/README.md): the numbered automations
+- [`infra/README.md`](./infra/README.md): Docker, Cloudflare, AWS, Kubernetes

@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 import React, { useState, useMemo, useEffect } from 'react';
 import { UnitListing, Compound, UNIT_LISTINGS, COMPOUNDS, hydrateRegistryWithLiveInventory } from './registryData';
 import { UnitComparisonModal } from './UnitComparisonModal';
@@ -55,7 +56,7 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
 
   useEffect(() => {
     let active = true;
-    fetch('/api/inventory?limit=500')
+    fetchInventoryResponse('/api/inventory')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         if (!active || !data || !Array.isArray(data.units)) return;
@@ -106,8 +107,12 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
   };
 
   // Filter units
+  const inventorySnapshot = useMemo(
+    () => ({ revision: liveSyncRevision, units: UNIT_LISTINGS.slice() }),
+    [liveSyncRevision],
+  );
   const units = useMemo(() => {
-    return UNIT_LISTINGS.filter(u => {
+    return inventorySnapshot.units.filter(u => {
       const matchCompound = currentCompoundId === 'all' || u.compoundId === currentCompoundId;
       const matchPurpose = activePurpose === 'All' 
         || (activePurpose === 'Resale' && (u.purpose === 'Resale' || u.purpose === 'Both'))
@@ -129,7 +134,7 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
       }
       return a.unitCode.localeCompare(b.unitCode);
     });
-  }, [currentCompoundId, activePurpose, searchQuery, sortBy, liveSyncRevision]);
+  }, [currentCompoundId, activePurpose, searchQuery, sortBy, inventorySnapshot]);
 
   // Aggregate statistics for formula bar and status bar
   const stats = useMemo(() => {

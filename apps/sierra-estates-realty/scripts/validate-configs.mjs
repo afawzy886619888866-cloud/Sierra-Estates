@@ -75,7 +75,7 @@ function validateJavaScript(filePath) {
 console.log('Validating config files...\n');
 
 validateJSON(path.join(root, 'tsconfig.json'));
-// Validate the unified Cloudflare Worker configuration directly.
+// The unified Cloudflare Worker is the active deployment contract.
 validateJSONC(path.join(root, 'wrangler.jsonc'));
 validateJSONC(path.join(root, '../../deploy/wrangler.jsonc'));
 validateJSON(path.join(root, '../../turbo.json'));

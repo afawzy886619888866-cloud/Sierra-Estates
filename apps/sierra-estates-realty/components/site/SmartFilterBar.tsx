@@ -11,7 +11,7 @@
  *  outside-click + Escape to close, live result count + reset supported.
  *
  *  Design language matches the site: navy glass surfaces, champagne-gold
- *  accents (#dfad3a / #e9c176), Plus Jakarta Sans via CSS vars.
+ *  accents (var(--sf-gold-2) / var(--sf-gold)), Plus Jakarta Sans via CSS vars.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -73,9 +73,9 @@ export interface SmartFilterBarProps {
 
 type ChipKey = 'purpose' | 'compound' | 'rooms' | 'budget' | 'type' | 'condition' | null;
 
-const GLASS_BG = 'rgba(7, 21, 35, 0.97)';
-const GOLD = '#dfad3a';
-const GOLD_SOFT = 'rgba(223, 173, 58, 0.16)';
+const GLASS_BG = 'var(--sf-panel)';
+const GOLD = 'var(--sf-gold-2)';
+const GOLD_SOFT = 'var(--sf-gold-a16)';
 
 export default function SmartFilterBar({
   value,
@@ -184,21 +184,21 @@ export default function SmartFilterBar({
   };
   const chipIdle: React.CSSProperties = {
     ...chipBase,
-    background: 'rgba(255, 255, 255, 0.05)',
-    color: 'rgba(255, 255, 255, 0.82)',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
+    background: 'var(--sf-fill-05)',
+    color: 'var(--sf-ink-82)',
+    border: '1px solid var(--sf-line-12)',
   };
   const chipActive: React.CSSProperties = {
     ...chipBase,
     background: GOLD_SOFT,
-    color: '#e9c176',
+    color: 'var(--sf-gold)',
     border: `1px solid ${GOLD}`,
     fontWeight: 700,
   };
   const chipOpen: React.CSSProperties = {
     ...chipBase,
-    background: 'rgba(223, 173, 58, 0.24)',
-    color: '#e9c176',
+    background: 'var(--sf-gold-a24)',
+    color: 'var(--sf-gold)',
     border: `1px solid ${GOLD}`,
     fontWeight: 700,
   };
@@ -212,12 +212,12 @@ export default function SmartFilterBar({
     background: GLASS_BG,
     backdropFilter: 'blur(18px)',
     WebkitBackdropFilter: 'blur(18px)',
-    border: '1px solid rgba(223, 173, 58, 0.32)',
+    border: '1px solid var(--sf-gold-a32)',
     borderRadius: 14,
-    boxShadow: '0 24px 48px -8px rgba(0, 0, 0, 0.55)',
+    boxShadow: '0 24px 48px -8px var(--sf-shadow)',
     zIndex: 1200,
     padding: 10,
-    color: '#ffffff',
+    color: 'var(--sf-ink)',
     fontFamily: "var(--font, 'Plus Jakarta Sans', sans-serif)",
   });
 
@@ -227,7 +227,7 @@ export default function SmartFilterBar({
     fontWeight: 800,
     textTransform: 'uppercase',
     letterSpacing: '0.1em',
-    color: '#94a3b8',
+    color: 'var(--sf-muted)',
     margin: '2px 2px 8px',
   };
 
@@ -241,7 +241,7 @@ export default function SmartFilterBar({
     borderRadius: 9,
     border: isActive ? `1px solid ${GOLD}` : '1px solid transparent',
     background: isActive ? GOLD_SOFT : 'transparent',
-    color: isActive ? '#e9c176' : 'rgba(255,255,255,0.85)',
+    color: isActive ? 'var(--sf-gold)' : 'var(--sf-ink-85)',
     fontSize: 12,
     fontWeight: isActive ? 700 : 500,
     cursor: 'pointer',
@@ -252,9 +252,9 @@ export default function SmartFilterBar({
   const roomBtn = (isActive: boolean): React.CSSProperties => ({
     padding: '7px 0',
     borderRadius: 9,
-    border: isActive ? `1px solid ${GOLD}` : '1px solid rgba(255,255,255,0.12)',
-    background: isActive ? GOLD_SOFT : 'rgba(255,255,255,0.04)',
-    color: isActive ? '#e9c176' : 'rgba(255,255,255,0.8)',
+    border: isActive ? `1px solid ${GOLD}` : '1px solid var(--sf-line-12)',
+    background: isActive ? GOLD_SOFT : 'var(--sf-fill-04)',
+    color: isActive ? 'var(--sf-gold)' : 'var(--sf-ink-80)',
     fontSize: 12.5,
     fontWeight: isActive ? 800 : 600,
     cursor: 'pointer',
@@ -298,8 +298,8 @@ export default function SmartFilterBar({
             padding: 3,
             gap: 2,
             borderRadius: 999,
-            background: 'rgba(255, 255, 255, 0.05)',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
+            background: 'var(--sf-fill-05)',
+            border: '1px solid var(--sf-line-12)',
           }}
         >
           {(['sale', 'rent'] as const).map((p) => {
@@ -315,8 +315,8 @@ export default function SmartFilterBar({
                   height: compact ? 28 : 32,
                   padding: '0 12px',
                   fontSize: compact ? 11 : 12,
-                  background: isOn ? 'linear-gradient(135deg, #c8961a, #dfad3a)' : 'transparent',
-                  color: isOn ? '#071523' : 'rgba(255,255,255,0.75)',
+                  background: isOn ? 'linear-gradient(135deg, var(--sf-gold-3), var(--sf-gold-2))' : 'transparent',
+                  color: isOn ? '#071523' : 'var(--sf-ink-75)',
                   border: 'none',
                   fontWeight: isOn ? 800 : 600,
                 }}
@@ -339,7 +339,7 @@ export default function SmartFilterBar({
             onClick={() => toggleChip('compound')}
             style={openChip === 'compound' ? chipOpen : value.compound ? chipActive : chipIdle}
           >
-            <MapPin style={{ width: 13, height: 13, color: value.compound ? '#e9c176' : 'rgba(255,255,255,0.55)', flexShrink: 0 }} />
+            <MapPin style={{ width: 13, height: 13, color: value.compound ? 'var(--sf-gold)' : 'var(--sf-ink-55)', flexShrink: 0 }} />
             <span>
               {value.compound
                 ? (activeCompound ? activeCompound.name : value.compound)
@@ -356,14 +356,14 @@ export default function SmartFilterBar({
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
-                  background: 'rgba(255,255,255,0.06)',
-                  border: '1px solid rgba(255,255,255,0.14)',
+                  background: 'var(--sf-fill-06)',
+                  border: '1px solid var(--sf-line-14)',
                   borderRadius: 9,
                   padding: '6px 10px',
                   marginBottom: 8,
                 }}
               >
-                <Search style={{ width: 13, height: 13, color: '#94a3b8', flexShrink: 0 }} />
+                <Search style={{ width: 13, height: 13, color: 'var(--sf-muted)', flexShrink: 0 }} />
                 <input
                   autoFocus
                   type="text"
@@ -374,14 +374,14 @@ export default function SmartFilterBar({
                     border: 'none',
                     outline: 'none',
                     background: 'transparent',
-                    color: '#fff',
+                    color: 'var(--sf-ink)',
                     fontSize: 12,
                     width: '100%',
                     fontFamily: 'inherit',
                   }}
                 />
                 {cpdQuery && (
-                  <button type="button" onClick={() => setCpdQuery('')} title="Clear" aria-label="Clear search" style={{ border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer', padding: 0, fontSize: 12, fontWeight: 700 }}>
+                  <button type="button" onClick={() => setCpdQuery('')} title="Clear" aria-label="Clear search" style={{ border: 'none', background: 'transparent', color: 'var(--sf-muted)', cursor: 'pointer', padding: 0, fontSize: 12, fontWeight: 700 }}>
                     ✕
                   </button>
                 )}
@@ -394,8 +394,8 @@ export default function SmartFilterBar({
               </button>
 
               {/* Quick Proximity Filter Chips: Near New Capital, Near AUC, Golden Square */}
-              <div style={{ marginBottom: 10, paddingBottom: 8, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-                <span style={{ display: 'block', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#00F0FF', marginBottom: 5 }}>
+              <div style={{ marginBottom: 10, paddingBottom: 8, borderBottom: '1px solid var(--sf-line-08)' }}>
+                <span style={{ display: 'block', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--sf-cyan)', marginBottom: 5 }}>
                   {isAr ? 'القرب والمعالم الرئيسية' : 'Proximity & Strategic Landmarks'}
                 </span>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
@@ -421,9 +421,9 @@ export default function SmartFilterBar({
                           borderRadius: 999,
                           fontSize: 10.5,
                           fontWeight: isSel ? 800 : 600,
-                          background: isSel ? 'rgba(0, 240, 255, 0.25)' : 'rgba(6, 17, 34, 0.65)',
-                          border: isSel ? '1px solid #00F0FF' : '1px solid rgba(201, 168, 76, 0.45)',
-                          color: isSel ? '#00F0FF' : '#E2E8F0',
+                          background: isSel ? 'var(--sf-cyan-a25)' : 'var(--sf-panel-2)',
+                          border: isSel ? '1px solid var(--sf-cyan)' : '1px solid var(--sf-gold-a45)',
+                          color: isSel ? 'var(--sf-cyan)' : 'var(--sf-ink-2)',
                           cursor: 'pointer',
                           transition: 'all 0.15s ease',
                         }}
@@ -451,9 +451,9 @@ export default function SmartFilterBar({
                           borderRadius: 999,
                           fontSize: 11,
                           fontWeight: isOn ? 800 : 600,
-                          border: isOn ? `1px solid ${GOLD}` : '1px solid rgba(255,255,255,0.12)',
-                          background: isOn ? GOLD_SOFT : 'rgba(255,255,255,0.05)',
-                          color: isOn ? '#e9c176' : 'rgba(255,255,255,0.75)',
+                          border: isOn ? `1px solid ${GOLD}` : '1px solid var(--sf-line-12)',
+                          background: isOn ? GOLD_SOFT : 'var(--sf-fill-05)',
+                          color: isOn ? 'var(--sf-gold)' : 'var(--sf-ink-75)',
                           cursor: 'pointer',
                         }}
                       >
@@ -468,7 +468,7 @@ export default function SmartFilterBar({
               <div style={{ maxHeight: 240, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {groupedByZone.map(([zone, items]) => (
                   <div key={zone}>
-                    <div style={{ fontSize: 9.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#64748b', margin: '6px 2px 3px' }}>
+                    <div style={{ fontSize: 9.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--sf-muted-2)', margin: '6px 2px 3px' }}>
                       {zone}
                     </div>
                     {items.map((c) => {
@@ -482,7 +482,7 @@ export default function SmartFilterBar({
                         >
                           <span>{c.name}</span>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                            {c.zone && <span style={{ fontSize: 9.5, color: '#64748b', fontWeight: 600 }}>{c.zone}</span>}
+                            {c.zone && <span style={{ fontSize: 9.5, color: 'var(--sf-muted-2)', fontWeight: 600 }}>{c.zone}</span>}
                             {isOn && <Check style={{ width: 14, height: 14 }} />}
                           </span>
                         </button>
@@ -491,7 +491,7 @@ export default function SmartFilterBar({
                   </div>
                 ))}
                 {groupedByZone.length === 0 && (
-                  <div style={{ padding: '10px 8px', fontSize: 11.5, color: '#94a3b8' }}>
+                  <div style={{ padding: '10px 8px', fontSize: 11.5, color: 'var(--sf-muted)' }}>
                     {isAr ? 'لا نتائج مطابقة' : 'No matching compounds'}
                   </div>
                 )}
@@ -500,72 +500,6 @@ export default function SmartFilterBar({
           )}
         </div>
       )}
-
-      {/* ── Rooms chip ─────────────────────────────────────────────────── */}
-      <div style={{ position: 'relative' }}>
-        <button
-          type="button"
-          id={`${idPrefix}-rooms`}
-          aria-expanded={openChip === 'rooms'}
-          aria-haspopup="listbox"
-          onClick={() => toggleChip('rooms')}
-          style={openChip === 'rooms' ? chipOpen : value.rooms ? chipActive : chipIdle}
-        >
-          <BedDouble style={{ width: 13, height: 13, color: value.rooms ? '#e9c176' : 'rgba(255,255,255,0.55)', flexShrink: 0 }} />
-          <span>{value.rooms ? `${value.rooms}+ ${isAr ? 'غرف' : 'Beds'}` : isAr ? 'الغرف' : 'Rooms'}</span>
-          {chevron(openChip === 'rooms')}
-        </button>
-        {openChip === 'rooms' && (
-          <div style={panelStyle(240)} role="listbox" aria-label={isAr ? 'عدد الغرف' : 'Rooms'}>
-            <label style={panelLabel}>{isAr ? 'عدد غرف النوم' : 'Bedrooms'}</label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-              {ROOM_OPTIONS.map((r) => {
-                const isOn = value.rooms === r.val;
-                return (
-                  <button key={r.val || 'any'} type="button" onClick={() => { patch({ rooms: r.val }); setOpenChip(null); }} style={roomBtn(isOn)}>
-                    {isAr ? r.labelAr : r.label === 'Any' ? (isAr ? 'الكل' : 'Any') : `${r.label} ${isAr ? 'غرف' : 'Beds'}`}
-                  </button>
-                );
-              })}
-            </div>
-            <div style={{ fontSize: 10, color: '#64748b', marginTop: 8, padding: '0 2px' }}>
-              {isAr ? 'استوديو = اختر النوع «استوديو»' : 'Studio units: pick “Studio” in Unit Type'}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ── Budget chip ────────────────────────────────────────────────── */}
-      <div style={{ position: 'relative' }}>
-        <button
-          type="button"
-          id={`${idPrefix}-budget`}
-          aria-expanded={openChip === 'budget'}
-          aria-haspopup="listbox"
-          onClick={() => toggleChip('budget')}
-          style={openChip === 'budget' ? chipOpen : value.budget ? chipActive : chipIdle}
-        >
-          <Wallet style={{ width: 13, height: 13, color: value.budget ? '#e9c176' : 'rgba(255,255,255,0.55)', flexShrink: 0 }} />
-          <span>{value.budget && activeBudget ? (isAr ? activeBudget.ar : activeBudget.en) : isAr ? 'الميزانية' : 'Budget'}</span>
-          {chevron(openChip === 'budget')}
-        </button>
-        {openChip === 'budget' && (
-          <div style={panelStyle(260)} role="listbox" aria-label={isAr ? 'الميزانية' : 'Budget'}>
-            <label style={panelLabel}>{value.purpose === 'rent' ? (isAr ? 'الإيجار الشهري' : 'Monthly rent budget') : isAr ? 'ميزانية الشراء' : 'Purchase budget'}</label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {ladder.map((o) => {
-                const isOn = value.budget === o.val;
-                return (
-                  <button key={o.val || 'any'} type="button" onClick={() => { patch({ budget: o.val }); setOpenChip(null); }} style={optionRow(isOn)}>
-                    <span>{isAr ? o.ar : o.en}</span>
-                    {isOn && <Check style={{ width: 14, height: 14 }} />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
 
       {/* ── Unit type chip ─────────────────────────────────────────────── */}
       <div style={{ position: 'relative' }}>
@@ -577,7 +511,7 @@ export default function SmartFilterBar({
           onClick={() => toggleChip('type')}
           style={openChip === 'type' ? chipOpen : value.unitType ? chipActive : chipIdle}
         >
-          <Building2 style={{ width: 13, height: 13, color: value.unitType ? '#e9c176' : 'rgba(255,255,255,0.55)', flexShrink: 0 }} />
+          <Building2 style={{ width: 13, height: 13, color: value.unitType ? 'var(--sf-gold)' : 'var(--sf-ink-55)', flexShrink: 0 }} />
           <span>{value.unitType && activeType ? (isAr ? activeType.ar : activeType.en) : isAr ? 'النوع' : 'Unit Type'}</span>
           {chevron(openChip === 'type')}
         </button>
@@ -599,6 +533,72 @@ export default function SmartFilterBar({
         )}
       </div>
 
+      {/* ── Rooms chip ─────────────────────────────────────────────────── */}
+      <div style={{ position: 'relative' }}>
+        <button
+          type="button"
+          id={`${idPrefix}-rooms`}
+          aria-expanded={openChip === 'rooms'}
+          aria-haspopup="listbox"
+          onClick={() => toggleChip('rooms')}
+          style={openChip === 'rooms' ? chipOpen : value.rooms ? chipActive : chipIdle}
+        >
+          <BedDouble style={{ width: 13, height: 13, color: value.rooms ? 'var(--sf-gold)' : 'var(--sf-ink-55)', flexShrink: 0 }} />
+          <span>{value.rooms ? `${value.rooms}+ ${isAr ? 'غرف' : 'Beds'}` : isAr ? 'الغرف' : 'Rooms'}</span>
+          {chevron(openChip === 'rooms')}
+        </button>
+        {openChip === 'rooms' && (
+          <div style={panelStyle(240)} role="listbox" aria-label={isAr ? 'عدد الغرف' : 'Rooms'}>
+            <label style={panelLabel}>{isAr ? 'عدد غرف النوم' : 'Bedrooms'}</label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+              {ROOM_OPTIONS.map((r) => {
+                const isOn = value.rooms === r.val;
+                return (
+                  <button key={r.val || 'any'} type="button" onClick={() => { patch({ rooms: r.val }); setOpenChip(null); }} style={roomBtn(isOn)}>
+                    {isAr ? r.labelAr : r.label === 'Any' ? (isAr ? 'الكل' : 'Any') : `${r.label} ${isAr ? 'غرف' : 'Beds'}`}
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{ fontSize: 10, color: 'var(--sf-muted-2)', marginTop: 8, padding: '0 2px' }}>
+              {isAr ? 'استوديو = اختر النوع «استوديو»' : 'Studio units: pick “Studio” in Unit Type'}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── Budget chip ────────────────────────────────────────────────── */}
+      <div style={{ position: 'relative' }}>
+        <button
+          type="button"
+          id={`${idPrefix}-budget`}
+          aria-expanded={openChip === 'budget'}
+          aria-haspopup="listbox"
+          onClick={() => toggleChip('budget')}
+          style={openChip === 'budget' ? chipOpen : value.budget ? chipActive : chipIdle}
+        >
+          <Wallet style={{ width: 13, height: 13, color: value.budget ? 'var(--sf-gold)' : 'var(--sf-ink-55)', flexShrink: 0 }} />
+          <span>{value.budget && activeBudget ? (isAr ? activeBudget.ar : activeBudget.en) : isAr ? 'الميزانية' : 'Budget'}</span>
+          {chevron(openChip === 'budget')}
+        </button>
+        {openChip === 'budget' && (
+          <div style={panelStyle(260)} role="listbox" aria-label={isAr ? 'الميزانية' : 'Budget'}>
+            <label style={panelLabel}>{value.purpose === 'rent' ? (isAr ? 'الإيجار الشهري' : 'Monthly rent budget') : isAr ? 'ميزانية الشراء' : 'Purchase budget'}</label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              {ladder.map((o) => {
+                const isOn = value.budget === o.val;
+                return (
+                  <button key={o.val || 'any'} type="button" onClick={() => { patch({ budget: o.val }); setOpenChip(null); }} style={optionRow(isOn)}>
+                    <span>{isAr ? o.ar : o.en}</span>
+                    {isOn && <Check style={{ width: 14, height: 14 }} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* ── Condition chip ─────────────────────────────────────────────── */}
       {showCondition && (
         <div style={{ position: 'relative' }}>
@@ -610,7 +610,7 @@ export default function SmartFilterBar({
             onClick={() => toggleChip('condition')}
             style={openChip === 'condition' ? chipOpen : value.condition ? chipActive : chipIdle}
           >
-            <Paintbrush style={{ width: 13, height: 13, color: value.condition ? '#e9c176' : 'rgba(255,255,255,0.55)', flexShrink: 0 }} />
+            <Paintbrush style={{ width: 13, height: 13, color: value.condition ? 'var(--sf-gold)' : 'var(--sf-ink-55)', flexShrink: 0 }} />
             <span>{value.condition && activeCondition ? (isAr ? activeCondition.ar : activeCondition.en) : isAr ? 'التشطيب' : 'Condition'}</span>
             {chevron(openChip === 'condition')}
           </button>
@@ -643,9 +643,9 @@ export default function SmartFilterBar({
                               fontWeight: 800,
                               padding: '1px 6px',
                               borderRadius: 999,
-                              background: count > 0 ? 'rgba(201, 148, 54, 0.16)' : 'rgba(255,255,255,0.06)',
-                              border: `1px solid ${count > 0 ? 'rgba(201, 148, 54, 0.35)' : 'rgba(255,255,255,0.12)'}`,
-                              color: count > 0 ? '#e9c176' : 'rgba(255,255,255,0.4)',
+                              background: count > 0 ? 'var(--sf-gold-a16b)' : 'var(--sf-fill-06)',
+                              border: `1px solid ${count > 0 ? 'var(--sf-gold-a35)' : 'var(--sf-line-12)'}`,
+                              color: count > 0 ? 'var(--sf-gold)' : 'var(--sf-ink-40)',
                             }}
                           >
                             {count}
@@ -673,9 +673,9 @@ export default function SmartFilterBar({
                 gap: 5,
                 padding: compact ? '3px 9px' : '5px 12px',
                 borderRadius: 999,
-                background: 'rgba(201, 148, 54, 0.12)',
-                border: '1px solid rgba(201, 148, 54, 0.3)',
-                color: '#e9c176',
+                background: 'var(--sf-gold-a12)',
+                border: '1px solid var(--sf-gold-a30)',
+                color: 'var(--sf-gold)',
                 fontSize: compact ? 10.5 : 11.5,
                 fontWeight: 700,
                 whiteSpace: 'nowrap',
@@ -694,9 +694,9 @@ export default function SmartFilterBar({
                 gap: 4,
                 padding: compact ? '3px 8px' : '5px 10px',
                 borderRadius: 999,
-                background: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
-                color: 'rgba(255, 255, 255, 0.75)',
+                background: 'var(--sf-fill-06)',
+                border: '1px solid var(--sf-line-15)',
+                color: 'var(--sf-ink-75)',
                 fontSize: compact ? 10.5 : 11,
                 fontWeight: 700,
                 cursor: 'pointer',

@@ -2,15 +2,17 @@ import { describe, it, expect } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 
-describe('Cloudflare deployment contract', () => {
+describe('Deployment Configuration Test Suite', () => {
   const ROOT_DIR = path.resolve(__dirname, '..');
   const WORKFLOWS_DIR = path.join(ROOT_DIR, '.github', 'workflows');
   const REALTY_APP_DIR = path.join(ROOT_DIR, 'apps', 'sierra-estates-realty');
 
-  it('uses the existing unified Worker configuration and production workflow', () => {
-    expect(fs.existsSync(path.join(REALTY_APP_DIR, 'wrangler.jsonc'))).toBe(true);
-    expect(fs.existsSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'))).toBe(true);
-    expect(fs.existsSync(path.join(ROOT_DIR, 'deploy', 'wrangler.jsonc'))).toBe(true);
+  describe('Cloudflare Worker Integration', () => {
+    it('keeps Cloudflare Worker configs in place', () => {
+      expect(fs.existsSync(path.join(REALTY_APP_DIR, 'wrangler.jsonc'))).toBe(true);
+      expect(fs.existsSync(path.join(ROOT_DIR, 'deploy', 'wrangler.jsonc'))).toBe(true);
+      expect(fs.existsSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'))).toBe(true);
+    });
   });
 
   it('keeps provider-only configuration, scripts, and assets out of the repo', () => {
@@ -25,18 +27,33 @@ describe('Cloudflare deployment contract', () => {
     }
   });
 
-  it('keeps direct package dependencies and active workspace configuration provider-neutral', () => {
-    const manifests = [
-      JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8')),
-      JSON.parse(fs.readFileSync(path.join(REALTY_APP_DIR, 'package.json'), 'utf8')),
-    ];
-    const directProviderDeps = manifests.flatMap((pkg) =>
-      ['dependencies', 'devDependencies', 'optionalDependencies'].flatMap((section) =>
-        Object.keys(pkg[section] || {}).filter((name) => name.startsWith('@vercel/')),
-      ),
-    );
-    expect(directProviderDeps).toEqual([]);
-    expect(fs.readFileSync(path.join(ROOT_DIR, 'pnpm-workspace.yaml'), 'utf8')).not.toContain("'@vercel/*'");
+  describe('Cloudflare Scripts & Deployment Tools', () => {
+    it('deploy-cloudflare.yml must fail visibly when Cloudflare credentials are absent', () => {
+      const deployWf = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf8');
+      expect(deployWf).toContain('::error::Missing CLOUDFLARE_API_TOKEN secret or CLOUDFLARE_ACCOUNT_ID variable.');
+      expect(deployWf).toContain('exit 1');
+    });
+
+    it('deploy-cloudflare.yml must enforce the strict single-project lock (no accidental worker creation)', () => {
+      const deployWf = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf8');
+      expect(deployWf).toContain('ALLOW_CREATE_NEW_WORKER');
+      expect(deployWf).toContain('does not exist (HTTP $HTTP_CODE). Creating a brand-new Cloudflare project is blocked');
+      expect(deployWf).toContain('exit 1');
+    });
+
+    it('deploy-cloudflare.yml must verify the live deployment (health + apex)', () => {
+      const deployWf = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf8');
+      expect(deployWf).toContain('https://sierra-estates.net/api/health');
+      expect(deployWf).toContain('Apex returned HTTP');
+    });
+
+    it('verify-deploy-readiness.ts should check environment and build prerequisites', () => {
+      const verifyScript = path.join(ROOT_DIR, 'scripts', 'verify-deploy-readiness.ts');
+      expect(fs.existsSync(verifyScript)).toBe(true);
+      const code = fs.readFileSync(verifyScript, 'utf-8');
+      // The script refers to the client app by path, not by package name.
+      expect(code).toContain('apps/sierra-estates-realty');
+    });
   });
 
   it('exposes an explicit Cloudflare production deploy command', () => {

@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { ArrowRight, MapPin, Phone, Mail } from 'lucide-react';
 import { Facebook, Instagram, Linkedin, Twitter } from './SocialIcons';
 import { useSite } from '@/lib/site/SiteContext';
-import { SIERRA_ADD_LISTING_URL, SIERRA_RECRUITMENT_URL } from '@/lib/site/external-links';
 
 export default function SiteFooter() {
   const { t, lang } = useSite();
@@ -22,7 +21,7 @@ export default function SiteFooter() {
             <Link href="/" className="brand">
               <span className="mark logo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/assets/logo-shield.png" alt="Sierra Estates" />
+                <img src="/assets/sierra-shield-v2.png" alt="Sierra Estates" />
               </span>
               <span>
                 <b style={{ letterSpacing: '0.04em' }}>{isAr ? 'سييرا إيستيتس' : 'Sierra Estates'}</b>

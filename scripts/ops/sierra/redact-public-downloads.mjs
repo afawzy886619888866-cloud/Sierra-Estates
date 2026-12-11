@@ -4,7 +4,7 @@
  *
  * Section D containment (execution order 2026-10-27): the git-tracked
  * assets under apps/sierra-estates-realty/public/downloads/ are served
- * STATICALLY by Vercel at /downloads/* with no authentication — any owner
+ * As static assets at /downloads/* with no authentication — any owner
  * phone / owner name / direct WhatsApp link inside them is a direct public
  * PII leak that bypasses the (already fixed) authenticated download route
  * and the publication gate entirely.

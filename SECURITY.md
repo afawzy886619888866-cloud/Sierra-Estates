@@ -1,10 +1,10 @@
 # Security posture
 
-This repository is actively aligned around the Vercel + Supabase runtime model. Firebase-era instructions are legacy and should be treated as historical context, not as the current security contract.
+This repository is actively aligned around the Cloudflare Workers + Supabase runtime model. Firebase- and Vercel-era instructions are legacy and should be treated as historical context, not as the current security contract.
 
 ## Current authoritative stack
 
-- Vercel hosts the public and admin web surfaces
+- Cloudflare Workers host the public and admin web surfaces
 - Supabase is the canonical backend for database, auth, storage, and vector/search state
 - Workflows and crawlers run in worker services outside the Next.js request lifecycle
 - Service-role credentials remain server-only; public keys stay public-only
@@ -19,7 +19,7 @@ This repository is actively aligned around the Vercel + Supabase runtime model. 
 
 ## Active security checklist
 
-- Keep env values in Vercel / Supabase / GitHub environment settings, not inside source control.
+- Keep env values in Cloudflare / Supabase / GitHub environment settings, not inside source control.
 - Validate the public env contract with `pnpm check:public-env`.
 - Validate the canonical backend contract with `pnpm check:backend`.
 - Validate deployment readiness with `pnpm deploy:check`.

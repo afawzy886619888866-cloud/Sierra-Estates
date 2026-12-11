@@ -17,6 +17,7 @@ export const LANG: Record<string, Record<string, string>> = {
     access_approvals:'Access Approvals',
     listings:'Listings Hub', curator:'The Curator', scribe:'The Scribe',
     closer:'Stage-9 Closer', reports:'Reports', intelligence:'Fleet Intelligence', settings:'System Config',
+    commission_report:'Commission & Owners',
     main:'Main', operations:'Operations', analytics:'Analytics', system:'System',
     collapse:'Collapse', livesite:'Live Site', theme:'Theme', lang:'Language',
     addLead:'+ Add Lead', exportCSV:'Export CSV', importCSV:'Import CSV',
@@ -56,6 +57,7 @@ export const LANG: Record<string, Record<string, string>> = {
     access_approvals:'طلبات الوصول',
     listings:'قاعدة العقارات', curator:'المنظم · Curate', scribe:'الكاتب · Scribe',
     closer:'المغلق · المرحلة 9', reports:'التقارير التحليلية', intelligence:'ذكاء أسطول الوكلاء', settings:'الإعدادات',
+    commission_report:'تقرير العمولات والملاك',
     memory_brain:'الذاكرة المركزية وDeepSeek',
     main:'رئيسي', operations:'العمليات', analytics:'التحليلات', system:'النظام',
     collapse:'طي القائمة', livesite:'الموقع المباشر', theme:'المظهر', lang:'اللغة',
@@ -114,7 +116,7 @@ export const AGENTS_DATA = (T: TranslationFn) => [
   {name:'The Curator',desc:T('lang')==='ar'?'إدارة المخزون S3-S5 — تسعير وتقييم':'S3-S5 inventory management — deduplication, quality scoring & AVM pricing.',emoji:'🎨',color:'#E9C176',status:'Online',load:68,tasks:3102},
   {name:'The Scribe',desc:T('lang')==='ar'?'خط استيعاب S1-S2 — يحلل بيانات القوائم الخام':'S1-S2 ingestion — parses raw listing data & normalizes to Sierra schema.',emoji:'✍️',color:'#E63946',status:'Idle',load:45,tasks:4821},
   {name:'Market Insights',desc:T('lang')==='ar'?'تحليلات سيولة السوق وعوائد الاستثمار':'DeepSeek AVM market liquidity, investor briefs and compound rental yields.',emoji:'📈',color:'#10B981',status:'Online',load:58,tasks:1850},
-  {name:'Sierra Ops',desc:T('lang')==='ar'?'عمليات النشر والبنية التحتية والمراقبة':'CI/CD pipeline, Vercel deployments, Sentry logs and fleet self-healing.',emoji:'🚀',color:'#6366F1',status:'Ready',load:30,tasks:980},
+  {name:'Sierra Ops',desc:T('lang')==='ar'?'عمليات النشر والبنية التحتية والمراقبة':'CI/CD pipeline, Cloudflare deployments, Sentry logs and fleet self-healing.',emoji:'🚀',color:'#6366F1',status:'Ready',load:30,tasks:980},
 ];
 
 export const WORKFLOWS_DATA = [
@@ -151,6 +153,8 @@ export interface NavItem {
   section: string;
   badge?: string;
   badgeCls?: string;
+  /** When set, the entry is a real page: the sidebar links to it instead of switching tabs. */
+  href?: string;
 }
 
 export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
@@ -204,6 +208,17 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
       badge: 'Live',
       badgeCls: 'nb-green',
+    },
+    // 3c. Commission & owners — the read-only report page at
+    // /admin/reports/commission. It is a real route, not a console tab, so the
+    // sidebar links to it (NavItem.href). Gated by
+    // NAV_REQUIRED_PERMISSIONS.commission_report = ['leads:read:all'].
+    {
+      id: 'commission_report',
+      href: '/admin/reports/commission',
+      label: T('commission_report'),
+      icon: '📊',
+      section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
     },
     // 4. WhatsApp Command & Outreach (Multi-Host Runner, 24h Scheduler, Chat Harvester)
     {

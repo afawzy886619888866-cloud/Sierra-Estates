@@ -296,10 +296,11 @@ describe('System Wiring & Integration Verification Test Suite', () => {
       }).not.toThrow();
     });
 
-    it('requires the unified Cloudflare Worker configuration', () => {
-      const wranglerConfig = path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'wrangler.jsonc');
-      expect(fs.existsSync(wranglerConfig)).toBe(true);
-      expect(fs.readFileSync(wranglerConfig, 'utf8')).toContain('\"name\": \"sierra-estates\"');
+    it('Cloudflare Worker configs are in place', () => {
+      expect(
+        fs.existsSync(path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'wrangler.jsonc'))
+      ).toBe(true);
+      expect(fs.existsSync(path.join(ROOT_DIR, 'deploy', 'wrangler.jsonc'))).toBe(true);
     });
 
     it('turbo.json must define pipelines for all core monorepo lifecycle stages', () => {

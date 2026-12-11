@@ -8,7 +8,6 @@
 import { NEW_CAIRO_COMPOUNDS, type CompoundLocation } from '@/components/Maps/compounds-data';
 import type { MapUnitPin } from '@/components/Maps/LiveMap';
 import { hasPendingPhoto } from '@/lib/inventory/normalize';
-import { logger } from '@/lib/logger';
 
 export interface GisAuditResult {
   code: string;
@@ -183,6 +182,9 @@ export class MapCommanderAgent {
     }
 
     // Sort by priority (high first)
-    return targets.sort((a, b) => (a.priority === 'high' ? -1 : 1));
+    return targets.sort((a, b) => {
+      if (a.priority === b.priority) return 0;
+      return a.priority === 'high' ? -1 : 1;
+    });
   }
 }

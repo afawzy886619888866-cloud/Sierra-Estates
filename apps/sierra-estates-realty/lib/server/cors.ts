@@ -1,7 +1,7 @@
 /**
  * CORS allowlist for the Sierra Estates API.
  *
- * The Sierra Estates frontend lives in its own repo / Vercel project and
+ * The Sierra Estates frontend lives in the Cloudflare-hosted application and
  * consumes these `/api` routes cross-origin. Because requests are made with
  * credentials (Firebase ID tokens, cookies), the spec forbids a wildcard
  * `*` origin — the allowed origin must be explicit and reflected back. We

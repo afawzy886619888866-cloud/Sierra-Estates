@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { verifyBearerSecret } from '@/lib/server/agent-bearer';
 import { routeChatCompletion, type RouteResult } from '@/lib/llm/agent-router';
 import { soulContext, soulRemember } from '@/lib/memory/broker-soul';
+import { getNlpPlaybookContext } from '@/lib/services/NlpMemoryService';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -118,8 +119,10 @@ export async function POST(req: NextRequest) {
     } catch (err) {
         logger.warn('[openclaw-gateway] soul recall skipped:', (err as Error).message);
     }
-    const routedMessages = memoryBlock
-        ? [...messages, { role: 'system' as const, content: memoryBlock }]
+    const nlpBlock = getNlpPlaybookContext(lastUser, 3);
+    const systemInjections = [memoryBlock, nlpBlock].filter(Boolean).join('\n\n');
+    const routedMessages = systemInjections
+        ? [...messages, { role: 'system' as const, content: systemInjections }]
         : messages;
 
     // 2) Wise routing through the free-provider fleet.

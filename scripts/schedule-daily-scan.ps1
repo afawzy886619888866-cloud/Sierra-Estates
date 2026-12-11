@@ -5,7 +5,7 @@ param(
 )
 
 $TaskName = "SierraEstates_DailyInventoryScan"
-$RootDir = "h:\last\Main\SE-Vercel-deploy-main"
+$RootDir = Split-Path -Parent $PSScriptRoot
 $PythonScript = "$RootDir\scripts\scan-and-merge-inventory.py"
 $OpenClawScript = "$RootDir\scripts\openclaw-daily-scanner.ts"
 $PythonExe = (Get-Command python).Source

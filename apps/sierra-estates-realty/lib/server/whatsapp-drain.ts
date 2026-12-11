@@ -1,6 +1,8 @@
 import 'server-only';
 import { listRecords, updateRecord } from '@sierra-estates/db';
-import { sendWhatsApp, getConfiguredWhatsAppProvider, getTwilioStatusCallbackUrl } from '@/lib/server/twilio-client';
+import { recordActivity } from '@/lib/server/activity-journal';
+import { sendWhatsApp, sendViaOpenwaGateway, sendMediaViaOpenwaGateway, getConfiguredWhatsAppProvider, getTwilioStatusCallbackUrl } from '@/lib/server/twilio-client';
+import { chooseSessions, isClientPurpose } from '@/lib/server/client-line-guard';
 import {
   getOutreachConfig,
   isWithinOperatingHours,
@@ -14,6 +16,11 @@ import {
   withCairoPlazaNotice,
 } from '@/lib/server/cairo-plaza-notice';
 import { logger } from '@/lib/logger';
+import { gateOutbound } from '@/lib/whatsapp/opt-out';
+import {
+  buildWhatsAppApprovalSnapshot,
+  hasCurrentWhatsAppApproval,
+} from '@/lib/server/whatsapp-approval';
 
 /**
  * Purposes that are business-to-business (owner-side) threads. Per the
@@ -57,18 +64,21 @@ export function enforceOutreachNotice(
  * triggers so the queue can never become orphaned:
  *
  *   1. /api/cron/whatsapp-dispatch  (manual / external schedulers)
- *   2. /api/cron/sync-leads         (the daily Vercel cron piggybacks the drain
- *      right after importing fresh PF leads — Hobby caps Vercel crons at 2 per
- *      project and both slots are taken, and the GitHub Actions schedules are
- *      disabled by the account spending limit, so this piggyback is what keeps
- *      the queue draining every day inside the outreach window).
+ *   2. /api/cron/sync-leads         (GitHub Actions or an external scheduler
+ *      piggybacks the drain right after importing fresh PF leads).
  *
  * Sends are subject to the operating-hours window (12:00–20:00 Africa/Cairo by
  * default) and per-sender quota; anything that does not fit in this run stays
  * 'queued' and rolls into the next trigger.
+ *
+ * Bounded at 20 (was 80): every row costs 2-4 Supabase REST subrequests and
+ * the Workers free plan caps an invocation at 50 — see isSubrequestLimitError.
+ * 20 rows ≈ 40-50 subrequests, which is the deepest a free-plan invocation
+ * can drain; Workers Paid drains the same batch trivially and hourly runs
+ * keep the throughput (gateway caps already send ≤20/hour).
  */
 
-export const MAX_PER_RUN = 80;
+export const MAX_PER_RUN = 20;
 
 /**
  * Gateway-mode rate caps (WHATSAPP_PROVIDER=openwa). The gateway historically
@@ -102,9 +112,29 @@ export interface WhatsAppDrainSummary {
   processed: number;
   sent: number;
   failed: number;
+  skippedOptOut: number;
+  skippedApproval: number;
   skippedQuota: number;
   deferredScheduled: number;
+  /** Set when the run stopped early to stay inside the invocation's subrequest budget. */
+  aborted?: 'subrequest-limit';
   timestamp: string;
+}
+
+/**
+ * Cloudflare Workers caps the subrequests (fetch calls) a single invocation
+ * may make: 50 on the Free plan, 1000 on Workers Paid. Every queue row costs
+ * 2-4 Supabase REST calls (claim + status flips), so an unbounded drain
+ * against a large backlog dies mid-flight with "Too many subrequests" — the
+ * whole route answers 500, the dispatch records a failure, and NOTHING is
+ * drained (observed live 2026-12-04: the 5134-message backlog could never
+ * drain on the free plan for exactly this reason). The drain therefore runs
+ * in a bounded batch and STOPS CLEANLY at the limit, returning the partial
+ * summary instead of throwing. On Workers Paid the same code simply drains
+ * deeper per run.
+ */
+function isSubrequestLimitError(err: unknown): boolean {
+  return err instanceof Error && err.message.includes('Too many subrequests');
 }
 
 export const STALE_SENDING_TIMEOUT_MS = 10 * 60 * 1000;
@@ -121,7 +151,10 @@ export async function recoverStaleSendingJobs(staleTimeoutMs = STALE_SENDING_TIM
         { column: 'status', value: 'sending' },
         { column: 'updatedAt', op: 'lte', value: staleThresholdIso },
       ],
-      limit: 50,
+      // Subrequest budget: each recovery is one REST update, and the drain
+      // shares the same invocation budget as everything below it. 10 keeps
+      // the pre-drain recovery pass comfortably inside the free-plan cap.
+      limit: 10,
     });
 
     let recovered = 0;
@@ -149,6 +182,72 @@ export async function recoverStaleSendingJobs(staleTimeoutMs = STALE_SENDING_TIM
   }
 }
 
+/**
+ * Queued/pending jobs that were due this long ago and still have not been
+ * dispatched are dead weight: a viewing reminder or a follow-up from a month
+ * back is stale the moment its moment has passed. The daily maintenance cron
+ * flips them to 'expired' so the backlog number reflects messages that still
+ * mean something, and the threshold alert (limit 250) can breathe again.
+ *
+ * Age is measured from scheduledFor (which the schema defaults to NOW() at
+ * enqueue time), so a job deliberately scheduled for a future date is never
+ * touched — only due-long-ago rows are. Bounded per pass: a first run against
+ * a big legacy backlog expires EXPIRY_BATCH_LIMIT rows and the next daily
+ * pass continues until the backlog is honest.
+ */
+export const STALE_QUEUED_JOB_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Rows flipped per pass — keeps the maintenance cron inside its request budget. */
+export const EXPIRY_BATCH_LIMIT = 500;
+
+export async function expireStaleQueuedJobs(
+  expiryMs: number = STALE_QUEUED_JOB_EXPIRY_MS,
+): Promise<number> {
+  const cutoffIso = new Date(Date.now() - expiryMs).toISOString();
+  // Declared outside the try so a mid-pass failure still reports the rows
+  // that DID flip (honest partial counts, never all-or-nothing).
+  let expired = 0;
+  try {
+    const overdue = await listRecords<Record<string, any>>('whatsapp_queue', {
+      where: [
+        { column: 'status', op: 'in', value: ['queued', 'pending'] },
+        { column: 'scheduledFor', op: 'lt', value: cutoffIso },
+      ],
+      orderBy: { column: 'scheduledFor', ascending: true },
+      limit: EXPIRY_BATCH_LIMIT,
+    });
+    if (overdue.length === 0) return 0;
+
+    for (const job of overdue) {
+      try {
+        await updateRecord('whatsapp_queue', job.id, {
+          status: 'expired',
+          errorMessage: `expired by maintenance: due ${cutoffIso} never dispatched within ${Math.round(expiryMs / 86_400_000)}d`,
+          updatedAt: new Date().toISOString(),
+        });
+        expired++;
+      } catch (rowErr) {
+        // Subrequest budget exhausted (Workers free plan: 50 REST calls per
+        // invocation): keep the partial pass — the next daily run continues
+        // from wherever this one stopped. Plan-adaptive by construction:
+        // free expires ~40/pass, Workers Paid the full batch.
+        if (isSubrequestLimitError(rowErr)) {
+          logger.warn(
+            `[whatsapp-drain] expiry pass stopped early at ${expired}/${overdue.length} rows (subrequest limit) — continues next daily pass`,
+          );
+          break;
+        }
+        throw rowErr;
+      }
+    }
+    logger.info(`[whatsapp-drain] expired ${expired} stale queued job(s) older than ${Math.round(expiryMs / 86_400_000)}d`);
+    return expired;
+  } catch (err: any) {
+    logger.warn(`[whatsapp-drain] Failed to expire stale queued jobs (after ${expired} row(s) flipped):`, err?.message);
+    return expired;
+  }
+}
+
 export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
   // Automatically recover stale in-flight claims before processing new queue items
   await recoverStaleSendingJobs();
@@ -162,6 +261,8 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
       processed: 0,
       sent: 0,
       failed: 0,
+      skippedOptOut: 0,
+      skippedApproval: 0,
       skippedQuota: 0,
       deferredScheduled: 0,
       timestamp: new Date().toISOString(),
@@ -202,6 +303,8 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
         processed: 0,
         sent: 0,
         failed: 0,
+        skippedOptOut: 0,
+        skippedApproval: 0,
         skippedQuota: 1,
         deferredScheduled: 0,
         timestamp: new Date().toISOString(),
@@ -220,8 +323,11 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
 
   let sent = 0;
   let failed = 0;
+  let skippedOptOut = 0;
+  let skippedApproval = 0;
   let skippedQuota = 0;
   let deferredScheduled = 0;
+  let aborted: 'subrequest-limit' | undefined;
   const nowMs = Date.now();
 
   for (const job of queued) {
@@ -237,41 +343,98 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
       }
     }
 
+    const campaignName: string | undefined =
+      job.templateParams?.campaignName ?? job.metadata?.campaignName ?? undefined;
+    const outboundBody = enforceOutreachNotice(job.purpose, job.messageBody, campaignName);
+
+    const gate = await gateOutbound(String(job.recipientPhone ?? ''));
+    if (!gate.allowed) {
+      if (gate.reason === 'blocked_opt_out' || gate.reason === 'invalid_phone') {
+        await updateRecord('whatsapp_queue', job.id, {
+          status: 'failed',
+          errorMessage: gate.reason,
+          updatedAt: new Date().toISOString(),
+        });
+        if (gate.reason === 'blocked_opt_out') skippedOptOut++;
+        else failed++;
+        continue;
+      }
+      throw new Error(gate.reason ?? 'opt_out_check_unavailable');
+    }
+
+    const approvalSnapshot = buildWhatsAppApprovalSnapshot(job, outboundBody);
+    if (!approvalSnapshot || !(await hasCurrentWhatsAppApproval(job, approvalSnapshot))) {
+      await updateRecord('whatsapp_queue', job.id, {
+        status: 'pending',
+        errorMessage: approvalSnapshot ? 'approval_required_or_payload_changed' : 'approval_requires_text_message',
+        updatedAt: new Date().toISOString(),
+      });
+      skippedApproval++;
+      continue;
+    }
+
     let claim: ClaimedNumber | null = null;
     if (!gatewayMode) {
       claim = await claimEligibleNumber(config);
       if (!claim) {
         // No sender has remaining quota this window — leave the rest queued.
-        skippedQuota = queued.length - sent - failed;
+        skippedQuota = queued.length - sent - failed - skippedOptOut - skippedApproval;
         break;
       }
     }
-    await updateRecord('whatsapp_queue', job.id, {
-      status: 'sending',
-      ...(claim ? { assignedNumberId: claim.id } : {}),
-      updatedAt: new Date().toISOString(),
-    });
+    // Pre-send claim flip. A subrequest-limit failure here means the
+    // invocation's REST budget is exhausted: stop CLEANLY (partial summary,
+    // honest `aborted` flag) rather than throwing 500 and draining nothing.
+    try {
+      await updateRecord('whatsapp_queue', job.id, {
+        status: 'sending',
+        ...(claim ? { assignedNumberId: claim.id } : {}),
+        updatedAt: new Date().toISOString(),
+      });
+    } catch (claimErr) {
+      if (isSubrequestLimitError(claimErr)) {
+        aborted = 'subrequest-limit';
+        break;
+      }
+      throw claimErr;
+    }
 
     try {
       // Disclaimer choke point — see enforceOutreachNotice above. Campaign name
       // (when the job was enqueued through /api/admin/whatsapp/schedule) rides
       // in templateParams/metadata; it participates in the mention evidence.
-      const campaignName: string | undefined =
-        job.templateParams?.campaignName ?? job.metadata?.campaignName ?? undefined;
-      const outboundBody = enforceOutreachNotice(job.purpose, job.messageBody, campaignName);
+      // Client-line guard: client-* purposes go out ONLY from
+      // WHATSAPP_CLIENT_SESSION; every other purpose is kept off that line.
+      const configuredPool = (config as unknown as Record<string, unknown>).gatewaySessions as string[] | undefined;
+      const choice = gatewayMode ? chooseSessions(job.purpose, configuredPool) : { sessions: undefined };
+      if (choice.error) throw new Error(choice.error);
 
-      const result = await sendWhatsApp(
-        gatewayMode ? '' : claim!.e164Phone,
-        job.recipientPhone,
-        outboundBody,
-        statusCallback,
-        // 4-line pool: system_config whatsapp_outreach.gatewaySessions (names
-        // or UUIDs). Undefined/empty ⇒ the gateway client keeps today's
-        // single-session behavior — the pool is fully config-driven.
-        gatewayMode
-          ? { gatewaySessions: (config as unknown as Record<string, unknown>).gatewaySessions as string[] | undefined }
-          : undefined,
-      );
+      const isMedia = job.messageType === 'image' && job.mediaUrl;
+      if (isMedia && !(gatewayMode && choice.sessions?.length === 1 && isClientPurpose(job.purpose))) {
+        throw new Error('media_only_supported_on_the_client_line');
+      }
+      const result = isMedia
+        ? await (async () => {
+            const g = await sendMediaViaOpenwaGateway(job.recipientPhone, String(job.mediaUrl), String(job.messageBody ?? ''), choice.sessions![0]);
+            if (!g.ok) throw new Error(g.error || 'media send failed');
+            return { sid: g.sid as string, provider: 'openwa', session: g.session };
+          })()
+        : isClientPurpose(job.purpose)
+        ? await (async () => {
+            // Client messages never degrade to Twilio/simulated: that would
+            // send from a different number than the approved client line.
+            if (!gatewayMode) throw new Error('client_messages_require_openwa_gateway_mode');
+            const g = await sendViaOpenwaGateway(job.recipientPhone, outboundBody, choice.sessions);
+            if (!g.ok) throw new Error(g.error || 'client line send failed');
+            return { sid: g.sid as string, provider: 'openwa', session: g.session };
+          })()
+        : await sendWhatsApp(
+            gatewayMode ? '' : claim!.e164Phone,
+            job.recipientPhone,
+            outboundBody,
+            statusCallback,
+            gatewayMode ? { gatewaySessions: choice.sessions } : undefined,
+          );
       await updateRecord('whatsapp_queue', job.id, {
         status: 'sent',
         twilioMessageSid: result.sid,
@@ -287,25 +450,81 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
         },
         updatedAt: new Date().toISOString(),
       });
+      // Journal every real dispatch: this is the row that makes "who was
+      // contacted, when, on which line" answerable later.
+      await recordActivity({
+        kind: 'send',
+        channel: 'whatsapp',
+        actor: 'queue-drain',
+        entity: 'whatsapp_queue',
+        entityId: String(job.id),
+        summary: `Sent WhatsApp message to ${job.recipientPhone} via ${result.provider || 'unknown'}`,
+        details: {
+          provider: result.provider ?? null,
+          session: result.session ?? null,
+          messageSid: result.sid ?? null,
+          gatewayMode,
+          purpose: (job as { purpose?: string }).purpose ?? null,
+        },
+        source: 'whatsapp-drain',
+      });
       sent++;
     } catch (err: any) {
-      await updateRecord('whatsapp_queue', job.id, {
-        status: 'failed',
-        errorMessage: err?.message || String(err),
-        attempts: (job.attempts ?? 0) + 1,
-        updatedAt: new Date().toISOString(),
-      });
-      failed++;
+      // The message itself may have been delivered and only the status-flip
+      // REST call hit the invocation's subrequest budget — never mark a sent
+      // message 'failed' in that case; stop cleanly and let the next pass
+      // reconcile from the provider-side state (row stays 'sending').
+      if (isSubrequestLimitError(err)) {
+        aborted = 'subrequest-limit';
+        break;
+      }
+      // Mark the row failed; if THAT write hits the subrequest limit, stop
+      // cleanly — the send result is already recorded by the provider, and
+      // the next drain pass re-evaluates the row from its persisted state.
+      try {
+        await updateRecord('whatsapp_queue', job.id, {
+          status: 'failed',
+          errorMessage: err?.message || String(err),
+          attempts: (job.attempts ?? 0) + 1,
+          updatedAt: new Date().toISOString(),
+        });
+        failed++;
+      } catch (markErr) {
+        if (isSubrequestLimitError(markErr)) {
+          aborted = 'subrequest-limit';
+          break;
+        }
+        throw markErr;
+      }
       logger.error(`[whatsapp-drain] send failed for job ${job.id}:`, err);
+      await recordActivity({
+        kind: 'send',
+        channel: 'whatsapp',
+        actor: 'queue-drain',
+        entity: 'whatsapp_queue',
+        entityId: String(job.id),
+        summary: `Send failed for ${job.recipientPhone}: ${err?.message || String(err)}`,
+        details: { error: err?.message || String(err), attempts: (job.attempts ?? 0) + 1 },
+        source: 'whatsapp-drain',
+      });
     }
+  }
+
+  if (aborted) {
+    logger.warn(
+      `[whatsapp-drain] stopped early (${aborted}): sent ${sent}, failed ${failed} of ${queued.length} — the rest roll into the next pass (Workers subrequest budget)`,
+    );
   }
 
   return {
     processed: sent + failed,
     sent,
     failed,
+    skippedOptOut,
+    skippedApproval,
     skippedQuota,
     deferredScheduled,
+    ...(aborted ? { aborted } : {}),
     timestamp: new Date().toISOString(),
   };
 }
@@ -317,9 +536,8 @@ let piggybackInFlight = false;
 /**
  * Fire-and-forget drain triggered by inbound WhatsApp traffic.
  *
- * Both Hobby Vercel cron slots are taken (night/morning windows) and GitHub
- * Actions schedules are disabled by the account spending limit, so between
- * the daily sync-leads piggyback and external cron pings the queue could sit
+ * GitHub Actions and external cron scheduling are the supported Cloudflare-era
+ * triggers, so between the daily sync-leads piggyback and external cron pings the queue could sit
  * up to a full day even when jobs are DUE. Every inbound WhatsApp webhook hit
  * now opportunistically drains due jobs ~2s later (same serverless invocation
  * lifetime permitting), which makes scheduled sends dispatch within seconds

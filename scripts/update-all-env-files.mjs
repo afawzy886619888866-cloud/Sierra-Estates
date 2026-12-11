@@ -75,7 +75,7 @@ function upsertEnvFile(targetRelPath, specificKeys = null, customMappings = {}) 
   // Rebuild file preserving comments where possible or cleanly writing key-values
   const lines = [];
   lines.push(`# Sierra Estates — Auto-synchronized on ${new Date().toISOString()}`);
-  lines.push(`# Authoritative Stack: Supabase + Vercel + AWS EC2\n`);
+  lines.push(`# Authoritative Stack: Supabase + Cloudflare Workers + AWS EC2\n`);
 
   for (const [k, v] of Object.entries(existing)) {
     // If value contains spaces, quotes, or newlines, format appropriately
@@ -182,7 +182,7 @@ upsertEnvFile('workflows/.env', [
   'SUPABASE_SERVICE_ROLE_KEY',
 ]);
 
-// 7. apps/agents/whatsapp-multi-session/.env
+// 8. apps/agents/whatsapp-multi-session/.env
 upsertEnvFile('apps/agents/whatsapp-multi-session/.env', [
   'WHATSAPP_GATEWAY_PORT',
   'OPENWA_ADMIN_API_KEY',

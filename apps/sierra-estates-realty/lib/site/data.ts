@@ -26,13 +26,13 @@ const DATA: any = {
   slides: [
     {
       id: 1,
-      pre: 'FIRST & ONLY AI-DRIVEN PLATFORM FOR NEW CAIRO',
-      preAr: 'المنصة الأولى والوحيدة المدعومة بالذكاء الاصطناعي للقاهرة الجديدة',
-      main: 'The Best Decisions, AI-Driven. Exclusive Rent & Resale.',
-      mainAr: 'أفضل القرارات، مدعومة بالذكاء الاصطناعي. عقارات حصرية للبيع والإيجار.',
+      pre: 'SALE & RENT · FIFTH SETTLEMENT ONLY',
+      preAr: 'بيع وإيجار · التجمع الخامس فقط',
+      main: 'Egypt’s first property website exclusively for sale and rent in the Fifth Settlement.',
+      mainAr: 'أول موقع عقاري في مصر متخصص للبيع والإيجار في التجمع الخامس فقط.',
       sub: 'Algorithmic valuation, verified owner direct inventory, and instant cadastral GIS matching.',
       subAr: 'تقييم خوارزمي دقيق، وحدات حصرية مباشرة من الملاك، ومطابقة عقارية فورية بنظام GIS.',
-      img: '/hero/hero-sierra-luxury-ai.webp',
+      img: '/hero/hero-02.webp',
       badge: '🛡️ SIERRA ESTATES · THE BEST DECISIONS, AI-DRIVEN.',
       badgeAr: '🛡️ سييرا إيستيتس · أفضل القرارات، مدعومة بالذكاء الاصطناعي',
       cta: 'Explore Master Registry',
@@ -148,60 +148,60 @@ const DATA: any = {
   ],
   agentImg: '/hero/hero-05.webp',
   compounds: [
-    { id: 1, n: 'Katameya Heights', c: [29.99, 31.48], g: '+10%', ai: 9.0, z: 'Katameya', priceM: 26, rent: 5000, dev: 'Katameya Group' },
-    { id: 2, n: 'Katameya Dunes', c: [29.985, 31.492], g: '+12%', ai: 8.8, z: 'Katameya', priceM: 18, rent: 3400, dev: 'Katameya Group' },
+    { id: 1, n: 'Katameya Heights', c: [29.99554, 31.40553], g: '+10%', ai: 9.0, z: 'Katameya', priceM: 26, rent: 5000, dev: 'Katameya Group' },
+    { id: 2, n: 'Katameya Dunes', c: [30.00519, 31.51603], g: '+12%', ai: 8.8, z: 'Katameya', priceM: 18, rent: 3400, dev: 'Katameya Group' },
     { id: 3, n: 'Swan Lake Residence', c: [30.045, 31.635], g: '+15%', ai: 8.9, z: '5th Settlement', priceM: 8.5, rent: 1700, dev: 'Hassan Allam' },
-    { id: 4, n: 'Mivida', c: [30.007, 31.589], g: '+18%', ai: 9.1, z: '5th Settlement', priceM: 10.5, rent: 2100, dev: 'Emaar Misr' },
+    { id: 4, n: 'Mivida', c: [30.00559, 31.53618], g: '+18%', ai: 9.1, z: '5th Settlement', priceM: 10.5, rent: 2100, dev: 'Emaar Misr' },
     { id: 5, n: 'Cairo Festival City', c: [30.016, 31.469], g: '+12%', ai: 8.7, z: 'New Cairo', priceM: 7.5, rent: 1500, dev: 'Al-Futtaim Group' },
-    { id: 6, n: 'Hyde Park', c: [30.008, 31.645], g: '+22%', ai: 9.8, z: '5th Settlement', priceM: 28.5, rent: 5200, dev: 'Hyde Park Developments' },
+    { id: 6, n: 'Hyde Park', c: [29.97391, 31.54497], g: '+22%', ai: 9.8, z: '5th Settlement', priceM: 28.5, rent: 5200, dev: 'Hyde Park Developments' },
     { id: 7, n: 'Taj City', c: [30.065, 31.531], g: '+19%', ai: 9.5, z: 'New Cairo', priceM: 35, rent: 6500, dev: 'MNHD' },
-    { id: 8, n: 'Eastown', c: [30.018, 31.587], g: '+19%', ai: 9.0, z: '5th Settlement', priceM: 11.5, rent: 2400, dev: 'SODIC' },
-    { id: 9, n: 'Mountain View iCity', c: [30.014, 31.618], g: '+24%', ai: 9.6, z: '5th Settlement', priceM: 22, rent: 3200, dev: 'Mountain View' },
-    { id: 10, n: 'Zed East', c: [30.095, 31.61], g: '+13%', ai: 8.7, z: 'New Cairo', priceM: 8, rent: 1600, dev: 'Ora Developers' },
-    { id: 11, n: 'Palm Hills New Cairo', c: [30.002, 31.608], g: '+21%', ai: 9.2, z: '5th Settlement', priceM: 25, rent: 4800, dev: 'Palm Hills' },
+    { id: 8, n: 'Eastown', c: [30.01491, 31.51461], g: '+19%', ai: 9.0, z: '5th Settlement', priceM: 11.5, rent: 2400, dev: 'SODIC' },
+    { id: 9, n: 'Mountain View iCity', c: [30.07333, 31.60084], g: '+24%', ai: 9.6, z: '5th Settlement', priceM: 22, rent: 3200, dev: 'Mountain View' },
+    { id: 10, n: 'Zed East', c: [29.98631, 31.56494], g: '+13%', ai: 8.7, z: 'New Cairo', priceM: 8, rent: 1600, dev: 'Ora Developers' },
+    { id: 11, n: 'Palm Hills New Cairo', c: [30.0536, 31.59396], g: '+21%', ai: 9.2, z: '5th Settlement', priceM: 25, rent: 4800, dev: 'Palm Hills' },
     { id: 12, n: 'The Waterway', c: [30.028, 31.612], g: '+14%', ai: 8.8, z: 'New Cairo', priceM: 12, rent: 2300, dev: 'The Waterway Developments' },
     { id: 13, n: 'Lake View Residence', c: [30.022, 31.532], g: '+13%', ai: 8.7, z: 'New Cairo', priceM: 9.5, rent: 1900, dev: 'El Hazek' },
-    { id: 14, n: 'Fifth Square', c: [30.025, 31.578], g: '+17%', ai: 9.0, z: '5th Settlement', priceM: 8.5, rent: 1750, dev: 'Al Marasem' },
-    { id: 15, n: 'Villette', c: [30.053, 31.598], g: '+20%', ai: 9.3, z: '5th Settlement', priceM: 24.5, rent: 4400, dev: 'SODIC' },
+    { id: 14, n: 'Fifth Square', c: [30.04834, 31.53702], g: '+17%', ai: 9.0, z: '5th Settlement', priceM: 8.5, rent: 1750, dev: 'Al Marasem' },
+    { id: 15, n: 'Villette', c: [30.01728, 31.549], g: '+20%', ai: 9.3, z: '5th Settlement', priceM: 24.5, rent: 4400, dev: 'SODIC' },
     { id: 16, n: 'Stone Residence', c: [30.028, 31.557], g: '+15%', ai: 8.8, z: 'New Cairo', priceM: 7.8, rent: 1550, dev: 'Rooya Group' },
-    { id: 17, n: 'The Square', c: [30.033, 31.542], g: '+16%', ai: 8.9, z: 'New Cairo', priceM: 9, rent: 1800, dev: 'Al Ahly Sabbour' },
-    { id: 18, n: 'El Patio Oro', c: [30.029, 31.56], g: '+15%', ai: 8.9, z: 'New Cairo', priceM: 10, rent: 2000, dev: 'La Vista' },
-    { id: 19, n: 'El Patio 7', c: [30.035, 31.565], g: '+14%', ai: 8.8, z: 'New Cairo', priceM: 8.5, rent: 1700, dev: 'La Vista' },
-    { id: 20, n: 'Katameya Gardens', c: [29.992, 31.488], g: '+11%', ai: 8.6, z: 'Katameya', priceM: 15, rent: 2800, dev: 'Katameya Group' },
+    { id: 17, n: 'The Square', c: [29.99743, 31.55303], g: '+16%', ai: 8.9, z: 'New Cairo', priceM: 9, rent: 1800, dev: 'Al Ahly Sabbour' },
+    { id: 18, n: 'El Patio Oro', c: [30.02332, 31.59167], g: '+15%', ai: 8.9, z: 'New Cairo', priceM: 10, rent: 2000, dev: 'La Vista' },
+    { id: 19, n: 'El Patio 7', c: [29.99943, 31.50372], g: '+14%', ai: 8.8, z: 'New Cairo', priceM: 8.5, rent: 1700, dev: 'La Vista' },
+    { id: 20, n: 'Katameya Gardens', c: [29.99424, 31.50916], g: '+11%', ai: 8.6, z: 'Katameya', priceM: 15, rent: 2800, dev: 'Katameya Group' },
     { id: 21, n: 'Village Gardens Katameya', c: [29.988, 31.484], g: '+11%', ai: 8.6, z: 'Katameya', priceM: 16, rent: 3000, dev: 'Katameya Group' },
     { id: 22, n: 'Galleria Moon Valley', c: [30.02, 31.55], g: '+13%', ai: 8.7, z: 'New Cairo', priceM: 7, rent: 1400, dev: 'Arabia Holding' },
-    { id: 23, n: '90 Avenue', c: [30.028, 31.572], g: '+14%', ai: 8.8, z: '5th Settlement', priceM: 8, rent: 1600, dev: 'Tabarak' },
-    { id: 24, n: 'Azzar New Cairo', c: [30.022, 31.568], g: '+13%', ai: 8.7, z: 'New Cairo', priceM: 7.5, rent: 1500, dev: 'Reedy Group' },
-    { id: 25, n: 'District 5', c: [30.012, 31.5], g: '+16%', ai: 8.9, z: 'New Cairo', priceM: 9.5, rent: 1900, dev: 'Marakez' },
+    { id: 23, n: '90 Avenue', c: [30.02472, 31.49183], g: '+14%', ai: 8.8, z: '5th Settlement', priceM: 8, rent: 1600, dev: 'Tabarak' },
+    { id: 24, n: 'Azzar New Cairo', c: [30.02996, 31.52988], g: '+13%', ai: 8.7, z: 'New Cairo', priceM: 7.5, rent: 1500, dev: 'Reedy Group' },
+    { id: 25, n: 'District 5', c: [29.95633, 31.45057], g: '+16%', ai: 8.9, z: 'New Cairo', priceM: 9.5, rent: 1900, dev: 'Marakez' },
     { id: 26, n: 'The Brooks', c: [30.07, 31.57], g: '+17%', ai: 8.9, z: 'Mostakbal', priceM: 7, rent: 1400, dev: 'PRE' },
-    { id: 27, n: 'STEI8HT', c: [30.075, 31.575], g: '+16%', ai: 8.8, z: 'Mostakbal', priceM: 6.5, rent: 1300, dev: 'LMD' },
-    { id: 28, n: 'The Crest', c: [30.068, 31.562], g: '+15%', ai: 8.7, z: 'Mostakbal', priceM: 7.2, rent: 1450, dev: 'IL Cazar' },
+    { id: 27, n: 'STEI8HT', c: [30.08043, 31.48095], g: '+16%', ai: 8.8, z: 'Mostakbal', priceM: 6.5, rent: 1300, dev: 'LMD' },
+    { id: 28, n: 'The Crest', c: [29.96096, 31.54187], g: '+15%', ai: 8.7, z: 'Mostakbal', priceM: 7.2, rent: 1450, dev: 'IL Cazar' },
     { id: 29, n: 'Azad & Azad Views', c: [30.078, 31.558], g: '+14%', ai: 8.6, z: 'Mostakbal', priceM: 6.8, rent: 1350, dev: 'Tameer' },
-    { id: 30, n: 'Sarai', c: [30.005, 31.66], g: '+16%', ai: 9.0, z: 'Mostakbal', priceM: 9.5, rent: 1900, dev: 'MNHD' },
-    { id: 31, n: 'Bloomfields', c: [30.06, 31.67], g: '+18%', ai: 9.1, z: 'Mostakbal', priceM: 8.5, rent: 1700, dev: 'Tatweer Misr' },
-    { id: 32, n: 'Taj Sultan', c: [30.062, 31.535], g: '+13%', ai: 8.7, z: 'New Cairo', priceM: 8, rent: 1600, dev: 'MNHD' },
-    { id: 33, n: 'La Mirada', c: [30.058, 31.685], g: '+14%', ai: 8.6, z: 'Mostakbal', priceM: 7, rent: 1400, dev: 'Inertia' },
+    { id: 30, n: 'Sarai', c: [30.0937, 31.70614], g: '+16%', ai: 9.0, z: 'Mostakbal', priceM: 9.5, rent: 1900, dev: 'MNHD' },
+    { id: 31, n: 'Bloomfields', c: [30.06953, 31.64722], g: '+18%', ai: 9.1, z: 'Mostakbal', priceM: 8.5, rent: 1700, dev: 'Tatweer Misr' },
+    { id: 32, n: 'Taj Sultan', c: [30.06311, 31.40491], g: '+13%', ai: 8.7, z: 'New Cairo', priceM: 8, rent: 1600, dev: 'MNHD' },
+    { id: 33, n: 'La Mirada', c: [30.07073, 31.65552], g: '+14%', ai: 8.6, z: 'Mostakbal', priceM: 7, rent: 1400, dev: 'Inertia' },
     { id: 34, n: 'Aeon', c: [30.03, 31.58], g: '+15%', ai: 8.8, z: '5th Settlement', priceM: 8.2, rent: 1650, dev: 'Tabarak' },
-    { id: 35, n: 'Mountain View Executive', c: [30.018, 31.61], g: '+20%', ai: 9.2, z: '5th Settlement', priceM: 18, rent: 3000, dev: 'Mountain View' },
+    { id: 35, n: 'Mountain View Executive', c: [29.9901, 31.51039], g: '+20%', ai: 9.2, z: '5th Settlement', priceM: 18, rent: 3000, dev: 'Mountain View' },
     { id: 36, n: 'Hyde Park Phase 2', c: [30.012, 31.652], g: '+22%', ai: 9.6, z: '5th Settlement', priceM: 27, rent: 5000, dev: 'Hyde Park Developments' },
     { id: 37, n: 'Madinaty', c: [30.101, 31.664], g: '+15%', ai: 9.3, z: 'Madinaty', priceM: 12, rent: 2200, dev: 'TMG' },
     { id: 38, n: 'Al Rehab', c: [30.058, 31.514], g: '+14%', ai: 9.2, z: 'Al Rehab', priceM: 8.5, rent: 1600, dev: 'TMG' },
-    { id: 39, n: 'Uptown Cairo', c: [30.011, 31.297], g: '+18%', ai: 9.5, z: 'Mokattam', priceM: 18.5, rent: 3800, dev: 'Emaar Misr' },
+    { id: 39, n: 'Uptown Cairo', c: [30.02638, 31.29015], g: '+18%', ai: 9.5, z: 'Mokattam', priceM: 18.5, rent: 3800, dev: 'Emaar Misr' },
     { id: 40, n: 'Al Narges', c: [30.052, 31.47], g: '+12%', ai: 8.8, z: 'New Cairo', priceM: 10, rent: 1800, dev: 'New Cairo Prime' },
     { id: 41, n: 'Al Banafsaj', c: [30.045, 31.485], g: '+12%', ai: 8.8, z: 'New Cairo', priceM: 9.5, rent: 1750, dev: 'New Cairo Prime' },
-    { id: 42, n: 'Al Andalus', c: [30.052, 31.49], g: '+13%', ai: 8.7, z: 'New Cairo', priceM: 8.8, rent: 1650, dev: 'New Cairo Prime' },
+    { id: 42, n: 'Al Andalus', c: [29.97337, 31.51435], g: '+13%', ai: 8.7, z: 'New Cairo', priceM: 8.8, rent: 1650, dev: 'New Cairo Prime' },
     { id: 43, n: 'South Academy', c: [30.005, 31.44], g: '+14%', ai: 8.9, z: 'New Cairo', priceM: 12.5, rent: 2200, dev: 'New Cairo Prime' },
     { id: 44, n: 'North 90th', c: [30.03, 31.47], g: '+16%', ai: 9.2, z: 'New Cairo', priceM: 14, rent: 2600, dev: 'North 90th Corridor' },
-    { id: 45, n: 'Gardenia City', c: [30.082, 31.412], g: '+11%', ai: 8.5, z: 'New Cairo', priceM: 6.5, rent: 1300, dev: 'Al Ahly Sabbour' },
+    { id: 45, n: 'Gardenia City', c: [30.062, 31.39307], g: '+11%', ai: 8.5, z: 'New Cairo', priceM: 6.5, rent: 1300, dev: 'Al Ahly Sabbour' },
     { id: 46, n: 'El Shorouk City', c: [30.128, 31.62], g: '+11%', ai: 8.4, z: 'Shorouk', priceM: 6.5, rent: 1300, dev: 'Ministry of Housing' },
     { id: 47, n: 'El Shorouk Springs', c: [30.135, 31.615], g: '+12%', ai: 8.5, z: 'Shorouk', priceM: 7, rent: 1350, dev: 'El Shorouk Developments' },
     { id: 48, n: 'Al Burouj', c: [30.155, 31.63], g: '+18%', ai: 9.2, z: 'Shorouk', priceM: 13, rent: 2400, dev: 'Capital Group' },
-    { id: 49, n: 'El Patio 5 East', c: [30.14, 31.6], g: '+14%', ai: 8.7, z: 'Shorouk', priceM: 8, rent: 1600, dev: 'La Vista' },
+    { id: 49, n: 'El Patio 5 East', c: [30.15227, 31.6319], g: '+14%', ai: 8.7, z: 'Shorouk', priceM: 8, rent: 1600, dev: 'La Vista' },
     { id: 50, n: 'Dar Misr El Shorouk', c: [30.132, 31.635], g: '+10%', ai: 8.3, z: 'Shorouk', priceM: 5.5, rent: 1150, dev: 'Ministry of Housing' },
-    { id: 51, n: 'Green Square', c: [30.148, 31.61], g: '+15%', ai: 8.8, z: 'Shorouk', priceM: 8.8, rent: 1750, dev: 'Sabbour' },
+    { id: 51, n: 'Green Square', c: [30.04782, 31.63533], g: '+15%', ai: 8.8, z: 'Shorouk', priceM: 8.8, rent: 1750, dev: 'Sabbour' },
     { id: 52, n: 'Mivida Parks', c: [30.003, 31.595], g: '+17%', ai: 9.0, z: '5th Settlement', priceM: 11, rent: 2200, dev: 'Emaar Misr' },
     { id: 53, n: 'Fifth Square Boulevard', c: [30.027, 31.582], g: '+16%', ai: 8.9, z: '5th Settlement', priceM: 9, rent: 1850, dev: 'Al Marasem' },
-    { id: 54, n: 'Layan Residence', c: [30.01, 31.655], g: '+14%', ai: 8.7, z: 'Mostakbal', priceM: 7.5, rent: 1500, dev: 'MNHD' },
+    { id: 54, n: 'Layan Residence', c: [30.03291, 31.5492], g: '+14%', ai: 8.7, z: 'Mostakbal', priceM: 7.5, rent: 1500, dev: 'MNHD' },
     { id: 55, n: 'Jayd', c: [30.045, 31.665], g: '+15%', ai: 8.8, z: 'Mostakbal', priceM: 8, rent: 1600, dev: 'IWAN' },
     { id: 56, n: 'Madinaty District 1', c: [30.108, 31.62], g: '+13%', ai: 8.8, z: 'Madinaty', priceM: 9, rent: 1600, dev: 'TMG' },
     { id: 57, n: 'Madinaty District 3', c: [30.098, 31.63], g: '+13%', ai: 8.7, z: 'Madinaty', priceM: 8.5, rent: 1550, dev: 'TMG' },
@@ -329,35 +329,13 @@ const DATA: any = {
 (function (D: any) {
   'use strict';
   const cache: any = {};
-  const IMGS = [
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP77GHKVJJ8H7SA2PSZV90ZC/4bd02668-0045-41fd-aa4a-509cd7cb4f0a.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP77GHKVJJ8H7SA2PSZV90ZC/a2599019-6caa-4da5-bb70-540dcf392572.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP7G1HG6HKMHT5G9X75RCJHR/dec69831-74c5-4401-b2f6-7f1f305e89cd.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP7G1HG6HKMHT5G9X75RCJHR/45bf925e-1a3f-4274-935f-f50b87f45770.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP7G1HG6HKMHT5G9X75RCJHR/741febaa-9d85-47be-9a26-7c5ac65a7b5d.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP7G1HG6HKMHT5G9X75RCJHR/621e41a6-5e25-4ae7-a4dd-108d86d961dc.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP7G1HG6HKMHT5G9X75RCJHR/eb5a3e8b-f9a0-4d9d-9a13-03d16fb1c28e.png',
-    'https://static.shared.propertyfinder.eg/media/images/listing/01JP7G1HG6HKMHT5G9X75RCJHR/3b0d80fc-2001-475a-80d1-7921d0882f75.png'
-  ];
-
-  function cleanCpd(s: any) {
-    return String(s || '')
-      .toLowerCase()
-      .replace(/\(.*?\)/g, '')
-      .replace(/\b(new cairo|residence|residences|district \d+|phase \d+)\b/g, '')
-      .trim();
-  }
-
   D.unitsFor = function (name: any) {
     if (cache[name]) return cache[name];
-    const target = cleanCpd(name);
 
     // Phase 4/B3: the snapshot no longer ships in the client bundle.
     // CompoundsPage passes live /api/inventory units first; when the live
     // fetch has no units for this compound the honest answer is an empty
     // list — the UI shows its \"request inventory\" state.
-    const matched: any[] = [];
-
     // 2. No fabrication: if the catalog has no real units for this compound,
   //    return an empty list and let the UI show an honest "request inventory"
   //    state. Fabricating units/prices for a brokerage is a data-integrity bug.

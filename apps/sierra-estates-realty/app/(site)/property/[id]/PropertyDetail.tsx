@@ -4,8 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  MapPin, BedDouble, Bath, Scaling, Scan, Sparkles, Phone, Calendar, ArrowRight, FileText,
-  ShieldCheck, Paintbrush, CheckCircle2,
+  MapPin, BedDouble, Bath, Scaling, Phone, Calendar, ArrowRight, FileText, Paintbrush, CheckCircle2,
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
 import PropertyCard, { type CardListing } from '@/components/site/PropertyCard';
@@ -13,7 +12,8 @@ import { Reveal } from '@/components/site/Reveal';
 import { useSite } from '@/lib/site/SiteContext';
 import { HZDATA } from '@/lib/site/data';
 import { CurrencyGoldSelector } from '@/components/site/CurrencyGoldSelector';
-import { getCuratedListingImage, isStockPhotoUrl } from '@/lib/site/luxury-images';
+import { listingPhotoLinks } from '@/lib/inventory/photo-links';
+import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import PropertyIntelligenceDossier from '@/components/site/PropertyIntelligenceDossier';
 
 export default function PropertyDetail({ id }: { id: string }) {
@@ -26,9 +26,13 @@ export default function PropertyDetail({ id }: { id: string }) {
   // 404 for unknown ids — no fabricated fallback (Master Rule 5).
   const [liveUnit, setLiveUnit] = useState<CardListing | null>(null);
   const [loadingLive, setLoadingLive] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setLoadFailed(false);
+    setLoadingLive(true);
+    setLiveUnit(null);
     fetch(`/api/listings/${encodeURIComponent(String(id))}`)
       .then((r) => {
         if (r.status === 404) return null;
@@ -48,7 +52,8 @@ export default function PropertyDetail({ id }: { id: string }) {
           beds: u.beds ?? 0,
           bath: u.bath ?? 0,
           area: u.area ?? u.areaSqm ?? 0,
-          egpM: price > 0 ? Number((price / 1_000_000).toFixed(1)) : 0,
+          price, // Preserve the exact source asking amount, especially monthly rent.
+          egpM: price > 0 ? price / 1_000_000 : 0,
           usd: price > 0 ? (mode === 'rent' ? Math.round(price / 50) : Math.round(price / 48.5)) : 0,
           ai: Number(u.ai ?? 0),
           tag: u.tag || (mode === 'rent' ? 'Rent' : 'Sale'),
@@ -60,7 +65,7 @@ export default function PropertyDetail({ id }: { id: string }) {
           tags: Array.isArray(u.tags) ? u.tags : [],
         });
       })
-      .catch(() => {})
+      .catch(() => { if (!cancelled) setLoadFailed(true); })
       .finally(() => {
         if (!cancelled) setLoadingLive(false);
       });
@@ -69,11 +74,10 @@ export default function PropertyDetail({ id }: { id: string }) {
     };
   }, [id]);
 
-  const p: CardListing | undefined = liveUnit ||
-    ((HZDATA as any).findListing?.(id) ||
-      listings.find((x) => String(x.id) === String(id) || String(x.code).toLowerCase() === String(id).toLowerCase()));
+  const p: CardListing | undefined = liveUnit || undefined;
 
   const [photo, setPhoto] = useState<string | null>(null);
+  const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   // ── Phase 8: real viewing request flow (PROPERTY → REQUEST → SLOT →
@@ -152,11 +156,9 @@ export default function PropertyDetail({ id }: { id: string }) {
               <span className="sep">/</span>
               <Link href="/properties">{t('navProps')}</Link>
             </div>
-            <h1>{isAr ? 'الوحدة غير متاحة' : 'Listing not found'}</h1>
+            <h1>{loadFailed ? (isAr ? 'تعذر تحميل الوحدة' : 'Listing temporarily unavailable') : (isAr ? 'الوحدة غير متاحة' : 'Listing not found')}</h1>
             <p className="sub">
-              {isAr
-                ? 'ربما تم بيع الوحدة أو إزالتها. تصفح باقي المعروض.'
-                : 'It may have been sold or withdrawn. Browse the rest of the inventory.'}
+              {loadFailed ? (isAr ? 'تعذر التحقق من السجل الآن. حاول مرة أخرى لاحقاً.' : 'We could not check this record right now. Please try again later.') : (isAr ? 'ربما تم بيع الوحدة أو إزالتها. تصفح باقي المعروض.' : 'It may have been sold or withdrawn. Browse the rest of the inventory.')}
             </p>
           </div>
         </header>
@@ -171,13 +173,10 @@ export default function PropertyDetail({ id }: { id: string }) {
     );
   }
 
-  const heroImg = (p.img && !isStockPhotoUrl(p.img)) ? p.img : getCuratedListingImage({ code: p.code, compound: p.cmp, type: p.type }, 0);
-  const hero = photo || heroImg;
-  const unitImages = Array.isArray(p.images) && p.images.length > 0 ? p.images : [];
-  const gallery = unitImages.length > 1
-    ? unitImages
-    : [0, 1, 2, 3, 4].map((idx) => getCuratedListingImage({ code: p.code, compound: p.cmp, type: p.type }, idx));
-  const thumbs = Array.from(new Set([heroImg, ...gallery])).slice(0, 6);
+  const unitImages = Array.isArray(p.images) ? p.images : [];
+  const thumbs = listingPhotoLinks(p.img, unitImages).filter(src => !failedPhotos.includes(src));
+  const heroImg = thumbs[0] || '';
+  const hero = photo && !failedPhotos.includes(photo) ? photo : heroImg;
   const similar = listings.filter((x) => x.id !== p.id && x.cmp === p.cmp).slice(0, 3);
   const fallback = listings.filter((x) => x.id !== p.id).slice(0, 3);
   const related = similar.length ? similar : fallback;
@@ -344,35 +343,15 @@ export default function PropertyDetail({ id }: { id: string }) {
 
           <div className="pdetail-layout">
             <div>
-              <div className="gallery-main rv" onClick={() => openLightbox(0)} style={{ cursor: 'zoom-in' }}>
+              <div className="gallery-main rv" onClick={() => { if (hero) openLightbox(0); }} style={{ cursor: hero ? 'zoom-in' : 'default' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={hero} alt={`${p.type || 'Property'} in ${p.cmp || '—'}`} />
+                {hero ? <img src={hero} alt={`${p.type || 'Property'} in ${p.cmp || '—'}`} onError={() => setFailedPhotos(v => [...v, hero])} /> : <div style={{ minHeight: 300, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', color: 'var(--muted)' }}>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos are not available yet'}</div>}
                 <div className="gallery-badges flex flex-wrap gap-1.5">
-                  {!photo && !p.img && (
-                    <span
-                      className="tag"
-                      title={isAr ? 'صورة تعبيرية من الكتالوج — صور الوحدة الفعلية قيد التحقق' : 'Representative catalog imagery — actual unit photos pending verification'}
-                      style={{ background: 'rgba(15,23,42,0.85)', color: '#e2e8f0', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                    >
-                      {isAr ? '📷 صورة تعبيرية' : '📷 Representative imagery'}
-                    </span>
-                  )}
-                  <span className="tag" style={{ background: '#0A1628', color: '#C9A84C', border: '1px solid #C9A84C', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <ShieldCheck style={{ width: 12, height: 12 }} />
-                    <span>{isAr ? 'مالك مباشر' : 'Direct Owner'}</span>
-                  </span>
-                  <span className="tag" style={{ background: 'rgba(16, 185, 129, 0.9)', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <Sparkles style={{ width: 12, height: 12 }} />
-                    <span>{isAr ? 'تم التحقق حديثاً' : 'Verified Fresh'}</span>
-                  </span>
                   <span className={`tag ${p.mode === 'rent' ? 'rent' : 'sale'}`}>
                     {p.mode === 'rent' ? t('modeRent') : t('modeSale')}
                   </span>
                 </div>
-                <Link href="/virtual-tour" className="gallery-3d-btn" onClick={(e) => e.stopPropagation()}>
-                  <Scan style={{ width: 15, height: 15 }} />
-                  {isAr ? 'ابدأ الجولة ثلاثية الأبعاد' : 'Launch 3D Virtual Tour'}
-                </Link>
+
               </div>
 
               <div className="gallery-thumbs">
@@ -388,7 +367,7 @@ export default function PropertyDetail({ id }: { id: string }) {
                     aria-label={`Photo ${i + 1}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt="" loading="lazy" />
+                    <img src={src} alt="" loading="lazy" onError={() => setFailedPhotos(v => [...v, src])} />
                   </button>
                 ))}
               </div>

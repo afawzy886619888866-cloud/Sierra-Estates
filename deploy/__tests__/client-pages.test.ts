@@ -108,8 +108,7 @@ describe('deploy/ (Static Client Portal & Pages)', () => {
     });
 
     it('standalone hosting config should exist with caching headers (Cloudflare Workers Assets)', () => {
-      // Replaces the retired deploy/vercel.json (Vercel) with the Cloudflare
-      // buildless assets worker config + its converted header rules.
+      // Uses the Cloudflare buildless assets worker config and its header rules.
       const wranglerPath = path.join(DEPLOY_DIR, 'wrangler.jsonc');
       expect(fs.existsSync(wranglerPath)).toBe(true);
       const conf = JSON.parse(

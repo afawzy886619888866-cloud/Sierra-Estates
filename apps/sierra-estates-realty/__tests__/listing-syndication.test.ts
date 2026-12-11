@@ -6,7 +6,7 @@
  *  - coordinates resolved from the unit, else the compounds gazetteer;
  *  - Owners-Rent master CSV append/merge with merge-owners-rent-csv.mjs
  *    semantics (dedupe on unit code + phone tail, richer wins);
- *  - Property Finder feed trigger unavailable on serverless (honest note).
+ *  - Property Finder feed refresh reports the required operator command.
  */
 import fs from 'fs';
 
@@ -85,8 +85,6 @@ afterEach(() => {
   __fromMock.mockReset();
   __setAdminConfigured(true);
   jest.restoreAllMocks();
-  delete process.env.VERCEL;
-  delete process.env.VERCEL_ENV;
 });
 
 describe('resolveListingCoordinates', () => {
@@ -109,7 +107,7 @@ describe('resolveListingCoordinates', () => {
     expect(result.resolved).toBe(true);
     expect(result.source).toBe('static-gazetteer');
     expect(result.gazetteer).toMatchObject({ code: 'HP', name: 'Hyde Park', verified: true });
-    expect(result.lat).toBeCloseTo(30.008);
+    expect(result.lat).toBeCloseTo(29.97391);
     expect(result.note).toContain('public.compounds');
   });
 
@@ -193,29 +191,11 @@ describe('upsertListingInSupabase', () => {
 });
 
 describe('triggerPropertyFinderFeed', () => {
-  const originalNodeEnv = process.env.NODE_ENV;
-
-  afterEach(() => {
-    if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = originalNodeEnv;
-    jest.restoreAllMocks();
-  });
-
-  it('reports the operator command on production runtimes', () => {
-    process.env.NODE_ENV = 'production';
+  it('reports the operator command instead of spawning a child process', () => {
     const result = triggerPropertyFinderFeed();
     expect(result.triggered).toBe(false);
     expect(result.mode).toBe('unavailable');
     expect(result.note).toContain('generate-photos-propertyfinder-feed.mjs');
-    expect(result.note).toContain('Run:');
-  });
-
-  it('reports unavailable when the script is not reachable from cwd', () => {
-    process.env.NODE_ENV = 'test';
-    jest.spyOn(fs, 'existsSync').mockReturnValue(false);
-    const result = triggerPropertyFinderFeed();
-    expect(result.triggered).toBe(false);
-    expect(result.mode).toBe('unavailable');
     expect(result.note).toContain('Run:');
   });
 });

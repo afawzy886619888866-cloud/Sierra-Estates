@@ -128,4 +128,3 @@ describe('verifyCronRequest — CRON_SECRET set', () => {
     expect(verifyCronRequest(request({ authorization: 'Bearer CRON-S3CRET' }))!.status).toBe(401);
   });
 });
-

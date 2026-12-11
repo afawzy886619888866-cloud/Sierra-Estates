@@ -1,4 +1,5 @@
 "use client";
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 /**
  * InventoryMap — Sierra Estates Houzez-Style Interactive Spatial GIS Map
  *
@@ -533,7 +534,7 @@ export default function InventoryMap({
   // If no units passed, fetch live /api/inventory
   useEffect(() => {
     if (!initialUnits || initialUnits.length === 0) {
-      fetch("/api/inventory?limit=500")
+      fetchInventoryResponse("/api/inventory")
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data && Array.isArray(data.units)) {
@@ -594,7 +595,7 @@ export default function InventoryMap({
     if (c) setCompoundFilter(c);
     const pb = sp.get("price");
     if (pb) setPriceBand(pb);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
   // Keep the URL in sync so agents can share pre-filtered map links

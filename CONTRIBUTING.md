@@ -1,10 +1,10 @@
 # Contributing to Sierra Estates
 
-This repository deploys its web app to Cloudflare Workers and uses Supabase as its canonical backend. Keep contributions aligned with `DEPLOYMENT.md` and `CLAUDE.md`.
+This repository uses a Cloudflare Workers + Supabase stack. Keep contributions aligned with the canonical architecture in `DEPLOYMENT.md` and `CLAUDE.md`.
 
 ## Active architecture
 
-- Web app: `apps/sierra-estates-realty` on Cloudflare Workers via OpenNext
+- Web app: `apps/sierra-estates-realty` on the unified Cloudflare Worker
 - Public host: `sierra-estates.net`
 - Admin host: `admin.sierra-estates.net`
 - Canonical backend: Supabase PostgreSQL + Auth + Storage + pgvector + RLS

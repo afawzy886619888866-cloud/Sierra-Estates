@@ -10,7 +10,7 @@ const SERVER_ONLY_PACKAGES = [
   '@opentelemetry/exporter-logs-otlp-http',
   '@opentelemetry/sdk-node',
   '@opentelemetry/sdk-logs',
-  '@opentelemetry/sdk-trace-node',
+  '@opentelemetry/sdk-trace',
   '@opentelemetry/instrumentation-http',
   '@opentelemetry/instrumentation-express',
 ];
@@ -27,23 +27,19 @@ const nextConfig: NextConfig = {
     : {}),
   // The build script chain runs `tsc --noEmit` (type-check) BEFORE `next
   // build`, so the in-build TypeScript re-check is fully redundant — and
-  // since the 2026-09-20 firebase→supabase migration commit it
-  // deterministically kills the build: silent exit-1 during
-  // "Running TypeScript ..." reproduced locally and in CI for BOTH
-  // projects (cf522b25/05e2d53c). The turbo env-hash change from that
-  // commit forces a full cold rebuild, and the forked TS worker dies under
-  // peak memory pressure. Type safety is unchanged: the standalone pass
-  // gates the exact same tsconfig and still fails the build on errors.
+  // can exceed the build worker's memory budget. Type safety is unchanged:
+  // the standalone pass gates the same tsconfig and fails the build on errors.
   typescript: {
     ignoreBuildErrors: true,
   },
-  // Pin the monorepo root so OpenNext output tracing resolves pnpm's
+  // Pin the monorepo root so output file tracing for the Cloudflare Worker
+  // resolves pnpm's
   // symlinked node_modules structure from the true workspace root instead
   // of inferring one from this app's subdirectory — mismatched from
   // turbopack.root below otherwise, which caused deployed middleware to
   // fail with "Cannot find module 'next/dist/build/adapter/setup-node-env.external'".
   outputFileTracingRoot: path.join(__dirname, '..', '..'),
-  // Bundle the mirrored SQL migrations into the runtime applier lambda
+  // Bundle the mirrored SQL migrations into the runtime applier
   // (prebuild copies repo supabase/migrations -> app supabase/migrations).
   outputFileTracingIncludes: {
     '/api/cron/apply-migrations': ['./supabase/migrations/*.sql'],
@@ -77,7 +73,7 @@ const nextConfig: NextConfig = {
 
   // Legacy path: /dashboard used to serve the retired Houyez /client portal.
   // Redirect to home instead of rewriting to a route that no longer exists.
-  // Preserve the legacy /old-landing redirect for the Cloudflare deployment.
+  // Preserve the legacy /old-landing redirect contract on Cloudflare.
   async redirects() {
     return [
       { source: '/dashboard', destination: '/', permanent: false },
@@ -144,7 +140,7 @@ const nextConfig: NextConfig = {
               },
             ]),
 
-        // RFC 5785 rewrites: route .well-known endpoints through the app handler.
+        // RFC 5785 rewrites: Map .well-known endpoints to /api/well-known for clean Cloudflare deployments
         {
           source: '/.well-known/oauth-authorization-server',
           destination: '/api/well-known/oauth-authorization-server',
@@ -167,8 +163,8 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'X-XSS-Protection', value: '1; mode=block' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          // Keep dynamic responses uncacheable; static asset paths below
-          // override this with immutable caching.
+          // Static asset directories below override this with immutable caching
+          // so the latest Cloudflare response contract is preserved.
           { key: 'Cache-Control', value: 'no-cache, no-transform' },
         ],
       },
@@ -191,7 +187,7 @@ const nextConfig: NextConfig = {
       '@opentelemetry/exporter-logs-otlp-http': './lib/stubs/empty.js',
       '@opentelemetry/sdk-node': './lib/stubs/empty.js',
       '@opentelemetry/sdk-logs': './lib/stubs/empty.js',
-      '@opentelemetry/sdk-trace-node': './lib/stubs/empty.js',
+      '@opentelemetry/sdk-trace': './lib/stubs/empty.js',
       '@opentelemetry/instrumentation-http': './lib/stubs/empty.js',
       '@opentelemetry/instrumentation-express': './lib/stubs/empty.js',
     }
@@ -208,4 +204,3 @@ const nextConfig: NextConfig = {
 };
 
 export default withWorkflow(nextConfig);
-

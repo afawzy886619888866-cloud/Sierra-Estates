@@ -7,7 +7,7 @@
  * admin auth, cron, and Supabase-backed features silently run in limited mode.
  * Closes REPO_AUDIT_REPORT.md P0 ("pre-deploy environment validator").
  *
- * Runtime-only: reads process.env (Vercel/CI inject vars there). Feature creds
+ * Runtime-only: reads process.env (Cloudflare/CI inject vars there). Feature creds
  * are reported as warnings, not hard failures, so per-feature rollout is not
  * blocked. Canonical variable list lives in .env.example.
  *

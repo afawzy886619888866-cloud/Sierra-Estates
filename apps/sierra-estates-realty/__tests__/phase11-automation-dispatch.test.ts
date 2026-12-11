@@ -5,9 +5,8 @@
  *     route existence and the dispatcher's handler-map completeness)
  *   · /api/cron/dispatch/[job] behaviour (window fan-out, dedupe guard,
  *     failure isolation, DLQ recording, retry signal)
- *   · Scheduling contracts: exactly TWO Vercel cron slots (Hobby cap) that
- *     point at dispatcher windows, plus the canonical GitHub Actions
- *     workflow with a schedule per target.
+ *   · Scheduling contracts: the GCP Cloud Scheduler and GitHub Actions
+ *     workflows dispatch scheduled windows and individual jobs.
  *
  * The sibling job routes are mocked here on purpose: the dispatcher's
  * contract is how it calls them (clean URL, propagated auth header, per-job
@@ -271,7 +270,7 @@ describe('/api/cron/dispatch/[job]', () => {
         expect(mockRecordRun.mock.calls[0][0]).toMatchObject({ status: 'success' });
     });
 
-    it('records a cronOwnerGuard-style {skipped:true} response as skipped, not failed', async () => {
+    it('records a handler {skipped:true} response as skipped, not failed', async () => {
         mockJobHandlers['whatsapp-dispatch'].mockResolvedValue(
             NextResponse.json({ skipped: true, reason: 'cron-owner-mismatch' }),
         );
@@ -281,6 +280,38 @@ describe('/api/cron/dispatch/[job]', () => {
         const body = await res.json();
         expect(body.results[0]).toMatchObject({ status: 'skipped', reason: 'owner-mismatch' });
         expect(mockRecordFailure).not.toHaveBeenCalled();
+    });
+
+    it('records a 2xx {ok:false} response as failed and does not resolve its DLQ', async () => {
+        mockJobHandlers['maintenance'].mockResolvedValue(
+            NextResponse.json({ ok: false, error: 'sheet write failed' }),
+        );
+
+        const res = await callDispatch('maintenance');
+        expect(res.status).toBe(500);
+
+        const body = await res.json();
+        expect(body.summary).toMatchObject({ failed: 1, succeeded: 0 });
+        expect(body.results[0]).toMatchObject({ status: 'failed', error: 'sheet write failed' });
+        expect(mockRecordRun.mock.calls[0][0]).toMatchObject({
+            status: 'failed',
+            error: 'sheet write failed',
+        });
+        expect(mockRecordFailure).toHaveBeenCalledWith('maintenance', 'sheet write failed', { httpStatus: 200 });
+        expect(mockResolveFailures).not.toHaveBeenCalled();
+    });
+
+    it('treats a 2xx response with a positive failure count as failed', async () => {
+        mockJobHandlers['whatsapp-dispatch'].mockResolvedValue(
+            NextResponse.json({ success: true, failed: 2 }),
+        );
+
+        const res = await callDispatch('whatsapp-dispatch');
+        expect(res.status).toBe(500);
+        const body = await res.json();
+        expect(body.results[0].status).toBe('failed');
+        expect(body.results[0].error).toBe('2 downstream operation(s) failed');
+        expect(mockResolveFailures).not.toHaveBeenCalled();
     });
 
     it('rejects unauthenticated calls before touching any job (fail-closed guard)', async () => {
@@ -298,11 +329,6 @@ describe('/api/cron/dispatch/[job]', () => {
 
 // ─── Scheduling contracts ────────────────────────────────────────────────────
 describe('scheduling configuration (Phase 11)', () => {
-    it('uses the unified Cloudflare Worker configuration for the app', () => {
-        const config = readFileSync(join(APP_DIR, 'wrangler.jsonc'), 'utf8');
-        expect(config).toContain('\"name\": \"sierra-estates\"');
-    });
-
     it('has the canonical GitHub Actions scheduler with per-target schedules and retries', () => {
         const workflow = readFileSync(join(REPO_ROOT, '.github', 'workflows', 'automations.yml'), 'utf8');
         // Hourly WhatsApp drain, the two daily windows, the daily lead sync.

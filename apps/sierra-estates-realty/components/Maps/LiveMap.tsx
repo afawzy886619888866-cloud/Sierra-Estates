@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
@@ -14,15 +15,12 @@ import {
   MapPin,
   ExternalLink,
   MessageCircle,
-  Sparkles,
   Check,
   Plus,
   Search,
   Layers,
   Navigation,
-  Eye,
   X,
-  Share2,
 } from 'lucide-react';
 
 import { CompoundLocation, NEW_CAIRO_COMPOUNDS, normalizeCompoundKey } from './compounds-data';
@@ -250,12 +248,14 @@ function placePins(pins: MapUnitPin[]): PlacedMapUnitPin[] {
   return placed;
 }
 
-function useLiveUnitCounts(): Record<string, number> {
+type CountUnit = { compound?: string; location?: string; status?: string };
+function useLiveUnitCounts(sourceInventory?: CountUnit[]): Record<string, number> {
   const [counts, setCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
+    if (sourceInventory !== undefined) return;
     let cancelled = false;
-    fetch('/api/inventory', {
+    fetchInventoryResponse('/api/inventory', {
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
     })
       .then((r) => (r.ok ? r.json() : null))
@@ -273,9 +273,18 @@ function useLiveUnitCounts(): Record<string, number> {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [sourceInventory]);
 
-  return counts;
+  return useMemo(() => {
+    if (sourceInventory === undefined) return counts;
+    const next: Record<string, number> = {};
+    for (const unit of sourceInventory) {
+      if (unit.status && unit.status !== 'available') continue;
+      const key = normalizeCompoundKey(unit.compound || unit.location || '');
+      if (key) next[key] = (next[key] || 0) + 1;
+    }
+    return next;
+  }, [sourceInventory, counts]);
 }
 
 /** Stagger cap for smooth entrance */
@@ -547,6 +556,8 @@ export interface LiveMapProps {
   selectedCode?: string | null;
   onSelectCompound?: (c: CompoundLocation) => void;
   units?: MapUnitPin[];
+  /** Parent traversal, including progressive/partial state. Empty means no rows yet, not fetch again. */
+  sourceInventory?: CountUnit[];
   selectedUnitIds?: Set<string>;
   onToggleUnit?: (id: string) => void;
   activeUnitId?: string | null;
@@ -573,6 +584,7 @@ export default function LiveMap({
   selectedCode,
   onSelectCompound,
   units = [],
+  sourceInventory,
   selectedUnitIds = new Set(),
   onToggleUnit,
   activeUnitId = null,
@@ -606,7 +618,7 @@ export default function LiveMap({
   const [controlsOpen, setControlsOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeExcelCompound, setActiveExcelCompound] = useState<CompoundLocation | null>(null);
-  const liveCounts = useLiveUnitCounts();
+  const liveCounts = useLiveUnitCounts(sourceInventory);
 
   // Keep track of external selectedCode
   useEffect(() => {
@@ -1126,8 +1138,6 @@ export default function LiveMap({
 
             const gMapUrl = getGoogleMapsSearchUrl(unit.lat, unit.lng, `${unit.code} ${unit.compound}`);
             const gDirUrl = getGoogleMapsDirectionsUrl(unit.lat, unit.lng);
-            const gStreetUrl = getGoogleStreetViewUrl(unit.lat, unit.lng);
-
             return (
               <Marker
                 key={`unit-${unit.id}`}
@@ -1318,7 +1328,6 @@ export default function LiveMap({
           units={units}
           lang={lang}
           onClose={() => setActiveExcelCompound(null)}
-          onSelectUnit={onSelectUnit}
         />
       )}
     </div>

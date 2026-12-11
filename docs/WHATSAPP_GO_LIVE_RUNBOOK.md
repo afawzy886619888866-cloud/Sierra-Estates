@@ -49,7 +49,7 @@ flowchart LR
   - Outside operating hours, `drainWhatsAppQueue()` immediately returns `{ skipped: 'outside-operating-hours' }`.
   - Stale in-flight claims are automatically recovered via `recoverStaleSendingJobs()` (10-minute timeout).
 - **Trigger Sources:**
-  - `/api/cron/dispatch/whatsapp-dispatch` (invoked via `automations.yml` or Vercel cron).
+  - `/api/cron/dispatch/whatsapp-dispatch` (scheduled and manually dispatched by `automations.yml`).
   - Piggyback trigger on `/api/cron/sync-leads` to ensure daily dispatch without consuming extra Hobby cron slots.
   - Inbound webhook opportunistic drain (~2s delayed).
 
@@ -58,7 +58,7 @@ flowchart LR
 ## 3. Go-Live Activation Checklist
 
 1. **Verify Transport Configuration:**
-   - In `.env` / Vercel Environment Variables:
+   - In local `.env` and Cloudflare Worker secrets:
      - `WHATSAPP_PROVIDER`: `openwa` or `twilio`
      - `WHATSAPP_API_URL`: Gateway URL (e.g. `http://127.0.0.1:2785`)
      - `OPENWA_ADMIN_API_KEY`: Secret bearer token

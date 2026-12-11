@@ -35,7 +35,6 @@ export function verifyCronRequest(req: Request): NextResponse | null {
     // Development: no secret configured, allow the call through.
     return null;
   }
-
   if (!safeEqual(req.headers.get('authorization') || '', `Bearer ${cronSecret}`)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

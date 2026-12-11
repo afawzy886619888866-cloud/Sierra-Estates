@@ -17,6 +17,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 
 interface StationStatus {
   runner: { reachable: boolean; configured: boolean; station: Record<string, unknown> | null };
@@ -188,7 +189,7 @@ export default function WhatsAppStationView({ lang }: { lang: string }) {
           <div className="card fade-up" style={{ padding: 16, textAlign: 'center' }}>
             <div style={{ fontWeight: 800, marginBottom: 8 }}>{isAr ? 'امسح بالواتساب ← الأجهزة المرتبطة' : 'Scan in WhatsApp → Linked devices'}</div>
             {qr?.qrDataUrl ? (
-              <img src={qr.qrDataUrl} alt="WhatsApp QR" style={{ width: 240, height: 240, margin: '0 auto', display: 'block', borderRadius: 8, animation: 'fadeUp .4s ease' }} />
+              <Image src={qr.qrDataUrl} alt="WhatsApp QR" width={240} height={240} unoptimized style={{ width: 240, height: 240, margin: '0 auto', display: 'block', borderRadius: 8, animation: 'fadeUp .4s ease' }} />
             ) : (
               <div style={{ padding: 30, opacity: 0.6, fontSize: 12.5 }}>{qr?.status || (isAr ? 'بانتظار الـ gateway… (تأكد أن خط line-1 يعمل)' : 'Waiting for gateway… (is line-1 up?)')}</div>
             )}

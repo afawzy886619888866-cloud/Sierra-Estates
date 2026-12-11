@@ -14,7 +14,8 @@
  *   1. open https://t.me/<bot-username> and press START (private chat), or
  *      create an internal ops group and add the bot as a member;
  *   2. re-run this script — it prints the chat id it just saw;
- *   3. add TELEGRAM_ADMIN_CHAT_ID to GitHub Actions secrets and run Deploy Cloudflare
+ *   3. arm it:  set TELEGRAM_ADMIN_CHAT_ID in GitHub Actions/Cloudflare secrets
+ *               pnpm deploy:prod
  *
  * §21 anti-fabrication:
  *   - never prints the bot token;
@@ -116,8 +117,8 @@ export function filterAdminCandidates(chats, { publicChatId } = {}) {
 /** The exact operator arming commands for a discovered chat id. Pure. */
 export function cloudflareArmCommands(chatId) {
   return [
-    `Add TELEGRAM_ADMIN_CHAT_ID to GitHub Actions secrets (value: ${chatId})`,
-    'Run the Deploy Cloudflare workflow to sync worker secrets',
+    `Set TELEGRAM_ADMIN_CHAT_ID in GitHub Actions/Cloudflare secrets to ${chatId}`,
+    'Trigger .github/workflows/deploy-cloudflare.yml after CI passes',
     'node scripts/check-live-services.mjs               # ③ flips to ARMED',
   ];
 }
@@ -130,7 +131,7 @@ async function main() {
 
   if (!token) {
     console.log('  ✗ TELEGRAM_BOT_TOKEN is not set. Nothing was probed.');
-    console.log('    → add TELEGRAM_BOT_TOKEN to GitHub Actions secrets, then run Deploy Cloudflare.');
+    console.log('    → set: TELEGRAM_BOT_TOKEN in GitHub Actions/Cloudflare secrets   # from @BotFather');
     console.log('      (or export it locally before running this tool)');
     process.exit(1);
   }
@@ -165,7 +166,7 @@ async function main() {
     console.log(`      1. open ${startUrl} and press START  (or create an ops group`);
     console.log('         and add the bot as a member — then send any message);');
     console.log('      2. re-run: node scripts/discover-telegram-admin-chat.mjs');
-    console.log('      3. add the discovered chat id to GitHub Actions secrets and redeploy.');
+    console.log('      3. arm the discovered chat id with the printed Cloudflare commands.');
     process.exit(1);
   }
 

@@ -13,7 +13,6 @@ import {
   Send,
   RefreshCw,
   Leaf,
-  Zap,
 } from "lucide-react";
 import { ECO_SMART_TAGS, extractEcoSmartTags } from "@/lib/services/listing-normalize";
 
@@ -246,7 +245,6 @@ export default function EasyListingStudio({
 
         <div className="flex items-center gap-2">
           <a
-            href="https://sierra-easy-listing.vercel.app"
             target="_blank"
             rel="noopener noreferrer"
             className="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-[#C8961A] to-[#E9C176] text-slate-950 flex items-center gap-1.5 shadow-md shadow-[#C8961A]/20 hover:scale-102 transition-all cursor-pointer"

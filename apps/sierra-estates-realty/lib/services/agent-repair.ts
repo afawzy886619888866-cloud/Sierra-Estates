@@ -79,8 +79,8 @@ const AGENT_CATALOG: Record<string, { name: string; role: string; primaryChannel
   },
   'sierra-ops': {
     name: 'Sierra Deployment Ops',
-    role: 'CI/CD Pipeline, Vercel Deployments & Sentry Monitoring',
-    primaryChannel: 'Vercel Production & Sentry Telemetry',
+    role: 'CI/CD Pipeline, Cloudflare Deployments & Sentry Monitoring',
+    primaryChannel: 'Cloudflare Production & Sentry Telemetry',
   },
 };
 

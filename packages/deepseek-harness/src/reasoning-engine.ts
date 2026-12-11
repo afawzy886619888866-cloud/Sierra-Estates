@@ -186,7 +186,7 @@ export class DeepSeekReasoningEngine {
       verificationCriteria: [
         'pnpm deploy:check passes 9/9 stages',
         'pnpm run-harness passes 10/10 scenarios with 100% score',
-        'Vercel production deployments remain clean and accessible',
+        'Cloudflare production deployments remain clean and accessible',
       ],
       memoryCheckpointKey: checkpointKey,
       safetyAuditScore: 0.99,

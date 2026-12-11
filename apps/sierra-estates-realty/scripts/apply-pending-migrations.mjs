@@ -1,16 +1,14 @@
 /**
  * DEPLOY-TIME MIGRATION RUNNER
  * ────────────────────────────
- * Applies pending SQL migrations from supabase/migrations/ during the Vercel
- * build step, where the sensitive POSTGRES_URL env is available. This makes
- * schema shipping independent of the (currently blocked) GitHub Actions
- * Deploy-Supabase workflow — the app deploys its own schema, idempotently,
- * exactly once per migration.
+ * Applies pending SQL migrations from supabase/migrations/ during the app
+ * build when a database connection is configured. The migration ledger keeps
+ * this idempotent and coordinates with the runtime migration route.
  *
  * Behaviour:
  *  - No POSTGRES_URL / POSTGRES_URL_NON_POOLING  → local dev: log + exit 0.
- *  - Uses a Postgres advisory lock so the two Vercel projects (client portal +
- *    admin) building concurrently never race; one waits, then no-ops.
+ *  - Uses a Postgres advisory lock so concurrent builds and runtime appliers
+ *    never race; one waits, then no-ops.
  *  - Tracks applied migrations in public.schema_migrations (name + checksum).
  *  - Each migration runs in one transaction; any failure rolls back and fails
  *    the build with a clear message.
@@ -27,8 +25,7 @@ import { Client } from 'pg';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Migration sources, in priority order:
 //  1. Repo-root supabase/migrations/  (when the whole repo is checked out — local dev, CI)
-//  2. In-app supabase/migrations/      (when Vercel builds with rootDirectory=apps/sierra-estates-realty,
-//                                       which means only the app subtree is in /vercel/path0)
+//  2. In-app supabase/migrations/      (when the app subtree is checked out on its own)
 // The prebuild step copies from source -> APP_MIGRATIONS_DIR so the runtime route
 // /api/cron/apply-migrations can read them at serverless runtime.
 const APP_MIGRATIONS_DIR = path.resolve(__dirname, '..', 'supabase', 'migrations');
@@ -42,8 +39,7 @@ const ADVISORY_LOCK_KEY = 940011; // arbitrary constant, shared by all appliers
 const STATEMENT_TIMEOUT_MS = 180_000;
 
 // Always mirror migrations into the app first — the runtime applier needs
-// them present even when this script cannot reach the database (Vercel
-// excludes Sensitive env values like POSTGRES_URL from the BUILD env).
+// them present even when the build cannot reach the database.
 if (fs.existsSync(MIGRATIONS_DIR)) {
   fs.mkdirSync(APP_MIGRATIONS_DIR, { recursive: true });
   let copied = 0;
@@ -56,8 +52,8 @@ if (fs.existsSync(MIGRATIONS_DIR)) {
   console.log(`[migrations] mirrored ${copied} migration file(s) into the app bundle.`);
 }
 
-// Vercel injects an empty string for sensitive env vars declared in turbo.json
-// globalEnv but not yet populated. Filter those out so we don't try to
+// CI may inject an empty string for secrets that are not configured. Filter
+// those out so we don't try to
 // connect to an empty URL.
 const candidates = [
   process.env.POSTGRES_URL_NON_POOLING, // direct connection — best for DDL
@@ -65,8 +61,8 @@ const candidates = [
 ].filter((url) => typeof url === 'string' && url.trim().length > 0);
 
 if (candidates.length === 0) {
-  console.log('[migrations] no POSTGRES_URL in build env (Sensitive vars are build-excluded');
-  console.log('[migrations] on Vercel) — runtime applier /api/cron/apply-migrations will apply.');
+  console.log('[migrations] no POSTGRES_URL in build environment; skipping build-time apply.');
+  console.log('[migrations] runtime applier /api/cron/apply-migrations can apply pending migrations.');
   process.exit(0);
 }
 
@@ -99,7 +95,7 @@ function cleanUrl(url) {
 }
 
 /** Returns ssl options that match the runtime route's behaviour —
- * accept self-signed certs in chain (corporate proxies / Vercel SSL inspection).
+ * accept self-signed certs in chain (corporate proxies or SSL inspection).
  * Localhost gets no SSL so local dev doesn't trip over a missing CA bundle.
  */
 function sslFor(url) {
@@ -137,8 +133,8 @@ async function connect() {
   throw lastErr;
 }
 
-// Soft-fail: if we cannot reach the database from the build environment
-// (e.g. Vercel SSL inspection rejects the Supabase cert), don't break the
+// Soft-fail: if we cannot reach the database from the build environment,
+// don't break the
 // build. The runtime cron /api/cron/apply-migrations route will apply the
 // pending migrations instead — that's exactly what it's there for.
 let client;

@@ -1,3 +1,4 @@
+import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 /**
  * GET /api/inventory → InventoryResponse
  *
@@ -33,14 +34,19 @@ import { queryUnitToMapUnit } from "@/lib/inventory/domain-map";
 import { resolveLocation } from "@/lib/inventory/gazetteer";
 import { hasPendingPhoto } from "@/lib/inventory/normalize";
 import { getSupabase } from "@sierra-estates/db";
-import { appendToExcelInventory } from "@/lib/services/ExcelInventoryService";
 import { scrubOwnerContactText } from "@/lib/server/owner-privacy";
 import { getCompoundGisData } from "@/lib/gis/compound-polygons";
 import type { InventoryResponse, InventoryUnit } from "@/lib/inventory/types";
-import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { verifyRequest, verifyInventoryAgentOrAdmin, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { safeEqual } from '@/lib/auth';
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const INVENTORY_JSON_HEADERS = {
+  "Content-Type": "application/json",
+  "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+};
 
 /** Evidence-based segment attribution (Direct vs Broker) for the map's
  * 5-way segment bar. Only EXPLICIT evidence is used — anything ambiguous
@@ -68,6 +74,10 @@ function deriveSegment(
 // In-memory cache for Supabase listings to ensure ultra-fast responses (1-2ms)
 // and avoid hitting Supabase rate limits or cold-start timeouts.
 let cachedSupabaseListings: { data: InventoryResponse; expiresAt: number } | null = null;
+const cachedCompoundListings = new Map<
+  string,
+  { data: InventoryResponse; expiresAt: number }
+>();
 const CACHE_TTL_MS = 60 * 1000; // 60 seconds
 
 // STALE-SERVE (2026-11-13): the last fully successful payload is kept beyond its
@@ -81,8 +91,57 @@ const CACHE_TTL_MS = 60 * 1000; // 60 seconds
 let lastGoodListings: { data: InventoryResponse; fetchedAt: number } | null = null;
 const STALE_SERVE_MS = 10 * 60 * 1000; // 10 minutes
 
+// ── Per-row CPU helpers (Workers Free: ~10 ms CPU budget) ──────────────────
+// resolveLocation() substring-scans the whole gazetteer and getCompoundGisData()
+// lower-cases/scans the polygon catalog on every call. ~5000 rows share a few
+// dozen distinct compound/location strings, so memoize per distinct string.
+// Both functions are pure over static tables, so results are identical.
+const MEMO_MAX = 2000;
+const locationMemo = new Map<string, ReturnType<typeof resolveLocation>>();
+function resolveLocationMemo(raw: string): ReturnType<typeof resolveLocation> {
+  let v = locationMemo.get(raw);
+  if (v === undefined) {
+    if (locationMemo.size >= MEMO_MAX) locationMemo.clear();
+    v = resolveLocation(raw);
+    locationMemo.set(raw, v);
+  }
+  return v;
+}
+const gisMemo = new Map<string, ReturnType<typeof getCompoundGisData> | null>();
+function getCompoundGisDataMemo(name: string): ReturnType<typeof getCompoundGisData> {
+  let v = gisMemo.get(name);
+  if (v === undefined) {
+    if (gisMemo.size >= MEMO_MAX) gisMemo.clear();
+    v = getCompoundGisData(name) ?? null;
+    gisMemo.set(name, v);
+  }
+  return v ?? undefined;
+}
+
+/** Same output as n.toLocaleString("en-US") without a per-row Intl call for the
+ * (overwhelmingly integer) prices. Non-integers keep the Intl path. */
+export function formatPriceEn(n: number): string {
+  if (Number.isInteger(n) && Math.abs(n) < 1e15) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  return n.toLocaleString("en-US");
+}
+
+// Serialized-response cache: a warm isolate serves the already-built JSON
+// string for an identical query instead of re-deduping, re-sorting and
+// re-serializing ~5000 units. Same 60 s freshness as the data cache, and only
+// COMPLETE, non-empty payloads are stored, so partial/stale/none responses are
+// never frozen in.
+const RESPONSE_CACHE_MAX = 8;
+const responseCache = new Map<string, { body: string; expiresAt: number }>();
+const responseCacheEnabled = () =>
+  process.env.NODE_ENV !== "test" || process.env.INVENTORY_TEST_FORCE_CACHE === "1";
+
+
 export function bustInventoryCache(): void {
+  responseCache.clear();
   cachedSupabaseListings = null;
+  cachedCompoundListings.clear();
   // Cache-bust is an admin "this data changed NOW" signal — holding the old
   // payload as the stale-serve fallback would re-serve exactly the rows the
   // bust intends to refresh, so it drops together with the live cache.
@@ -107,6 +166,13 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
   const isAll = !compoundQuery;
   if (process.env.NODE_ENV !== "test" && isAll && cachedSupabaseListings && Date.now() < cachedSupabaseListings.expiresAt) {
     return cachedSupabaseListings.data;
+  }
+  if (compoundQuery) {
+    const compoundKey = compoundQuery.trim().toLowerCase();
+    const compoundCache = cachedCompoundListings.get(compoundKey);
+    if (compoundCache && Date.now() < compoundCache.expiresAt) {
+      return compoundCache.data;
+    }
   }
   try {
     const supabase = getSupabase();
@@ -200,7 +266,7 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
       // have none; the gazetteer centroid below still places the map pin
       // (flagged approx), it just never rewrites the label.
       const rawLocation: string = listing.location_area || listing.compound || "";
-      const resolved = resolveLocation(rawLocation);
+      const resolved = resolveLocationMemo(rawLocation);
       const matchedGeo = listing.compound ? compoundGeo.get(listing.compound.trim().toLowerCase()) : null;
       const lat = matchedGeo ? matchedGeo.lat : resolved.lat;
       const lng = matchedGeo ? matchedGeo.lng : resolved.lng;
@@ -236,16 +302,11 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
       // with the curated img column as the primary.
       // Pick best available photo: curated img > first from images[] array.
       // Then check with hasPendingPhoto so stock images don't count as real.
-      const imagesArr: string[] = Array.isArray(listing.images)
-        ? listing.images.filter((x: unknown) => typeof x === "string" && String(x).startsWith("http"))
-        : [];
-      const primaryImg =
-        (listing.img && !hasPendingPhoto(listing.img as string) ? listing.img as string : null) ||
-        imagesArr.find((u) => !hasPendingPhoto(u)) ||
-        null;
+      const imageLinks = listingPhotoLinks(listing.img, listing.images);
+      const primaryImg = imageLinks[0] || null;
       const hasPhoto = Boolean(primaryImg);
 
-      const compGis = getCompoundGisData(label);
+      const compGis = getCompoundGisDataMemo(label);
       const benchmarkPriceSqm = compGis?.avgPriceSqmEgp || 78000;
       const unitArea = Number(listing.area_sqm) || 0;
       const unitPriceSqm = unitArea > 0 && price > 0 ? Math.round(price / unitArea) : 0;
@@ -296,10 +357,11 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
         dealType: listing.deal_type || null,
         priceLabel: price
           ? listing.price_currency
-            ? `${listing.price_currency} ${price.toLocaleString("en-US")}`
-            : price.toLocaleString("en-US")
+            ? `${listing.price_currency} ${formatPriceEn(price)}`
+            : formatPriceEn(price)
           : "Price on request",
         img: primaryImg ?? undefined,
+        images: imageLinks,
         hasPhoto,
         // Section D (2026-10-27): free text can embed owner phones — scrub to
         // the concierge contact (same doctrine as the download route).
@@ -337,6 +399,11 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
           expiresAt: Date.now() + CACHE_TTL_MS,
         };
         lastGoodListings = { data: res, fetchedAt: Date.now() };
+      } else if (compoundQuery && !partial) {
+        cachedCompoundListings.set(compoundQuery.trim().toLowerCase(), {
+          data: res,
+          expiresAt: Date.now() + CACHE_TTL_MS,
+        });
       }
       return res;
     }
@@ -400,6 +467,13 @@ async function fetchDomain(): Promise<InventoryResponse | null> {
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
+    const cacheKey = searchParams.toString();
+    if (responseCacheEnabled()) {
+      const hit = responseCache.get(cacheKey);
+      if (hit && Date.now() < hit.expiresAt) {
+        return new NextResponse(hit.body, { headers: INVENTORY_JSON_HEADERS });
+      }
+    }
   const filterCompound =
     searchParams.get("compound")?.trim().toLowerCase() || "";
   const filterSegment = searchParams.get("segment")?.trim().toLowerCase() || "";
@@ -432,8 +506,19 @@ export async function GET(request: Request) {
         ? u.hasPhoto
         : !hasPendingPhoto(primaryImg);
 
+    // PII strip happens HERE, in the same pass as dedup (it used to be a second
+    // full copy of every unit later on). Nothing between this point and the
+    // response reads the stripped keys.
+    const {
+      contactPhone: _contactPhone,
+      ownerContact: _ownerContact,
+      phone: _phone,
+      contactName: _contactName,
+      whatsAppDirect: _whatsAppDirect,
+      ...publicSafe
+    } = u as InventoryUnit & Record<string, unknown>;
     deduplicatedUnits.push({
-      ...u,
+      ...(publicSafe as InventoryUnit),
       hasPhoto,
     });
   }
@@ -476,18 +561,8 @@ export async function GET(request: Request) {
     }
   }
 
-  // Strip private owner PII for public API response while keeping the real property data
-  let filteredUnits: InventoryUnit[] = deduplicatedUnits.map((u: any) => {
-    const {
-      contactPhone: _contactPhone,
-      ownerContact: _ownerContact,
-      phone: _phone,
-      contactName: _contactName,
-      whatsAppDirect: _whatsAppDirect,
-      ...publicSafe
-    } = u;
-    return publicSafe as InventoryUnit;
-  });
+  // Units were already PII-stripped during dedup above.
+  let filteredUnits: InventoryUnit[] = deduplicatedUnits;
 
   if (filterCompound) {
     filteredUnits = filteredUnits.filter((u) => {
@@ -544,11 +619,15 @@ export async function GET(request: Request) {
     units: filteredUnits,
   };
 
-    return NextResponse.json(payload, {
-      headers: {
-        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
-      },
-    });
+    const body = JSON.stringify(payload);
+    if (responseCacheEnabled() && payload.complete && payload.source !== "none" && payload.count > 0) {
+      if (responseCache.size >= RESPONSE_CACHE_MAX) {
+        const oldest = responseCache.keys().next().value;
+        if (oldest !== undefined) responseCache.delete(oldest);
+      }
+      responseCache.set(cacheKey, { body, expiresAt: Date.now() + CACHE_TTL_MS });
+    }
+    return new NextResponse(body, { headers: INVENTORY_JSON_HEADERS });
   } catch (err) {
     logger.error("[inventory:GET] Unexpected error processing inventory request", {
       error: (err as Error).message,
@@ -566,17 +645,19 @@ export async function GET(request: Request) {
  * Internal cache-bust hook. Called by admin mutations (listing status changes,
  * sheet-webhook write-backs) to clear the in-memory TTL cache immediately
  * without waiting for the 60-second natural expiry.
- * Security: requires the last 12 chars of SUPABASE_SERVICE_ROLE_KEY in x-admin-secret header.
+ * Security: admin session or dedicated internal secret. Never use a fragment of a DB key.
  */
 export async function DELETE(request: Request) {
-  const __auth = await verifyRequest(request as import('next/server').NextRequest);
-  if (!__auth.authenticated) return unauthorizedResponse();
-  const secret = request.headers.get('x-admin-secret');
-  const expected = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').slice(-12);
-  if (!secret || !expected || secret !== expected) {
-    return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+  const secret = request.headers.get('x-sbr-secret-key') || '';
+  const expected = process.env.SBR_SECRET_KEY || '';
+  const secretOk = Boolean(expected && safeEqual(secret, expected));
+  if (!secretOk) {
+    const staff = await verifyInventoryAgentOrAdmin(request as import('next/server').NextRequest);
+    if (!staff.authenticated || staff.access !== 'admin') {
+      return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+    }
   }
-  cachedSupabaseListings = null;
+  bustInventoryCache();
   logger.info('[inventory:DELETE] In-memory cache cleared by admin signal');
   return NextResponse.json({ ok: true, message: 'Inventory cache cleared' });
 }
@@ -598,6 +679,10 @@ export async function POST(request: Request) {
     // persistToSupabase: this route has no canonical writer of its own, so the
     // append's DB persistence stays enabled — as an HONEST unverified insert
     // (REVIEW_REQUIRED / status 'pending' / deal_type from explicit operation).
+    // Lazy: ExcelInventoryService pulls in `xlsx` + the ECC memory engine, which
+    // only POST needs. A static import made every cold GET pay that module
+    // evaluation cost against the Workers CPU budget (Cloudflare 1102).
+    const { appendToExcelInventory } = await import("@/lib/services/ExcelInventoryService");
     const result = await appendToExcelInventory({ ...body, persistToSupabase: true });
     if (!result.success) {
       return NextResponse.json(

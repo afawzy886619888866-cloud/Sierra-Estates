@@ -127,7 +127,7 @@ export function cookieOpts(reqHost?: string) {
  *     domains you OWN)
  *   - "@sierra-estates.net" (the owned domain)
  * The legacy hardcoded Gmail allowlist applies ONLY outside production so
- * local development keeps working; on Vercel, set ADMIN_EMAILS with the
+ * local development keeps working; in production, set ADMIN_EMAILS with the
  * operator's real addresses.
  */
 export function isAdminEmail(email: string): boolean {
@@ -156,7 +156,7 @@ export function isAdminEmail(email: string): boolean {
   if (envMatch) return true;
 
   if (process.env.NODE_ENV !== "production") {
-    // Legacy dev-only list (never active on Vercel/production).
+    // Legacy dev-only list (never active in production).
     const legacyDevEmails = [
       "admin@sierra-estates.net",
       "sierra@sierra-estates.net",

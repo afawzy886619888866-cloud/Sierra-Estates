@@ -5,7 +5,7 @@
 ---
 
 ## Executive Overview
-- **Total Inbound Interactions Analyzed**: 5658
+- **Total Inbound Interactions Analyzed**: 6298
 - **Tone Profile**: Egyptian High-End Real Estate Concierge (عامية راقية مهذبة ومحترفة)
 - **Primary Markets Analyzed**: New Cairo (Mivida, Villette, Eastown, Fifth Square), Uptown Cairo, Madinaty, Shorouk City, CFC.
 
@@ -14,37 +14,37 @@
 ## 1. Client Needs & Demand Distribution
 
 ### Popular Compounds Inquired:
-- **Hyde Park**: 547 inquiry events
-- **Fifth Square**: 489 inquiry events
-- **Mivida**: 435 inquiry events
-- **Eastown**: 176 inquiry events
-- **Al Rehab**: 122 inquiry events
-- **Lake View**: 99 inquiry events
-- **Villette**: 83 inquiry events
-- **Madinaty**: 74 inquiry events
-- **Palm Hills**: 65 inquiry events
-- **Cairo Festival City**: 28 inquiry events
-- **Oriana**: 21 inquiry events
-- **Uptown Cairo**: 16 inquiry events
-- **Al Shorouk Springs**: 14 inquiry events
-- **Beit El Watan**: 12 inquiry events
-- **Katameya Dunes**: 11 inquiry events
-- **The Address**: 11 inquiry events
-- **Mountain View Hyde Park**: 10 inquiry events
-- **Swan Lake**: 1 inquiry events
+- **Hyde Park**: 612 inquiry events
+- **Fifth Square**: 508 inquiry events
+- **Mivida**: 471 inquiry events
+- **Eastown**: 203 inquiry events
+- **Al Rehab**: 135 inquiry events
+- **Lake View**: 131 inquiry events
+- **Cairo Festival City**: 97 inquiry events
+- **Madinaty**: 95 inquiry events
+- **Villette**: 92 inquiry events
+- **Palm Hills**: 81 inquiry events
+- **Oriana**: 36 inquiry events
+- **Uptown Cairo**: 26 inquiry events
+- **Al Shorouk Springs**: 23 inquiry events
+- **Katameya Dunes**: 16 inquiry events
+- **Beit El Watan**: 13 inquiry events
+- **The Address**: 12 inquiry events
+- **Mountain View Hyde Park**: 11 inquiry events
+- **Swan Lake**: 9 inquiry events
 
 ### Deal Intent:
-- **Rent**: 2379
-- **Buy / Sale**: 1512
-- **General Inquiries**: 1767
+- **Rent**: 2589
+- **Buy / Sale**: 1591
+- **General Inquiries**: 2118
 
 ### Property Types:
-- **apartment**: 3144
-- **unspecified**: 1175
-- **townhouse**: 228
-- **penthouse**: 98
-- **villa**: 923
-- **duplex**: 90
+- **apartment**: 3372
+- **unspecified**: 1408
+- **townhouse**: 258
+- **penthouse**: 111
+- **villa**: 1046
+- **duplex**: 103
 
 ---
 
@@ -57,6 +57,8 @@
 - Viewing request / on-site inspection
 - North-facing / prime sea breeze exposure
 - Exact location & GPS pin inquiry
+- Dual-frontage / cross ventilation view
+- Maintenance deposit status
 
 ---
 

@@ -1,4 +1,5 @@
 'use client';
+import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 /* cspell:disable */
 
 import React, { useState, useMemo } from 'react';
@@ -309,7 +310,7 @@ export default function DashboardView({
 
     // Inventory distribution from the same public API clients see. Charts
     // render honest empty states until this returns real units.
-    fetch('/api/inventory?limit=1000')
+    fetchInventoryResponse('/api/inventory')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const units: Array<Record<string, unknown>> = Array.isArray(d?.units) ? d.units : [];
@@ -806,7 +807,7 @@ export default function DashboardView({
                 <div className="grid grid-cols-3 gap-2 my-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80 font-mono text-[11px]">
                   <div>
                     <span className="text-slate-500 block text-[9px] uppercase">Scheduler</span>
-                    <span className="text-white font-bold">Vercel Cron</span>
+                    <span className="text-white font-bold">GitHub Actions</span>
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[9px] uppercase">EC2 Runner</span>

@@ -102,11 +102,14 @@ function getDefaultFleet(): AgentHeartbeat[] {
       id: 'sierra-ops',
       name: 'Sierra Deployment Ops',
       status: 'READY',
-      role: 'CI/CD pipeline, Cloudflare Workers deployments & Sentry monitoring',
+      role: 'CI/CD pipeline, Cloudflare deployments & Sentry monitoring',
       load: '30%',
       heartbeat: now,
-      needs: ['GitHub Actions deploy workflow', 'SENTRY_DSN'],
-      missingSecrets: [],
+      needs: ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'SENTRY_DSN'],
+      missingSecrets: [
+        ...(!process.env.CLOUDFLARE_API_TOKEN ? ['CLOUDFLARE_API_TOKEN'] : []),
+        ...(!process.env.CLOUDFLARE_ACCOUNT_ID ? ['CLOUDFLARE_ACCOUNT_ID'] : []),
+      ],
       docLink: '/docs/roles.md#6-devops--infrastructure',
     },
     {

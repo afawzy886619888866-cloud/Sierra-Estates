@@ -1,7 +1,5 @@
-import fs from 'fs';
-import path from 'path';
 import { NextResponse } from 'next/server';
-import { getSupabaseAdmin, isSupabaseAdminConfigured } from '@sierra-estates/db';
+import { getSupabase } from '@sierra-estates/db';
 import { redactOwnerCsv } from '@/lib/server/owner-privacy';
 
 export type InventorySheetMode = 'all' | 'rent' | 'resale';
@@ -26,7 +24,7 @@ interface PublicSheetListingRow {
   ref_id: string | null;
   title: string | null;
   compound: string | null;
-  location: string | null;
+  location_area: string | null;
   property_type: string | null;
   deal_type: string | null;
   price: number | null;
@@ -39,7 +37,9 @@ interface PublicSheetListingRow {
 }
 
 function escapeCsvCell(value: unknown): string {
-  const s = String(value ?? '');
+  const raw = String(value ?? '');
+  // CSV downloads are opened in spreadsheet software. Never execute cells.
+  const s = /^[\s]*[=+@-]/.test(raw) ? `'${raw}` : raw;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
@@ -56,32 +56,16 @@ function csvHeaders(mode: InventorySheetMode, source: string): Record<string, st
 
 /**
  * Serve redacted public inventory CSV for `all`, `rent`, or `resale`.
- * Uses local CSV when present (dev/test fixture), otherwise queries live
- * Supabase `listings` (sole system of record) on Cloudflare Workers with
- * strict PUBLISHABLE + privacy-redacted columns only.
+ * Uses the anon client and the same explicit publication gate as public inventory.
+ * No local/private CSV fallback: a redacted contact column does not establish
+ * that an otherwise unreviewed listing may be published.
  */
 export async function serveInventorySheetCsv(mode: InventorySheetMode): Promise<NextResponse> {
   try {
-    const filename = `owners-${mode}.csv`;
-    const csvPath = path.join(process.cwd(), 'public', 'downloads', filename);
-    if (fs.existsSync(csvPath)) {
-      const csvData = fs.readFileSync(csvPath, 'utf-8');
-      return new NextResponse(redactOwnerCsv(csvData), {
-        status: 200,
-        headers: csvHeaders(mode, 'local-file'),
-      });
-    }
-
-    if (!isSupabaseAdminConfigured()) {
-      return new NextResponse('Service Unavailable: Supabase admin credentials not configured', {
-        status: 503,
-      });
-    }
-
-    let query = getSupabaseAdmin()
+    let query = getSupabase()
       .from('listings')
       .select(
-        'ref_id,title,compound,location,property_type,deal_type,price,area_sqm,bedrooms,bathrooms,finishing_type,status,updated_at',
+        'ref_id,title,compound,location_area,property_type,deal_type,price,area_sqm,bedrooms,bathrooms,finishing_type,status,updated_at',
       )
       .eq('publish_status', 'PUBLISHABLE')
       .in('status', ['active', 'available'])
@@ -96,7 +80,7 @@ export async function serveInventorySheetCsv(mode: InventorySheetMode): Promise<
 
     const { data, error } = await query;
     if (error) {
-      return new NextResponse(`Supabase sheet export error: ${error.message}`, { status: 502 });
+      return new NextResponse('Inventory export is temporarily unavailable', { status: 502, headers: { 'Cache-Control': 'no-store' } });
     }
 
     const rows = (Array.isArray(data) ? data : []) as PublicSheetListingRow[];
@@ -107,7 +91,7 @@ export async function serveInventorySheetCsv(mode: InventorySheetMode): Promise<
           row.ref_id ?? '',
           row.title ?? '',
           row.compound ?? '',
-          row.location ?? '',
+          row.location_area ?? '',
           row.property_type ?? '',
           row.deal_type ?? '',
           row.price ?? '',
@@ -128,8 +112,7 @@ export async function serveInventorySheetCsv(mode: InventorySheetMode): Promise<
       status: 200,
       headers: csvHeaders(mode, 'supabase'),
     });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return new NextResponse(`Error: ${msg}`, { status: 500 });
+  } catch {
+    return new NextResponse('Inventory export is temporarily unavailable', { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 }

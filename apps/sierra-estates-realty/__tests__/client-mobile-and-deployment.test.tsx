@@ -18,7 +18,7 @@ describe('Client Page Mobile Architecture & Deployment Readiness', () => {
 
     // Assert key mobile links exist (Map, Compounds, Add Listing)
     expect(html).toContain('href="/compounds"');
-    expect(html).toContain('href="/net"');
+    expect(html).toContain('href="/master-map"');
     expect(html.includes('href="/easy-listing"') || html.includes(`href="${SIERRA_ADD_LISTING_URL}"`)).toBe(true);
   });
 

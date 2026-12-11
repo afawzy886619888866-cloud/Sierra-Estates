@@ -5,15 +5,16 @@
 #
 # Why these paths: the deploy pipeline and security rules have each been
 # silently overwritten by unrelated work in this repo, reintroducing bugs that
-# fail quietly in production — a stale worker deploy config, an ungated admin
-# endpoint, or a lockfile that breaks CI install.
+# fail quietly in production — a stale deploy config, an ungated
+# admin endpoint, a lockfile that breaks CI install.
 
 # Default owner for everything not matched below.
 *                               @afawzy886619888866-cloud
 
 # Deploy pipeline and CI gates. Changes here decide what reaches production
-# and whether anything is checked before it does. The unified Worker config
-# lives under /apps/sierra-estates-realty/ and /deploy/.
+# and whether anything is checked before it does. (The
+# unified worker config
+# lives under /deploy/.)
 /.github/workflows/             @afawzy886619888866-cloud
 /deploy/                        @afawzy886619888866-cloud
 /turbo.json                     @afawzy886619888866-cloud

@@ -4,13 +4,16 @@ import { SEED_COMPOUNDS } from "@/lib/seed";
 import { listRecords } from "@sierra-estates/db";
 import type { Compound } from "@/lib/types";
 import {
-  TARGET_14_COMPOUND_POLYGONS,
   getCompoundGisData,
   calculateLandmarkDriveTimes,
 } from "@/lib/gis/compound-polygons";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+
+const CACHE_HEADER = {
+  "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+};
 
 export interface EnrichedCompound extends Compound {
   polygon?: [number, number][];
@@ -55,11 +58,11 @@ export async function GET() {
         return b.aiScore - a.aiScore;
       });
       const enriched = items.map(enrichCompound);
-      return NextResponse.json(enriched);
+      return NextResponse.json(enriched, { headers: CACHE_HEADER });
     }
   } catch (err) {
     console.warn("[compounds] Supabase read failed, using seed:", err);
   }
   const enriched = (SEED_COMPOUNDS as Compound[]).map(enrichCompound);
-  return NextResponse.json(enriched);
+  return NextResponse.json(enriched, { headers: CACHE_HEADER });
 }
