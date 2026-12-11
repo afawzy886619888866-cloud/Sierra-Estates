@@ -1227,3 +1227,67 @@
   .dg-bar i,
   .dg-batt-fill { transition: none; }
 }
+
+/* ────────────────────────────────────────────────────────────────────────────
+   LIGHT THEME
+   The cockpit tokens above are the dark default. `data-theme` on .dg-root is
+   driven by the same `admin_theme` key the console portal uses, so the choice
+   holds across /admin, /admin/console and every section route.
+   ──────────────────────────────────────────────────────────────────────────── */
+.dg-root[data-theme='light'] {
+  --dg-bg: #eef3f9;
+  --dg-side: #ffffff;
+  --dg-card: #ffffff;
+  --dg-card-2: #f5f8fc;
+  --dg-cyan: #0a6f92;
+  --dg-blue: #1857c4;
+  --dg-green: #0f7a52;
+  --dg-gold: #8a6800;
+  --dg-red: #c02b2b;
+  --dg-amber: #96560a;
+  --dg-tx: #0d1f31;
+  --dg-tx-m: #3d5265;
+  --dg-tx-s: #61758a;
+  --dg-line: rgba(10, 111, 146, 0.2);
+  --dg-glow: 0 1px 3px rgba(13, 31, 49, 0.08), 0 0 0 1px rgba(10, 111, 146, 0.06);
+
+  background:
+    radial-gradient(1100px 500px at 85% -10%, rgba(24, 87, 196, 0.06), transparent 60%),
+    radial-gradient(700px 400px at -10% 110%, rgba(10, 111, 146, 0.05), transparent 60%),
+    var(--dg-bg);
+  color: var(--dg-tx);
+}
+
+.dg-root[data-theme='light'] .dg-side {
+  background: linear-gradient(180deg, #ffffff 0%, var(--dg-side) 45%, #f2f6fb 100%);
+}
+
+.dg-root[data-theme='light'] .dg-brand-ring {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #e8eff8 70%);
+  border-color: rgba(10, 111, 146, 0.35);
+  box-shadow: 0 0 10px rgba(10, 111, 146, 0.12), inset 0 0 8px rgba(10, 111, 146, 0.06);
+}
+
+.dg-root[data-theme='light'] .dg-status-pill {
+  background: #f7fafd;
+  border-color: rgba(15, 122, 82, 0.28);
+}
+
+.dg-root[data-theme='light'] .dg-nav-item:hover,
+.dg-root[data-theme='light'] .dg-lang-btn:hover {
+  background: rgba(10, 111, 146, 0.08);
+}
+
+.dg-root[data-theme='light'] .dg-nav-item.active {
+  background: linear-gradient(90deg, rgba(138, 104, 0, 0.14), rgba(138, 104, 0, 0.02) 75%);
+}
+
+.dg-root[data-theme='light'] .dg-card,
+.dg-root[data-theme='light'] .dg-gauge,
+.dg-root[data-theme='light'] .dg-panel {
+  box-shadow: 0 1px 2px rgba(13, 31, 49, 0.06), 0 8px 24px rgba(13, 31, 49, 0.04);
+}
+
+.dg-root[data-theme='light'] .dg-skel-block {
+  background: linear-gradient(90deg, #e6edf6, #f2f7fc, #e6edf6);
+}
