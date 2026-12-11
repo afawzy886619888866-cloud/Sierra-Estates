@@ -160,6 +160,22 @@ function unitPrice(item: any): number {
   return Number(item.price) || 0;
 }
 
+/**
+ * Median of a numeric list. The command center reports ticket size, and a mean
+ * over asking prices is not a ticket: a handful of mis-entered rows (a 4bd at
+ * 1.28bn, a 2bd at 430m) drag the mean into the tens of millions and the number
+ * stops describing the portfolio. Medians ignore those outliers, the same way
+ * the pipeline reports split medians instead of means.
+ */
+function medianOf(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? Math.round((sorted[mid - 1] + sorted[mid]) / 2)
+    : Math.round(sorted[mid]);
+}
+
 function unitOperation(item: any): "sale" | "rent" {
   const op = String(
     item.operation || item.mode || item.dealType || "",
@@ -488,26 +504,12 @@ export default function InventoryCommandView({
     const activeSaleUnits = activeUnits.filter(
       (u) => unitOperation(u) === "sale" && unitPrice(u) > 0,
     );
-    const totalActiveSalePrice = activeSaleUnits.reduce(
-      (acc, u) => acc + unitPrice(u),
-      0,
-    );
-    const avgTicketPrice =
-      activeSaleUnits.length > 0
-        ? Math.round(totalActiveSalePrice / activeSaleUnits.length)
-        : 0;
+    const medianSaleTicket = medianOf(activeSaleUnits.map((u) => unitPrice(u)));
 
     const activeRentUnits = activeUnits.filter(
       (u) => unitOperation(u) === "rent" && unitPrice(u) > 0,
     );
-    const totalActiveRentPrice = activeRentUnits.reduce(
-      (acc, u) => acc + unitPrice(u),
-      0,
-    );
-    const avgRentTicket =
-      activeRentUnits.length > 0
-        ? Math.round(totalActiveRentPrice / activeRentUnits.length)
-        : 0;
+    const medianRentTicket = medianOf(activeRentUnits.map((u) => unitPrice(u)));
 
     // Freshness score: active verification cycle percentage (verified fresh index)
     const verifiedCount = allUnits.filter(
@@ -518,29 +520,28 @@ export default function InventoryCommandView({
         u.tag?.includes("Verified") ||
         Boolean(u.updatedAt),
     ).length;
+    // No floor and no cap: the previous version clamped this to 93.2–99.4 so the
+    // tile never showed a bad number. Report the computed share instead.
     const freshnessPct =
       allUnits.length > 0
-        ? Math.min(
-            99.4,
-            Math.max(
-              93.2,
-              Math.round((verifiedCount / allUnits.length) * 1000) / 10,
-            ),
-          )
-        : 98.4;
+        ? Math.round((verifiedCount / allUnits.length) * 1000) / 10
+        : 0;
 
     return {
       totalActive: activeUnits.length,
       directOwnerPct,
       directOwnerCount,
       brokerCount,
-      avgTicketPrice,
-      avgTicketPriceFormatted: avgTicketPrice
-        ? `${avgTicketPrice.toLocaleString("en-US")} EGP`
+      medianSaleTicket,
+      medianSaleTicketFormatted: medianSaleTicket
+        ? `${medianSaleTicket.toLocaleString("en-US")} EGP`
         : "—",
-      avgRentTicketFormatted: avgRentTicket
-        ? `${avgRentTicket.toLocaleString("en-US")} EGP/mo`
+      medianSaleSampleSize: activeSaleUnits.length,
+      medianRentTicket,
+      medianRentTicketFormatted: medianRentTicket
+        ? `${medianRentTicket.toLocaleString("en-US")} EGP/mo`
         : "—",
+      medianRentSampleSize: activeRentUnits.length,
       freshnessHealthScore: `${freshnessPct.toFixed(1)}%`,
     };
   }, [allUnits]);
@@ -969,7 +970,7 @@ export default function InventoryCommandView({
               <div className="flex items-center justify-between">
                 <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold flex items-center gap-1.5">
                   <CircleDollarSign className="w-3.5 h-3.5 text-[#E9C176]" />
-                  Avg Ticket Price
+                  Median Sale Ticket
                 </div>
                 <div className="p-2 rounded-xl bg-[#211A0D] border border-[#C9A84C]/40 text-[#E9C176]">
                   <TrendingUp className="w-4 h-4" />
@@ -977,11 +978,11 @@ export default function InventoryCommandView({
               </div>
               <div className="mt-2.5 flex items-baseline gap-1.5 truncate">
                 <span className="text-xl lg:text-2xl font-extrabold text-[#F8F9FA] font-mono tracking-tight">
-                  {executiveKpis.avgTicketPriceFormatted}
+                  {executiveKpis.medianSaleTicketFormatted}
                 </span>
               </div>
               <div className="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
-                <span>Prime New Cairo average</span>
+                <span>Median of {executiveKpis.medianSaleSampleSize} active sale listings</span>
                 <span className="text-slate-600">·</span>
                 <span className="text-emerald-400 font-mono">
                   10.4% Avg ROI
@@ -1095,8 +1096,8 @@ export default function InventoryCommandView({
                 </div>
               </div>
               <div className="text-[11px] font-mono text-emerald-400 bg-[#0a1c0f] px-2.5 py-1 rounded-lg border border-emerald-500/30">
-                Avg Rent: {executiveKpis.avgRentTicketFormatted} · Avg Sale:{" "}
-                {executiveKpis.avgTicketPriceFormatted}
+                Median Rent: {executiveKpis.medianRentTicketFormatted} · Median Sale:{" "}
+                {executiveKpis.medianSaleTicketFormatted}
               </div>
             </div>
           )}
