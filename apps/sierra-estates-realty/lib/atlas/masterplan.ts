@@ -314,6 +314,10 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
     if (drawn.has(key) || ALIASES[key] === '' || gisFor(c.name)) continue;
     // City-wide buckets ("New Cairo") are not a place on a master plan.
     if (/^new cairo$/i.test(c.name.trim())) continue;
+    // The plan covers New Cairo and the Eastern Expansions. Inventory in the
+    // North Coast or Sahel is real but belongs on another sheet, and one point
+    // outside the frame would stretch the whole drawing.
+    if (c.lat < 29.9 || c.lat > 30.15 || c.lng < 31.2 || c.lng > 31.8) continue;
     const points = pinRegion(c.lat, c.lng, c.units);
     regions.push({
       code: key.replace(/\s+/g, '-'),
