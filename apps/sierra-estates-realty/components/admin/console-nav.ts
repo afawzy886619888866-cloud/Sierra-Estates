@@ -26,4 +26,15 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   { href: '/admin/whatsapp', key: 'whatsapp', emoji: '💬', labels: { en: 'WhatsApp Station', fr: 'Station WhatsApp', ar: 'محطة واتساب' } },
   { href: '/admin/apps', key: 'apps', emoji: '🧩', labels: { en: 'Applications', fr: 'Applications', ar: 'التطبيقات' } },
   { href: '/admin/console', key: 'console', emoji: '🎛️', labels: { en: 'Console', fr: 'Console', ar: 'وحدة التحكم' } },
+  // Console sections that used to exist only as internal tabs. Each one now has
+  // a real route (app/admin/[section]/page.tsx), so they belong in the same nav
+  // as everything else instead of hiding inside the console page.
+  { href: '/admin/inventory_command', key: 'inventory_command', emoji: '🏢', labels: { en: 'Unified Inventory OS', fr: 'Inventaire unifié', ar: 'منظومة المخزون الموحد' } },
+  { href: '/admin/reports/commission', key: 'commission_report', emoji: '📊', labels: { en: 'Commission Report', fr: 'Rapport de commission', ar: 'تقرير العمولات' } },
+  { href: '/admin/whatsapp_outreach', key: 'whatsapp_outreach', emoji: '📤', labels: { en: 'WhatsApp Outreach', fr: 'Campagnes WhatsApp', ar: 'حملات واتساب' } },
+  { href: '/admin/owner_feedback', key: 'owner_feedback', emoji: '💬', labels: { en: 'Owner Feedback', fr: 'Retour des propriétaires', ar: 'ملاحظات الملاك' } },
+  { href: '/admin/listing_waiting_list', key: 'listing_waiting_list', emoji: '📝', labels: { en: 'Listing Waiting List', fr: "Liste d'attente", ar: 'قائمة انتظار الوحدات' } },
+  { href: '/admin/workflow_ops', key: 'workflow_ops', emoji: '⚙️', labels: { en: 'Workflow Operations', fr: 'Opérations de workflow', ar: 'تشغيل سير العمل' } },
+  { href: '/admin/settings', key: 'settings', emoji: '🔧', labels: { en: 'Platform Settings', fr: 'Paramètres', ar: 'إعدادات النظام' } },
+  { href: '/admin/access_approvals', key: 'access_approvals', emoji: '✅', labels: { en: 'Access Approvals', fr: "Approbations d'accès", ar: 'طلبات الوصول' } },
 ];

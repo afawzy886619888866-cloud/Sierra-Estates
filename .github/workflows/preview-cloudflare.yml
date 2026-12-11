@@ -42,6 +42,64 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
 
+      # /admin/login is a client component that reads process.env.NEXT_PUBLIC_SUPABASE_*,
+      # and Next inlines those at build time. The repo's NEXT_PUBLIC_SUPABASE_ANON_KEY is a
+      # 22-character placeholder, so this resolves the key the same way the production
+      # deploy does: the first candidate that is a real key (>= 40 chars, no placeholder
+      # markers). Names and lengths only — no value is ever printed.
+      - name: Resolve public Supabase config for the preview build
+        env:
+          NP_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NP_ANON: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NP_PUB: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          LEGACY_URL: ${{ secrets.SUPABASE_URL }}
+          LEGACY_ANON: ${{ secrets.SUPABASE_ANON_KEY }}
+          LEGACY_PUB: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          # A URL must be a real project host. The repo's NEXT_PUBLIC_SUPABASE_URL is
+          # literally https://YOUR_PROJECT.supabase.co (32 chars), and the earlier
+          # version of this check accepted it: Next inlined the placeholder, the
+          # browser called a host that does not resolve, and /admin/login died with
+          # "Failed to fetch". This is the rule the production deploy already applies.
+          valid_url() {
+            local v="${1:-}"
+            case "$v" in https://*.supabase.co) ;; *) return 1 ;; esac
+            [ "${v#https://YOUR_PROJECT}" = "$v" ] || return 1
+            case "$v" in *[A-Z]*) return 1 ;; esac
+            return 0
+          }
+          valid_key() {
+            local v="${1:-}"
+            [ "${#v}" -ge 40 ] || return 1
+            case "$v" in *YOUR*|*your*|*PLACEHOLDER*|*placeholder*) return 1 ;; esac
+            return 0
+          }
+          # URL and key must come from the same secret set, or the pair 401s.
+          URL_V=""; KEY_V=""; KEY_NAME=""; SET=""
+          if valid_url "${NP_URL:-}" && { valid_key "${NP_PUB:-}" || valid_key "${NP_ANON:-}"; }; then
+            URL_V="${NP_URL}"; SET=primary
+            if valid_key "${NP_PUB:-}"; then KEY_V="${NP_PUB}"; KEY_NAME=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+            else KEY_V="${NP_ANON}"; KEY_NAME=NEXT_PUBLIC_SUPABASE_ANON_KEY; fi
+          elif valid_url "${LEGACY_URL:-}" && { valid_key "${LEGACY_PUB:-}" || valid_key "${LEGACY_ANON:-}"; }; then
+            URL_V="${LEGACY_URL}"; SET=legacy
+            if valid_key "${LEGACY_PUB:-}"; then KEY_V="${LEGACY_PUB}"; KEY_NAME=SUPABASE_PUBLISHABLE_KEY
+            else KEY_V="${LEGACY_ANON}"; KEY_NAME=SUPABASE_ANON_KEY; fi
+          else
+            echo "::error::No usable public Supabase config: need a real https://<ref>.supabase.co URL (not the YOUR_PROJECT placeholder) plus a >=40-char key from the same secret set."
+            exit 1
+          fi
+          CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "${URL_V}/rest/v1/" -H "apikey: ${KEY_V}" || echo 000)
+          if [ "$CODE" != "200" ]; then
+            echo "::error::Supabase probe failed for the $SET set (HTTP $CODE). Refusing to build a preview that cannot reach Supabase."
+            exit 1
+          fi
+          echo "Preview public Supabase: set=$SET url_length=${#URL_V} key_from=$KEY_NAME key_length=${#KEY_V} probe=$CODE"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=${URL_V}"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${KEY_V}"
+          } >> "$GITHUB_ENV"
+
       - name: Build unified worker (Next.js → OpenNext)
         working-directory: apps/sierra-estates-realty
         env:
@@ -49,6 +107,9 @@ jobs:
           NEXT_PUBLIC_SITE_URL: https://sierra-estates.net
           NEXT_PUBLIC_CLIENT_URL: ${{ vars.NEXT_PUBLIC_CLIENT_URL }}
           NEXT_PUBLIC_ADMIN_URL: ${{ vars.NEXT_PUBLIC_ADMIN_URL }}
+          # Public Supabase config comes from the resolve step above via GITHUB_ENV.
+          # Runtime secrets (service role, session signing) are inherited from the
+          # deployed Worker by `wrangler versions upload`; nothing new is stored here.
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
         run: |
           set -euo pipefail
@@ -56,6 +117,18 @@ jobs:
           pnpm exec next build --webpack
           npx opennextjs-cloudflare build --skipNextBuild --minify
           find .open-next -name '*.map' -delete
+
+      # The resolver cannot see what Next inlines, so fail here rather than upload a
+      # preview whose auth calls a host that does not exist.
+      - name: Guard - no placeholder Supabase host in the build output
+        working-directory: apps/sierra-estates-realty
+        run: |
+          set -euo pipefail
+          if grep -rl 'YOUR_PROJECT' .open-next .next 2>/dev/null | head -1 | grep -q .; then
+            echo "::error::The build inlined the YOUR_PROJECT placeholder; the preview cannot reach Supabase."
+            exit 1
+          fi
+          echo "Build output carries no placeholder Supabase host."
 
       - name: Upload preview version (no traffic change)
         id: upload
