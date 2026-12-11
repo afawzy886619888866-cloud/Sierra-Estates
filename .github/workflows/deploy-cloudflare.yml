@@ -296,7 +296,9 @@ jobs:
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
           ADMIN_HOST: ${{ vars.ADMIN_HOST || 'admin.sierra-estates.net' }}
-          COOKIE_DOMAIN: ${{ secrets.COOKIE_DOMAIN }}
+          # COOKIE_DOMAIN lives as a repository variable (.sierra-estates.net); fall back to
+          # it so an explicit secret sync actually writes the value the Worker needs.
+          COOKIE_DOMAIN: ${{ secrets.COOKIE_DOMAIN || vars.COOKIE_DOMAIN }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SBR_SECRET_KEY: ${{ secrets.SBR_SECRET_KEY }}
           SIERRA_SECRET_KEY: ${{ secrets.SIERRA_SECRET_KEY }}
@@ -317,6 +319,8 @@ jobs:
           WHATSAPP_API_URL: ${{ secrets.WHATSAPP_API_URL }}
           WHATSAPP_GATEWAY_URL: ${{ secrets.WHATSAPP_GATEWAY_URL }}
           WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          # The admin WhatsApp routes fail closed without this key (screenshot, QR, outbox).
+          OPENWA_ADMIN_API_KEY: ${{ secrets.OPENWA_ADMIN_API_KEY }}
           INVENTORY_SHEET_ID: ${{ secrets.INVENTORY_SHEET_ID }}
           MASTER_SHEET_ID: ${{ secrets.MASTER_SHEET_ID }}
           SHEETS_WEBAPP_URL: ${{ secrets.SHEETS_WEBAPP_URL }}
@@ -375,6 +379,7 @@ jobs:
               WHATSAPP_API_URL: env.WHATSAPP_API_URL,
               WHATSAPP_GATEWAY_URL: env.WHATSAPP_GATEWAY_URL,
               WHATSAPP_PHONE_NUMBER_ID: env.WHATSAPP_PHONE_NUMBER_ID,
+              OPENWA_ADMIN_API_KEY: env.OPENWA_ADMIN_API_KEY,
               INVENTORY_SHEET_ID: env.INVENTORY_SHEET_ID,
               MASTER_SHEET_ID: env.MASTER_SHEET_ID,
               SHEETS_WEBAPP_URL: env.SHEETS_WEBAPP_URL,
