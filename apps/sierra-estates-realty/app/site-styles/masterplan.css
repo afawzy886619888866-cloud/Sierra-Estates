@@ -681,7 +681,7 @@
 
 .mp-registry li {
   font-family: var(--mp-font-body);
-  font-size: 11.5px;
+  font-size: 10.5px;
   color: var(--mp-ink);
 }
 
@@ -720,6 +720,7 @@
 .mp-type,
 .mp-bua {
   color: var(--mp-ink-2);
+  white-space: nowrap;
 }
 
 .mp-price {

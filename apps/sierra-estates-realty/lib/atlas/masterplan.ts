@@ -319,13 +319,23 @@ const ROADS: {
   },
 ];
 
+/** Quadratic smoothing through the waypoints, so a road bends instead of kinking. */
 function smoothPath(points: Point[]): string {
   if (points.length < 2) return '';
-  return (
-    points
-      .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-      .join(' ') + ''
-  );
+  if (points.length === 2) {
+    return `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)} L${points[1].x.toFixed(1)},${points[1].y.toFixed(1)}`;
+  }
+  let d = `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const cur = points[i];
+    const next = points[i + 1];
+    const mx = (cur.x + next.x) / 2;
+    const my = (cur.y + next.y) / 2;
+    d += ` Q${cur.x.toFixed(1)},${cur.y.toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)}`;
+  }
+  const last = points[points.length - 1];
+  d += ` L${last.x.toFixed(1)},${last.y.toFixed(1)}`;
+  return d;
 }
 
 interface RawRegion {
@@ -435,8 +445,13 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
   // the sheet rather than floating it in cream.
   const ZOOM = 1.55;
   const scale = Math.max((VIEW_W - PAD * 2) / spanX, (VIEW_H - PAD * 2) / spanY) * ZOOM;
-  const offsetX = (VIEW_W - spanX * scale) / 2;
-  const offsetY = (VIEW_H - spanY * scale) / 2;
+  // Centre on the stock, not on the bounding box: the inventory is dense in the
+  // west and thins out east, so the box centre leaves empty paper top-right.
+  const weight = raw.reduce((sum, r) => sum + Math.max(r.units, 1), 0);
+  const cLat = raw.reduce((sum, r) => sum + (r.shape.reduce((a, p) => a + p.lat, 0) / r.shape.length) * Math.max(r.units, 1), 0) / weight;
+  const cLng = raw.reduce((sum, r) => sum + (r.shape.reduce((a, p) => a + p.lng, 0) / r.shape.length) * Math.max(r.units, 1), 0) / weight;
+  const offsetX = VIEW_W / 2 - (cLng - bounds.minLng) * kx * scale;
+  const offsetY = VIEW_H / 2 - (bounds.maxLat - cLat) * scale;
   const project = (lat: number, lng: number): Point => ({
     x: offsetX + (lng - bounds.minLng) * kx * scale,
     y: offsetY + (bounds.maxLat - lat) * scale,
@@ -538,7 +553,8 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
       x2: region.labelAt.x + textW / 2 + 6,
       y2: region.labelAt.y - 13 + boxH,
     };
-    const overlaps = placed.some(
+    const nearCentre = Math.hypot(region.labelAt.x - VIEW_W / 2, region.labelAt.y - VIEW_H / 2) < 96;
+    const overlaps = nearCentre || placed.some(
       (p) => box.x1 < p.x2 && box.x2 > p.x1 && box.y1 < p.y2 && box.y2 > p.y1
     );
     if (overlaps) continue;

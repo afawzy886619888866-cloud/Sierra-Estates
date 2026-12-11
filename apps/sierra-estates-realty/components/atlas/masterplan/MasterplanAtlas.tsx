@@ -255,7 +255,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             ) : null}
 
             {/* Golden Square callout — the dark reference's one floating card */}
-            {golden && theme === 'dark' ? (
+            {golden && theme === 'dark' && inFrame(golden.at, model.view) ? (
               <g className="mp-golden" pointerEvents="none">
                 <rect x={golden.at.x - 96} y={golden.at.y - 34} width="192" height="58" rx="6" className="mp-golden__box" />
                 <text x={golden.at.x} y={golden.at.y - 10} textAnchor="middle" className="mp-golden__en">
@@ -367,6 +367,11 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
       </div>
     </div>
   );
+}
+
+/** A landmark only earns a callout when its point is actually on the sheet. */
+function inFrame(p: { x: number; y: number }, view: { width: number; height: number }): boolean {
+  return p.x > 110 && p.x < view.width - 110 && p.y > 70 && p.y < view.height - 70;
 }
 
 /** Flat-top hexagon, the shape the design puts at the centre. */
