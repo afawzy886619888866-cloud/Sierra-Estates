@@ -27,7 +27,17 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
     return model.registry.filter((u) => u.compound === region.nameEn);
   }, [model.registry, model.regions, selectedCode]);
 
-  const labelled = model.regions.filter((r) => r.units > 0 || r.surveyed);
+  // Only the compounds that carry the most stock are labelled on the sheet.
+  // Labelling all 133 turns the centre of the plan into a pile of overlapping
+  // text; every compound still names itself in the panel on hover.
+  const labelled = useMemo(
+    () =>
+      [...model.regions]
+        .filter((r) => r.units > 0)
+        .sort((a, b) => b.units - a.units)
+        .slice(0, 16),
+    [model.regions]
+  );
 
   return (
     <div className="mp-root">
