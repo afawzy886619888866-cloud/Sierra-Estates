@@ -39,7 +39,11 @@ export default function AtlasExperience({ view }: { view: AtlasView }) {
     [view.pins]
   );
 
-  const defaultCode = withStock[0]?.code || view.pins[0]?.code || null;
+  // Open on a real compound rather than the city-wide "New Cairo" bucket, so
+  // the first thing the panel says is about a place, not an aggregate.
+  const isCityBucket = (p: AtlasPin) => /^new cairo/i.test(p.nameEn);
+  const defaultCode =
+    withStock.find((p) => !isCityBucket(p))?.code || withStock[0]?.code || view.pins[0]?.code || null;
   const activeCode = hovered || selected || defaultCode;
   const active: AtlasPin | null = view.pins.find((p) => p.code === activeCode) || null;
   const activeZone = active ? view.zones.find((z) => z.nameEn === active.zoneEn) || null : null;
@@ -162,7 +166,7 @@ export default function AtlasExperience({ view }: { view: AtlasView }) {
                   <ul className="atlas-list">
                     {active.samples.map((u) => (
                       <li key={u.code}>
-                        <span>{u.code}</span>
+                        <span>{u.code.length > 20 ? `${u.code.slice(0, 20)}…` : u.code}</span>
                         <b>{u.price > 0 ? money(u.price) : 'بالسؤال'}</b>
                       </li>
                     ))}
