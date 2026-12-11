@@ -41,6 +41,53 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
 
+      # /admin/login is a client component that reads process.env.NEXT_PUBLIC_SUPABASE_*,
+      # and Next inlines those at build time. The repo's NEXT_PUBLIC_SUPABASE_ANON_KEY is a
+      # 22-character placeholder, so this resolves the key the same way the production
+      # deploy does: the first candidate that is a real key (>= 40 chars, no placeholder
+      # markers). Names and lengths only — no value is ever printed.
+      - name: Resolve public Supabase config for the preview build
+        env:
+          NP_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NP_ANON: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NP_PUB: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          LEGACY_URL: ${{ secrets.SUPABASE_URL }}
+          LEGACY_ANON: ${{ secrets.SUPABASE_ANON_KEY }}
+          LEGACY_PUB: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          valid_url() {
+            case "${1:-}" in https://*.supabase.co) return 0 ;; *) return 1 ;; esac
+          }
+          valid_key() {
+            local v="${1:-}"
+            [ "${#v}" -ge 40 ] || return 1
+            case "$v" in *YOUR*|*your*|*PLACEHOLDER*|*placeholder*) return 1 ;; esac
+            return 0
+          }
+          URL_V=""
+          if valid_url "${NP_URL:-}"; then URL_V="${NP_URL}"; elif valid_url "${LEGACY_URL:-}"; then URL_V="${LEGACY_URL}"; fi
+          KEY_V=""
+          KEY_NAME=""
+          for pair in \
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY:${NP_ANON:-}" \
+            "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:${NP_PUB:-}" \
+            "SUPABASE_ANON_KEY:${LEGACY_ANON:-}" \
+            "SUPABASE_PUBLISHABLE_KEY:${LEGACY_PUB:-}"; do
+            name="${pair%%:*}"
+            val="${pair#*:}"
+            if [ -z "${KEY_V}" ] && valid_key "${val}"; then KEY_V="${val}"; KEY_NAME="${name}"; fi
+          done
+          if [ -z "${URL_V}" ] || [ -z "${KEY_V}" ]; then
+            echo "::error::No usable public Supabase config among the repo secrets: need a https://<ref>.supabase.co URL and a key of at least 40 characters without placeholder markers."
+            exit 1
+          fi
+          echo "Preview public Supabase: url_length=${#URL_V}, key_from=${KEY_NAME}, key_length=${#KEY_V}"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=${URL_V}"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${KEY_V}"
+          } >> "$GITHUB_ENV"
+
       - name: Build unified worker (Next.js → OpenNext)
         working-directory: apps/sierra-estates-realty
         env:
@@ -48,6 +95,9 @@ jobs:
           NEXT_PUBLIC_SITE_URL: https://sierra-estates.net
           NEXT_PUBLIC_CLIENT_URL: ${{ vars.NEXT_PUBLIC_CLIENT_URL }}
           NEXT_PUBLIC_ADMIN_URL: ${{ vars.NEXT_PUBLIC_ADMIN_URL }}
+          # Public Supabase config comes from the resolve step above via GITHUB_ENV.
+          # Runtime secrets (service role, session signing) are inherited from the
+          # deployed Worker by `wrangler versions upload`; nothing new is stored here.
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
         run: |
           set -euo pipefail
