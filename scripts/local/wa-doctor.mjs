@@ -91,7 +91,7 @@ if (pkgPath) {
 if (!installedVersion) {
   bad('not installed in apps/agents/whatsapp-multi-session');
   info('This alone makes every line fail at require(), which the old UI showed as "Starting browser engine".');
-  info('Fix: cd apps/agents/whatsapp-multi-session && npm install');
+  info('Fix: cd apps/agents/whatsapp-multi-session && npm ci');
   verdicts.push('The engine package is missing. worker.js cannot start any browser without it.');
 } else {
   ok(`installed version ${installedVersion}`);
@@ -116,6 +116,30 @@ if (!installedVersion) {
   } else {
     ok('v4-era API matches the option names worker.js uses');
   }
+}
+
+// ── 2b. Can the engine actually load? ───────────────────────────────────────
+line('');
+line('2b. Loading the engine (exactly what worker.js does at startup)');
+if (installedVersion) {
+  try {
+    requireFromApp('@open-wa/wa-automate');
+    ok('@open-wa/wa-automate loaded without error');
+  } catch (err) {
+    const msg = String(err && err.message ? err.message : err).split('\n')[0];
+    bad(msg);
+    const missing = /Cannot find module '([^']+)'/.exec(msg);
+    if (missing) {
+      info(`The engine needs "${missing[1]}" and it is not installed.`);
+      info('This is a node_modules tree that does not match the committed package-lock.json.');
+      info('Durable fix:  npm ci   (in apps/agents/whatsapp-multi-session)');
+      verdicts.push(`The engine cannot load: missing module "${missing[1]}". Run npm ci in apps/agents/whatsapp-multi-session (a plain npm install can leave the same gap).`);
+    } else {
+      verdicts.push(`The engine threw while loading: ${msg}`);
+    }
+  }
+} else {
+  info('skipped: the package is not installed');
 }
 
 // ── 3. Browser executable ────────────────────────────────────────────────────
