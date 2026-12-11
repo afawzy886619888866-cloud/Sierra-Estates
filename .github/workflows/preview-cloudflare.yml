@@ -74,26 +74,39 @@ jobs:
             case "$v" in *YOUR*|*your*|*PLACEHOLDER*|*placeholder*) return 1 ;; esac
             return 0
           }
-          # URL and key must come from the same secret set, or the pair 401s.
+          URLS=()
+          if valid_url "${NP_URL:-}"; then URLS+=("primary:${NP_URL}"); fi
+          if valid_url "${LEGACY_URL:-}"; then URLS+=("legacy:${LEGACY_URL}"); fi
+          KEYS=()
+          for pair in \
+            "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:${NP_PUB:-}" \
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY:${NP_ANON:-}" \
+            "SUPABASE_PUBLISHABLE_KEY:${LEGACY_PUB:-}" \
+            "SUPABASE_ANON_KEY:${LEGACY_ANON:-}"; do
+            name="${pair%%:*}"; val="${pair#*:}"
+            if valid_key "${val}"; then KEYS+=("${name}:${val}"); fi
+          done
+          if [ "${#URLS[@]}" -eq 0 ] || [ "${#KEYS[@]}" -eq 0 ]; then
+            echo "::error::No usable public Supabase config: need a real https://<ref>.supabase.co URL (not the YOUR_PROJECT placeholder) and a >=40-char key."
+            exit 1
+          fi
+          # The URL and the key must belong to the same project, and stale secrets are
+          # real: probe every pair and keep the first that the project actually answers.
           URL_V=""; KEY_V=""; KEY_NAME=""; SET=""
-          if valid_url "${NP_URL:-}" && { valid_key "${NP_PUB:-}" || valid_key "${NP_ANON:-}"; }; then
-            URL_V="${NP_URL}"; SET=primary
-            if valid_key "${NP_PUB:-}"; then KEY_V="${NP_PUB}"; KEY_NAME=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-            else KEY_V="${NP_ANON}"; KEY_NAME=NEXT_PUBLIC_SUPABASE_ANON_KEY; fi
-          elif valid_url "${LEGACY_URL:-}" && { valid_key "${LEGACY_PUB:-}" || valid_key "${LEGACY_ANON:-}"; }; then
-            URL_V="${LEGACY_URL}"; SET=legacy
-            if valid_key "${LEGACY_PUB:-}"; then KEY_V="${LEGACY_PUB}"; KEY_NAME=SUPABASE_PUBLISHABLE_KEY
-            else KEY_V="${LEGACY_ANON}"; KEY_NAME=SUPABASE_ANON_KEY; fi
-          else
-            echo "::error::No usable public Supabase config: need a real https://<ref>.supabase.co URL (not the YOUR_PROJECT placeholder) plus a >=40-char key from the same secret set."
+          for u in "${URLS[@]}"; do
+            sname="${u%%:*}"; uval="${u#*:}"
+            for k in "${KEYS[@]}"; do
+              kname="${k%%:*}"; kval="${k#*:}"
+              code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "${uval}/rest/v1/" -H "apikey: ${kval}" || echo 000)
+              echo "probe set=${sname} key=${kname} host=${uval#https://} http=${code}"
+              if [ "${code}" = "200" ]; then URL_V="${uval}"; KEY_V="${kval}"; KEY_NAME="${kname}"; SET="${sname}"; break 2; fi
+            done
+          done
+          if [ -z "${URL_V}" ] || [ -z "${KEY_V}" ]; then
+            echo "::error::No Supabase URL/key pair answered 200. Refusing to build a preview that cannot reach Supabase."
             exit 1
           fi
-          CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "${URL_V}/rest/v1/" -H "apikey: ${KEY_V}" || echo 000)
-          if [ "$CODE" != "200" ]; then
-            echo "::error::Supabase probe failed for the $SET set (HTTP $CODE). Refusing to build a preview that cannot reach Supabase."
-            exit 1
-          fi
-          echo "Preview public Supabase: set=$SET url_length=${#URL_V} key_from=$KEY_NAME key_length=${#KEY_V} probe=$CODE"
+          echo "Preview public Supabase: set=${SET} host=${URL_V#https://} key_from=${KEY_NAME} key_length=${#KEY_V}"
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=${URL_V}"
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${KEY_V}"
