@@ -147,8 +147,6 @@ export const COMPOUNDS_DATA: Record<string, {units:number; avgM:string; growth:s
 };
 
 export interface NavItem {
-  /** Real route for this section. Every console section is addressable. */
-  href?: string;
   id: string;
   label: string;
   icon: string;
