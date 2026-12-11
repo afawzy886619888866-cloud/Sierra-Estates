@@ -41,6 +41,25 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
 
+      # /admin/login is a client component that reads process.env.NEXT_PUBLIC_SUPABASE_*,
+      # and Next inlines those at build time. Without them the login page throws and
+      # every admin route is unreachable on a preview. Names and lengths only: no values.
+      - name: Check public Supabase config for the preview build
+        env:
+          NP_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NP_ANON: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NP_URL}" ] || [ -z "${NP_ANON}" ]; then
+            echo "::error::Preview needs NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY so /admin/login can render."
+            exit 1
+          fi
+          case "${NP_URL}" in
+            https://*.supabase.co) ;;
+            *) echo "::error::NEXT_PUBLIC_SUPABASE_URL is not a https://<ref>.supabase.co URL."; exit 1 ;;
+          esac
+          echo "Supabase URL ok (length ${#NP_URL}), anon key length ${#NP_ANON}"
+
       - name: Build unified worker (Next.js → OpenNext)
         working-directory: apps/sierra-estates-realty
         env:
@@ -49,6 +68,11 @@ jobs:
           NEXT_PUBLIC_CLIENT_URL: ${{ vars.NEXT_PUBLIC_CLIENT_URL }}
           NEXT_PUBLIC_ADMIN_URL: ${{ vars.NEXT_PUBLIC_ADMIN_URL }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          # Preview-only public config: the same two values production inlines.
+          # Runtime secrets (service role, session signing) are inherited from the
+          # deployed Worker by `wrangler versions upload`; nothing new is stored here.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
           node scripts/ensure-snapshot.mjs
