@@ -36,7 +36,9 @@ const CompoundsMap = dynamic(() => import('@/components/site/CompoundsMap'), {
   ),
 });
 const CartographicMap = dynamic(() => import('@/components/site/CartographicMap'), {
-  ssr: false,
+  // Rendered on the server too: the 4K masterplan artwork must be visible
+  // even before the client bundle hydrates. The component only touches
+  // window/document inside effects and event handlers, so SSR is safe.
   loading: () => (
     <div style={{ display: 'grid', placeItems: 'center', height: '100%', minHeight: 460, color: 'var(--muted)', fontSize: 13 }}>
       Loading 4K Cadastral Masterplan…
@@ -72,7 +74,7 @@ export default function CompoundsPage() {
   const [compoundSheetCounts, setCompoundSheetCounts] = useState<Record<string, number>>({});
   const [sheetModalCompound, setSheetModalCompound] = useState<string | null>(null);
   const [sheetModalOpen, setSheetModalOpen] = useState(false);
-  const [cpdMapTheme, setCpdMapTheme] = useState<'dark' | 'light'>('dark');
+  const [cpdMapTheme, setCpdMapTheme] = useState<'dark' | 'light'>('light');
   const [cpdMapEngine, setCpdMapEngine] = useState<'4k-cadastral' | 'hotspots'>('4k-cadastral');
   const [inspectedMapUnit, setInspectedMapUnit] = useState<CadastralUnitListing | null>(null);
   const [inventoryLoading, setInventoryLoading] = useState(true);
