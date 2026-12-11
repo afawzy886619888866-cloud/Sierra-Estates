@@ -169,6 +169,7 @@ export default function AtlasExperience() {
             <span><i className="dot dot--est" /> تقديرية</span>
             <span className="atlas-legend__zoom">تكبير {zoom}</span>
           </div>
+          <p className="atlas-attrib">Basemap © Esri, HERE, Garmin, © OpenStreetMap contributors</p>
         </section>
       )}
     </div>

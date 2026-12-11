@@ -155,7 +155,18 @@
 }
 
 .atlas-root--light .atlas-leaflet .leaflet-tile-pane {
-  filter: saturate(0.72) contrast(0.96) brightness(1.03);
+  filter: saturate(0.55) contrast(0.92) brightness(1.05) sepia(0.12);
+}
+
+.atlas-attrib {
+  position: absolute;
+  inset-block-end: 16px;
+  inset-inline-end: 16px;
+  font-size: 10px;
+  color: var(--ink-soft);
+  opacity: 0.8;
+  z-index: 500;
+  pointer-events: none;
 }
 
 .atlas-root--dark .atlas-leaflet .leaflet-tile-pane {

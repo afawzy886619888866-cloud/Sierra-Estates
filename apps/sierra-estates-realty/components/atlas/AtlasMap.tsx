@@ -17,7 +17,9 @@ export interface AtlasMapProps {
 
 const PALETTE = {
   light: {
-    tiles: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    // Esri Light Gray Canvas: keyless, print-like basemap that suits the editorial direction.
+    tiles:
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
     marker: '#1b2f4b',
     markerZone: '#8d99a8',
     active: '#b98a5e',
@@ -26,7 +28,8 @@ const PALETTE = {
     estimated: '#a8563a',
   },
   dark: {
-    tiles: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    tiles:
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
     marker: '#e8d9c0',
     markerZone: '#6b7c8f',
     active: '#7fe3ff',
@@ -72,7 +75,7 @@ export default function AtlasMap({ theme, hovered, selected, onHover, onSelect, 
       className="atlas-leaflet"
       attributionControl={false}
     >
-      <TileLayer url={p.tiles} subdomains={['a', 'b', 'c', 'd']} maxZoom={20} />
+      <TileLayer url={p.tiles} maxZoom={16} maxNativeZoom={16} />
       <ZoomWatcher onZoom={onZoom} />
 
       {ATLAS_ZONES.map((z) => {
