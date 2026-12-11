@@ -173,3 +173,13 @@ html[lang='ar'] .se-site :where(.latin, [dir='ltr']) {
   font-family: var(--font);
   letter-spacing: normal;
 }
+
+/* Avatar initials are set in the mono face, which is right for "AF" and wrong
+   for Arabic initials like "أو": mono fonts have no Arabic coverage, so the
+   browser falls back to whatever it finds and the badge stops matching the page.
+   Keep mono for Latin, use the Arabic stack when the page is Arabic. */
+html[lang='ar'] .se-site :where(.tcard .who .av, .pcard .agent .av, .agent-banner .av) {
+  font-family: var(--font-ar);
+  letter-spacing: normal;
+  font-weight: 600;
+}
