@@ -4,11 +4,11 @@ import { insertRecord } from '@sierra-estates/db';
 import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { logger } from '@/lib/logger';
 import { isInternalForward } from '@/lib/server/agent-forward';
+import { sendViaOpenwaGateway } from '@/lib/server/twilio-client';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const GATEWAY_URL = process.env.WHATSAPP_API_URL || 'http://127.0.0.1:2785';
 
 interface RecipientItem {
   phone: string;
@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
       // Strict opt-out guardrail
       const gate = await gateOutbound(normalizedDigits);
       if (!gate.allowed) {
-        results.push({ phone: recipient.phone, ok: false, error: 'blocked_opt_out' });
+        results.push({ phone: recipient.phone, ok: false, error: gate.reason || 'outbound_gate_unavailable' });
         continue;
       }
 
@@ -123,36 +123,29 @@ export async function POST(req: NextRequest) {
         personalizedText = personalizedText.replace(/\{\{name\}\}/gi, recipient.name);
       }
 
-      // Determine endpoint based on session selection
-      const targetEndpoint =
-        sessionId && sessionId !== 'auto'
-          ? `${GATEWAY_URL}/api/sessions/${sessionId}/messages/send-text`
-          : `${GATEWAY_URL}/api/messages/send-text`;
-
+      // Send through the shared OpenWA gateway helper. The previous inline fetch
+      // sent NO gateway API key, so the gateway answered 403 for every recipient
+      // (and it could not resolve a session). The helper attaches X-API-Key,
+      // resolves the session id and honours the 4-line pool. `chatId` is passed
+      // through verbatim because it is already a normalized `<digits>@c.us` id.
       try {
-        const gwRes = await fetch(targetEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chatId,
-            text: personalizedText,
-          }),
-          signal: AbortSignal.timeout(45000), // Gateway emulates typing so give adequate timeout
-        });
+        const gw = await sendViaOpenwaGateway(
+          chatId,
+          personalizedText,
+          sessionId && sessionId !== 'auto' ? [sessionId] : undefined,
+        );
 
-        const gwJson = await gwRes.json().catch(() => ({}));
-
-        if (!gwRes.ok || (gwJson && gwJson.ok === false)) {
+        if (!gw.ok) {
           results.push({
             phone: recipient.phone,
             ok: false,
-            error: gwJson?.error || `Gateway returned HTTP ${gwRes.status}`,
+            error: gw.error || 'gateway send failed',
           });
           continue;
         }
 
-        const msgId = gwJson?.data?.messageId || gwJson?.messageId || `msg_${Date.now()}`;
-        const usedSession = gwJson?.data?.session || gwJson?.routedSession || sessionId;
+        const msgId = gw.sid || `msg_${Date.now()}`;
+        const usedSession = gw.session || sessionId;
 
         results.push({
           phone: recipient.phone,

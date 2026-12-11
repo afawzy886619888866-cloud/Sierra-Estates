@@ -107,6 +107,15 @@
   }
 }
 
+/* Phones: the two cards are grid children at their default min-width, so long
+   runs inside them widened the whole grid past the viewport and the right edge
+   was clipped. Let them shrink and wrap. */
+@media (max-width: 960px) {
+  .nlm-grid > * { min-width: 0; }
+  .nlm-main-card, .nlm-sources-card, .nlm-chat-history, .nlm-input-bar { min-width: 0; max-width: 100%; }
+  .nlm-main-card, .nlm-sources-card { overflow-wrap: anywhere; }
+}
+
 /* Sidebar / Sources Panel */
 .nlm-sources-card {
   background: rgba(18, 22, 28, 0.85);

@@ -19,6 +19,20 @@ export async function GET(req: NextRequest) {
   try {
     const { sweepTimeouts } = await import('@/lib/services/AvailabilitySessionStore');
     const result = await sweepTimeouts();
+
+    // Phase-3 wiring (migration 062): settle client_matches verify rows from
+    // their sessions after the sweep — available / unavailable / no_contact.
+    // Soft-fail: the sweep results always win.
+    let matchSync: import('@/lib/services/ClientMatchVerification').SyncSummary | null = null;
+    try {
+      const { syncMatchVerificationFromSessions } = await import(
+        '@/lib/services/ClientMatchVerification'
+      );
+      matchSync = await syncMatchVerificationFromSessions();
+    } catch (syncErr) {
+      logger.warn('[cron/check-availability-sla] client-match settle skipped:', (syncErr as Error).message);
+    }
+
     // Super Broker Memory: the availability engine remembers the SLA sweep
     // (lazy import keeps this cold start light, mirroring the sweep above).
     try {
@@ -41,6 +55,7 @@ export async function GET(req: NextRequest) {
       timestamp: new Date().toISOString(),
       expiredUnitsCount: result.expiredUnitsCount,
       updatedSessions: result.updatedSessions,
+      clientMatchVerification: matchSync,
       message: `Availability SLA evaluation complete: ${result.expiredUnitsCount} unresponsive units marked unavailable.`,
     });
   } catch (err) {

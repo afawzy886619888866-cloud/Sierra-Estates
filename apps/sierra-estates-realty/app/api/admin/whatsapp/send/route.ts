@@ -32,8 +32,14 @@ export async function POST(request: NextRequest) {
         if (phone) {
           const gate = await gateOutbound(phone);
           if (!gate.allowed) {
-            skippedOptOut++;
-            continue;
+            if (gate.reason === 'blocked_opt_out') {
+              skippedOptOut++;
+              continue;
+            }
+            return NextResponse.json(
+              { success: false, error: gate.reason || 'outbound_gate_unavailable' },
+              { status: gate.reason === 'opt_out_check_unavailable' ? 503 : 400 },
+            );
           }
         }
         leadsList.push({

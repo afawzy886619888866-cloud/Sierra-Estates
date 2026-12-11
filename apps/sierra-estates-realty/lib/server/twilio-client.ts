@@ -281,6 +281,9 @@ export async function sendViaOpenwaGateway(
         headers: {
           'Content-Type': 'application/json',
           'X-API-Key': openwaKey,
+          // The gateway sits behind a WAF that rejects non-browser user agents.
+          'User-Agent':
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
         },
         body: JSON.stringify({ chatId, text: body }),
         signal: AbortSignal.timeout(8000),

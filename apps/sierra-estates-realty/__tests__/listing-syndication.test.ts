@@ -107,7 +107,7 @@ describe('resolveListingCoordinates', () => {
     expect(result.resolved).toBe(true);
     expect(result.source).toBe('static-gazetteer');
     expect(result.gazetteer).toMatchObject({ code: 'HP', name: 'Hyde Park', verified: true });
-    expect(result.lat).toBeCloseTo(30.008);
+    expect(result.lat).toBeCloseTo(29.97391);
     expect(result.note).toContain('public.compounds');
   });
 

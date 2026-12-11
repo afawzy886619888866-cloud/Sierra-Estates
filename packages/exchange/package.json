@@ -1,7 +1,7 @@
 {
   "name": "@sierra-estates/exchange",
   "version": "1.0.0",
-  "description": "Sierra Estates Exchange Sheet \u2014 message bus between Admin, Agents, and Workflows",
+  "description": "Sierra Estates Exchange Sheet — message bus between Admin, Agents, and Workflows",
   "main": "./index.ts",
   "types": "./index.ts",
   "private": true,
@@ -15,8 +15,8 @@
     "@sierra-estates/db": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.11",
+    "typescript": "catalog:"
   },
   "exports": {
     ".": {

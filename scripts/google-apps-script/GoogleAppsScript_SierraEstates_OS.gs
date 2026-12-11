@@ -1,8 +1,8 @@
 /**
  * ============================================================================
- * SIERRA ESTATES OS — GOOGLE APPS SCRIPT UNIFIED ENGINE (v7.0)
+ * SIERRA ESTATES OS — GOOGLE APPS SCRIPT UNIFIED ENGINE (v7.1)
  * ============================================================================
- * 
+ *
  * Instructions:
  * 1. Open your master Google Sheet (https://docs.google.com/spreadsheets/d/1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk/edit).
  * 2. Click Extensions > Apps Script.
@@ -14,6 +14,17 @@
  *    - Execute as: Me
  *    - Who has access: Anyone
  *    - Copy the Web App URL for webhook/outreach integration.
+ * 6. Web App JSON actions (POST {secret, action, ...}):
+ *    - "upsert_units"   (verified intake/sync protocol — patch by Unit_Code)
+ *    - "append_rows"   (v7.1 — raw rectangular append, creates missing tabs)
+ *    - "read_tab"      (v7.1 — bounded tab dump, header row first,
+ *                       "limit" default 2000 max 5000, "offset" paging)
+ *    - "list_tabs"     (v7.1 — tab names for consolidation classification)
+ *    - "outreach_feedback", "easy_listing", "easy_poll", "easy_sent"
+ *    Unknown actions answer an explicit {error, supported_actions} payload —
+ *    never a silent ok. IMPORTANT: every edit to this file must be
+ *    REDEPLOYED (Deploy > Manage deployments > Edit > New version) before
+ *    the live Web App URL picks it up.
  * ============================================================================
  */
 
@@ -25,14 +36,14 @@ const SIERRA_CFG = {
   REAL_AVAILABLE_TAB: "Real_Available_Units",
   CLIENT_REQUESTS_TAB: "Client_Requests",
   EXCLUDED_BROKERS_TAB: "Excluded_Brokers",
-  
+
   // Secret Key for Webhooks
   OUTREACH_SECRET: PropertiesService.getScriptProperties().getProperty("SIERRA_SECRET_KEY") || "SE_OUTREACH_SECRET_2026_CAIRO",
   EASY_POLL_TOKEN: PropertiesService.getScriptProperties().getProperty("EASY_POLL_TOKEN") || "POLL_SE2026_PROD",
-  
+
   // Rent Ceiling Guard: <= 400k EGP
   PRICE_RENT_MAX: 400000,
-  
+
   // Authoritative Supabase
   SUPABASE_URL: "https://gaxfqcietzoonlmatiot.supabase.co",
   SUPABASE_ANON_KEY: PropertiesService.getScriptProperties().getProperty("SUPABASE_ANON_KEY") || ""
@@ -156,7 +167,7 @@ function setupDropdownsAndSyncAvailable() {
     availSheet = ss.insertSheet(SIERRA_CFG.REAL_AVAILABLE_TAB);
   }
   availSheet.clear();
-  
+
   const formula = '=QUERY(' + SIERRA_CFG.MASTER_TAB + '!A:R, "SELECT * WHERE O = \'Available\'", 1)';
   availSheet.getRange("A1").setFormula(formula);
 
@@ -192,12 +203,20 @@ function cleanPhoneLast7(p) {
 }
 
 /**
+ * JSON response helper
+ */
+function jsonOut(payload) {
+  return ContentService.createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
  * Webhook Endpoints (doGet & doPost)
  */
 function doGet(e) {
   return ContentService.createTextOutput(JSON.stringify({
     status: "online",
-    engine: "Sierra Estates OS Unified v7.0",
+    engine: "Sierra Estates OS Unified v7.1",
     timestamp: new Date().toISOString()
   })).setMimeType(ContentService.MimeType.JSON);
 }
@@ -207,7 +226,7 @@ function doPost(e) {
     const raw = e && e.postData ? e.postData.contents : "{}";
     const data = JSON.parse(raw);
 
-    // Easy Listing actions
+    // Easy Listing actions (pre-secret, token-gated by the poll protocol)
     if (data.action === "easy_listing") return handleEasyListing(data);
     if (data.action === "easy_poll") return handleEasyPoll(data);
     if (data.action === "easy_sent") return handleEasySent(data);
@@ -224,8 +243,27 @@ function doPost(e) {
     if (data.action === "upsert_units") {
       return handleUpsertUnits(data);
     }
+    if (data.action === "append_rows") {
+      return handleAppendRows(data);
+    }
+    if (data.action === "read_tab") {
+      return handleReadTab(data);
+    }
+    if (data.action === "list_tabs") {
+      return handleListTabs(data);
+    }
 
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, received: data.action || "none" })).setMimeType(ContentService.MimeType.JSON);
+    // v7.1: unknown actions are NEVER silently acked — the caller gets an
+    // explicit error naming what the webapp supports (the old
+    // {ok:true, received} fallback made failed writes look like successes).
+    return jsonOut({
+      error: "unknown action '" + String(data.action || "") + "'",
+      supported_actions: [
+        "easy_listing", "easy_poll", "easy_sent",
+        "outreach_feedback", "upsert_units",
+        "append_rows", "read_tab", "list_tabs"
+      ]
+    });
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ error: err.message })).setMimeType(ContentService.MimeType.JSON);
   }
@@ -343,4 +381,122 @@ function handleUpsertUnits(data) {
     }
   }
   return ContentService.createTextOutput(JSON.stringify({ ok: true, count: units.length, patched: patched, appended: appended })).setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * v7.1 — append_rows: raw rectangular append to a tab (creates the tab when
+ * missing). Rows of different widths are right-padded to the widest row so
+ * setValues stays rectangular; writes are chunked (400 rows per call) to
+ * stay inside Apps Script quotas. Consumed by engines/common/sheets_gateway
+ * (sync_pipeline apply path).
+ */
+function handleAppendRows(data) {
+  const tabName = data.tab || SIERRA_CFG.MASTER_TAB;
+  const rowsIn = Array.isArray(data.rows) ? data.rows : [];
+  if (rowsIn.length === 0) {
+    return jsonOut({ ok: true, tab: tabName, appended: 0 });
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(tabName);
+  if (!sheet) sheet = ss.insertSheet(tabName);
+
+  const CHUNK = 400;
+  let appended = 0;
+  for (let i = 0; i < rowsIn.length; i += CHUNK) {
+    const chunk = rowsIn.slice(i, i + CHUNK);
+    let width = 1;
+    for (let j = 0; j < chunk.length; j++) {
+      const r = Array.isArray(chunk[j]) ? chunk[j] : [chunk[j]];
+      if (r.length > width) width = r.length;
+    }
+    const block = [];
+    for (let j = 0; j < chunk.length; j++) {
+      const src = Array.isArray(chunk[j]) ? chunk[j] : [chunk[j]];
+      const out = src.slice();
+      while (out.length < width) out.push("");
+      block.push(out);
+    }
+    const startRow = sheet.getLastRow() + 1;
+    sheet.getRange(startRow, 1, block.length, width).setValues(block);
+    appended += block.length;
+  }
+  return jsonOut({ ok: true, tab: tabName, appended: appended });
+}
+
+/**
+ * v7.1 — read_tab: bounded read of a tab (header row first, getValues
+ * semantics). "limit" caps rows per call (default 2000, max 5000) and
+ * "offset" pages forward; the response always reports total_rows and a
+ * truncated flag so callers know when to keep paging. Dates are ISO
+ * strings, blank cells come back as "". Consumed by
+ * engines/common/sheets_gateway.read_tab (sync_pipeline reads).
+ */
+function handleReadTab(data) {
+  const tabName = String(data.tab || "").trim();
+  if (!tabName) return jsonOut({ error: "read_tab requires a tab name" });
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(tabName);
+  if (!sheet) {
+    return jsonOut({ error: "tab not found: " + tabName, tab: tabName });
+  }
+
+  const DEFAULT_ROW_LIMIT = 2000;
+  const MAX_ROW_LIMIT = 5000;
+  let limit = parseInt(data.limit, 10);
+  if (isNaN(limit) || limit <= 0) limit = DEFAULT_ROW_LIMIT;
+  if (limit > MAX_ROW_LIMIT) limit = MAX_ROW_LIMIT;
+  let offset = parseInt(data.offset, 10);
+  if (isNaN(offset) || offset < 0) offset = 0;
+
+  const totalRows = sheet.getLastRow();
+  const lastCol = Math.max(1, sheet.getLastColumn());
+
+  const headers = [];
+  if (totalRows >= 1) {
+    const hdrRaw = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    for (let c = 0; c < hdrRaw.length; c++) {
+      const v = hdrRaw[c];
+      headers.push(v instanceof Date ? v.toISOString() : String(v === null || v === undefined ? "" : v));
+    }
+  }
+
+  const rowsToTake = Math.min(Math.max(0, totalRows - offset), limit);
+  const rows = [];
+  if (rowsToTake > 0) {
+    const values = sheet.getRange(1 + offset, 1, rowsToTake, lastCol).getValues();
+    for (let r = 0; r < values.length; r++) {
+      const out = [];
+      for (let c = 0; c < values[r].length; c++) {
+        const v = values[r][c];
+        out.push(v instanceof Date ? v.toISOString() : (v === null || v === undefined ? "" : v));
+      }
+      rows.push(out);
+    }
+  }
+
+  return jsonOut({
+    ok: true,
+    tab: tabName,
+    headers: headers,
+    rows: rows,
+    row_count: rows.length,
+    total_rows: totalRows,
+    offset: offset,
+    truncated: offset + rowsToTake < totalRows
+  });
+}
+
+/**
+ * v7.1 — list_tabs: tab names for the consolidation planner (masters keep /
+ * owner tabs → Owners Master / legacy → Master_Inventory / unknown →
+ * archive-review). Consumed by engines/common/sheets_gateway.list_tabs.
+ */
+function handleListTabs(data) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheets = ss.getSheets();
+  const tabs = [];
+  for (let i = 0; i < sheets.length; i++) {
+    tabs.push(sheets[i].getName());
+  }
+  return jsonOut({ ok: true, tabs: tabs, count: tabs.length });
 }

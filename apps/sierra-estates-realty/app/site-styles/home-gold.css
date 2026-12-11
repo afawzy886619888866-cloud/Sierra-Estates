@@ -11,7 +11,7 @@
 [data-theme="dark"] .se-site:has(#interactive-map) .block,
 [data-theme="dark"] .se-site:has(#interactive-map) .block.well{background:#0d0d0e;padding-top:72px;padding-bottom:72px}
 [data-theme="dark"] .se-site:has(#interactive-map) .block.well{background:#121213}
-[data-theme="dark"] .se-site:has(#interactive-map) h1,[data-theme="dark"] .se-site:has(#interactive-map) h2,[data-theme="dark"] .se-site:has(#interactive-map) h3{color:#f4f1e8}
+[data-theme="dark"] .se-site:has(#interactive-map) .hero h1,[data-theme="dark"] .se-site:has(#interactive-map) .hero h2,[data-theme="dark"] .se-site:has(#interactive-map) .hero h3{color:#f4f1e8}
 [data-theme="dark"] .se-site:has(#interactive-map) h2{font-weight:600;letter-spacing:-.01em}
 
 /* Hero: single clean frame, no ghost watermark text, no shield, no slider dots */
@@ -88,6 +88,7 @@
 [data-theme="dark"] .se-site:has(#interactive-map) .search-tabs button{color:#c9c5b8}
 [data-theme="dark"] .se-site:has(#interactive-map) .search-tabs button.on,[data-theme="dark"] .se-site:has(#interactive-map) .search-tabs button[aria-pressed="true"]{background:#d1c292;color:#0d0d0e}
 
+[data-theme="dark"] .se-site:has(#interactive-map) .page-laser,[data-theme="dark"] .se-site:has(#interactive-map) .hero .laser-badge{display:none!important}
 [data-theme="dark"] .se-site:has(#interactive-map) .hero .hero-punchline{color:#d1c292!important}
 [data-theme="dark"] .se-site:has(#interactive-map) .search-fields button:not(#hero-search-btn):not(#hero-radar-btn),
 [data-theme="dark"] .se-site:has(#interactive-map) .search-card button:not(.active):not(#hero-search-btn):not(#hero-radar-btn){background:#1b1b1d!important;color:#f4f1e8!important;border:1px solid #2c2b27!important}

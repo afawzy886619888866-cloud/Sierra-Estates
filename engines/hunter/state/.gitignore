@@ -1,0 +1,5 @@
+# Local runtime state for the hunter engine — NEVER commit.
+# Profiles, circuit-breaker state, login sessions and hunt reports carry
+# cookies, phone numbers and other PII (repo git-weight + PII policy).
+*
+!.gitignore

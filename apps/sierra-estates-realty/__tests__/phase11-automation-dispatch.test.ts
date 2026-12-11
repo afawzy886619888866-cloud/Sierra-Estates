@@ -282,6 +282,38 @@ describe('/api/cron/dispatch/[job]', () => {
         expect(mockRecordFailure).not.toHaveBeenCalled();
     });
 
+    it('records a 2xx {ok:false} response as failed and does not resolve its DLQ', async () => {
+        mockJobHandlers['maintenance'].mockResolvedValue(
+            NextResponse.json({ ok: false, error: 'sheet write failed' }),
+        );
+
+        const res = await callDispatch('maintenance');
+        expect(res.status).toBe(500);
+
+        const body = await res.json();
+        expect(body.summary).toMatchObject({ failed: 1, succeeded: 0 });
+        expect(body.results[0]).toMatchObject({ status: 'failed', error: 'sheet write failed' });
+        expect(mockRecordRun.mock.calls[0][0]).toMatchObject({
+            status: 'failed',
+            error: 'sheet write failed',
+        });
+        expect(mockRecordFailure).toHaveBeenCalledWith('maintenance', 'sheet write failed', { httpStatus: 200 });
+        expect(mockResolveFailures).not.toHaveBeenCalled();
+    });
+
+    it('treats a 2xx response with a positive failure count as failed', async () => {
+        mockJobHandlers['whatsapp-dispatch'].mockResolvedValue(
+            NextResponse.json({ success: true, failed: 2 }),
+        );
+
+        const res = await callDispatch('whatsapp-dispatch');
+        expect(res.status).toBe(500);
+        const body = await res.json();
+        expect(body.results[0].status).toBe('failed');
+        expect(body.results[0].error).toBe('2 downstream operation(s) failed');
+        expect(mockResolveFailures).not.toHaveBeenCalled();
+    });
+
     it('rejects unauthenticated calls before touching any job (fail-closed guard)', async () => {
         process.env.CRON_SECRET = 'cron-s3cret';
         try {
