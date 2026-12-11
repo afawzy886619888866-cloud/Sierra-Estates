@@ -69,6 +69,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             <Link href="/master-map" className={act('net')} style={active === 'net' ? { color: '#e9c176', fontWeight: 700 } : undefined}>
               {isAr ? 'الخريطة والرادار' : 'Map & Radar'}
             </Link>
+            <Link href="/atlas">{isAr ? 'أطلس القاهرة الجديدة' : 'Atlas'}</Link>
             <Link href="/vision" className={act('vision')}>{isAr ? 'الرؤية' : 'Vision'}</Link>
             <Link href="/compounds" className={act('cpds')}>{t('navCpds')}</Link>
             <Link href="/properties" className={act('properties')}>{isAr ? 'العقارات' : 'Residences'}</Link>
@@ -211,6 +212,10 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
               <Link href="/properties" className={`mobile-drawer-link${active === 'properties' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Building2 className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
                 <span>{isAr ? 'الوحدات' : 'Properties'}</span>
+              </Link>
+              <Link href="/atlas" className="mobile-drawer-link" onClick={() => setMobileMenuOpen(false)}>
+                <Map className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
+                <span>{isAr ? 'أطلس القاهرة الجديدة' : 'Atlas'}</span>
               </Link>
               <Link href="/compounds" className={`mobile-drawer-link${active === 'cpds' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Map className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
