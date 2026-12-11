@@ -31,6 +31,7 @@
 [data-theme="light"] .se-site:has(#interactive-map) .hero .grain,[data-theme="light"] .se-site:has(#interactive-map) .hero .dots,[data-theme="light"] .se-site:has(#interactive-map) .hero [class*="watermark"],[data-theme="light"] .se-site:has(#interactive-map) .hero [class*="shield"],[data-theme="light"] .se-site:has(#interactive-map) .hero .scroll-cue,[data-theme="light"] .se-site:has(#interactive-map) .hero .map-cta,[data-theme="light"] .se-site:has(#interactive-map) .page-laser{display:none!important}
 [data-theme="light"] .se-site:has(#interactive-map) .hero .wrap{display:flex;justify-content:center;text-align:center}
 [data-theme="light"] .se-site:has(#interactive-map) .hero .hero-col{max-width:880px;margin-inline:auto;transform:none!important;animation:hz-fade-in .6s ease both}
+[data-theme="light"] .se-site:has(#interactive-map) .hero .wrap{z-index:7}
 [data-theme="light"] .se-site:has(#interactive-map) .hero .h-eyebrow{justify-content:center;color:#e8dcb4;letter-spacing:.34em;animation:none}
 [data-theme="light"] .se-site:has(#interactive-map) .hero .h-eyebrow::before{display:none}
 [data-theme="light"] .se-site:has(#interactive-map) .hero h1{max-width:none;margin-inline:auto;font-size:clamp(30px,4.2vw,56px);font-weight:300;letter-spacing:.04em;line-height:1.15;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.55)}
@@ -89,7 +90,7 @@
 [data-theme="light"] .home-area-map .leaflet-tooltip{background:#fff;color:#0f2747;border:1px solid #c68b58;box-shadow:0 6px 18px rgba(23,21,15,.15)}
 [data-theme="light"] .home-area-map .leaflet-control-zoom a{background:#fff;color:#8c5a2f;border-color:#dce1ea}
 
-/* Nav links readable on the white bar */
+/* Nav links readable on the dark blue bar */
 [data-theme="light"] .se-site:has(#interactive-map) .nav .menu a,
 [data-theme="light"] .se-site:has(#interactive-map) .nav .nav-link-btn,
 [data-theme="light"] .se-site:has(#interactive-map) .nav .brand,

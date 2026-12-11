@@ -3,7 +3,7 @@
 /** Footer — port of footerHTML() in deploy/shared.js. */
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, MapPin, Phone, Mail } from 'lucide-react';
+import { ArrowRight, Briefcase, ClipboardList, LogIn, MapPin, Mail, Phone, PlusCircle } from 'lucide-react';
 import { Facebook, Instagram, Linkedin, Twitter } from './SocialIcons';
 import { useSite } from '@/lib/site/SiteContext';
 
@@ -16,6 +16,24 @@ export default function SiteFooter() {
   return (
     <footer id="site-footer">
       <div className="wrap">
+        <nav className="mobile-footer-actions" aria-label={isAr ? 'روابط سريعة' : 'Quick actions'}>
+          <Link href="/easy-listing" className="mobile-footer-action mobile-footer-action-primary">
+            <PlusCircle aria-hidden="true" />
+            <span>{isAr ? 'أضف عقارك' : 'Add a listing'}</span>
+          </Link>
+          <Link href="/request" className="mobile-footer-action mobile-footer-action-primary">
+            <ClipboardList aria-hidden="true" />
+            <span>{isAr ? 'اطلب عقارًا' : 'Request a property'}</span>
+          </Link>
+          <Link href="/careers" className="mobile-footer-action">
+            <Briefcase aria-hidden="true" />
+            <span>{isAr ? 'الوظائف' : 'Careers'}</span>
+          </Link>
+          <Link href="/admin/login" className="mobile-footer-action">
+            <LogIn aria-hidden="true" />
+            <span>{isAr ? 'دخول الموظفين' : 'Staff sign in'}</span>
+          </Link>
+        </nav>
         <div className="foot-grid">
           <div>
             <Link href="/" className="brand">
@@ -42,26 +60,29 @@ export default function SiteFooter() {
             <Link href="/properties">{isAr ? 'عقارات للبيع والإيجار' : 'Properties (Buy & Rent)'}</Link>
             <Link href="/compounds">{t('fCpds')}</Link>
             <Link href="/net" style={{ color: '#e9c176', fontWeight: 600 }}>
-              🎯 {isAr ? 'الخريطة والرادار العقاري' : 'Map & Radar Scanner'}
+              {isAr ? 'الخريطة والرادار العقاري' : 'Map & Radar Scanner'}
             </Link>
             <Link href="/easy-listing" style={{ color: '#10b981', fontWeight: 600 }}>
-              ➕ {isAr ? 'إضافة عقار (مالك أو وسيط)' : 'Add Property Listing'}
+              {isAr ? 'إضافة عقار (مالك أو وسيط)' : 'Add Property Listing'}
             </Link>
             <Link href="/request">
-              📝 {isAr ? 'طلب وحدة مخصصة' : 'Request Bespoke Unit'}
+              {isAr ? 'طلب وحدة مخصصة' : 'Request Bespoke Unit'}
             </Link>
           </div>
 
           <div className="fcol">
             <h5>{isAr ? 'المشاريع وبنك المعلومات' : 'Projects & Intelligence'}</h5>
             <Link href={cairoPlazaHref} style={{ color: '#e9c176', fontWeight: 600 }}>
-              🏢 {isAr ? 'مشاريع كايرو بلازا' : 'Cairo Plaza Projects'}
+              {isAr ? 'مشاريع كايرو بلازا' : 'Cairo Plaza Projects'}
             </Link>
             <Link href={infoBankHref} style={{ color: '#d4af37', fontWeight: 600 }}>
-              🏦 {isAr ? 'بنك معلومات القاهرة الجديدة' : 'New Cairo Info Bank'}
+              {isAr ? 'بنك معلومات القاهرة الجديدة' : 'New Cairo Info Bank'}
             </Link>
             <Link href="/careers">
-              💼 {isAr ? 'انضم لفريقنا (وظائف)' : 'Careers & Opportunities'}
+              {isAr ? 'انضم لفريقنا (وظائف)' : 'Careers & Opportunities'}
+            </Link>
+            <Link href="/admin/login">
+              {isAr ? 'دخول الموظفين' : 'Staff sign in'}
             </Link>
             <Link href="/request">{t('fAgent')}</Link>
           </div>
