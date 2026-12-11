@@ -355,6 +355,8 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
     const key = norm(c.name);
     if (drawn.has(key) || ALIASES[key] === '' || gisFor(c.name)) continue;
     if (/^new cairo$/i.test(c.name.trim())) continue;
+    // Placeholders that are not places ("Unknown", test rows) stay off the sheet.
+    if (/^(unknown|test|n\/a|none)$/i.test(c.name.trim())) continue;
     // The plan covers New Cairo and the Eastern Expansions.
     if (c.lat < 29.9 || c.lat > 30.15 || c.lng < 31.2 || c.lng > 31.8) continue;
     raw.push({
@@ -378,10 +380,16 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
 
   // 3. Frame: the inventory's own extent, so the plan fills the sheet.
   const allPoints = raw.flatMap((r) => r.shape);
-  const minLat = Math.min(...allPoints.map((p) => p.lat));
-  const maxLat = Math.max(...allPoints.map((p) => p.lat));
-  const minLng = Math.min(...allPoints.map((p) => p.lng));
-  const maxLng = Math.max(...allPoints.map((p) => p.lng));
+  // Percentile edges, not absolute min/max: one compound on the far eastern
+  // edge should not stretch the whole sheet into empty paper.
+  const pct = (values: number[], q: number) => {
+    const sorted = [...values].sort((a, b) => a - b);
+    return sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(q * (sorted.length - 1))))];
+  };
+  const minLat = pct(allPoints.map((p) => p.lat), 0.02);
+  const maxLat = pct(allPoints.map((p) => p.lat), 0.98);
+  const minLng = pct(allPoints.map((p) => p.lng), 0.02);
+  const maxLng = pct(allPoints.map((p) => p.lng), 0.98);
   const padLat = (maxLat - minLat) * 0.06;
   const padLng = (maxLng - minLng) * 0.06;
   const bounds = {
@@ -480,13 +488,13 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
 
   for (const r of candidates) {
     if (labels.length >= 12) break;
-    const width = Math.max(r.nameEn.length * 5.6, 54) + 8;
-    const height = 34;
+    const width = Math.max(r.nameEn.length * 5.6, 54) + 18;
+    const height = 40;
     const box = {
       x1: r.labelAt.x - width / 2,
-      y1: r.labelAt.y - 18,
+      y1: r.labelAt.y - 20,
       x2: r.labelAt.x + width / 2,
-      y2: r.labelAt.y - 18 + height,
+      y2: r.labelAt.y - 20 + height,
     };
     const overlaps = placed.some(
       (p) => box.x1 < p.x2 && box.x2 > p.x1 && box.y1 < p.y2 && box.y2 > p.y1
