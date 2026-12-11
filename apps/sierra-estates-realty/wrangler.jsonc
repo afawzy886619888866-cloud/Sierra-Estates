@@ -10,6 +10,9 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "minify": true,
+  // Enables per-version preview URLs (wrangler versions upload) without
+  // changing production traffic.
+  "preview_urls": true,
   "upload_source_maps": false,
   "assets": {
     "directory": ".open-next/assets",
