@@ -1,5 +1,5 @@
 /* Editorial home hero: light alabaster, navy text, copper accent. Scoped to .hx. */
-.se-site .hx{position:relative;overflow:hidden;background:#fbfaf7;color:#0f2747;padding:112px 0 64px}
+.se-site .hx{position:relative;overflow:hidden;background:#e1edf7;color:#0f2747;padding:112px 0 64px}
 .se-site .hx-bg{position:absolute;inset:0;pointer-events:none;background:
  radial-gradient(520px circle at -5% -10%,rgba(198,139,89,.16),transparent 70%),
  radial-gradient(460px circle at 105% 30%,rgba(34,211,238,.10),transparent 70%),
@@ -12,6 +12,15 @@
 .se-site .hx .laser-badge-dot{display:block;width:6px;height:6px;border-radius:50%;background:#22d3ee;animation:hxPulse 1.8s ease-in-out infinite}
 .se-site .hx .laser-badge-text{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(15,39,71,.75)}
 .se-site .hx-eyebrow{margin:0;font-size:11px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:#c68b59}
+/* Dark theme: the hero band stays a light island by design (base44 parity),
+   so the hero's ink must not follow the dark theme's global heading colour.
+   Pin it here, at a specificity the global override cannot beat. */
+[data-theme="dark"] .se-site .hx,
+[data-theme="dark"] .se-site .hx-title,
+[data-theme="dark"] .se-site .hx-sub,
+[data-theme="dark"] .se-site .hx-trust li,
+[data-theme="dark"] .se-site .hx-btn-line{color:#0f2747}
+[data-theme="dark"] .se-site .hx-title .hx-hl{color:#c68b59}
 .se-site .hx-title{margin:12px 0 0;font-family:var(--font-display,Georgia,serif);font-weight:500;font-size:clamp(2.1rem,4.9vw,4rem);line-height:1.04;color:#0f2747;text-wrap:balance}
 .se-site .hx-hl{font-style:italic;color:#c68b59}
 .se-site .hx-laser{margin-top:20px;width:176px;height:1px;position:relative;overflow:hidden;background:linear-gradient(90deg,transparent,rgba(198,139,89,.7),rgba(34,211,238,.85),transparent);box-shadow:0 0 18px rgba(34,211,238,.35),0 0 40px rgba(198,139,89,.25)}
@@ -37,5 +46,52 @@
 @keyframes hxSweep{0%{left:-25%}100%{left:105%}}
 @keyframes hxPulse{50%{opacity:.35}}
 @media(max-width:980px){.se-site .hx{padding:92px 0 48px}.se-site .hx-wrap{grid-template-columns:1fr;gap:32px;padding:0 24px}.se-site .hx-img{height:300px}}
-@media(max-width:560px){.se-site .hx-title{font-size:2rem}.se-site .hx-btn{width:100%;justify-content:center}.se-site .hx .laser-badge-text{font-size:10px;letter-spacing:.1em}}
+@media(max-width:560px){.se-site .hx-title{font-size:2rem}.se-site .hx-btn{width:100%;justify-content:center}.se-site .hx .laser-badge-text{font-size:10px;letter-spacing:.1em}
+ /* Phones: the badge label is the widest thing in the copy column and used to
+    force the whole hero grid ~16px past the viewport, so the right edge of the
+    hero was clipped. Let grid children shrink and let the label wrap. */
+ .se-site .hx-wrap>*{min-width:0}
+ .se-site .hx .laser-badge{max-width:100%}
+ .se-site .hx .laser-badge-text{white-space:normal;line-height:1.35}}
 @media(prefers-reduced-motion:reduce){.se-site .hx-laser span,.se-site .hx .laser-badge-dot{animation:none}}
+.se-site .hx-media{overflow:visible}
+.se-site .hx-media .hx-img{border-radius:32px}
+.se-site .hx-live{position:absolute;right:-18px;top:28px;z-index:3;background:rgba(255,255,255,.95);border:1px solid #dce1ea;border-radius:18px;padding:14px 18px;box-shadow:0 24px 50px -28px rgba(8,21,38,.5);display:flex;flex-direction:column;gap:2px;min-width:132px}
+.se-site .hx-live-k{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#5c6b7f}
+.se-site .hx-live-k i{width:6px;height:6px;border-radius:50%;background:#22c55e;display:block}
+.se-site .hx-live b{font-family:var(--display);font-weight:500;font-size:2rem;color:#1b2f4b;line-height:1.1}
+.se-site .hx-live small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#5c6b7f}
+@media(max-width:860px){.se-site .hx-live{right:8px;top:12px}}
+.se-site .hx-live{right:-18px;top:auto;bottom:-26px;min-width:0}
+.se-site .hx-live-grid{display:flex;gap:18px;margin-top:6px}
+.se-site .hx-live-grid div{display:flex;flex-direction:column}
+.se-site .hx-live-grid b{font-size:1.6rem}
+.se-site .hx-float{position:absolute;left:-34px;top:24px;z-index:3;width:150px;background:rgba(255,255,255,.96);border:1px solid #dce1ea;border-radius:16px;padding:6px 6px 10px;box-shadow:0 24px 50px -28px rgba(8,21,38,.5);display:flex;flex-direction:column;gap:2px}
+.se-site .hx-float img{width:100%;height:84px;object-fit:cover;border-radius:12px}
+.se-site .hx-float b{font-size:11px;color:#1b2f4b;padding:4px 6px 0;letter-spacing:.04em}
+.se-site .hx-float small{font-size:10px;color:#5c6b7f;padding:0 6px}
+.se-site .hx-from{position:absolute;left:24px;bottom:96px;z-index:2;color:#fff;display:flex;flex-direction:column;text-shadow:0 2px 12px rgba(0,0,0,.45)}
+.se-site .hx-from small{font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.se-site .hx-from b{font-family:var(--display);font-weight:500;font-size:1.5rem}
+@media(max-width:860px){.se-site .hx-float{left:6px;top:8px}.se-site .hx-live{right:8px;bottom:-18px}}
+
+/* Laser tag: a cyan beam travels around the badge outline */
+.se-site .hx .laser-badge{position:relative;isolation:isolate}
+.se-site .hx .laser-badge::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--hx-laser,0deg),transparent 0 70%,#22d3ee 85%,#c68b58 95%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:hxLaserSpin 3.6s linear infinite;pointer-events:none;z-index:-1;filter:drop-shadow(0 0 6px rgba(34,211,238,.7))}
+@property --hx-laser{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes hxLaserSpin{to{--hx-laser:360deg}}
+@media(prefers-reduced-motion:reduce){.se-site .hx .laser-badge::before{animation:none}}
+
+/* Hero media motion — parity with the base44 export, which runs a slow Ken
+   Burns zoom on the hero photo (.hero-media-img, 1.02 -> 1.09 over 18s) and a
+   gentle drift on the floating cards (.hero-float-a/b). Our floats overhang
+   the photo, so the zoom lives inside .hx-media-clip and the cards sit outside
+   it. Reduced-motion turns all three off. */
+.se-site .hx-media-clip{position:relative;border-radius:32px;overflow:hidden;isolation:isolate}
+.se-site .hx-media-clip .hx-img{transform-origin:50% 55%;will-change:transform;animation:hxKenBurns 18s ease-in-out infinite alternate}
+.se-site .hx-float{animation:hxFloatA 4.2s ease-in-out infinite alternate}
+.se-site .hx-live{animation:hxFloatB 5.6s ease-in-out infinite alternate}
+@keyframes hxKenBurns{from{transform:scale(1.02)}to{transform:scale(1.09)}}
+@keyframes hxFloatA{from{transform:translateY(0)}to{transform:translateY(-9px)}}
+@keyframes hxFloatB{from{transform:translateY(0)}to{transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.se-site .hx-media-clip .hx-img,.se-site .hx-float,.se-site .hx-live{animation:none}}

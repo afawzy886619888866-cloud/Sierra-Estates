@@ -1,0 +1,71 @@
+/* ============================================================================
+   VISION HERO — layout, image treatment, stat chips
+   Owned by components/site/VisionHero.tsx and imported from there, so the hero
+   is styled identically on the home page, /vision and the /ar routes (which do
+   not load base44-theme.css).
+   ========================================================================== */
+.vision-hero{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;max-width:1180px;margin:0 auto;padding:72px 24px 80px}
+.vision-eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#c68b58;margin:0 0 20px}
+.vision-copy h1{font-size:clamp(2.4rem,4.6vw,4rem);line-height:1.04;color:#1b2f4b;margin:0}
+.vision-copy h1 em{display:block;color:#c68b58;font-style:italic}
+.vision-rule{display:block;width:176px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#20d3ee,transparent);background-size:200% 100%;box-shadow:0 0 12px rgba(32,211,238,.55);animation:vision-laser 3.2s linear infinite;margin:28px 0}
+.vision-copy p{color:#5c6b7f;line-height:1.7;max-width:520px}
+.vision-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.vision-btn{border:1px solid #dce1ea;border-radius:999px;padding:14px 24px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#1b2f4b;background:#fff}
+.vision-btn-pri{background:#c68b58;border-color:#c68b58;color:#fff}
+.vision-visual-wrap{position:relative}
+.vision-visual{position:relative;border-radius:28px;overflow:hidden;aspect-ratio:1/1;box-shadow:0 24px 60px -34px rgba(8,21,38,.35);animation:vision-in .9s ease both}
+.vision-visual::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(8,21,38,.55),transparent 55%)}
+.vision-visual img{width:100%;height:100%;object-fit:cover}
+.vision-chips{position:relative;margin:-52px 12px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;z-index:2}
+.vision-chips div{background:rgba(255,255,255,.92);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.vision-chips b{font-family:var(--display);font-size:1.6rem;color:#1b2f4b;font-weight:500}
+.vision-chips span{font-size:8.5px;line-height:1.3;letter-spacing:.14em;text-transform:uppercase;color:#5c6b7f}
+@media(max-width:860px){.vision-hero{grid-template-columns:1fr;gap:32px;padding:40px 20px}}
+/* Phones: the vision hero column used to keep its min-content width (a long
+   unbreakable run in the Arabic block) and pushed the copy past the viewport,
+   clipping the right edge. Let the grid children shrink and wrap. */
+@media(max-width:860px){
+  .vision-hero>*{min-width:0}
+  .vision-copy,.vision-copy>*{min-width:0;max-width:100%}
+  .vision-copy h1,.vision-copy p,.vision-other,.vision-other p{overflow-wrap:anywhere}
+  /* Four chips across 350px forced their min-content width and hung off the
+     right edge; two columns fit and stay readable. */
+  .vision-chips{grid-template-columns:repeat(2,1fr);margin:-40px 8px 0}
+  .vision-chips div{min-width:0}
+  .vision-chips span{overflow-wrap:anywhere}
+}
+
+.vision-other{max-width:520px;border:1px solid #dce1ea;background:#fff;border-radius:18px;padding:14px 16px;margin:16px 0;box-shadow:0 10px 30px -22px rgba(8,21,38,.25)}
+.vision-other-label{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#c68b58}
+.vision-other p{margin:8px 0 0;font-size:13px;line-height:1.9}
+
+/* ── Home placement ──────────────────────────────────────────────────────── */
+.vision-hero--home { padding-top: 48px; }
+
+/* Sharpness guard: the artwork's largest real source is 1024×1024. Capping the
+   card at 500 CSS px means a 2x screen asks for 1000px, so the browser never
+   has to invent pixels. Do not raise this without a bigger source file. */
+.vision-visual { max-width: 500px; margin-inline: auto; }
+.vision-visual picture { display: block; width: 100%; height: 100%; }
+
+/* ── Arabic ──────────────────────────────────────────────────────────────── */
+/* The accent line is italic in the Latin design; Arabic has no italic and a
+   synthesised slant shears the joins. Keep it upright, a touch heavier. */
+html[lang='ar'] .vision-copy h1 em { font-style: normal; font-weight: 600; }
+html[lang='ar'] .vision-copy h1 { font-size: clamp(2.1rem, 4vw, 3.4rem); line-height: 1.34; }
+html[lang='ar'] .vision-copy p { max-width: 580px; font-size: 1.02rem; line-height: 1.9; }
+html[lang='ar'] .vision-eyebrow { font-size: 13px; letter-spacing: normal; text-transform: none; margin-bottom: 16px; }
+html[lang='ar'] .vision-rule { margin: 20px 0; }
+html[lang='ar'] .vision-btn { letter-spacing: normal; text-transform: none; font-size: 14px; font-weight: 500; padding: 13px 26px; }
+html[lang='ar'] .vision-chips b { font-family: var(--display-ar, var(--display)); font-size: 1.5rem; font-weight: 600; }
+html[lang='ar'] .vision-chips span { font-size: 11.5px; line-height: 1.55; letter-spacing: normal; text-transform: none; }
+html[lang='ar'] .vision-other-label { font-size: 11px; letter-spacing: normal; text-transform: none; }
+/* The English summary card keeps Latin type and LTR alignment in an Arabic page. */
+html[lang='ar'] .vision-other p { font-family: var(--font); text-align: left; }
+
+@media (max-width: 860px) {
+  .vision-hero--home { padding-top: 24px; }
+  .vision-visual { max-width: none; }
+  html[lang='ar'] .vision-copy h1 { font-size: clamp(1.9rem, 8vw, 2.6rem); }
+}

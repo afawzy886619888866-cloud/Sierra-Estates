@@ -1,9 +1,40 @@
 import { describe, it, expect } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { isListingDrop } from '../workflows/lib/inbox.js';
 import { generateInstitutionalCopy, COMPOUND_PROFILES } from '../workflows/lib/listing-copywriter.js';
 import { extractUnitDetails } from '../scripts/import-whatsapp-chat.mjs';
 
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
 describe('Ingest Listings Pipeline & Inbound Spy Bot', () => {
+  it('returns a non-zero status when a staged chat file cannot be processed', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sierra-import-failure-'));
+    const missingFile = path.join(tempDir, 'missing-authorized-export.txt');
+    const importer = path.join(REPO_ROOT, 'scripts', 'import-whatsapp-chat.mjs');
+
+    try {
+      const result = spawnSync(process.execPath, [importer, '--file', missingFile], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          SUPABASE_URL: '',
+          NEXT_PUBLIC_SUPABASE_URL: '',
+          SUPABASE_SERVICE_ROLE_KEY: '',
+        },
+      });
+
+      expect(result.status).toBe(1);
+      expect(`${result.stdout}\n${result.stderr}`).toContain('1 chat file(s) failed to process');
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
   describe('isListingDrop Detection', () => {
     it('detects listing drops from trusted phone 01092048333', () => {
       const msg = {

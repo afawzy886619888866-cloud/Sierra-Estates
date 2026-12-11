@@ -141,18 +141,38 @@ export async function recordOptOut(input: {
 
 export async function gateOutbound(phone: string): Promise<{
   allowed: boolean;
-  reason?: 'blocked_opt_out';
+  reason?: 'blocked_opt_out' | 'opt_out_check_unavailable' | 'invalid_phone';
   phoneNormalized: string | null;
 }> {
   const phoneNormalized = normalizePhoneCanonical(phone);
-  if (!phoneNormalized) return { allowed: true, phoneNormalized: null };
+  if (!phoneNormalized) {
+    return { allowed: false, reason: 'invalid_phone', phoneNormalized: null };
+  }
 
-  const blocked = await isOptedOut(phoneNormalized);
-  if (blocked) {
+  const sb = safeSupabase();
+  if (!sb) {
+    return { allowed: false, reason: 'opt_out_check_unavailable', phoneNormalized };
+  }
+
+  try {
+    const { data, error } = await sb
+      .from('opt_out')
+      .select('phone_normalized')
+      .eq('phone_normalized', phoneNormalized)
+      .limit(20);
+    if (error || !Array.isArray(data)) {
+      return { allowed: false, reason: 'opt_out_check_unavailable', phoneNormalized };
+    }
+    const blocked = (data as Array<Record<string, unknown>>).some(
+      (row) => String(row.phone_normalized ?? '') === phoneNormalized,
+    );
+    if (!blocked) return { allowed: true, phoneNormalized };
+
     logger.warn(`[opt-out] skipped_opt_out for ${phoneNormalized}`);
     return { allowed: false, reason: 'blocked_opt_out', phoneNormalized };
+  } catch {
+    return { allowed: false, reason: 'opt_out_check_unavailable', phoneNormalized };
   }
-  return { allowed: true, phoneNormalized };
 }
 
 export async function cancelPendingFollowUps(phone: string): Promise<{ cancelled: number }> {

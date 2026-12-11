@@ -10,7 +10,7 @@
 }
 [data-theme="light"] .se-site,.se-site{
   --navy:#1b2f4b;--ink:#081526;--text:#5c6b7f;--muted:#5c6b7f;
-  --line:#dce1ea;--line-2:#dce1ea;--bg:#f9f9fb;--surface:#ffffff;--surface-2:#fdfdfc;
+  --line:#dce1ea;--line-2:#dce1ea;--bg:#e6f0f8;--surface:#ffffff;--surface-2:#eef5fb;
   --pri:#c68b58;--pri-d:#b27a4b;--pri-soft:#f6ece3;--accent:#c68b58;
   --r-card:20px;--r-btn:999px;
 }
@@ -18,7 +18,7 @@
 .se-site h1,.se-site h2,.se-site h3{font-family:var(--display);font-weight:500;letter-spacing:-.01em}
 .se-site h4{font-family:var(--font)}
 .se-site body,.se-site{font-family:var(--font)}
-[data-theme="light"] .se-site{background:#fdfdfc;color:#5c6b7f}
+[data-theme="light"] .se-site{background:#e9f2f9;color:#5c6b7f}
 .se-site .btn-primary,.se-site .btn.pri{background:#c68b58;color:#fff;border-radius:999px}
 .se-site .sec-head h2{font-size:clamp(1.9rem,3.2vw,2.8rem);color:var(--ink)}
 .se-site .sec-head p{color:var(--text)}
@@ -36,20 +36,146 @@
 .se-site .grid-comp .comp .co-body span{display:block;margin-top:6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c68b58;font-weight:600}
 .se-site .grid-comp .comp.is-active{border-color:#c68b58;box-shadow:0 0 0 2px rgba(198,139,88,.35)}
 
-/* Vision page */
-.vision-hero{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;max-width:1180px;margin:0 auto;padding:72px 24px 80px}
-.vision-eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#c68b58;margin:0 0 20px}
-.vision-copy h1{font-size:clamp(2.4rem,4.6vw,4rem);line-height:1.04;color:#1b2f4b;margin:0}
-.vision-copy h1 em{display:block;color:#c68b58;font-style:italic}
-.vision-rule{display:block;width:120px;height:1px;background:linear-gradient(90deg,#20d3ee,transparent);margin:28px 0}
-.vision-copy p{color:#5c6b7f;line-height:1.7;max-width:520px}
-.vision-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
-.vision-btn{border:1px solid #dce1ea;border-radius:999px;padding:14px 24px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#1b2f4b;background:#fff}
-.vision-btn-pri{background:#c68b58;border-color:#c68b58;color:#fff}
-.vision-visual{position:relative;border-radius:32px;overflow:hidden;aspect-ratio:4/5;box-shadow:0 40px 80px -40px rgba(8,21,38,.5)}
-.vision-visual img{width:100%;height:100%;object-fit:cover}
-.vision-chips{position:absolute;inset-inline:16px;bottom:16px;display:flex;gap:10px}
-.vision-chips div{background:rgba(255,255,255,.92);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
-.vision-chips b{font-family:var(--display);font-size:1.6rem;color:#1b2f4b;font-weight:500}
-.vision-chips span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#5c6b7f}
-@media(max-width:860px){.vision-hero{grid-template-columns:1fr;gap:32px;padding:40px 20px}}
+/* Header + button polish (premium): hairline borders, soft shadow, even spacing, copper/navy only */
+[data-theme="light"] .se-site .nav{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid #dce1ea;box-shadow:0 12px 32px -26px rgba(8,21,38,.35)}
+.se-site .nav .wrap{gap:28px}
+.se-site .nav .menu{display:flex;align-items:center;gap:30px}
+.se-site .nav .menu a{font-family:var(--font);font-size:11px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:#5c6b7f;padding:6px 0;position:relative;transition:color .25s var(--silk)}
+.se-site .nav .menu a::after{content:"";position:absolute;inset-inline:0;bottom:-2px;height:1px;background:#c68b58;transform:scaleX(0);transform-origin:left;transition:transform .3s var(--silk)}
+.se-site .nav .menu a:hover,.se-site .nav .menu a.active{color:#1b2f4b;background:none}
+.se-site .nav .menu a:hover::after,.se-site .nav .menu a.active::after{transform:scaleX(1)}
+.se-site .nav .brand b{font-family:var(--display);font-weight:500;font-size:1.15rem;letter-spacing:.14em;text-transform:uppercase;color:#1b2f4b}
+.se-site .nav .brand small{letter-spacing:.3em;font-size:9px;color:#c68b58}
+.se-site .nav .add-listing-btn,.se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{font-family:var(--font);font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;border-radius:999px;padding:11px 20px;line-height:1;transition:background .25s var(--silk),color .25s var(--silk),border-color .25s var(--silk),box-shadow .25s var(--silk),transform .25s var(--silk)}
+.se-site .nav .add-listing-btn,.se-site .nav .nav-control-pill{background:#fff;color:#1b2f4b;border:1px solid #dce1ea;box-shadow:none}
+.se-site .nav .add-listing-btn:hover,.se-site .nav .nav-control-pill:hover{border-color:#c68b58;color:#1b2f4b;box-shadow:0 10px 24px -16px rgba(198,139,88,.7);transform:translateY(-1px)}
+.se-site .nav .add-listing-btn svg{color:#c68b58!important}
+.se-site .nav .req-now-btn{background:#c68b58;color:#fff;border:1px solid #c68b58;box-shadow:0 14px 28px -18px rgba(198,139,88,.95)}
+.se-site .nav .req-now-btn:hover{background:#b27a4b;border-color:#b27a4b;transform:translateY(-1px)}
+.se-site .nav .al-note,.se-site .nav .req-note{display:none}
+/* base44 parity for the two nav CTAs. quiet-system.css forces these to
+   sentence case and the old index.css stacks the icon above the label; base44
+   has single-line, uppercase, letter-spaced pills with a trailing arrow. */
+.se-site .nav .add-listing-btn,
+.se-site .nav .req-now-btn{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;white-space:nowrap!important;text-transform:uppercase!important;letter-spacing:.16em!important;font-size:11px!important;font-weight:500!important;line-height:1!important;border-radius:999px!important;padding:11px 20px!important;min-height:0!important}
+.se-site .nav .add-listing-btn .al-text,.se-site .nav .req-now-btn .req-text{white-space:nowrap!important}
+/* Some theme rule still forces the Add Listing pill into a column in dark mode;
+   pin the row layout at a specificity nothing else reaches. */
+[data-theme="dark"] .se-site .nav .add-listing-btn{flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:7px!important}
+.se-site .btn,.se-site button.btn,.se-site .hx-btn{font-family:var(--font);font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:11px;border-radius:999px;transition:background .25s var(--silk),transform .25s var(--silk),box-shadow .25s var(--silk),border-color .25s var(--silk)}
+.se-site .btn:focus-visible,.se-site .nav a:focus-visible,.se-site .hx-btn:focus-visible{outline:2px solid #c68b58;outline-offset:3px}
+
+/* Light theme: replace the navy chrome with milky sky-blue/white (beats quiet-system.css) */
+[data-theme="light"] .se-site nav.nav,[data-theme="light"] .se-site nav.nav.scrolled{background:rgba(255,255,255,.9)!important;border-color:#dce1ea!important;-webkit-backdrop-filter:blur(14px) saturate(1.2)!important;backdrop-filter:blur(14px) saturate(1.2)!important;box-shadow:0 12px 32px -26px rgba(8,21,38,.35)!important}
+[data-theme="light"] .se-site nav.nav .brand b{color:#1b2f4b!important;font-family:var(--display)!important;font-weight:500!important;font-size:19px!important;letter-spacing:.14em!important;text-transform:uppercase}
+[data-theme="light"] .se-site nav.nav .brand small{color:#c68b58!important;letter-spacing:.26em!important;font-size:9px!important;text-transform:uppercase}
+[data-theme="light"] .se-site nav.nav .menu a{color:#5c6b7f!important}
+[data-theme="light"] .se-site nav.nav .menu a:hover,[data-theme="light"] .se-site nav.nav .menu a.active{color:#1b2f4b!important;background:none!important}
+[data-theme="light"] .se-site .nav .add-listing-btn{background:#fff!important;color:#1b2f4b!important;border:1px solid #dce1ea!important}
+[data-theme="light"] .se-site .nav .add-listing-btn:hover{border-color:#c68b58!important}
+[data-theme="light"] .se-site .nav .req-now-btn{background:#c68b58!important;color:#fff!important;border:1px solid #c68b58!important}
+[data-theme="light"] .se-site .nav .req-now-btn:hover{background:#b27a4b!important}
+[data-theme="light"] .se-site .nav .nav-control-pill{background:#fff!important;color:#1b2f4b!important;border:1px solid #dce1ea!important}
+[data-theme="light"] .se-site .page-hero{background:linear-gradient(180deg,#d9e8f4,#e9f2f9)}
+[data-theme="light"] .se-site .page-hero::before{background:radial-gradient(700px 340px at 85% 0%,rgba(198,139,88,.16),transparent 60%)}
+[data-theme="light"] .se-site .page-hero h1{color:#1b2f4b}
+[data-theme="light"] .se-site .page-hero .crumbs,[data-theme="light"] .se-site .page-hero .crumbs a{color:#5c6b7f}
+[data-theme="light"] .se-site .page-hero .sub{color:#5c6b7f!important}
+[data-theme="light"] .se-site .mobile-bottom-nav,[data-theme="light"] .se-site nav.mobile-bar,[data-theme="light"] .se-site .mobile-bar{background:rgba(255,255,255,.96)!important;color:#1b2f4b!important;border-color:#dce1ea!important}
+[data-theme="light"] .se-site .mobile-bar a{color:#5c6b7f!important}
+@media(max-width:1400px){.se-site .nav .menu{gap:18px}.se-site .nav .menu a{letter-spacing:.12em;font-size:10.5px}.se-site .nav .wrap{gap:16px}.se-site .nav .add-listing-btn,.se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{padding:9px 13px;letter-spacing:.1em}[data-theme="light"] .se-site nav.nav .brand small{display:none}}
+
+/* Gold pill CTA style (from the Arabic request form), consistent with light theme: copper pill, soft glow */
+[data-theme="light"] .se-site .btn-hero-cinematic,[data-theme="light"] .se-site .btn-gold,[data-theme="light"] .se-site .hx-btn-copper,[data-theme="light"] .se-site .vision-btn-pri{background:linear-gradient(180deg,#d29a68,#c68b58);color:#fff;border:1px solid #b27a4b;border-radius:999px;box-shadow:0 12px 26px -14px rgba(198,139,88,.9),inset 0 1px 0 rgba(255,255,255,.35);font-weight:600}
+[data-theme="light"] .se-site .nav .req-now-btn{background:linear-gradient(180deg,#d29a68,#c68b58)!important;box-shadow:0 12px 26px -14px rgba(198,139,88,.9),inset 0 1px 0 rgba(255,255,255,.35)!important}
+
+.vision-steps{max-width:1180px;margin:0 auto;padding:0 24px 90px}
+.vision-steps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.vision-step{background:#fff;border:1px solid #dce1ea;border-radius:20px;padding:22px;box-shadow:0 14px 34px -26px rgba(8,21,38,.3);animation:vision-in .7s ease both;transition:transform .3s,box-shadow .3s}
+.vision-step:hover{transform:translateY(-4px);box-shadow:0 22px 44px -26px rgba(8,21,38,.35)}
+.vision-step span{font-size:10px;letter-spacing:.2em;color:#c68b58}
+.vision-step h3{margin:8px 0;font-family:var(--display);font-size:1.35rem;font-weight:500;color:#1b2f4b}
+.vision-step p{margin:0;font-size:13px;line-height:1.7;color:#5c6b7f}
+.vision-closing{text-align:center;margin-top:48px;font-family:var(--display);font-style:italic;font-size:1.2rem;color:#5c6b7f}
+@keyframes vision-in{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes vision-laser{from{background-position:200% 0}to{background-position:-200% 0}}
+@media(max-width:860px){.vision-steps-grid{grid-template-columns:1fr}}
+
+/* Header fit: the nav row must stay on one line and never clip its last pill
+   (reported clipping at ~1290px). Steps down by width instead of overflowing. */
+@media(max-width:1500px){
+  .se-site .nav .wrap{gap:16px!important;padding-inline:20px!important;max-width:100%!important}
+  .se-site .nav .menu{gap:18px!important}
+  .se-site .nav .menu a{font-size:10.5px!important;letter-spacing:.12em!important}
+  .se-site .nav .nav-right{gap:8px!important;flex-shrink:0}
+  .se-site .nav .add-listing-btn,.se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{padding:9px 13px!important;letter-spacing:.1em!important;white-space:nowrap!important}
+}
+@media(max-width:1340px){
+  .se-site .nav .wrap{gap:12px!important;padding-inline:16px!important}
+  .se-site .nav .brand b{font-size:15px!important;letter-spacing:.1em!important}
+  .se-site .nav .brand img{width:34px!important;height:36px!important}
+  .se-site .nav .menu{gap:13px!important}
+  .se-site .nav .menu a{font-size:9.5px!important;letter-spacing:.08em!important}
+  .se-site .nav .add-listing-btn,.se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{padding:8px 11px!important;font-size:10px!important;gap:5px!important}
+  .se-site .nav .nav-wa-pill{width:38px!important;min-width:38px!important;padding:8px!important;justify-content:center!important}
+  .se-site .nav .nav-wa-pill .pill-text{display:none!important}
+}
+@media(max-width:1180px){
+  .se-site .nav .menu{gap:10px!important}
+  .se-site .nav .menu a{font-size:9px!important;letter-spacing:.06em!important}
+  .se-site .nav .add-listing-btn,.se-site .nav .req-now-btn{padding:7px 10px!important;font-size:9.5px!important}
+}
+
+/* One-row pills: the older stacked (column) variant made "Add Listing" two lines
+   and taller than the pills beside it, which is what pushed the row into clipping.
+   Scoped to the narrow band so the desktop pill keeps its designed shape. */
+@media(max-width:1500px){
+  .se-site .nav .add-listing-btn{flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-height:36px!important;padding:9px 14px!important;line-height:1!important}
+  .se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{min-height:36px!important}
+  .se-site .nav .add-listing-btn .al-text{line-height:1!important;white-space:nowrap!important}
+}
+
+/* Below ~1100px the header has no room for the language pill next to the menu
+   and the other pills, so the language moves into the drawer and the menu
+   collapses behind the hamburger. Nothing is removed, only relocated. */
+@media(max-width:1100px){
+  .se-site nav.nav .nav-lang-pill{display:none!important}
+  .se-site nav.nav .menu{display:none!important}
+  .se-site nav.nav .mobile-nav-toggle{display:inline-flex!important;color:var(--gold,#e9c176)}
+  .se-site nav.nav .wrap{justify-content:space-between!important}
+  .se-site nav.nav .nav-right{gap:8px!important}
+  .se-site .hx .laser-badge{white-space:nowrap}
+  .se-site .hx .laser-badge-text{font-size:9.5px!important;letter-spacing:.1em!important}
+}
+@media(min-width:1101px) and (max-width:1340px){
+  .se-site nav.nav .nav-right{gap:7px!important}
+  .se-site nav.nav .menu{gap:12px!important}
+  .se-site nav.nav .add-listing-btn,.se-site nav.nav .req-now-btn,.se-site nav.nav .nav-control-pill{padding:8px 10px!important}
+}
+
+/* Light theme mobile chrome: the drawer and the bottom bar follow the site's
+   light identity instead of staying dark navy with gold accents. Dark mode
+   keeps the dark drawer and bar exactly as they were. */
+[data-theme="light"] .mobile-drawer-overlay{background:rgba(8,21,38,.42)}
+[data-theme="light"] .mobile-drawer{background:#fff!important;border-inline-start:1px solid #dce1ea!important;box-shadow:-16px 0 48px rgba(8,21,38,.18)!important}
+[data-theme="light"] .mobile-drawer-header{border-bottom-color:#e6ebf2!important}
+[data-theme="light"] .mobile-drawer-header b{color:#1b2f4b!important}
+[data-theme="light"] .mobile-drawer-header small{color:#c68b58!important}
+[data-theme="light"] .drawer-close-btn{background:rgba(27,47,75,.05)!important;border:1px solid rgba(27,47,75,.12)!important;color:#1b2f4b!important}
+[data-theme="light"] .mobile-drawer-link{background:#fff!important;border:1px solid #e6ebf2!important;color:#1b2f4b!important}
+[data-theme="light"] .mobile-drawer-link:hover,[data-theme="light"] .mobile-drawer-link.active{background:rgba(198,139,88,.10)!important;border-color:rgba(198,139,88,.4)!important;color:#1b2f4b!important}
+[data-theme="light"] .mobile-drawer-link svg{color:#c68b58!important}
+[data-theme="light"] .mobile-drawer-link[href*="wa.me"]{color:#0f7a56!important}
+[data-theme="light"] .mobile-drawer-link[href*="wa.me"] svg{color:#0f7a56!important}
+[data-theme="light"] .drawer-lang>span:last-child{color:#b27a4b!important;border-color:rgba(198,139,88,.45)!important}
+[data-theme="light"] .mobile-drawer-links>div{border-top-color:#e6ebf2!important}
+[data-theme="light"] .mobile-drawer-footer{border-top-color:#e6ebf2!important}
+[data-theme="light"] .mobile-drawer-footer .btn[type="button"]{background:rgba(27,47,75,.04)!important;border:1px solid rgba(27,47,75,.12)!important;color:#1b2f4b!important}
+[data-theme="light"] .mobile-drawer-footer .btn[type="button"] svg{color:#c68b58!important}
+[data-theme="light"] .mobile-drawer-links a[href="/request"] span:last-child{background:linear-gradient(135deg,#d29a68,#c68b58)!important;color:#fff!important;box-shadow:none!important}
+[data-theme="light"] .se-site nav.bottom-nav{background:rgba(255,255,255,.96)!important;border-top:1px solid #dce1ea!important;box-shadow:0 -8px 24px -18px rgba(8,21,38,.35)!important;color:#1b2f4b!important}
+[data-theme="light"] .se-site nav.bottom-nav a{color:#5c6b7f!important}
+[data-theme="light"] .se-site nav.bottom-nav a.active{color:#1b2f4b!important}
+[data-theme="light"] .se-site nav.bottom-nav a.active svg{color:#c68b58!important}
+[data-theme="light"] .se-site nav.bottom-nav a[href="/easy-listing"] svg{color:#0f7a56!important}
+[data-theme="light"] .se-site nav.bottom-nav a[href="/request"] span[style]{background:#c68b58!important;color:#fff!important;box-shadow:none!important}
