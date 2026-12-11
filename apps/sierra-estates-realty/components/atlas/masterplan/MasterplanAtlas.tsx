@@ -73,11 +73,12 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             <rect width={model.view.width} height={model.view.height} fill="#F7F2E7" />
             <rect width={model.view.width} height={model.view.height} fill="url(#mp-grid)" opacity="0.5" />
 
-            {/* Zone bodies first: the city reads as one continuous fabric, with
-                the compounds as parcels inside it, and the roads threading
-                through. */}
-            {model.zones.map((zone) => (
-              <path key={`zone-${zone.nameEn}`} d={toPath(zone.points)} className="mp-zone" />
+            {/* Ground fabric: each compound's own extent, thickened, so the
+                city reads as one continuous body. Built from the shapes
+                themselves rather than a hull, so no wedge-shaped artefacts
+                appear where a zone's compounds are strung out in a line. */}
+            {model.regions.map((region) => (
+              <path key={`halo-${region.code}`} d={toPath(region.points)} className="mp-halo" />
             ))}
 
             {/* Compound regions */}
