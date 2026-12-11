@@ -2,12 +2,10 @@
 
 /** Port of deploy/compounds.html. */
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  RotateCcw,
   Compass,
   ShieldCheck,
   X,
@@ -16,14 +14,11 @@ import {
   Camera,
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
-import { Reveal } from '@/components/site/Reveal';
 import { useSite } from '@/lib/site/SiteContext';
 import { HZDATA } from '@/lib/site/data';
 import { motionTokens } from '@/lib/site/motionTokens';
 import type { MapCompound } from '@/components/site/CompoundsMap';
 import { compoundFlagCode } from '@/components/site/CompoundsMap';
-import SmartFilterBar, { type SmartCompoundOption } from '@/components/site/SmartFilterBar';
-import { type SmartFilterValue } from '@/lib/site/smart-search';
 import CompoundExcelSheetModal from '@/components/site/CompoundExcelSheetModal';
 import { fetchInventory } from '@/lib/client/inventory-fetch';
 
@@ -53,22 +48,8 @@ export default function CompoundsPage() {
   const reduce = useReducedMotion();
   const all = HZDATA.compounds as MapCompound[];
   const featured = HZDATA.featured as string[];
-  const imgs = HZDATA.compoundImgs as Record<string, string>;
 
-  // Smart Filter State (mirrors hero SmartFilterBar with compact={true})
-  const [smartFilter, setSmartFilter] = useState<SmartFilterValue>({
-    purpose: 'sale',
-    compound: '',
-    rooms: '',
-    budget: 'any',
-    unitType: '',
-    condition: '',
-  });
-
-  const [q, setQ] = useState('');
-  const [zone, setZone] = useState('all');
   const [selected, setSelected] = useState<string | null>(null);
-  const [quickFacet, setQuickFacet] = useState<'all' | 'owner' | 'resale' | 'rent' | 'yield' | 'growth'>('all');
   const [unitSubTab, setUnitSubTab] = useState<'all' | 'owner' | 'resale' | 'rent'>('all');
   const [liveUnits, setLiveUnits] = useState<any[]>([]);
   const [compoundSheetCounts, setCompoundSheetCounts] = useState<Record<string, number>>({});
@@ -108,33 +89,11 @@ export default function CompoundsPage() {
     };
   }, []);
 
-  const zones = useMemo(
-    () => ['all', ...Array.from(new Set(all.map((c) => c.z)))],
+  // Cairo Plaza always comes last in the map list (stable for everything else).
+  const filtered = useMemo(
+    () => [...all.filter((c) => c.n !== 'Cairo Plaza'), ...all.filter((c) => c.n === 'Cairo Plaza')],
     [all]
   );
-
-  const compoundOptions = useMemo<SmartCompoundOption[]>(() => {
-    return all.map((c) => ({
-      name: c.n,
-      zone: c.z,
-      popular: featured.includes(c.n),
-    }));
-  }, [all, featured]);
-
-  const filtered = useMemo(() => {
-    const needle = (smartFilter.compound || q).trim().toLowerCase();
-    const rows = all.filter((c) => {
-      if (needle && !c.n.toLowerCase().includes(needle) && !c.z.toLowerCase().includes(needle)) {
-        return false;
-      }
-      if (zone !== 'all' && c.z !== zone) return false;
-      if (quickFacet === 'yield' && c.ai < 8.2) return false;
-      if (quickFacet === 'growth' && !c.g?.includes('+2')) return false;
-      return true;
-    });
-    // Cairo Plaza always comes last in the list (stable for everything else).
-    return [...rows.filter((c) => c.n !== 'Cairo Plaza'), ...rows.filter((c) => c.n === 'Cairo Plaza')];
-  }, [all, q, smartFilter.compound, zone, quickFacet]);
 
   const normalize = (s: string) =>
     String(s || '')
@@ -224,61 +183,13 @@ export default function CompoundsPage() {
       if (unitSubTab === 'owner' && !u.isDirectOwner) return false;
       if (unitSubTab === 'resale' && u.mode !== 'sale') return false;
       if (unitSubTab === 'rent' && u.mode !== 'rent') return false;
-
-      // SmartFilter: Purpose
-      if (smartFilter.purpose === 'rent' && u.mode !== 'rent') return false;
-      if (smartFilter.purpose === 'sale' && u.mode !== 'sale') return false;
-
-      // SmartFilter: Unit Type
-      if (smartFilter.unitType && smartFilter.unitType !== 'all') {
-        const uType = (u.type || '').toLowerCase();
-        const fType = smartFilter.unitType.toLowerCase();
-        if (!uType.includes(fType)) return false;
-      }
-
-      // SmartFilter: Rooms
-      if (smartFilter.rooms) {
-        const reqBeds = parseInt(smartFilter.rooms, 10);
-        if (!isNaN(reqBeds) && reqBeds > 0 && (u.beds || 0) < reqBeds) return false;
-      }
-
       return true;
     });
-  }, [compoundUnits, unitSubTab, smartFilter]);
+  }, [compoundUnits, unitSubTab]);
 
   const handleSelectCompound = useCallback((name: string) => {
-    const val = name || null;
-    setSelected(val);
+    setSelected(name || null);
     setUnitSubTab('all');
-    if (val) {
-      setSmartFilter((prev) => ({ ...prev, compound: val }));
-    }
-  }, []);
-
-  const handleSmartFilterChange = useCallback((next: SmartFilterValue) => {
-    setSmartFilter(next);
-    if (next.compound) {
-      const match = all.find(
-        (c) => c.n.toLowerCase() === next.compound?.toLowerCase()
-      );
-      if (match) setSelected(match.n);
-    }
-  }, [all]);
-
-  const reset = useCallback(() => {
-    setQ('');
-    setZone('all');
-    setSelected(null);
-    setQuickFacet('all');
-    setUnitSubTab('all');
-    setSmartFilter({
-      purpose: 'sale',
-      compound: '',
-      rooms: '',
-      budget: 'any',
-      unitType: '',
-      condition: '',
-    });
   }, []);
   const selectedCompound = useMemo(
     () => (selected ? all.find((c) => c.n.toLowerCase() === selected.toLowerCase()) : null),
@@ -287,206 +198,25 @@ export default function CompoundsPage() {
 
   return (
     <SiteShell active="cpds">
-      <header className="page-hero">
-        <div className="wrap">
-          <div className="crumbs">
-            <Link href="/">{t('crumbHome')}</Link>
-            <span className="sep">/</span>
-            <span>{t('navCpds')}</span>
-          </div>
-          <h1>{t('cpdsTit')}</h1>
-          <p className="sub">{t('cpdsSub')}</p>
-        </div>
-      </header>
-
+      {/* Page title kept for SEO/screen readers; the visual header was removed
+          so the masterplan map and unit panel start the page. */}
+      <h1
+        style={{
+          position: 'absolute',
+          width: 1,
+          height: 1,
+          padding: 0,
+          margin: -1,
+          overflow: 'hidden',
+          clip: 'rect(0 0 0 0)',
+          whiteSpace: 'nowrap',
+          border: 0,
+        }}
+      >
+        {t('cpdsTit')}
+      </h1>
       <section className="block">
         <div className="wrap">
-          {/* SMART MAP FILTER BAR — Styled identically to the Hero SmartFilterBar (compact mode) */}
-          <div
-            style={{
-              marginBottom: 16,
-              background: 'var(--sf-panel)',
-              border: '1px solid var(--sf-gold-a32)',
-              borderRadius: 16,
-              padding: '12px 16px',
-              boxShadow: '0 12px 36px var(--sf-shadow-soft)',
-              backdropFilter: 'blur(20px)',
-              WebkitBackdropFilter: 'blur(20px)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span
-                  style={{
-                    fontFamily: 'var(--mono)',
-                    fontSize: 10,
-                    fontWeight: 800,
-                    letterSpacing: '0.12em',
-                    textTransform: 'uppercase',
-                    color: 'var(--sf-gold)',
-                  }}
-                >
-                  {isAr ? 'فلتر الخريطة الذكي' : 'Smart Masterplan Filter'}
-                </span>
-                <span style={{ fontSize: 11, color: 'var(--sf-ink-55)' }}>•</span>
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--sf-ink-2)', fontWeight: 600 }}>
-                  <b>{filtered.length}</b> {isAr ? 'كمبوند' : 'Compounds'}
-                </span>
-              </div>
-
-              {/* Reset Action */}
-              <button
-                type="button"
-                onClick={reset}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '5px 11px',
-                  borderRadius: 8,
-                  background: 'var(--sf-fill-06)',
-                  border: '1px solid var(--sf-line-15)',
-                  // Fixed light ink, not var(--muted): this button sits on the
-                  // dark filter deck in BOTH themes, and the light-theme
-                  // --muted was unreadable there.
-                  color: 'var(--sf-ink-2)',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <RotateCcw style={{ width: 11, height: 11 }} />
-                {/* "Reset all" so it is not confused with the filter bar's own
-                    "Reset", which only clears the smart-filter facets. */}
-                <span>{isAr ? 'إعادة ضبط الكل' : 'Reset all'}</span>
-              </button>
-            </div>
-
-            {/* SmartFilterBar Component in Compact Mode */}
-            <SmartFilterBar
-              value={smartFilter}
-              onChange={handleSmartFilterChange}
-              compounds={compoundOptions}
-              showPurpose={true}
-              showCondition={false}
-              compact={true}
-              resultCount={filtered.length}
-              onReset={reset}
-              idPrefix="map-filter"
-            />
-
-            {/* Quick Segment & Category Facets */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                flexWrap: 'wrap',
-                marginTop: 12,
-                paddingTop: 10,
-                borderTop: '1px solid var(--sf-line-08)',
-              }}
-            >
-              {[
-                { id: 'all', labelEn: 'All Listings', labelAr: 'كل المعروض' },
-                { id: 'owner', labelEn: '🛡️ Direct Owner Only', labelAr: '🛡️ مالك مباشر فقط' },
-                { id: 'resale', labelEn: 'Resale Units', labelAr: 'إعادة بيع' },
-                { id: 'rent', labelEn: 'Rental Units', labelAr: 'إيجار' },
-                { id: 'yield', labelEn: '💎 High Yield (>8%)', labelAr: '💎 عائد مرتفع (>8%)' },
-                { id: 'growth', labelEn: '📈 High Growth (>20%)', labelAr: '📈 نمو سنوي (>20%)' },
-              ].map((pill) => {
-                const isActive = quickFacet === pill.id;
-                return (
-                  <button
-                    key={pill.id}
-                    type="button"
-                    onClick={() => {
-                      setQuickFacet(pill.id as any);
-                      if (pill.id === 'owner') setUnitSubTab('owner');
-                      else if (pill.id === 'resale') setUnitSubTab('resale');
-                      else if (pill.id === 'rent') setUnitSubTab('rent');
-                      else setUnitSubTab('all');
-                    }}
-                    style={{
-                      fontFamily: 'var(--font)',
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      padding: '4px 11px',
-                      borderRadius: 999,
-                      cursor: 'pointer',
-                      transition: 'all 0.18s ease',
-                      background: isActive
-                        ? 'linear-gradient(135deg, #c8961a, #dfad3a)'
-                        : 'var(--sf-fill-05)',
-                      color: isActive ? '#071523' : 'var(--sf-ink-80)',
-                      border: isActive
-                        ? '1px solid #dfad3a'
-                        : '1px solid var(--sf-line-12)',
-                      boxShadow: isActive ? '0 2px 10px rgba(223, 173, 58, 0.35)' : 'none',
-                    }}
-                  >
-                    {isAr ? pill.labelAr : pill.labelEn}
-                  </button>
-                );
-              })}
-
-              <div style={{ marginInlineStart: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span
-                  style={{
-                    fontFamily: 'var(--mono)',
-                    fontSize: 10.5,
-                    fontWeight: 700,
-                    color: 'var(--sf-gold)',
-                    padding: '3px 9px',
-                    borderRadius: 6,
-                    background: 'var(--sf-gold-a12)',
-                    border: '1px solid var(--sf-gold-a24)',
-                  }}
-                >
-                  62 Compounds · {liveUnits.length > 0 ? `${liveUnits.length.toLocaleString()} Units` : '5,834 Verified'}
-                </span>
-              </div>
-            </div>
-
-            {/* Zone Quick-Filter Pills */}
-            <div
-              style={{
-                display: 'flex',
-                gap: 5,
-                overflowX: 'auto',
-                paddingTop: 8,
-                marginTop: 8,
-                scrollbarWidth: 'none',
-              }}
-            >
-              {zones.map((z) => {
-                const isActive = zone === z;
-                return (
-                  <button
-                    key={z}
-                    type="button"
-                    onClick={() => setZone(z)}
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 600,
-                      padding: '3px 10px',
-                      borderRadius: 8,
-                      background: isActive ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-                      color: isActive ? '#93c5fd' : 'var(--muted)',
-                      border: isActive ? '1px solid rgba(59, 130, 246, 0.45)' : '1px solid rgba(255, 255, 255, 0.08)',
-                      whiteSpace: 'nowrap',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    {z === 'all' ? (isAr ? 'كل المناطق' : 'All zones') : z}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           {/* Map + Right-Screen Compound Units Deck */}
           <div className="map-shell rv">
             <div id="cpd-map" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1087,71 +817,6 @@ export default function CompoundsPage() {
             </div>
           </div>
 
-          {/* Compound cards */}
-          <Reveal className="sec-head">
-            <div>
-              <h2>{t('cpdTit')}</h2>
-              <p>{t('cpdSub')}</p>
-            </div>
-          </Reveal>
-
-          <div className="grid-comp">
-            {filtered.map((c, i) => {
-              const sheetCount = getSheetCount(c.n);
-              return (
-                <button
-                  key={c.n}
-                  type="button"
-                  className={`comp rv d${(i % 4) + 1} ${selected === c.n ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setSelected(c.n);
-                    document.getElementById('cpd-map')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                  }}
-                  style={{ border: 0, padding: 0, cursor: 'pointer', textAlign: 'start', position: 'relative' }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={imgs[c.n] || imgs['Mivida']} alt={c.n} loading="lazy" />
-                  <div className="co-scrim" />
-                  <div className="co-count">AI {c.ai.toFixed(1)} · {c.g}</div>
-                  {sheetCount > 0 && (
-                    <span
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSheetModalCompound(c.n);
-                        setSheetModalOpen(true);
-                      }}
-                      style={{
-                        position: 'absolute',
-                        top: 10,
-                        right: 10,
-                        zIndex: 3,
-                        background: 'rgba(7, 21, 35, 0.88)',
-                        backdropFilter: 'blur(4px)',
-                        border: '1px solid rgba(223, 173, 58, 0.5)',
-                        color: '#f6d88b',
-                        fontSize: 10,
-                        fontWeight: 800,
-                        padding: '3px 8px',
-                        borderRadius: 999,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.5)',
-                      }}
-                      title={isAr ? `عرض ${sheetCount} وحدة مسجلة بالإكسل` : `View ${sheetCount} unphotographed sheet units`}
-                    >
-                      <span>📊 +{sheetCount}</span>
-                      <span style={{ fontSize: 9, opacity: 0.85 }}>{isAr ? 'إكسل' : 'Sheet'}</span>
-                    </span>
-                  )}
-                  <div className="co-body">
-                    <h4>{c.n}</h4>
-                    <span>{c.z} · EGP {c.priceM}M avg</span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
         </div>
       </section>
 

@@ -51,6 +51,8 @@ export default function HomeHeroEditorial() {
   return (
     <header className="hx" data-testid="home-hero-editorial">
       <div className="hx-bg" aria-hidden="true" />
+      {/* Laser scan: a thin beam sweeps the hero from top to bottom */}
+      <div className="hx-scan" aria-hidden="true"><span /></div>
       <div className="hx-wrap">
         <div className="hx-copy">
           <div className="laser-badge hx-badge">
