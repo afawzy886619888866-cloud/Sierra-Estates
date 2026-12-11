@@ -22,12 +22,23 @@ export async function GET(req: NextRequest) {
   const line = req.nextUrl.searchParams.get('line') || 'line-2';
   const gatewayUrl = process.env.WHATSAPP_API_URL || 'http://127.0.0.1:2785';
 
+  // Env only, fail closed: the gateway admin key used to fall back to a value
+  // committed in this file, which meant a missing env var silently shipped a
+  // shared credential. Without it we say so instead of calling the gateway.
+  const adminKey = process.env.OPENWA_ADMIN_API_KEY?.trim();
+  if (!adminKey) {
+    return NextResponse.json(
+      { ok: false, error: 'service configuration error: OPENWA_ADMIN_API_KEY not set' },
+      { status: 503 },
+    );
+  }
+
   try {
     const targetUrl = `${gatewayUrl}/api/pair/screenshot/${encodeURIComponent(line)}.png`;
     const res = await fetch(targetUrl, {
       cache: 'no-store',
       headers: {
-        'x-admin-key': process.env.OPENWA_ADMIN_API_KEY || '1363cf79809a371e01cab4e2d7dc042ef863d6f50be32cf6',
+        'x-admin-key': adminKey,
       },
     });
 
