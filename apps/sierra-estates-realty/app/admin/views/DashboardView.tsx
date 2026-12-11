@@ -115,19 +115,6 @@ export default function DashboardView({
   const navigate = onNavigateAction;
   const isAr = lang === 'ar';
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | 'all'>('30d');
-  // Canonical numbers: every figure below is read live and shows its own source
-  // and its own age. A missing value renders as a dash, never as a typed number.
-  const nListings = typeof liveData?.totalListings === 'number' ? liveData.totalListings : null;
-  const nVerified =
-    liveData?.inventoryHealth && typeof liveData.inventoryHealth.totalListings === 'number'
-      ? liveData.inventoryHealth.totalListings - liveData.inventoryHealth.needsVerification
-      : null;
-  const numbersAsOf = liveData?.generatedAt
-    ? new Date(liveData.generatedAt).toLocaleTimeString(isAr ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' })
-    : null;
-  const numbersCaption = isAr
-    ? `مباشر من جدول listings${numbersAsOf ? ` · ${numbersAsOf}` : ''}`
-    : `live from the listings table${numbersAsOf ? ` · ${numbersAsOf}` : ''}`;
   const [liveData, setLiveData] = useState<{
     generatedAt?: string;
     inventoryHealth?: { totalListings: number; needsVerification: number } | null;
@@ -152,6 +139,19 @@ export default function DashboardView({
       pipelineFunnel: Array<{ stage: string; count: number }>;
     } | null;
   } | null>(null);
+  // Canonical numbers: every figure below is read live and shows its own source
+  // and its own age. A missing value renders as a dash, never as a typed number.
+  const nListings = typeof liveData?.totalListings === 'number' ? liveData.totalListings : null;
+  const nVerified =
+    liveData?.inventoryHealth && typeof liveData.inventoryHealth.totalListings === 'number'
+      ? liveData.inventoryHealth.totalListings - liveData.inventoryHealth.needsVerification
+      : null;
+  const numbersAsOf = liveData?.generatedAt
+    ? new Date(liveData.generatedAt).toLocaleTimeString(isAr ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' })
+    : null;
+  const numbersCaption = isAr
+    ? `مباشر من جدول listings${numbersAsOf ? ` · ${numbersAsOf}` : ''}`
+    : `live from the listings table${numbersAsOf ? ` · ${numbersAsOf}` : ''}`;
   // Real activity feed: events emitted by the server from actual inquiries
   // and leads (/api/admin/dashboard → recentActivity). Empty until real
   // events exist — never synthesized.
