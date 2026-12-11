@@ -107,6 +107,9 @@ export default function AtlasExperience({ view }: { view: AtlasView }) {
               pins={view.pins}
               zones={view.zones}
             />
+            {/* Kept inside the map column: absolutely positioned against the
+                whole stage it landed on top of the panel's last lines. */}
+            <p className="atlas-attrib">Basemap © Esri, HERE, Garmin, © OpenStreetMap contributors</p>
           </div>
 
           <div className="atlas-tools">
@@ -241,7 +244,6 @@ export default function AtlasExperience({ view }: { view: AtlasView }) {
             <span><i className="dot dot--est" /> تقديرية</span>
             <span className="atlas-legend__zoom">تكبير {zoom}</span>
           </div>
-          <p className="atlas-attrib">Basemap © Esri, HERE, Garmin, © OpenStreetMap contributors</p>
         </section>
       )}
     </div>
