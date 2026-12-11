@@ -92,8 +92,15 @@ export interface MasterplanLabel {
   compact: boolean;
 }
 
+export interface MasterplanEdgeLabel {
+  nameEn: string;
+  nameAr: string;
+  at: Point;
+}
+
 export interface MasterplanModel {
   regions: MasterplanRegion[];
+  edgeLabels: MasterplanEdgeLabel[];
   fabric: Point[][];
   zones: MasterplanZone[];
   roads: MasterplanRoad[];
@@ -605,8 +612,19 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
     if (registry.length >= 60) break;
   }
 
+  // 7. Cities around the plan, placed from their real coordinates. The design
+  // names them at the edge of the sheet; they carry no inventory of their own.
+  const edgeLabels: MasterplanEdgeLabel[] = [
+    { nameEn: 'El Shorouk City', nameAr: 'مدينة الشروق', lat: 30.148, lng: 31.63 },
+    { nameEn: 'Mostakbal City', nameAr: 'مدينة المستقبل', lat: 30.02, lng: 31.71 },
+    { nameEn: 'Madinaty', nameAr: 'مدينتي', lat: 30.108, lng: 31.635 },
+    { nameEn: 'New Administrative Capital', nameAr: 'العاصمة الإدارية', lat: 30.005, lng: 31.735 },
+    { nameEn: 'Katameya', nameAr: 'قطامية', lat: 29.955, lng: 31.44 },
+  ].map((l) => ({ nameEn: l.nameEn, nameAr: l.nameAr, at: project(l.lat, l.lng) }));
+
   return {
     regions,
+    edgeLabels,
     fabric: raw.map((r) => inflate(r.shape, 1.34).map((p) => project(p.lat, p.lng))),
     zones,
     roads,

@@ -240,6 +240,8 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             {auc ? (
               <g className="mp-auc" pointerEvents="none">
                 <circle cx={auc.at.x} cy={auc.at.y} r="118" fill="url(#mp-glow)" />
+                <ellipse cx={auc.at.x} cy={auc.at.y} rx="168" ry="150" className="mp-auc__ring mp-auc__ring--outer" />
+                <ellipse cx={auc.at.x} cy={auc.at.y} rx="262" ry="236" className="mp-auc__ring mp-auc__ring--outer" />
                 <circle cx={auc.at.x} cy={auc.at.y} r="62" className="mp-auc__ring" />
                 <path
                   d={hexagon(auc.at.x, auc.at.y, 54)}
@@ -273,6 +275,20 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
                 />
               </g>
             ) : null}
+
+            {/* Cities around the plan */}
+            {model.edgeLabels
+              .filter((l) => inFrame(l.at, model.view))
+              .map((l) => (
+                <g key={l.nameEn} className="mp-edge" pointerEvents="none">
+                  <text x={l.at.x} y={l.at.y} textAnchor="middle" className="mp-edge__en">
+                    {l.nameEn.toUpperCase()}
+                  </text>
+                  <text x={l.at.x} y={l.at.y + 13} textAnchor="middle" className="mp-edge__ar">
+                    {l.nameAr}
+                  </text>
+                </g>
+              ))}
 
             {/* Compass rose */}
             <g transform="translate(104, 748)" className="mp-compass" pointerEvents="none">
