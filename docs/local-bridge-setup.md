@@ -1,0 +1,104 @@
+# Local bridge — one-time setup on the PC
+
+The admin page shows what is running on your PC by reading **one heartbeat row**
+in Supabase. Your PC pushes it; the site never calls your PC. If the PC stops
+pushing, the card goes **STALE**, then **PC OFF**, and says how old the last
+value is instead of showing a stale number as if it were live.
+
+## What you run, in order
+
+**1. Set the shared key on the site (once, from any machine)**
+
+```bash
+cd apps/sierra-estates-realty
+npx wrangler secret put LOCAL_HEARTBEAT_KEY
+```
+
+Paste a long random string when it asks. Keep that same string for step 3.
+Without this the endpoint answers `503` and stores nothing — it fails closed on
+purpose, there is no fallback key in the code.
+
+Success looks like: `Success! Uploaded secret LOCAL_HEARTBEAT_KEY`.
+
+**2. Create the table (once)**
+
+Run `supabase/migrations/20261211_063_local_heartbeat.sql` in the Supabase SQL
+editor, or let the migration job apply it.
+
+Success looks like: `select * from local_heartbeat;` returns zero rows and no error.
+
+**3. Tell the PC the key**
+
+In the repo root on the PC:
+
+```bash
+mkdir -p scripts/local
+printf 'LOCAL_HEARTBEAT_KEY=%s\n' 'THE-SAME-STRING-FROM-STEP-1' > scripts/local/.env.bridge
+```
+
+`.env.bridge` is git-ignored. Never commit it.
+
+**4. Dry run — collect and print, send nothing**
+
+```bash
+node scripts/local/heartbeat.mjs --dry
+```
+
+Success looks like one line plus a JSON block, for example:
+
+```
+[9:14:02 AM] dry  runner=down wa=0/4 harvested=1 unpinned=1 n8n=up tunnel=no
+```
+
+`wa=0/4` is expected until a WhatsApp session is paired. `runner=down` means
+nothing is answering on `http://127.0.0.1:2786` — start the workflow runner.
+
+**5. Send one real heartbeat**
+
+```bash
+node scripts/local/heartbeat.mjs --once
+```
+
+Success looks like `[9:15:10 AM] sent runner=up wa=0/4 ...`. Then open
+`https://sierra-estates.net/admin` — the System Pulse card shows **LIVE** and
+starts counting the age up.
+
+**6. Leave it running**
+
+```bash
+node scripts/local/heartbeat.mjs
+```
+
+Success looks like one `sent ...` line every 60 seconds. To survive reboots,
+register it with the existing watchdog, or as a Task Scheduler entry:
+
+```
+schtasks /create /tn "Sierra Heartbeat" /tr "node C:\path\to\repo\scripts\local\heartbeat.mjs" /sc onstart /ru %USERNAME%
+```
+
+## What each number means
+
+| Field | Source on the PC | Notes |
+| --- | --- | --- |
+| `runnerUp` | `GET :2786/api/health` | falls back to the presence of `ENABLE-ENGINE.flag` |
+| `waLinesActive` | `GET :2785/api/sessions`, sessions in `ready` | the OpenWA gateway |
+| `waTotalSent` | sum of `totalSent` across sessions | resets when the gateway restarts |
+| `harvesterUnits` | `GET :2785/api/harvester/stats` | units parsed since the gateway started |
+| `harvesterBroken` | `/api/harvester/recent` rows with no lat/lng | harvested but not pinnable on the map |
+| `n8nReachable` | `GET :5678/healthz` | |
+| `n8nLastRunAt` | `GET :5678/api/v1/executions?limit=1` | needs `N8N_API_KEY` |
+| `tunnelUrl` | `TUNNEL_URL` env, else the `tunnel-url` file | |
+| `lastSheetSyncAt` | not collected yet | reserved; the cloud side fills this later |
+
+## When the card says PC OFF
+
+Nothing is wrong with the site. The heartbeat stopped, which means one of:
+the script is not running, the PC is off or asleep, or the key was rejected
+(`[..] FAILED 401 invalid heartbeat key` in the script's own output).
+
+## States
+
+- **LIVE** — heartbeat under 3 minutes old
+- **STALE** — 3 to 15 minutes
+- **PC OFF** — over 15 minutes
+- **NO SIGNAL** — nothing has ever arrived

@@ -344,3 +344,4 @@ engines/**/state/*
 **/wa_state*.json
 **/embed_cache.json
 __pycache__/
+.env.bridge
