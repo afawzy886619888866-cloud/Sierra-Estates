@@ -15,6 +15,7 @@ on:
     branches:
       - 'feat/atlas-map-page'
       - 'feat/inventory-pipeline'
+      - 'feat/atlas-dual-theme'
 
 permissions:
   contents: read
