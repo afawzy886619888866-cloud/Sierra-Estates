@@ -56,13 +56,11 @@
 @media(prefers-reduced-motion:reduce){.se-site .hx-laser span,.se-site .hx .laser-badge-dot{animation:none}}
 .se-site .hx-media{overflow:visible}
 .se-site .hx-media .hx-img{border-radius:32px}
-.se-site .hx-live{position:absolute;right:-18px;top:28px;z-index:3;background:rgba(255,255,255,.95);border:1px solid #dce1ea;border-radius:18px;padding:14px 18px;box-shadow:0 24px 50px -28px rgba(8,21,38,.5);display:flex;flex-direction:column;gap:2px;min-width:132px}
+.se-site .hx-live{position:absolute;right:16px;bottom:16px;z-index:3;background:rgba(255,255,255,.95);border:1px solid #dce1ea;border-radius:18px;padding:14px 18px;box-shadow:0 24px 50px -28px rgba(8,21,38,.5);display:flex;flex-direction:column;gap:2px;min-width:132px}
 .se-site .hx-live-k{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#5c6b7f}
 .se-site .hx-live-k i{width:6px;height:6px;border-radius:50%;background:#22c55e;display:block}
 .se-site .hx-live b{font-family:var(--display);font-weight:500;font-size:2rem;color:#1b2f4b;line-height:1.1}
 .se-site .hx-live small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#5c6b7f}
-@media(max-width:860px){.se-site .hx-live{right:8px;top:12px}}
-.se-site .hx-live{right:-18px;top:auto;bottom:-26px;min-width:0}
 .se-site .hx-live-grid{display:flex;gap:18px;margin-top:6px}
 .se-site .hx-live-grid div{display:flex;flex-direction:column}
 .se-site .hx-live-grid b{font-size:1.6rem}
@@ -73,7 +71,7 @@
 .se-site .hx-from{position:absolute;left:24px;bottom:96px;z-index:2;color:#fff;display:flex;flex-direction:column;text-shadow:0 2px 12px rgba(0,0,0,.45)}
 .se-site .hx-from small{font-size:10px;letter-spacing:.16em;text-transform:uppercase}
 .se-site .hx-from b{font-family:var(--display);font-weight:500;font-size:1.5rem}
-@media(max-width:860px){.se-site .hx-float{left:6px;top:8px}.se-site .hx-live{right:8px;bottom:-18px}}
+@media(max-width:860px){.se-site .hx-float{left:6px;top:8px}.se-site .hx-live{right:8px;bottom:8px}}
 
 /* Laser tag: a cyan beam travels around the badge outline */
 .se-site .hx .laser-badge{position:relative;isolation:isolate}
