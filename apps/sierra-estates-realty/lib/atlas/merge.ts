@@ -25,7 +25,8 @@ export interface AtlasPin {
   sale: number;
   minPrice: number;
   maxPrice: number;
-  avgPrice: number;
+  medianRent: number;
+  medianSale: number;
   withPhotos: number;
   tiers: Record<1 | 2 | 3 | 4, number>;
   priority: 1 | 2 | 3 | 4;
@@ -117,7 +118,8 @@ export function buildAtlasView(live: AtlasLiveData | null): AtlasView {
       sale: l.sale,
       minPrice: l.minPrice,
       maxPrice: l.maxPrice,
-      avgPrice: l.avgPrice,
+      medianRent: l.medianRent,
+      medianSale: l.medianSale,
       withPhotos: l.withPhotos,
       tiers: l.tiers,
       priority: l.priority,
@@ -150,7 +152,8 @@ export function buildAtlasView(live: AtlasLiveData | null): AtlasView {
       sale: 0,
       minPrice: 0,
       maxPrice: 0,
-      avgPrice: 0,
+      medianRent: 0,
+      medianSale: 0,
       withPhotos: 0,
       tiers: { 1: 0, 2: 0, 3: 0, 4: 0 },
       priority: 4,

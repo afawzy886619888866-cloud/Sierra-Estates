@@ -38,7 +38,14 @@ export interface AtlasLiveCompound {
   sale: number;
   minPrice: number;
   maxPrice: number;
-  avgPrice: number;
+  /**
+   * Median, not mean, and split by deal type. A handful of corrupt prices in
+   * the table (a 300,000,000,000 EGP "sale" row, rent figures written into the
+   * sale column) move a mean by an order of magnitude; a median ignores them.
+   * Averaging monthly rents together with sale prices is meaningless anyway.
+   */
+  medianRent: number;
+  medianSale: number;
   withPhotos: number;
   /** Units per display tier: 1 owners-available, 2 premium brokers, 3 rest, 4 unavailable. */
   tiers: Record<PriorityTier, number>;
@@ -96,6 +103,14 @@ export async function loadAtlasInventory(): Promise<AtlasLiveData | null> {
     const compounds: AtlasLiveCompound[] = [];
     for (const [, list] of groups) {
       const prices = list.map((r) => Number(r.price) || 0).filter((p) => p > 0);
+      const rentPrices = list
+        .filter((r) => r.deal_type === 'rent')
+        .map((r) => Number(r.price) || 0)
+        .filter((p) => p > 0);
+      const salePrices = list
+        .filter((r) => r.deal_type !== 'rent')
+        .map((r) => Number(r.price) || 0)
+        .filter((p) => p > 0);
       const lat = median(list.map((r) => Number(r.latitude)).filter((n) => Number.isFinite(n)));
       const lng = median(list.map((r) => Number(r.longitude)).filter((n) => Number.isFinite(n)));
       if (lat == null || lng == null) continue;
@@ -151,7 +166,8 @@ export async function loadAtlasInventory(): Promise<AtlasLiveData | null> {
         sale: list.length - rent,
         minPrice: prices.length ? Math.min(...prices) : 0,
         maxPrice: prices.length ? Math.max(...prices) : 0,
-        avgPrice: prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length) : 0,
+        medianRent: median(rentPrices) ?? 0,
+        medianSale: median(salePrices) ?? 0,
         withPhotos,
         tiers,
         priority: (Math.min(...classified.map((c) => c.tier)) as PriorityTier) || 3,

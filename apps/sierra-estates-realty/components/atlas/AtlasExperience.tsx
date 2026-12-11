@@ -161,10 +161,18 @@ export default function AtlasExperience({ view }: { view: AtlasView }) {
                           {active.rent.toLocaleString('en-US')} / {active.sale.toLocaleString('en-US')}
                         </dd>
                       </div>
-                      <div>
-                        <dt>متوسط السعر</dt>
-                        <dd>{money(active.avgPrice)}</dd>
-                      </div>
+                      {active.medianSale > 0 ? (
+                        <div>
+                          <dt>وسيط سعر البيع</dt>
+                          <dd>{money(active.medianSale)}</dd>
+                        </div>
+                      ) : null}
+                      {active.medianRent > 0 ? (
+                        <div>
+                          <dt>وسيط الإيجار</dt>
+                          <dd>{money(active.medianRent)} / شهر</dd>
+                        </div>
+                      ) : null}
                       <div>
                         <dt>بالفوتوغرافيا</dt>
                         <dd>{active.withPhotos.toLocaleString('en-US')}</dd>
