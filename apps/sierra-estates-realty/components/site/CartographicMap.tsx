@@ -580,28 +580,14 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                     : "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
                 }}
               >
-                {/* Base Authentic 4K Ultra-HD Cartographic Backdrop Image (3840x2143) with Dedicated Dark & Light Editions */}
+                {/* Base Cartographic Backdrop Image with Dedicated Dark & Light Editions */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={
                     activeDarkMode
-                      ? "/assets/aistudio/Image_1_dark_4k.jpeg"
-                      : "/assets/aistudio/Image_1_f1dc350b.jpeg"
+                      ? "/maps/new-cairo-masterplan-dark.jpg"
+                      : "/maps/new-cairo-masterplan-light.jpg"
                   }
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (
-                      activeDarkMode &&
-                      !target.src.includes("new-cairo-masterplan-dark.jpg")
-                    ) {
-                      target.src = "/maps/new-cairo-masterplan-dark.jpg";
-                    } else if (
-                      !activeDarkMode &&
-                      !target.src.includes("new-cairo-masterplan-light.jpg")
-                    ) {
-                      target.src = "/maps/new-cairo-masterplan-light.jpg";
-                    }
-                  }}
                   alt={
                     activeDarkMode
                       ? "New Cairo City 4K Master Registry Map (Dark Edition)"
