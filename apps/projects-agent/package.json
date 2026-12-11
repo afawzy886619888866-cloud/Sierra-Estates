@@ -18,13 +18,6 @@
     "start:eve": "eve start"
   },
   "dependencies": {
-<<<<<<< HEAD
-    "@vercel/connect": "2.9.1",
-    "ai": "7.0.166",
-    "eve": "1.0.0-rc.8",
-    "zod": "4.6.6",
-=======
->>>>>>> 05552c2e6 (chore: save local work)
     "@shadcn/react": "0.3.1",
     "@shikijs/core": "4.6.1",
     "@shikijs/engine-javascript": "4.6.1",
@@ -40,18 +33,11 @@
     "better-auth": "1.7.30",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
-<<<<<<< HEAD
-    "lucide-react": "1.16.0",
-    "nanoid": "6.0.2",
-    "next": "^16.4.5",
-    "radix-ui": "1.4.3",
-=======
     "eve": "1.10.0",
     "lucide-react": "1.89.0",
     "nanoid": "6.0.2",
     "next": "16.5.0",
     "radix-ui": "1.8.4",
->>>>>>> 05552c2e6 (chore: save local work)
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shiki": "4.6.1",
