@@ -165,8 +165,8 @@ export default function AtlasExperience({ view }: { view: AtlasView }) {
                 {active.samples.length > 0 ? (
                   <ul className="atlas-list">
                     {active.samples.map((u) => (
-                      <li key={u.code}>
-                        <span>{u.code.length > 20 ? `${u.code.slice(0, 20)}…` : u.code}</span>
+                      <li key={u.code} className="atlas-unit">
+                        <span title={u.code}>{u.code}</span>
                         <b>{u.price > 0 ? money(u.price) : 'بالسؤال'}</b>
                       </li>
                     ))}
