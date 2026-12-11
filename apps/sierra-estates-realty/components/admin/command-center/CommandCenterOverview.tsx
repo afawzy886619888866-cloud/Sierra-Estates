@@ -29,7 +29,6 @@ import { CONSOLE_NAV } from '../console-nav';
 import {
   Activity,
   Bot,
-  ChevronRight,
   ClipboardList,
   Database,
   Flame,
@@ -93,6 +92,7 @@ type Lang = 'en' | 'ar';
 const STR = {
   en: {
     brandSub: 'Command Center',
+    pageTitle: 'Unified Overview',
     navSection: 'Consoles',
     navOverview: 'Overview',
     navPipeline: 'Pipeline',
@@ -103,10 +103,7 @@ const STR = {
     navConsole: 'Console',
     navSignIn: 'Sign in',
     sideTag: 'Real Estate | New Cairo | Rentals & Resale',
-    crumb1: 'Discover',
-    crumb2: 'Present',
-    crumb3: 'Close',
-    crumbSub: 'Your portfolio, our priority',
+    pageSubtitle: 'Your portfolio, our priority',
     scan: 'Scan Estate',
     lastScan: 'Last sync',
     systemOk: 'System <span>OK</span>',
@@ -123,6 +120,7 @@ const STR = {
     closedWon: 'Closed-Won Value',
     generated: 'Data Generated',
     allOperational: 'ALL SYSTEMS OPERATIONAL',
+    attentionRequired: 'ATTENTION REQUIRED',
     allOperationalSub: 'Live from Supabase — honest zeros on empty deployments',
     qDeals: 'Deals Value',
     qLeads: 'Active Leads',
@@ -181,6 +179,7 @@ const STR = {
   },
   ar: {
     brandSub: 'مركز القيادة',
+    pageTitle: 'نظرة عامة موحدة',
     navSection: 'اللوحات',
     navOverview: 'النظرة العامة',
     navPipeline: 'الصفقات',
@@ -191,10 +190,7 @@ const STR = {
     navConsole: 'الكونسول',
     navSignIn: 'تسجيل الدخول',
     sideTag: 'عقارات | القاهرة الجديدة | إيجار وإعادة بيع',
-    crumb1: 'اكتشف',
-    crumb2: 'قدّم',
-    crumb3: 'أتمم',
-    crumbSub: 'محفظتك، أولويتنا',
+    pageSubtitle: 'محفظتك، أولويتنا',
     scan: 'فحص المحفظة',
     lastScan: 'آخر مزامنة',
     systemOk: 'النظام <span>سليم</span>',
@@ -211,6 +207,7 @@ const STR = {
     closedWon: 'قيمة الصفقات المكتسبة',
     generated: 'تاريخ البيانات',
     allOperational: 'كل الأنظمة تعمل',
+    attentionRequired: 'يلزم الانتباه',
     allOperationalSub: 'بيانات حيّة من Supabase — أصفار صادقة عند الفراغ',
     qDeals: 'قيمة الصفقات',
     qLeads: 'عملاء نشطون',
@@ -412,23 +409,23 @@ export default function CommandCenterOverview() {
           </div>
         </div>
 
-        <nav className="dg-nav">
+        <nav className="dg-nav" aria-label={t('navSection')}>
           <div className="dg-nav-label">{t('navSection')}</div>
           {NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               className={`dg-nav-item${pathname === item.href ? ' active' : ''}`}
+              aria-current={pathname === item.href ? 'page' : undefined}
+              aria-label={item.labels[lang]}
+              title={item.labels[lang]}
             >
               {item.icon}
               <span>{item.labels[lang]}</span>
-              {item.href === '/admin' && <span className="dg-nav-badge">LIVE</span>}
+              {item.href === '/admin' && <span className="dg-nav-badge" aria-hidden="true">LIVE</span>}
             </Link>
           ))}
-          <div className="dg-nav-label" style={{ paddingTop: 14 }}>
-            &nbsp;
-          </div>
-          <Link href="/admin/login" className="dg-nav-item">
+          <Link href="/admin/login" className="dg-nav-item" aria-label={t('navSignIn')} title={t('navSignIn')}>
             <ShieldCheck />
             <span>{t('navSignIn')}</span>
           </Link>
@@ -448,14 +445,8 @@ export default function CommandCenterOverview() {
         {/* top bar — breadcrumb / status pill / languages */}
         <header className="dg-topbar">
           <div>
-            <div className="dg-crumb">
-              {t('crumb1')}
-              <ChevronRight />
-              {t('crumb2')}
-              <ChevronRight />
-              {t('crumb3')}
-            </div>
-            <div className="dg-crumb-sub">{t('crumbSub')}</div>
+            <h1 className="dg-page-title">{t('pageTitle')}</h1>
+            <p className="dg-page-subtitle">{t('pageSubtitle')}</p>
           </div>
 
           <div className="dg-status-pill">
@@ -586,7 +577,7 @@ export default function CommandCenterOverview() {
                       {derived.systemWarn ? <Zap /> : <Activity />}
                     </div>
                     <div className={`dg-ok-text${derived.systemWarn ? ' warn' : ''}`}>
-                      {t('allOperational')}
+                      {derived.systemWarn ? t('attentionRequired') : t('allOperational')}
                     </div>
                     <div className="dg-ok-sub">{derived.systemWarn ? t('warnSub') : t('okSub')}</div>
                   </div>

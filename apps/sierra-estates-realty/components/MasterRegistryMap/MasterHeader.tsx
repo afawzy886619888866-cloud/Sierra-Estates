@@ -147,7 +147,7 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
         : 'bg-[#FAF8F5]/95 border-[#E6DEC8] text-stone-900 backdrop-blur-md'
     }`}>
       {/* Top Bar Contract: Brand — Nav Links — Global Search & Actions */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto flex min-h-18 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
         
         {/* Zone 1: Interactive Brand Identity & Logo */}
         <div className="flex items-center gap-3 shrink-0">
@@ -258,10 +258,10 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
         </nav>
 
         {/* Zone 3: Global Registry Search + Language, Theme & Primary Action */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2.5">
           
           {/* Global Search Input & Instant Dropdown */}
-          <div ref={searchContainerRef} className="relative w-44 sm:w-56 md:w-64">
+          <div ref={searchContainerRef} className="relative w-36 sm:w-48 md:w-56 lg:w-64">
             <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs transition-all ${
               isDarkMode
                 ? 'bg-[#0E1729] border-stone-700/80 focus-within:border-amber-400 text-stone-100'
@@ -457,6 +457,45 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
         </div>
 
       </div>
+
+      <nav
+        aria-label={isAr ? 'أدوات العقارات' : 'Client tools'}
+        className="xl:hidden mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-4 pb-3 sm:px-6 lg:px-8"
+      >
+        {[
+          { tab: 'map' as const, label: isAr ? 'الخريطة' : 'Map', icon: <Map className="h-3.5 w-3.5" /> },
+          { tab: 'excel' as const, label: isAr ? 'الوحدات' : 'Units', icon: <Table2 className="h-3.5 w-3.5" /> },
+          { tab: 'yield' as const, label: isAr ? 'العائد' : 'Yield', icon: <Sparkles className="h-3.5 w-3.5" /> },
+          { tab: 'threed' as const, label: isAr ? 'عرض 3D' : '3D View', icon: <Box className="h-3.5 w-3.5" /> },
+          { tab: 'compounds' as const, label: isAr ? 'المشروعات' : 'Compounds', icon: <Building2 className="h-3.5 w-3.5" /> },
+          { tab: 'radar' as const, label: isAr ? 'المسافات' : 'Distances', icon: <Globe className="h-3.5 w-3.5" /> },
+          { tab: 'dossier' as const, label: isAr ? 'الملف' : 'Dossier', icon: <FileText className="h-3.5 w-3.5" /> },
+          { tab: 'add-listing' as const, label: isAr ? 'أضف عقارك' : 'Add listing', icon: <Sparkles className="h-3.5 w-3.5" /> },
+        ].map(({ tab, label, icon }) => {
+          const isActive = currentTab === tab;
+          return (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => handleSelectTab(tab)}
+              aria-pressed={tab === 'dossier' ? undefined : isActive}
+              aria-haspopup={tab === 'dossier' ? 'dialog' : undefined}
+              className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#168bbb] ${
+                isDarkMode
+                  ? isActive
+                    ? 'border-cyan-400/40 bg-cyan-400/10 text-cyan-100'
+                    : 'border-stone-700 bg-[#0E1729] text-stone-300 hover:border-stone-500'
+                  : isActive
+                    ? 'border-[#168bbb]/35 bg-[#168bbb]/10 text-[#0b5270]'
+                    : 'border-stone-300 bg-white/80 text-stone-600 hover:border-stone-400'
+              }`}
+            >
+              {icon}
+              {label}
+            </button>
+          );
+        })}
+      </nav>
     </header>
   );
 };
