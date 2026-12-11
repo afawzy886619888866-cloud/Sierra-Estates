@@ -57,6 +57,7 @@ import {
   formatNumber,
   useAdminApi,
 } from '@/components/admin/command-center/ui';
+import SystemPulseCard from './SystemPulseCard';
 
 interface OverviewKpis {
   totalDealsValue: number;
@@ -661,6 +662,9 @@ export default function CommandCenterOverview() {
                 </span>
               </Link>
             </section>
+
+            {/* ── SYSTEM PULSE · the local bridge (PC heartbeat) ───────── */}
+            <SystemPulseCard lang={lang} />
 
             {/* ── ROW 2 · pipeline / leads / inventory detail cards ────── */}
             <section className="dg-row2">
