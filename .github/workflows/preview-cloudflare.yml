@@ -11,6 +11,9 @@ on:
         description: 'Why this preview was built'
         required: false
         default: 'branch preview'
+  push:
+    branches:
+      - 'feat/atlas-map-page'
 
 permissions:
   contents: read
