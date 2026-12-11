@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ATLAS_COMPOUNDS, ATLAS_TOTALS, ATLAS_ZONES, stockFor } from '@/lib/atlas/compounds';
+import type { AtlasView, AtlasPin } from '@/lib/atlas/merge';
 import '@/app/site-styles/atlas.css';
 
 const AtlasMap = dynamic(() => import('./AtlasMap'), {
@@ -18,11 +18,14 @@ const CONFIDENCE_LABEL: Record<string, { ar: string; en: string }> = {
   estimated: { ar: 'تقديرية — في انتظار الموقع', en: 'Estimated, awaiting pin' },
 };
 
-export default function AtlasExperience() {
+const money = (n: number) =>
+  n > 0 ? `${Math.round(n).toLocaleString('en-US')} ج.م` : '—';
+
+export default function AtlasExperience({ view }: { view: AtlasView }) {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [stage, setStage] = useState<'poster' | 'map'>('poster');
   const [hovered, setHovered] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string | null>('SV');
+  const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(12);
 
   useEffect(() => {
@@ -31,14 +34,15 @@ export default function AtlasExperience() {
     if (params.get('theme') === 'dark') setTheme('dark');
   }, []);
 
-  const active = ATLAS_COMPOUNDS.find((c) => c.code === (hovered || selected)) || null;
-  const activeZone = active ? ATLAS_ZONES.find((z) => z.nameEn === active.zoneEn) : null;
-  const stock = active ? stockFor(active) : null;
-
   const withStock = useMemo(
-    () => ATLAS_COMPOUNDS.filter((c) => (stockFor(c) || 0) > 0).sort((a, b) => (stockFor(b) || 0) - (stockFor(a) || 0)),
-    []
+    () => view.pins.filter((p) => p.units > 0).sort((a, b) => b.units - a.units),
+    [view.pins]
   );
+
+  const defaultCode = withStock[0]?.code || view.pins[0]?.code || null;
+  const activeCode = hovered || selected || defaultCode;
+  const active: AtlasPin | null = view.pins.find((p) => p.code === activeCode) || null;
+  const activeZone = active ? view.zones.find((z) => z.nameEn === active.zoneEn) || null : null;
 
   return (
     <div className={`atlas-root atlas-root--${theme}`}>
@@ -60,15 +64,20 @@ export default function AtlasExperience() {
           </figure>
           <div className="atlas-poster__foot">
             <p className="atlas-poster__stats">
-              <span><b>{ATLAS_TOTALS.compounds}</b> كومباوند</span>
-              <span><b>{ATLAS_TOTALS.zones}</b> منطقة</span>
-              <span><b>{ATLAS_TOTALS.stock}</b> وحدة متاحة</span>
+              <span><b>{view.totals.compounds}</b> كومباوند</span>
+              <span><b>{view.totals.zones}</b> منطقة</span>
+              <span><b>{view.totals.units.toLocaleString('en-US')}</b> وحدة متاحة</span>
             </p>
             <button type="button" className="atlas-cta" onClick={() => setStage('map')}>
               ادخل الخريطة التفاعلية
               <span aria-hidden>←</span>
             </button>
           </div>
+          <p className="atlas-attrib">
+            {view.source === 'live'
+              ? 'المخزون والأعداد مقروءة من قاعدة البيانات مباشرة'
+              : 'قائمة ثابتة — تعذّر قراءة المخزون الآن'}
+          </p>
         </section>
       ) : (
         <section className="atlas-stage">
@@ -81,6 +90,8 @@ export default function AtlasExperience() {
               onSelect={setSelected}
               zoom={zoom}
               onZoom={setZoom}
+              pins={view.pins}
+              zones={view.zones}
             />
           </div>
 
@@ -104,33 +115,61 @@ export default function AtlasExperience() {
           <aside className="atlas-panel">
             {active ? (
               <>
-                <p className="atlas-kicker">{active.zoneAr}</p>
+                <p className="atlas-kicker">{active.zoneAr || active.zoneEn || 'القاهرة الجديدة'}</p>
                 <h2 className="atlas-panel__name">{active.nameAr}</h2>
                 <p className="atlas-panel__en">{active.nameEn}</p>
                 <dl className="atlas-panel__facts">
-                  <div>
-                    <dt>المطور</dt>
-                    <dd>{active.developerAr}</dd>
-                  </div>
+                  {active.developerAr ? (
+                    <div>
+                      <dt>المطور</dt>
+                      <dd>{active.developerAr}</dd>
+                    </div>
+                  ) : null}
                   <div>
                     <dt>المنطقة</dt>
-                    <dd>{active.zoneEn}</dd>
+                    <dd>{active.zoneEn || '—'}</dd>
                   </div>
                   <div>
                     <dt>المخزون</dt>
                     <dd>
-                      {stock === null ? (
-                        <span className="atlas-muted">منطقة — بدون وحدات</span>
-                      ) : stock > 0 ? (
-                        <span className="atlas-stock">{stock} وحدة متاحة</span>
+                      {active.units > 0 ? (
+                        <span className="atlas-stock">{active.units.toLocaleString('en-US')} وحدة متاحة</span>
                       ) : (
                         <span className="atlas-muted">لا يوجد مخزون حاليًا</span>
                       )}
                     </dd>
                   </div>
+                  {active.units > 0 ? (
+                    <>
+                      <div>
+                        <dt>إيجار / بيع</dt>
+                        <dd>
+                          {active.rent.toLocaleString('en-US')} / {active.sale.toLocaleString('en-US')}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>متوسط السعر</dt>
+                        <dd>{money(active.avgPrice)}</dd>
+                      </div>
+                      <div>
+                        <dt>بالفوتوغرافيا</dt>
+                        <dd>{active.withPhotos.toLocaleString('en-US')}</dd>
+                      </div>
+                    </>
+                  ) : null}
                 </dl>
+                {active.samples.length > 0 ? (
+                  <ul className="atlas-list">
+                    {active.samples.map((u) => (
+                      <li key={u.code}>
+                        <span>{u.code}</span>
+                        <b>{u.price > 0 ? money(u.price) : 'بالسؤال'}</b>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 <p className={`atlas-conf atlas-conf--${active.confidence}`}>
-                  {CONFIDENCE_LABEL[active.confidence].ar}
+                  {CONFIDENCE_LABEL[active.confidence]?.ar || CONFIDENCE_LABEL.medium.ar}
                 </p>
                 {active.noteAr ? <p className="atlas-note">{active.noteAr}</p> : null}
                 <Link className="atlas-panel__link" href={`/compounds`}>
@@ -144,11 +183,11 @@ export default function AtlasExperience() {
                 <h2 className="atlas-panel__name">مرّر على أي كومباوند</h2>
                 <p className="atlas-panel__en">Hover a compound to light it and its zone</p>
                 <ul className="atlas-list">
-                  {withStock.map((c) => (
+                  {withStock.slice(0, 40).map((c) => (
                     <li key={c.code}>
                       <button type="button" onClick={() => setSelected(c.code)}>
                         <span>{c.nameAr}</span>
-                        <b>{stockFor(c)}</b>
+                        <b>{c.units.toLocaleString('en-US')}</b>
                       </button>
                     </li>
                   ))}

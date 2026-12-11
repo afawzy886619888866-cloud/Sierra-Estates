@@ -3,7 +3,8 @@
 import { useEffect } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Circle, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { ATLAS_COMPOUNDS, ATLAS_ZONES, stockFor } from '@/lib/atlas/compounds';
+import type { AtlasPin } from '@/lib/atlas/merge';
+import type { AtlasZone } from '@/lib/atlas/compounds';
 
 export interface AtlasMapProps {
   theme: 'light' | 'dark';
@@ -13,6 +14,8 @@ export interface AtlasMapProps {
   onSelect: (code: string) => void;
   zoom: number;
   onZoom: (z: number) => void;
+  pins: AtlasPin[];
+  zones: AtlasZone[];
 }
 
 const PALETTE = {
@@ -58,11 +61,21 @@ function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
   return null;
 }
 
-export default function AtlasMap({ theme, hovered, selected, onHover, onSelect, zoom, onZoom }: AtlasMapProps) {
+export default function AtlasMap({
+  theme,
+  hovered,
+  selected,
+  onHover,
+  onSelect,
+  zoom,
+  onZoom,
+  pins,
+  zones,
+}: AtlasMapProps) {
   const p = PALETTE[theme];
   const active = hovered || selected;
-  const activeCompound = ATLAS_COMPOUNDS.find((c) => c.code === active) || null;
-  const activeZone = activeCompound?.zoneEn || null;
+  const activePin = pins.find((c) => c.code === active) || null;
+  const activeZone = activePin?.zoneEn || null;
 
   return (
     <MapContainer
@@ -78,7 +91,7 @@ export default function AtlasMap({ theme, hovered, selected, onHover, onSelect, 
       <TileLayer url={p.tiles} maxZoom={16} maxNativeZoom={16} />
       <ZoomWatcher onZoom={onZoom} />
 
-      {ATLAS_ZONES.map((z) => {
+      {zones.map((z) => {
         const isActive = activeZone === z.nameEn;
         return (
           <Circle
@@ -98,13 +111,15 @@ export default function AtlasMap({ theme, hovered, selected, onHover, onSelect, 
         );
       })}
 
-      {ATLAS_COMPOUNDS.map((c) => {
-        const stock = stockFor(c);
+      {pins.map((c) => {
         const isActive = active === c.code;
         const inActiveZone = activeZone === c.zoneEn;
-        const base = c.kind === 'zone' ? 5 : stock ? 6 + Math.min(stock, 6) : 6;
+        // Radius tracks real stock: a compound with 400 units is visibly bigger
+        // than one with 3, and an empty compound stays small.
+        const base = c.kind === 'zone' ? 5 : c.units > 0 ? 6 + Math.min(Math.sqrt(c.units), 8) : 6;
         const r = isActive ? base + 4 : base;
-        const fill = c.confidence === 'estimated' ? p.estimated : c.kind === 'zone' ? p.markerZone : p.marker;
+        const fill =
+          c.confidence === 'estimated' ? p.estimated : c.kind === 'zone' ? p.markerZone : p.marker;
         return (
           <CircleMarker
             key={c.code}
@@ -128,7 +143,7 @@ export default function AtlasMap({ theme, hovered, selected, onHover, onSelect, 
               <span className="atlas-tip__ar">{c.nameAr}</span>
               <span className="atlas-tip__en">{c.nameEn}</span>
               <span className="atlas-tip__meta">
-                {stock === null ? 'منطقة' : stock > 0 ? `${stock} وحدة متاحة` : 'لا يوجد مخزون'}
+                {c.units > 0 ? `${c.units.toLocaleString('en-US')} وحدة متاحة` : 'لا يوجد مخزون'}
               </span>
             </Tooltip>
           </CircleMarker>
@@ -136,7 +151,7 @@ export default function AtlasMap({ theme, hovered, selected, onHover, onSelect, 
       })}
 
       {zoom >= 13 &&
-        ATLAS_COMPOUNDS.map((c) => (
+        pins.map((c) => (
           <CircleMarker
             key={`lbl-${c.code}`}
             center={[c.lat, c.lng]}

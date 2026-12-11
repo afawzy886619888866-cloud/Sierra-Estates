@@ -15,6 +15,7 @@ on:
     branches:
       - 'feat/atlas-map-page'
       - 'feat/workers-ai-binding'
+      - 'feat/inventory-pipeline'
 
 permissions:
   contents: read
