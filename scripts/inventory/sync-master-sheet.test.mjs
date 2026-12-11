@@ -1,0 +1,132 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildRows,
+  parsePrice,
+  parseStatus,
+  parseDealType,
+  parsePhotos,
+  normalizePhone,
+  canTransition,
+  makePinResolver,
+  listingIdFor,
+} from './sync-master-sheet.mjs';
+
+const HEADER = [
+  'Unit Code', 'Advertiser Type', 'Deal Type', 'Compound', 'Price (EGP)', 'Area (m²)',
+  'Bedrooms', 'Bathrooms', 'Floor', 'Finishing', 'Furnishing', 'Contact Name', 'Phone',
+  'Phone (Last 7)', 'Availability', 'Description', 'Photo URLs', 'Duplicates Merged',
+  'Last_Contact_Date', 'Next_Available_Date', 'Feedback_Status', 'Sourced_By',
+  'Source_Group_Name', 'Market', 'Owner_Phone',
+];
+
+const pin = { lat: 30.101, lng: 31.664, source: 'listings' };
+
+test('price parsing handles the shapes the sheet actually contains', () => {
+  assert.equal(parsePrice('8500000', 48).amount, 8_500_000);
+  assert.equal(parsePrice('8,500,000', 48).amount, 8_500_000);
+  assert.equal(parsePrice('8.5M', 48).amount, 8_500_000);
+  assert.equal(parsePrice('250k', 48).amount, 250_000);
+  assert.equal(parsePrice('0 EGP', 48).amount, 0);
+  assert.equal(parsePrice('', 48).amount, 0);
+  const usd = parsePrice('$250k', 48);
+  assert.equal(usd.currency, 'USD');
+  assert.equal(usd.amount, 12_000_000);
+  assert.equal(parsePrice('٢٨٠٠٠', 48).amount, 28_000);
+});
+
+test('availability maps to the status the public feed filters on', () => {
+  assert.equal(parseStatus('Available', 'Rent'), 'active');
+  assert.equal(parseStatus('متاح', 'Rent'), 'active');
+  assert.equal(parseStatus('Not Available', 'Rent'), 'pending');
+  assert.equal(parseStatus('Not Confirmed', 'Resale'), 'pending');
+  assert.equal(parseStatus('', 'Rent'), 'pending');
+  assert.equal(parseStatus('Sold', 'Resale'), 'sold');
+  assert.equal(parseStatus('Off Market', 'Rent'), 'off-market');
+});
+
+test('deal type keeps the sheet vocabulary', () => {
+  assert.equal(parseDealType('Rent'), 'rent');
+  assert.equal(parseDealType('ايجار'), 'rent');
+  assert.equal(parseDealType('Resale'), 'resale');
+  assert.equal(parseDealType('Primary'), 'primary');
+});
+
+test('photo URLs are split, deduped and only http(s) kept', () => {
+  const photos = parsePhotos('https://a/x.jpg | https://a/y.jpg | https://a/x.jpg | notaurl');
+  assert.deepEqual(photos, ['https://a/x.jpg', 'https://a/y.jpg']);
+});
+
+test('phone numbers normalize to local form', () => {
+  assert.equal(normalizePhone('1022844661'), '01022844661');
+  assert.equal(normalizePhone('01022844661'), '01022844661');
+  assert.equal(normalizePhone('201022844661'), '01022844661');
+  assert.equal(normalizePhone(''), '');
+});
+
+test('a row without a unit code is skipped, never invented', () => {
+  const values = [HEADER, ['', 'Direct Owner', 'Rent', 'Mivida', '1000000', '100', '2', '1', '', '', '', '', '', '', 'Available', '', '', '', '', '', '', '', '', 'Egypt', '']];
+  const { rows, stats } = buildRows(values, { pinFor: () => pin });
+  assert.equal(rows.length, 0);
+  assert.equal(stats.skippedNoCode, 1);
+});
+
+test('a full row maps to a listings payload with coordinates and photos', () => {
+  const values = [
+    HEADER,
+    ['MT-B14-3U-8.34M', 'Direct Owner', 'Resale', 'Madinaty', '8,500,000', '108', '3', '0', 'Ground',
+     'Fully Finished', 'Unfurnished', 'محمد', '1022844661', '2844661', 'Available', 'شقة',
+     'https://a/1.jpg | https://a/2.jpg', '4', '', '', '', '', '', 'Egypt', '1022844661'],
+  ];
+  const { rows } = buildRows(values, { pinFor: () => pin });
+  assert.equal(rows.length, 1);
+  const row = rows[0];
+  assert.equal(row.code, 'MT-B14-3U-8.34M');
+  assert.equal(row.compound, 'Madinaty');
+  assert.equal(row.status, 'active');
+  assert.equal(row.publish_status, 'PUBLISHABLE');
+  assert.equal(row.price, 8_500_000);
+  assert.equal(row.area_sqm, 108);
+  assert.equal(row.bedrooms, 3);
+  assert.equal(row.owner_phone, '01022844661');
+  assert.equal(row.images.length, 2);
+  assert.equal(row.img, 'https://a/1.jpg');
+  assert.equal(row.latitude, 30.101);
+  assert.equal(row.longitude, 31.664);
+  assert.deepEqual(row.location_coords, { type: 'Point', coordinates: [31.664, 30.101] });
+  assert.equal(row.sync_source, 'master-owner-sheet');
+  assert.equal(row.raw_data.sheet_price_raw, '8,500,000');
+});
+
+test('a unit the sheet does not mark available is not published', () => {
+  const values = [HEADER, ['X1', 'Direct Owner', 'Rent', 'Mivida', '30000', '80', '1', '1', '', '', '', '', '', '', 'Not Available', '', '', '', '', '', '', '', '', 'Egypt', '']];
+  const { rows } = buildRows(values, { pinFor: () => pin });
+  assert.equal(rows[0].publish_status, 'REVIEW_REQUIRED');
+});
+
+test('a compound with no known pin gets no coordinates rather than a guess', () => {
+  const values = [HEADER, ['X2', 'Direct Owner', 'Rent', 'Nowhere Land', '30000', '80', '1', '1', '', '', '', '', '', '', 'Available', '', '', '', '', '', '', '', '', 'Egypt', '']];
+  const { rows } = buildRows(values, { pinFor: () => null });
+  assert.equal(rows[0].latitude, null);
+  assert.equal(rows[0].location_coords, null);
+});
+
+test('status transitions mirror the database guard', () => {
+  assert.equal(canTransition('archived', 'active'), false);
+  assert.equal(canTransition('available', 'active'), true);
+  assert.equal(canTransition('active', 'sold'), false);
+  assert.equal(canTransition('active', 'rented'), true);
+  assert.equal(canTransition('pending', 'active'), false);
+});
+
+test('pin resolver matches punctuation and spacing variants only', () => {
+  const resolve = makePinResolver(new Map([['mountain view hyde park', pin]]));
+  assert.deepEqual(resolve('Mountain View Hyde Park'), { ...pin });
+  assert.deepEqual(resolve('Mountain-View Hyde Park'), { ...pin });
+  assert.equal(resolve('Hyde Park'), null);
+});
+
+test('ids are stable and code-derived', () => {
+  assert.equal(listingIdFor('MT-B14-3U-8.34M'), 'mt-b14-3u-8_34m');
+  assert.equal(listingIdFor('MT-B14-3U-8.34M'), listingIdFor('mt-b14-3u-8.34m'));
+});

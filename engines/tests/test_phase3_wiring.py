@@ -14,6 +14,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from engines.clients.daily_matching import (  # noqa: E402
+    _fill_in_tier_order,
     build_requirement_query,
     run_daily_matching,
 )
@@ -282,3 +283,72 @@ def test_write_run_heartbeat_never_raises():
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))
+
+
+# ── sourcing-tier cascade (owner directive 2026-12-11, migration 063) ──
+def test_tier_fill_orders_owner_pf_broker_strictly():
+    """A high-scoring tier-3 (broker) row must never displace a lower-scoring
+    tier-1 (owner-workflow) row: strict tier order, quota enforced after."""
+    matches = [
+        {"id": "b1", "code": "BR-1", "rank": 0.99, "source_tier": 3},
+        {"id": "b2", "code": "BR-2", "rank": 0.95, "source_tier": 3},
+        {"id": "p1", "code": "PF-1", "rank": 0.60, "source_tier": 2},
+        {"id": "o1", "code": "OW-1", "rank": 0.30, "source_tier": 1},
+        {"id": "o2", "code": "OW-2", "rank": 0.20, "source_tier": 1},
+    ]
+    picked = _fill_in_tier_order(matches, quota=4)
+    assert [m["code"] for m in picked] == ["OW-1", "OW-2", "PF-1", "BR-1"]
+
+
+def test_tier_fill_quota_all_tier1():
+    """When tier 1 alone fills the quota, tier 2/3 rows never appear."""
+    matches = [
+        {"id": "o1", "code": "OW-1", "rank": 0.3, "source_tier": 1},
+        {"id": "o2", "code": "OW-2", "rank": 0.2, "source_tier": 1},
+        {"id": "p1", "code": "PF-1", "rank": 0.9, "source_tier": 2},
+        {"id": "b1", "code": "BR-1", "rank": 0.99, "source_tier": 3},
+    ]
+    picked = _fill_in_tier_order(matches, quota=2)
+    assert [m["code"] for m in picked] == ["OW-1", "OW-2"]
+
+
+def test_tier_fill_rows_without_tier_keep_position():
+    """Rows without a source_tier keep the incoming (RPC relevance) order."""
+    matches = [
+        {"id": "x1", "code": "X-1", "rank": 0.9},
+        {"id": "o1", "code": "OW-1", "rank": 0.3, "source_tier": 1},
+    ]
+    picked = _fill_in_tier_order(matches, quota=5)
+    assert [m["code"] for m in picked] == ["OW-1", "X-1"]
+
+
+def test_daily_matching_reason_carries_tier_label(tmp_path):
+    """The queued reason names the sourcing tier so the admin queue shows WHY
+    a unit was chosen (owner-workflow / PF ad / broker)."""
+    supabase = FakeSupabase(
+        tables={
+            "client_requests": [_request_row()],
+            "client_matches": [],
+            "client_interactions": [],
+        }
+    )
+    expected_query = build_requirement_query(_request_row())
+    search_fn = make_fake_search(
+        {
+            expected_query: [
+                {"id": "o1", "code": "OW-1", "compound": "Mivida", "rank": 0.3, "source_tier": 1},
+                {"id": "p1", "code": "PF-1", "compound": "Mivida", "rank": 0.6, "source_tier": 2},
+                {"id": "b1", "code": "BR-1", "compound": "Mivida", "rank": 0.99, "source_tier": 3},
+            ]
+        }
+    )
+    report = run_daily_matching(
+        supabase, apply=False, search_fn=search_fn, out_path=tmp_path / "r.json"
+    )
+    assert report["queued"] == 3
+    reasons = [m["reason"] for m in report["planned_matches"]]
+    assert "owner-workflow unit" in reasons[0]
+    assert "Property Finder ad" in reasons[1]
+    assert "broker unit" in reasons[2]
+    codes = [m["code"] for m in report["planned_matches"]]
+    assert codes == ["OW-1", "PF-1", "BR-1"]

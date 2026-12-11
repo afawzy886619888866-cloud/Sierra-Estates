@@ -32,6 +32,9 @@ const inquirySchema = z.object({
   budgetMin: z.coerce.number().min(0).optional(),
   budgetMax: z.coerce.number().min(0).optional(),
   targetDate: z.string().trim().max(40).optional(),
+  // The unit the visitor was looking at, when the form came from a listing
+  // page (migration 20261211_063). Optional: general inquiries omit it.
+  listingId: z.string().trim().max(120).optional(),
 });
 
 export async function POST(request: Request) {
@@ -60,7 +63,7 @@ export async function POST(request: Request) {
   const {
     type,
     campaign, discountPercent, voucherCode, dealType, compounds,
-    unitType, bedrooms, finishing, budgetMin, budgetMax, targetDate,
+    unitType, bedrooms, finishing, budgetMin, budgetMax, targetDate, listingId,
     ...inquiryFields
   } = parsed.data;
 
@@ -73,7 +76,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const payload = {
+  const payload: Record<string, unknown> = {
     ...inquiryFields,
     phone: phoneNormalized,
     propertyType: type,
@@ -81,9 +84,28 @@ export async function POST(request: Request) {
     status: 'new',
     createdAt: new Date().toISOString(),
   };
+  // Only written when the visitor came from a unit page, so today's general
+  // inquiries keep the exact insert shape they have always had.
+  if (listingId) payload.listing_id = listingId;
 
   try {
-    const created = await insertRecord<{ id: string }>('inquiries', payload);
+    let created: { id: string };
+    try {
+      created = await insertRecord<{ id: string }>('inquiries', payload);
+    } catch (insertError) {
+      // Deploy-before-migration guard: until 20261211_063 is applied PostgREST
+      // rejects the unknown column (PGRST204 / 42703). Without this retry that
+      // rejection would take the whole submission down the catch branch below
+      // and the inquiry would be lost, which is the exact failure this route
+      // has already been burned by. Drop the reference and keep the inquiry.
+      const message = String((insertError as { message?: string })?.message ?? insertError);
+      if (listingId && /listing_id|PGRST204|42703/i.test(message)) {
+        delete payload.listing_id;
+        created = await insertRecord<{ id: string }>('inquiries', payload);
+      } else {
+        throw insertError;
+      }
+    }
 
     // CRM projection: the admin CRM board reads public.leads, not
     // public.inquiries — without this mirror a website inquiry would land in

@@ -1,12 +1,19 @@
 import type { Metadata } from 'next';
-import AtlasExperience from '@/components/atlas/AtlasExperience';
+import MasterplanAtlas from '@/components/atlas/masterplan/MasterplanAtlas';
+import { loadAtlasInventory } from '@/lib/atlas/live';
+import { buildMasterplan } from '@/lib/atlas/masterplan';
 
 export const metadata: Metadata = {
-  title: 'أطلس القاهرة الجديدة | New Cairo Atlas',
+  title: 'مخطط القاهرة الجديدة | New Cairo Master Plan',
   description:
-    'خريطة تفاعلية للقاهرة الجديدة والتوسعات الشرقية: الكومباوندات، المناطق، والمخزون المتاح — إحداثيات من جوجل ماب.',
+    'المخطط العام للقاهرة الجديدة والتوسعات الشرقية: الكومباوندات، المحاور المرورية، وسجل الوحدات المتاحة.',
 };
 
-export default function AtlasPage() {
-  return <AtlasExperience />;
+// Inventory changes on a sheet sync, not per request.
+export const revalidate = 900;
+
+export default async function AtlasPage() {
+  const live = await loadAtlasInventory();
+  const model = buildMasterplan(live);
+  return <MasterplanAtlas model={model} />;
 }

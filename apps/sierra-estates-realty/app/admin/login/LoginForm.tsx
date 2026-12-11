@@ -157,6 +157,8 @@ export default function LoginForm() {
   const [lang, setLang] = useState<'en' | 'ar'>('en');
   const [email, setEmail] = useState('a.fawzy8866@gmail.com');
   const [password, setPassword] = useState('');
+  const [linkPaste, setLinkPaste] = useState('');
+  const [pasting, setPasting] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isMagicLink, setIsMagicLink] = useState(false);
@@ -486,6 +488,52 @@ export default function LoginForm() {
     }
   };
 
+  // ── 3b. Complete a sign-in from the emailed link, pasted by the user ─────
+  // Supabase sends the magic link to the project's Site URL when the app origin
+  // is not on the project's Redirect URL allowlist, which is why the link in the
+  // email opens the retired Vercel app. The token inside it is still valid, so
+  // pasting the link lets the browser verify it on the live origin.
+  const handlePasteLink = async () => {
+    setError('');
+    setSuccessMsg('');
+    const raw = linkPaste.trim();
+    if (!raw) return;
+    setPasting(true);
+    try {
+      let token = '';
+      let type = 'magiclink';
+      try {
+        const parsed = new URL(raw);
+        token = parsed.searchParams.get('token') || parsed.searchParams.get('token_hash') || '';
+        const parsedType = parsed.searchParams.get('type');
+        if (parsedType) type = parsedType;
+        if (!token && parsed.hash) {
+          const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+          token = hashParams.get('token') || hashParams.get('access_token') || '';
+        }
+      } catch {
+        token = raw;
+      }
+      if (!token) throw new Error('That link has no sign-in token. Copy the whole link from the email.');
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({
+        token_hash: token,
+        type: type as 'magiclink',
+      });
+      if (verifyError || !data?.session?.user) {
+        throw verifyError || new Error('That link is invalid or was already used.');
+      }
+      await createAdminSession(data.session, 'email');
+      try {
+        sessionStorage.setItem('sierra_admin_auth_checked', '1');
+      } catch (_e) {}
+      window.location.href = getDestination();
+    } catch (err: any) {
+      setError(err?.message || 'Could not sign in with that link.');
+    } finally {
+      setPasting(false);
+    }
+  };
+
   // ── 4. Magic Link / Passwordless Sign-In via Supabase ────────────────────
   const handleMagicLinkSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -510,7 +558,16 @@ export default function LoginForm() {
 
       setSuccessMsg(t.magicLinkSent);
     } catch (err: any) {
-      setError(err?.message || (isAr ? 'تعذر إرسال رابط الدخول. يرجى استخدام كلمة المرور.' : 'Failed to send Magic Link. Please try password login.'));
+      const rawMessage = String(err?.message || '');
+      if (/rate limit/i.test(rawMessage)) {
+        setError(
+          isAr
+            ? 'تم إرسال روابط كثيرة الآن. استخدم الرابط الذي وصلك بالفعل في الأسفل، أو ادخل بكلمة المرور.'
+            : 'Too many sign-in emails right now. Use the link you already received, pasted below, or sign in with your password.'
+        );
+      } else {
+        setError(rawMessage || (isAr ? 'تعذر إرسال رابط الدخول. يرجى استخدام كلمة المرور.' : 'Failed to send Magic Link. Please try password login.'));
+      }
     } finally {
       setLoading(false);
     }
@@ -1226,6 +1283,68 @@ export default function LoginForm() {
                 </span>
               </div>
             </>
+          )}
+
+          {isMagicLink && (
+            <div
+              style={{
+                marginBottom: 16,
+                padding: '12px 14px',
+                borderRadius: 12,
+                border: '1px dashed rgba(62,207,142,0.28)',
+                background: 'rgba(0,0,0,0.22)',
+              }}
+            >
+              <label
+                style={{
+                  display: 'block',
+                  fontSize: 10,
+                  fontWeight: 600,
+                  letterSpacing: isAr ? 'normal' : '.12em',
+                  textTransform: 'uppercase',
+                  color: 'rgba(240,237,229,.6)',
+                  marginBottom: 6,
+                }}
+              >
+                {isAr ? 'وصلك الإيميل؟ لو اللينك بيفتح موقع قديم، الصقه هنا' : 'Got the email? If its link opens an old site, paste it here'}
+              </label>
+              <input
+                className="f-in"
+                type="text"
+                value={linkPaste}
+                onChange={(e) => setLinkPaste(e.target.value)}
+                placeholder="https://…/verify?token=…"
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  color: '#F0EDE5',
+                  border: '1px solid rgba(62,207,142,0.24)',
+                  background: 'rgba(0,0,0,0.3)',
+                  borderRadius: 10,
+                  padding: '9px 12px',
+                  fontSize: 12,
+                  marginBottom: 8,
+                }}
+              />
+              <button
+                type="button"
+                onClick={handlePasteLink}
+                disabled={pasting || !linkPaste.trim()}
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: 10,
+                  border: '1px solid rgba(62,207,142,0.4)',
+                  background: pasting ? 'rgba(62,207,142,0.16)' : 'rgba(62,207,142,0.1)',
+                  color: '#3ECF8E',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: pasting ? 'wait' : 'pointer',
+                }}
+              >
+                {pasting ? (isAr ? 'بندخل…' : 'Signing in…') : isAr ? 'ادخل بالرابط ده' : 'Sign in with that link'}
+              </button>
+            </div>
           )}
 
           {error && (

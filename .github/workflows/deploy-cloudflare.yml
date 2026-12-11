@@ -296,7 +296,9 @@ jobs:
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
           ADMIN_HOST: ${{ vars.ADMIN_HOST || 'admin.sierra-estates.net' }}
-          COOKIE_DOMAIN: ${{ secrets.COOKIE_DOMAIN }}
+          # COOKIE_DOMAIN lives as a repository variable (.sierra-estates.net); fall back to
+          # it so an explicit secret sync actually writes the value the Worker needs.
+          COOKIE_DOMAIN: ${{ secrets.COOKIE_DOMAIN || vars.COOKIE_DOMAIN }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SBR_SECRET_KEY: ${{ secrets.SBR_SECRET_KEY }}
           SIERRA_SECRET_KEY: ${{ secrets.SIERRA_SECRET_KEY }}
@@ -317,6 +319,8 @@ jobs:
           WHATSAPP_API_URL: ${{ secrets.WHATSAPP_API_URL }}
           WHATSAPP_GATEWAY_URL: ${{ secrets.WHATSAPP_GATEWAY_URL }}
           WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          # The admin WhatsApp routes fail closed without this key (screenshot, QR, outbox).
+          OPENWA_ADMIN_API_KEY: ${{ secrets.OPENWA_ADMIN_API_KEY }}
           INVENTORY_SHEET_ID: ${{ secrets.INVENTORY_SHEET_ID }}
           MASTER_SHEET_ID: ${{ secrets.MASTER_SHEET_ID }}
           SHEETS_WEBAPP_URL: ${{ secrets.SHEETS_WEBAPP_URL }}
@@ -326,6 +330,11 @@ jobs:
           PF_WEBHOOK_SECRET: ${{ secrets.PF_WEBHOOK_SECRET }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          # Local bridge (PC heartbeat). The owner chooses the value in GitHub;
+          # nothing here hardcodes one. Absent repo secret -> empty env -> the
+          # jq filter below drops the key, so the deploy still succeeds and the
+          # Worker simply keeps whatever it had.
+          LOCAL_HEARTBEAT_KEY: ${{ secrets.LOCAL_HEARTBEAT_KEY }}
         run: |
           set -euo pipefail
           npx wrangler deploy --name "$CF_WORKER_NAME" --keep-vars
@@ -370,6 +379,7 @@ jobs:
               WHATSAPP_API_URL: env.WHATSAPP_API_URL,
               WHATSAPP_GATEWAY_URL: env.WHATSAPP_GATEWAY_URL,
               WHATSAPP_PHONE_NUMBER_ID: env.WHATSAPP_PHONE_NUMBER_ID,
+              OPENWA_ADMIN_API_KEY: env.OPENWA_ADMIN_API_KEY,
               INVENTORY_SHEET_ID: env.INVENTORY_SHEET_ID,
               MASTER_SHEET_ID: env.MASTER_SHEET_ID,
               SHEETS_WEBAPP_URL: env.SHEETS_WEBAPP_URL,
@@ -378,7 +388,8 @@ jobs:
               PROPERTY_FINDER_API_SECRET: env.PROPERTY_FINDER_API_SECRET,
               PF_WEBHOOK_SECRET: env.PF_WEBHOOK_SECRET,
               UPSTASH_REDIS_REST_URL: env.UPSTASH_REDIS_REST_URL,
-              UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN
+              UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN,
+              LOCAL_HEARTBEAT_KEY: env.LOCAL_HEARTBEAT_KEY
             } | with_entries(select(.value != null and .value != ""))
           ' > /tmp/cf-secrets-clean.json
           npx wrangler secret bulk /tmp/cf-secrets-clean.json --name "$CF_WORKER_NAME"

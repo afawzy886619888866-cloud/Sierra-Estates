@@ -137,6 +137,24 @@ def seen_unit_ids(supabase: SupabaseRest, client_key: str) -> Set[str]:
     return {str(r["listing_id"]) for r in rows if r.get("listing_id")}
 
 
+def _fill_in_tier_order(matches: List[Dict[str, Any]], quota: int) -> List[Dict[str, Any]]:
+    """Sourcing-tier cascade fill (owner directive 2026-12-11).
+
+    The hybrid RPC already orders strictly by tier (migration 063), so the
+    incoming list is tier-ascending; this helper only enforces the per-request
+    quota while guaranteeing the tier order is never violated — take tier 1
+    (owner-workflow units) first, top up with tier 2 (newest Property Finder
+    ads), finish with tier 3 (brokers, already capped at 50 by the RPC).
+    Rows without a tier keep their incoming position.
+    """
+    ordered: List[Dict[str, Any]] = []
+    for tier in (1, 2, 3):
+        ordered.extend(m for m in matches if m.get("source_tier") == tier)
+    untyped = [m for m in matches if m.get("source_tier") not in (1, 2, 3)]
+    ordered.extend(untyped)
+    return ordered[:quota]
+
+
 def run_daily_matching(
     supabase: Optional[SupabaseRest] = None,
     *,
@@ -191,13 +209,20 @@ def run_daily_matching(
             continue
         try:
             query_text = build_requirement_query(request)
+            # Sourcing-tier cascade (owner directive 2026-12-11): search wider
+            # than the per-request quota so all three tiers are visible to the
+            # fill, then take units strictly in tier order — tier 1 (owner-
+            # workflow / direct-owner units) first, tier 2 (newest Property
+            # Finder ads) second, tier 3 (brokers) last, capped by the RPC's
+            # tier3_cap (default 50).
             response = search_fn(
                 query_text,
                 client_key=client_key,
-                limit=per_request,
+                limit=per_request * 3,
                 supabase=supabase,
             )
             matches = list(getattr(response, "matches", []) or [])
+            matches = _fill_in_tier_order(matches, per_request)
             seen = seen_unit_ids(supabase, client_key)
             queued_for_request = 0
             for match in matches:
@@ -210,13 +235,23 @@ def run_daily_matching(
                 if (client_key, listing_id) in already_queued:
                     report["skipped"]["already_queued"] += 1
                     continue
+                tier = match.get("source_tier")
+                tier_label = (
+                    "owner-workflow unit"
+                    if tier == 1
+                    else "newest Property Finder ad"
+                    if tier == 2
+                    else "broker unit"
+                    if tier == 3
+                    else "inventory unit"
+                )
                 row = {
                     "id": str(uuid.uuid4()),
                     "request_key": request.get("request_code") or request.get("id"),
                     "client_key": client_key,
                     "listing_id": listing_id,
                     "score": round(float(match.get("rank") or 0.0), 4),
-                    "reason": "Hybrid RAG match (engines/clients.daily_matching)",
+                    "reason": f"{tier_label} — hybrid RAG match (engines/clients.daily_matching)",
                     "status": "queued",
                     "verify_status": "pending",
                     "created_at": _now_iso(),

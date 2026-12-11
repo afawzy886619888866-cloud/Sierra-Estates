@@ -380,6 +380,12 @@
   align-items: stretch;
 }
 
+.dg-row-pulse {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
 .dg-row2 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
