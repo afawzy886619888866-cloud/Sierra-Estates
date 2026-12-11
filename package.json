@@ -95,11 +95,11 @@
   },
   "dependencies": {
     "@cloudflare/computer": "^0.11.5",
-    "@earendil-works/chord": "~1.5.0",
-    "@earendil-works/pi-ai": "~1.5.0",
-    "@earendil-works/pi-durable": "~1.5.0",
-    "@earendil-works/pi-schema": "~1.5.0",
-    "@modelcontextprotocol/client": "2.4.0",
+    "@earendil-works/chord": "^1.5.2",
+    "@earendil-works/pi-ai": "^1.5.2",
+    "@earendil-works/pi-durable": "^1.5.2",
+    "@earendil-works/pi-schema": "^1.5.2",
+    "@modelcontextprotocol/client": "^2.4.0",
     "agents": "^0.33.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },

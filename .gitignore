@@ -314,9 +314,17 @@ Activate-WhatsAppGateway.ps1
 
 *.code-workspace
 
-# Process core dumps (never commit crash artifacts)
-core
-core.*
+# Process core dumps (never commit crash artifacts) — ROOT-SCOPED (2026-12-05
+# repair): the previous bare `core` pattern matched ANY path segment named
+# "core" and silently swallowed the engines/hunter/core/ Python package
+# during the 2026-12-04 engines push — fresh clones couldn't import the
+# hunter at all. Core dumps land in the working-directory root, so /core
+# keeps the original protection without eating source directories. The
+# engine package is additionally re-included defensively.
+/core
+/core.*
+!engines/hunter/core/
+!engines/hunter/core/**
 
 # Supabase local CLI temp artifacts & runtime downloads
 supabase/.temp/
