@@ -180,3 +180,26 @@ describe('lib/admin-nav-access — navRequiredPermissionsFor', () => {
     expect(navRequiredPermissionsFor('nope')).toEqual([]);
   });
 });
+
+describe('lib/admin-nav-access — commission report entry', () => {
+  const items = NAV_ITEMS(T);
+  const entry = items.find((n) => n.id === 'commission_report');
+
+  it('is a route in the sidebar, not a console tab', () => {
+    expect(entry).toBeDefined();
+    expect(entry?.href).toBe('/admin/reports/commission');
+    expect(entry?.section).toBe('Core Real Estate');
+  });
+
+  it('is gated on reading the whole pipeline, so admins and managers see it', () => {
+    expect(NAV_REQUIRED_PERMISSIONS.commission_report).toEqual(['leads:read:all']);
+    expect(isNavTabAllowedForRole('commission_report', 'admin')).toBe(true);
+    expect(isNavTabAllowedForRole('commission_report', 'manager')).toBe(true);
+    expect(navItemsForRole(items, 'admin').map((n) => n.id)).toContain('commission_report');
+  });
+
+  it('stays out of the partner and scoped-inventory sidebars', () => {
+    expect(isNavTabAllowedForRole('commission_report', 'partner')).toBe(false);
+    expect(navItemsForRole(items, 'partner').map((n) => n.id)).not.toContain('commission_report');
+  });
+});

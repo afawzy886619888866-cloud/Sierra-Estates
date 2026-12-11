@@ -9,6 +9,12 @@ import { logger } from '@/lib/logger';
 import { resolveLocation } from '@/lib/inventory/gazetteer';
 import { toListingColumns } from '@/lib/server/listing-columns';
 import { egpToUsd, usdToEgp } from '@/lib/fx';
+import {
+  MASTER_RANGE,
+  MASTER_TAB_NAME,
+  cellText,
+  resolveMasterColumns,
+} from '@/lib/services/master-sheet-schema';
 
 export const MASTER_SHEET_ID_DEFAULT = '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
 
@@ -36,72 +42,13 @@ export interface RawOwnerSheetRow {
   comment?: string;
 }
 
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = '';
-  let inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inQuotes) {
-      if (c === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++; }
-        else inQuotes = false;
-      } else field += c;
-    } else if (c === '"') {
-      inQuotes = true;
-    } else if (c === ',') {
-      row.push(field); field = '';
-    } else if (c === '\n') {
-      row.push(field); field = '';
-      if (row.length > 1 || row[0] !== '') rows.push(row);
-      row = [];
-    } else if (c === '\r') {
-      // skip carriage return
-    } else {
-      field += c;
-    }
-  }
-  if (field !== '' || row.length) {
-    row.push(field);
-    if (row.length > 1 || row[0] !== '') rows.push(row);
-  }
-  return rows;
-}
-
 async function fetchSheetValues(spreadsheetId: string): Promise<string[][]> {
-  const keyRaw = process.env.GOOGLE_SERVICE_ACCOUNT_KEY;
-  if (keyRaw) {
-    try {
-      const credentials = loadGoogleServiceAccount({ tag: 'MasterSheetSync' });
-      const sheets = credentials ? createSheets(credentials, SHEETS_READONLY_SCOPE) : null;
-      const res = sheets
-        ? await sheets.spreadsheets.values.get({
-            spreadsheetId,
-            range: 'A:R',
-          })
-        : null;
-      if (res && res.data.values && res.data.values.length > 0) {
-        return res.data.values as string[][];
-      }
-    } catch (err: any) {
-      logger.warn(`[MasterSheetSync] Google Sheets API auth failed (${err?.message}), falling back to public gviz CSV`);
-    }
-  }
-
-  // Fallback to public gviz CSV export (tab 1127958606 is the canonical owner units tab)
-  const gid = process.env.MASTER_SHEET_GID || '1127958606';
-  const url = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&gid=${gid}`;
-  logger.info(`[MasterSheetSync] Fetching owner sheet via gviz CSV export (gid=${gid})`);
-  const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
-  if (!res.ok) {
-    throw new Error(`Google Sheets gviz fetch failed with HTTP ${res.status}`);
-  }
-  const csv = await res.text();
-  if (!csv || csv.length < 20) {
-    throw new Error('Google Sheets gviz fetch returned empty CSV');
-  }
-  return parseCsv(csv);
+  const credentials = loadGoogleServiceAccount({ tag: 'MasterSheetSync' });
+  if (!credentials) throw new Error('Private Google Sheets credentials are not configured');
+  const sheets = createSheets(credentials, SHEETS_READONLY_SCOPE);
+  const res = await sheets.spreadsheets.values.get({ spreadsheetId, range: MASTER_RANGE });
+  if (!res?.data?.values?.length) throw new Error('Master_Inventory is empty or unavailable');
+  return res.data.values as string[][];
 }
 
 function convertArabicNumerals(str: string): string {
@@ -237,27 +184,19 @@ export async function syncMasterOwnerSheet(sheetId?: string) {
       return { success: true, count: 0, units: [] };
     }
 
-    const headerRow = (rows[0] || []).map((h) => convertArabicNumerals(String(h || '').trim().toLowerCase()));
-    const findCol = (regex: RegExp, fallback: number) => {
-      const idx = headerRow.findIndex((h) => regex.test(h));
-      return idx >= 0 ? idx : fallback;
-    };
-
-    const colMobile = findCol(/mobile|هاتف|موبايل|تليفون/i, 4);
-    const colAvail = findCol(/avail|حالة|إتاحة/i, 5);
-    const colBeds = findCol(/bed|غرف|نوم/i, 6);
-    const colBaths = findCol(/bath|حمام(?!.*سباح)/i, 7);
-    const colLoc = findCol(/location|compound|موقع|كمبوند|منطقة/i, 8);
-    const colPrice = findCol(/price|سعر|مطلوب/i, 9);
-    const colFurnished = findCol(/furnish|فرش|تشطيب/i, 10);
-    const colType = findCol(/^type$|deal|mode|نوع الايجار|نوع العرض/i, 11);
-    const colPropertyType = findCol(/property.*type|نوع العقار|نوع الوحدة/i, 12);
-    const colCode = findCol(/code|كود/i, 13);
-    const colOwner = findCol(/owner|مالك|وسيط|broker/i, 14);
-    const colSpace = findCol(/space|area|مساح/i, 16);
-    const colComment = findCol(/comment|ملاحظ|وصف/i, 18);
+    // Exact-name column resolution; throws MasterSchemaError (caught below,
+    // nothing written) if a required header is missing or ambiguous.
+    const { cols, missingOptional, extra } = resolveMasterColumns(rows[0] || []);
+    if (missingOptional.length) {
+      logger.warn(`[MasterSheetSync] Optional ${MASTER_TAB_NAME} headers absent: ${missingOptional.join(', ')}`);
+    }
+    if (extra.length) {
+      logger.info(`[MasterSheetSync] Ignoring ${extra.length} non-contract header(s)`);
+    }
+    const at = (row: unknown[], idx: number) => (idx >= 0 ? cellText(row[idx]) : '');
 
     const dataRows = rows.slice(1); // skip header
+    let skippedNoCode = 0;
     const parsedUnits: Partial<Unit>[] = [];
     const pendingWrites: { docId: string; data: Record<string, unknown> }[] = [];
 
@@ -275,19 +214,26 @@ export async function syncMasterOwnerSheet(sheetId?: string) {
       const row = dataRows[i];
       if (!row || row.length < 3) continue;
 
-      const mobile = row[colMobile] || '';
-      const availability = row[colAvail] || '';
-      const bedrooms = row[colBeds] || '';
-      const bathrooms = row[colBaths] || '';
-      const location = row[colLoc] || '';
-      const priceRaw = row[colPrice] || '';
-      const furnished = row[colFurnished] || '';
-      const typeRaw = row[colType] || '';
-      const propertyTypeRaw = row[colPropertyType] || '';
-      const code = row[colCode] || '';
-      const ownerTypeRaw = row[colOwner] || '';
-      const spaceArea = row[colSpace] || '';
-      const comment = row[colComment] || '';
+      const mobile = at(row, cols['Phone']);
+      const availability = at(row, cols['Availability']);
+      const bedrooms = at(row, cols['Bedrooms']);
+      const bathrooms = at(row, cols['Bathrooms']);
+      const location = at(row, cols['Compound']);
+      const priceRaw = at(row, cols['Price (EGP)']);
+      const furnished = at(row, cols['Furnishing']);
+      const typeRaw = at(row, cols['Deal Type']);
+      // The live sheet has no property-type column: stays empty (no fabrication).
+      const propertyTypeRaw = '';
+      const code = at(row, cols['Unit Code']);
+      const ownerTypeRaw = at(row, cols['Advertiser Type']);
+      const spaceArea = at(row, cols['Area (m²)']);
+      const comment = at(row, cols['Description']);
+
+      // No positional/fabricated identity: a row without a Unit Code is skipped.
+      if (!code) {
+        skippedNoCode++;
+        continue;
+      }
 
       const price = parsePriceEgp(priceRaw); // canonical EGP
       const sheetStatus = parseAvailability(availability, typeRaw);
@@ -306,7 +252,7 @@ export async function syncMasterOwnerSheet(sheetId?: string) {
       const normType = (typeRaw || '').toLowerCase().trim();
       const dealType = normType.includes('rent') || normType.includes('ايجار') || normType.includes('إيجار') ? 'rent' : 'resale';
 
-      const unitCode = (code || `SB-UNIT-${i + 1}`).trim();
+      const unitCode = code.trim();
       const sanitizedDocId = unitCode.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
 
       // Geocode for the inventory map (lib/inventory/gazetteer.js — same
@@ -435,6 +381,7 @@ export async function syncMasterOwnerSheet(sheetId?: string) {
       );
     }
 
+    if (skippedNoCode) logger.warn(`[MasterSheetSync] Skipped ${skippedNoCode} row(s) without a Unit Code`);
     logger.info(
       `[MasterSheetSync] Successfully synchronized ${parsedUnits.length} active inventory assets` +
         (skippedStatusTransitions.length ? ` (${skippedStatusTransitions.length} status changes deferred to lifecycle queue)` : '')

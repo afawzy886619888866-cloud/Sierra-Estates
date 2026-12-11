@@ -116,7 +116,7 @@ Expect: `✓ Compiled successfully` and `✓ Generating static pages`
 ## 4. Deploy to Vercel
 
 Deploys automatically via Vercel GitHub integration upon push to `origin main`.
-Build script uses `scripts/vercel-build.sh` which automatically pulls the fresh `snapshot.json` from Supabase Storage and verifies type safety.
+The Cloudflare build uses `pnpm --filter sierra-estates-client-page run build:cf`, which prepares the inventory snapshot and builds the OpenNext Worker.
 
 ---
 

@@ -1,6 +1,5 @@
 {
   "recommendations": [
-    "active-twist.amphion-agent",
     "supabase.postgrestools",
     "ckolkman.vscode-postgres",
     "mtxr.sqltools",

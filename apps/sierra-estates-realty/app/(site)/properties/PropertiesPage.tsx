@@ -275,7 +275,7 @@ export default function PropertiesPage() {
   const [inventoryFailed, setInventoryFailed] = useState(false);
   const [inventoryRetry, setInventoryRetry] = useState<(() => Promise<unknown>) | null>(null);
   const inventoryRun = useRef(0);
-  const loadInventory = useCallback(async () => {
+  const loadInventory = useCallback(async (forceRefresh = false) => {
     const run = ++inventoryRun.current;
     setInventoryLoading(true); setInventoryIncomplete(true); setInventoryFailed(false);
     const failure = (error: unknown) => {
@@ -287,7 +287,7 @@ export default function PropertiesPage() {
       });
     };
     try {
-      await loadInventoryPages('', { onProgress: data => {
+      await loadInventoryPages('', { forceRefresh, onProgress: data => {
         if (run !== inventoryRun.current) return;
         const validUnits = data.units.filter((raw: any) => raw.party !== 'Owner' && raw.sourceType !== 'owner' && raw.segment !== 'owners_rent' && raw.segment !== 'owners_buy' && raw.tag !== 'Direct Owner');
         setAllUnits(validUnits.map(sanitizeUnit));
@@ -296,7 +296,7 @@ export default function PropertiesPage() {
     } catch (error) { failure(error); }
   }, []);
 
-  useListingsRealtime(setAllUnits, setRealtimeLive, loadInventory);
+  useListingsRealtime(setAllUnits, setRealtimeLive, () => loadInventory(true));
 
   // Single authoritative inventory fetch on mount. The previous duplicate
   // ?limit=500 fetch raced this one and was removed.
@@ -319,9 +319,22 @@ export default function PropertiesPage() {
   useEffect(() => {
     const RECONCILE_MS = 5 * 60 * 1000;
     const id = setInterval(() => {
-      loadInventory();
+      if (document.visibilityState === 'visible') {
+        loadInventory(true);
+      }
     }, RECONCILE_MS);
-    return () => clearInterval(id);
+
+    const reconcileOnVisible = () => {
+      if (document.visibilityState === 'visible') {
+        loadInventory(true);
+      }
+    };
+    document.addEventListener('visibilitychange', reconcileOnVisible);
+
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', reconcileOnVisible);
+    };
   }, [loadInventory]);
 
   // Live indicator now reflects the ACTUAL realtime subscription status

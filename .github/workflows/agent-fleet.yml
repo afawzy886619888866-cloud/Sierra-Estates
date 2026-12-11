@@ -117,7 +117,7 @@ jobs:
 
       - name: Upload Property Finder XML feeds artifact (when generated)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: propertyfinder-xml-feeds
           if-no-files-found: ignore

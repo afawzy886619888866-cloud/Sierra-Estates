@@ -32,7 +32,7 @@ function splitHeadline(text: string) {
 }
 
 export default function HomeHero() {
-  const { t, isAr } = useSite();
+  const { t, isAr, theme } = useSite();
   const slides = HZDATA.slides as Slide[];
 
   const [cur, setCur] = useState(0);
@@ -162,6 +162,10 @@ export default function HomeHero() {
                   <Sparkles className="i transition-transform duration-300 group-hover:scale-110" style={{ width: 14, height: 14 }} />
                 </span>
               </Link>
+              <a href="#interactive-map" className="btn-hero-secondary group hero-map-btn" onClick={(e) => { e.preventDefault(); document.getElementById('interactive-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+                <span>{isAr ? 'افتح الخريطة' : 'Open the map'}</span>
+                <span className="btn-icon-capsule-glass"><Map className="i" style={{ width: 14, height: 14 }} /></span>
+              </a>
             </div>
           ) : (
             <>
@@ -214,6 +218,7 @@ export default function HomeHero() {
         <span className="scroll-cue-line" />
         <span className="scroll-cue-label">SCROLL</span>
       </div>
+
 
       <div className="page-laser" aria-hidden="true">
         <div className="page-laser-beam" />

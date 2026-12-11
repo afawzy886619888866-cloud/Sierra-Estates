@@ -42,7 +42,7 @@ import openpyxl
 from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
-REPO_ROOT = Path(r"H:\last\Main\SE-Vercel-deploy-main")
+REPO_ROOT = Path(__file__).resolve().parents[1]
 P_SRC_20_7 = Path(r"C:\Users\Sierr\Downloads\20-7\20-7-2026.xlsx")
 P_RESALE_MASTER = REPO_ROOT / "Sierra_Estates_Resale_Master.xlsx"
 P_RENT_MASTER = REPO_ROOT / "data" / "Sierra_Estates_Rent_Master_Inventory.xlsx"

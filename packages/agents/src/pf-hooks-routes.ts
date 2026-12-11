@@ -280,14 +280,6 @@ export async function GET(req: NextRequest) {
 }
 `.trim();
 
-export const PROPERTY_FINDER_ENV_VARS_EXAMPLE = `
-PF_API_BASE_URL=https://api.propertyfinder.com.eg/v3
-PF_JWT_TOKEN=your_pf_jwt_token_here
-PF_COMPANY_ID=SB-EG-2024-001
-PF_WEBHOOK_SECRET=your_webhook_secret_here
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-SUPABASE_SERVICE_ROLE_KEY=...
-GOOGLE_AI_API_KEY=your_gemini_api_key_here
-APP_BASE_URL=https://sierra-estates.net
-`.trim();
+// Env contract lives in .env.example (server-side); server env-var names
+// (incl. SUPABASE_SERVICE_ROLE_KEY) must never ship in a client bundle.
+

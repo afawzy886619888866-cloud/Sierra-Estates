@@ -16,7 +16,7 @@
 // Supabase & Sierra Estates Configuration
 var CONFIG = {
   SUPABASE_URL: "https://gaxfqcietzoonlmatiot.supabase.co",
-  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdheGZxY2lldHpvb25sbWF0aW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzg1MjkxNDIsImV4cCI6MjA1NDEwNTE0Mn0.Uf7RkL6n3Z1b6hC3c9yD0w-E8vP7mN4s2xQ1yZ9a0bC", // Public Anon Key
+  SUPABASE_ANON_KEY: PropertiesService.getScriptProperties().getProperty("SUPABASE_ANON_KEY") || "", // Public Anon Key
   PRICE_RENT_MAX_THRESHOLD: 400000, // 400,000 EGP
   COLUMNS: {
     TIMESTAMP: 1,      // A

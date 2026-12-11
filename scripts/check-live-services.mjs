@@ -365,8 +365,8 @@ async function main() {
   console.log('\n─ Arming runbook (Cloudflare) ───────────────────────────────────');
   console.log('  pnpm deploy:check:env                               # verify production secrets');
   for (const line of Object.values(ARM_INSTRUCTIONS)) console.log(`  ${line}`);
-  console.log('  # after the last env add:');
-  console.log('  pnpm deploy:prod                                   # rebuild with secrets');
+  console.log('  # deploy after runtime secrets are configured:');
+  console.log('  pnpm deploy:prod                                   # local code deployment; does not sync secrets');
   console.log('  pnpm gazetteer:sync                                # arm map pins in public.compounds');
   console.log('  pnpm embeddings:generate                           # 768-dim vectors for listings');
   console.log('  pnpm live:status                                   # re-run this check — all 🟢');

@@ -89,18 +89,16 @@ SBR_SECRET_KEY=<ADMIN project value — sierra-sec…>
 # SE_HEARTBEAT_URL=https://sierra-estates.net/api/whatsapp/heartbeat          # default
 ```
 
-> ⚠️ **SBR_SECRET_KEY is project-scoped.** The two Vercel projects hold
-> DIFFERENT values (`admin-dashboard` = `sierra-sec…`, `client-portal` =
-> `sbr_e666…`). Inbound has always used the **ADMIN** value — copy that one,
-> and keep the webhook URL pointed at the admin domain.
+> **SBR_SECRET_KEY** is a server-side secret on the unified Cloudflare Worker.
+> The webhook URL should remain on the admin domain.
 
 ### The outbound reply loop (one more step)
 
 DM auto-replies leave through the app's provider chain, which reaches this
-worker at `WHATSAPP_API_URL`. The app runs on Vercel, so `127.0.0.1` does
-not work there: when the worker runs on your machine, expose it with the
+worker at `WHATSAPP_API_URL`. The app runs on Cloudflare Workers, so
+`127.0.0.1` does not work there: when the worker runs on your machine, expose it with the
 repo's cloudflared setup and set `OPENWA_HOST`/`OPENWA_PORT` (or
-`WHATSAPP_API_URL`) on **both Vercel projects** to the tunnel's public URL.
+`WHATSAPP_API_URL`) as a Worker runtime secret to the tunnel's public URL.
 Until then, inbound flows and is stored, but auto-replies fall back to the
 graceful simulation provider.
 
@@ -142,8 +140,8 @@ scan it with a phone to jump straight to the pairing portal.
    `/admin/whatsapp`). Sessions persist under `./whatsapp-auth/`.
 3. **Expose the worker** with the repo's cloudflared tunnel (see
    `infra/google-cloud/` notes): note the `https://….trycloudflare.com` URL.
-4. **Point production at the tunnel** — on **both Vercel projects**
-   (`admin-dashboard` and `client-portal`) set:
+4. **Point production at the tunnel** — configure the unified Cloudflare Worker
+   runtime secret:
    ```ini
    WHATSAPP_API_URL=https://<tunnel-host>          # replaces 127.0.0.1:2785
    # optional pins:
@@ -161,7 +159,6 @@ scan it with a phone to jump straight to the pairing portal.
      `live` once ≥1 line is READY (honest heartbeat).
 
 > The legacy AWS EC2 host (`54.89.162.250`) is **retired** — runners, the
-> pairing portal, and the gateway now all live in this local worker plus the
-> Vercel app. Historical references to the old IP remain only in execution
-> reports.
+> pairing portal, and the gateway now live in this local worker and the
+> Cloudflare-hosted app. Historical references to the old IP remain only in reports.
 

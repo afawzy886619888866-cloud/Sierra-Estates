@@ -1,0 +1,35 @@
+[
+  {
+    "agentId": "sierra-system",
+    "category": "business-facts",
+    "key": "network.brokerage_companies",
+    "value": {
+      "label": "Real-estate brokerage companies working with Sierra Estates",
+      "value": "350+",
+      "display": "350+"
+    },
+    "source": "Owner voice note via the project assistant, 2026-12-04. Owner-stated figures, not measured."
+  },
+  {
+    "agentId": "sierra-system",
+    "category": "business-facts",
+    "key": "network.freelance_brokers",
+    "value": {
+      "label": "Freelance brokers",
+      "value": "1500+",
+      "display": "1,500+"
+    },
+    "source": "Owner voice note via the project assistant, 2026-12-04. Owner-stated figures, not measured."
+  },
+  {
+    "agentId": "sierra-system",
+    "category": "business-facts",
+    "key": "inventory.fifth_settlement_units",
+    "value": {
+      "label": "Rent and resale units accessible in the Fifth Settlement",
+      "value": "~32000",
+      "display": "~32,000"
+    },
+    "source": "Owner voice note via the project assistant, 2026-12-04. Owner-stated figures, not measured."
+  }
+]

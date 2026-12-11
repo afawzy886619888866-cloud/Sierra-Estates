@@ -4,7 +4,14 @@
  */
 
 import { pfClient, PFListingRequest } from '../property-finder-client';
-import { getRecord, insertRecord, listRecords, updateRecord } from '@sierra-estates/db';
+import {
+  getRecord,
+  insertRecord,
+  insertRecords,
+  listRecords,
+  updateRecord,
+  upsertRecords,
+} from '@sierra-estates/db';
 import { Unit, Lead, COLLECTIONS, PropertyType } from '../models/schema';
 import { PFPropertyCategory, PFPropertyType } from '../property-finder/types';
 import { resolveEgyptPfLocationId, SIERRA_PF_PROFILES } from '../property-finder/egypt-locations';
@@ -70,19 +77,25 @@ export class PFIntegrationService {
   static async syncIncomingLeads(): Promise<PFLeadSyncSummary> {
     const summary: PFLeadSyncSummary = { created: 0, updated: 0, skipped: 0 };
     const pfLeads = await pfClient.fetchLeads({ perPage: '50' });
+    const leads = Array.from(new Map(pfLeads.data.map((lead) => [lead.id, lead])).values());
 
-    for (const lead of pfLeads.data) {
-      const existing = await listRecords<{ id: string }>(COLLECTIONS.stakeholders, {
-        where: [{ column: 'pfLeadId', value: lead.id }],
-        select: 'id',
-        limit: 1,
-      });
+    if (leads.length === 0) return summary;
 
+    const existing = await listRecords<{ id: string; pfLeadId: string }>(COLLECTIONS.stakeholders, {
+      where: [{ column: 'pfLeadId', op: 'in', value: leads.map((lead) => lead.id) }],
+      select: 'id, pfLeadId',
+    });
+    const existingByPfLeadId = new Map(existing.map((lead) => [lead.pfLeadId, lead]));
+    const newLeads: Array<Partial<Lead> & Record<string, unknown>> = [];
+    const updatedLeads: Array<Partial<Lead> & Record<string, unknown>> = [];
+
+    for (const lead of leads) {
+      const existingLead = existingByPfLeadId.get(lead.id);
       const phone =
         lead.sender?.contacts?.find(c => c.type === 'phone' || c.type === 'whatsappUsername')?.value || '';
       const email = lead.sender?.contacts?.find(c => c.type === 'email')?.value || '';
 
-      if (!phone && existing.length === 0) {
+      if (!phone && !existingLead) {
         summary.skipped++;
         continue;
       }
@@ -98,16 +111,23 @@ export class PFIntegrationService {
         pfListingReferenceNumber: lead.listing?.reference || '',
       };
 
-      if (existing.length === 0) {
-        await insertRecord(COLLECTIONS.stakeholders, {
+      if (!existingLead) {
+        newLeads.push({
           ...payload,
           automation: { botInitiated: false, scoringCompleted: false, whatsappFollowupSent: false, viewingReminderSent: false },
         });
         summary.created++;
       } else {
-        await updateRecord(COLLECTIONS.stakeholders, existing[0].id, payload);
+        updatedLeads.push({ id: existingLead.id, ...payload });
         summary.updated++;
       }
+    }
+
+    if (newLeads.length > 0) {
+      await insertRecords(COLLECTIONS.stakeholders, newLeads);
+    }
+    if (updatedLeads.length > 0) {
+      await upsertRecords(COLLECTIONS.stakeholders, updatedLeads, 'pf_lead_id');
     }
 
     return summary;

@@ -1,0 +1,96 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   SmartFilterBar theme tokens
+
+   SmartFilterBar (components/site/SmartFilterBar.tsx) is a dark-first
+   component: its whole palette used to be hardcoded inline. It now reads
+   these tokens instead, so the filter deck can be light on the light site
+   theme while staying the navy instrument panel in dark mode.
+
+   The dark values are byte-for-byte what the component used before, so dark
+   mode renders identically. Reverting the light variant is one block: delete
+   the [data-theme="light"] section and the deck goes back to navy everywhere.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --sf-panel: rgba(7, 21, 35, 0.97);
+  --sf-panel-2: rgba(6, 17, 34, 0.65);
+  --sf-shadow: rgba(0, 0, 0, 0.55);
+  --sf-shadow-soft: rgba(0, 0, 0, 0.35);
+
+  --sf-ink: #ffffff;
+  --sf-ink-2: #E2E8F0;
+  --sf-ink-85: rgba(255, 255, 255, 0.85);
+  --sf-ink-82: rgba(255, 255, 255, 0.82);
+  --sf-ink-80: rgba(255, 255, 255, 0.8);
+  --sf-ink-75: rgba(255, 255, 255, 0.75);
+  --sf-ink-55: rgba(255, 255, 255, 0.55);
+  --sf-ink-40: rgba(255, 255, 255, 0.4);
+  --sf-muted: #94a3b8;
+  --sf-muted-2: #64748b;
+
+  --sf-line-15: rgba(255, 255, 255, 0.15);
+  --sf-line-14: rgba(255, 255, 255, 0.14);
+  --sf-line-12: rgba(255, 255, 255, 0.12);
+  --sf-line-08: rgba(255, 255, 255, 0.08);
+  --sf-fill-06: rgba(255, 255, 255, 0.06);
+  --sf-fill-05: rgba(255, 255, 255, 0.05);
+  --sf-fill-04: rgba(255, 255, 255, 0.04);
+
+  --sf-gold: #e9c176;
+  --sf-gold-2: #dfad3a;
+  --sf-gold-3: #c8961a;
+  --sf-gold-a45: rgba(201, 168, 76, 0.45);
+  --sf-gold-a35: rgba(201, 148, 54, 0.35);
+  --sf-gold-a32: rgba(223, 173, 58, 0.32);
+  --sf-gold-a30: rgba(201, 148, 54, 0.3);
+  --sf-gold-a24: rgba(223, 173, 58, 0.24);
+  --sf-gold-a16: rgba(223, 173, 58, 0.16);
+  --sf-gold-a16b: rgba(201, 148, 54, 0.16);
+  --sf-gold-a12: rgba(201, 148, 54, 0.12);
+
+  --sf-cyan: #00F0FF;
+  --sf-cyan-a25: rgba(0, 240, 255, 0.25);
+}
+
+/* Light theme: the site's one identity is light sky-blue, so the deck becomes
+   a white card with navy ink and copper accents instead of a dark slab. */
+[data-theme="light"] {
+  --sf-panel: #ffffff;
+  --sf-panel-2: #f4f8fc;
+  --sf-shadow: rgba(15, 39, 71, 0.16);
+  --sf-shadow-soft: rgba(15, 39, 71, 0.1);
+
+  --sf-ink: #1b2f4b;
+  --sf-ink-2: #33475f;
+  --sf-ink-85: rgba(27, 47, 75, 0.92);
+  --sf-ink-82: rgba(27, 47, 75, 0.9);
+  --sf-ink-80: rgba(27, 47, 75, 0.88);
+  --sf-ink-75: rgba(27, 47, 75, 0.8);
+  --sf-ink-55: rgba(27, 47, 75, 0.62);
+  --sf-ink-40: rgba(27, 47, 75, 0.5);
+  --sf-muted: #5c6b7f;
+  --sf-muted-2: #6b7a8c;
+
+  --sf-line-15: rgba(15, 39, 71, 0.18);
+  --sf-line-14: rgba(15, 39, 71, 0.16);
+  --sf-line-12: rgba(15, 39, 71, 0.22);
+  --sf-line-08: rgba(15, 39, 71, 0.16);
+  --sf-fill-06: rgba(15, 39, 71, 0.06);
+  --sf-fill-05: rgba(15, 39, 71, 0.05);
+  --sf-fill-04: rgba(15, 39, 71, 0.03);
+
+  --sf-gold: #a8692a;
+  --sf-gold-2: #b8813f;
+  --sf-gold-3: #c8961a;
+  --sf-gold-a45: rgba(168, 105, 42, 0.35);
+  --sf-gold-a35: rgba(184, 129, 63, 0.32);
+  --sf-gold-a32: rgba(184, 129, 63, 0.3);
+  --sf-gold-a30: rgba(184, 129, 63, 0.28);
+  --sf-gold-a24: rgba(184, 129, 63, 0.22);
+  --sf-gold-a16: rgba(184, 129, 63, 0.16);
+  --sf-gold-a16b: rgba(184, 129, 63, 0.16);
+  --sf-gold-a12: rgba(184, 129, 63, 0.12);
+
+  --sf-cyan: #0a7ea4;
+  --sf-cyan-a25: rgba(10, 126, 164, 0.2);
+}

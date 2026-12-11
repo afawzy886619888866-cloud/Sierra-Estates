@@ -8,8 +8,10 @@
   //   at /about, redirects the slashed variant).
   // - Headers (cache tiers + /admin noindex) live in ./_headers.
   //
-  // Deployed by .github/workflows/deploy-cloudflare.yml (matrix role
-  // "legacy") to worker `sierra-estates-legacy` at legacy.sierra-estates.net.
+  // NOT auto-deployed: no workflow references this config (the legacy
+  // matrix role was removed during the Vercel-retirement CI cleanup). Keep
+  // only if the legacy portal is ever re-hosted; deploy manually with
+  // `npx wrangler deploy -c deploy/wrangler.jsonc` if so.
   "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "sierra-estates-legacy",
   "compatibility_date": "2026-11-01",

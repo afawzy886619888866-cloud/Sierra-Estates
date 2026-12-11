@@ -25,15 +25,15 @@
   "author": "Sierra Estates Team",
   "license": "MIT",
   "dependencies": {
-    "@supabase/supabase-js": "^2.117.1",
     "@sierra-estates/obsidian": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0",
     "express": "^5.3.0",
-    "express-rate-limit": "^8.7.0"
+    "express-rate-limit": "^8.7.5"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.2",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.11",
+    "typescript": "catalog:"
   },
   "exports": {
     ".": {

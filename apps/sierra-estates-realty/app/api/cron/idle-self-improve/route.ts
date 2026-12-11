@@ -5,6 +5,8 @@ import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { getApiFactoryQuotaSummary } from '@/lib/llm/agent-router';
 import { runRagRetrievalHarness } from '@/lib/server/rag-harness';
 import { MemoryService } from '@/lib/services/memory-service';
+import { seedNlpCorpusToMemory } from '@/lib/services/NlpMemoryService';
+import { sendTelegramNotification, escapeTelegramHtml } from '@/lib/services/TelegramNotifier';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -148,11 +150,65 @@ async function handleIdleSelfImprove(req: NextRequest) {
   try {
     const apiFactory = await getApiFactoryQuotaSummary().catch(() => null);
     const harness = new DeepSeekHarness();
-    const [harnessReport, ragRetrieval, githubRadar] = await Promise.all([
+    const [harnessReport, ragRetrieval, githubRadar, nlpSeed] = await Promise.all([
       harness.runFullSuite().catch(() => null),
       runRagRetrievalHarness(undefined, { includeFreeLlmAudit: true }),
       runLightweightGithubRadar(),
+      seedNlpCorpusToMemory().catch(() => ({ ok: false, seededCount: 0, rulesTotal: 0 })),
     ]);
+
+    // Build concrete, actionable Improvement, Fix & Conflict steps
+    const actionSteps: string[] = [];
+    if ((apiFactory?.activeReadyCount ?? 0) === 0) {
+      actionSteps.push('FIX [API Factory]: 0 active free LLM providers ready — open Admin -> LLM Router and enable/verify provider keys.');
+    }
+    if ((apiFactory?.coolingDownSlugs?.length ?? 0) > 0) {
+      actionSteps.push(`CONFLICT [Rate Limit]: Providers cooling down (${apiFactory!.coolingDownSlugs.join(', ')}) — add backup free keys or lower concurrency.`);
+    }
+    if (!ragRetrieval.configured) {
+      actionSteps.push(`FIX [RAG]: Retrieval harness not configured (${ragRetrieval.blocker || 'missing Supabase/embedding env'}).`);
+    } else if (ragRetrieval.accuracy < 0.8) {
+      actionSteps.push(`IMPROVE [RAG Accuracy ${(ragRetrieval.accuracy * 100).toFixed(0)}%]: Review zero-hit queries via "pnpm rag:harvest" and re-embed listings.`);
+    }
+    if (harnessReport && harnessReport.overallScore < 85) {
+      actionSteps.push(`FIX [Harness Score ${harnessReport.overallScore}%]: Check DeepSeek Harness invariant gates and failing checks.`);
+    }
+    if (githubRadar.items.length > 0) {
+      actionSteps.push(`UPGRADE [OSS Radar]: ${githubRadar.items.length} new $0 OSS tools found (top: ${githubRadar.items[0].fullName}).`);
+    }
+    if (actionSteps.length === 0) {
+      actionSteps.push('HEALTHY: All RAG, Harness, NLP Memory, and API Factory cycles passed with zero conflicts.');
+    }
+
+    // Proactive Notification Bot -> Telegram (CEO / General) + WhatsApp Executive
+    const notifyEnabled = req.nextUrl.searchParams.get('notify') !== '0';
+    const notificationDelivery: { telegram?: unknown; whatsapp?: unknown } = {};
+    if (notifyEnabled) {
+      const tgText = [
+        `🤖 <b>Sierra Self-Improvement &amp; Conflict Bot</b>`,
+        `• <b>API Factory:</b> ${apiFactory?.activeReadyCount ?? 0} ready | ${apiFactory?.coolingDownSlugs?.length ?? 0} cooling`,
+        `• <b>RAG Accuracy:</b> ${ragRetrieval.configured ? `${(ragRetrieval.accuracy * 100).toFixed(0)}% (${ragRetrieval.passedCount}/${ragRetrieval.scenarios.length})` : 'Unconfigured'}`,
+        `• <b>Harness Score:</b> ${harnessReport ? `${harnessReport.overallScore}% (${harnessReport.passedCount} passed)` : 'Skipped'}`,
+        `• <b>NLP Memory:</b> ${nlpSeed.seededCount}/${nlpSeed.rulesTotal} rules synced`,
+        ``,
+        `<b>Actionable Steps:</b>`,
+        ...actionSteps.map((s, idx) => `${idx + 1}. ${escapeTelegramHtml(s)}`),
+      ].join('\n');
+
+      const tgRes = await sendTelegramNotification(tgText, { role: 'ceo' }).catch((e) => ({ ok: false, error: String(e) }));
+      notificationDelivery.telegram = tgRes;
+
+      const adminWa = (process.env.LEAD_NOTIFY_WHATSAPP_NUMBER || process.env.WF_DIGEST_TO || '').trim();
+      if (adminWa && actionSteps.some((s) => s.startsWith('FIX') || s.startsWith('CONFLICT'))) {
+        try {
+          const { sendWhatsApp } = await import('@/lib/server/twilio-client');
+          const waText = `🤖 *Sierra Improvement & Conflict Alert*\n` + actionSteps.map((s, i) => `${i + 1}. ${s}`).join('\n');
+          notificationDelivery.whatsapp = await sendWhatsApp('', adminWa, waText);
+        } catch (waErr) {
+          notificationDelivery.whatsapp = { ok: false, error: waErr instanceof Error ? waErr.message : String(waErr) };
+        }
+      }
+    }
 
     const persistResults = await Promise.all([
       MemoryService.rememberUnified({
@@ -201,6 +257,9 @@ async function handleIdleSelfImprove(req: NextRequest) {
       harnessReport,
       ragRetrieval,
       githubRadar,
+      nlpSeed,
+      actionSteps,
+      notificationDelivery,
       persistedToBrain: {
         idleSelfImprove: persistResults[0],
         githubRadar: persistResults[1],

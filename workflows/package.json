@@ -16,17 +16,18 @@
     "wf:09": "node 09-price-drop-broadcaster/run.js",
     "wf:10": "node 10-evening-kpi-digest/run.js",
     "wf:11": "node 11-inbound-lead-router/run.js",
-    "wf:12": "node 12-telegram-intake/run.js"
+    "wf:12": "node 12-telegram-intake/run.js",
+    "wf:pf-ad-push": "node 24-propertyfinder-ad-push/push.js"
   },
   "dependencies": {
     "@sendgrid/mail": "^8.1.0",
-    "axios": "^1.18.1",
-    "@supabase/supabase-js": "^2.45.0",
-    "dotenv": "^16.4.0",
-    "@google/genai": "^2.4.0"
+    "axios": "^1.22.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "dotenv": "^18.0.10",
+    "@google/genai": "^3.7.0"
   },
   "devDependencies": {
-    "eslint": "^8.57.0"
+    "eslint": "^10.16.0"
   },
   "overrides": {
     "uuid": "^11.1.1"

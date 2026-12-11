@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getOpenClawGatewayConfig } from '@/lib/server/openclaw';
 import { verifyAppCheck } from '@/lib/server/app-check';
+import { routeChatCompletion } from '@/lib/llm/agent-router';
 
 interface OpenClawRequestBody {
   stats: {
@@ -83,11 +84,6 @@ export async function POST(req: NextRequest) {
   try {
     const gateway = getOpenClawGatewayConfig();
 
-    if (!gateway.configured) {
-      console.warn('[OpenClaw] Missing OPENCLAW_TOKEN; returning fallback response.');
-      return NextResponse.json({ insights: null, error: 'OpenClaw token is not configured.' }, { status: 200 });
-    }
-
     const body = await req.json() as unknown;
     if (!isValidBody(body)) {
       return NextResponse.json({ insights: null, error: 'Invalid request payload.' }, { status: 400 });
@@ -118,37 +114,64 @@ Enforce these terminology standards:
  
 Generate 3–4 actionable insights based on this data. Highlight high-priority items with a Call to Action if appropriate.`;
 
-    const response = await fetch(`${gateway.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${gateway.token}`,
-      },
-      body: JSON.stringify({
-        model: 'gemini-2.5-flash-lite',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userMessage },
-        ],
-        temperature: 0.7,
-        max_tokens: 512,
-      }),
-      signal: AbortSignal.timeout(10000),
-    });
+    // Prefer external OpenClaw gateway when explicitly configured, otherwise route directly via API Factory
+    if (gateway.configured) {
+      try {
+        const response = await fetch(`${gateway.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${gateway.token}`,
+          },
+          body: JSON.stringify({
+            model: 'soul-auto',
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userMessage },
+            ],
+            temperature: 0.7,
+            max_tokens: 512,
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
 
-    if (!response.ok) {
-      const errText = await response.text();
-      console.warn('[OpenClaw] Gateway error:', response.status, errText);
-      return NextResponse.json({ insights: null, error: `Gateway ${response.status}` }, { status: 200 });
+        if (response.ok) {
+          const data = await response.json() as OpenClawGatewayResponse;
+          const content = typeof data.choices?.[0]?.message?.content === 'string'
+            ? data.choices[0].message.content
+            : '';
+          if (content) {
+            return NextResponse.json({ insights: coerceInsights(content), provider: 'openclaw-gateway' });
+          }
+        }
+      } catch (gwErr) {
+        console.warn('[OpenClaw] External gateway unavailable, falling back to API Factory:', (gwErr as Error).message);
+      }
     }
 
-    const data = await response.json() as OpenClawGatewayResponse;
-    const content = typeof data.choices?.[0]?.message?.content === 'string'
-      ? data.choices[0].message.content
-      : '';
-    const insights = coerceInsights(content);
+    const factoryRes = await routeChatCompletion({
+      agent: 'openclaw-insights',
+      task: 'executive-insights',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userMessage },
+      ],
+      temperature: 0.7,
+      maxTokens: 512,
+    });
 
-    return NextResponse.json({ insights });
+    if (!factoryRes.ok || !factoryRes.content) {
+      return NextResponse.json(
+        { insights: null, error: factoryRes.error || 'No API Factory provider is currently ready.' },
+        { status: 200 },
+      );
+    }
+
+    return NextResponse.json({
+      insights: coerceInsights(factoryRes.content),
+      provider: factoryRes.provider,
+      model: factoryRes.model,
+    });
   } catch (err: unknown) {
     const error = err as Error;
     console.warn('[OpenClaw] Fetch failed:', error.message);

@@ -137,5 +137,6 @@
   "markdown.validate.ignoredLinks": [
     "#license--maintainers",
     "#scheduling-topology"
-  ]
+],
+"python.terminal.useEnvFile": true
 }

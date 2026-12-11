@@ -9,7 +9,7 @@ REM Check if local OpenWA is listening on port 2785
 set GATEWAY_URL=http://127.0.0.1:2785
 curl -s --connect-timeout 2 http://127.0.0.1:2785/api/health >nul 2>&1
 if %ERRORLEVEL% EQU 0 (
-    echo [INFO] Detected LOCAL OpenWA running on http://127.0.0.1:2785 (Free Local Gateway)
+    echo [INFO] Detected LOCAL OpenWA running on http://127.0.0.1:2785 ^(Free Local Gateway^)
 ) else (
     echo [WARN] Local gateway not yet listening on http://127.0.0.1:2785 — start start-openwa-8lines.bat or start-sierra.bat first!
 )

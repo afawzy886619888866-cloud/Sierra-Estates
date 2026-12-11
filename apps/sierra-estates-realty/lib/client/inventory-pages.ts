@@ -12,11 +12,31 @@ export class InventoryTraversalError extends Error {
   constructor(public partial: InventoryProgress, public resume: () => Promise<InventoryProgress>) { super(partial.error || 'Inventory load incomplete'); }
 }
 interface Page { schemaVersion: number; source: string; units: InventoryUnit[]; generatedAt: string; nextCursor: string | null; traversalComplete: boolean; snapshotConsistent: false }
-export async function loadInventoryPages(query = '', options: { onProgress?: (progress: InventoryProgress) => void; signal?: AbortSignal; fetcher?: typeof fetch } = {}): Promise<InventoryProgress> {
+const INVENTORY_CLIENT_TTL_MS = 60 * 1000;
+const inventoryResultCache = new Map<string, { result: InventoryProgress; expiresAt: number }>();
+const inventoryLoadCache = new Map<string, Promise<InventoryProgress>>();
+
+export function clearInventoryPageCache(): void {
+  inventoryResultCache.clear();
+  inventoryLoadCache.clear();
+}
+
+export async function loadInventoryPages(query = '', options: { onProgress?: (progress: InventoryProgress) => void; signal?: AbortSignal; fetcher?: typeof fetch; forceRefresh?: boolean } = {}): Promise<InventoryProgress> {
   const params = new URLSearchParams(query.replace(/^\?/, ''));
   // Legacy widget limit is a display limit, NOT a server scan cap. Drain first,
   // sort/dedup globally, then display the documented subset.
   params.delete('limit'); params.delete('cursor'); params.set('pageSize', '50');
+  const cacheable = !options.fetcher;
+  const cacheKey = params.toString();
+  if (cacheable && !options.forceRefresh) {
+    const cached = inventoryResultCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      options.onProgress?.(cached.result);
+      return cached.result;
+    }
+    const inFlight = inventoryLoadCache.get(cacheKey);
+    if (inFlight) return inFlight;
+  }
   const seen = new Map<string, InventoryUnit>();
   const visited = new Set<string>();
   const seenIds = new Set<string>();
@@ -31,7 +51,7 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
       let page: Page | undefined;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const response = await (options.fetcher ?? fetch)(`/api/inventory/v2?${pageParams}`, { signal: options.signal, cache: 'no-store' });
+          const response = await (options.fetcher ?? fetch)(`/api/inventory/v2?${pageParams}`, { signal: options.signal });
           if (!response.ok) throw new Error(`Inventory page HTTP ${response.status}`);
           const text = await response.text();
           const expected = response.headers.get('X-Inventory-Body-Bytes');
@@ -66,13 +86,38 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
       // A filtered page can contain zero units but still have a next cursor.
     }
   };
-  return run();
+  const execute = async (): Promise<InventoryProgress> => {
+    const result = await run();
+    if (cacheable && result.complete) {
+      inventoryResultCache.set(cacheKey, {
+        result,
+        expiresAt: Date.now() + INVENTORY_CLIENT_TTL_MS,
+      });
+    }
+    return result;
+  };
+
+  if (cacheable) {
+    const promise = execute();
+    inventoryLoadCache.set(cacheKey, promise);
+    const clearInFlight = () => {
+      if (inventoryLoadCache.get(cacheKey) === promise) {
+        inventoryLoadCache.delete(cacheKey);
+      }
+    };
+    void promise.then(clearInFlight, clearInFlight);
+    return promise;
+  }
+  return execute();
 }
 /** Compatibility response for legacy widgets. Counts explicitly describe a
  * completed traversal; the caller's limit applies only after draining. */
 export async function fetchInventoryResponse(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = new URL(String(input), 'https://inventory.invalid');
   const limit = Number(url.searchParams.get('limit') || 0);
+  // Client-only flag (never sent to the server): also return slim comparables from the FULL drained set.
+  const wantComps = url.searchParams.get('comps') === '1';
+  url.searchParams.delete('comps');
   const data = await loadInventoryPages(url.search, { signal: init?.signal ?? undefined });
   const units = Number.isInteger(limit) && limit > 0 ? data.units.slice(0, limit) : data.units;
   const compoundCounts: Record<string, number> = {};
@@ -80,5 +125,6 @@ export async function fetchInventoryResponse(input: RequestInfo | URL, init?: Re
   const segments: Record<string, number> = {total: data.count, owners_rent:0,owners_buy:0,broker_rent:0,broker_buy:0,unknown:0};
   for (const u of data.units) { const key = u.compound || u.location || 'Unknown'; if (!u.hasPhoto) compoundSheetCounts[key] = (compoundSheetCounts[key] || 0) + 1; const segment = u.segment && u.segment in segments ? u.segment : 'unknown'; segments[segment]++; }
   for (const u of units) { const key = u.compound || u.location || 'Unknown'; compoundCounts[key] = (compoundCounts[key] || 0) + 1; }
-  return new Response(JSON.stringify({ ...data, units, count: units.length, compoundCounts, compoundSheetCounts, segments, observedUniqueTotal: data.count, subset: units.length < data.count }), { headers: { 'Content-Type': 'application/json' } });
+  const comps = wantComps ? data.units.map((u) => { const x = u as unknown as Record<string, unknown>; return { cmp: String(x.compound || x.location || ''), type: String(x.propertyType || x.type || ''), area: Number(x.area || 0), price: Number(x.price || x.price_egp || 0), mode: String(x.mode || 'sale') }; }).filter((c) => c.cmp && c.area > 0 && c.price > 0) : undefined;
+  return new Response(JSON.stringify({ ...data, ...(comps ? { comps } : {}), units, count: units.length, compoundCounts, compoundSheetCounts, segments, observedUniqueTotal: data.count, subset: units.length < data.count }), { headers: { 'Content-Type': 'application/json' } });
 }

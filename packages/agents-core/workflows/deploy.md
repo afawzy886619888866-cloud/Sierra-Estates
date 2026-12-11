@@ -1,5 +1,5 @@
 ---
-description: Code xong rồi? Đẩy lên Server/Vercel thôi.
+description: Code xong rồi? Đẩy lên Cloudflare Workers thôi.
 ---
 
 # /deploy - Production Release System
@@ -32,7 +32,7 @@ $ARGUMENTS
 **Agent**: `devops-engineer`
 **Mission**: Switch the traffic.
 
-- **Action**: Execute `vercel --prod`, `railway up`, or target platform command.
+- **Action**: Run `pnpm deploy:check` and `pnpm deploy:prod` for the existing Cloudflare Worker; production CI deploys only the tested `main` commit.
 - **Strategy**: Use Blue/Green or Canary if supported by the infrastructure.
 
 ## 🔴 PHASE 4: Health Audit & Verification
