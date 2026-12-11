@@ -98,7 +98,12 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('hzp-theme')||'light';document.documentElement.setAttribute('data-theme',t);if(!localStorage.getItem('hzp-theme')){localStorage.setItem('hzp-theme','light');}}catch(e){}})();`,
+            // The public site is light by design; every admin route is dark by
+            // design (command center + console both ship dark tokens). Without
+            // this branch the admin pages inherit the site's light attribute and
+            // the shared [data-theme="light"] tokens in admin-portal.css repaint
+            // the dark dashboards on white, where their text disappears.
+            __html: `(function(){try{var admin=location.pathname.indexOf('/admin')===0;var t=admin?'dark':(localStorage.getItem('hzp-theme')||'light');document.documentElement.setAttribute('data-theme',t);if(!admin&&!localStorage.getItem('hzp-theme')){localStorage.setItem('hzp-theme','light');}}catch(e){}})();`,
           }}
         />
       </head>

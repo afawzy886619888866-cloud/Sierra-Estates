@@ -380,6 +380,12 @@
   align-items: stretch;
 }
 
+.dg-row-pulse {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
 .dg-row2 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1140,39 +1146,44 @@
   text-align: start;
 }
 
-/* Light, map-room surface with blue instrumentation and quiet gold accents. */
+/* Dark cockpit. Tokens mirror the console's dark palette in admin-portal.css
+   ([data-theme="dark"]: navy surfaces #05080E / #080D16 / #0D1422 / #121C2E,
+   gold #D4AF37, ink #F5F3EC) so the command center and the console read as one
+   product instead of two. The previous block here was a light "map-room"
+   override that made this page the only light admin surface. */
 .dg-root {
-  --dg-bg: #f3f9fd;
-  --dg-side: #edf6fb;
-  --dg-card: #ffffff;
-  --dg-card-2: #fbfdff;
-  --dg-cyan: #168bbb;
-  --dg-blue: #287fb2;
-  --dg-gold: #9b762c;
-  --dg-tx: #12324a;
-  --dg-tx-m: #526b7e;
-  --dg-tx-s: #718697;
-  --dg-line: rgba(47, 126, 160, 0.16);
-  --dg-glow: 0 8px 24px rgba(18, 50, 74, 0.06);
+  --dg-bg: #05080E;
+  --dg-side: #080D16;
+  --dg-card: #0D1422;
+  --dg-card-2: #121C2E;
+  --dg-cyan: #78C5E5;
+  --dg-blue: #287FB2;
+  --dg-gold: #D4AF37;
+  --dg-tx: #F5F3EC;
+  --dg-tx-m: rgba(245, 243, 236, 0.74);
+  --dg-tx-s: rgba(245, 243, 236, 0.40);
+  --dg-line: rgba(212, 175, 55, 0.14);
+  --dg-glow: 0 20px 48px -10px rgba(0, 0, 0, 0.85), 0 0 20px rgba(212, 175, 55, 0.06);
   background:
-    radial-gradient(1100px 500px at 85% -10%, rgba(30, 144, 255, 0.07), transparent 60%),
-    radial-gradient(700px 400px at -10% 110%, rgba(0, 150, 200, 0.05), transparent 60%),
+    radial-gradient(1200px 700px at 85% -5%, rgba(212, 175, 55, 0.07), transparent 60%),
+    radial-gradient(1000px 600px at -5% 105%, rgba(30, 136, 217, 0.05), transparent 55%),
     var(--dg-bg);
   color: var(--dg-tx);
   font-family: var(--font-jakarta, 'Plus Jakarta Sans'), 'Inter', 'Cairo', system-ui, sans-serif;
 }
 
 .dg-side {
-  background: linear-gradient(180deg, #ffffff 0%, #f5fbfe 60%, #edf6fb 100%);
-  box-shadow: 4px 0 20px rgba(18, 50, 74, 0.04);
+  background: linear-gradient(180deg, #0D1422 0%, #080D16 60%, #05080E 100%);
+  border-inline-end: 1px solid var(--dg-line);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.55);
 }
 
 .dg-brand-ring,
 .dg-quick-icon,
 .dg-contact-avatar {
-  background: radial-gradient(circle at 35% 30%, #ffffff, #e6f4fb 78%);
-  border-color: rgba(22, 139, 187, 0.35);
-  box-shadow: 0 4px 14px rgba(18, 50, 74, 0.08);
+  background: radial-gradient(circle at 35% 30%, #121C2E, #0A1220 78%);
+  border-color: rgba(212, 175, 55, 0.32);
+  box-shadow: inset 1px 1px 2px rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.55);
 }
 
 .dg-brand-name,
@@ -1188,37 +1199,75 @@
 }
 
 .dg-nav-item { color: var(--dg-tx-m); }
-.dg-nav-item:hover { background: #e8f5fb; color: var(--dg-tx); }
+.dg-nav-item:hover { background: rgba(255, 255, 255, 0.05); color: var(--dg-tx); }
 .dg-nav-item.active {
-  background: linear-gradient(90deg, rgba(22, 139, 187, 0.13), rgba(22, 139, 187, 0.03) 75%);
-  border-inline-start-color: var(--dg-cyan);
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.03) 75%);
+  border-inline-start-color: var(--dg-gold);
   color: var(--dg-tx);
 }
 
 .dg-status-pill,
 .dg-lang-btn {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.045);
   border-color: var(--dg-line);
   color: var(--dg-tx-m);
-  box-shadow: 0 5px 16px rgba(18, 50, 74, 0.05);
+  box-shadow: none;
 }
 
 .dg-lang-btn:hover { color: var(--dg-tx); }
-.dg-lang-btn.active { color: var(--dg-gold); border-color: rgba(155, 118, 44, 0.4); box-shadow: none; }
-.dg-card { background: linear-gradient(180deg, var(--dg-card-2), var(--dg-card) 60%); box-shadow: var(--dg-glow); }
-.dg-info-img { background: #e8f4fa; }
-.dg-quick-icon svg,.dg-card-h svg,.dg-temp svg { filter: none; }
-.dg-bar { background: #e6f0f6; }
-.dg-drive,.dg-batt-shell { background: rgba(255, 255, 255, 0.76); }
-.dg-drive-icon { background: #e8f4fa; }
-.dg-contact-btn {
-  background: linear-gradient(115deg, #ad2d3e, #9b6b10);
-  color: #ffffff;
-  box-shadow: 0 7px 18px rgba(144, 48, 54, 0.2);
+.dg-lang-btn.active { color: var(--dg-gold); border-color: rgba(212, 175, 55, 0.42); box-shadow: none; }
+.dg-card {
+  background: linear-gradient(155deg, rgba(16, 25, 40, 0.92) 0%, rgba(9, 14, 24, 0.96) 65%, #05080E 100%);
+  border: 1px solid var(--dg-line);
+  box-shadow: var(--dg-glow);
 }
-.dg-contact-btn:hover { box-shadow: 0 10px 22px rgba(144, 48, 54, 0.24); }
-.dg-skel-block { background: linear-gradient(100deg, #ffffff 40%, #e8f4fa 50%, #ffffff 60%); }
-.dg-root :where(a,button):focus-visible { outline: 3px solid #168bbb; outline-offset: 3px; }
+.dg-info-img { background: #0A1220; }
+.dg-quick-icon svg,.dg-card-h svg,.dg-temp svg { filter: none; }
+.dg-bar { background: rgba(255, 255, 255, 0.07); }
+.dg-drive,.dg-batt-shell { background: rgba(255, 255, 255, 0.04); }
+.dg-drive-icon { background: #0A1220; }
+.dg-contact-btn {
+  background: linear-gradient(115deg, #A87A12, #D4AF37);
+  color: #08111F;
+  box-shadow: 0 7px 18px rgba(0, 0, 0, 0.5);
+}
+.dg-contact-btn:hover { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6); }
+.dg-skel-block { background: linear-gradient(100deg, rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 60%); }
+.dg-root :where(a,button):focus-visible { outline: 3px solid #D4AF37; outline-offset: 3px; }
+
+/* Containment for the portfolio-information card. `.dg-info-body` is a
+   `1fr auto` grid whose status column declares a 190px minimum; at desktop the
+   card is narrower than that, and with nothing clipping the card the status
+   block (logo, pulse ring, "ALL SYSTEMS OPERATIONAL", its sub-line) escaped its
+   card and floated over the KPI gauges as ghost text. Fix at the container so a
+   future layout change cannot let any child escape: the card clips, the body's
+   columns may shrink below their content, and the status column wraps instead
+   of forcing width. */
+.dg-row1 > .dg-info-card {
+  min-width: 0;
+  overflow: hidden;
+}
+.dg-info-body {
+  /* One column, always. The card is ~370px wide at a 1280 desktop (242px
+     sidebar, 1.85fr of a five-column row), so a second 190px status column
+     never fits: with the two-column grid the key/value rows ran underneath the
+     status block. Stacking is what the 860px breakpoint already did; do it at
+     every width so the layout cannot depend on how wide the row happens to be. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.dg-info-main {
+  min-width: 0;
+}
+.dg-info-status {
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+  border-inline-start: none;
+  border-top: 1px dashed var(--dg-line);
+  padding-top: 14px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .dg-status-bar i,
@@ -1226,4 +1275,18 @@
   .dg-skel-block { animation: none; }
   .dg-bar i,
   .dg-batt-fill { transition: none; }
+}
+
+/* ── narrow screens: stack the portfolio card instead of clipping it ──────── */
+@media (max-width: 860px) {
+  .dg-info-body { grid-template-columns: minmax(0, 1fr); }
+  .dg-info-visual { flex-direction: column; align-items: stretch; }
+  .dg-info-img { align-self: center; }
+  .dg-kv { grid-template-columns: minmax(0, 1fr); }
+  .dg-kv-v { overflow-wrap: anywhere; }
+  .dg-card,
+  .dg-info-card { min-width: 0; }
+  .dg-row1 > *,
+  .dg-row2 > *,
+  .dg-row3 > * { min-width: 0; }
 }

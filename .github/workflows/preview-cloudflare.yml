@@ -14,6 +14,7 @@ on:
   push:
     branches:
       - 'feat/atlas-map-page'
+      - 'feat/inventory-pipeline'
 
 permissions:
   contents: read
@@ -56,8 +57,17 @@ jobs:
           LEGACY_PUB: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           set -euo pipefail
+          # A URL must be a real project host. The repo's NEXT_PUBLIC_SUPABASE_URL is
+          # literally https://YOUR_PROJECT.supabase.co (32 chars), and the earlier
+          # version of this check accepted it: Next inlined the placeholder, the
+          # browser called a host that does not resolve, and /admin/login died with
+          # "Failed to fetch". This is the rule the production deploy already applies.
           valid_url() {
-            case "${1:-}" in https://*.supabase.co) return 0 ;; *) return 1 ;; esac
+            local v="${1:-}"
+            case "$v" in https://*.supabase.co) ;; *) return 1 ;; esac
+            [ "${v#https://YOUR_PROJECT}" = "$v" ] || return 1
+            case "$v" in *[A-Z]*) return 1 ;; esac
+            return 0
           }
           valid_key() {
             local v="${1:-}"
@@ -65,24 +75,43 @@ jobs:
             case "$v" in *YOUR*|*your*|*PLACEHOLDER*|*placeholder*) return 1 ;; esac
             return 0
           }
-          URL_V=""
-          if valid_url "${NP_URL:-}"; then URL_V="${NP_URL}"; elif valid_url "${LEGACY_URL:-}"; then URL_V="${LEGACY_URL}"; fi
-          KEY_V=""
-          KEY_NAME=""
+          URLS=()
+          if valid_url "${NP_URL:-}"; then URLS+=("primary:${NP_URL}"); fi
+          if valid_url "${LEGACY_URL:-}"; then URLS+=("legacy:${LEGACY_URL}"); fi
+          KEYS=()
           for pair in \
-            "NEXT_PUBLIC_SUPABASE_ANON_KEY:${NP_ANON:-}" \
             "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:${NP_PUB:-}" \
-            "SUPABASE_ANON_KEY:${LEGACY_ANON:-}" \
-            "SUPABASE_PUBLISHABLE_KEY:${LEGACY_PUB:-}"; do
-            name="${pair%%:*}"
-            val="${pair#*:}"
-            if [ -z "${KEY_V}" ] && valid_key "${val}"; then KEY_V="${val}"; KEY_NAME="${name}"; fi
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY:${NP_ANON:-}" \
+            "SUPABASE_PUBLISHABLE_KEY:${LEGACY_PUB:-}" \
+            "SUPABASE_ANON_KEY:${LEGACY_ANON:-}"; do
+            name="${pair%%:*}"; val="${pair#*:}"
+            if valid_key "${val}"; then KEYS+=("${name}:${val}"); fi
           done
-          if [ -z "${URL_V}" ] || [ -z "${KEY_V}" ]; then
-            echo "::error::No usable public Supabase config among the repo secrets: need a https://<ref>.supabase.co URL and a key of at least 40 characters without placeholder markers."
+          if [ "${#URLS[@]}" -eq 0 ] || [ "${#KEYS[@]}" -eq 0 ]; then
+            echo "::error::No usable public Supabase config: need a real https://<ref>.supabase.co URL (not the YOUR_PROJECT placeholder) and a >=40-char key."
             exit 1
           fi
-          echo "Preview public Supabase: url_length=${#URL_V}, key_from=${KEY_NAME}, key_length=${#KEY_V}"
+          # The URL and the key must belong to the same project, and stale secrets are
+          # real: probe every pair and keep the first that the project actually answers.
+          URL_V=""; KEY_V=""; KEY_NAME=""; SET=""
+          for u in "${URLS[@]}"; do
+            sname="${u%%:*}"; uval="${u#*:}"
+            for k in "${KEYS[@]}"; do
+              kname="${k%%:*}"; kval="${k#*:}"
+              # /auth/v1/settings is the surface the login page actually calls, and it
+              # answers 200 for a valid publishable key. (PostgREST's /rest/v1/ root
+              # returns 401 for sb_publishable_ keys even when the key is good, so it
+              # is not a usable probe here.)
+              code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "${uval}/auth/v1/settings" -H "apikey: ${kval}" || echo 000)
+              echo "probe set=${sname} key=${kname} host=${uval#https://} http=${code}"
+              if [ "${code}" = "200" ]; then URL_V="${uval}"; KEY_V="${kval}"; KEY_NAME="${kname}"; SET="${sname}"; break 2; fi
+            done
+          done
+          if [ -z "${URL_V}" ] || [ -z "${KEY_V}" ]; then
+            echo "::error::No Supabase URL/key pair answered 200. Refusing to build a preview that cannot reach Supabase."
+            exit 1
+          fi
+          echo "Preview public Supabase: set=${SET} host=${URL_V#https://} key_from=${KEY_NAME} key_length=${#KEY_V}"
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=${URL_V}"
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${KEY_V}"
@@ -105,6 +134,18 @@ jobs:
           pnpm exec next build --webpack
           npx opennextjs-cloudflare build --skipNextBuild --minify
           find .open-next -name '*.map' -delete
+
+      # The resolver cannot see what Next inlines, so fail here rather than upload a
+      # preview whose auth calls a host that does not exist.
+      - name: Guard - no placeholder Supabase host in the build output
+        working-directory: apps/sierra-estates-realty
+        run: |
+          set -euo pipefail
+          if grep -rl 'YOUR_PROJECT' .open-next .next 2>/dev/null | head -1 | grep -q .; then
+            echo "::error::The build inlined the YOUR_PROJECT placeholder; the preview cannot reach Supabase."
+            exit 1
+          fi
+          echo "Build output carries no placeholder Supabase host."
 
       - name: Upload preview version (no traffic change)
         id: upload

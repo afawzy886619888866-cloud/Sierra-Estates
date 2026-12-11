@@ -2181,7 +2181,11 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
   // A section route seeds the tab; the ?tab= deep link and role guard below
   // still apply, so an unpermitted section falls back to the role landing tab.
   const [tab,setTab]=useState(initialTab || 'overview');
-  const [theme,setTheme]=useState(()=>(typeof window!=='undefined'&&localStorage.getItem('admin_theme'))||'light');
+  // The console is dark-only: every console surface is designed dark, while the
+  // shared [data-theme="light"] tokens in admin-portal.css belong to the command
+  // center. Pinning the theme stops a stored admin_theme=light from rendering
+  // unreadable console text on a near-white background.
+  const theme = 'dark';
   const [langKey,setLangKey]=useState(()=>(typeof window!=='undefined'&&localStorage.getItem('admin_lang'))||'en');
   const [collapsed,setCollapsed]=useState(false);
   const [mobileOpen,setMobileOpen]=useState(false);
@@ -2246,7 +2250,6 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
     document.documentElement.setAttribute('data-theme',theme);
     document.documentElement.setAttribute('dir',isAr?'rtl':'ltr');
     document.body.style.fontFamily=isAr?"'Cairo','Inter',sans-serif":"'Inter',sans-serif";
-    localStorage.setItem('admin_theme',theme);
     localStorage.setItem('admin_lang',langKey);
   },[theme,langKey,isAr]);
 
@@ -2341,13 +2344,6 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
         category: isAr ? 'النظام' : 'System',
         icon: '🌐',
         action: () => setLangKey((l) => (l === 'en' ? 'ar' : 'en')),
-      },
-      {
-        id: 'act-theme',
-        title: isAr ? 'تبديل المظهر (فاتح / داكن)' : 'Toggle Theme (Dark / Light)',
-        category: isAr ? 'النظام' : 'System',
-        icon: theme === 'dark' ? '☀️' : '🌙',
-        action: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
       },
       {
         id: 'act-livesite',
@@ -3113,9 +3109,6 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
 
             <button className="topbar-pill" onClick={()=>setLangKey(l=>l==='en'?'ar':'en')} title="Toggle Language / تبديل اللغة" aria-label="Toggle Language / تبديل اللغة">
               {isAr?'EN':'ع'}
-            </button>
-            <button className="topbar-pill" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')} title={theme==='dark'?'Switch to Light Mode':'Switch to Dark Mode'} aria-label={theme==='dark'?'Switch to Light Mode':'Switch to Dark Mode'}>
-              {theme==='dark'?<Ic.Sun/>:<Ic.Moon/>}
             </button>
             <a href="/" target="_blank" rel="noopener noreferrer" className="topbar-pill" style={{textDecoration:'none'}} title={isAr ? 'فتح بوابة العملاء المباشرة' : 'Open Live Public Client Portal'}>↗ {T('livesite')}</a>
             <div className="topbar-pill on" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>

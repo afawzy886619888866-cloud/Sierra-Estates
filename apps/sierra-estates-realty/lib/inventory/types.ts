@@ -55,6 +55,8 @@ export interface InventoryUnit {
   segment?: 'owners_rent' | 'owners_buy' | 'broker_rent' | 'broker_buy' | 'unknown' | string;
   segmentLabel?: string;
   party?: 'Owner' | 'Broker' | 'Unknown';
+  /** Display priority tier: 1 owners-available, 2 premium brokers, 3 rest, 4 unavailable. */
+  tier?: 1 | 2 | 3 | 4;
   aiScore?: number;
   tag?: string | null;
   agent?: string;

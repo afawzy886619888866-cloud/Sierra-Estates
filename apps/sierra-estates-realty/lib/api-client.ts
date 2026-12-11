@@ -34,6 +34,8 @@ export const api = {
   async submitInquiry(payload: {
     mode: string; name: string; phone: string; email?: string;
     zone?: string; type?: string; budget?: string; notes?: string;
+    /** Unit the visitor was viewing, when the form sits on a listing page. */
+    listingId?: string;
   }): Promise<{ id: string }> {
     return json<{ id: string }>(await fetch("/api/inquiries", {
       method: "POST",
