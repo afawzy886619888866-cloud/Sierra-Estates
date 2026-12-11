@@ -7,20 +7,20 @@
   "types": "src/index.ts",
   "private": true,
   "dependencies": {
-    "@google/genai": "^3.7.0",
+    "@google/genai": "^3.8.0",
     "@sierra-estates/agents-core": "workspace:*",
     "@sierra-estates/db": "workspace:*",
     "@sierra-estates/obsidian": "workspace:*",
-    "server-only": "^0.0.1",
-    "pino": "^10.4",
+    "pino": "^10.4.0",
     "react": "19.3.1",
+    "server-only": "^0.0.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26",
-    "@types/react": "^19",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "typescript": "catalog:"
   },
   "scripts": {
     "lint": "eslint .",
