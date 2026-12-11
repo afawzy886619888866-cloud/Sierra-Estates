@@ -14,13 +14,13 @@
 [data-theme="light"] .se-site:has(#interactive-map) h2{font-weight:600;letter-spacing:-.01em}
 
 /* Nav */
-[data-theme="light"] .se-site:has(#interactive-map) .nav{background:rgba(255,255,255,.94)!important;border-bottom:1px solid #dce1ea;backdrop-filter:blur(10px)}
-[data-theme="light"] .se-site:has(#interactive-map) .nav-control-pill{background:#e9f2f9!important;color:#0f2747!important;border:1px solid #dce1ea!important}
-[data-theme="light"] .se-site:has(#interactive-map) .nav-control-pill .pill-text{color:#0f2747!important}
+[data-theme="light"] .se-site:has(#interactive-map) .nav{background:radial-gradient(650px 110px at 78% -10%,rgba(99,154,202,.28),transparent 62%),linear-gradient(135deg,#183650 0%,#10293f 58%,#091b30 100%)!important;border-bottom:1px solid rgba(180,210,236,.18)!important;backdrop-filter:blur(18px) saturate(1.18)}
+[data-theme="light"] .se-site:has(#interactive-map) .nav-control-pill{background:rgba(255,255,255,.08)!important;color:#fff!important;border:1px solid rgba(255,255,255,.16)!important}
+[data-theme="light"] .se-site:has(#interactive-map) .nav-control-pill .pill-text{color:#fff!important}
 [data-theme="light"] .se-site:has(#interactive-map) .nav-control-pill .pill-badge{background:#efe8d3!important;color:#8c5a2f!important}
 [data-theme="light"] .se-site:has(#interactive-map) .nav-control-pill:hover{border-color:#c68b58!important}
-[data-theme="light"] .se-site:has(#interactive-map) a.add-listing-btn{background:#fff!important;color:#8c5a2f!important;border:1px solid #c68b58!important}
-[data-theme="light"] .se-site:has(#interactive-map) a.req-now-btn{background:#c68b58!important;color:#0f2747!important}
+[data-theme="light"] .se-site:has(#interactive-map) a.add-listing-btn{background:rgba(255,255,255,.09)!important;color:#fff!important;border:1px solid rgba(255,255,255,.17)!important}
+[data-theme="light"] .se-site:has(#interactive-map) a.req-now-btn{background:linear-gradient(180deg,#d29a68,#c68b58)!important;color:#0f2747!important;border:1px solid rgba(240,211,175,.48)!important}
 
 /* Hero: video behind, copy over it, parallax on scroll (var --hero-py set by HomeHero) */
 [data-theme="light"] .se-site:has(#interactive-map) .hero{min-height:clamp(600px,82vh,780px);padding:96px 0 140px;background:#0f2747}
@@ -93,14 +93,14 @@
 /* Nav links readable on the dark blue bar */
 [data-theme="light"] .se-site:has(#interactive-map) .nav .menu a,
 [data-theme="light"] .se-site:has(#interactive-map) .nav .nav-link-btn,
-[data-theme="light"] .se-site:has(#interactive-map) .nav .brand,
-[data-theme="light"] .se-site:has(#interactive-map) .nav .brand *{color:#0f2747}
+[data-theme="light"] .se-site:has(#interactive-map) .nav .brand b{color:#fff!important}
 [data-theme="light"] .se-site:has(#interactive-map) .nav .menu a:hover,
-[data-theme="light"] .se-site:has(#interactive-map) .nav .menu a.active{color:#b27a4b;background:rgba(209,194,146,.22)}
+[data-theme="light"] .se-site:has(#interactive-map) .nav .menu a.active{color:#fff!important;background:rgba(255,255,255,.1)!important}
 [data-theme="light"] .se-site:has(#interactive-map) .nav .brand small,
-[data-theme="light"] .se-site:has(#interactive-map) .nav .brand .sub{color:#5c6b7f}
-[data-theme="light"] .se-site:has(#interactive-map) .nav :where(a,span,b,small,button,svg):not(.req-now-btn):not(.pill-badge):not(.add-listing-btn){color:#0f2747}
-[data-theme="light"] .se-site:has(#interactive-map) .nav .req-now-btn{color:#0f2747}
+[data-theme="light"] .se-site:has(#interactive-map) .nav .brand .sub{color:#d7b58a!important}
+[data-theme="light"] .se-site:has(#interactive-map) .nav :where(a,span,b,small,button,svg):not(.req-now-btn):not(.pill-badge):not(.add-listing-btn){color:#fff!important}
+[data-theme="light"] .se-site:has(#interactive-map) .nav .req-now-btn,
+[data-theme="light"] .se-site:has(#interactive-map) .nav .req-now-btn *{color:#0f2747!important}
 
 @keyframes hz-fade-in{from{opacity:0}to{opacity:1}}
 [data-theme="light"] .se-site:has(#interactive-map) .hero .hero-video{display:none}
