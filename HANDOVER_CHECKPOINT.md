@@ -3,7 +3,17 @@
 
 > `H:\Sierra Estates` (the Windows workspace) is NOT readable from this Linux sandbox. Everything below was executed against the GitHub repo, which is the source of truth that CI deploys. Any unpushed local-only files on `H:\` were never visible to this run.
 
-## ✅ DONE (this session — 2026-12-10, finish & merge-all)
+## ✅ DONE (this session — 2026-12-11 resume, updated after owner activity)
+
+**Verified arrival state:** `origin/main` = `9c09e26` (unchanged since the 12-10 session — phase-3 merge `71cda83` + handover `7f29c5f` + the cron TS fix `9c09e26`). Main CI re-confirmed 10/10 green (deploy, smoke, build, CodeQL, CI gate). Owner-side cleanup continues: `feat/admin-client-requests` branch deleted since last session.
+
+**PR #224 (`feat/home-vision-hero-arabic-type`) audited → then MERGED BY THE OWNER as `85f32a5`.** Audited while still draft (per its own "preview only" note, the agent refused to merge past the owner gate and posted the audit as PR comment id 7606993713 instead): CI 4/4 green on head `497acdc`; trial merge into `9c09e26` conflict-free; cron TS fixes carried by the branch (rebased post-fix, no reversion risk); net change vs main exactly the 9 hero/typography files + self-hosted fonts (+386/−118); local gates on the merged tree green (frozen install, jest 226/2189, tsc-adaptive exit 0). The owner then marked it ready, rebased (`eb74a22`), and merged.
+
+**PR #226 (monorepo-consolidation) also MERGED BY THE OWNER as `c2d1aeb`** — adds `tools/sierra-estate-scripts/` copies of the two `.gs` scripts (+924 lines; the MasterInventory copy byte-identical to main's `scripts/` version, the Engine copy is the v4.0 archive variant). Agent had previously flagged this branch as PR #191 merge artifacts; the owner chose to merge anyway for archival completeness — harmless: additive files only, nothing imports them.
+
+**Final state this session: `origin/main` = `c2d1aeb`, 13/13 CI checks green** — production OpenNext deploy + production smoke + app build + CI gate + CodeQL all success. No open PRs remain. All mergeable work is merged.
+
+## ✅ DONE (2026-12-10 — finish & merge-all)
 
 **Full branch/PR audit → the only real unmerged work was `feat/phase3-owner-verification-hunter-status` (11 commits: ClientMatchVerification owner-verification loop, migration 062 `20261205_062_client_match_owner_verification.sql`, bilingual HunterStatusView admin panel, daily-cron wiring, `engines/hunter/core/{availability,broker_filter,stealth_browser}.py`, `engines/tests/test_phase3_wiring.py`).** Trial merge was conflict-free (`git merge-tree`), executed locally on canonical main `4be9896` as merge `71cda83`, then fully validated BEFORE pushing:
 
@@ -21,7 +31,7 @@
 - `easy-listing` (`fb02425`): 2 housekeeping commits (media-route removal, lockfile fix) — superseded; app deliberately retired during consolidation.
 
 ## ▶️ Continuation prompt (current — supersedes the ones below)
-> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. Phase-3 owner-verification work is MERGED to main (merge `71cda83`) — migration 062 joins 061 in the to-apply list. The blocking owner steps are unchanged: REDEPLOY the Apps Script webapp with v7.1, apply migrations 061 + 062, then run the app-PC engine dry-runs (now including `pytest engines/tests/test_phase3_wiring.py`). The only open PR (#198, machine-generated reconcile into a stale branch) is safe to close. Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
+> Continue the Sierra Estates task from `HANDOVER_CHECKPOINT.md`. Main = `c2d1aeb`, 13/13 CI green (deploy + smoke included), NO open PRs — everything mergeable is merged (phase-3 `71cda83`, hero/Arabic-type #224 `85f32a5`, consolidation archive #226 `c2d1aeb`). The blocking owner steps are unchanged: REDEPLOY the Apps Script webapp with v7.1, apply migrations 061 + 062 to production, then run the app-PC engine dry-runs (`pytest engines/tests/`, including `test_phase3_wiring.py`), and rotate the GitHub token (it has now appeared in plaintext across five sessions). Keep the READ-ONLY-first convention (dry-run default; writes only via --apply or auth-guarded admin routes).
 
 ## ✅ DONE (2026-12-06 — post-merge verification)
 
