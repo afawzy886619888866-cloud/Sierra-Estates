@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'vitest';
 import { sanitizeAdminRedirect } from '../lib/utils/admin-redirect';
 
 describe('sanitizeAdminRedirect', () => {
