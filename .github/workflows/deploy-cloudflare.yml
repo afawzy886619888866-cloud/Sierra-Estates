@@ -86,6 +86,20 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = "workflow_run" ]; then
             echo "deploy_sha=${CI_HEAD_SHA}" >> "$GITHUB_OUTPUT"
+            # The CI run that fired this event may be for an older commit than the
+            # current head of main. The deployment record GitHub creates for this
+            # run carries ${github.sha} (the head at trigger time), not the SHA we
+            # actually check out, so deploying an older commit writes a false
+            # "this commit is deployed" record and every later run for the newer
+            # commit then skips. On 2026-12-12 that shipped 8a65a5d9 while main
+            # was at ceb5446d and marked ceb5446d deployed: production ran code
+            # that did not include the commit it claimed to. Only deploy when the
+            # tested SHA is the current head; a later CI run covers the newer one.
+            if [ -n "${CI_HEAD_SHA}" ] && [ "${CI_HEAD_SHA}" != "${DEPLOY_SHA}" ]; then
+              echo "::notice::CI finished for ${CI_HEAD_SHA}, but main is at ${DEPLOY_SHA}. Skipping this deploy so the newer commit is the one that ships; its own CI run will trigger the deploy."
+              echo "proceed=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             if [ "$CI_CONCLUSION" = "success" ] && \
                [ "$CI_HEAD_BRANCH" = "main" ] && \
                [ "$CI_HEAD_REPOSITORY" = "${{ github.repository }}" ]; then
