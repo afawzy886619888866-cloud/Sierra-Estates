@@ -20,6 +20,7 @@
   --mp-ink-3: #7b8794;
   --mp-fabric: #16233a;
   --mp-parcel: #22314a;
+  --mp-parcel-edge: rgba(255, 255, 255, 0.07);
   --mp-parcel-empty: #172437;
   --mp-parcel-active: #2d4160;
   --mp-parcel-selected: #35507a;
@@ -54,8 +55,9 @@
   --mp-ink: #eef4ff;
   --mp-ink-2: #9fb3c8;
   --mp-ink-3: #6b8299;
-  --mp-fabric: #101c30;
-  --mp-parcel: #1d3153;
+  --mp-fabric: #05090f;
+  --mp-parcel: #101c2e;
+  --mp-parcel-edge: rgba(140, 180, 220, 0.10);
   --mp-parcel-empty: #16233a;
   --mp-parcel-active: #1f3454;
   --mp-parcel-selected: #27436c;
@@ -161,6 +163,18 @@
   stroke-width: 1.2;
   transition: fill 140ms ease;
   cursor: pointer;
+}
+
+.mp-parcel {
+  fill: var(--mp-parcel);
+  stroke: var(--mp-parcel-edge);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  transition: fill 140ms ease;
+}
+
+.mp-root--dark .mp-parcel {
+  stroke-width: 0.8;
 }
 
 .mp-shape--empty {
@@ -445,12 +459,12 @@
 /* ---------- traced sheet ---------- */
 
 .mp-mass {
-  fill: var(--mp-parcel);
+  fill: var(--mp-fabric);
   stroke: none;
 }
 
 .mp-root--dark .mp-mass {
-  fill: #1b2e4c;
+  fill: #070c16;
 }
 
 .mp-axis-label {
