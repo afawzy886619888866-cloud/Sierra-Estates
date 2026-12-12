@@ -28,6 +28,12 @@ on:
           - sync-leads
           - whatsapp-dispatch
           - apply-migrations
+          # The schedules run these; the manual list did not, so an operator
+          # could not re-run a failed job by hand without the CRON_SECRET.
+          - llm-catalog-refresh
+          - memory-consolidation
+          - price-index
+          - client-matches
       force:
         description: Bypass the dedupe guard (?force=1)
         required: false
