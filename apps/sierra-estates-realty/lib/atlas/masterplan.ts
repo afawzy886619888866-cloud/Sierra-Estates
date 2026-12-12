@@ -115,7 +115,7 @@ export interface MasterplanModel {
 
 const VIEW_W = 1600;
 const VIEW_H = 900;
-const PAD = 46;
+const PAD = 92;
 
 const norm = (s: string) =>
   String(s || '')
@@ -448,15 +448,13 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
   const kx = Math.cos((midLat * Math.PI) / 180);
   const spanX = (bounds.maxLng - bounds.minLng) * kx;
   const spanY = bounds.maxLat - bounds.minLat;
-  // Fill the frame and let the outer edge crop: the design runs the city off
-  // the sheet rather than floating it in cream.
-  const ZOOM = 1.55;
-  const scale = Math.max((VIEW_W - PAD * 2) / spanX, (VIEW_H - PAD * 2) / spanY) * ZOOM;
-  // Centre on the stock, not on the bounding box: the inventory is dense in the
-  // west and thins out east, so the box centre leaves empty paper top-right.
-  const weight = raw.reduce((sum, r) => sum + Math.max(r.units, 1), 0);
-  const cLat = raw.reduce((sum, r) => sum + (r.shape.reduce((a, p) => a + p.lat, 0) / r.shape.length) * Math.max(r.units, 1), 0) / weight;
-  const cLng = raw.reduce((sum, r) => sum + (r.shape.reduce((a, p) => a + p.lng, 0) / r.shape.length) * Math.max(r.units, 1), 0) / weight;
+  // The reference sheet holds the whole plan inside the frame, with the
+  // surrounding cities named on the margin. So the fit is contain, not cover:
+  // the entire inventory has to be visible, nothing runs off the edge.
+  const scale = Math.min((VIEW_W - PAD * 2) / spanX, (VIEW_H - PAD * 2) / spanY);
+  // Centre on the bounding box so the frame is symmetric like the reference.
+  const cLat = (bounds.minLat + bounds.maxLat) / 2;
+  const cLng = (bounds.minLng + bounds.maxLng) / 2;
   const offsetX = VIEW_W / 2 - (cLng - bounds.minLng) * kx * scale;
   const offsetY = VIEW_H / 2 - (bounds.maxLat - cLat) * scale;
   const project = (lat: number, lng: number): Point => ({
@@ -534,8 +532,14 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
   // drawn to scale, so a compound whose own shape is 40px wide cannot carry
   // three lines of type without spilling over its neighbours. Those stay
   // unlabelled on the sheet and are read from the panel on hover instead.
+  const aucPin = NEW_CAIRO_LANDMARKS.find((l) => l.id === 'auc');
+  const aucPoint = aucPin ? project(aucPin.coords[0], aucPin.coords[1]) : null;
+
   const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
   const labels: MasterplanLabel[] = [];
+  // The reference sets its names as free-standing type over the fabric, not
+  // clipped to the parcel outline, so a label may be wider than its compound.
+  // Only label-on-label collisions are avoided.
   const candidates = regions
     .filter((r) => r.units > 0)
     .map((r) => {
@@ -545,22 +549,31 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
       const h = Math.max(...ys) - Math.min(...ys);
       return { region: r, w, h };
     })
-    .filter(({ w, h }) => w >= 62 && h >= 44)
     .sort((a, b) => b.region.units - a.region.units);
 
   for (const { region, w, h } of candidates) {
-    if (labels.length >= 16) break;
+    if (labels.length >= 26) break;
     const compact = w < 104 || h < 62;
-    const textW = Math.max(region.nameEn.length * (compact ? 5.2 : 5.6), 44);
-    if (textW > w + 26) continue;
-    const boxH = compact ? 24 : 36;
+    const textW = Math.max(region.nameEn.length * (compact ? 7.2 : 8.0), 52);
+    const boxH = compact ? 26 : 40;
+    if (
+      region.labelAt.x - textW / 2 < 46 ||
+      region.labelAt.x + textW / 2 > VIEW_W - 46 ||
+      region.labelAt.y < 60 ||
+      region.labelAt.y > VIEW_H - 46
+    ) {
+      continue;
+    }
     const box = {
-      x1: region.labelAt.x - textW / 2 - 6,
-      y1: region.labelAt.y - 13,
-      x2: region.labelAt.x + textW / 2 + 6,
-      y2: region.labelAt.y - 13 + boxH,
+      x1: region.labelAt.x - textW / 2 - 14,
+      y1: region.labelAt.y - 20,
+      x2: region.labelAt.x + textW / 2 + 14,
+      y2: region.labelAt.y - 20 + boxH + 8,
     };
-    const nearCentre = Math.hypot(region.labelAt.x - VIEW_W / 2, region.labelAt.y - VIEW_H / 2) < 96;
+    // Keep the AUC centrepiece clear, as the reference does.
+    const nearCentre = aucPoint
+      ? Math.hypot(region.labelAt.x - aucPoint.x, region.labelAt.y - aucPoint.y) < 168
+      : Math.hypot(region.labelAt.x - VIEW_W / 2, region.labelAt.y - VIEW_H / 2) < 96;
     const overlaps = nearCentre || placed.some(
       (p) => box.x1 < p.x2 && box.x2 > p.x1 && box.y1 < p.y2 && box.y2 > p.y1
     );
@@ -605,6 +618,11 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
   for (const c of live?.compounds ?? []) {
     for (const u of c.samples) {
       if (!u.code || seen.has(u.code)) continue;
+      // The card prints real asking prices; corrupt rows (a 12bn "rent") and
+      // placeholder zeros would make it nonsense, so they stay out of it.
+      const floor = u.dealType === 'rent' ? 2_000 : 300_000;
+      if (!(u.price >= floor)) continue;
+      if (u.code.length > 16) continue;
       seen.add(u.code);
       registry.push({ ...u, compound: c.name });
       if (registry.length >= 60) break;
@@ -625,7 +643,13 @@ export function buildMasterplan(live: AtlasLiveData | null): MasterplanModel {
   return {
     regions,
     edgeLabels,
-    fabric: raw.map((r) => inflate(r.shape, 1.34).map((p) => project(p.lat, p.lng))),
+    // The reference draws one continuous urban mass, not islands. The zone
+    // hulls are drawn first and the parcels inflated over them, so the fills
+    // meet instead of leaving cream gaps between compounds.
+    fabric: [
+      ...zones.map((z) => z.points),
+      ...raw.map((r) => inflate(r.shape, 1.34).map((p) => project(p.lat, p.lng))),
+    ],
     zones,
     roads,
     landmarks,
