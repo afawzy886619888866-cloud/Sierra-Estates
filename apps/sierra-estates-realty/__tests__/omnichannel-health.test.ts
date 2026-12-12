@@ -34,13 +34,13 @@ describe('Omnichannel Health & Telemetry Integration', () => {
     it('renders WhatsApp, Telegram, and Master Excel subsystems in English', () => {
       const html = renderToStaticMarkup(React.createElement(HealthView, { lang: 'en' }));
 
-      // Subsystems
+      // Subsystems render, but claim nothing they have not measured.
       expect(html).toContain('WhatsApp Cloud Gateway');
-      expect(html).toContain('August Owners &amp; Concierge Ingest verified');
       expect(html).toContain('Telegram Agent Relay');
-      expect(html).toContain('Real-time alert dispatcher');
       expect(html).toContain('Master Excel 2-Way Sync Engine');
-      expect(html).toContain('Two-way local workbook sync');
+      expect(html).toContain('UNPROBED');
+      expect(html).not.toContain('August Owners &amp; Concierge Ingest verified');
+      expect(html).not.toContain('Cache Hit Ratio');
 
       // Working features under PropTech Agent Fleet
       expect(html).toContain('August Owners WhatsApp Group Ingestion &amp; Slot-Filling');

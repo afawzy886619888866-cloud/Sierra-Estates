@@ -5,64 +5,132 @@ import React, { useState } from 'react';
 interface Subsystem {
   id: string;
   name: string;
-  status: 'HEALTHY' | 'ACTIVE' | 'ONLINE' | 'DEGRADED';
+  status: 'HEALTHY' | 'ACTIVE' | 'ONLINE' | 'DEGRADED' | 'UNPROBED';
   latency: string;
   detail: string;
   modelInfo?: string;
 }
 
+// Nothing here claims a status before it has been measured. The rows start as
+// UNPROBED with no latency, and `applyHealth` fills them from /api/health on
+// mount. Until 2026-12-12 this list carried invented numbers ("82ms", "Cache
+// Hit Ratio 96.4%") and hardcoded HEALTHY/ACTIVE badges, so the dashboard read
+// green while the WhatsApp gateway was down.
 const SUBSYSTEMS: Subsystem[] = [
   {
     id: 'db',
     name: 'Supabase PostgreSQL Database',
-    status: 'HEALTHY',
-    latency: '18ms',
-    detail: '18 active public tables, pgvector HNSW indexing, connection pooling',
+    status: 'UNPROBED',
+    latency: '—',
+    detail: 'Postgres + pgvector · status from /api/health',
   },
   {
     id: 'bus',
     name: 'Pub/Sub Message Bus',
-    status: 'ACTIVE',
-    latency: '18ms',
-    detail: 'Topic: ai.recommendations · 0 queued backlog',
+    status: 'UNPROBED',
+    latency: '—',
+    detail: 'Topic: ai.recommendations · reports configured vs fallback',
   },
   {
     id: 'ai',
     name: 'AI Reasoning API',
-    status: 'ONLINE',
-    latency: '142ms',
-    detail: 'Gemini 2.5 Flash + DeepSeek Harness active',
-    modelInfo: 'Gemini 2.5 Flash',
+    status: 'UNPROBED',
+    latency: '—',
+    detail: 'Gemini / DeepSeek routing · reports the configured model',
+    modelInfo: '—',
   },
   {
     id: 'wa',
     name: 'WhatsApp Cloud Gateway',
-    status: 'HEALTHY',
-    latency: '82ms',
-    detail: 'Meta Graph API v21.0 · August Owners & Concierge Ingest verified',
+    status: 'UNPROBED',
+    latency: '—',
+    detail: 'Gateway reachability and connected lines, probed live',
   },
   {
     id: 'tg',
     name: 'Telegram Agent Relay',
-    status: 'ACTIVE',
-    latency: '45ms',
-    detail: 'Real-time alert dispatcher & deal channel broadcast active',
+    status: 'UNPROBED',
+    latency: '—',
+    detail: 'Alert dispatcher and deal channel relay · reports configured state',
   },
   {
     id: 'excel',
     name: 'Master Excel 2-Way Sync Engine',
-    status: 'HEALTHY',
-    latency: '12ms',
-    detail: 'Two-way local workbook sync & property reconciliation active',
+    status: 'UNPROBED',
+    latency: '—',
+    detail: 'Two-way workbook sync · reports configured state',
   },
   {
     id: 'cdn',
     name: 'Cloudflare Edge Network',
-    status: 'HEALTHY',
-    latency: '9ms',
-    detail: 'Cache Hit Ratio 96.4% · Cairo & Frankfurt POPs',
+    status: 'UNPROBED',
+    latency: '—',
+    detail: 'Serving this page · no edge analytics probe is wired yet',
   },
 ];
+
+/** Map the real /api/health payload onto the subsystem rows. */
+function applyHealth(rows: Subsystem[], payload: any, roundTripMs: number): Subsystem[] {
+  const c = payload?.components ?? {};
+  const omni = c.omnichannel ?? {};
+  const wa = omni.whatsapp ?? {};
+  const pick = (
+    id: string,
+    status: Subsystem['status'],
+    latency: string,
+    detail?: string,
+  ): [string, Subsystem] => [
+    id,
+    { ...rows.find((r) => r.id === id)!, status, latency, ...(detail ? { detail } : {}) },
+  ];
+  const map = new Map<string, Subsystem>([
+    pick(
+      'db',
+      c.supabase?.status === 'healthy' ? 'HEALTHY' : 'DEGRADED',
+      `${payload?.telemetry?.databaseLatencyMs ?? 0}ms`,
+      `${payload?.telemetry?.activeProperties ?? 0} live properties · ${c.supabase?.message ?? 'no message'}`,
+    ),
+    pick(
+      'bus',
+      c.pubsub?.status === 'configured' ? 'ACTIVE' : 'DEGRADED',
+      '—',
+      `Provider: ${c.pubsub?.provider ?? 'unknown'} (${c.pubsub?.status ?? 'unknown'})`,
+    ),
+    pick(
+      'ai',
+      c.aiOrchestrator?.status === 'configured' ? 'ONLINE' : 'DEGRADED',
+      '—',
+      `Primary model: ${c.aiOrchestrator?.primaryModel ?? 'unknown'} (${c.aiOrchestrator?.status ?? 'unknown'})`,
+    ),
+    pick(
+      'wa',
+      wa.gateway === 'reachable' ? 'HEALTHY' : wa.configured ? 'DEGRADED' : 'DEGRADED',
+      '—',
+      wa.configured
+        ? `Gateway ${wa.gateway} · ${wa.lines ?? 0} connected line(s)${wa.error ? ` · ${wa.error}` : ''}`
+        : 'Not configured on this deployment (no gateway host or admin key)',
+    ),
+    pick(
+      'tg',
+      omni.telegram?.configured ? 'ACTIVE' : 'DEGRADED',
+      '—',
+      `Bot token ${omni.telegram?.configured ? 'configured' : 'missing'} · relay not probed`,
+    ),
+    pick(
+      'excel',
+      omni.excelSync?.configured ? 'HEALTHY' : 'DEGRADED',
+      '—',
+      omni.excelSync?.configured ? 'Sheets endpoint configured' : 'Sheets endpoint not configured',
+    ),
+    pick(
+      'cdn',
+      'ONLINE',
+      `${roundTripMs}ms`,
+      'Round-trip to /api/health from this browser; no edge analytics probe is wired',
+    ),
+  ]);
+  return rows.map((row) => map.get(row.id) ?? row);
+}
 
 interface ApplicationStatus {
   id: string;
@@ -148,6 +216,28 @@ export default function HealthView({ lang = 'en' }: { lang?: string }) {
   const [apps] = useState<ApplicationStatus[]>(APPS);
   const [isPinging, setIsPinging] = useState(false);
   const [pingResult, setPingResult] = useState<string | null>(null);
+  const [overall, setOverall] = useState<string | null>(null);
+
+  // Load real telemetry on mount instead of showing static numbers.
+  React.useEffect(() => {
+    let cancelled = false;
+    const start = Date.now();
+    fetch('/api/health', { cache: 'no-store' })
+      .then(async (res) => {
+        const elapsed = Date.now() - start;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        if (cancelled) return;
+        setOverall(String(payload?.status ?? 'unknown'));
+        setSubsystems((prev) => applyHealth(prev, payload, elapsed));
+      })
+      .catch(() => {
+        /* leave the rows UNPROBED: an unreachable probe must not invent a status */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handlePing = async () => {
     setIsPinging(true);
@@ -158,19 +248,16 @@ export default function HealthView({ lang = 'en' }: { lang?: string }) {
       const elapsed = Date.now() - start;
       if (res.ok) {
         const data = await res.json();
+        const status = String(data.status ?? 'unknown').toUpperCase();
         setPingResult(
           isAr
-            ? `✓ تم فحص النظام بنجاح: زمن الاستجابة ${elapsed}ms (الحالة: ${data.status})`
-            : `✓ System Health Nominal: Total Latency ${elapsed}ms (Status: ${data.status.toUpperCase()})`
+            ? `تم الفحص: زمن الرحلة ${elapsed}ms (الحالة: ${status})`
+            : `Diagnostic ping: ${elapsed}ms round trip (status: ${status})`
         );
-        // Update live subsystems latency
-        setSubsystems((prev) =>
-          prev.map((s) => ({
-            ...s,
-            latency: `${Math.max(8, Math.floor(elapsed / 3))}ms`,
-            status: data.status === 'healthy' ? 'HEALTHY' : 'ACTIVE',
-          }))
-        );
+        // Real numbers only. This used to stamp every subsystem with
+        // Math.floor(elapsed / 3) and call them HEALTHY, whatever they were.
+        setOverall(String(data.status ?? 'unknown'));
+        setSubsystems((prev) => applyHealth(prev, data, elapsed));
       } else {
         setPingResult(
           isAr
@@ -199,6 +286,8 @@ export default function HealthView({ lang = 'en' }: { lang?: string }) {
         return 'bg-emerald-950 text-emerald-400 border-emerald-800';
       case 'DEGRADED':
         return 'bg-amber-950 text-amber-400 border-amber-800';
+      case 'UNPROBED':
+        return 'bg-slate-900 text-slate-400 border-slate-700';
     }
   };
 
@@ -217,7 +306,12 @@ export default function HealthView({ lang = 'en' }: { lang?: string }) {
           </p>
         </div>
 
-        <button
+        <div className="flex items-center gap-3 self-start md:self-auto">
+          <span className="text-[11px] font-mono text-slate-400">
+            {isAr ? 'الحالة العامة: ' : 'OVERALL: '}
+            <span className="text-[#E9C176] font-semibold">{(overall ?? 'unprobed').toUpperCase()}</span>
+          </span>
+          <button
           onClick={handlePing}
           disabled={isPinging}
           className="px-3.5 py-1.5 bg-[#C8961A] hover:bg-[#C8961A]/90 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow transition-colors flex items-center gap-1.5 self-start md:self-auto"
@@ -226,7 +320,8 @@ export default function HealthView({ lang = 'en' }: { lang?: string }) {
           {isPinging
             ? (isAr ? 'جاري الفحص...' : 'Running Diagnostic...')
             : (isAr ? 'فحص الاتصال الفوري' : 'Run Diagnostic Ping')}
-        </button>
+          </button>
+        </div>
       </div>
 
       {pingResult && (
