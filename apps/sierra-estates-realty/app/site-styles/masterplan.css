@@ -431,6 +431,83 @@
   font-weight: 600;
 }
 
+
+/* ---------- traced sheet ---------- */
+
+.mp-mass {
+  fill: var(--mp-parcel);
+  stroke: none;
+}
+
+.mp-root--dark .mp-mass {
+  fill: #1b2e4c;
+}
+
+.mp-axis-label {
+  font-family: var(--mp-font-label);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  fill: var(--mp-label-soft);
+  paint-order: stroke;
+  stroke: var(--mp-parcel);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+}
+
+.mp-root--dark .mp-axis-label {
+  fill: #7fb4cc;
+  stroke: #16263f;
+}
+
+.mp-place {
+  cursor: default;
+}
+
+.mp-place.is-live {
+  cursor: pointer;
+}
+
+.mp-place__en {
+  font-family: var(--mp-font-label);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  fill: #f4efe3;
+  paint-order: stroke;
+  stroke: rgba(20, 34, 54, 0.55);
+  stroke-width: 2.6px;
+  stroke-linejoin: round;
+}
+
+.mp-place__ar {
+  font-family: var(--mp-font-body);
+  font-size: 10px;
+  fill: #e2d9c6;
+  paint-order: stroke;
+  stroke: rgba(20, 34, 54, 0.55);
+  stroke-width: 2.4px;
+  stroke-linejoin: round;
+}
+
+.mp-place.is-active .mp-place__en,
+.mp-place.is-active .mp-place__ar {
+  fill: #ffe9b8;
+}
+
+.mp-root--dark .mp-place__en {
+  fill: #eaf3ff;
+  stroke: rgba(8, 17, 32, 0.7);
+}
+
+.mp-root--dark .mp-place__ar {
+  fill: #a9c6da;
+  stroke: rgba(8, 17, 32, 0.7);
+}
+
+.mp-root--dark .mp-place.is-active .mp-place__en {
+  fill: #f0d79a;
+}
+
 /* ---------- compass + scale ---------- */
 
 .mp-compass__ring {

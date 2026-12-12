@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import type { MasterplanModel, MasterplanRegion } from '@/lib/atlas/masterplan';
-import { toPath } from '@/lib/atlas/masterplan';
+import type { MasterplanModel } from '@/lib/atlas/masterplan';
+import { SHEET_AXIS_LABELS, SHEET_MASS, SHEET_PLACES, SHEET_ROADS } from '@/lib/atlas/reference-sheet';
 import '@/app/site-styles/masterplan.css';
 
 const money = (n: number) => (n > 0 ? `${Math.round(n).toLocaleString('en-US')}` : '—');
@@ -14,13 +14,13 @@ const REGISTRY_ROWS = 5;
 
 /**
  * The drawn sheet, in the two systems the design pack names:
- *   light — Alexandria: paper ground, navy fabric, tan roads, serif headlines;
- *   dark  — Obsidian: near-black ground, cyan street glow, gold axes.
+ *   light — Alexandria: paper ground, navy fabric, tan roads, serif titles;
+ *   dark  — Obsidian: near-black ground, cyan road glow, gold axes.
  *
- * The composition follows the reference master plan: the whole city inside the
- * frame, one continuous urban mass, the ring roads and axes drawn over it,
- * compound names set on their own regions, AUC at the centre, a compass and a
- * scale on the lower edge, and the unit registry card at the right.
+ * The drawing is Ahmed's master plan, digitised: the city mass silhouette, the
+ * ring roads, and the place names are traced from his sheet (lib/atlas/
+ * reference-sheet), so the shape is his rather than our geography. The numbers
+ * on the registry card are live; nothing else on the sheet carries data.
  */
 export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
   const [activeCode, setActiveCode] = useState<string | null>(null);
@@ -45,10 +45,21 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
     }
   };
 
-  const active: MasterplanRegion | null = useMemo(
-    () => model.regions.find((r) => r.code === (activeCode || selectedCode)) || null,
-    [model.regions, activeCode, selectedCode]
-  );
+  /** A printed name is live when it matches a compound we actually hold. */
+  const codeFor = useMemo(() => {
+    const index = new Map<string, string>();
+    for (const r of model.regions) {
+      const key = r.nameEn.trim().toLowerCase();
+      if (!index.has(key)) index.set(key, r.code);
+    }
+    return (nameEn: string) => index.get(nameEn.trim().toLowerCase()) || null;
+  }, [model.regions]);
+
+  const active = useMemo(() => {
+    const code = activeCode || selectedCode;
+    if (!code) return null;
+    return model.regions.find((r) => r.code === code) || null;
+  }, [model.regions, activeCode, selectedCode]);
 
   const registry = useMemo(() => {
     if (!selectedCode) return model.registry;
@@ -58,9 +69,8 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
     return own.length ? own : model.registry;
   }, [model.registry, model.regions, selectedCode]);
 
-  const auc = model.landmarks.find((l) => l.id === 'auc') || null;
-  const golden = model.landmarks.find((l) => l.id === 'golden-square') || null;
   const { width: W, height: H } = model.view;
+  const AUC = { x: 800, y: 440 };
 
   return (
     <div className={`mp-root mp-root--${theme}`}>
@@ -81,7 +91,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
               <path d="M0 2H9M2 0V9" fill="none" className="mp-street-line mp-street-line--fine" strokeWidth="0.35" />
             </pattern>
             <radialGradient id="mp-glow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" className="mp-glow-inner" stopOpacity="0.30" />
+              <stop offset="0%" className="mp-glow-inner" stopOpacity="0.35" />
               <stop offset="100%" className="mp-glow-outer" stopOpacity="0" />
             </radialGradient>
           </defs>
@@ -90,128 +100,92 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
           <rect width={W} height={H} className="mp-streets" />
           <rect width={W} height={H} fill="url(#mp-streets-fine)" className="mp-streets mp-streets--fine" />
 
-          {/* Ground fabric: one continuous tone under the whole plan. */}
-          {model.fabric.map((shape, i) => (
-            <path key={`fabric-${i}`} d={toPath(shape)} className="mp-fabric" />
+          {/* The city mass, as his sheet draws it */}
+          {SHEET_MASS.map((d, i) => (
+            <polygon key={`mass-${i}`} points={d} className="mp-mass" />
           ))}
 
-          {/* Compound regions */}
-          {model.regions.map((region) => {
-            const isActive = (activeCode || selectedCode) === region.code;
-            const isSelected = selectedCode === region.code;
-            return (
-              <g
-                key={region.code}
-                className="mp-region"
-                onMouseEnter={() => setActiveCode(region.code)}
-                onMouseLeave={() => setActiveCode(null)}
-                onClick={() => setSelectedCode(isSelected ? null : region.code)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') setSelectedCode(isSelected ? null : region.code);
-                }}
-              >
-                <path
-                  d={toPath(region.points)}
-                  className={`mp-shape${region.units > 0 ? '' : ' mp-shape--empty'}${isActive ? ' is-active' : ''}${isSelected ? ' is-selected' : ''}`}
-                />
-              </g>
-            );
-          })}
-
-          {/* Arterial roads, drawn over the fabric like the reference */}
-          {model.roads.map((road) => (
-            <g key={road.id} className={road.major ? 'mp-road mp-road--major' : 'mp-road'}>
-              <path d={road.path} fill="none" className="mp-road__casing" strokeWidth={road.major ? 24 : 13} strokeLinecap="round" strokeLinejoin="round" />
-              <path d={road.path} fill="none" className="mp-road__core" strokeWidth={road.major ? 11 : 5} strokeLinecap="round" strokeLinejoin="round" />
-              <path d={road.path} fill="none" className="mp-road__line" strokeWidth={road.major ? 2 : 1.2} strokeLinecap="round" strokeLinejoin="round" />
+          {/* Ring roads and axes, traced from the same sheet */}
+          {SHEET_ROADS.map((road) => (
+            <g key={road.id} className="mp-road mp-road--major">
+              <polyline points={road.points} fill="none" className="mp-road__casing" strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" />
+              <polyline points={road.points} fill="none" className="mp-road__core" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" />
+              <polyline points={road.points} fill="none" className="mp-road__line" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
             </g>
           ))}
 
-          {model.roads.map((road) => (
+          {SHEET_ROADS.filter((r) => r.label).map((road) => (
             <text
-              key={`lbl-${road.id}`}
-              x={road.labelAt.x}
-              y={road.labelAt.y}
+              key={`rl-${road.id}`}
+              x={road.label!.x}
+              y={road.label!.y}
               className="mp-road-label"
               textAnchor="middle"
-              transform={road.labelAngle ? `rotate(${road.labelAngle} ${road.labelAt.x.toFixed(1)} ${road.labelAt.y.toFixed(1)})` : undefined}
+              transform={road.label!.angle ? `rotate(${road.label!.angle} ${road.label!.x} ${road.label!.y})` : undefined}
             >
               {road.nameAr}
             </text>
           ))}
 
-          {/* Region names, set on their own regions */}
-          {model.labels.map((label) => {
-            const isActive = (activeCode || selectedCode) === label.code;
-            const big = !label.compact && label.units >= 800;
+          {SHEET_AXIS_LABELS.map((a) => (
+            <text
+              key={a.nameEn}
+              x={a.x}
+              y={a.y}
+              className="mp-axis-label"
+              textAnchor="middle"
+              transform={`rotate(${a.angle} ${a.x} ${a.y})`}
+            >
+              {a.nameEn}
+            </text>
+          ))}
+
+          {/* The names his sheet prints, on the regions it prints them on */}
+          {SHEET_PLACES.map((place, i) => {
+            const code = codeFor(place.nameEn);
+            const isActive = code && (activeCode || selectedCode) === code;
+            const lines = place.nameEn.split(' & ');
             return (
-              <g key={`lbl-${label.code}`} className={`mp-label${isActive ? ' is-active' : ''}`} pointerEvents="none">
-                <text x={label.x} y={label.y - 2} textAnchor="middle" className={`mp-label__en${big ? ' mp-label__en--big' : ''}`}>
-                  {label.nameEn.toUpperCase()}
-                </text>
-                {label.compact ? (
-                  <text x={label.x} y={label.y + 12} textAnchor="middle" className="mp-label__units">
-                    {label.units.toLocaleString('en-US')} وحدة
+              <g
+                key={`${place.nameEn}-${i}`}
+                className={`mp-place${isActive ? ' is-active' : ''}${code ? ' is-live' : ''}`}
+                onMouseEnter={() => code && setActiveCode(code)}
+                onMouseLeave={() => setActiveCode(null)}
+                onClick={() => code && setSelectedCode(selectedCode === code ? null : code)}
+              >
+                {lines.map((line, li) => (
+                  <text
+                    key={li}
+                    x={place.x}
+                    y={place.y + li * 13}
+                    textAnchor="middle"
+                    className="mp-place__en"
+                  >
+                    {line}
                   </text>
-                ) : (
-                  <>
-                    <text x={label.x} y={label.y + 12} textAnchor="middle" className="mp-label__ar">
-                      {label.nameAr}
-                    </text>
-                    <text x={label.x} y={label.y + 25} textAnchor="middle" className="mp-label__units">
-                      {label.units.toLocaleString('en-US')} وحدة
-                    </text>
-                  </>
-                )}
+                ))}
+                {place.nameAr ? (
+                  <text x={place.x} y={place.y + lines.length * 13} textAnchor="middle" className="mp-place__ar">
+                    {place.nameAr}
+                  </text>
+                ) : null}
               </g>
             );
           })}
 
-          {/* AUC at the centre, as the reference draws it: a hexagon on the axis */}
-          {auc ? (
-            <g className="mp-auc" pointerEvents="none">
-              <circle cx={auc.at.x} cy={auc.at.y} r="118" fill="url(#mp-glow)" />
-              <ellipse cx={auc.at.x} cy={auc.at.y} rx="168" ry="150" className="mp-auc__ring" />
-              <ellipse cx={auc.at.x} cy={auc.at.y} rx="262" ry="236" className="mp-auc__ring mp-auc__ring--outer" />
-              <path d={hexagon(auc.at.x, auc.at.y, 54)} className="mp-auc__hex" />
-              <text x={auc.at.x} y={auc.at.y - 2} textAnchor="middle" className="mp-auc__en">
-                AUC
-              </text>
-              <text x={auc.at.x} y={auc.at.y + 16} textAnchor="middle" className="mp-auc__ar">
-                الجامعة الأمريكية
-              </text>
-            </g>
-          ) : null}
-
-          {/* Golden Square callout — the dark reference's one floating card */}
-          {golden && theme === 'dark' && inFrame(golden.at, model.view) ? (
-            <g className="mp-golden" pointerEvents="none">
-              <rect x={golden.at.x - 96} y={golden.at.y - 34} width="192" height="58" rx="6" className="mp-golden__box" />
-              <text x={golden.at.x} y={golden.at.y - 10} textAnchor="middle" className="mp-golden__en">
-                GOLDEN SQUARE
-              </text>
-              <text x={golden.at.x} y={golden.at.y + 12} textAnchor="middle" className="mp-golden__ar">
-                المربع الذهبي
-              </text>
-              <line x1={golden.at.x} y1={golden.at.y + 24} x2={golden.at.x} y2={golden.at.y + 58} className="mp-golden__leader" />
-            </g>
-          ) : null}
-
-          {/* Cities around the plan */}
-          {model.edgeLabels
-            .filter((l) => inFrame(l.at, model.view))
-            .map((l) => (
-              <g key={l.nameEn} className="mp-edge" pointerEvents="none">
-                <text x={l.at.x} y={l.at.y} textAnchor="middle" className="mp-edge__en">
-                  {l.nameEn.toUpperCase()}
-                </text>
-                <text x={l.at.x} y={l.at.y + 13} textAnchor="middle" className="mp-edge__ar">
-                  {l.nameAr}
-                </text>
-              </g>
-            ))}
+          {/* AUC at the centre, as his sheet draws it */}
+          <g className="mp-auc" pointerEvents="none">
+            <circle cx={AUC.x} cy={AUC.y} r="150" fill="url(#mp-glow)" />
+            <circle cx={AUC.x} cy={AUC.y} r="92" className="mp-auc__ring" />
+            <circle cx={AUC.x} cy={AUC.y} r="148" className="mp-auc__ring mp-auc__ring--outer" />
+            <path d={hexagon(AUC.x, AUC.y, 52)} className="mp-auc__hex" />
+            <text x={AUC.x} y={AUC.y - 2} textAnchor="middle" className="mp-auc__en">
+              AUC
+            </text>
+            <text x={AUC.x} y={AUC.y + 16} textAnchor="middle" className="mp-auc__ar">
+              الجامعة الأمريكية
+            </text>
+          </g>
 
           {/* Title block, top-left, as the reference sets it */}
           <g className="mp-titleblock" pointerEvents="none">
@@ -277,7 +251,7 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             <text x="58" y="4" textAnchor="middle" className="mp-compass__s">E</text>
           </g>
 
-          {/* Scale bar — 3 km across the same projection */}
+          {/* Scale bar */}
           <g transform="translate(196, 836)" pointerEvents="none" className="mp-scale">
             <line x1="0" y1="0" x2="200" y2="0" className="mp-scale__bar" />
             <line x1="0" y1="-6" x2="0" y2="6" className="mp-scale__bar" />
@@ -325,11 +299,6 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
   );
 }
 
-/** A landmark only earns a callout when its point is actually on the sheet. */
-function inFrame(p: { x: number; y: number }, view: { width: number; height: number }): boolean {
-  return p.x > 110 && p.x < view.width - 110 && p.y > 70 && p.y < view.height - 70;
-}
-
 /** Registry codes are sometimes a raw row id; print the readable part. */
 function shortCode(code: string): string {
   if (!code) return '—';
@@ -346,5 +315,3 @@ function hexagon(cx: number, cy: number, r: number): string {
   }
   return `M${pts.join(' L')} Z`;
 }
-
-export type { MasterplanRegion };
