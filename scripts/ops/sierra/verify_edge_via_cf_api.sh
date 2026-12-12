@@ -46,8 +46,10 @@ if [ -n "$SUB" ]; then
     sleep 15
     HEALTH_CODE=$(wf_probe "$BASE/api/health" "$TMP/preview.json")
   fi
-  if [ "$HEALTH_CODE" = "200" ] && jq -e '.status == "healthy"' "$TMP/preview.json" >/dev/null 2>&1; then
-    echo "CF workers.dev: $BASE/api/health → 200 healthy."
+  # 2026-12-12: `ready` is the serving signal; `status` is degraded whenever any
+  # channel is down, which would make this edge check fail while the worker is up.
+  if [ "$HEALTH_CODE" = "200" ] && jq -e '(.ready == true) or (.status == "healthy")' "$TMP/preview.json" >/dev/null 2>&1; then
+    echo "CF workers.dev: $BASE/api/health → 200 ready ($(jq -r '.status // "unknown"' "$TMP/preview.json" 2>/dev/null))."
     exit 0
   fi
   if [ "$HEALTH_CODE" = "503" ] && grep -qi 'error code: 1102' "$TMP/preview.json" 2>/dev/null; then
