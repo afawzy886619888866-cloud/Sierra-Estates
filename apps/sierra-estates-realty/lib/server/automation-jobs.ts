@@ -120,6 +120,12 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         description: 'Daily client matching: queues top matches for active client requests into client_matches (migration 061), then dispatches owner-availability verification pings for pending rows through the WhatsApp queue (migration 062, bounded 25/run).',
     },
     {
+        name: 'ingest-tiers',
+        window: null,
+        dedupeHours: 12,
+        description: '3-tier unit ingestion (migration 065): owner workflow first, then the newest Property Finder ads, then the best 50 broker units scored against the compound AVM — every tier deduped against the ones before it. Runs at 02:05 UTC, before the night window, so the other syncs read a deduped inventory.',
+    },
+    {
         name: 'memory-consolidation',
         window: null,
         dedupeHours: 12,
