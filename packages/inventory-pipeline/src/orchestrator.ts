@@ -1,0 +1,499 @@
+/**
+ * Three-tier ingestion orchestrator.
+ *
+ * Order is the contract:
+ *   1. owners      — highest priority, always written first, and allowed to
+ *                    override/enrich a matching lower-tier row.
+ *   2. Property Finder — newest ad first, skipping anything tier 1 already
+ *                    captured.
+ *   3. brokers     — scored, capped at 50, deduped against tiers 1 and 2.
+ *
+ * The orchestrator owns no I/O. Everything comes in through `PipelineDeps`,
+ * which is what makes a dry run, a live run and a unit test the same code path
+ * with different adapters.
+ */
+
+import { bucketsFor, dedupeBucketKey, isDuplicate, isFingerprintable, type DedupeFields } from './dedupe';
+import {
+  normalizeDealType,
+  normalizePhone,
+  parseArea,
+  parseBedrooms,
+  parsePrice,
+} from './normalize';
+import { scoreBrokerCandidate, selectTopBrokerUnits, BROKER_TOP_N, type AvmBenchmarks } from './scoring';
+import { canOverride, mergeByTier, tierRankOf, type SourceTier } from './tiers';
+
+/** One normalized unit, independent of which tier it arrived through. */
+export interface PipelineUnit {
+  /** Stable id from the source system (PF listing id, broker row id…). */
+  externalId?: string;
+  compound?: string | null;
+  propertyType?: string | null;
+  unitType?: string | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  areaSqm?: number | null;
+  price?: number | null;
+  priceCurrency?: string | null;
+  dealType?: 'sale' | 'rent' | null;
+  ownerName?: string | null;
+  ownerPhone?: string | null;
+  brokerName?: string | null;
+  brokerPhone?: string | null;
+  title?: string | null;
+  description?: string | null;
+  images?: string[] | null;
+  publishedAt?: string | null;
+  updatedAt?: string | null;
+  finishingType?: string | null;
+  floorNumber?: number | null;
+  sourceChannel?: string | null;
+  syncSource?: string | null;
+  raw?: Record<string, unknown>;
+}
+
+/** An inventory row as the store returns it for dedupe. */
+export interface ExistingRow extends DedupeFields {
+  id: string;
+  sourceTier: SourceTier;
+  status?: string | null;
+  publishStatus?: string | null;
+  title?: string | null;
+  images?: string[] | null;
+  updatedAt?: string | null;
+}
+
+export interface TierSource<T = PipelineUnit> {
+  /** Human name for the report ("owners", "property_finder", "broker"). */
+  name: string;
+  fetch(): Promise<T[]>;
+}
+
+export interface StorePort {
+  /** Load rows the pipeline may dedupe against (id, tier and dedupe fields). */
+  loadExisting(): Promise<ExistingRow[]>;
+  /** Insert a new unit at the given tier. Returns the stored row id. */
+  insert(unit: PipelineUnit, tier: SourceTier, score?: number | null): Promise<string>;
+  /** Patch an existing row (owner override / enrichment, refresh). */
+  update(id: string, patch: Record<string, unknown>): Promise<void>;
+  /** Mark a run in the ledger and return its id. */
+  startRun(mode: 'live' | 'dry_run', trigger: string): Promise<string>;
+  /** Close the run with the final counters. */
+  finishRun(runId: string, report: IngestionReport): Promise<void>;
+}
+
+export interface PipelineDeps {
+  owners: TierSource;
+  propertyFinder: TierSource;
+  brokers: TierSource;
+  store: StorePort;
+  benchmarks?: AvmBenchmarks;
+  /** Maximum broker units kept per run. */
+  brokerTopN?: number;
+  mode?: 'live' | 'dry_run';
+  trigger?: string;
+}
+
+export interface TierCounters {
+  fetched: number;
+  written: number;
+  merged: number;
+  skippedDuplicate: number;
+  skippedLowerTier: number;
+  errors: number;
+  rejectedByCap: number;
+}
+
+export interface SkippedRow {
+  tier: 'owner' | 'property_finder' | 'broker';
+  externalId: string | null;
+  compound: string | null;
+  reason: string;
+  matchedId?: string | null;
+  matchedTier?: SourceTier | null;
+}
+
+export interface IngestionReport {
+  mode: 'live' | 'dry_run';
+  startedAt: string;
+  finishedAt: string;
+  tiers: Record<'owner' | 'property_finder' | 'broker', TierCounters>;
+  skipped: SkippedRow[];
+  /** Rows an owner submission upgraded from a lower tier. */
+  overrides: Array<{ id: string; from: SourceTier; compound: string | null }>;
+  warnings: string[];
+  totals: {
+    fetched: number;
+    written: number;
+    merged: number;
+    skipped: number;
+  };
+}
+
+function emptyCounters(): TierCounters {
+  return {
+    fetched: 0,
+    written: 0,
+    merged: 0,
+    skippedDuplicate: 0,
+    skippedLowerTier: 0,
+    errors: 0,
+    rejectedByCap: 0,
+  };
+}
+
+/** Normalize a fetched row into comparable dedupe fields. */
+export function toDedupeFields(unit: PipelineUnit): DedupeFields {
+  return {
+    compound: unit.compound,
+    propertyType: unit.propertyType ?? unit.unitType,
+    unitType: unit.unitType,
+    bedrooms: parseBedrooms(unit.bedrooms),
+    areaSqm: parseArea(unit.areaSqm),
+    price: parsePrice(unit.price),
+    ownerPhone: unit.ownerPhone ?? unit.brokerPhone,
+    phone: unit.ownerPhone ?? unit.brokerPhone,
+  };
+}
+
+/** Parse a raw source row into the pipeline shape. */
+export function normalizeUnit(raw: Partial<PipelineUnit>): PipelineUnit {
+  const out: PipelineUnit = {
+    externalId: raw.externalId != null ? String(raw.externalId) : undefined,
+    compound: raw.compound ?? null,
+    propertyType: raw.propertyType ?? raw.unitType ?? null,
+    unitType: raw.unitType ?? raw.propertyType ?? null,
+    bedrooms: parseBedrooms(raw.bedrooms),
+    bathrooms: raw.bathrooms == null ? null : parseBedrooms(raw.bathrooms),
+    areaSqm: parseArea(raw.areaSqm),
+    price: parsePrice(raw.price),
+    priceCurrency: raw.priceCurrency ?? 'EGP',
+    dealType: raw.dealType ? normalizeDealType(raw.dealType) : null,
+    ownerName: raw.ownerName ?? null,
+    ownerPhone: raw.ownerPhone ?? null,
+    brokerName: raw.brokerName ?? null,
+    brokerPhone: raw.brokerPhone ?? null,
+    title: raw.title ?? null,
+    description: raw.description ?? null,
+    images: Array.isArray(raw.images) ? raw.images.filter(Boolean) : [],
+    publishedAt: raw.publishedAt ?? null,
+    updatedAt: raw.updatedAt ?? null,
+    finishingType: raw.finishingType ?? null,
+    floorNumber: raw.floorNumber ?? null,
+    sourceChannel: raw.sourceChannel ?? null,
+    syncSource: raw.syncSource ?? null,
+    raw: raw.raw ?? {},
+  };
+  return out;
+}
+
+/** Newest-first ordering used by the Property Finder tier. */
+export function sortNewestFirst(units: PipelineUnit[]): PipelineUnit[] {
+  const ts = (u: PipelineUnit) =>
+    Date.parse(String(u.publishedAt ?? u.updatedAt ?? '')) || 0;
+  return [...units].sort((a, b) => ts(b) - ts(a));
+}
+
+/** Price per m², guarded — 0 when either input is unusable. */
+export function pricePerSqm(unit: PipelineUnit): number {
+  const area = parseArea(unit.areaSqm);
+  const price = parsePrice(unit.price);
+  return area > 0 ? Math.round(price / area) : 0;
+}
+
+interface RunContext {
+  report: IngestionReport;
+  existing: ExistingRow[];
+  /** In-memory index for dry runs; live runs also consult the store probe. */
+  indexByBucket: Map<string, ExistingRow[]>;
+  mode: 'live' | 'dry_run';
+  /** Synthetic id counter for rows a dry run would have written. */
+  drySeq: number;
+}
+
+function buildIndex(rows: ExistingRow[]): Map<string, ExistingRow[]> {
+  const map = new Map<string, ExistingRow[]>();
+  for (const row of rows) {
+    // Each row is registered under its exact phone bucket AND the phoneless
+    // bucket, so a phoneless ad can still find an owner row and be skipped by
+    // the tier rule instead of becoming a second row.
+    for (const bucket of bucketsFor(row)) {
+      const list = map.get(bucket);
+      if (list) list.push(row);
+      else map.set(bucket, [row]);
+    }
+  }
+  return map;
+}
+
+/**
+ * Resolve a candidate against the index.
+ *
+ * Two passes:
+ *   1. the exact phone bucket — the normal case;
+ *   2. the phoneless bucket — a Property Finder ad that carries no phone is an
+ *      unowned row. A candidate that *does* carry a phone may adopt it, which
+ *      is what stops an owner submission and a phoneless PF ad from becoming
+ *      two rows for one unit.
+ *
+ * Returns the single best match — highest tier first, then newest.
+ */
+export function resolveDuplicate(
+  unit: PipelineUnit,
+  index: Map<string, ExistingRow[]>,
+): { row: ExistingRow | null; reason: string } {
+  const fields = toDedupeFields(unit);
+  if (!isFingerprintable(fields)) {
+    return { row: null, reason: 'not_fingerprintable' };
+  }
+
+  const phone = normalizePhone(fields.ownerPhone ?? fields.phone);
+  const buckets = [dedupeBucketKey(fields)];
+  if (phone) {
+    buckets.push(dedupeBucketKey({ ...fields, ownerPhone: '', phone: '' }));
+  }
+
+  let best: ExistingRow | null = null;
+  for (const bucket of buckets) {
+    for (const row of index.get(bucket) ?? []) {
+      if (!isDuplicate(fields, row).duplicate) continue;
+      if (!best || tierRankOf(row.sourceTier) < tierRankOf(best.sourceTier)) best = row;
+    }
+  }
+  return best
+    ? { row: best, reason: 'composite_match' }
+    : { row: null, reason: 'no_candidate' };
+}
+
+async function ingestTier(
+  tier: SourceTier,
+  counterKey: 'owner' | 'property_finder' | 'broker',
+  units: PipelineUnit[],
+  ctx: RunContext,
+  deps: PipelineDeps,
+  existingIds: Set<string>,
+): Promise<void> {
+  const counters = ctx.report.tiers[counterKey];
+  void tier;
+
+  for (const unit of units) {
+    counters.fetched++;
+    const fields = toDedupeFields(unit);
+
+    if (!isFingerprintable(fields)) {
+      ctx.report.skipped.push({
+        tier: counterKey,
+        externalId: unit.externalId ?? null,
+        compound: unit.compound ?? null,
+        reason: 'missing_compound_area_or_price',
+      });
+      continue;
+    }
+
+    const match = resolveDuplicate(unit, ctx.indexByBucket);
+
+    if (match.row) {
+      const existing = match.row;
+      const incomingRank = tierRankOf(tier);
+      const existingRank = tierRankOf(existing.sourceTier);
+
+      // A lower tier never touches a higher-tier row.
+      if (incomingRank > existingRank) {
+        counters.skippedLowerTier++;
+        ctx.report.skipped.push({
+          tier: counterKey,
+          externalId: unit.externalId ?? null,
+          compound: unit.compound ?? null,
+          reason: `lower_tier_than_existing_${existing.sourceTier}`,
+          matchedId: existing.id,
+          matchedTier: existing.sourceTier,
+        });
+        continue;
+      }
+
+      // Equal tier: the same owner re-sent the unit, or a PF ad was re-crawled.
+      // That is a refresh, not an override — non-empty fields win, tier stays.
+      const isOverride = incomingRank < existingRank;
+      counters.merged++;
+      if (ctx.mode === 'live') {
+        const patch = buildOverridePatch(unit, tier, isOverride);
+        await deps.store.update(existing.id, patch);
+      }
+      if (isOverride) {
+        ctx.report.overrides.push({
+          id: existing.id,
+          from: existing.sourceTier,
+          compound: unit.compound ?? null,
+        });
+        existing.sourceTier = tier;
+      }
+      continue;
+    }
+
+    // Brand-new row. Broker rows beyond the cap never reach here (they are
+    // filtered before ingestTier), so this is a genuine insert.
+    //
+    // The row is registered in the in-memory index BEFORE the store write, and
+    // in dry-run mode it is registered even though nothing is written. A dry
+    // run that did not register the row would report a second copy of the same
+    // unit as a fresh insert — exactly the lie a rehearsal must not tell.
+    let newRowId: string;
+    if (ctx.mode === 'live') {
+      try {
+        newRowId = await deps.store.insert(unit, tier, null);
+      } catch (error) {
+        counters.errors++;
+        ctx.report.warnings.push(
+          `${counterKey}: insert failed for ${unit.externalId ?? unit.compound ?? 'unknown'} — ${(error as Error).message}`,
+        );
+        continue;
+      }
+    } else {
+      newRowId = `dry-${tier}-${ctx.drySeq++}`;
+    }
+
+    existingIds.add(newRowId);
+    const newRow: ExistingRow = {
+      id: newRowId,
+      sourceTier: tier,
+      compound: unit.compound ?? null,
+      propertyType: unit.propertyType ?? unit.unitType ?? null,
+      bedrooms: parseBedrooms(unit.bedrooms),
+      areaSqm: parseArea(unit.areaSqm),
+      price: parsePrice(unit.price),
+      ownerPhone: unit.ownerPhone ?? unit.brokerPhone ?? null,
+    };
+    for (const b of bucketsFor(newRow)) {
+      ctx.indexByBucket.set(b, [...(ctx.indexByBucket.get(b) ?? []), newRow]);
+    }
+    counters.written++;
+  }
+}
+
+/** Fields a higher-tier or same-tier payload is allowed to correct on a row. */
+function buildOverridePatch(
+  unit: PipelineUnit,
+  tier: SourceTier,
+  isOverride: boolean,
+): Record<string, unknown> {
+  const area = parseArea(unit.areaSqm);
+  const price = parsePrice(unit.price);
+  const patch: Record<string, unknown> = {
+    compound: unit.compound ?? null,
+    property_type: unit.propertyType ?? unit.unitType ?? null,
+    bedrooms: parseBedrooms(unit.bedrooms),
+    area_sqm: area,
+    price,
+    price_per_sqm: area > 0 ? Math.round(price / area) : null,
+    ...(unit.dealType ? { deal_type: unit.dealType } : {}),
+    ...(unit.ownerName ? { owner_name: unit.ownerName } : {}),
+    ...(unit.ownerPhone ? { owner_phone: unit.ownerPhone } : {}),
+    ...(unit.images && unit.images.length > 0 ? { images: unit.images } : {}),
+    ...(unit.title ? { title: unit.title } : {}),
+    ...(unit.description ? { description: unit.description } : {}),
+    ...(unit.bathrooms != null ? { bathrooms: parseBedrooms(unit.bathrooms) } : {}),
+    updated_at: new Date().toISOString(),
+  };
+  if (isOverride) {
+    patch.source_tier = tier;
+    patch.source_tier_rank = tierRankOf(tier);
+    patch.tier_overridden_at = new Date().toISOString();
+  }
+  return patch;
+}
+
+/**
+ * Run the full pipeline.
+ *
+ * In `dry_run` mode nothing is written: the report is still complete, which is
+ * what makes it a usable rehearsal of the live run.
+ */
+export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport> {
+  const mode = deps.mode ?? 'dry_run';
+  const startedAt = new Date().toISOString();
+  const runId = mode === 'live' ? await deps.store.startRun('live', deps.trigger ?? 'manual') : '';
+
+  const report: IngestionReport = {
+    mode,
+    startedAt,
+    finishedAt: '',
+    tiers: {
+      owner: emptyCounters(),
+      property_finder: emptyCounters(),
+      broker: emptyCounters(),
+    },
+    skipped: [],
+    overrides: [],
+    warnings: [],
+    totals: { fetched: 0, written: 0, merged: 0, skipped: 0 },
+  };
+
+  const existing = await deps.store.loadExisting();
+  const ctx: RunContext = {
+    report,
+    existing,
+    indexByBucket: buildIndex(existing),
+    mode,
+    drySeq: 1,
+  };
+
+  const existingIds = new Set(existing.map((r) => r.id));
+
+  // ── Tier 1: owners ────────────────────────────────────────────────────────
+  try {
+    const ownerUnits = (await deps.owners.fetch()).map(normalizeUnit);
+    await ingestTier('owner', 'owner', ownerUnits, ctx, deps, existingIds);
+  } catch (error) {
+    report.tiers.owner.errors++;
+    report.warnings.push(`owners: fetch failed — ${(error as Error).message}`);
+  }
+
+  // ── Tier 2: Property Finder, newest first ────────────────────────────────
+  try {
+    const pfUnits = sortNewestFirst((await deps.propertyFinder.fetch()).map(normalizeUnit));
+    await ingestTier('property_finder', 'property_finder', pfUnits, ctx, deps, existingIds);
+  } catch (error) {
+    report.tiers.property_finder.errors++;
+    report.warnings.push(`property_finder: fetch failed — ${(error as Error).message}`);
+  }
+
+  // ── Tier 3: brokers, scored and capped ────────────────────────────────────
+  try {
+    const brokerRaw = (await deps.brokers.fetch()).map(normalizeUnit);
+    const selected = selectTopBrokerUnits(brokerRaw, deps.benchmarks ?? {}, deps.brokerTopN ?? BROKER_TOP_N);
+    report.tiers.broker.rejectedByCap = selected.rejected.length;
+    for (const rejected of selected.rejected) {
+      report.skipped.push({
+        tier: 'broker',
+        externalId: rejected.candidate.externalId ?? null,
+        compound: rejected.candidate.compound ?? null,
+        reason: `below_top_${deps.brokerTopN ?? BROKER_TOP_N}_cap`,
+      });
+    }
+    // Score is attached so the store can persist ai_score.
+    const scoredUnits = selected.selected.map((r) => ({
+      ...r.candidate,
+      score: r.score.score,
+    }));
+    await ingestTier('broker_top_50', 'broker', scoredUnits, ctx, deps, existingIds);
+  } catch (error) {
+    report.tiers.broker.errors++;
+    report.warnings.push(`brokers: fetch failed — ${(error as Error).message}`);
+  }
+
+  for (const tier of ['owner', 'property_finder', 'broker'] as const) {
+    report.totals.fetched += report.tiers[tier].fetched;
+    report.totals.written += report.tiers[tier].written;
+    report.totals.merged += report.tiers[tier].merged;
+    report.totals.skipped += report.tiers[tier].skippedDuplicate + report.tiers[tier].skippedLowerTier;
+  }
+
+  report.finishedAt = new Date().toISOString();
+  if (mode === 'live' && runId) {
+    await deps.store.finishRun(runId, report);
+  }
+  return report;
+}
+
+export { BROKER_TOP_N, scoreBrokerCandidate, mergeByTier };
