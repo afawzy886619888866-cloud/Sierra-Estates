@@ -62,26 +62,39 @@ describe('Omnichannel Health & Telemetry Integration', () => {
       expect(response.status).toBe(200);
 
       const data = await response.json();
-      expect(data.status).toBe('healthy');
+      // `ready` is the narrow claim (the site is serving and the DB answered).
+      // `status` is the broad one and must be allowed to say degraded.
+      expect(data.ready).toBe(true);
+      expect(['healthy', 'degraded']).toContain(data.status);
       expect(data.components).toBeDefined();
 
       const { omnichannel } = data.components;
       expect(omnichannel).toBeDefined();
-      expect(omnichannel.status).toBe('healthy');
+      expect(['healthy', 'degraded', 'not_configured']).toContain(omnichannel.status);
 
-      // WhatsApp Telemetry
+      // WhatsApp telemetry is derived from configuration and a live probe, not
+      // hardcoded. With no gateway env in the test process it must say so.
       expect(omnichannel.whatsapp).toBeDefined();
-      expect(omnichannel.whatsapp.augustOwnersIngest).toBe('active');
-      expect(omnichannel.whatsapp.webhookVerified).toBe(true);
+      expect(omnichannel.whatsapp.configured).toBe(false);
+      expect(omnichannel.whatsapp.gateway).toBe('not_configured');
+      expect(omnichannel.whatsapp.webhookVerified).toBe(false);
+      expect(omnichannel.whatsapp.augustOwnersIngest).toBe('inactive');
 
-      // Telegram Telemetry
+      // Telegram: configured flag is real; the relay is never claimed as active
+      // without a probe.
       expect(omnichannel.telegram).toBeDefined();
-      expect(omnichannel.telegram.channelRelay).toBe('active');
+      expect(omnichannel.telegram.channelRelay).not.toBe('active');
 
-      // Master Excel Sync Telemetry
+      // Master Excel Sync Telemetry follows the env, not a constant.
       expect(omnichannel.excelSync).toBeDefined();
       expect(omnichannel.excelSync.mode).toBe('two-way-sync');
-      expect(omnichannel.excelSync.status).toBe('ready');
+      expect(omnichannel.excelSync.status).toBe(
+        omnichannel.excelSync.configured ? 'ready' : 'not_configured',
+      );
+
+      // The overall status must degrade when the messaging lane is not
+      // configured, instead of reporting everything green.
+      expect(data.status).toBe('degraded');
     });
   });
 });

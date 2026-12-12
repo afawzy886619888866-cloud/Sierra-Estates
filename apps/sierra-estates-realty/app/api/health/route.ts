@@ -8,6 +8,59 @@ import { getAutomationStatusMatrix } from '@/lib/automations-registry';
 
 export const dynamic = 'force-dynamic';
 
+type ChannelProbe = {
+  configured: boolean;
+  gateway: 'reachable' | 'unreachable' | 'not_configured';
+  lines: number | null;
+  sessions?: number;
+  error?: string;
+};
+
+/**
+ * Ask the WhatsApp gateway how it really is.
+ *
+ * This endpoint used to hardcode `omnichannel.status: 'healthy'` and
+ * `webhookVerified: true`, so it reported a green messaging lane while the
+ * gateway was down with zero connected lines. A health check that cannot fail
+ * is decoration. If the gateway is not configured we say so; if it is
+ * configured we call it (short timeout, never throws) and report what answered.
+ */
+async function probeWhatsAppGateway(): Promise<ChannelProbe> {
+  const rawHost =
+    process.env.OPENWA_HOST ||
+    process.env.WHATSAPP_GATEWAY_URL ||
+    process.env.WHATSAPP_API_URL ||
+    '';
+  const key = process.env.OPENWA_ADMIN_API_KEY || process.env.WHATSAPP_API_TOKEN || '';
+  if (!rawHost || !key) {
+    return { configured: false, gateway: 'not_configured', lines: null };
+  }
+  const base = (rawHost.startsWith('http') ? rawHost : `https://${rawHost}`).replace(/\/$/, '');
+  try {
+    const res = await fetch(`${base}/api/sessions`, {
+      headers: { 'x-admin-key': key },
+      signal: AbortSignal.timeout(2500),
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      return { configured: true, gateway: 'unreachable', lines: null, error: `HTTP ${res.status}` };
+    }
+    const body: unknown = await res.json();
+    const sessions: Array<Record<string, unknown>> = Array.isArray(body)
+      ? (body as Array<Record<string, unknown>>)
+      : (((body as Record<string, unknown>)?.sessions ??
+          (body as Record<string, unknown>)?.data ??
+          []) as Array<Record<string, unknown>>);
+    const connected = sessions.filter((session) => {
+      const status = String(session?.status ?? '').toLowerCase();
+      return status === 'connected' || status === 'ready' || session?.connected === true;
+    }).length;
+    return { configured: true, gateway: 'reachable', lines: connected, sessions: sessions.length };
+  } catch (err) {
+    return { configured: true, gateway: 'unreachable', lines: null, error: (err as Error).message };
+  }
+}
+
 export async function GET() {
   const startTime = Date.now();
 
@@ -79,10 +132,32 @@ export async function GET() {
     // Non-blocking fallback
   }
 
-  const overallStatus = supabaseReady ? 'healthy' : 'degraded';
+  const whatsapp = await probeWhatsAppGateway();
+  const telegramConfigured = Boolean(process.env.TELEGRAM_BOT_TOKEN);
+  const excelConfigured = Boolean(
+    process.env.SHEETS_WEBAPP_URL || process.env.WF_SHEET_WRITE_URL || process.env.GOOGLE_SHEET_ID
+  );
+
+  // A channel that is configured but unreachable, or a core channel that is not
+  // configured at all, makes the lane degraded. Nothing here is assumed green.
+  const channelsConfigured = whatsapp.configured || telegramConfigured || excelConfigured;
+  const channelsBroken = whatsapp.configured && whatsapp.gateway !== 'reachable';
+  const omnichannelStatus: 'healthy' | 'degraded' | 'not_configured' = channelsBroken
+    ? 'degraded'
+    : !channelsConfigured
+      ? 'not_configured'
+      : whatsapp.configured
+        ? 'healthy'
+        : 'degraded';
+
+  const overallStatus =
+    supabaseReady && omnichannelStatus === 'healthy' ? 'healthy' : 'degraded';
 
   const healthData = {
     status: overallStatus,
+    // Serving traffic is a narrower claim than "everything works": keep it
+    // separate so monitors can tell "up" from "healthy".
+    ready: supabaseReady,
     version: '3.1.0',
     service: 'sierra-estates-intelligence-os',
     timestamp: new Date().toISOString(),
@@ -122,23 +197,26 @@ export async function GET() {
         primaryModel: process.env.AI_MODEL || 'gemini-2.5-flash',
       },
       omnichannel: {
-        status: 'healthy',
+        // Derived, never assumed: see probeWhatsAppGateway above.
+        status: omnichannelStatus,
         whatsapp: {
-          configured: Boolean(
-            process.env.WHATSAPP_PHONE_NUMBER_ID &&
-              (process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_API_TOKEN)
-          ),
-          webhookVerified: true,
-          augustOwnersIngest: 'active',
+          configured: whatsapp.configured,
+          gateway: whatsapp.gateway,
+          lines: whatsapp.lines,
+          sessions: whatsapp.sessions ?? null,
+          error: whatsapp.error ?? null,
+          webhookVerified: whatsapp.configured && whatsapp.gateway === 'reachable',
+          augustOwnersIngest: whatsapp.gateway === 'reachable' ? 'active' : 'inactive',
         },
         telegram: {
-          configured: Boolean(process.env.TELEGRAM_BOT_TOKEN),
-          channelRelay: 'active',
+          configured: telegramConfigured,
+          // We do not call the Telegram API from a health check; say so.
+          channelRelay: telegramConfigured ? 'configured_not_probed' : 'not_configured',
         },
         excelSync: {
-          configured: true,
+          configured: excelConfigured,
           mode: 'two-way-sync',
-          status: 'ready',
+          status: excelConfigured ? 'ready' : 'not_configured',
         },
       },
     },
