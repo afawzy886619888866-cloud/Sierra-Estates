@@ -127,6 +127,16 @@
   stroke: var(--mp-street);
 }
 
+.mp-inner-streets .mp-street-line,
+.mp-inner-veins .mp-street-line {
+  stroke: #4d6485;
+}
+
+.mp-root--dark .mp-inner-streets .mp-street-line,
+.mp-root--dark .mp-inner-veins .mp-street-line {
+  stroke: #2c5f80;
+}
+
 .mp-street-line--fine {
   opacity: 0.6;
 }
@@ -506,6 +516,24 @@
 
 .mp-root--dark .mp-place.is-active .mp-place__en {
   fill: #f0d79a;
+}
+
+.mp-inner-streets {
+  fill: url(#mp-streets-fine);
+  opacity: 0.5;
+}
+
+.mp-root--dark .mp-inner-streets {
+  opacity: 0.65;
+}
+
+.mp-inner-veins {
+  fill: url(#mp-streets);
+  opacity: 0.28;
+}
+
+.mp-root--dark .mp-inner-veins {
+  opacity: 0.4;
 }
 
 /* ---------- compass + scale ---------- */

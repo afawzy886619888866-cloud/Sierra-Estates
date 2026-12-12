@@ -90,6 +90,11 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
             <pattern id="mp-streets-fine" width="9" height="9" patternUnits="userSpaceOnUse">
               <path d="M0 2H9M2 0V9" fill="none" className="mp-street-line mp-street-line--fine" strokeWidth="0.35" />
             </pattern>
+            <clipPath id="mp-mass-clip">
+              {SHEET_MASS.map((d, i) => (
+                <polygon key={`clip-${i}`} points={d} />
+              ))}
+            </clipPath>
             <radialGradient id="mp-glow" cx="50%" cy="50%" r="50%">
               <stop offset="0%" className="mp-glow-inner" stopOpacity="0.35" />
               <stop offset="100%" className="mp-glow-outer" stopOpacity="0" />
@@ -104,6 +109,13 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
           {SHEET_MASS.map((d, i) => (
             <polygon key={`mass-${i}`} points={d} className="mp-mass" />
           ))}
+
+          {/* Interior fabric: his sheet fills the mass with a dense street
+              texture. This is drawn texture, not a street survey. */}
+          <g clipPath="url(#mp-mass-clip)" pointerEvents="none">
+            <rect width={W} height={H} className="mp-inner-streets" />
+            <rect width={W} height={H} className="mp-inner-veins" />
+          </g>
 
           {/* Ring roads and axes, traced from the same sheet */}
           {SHEET_ROADS.map((road) => (
