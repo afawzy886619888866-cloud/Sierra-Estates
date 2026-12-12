@@ -1,0 +1,17 @@
+{
+  "name": "@sierra-estates/inventory-pipeline",
+  "version": "1.0.0",
+  "description": "Tier-aware unit ingestion (owner > property_finder > broker_top_50) with composite deduplication",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "private": true,
+  "scripts": {
+    "test": "vitest run",
+    "type-check": "tsc --noEmit",
+    "test:ci": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
