@@ -64,7 +64,7 @@ export const SHEET_PLACES: SheetPlace[] = [
   { nameEn: 'MOSTAKBAL NEW CAIRO', x: 1031.0, y: 413.0 },
   { nameEn: 'MOSTAKBAL', x: 1075.0, y: 442.0 },
   { nameEn: 'SODIC VILLETTE', nameAr: 'سوديك فيليت', x: 925.0, y: 566.2 },
-  { nameEn: 'EL MARASEM FIFTH SQUARE', x: 971.0, y: 500.0 },
+  { nameEn: 'EL MARASEM FIFTH SQUARE', x: 900.0, y: 545.0 },
   { nameEn: 'MOUNTAIN VIEW HYDE PARK', x: 706.2, y: 576.2 },
   { nameEn: 'KATAMEYA HEIGHTS', x: 487.5, y: 591.2 },
   { nameEn: 'MIVIDA', nameAr: 'ميفيدا', x: 841.2, y: 596.2 },
