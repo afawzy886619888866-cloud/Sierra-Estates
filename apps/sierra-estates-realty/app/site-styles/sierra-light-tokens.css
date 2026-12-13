@@ -1,0 +1,73 @@
+/* =============================================================================
+   Sierra Estates — light identity tokens (owner-approved palette, Dec 2026)
+   -----------------------------------------------------------------------------
+   Source of truth for the light identity. The owner's values:
+
+     page background   #FFFFFF
+     card surfaces     #F8FAFC
+     navy type         #0A192F   (body #1E293B, muted #64748B)
+     gold accent       #D4AF37   (light step #F4D03F)
+     borders           #E2E8F0
+
+   This file only moves colour. Typography, spacing and layout stay exactly as
+   they are. It is imported last in app/(site)/layout.tsx so it wins on equal
+   specificity without !important and without touching the individual component
+   stylesheets.
+
+   The public site's semantic variables (--bg, --surface, --ink, --line, --pri…)
+   are remapped onto the palette here, which is what makes the whole site read
+   light rather than just the navbar. The dark theme block is left alone: the
+   theme toggle keeps working and only the light identity changed.
+   ============================================================================= */
+
+:root {
+  /* palette */
+  --sierra-bg: #ffffff;
+  --sierra-surface: #f8fafc;
+  --sierra-navy: #0a192f;
+  --sierra-ink: #1e293b;
+  --sierra-muted: #64748b;
+  --sierra-gold: #d4af37;
+  --sierra-gold-light: #f4d03f;
+  --sierra-gold-dark: #b8912b;
+  --sierra-border: #e2e8f0;
+}
+
+/* Light identity: applies to the public site shell unless the visitor has
+   explicitly switched to the dark theme. */
+.se-site,
+[data-theme='light'] .se-site,
+html:not([data-theme='dark']) .se-site {
+  --bg: var(--sierra-bg);
+  --surface: var(--sierra-surface);
+  --surface-2: #ffffff;
+  --card: var(--sierra-surface);
+
+  --ink: var(--sierra-navy);
+  --text: var(--sierra-ink);
+  --muted: var(--sierra-muted);
+
+  --line: var(--sierra-border);
+  --line-2: var(--sierra-border);
+
+  --pri: var(--sierra-gold);
+  --pri-d: var(--sierra-gold-dark);
+  --gold: var(--sierra-gold);
+  --gold-accent: var(--sierra-gold-light);
+  --accent: var(--sierra-gold);
+
+  --navy: var(--sierra-navy);
+  --royal-navy: var(--sierra-navy);
+}
+
+/* The site body itself, so no band of the old cream background survives. */
+.se-site {
+  background: var(--sierra-bg);
+  color: var(--sierra-navy);
+}
+
+/* Section bands that were painted with the old surface tone read as cards now. */
+[data-theme='light'] .se-site section,
+html:not([data-theme='dark']) .se-site section {
+  border-color: var(--sierra-border);
+}

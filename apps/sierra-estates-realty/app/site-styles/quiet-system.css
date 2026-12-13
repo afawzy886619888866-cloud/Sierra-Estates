@@ -1,5 +1,5 @@
 /* Shared public design system. Scoped away from operational/admin controls. */
-.se-site{--pri:#9c8243;--pri-d:#7f6934;--gold:#d1c292;--gold-accent:#d1c292;--accent:#d1c292;--navy:#0b1724;--royal-navy:#0b1724;--bg:#f7f6f2;--surface:#fff;--surface-2:#f7f6f2;--ink:#17232e;--text:#52616b;--muted:#52616b;--line:#dde3e7;--r-btn:8px;--r-card:12px;--display:var(--font);font-family:var(--font);background:var(--bg);color:var(--ink)}
+.se-site{--pri:var(--sierra-gold);--pri-d:var(--sierra-gold-dark);--gold:var(--sierra-gold);--gold-accent:var(--sierra-gold-light);--accent:var(--sierra-gold);--navy:var(--sierra-navy);--royal-navy:var(--sierra-navy);--bg:var(--sierra-bg);--surface:var(--sierra-surface);--surface-2:#ffffff;--ink:var(--sierra-navy);--text:var(--sierra-ink);--muted:var(--sierra-muted);--line:var(--sierra-border);--r-btn:8px;--r-card:12px;--display:var(--font);font-family:var(--font);background:var(--sierra-bg);color:var(--sierra-navy)}
 [data-theme="dark"] .se-site{--bg:#0b1724;--surface:#122231;--surface-2:#172b3b;--ink:#f7f6f2;--text:#c4cdd3;--muted:#b4c0c9;--line:#304352;--pri:#d1c292;--pri-d:#e3d6ad}
 .se-site h1,.se-site h2,.se-site h3{font-family:var(--font);font-weight:700;letter-spacing:-.025em;text-wrap:balance}
 .se-site p{line-height:1.75}

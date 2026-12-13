@@ -3,14 +3,14 @@
    Applies only when data-theme="light". Dark edition lives in home-gold.css and is untouched.
    Animations only ever move or fade content in; nothing starts hidden without a CSS fallback to visible. */
 [data-theme="light"] .se-site:has(#interactive-map){
-  --bg:#e9f2f9;--surface:#ffffff;--surface-2:#e9f2f9;--ink:#0f2747;--text:#5c6b7f;--muted:#5c6b7f;--line:#dce1ea;
-  --pri:#c68b58;--pri-d:#b27a4b;--gold:#c68b58;--accent:#c68b58;--navy:#0f2747;--royal-navy:#0f2747;--display:var(--font);
-  background:#e9f2f9;color:#0f2747;
+  --bg:var(--sierra-bg);--surface:var(--sierra-surface);--surface-2:#ffffff;--ink:var(--sierra-navy);--text:var(--sierra-ink);--muted:var(--sierra-muted);--line:var(--sierra-border);
+  --pri:var(--sierra-gold);--pri-d:var(--sierra-gold-dark);--gold:var(--sierra-gold);--accent:var(--sierra-gold);--navy:var(--sierra-navy);--royal-navy:var(--sierra-navy);--display:var(--font);
+  background:var(--sierra-bg);color:var(--sierra-navy);
 }
-[data-theme="light"] .se-site:has(#interactive-map) a:not(.btn):not([class*="btn"]):not(.map-cta):not(.hero-chevron):not(.menu a){color:#b27a4b}
-[data-theme="light"] .se-site:has(#interactive-map) .block{background:#ffffff;padding-top:80px;padding-bottom:80px}
-[data-theme="light"] .se-site:has(#interactive-map) .block.well{background:#e9f2f9}
-[data-theme="light"] .se-site:has(#interactive-map) h1,[data-theme="light"] .se-site:has(#interactive-map) h2,[data-theme="light"] .se-site:has(#interactive-map) h3{color:#0f2747}
+[data-theme="light"] .se-site:has(#interactive-map) a:not(.btn):not([class*="btn"]):not(.map-cta):not(.hero-chevron):not(.menu a){color:var(--sierra-gold-dark)}
+[data-theme="light"] .se-site:has(#interactive-map) .block{background:var(--sierra-surface);padding-top:80px;padding-bottom:80px}
+[data-theme="light"] .se-site:has(#interactive-map) .block.well{background:var(--sierra-bg)}
+[data-theme="light"] .se-site:has(#interactive-map) h1,[data-theme="light"] .se-site:has(#interactive-map) h2,[data-theme="light"] .se-site:has(#interactive-map) h3{color:var(--sierra-navy)}
 [data-theme="light"] .se-site:has(#interactive-map) h2{font-weight:600;letter-spacing:-.01em}
 
 /* Nav */
