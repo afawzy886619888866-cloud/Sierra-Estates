@@ -22,6 +22,10 @@ const CACHE_HEADER = {
   'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
 };
 
+// The compounds table also carries area rows ("New Cairo") that are not a
+// compound a client can pick; the form has its own "Anywhere" option.
+const AREA_ONLY = new Set(['New Cairo', '5th Settlement', 'Unknown', 'Other', 'New Cairo (General)']);
+
 export async function GET() {
   const byName = new Map<string, CompoundCatalogEntry>();
   for (const entry of COMPOUND_CATALOG) byName.set(entry.n, { ...entry });
@@ -30,7 +34,7 @@ export async function GET() {
     const rows = (await listRecords('compounds')) as Array<{ name?: string; zone?: string }>;
     for (const row of rows) {
       const name = String(row?.name || '').trim();
-      if (!name) continue;
+      if (!name || AREA_ONLY.has(name)) continue;
       const existing = byName.get(name);
       if (existing) {
         if (!existing.z && row.zone) existing.z = String(row.zone);
