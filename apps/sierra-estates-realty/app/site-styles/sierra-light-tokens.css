@@ -71,3 +71,18 @@ html:not([data-theme='dark']) .se-site {
 html:not([data-theme='dark']) .se-site section {
   border-color: var(--sierra-border);
 }
+
+/* ── Restrained motion for the data / AI cluster ────────────────────────────
+   The site already fades sections in on scroll (.rv). These additions stay in
+   the same register: a 3px lift and a gold hairline on hover, and a soft
+   emphasis on the derived-figure band. No new libraries, no layout shift, and
+   everything is switched off for visitors who ask for reduced motion. */
+.se-site .ai-card{transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s ease,border-color .35s ease}
+.se-site .ai-card:hover{transform:translateY(-3px);border-color:var(--sierra-gold);box-shadow:0 14px 34px -22px rgba(10,25,47,.45)}
+.se-site .ai-card:hover .ai-ic{color:var(--sierra-gold)}
+.se-site .stats{border-top:1px solid var(--sierra-border)}
+.se-site .stat b{transition:color .3s ease}
+.se-site .stat:hover b{color:var(--sierra-gold)}
+@media (prefers-reduced-motion: reduce){
+  .se-site .ai-card,.se-site .ai-card:hover{transform:none;transition:none}
+}
