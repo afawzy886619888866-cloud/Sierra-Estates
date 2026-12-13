@@ -11,9 +11,9 @@
  * lead upsert, the CRM row and the stored request keep their current shape.
  */
 
-import React, { useMemo, useState } from 'react';
-import { HZDATA } from '@/lib/site/data';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSite } from '@/lib/site/SiteContext';
+import { COMPOUND_CATALOG, type CompoundCatalogEntry } from '@/lib/site/compound-catalog';
 import {
   ArrowRight,
   BedDouble,
@@ -29,13 +29,7 @@ import {
 
 type Mode = 'sale' | 'rent';
 
-interface CompoundOption {
-  id: number;
-  n: string;
-  z?: string;
-  priceM?: number;
-  rent?: number;
-}
+type CompoundOption = CompoundCatalogEntry;
 
 interface Band {
   key: string;
@@ -44,9 +38,15 @@ interface Band {
   ar: string;
 }
 
-const COMPOUNDS: CompoundOption[] = (
-  (HZDATA as unknown as { compounds?: CompoundOption[] }).compounds || []
-).slice();
+// Starts from the generated catalog (real compounds, real inventory counts) and
+// refreshes from /api/compounds/options on mount, so a compound added to the
+// compounds table appears without a deploy.
+const COMPOUNDS: CompoundOption[] = COMPOUND_CATALOG;
+
+/** Everything a visitor might type for a compound: name, developer, zone, aliases. */
+function compoundHaystack(c: CompoundOption): string {
+  return [c.n, c.d, c.z, ...(c.a || [])].filter(Boolean).join(' ').toLowerCase();
+}
 
 const BEDS = ['1', '2', '3', '4', '5+'];
 
@@ -99,7 +99,8 @@ export default function RequestFilterFlow() {
 
   const [query, setQuery] = useState('');
   const [listOpen, setListOpen] = useState(false);
-  const [compound, setCompound] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [options, setOptions] = useState<CompoundOption[]>(COMPOUNDS);
   const [mode, setMode] = useState<Mode>('sale');
   const [beds, setBeds] = useState<string>(DEFAULT_BEDS);
   const [saleBand, setSaleBand] = useState<string>(DEFAULT_SALE_BAND);
@@ -114,15 +115,44 @@ export default function RequestFilterFlow() {
   const bandKey = mode === 'rent' ? rentBand : saleBand;
   const band = bands.find((b) => b.key === bandKey) || bands[0];
 
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/compounds/options')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const list = (d as { options?: CompoundOption[] } | null)?.options;
+        if (alive && Array.isArray(list) && list.length > 0) setOptions(list);
+      })
+      .catch(() => {
+        /* keep the bundled catalog */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const pool = q
-      ? COMPOUNDS.filter((c) => c.n.toLowerCase().includes(q) || (c.z || '').toLowerCase().includes(q))
-      : COMPOUNDS;
-    return pool.slice(0, 12);
-  }, [query]);
+    if (!q) return options;
+    const hits = options.filter((c) => compoundHaystack(c).includes(q));
+    hits.sort((a, b) => {
+      const aRank = a.n.toLowerCase().startsWith(q) ? 0 : 1;
+      const bRank = b.n.toLowerCase().startsWith(q) ? 0 : 1;
+      return aRank - bRank || b.c - a.c;
+    });
+    return hits;
+  }, [query, options]);
 
-  const compoundLabel = compound || (isAr ? 'أي مكان في التجمع الخامس' : 'Anywhere in Fifth Settlement');
+  function toggleCompound(name: string) {
+    setPicked((prev) => (prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]));
+  }
+
+  const compoundLabel =
+    picked.length > 0
+      ? picked.join(' · ')
+      : isAr
+        ? 'أي مكان في التجمع الخامس'
+        : 'Anywhere in Fifth Settlement';
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -151,7 +181,7 @@ export default function RequestFilterFlow() {
         `[Campaign: ${CAMPAIGN_KEY}]`,
         `[Discount: ${DISCOUNT_PERCENT}%]`,
         `[VIP Pass: ${passCode}]`,
-        compound ? `[Preferred Compounds: ${compound}]` : '[Preferred: Greater New Cairo]',
+        picked.length ? `[Preferred Compounds: ${picked.join(', ')}]` : '[Preferred: Greater New Cairo]',
         `[Mode: ${mode}]`,
         `[Bedrooms: ${beds}]`,
         `[Budget: ${band.en}]`,
@@ -164,8 +194,8 @@ export default function RequestFilterFlow() {
           mode,
           name: trimmedName,
           phone: digits,
-          zone: compound || undefined,
-          compounds: compound ? [compound] : [],
+          zone: picked[0] || undefined,
+          compounds: picked,
           bedrooms: Number.parseInt(beds, 10) || 3,
           budget: band.en,
           budgetMax: band.max || undefined,
@@ -201,7 +231,7 @@ export default function RequestFilterFlow() {
   function reset() {
     setDone(null);
     setError(null);
-    setCompound(null);
+    setPicked([]);
     setQuery('');
     setMode('sale');
     setBeds(DEFAULT_BEDS);
@@ -270,11 +300,19 @@ export default function RequestFilterFlow() {
         .srf-search input::placeholder{color:rgba(232,238,246,.5)}
         .srf-browse{background:transparent;border:0;color:#e9c176;font-size:12px;font-weight:800;cursor:pointer;padding:6px 2px;white-space:nowrap}
         .srf-picked{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#e9c176;font-weight:700}
-        .srf-list{margin-top:8px;max-height:190px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(6,17,34,.55)}
+        .srf-list{margin-top:8px;max-height:260px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(6,17,34,.55)}
         .srf-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.06);color:#e8eef6;font-size:13.5px;text-align:start;cursor:pointer}
         .srf-opt:last-child{border-bottom:0}
         .srf-opt:hover,.srf-opt.on{background:rgba(201,168,76,.14);color:#fff}
-        .srf-opt small{color:rgba(232,238,246,.5);font-size:11px}
+        .srf-opt small{color:rgba(232,238,246,.5);font-size:11px;text-align:end}
+        .srf-count{margin-inline-start:auto;font-size:10.5px;letter-spacing:.04em;text-transform:none;color:#e9c176}
+        .srf-opt-name{display:inline-flex;align-items:center;gap:8px;min-width:0}
+        .srf-box{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;border:1px solid rgba(255,255,255,.28);flex:0 0 auto}
+        .srf-box.on{background:#c9a84c;border-color:#c9a84c;color:#061122}
+        .srf-picked-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+        .srf-picked-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(201,168,76,.16);border:1px solid rgba(233,193,118,.45);color:#f3e3b8;font-size:12px;font-weight:700;cursor:pointer}
+        .srf-picked-chip span{opacity:.75;font-size:13px;line-height:1}
+        .srf-picked-clear{background:transparent;border:0;color:rgba(232,238,246,.6);font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;padding:6px 2px}
         .srf-chips{display:flex;flex-wrap:wrap;gap:8px}
         .srf-chip{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#dfe8f3;font-size:13px;font-weight:700;cursor:pointer;transition:all .18s ease}
         .srf-chip:hover{border-color:rgba(233,193,118,.55);color:#fff}
@@ -312,7 +350,12 @@ export default function RequestFilterFlow() {
       <div className="srf-row">
         <div className="srf-lbl">
           <MapPin style={{ width: 13, height: 13 }} />
-          {isAr ? 'الكمبوند' : 'Compound'} <span className="n">01</span>
+          {isAr ? 'الكمبوندات' : 'Compounds'} <span className="n">01</span>
+          {picked.length > 0 && (
+            <span className="srf-count">
+              {isAr ? `${picked.length} مختار` : `${picked.length} selected`}
+            </span>
+          )}
         </div>
         <div className="srf-search">
           <Search style={{ width: 15, height: 15, color: 'rgba(233,193,118,.9)' }} />
@@ -323,7 +366,7 @@ export default function RequestFilterFlow() {
               setListOpen(true);
             }}
             onFocus={() => setListOpen(true)}
-            placeholder={isAr ? 'دوّر على كمبوند…' : 'Search a compound…'}
+            placeholder={isAr ? 'دوّر باسم الكمبوند أو المطوّر…' : 'Search a compound or developer…'}
             aria-label={isAr ? 'ابحث عن كمبوند' : 'Search a compound'}
           />
           <button
@@ -335,40 +378,78 @@ export default function RequestFilterFlow() {
             {listOpen ? (isAr ? 'إغلاق' : 'Close') : isAr ? 'تصفح' : 'Browse'}
           </button>
         </div>
-        <div className="srf-picked">
-          {compound && <Check style={{ width: 13, height: 13 }} />} {compoundLabel}
-        </div>
+        {picked.length > 0 ? (
+          <div className="srf-picked-chips">
+            {picked.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="srf-picked-chip"
+                onClick={() => toggleCompound(name)}
+                aria-label={isAr ? `إزالة ${name}` : `Remove ${name}`}
+              >
+                {name}
+                <span aria-hidden>&times;</span>
+              </button>
+            ))}
+            <button type="button" className="srf-picked-clear" onClick={() => setPicked([])}>
+              {isAr ? 'مسح الكل' : 'Clear all'}
+            </button>
+          </div>
+        ) : (
+          <div className="srf-picked">{compoundLabel}</div>
+        )}
         {listOpen && (
-        <div className="srf-list" role="listbox" aria-label={isAr ? 'الكمبوندات' : 'Compounds'}>
+        <div
+          className="srf-list"
+          role="listbox"
+          aria-multiselectable="true"
+          aria-label={isAr ? 'الكمبوندات' : 'Compounds'}
+        >
           <button
             type="button"
-            className={`srf-opt${compound === null ? ' on' : ''}`}
+            className={`srf-opt${picked.length === 0 ? ' on' : ''}`}
             onClick={() => {
-              setCompound(null);
-              setListOpen(false);
+              setPicked([]);
+              setQuery('');
             }}
           >
             <span>{isAr ? 'أي مكان في التجمع الخامس' : 'Anywhere in Fifth Settlement'}</span>
             <small>{isAr ? 'الأوسع' : 'widest'}</small>
           </button>
-          {matches.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={`srf-opt${compound === c.n ? ' on' : ''}`}
-              onClick={() => {
-                setCompound(c.n);
-                setListOpen(false);
-                setQuery('');
-              }}
-            >
-              <span>{c.n}</span>
-              <small>{c.z || ''}</small>
-            </button>
-          ))}
+          {matches.map((c) => {
+            const on = picked.includes(c.n);
+            const meta = [
+              c.c > 0 ? (isAr ? `${c.c.toLocaleString('ar-EG')} وحدة` : `${c.c.toLocaleString('en-US')} units`) : '',
+              c.d || '',
+              c.z || '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <button
+                key={c.n}
+                type="button"
+                role="option"
+                aria-selected={on}
+                className={`srf-opt${on ? ' on' : ''}`}
+                onClick={() => toggleCompound(c.n)}
+              >
+                <span className="srf-opt-name">
+                  <span className={`srf-box${on ? ' on' : ''}`} aria-hidden>
+                    {on ? <Check style={{ width: 11, height: 11 }} /> : null}
+                  </span>
+                  {c.n}
+                </span>
+                <small>{meta}</small>
+              </button>
+            );
+          })}
           {matches.length === 0 && (
             <div className="srf-opt" style={{ cursor: 'default', opacity: 0.7 }}>
-              {isAr ? 'مفيش كمبوند بالاسم ده — سيبها "أي مكان"' : 'No compound matches that — leave it on Anywhere'}
+              {isAr
+                ? 'مفيش كمبوند بالاسم ده — سيبها "أي مكان" أو كلّمنا على واتساب'
+                : 'No compound matches that — leave it on Anywhere, or tell us on WhatsApp'}
             </div>
           )}
         </div>
