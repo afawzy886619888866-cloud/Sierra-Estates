@@ -76,7 +76,9 @@
 [data-theme="light"] .se-site:has(#interactive-map) .active-compound-deck{margin-top:28px}
 
 /* Stats / testimonials / CTA / AI hub */
-[data-theme="light"] .se-site:has(#interactive-map) .stats{background:#0A192F;border-top:0;border-bottom:0}
+[data-theme="light"] .se-site:has(#interactive-map) .stats{background:var(--sierra-surface);border-top:1px solid var(--sierra-border);border-bottom:1px solid var(--sierra-border)}
+[data-theme="light"] .se-site:has(#interactive-map) .stats .stat{color:var(--sierra-navy)}
+[data-theme="light"] .se-site:has(#interactive-map) .stats .stat span{color:var(--sierra-ink)}
 [data-theme="light"] .se-site:has(#interactive-map) .stats,[data-theme="light"] .se-site:has(#interactive-map) .stats *{color:#f4f1e8}
 [data-theme="light"] .se-site:has(#interactive-map) .stats .num,[data-theme="light"] .se-site:has(#interactive-map) .stats [class*="num"],[data-theme="light"] .se-site:has(#interactive-map) .stats strong{color:#D4AF37}
 [data-theme="light"] .se-site:has(#interactive-map) .testi-band{background:#F8FAFC}
