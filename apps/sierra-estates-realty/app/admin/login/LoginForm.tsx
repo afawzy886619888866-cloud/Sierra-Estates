@@ -804,7 +804,7 @@ export default function LoginForm() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#FFF8E7', fontSize: 12.5, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--admin-ink, #FFF8E7)', fontSize: 12.5, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
                   <span>{t.quickSignInOwner}</span>
                 </span>
                 <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(212,175,55,0.25)', color: 'var(--admin-gold-ink, #F5D76E)', letterSpacing: '.06em' }}>
@@ -863,7 +863,7 @@ export default function LoginForm() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#E0F8EE', fontSize: 12, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--admin-teal, #E0F8EE)', fontSize: 12, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
                   <span>{t.quickSignInAgent}</span>
                 </span>
                 <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(45,212,191,0.12)', color: 'var(--admin-teal, #2DD4BF)', letterSpacing: '.04em' }}>
