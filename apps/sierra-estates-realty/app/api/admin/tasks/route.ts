@@ -19,13 +19,14 @@ import { z } from 'zod';
 import { listRecords, insertRecord, getRecord, type RecordData } from '@sierra-estates/db';
 import { requireTaskCaller, TASK_STAFF_ROLES } from '@/lib/tasks/task-access';
 import { REMINDER_LEAD_MINUTES } from '@/lib/tasks/reminders';
+import { notifyTaskEvent } from '@/lib/tasks/notify';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const OPEN_STATUSES = ['pending', 'in_progress', 'overdue'] as const;
-const ALL_STATUSES = ['pending', 'in_progress', 'overdue', 'completed', 'cancelled'] as const;
+const OPEN_STATUSES = ['pending', 'in_progress', 'overdue', 'waiting', 'deferred'] as const;
+const ALL_STATUSES = ['pending', 'in_progress', 'overdue', 'completed', 'cancelled', 'waiting', 'deferred'] as const;
 const TASK_TYPES = ['call', 'whatsapp', 'email', 'meeting', 'viewing', 'other'] as const;
 const PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
 const LINKED_TYPES = ['client_request', 'lead', 'unit', 'viewing', 'deal'] as const;
@@ -295,10 +296,28 @@ export async function POST(req: NextRequest) {
       captureConfidence: input.captureConfidence ?? null,
       createdBy: caller.uid,
       createdByName: caller.name || caller.email,
+      // Handing work to someone else is recorded, so the board can show who gave
+      // what to whom. Only written when the task is actually handed over: these
+      // columns arrive with migration 065, and a task created by its own
+      // assignee must keep working before that migration is applied.
+      ...(assigneeId !== caller.uid
+        ? { assignedBy: caller.uid, assignedByName: caller.name || caller.email }
+        : {}),
     });
 
+    // Tell the assignee, on the same lane the reminders use. Dry run unless the
+    // operator turned sending on; the write above already succeeded either way.
+    let notification: Awaited<ReturnType<typeof notifyTaskEvent>> | null = null;
+    if (assigneeId !== caller.uid) {
+      notification = await notifyTaskEvent(
+        'assigned',
+        { title: input.title, dueAt: dueAt ? dueAt.toISOString() : null, priority: input.priority, assignedByName: caller.name || caller.email, note: input.notes ?? null },
+        assignee,
+      ).catch(() => null);
+    }
+
     const staffById = new Map<string, StaffRow>([[assignee.id, assignee]]);
-    return NextResponse.json({ success: true, task: taskToDto(row, staffById) }, { status: 201 });
+    return NextResponse.json({ success: true, task: taskToDto(row, staffById), notification }, { status: 201 });
   } catch (err) {
     logger.error('[tasks] POST failed:', err);
     return NextResponse.json(

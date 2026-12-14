@@ -55,6 +55,10 @@ interface TaskDto {
   remindAt: string | null;
   reminderSentAt: string | null;
   reminderStatus: string | null;
+  assignedBy: string | null;
+  assignedByName: string | null;
+  deferDays: number | null;
+  promisedBy: string | null;
   createdAt: string | null;
   updatedAt: string | null;
 }
@@ -214,6 +218,20 @@ const DICT = {
     tasksWord: 'مهمة',
     langSwitch: 'EN',
     navSwitch: 'روابط',
+    viewMine: 'مهامي',
+    viewGiven: 'اللي أنا مسندها',
+    viewTeam: 'الفريق كله',
+    statusWaiting: 'مستنية حد',
+    statusDeferred: 'هتتعمل خلال مدة',
+    actWait: 'مستنية حد',
+    actDefer: 'هيخلص خلال',
+    actDoneShort: 'تم',
+    waitPrompt: 'مستنية مين؟ (مثال: المالك، أمنة)',
+    deferPrompt: 'هتخلص خلال كام يوم؟ (1-90)',
+    assignedByChip: 'من',
+    promisedChip: 'وعد',
+    days: 'يوم',
+    viewHint: 'شوف شغلك، واللي انت مسنده، والفريق كله',
     sideFoot: 'صفحة المهام · سييرا إستيتس',
   },
   en: {
@@ -321,6 +339,20 @@ const DICT = {
     tasksWord: 'task(s)',
     langSwitch: 'ع',
     navSwitch: 'Links',
+    viewMine: 'My tasks',
+    viewGiven: 'Assigned by me',
+    viewTeam: 'Whole team',
+    statusWaiting: 'Waiting on someone',
+    statusDeferred: 'Promised in N days',
+    actWait: 'Waiting on',
+    actDefer: 'Will be done in',
+    actDoneShort: 'Done',
+    waitPrompt: 'Waiting on whom? (e.g. the owner, Amnah)',
+    deferPrompt: 'Done within how many days? (1-90)',
+    assignedByChip: 'from',
+    promisedChip: 'promised',
+    days: 'days',
+    viewHint: 'Your own work, what you handed out, and the whole team',
     sideFoot: 'Tasks · Sierra Estates',
   },
 } as const;
@@ -333,6 +365,8 @@ const STATUS_LABEL_KEY: Record<string, keyof Dict> = {
   overdue: 'statusOverdue',
   completed: 'statusDone',
   cancelled: 'statusCancelled',
+  waiting: 'statusWaiting',
+  deferred: 'statusDeferred',
 };
 
 const PRIORITY_LABEL_KEY: Record<string, keyof Dict> = {
@@ -396,6 +430,9 @@ export default function TasksConsole() {
   const [toast, setToast] = useState<{ message: string; kind: 'ok' | 'bad' } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // The three questions he actually asks: what is on me, what did I hand out,
+  // and what is the team carrying.
+  const [view, setView] = useState<'mine' | 'given' | 'team'>('mine');
   const [filters, setFilters] = useState({
     assignee: 'all',
     status: 'all',
@@ -495,7 +532,12 @@ export default function TasksConsole() {
   const now = new Date();
 
   const sortedTasks = useMemo(() => {
-    const list = [...(board?.tasks ?? [])];
+    const myId = board?.me?.id ?? '';
+    const list = [...(board?.tasks ?? [])].filter((task) => {
+      if (view === 'mine') return task.assigneeId === myId;
+      if (view === 'given') return task.assignedBy === myId;
+      return true;
+    });
     list.sort((a, b) => {
       const aDone = ['completed', 'cancelled'].includes(a.status);
       const bDone = ['completed', 'cancelled'].includes(b.status);
@@ -505,7 +547,7 @@ export default function TasksConsole() {
       return aDue - bDue;
     });
     return list;
-  }, [board]);
+  }, [board, view]);
 
   const grouped = useMemo(() => {
     if (!canManage || filters.assignee !== 'all') {
@@ -801,6 +843,25 @@ export default function TasksConsole() {
                     </span>
                   </div>
                   <div className="iq-panel-bd">
+                    <div className="tk-toolbar" style={{ borderBottom: 'none', paddingBottom: 0 }}>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', width: '100%' }}>
+                        {([
+                          ['mine', t.viewMine],
+                          ['given', t.viewGiven],
+                          ['team', t.viewTeam],
+                        ] as const).map(([key, label]) => (
+                          <button
+                            key={key}
+                            type="button"
+                            className={`iq-btn iq-btn-sm ${view === key ? 'iq-btn-gold' : 'iq-btn-ghost'}`}
+                            onClick={() => setView(key)}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                        <span className="tk-evidence" style={{ alignSelf: 'center' }}>{t.viewHint}</span>
+                      </div>
+                    </div>
                     <div className="tk-toolbar">
                       {canManage && (
                         <label className="tk-field">
@@ -936,6 +997,16 @@ export default function TasksConsole() {
                                             {task.linkedId ? ` · ${task.linkedId}` : ''}
                                           </span>
                                         )}
+                                        {task.assignedByName && (
+                                          <span className="iq-chip gold">
+                                            {t.assignedByChip}: {task.assignedByName}
+                                          </span>
+                                        )}
+                                        {task.deferDays ? (
+                                          <span className="iq-chip warn">
+                                            {t.promisedChip}: {task.deferDays} {t.days}
+                                          </span>
+                                        ) : null}
                                         {!canManage && assignee && <span className="iq-chip">{assignee.name}</span>}
                                         {task.reminderSentAt && <span className="iq-chip ok">🔔 {t.reminded}</span>}
                                         {!task.reminderSentAt && task.reminderStatus === 'skipped_no_channel' && (
@@ -946,6 +1017,40 @@ export default function TasksConsole() {
                                     </div>
 
                                     <div className="tk-actions">
+                                      {!done && (
+                                        <button type="button" className="iq-btn iq-btn-green iq-btn-sm" disabled={!canWrite} onClick={() => void patchTask(task, { status: 'completed' })}>
+                                          {t.actDoneShort}
+                                        </button>
+                                      )}
+                                      {!done && (
+                                        <button
+                                          type="button"
+                                          className="iq-btn iq-btn-ghost iq-btn-sm"
+                                          disabled={!canWrite}
+                                          onClick={() => {
+                                            const who = window.prompt(t.waitPrompt, '');
+                                            if (who !== null) void patchTask(task, { status: 'waiting', waitingOn: who || null });
+                                          }}
+                                        >
+                                          {t.actWait}
+                                        </button>
+                                      )}
+                                      {!done && (
+                                        <button
+                                          type="button"
+                                          className="iq-btn iq-btn-ghost iq-btn-sm"
+                                          disabled={!canWrite}
+                                          onClick={() => {
+                                            const days = window.prompt(t.deferPrompt, '3');
+                                            if (days === null) return;
+                                            const parsed = Number(days);
+                                            if (!Number.isFinite(parsed) || parsed < 1 || parsed > 90) return;
+                                            void patchTask(task, { status: 'deferred', deferDays: parsed });
+                                          }}
+                                        >
+                                          {t.actDefer}
+                                        </button>
+                                      )}
                                       {!done && task.status !== 'in_progress' && (
                                         <button type="button" className="iq-btn iq-btn-ghost iq-btn-sm" disabled={!canWrite} onClick={() => void patchTask(task, { status: 'in_progress' })}>
                                           {t.actStart}

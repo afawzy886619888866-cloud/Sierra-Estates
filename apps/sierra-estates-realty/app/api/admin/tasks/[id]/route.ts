@@ -12,7 +12,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getRecord, updateRecord, deleteRecord, type RecordData } from '@sierra-estates/db';
 import { requireTaskCaller, canTouchTask } from '@/lib/tasks/task-access';
+import type { StaffProfileLike } from '@/lib/tasks/assignee-channels';
 import { REMINDER_LEAD_MINUTES } from '@/lib/tasks/reminders';
+import { notifyTaskEvent } from '@/lib/tasks/notify';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -22,7 +24,11 @@ const patchSchema = z
   .object({
     title: z.string().trim().min(2).max(200).optional(),
     notes: z.string().max(4000).nullable().optional(),
-    status: z.enum(['pending', 'in_progress', 'overdue', 'completed', 'cancelled']).optional(),
+    status: z.enum(['pending', 'in_progress', 'overdue', 'completed', 'cancelled', 'waiting', 'deferred']).optional(),
+    /** "I'll do it within N days" — sets promised_by from the moment of accepting. */
+    deferDays: z.number().int().min(1).max(90).nullable().optional(),
+    /** Who the task is waiting on, free text ("في انتظار المالك"). */
+    waitingOn: z.string().max(120).nullable().optional(),
     priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
     type: z.enum(['call', 'whatsapp', 'email', 'meeting', 'viewing', 'other']).optional(),
     dueAt: z
@@ -62,8 +68,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!canTouchTask(caller, (existing.agentId as string | null) ?? null)) {
       return NextResponse.json({ error: 'Not your task' }, { status: 403 });
     }
-    if (!caller.canManage && (patch.assigneeId || patch.linkedType !== undefined || patch.linkedId !== undefined)) {
-      return NextResponse.json({ error: 'Only a manager can reassign or re-link a task' }, { status: 403 });
+    // Handing your own task to someone else is allowed (he assigns to Amnah,
+    // Amnah assigns back). Re-linking and reassigning OTHER people's tasks stays
+    // with managers.
+    const ownTask = (existing.agentId as string | null) === caller.uid;
+    const reassigning = patch.assigneeId !== undefined && patch.assigneeId !== existing.agentId;
+    if (!caller.canManage) {
+      if (patch.linkedType !== undefined || patch.linkedId !== undefined) {
+        return NextResponse.json({ error: 'Only a manager can re-link a task' }, { status: 403 });
+      }
+      if (reassigning && !ownTask) {
+        return NextResponse.json({ error: 'You can only hand off your own task' }, { status: 403 });
+      }
     }
 
     const update: RecordData = { ...patch };
@@ -73,6 +89,24 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
     if (patch.status && ['pending', 'in_progress', 'overdue'].includes(patch.status)) {
       update.completedAt = null;
+    }
+    if (patch.deferDays !== undefined) {
+      if (patch.deferDays === null) {
+        update.deferDays = null;
+        update.promisedBy = null;
+      } else {
+        update.deferDays = patch.deferDays;
+        update.promisedBy = new Date(Date.now() + patch.deferDays * 86_400_000).toISOString();
+        if (!patch.status) update.status = 'deferred';
+      }
+    }
+    if (patch.waitingOn !== undefined) {
+      update.notes = patch.waitingOn ? `في انتظار: ${patch.waitingOn}` : null;
+      if (!patch.status && patch.waitingOn) update.status = 'waiting';
+    }
+    if (reassigning) {
+      update.assignedBy = caller.uid;
+      update.assignedByName = caller.name || caller.email;
     }
     if (patch.dueAt !== undefined) {
       const dueAt = patch.dueAt ? new Date(patch.dueAt) : null;
@@ -86,7 +120,33 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     update.updatedAt = new Date().toISOString();
 
     const row = await updateRecord<RecordData>('followups', id, update);
-    return NextResponse.json({ success: true, task: row });
+
+    // Notify on a real state change: the assignee when it lands on them, and the
+    // person who assigned it when the state moves. Dry run unless enabled.
+    let notification: Awaited<ReturnType<typeof notifyTaskEvent>> | null = null;
+    try {
+      const targetId = (patch.assigneeId as string | undefined) ?? (existing.agentId as string | null);
+      if (targetId) {
+        const target = await getRecord<StaffProfileLike>('profiles', targetId);
+        const kind = reassigning ? 'assigned' : 'status';
+        notification = await notifyTaskEvent(
+          kind,
+          {
+            title: (patch.title as string | undefined) ?? (existing.title as string) ?? '',
+            dueAt: (row.dueAt as string | null) ?? null,
+            status: (row.status as string | null) ?? null,
+            deferDays: (row.deferDays as number | null) ?? null,
+            promisedBy: (row.promisedBy as string | null) ?? null,
+            assignedByName: caller.name || caller.email,
+          },
+          target,
+        );
+      }
+    } catch {
+      notification = null;
+    }
+
+    return NextResponse.json({ success: true, task: row, notification });
   } catch (err) {
     logger.error('[tasks] PATCH failed:', err);
     return NextResponse.json(

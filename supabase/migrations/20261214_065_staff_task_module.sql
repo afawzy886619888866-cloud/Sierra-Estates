@@ -91,6 +91,39 @@ UPDATE public.followups
  WHERE remind_at IS NULL
    AND due_at IS NOT NULL;
 
+-- ── Delegation and the status vocabulary people actually use ──────────────
+-- Owner instruction 2026-12-14: tasks move between people (he assigns to
+-- Amnah, Amnah assigns back), and the states are the ones they say out loud:
+-- done, "I'll do it within N days", and "waiting on someone else".
+ALTER TABLE public.followups
+    -- who handed the task over (NULL = the assignee created it themselves)
+    ADD COLUMN IF NOT EXISTS assigned_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS assigned_by_name TEXT,
+    -- "will be done within N days": the promise, stored as both the duration he
+    -- picked and the instant it lands on, so a later change of N recomputes it.
+    ADD COLUMN IF NOT EXISTS defer_days INT,
+    ADD COLUMN IF NOT EXISTS promised_by TIMESTAMPTZ;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'followups_defer_days_check') THEN
+        ALTER TABLE public.followups
+            ADD CONSTRAINT followups_defer_days_check
+            CHECK (defer_days IS NULL OR (defer_days >= 1 AND defer_days <= 90));
+    END IF;
+END $$;
+
+-- Extend the status vocabulary: waiting on someone else, and deferred with a
+-- promise. Re-adding the same constraint name keeps one vocabulary instead of
+-- adding a second status column that would drift.
+ALTER TABLE public.followups DROP CONSTRAINT IF EXISTS followups_status_check;
+ALTER TABLE public.followups
+    ADD CONSTRAINT followups_status_check
+    CHECK (status IN ('pending', 'in_progress', 'overdue', 'completed', 'cancelled', 'waiting', 'deferred'));
+
+CREATE INDEX IF NOT EXISTS idx_followups_assigned_by
+    ON public.followups (assigned_by, status);
+
 -- The lead-timers automation has written one "Auto-timer: ..." followup per
 -- stale lead (34,000+ rows in production). Those are a pipeline report, not a
 -- person's task, so they are labelled source='system' here. The board and the
