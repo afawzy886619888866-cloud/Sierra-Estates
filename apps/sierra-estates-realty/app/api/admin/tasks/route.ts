@@ -56,6 +56,17 @@ const createSchema = z.object({
   captureConfidence: z.number().min(0).max(1).optional().nullable(),
 });
 
+/**
+ * True when a write failed only because a migration-065 column is not in the
+ * database yet. The module must keep working before that migration is applied:
+ * creating a task is the core action, and a missing optional column should
+ * degrade it, not break it.
+ */
+function isMissingColumnError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return /does not exist|PGRST204|schema cache/i.test(message);
+}
+
 function taskToDto(row: RecordData, staffById: Map<string, StaffRow>) {
   const assigneeId = (row.agentId as string | null) ?? null;
   const assignee = assigneeId ? staffById.get(assigneeId) : undefined;
@@ -280,30 +291,40 @@ export async function POST(req: NextRequest) {
     }
 
     const dueAt = input.dueAt ? new Date(input.dueAt) : null;
-    const row = await insertRecord<RecordData>('followups', {
+    // Columns from migration 065. Written when present; dropped with an honest
+    // `degraded` flag when the migration has not been applied to this database.
+    const extended: RecordData = {
+      remindAt: dueAt ? new Date(dueAt.getTime() - REMINDER_LEAD_MINUTES * 60000).toISOString() : null,
+      source: input.source,
+      captureText: input.captureText ?? null,
+      captureConfidence: input.captureConfidence ?? null,
+      ...(assigneeId !== caller.uid
+        ? { assignedBy: caller.uid, assignedByName: caller.name || caller.email }
+        : {}),
+    };
+    const base: RecordData = {
       title: input.title,
       notes: input.notes ?? null,
       type: input.type,
       status: input.status,
       priority: input.priority,
       dueAt: dueAt ? dueAt.toISOString() : null,
-      remindAt: dueAt ? new Date(dueAt.getTime() - REMINDER_LEAD_MINUTES * 60000).toISOString() : null,
       agentId: assigneeId,
       linkedType: input.linkedType ?? null,
       linkedId: input.linkedId ?? null,
-      source: input.source,
-      captureText: input.captureText ?? null,
-      captureConfidence: input.captureConfidence ?? null,
       createdBy: caller.uid,
       createdByName: caller.name || caller.email,
-      // Handing work to someone else is recorded, so the board can show who gave
-      // what to whom. Only written when the task is actually handed over: these
-      // columns arrive with migration 065, and a task created by its own
-      // assignee must keep working before that migration is applied.
-      ...(assigneeId !== caller.uid
-        ? { assignedBy: caller.uid, assignedByName: caller.name || caller.email }
-        : {}),
-    });
+    };
+
+    let degraded = false;
+    let row: RecordData;
+    try {
+      row = await insertRecord<RecordData>('followups', { ...base, ...extended });
+    } catch (err) {
+      if (!isMissingColumnError(err)) throw err;
+      degraded = true;
+      row = await insertRecord<RecordData>('followups', base);
+    }
 
     // Tell the assignee, on the same lane the reminders use. Dry run unless the
     // operator turned sending on; the write above already succeeded either way.
@@ -317,7 +338,18 @@ export async function POST(req: NextRequest) {
     }
 
     const staffById = new Map<string, StaffRow>([[assignee.id, assignee]]);
-    return NextResponse.json({ success: true, task: taskToDto(row, staffById), notification }, { status: 201 });
+    return NextResponse.json(
+      {
+        success: true,
+        task: taskToDto(row, staffById),
+        notification,
+        degraded,
+        degradedNote: degraded
+          ? 'Migration 065 is not applied here yet, so the reminder time, source and handoff fields were not stored. Everything else was.'
+          : undefined,
+      },
+      { status: 201 },
+    );
   } catch (err) {
     logger.error('[tasks] POST failed:', err);
     return NextResponse.json(

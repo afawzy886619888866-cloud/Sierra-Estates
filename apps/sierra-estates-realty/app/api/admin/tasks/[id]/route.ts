@@ -17,6 +17,12 @@ import { REMINDER_LEAD_MINUTES } from '@/lib/tasks/reminders';
 import { notifyTaskEvent } from '@/lib/tasks/notify';
 import { logger } from '@/lib/logger';
 
+/** Same degradation rule as the create route: a missing 065 column must not break the edit. */
+function isMissingColumnError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return /does not exist|PGRST204|schema cache/i.test(message);
+}
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -119,7 +125,25 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
     update.updatedAt = new Date().toISOString();
 
-    const row = await updateRecord<RecordData>('followups', id, update);
+    // Split the patch: fields that exist on every version of the table, and the
+    // migration-065 fields. If the latter are not there yet, the rest still saves.
+    const EXTENDED_KEYS = ['deferDays', 'promisedBy', 'assignedBy', 'assignedByName', 'waitingOn'];
+    const baseUpdate: RecordData = {};
+    const extendedUpdate: RecordData = {};
+    for (const [key, value] of Object.entries(update)) {
+      if (EXTENDED_KEYS.includes(key)) extendedUpdate[key] = value;
+      else baseUpdate[key] = value;
+    }
+
+    let degraded = false;
+    let row: RecordData | null;
+    try {
+      row = await updateRecord<RecordData>('followups', id, { ...baseUpdate, ...extendedUpdate });
+    } catch (err) {
+      if (!isMissingColumnError(err) || Object.keys(extendedUpdate).length === 0) throw err;
+      degraded = true;
+      row = await updateRecord<RecordData>('followups', id, baseUpdate);
+    }
 
     // Notify on a real state change: the assignee when it lands on them, and the
     // person who assigned it when the state moves. Dry run unless enabled.
@@ -146,7 +170,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       notification = null;
     }
 
-    return NextResponse.json({ success: true, task: row, notification });
+    return NextResponse.json({ success: true, task: row, notification, degraded });
   } catch (err) {
     logger.error('[tasks] PATCH failed:', err);
     return NextResponse.json(
