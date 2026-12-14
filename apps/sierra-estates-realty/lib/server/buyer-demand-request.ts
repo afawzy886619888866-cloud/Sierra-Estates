@@ -67,6 +67,8 @@ export interface BuyerDemandResult {
   requestCode?: string;
   matchedUnitCodes: string[];
   topMatches: BuyerDemandTopMatch[];
+  /** The owner-inbox email alert; honest ok:false when nothing was sent. */
+  email: { ok: boolean; transport?: string; to?: string; error?: string };
   /** Per-channel delivery of the owner alert (telegram sent/skipped/failed). */
   notification?: {
     ok: boolean;
@@ -1030,6 +1032,36 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
     logger.warn('[buyer-demand] owner alert failed (non-fatal):', err);
   }
 
+  // 6. Owner-inbox email alert (the same lane processClientRequest fires).
+  let email: { ok: boolean; transport?: string; to?: string; error?: string } = {
+    ok: false,
+    error: 'not_attempted',
+  };
+  try {
+    const { sendClientRequestEmail } = await import('@/lib/services/EmailNotifier');
+    email = await sendClientRequestEmail({
+      requestCode: persistedRequestCode,
+      clientName: input.name.trim(),
+      phone: normalizedPhone,
+      email: input.email?.trim() || null,
+      transactionType: txType,
+      propertyType: resolvedUnitType || null,
+      compoundZone: preferredZone || null,
+      budgetEgp: input.budgetMax ?? null,
+      bedrooms: input.bedrooms ?? null,
+      promoApplied: input.campaign
+        ? `${input.campaign}${input.discountPercent != null ? ` (${input.discountPercent}% off)` : ''}`
+        : input.voucherCode
+          ? `Voucher ${input.voucherCode}`
+          : null,
+      notes: input.notes?.trim() || null,
+      matchedUnitCodes,
+      source: 'website_request',
+    });
+  } catch (err) {
+    email = { ok: false, error: `email_notifier_threw: ${err instanceof Error ? err.message : String(err)}` };
+  }
+
   return {
     ok: true,
     success: true,
@@ -1038,6 +1070,8 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
     requestCode: persistedRequestCode,
     matchedUnitCodes,
     topMatches,
+    email,
+
     notification,
     matchFunnel: {
       candidates: candidateRows.length,

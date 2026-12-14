@@ -14,7 +14,8 @@
  *      Google Sheets `Client_Requests` tab via Sheets API v4 (auto-creating
  *      the tab + header row when missing);
  *   4. fire the formatted Telegram notification (client details + matched
- *      unit codes) to the sales lane.
+ *      unit codes) to the sales lane, and email the same request to the
+ *      owner's inbox (lib/services/EmailNotifier.ts).
  *
  * Used by BOTH the legacy /api/inquiries route (kept for the public form)
  * and the new Server Action so there is exactly one pipeline.
@@ -37,6 +38,7 @@ import {
   formatClientRequestMessage,
   type TelegramSendResult,
 } from '@/lib/services/TelegramNotifier';
+import { sendClientRequestEmail, type EmailSendResult } from '@/lib/services/EmailNotifier';
 import { logger } from '@/lib/logger';
 
 export { normalizeEgyptianPhone };
@@ -78,6 +80,7 @@ export interface ClientRequestPipelineResult {
   matchedUnits: MatchedUnitSummary[];
   sheetSync: { ok: boolean; tab: string; error?: string };
   telegram: TelegramSendResult;
+  email: EmailSendResult;
   error?: string;
 }
 
@@ -384,6 +387,8 @@ function buildSheetRow(request: {
 export interface ProcessClientRequestOptions {
   /** Skip the Telegram send (e.g. admin re-sync path). */
   skipTelegram?: boolean;
+  /** Skip the email alert (e.g. admin re-sync path). */
+  skipEmail?: boolean;
   assignedAgent?: string | null;
 }
 
@@ -406,6 +411,7 @@ export async function processClientRequest(
       matchedUnits: [],
       sheetSync: { ok: false, tab: SHEET_TABS.clientRequests, error: 'not_attempted' },
       telegram: { ok: false, error: 'not_attempted' },
+      email: { ok: false, error: 'not_attempted' },
       error: 'invalid_phone',
     };
   }
@@ -449,6 +455,7 @@ export async function processClientRequest(
       matchedUnits,
       sheetSync: { ok: false, tab: SHEET_TABS.clientRequests, error: 'not_attempted' },
       telegram: { ok: false, error: 'not_attempted' },
+      email: { ok: false, error: 'not_attempted' },
       error: `supabase_write_failed: ${message}`,
     };
   }
@@ -499,6 +506,27 @@ export async function processClientRequest(
     );
   }
 
+  // 5. Email — the owner's inbox, on every new request.
+  let email: EmailSendResult = { ok: false, error: 'skipped' };
+  if (!options.skipEmail) {
+    email = await sendClientRequestEmail({
+      requestCode,
+      clientName: input.clientName,
+      phone: phoneNormalized,
+      email: input.email ?? null,
+      transactionType: input.transactionType,
+      propertyType: input.propertyType ?? null,
+      compoundZone: input.compoundZone ?? null,
+      budgetEgp: input.budgetEgp ?? null,
+      areaSqm: input.areaSqm ?? null,
+      bedrooms: input.bedrooms ?? null,
+      promoApplied: input.promoApplied ?? null,
+      notes: input.notes ?? null,
+      matchedUnitCodes: matchedUnits.map((m) => m.code),
+      source: input.source ?? 'website',
+    });
+  }
+
   return {
     ok: true,
     requestCode,
@@ -507,6 +535,7 @@ export async function processClientRequest(
     matchedUnits,
     sheetSync,
     telegram,
+    email,
   };
 }
 
