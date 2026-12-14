@@ -238,3 +238,18 @@ describe('relaxation ladder', () => {
     expect(relaxationStages({ name: 'x', phone: '1' })).toEqual([]);
   });
 });
+
+describe('bedrooms filter', () => {
+  const base = { name: 'x', phone: '1', mode: 'sale' as const, bedrooms: 5, budgetMax: 30_000_000 };
+
+  it('rejects a unit with fewer bedrooms than asked', () => {
+    expect(buildHardFilter(base)({ price: 9_000_000, mode: 'sale', bedrooms: 3 })).toEqual({
+      ok: false,
+      reason: 'fewer_bedrooms',
+    });
+  });
+
+  it('accepts it once the ladder has relaxed bedrooms by one', () => {
+    expect(buildHardFilter({ ...base, bedrooms: 2 })({ price: 9_000_000, mode: 'sale', bedrooms: 3 }).ok).toBe(true);
+  });
+});

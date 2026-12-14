@@ -567,6 +567,7 @@ export function buildHardFilter(input: BuyerDemandInput) {
   const targets = wantedCompounds(input);
   const targetMatchers = targets.map(buildTargetMatcher);
   const budgetMax = typeof input.budgetMax === 'number' && input.budgetMax > 0 ? input.budgetMax : null;
+  const wantedBeds = typeof input.bedrooms === 'number' && input.bedrooms > 0 ? input.bedrooms : null;
 
   return (row: Record<string, unknown>): { ok: boolean; reason?: string } => {
     const listingMode = normalizeListingMode(row);
@@ -582,6 +583,17 @@ export function buildHardFilter(input: BuyerDemandInput) {
     const claimedMode = listingMode ?? requestedMode;
     if (!priceFitsMode(claimedMode, price)) {
       return { ok: false, reason: claimedMode === 'rent' ? 'price_sale_shaped' : 'price_rent_shaped' };
+    }
+
+    // Bedrooms are part of what the client picked, so they filter and do not
+    // merely score: a 5-bedroom request was coming back "exact" with 3-bedroom
+    // units. The ladder's first stage lowers the request to bedrooms - 1, so a
+    // relaxed pass still accepts one bedroom fewer, and labels it.
+    if (wantedBeds !== null) {
+      const beds = extractNumeric(row.bedrooms ?? row.beds ?? row.bed_rooms);
+      if (beds !== null && beds > 0 && beds < wantedBeds) {
+        return { ok: false, reason: 'fewer_bedrooms' };
+      }
     }
 
     if (targetMatchers.length > 0) {
