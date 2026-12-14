@@ -180,16 +180,23 @@ export default function LoginForm() {
   const t = lang === 'ar' ? T_AR : T_EN;
   const isAr = lang === 'ar';
 
+  // Where a plain sign-in lands. /admin/today is the employee morning screen
+  // (clients they own, matched units, WhatsApp); a deep link (?redirect=...)
+  // still wins, so links into a specific console keep working.
+  const ADMIN_HOME = '/admin/today';
+
   const getDestination = () => {
-    if (typeof window === 'undefined') return '/admin';
-    return sanitizeAdminRedirect(new URLSearchParams(window.location.search).get('redirect'));
+    if (typeof window === 'undefined') return ADMIN_HOME;
+    const requested = new URLSearchParams(window.location.search).get('redirect');
+    if (!requested) return ADMIN_HOME;
+    return sanitizeAdminRedirect(requested);
   };
 
   const buildCallbackUrl = () => {
     if (typeof window === 'undefined') return undefined;
     const safeRedirect = getDestination();
     const base = `${window.location.origin}/admin/login`;
-    return safeRedirect !== '/admin' ? `${base}?redirect=${encodeURIComponent(safeRedirect)}` : base;
+    return safeRedirect !== ADMIN_HOME ? `${base}?redirect=${encodeURIComponent(safeRedirect)}` : base;
   };
 
   // ── 1. Hydrate saved language, remember-me & workstation host on mount ──

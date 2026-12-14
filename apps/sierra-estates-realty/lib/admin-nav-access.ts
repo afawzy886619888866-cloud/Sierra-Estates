@@ -36,6 +36,11 @@ export interface NavAccessItem {
  */
 export const NAV_REQUIRED_PERMISSIONS: Readonly<Record<string, readonly string[]>> = {
   // Main
+  // The morning screen is every employee's own home: anyone who can read
+  // inventory (i.e. every staff role) may open their own. Opening a
+  // colleague's screen is a separate check (leads:read:all) enforced by
+  // /api/admin/today, not by the nav.
+  today: ['inventory:read', 'leads:read:assigned', 'leads:read:all'],
   overview: ['inventory:read'],
   inventory_command: ['inventory:write'],
   easy_listing: ['inventory:write'],

@@ -1,0 +1,26 @@
+import '../command-center.css';
+import '../diagnostic-overview.css';
+import MorningScreen from '@/components/admin/command-center/MorningScreen';
+
+export const metadata = {
+  title: 'شاشة الصباح · Sierra Estates Command Center',
+  description:
+    'Every employee first screen: the clients assigned to them, the units the matcher produced for each client, and a WhatsApp action per client.',
+};
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * THE MORNING SCREEN — the per-employee home of the admin.
+ *
+ * Route: /admin/today (and the destination of a plain sign-in).
+ * Data: /api/admin/today — public.client_requests (ownership), public.listings
+ * (the matched units), public.profiles (who the employees are).
+ *
+ * It renders the console's own cockpit shell (dg-* classes from
+ * diagnostic-overview.css, cc-* primitives from command-center.css) so the
+ * colours, the sidebar and the top bar are the ones the admin already uses.
+ */
+export default function AdminTodayPage() {
+  return <MorningScreen />;
+}
