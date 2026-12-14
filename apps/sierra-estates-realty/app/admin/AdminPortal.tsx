@@ -2181,11 +2181,11 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
   // A section route seeds the tab; the ?tab= deep link and role guard below
   // still apply, so an unpermitted section falls back to the role landing tab.
   const [tab,setTab]=useState(initialTab || 'overview');
-  // The console is dark-only: every console surface is designed dark, while the
-  // shared [data-theme="light"] tokens in admin-portal.css belong to the command
-  // center. Pinning the theme stops a stored admin_theme=light from rendering
-  // unreadable console text on a near-white background.
-  const theme = 'dark';
+  // The console follows the owner-approved light identity. Every colour the
+  // console paints now comes from the --li-* tokens in admin-portal.css, which
+  // resolve to the approved palette in [data-theme="light"] and to the previous
+  // dark values in [data-theme="dark"], so both themes stay readable.
+  const theme = 'light';
   const [langKey,setLangKey]=useState(()=>(typeof window!=='undefined'&&localStorage.getItem('admin_lang'))||'en');
   const [collapsed,setCollapsed]=useState(false);
   const [mobileOpen,setMobileOpen]=useState(false);
@@ -2881,13 +2881,13 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
       typeof window !== 'undefined' &&
       ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg, #070B14)', color: 'var(--tx-f, #F0EDE5)', fontFamily: 'Inter, sans-serif' }}>
-        <div style={{ textAlign: 'center', maxWidth: 420, padding: 32, background: 'rgba(255,255,255,0.03)', borderRadius: 20, border: '1px solid rgba(255,255,255,0.08)' }}>
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg, #070B14)', color: 'var(--tx-f, var(--li-ink))', fontFamily: 'Inter, sans-serif' }}>
+        <div style={{ textAlign: 'center', maxWidth: 420, padding: 32, background: 'rgba(255,255,255,0.03)', borderRadius: 20, border: '1px solid var(--li-line)' }}>
           <div style={{ fontSize: 34, marginBottom: 12 }}>🛡️</div>
           {authError ? (
             <>
-              <h2 style={{ fontSize: 18, fontWeight: 800, margin: '0 0 8px', color: '#F0EDE5' }}>Sovereign Sign-In Required</h2>
-              <p style={{ fontSize: 13, opacity: 0.75, margin: '0 0 18px', color: '#F0EDE5' }}>
+              <h2 style={{ fontSize: 18, fontWeight: 800, margin: '0 0 8px', color: 'var(--li-ink)' }}>Sovereign Sign-In Required</h2>
+              <p style={{ fontSize: 13, opacity: 0.75, margin: '0 0 18px', color: 'var(--li-ink)' }}>
                 Sign in with an authorized account to enter the Intelligence OS.
               </p>
               {isLocal ? (
@@ -2935,16 +2935,16 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
                 </div>
               )}
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12 }}>
-                <button onClick={() => window.location.reload()} className="btn btn-pri" style={{ padding: '6px 14px', borderRadius: 8, border: 0, cursor: 'pointer', background: 'rgba(255,255,255,0.08)', color: '#F0EDE5', fontSize: 12 }}>Retry</button>
+                <button onClick={() => window.location.reload()} className="btn btn-pri" style={{ padding: '6px 14px', borderRadius: 8, border: 0, cursor: 'pointer', background: 'var(--li-line)', color: 'var(--li-ink)', fontSize: 12 }}>Retry</button>
                 {isLocal && (
-                  <a href="/admin/login" style={{ padding: '6px 14px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.15)', textDecoration: 'none', color: '#F0EDE5', fontSize: 12, lineHeight: '24px' }}>Credentials Login →</a>
+                  <a href="/admin/login" style={{ padding: '6px 14px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.15)', textDecoration: 'none', color: 'var(--li-ink)', fontSize: 12, lineHeight: '24px' }}>Credentials Login →</a>
                 )}
               </div>
             </>
           ) : (
             <>
               <div style={{ fontSize: 13, opacity: 0.7 }}>Verifying session…</div>
-              <div style={{ marginTop: 14, width: 120, height: 3, marginInline: 'auto', borderRadius: 3, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+              <div style={{ marginTop: 14, width: 120, height: 3, marginInline: 'auto', borderRadius: 3, background: 'var(--li-line)', overflow: 'hidden' }}>
                 <div style={{ width: '40%', height: '100%', background: '#C8961A', animation: 'sierraBoot 1.1s ease-in-out infinite' }} />
               </div>
               <style>{'@keyframes sierraBoot{0%{transform:translateX(-100%)}100%{transform:translateX(350%)}}'}</style>

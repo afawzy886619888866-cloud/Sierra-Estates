@@ -29,6 +29,17 @@
 }
 
 [data-theme="dark"] {
+  /* Light-identity variable names. In the dark theme they resolve to exactly the
+     colours the console already used, so component code can reference one set of
+     names and both themes keep working. */
+  --li-bg: #05080E;
+  --li-surface: #0D1422;
+  --li-ink: #F0EDE5;
+  --li-ink-soft: rgba(240, 237, 229, 0.78);
+  --li-muted: rgba(240, 237, 229, 0.55);
+  --li-line: rgba(255, 255, 255, 0.08);
+  --li-inset: rgba(255, 255, 255, 0.06);
+  --li-gold: #C8961A;
   --bg: #05080E;
   --bg-s: #080D16;
   --bg-e: #0D1422;
@@ -66,8 +77,19 @@
     var(--bg);
 }
 
-[data-theme="light"] {
-  --bg: #F3F9FD;
+html[data-theme="light"] {
+  /* Owner-approved light identity (Dec 2026): #FFFFFF page, #F8FAFC surfaces,
+     #0A192F navy type, #D4AF37 gold with the #B8912B step that stays legible on
+     white, #E2E8F0 borders. Only colour moves. */
+  --li-bg: #FFFFFF;
+  --li-surface: #F8FAFC;
+  --li-ink: #0A192F;
+  --li-ink-soft: #1E293B;
+  --li-muted: #64748B;
+  --li-line: #E2E8F0;
+  --li-inset: rgba(10, 25, 47, 0.05);
+  --li-gold: #B8912B;
+  --bg: #FFFFFF;
   --bg-s: #FFFFFF;
   --bg-e: #FFFFFF;
   --bg-e2: #EAF5FB;
