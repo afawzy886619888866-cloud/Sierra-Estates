@@ -24,6 +24,7 @@ import {
   formatCareerApplicantMessage,
 } from '@/lib/services/TelegramNotifier';
 import { logger } from '@/lib/logger';
+import { CAREER_ROLES } from '@/lib/site/career-roles';
 
 export interface CareerFormState {
   status: 'idle' | 'success' | 'error';
@@ -35,38 +36,12 @@ export interface CareerFormState {
 
 export const initialCareerFormState: CareerFormState = { status: 'idle', message: '' };
 
-/** The three open roles on the /careers page (single source of truth). */
-export const CAREER_ROLES = [
-  {
-    id: 'online-real-estate-consultant',
-    title: 'Online Real Estate Consultant',
-    workMode: 'Online' as const,
-    track: 'sales',
-    summary:
-      'Remote advisory role: run AI-matched buyer/tenant requests, host virtual tours, and close New Cairo deals from anywhere.',
-  },
-  {
-    id: 'in-office-senior-property-advisor',
-    title: 'In-Office Senior Property Advisor (Fifth Settlement)',
-    workMode: 'In-Office' as const,
-    track: 'sales',
-    summary:
-      'Senior advisory seat at our Fifth Settlement HQ: lead high-value site tours, mentor juniors, and own the compound relationships.',
-  },
-  {
-    id: 'proptech-inventory-operations-specialist',
-    title: 'PropTech & Inventory Operations Specialist',
-    workMode: 'In-Office' as const,
-    track: 'operations',
-    summary:
-      'Own the inventory OS: unit coding, deduplication, Google Sheets / Supabase sync health, and the automation workflows behind every listing.',
-  },
-] as const;
-
-export type CareerRoleTitle = (typeof CAREER_ROLES)[number]['title'];
-
 const applicationSchema = z.object({
   fullName: z.string().trim().min(2, 'Please enter your full name.').max(120),
+  age: z.coerce
+    .number({ message: 'Enter your age.' })
+    .min(16, 'Age must be 16 or above.')
+    .max(70, 'Please enter a realistic age.'),
   phone: z
     .string()
     .trim()
@@ -77,14 +52,26 @@ const applicationSchema = z.object({
     }),
   email: z.string().trim().email('Enter a valid email address.').max(200),
   role: z.string().trim().min(2, 'Select the role you are applying for.').max(160),
-  workMode: z.enum(['Online', 'In-Office'], { message: 'Select a work mode.' }),
   experienceYears: z.coerce
-    .number({ message: 'Enter your years of New Cairo real estate experience.' })
+    .number({ message: 'Enter your years of real estate experience.' })
     .min(0, 'Experience cannot be negative.')
     .max(50, 'Please enter a realistic number of years.'),
+  hasVehicle: z
+    .union([z.boolean(), z.enum(['yes', 'no', 'true', 'false'])])
+    .transform((v) => v === true || v === 'yes' || v === 'true'),
+  excelLevel: z.enum(['basics', 'intermediate', 'advanced', 'expert'], {
+    message: 'Tell us how strong you are in Excel.',
+  }),
+  strengths: z.string().trim().min(5, 'Tell us what you are genuinely good at.').max(1200),
+  problems: z.string().trim().min(5, 'Tell us which problems you would like us to solve with you.').max(1200),
+  trainingNeeded: z.string().trim().min(3, 'Tell us which training you feel you need.').max(1200),
+  aiExperience: z.string().trim().min(3, 'Tell us what you can do with AI beyond images and chatting.').max(1200),
+  skills: z.string().trim().max(2000).optional(),
   brokerage: z.string().trim().max(160).optional(),
   cvUrl: z.union([z.string().trim().url('CV link must start with http:// or https://').max(500), z.literal('')]).optional(),
-  pitch: z.string().trim().min(10, 'Tell us briefly why you are a strong fit (at least 10 characters).').max(2000),
+  pitch: z.string().trim().max(2000).optional(),
+  // Legacy field kept so an older cached client still validates.
+  workMode: z.enum(['Online', 'In-Office', 'Hybrid']).optional(),
 });
 
 export type CareerApplicationData = z.infer<typeof applicationSchema>;
@@ -149,14 +136,22 @@ export async function submitCareerApplication(
 
   const raw = {
     fullName: String(formData.get('fullName') ?? ''),
+    age: String(formData.get('age') ?? ''),
     phone: String(formData.get('phone') ?? ''),
     email: String(formData.get('email') ?? ''),
     role: String(formData.get('role') ?? ''),
-    workMode: String(formData.get('workMode') ?? ''),
     experienceYears: String(formData.get('experienceYears') ?? ''),
+    hasVehicle: String(formData.get('hasVehicle') ?? ''),
+    excelLevel: String(formData.get('excelLevel') ?? ''),
+    strengths: String(formData.get('strengths') ?? ''),
+    problems: String(formData.get('problems') ?? ''),
+    trainingNeeded: String(formData.get('trainingNeeded') ?? ''),
+    aiExperience: String(formData.get('aiExperience') ?? ''),
+    skills: String(formData.get('skills') ?? ''),
     brokerage: String(formData.get('brokerage') ?? ''),
     cvUrl: String(formData.get('cvUrl') ?? ''),
     pitch: String(formData.get('pitch') ?? ''),
+    workMode: String(formData.get('workMode') ?? '') || undefined,
   };
 
   const parsed = applicationSchema.safeParse(raw);
@@ -171,6 +166,25 @@ export async function submitCareerApplication(
 
   const data = parsed.data;
   const phoneNormalized = normalizeEgyptianPhone(data.phone)!;
+  const roleRecord = CAREER_ROLES.find((r) => r.title === data.role);
+  const workMode = data.workMode ?? roleRecord?.workMode ?? 'In-Office';
+
+  // Every answer the applicant gave, labelled, in one block. The table keeps
+  // its existing columns; the answers that have no column live here so nothing
+  // is dropped on the way to the database, the sheet or the HR alert.
+  const answerBlock = [
+    `Age: ${data.age}`,
+    `Has car: ${data.hasVehicle ? 'yes' : 'no'}`,
+    `Excel level: ${data.excelLevel}`,
+    `Genuinely good at: ${data.strengths}`,
+    `Problems to solve with us: ${data.problems}`,
+    `Training needed: ${data.trainingNeeded}`,
+    `AI beyond images/chat: ${data.aiExperience}`,
+    data.skills ? `Skills: ${data.skills}` : '',
+    data.pitch ? `Extra note: ${data.pitch}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   // Optional CV file upload → Supabase Storage (career-applications bucket).
   let cvLink = data.cvUrl?.trim() || '';
@@ -193,16 +207,20 @@ export async function submitCareerApplication(
       email: data.email,
       position: data.role,
       roleApplied: data.role,
-      workMode: data.workMode,
+      workMode,
       experienceYears: data.experienceYears,
-      experience: `${data.experienceYears} yrs New Cairo real estate`,
+      experience: `${data.experienceYears} yrs real estate`,
       brokerage: data.brokerage || null,
+      hasVehicle: data.hasVehicle,
+      biggestAchievements: data.strengths,
+      realEstateKnowledge: data.aiExperience,
+      availability: data.trainingNeeded,
       cvUrl: cvLink || null,
       cvFilePath: cvFilePath || null,
       stage: 'New',
       status: 'new',
-      stageNotes: data.pitch,
-      message: data.pitch,
+      stageNotes: answerBlock,
+      message: answerBlock,
       source: 'careers_page',
       createdAt: new Date().toISOString(),
     });
@@ -230,13 +248,13 @@ export async function submitCareerApplication(
       phoneNormalized,
       data.email,
       data.role,
-      data.workMode,
+      workMode,
       data.experienceYears,
       data.brokerage ?? '',
       cvLink,
       '', // Scorecard_Rating — filled by HR during screening
       'New',
-      data.pitch.slice(0, 1000),
+      answerBlock.slice(0, 1000),
     ],
   }); } catch { logger.warn('[careers/apply] Sheet delivery failed after application saved.'); }
   if (sheetSync.ok) {
@@ -258,11 +276,11 @@ export async function submitCareerApplication(
       phone: phoneNormalized,
       email: data.email,
       role: data.role,
-      workMode: data.workMode,
+      workMode,
       experienceYears: data.experienceYears,
       brokerage: data.brokerage || null,
       cvLink: cvLink || null,
-      pitch: data.pitch,
+      pitch: answerBlock,
     }),
     { role: 'hr' },
   ); } catch { logger.warn('[careers/apply] HR alert failed after application saved.'); }
@@ -274,7 +292,7 @@ export async function submitCareerApplication(
   let statusRecorded = true;
   const deliveryNote = `[Delivery] Sheet: ${sheetSync.ok ? 'delivered' : 'pending'}; HR alert: ${telegram.ok ? 'delivered' : 'pending'}.`;
   try {
-    const recorded = await updateRecord('career_applications', appId, { stageNotes: `${data.pitch}\n\n${deliveryNote}` });
+    const recorded = await updateRecord('career_applications', appId, { stageNotes: `${answerBlock}\n\n${deliveryNote}` });
     if (!recorded) throw new Error('Application status row was not updated.');
   } catch {
     statusRecorded = false;
