@@ -1,0 +1,307 @@
+/* ────────────────────────────────────────────────────────────────────────────
+   ADMIN — LIGHT IDENTITY
+   -----------------------------------------------------------------------------
+   The admin surfaces were built dark: navy page, off-white type, gold accents.
+   The owner wants the admin to read as the same brand as the light public site.
+
+   This file does not rebuild the admin. It remaps the admin's own tokens onto
+   the owner-approved palette (the same values as
+   app/site-styles/sierra-light-tokens.css) and maps the dark utility classes
+   the components actually use onto light surfaces. Scoped to `.admin-shell`
+   (app/admin/layout.tsx) so nothing here can reach the public site, and to
+   [data-theme="light"] so a staff member who picks dark still gets dark.
+
+     page      #FFFFFF      card surface  #F8FAFC
+     navy type #0A192F      body          #1E293B      muted #64748B
+     gold      #D4AF37      gold ink      #B8912B      border #E2E8F0
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/* ── Page ─────────────────────────────────────────────────────────────── */
+[data-theme='light'] body:has(.admin-shell) {
+  background: #ffffff;
+  color: #1e293b;
+}
+
+[data-theme='light'] .admin-shell {
+  background: #ffffff;
+  color: #1e293b;
+
+  /* palette */
+  --admin-bg: #ffffff;
+  --admin-surface: #f8fafc;
+  --admin-ink: #0a192f;
+  --admin-body: #1e293b;
+  --admin-muted: #64748b;
+  --admin-line: #e2e8f0;
+  --admin-gold: #d4af37;
+  --admin-gold-ink: #b8912b;
+
+  /* admin-portal.css tokens */
+  --bg: #ffffff;
+  --bg-s: #f8fafc;
+  --bg-e: #ffffff;
+  --bg-e2: #f1f5f9;
+  --surf: #f8fafc;
+  --surf2: #ffffff;
+  --tx: #1e293b;
+  --tx-s: #0a192f;
+  --tx-m: #475569;
+  --tx-f: #64748b;
+  --bd: #e2e8f0;
+  --bd-s: #cbd5e1;
+
+  --gold: #d4af37;
+  --gold-lt: #b8912b;
+  --gold-sh: #0a192f;
+  --gold-deep: #b8912b;
+  --gold-luxury: #d4af37;
+  --gold-champagne: #b8912b;
+
+  /* clay surfaces: flat, light, quiet shadows */
+  --clay-bg-card: #ffffff;
+  --clay-bg-card-elevated: #ffffff;
+  --clay-bg-card-gold: #fffdf5;
+  --clay-bg-inset: #f8fafc;
+  --clay-bg-pill: #f8fafc;
+  --clay-card-shadow: 0 1px 2px rgba(10, 25, 47, 0.04), 0 8px 24px -12px rgba(10, 25, 47, 0.10);
+  --clay-card-inset: none;
+  --clay-card-gold-shadow: 0 1px 2px rgba(10, 25, 47, 0.05), 0 10px 26px -14px rgba(212, 175, 55, 0.35);
+  --clay-card-gold-inset: none;
+  --clay-btn-shadow: 0 1px 2px rgba(10, 25, 47, 0.08);
+  --clay-btn-active-shadow: inset 0 1px 2px rgba(10, 25, 47, 0.12);
+  --clay-input-inset: none;
+  --clay-chip-inset: none;
+
+  /* command-center.css tokens */
+  --cc-bg: #ffffff;
+  --cc-surface: #ffffff;
+  --cc-surface-solid: #ffffff;
+  --cc-border: #e2e8f0;
+  --cc-border-strong: #d4af37;
+  --cc-text: #1e293b;
+  --cc-text-dim: #475569;
+  --cc-text-faint: #64748b;
+  --cc-gold: #b8912b;
+
+  /* @theme scales (command-center.css): navy surfaces, gold accents */
+  --color-navy-950: #ffffff;
+  --color-navy-900: #f8fafc;
+  --color-navy-850: #f1f5f9;
+  --color-navy-800: #e2e8f0;
+  --color-navy-700: #cbd5e1;
+  --color-navy-600: #94a3b8;
+  --color-navy-500: #64748b;
+  --color-gold-200: #0a192f;
+  --color-gold-300: #b8912b;
+  --color-gold-400: #b8912b;
+  --color-gold-500: #d4af37;
+  --color-gold-600: #b8912b;
+  --color-gold-700: #8a6a1f;
+  --color-emerald-soft: #059669;
+  --color-ruby-soft: #dc2626;
+  --color-azure-soft: #1d4ed8;
+}
+
+/* ── Glass panels: flat light cards ───────────────────────────────────── */
+[data-theme='light'] .admin-shell .cc-glass,
+[data-theme='light'] .admin-shell .cc-glass-raised {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(10, 25, 47, 0.04), 0 10px 28px -18px rgba(10, 25, 47, 0.18);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+[data-theme='light'] .admin-shell .cc-glass-hover:hover {
+  border-color: #d4af37;
+  box-shadow: 0 2px 4px rgba(10, 25, 47, 0.05), 0 16px 36px -20px rgba(10, 25, 47, 0.22);
+}
+
+[data-theme='light'] .admin-shell .cc-gold-text {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: #b8912b;
+}
+
+/* ── Dark surfaces → white / #F8FAFC ─────────────────────────────────── */
+[data-theme='light'] .admin-shell [class*='bg-[#05080f]' i],
+[data-theme='light'] .admin-shell [class*='bg-[#070b12]' i],
+[data-theme='light'] .admin-shell [class*='bg-[#07111e]' i],
+[data-theme='light'] .admin-shell [class*='bg-[#0a1424]' i],
+[data-theme='light'] .admin-shell [class*='bg-[#0b1a2e]' i],
+[data-theme='light'] .admin-shell [class*='bg-[#0d1a2c]' i],
+[data-theme='light'] .admin-shell [class*='bg-slate-950'],
+[data-theme='light'] .admin-shell [class*='bg-slate-900'] {
+  background-color: #f8fafc;
+}
+
+[data-theme='light'] .admin-shell [class*='bg-[#0a1628]' i],
+[data-theme='light'] .admin-shell [class*='bg-[#0a192f]' i],
+[data-theme='light'] .admin-shell [class*='bg-[#102542]' i],
+[data-theme='light'] .admin-shell [class*='bg-slate-800'],
+[data-theme='light'] .admin-shell [class*='bg-zinc-900'],
+[data-theme='light'] .admin-shell [class*='bg-zinc-800'] {
+  background-color: #ffffff;
+}
+
+[data-theme='light'] .admin-shell [class*='bg-[#211a0d]' i] {
+  background-color: #fffaeb;
+}
+
+[data-theme='light'] .admin-shell [class*='bg-white/5'],
+[data-theme='light'] .admin-shell [class*='bg-white/[0.03]'],
+[data-theme='light'] .admin-shell [class*='bg-white/[0.04]'],
+[data-theme='light'] .admin-shell [class*='bg-white/[0.06]'],
+[data-theme='light'] .admin-shell [class*='bg-white/10'],
+[data-theme='light'] .admin-shell [class*='bg-black/20'],
+[data-theme='light'] .admin-shell [class*='bg-black/30'],
+[data-theme='light'] .admin-shell [class*='bg-black/40'] {
+  background-color: #f8fafc;
+}
+
+/* Gold surfaces keep the brand gold; gold text on them is navy. */
+[data-theme='light'] .admin-shell [class*='bg-[#c8961a]' i],
+[data-theme='light'] .admin-shell [class*='bg-[#c9a84c]' i],
+[data-theme='light'] .admin-shell [class*='bg-[#e9c176]' i],
+[data-theme='light'] .admin-shell [class*='bg-[#d4af37]' i],
+[data-theme='light'] .admin-shell [class*='bg-[#f5d78e]' i] {
+  background-color: #d4af37;
+}
+
+/* ── Off-white type → navy / ink / muted ─────────────────────────────── */
+[data-theme='light'] .admin-shell [class*='text-[#f5f3ec]' i],
+[data-theme='light'] .admin-shell [class*='text-white'],
+[data-theme='light'] .admin-shell [class*='text-slate-100'],
+[data-theme='light'] .admin-shell [class*='text-slate-200'] {
+  color: #0a192f;
+}
+
+[data-theme='light'] .admin-shell [class*='text-[#f5f3ec]/6' i],
+[data-theme='light'] .admin-shell [class*='text-[#f5f3ec]/5' i],
+[data-theme='light'] .admin-shell [class*='text-slate-300'] {
+  color: #1e293b;
+}
+
+[data-theme='light'] .admin-shell [class*='text-[#f5f3ec]/4' i],
+[data-theme='light'] .admin-shell [class*='text-[#f5f3ec]/3' i],
+[data-theme='light'] .admin-shell [class*='text-slate-400'],
+[data-theme='light'] .admin-shell [class*='text-slate-500'],
+[data-theme='light'] .admin-shell [class*='text-slate-600'] {
+  color: #64748b;
+}
+
+[data-theme='light'] .admin-shell [class*='text-[#e9c176]' i],
+[data-theme='light'] .admin-shell [class*='text-[#f5d78e]' i],
+[data-theme='light'] .admin-shell [class*='text-[#c9a84c]' i],
+[data-theme='light'] .admin-shell [class*='text-[#c8961a]' i],
+[data-theme='light'] .admin-shell [class*='text-[#d4af37]' i] {
+  color: #b8912b;
+}
+
+[data-theme='light'] .admin-shell [class*='text-[#0d0d0f]' i] {
+  color: #0a192f;
+}
+
+/* Semantic accents, darkened for a white page. */
+[data-theme='light'] .admin-shell [class*='text-emerald-400'],
+[data-theme='light'] .admin-shell [class*='text-emerald-300'] {
+  color: #047857;
+}
+
+[data-theme='light'] .admin-shell [class*='text-amber-400'],
+[data-theme='light'] .admin-shell [class*='text-amber-300'] {
+  color: #b45309;
+}
+
+[data-theme='light'] .admin-shell [class*='text-blue-400'] {
+  color: #1d4ed8;
+}
+
+[data-theme='light'] .admin-shell [class*='text-purple-400'],
+[data-theme='light'] .admin-shell [class*='text-purple-300'] {
+  color: #6d28d9;
+}
+
+[data-theme='light'] .admin-shell [class*='text-red-400'],
+[data-theme='light'] .admin-shell [class*='text-[#ff8b95]' i] {
+  color: #b91c1c;
+}
+
+/* ── Borders ─────────────────────────────────────────────────────────── */
+[data-theme='light'] .admin-shell [class*='border-slate-800'],
+[data-theme='light'] .admin-shell [class*='border-slate-700'],
+[data-theme='light'] .admin-shell [class*='border-white/'],
+[data-theme='light'] .admin-shell [class*='border-white'],
+[data-theme='light'] .admin-shell [class*='border-[#0a192f]' i],
+[data-theme='light'] .admin-shell [class*='border-[#0a1628]' i] {
+  border-color: #e2e8f0;
+}
+
+[data-theme='light'] .admin-shell [class*='border-[#c8961a]' i],
+[data-theme='light'] .admin-shell [class*='border-[#c9a84c]' i],
+[data-theme='light'] .admin-shell [class*='border-[#e9c176]' i],
+[data-theme='light'] .admin-shell [class*='border-[#d4af37]' i] {
+  border-color: rgba(212, 175, 55, 0.55);
+}
+
+[data-theme='light'] .admin-shell [class*='border-emerald-5'],
+[data-theme='light'] .admin-shell [class*='border-emerald-8'] {
+  border-color: rgba(4, 120, 87, 0.35);
+}
+
+/* ── Hover / focus states ────────────────────────────────────────────── */
+[data-theme='light'] .admin-shell [class*='hover:bg-slate-7']:hover,
+[data-theme='light'] .admin-shell [class*='hover:bg-slate-8']:hover,
+[data-theme='light'] .admin-shell [class*='hover:bg-white/']:hover {
+  background-color: #f1f5f9;
+}
+
+[data-theme='light'] .admin-shell [class*='hover:text-white']:hover,
+[data-theme='light'] .admin-shell [class*='hover:text-slate-100']:hover,
+[data-theme='light'] .admin-shell [class*='hover:text-slate-200']:hover {
+  color: #0a192f;
+}
+
+[data-theme='light'] .admin-shell [class*='hover:border-slate-7']:hover {
+  border-color: #cbd5e1;
+}
+
+[data-theme='light'] .admin-shell [class*='hover:border-[#c8961a]' i]:hover,
+[data-theme='light'] .admin-shell [class*='hover:border-[#c9a84c]' i]:hover {
+  border-color: #d4af37;
+}
+
+/* ── Inputs, placeholders, dividers ──────────────────────────────────── */
+[data-theme='light'] .admin-shell input,
+[data-theme='light'] .admin-shell textarea,
+[data-theme='light'] .admin-shell select {
+  background-color: #ffffff;
+  color: #0a192f;
+  border-color: #e2e8f0;
+}
+
+[data-theme='light'] .admin-shell input::placeholder,
+[data-theme='light'] .admin-shell textarea::placeholder {
+  color: #94a3b8;
+}
+
+[data-theme='light'] .admin-shell [class*='divide-slate-8'] > :not([hidden]) ~ :not([hidden]),
+[data-theme='light'] .admin-shell [class*='divide-white/'] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e2e8f0;
+}
+
+/* ── Tables: light rows, readable headers ────────────────────────────── */
+[data-theme='light'] .admin-shell table thead th {
+  background-color: #f8fafc;
+  color: #475569;
+}
+
+[data-theme='light'] .admin-shell table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+/* The dark watermark reads as noise on white; keep it, barely. */
+[data-theme='light'] .admin-shell img[src*='admin-console-map'] {
+  opacity: 0.02;
+}

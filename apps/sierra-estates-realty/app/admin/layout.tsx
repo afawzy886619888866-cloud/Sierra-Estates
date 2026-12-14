@@ -3,6 +3,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { isAdminPortalRole } from '@/lib/types';
+import './admin-light-theme.css';
 
 /**
  * Admin Layout — Server-Gated (Defense-in-Depth)
@@ -38,7 +39,7 @@ export default async function AdminLayout({
   }
 
   return (
-    <div style={{ position: 'relative', minHeight: '100vh' }}>
+    <div className="admin-shell" style={{ position: 'relative', minHeight: '100vh' }}>
       {/* Admin Console Map — architectural watermark */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
