@@ -90,7 +90,7 @@
   "devDependencies": {
     "@jest/transform": "^30.5.2",
     "@jest/types": "^30.5.1",
-    "@next/eslint-plugin-next": "16.5.0",
+    "@next/eslint-plugin-next": "16.5.1",
     "@opennextjs/cloudflare": "^1.20.20",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/express": "^5.0.6",
