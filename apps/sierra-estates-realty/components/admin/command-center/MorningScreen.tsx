@@ -68,6 +68,12 @@ interface Client {
   units: Unit[];
   staleCodes: string[];
   matchedCodeCount: number;
+  /** False for placeholder numbers (the harvested +201000000000 rows). */
+  hasUsablePhone: boolean;
+  /** The source column as stored, plus what it means in words. */
+  source: string | null;
+  origin: 'website' | 'whatsapp_group' | 'excel_import' | 'other';
+  sourceGroup: string | null;
   whatsappUrl: string | null;
   whatsappText: string;
 }
@@ -114,6 +120,15 @@ const STATUS_LABEL: Record<string, string> = {
   Contacted: 'تم التواصل',
   'Viewing Scheduled': 'معاينة متحددة',
   Closed: 'مقفول',
+};
+
+// Where a request came from. Read from the source column that already exists;
+// this is a label, not a new taxonomy.
+const ORIGIN_LABEL: Record<string, string> = {
+  website: 'من الموقع',
+  whatsapp_group: 'من جروب واتساب',
+  excel_import: 'استيراد شيت',
+  other: '',
 };
 
 const ROLE_LABEL: Record<string, string> = {
@@ -222,6 +237,9 @@ export default function MorningScreen() {
   // Below a phone width the section list folds behind one control so the
   // morning screen itself stays the first thing on the page.
   const [navOpen, setNavOpen] = useState(false);
+  // Rows with no dialable number are hidden by default: an employee should not
+  // open their day on a client they cannot call. One click brings them back.
+  const [showUnreachable, setShowUnreachable] = useState(false);
 
   // A shared link (?employee=<profiles.id>) opens that person's screen, and
   // switching in the UI writes the same parameter back, so a manager can send
@@ -265,13 +283,19 @@ export default function MorningScreen() {
     return () => clearInterval(id);
   }, []);
 
-  const kpis = useMemo(() => {
+  const unreachableCount = (data?.clients ?? []).filter((c) => !c.hasUsablePhone).length;
+  const visibleClients = useMemo(() => {
     const clients = data?.clients ?? [];
+    return showUnreachable ? clients : clients.filter((c) => c.hasUsablePhone);
+  }, [data, showUnreachable]);
+
+  const kpis = useMemo(() => {
+    const clients = visibleClients;
     const withUnits = clients.filter((c) => c.units.length > 0).length;
     const units = clients.reduce((sum, c) => sum + c.units.length, 0);
     const fresh = clients.filter((c) => (c.status ?? 'New') === 'New').length;
-    return { clients: data?.clientTotal ?? clients.length, units, withUnits, fresh };
-  }, [data]);
+    return { clients: clients.length, units, withUnits, fresh };
+  }, [visibleClients]);
 
   // One entry per person: the directory can hold two rows with the same display
   // name (an old address and a new one), and listing both reads as a duplicate.
@@ -419,7 +443,7 @@ export default function MorningScreen() {
               <Kpi
                 label="عملاء على الشاشة"
                 value={kpis.clients}
-                sub={viewingUnassigned ? 'بدون مالك' : isSelf ? 'مسندين ليك' : 'مسندين للموظف'}
+                sub={`من ${egp.format(data.clientTotal)} على الشاشة`}
               />
               <Kpi label="وحدات مطابقة" value={kpis.units} sub="نفس وحدات الكروت تحت" />
               <Kpi label="عملاء بوحدات" value={kpis.withUnits} sub={`من ${egp.format(kpis.clients)}`} />
@@ -430,17 +454,41 @@ export default function MorningScreen() {
               <EmptyState data={data} viewingUnassigned={viewingUnassigned} targetName={targetName} isSelf={isSelf} />
             ) : (
               <section className="flex flex-col gap-3">
-                <h2 className="text-sm font-semibold text-[#f5f3ec]/80">
-                  العملاء ({data.clientTotal})
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <h2 className="text-sm font-semibold text-[#f5f3ec]/80">
+                    العملاء ({egp.format(visibleClients.length)})
+                  </h2>
                   {data.clientTotal > data.clients.length ? (
-                    <span className="ms-2 text-[0.7rem] font-normal text-[#f5f3ec]/40">
-                      بنعرض أول {data.clients.length}
+                    <span className="text-[0.7rem] font-normal text-[#f5f3ec]/40">
+                      بنعرض أول {egp.format(data.clients.length)} من {egp.format(data.clientTotal)}
                     </span>
                   ) : null}
-                </h2>
-                {data.clients.map((client) => (
-                  <ClientCard key={client.id} client={client} />
-                ))}
+                </div>
+                {unreachableCount > 0 ? (
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/25 bg-amber-400/[0.05] px-3 py-2 text-[0.72rem] text-amber-200/90">
+                    <span>
+                      {egp.format(unreachableCount)} طلب مش معاه رقم صالح للاتصال
+                      {showUnreachable ? '' : ' — مخفيين من القائمة'}
+                    </span>
+                    <button
+                      type="button"
+                      className="cc-btn cc-btn-ghost ms-auto"
+                      onClick={() => setShowUnreachable((shown) => !shown)}
+                    >
+                      {showUnreachable ? 'إخفاءهم' : 'اعرضهم'}
+                    </button>
+                  </div>
+                ) : null}
+                {visibleClients.length === 0 ? (
+                  <p className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-[0.76rem] leading-relaxed text-[#f5f3ec]/55">
+                    كل الطلبات اللي على الشاشة دي مش معاها رقم صالح للاتصال، عشان كده مش ظاهرة. اضغط «اعرضهم» لو حابب
+                    تشوفها زي ما هي.
+                  </p>
+                ) : (
+                  visibleClients.map((client) => (
+                    <ClientCard key={client.id} client={client} />
+                  ))
+                )}
               </section>
             )}
 
@@ -495,6 +543,19 @@ function ClientCard({ client }: { client: Client }) {
             <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[0.66rem] text-[#f5f3ec]/60">
               {STATUS_LABEL[status] ?? status}
             </span>
+            {ORIGIN_LABEL[client.origin] ? (
+              <span
+                className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[0.66rem] text-[#f5f3ec]/50"
+                title={client.sourceGroup ?? client.source ?? undefined}
+              >
+                {ORIGIN_LABEL[client.origin]}
+              </span>
+            ) : null}
+            {!client.hasUsablePhone ? (
+              <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[0.66rem] text-amber-200">
+                مفيش رقم صالح
+              </span>
+            ) : null}
           </div>
           <p className="mt-1.5 text-[0.8rem] leading-relaxed text-[#f5f3ec]/70">{looking || 'الطلب مش محدد'}</p>
           <p className="mt-1 break-words text-[0.7rem] leading-relaxed text-[#f5f3ec]/40" dir="auto">
@@ -516,7 +577,7 @@ function ClientCard({ client }: { client: Client }) {
           ) : (
             <span
               className="cc-btn cc-btn-ghost cursor-not-allowed opacity-50"
-              title="مفيش رقم صحيح على الطلب"
+              title="مفيش رقم صالح على الطلب — غالبًا رقم مؤقت من جروب واتساب أو استيراد"
               aria-disabled="true"
             >
               <MessageCircle className="h-4 w-4" aria-hidden /> مفيش رقم

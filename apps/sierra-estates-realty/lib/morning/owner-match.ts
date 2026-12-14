@@ -50,6 +50,8 @@ export interface ClientRequestRow {
   matchedUnitCodes?: string[] | string | null;
   assignedAgent?: string | null;
   status?: string | null;
+  /** How the request arrived (website form, harvested group, bulk import). */
+  source?: string | null;
   createdAt?: string | null;
 }
 
@@ -234,11 +236,57 @@ export function buildClientMessage(input: ClientMessageInput): string {
   return `${greeting} ${intro}${subject}${close}`;
 }
 
+/**
+ * A number that dials nothing: the intake pipeline has stored placeholder
+ * numbers (the worst offender is +201000000000, which arrived on harvested
+ * WhatsApp-group rows and on bulk imports). A phone like that is not a contact,
+ * so it must never produce a WhatsApp button an employee will press.
+ *
+ * The test is on the national part: a real Egyptian mobile carries several
+ * non-zero digits, a placeholder carries almost none.
+ */
+export function isPlaceholderPhone(raw: unknown): boolean {
+  const digits = toWhatsAppDigits(raw);
+  if (!digits) return true;
+  const national = digits.startsWith('20') ? digits.slice(2) : digits;
+  return national.replace(/0/g, '').length < 3;
+}
+
 /** wa.me link for a prefilled message, or null when the number is unusable. */
 export function buildWhatsAppUrl(phone: unknown, text: string): string | null {
+  if (isPlaceholderPhone(phone)) return null;
   const digits = toWhatsAppDigits(phone);
   if (!digits) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+
+/**
+ * Where a request came from, read from the `source` column that already exists
+ * on client_requests. This is a label, not a new taxonomy: the values are the
+ * ones the intake pipeline writes today.
+ *
+ *   website_request / website_inquiry / website → the visitor filled the form
+ *   whatsapp_group:<group name>                 harvested from a broker group
+ *   master_excel_import                         bulk import of an old sheet
+ */
+export type RequestOrigin = 'website' | 'whatsapp_group' | 'excel_import' | 'other';
+
+export function originOf(source: unknown): RequestOrigin {
+  const value = typeof source === 'string' ? source.trim().toLowerCase() : '';
+  if (!value) return 'other';
+  if (value.startsWith('whatsapp_group')) return 'whatsapp_group';
+  if (value.startsWith('website')) return 'website';
+  if (value === 'master_excel_import' || value.includes('excel')) return 'excel_import';
+  return 'other';
+}
+
+/** The broker group name, when the source carries one. */
+export function groupNameOf(source: unknown): string | null {
+  if (typeof source !== 'string') return null;
+  const index = source.indexOf(':');
+  if (index < 0) return null;
+  const name = source.slice(index + 1).trim();
+  return name || null;
 }
 
 /** "Rent · Apartment · New Cairo" from the request's own columns. */

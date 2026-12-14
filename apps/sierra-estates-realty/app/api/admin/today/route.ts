@@ -29,7 +29,10 @@ import {
   EMPLOYEE_ROLES,
   classifyRequests,
   describeLooking,
+  groupNameOf,
+  isPlaceholderPhone,
   matchedCodes,
+  originOf,
   type ClientRequestRow,
   type StaffMember,
 } from '@/lib/morning/owner-match';
@@ -96,7 +99,7 @@ async function loadClientRequests(): Promise<ClientRequestRow[]> {
   for (let offset = 0; offset < REQUEST_SCAN_LIMIT; offset += REQUEST_PAGE_SIZE) {
     const page = (await listRecords('client_requests', {
       select:
-        'id, request_code, client_name, phone_normalized, transaction_type, property_type, compound_zone, budget_egp, area_sqm, bedrooms, matched_unit_codes, assigned_agent, status, created_at',
+        'id, request_code, client_name, phone_normalized, transaction_type, property_type, compound_zone, budget_egp, area_sqm, bedrooms, matched_unit_codes, assigned_agent, status, source, created_at',
       orderBy: { column: 'created_at', ascending: false },
       limit: REQUEST_PAGE_SIZE,
       offset,
@@ -297,6 +300,13 @@ export async function GET(req: NextRequest) {
         staleCodes,
         /** How many codes the matcher stored, live or not. */
         matchedCodeCount: rowCodes.length,
+        // A placeholder number (the harvested +201000000000 rows) yields no
+        // link: an employee must never start the day with a button that dials
+        // nobody.
+        hasUsablePhone: !isPlaceholderPhone(row.phoneNormalized),
+        source: row.source ?? null,
+        origin: originOf(row.source),
+        sourceGroup: groupNameOf(row.source),
         whatsappUrl: buildWhatsAppUrl(row.phoneNormalized, text),
         whatsappText: text,
       };

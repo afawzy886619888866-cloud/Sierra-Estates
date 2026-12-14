@@ -4,7 +4,10 @@ import {
   buildWhatsAppUrl,
   classifyRequests,
   describeLooking,
+  groupNameOf,
+  isPlaceholderPhone,
   matchedCodes,
+  originOf,
   normalizeOwnerKey,
   shortStaffName,
   toWhatsAppDigits,
@@ -154,5 +157,37 @@ describe('describeLooking', () => {
     );
     expect(describeLooking(row({ transactionType: 'Rent', propertyType: null, compoundZone: null }))).toBe('Rent');
     expect(describeLooking(row({}))).toBe('');
+  });
+});
+
+describe('isPlaceholderPhone', () => {
+  it('rejects the harvested placeholder number that has no owner', () => {
+    expect(isPlaceholderPhone('+201000000000')).toBe(true);
+    expect(isPlaceholderPhone('201000000000')).toBe(true);
+  });
+
+  it('accepts a real Egyptian mobile', () => {
+    expect(isPlaceholderPhone('+201100484916')).toBe(false);
+    expect(isPlaceholderPhone('+201000983559')).toBe(false);
+  });
+
+  it('produces no WhatsApp link for a placeholder', () => {
+    expect(buildWhatsAppUrl('+201000000000', 'مرحبا')).toBeNull();
+  });
+});
+
+describe('originOf', () => {
+  it('reads the source column that already exists', () => {
+    expect(originOf('website_request')).toBe('website');
+    expect(originOf('website_inquiry')).toBe('website');
+    expect(originOf('whatsapp_group:Urgent request ')).toBe('whatsapp_group');
+    expect(originOf('master_excel_import')).toBe('excel_import');
+    expect(originOf(null)).toBe('other');
+    expect(originOf('something_new')).toBe('other');
+  });
+
+  it('keeps the broker group name for the tooltip', () => {
+    expect(groupNameOf('whatsapp_group:RENT ONLY')).toBe('RENT ONLY');
+    expect(groupNameOf('website_request')).toBeNull();
   });
 });
