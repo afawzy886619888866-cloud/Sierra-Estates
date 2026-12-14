@@ -16,6 +16,16 @@
  * an unknown owner instead of being silently dropped or guessed at.
  */
 
+import { ADMIN_PORTAL_ROLES } from '@/lib/types';
+
+/**
+ * The roles that count as employees: everyone who can open the staff portal,
+ * minus `partner` (a scoped portfolio login, not somebody who owns clients).
+ * Used for the employee switcher on the morning screen and for the assignee
+ * list in the client-requests console, so both name the same people.
+ */
+export const EMPLOYEE_ROLES: string[] = ADMIN_PORTAL_ROLES.filter((role) => role !== 'partner');
+
 /** A staff row as the morning screen needs it (public.profiles). */
 export interface StaffMember {
   id: string;

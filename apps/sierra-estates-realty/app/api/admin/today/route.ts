@@ -21,11 +21,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { listRecords } from '@sierra-estates/db';
 import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
-import { ADMIN_PORTAL_ROLES, isAdminPortalRole, roleHasPermission } from '@/lib/types';
+import { isAdminPortalRole, roleHasPermission } from '@/lib/types';
 import { logger } from '@/lib/logger';
 import {
   buildClientMessage,
   buildWhatsAppUrl,
+  EMPLOYEE_ROLES,
   classifyRequests,
   describeLooking,
   matchedCodes,
@@ -43,13 +44,6 @@ const REQUEST_PAGE_SIZE = 1000;
 const CLIENTS_RETURNED = 60;
 /** PostgREST `in` lists stay short so the URL never gets rejected. */
 const CODES_PER_QUERY = 40;
-
-/**
- * Roles that appear in the employee switcher. `partner` is excluded on
- * purpose: a partner account is a scoped portfolio login, not an employee
- * whose client list a manager would open.
- */
-const EMPLOYEE_ROLES = ADMIN_PORTAL_ROLES.filter((role) => role !== 'partner');
 
 interface ListingUnit {
   code: string;
