@@ -102,6 +102,35 @@
   --color-azure-soft: #1d4ed8;
 }
 
+
+/* ── Inline-style tokens ──────────────────────────────────────────────
+   Components that style themselves inline (the login screen especially) now
+   read these instead of literal colours, so the same markup can be light or
+   dark. Dark values are the originals; the light block below overrides them. */
+.admin-shell {
+  --admin-surface: #0f1e36;
+  --admin-field: rgba(0, 0, 0, 0.3);
+  --admin-line: rgba(255, 255, 255, 0.08);
+  --admin-ink: #f0ede5;
+  --admin-muted: rgba(240, 237, 229, 0.65);
+  --admin-faint: rgba(240, 237, 229, 0.4);
+  --admin-gold: #d4af37;
+  --admin-gold-ink: #f5d76e;
+  --admin-teal: #2dd4bf;
+}
+
+[data-theme='light'] .admin-shell {
+  --admin-surface: #ffffff;
+  --admin-field: #f8fafc;
+  --admin-line: #e2e8f0;
+  --admin-ink: #0a192f;
+  --admin-muted: #475569;
+  --admin-faint: #64748b;
+  --admin-gold: #b8912b;
+  --admin-gold-ink: #b8912b;
+  --admin-teal: #0f766e;
+}
+
 /* ── Glass panels: flat light cards ───────────────────────────────────── */
 [data-theme='light'] .admin-shell .cc-glass,
 [data-theme='light'] .admin-shell .cc-glass-raised {

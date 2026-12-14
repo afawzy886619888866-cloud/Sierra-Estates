@@ -611,7 +611,7 @@ export default function LoginForm() {
             style={{
               fontSize: 11,
               fontWeight: 600,
-              color: 'rgba(240,237,229,0.55)',
+              color: 'var(--admin-muted, rgba(240,237,229,0.55))',
               textDecoration: 'none',
               transition: 'color .2s ease',
               display: 'inline-flex',
@@ -627,7 +627,7 @@ export default function LoginForm() {
           <div
             style={{
               display: 'flex',
-              background: 'rgba(0,0,0,0.35)',
+              background: 'var(--admin-field, rgba(0,0,0,0.35))',
               padding: 2,
               borderRadius: 14,
               border: '1px solid rgba(234,179,8,0.16)',
@@ -641,7 +641,7 @@ export default function LoginForm() {
                 borderRadius: 10,
                 border: 'none',
                 background: lang === 'en' ? 'rgba(212,175,55,0.2)' : 'transparent',
-                color: lang === 'en' ? '#D4AF37' : 'rgba(240,237,229,0.55)',
+                color: lang === 'en' ? 'var(--admin-gold, #D4AF37)' : 'var(--admin-muted, rgba(240,237,229,0.55))',
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -658,7 +658,7 @@ export default function LoginForm() {
                 borderRadius: 10,
                 border: 'none',
                 background: lang === 'ar' ? 'rgba(212,175,55,0.2)' : 'transparent',
-                color: lang === 'ar' ? '#D4AF37' : 'rgba(240,237,229,0.55)',
+                color: lang === 'ar' ? 'var(--admin-gold, #D4AF37)' : 'var(--admin-muted, rgba(240,237,229,0.55))',
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -720,7 +720,7 @@ export default function LoginForm() {
                 fontSize: 10,
                 fontWeight: 600,
                 letterSpacing: '.14em',
-                color: '#D4AF37',
+                color: 'var(--admin-gold, #D4AF37)',
                 textTransform: 'uppercase',
               }}
             >
@@ -736,7 +736,7 @@ export default function LoginForm() {
               fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
               fontSize: 11,
               letterSpacing: isAr ? 'normal' : '.12em',
-              color: 'rgba(240,237,229,.50)',
+              color: 'var(--admin-muted, rgba(240,237,229,.50))',
               marginTop: 4,
             }}
           >
@@ -750,7 +750,7 @@ export default function LoginForm() {
             marginBottom: 20,
             padding: '14px',
             borderRadius: 16,
-            background: '#0F1E36',
+            background: 'var(--admin-surface, #0F1E36)',
             border: '1px solid rgba(212,175,55,0.28)',
           }}
         >
@@ -772,7 +772,7 @@ export default function LoginForm() {
               style={{
                 fontSize: 9,
                 fontWeight: 700,
-                color: '#D4AF37',
+                color: 'var(--admin-gold, #D4AF37)',
                 background: 'rgba(212,175,55,0.1)',
                 border: '1px solid rgba(212,175,55,0.2)',
                 padding: '2px 7px',
@@ -807,12 +807,12 @@ export default function LoginForm() {
                 <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#FFF8E7', fontSize: 12.5, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
                   <span>{t.quickSignInOwner}</span>
                 </span>
-                <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(212,175,55,0.25)', color: '#F5D76E', letterSpacing: '.06em' }}>
+                <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(212,175,55,0.25)', color: 'var(--admin-gold-ink, #F5D76E)', letterSpacing: '.06em' }}>
                   {t.quickSignInOwnerRole}
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, gap: 8 }}>
-                <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', fontFamily: 'monospace' }}>
+                <span style={{ fontSize: 10.5, color: 'var(--admin-muted, rgba(255,255,255,0.7))', fontFamily: 'monospace' }}>
                   a.fawzy8866@gmail.com
                 </span>
                 {isLocalhost ? (
@@ -826,8 +826,8 @@ export default function LoginForm() {
                       padding: '3px 8px',
                       borderRadius: 7,
                       border: '1px solid rgba(212,175,55,0.45)',
-                      background: 'rgba(0,0,0,0.3)',
-                      color: '#F5D76E',
+                      background: 'var(--admin-field, rgba(0,0,0,0.3))',
+                      color: 'var(--admin-gold-ink, #F5D76E)',
                       cursor: loading ? 'wait' : 'pointer',
                     }}
                   >
@@ -835,7 +835,7 @@ export default function LoginForm() {
                   </button>
                 ) : (
                   email.trim().toLowerCase() === 'a.fawzy8866@gmail.com' && (
-                    <span style={{ fontSize: 10, fontWeight: 700, color: '#F5D76E' }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--admin-gold-ink, #F5D76E)' }}>
                       {t.selectedBadge}
                     </span>
                   )
@@ -866,15 +866,15 @@ export default function LoginForm() {
                 <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#E0F8EE', fontSize: 12, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
                   <span>{t.quickSignInAgent}</span>
                 </span>
-                <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(45,212,191,0.12)', color: '#2DD4BF', letterSpacing: '.04em' }}>
+                <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(45,212,191,0.12)', color: 'var(--admin-teal, #2DD4BF)', letterSpacing: '.04em' }}>
                   {t.quickSignInAgentRole}
                 </span>
               </div>
-              <div style={{ fontSize: 10, color: 'rgba(240,237,229,0.62)', marginTop: 4, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
+              <div style={{ fontSize: 10, color: 'var(--admin-muted, rgba(240,237,229,0.62))', marginTop: 4, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
                 {t.quickSignInAgentScope}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, gap: 8 }}>
-                <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', fontFamily: 'monospace' }}>
+                <span style={{ fontSize: 10.5, color: 'var(--admin-muted, rgba(255,255,255,0.7))', fontFamily: 'monospace' }}>
                   sierraestatesrealty@gmail.com
                 </span>
                 {isLocalhost ? (
@@ -888,8 +888,8 @@ export default function LoginForm() {
                       padding: '3px 8px',
                       borderRadius: 7,
                       border: '1px solid rgba(45,212,191,0.32)',
-                      background: 'rgba(0,0,0,0.3)',
-                      color: '#2DD4BF',
+                      background: 'var(--admin-field, rgba(0,0,0,0.3))',
+                      color: 'var(--admin-teal, #2DD4BF)',
                       cursor: loading ? 'wait' : 'pointer',
                     }}
                   >
@@ -897,7 +897,7 @@ export default function LoginForm() {
                   </button>
                 ) : (
                   email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com' && (
-                    <span style={{ fontSize: 10, fontWeight: 700, color: '#2DD4BF' }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--admin-teal, #2DD4BF)' }}>
                       {t.selectedBadge}
                     </span>
                   )
@@ -919,8 +919,8 @@ export default function LoginForm() {
                 padding: '11px 16px',
                 borderRadius: 12,
                 border: '1px solid rgba(255,255,255,0.14)',
-                background: 'rgba(255,255,255,0.06)',
-                color: '#F0EDE5',
+                background: 'var(--admin-field, rgba(255,255,255,0.06))',
+                color: 'var(--admin-ink, #F0EDE5)',
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: loading ? 'wait' : 'pointer',
@@ -965,15 +965,15 @@ export default function LoginForm() {
                 alignItems: 'center',
                 gap: 12,
                 marginBottom: 18,
-                color: 'rgba(240,237,229,0.35)',
+                color: 'var(--admin-faint, rgba(240,237,229,0.35))',
                 fontSize: 10,
                 fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
                 letterSpacing: isAr ? 'normal' : '.12em',
               }}
             >
-              <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
+              <div style={{ flex: 1, height: 1, background: 'var(--admin-line, rgba(255,255,255,0.08))' }} />
               <span>{t.divider}</span>
-              <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
+              <div style={{ flex: 1, height: 1, background: 'var(--admin-line, rgba(255,255,255,0.08))' }} />
             </div>
           </>
         )}
@@ -983,7 +983,7 @@ export default function LoginForm() {
           style={{
             display: 'flex',
             borderRadius: 12,
-            background: 'rgba(0,0,0,0.35)',
+            background: 'var(--admin-field, rgba(0,0,0,0.35))',
             padding: 3,
             marginBottom: 18,
             border: '1px solid rgba(255,255,255,0.06)',
@@ -999,7 +999,7 @@ export default function LoginForm() {
               borderRadius: 9,
               border: 'none',
               background: !isMagicLink ? 'rgba(212,175,55,0.18)' : 'transparent',
-              color: !isMagicLink ? '#D4AF37' : 'rgba(240,237,229,0.58)',
+              color: !isMagicLink ? 'var(--admin-gold, #D4AF37)' : 'var(--admin-muted, rgba(240,237,229,0.58))',
               fontSize: 12,
               fontWeight: 600,
               cursor: 'pointer',
@@ -1019,7 +1019,7 @@ export default function LoginForm() {
               borderRadius: 9,
               border: 'none',
               background: isMagicLink ? 'rgba(212,175,55,0.18)' : 'transparent',
-              color: isMagicLink ? '#D4AF37' : 'rgba(240,237,229,0.58)',
+              color: isMagicLink ? 'var(--admin-gold, #D4AF37)' : 'var(--admin-muted, rgba(240,237,229,0.58))',
               fontSize: 12,
               fontWeight: 600,
               cursor: 'pointer',
@@ -1041,7 +1041,7 @@ export default function LoginForm() {
               fontWeight: 600,
               letterSpacing: isAr ? 'normal' : '.15em',
               textTransform: 'uppercase',
-              color: 'rgba(240,237,229,.65)',
+              color: 'var(--admin-muted, rgba(240,237,229,.65))',
               marginBottom: 6,
               fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit',
             }}
@@ -1060,9 +1060,9 @@ export default function LoginForm() {
             required
             style={{
               marginBottom: isMagicLink ? 18 : 14,
-              color: '#F0EDE5',
+              color: 'var(--admin-ink, #F0EDE5)',
               border: '1px solid rgba(212,175,55,0.24)',
-              background: 'rgba(0,0,0,0.3)',
+              background: 'var(--admin-field, rgba(0,0,0,0.3))',
               borderRadius: 10,
               padding: '10px 14px',
               width: '100%',
@@ -1081,7 +1081,7 @@ export default function LoginForm() {
                   fontWeight: 600,
                   letterSpacing: isAr ? 'normal' : '.15em',
                   textTransform: 'uppercase',
-                  color: 'rgba(240,237,229,.65)',
+                  color: 'var(--admin-muted, rgba(240,237,229,.65))',
                   marginBottom: 6,
                   fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit',
                 }}
@@ -1103,9 +1103,9 @@ export default function LoginForm() {
                   style={{
                     marginBottom: 0,
                     paddingInlineEnd: 42,
-                    color: '#F0EDE5',
+                    color: 'var(--admin-ink, #F0EDE5)',
                     border: '1px solid rgba(212,175,55,0.24)',
-                    background: 'rgba(0,0,0,0.3)',
+                    background: 'var(--admin-field, rgba(0,0,0,0.3))',
                     width: '100%',
                     boxSizing: 'border-box',
                     borderRadius: 10,
@@ -1126,7 +1126,7 @@ export default function LoginForm() {
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: showPassword ? '#D4AF37' : 'rgba(240,237,229,0.55)',
+                    color: showPassword ? 'var(--admin-gold, #D4AF37)' : 'var(--admin-muted, rgba(240,237,229,0.55))',
                     padding: 6,
                     display: 'flex',
                     alignItems: 'center',
@@ -1154,7 +1154,7 @@ export default function LoginForm() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   fontSize: 11,
-                  color: 'rgba(240,237,229,0.5)',
+                  color: 'var(--admin-muted, rgba(240,237,229,0.5))',
                   marginBottom: 16,
                   padding: '2px 0',
                 }}
@@ -1172,12 +1172,12 @@ export default function LoginForm() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    style={{ accentColor: '#D4AF37', cursor: 'pointer' }}
+                    style={{ accentColor: 'var(--admin-gold, #D4AF37)', cursor: 'pointer' }}
                   />
                   <span>{t.rememberMe}</span>
                 </label>
 
-                <span style={{ color: '#D4AF37', fontFamily: 'monospace', fontSize: 10 }}>
+                <span style={{ color: 'var(--admin-gold, #D4AF37)', fontFamily: 'monospace', fontSize: 10 }}>
                   {t.constantTimeVerified}
                 </span>
               </div>
@@ -1216,9 +1216,9 @@ export default function LoginForm() {
                 style={{
                   width: '100%',
                   boxSizing: 'border-box',
-                  color: '#F0EDE5',
+                  color: 'var(--admin-ink, #F0EDE5)',
                   border: '1px solid rgba(212,175,55,0.24)',
-                  background: 'rgba(0,0,0,0.3)',
+                  background: 'var(--admin-field, rgba(0,0,0,0.3))',
                   borderRadius: 10,
                   padding: '9px 12px',
                   fontSize: 12,
@@ -1235,7 +1235,7 @@ export default function LoginForm() {
                   borderRadius: 10,
                   border: '1px solid rgba(212,175,55,0.4)',
                   background: pasting ? 'rgba(212,175,55,0.16)' : 'rgba(212,175,55,0.1)',
-                  color: '#D4AF37',
+                  color: 'var(--admin-gold, #D4AF37)',
                   fontSize: 12,
                   fontWeight: 700,
                   cursor: pasting ? 'wait' : 'pointer',
@@ -1292,7 +1292,7 @@ export default function LoginForm() {
               padding: '13px 0',
               borderRadius: 12,
               border: 'none',
-              background: '#D4AF37',
+              background: 'var(--admin-gold, #D4AF37)',
               color: '#061122',
               fontWeight: 800,
               fontSize: 13,
@@ -1340,7 +1340,7 @@ export default function LoginForm() {
                 border: '1px solid rgba(212,175,55,0.2)',
                 borderRadius: 10,
                 padding: '8px 12px',
-                color: '#D4AF37',
+                color: 'var(--admin-gold, #D4AF37)',
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -1363,7 +1363,7 @@ export default function LoginForm() {
                   background: 'rgba(0,0,0,0.42)',
                   border: '1px solid rgba(45,212,191,0.18)',
                   fontSize: 10.5,
-                  color: 'rgba(240,237,229,0.78)',
+                  color: 'var(--admin-muted, rgba(240,237,229,0.78))',
                   lineHeight: 1.5,
                 }}
               >
@@ -1374,7 +1374,7 @@ export default function LoginForm() {
                     padding: 8,
                     borderRadius: 8,
                     background: 'rgba(5,14,24,0.85)',
-                    color: '#2DD4BF',
+                    color: 'var(--admin-teal, #2DD4BF)',
                     fontFamily: "'JetBrains Mono', monospace",
                     fontSize: 9.5,
                     overflowX: 'auto',
@@ -1398,7 +1398,7 @@ Authorization: Bearer <SBR_SECRET_KEY>
               gap: 12,
               flexWrap: 'wrap',
               fontSize: 9.5,
-              color: 'rgba(240,237,229,0.38)',
+              color: 'var(--admin-faint, rgba(240,237,229,0.38))',
               fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
             }}
           >
