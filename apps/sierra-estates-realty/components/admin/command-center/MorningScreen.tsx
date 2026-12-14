@@ -132,9 +132,10 @@ const ROLE_LABEL: Record<string, string> = {
   viewer: 'مشاهدة فقط',
 };
 
-// Every number on this screen is Arabic-Indic, like the rest of the Arabic
-// copy: an agent should not have to switch numeral systems mid-sentence.
-const egp = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 });
+// Western digits throughout, the way Egyptian business software writes them.
+// Arabic-Indic digits were tried first and dropped: at KPI size ٥ and ٠ both
+// read as a dot, so "5 units" looked like "0 units".
+const egp = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 const PROPERTY_TYPE_AR: Record<string, string> = {
   apartment: 'شقة',
@@ -218,6 +219,9 @@ export default function MorningScreen() {
     : '/api/admin/today';
   const { data, loading, error, unauthorized, reload } = useAdminApi<MorningData>(url);
   const [nowLabel, setNowLabel] = useState('');
+  // Below a phone width the section list folds behind one control so the
+  // morning screen itself stays the first thing on the page.
+  const [navOpen, setNavOpen] = useState(false);
 
   // A shared link (?employee=<profiles.id>) opens that person's screen, and
   // switching in the UI writes the same parameter back, so a manager can send
@@ -300,7 +304,16 @@ export default function MorningScreen() {
             <div className="dg-brand-sub">شاشة الصباح</div>
           </div>
         </div>
-        <nav className="dg-nav" aria-label="أقسام الأدمن">
+        <button
+          type="button"
+          className="morning-nav-toggle"
+          onClick={() => setNavOpen((open) => !open)}
+          aria-expanded={navOpen}
+          aria-controls="morning-nav"
+        >
+          الأقسام {navOpen ? '▲' : '▼'}
+        </button>
+        <nav id="morning-nav" className={`dg-nav${navOpen ? ' is-open' : ''}`} aria-label="أقسام الأدمن">
           <div className="dg-nav-label">الأقسام</div>
           {NAV.map((item) => (
             <Link
@@ -408,7 +421,7 @@ export default function MorningScreen() {
                 value={kpis.clients}
                 sub={viewingUnassigned ? 'بدون مالك' : isSelf ? 'مسندين ليك' : 'مسندين للموظف'}
               />
-              <Kpi label="وحدات مطابقة" value={kpis.units} sub="من المطابقة المحفوظة" />
+              <Kpi label="وحدات مطابقة" value={kpis.units} sub="نفس وحدات الكروت تحت" />
               <Kpi label="عملاء بوحدات" value={kpis.withUnits} sub={`من ${egp.format(kpis.clients)}`} />
               <Kpi label="طلبات جديدة" value={kpis.fresh} sub="لسه ما اتواصلناش" />
             </section>

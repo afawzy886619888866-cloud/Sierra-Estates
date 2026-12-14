@@ -2,10 +2,15 @@
    MORNING SCREEN — mobile refinements only (/admin/today)
 
    Nothing here sets a colour, a font family or a token: the screen keeps the
-   console's palette exactly. These rules only stop the cockpit shell from
-   clipping on a phone — the sidebar strip used to cut section names mid-word
-   and the cards cut their own captions at 390px.
+   console's palette exactly. These rules only fix the shell on a phone — the
+   title used to clip at the right edge, and the section list pushed the screen
+   itself below the fold.
    ──────────────────────────────────────────────────────────────────────────── */
+
+/* The toggle only exists below a phone width. */
+.morning-nav-toggle {
+  display: none;
+}
 
 @media (max-width: 860px) {
   .morning-root .dg-main {
@@ -15,6 +20,12 @@
 
   .morning-root .dg-page-title {
     font-size: 1.55rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* A flex row is what clipped the title: let the text column shrink and wrap. */
+  .morning-root .dg-topbar > * {
+    min-width: 0;
   }
 
   .morning-root .dg-topbar {
@@ -22,18 +33,34 @@
   }
 }
 
-/* Below a phone width the section strip wraps instead of scrolling sideways,
-   so no section name is ever cut in half. */
 @media (max-width: 560px) {
+  /* One control instead of three rows of sections. */
+  .morning-nav-toggle {
+    display: block;
+    width: calc(100% - 16px);
+    margin: 0 8px 8px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    color: #f5f3ec;
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+  }
+
   .morning-root .dg-nav {
+    display: none;
     flex-wrap: wrap;
-    overflow-x: visible;
+    overflow: visible;
     row-gap: 2px;
     padding: 0 8px 8px;
-    /* Wrapped, but capped: the section list never eats the screen, and no
-       section name is cut in half either. */
-    max-height: 108px;
-    overflow-y: auto;
+  }
+
+  .morning-root .dg-nav.is-open {
+    display: flex;
   }
 
   .morning-root .dg-nav-item {
