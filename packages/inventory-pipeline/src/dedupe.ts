@@ -41,6 +41,9 @@ export interface DedupeFields {
   /** The row's own id, when the caller has one. buildDedupeIndex carries it
    *  through so a probe can say WHICH row matched. */
   id?: string;
+  /** Which ingestion tier the row came from (owner, property_finder, broker).
+   *  Also read through a cast below; declaring it makes that explicit. */
+  sourceTier?: string | null;
   compound?: string | null;
   propertyType?: string | null;
   unitType?: string | null;

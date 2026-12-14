@@ -195,7 +195,11 @@ export function normalizeUnit(raw: RawUnitInput): PipelineUnit {
     publishedAt: raw.publishedAt ?? null,
     updatedAt: raw.updatedAt ?? null,
     finishingType: raw.finishingType ?? null,
-    floorNumber: raw.floorNumber ?? null,
+    // floorNumber may arrive as "3" or "ground" — keep a real number, else null.
+    floorNumber: (() => {
+      const n = raw.floorNumber == null ? NaN : Number(raw.floorNumber);
+      return Number.isFinite(n) ? n : null;
+    })(),
     sourceChannel: raw.sourceChannel ?? null,
     syncSource: raw.syncSource ?? null,
     raw: raw.raw ?? {},
