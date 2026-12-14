@@ -133,15 +133,21 @@ export default function RequestFilterFlow() {
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return options;
-    const hits = options.filter((c) => compoundHaystack(c).includes(q));
-    hits.sort((a, b) => {
-      const aRank = a.n.toLowerCase().startsWith(q) ? 0 : 1;
-      const bRank = b.n.toLowerCase().startsWith(q) ? 0 : 1;
-      return aRank - bRank || b.c - a.c;
+    const list = q ? options.filter((c) => compoundHaystack(c).includes(q)) : [...options];
+    list.sort((a, b) => {
+      const aRank = q && a.n.toLowerCase().startsWith(q) ? 0 : 1;
+      const bRank = q && b.n.toLowerCase().startsWith(q) ? 0 : 1;
+      return (
+        aRank - bRank ||
+        (a.z || '~').localeCompare(b.z || '~') ||
+        b.c - a.c ||
+        a.n.localeCompare(b.n)
+      );
     });
-    return hits;
+    return list;
   }, [query, options]);
+
+  const stockCount = useMemo(() => matches.filter((c) => c.c > 0).length, [matches]);
 
   function toggleCompound(name: string) {
     setPicked((prev) => (prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]));
@@ -300,7 +306,10 @@ export default function RequestFilterFlow() {
         .srf-search input::placeholder{color:rgba(232,238,246,.5)}
         .srf-browse{background:transparent;border:0;color:#e9c176;font-size:12px;font-weight:800;cursor:pointer;padding:6px 2px;white-space:nowrap}
         .srf-picked{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#e9c176;font-weight:700}
-        .srf-list{margin-top:8px;max-height:260px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(6,17,34,.55)}
+        .srf-list{margin-top:8px;max-height:min(58vh,460px);overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(6,17,34,.55)}
+        .srf-zone{position:sticky;top:0;z-index:1;padding:7px 12px;background:rgba(9,24,40,.96);color:#e9c176;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,.08)}
+        .srf-summary{padding:9px 12px;font-size:11.5px;color:rgba(232,238,246,.62);border-bottom:1px solid rgba(255,255,255,.08)}
+        .srf-opt.empty{opacity:.62}
         .srf-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.06);color:#e8eef6;font-size:13.5px;text-align:start;cursor:pointer}
         .srf-opt:last-child{border-bottom:0}
         .srf-opt:hover,.srf-opt.on{background:rgba(201,168,76,.14);color:#fff}
@@ -417,8 +426,14 @@ export default function RequestFilterFlow() {
             <span>{isAr ? 'أي مكان في التجمع الخامس' : 'Anywhere in Fifth Settlement'}</span>
             <small>{isAr ? 'الأوسع' : 'widest'}</small>
           </button>
-          {matches.map((c) => {
+          <div className="srf-summary">
+            {isAr
+              ? `${matches.length} كمبوند · ${stockCount} فيهم وحدات متاحة`
+              : `${matches.length} compounds · ${stockCount} with units available`}
+          </div>
+          {matches.map((c, index) => {
             const on = picked.includes(c.n);
+            const showZone = Boolean(c.z) && c.z !== matches[index - 1]?.z;
             const meta = [
               c.c > 0 ? (isAr ? `${c.c.toLocaleString('ar-EG')} وحدة` : `${c.c.toLocaleString('en-US')} units`) : '',
               c.d || '',
@@ -427,22 +442,24 @@ export default function RequestFilterFlow() {
               .filter(Boolean)
               .join(' · ');
             return (
-              <button
-                key={c.n}
-                type="button"
-                role="option"
-                aria-selected={on}
-                className={`srf-opt${on ? ' on' : ''}`}
-                onClick={() => toggleCompound(c.n)}
-              >
-                <span className="srf-opt-name">
-                  <span className={`srf-box${on ? ' on' : ''}`} aria-hidden>
-                    {on ? <Check style={{ width: 11, height: 11 }} /> : null}
+              <React.Fragment key={c.n}>
+                {showZone ? <div className="srf-zone">{c.z}</div> : null}
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  className={`srf-opt${on ? ' on' : ''}${c.c === 0 ? ' empty' : ''}`}
+                  onClick={() => toggleCompound(c.n)}
+                >
+                  <span className="srf-opt-name">
+                    <span className={`srf-box${on ? ' on' : ''}`} aria-hidden>
+                      {on ? <Check style={{ width: 11, height: 11 }} /> : null}
+                    </span>
+                    {c.n}
                   </span>
-                  {c.n}
-                </span>
-                <small>{meta}</small>
-              </button>
+                  <small>{meta}</small>
+                </button>
+              </React.Fragment>
             );
           })}
           {matches.length === 0 && (
