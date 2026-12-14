@@ -21,6 +21,7 @@
   --mp-fabric: #16233a;
   --mp-parcel: #22314a;
   --mp-parcel-edge: rgba(255, 255, 255, 0.07);
+  --mp-street-fine: rgba(196, 214, 235, 0.34);
   --mp-parcel-empty: #172437;
   --mp-parcel-active: #2d4160;
   --mp-parcel-selected: #35507a;
@@ -58,6 +59,7 @@
   --mp-fabric: #05090f;
   --mp-parcel: #101c2e;
   --mp-parcel-edge: rgba(140, 180, 220, 0.10);
+  --mp-street-fine: rgba(120, 190, 230, 0.32);
   --mp-parcel-empty: #16233a;
   --mp-parcel-active: #1f3454;
   --mp-parcel-selected: #27436c;
@@ -163,6 +165,21 @@
   stroke-width: 1.2;
   transition: fill 140ms ease;
   cursor: pointer;
+}
+
+.mp-sheet-streets {
+  opacity: 0.5;
+}
+
+.mp-root--dark .mp-sheet-streets {
+  opacity: 0.55;
+}
+
+.mp-street-fine {
+  stroke: var(--mp-street-fine);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .mp-parcel {
