@@ -201,7 +201,7 @@ selects (marker click / tooltip Inspect / corridor pill):
   current site already has one).
 - Feed footer: full-width bg-surface-container-low button "Request Private
   Dossier via WhatsApp" with WhatsApp icon →
-  `https://wa.me/201092048333?text=…{compound}…` (real number, prefilled
+  `https://wa.me/<agency-whatsapp>?text=…{compound}…` (real number, prefilled
   with the selected compound/unit — same pattern the site already uses).
 
 ### 5. Bottom section — "Verified Registry Architecture"
@@ -210,7 +210,7 @@ primary/tertiary/secondary, title Noto Serif, desc, footer link). This is
 static brand copy — acceptable, with two accuracy fixes: "Pass Rate: 100%"
 may stay ONLY if phrased as the repo's real CI state ("1,524/1,524 at
 go-live"), and the OpenWA concierge card must carry the real helpline
-(+2 01092048333). Keep the footer credit line, replacing the prototype's
+(+2 <agency-whatsapp>). Keep the footer credit line, replacing the prototype's
 deployment string with the real repo path
 (`sierrablue8866-droid/SE-Vercel-deploy-main`).
 

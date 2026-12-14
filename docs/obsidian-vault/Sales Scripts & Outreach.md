@@ -55,7 +55,7 @@ If the property listing belongs to another real estate broker, the AI bot handle
 
 ---
 
-## 📧 Email Outreach Templates (`a.fawzy8866@gmail.com`)
+## 📧 Email Outreach Templates (`<owner-email>`)
 
 When a deal is closed or scheduled, the system sends an automation notification email containing all unit, owner, and broker contact coordinates.
 

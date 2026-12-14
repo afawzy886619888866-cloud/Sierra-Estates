@@ -1,6 +1,6 @@
 ---
 name: ingest-listings
-description: "End-to-end WhatsApp inventory harvester and real estate listing ingestion engine for Sierra Estates. Ingests owner/broker unit listings from USB phone cable (S24 Ultra), WhatsApp export archives (.zip/_chat.txt), or inbound WhatsApp forward drops (01092048333 -> 01061399688 / owners groups). Performs binary photo dimension verification (>= 800x600 px), uploads media to Supabase Storage, generates luxury Arabic & English marketing descriptions, upserts into Supabase Postgres, and auto-replies with confirmation."
+description: "End-to-end WhatsApp inventory harvester and real estate listing ingestion engine for Sierra Estates. Ingests owner/broker unit listings from USB phone cable (S24 Ultra), WhatsApp export archives (.zip/_chat.txt), or inbound WhatsApp forward drops (<agency-whatsapp> -> 01061399688 / owners groups). Performs binary photo dimension verification (>= 800x600 px), uploads media to Supabase Storage, generates luxury Arabic & English marketing descriptions, upserts into Supabase Postgres, and auto-replies with confirmation."
 ---
 
 # Ingest Listings Skill · Sierra Estates (`ingest-listings`)
@@ -25,7 +25,7 @@ This skill is invoked whenever the user says:
 
 ### 2. Live Inbound WhatsApp Webhook & Spy Listener
 - **Target Receiver**: `01061399688` (or active OpenWA gateway line)
-- **Trusted Sender**: `01092048333` (or direct unit drops from owners/brokers)
+- **Trusted Sender**: `<agency-whatsapp>` (or direct unit drops from owners/brokers)
 - **Target Groups**: Groups containing `owner`, `owners`, `ملاك`, or `augast`
 - **Implementation**: [`workflows/lib/inbox.js`](file:///h:/Sierra%20Estates/workflows/lib/inbox.js)
   - `isListingDrop(message)`: Automatically classifies incoming unit drops.

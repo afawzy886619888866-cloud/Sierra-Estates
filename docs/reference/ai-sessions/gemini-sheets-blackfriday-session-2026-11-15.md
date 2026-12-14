@@ -4,7 +4,7 @@
 **Contents (for reference & continuity):**
 - Google Apps Script V3.0 — `Master_Inventory` / `Real_Available_Units` / `Duplicates_Log` with DQE gates (mandatory E.164 mobile, NULL padding, 400k EGP rent cap vs 1M+ Resale), canonical compound normalizer (Arabic/English aliases), smart unit coding (SE-RENT/SE-SALE-XXXX), `sync_hash` upsert, zero-PII mirroring, two-way webhook bridge (`doPost`/`doGet`), installable edit trigger, and outreach reset.
 - Activation & deployment steps (Script Properties, installable trigger, web-app deploy).
-- Evergreen `/request` page (`RequestPortal.tsx` + `page.tsx`) with configurable `ACTIVE_PROMO` Black Friday 25% banner, dynamic budget sliders (20k–400k rent / 3M–80M sale), timeline picker, voucher pass (`SE-25OFF-XXXX`), WhatsApp CTA (+201092048333), Navbar 25% badge.
+- Evergreen `/request` page (`RequestPortal.tsx` + `page.tsx`) with configurable `ACTIVE_PROMO` Black Friday 25% banner, dynamic budget sliders (20k–400k rent / 3M–80M sale), timeline picker, voucher pass (`SE-25OFF-XXXX`), WhatsApp CTA (<agency-whatsapp>), Navbar 25% badge.
 - `Owners Rent` + `Owners Rent 2` → `Owners Master` merge script (backfill price/compound/mobile/rooms/area).
 - Supabase two-project additive merge script spec, `/api/properties/sync` webhook contract, 4K CartographicMap requirements.
 - PowerShell consolidation runbook (env wiring, additive branch merge, type-check/test/build, push) + Antigravity/GLM 5.3 divided-task prompts.
@@ -57,7 +57,7 @@ const CONFIG = {
     DUPLICATES: 'Duplicates_Log',
   },
   DEFAULT_BACKEND_WEBHOOK: 'https://sierra-estates.net/api/properties/sync',
-  CONCIERGE_PHONE: '+201092048333',
+  CONCIERGE_PHONE: '<agency-whatsapp>',
   MAX_RENT_EGP: 400000,
   MIN_RESALE_EGP: 1000000,
   PRICE_TOLERANCE: 0.05, // +/- 5% DQE threshold
@@ -950,7 +950,7 @@ Would you like the matching Next.js API route handler (apps/sierra-estates-realt
 
 ممكن توضح لي الكلام ده كله عن ايه سريعا في ملخص؟ عشان عايز اعمل حاجه كمان.
 
-أتمتة دورة الملاك والوحدات (Supply): تسريع استلام الوحدات من جروبات التليجرام والواتساب وواجهة Easy Listing لتتم في أقل من ثانية، وضبط بوتين لإرسال 240 رسالة يومياً للملاك، مع حجب أرقام الملاك تماماً في الإعلانات العامة وتوجيه العملاء لرقم الشركة (+201092048333).
+أتمتة دورة الملاك والوحدات (Supply): تسريع استلام الوحدات من جروبات التليجرام والواتساب وواجهة Easy Listing لتتم في أقل من ثانية، وضبط بوتين لإرسال 240 رسالة يومياً للملاك، مع حجب أرقام الملاك تماماً في الإعلانات العامة وتوجيه العملاء لرقم الشركة (<agency-whatsapp>).
 
 تطوير شيت جوجل وربطه بالسيرفر (Apps Script): تقسيم الشيت إلى تاب رئيسي (Master_Inventory) وتاب للوحدات المتاحة فعلياً فقط (Real_Available_Units)، مع كتابة كود Google Apps Script كامل يمنع التكرار، يملأ الخلايا الفارغة بـ NULL، يوحد أسماء الكمبوندات، ويفصل الإيجار (بحد أقصى 400 ألف ج.م) عن الريسيل.
 
@@ -985,7 +985,7 @@ PTT-20260806-WA0067
 
 تحديد الميعاد المستهدف: اختيار التاريخ المحدد للاستلام/الإيجار/الإغلاق أو الاختيار السريع (فوري، خلال أسبوع، خلال شهر).
 
-بطاقة خصم فورية (VIP Pass): بمجرد تسجيل الاسم ورقم الهاتف، يُرسل الطلب إلى /api/inquiries ويُصدر للعميل كود خصم خاص (SE-BF25-XXXX) مع زر تواصل مباشر عبر واتساب الشركة (+201092048333).   
+بطاقة خصم فورية (VIP Pass): بمجرد تسجيل الاسم ورقم الهاتف، يُرسل الطلب إلى /api/inquiries ويُصدر للعميل كود خصم خاص (SE-BF25-XXXX) مع زر تواصل مباشر عبر واتساب الشركة (<agency-whatsapp>).   
 AI-Powered Real Estate Listing Workflow.docx
 + 1
 
@@ -1223,7 +1223,7 @@ export default function BlackFridayRequestPortal() {
         `الميزانية: ${formatMoney(minBudget)} - ${formatMoney(maxBudget)} ج.م\n` +
         `الموعد المستهدف: ${targetDate || urgency}`
     );
-    return `https://wa.me/201092048333?text=${text}`;
+    return `https://wa.me/<agency-whatsapp>?text=${text}`;
   }, [fullName, voucherCode, serviceType, unitType, bedrooms, selectedCompounds, minBudget, maxBudget, targetDate, urgency]);
 
   return (
@@ -1676,7 +1676,7 @@ AI-Powered Real Estate Listing Workflow.docx
 Markdown
 Create the Black Friday 25% Discount Request page in `apps/sierra-estates-realty`:
 1. Create `apps/sierra-estates-realty/components/client/BlackFridayRequestPortal.tsx` and `apps/sierra-estates-realty/app/black-friday/page.tsx` featuring our Obsidian Black (`#061122`) & Metallic Gold (`#C9A84C`) Black Friday VIP theme, unit filters (Service Type, Multi-Select Compounds, Unit Type, Bedrooms, Finishing/Furnishing), dynamic Budget Range sliders (`20k–400k EGP` for Rent, `3M–80M EGP` for Resale/Primary), Target Move-in/Closing Date picker + urgency chips, Full Name, and Phone/WhatsApp inputs.
-2. Wire form submission to `POST /api/inquiries` with `campaign: 'BLACK_FRIDAY_25_OFF'` and `discountPercent: 25`, generating an instant VIP voucher pass (`SE-BF25-XXXX`) with a WhatsApp confirmation link to `+201092048333`.
+2. Wire form submission to `POST /api/inquiries` with `campaign: 'BLACK_FRIDAY_25_OFF'` and `discountPercent: 25`, generating an instant VIP voucher pass (`SE-BF25-XXXX`) with a WhatsApp confirmation link to `<agency-whatsapp>`.
 3. Add a prominent glowing **"Black Friday 25% OFF"** CTA badge/link in `components/client/Navbar.tsx` and `app/page.tsx` pointing to `/black-friday`.
 4. Ensure `/black-friday` is publicly accessible in `middleware.ts` / `proxy.ts`, then run `pnpm type-check` and `TURBO_UI=false pnpm turbo run build --ui=stream` to confirm zero errors.
 بص، أولًا عايز الصفحة ما تبقاش مخصصة، يعني مش تبقى اسمها بلاك فرايداي، هي صفحة ريكويستات عادي. هتدخل على صفحة الريكويستات هيقول لك خصم 25% بمناسبة البلاك فرايداي وبانر وبتاع وشغل كدا. ومن بره ممكن تحط على الريكويست، يعني على جنب الاسم كدا، 25% فاهمني؟ على الصفحة. والحاجات اللي أنت قبل كدا كنت هتعملها، اعملها طبعًا. يعني محتاج دا ومحتاج دا، والحاجات اللي أنت كنت بتتكلم فيها يمكن أهم من دي، بس اعمل الاثنين.
@@ -1920,7 +1920,7 @@ export default function RequestPortal() {
         `الميزانية: ${formatMoney(minBudget)} - ${formatMoney(maxBudget)} ج.م\n` +
         `الموعد المستهدف: ${targetDate || timeline}`
     );
-    return `https://wa.me/201092048333?text=${text}`;
+    return `https://wa.me/<agency-whatsapp>?text=${text}`;
   }, [fullName, voucherCode, serviceType, unitType, bedrooms, selectedCompounds, minBudget, maxBudget, targetDate, timeline]);
 
   return (
@@ -2378,13 +2378,13 @@ Act as the Principal Full-Stack Architect, GIS Spatial Engineer, and Automation 
    - Preserve our Obsidian Navy (`#061122`), Metallic Gold (`#C9A84C`), and Electric Cyan (`#00F0FF`) theme with GPU-accelerated DOM compound name badges (`translate3d`, `backdrop-filter: blur(16px)`, `antialiased`), landmark proximity chips (New Capital, AUC), and SVG masterplan overlays for Hyde Park and Mountain View iCity.
 2. **End-to-End Supply & Demand Workflows:**
    - Wire sub-second intake (`< 500ms`) for Telegram 1-to-1 groups (`Fareda units`, `Christina units`, `Heba Units`) and `/list-property`, plus the 2 OpenWA outreach bots (240 msgs/day, 30 every 2h between 12:00 PM and 8:00 PM Cairo time, lines 1–8) and the Massive Owner cold queue.
-   - Connect the two-tab Google Sheet (`Master_Inventory` & `Real_Available_Units`) with Supabase `public.listings`: enforce mandatory phone numbers, `"NULL"` for empty fields, `400,000 EGP` rent cap (auto-classifying millions as `Resale`), canonical compound names (`Cairo Festival City`, `Mivida`, `Hyde Park New Cairo`, etc.), `sync_hash` deduplication, and Sanitizer v3 (scrubbing owner mobiles in public views/downloads and routing to `+201092048333`).
+   - Connect the two-tab Google Sheet (`Master_Inventory` & `Real_Available_Units`) with Supabase `public.listings`: enforce mandatory phone numbers, `"NULL"` for empty fields, `400,000 EGP` rent cap (auto-classifying millions as `Resale`), canonical compound names (`Cairo Festival City`, `Mivida`, `Hyde Park New Cairo`, etc.), `sync_hash` deduplication, and Sanitizer v3 (scrubbing owner mobiles in public views/downloads and routing to `<agency-whatsapp>`).
    - Wire the Buyer Concierge Bot (editable scripts in Admin OS), Top-3 AI property matching, Google Calendar viewing invites (dispatched to CEO, Team Leader, and Assigned Advisor), and the 60-minute Golden Hour follow-up timer.
 
 ### PRIORITY 2: EVERGREEN REQUESTS PAGE (`/request`) WITH BLACK FRIDAY 25% BANNER & `25%` NAVBAR BADGE
 1. Create `apps/sierra-estates-realty/components/client/RequestPortal.tsx` and `apps/sierra-estates-realty/app/request/page.tsx` as a permanent, evergreen property request page (not named `/black-friday`).
 2. Inside `/request`, include a configurable promotional top banner (`ACTIVE_PROMO`) announcing **"خصم 25% بمناسبة البلاك فرايداي على أي خدمة عقارية"**, alongside interactive unit filters (Service Type: Rent/Resale/Primary/Advisory, Multi-Select Compounds, Unit Type, Bedrooms, Finishing/Furnishing), dynamic Budget Range sliders (`20k–400k EGP` for Rent, `3M–80M EGP` for Sale), Target Move-in/Closing Date picker + urgency chips, Full Name, and Phone/WhatsApp inputs.
-3. Wire submission to `POST /api/inquiries` (`campaign: 'BLACK_FRIDAY_OFFER'`, `discountPercent: 25`), generating an instant VIP discount voucher (`SE-25OFF-XXXX`) with a WhatsApp confirmation CTA to `+201092048333`.
+3. Wire submission to `POST /api/inquiries` (`campaign: 'BLACK_FRIDAY_OFFER'`, `discountPercent: 25`), generating an instant VIP discount voucher (`SE-25OFF-XXXX`) with a WhatsApp confirmation CTA to `<agency-whatsapp>`.
 4. In `apps/sierra-estates-realty/components/client/Navbar.tsx` and `app/page.tsx`, place a glowing **`25%`** badge directly beside the **"اطلب وحدتك" / "Request"** button linking to `/request`, and ensure `/request` is publicly allowed in `middleware.ts` / `proxy.ts`.
 
 ### PRIORITY 3: BUILD, VERIFY & PUSH
@@ -2479,7 +2479,7 @@ Execute these 2 UI & GIS tasks completely:
 2. Inside `RequestPortal.tsx`, include:
    - A configurable top promotional banner (`ACTIVE_PROMO`) announcing **"خصم 25% بمناسبة البلاك فرايداي على أي خدمة عقارية"**.
    - Interactive filters: Service Type (`Rent`, `Resale`, `Primary`, `Advisory`), Multi-Select New Cairo Compounds, Unit Type, Bedrooms (`1` to `5+`), Finishing/Furnishing level, dynamic Budget Range sliders (`20K–400K EGP/mo` for Rent, `3M–80M+ EGP` for Resale/Primary), Target Move-in/Closing Date picker + urgency chips, Full Name, and Phone/WhatsApp inputs.
-   - Form submission via `POST /api/inquiries` (including `campaign: 'BLACK_FRIDAY_OFFER'`, `discountPercent: 25`), rendering an instant VIP Gold Discount Pass (`SE-25OFF-XXXX`) with a copy button and a direct WhatsApp confirmation CTA to `+201092048333`.
+   - Form submission via `POST /api/inquiries` (including `campaign: 'BLACK_FRIDAY_OFFER'`, `discountPercent: 25`), rendering an instant VIP Gold Discount Pass (`SE-25OFF-XXXX`) with a copy button and a direct WhatsApp confirmation CTA to `<agency-whatsapp>`.
 3. Update `apps/sierra-estates-realty/components/client/Navbar.tsx` and `apps/sierra-estates-realty/app/page.tsx` to add a glowing **`25%`** badge directly beside the **"اطلب وحدتك" / "Request"** button linking to `/request`.
 ثانياً: الأمر المخصص لـ GLM 5.3 (انسخه والصقه هناك في نفس الوقت)
 Markdown
@@ -2500,7 +2500,7 @@ Execute these 4 backend, automation & CI tasks completely:
 2. Enforce strict DQE validation & normalization:
    - Reject units without a valid mobile number; normalize all phones to E.164 (`+201...`).
    - Treat `"NULL"` strings cleanly without overwriting verified fields; enforce `Rent <= 400,000 EGP/mo` (reclassifying `>= 1,000,000 EGP` as `Resale`).
-   - Upsert into Supabase `public.listings` using `sync_hash` deduplication, exposing ONLY `Available` + `Verified Available` units to public queries, and enforcing **Sanitizer v3** (scrubbing owner mobile numbers from all public responses/exports and routing public contacts to `+201092048333`).
+   - Upsert into Supabase `public.listings` using `sync_hash` deduplication, exposing ONLY `Available` + `Verified Available` units to public queries, and enforcing **Sanitizer v3** (scrubbing owner mobile numbers from all public responses/exports and routing public contacts to `<agency-whatsapp>`).
 
 ### TASK 2: REQUEST INTAKE (`/api/inquiries`), TOP-3 MATCHING & CALENDAR CLOSING
 1. Update `apps/sierra-estates-realty/app/api/inquiries/route.ts` to accept requests from `/request` (including `campaign`, `discountPercent: 25`, `voucherCode`, `budgetMin`, `budgetMax`, `targetDate`, `compounds`), persist to `public.leads`, trigger `matchPropertiesToLead` for the Top 3 units, and dispatch viewing invites via Google Calendar API to CEO (`Ahmed Fawzy`), Team Leader, and Assigned Advisor with a 60-minute Golden Hour follow-up flag.
@@ -2608,7 +2608,7 @@ Target existing/canonical files:
      * Interactive unit filters: Service Type (`Rent`, `Resale`, `Primary`, `Advisory`), Multi-Select New Cairo Compounds, Unit Type (`Apartment`, `Villa`, `Twin House`, `Townhouse`, `Duplex/iVilla`, `Penthouse`, `Studio`, `Commercial`), Bedrooms (`1` to `5+`), and Finishing/Furnishing level.
      * Dynamic Budget Range sliders & quick presets (`20,000 – 400,000 EGP/mo` for Rent; `3M – 80M+ EGP` for Resale/Primary).
      * Target Move-in / Closing / Lease Start Date picker + urgency chips (`فوري`, `خلال هذا الشهر`, `خلال 3 شهور`), Full Name, and Phone/WhatsApp inputs.
-     * Submission to `POST /api/inquiries` with `campaign: 'BLACK_FRIDAY_25_OFF'` and `discountPercent: 25`, displaying an instant VIP Gold Discount Pass (`SE-25OFF-XXXX`) with a copy button and direct WhatsApp confirmation CTA to `+201092048333`.
+     * Submission to `POST /api/inquiries` with `campaign: 'BLACK_FRIDAY_25_OFF'` and `discountPercent: 25`, displaying an instant VIP Gold Discount Pass (`SE-25OFF-XXXX`) with a copy button and direct WhatsApp confirmation CTA to `<agency-whatsapp>`.
 2. **Mount the Evergreen `/request` Route in `app/(site)/request/page.tsx`:**
    - Ensure `app/(site)/request/page.tsx` imports the canonical site styles (`../site-styles/index.css` and `../site-styles/site-refinements.css` if not already inherited from `app/(site)/layout.tsx`) and renders the upgraded request portal cleanly.
    - If a `/black-friday` directory was created earlier, remove or redirect it to `/request` so zero redundant route folders remain.
@@ -2649,7 +2649,7 @@ Target existing files:
      * Handle `"NULL"` placeholder strings cleanly; enforce `Rent <= 400,000 EGP/month` (auto-reclassifying `>= 1,000,000 EGP` as `Resale`).
      * Normalize all compound aliases (`cfc`, `كايرو فيستيفال`, `mvd`, `ميفيدا`, `hp`, `هايد بارك`, `mvhp`) to canonical names in `public.compounds` / `public.listings`.
      * Deduplicate via `sync_hash` (upserting `Last_Action_Timestamp`, `contact_status`, and `publish_status`).
-     * Expose **ONLY** `PUBLISHABLE` / `Verified Available` units on public GET requests, and enforce **Sanitizer v3** (redact raw owner mobile numbers in all public JSON/CSV/XLSX responses and route contacts to `+201092048333`).
+     * Expose **ONLY** `PUBLISHABLE` / `Verified Available` units on public GET requests, and enforce **Sanitizer v3** (redact raw owner mobile numbers in all public JSON/CSV/XLSX responses and route contacts to `<agency-whatsapp>`).
 
 ---
 
@@ -2882,7 +2882,7 @@ STRICT PARALLEL RULE: ONLY edit files inside `apps/sierra-estates-realty/compone
   3. On form submit, call `POST /api/inquiries` AND `POST /api/matches` (falling back to filtering `/api/inventory` / `/api/listings` if needed) to immediately display on screen:
      - The VIP Discount Voucher (`SE-25OFF-XXXX` — showing **25% Base + 25% Extra Online Unit Bonus** if `externalUnitUrl` is provided).
      - **The Top 3–5 Best Matched Units** from our inventory/map with an interactive **"+ ضيف الوحدة دي للمعاينة مع وحدتي"** toggle button on each card so the client can select 2–3 units to view together in one outing.
-     - A WhatsApp confirmation CTA button to `+201092048333` that pre-populates the client's original unit, their newly selected 2–3 comparison units, their external online unit link (if any), and their discount voucher code.
+     - A WhatsApp confirmation CTA button to `<agency-whatsapp>` that pre-populates the client's original unit, their newly selected 2–3 comparison units, their external online unit link (if any), and their discount voucher code.
   4. In `Navbar.tsx` and `app/(site)/HomePage.tsx`, place a glowing **`25%`** badge next to the **"اطلب وحدتك" / "Request"** button linking to `/request`.
 2. أمر GLM 5.3 (الـ Backend + البوت "ليلى" + أوتوميشن المطابقة والـ Webhook)
 Markdown
@@ -2904,7 +2904,7 @@ Target existing files: `apps/sierra-estates-realty/app/api/webhooks/whatsapp/rou
 
 ### TASK 2: VIEWING BUNDLE SCHEDULING, SHEET SYNC & SANITIZER V3
 1. When the client selects 2–3 units for viewing (or sends an external online unit link), bundle them into a single multi-unit viewing itinerary on **Google Calendar API** and dispatch invites to the **CEO (`Ahmed Fawzy`)**, **Team Leader**, and **Assigned Sales Advisor**, starting the 60-minute Golden Hour follow-up timer.
-2. Complete the two-way Google Sheets (`Master_Inventory` & `Real_Available_Units`) <-> Supabase sync in `app/api/inventory/route.ts` and `app/api/listings/route.ts` (mandatory E.164 mobile, `"NULL"` padding, `400k EGP` rent cap, canonical compound names, `sync_hash` deduplication, and Sanitizer v3 routing public contacts to `+201092048333`).
+2. Complete the two-way Google Sheets (`Master_Inventory` & `Real_Available_Units`) <-> Supabase sync in `app/api/inventory/route.ts` and `app/api/listings/route.ts` (mandatory E.164 mobile, `"NULL"` padding, `400k EGP` rent cap, canonical compound names, `sync_hash` deduplication, and Sanitizer v3 routing public contacts to `<agency-whatsapp>`).
 3. Ensure `/request`, `/api/inquiries`, and `/api/matches` are publicly whitelisted in `proxy.ts` and `middleware.ts`, and verify `.github/workflows/` uses `TURBO_UI=false`.
 يمثل الملفان المرفقان (sierra-estates-audit-report.md و sierra-estates-backend-completions.patch) مخرجات الفحص والتطوير الشامل للـ Backend التي نفذها الوكيل البرمجي على الفرع الرئيسي main (عند Commit 851f4caf0) مع التزام كامل بحدود العمل المتوازي داخل مسار app/api/** فقط دون المساس بملفات الواجهة الأمامية الخاصة بـ Antigravity IDE.   
 sierra-estates-backend-completions.patch
@@ -3048,7 +3048,7 @@ Wire every layer in a strict, conflict-free hierarchy so data flows cleanly with
 1. **Layer 1 — Intake & Field Capture:** Google Sheets (`Owners Master` / `Real_Available_Units`), Telegram 1-to-1 agent groups (`< 500ms` async intake), Easy Listing (`/list-property`), and WhatsApp/Portal scrapers all pass through **DQE + Sanitizer v3** before writing to Supabase.
 2. **Layer 2 — Single Source of Truth (Supabase PostgreSQL):** `public.listings`, `public.compounds`, `public.owners`, and `public.leads` act as the sole authoritative database. Sync all historical sheet inventory into Supabase so 100% of verified units live in `public.listings`.
 3. **Layer 3 — Operations & Governance (Admin Intelligence OS — `admin.sierra-estates.net`):** Admin inventory grid, bulk/inline price & status controls (`PUBLISHABLE`, `DRAFT`, `QUARANTINE`), OpenWA 8-line stealth sender (`:2785`), and CRM lead/viewing pipeline read and write directly against Supabase and sync status updates back to Google Sheets.
-4. **Layer 4 — Public Discovery & 4K GIS Map (`sierra-estates.net` & `CartographicMap.tsx`):** Public catalog, `/request` matching engine, and the 4K Retina glowing compound map read exclusively `PUBLISHABLE` listings and `public.compounds` polygons from Supabase, redacting all owner phone numbers to the agency concierge line (`+201092048333`).
+4. **Layer 4 — Public Discovery & 4K GIS Map (`sierra-estates.net` & `CartographicMap.tsx`):** Public catalog, `/request` matching engine, and the 4K Retina glowing compound map read exclusively `PUBLISHABLE` listings and `public.compounds` polygons from Supabase, redacting all owner phone numbers to the agency concierge line (`<agency-whatsapp>`).
 5. **Layer 5 — Autonomous Workflows & Syndication (`workflows/`, `services/openwa`, Property Finder Atlas v1):** Triggered by Supabase state changes (`Available` + `Verified Available` → watermark photos via Canvas → broadcast to Telegram `General` channel → syndicate to Property Finder feed `/api/feeds/property-finder`).
 
 ---
@@ -3082,7 +3082,7 @@ Canonical Database & System Hierarchy (Architecture Blueprint)
 │ estates.net[cite: 19]       │      │ CartographicMap (4K)  │      │ Telegram General  │
 │ • Approval Gate   │      │ • PUBLISHABLE Only[cite: 19]    │      │ PF Atlas v1 Feed[cite: 19]  │
 │ • OpenWA Sender[cite: 19]   │      │ • Sanitizer v3 PII    │      │ GCal 3-Way Invite │
-│ • Two-Way Sheet   │      │   (+201092048333)[cite: 19]     │      │ Golden Hour Cron[cite: 119]  │
+│ • Two-Way Sheet   │      │   (<agency-whatsapp>)[cite: 19]     │      │ Golden Hour Cron[cite: 119]  │
 └───────────────────┘      └───────────────────────┘      └───────────────────┘
 Ready-to-Run Google Apps Script Function: Merge Owners Rent & Owners Rent 2 into Owners Master
 Add this function directly inside your Google Sheet's Apps Script (Extensions → Apps Script) and run mergeOwnersRentTabsIntoMaster() to immediately backfill missing Price, Compound, Mobile Number, Rooms, Area, and Finishing into Owners Master without losing any data:   
@@ -3253,7 +3253,7 @@ PTT-20260806-WA0067
 
 ربط الشيت ودمج التابات (scripts/GoogleAppsScript_SierraEstates_Unified_Engine.gs و app/api/sync/sheet-webhook/route.ts):
 
-الكود الحالي في SheetsIntegrationService.ts يطبق قواعد الـ DQE (توحيد الأسماء، سقف الإيجار 400 ألف، منع الفراغات بـ NULL، وحجب أرقام الملاك إلى +201092048333)، لكن ينقصه دالة دمج البيانات الناقصة من تاب Owners Rent وتاب Owners Rent 2 (السعر، الكمبوند، رقم الموبايل، عدد الغرف، المساحة) داخل Owners Master، كما أن sheet-webhook/route.ts يحدث تاريخ التواصل فقط ولا يقوم بعمل Upsert كامل للوحدات الجديدة المضافة من الشيت إلى Supabase.   
+الكود الحالي في SheetsIntegrationService.ts يطبق قواعد الـ DQE (توحيد الأسماء، سقف الإيجار 400 ألف، منع الفراغات بـ NULL، وحجب أرقام الملاك إلى <agency-whatsapp>)، لكن ينقصه دالة دمج البيانات الناقصة من تاب Owners Rent وتاب Owners Rent 2 (السعر، الكمبوند، رقم الموبايل، عدد الغرف، المساحة) داخل Owners Master، كما أن sheet-webhook/route.ts يحدث تاريخ التواصل فقط ولا يقوم بعمل Upsert كامل للوحدات الجديدة المضافة من الشيت إلى Supabase.   
 using these skill plz organize this spreadsheet w…
 + 3
 
@@ -3323,7 +3323,7 @@ const SIERRA_CFG = {
   },
   WEBHOOK_URL: 'https://sierra-estates.net/api/sync/sheet-webhook',
   SECRET: 'REDACTED-SIERRA-SECRET-KEY',
-  CONCIERGE: '+201092048333',
+  CONCIERGE: '<agency-whatsapp>',
   MAX_RENT: 400000,
   MIN_RESALE: 1000000,
 };
@@ -3648,7 +3648,7 @@ git rm --cached -f .env .env.local infra/.secrets.env infra/.env 2>$null
 if ((Test-Path ".env.example") -and !(Test-Path ".env.local")) { Copy-Item ".env.example" ".env.local" }
 $envUpdates = @(
     "SIERRA_SECRET_KEY=REDACTED-SIERRA-SECRET-KEY",
-    "AGENCY_CONCIERGE_PHONE=+201092048333",
+    "AGENCY_CONCIERGE_PHONE=<agency-whatsapp>",
     "SECONDARY_SUPABASE_URL=",
     "SECONDARY_SUPABASE_SERVICE_ROLE_KEY=",
     "GOOGLE_SHEETS_WEB_APP_URL=",
@@ -3710,7 +3710,7 @@ Revise the existing codebase and execute the following 4 in-place updates withou
 
 ### 3. ENFORCE CANONICAL HIERARCHY ACROSS 4K MAP, `/request` (25% OFF) & ADMIN OS
 - **4K Zero-Pixelation Map (`components/site/CartographicMap.tsx` & `CartographicMap.module.css`):** Ensure Retina 512px dark tiles (`detectRetina: true`, `tileSize: 512`, `zoomOffset: -1`, `maxZoom: 22`), `L.svg()` geometric precision polygons, Obsidian (`#061122`) & Metallic Gold (`#C9A84C`) glowing compound name pills, and SVG masterplan overlays for Hyde Park & Mountain View iCity.
-- **Evergreen `/request` Page (`app/(site)/request/page.tsx` & `components/client/InquiryForm.tsx`):** Ensure `/request` has the Black Friday 25% promotional banner, unit/budget/date filters, external online unit link (`+25%` extra discount), live `topMatches` display from `POST /api/inquiries`, Bot Leila WhatsApp confirmation CTA (`+201092048333`), and a glowing `25%` badge beside the Request button in `Navbar.tsx` / `HomePage.tsx`.
+- **Evergreen `/request` Page (`app/(site)/request/page.tsx` & `components/client/InquiryForm.tsx`):** Ensure `/request` has the Black Friday 25% promotional banner, unit/budget/date filters, external online unit link (`+25%` extra discount), live `topMatches` display from `POST /api/inquiries`, Bot Leila WhatsApp confirmation CTA (`<agency-whatsapp>`), and a glowing `25%` badge beside the Request button in `Navbar.tsx` / `HomePage.tsx`.
 - **Admin OS (`admin.sierra-estates.net`):** Ensure Admin Inventory reads/writes directly against unified Supabase `public.listings` and triggers two-way status updates back to `GOOGLE_SHEETS_WEB_APP_URL`.
 
 ### 4. VERIFY & COMMIT CLEANLY
