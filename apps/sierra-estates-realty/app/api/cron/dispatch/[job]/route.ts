@@ -67,11 +67,15 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
     'ingest-from-sheets': () => import('../../ingest-from-sheets/route'),
     'sync-leads': () => import('../../sync-leads/route'),
     'whatsapp-dispatch': () => import('../../whatsapp-dispatch/route'),
+    'tasks-reminders': () => import('../../tasks-reminders/route'),
     'apply-migrations': () => import('../../apply-migrations/route'),
     'llm-catalog-refresh': () => import('../../llm-catalog-refresh/route'),
     'memory-consolidation': () => import('../../memory-consolidation/route'),
     'price-index': () => import('../../price-index/route'),
     'client-matches': () => import('../../client-matches/route'),
+    // 3-tier unit ingestion (migration 065): owner > property_finder >
+    // broker_top_50, deduped before anything reaches the master inventory.
+    'ingest-tiers': () => import('../../ingest-tiers/route'),
 };
 
 interface JobOutcome {

@@ -4,6 +4,7 @@ import { verifyBearerSecret } from '@/lib/server/agent-bearer';
 import { routeChatCompletion, type RouteResult } from '@/lib/llm/agent-router';
 import { soulContext, soulRemember } from '@/lib/memory/broker-soul';
 import { getNlpPlaybookContext } from '@/lib/services/NlpMemoryService';
+import { buildDocsContext } from '@/lib/rag/docs';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -120,7 +121,8 @@ export async function POST(req: NextRequest) {
         logger.warn('[openclaw-gateway] soul recall skipped:', (err as Error).message);
     }
     const nlpBlock = getNlpPlaybookContext(lastUser, 3);
-    const systemInjections = [memoryBlock, nlpBlock].filter(Boolean).join('\n\n');
+    const docsBlock = await buildDocsContext(lastUser, 3).catch(() => '');
+    const systemInjections = [memoryBlock, nlpBlock, docsBlock].filter(Boolean).join('\n\n');
     const routedMessages = systemInjections
         ? [...messages, { role: 'system' as const, content: systemInjections }]
         : messages;

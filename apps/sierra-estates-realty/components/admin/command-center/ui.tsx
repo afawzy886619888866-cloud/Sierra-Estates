@@ -202,6 +202,30 @@ export function CcRealtimeBadge({ connected }: { connected: boolean }) {
   );
 }
 
+/**
+ * Honest refresh badge for screens that POLL rather than subscribe.
+ *
+ * The leads board shipped a "LIVE · CDC" badge with no realtime channel behind
+ * it, so a new lead only appeared after a manual reload. Rather than dress up a
+ * poll as CDC, this badge says exactly what the page does.
+ */
+export function CcAutoRefreshBadge({ seconds, lastSync }: { seconds: number; lastSync?: string | null }) {
+  return (
+    <span
+      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[0.7rem] font-medium text-[#f5f3ec]/70"
+      title={
+        lastSync
+          ? `Auto-refresh every ${seconds}s — last snapshot ${lastSync}`
+          : `Auto-refresh every ${seconds}s`
+      }
+    >
+      <RefreshCw className="h-3.5 w-3.5 text-emerald-soft" aria-hidden />
+      AUTO · {seconds}s
+      {lastSync ? <span className="text-[#f5f3ec]/40">· {lastSync}</span> : null}
+    </span>
+  );
+}
+
 export function CcButton({
   variant = 'ghost',
   loading = false,
@@ -447,19 +471,6 @@ export function CcUnauthorized() {
         <>
           {/* 1-Click Sovereign Admin Sign-in right from the admin page (localhost only) */}
           <div className="mt-6 flex flex-col gap-2.5">
-            <button
-              type="button"
-              onClick={() => handleInstantSignIn('a.fawzy8866@gmail.com')}
-              disabled={loading}
-              className="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-between border border-gold-500/40 bg-gradient-to-r from-gold-500/20 to-amber-600/15 text-gold-100 hover:brightness-110 transition disabled:opacity-50"
-            >
-              <span className="flex items-center gap-2">
-                <span>👑</span>
-                <span>Sign in as Ahmed Fawzy (Owner)</span>
-              </span>
-              <span className="font-mono text-[10px] text-white/60">a.fawzy8866@gmail.com</span>
-            </button>
-
             <button
               type="button"
               onClick={() => handleInstantSignIn('admin@sierra-estates.net')}

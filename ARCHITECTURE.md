@@ -142,7 +142,7 @@ The multi-agent system executes across a 4-Stage intake and qualification funnel
 | **UnitCoderAgent** | Stage 2 (Identity) | Generates canonical `SE-<COMP>-<S\|R>-<AREA>-<SUFFIX>` codes | `unit-coder` | `{ compound, mode, areaSqm?, phone?, unitNumber? }` | `UnitCodeValidationSchema` |
 | **InventoryMatcherAgent** | Stage 3 (Matchmaking) | Matches client requests against available units & computes pricing arbitrage | `inventory-matcher` | `{ requestId, zone, mode, budgetEgp, candidates }` | `InventoryMatchResultSchema` |
 | **LeadQualifierAgent** | Stage 3 (Qualification) | Evaluates buyer intent (`HIGH`/`MEDIUM`/`LOW`) & drafts personalized Arabic WhatsApp greeting | `lead-qualifier` | `{ leadId, name, zone, budget }` | `LeadQualificationSchema` |
-| **WhatsAppDispatcherAgent** | Stage 4 (Dispatch) | Formats public group unit updates and routes confidential owner contacts strictly to agency helpline (`01092048333`) | `owner-reply-classifier` | `{ unitCode, compound, unitType, mode, contactPhone, channelSource }` | `{ publicGroupMessage, privateAdminForward, adminRecipient: "01092048333" }` |
+| **WhatsAppDispatcherAgent** | Stage 4 (Dispatch) | Formats public group unit updates and routes confidential owner contacts strictly to agency helpline (`<agency-whatsapp>`) | `owner-reply-classifier` | `{ unitCode, compound, unitType, mode, contactPhone, channelSource }` | `{ publicGroupMessage, privateAdminForward, adminRecipient: "<agency-whatsapp>" }` |
 | **CareerEvaluatorAgent** | Stage 4 (Recruitment) | Evaluates broker/staff applications across Sales & Admin tracks (`Tier A/B/C`) | `career-evaluator` | `{ applicationId, role, experienceYears, hasVehicle, achievements }` | `CareerEvaluationSchema` |
 
 ---
@@ -179,7 +179,7 @@ flowchart TD
             MX2["MX @ route2.mx.cloudflare.net (Priority 94)"]
             MX3["MX @ route3.mx.cloudflare.net (Priority 32)"]
             SPF["TXT @ v=spf1 include:_spf.mx.cloudflare.net include:spf.privateemail.com ~all"]
-            DMARC["TXT _dmarc v=DMARC1; p=none; rua=mailto:a.fawzy8866@gmail.com"]
+            DMARC["TXT _dmarc v=DMARC1; p=none; rua=mailto:<owner-email>"]
         end
     end
 ```
@@ -195,7 +195,7 @@ flowchart TD
 | **MX** | `@` | `route2.mx.cloudflare.net` (94) | DNS Only | Cloudflare Email Routing server 2 |
 | **MX** | `@` | `route3.mx.cloudflare.net` (32) | DNS Only | Cloudflare Email Routing server 3 |
 | **TXT** | `@` | `v=spf1 include:_spf.mx.cloudflare.net include:spf.privateemail.com ~all` | DNS Only | Consolidated SPF (resolves "email misconfigured") |
-| **TXT** | `_dmarc` | `v=DMARC1; p=none; rua=mailto:a.fawzy8866@gmail.com` | DNS Only | DMARC domain alignment policy |
+| **TXT** | `_dmarc` | `v=DMARC1; p=none; rua=mailto:<owner-email>` | DNS Only | DMARC domain alignment policy |
 
 ---
 
@@ -256,7 +256,7 @@ H:\Sierra Estates/
 
 ## 8. Security, Deduplication & Operational Invariants
 
-1. **Owner Privacy Lock:** Owner and broker phone numbers are **strictly redacted** from public views (`public_properties_view`) and client-facing API responses. All public inquiries route exclusively to the agency concierge helpline (`+201092048333`).
+1. **Owner Privacy Lock:** Owner and broker phone numbers are **strictly redacted** from public views (`public_properties_view`) and client-facing API responses. All public inquiries route exclusively to the agency concierge helpline (`<agency-whatsapp>`).
 2. **Phone Normalization Standard:** Every phone intake passes through `normalizeEgyptianPhone()` into the canonical 11-digit `01xxxxxxxxx` format (`+20XXXXXXXXXX`).
 3. **Rental Ceiling & Arbitrage Guard:** Rental units enforce a maximum monthly ceiling of `400,000 EGP/month`. AVM estimates are computed algorithmically from compound benchmarks and never fabricated.
 4. **Optimistic Locking:** Supabase uses `version_id` and atomic RPC functions (`rpc_update_unit_field`) to guarantee that concurrent Google Sheet writes never silently overwrite admin modifications.

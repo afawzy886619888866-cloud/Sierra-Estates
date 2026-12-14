@@ -155,6 +155,10 @@ export async function POST(request: Request) {
         : { ownerName: r.uploader_name, ownerPhone: r.uploader_phone }),
       sourceChannel: 'easy-listing',
       syncSource: 'easy-listing',
+      // Priority 1 (migration 065): a direct submission — owner or a Sierra
+      // agent entering on the owner's behalf — is the highest-priority source
+      // and outranks any Property Finder or broker copy of the same unit.
+      sourceTier: 'owner',
       rawData: {
         easy_listing: {
           uploader_role: r.role,

@@ -5,7 +5,7 @@
 **Command Deck Board**: `board_c6e3065cb0`  
 **Milestone ID**: `ms_3dffb568eb`  
 **Authoritative Backend**: Supabase PostgreSQL (`gaxfqcietzoonlmatiot.supabase.co`)  
-**Public Gateway Number**: `+201092048333`
+**Public Gateway Number**: `<agency-whatsapp>`
 
 ---
 
@@ -43,7 +43,7 @@
 
 | Test Suite / Gate | Scope | Status | Notes |
 |---|---|---|---|
-| **Privacy Audit** | `scripts/audit-public-privacy.mjs` | **100% PASS** | 41/41 files scanned; 0 violations; public contact strictly `+201092048333` |
+| **Privacy Audit** | `scripts/audit-public-privacy.mjs` | **100% PASS** | 41/41 files scanned; 0 violations; public contact strictly `<agency-whatsapp>` |
 | **Client Test Suite** | `pnpm --filter sierra-estates-client-page test:ci` | **95 / 95 PASS** | **1,052 / 1,052 unit & integration tests passing** |
 | **Strict Type-Check** | `pnpm --filter sierra-estates-client-page type-check` | **0 errors** | Clean compile across Next.js 16 App Router |
 | **Root Vitest Suite** | `npx vitest run __tests__/...` | **89 / 89 PASS** | Deployment, contracts, admin pages, and backend service tests pass |

@@ -1,0 +1,300 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   TASKS CONSOLE — /admin/tasks
+   Uses the ITQANE light identity (app/admin/itqane-console.css): porcelain
+   canvas, white clay panels, gold accents. This file only adds the task-board
+   primitives, and every colour comes from the --iq-* tokens so the console
+   follows the site's light theme instead of inventing one.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── form primitives ────────────────────────────────────────────────────── */
+.tk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.tk-field > span {
+  font-size: 11px;
+  color: var(--iq-dim);
+  font-weight: 600;
+}
+.tk-input,
+.tk-select,
+.tk-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--iq-edge);
+  background: #ffffff;
+  color: var(--iq-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  box-shadow: var(--iq-clay-well);
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.tk-input:focus,
+.tk-select:focus,
+.tk-textarea:focus {
+  border-color: rgba(217, 119, 6, 0.55);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+}
+.tk-textarea {
+  resize: vertical;
+  min-height: 66px;
+  line-height: 1.55;
+}
+.tk-row-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.tk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: flex-end;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed var(--iq-hair);
+}
+.tk-toolbar .tk-field { flex: 1 1 140px; }
+.tk-toolbar .tk-field.tk-grow { flex: 2 1 200px; }
+
+/* ── task list ──────────────────────────────────────────────────────────── */
+.tk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-inline-end: 4px;
+}
+.tk-task {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #ffffff 0%, #f8fbff 100%);
+  border: 1px solid var(--iq-hair);
+  box-shadow: 0 8px 18px -12px rgba(15, 23, 42, 0.18);
+}
+.tk-task.is-late {
+  border-color: rgba(220, 38, 38, 0.34);
+  background: linear-gradient(160deg, #ffffff 0%, #fff6f6 100%);
+}
+.tk-task.is-done { opacity: 0.6; }
+
+.tk-check {
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1.5px solid var(--iq-edge);
+  background: #ffffff;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.tk-check:hover { border-color: var(--iq-ok); }
+.tk-check.is-on {
+  background: var(--iq-ok);
+  border-color: var(--iq-ok);
+}
+
+.tk-main { min-width: 0; }
+.tk-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--iq-text);
+  word-break: break-word;
+}
+.tk-task.is-done .tk-title { text-decoration: line-through; }
+.tk-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.tk-note {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--iq-dim);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.tk-actions {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* ── group headers (per-person view) ────────────────────────────────────── */
+.tk-group { display: flex; flex-direction: column; gap: 8px; }
+.tk-group + .tk-group { margin-top: 14px; }
+.tk-group-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--iq-text);
+  padding: 2px 2px 4px;
+  border-bottom: 1px solid var(--iq-hair);
+}
+.tk-group-hd .tk-count {
+  font-family: var(--iq-font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--iq-dim);
+  background: rgba(148, 163, 184, 0.14);
+  padding: 1px 7px;
+  border-radius: 99px;
+}
+.tk-group-hd .tk-group-late {
+  font-family: var(--iq-font-mono);
+  font-size: 10px;
+  color: var(--iq-danger);
+}
+
+/* ── states ─────────────────────────────────────────────────────────────── */
+.tk-empty {
+  text-align: center;
+  padding: 26px 12px;
+  color: var(--iq-dim);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.tk-banner {
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.65;
+  border: 1px solid transparent;
+}
+.tk-banner.is-bad {
+  background: #fff1f2;
+  border-color: rgba(220, 38, 38, 0.3);
+  color: #991b1b;
+}
+.tk-banner.is-info {
+  background: #eff6ff;
+  border-color: rgba(2, 132, 199, 0.3);
+  color: #075985;
+}
+.tk-banner code {
+  font-family: var(--iq-font-mono);
+  font-size: 11px;
+  direction: ltr;
+  unicode-bidi: embed;
+}
+
+/* ── note-capture proposals ─────────────────────────────────────────────── */
+.tk-proposals { display: flex; flex-direction: column; gap: 8px; }
+.tk-proposal {
+  border: 1px solid var(--iq-hair);
+  border-radius: 12px;
+  padding: 10px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.tk-proposal.is-off { opacity: 0.55; }
+.tk-proposal-hd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  color: var(--iq-dim);
+}
+.tk-assume {
+  font-size: 10.5px;
+  color: var(--iq-warn);
+  line-height: 1.6;
+}
+.tk-evidence {
+  font-size: 10.5px;
+  color: var(--iq-dim);
+  line-height: 1.6;
+}
+.tk-evidence b { color: var(--iq-text); font-weight: 600; }
+
+/* ── team panel ─────────────────────────────────────────────────────────── */
+.tk-staff-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--iq-hair);
+}
+.tk-staff-row:last-child { border-bottom: none; }
+.tk-staff-row .tk-staff-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tk-staff-row .tk-staff-role {
+  font-size: 10px;
+  color: var(--iq-faint);
+  font-family: var(--iq-font-mono);
+  direction: ltr;
+}
+
+/* ── toast ──────────────────────────────────────────────────────────────── */
+.tk-toast {
+  position: fixed;
+  inset-inline-start: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  z-index: 60;
+  box-shadow: 0 12px 28px -10px rgba(15, 23, 42, 0.35);
+}
+.tk-toast.is-ok { background: #065f46; color: #ecfdf5; }
+.tk-toast.is-bad { background: #991b1b; color: #fef2f2; }
+
+/* On a phone the console rail wrapped into ~18 rows and pushed the board off
+   the first screen entirely. Keep it as one horizontally scrollable strip so the
+   tasks are what a phone opens to. */
+@media (max-width: 900px) {
+  .iq-sidebar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 6px;
+  }
+  .iq-brand { flex: 0 0 auto; }
+  .iq-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .iq-nav-item {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .iq-side-foot { display: none; }
+}
+
+@media (max-width: 620px) {
+  .tk-task { grid-template-columns: auto minmax(0, 1fr); }
+  .tk-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .tk-list { max-height: none; }
+  .tk-row-2 { grid-template-columns: minmax(0, 1fr); }
+}

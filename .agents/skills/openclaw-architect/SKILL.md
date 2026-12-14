@@ -39,6 +39,6 @@ npx tsx scripts/openclaw-task-runner.ts ingest:owners
 
 ## Security Guardrails
 
-- Never expose owner/broker phone numbers in public/group chats (route privately to `01092048333` only).
+- Never expose owner/broker phone numbers in public/group chats (route privately to `<agency-whatsapp>` only).
 - Never mutate `.env`, `service-account.json`, or security rules without explicit approval.
 - Record all delegated executions to shared episodic memory (`openclaw-execution`).

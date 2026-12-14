@@ -58,6 +58,8 @@ const buyerDemandSchema = z.object({
   voucherCode: z.string().max(80).optional(),
   dealType: z.string().max(50).optional(),
   targetDate: z.string().max(50).optional(),
+  // Optional WhatsApp consent. Unticked means absent; it never blocks a submit.
+  whatsappOptIn: z.boolean().optional(),
 });
 
 /** Normalize to E.164-ish digits for lookups and wa.me links. */
@@ -174,7 +176,7 @@ export async function POST(request: NextRequest) {
     // lands.
     const goldenHourAt = new Date(new Date(`${data.preferredDate}T12:00:00Z`).getTime() + 60 * 60 * 1000).toISOString();
     const dispatchRoster = {
-      ceoEmail: 'a.fawzy8866@gmail.com',
+      ceoEmail: (process.env.OWNER_EMAIL ?? '').trim(),
       teamLeaderEmail: 'teamleader@sierra-estates.net',
       salesAdvisorEmail: 'advisory@sierra-estates.net',
     };
@@ -286,7 +288,7 @@ export async function POST(request: NextRequest) {
     // Same date/attendee values step 4 renders into the visitor's link —
     // computed here first because the dispatch (step 3) runs before them.
     const calDate = data.preferredDate.replace(/-/g, '');
-    const attendees = ['a.fawzy8866@gmail.com', 'teamleader@sierra-estates.net', 'advisory@sierra-estates.net', data.visitorEmail]
+    const attendees = [(process.env.OWNER_EMAIL ?? '').trim(), 'teamleader@sierra-estates.net', 'advisory@sierra-estates.net', data.visitorEmail]
       .filter(Boolean)
       .join(',');
     const staffCalendarLink =

@@ -6,6 +6,7 @@
 import { pfClient, PFListingRequest } from '../property-finder-client';
 import {
   getRecord,
+  getSupabaseAdmin,
   insertRecord,
   insertRecords,
   listRecords,
@@ -13,7 +14,7 @@ import {
   upsertRecords,
 } from '@sierra-estates/db';
 import { Unit, Lead, COLLECTIONS, PropertyType } from '../models/schema';
-import { PFPropertyCategory, PFPropertyType } from '../property-finder/types';
+import { PFListing, PFPropertyCategory, PFPropertyType } from '../property-finder/types';
 import { resolveEgyptPfLocationId, SIERRA_PF_PROFILES } from '../property-finder/egypt-locations';
 import { triggerNewListingNotification } from '../server/n8n';
 import { toListingColumns } from '../server/listing-columns';
@@ -136,17 +137,24 @@ export class PFIntegrationService {
   static async syncIncomingListings() {
     let imported = 0;
     let updated = 0;
+    let skippedOwner = 0;
 
-    const pfResult = await pfClient.searchListings({ perPage: '100' });
+    const pfResult = await pfClient.searchListings({ perPage: '100', sort: '-updatedAt' });
     console.log('[PF API] Found listings count:', pfResult.data?.length || 0);
 
-    const listings = pfResult.data || [];
+    // Tier 2 contract (migration 065): newest ad first, both server-side
+    // (`sort=-updatedAt` above) and here, so a re-crawl can never let an older
+    // ad displace a newer one in a bounded page.
+    const listings = [...(pfResult.data || [])].sort((a, b) => {
+      const ts = (l: PFListing) => Date.parse(String(l.updatedAt ?? l.createdAt ?? '')) || 0;
+      return ts(b) - ts(a);
+    });
 
     for (const listing of listings) {
       const ref = listing.reference || String(listing.id);
-      const existing = await listRecords<{ id: string; status?: string }>(COLLECTIONS.units, {
+      const existing = await listRecords<{ id: string; status?: string; sourceTier?: string }>(COLLECTIONS.units, {
         where: [{ column: 'pfReferenceNumber', value: ref }],
-        select: 'id, status',
+        select: 'id, status, sourceTier',
         limit: 1,
       });
 
@@ -194,12 +202,22 @@ export class PFIntegrationService {
 
       const columnPayload = toListingColumns(payload as Record<string, unknown>);
 
+      // Tier 2 contract (migration 065): never let a Property Finder ad create
+      // a second row for a unit the owner workflow already holds. The probe is
+      // the same ±3 % area / ±5 % price rule the ingestion pipeline uses.
+      const ownerMatch = await this.findOwnerMatch(listing, compoundName, beds);
+      if (existing.length === 0 && ownerMatch) {
+        skippedOwner++;
+        continue;
+      }
+
       if (existing.length === 0) {
         const insertPayload = {
           ...columnPayload,
           compound: (columnPayload.compound as string) || compoundName,
           title: (columnPayload.title as string) || payload.title || 'Property Finder Listing',
           publishStatus: 'REVIEW_REQUIRED',
+          sourceTier: 'property_finder',
         };
         const newUnit = await insertRecord<{ id: string }>(COLLECTIONS.units, insertPayload);
         imported++;
@@ -226,7 +244,43 @@ export class PFIntegrationService {
       }
     }
 
-    return { imported, updated };
+    return { imported, updated, skippedOwner };
+  }
+
+  /**
+   * Does this Property Finder ad duplicate a unit the owner workflow already
+   * holds? Uses the migration-065 probe so the rule is the same one the
+   * ingestion pipeline applies — ±3 % area, ±5 % price, same compound/type/
+   * bedrooms, phone treated as a wildcard when the ad carries none.
+   */
+  private static async findOwnerMatch(
+    listing: PFListing,
+    compound: string,
+    bedrooms: number,
+  ): Promise<boolean> {
+    const area = Number(listing.size ?? 0);
+    const price =
+      Number(listing.price?.amounts?.sale ??
+        listing.price?.amounts?.yearly ??
+        listing.price?.amounts?.monthly ??
+        0);
+    if (!(area > 0) || !(price > 0) || !compound) return false;
+
+    try {
+      const { data, error } = await getSupabaseAdmin().rpc('rpc_listing_duplicate_probe', {
+        p_compound: compound,
+        p_type: String(listing.type ?? ''),
+        p_bedrooms: bedrooms,
+        p_area: area,
+        p_price: price,
+        p_phone: '',
+        p_exclude_id: null,
+      });
+      if (error) return false; // fail open: a broken probe must not block ingestion
+      return Array.isArray(data) && data.some((row) => row.source_tier === 'owner');
+    } catch {
+      return false;
+    }
   }
 
   /**

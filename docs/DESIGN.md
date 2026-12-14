@@ -35,7 +35,7 @@ _Strict Rules:_ Saturation calibrated to prevent eye fatigue. Pure black (`#0000
   - `logo-dark.png` (1200 × 1350) — Vertical brand lockup on dark background (White Cinzel title + Gold Inter slogan).
   - `logo-light.png` (1200 × 1350) — Vertical brand lockup on light background (Navy Cinzel title + Bronze Inter slogan).
   - `logo-horizontal-dark.png` (1400 × 340) — Navigation bar and header banner.
-  - `whatsapp-business-qr.png` (1024 × 1024) — High-res luxury QR code linked to official WhatsApp channel (`+201092048333`).
+  - `whatsapp-business-qr.png` (1024 × 1024) — High-res luxury QR code linked to official WhatsApp channel (`<agency-whatsapp>`).
   - `sierra-whatsapp-business-card.png` (1200 × 1680) — Complete VIP digital credentials card.
 
 ## 4. Typography Rules
@@ -55,7 +55,7 @@ The official `<SierraBrandLogo />` component implements reactive, high-polish in
 3. **VIP Modal & Quick Connect:** Clicking the logo or VIP badge triggers the floating VIP Credentials Drawer featuring:
    - Verified brand seal and authority license.
    - High-resolution scan-ready WhatsApp QR code.
-   - One-click direct VIP chat with Sierra Estates (`+201092048333`).
+   - One-click direct VIP chat with Sierra Estates (`<agency-whatsapp>`).
    - One-click copy for official portfolio link (`https://sierra-estates.net`).
    - Instant language switch between English and Arabic (`EN ⇋ AR`).
 4. **Theme-Aware Swap:** Dynamic asset switching between `logo-dark.png` and `logo-light.png` based on system theme.

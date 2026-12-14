@@ -31,7 +31,7 @@ import {
   CcModal,
   CcPageShell,
   CcPill,
-  CcRealtimeBadge,
+  CcAutoRefreshBadge,
   CcScorePill,
   CcSpinner,
   CcUnauthorized,
@@ -77,6 +77,52 @@ function stageLabel(stage: string): string {
   return CRM_STAGE_META.find((m) => m.id === stage)?.label ?? stage;
 }
 
+/**
+ * How many units this lead has already been matched to.
+ *
+ * The tile and the row used to read ONLY aiProfiling.topMatches, which the
+ * matchmaker fills when someone presses Match — so a lead that arrived with
+ * matches already attached read "0 matches" and the WITH MATCHES tile read 0.
+ * Matches are written in more than one shape across this repo
+ * (aiProfiling.topMatches, aiProfiling.matchedUnitCodes, metadata.matchedUnits,
+ * metadata.matchedUnitCodes, and the "[Matches: ...]" marker the buyer-demand
+ * pipeline appends to the interest text), so every one of them counts here.
+ */
+function matchedUnitCount(lead: LeadRow): number {
+  const profiling = (lead.aiProfiling ?? {}) as Record<string, unknown>;
+  const metadata = ((lead as unknown as { metadata?: Record<string, unknown> }).metadata ?? {}) as Record<string, unknown>;
+  const candidates = [
+    profiling.topMatches,
+    profiling.matchedUnitCodes,
+    metadata.topMatches,
+    metadata.matchedUnits,
+    metadata.matchedUnitCodes,
+  ];
+  let count = 0;
+  for (const value of candidates) {
+    if (Array.isArray(value) && value.length > count) count = value.length;
+  }
+  if (count === 0) {
+    const marker = /\[Matches:\s*([^\]]+)\]/i.exec(`${lead.interest ?? ''} ${lead.notes ?? ''}`);
+    if (marker) count = marker[1].split(',').filter((code) => code.trim().length > 0).length;
+  }
+  return count;
+}
+
+/** "What this lead actually wants" when the structured columns are empty. */
+function wantsSummary(lead: LeadRow): string {
+  const parts: string[] = [];
+  if (lead.targetCompound) parts.push(lead.targetCompound);
+  if (lead.budgetMax && lead.budgetMax > 0) parts.push(`${Math.round(lead.budgetMax).toLocaleString('en-US')} EGP`);
+  if (parts.length > 0) return parts.join(' · ');
+  const interest = (lead.interest ?? '').trim();
+  if (interest) {
+    const clean = interest.replace(/\[Matches:[^\]]*\]/gi, '').trim();
+    if (clean) return clean.length > 64 ? `${clean.slice(0, 64)}…` : clean;
+  }
+  return '';
+}
+
 export default function LeadsConsole() {
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
@@ -91,8 +137,24 @@ export default function LeadsConsole() {
   }, [q]);
 
   const { data, loading, error, unauthorized, reload, setData } = useAdminApi<LeadsResponse>(
-    '/api/admin/leads?limit=500',
+    '/api/admin/leads?limit=500&order=recent',
   );
+
+  // Auto-refresh every 20s. There is no Supabase realtime channel for leads on
+  // this page, so a new intake used to be invisible until someone reloaded by
+  // hand — while the header claimed "LIVE · CDC". Polling plus an honest badge
+  // is the small correct fix; a real CDC channel is a bigger change than a bug
+  // fix and is tracked in the report.
+  const [lastSync, setLastSync] = useState<string | null>(null);
+  useEffect(() => {
+    const id = setInterval(() => reload(), 20_000);
+    return () => clearInterval(id);
+  }, [reload]);
+  useEffect(() => {
+    if (!loading && data) {
+      setLastSync(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+    }
+  }, [data, loading]);
 
   const leads = useMemo(() => {
     const all = data?.leads ?? [];
@@ -113,7 +175,7 @@ export default function LeadsConsole() {
       total: all.length,
       active: active.length,
       hot: active.filter((l) => l.hot || l.score >= 80).length,
-      matched: active.filter((l) => (l.aiProfiling?.topMatches?.length ?? 0) > 0).length,
+      matched: active.filter((l) => matchedUnitCount(l) > 0).length,
     };
   }, [data]);
 
@@ -185,7 +247,7 @@ export default function LeadsConsole() {
       subtitle="The demand book — lead scoring, semantic property matching and curated recommendation dispatch, one hub for the whole funnel."
       actions={
         <>
-          <CcRealtimeBadge connected={!error && !loading} />
+          <CcAutoRefreshBadge seconds={20} lastSync={lastSync} />
           <Link href="/admin/pipeline" className="cc-btn cc-btn-gold no-underline">
             <KanbanSquare className="h-4 w-4" aria-hidden /> Pipeline Board
           </Link>
@@ -267,7 +329,7 @@ export default function LeadsConsole() {
                 </thead>
                 <tbody>
                   {leads.map((lead) => {
-                    const matchCount = lead.aiProfiling?.topMatches?.length ?? 0;
+                    const matchCount = matchedUnitCount(lead);
                     return (
                       <tr
                         key={lead.id}
@@ -283,7 +345,7 @@ export default function LeadsConsole() {
                           </p>
                           <p className="mt-0.5 text-[0.66rem] text-[#f5f3ec]/40">
                             {lead.phone || lead.email || '—'}
-                            {lead.targetCompound ? ` · ${lead.targetCompound}` : ''}
+                            {wantsSummary(lead) ? ` · ${wantsSummary(lead)}` : ''}
                           </p>
                         </td>
                         <td className="px-4 py-3">

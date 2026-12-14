@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadWorkflowEnv } = require('../lib/google-sheets');
 loadWorkflowEnv(path.join(__dirname, '..'));
+const { readSheetRows } = require('../lib/sheet-read');
 const { normalizePhone } = require('../lib/phone-utils');
 const { GatewayClient } = require('../lib/gateway-client');
 
@@ -82,11 +83,9 @@ function parseCsv(text) {
 }
 
 async function fetchSheetCandidates(contactedSet) {
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
-  if (!res.ok) throw new Error(`Google Sheet fetch failed: HTTP ${res.status}`);
-  const text = await res.text();
-  const rows = parseCsv(text);
+  // Service account first: the master sheet is private, and the anonymous gviz
+  // CSV read returns HTTP 401 (2026-12-14). See workflows/lib/sheet-read.js.
+  const rows = await readSheetRows({ spreadsheetId: SHEET_ID, gid: SHEET_GID, parseCsv });
   if (rows.length < 2) return [];
 
   const headers = rows[0].map(h => String(h || '').trim());

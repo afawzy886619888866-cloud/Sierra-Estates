@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Tasks Reminders
+
+# The "notification that reminds them at the right moment" half of the staff
+# task module (migration 065, /admin/tasks).
+#
+# Every 15 minutes this pings the dispatcher, which sweeps public.followups for
+# tasks whose remind_at has passed and sends the assignee ONE Telegram message.
+# Nothing else is scheduled that often, so the cadence lives in its own file
+# instead of widening the shared Automations window.
+#
+# SENDING IS OFF BY DEFAULT. The route is a dry run unless the Worker has
+# TASKS_REMINDERS_LIVE=true AND the call carries ?live=1. A reminder is a message
+# a colleague receives, so turning it on is an explicit operator decision after
+# the owner approved the wording and the recipients. Until then this workflow is
+# a 15-minute no-op that still records what it WOULD have sent.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      live:
+        description: 'Ask the route for a live send (still requires TASKS_REMINDERS_LIVE=true on the Worker)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tasks-reminders
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    name: Sweep due tasks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch tasks-reminders
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          LIVE: ${{ inputs.live && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "CRON_SECRET is not configured for this repository — refusing to call the dispatcher unauthenticated."
+            exit 1
+          fi
+          URL="https://sierra-estates.net/api/cron/dispatch/tasks-reminders"
+          if [ "$LIVE" = "1" ]; then
+            URL="$URL?live=1"
+          fi
+          # The dispatcher answers 500 when a job fails so the scheduler retries.
+          code=$(curl -sS -o /tmp/tasks-reminders.json -w '%{http_code}' -X GET "$URL" -H "Authorization: Bearer $CRON_SECRET")
+          echo "HTTP $code"
+          # Print a bounded slice: the dry-run previews are the useful part.
+          head -c 4000 /tmp/tasks-reminders.json
+          echo
+          if [ "$code" -ge 400 ]; then
+            exit 1
+          fi

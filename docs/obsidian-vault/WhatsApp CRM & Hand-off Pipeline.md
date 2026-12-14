@@ -61,6 +61,6 @@ We maintain a strict lead response standard to ensure clients are captured insta
 3. **Google Calendar Sync:** Once the client confirms the slot, the system's Google Calendar API initiates and books a slot.
 4. **Stakeholder Invite:** The calendar invite automatically adds:
     * The client's email.
-    * `a.fawzy8866@gmail.com` (Ahmed Fawzy).
+    * `<owner-email>` (Ahmed Fawzy).
     * The corresponding owner or broker's contact details.
-5. **Direct Email Notification:** A detailed notification email (formatted in `[[Sales Scripts & Outreach]]`) is sent to `a.fawzy8866@gmail.com` with the date, property code, owner/broker coordinates, and the appropriate co-broke pitch.
+5. **Direct Email Notification:** A detailed notification email (formatted in `[[Sales Scripts & Outreach]]`) is sent to `<owner-email>` with the date, property code, owner/broker coordinates, and the appropriate co-broke pitch.

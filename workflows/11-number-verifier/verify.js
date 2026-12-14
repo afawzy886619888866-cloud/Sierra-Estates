@@ -21,6 +21,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadWorkflowEnv } = require('../lib/google-sheets');
 loadWorkflowEnv(path.join(__dirname, '..'));
+const { readSheetRows } = require('../lib/sheet-read');
 
 const { GatewayClient, normalizeChatId } = require('../lib/gateway-client');
 const { normalizePhone } = require('../lib/phone-utils');
@@ -67,28 +68,27 @@ async function verifyCandidates({ max = 100, delayMs = 300 } = {}) {
   // Load candidates from sheet (public gviz CSV)
   const sheetId = process.env.UNITS_SHEET_ID || '1B_mZECqA4K2K29aN_26Z27m9S0kX9aP69K5LgYQ7a-w';
   const gid = process.env.UNITS_SHEET_GID || '1127958606';
-  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&gid=${gid}`;
-
   const candidates = [];
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
-    if (res.ok) {
-      const csv = await res.text();
-      const lines = csv.split('\n');
-      for (const line of lines) {
-        const matches = line.match(/(?:^|,)"?([^",]+)"?/g);
-        if (!matches) continue;
-        for (const col of matches) {
-          const raw = col.replace(/^[,"]+|["\r\n]+$/g, '');
-          const p = normalizePhone(raw);
-          if (p && !verifiedSet.has(p) && !invalidSet.has(p)) {
-            candidates.push(p);
-          }
+    // Service account first: the units sheet is private, so the anonymous gviz
+    // CSV read returns HTTP 401 (2026-12-14). See workflows/lib/sheet-read.js.
+    // The fallback parser only splits on commas and newlines, which is enough
+    // to harvest phone-shaped cells from the gviz CSV.
+    const parsed = await readSheetRows({
+      spreadsheetId: sheetId,
+      gid,
+      parseCsv: (csv) => csv.split(/\r?\n/).map((line) => line.split(',')),
+    });
+    for (const row of parsed) {
+      for (const cell of row) {
+        const p = normalizePhone(String(cell));
+        if (p && !verifiedSet.has(p) && !invalidSet.has(p)) {
+          candidates.push(p);
         }
       }
     }
   } catch (err) {
-    console.warn(`[verifier] Could not fetch sheet candidates: ${err.message}`);
+    console.warn(`[verifier] Could not read sheet candidates: ${err.message}`);
   }
 
   // Deduplicate candidate list
