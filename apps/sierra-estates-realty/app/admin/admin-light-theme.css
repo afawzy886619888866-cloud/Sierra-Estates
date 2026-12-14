@@ -108,6 +108,8 @@
    read these instead of literal colours, so the same markup can be light or
    dark. Dark values are the originals; the light block below overrides them. */
 .admin-shell {
+  --admin-bg: #061122;
+  --admin-body: #f4f0e8;
   --admin-surface: #0f1e36;
   --admin-field: rgba(0, 0, 0, 0.3);
   --admin-line: rgba(255, 255, 255, 0.08);
@@ -120,6 +122,8 @@
 }
 
 [data-theme='light'] .admin-shell {
+  --admin-bg: #ffffff;
+  --admin-body: #1e293b;
   --admin-surface: #ffffff;
   --admin-field: #f8fafc;
   --admin-line: #e2e8f0;
