@@ -104,9 +104,52 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { processBuyerDemandRequest } = await import('@/lib/server/buyer-demand-request');
-    const result = await processBuyerDemandRequest(demandParsed.data);
-    return NextResponse.json(result, { status: 201 });
+    const { processBuyerDemandRequest, deliverOwnerAlerts } = await import(
+      '@/lib/server/buyer-demand-request'
+    );
+    const result = await processBuyerDemandRequest(demandParsed.data, { deferAlerts: true });
+
+    // The owner alerts run AFTER the visitor has their answer: matching a large
+    // compound already spends most of the invocation's subrequests, and an
+    // alert sent before the response could starve the write that keeps the
+    // lead. ctx.waitUntil keeps the isolate alive for them.
+    const { alertPlan, ...body } = result;
+    if (alertPlan) {
+      const delivering = deliverOwnerAlerts(alertPlan).catch((err) => {
+        logger.error('[viewing-requests] owner alert failed after response:', err);
+      });
+      try {
+        const { getCloudflareContext } = await import('@opennextjs/cloudflare');
+        const ctx = await getCloudflareContext({ async: true });
+        ctx.ctx.waitUntil(delivering);
+      } catch {
+        // No Cloudflare context (local dev / tests): finish the alerts inline.
+        await delivering;
+      }
+    }
+
+    if (!result.persistence.stored) {
+      // Nothing was written. Saying "request received" here is how a lead is
+      // lost while the visitor believes they have been heard.
+      logger.error(
+        `[viewing-requests] request not stored: ${result.persistence.attempts
+          .map((a) => `${a.table}:${a.ok ? 'ok' : a.error ?? 'failed'}`)
+          .join(' | ')}`,
+      );
+      return NextResponse.json(
+        {
+          ...body,
+          ok: false,
+          success: false,
+          error: 'request_not_stored',
+          message:
+            'We could not save your request. Please call or WhatsApp us on +20 109 204 8333 so it is not lost.',
+        },
+        { status: 502 },
+      );
+    }
+
+    return NextResponse.json(body, { status: 201 });
   }
 
   const parsed = requestSchema.safeParse(body);
