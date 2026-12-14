@@ -82,7 +82,7 @@ const SMART_POPULAR_COMPOUNDS = new Set([
   'Eastown', 'Villette', 'Al Rehab', 'Madinaty',
 ]);
 
-export default function HomePage() {
+export default function HomePage({ compoundCount }: { compoundCount?: number | null } = {}) {
   const { t, isAr, theme } = useSite();
   const [listings, setListings] = useState<CardListing[]>([]);
   const [cardVariant, setCardVariant] = useState<PropertyCardVariant>('showcase');
@@ -433,7 +433,7 @@ export default function HomePage() {
 
   return (
     <SiteShell active="home">
-      <HomeHeroEditorial />
+      <HomeHeroEditorial compoundCount={compoundCount} />
 
       {/* SEARCH CARD */}
       <div className="wrap searchbar">

@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { ArrowRight, BadgeCheck, Map as MapIcon, ShieldCheck, Sparkles } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
 import { HZDATA } from '@/lib/site/data';
+import { resolveCompoundCount } from '@/lib/site/compound-count';
 import { usePublicListings } from '@/lib/site/usePublicListings';
 import '../../app/site-styles/hero-editorial.css';
 
@@ -31,13 +32,15 @@ function splitHeadline(text: string) {
   return { lead: words.join(' '), hl };
 }
 
-export default function HomeHeroEditorial() {
+export default function HomeHeroEditorial({ compoundCount: liveCompoundCount }: { compoundCount?: number | null } = {}) {
   const { t, isAr } = useSite();
   const s = (HZDATA.slides as Slide[])[0];
   const { lead, hl } = isAr
     ? splitHeadline(s.mainAr)
     : { lead: "Egypt's first property platform built exclusively for", hl: 'the Fifth Settlement.' };
-  const compoundCount = HZDATA.compounds.length;
+  // Live count from the compounds table (see app/(site)/page.tsx). The local
+  // list is a fallback for a failed read, never the source of the claim.
+  const compoundCount = resolveCompoundCount(liveCompoundCount, HZDATA.compounds.length);
   const { units } = usePublicListings(6000);
   // Real listing only: sale unit with a photo and a plausible price per m2. Nothing is invented;
   // when no unit qualifies the floating cards simply do not render.
