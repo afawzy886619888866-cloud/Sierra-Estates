@@ -72,7 +72,7 @@ const T_EN: LoginTranslations = {
   instantLocalBtn: 'Local 1-Click',
   selectedBadge: 'Selected',
   botDrawerTitle: 'Bots & AI Agents Sign-In (API)',
-  botDrawerDesc: 'Automated bots sign in strictly under sierraestatesrealty@gmail.com (add listings + availability updates only).',
+  botDrawerDesc: 'Automated bots sign in with the credentials provisioned for them in the Worker environment (add listings + availability updates only).',
   googleBtn: 'Sign In with Google',
   googleAsBtn: 'Continue with Google as',
   divider: 'OR CONTINUE WITH CREDENTIALS',
@@ -111,7 +111,7 @@ const T_AR: LoginTranslations = {
   instantLocalBtn: 'دخول فوري محلي',
   selectedBadge: 'محدد',
   botDrawerTitle: 'دخول الروبوتات ووكلاء الذكاء الاصطناعي (API)',
-  botDrawerDesc: 'تسجّل الروبوتات دخولها حصريًا بحساب sierraestatesrealty@gmail.com (إضافة وحدات وتحديث الإتاحة فقط).',
+  botDrawerDesc: 'تسجّل الروبوتات دخولها بالبيانات المُهيّأة لها في بيئة العامل (إضافة وحدات وتحديث الإتاحة فقط).',
   googleBtn: 'تسجيل الدخول عبر Google',
   googleAsBtn: 'المتابعة عبر Google بحساب',
   divider: 'أو المتابعة ببيانات الدخول المعتمدة',
@@ -158,7 +158,9 @@ async function createAdminSession(session: { access_token: string; user: { email
 
 export default function LoginForm() {
   const [lang, setLang] = useState<'en' | 'ar'>('en');
-  const [email, setEmail] = useState('a.fawzy8866@gmail.com');
+  // Deliberately empty: this field used to default to the owner's personal
+  // address, which published it to every visitor. See the neutral hint below.
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [linkPaste, setLinkPaste] = useState('');
   const [pasting, setPasting] = useState(false);
@@ -166,7 +168,6 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isMagicLink, setIsMagicLink] = useState(false);
   const [showBotGuide, setShowBotGuide] = useState(false);
-  const [isLocalhost, setIsLocalhost] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -191,13 +192,6 @@ export default function LoginForm() {
     return safeRedirect !== '/admin' ? `${base}?redirect=${encodeURIComponent(safeRedirect)}` : base;
   };
 
-  const selectRoleEmail = (target: string) => {
-    setEmail(target);
-    if (!isMagicLink) {
-      setTimeout(() => passwordInputRef.current?.focus(), 0);
-    }
-  };
-
   // ── 1. Hydrate saved language, remember-me & workstation host on mount ──
   useEffect(() => {
     try {
@@ -211,10 +205,6 @@ export default function LoginForm() {
       }
     } catch (_storageErr) {}
 
-    if (typeof window !== 'undefined') {
-      const host = window.location.hostname;
-      setIsLocalhost(host === 'localhost' || host === '127.0.0.1' || host === '::1');
-    }
   }, []);
 
   const handleLangToggle = (nextLang: 'en' | 'ar') => {
@@ -365,49 +355,6 @@ export default function LoginForm() {
   }, []);
 
   // ── 2b. Instant Sovereign 1-Click Sign-In (localhost only) ────────────────
-  const handleQuickSignIn = async (targetEmail: string) => {
-    setError('');
-    setSuccessMsg('');
-    setLoading(true);
-
-    try {
-      const res = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          action: 'quick_signin',
-          email: targetEmail,
-        }),
-      });
-
-      const result = await res.json().catch(() => ({}));
-
-      if (res.ok && result.ok) {
-        try {
-          sessionStorage.setItem('sierra_admin_auth_checked', '1');
-        } catch (_e) {}
-        window.location.href = getDestination();
-        return;
-      }
-
-      throw new Error(
-        result?.error ||
-          (isAr
-            ? 'فشل تسجيل الدخول السريع. يرجى استخدام كلمة المرور.'
-            : 'Instant sign-in failed. Please use email & password.')
-      );
-    } catch (err: any) {
-      setError(
-        err?.message ||
-          (isAr
-            ? 'فشل تسجيل الدخول السريع. يرجى التحقق من الخادم.'
-            : 'Instant sign-in failed. Please try again.')
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // ── 3. Password Login via Server Session & Supabase ──────────────────────
   const handlePasswordSubmit = async (e: React.FormEvent) => {
@@ -796,21 +743,11 @@ export default function LoginForm() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
             {/* Card 1: Owner & CEO */}
             <div
-              onClick={() => selectRoleEmail('a.fawzy8866@gmail.com')}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') selectRoleEmail('a.fawzy8866@gmail.com'); }}
               style={{
                 padding: '10px 12px',
                 borderRadius: 12,
-                border: email.trim().toLowerCase() === 'a.fawzy8866@gmail.com'
-                  ? '1.5px solid rgba(212,175,55,0.85)'
-                  : '1px solid rgba(212,175,55,0.32)',
-                background: email.trim().toLowerCase() === 'a.fawzy8866@gmail.com'
-                  ? 'linear-gradient(135deg, rgba(212,175,55,0.26) 0%, rgba(200,150,26,0.14) 100%)'
-                  : 'rgba(212,175,55,0.08)',
-                cursor: 'pointer',
-                transition: 'all .18s ease',
+                border: '1px solid rgba(212,175,55,0.32)',
+                background: 'rgba(212,175,55,0.08)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -821,55 +758,15 @@ export default function LoginForm() {
                   {t.quickSignInOwnerRole}
                 </span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, gap: 8 }}>
-                <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', fontFamily: 'monospace' }}>
-                  a.fawzy8866@gmail.com
-                </span>
-                {isLocalhost ? (
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); selectRoleEmail('a.fawzy8866@gmail.com'); handleQuickSignIn('a.fawzy8866@gmail.com'); }}
-                    disabled={loading}
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      padding: '3px 8px',
-                      borderRadius: 7,
-                      border: '1px solid rgba(212,175,55,0.45)',
-                      background: 'rgba(0,0,0,0.3)',
-                      color: '#F5D76E',
-                      cursor: loading ? 'wait' : 'pointer',
-                    }}
-                  >
-                    {t.instantLocalBtn}
-                  </button>
-                ) : (
-                  email.trim().toLowerCase() === 'a.fawzy8866@gmail.com' && (
-                    <span style={{ fontSize: 10, fontWeight: 700, color: '#F5D76E' }}>
-                      {t.selectedBadge}
-                    </span>
-                  )
-                )}
-              </div>
             </div>
 
             {/* Card 2: Scoped Inventory Agent & AI Bots */}
             <div
-              onClick={() => selectRoleEmail('sierraestatesrealty@gmail.com')}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') selectRoleEmail('sierraestatesrealty@gmail.com'); }}
               style={{
                 padding: '10px 12px',
                 borderRadius: 12,
-                border: email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com'
-                  ? '1.5px solid rgba(45,212,191,0.75)'
-                  : '1px solid rgba(45,212,191,0.28)',
-                background: email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com'
-                  ? 'rgba(45,212,191,0.12)'
-                  : 'rgba(45,212,191,0.04)',
-                cursor: 'pointer',
-                transition: 'all .18s ease',
+                border: '1px solid rgba(45,212,191,0.28)',
+                background: 'rgba(45,212,191,0.04)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -882,36 +779,6 @@ export default function LoginForm() {
               </div>
               <div style={{ fontSize: 10, color: 'rgba(240,237,229,0.62)', marginTop: 4, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
                 {t.quickSignInAgentScope}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, gap: 8 }}>
-                <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', fontFamily: 'monospace' }}>
-                  sierraestatesrealty@gmail.com
-                </span>
-                {isLocalhost ? (
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); selectRoleEmail('sierraestatesrealty@gmail.com'); handleQuickSignIn('sierraestatesrealty@gmail.com'); }}
-                    disabled={loading}
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      padding: '3px 8px',
-                      borderRadius: 7,
-                      border: '1px solid rgba(45,212,191,0.32)',
-                      background: 'rgba(0,0,0,0.3)',
-                      color: '#2DD4BF',
-                      cursor: loading ? 'wait' : 'pointer',
-                    }}
-                  >
-                    {t.instantLocalBtn}
-                  </button>
-                ) : (
-                  email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com' && (
-                    <span style={{ fontSize: 10, fontWeight: 700, color: '#2DD4BF' }}>
-                      {t.selectedBadge}
-                    </span>
-                  )
-                )}
               </div>
             </div>
           </div>
@@ -1391,7 +1258,7 @@ export default function LoginForm() {
                   }}
                 >{`POST /api/auth
 Authorization: Bearer <SBR_SECRET_KEY>
-{"action":"bot_signin","email":"sierraestatesrealty@gmail.com","botName":"openclaw-inventory"}`}</pre>
+{"action":"bot_signin","email":"<bot-email-from-env>","botName":"openclaw-inventory"}`}</pre>
               </div>
             )}
           </div>

@@ -2894,26 +2894,6 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
                   <button
                     type="button"
-                    onClick={() => handleQuickSignIn('a.fawzy8866@gmail.com')}
-                    style={{
-                      padding: '10px 16px',
-                      borderRadius: 10,
-                      border: '1px solid rgba(212,175,55,0.4)',
-                      background: 'linear-gradient(135deg, rgba(212,175,55,0.25) 0%, rgba(200,150,26,0.12) 100%)',
-                      color: '#FFF8E7',
-                      fontWeight: 700,
-                      fontSize: 12.5,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <span>👑 Sign In: Ahmed Fawzy (Owner)</span>
-                    <span style={{ fontSize: 10, opacity: 0.7, fontFamily: 'monospace' }}>a.fawzy8866@gmail.com</span>
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => handleQuickSignIn('admin@sierra-estates.net')}
                     style={{
                       padding: '10px 16px',
