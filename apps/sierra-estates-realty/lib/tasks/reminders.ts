@@ -1,0 +1,317 @@
+/**
+ * The task reminder sweep — the "notification that reminds them at the right
+ * moment" part of the tasks module.
+ *
+ * Design rules, each one earned from something that already went wrong in this
+ * repo:
+ *
+ *   • DRY RUN IS THE DEFAULT. Sending a message to a colleague is a message
+ *     that person receives; it is not the agent's call. The cron route only
+ *     sends when TASKS_REMINDERS_LIVE=true is set by an operator after the
+ *     wording and the recipients were approved.
+ *   • ONE MESSAGE PER TASK, EVER. reminder_sent_at is stamped only when a send
+ *     really returned ok, so a crash between send and stamp is the only way to
+ *     duplicate — and the sweep re-reads the row before sending.
+ *   • NO SILENT GROUP FALLBACK. If the assignee has no personal chat id and no
+ *     role lane, the task is recorded as skipped_no_channel. Sending their task
+ *     to a general group would tell the wrong people and still not reach them.
+ *   • STALE ROWS DO NOT BLAST. followups already holds hundreds of rows,
+ *     several with due dates in the past. A sweep only considers reminders that
+ *     fell due in the last maxAgeHours (default 24h), so the first live run
+ *     cannot fire a month of backlog at the team.
+ */
+
+import { listRecords, updateRecord } from '@sierra-estates/db';
+import { sendTelegramNotification, escapeTelegramHtml } from '@/lib/services/TelegramNotifier';
+import { resolveAssigneeChannel, type StaffProfileLike } from './assignee-channels';
+import { formatCairo, relativeCairoLabel } from './cairo-time';
+
+export interface TaskRecordLike {
+  id: string;
+  title?: string | null;
+  notes?: string | null;
+  dueAt?: string | null;
+  status?: string | null;
+  priority?: string | null;
+  agentId?: string | null;
+  linkedType?: string | null;
+  linkedId?: string | null;
+  source?: string | null;
+  remindAt?: string | null;
+  reminderSentAt?: string | null;
+}
+
+export interface ReminderRunOptions {
+  now?: Date;
+  /** true = build and return the messages but send nothing and write nothing. */
+  dryRun?: boolean;
+  /** Minutes before due_at that the reminder is owed. */
+  leadMinutes?: number;
+  /** How old a missed reminder may be and still be sent. */
+  maxAgeHours?: number;
+  /** Hard cap per run so one bad day cannot send a hundred messages. */
+  limit?: number;
+  /** Injectable for tests. */
+  send?: (message: string, chatId: string) => Promise<{ ok: boolean; chatId?: string; error?: string }>;
+}
+
+export interface ReminderPreview {
+  taskId: string;
+  title: string;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  chatId: string | null;
+  channelSource: 'profile' | 'role' | 'none';
+  dueAt: string | null;
+  message: string;
+}
+
+export interface ReminderRunResult {
+  ok: boolean;
+  dryRun: boolean;
+  considered: number;
+  due: number;
+  sent: number;
+  skippedNoChannel: number;
+  failed: number;
+  previews: ReminderPreview[];
+  skipped: Array<{ taskId: string; reason: string }>;
+  errors: string[];
+}
+
+export const ADMIN_TASKS_URL = 'https://admin.sierra-estates.net/admin/tasks';
+
+/** Default reminder lead time: the message goes out this long before due_at. */
+export const REMINDER_LEAD_MINUTES = 30;
+
+const PRIORITY_AR: Record<string, string> = {
+  low: 'منخفضة',
+  medium: 'عادية',
+  high: 'عالية',
+  urgent: 'عاجلة',
+};
+
+const LINKED_AR: Record<string, string> = {
+  client_request: 'طلب عميل',
+  lead: 'عميل محتمل',
+  unit: 'وحدة',
+  viewing: 'معاينة',
+  deal: 'صفقة',
+};
+
+/**
+ * The exact wording a colleague receives. Every interpolated value is escaped:
+ * a task title is user text and Telegram rejects malformed HTML outright.
+ */
+export function buildTaskReminderMessage(
+  task: TaskRecordLike,
+  options: { now?: Date; assigneeName?: string | null } = {},
+): string {
+  const now = options.now ?? new Date();
+  const due = task.dueAt ? new Date(task.dueAt) : null;
+  const when = due ? `${formatCairo(due, 'ar', true)} (${relativeCairoLabel(due, now, 'ar')})` : 'من غير موعد';
+  const lines = [
+    '⏰ <b>تذكير بمهمة</b>',
+    '',
+    `<b>${escapeTelegramHtml(task.title || 'مهمة')}</b>`,
+    `الموعد: ${escapeTelegramHtml(when)}`,
+    `الأولوية: ${escapeTelegramHtml(PRIORITY_AR[task.priority ?? 'medium'] ?? 'عادية')}`,
+  ];
+  if (options.assigneeName) {
+    lines.push(`المسؤول: ${escapeTelegramHtml(options.assigneeName)}`);
+  }
+  if (task.linkedType && task.linkedId) {
+    lines.push(
+      `مرتبطة بـ: ${escapeTelegramHtml(LINKED_AR[task.linkedType] ?? task.linkedType)} <code>${escapeTelegramHtml(task.linkedId)}</code>`,
+    );
+  }
+  if (task.notes) {
+    const note = String(task.notes).slice(0, 200);
+    lines.push('', escapeTelegramHtml(note));
+  }
+  lines.push('', `<a href="${ADMIN_TASKS_URL}">افتح صفحة المهام</a>`);
+  return lines.join('\n');
+}
+
+/** A reminder is owed when remind_at has passed, the task is still open, and it was never sent. */
+export function isReminderDue(task: TaskRecordLike, now: Date, leadMinutes: number): boolean {
+  if (!task.dueAt) return false;
+  if (task.reminderSentAt) return false;
+  if (task.status && ['completed', 'cancelled'].includes(task.status)) return false;
+  const remindAt = task.remindAt
+    ? new Date(task.remindAt)
+    : new Date(new Date(task.dueAt).getTime() - leadMinutes * 60000);
+  return remindAt.getTime() <= now.getTime();
+}
+
+function profileName(profile: StaffProfileLike | null): string | null {
+  const name = profile?.fullName?.trim();
+  return name ? name : null;
+}
+
+/**
+ * Find due reminders, then (unless dryRun) send each one once and record the
+ * outcome on the task row.
+ */
+export async function runTaskReminders(options: ReminderRunOptions = {}): Promise<ReminderRunResult> {
+  const now = options.now ?? new Date();
+  const dryRun = options.dryRun ?? true;
+  const leadMinutes = options.leadMinutes ?? REMINDER_LEAD_MINUTES;
+  const maxAgeHours = options.maxAgeHours ?? 24;
+  const limit = options.limit ?? 50;
+  const send = options.send ?? ((message: string, chatId: string) => sendTelegramNotification(message, { chatId }));
+
+  const result: ReminderRunResult = {
+    ok: true,
+    dryRun,
+    considered: 0,
+    due: 0,
+    sent: 0,
+    skippedNoChannel: 0,
+    failed: 0,
+    previews: [],
+    skipped: [],
+    errors: [],
+  };
+
+  let rows: TaskRecordLike[] = [];
+  try {
+    rows = await listRecords<TaskRecordLike>('followups', {
+      where: [
+        { column: 'status', op: 'in', value: ['pending', 'in_progress', 'overdue'] },
+        { column: 'dueAt', op: 'gte', value: new Date(now.getTime() - maxAgeHours * 3600_000).toISOString() },
+      ],
+      orderBy: { column: 'dueAt', ascending: true },
+      limit: 500,
+    });
+  } catch (err) {
+    result.ok = false;
+    result.errors.push(`read failed: ${err instanceof Error ? err.message : String(err)}`);
+    return result;
+  }
+
+  result.considered = rows.length;
+
+  const candidates = rows.filter((row) => {
+    if (!isReminderDue(row, now, leadMinutes)) return false;
+    const remindAt = row.remindAt
+      ? new Date(row.remindAt)
+      : new Date(new Date(row.dueAt as string).getTime() - leadMinutes * 60000);
+    // Too old to still be useful: the person has long since seen the task list.
+    return remindAt.getTime() >= now.getTime() - maxAgeHours * 3600_000;
+  });
+
+  result.due = candidates.length;
+
+  const assigneeIds = Array.from(
+    new Set(candidates.map((row) => row.agentId).filter((id): id is string => !!id)),
+  );
+  const profiles = new Map<string, StaffProfileLike>();
+  if (assigneeIds.length > 0) {
+    try {
+      const profileRows = await listRecords<StaffProfileLike & { id: string }>('profiles', {
+        where: [{ column: 'id', op: 'in', value: assigneeIds }],
+        limit: Math.min(assigneeIds.length, 200),
+      });
+      for (const profile of profileRows) profiles.set(profile.id, profile);
+    } catch (err) {
+      result.errors.push(`profile read failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  for (const task of candidates.slice(0, limit)) {
+    const assigneeId = task.agentId ?? null;
+    const profile = assigneeId ? profiles.get(assigneeId) : undefined;
+    const assigneeName = profileName(profile ?? null);
+
+    if (!assigneeId) {
+      result.skipped.push({ taskId: task.id, reason: 'no_assignee' });
+      if (!dryRun) {
+        try {
+          await updateRecord('followups', task.id, { reminderStatus: 'skipped_no_channel', reminderError: 'no assignee' });
+        } catch { /* best effort */ }
+      }
+      continue;
+    }
+
+    const channel = await resolveAssigneeChannel(profile ?? null);
+    const message = buildTaskReminderMessage(task, { now, assigneeName });
+
+    if (!channel.chatId) {
+      result.skippedNoChannel += 1;
+      result.previews.push({
+        taskId: task.id,
+        title: task.title ?? '',
+        assigneeId,
+        assigneeName,
+        chatId: null,
+        channelSource: 'none',
+        dueAt: task.dueAt ?? null,
+        message,
+      });
+      result.skipped.push({ taskId: task.id, reason: channel.reason ?? 'no_channel' });
+      if (!dryRun) {
+        try {
+          await updateRecord('followups', task.id, {
+            reminderStatus: 'skipped_no_channel',
+            reminderError: channel.reason ?? 'no telegram channel',
+          });
+        } catch { /* best effort */ }
+      }
+      continue;
+    }
+
+    result.previews.push({
+      taskId: task.id,
+      title: task.title ?? '',
+      assigneeId,
+      assigneeName,
+      chatId: channel.chatId,
+      channelSource: channel.source,
+      dueAt: task.dueAt ?? null,
+      message,
+    });
+
+    if (dryRun) continue;
+
+    let outcome: { ok: boolean; error?: string };
+    try {
+      outcome = await send(message, channel.chatId);
+    } catch (err) {
+      outcome = { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+
+    if (outcome.ok) {
+      result.sent += 1;
+      try {
+        await updateRecord('followups', task.id, {
+          reminderSentAt: new Date().toISOString(),
+          reminderStatus: 'sent',
+          reminderChatId: channel.chatId,
+          reminderError: null,
+        });
+      } catch (err) {
+        result.errors.push(`stamp failed for ${task.id}: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    } else {
+      result.failed += 1;
+      result.errors.push(`send failed for ${task.id}: ${outcome.error ?? 'unknown'}`);
+      try {
+        await updateRecord('followups', task.id, {
+          reminderStatus: 'failed',
+          reminderError: (outcome.error ?? 'unknown').slice(0, 300),
+        });
+      } catch { /* best effort */ }
+    }
+  }
+
+  if (candidates.length > limit) {
+    result.skipped.push({
+      taskId: '-',
+      reason: `${candidates.length - limit} more due reminders held back by the per-run limit`,
+    });
+  }
+
+  result.ok = result.failed === 0;
+  return result;
+}

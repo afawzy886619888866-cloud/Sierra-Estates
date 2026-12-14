@@ -67,6 +67,7 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
     'ingest-from-sheets': () => import('../../ingest-from-sheets/route'),
     'sync-leads': () => import('../../sync-leads/route'),
     'whatsapp-dispatch': () => import('../../whatsapp-dispatch/route'),
+    'tasks-reminders': () => import('../../tasks-reminders/route'),
     'apply-migrations': () => import('../../apply-migrations/route'),
     'llm-catalog-refresh': () => import('../../llm-catalog-refresh/route'),
     'memory-consolidation': () => import('../../memory-consolidation/route'),

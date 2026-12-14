@@ -36,7 +36,7 @@ export interface NavAccessItem {
  */
 export const NAV_REQUIRED_PERMISSIONS: Readonly<Record<string, readonly string[]>> = {
   // Main
-  overview: ['inventory:read'],
+  overview: ['inventory:read', 'dashboard:read'],
   inventory_command: ['inventory:write'],
   easy_listing: ['inventory:write'],
   whatsapp_outreach: ['campaigns:write'],
@@ -47,9 +47,15 @@ export const NAV_REQUIRED_PERMISSIONS: Readonly<Record<string, readonly string[]
   // Operations
   leads: ['leads:read:all', 'leads:read:assigned'],
   pipeline: ['leads:read:all'],
-  tasks: ['leads:read:all'],
+  // The task board is for every employee, not only pipeline readers.
+  tasks: ['tasks:read:all', 'tasks:read:own'],
+  dashboard: ['dashboard:read'],
   owner_feedback: ['inventory:write'],
-  whatsapp_station: ['campaigns:write', 'inventory:write'],
+  // Operator-only: pairing lines and sending real messages is not a page for
+  // every employee. campaigns:write used to open it to marketing + inventory
+  // managers; whatsapp:manage is held by the owner and admins only.
+  whatsapp_station: ['whatsapp:manage'],
+  whatsapp: ['whatsapp:manage'],
   bot_scripts: ['campaigns:write', 'automation:read'],
   layla_academy: ['campaigns:write', 'automation:read'],
   listing_waiting_list: ['inventory:write'],

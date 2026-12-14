@@ -170,6 +170,28 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
   }
 
   return [
+    // 0. Operating dashboard + tasks. Both are first on purpose: the dashboard
+    //    leads with the tasks that have to happen today, and the task board is
+    //    the one screen every employee needs. Gated by dashboard:read /
+    //    tasks:read:* in lib/admin-nav-access.ts (default-deny).
+    {
+      id: 'dashboard',
+      href: '/admin/dashboard',
+      label: isAr ? 'لوحة المتابعة' : 'Dashboard',
+      icon: '📊',
+      section: isAr ? 'القيادة التنفيذية' : 'Executive Command',
+      badge: 'New',
+      badgeCls: 'nb-gold',
+    },
+    {
+      id: 'tasks',
+      href: '/admin/tasks',
+      label: isAr ? 'المهام' : 'Tasks',
+      icon: '✅',
+      section: isAr ? 'القيادة التنفيذية' : 'Executive Command',
+      badge: 'New',
+      badgeCls: 'nb-green',
+    },
     // 1. Executive Suite (Main command KPIs, revenue pipeline, deals closed, performance)
     {
       id: 'overview',

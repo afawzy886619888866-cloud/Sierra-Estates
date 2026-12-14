@@ -16,6 +16,7 @@ on:
       - 'feat/atlas-map-page'
       - 'feat/inventory-pipeline'
       - 'feat/atlas-dual-theme'
+      - 'feat/admin-tasks-crm'
 
 permissions:
   contents: read

@@ -17,7 +17,7 @@
  * webhook ledger stats (public.webhook_logs — migration 037).
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { listRecords } from '@sierra-estates/db';
+import { listRecords, countRecords } from '@sierra-estates/db';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { logger } from '@/lib/logger';
 import { DEAL_STAGES, CLOSED_STAGES } from '@/lib/server/deal-stages';
@@ -48,17 +48,14 @@ export async function GET(req: NextRequest) {
     // same optimization contract as /api/admin/dashboard. Every read is also
     // fail-soft: a pending migration degrades that widget to zero instead of
     // taking the whole dashboard down (the Phase 12 degradation contract).
-    const [dealsRows, leadsRows, listingsRows, botsRows, activityRows, webhookRows] =
+    const [dealsRows, , listingsRows, botsRows, activityRows, webhookRows] =
       await Promise.all([
         listRecords('deals', {
           select: 'id,stage,dealValue,commissionAmount,updatedAt',
           limit: 5000,
           orderBy: { column: 'updatedAt', ascending: false },
         }).catch(() => [] as Record<string, unknown>[]),
-        listRecords('leads', {
-          select: 'id,status,archived,leadScore,pipelineStage,createdAt',
-          limit: 5000,
-        }).catch(() => [] as Record<string, unknown>[]),
+        Promise.resolve([] as Record<string, unknown>[]),
         listRecords('listings', {
           select: 'id,status,publishStatus,stale,freshnessScore,verified',
           limit: 20000,
@@ -101,19 +98,25 @@ export async function GET(req: NextRequest) {
     }
 
     // ── KPI 2: Active leads ────────────────────────────────────────────────
+    //
+    // EXACT counts, not a count over a fetched window. The previous version
+    // counted rows from a listRecords call, and PostgREST caps a response at
+    // 1,000 rows — so on a 5,000-lead book the tile read a flat "1,000", which
+    // looked exactly like the listings total repeated. Counting in the database
+    // is the only honest way to show a total.
     const now = Date.now();
-    let activeLeads = 0;
-    let newLeads7d = 0;
-    let hotLeads = 0;
-    for (const row of leadsRows) {
-      const status = String(row.status ?? 'new');
-      if (row.archived === true) continue;
-      if (status === 'won' || status === 'lost') continue;
-      activeLeads += 1;
-      if (num(row.leadScore) >= 80) hotLeads += 1;
-      const created = toMillis(row.createdAt);
-      if (created !== null && now - created <= 7 * DAY_MS) newLeads7d += 1;
-    }
+    const activeLeadWhere = [
+      { column: 'archived', op: 'eq' as const, value: false },
+      { column: 'status', op: 'notIn' as const, value: ['won', 'lost'] },
+    ];
+    const [activeLeads, hotLeads, newLeads7d] = await Promise.all([
+      countRecords('leads', activeLeadWhere).catch(() => 0),
+      countRecords('leads', [...activeLeadWhere, { column: 'leadScore', op: 'gte' as const, value: 80 }]).catch(() => 0),
+      countRecords('leads', [
+        ...activeLeadWhere,
+        { column: 'createdAt', op: 'gte' as const, value: new Date(now - 7 * DAY_MS).toISOString() },
+      ]).catch(() => 0),
+    ]);
 
     // ── KPI 3 + 4: Verified properties & inventory freshness ────────────────
     let verifiedProperties = 0;
