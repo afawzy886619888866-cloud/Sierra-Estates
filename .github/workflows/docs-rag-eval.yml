@@ -17,6 +17,11 @@ on:
 jobs:
   retrieval:
     runs-on: ubuntu-latest
+    # The secrets context is not available to step-level `if:` expressions, so
+    # the values are surfaced through job env and the steps branch on those.
+    env:
+      RAG_BASE_URL: ${{ secrets.RAG_BASE_URL }}
+      RAG_SECRET: ${{ secrets.RAG_SECRET }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -26,14 +31,11 @@ jobs:
       # With no secrets (fork, fresh clone) the harness still runs in fixture mode,
       # so the scoring and the thresholds are always exercised.
       - name: Retrieval eval against the live index
-        if: ${{ secrets.RAG_BASE_URL != '' }}
-        env:
-          RAG_BASE_URL: ${{ secrets.RAG_BASE_URL }}
-          RAG_SECRET: ${{ secrets.RAG_SECRET }}
+        if: ${{ env.RAG_BASE_URL != '' }}
         run: node scripts/run-rag-eval.mjs --base "$RAG_BASE_URL" --secret "$RAG_SECRET" --report rag-eval-report.json
 
       - name: Retrieval eval in fixture mode (no secrets configured)
-        if: ${{ secrets.RAG_BASE_URL == '' }}
+        if: ${{ env.RAG_BASE_URL == '' }}
         run: node scripts/run-rag-eval.mjs --fixture evals/fixture.json --report rag-eval-report.json
 
       - name: Keep the report
