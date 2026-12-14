@@ -27,6 +27,7 @@ import HomeHeroEditorial from '@/components/site/HomeHeroEditorial';
 import HomeIntelLab, { type IntelComp } from '@/components/site/HomeIntelLab';
 import { AI_ICONS } from '@/components/site/AiIcons';
 import { useSite } from '@/lib/site/SiteContext';
+import { readBaths } from '@/lib/site/unit-fields';
 import { HZDATA } from '@/lib/site/data';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import type { MapCompound } from '@/components/site/CompoundsMap';
@@ -142,7 +143,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
             zone: u.zone || '',
             type: u.propertyType || u.type || '',
             beds: u.beds || 0,
-            bath: u.bath || 0,
+            bath: readBaths(u),
             area: u.area || 0,
             price,
             egpM: egpM > 0 ? egpM : 0,
@@ -236,7 +237,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
             zone: u.zone || '',
             type: u.propertyType || u.type || '',
             beds: u.beds || 0,
-            bath: u.bath || 0,
+            bath: readBaths(u),
             area: u.area || 0,
             price,
             egpM: egpM > 0 ? egpM : 0,
