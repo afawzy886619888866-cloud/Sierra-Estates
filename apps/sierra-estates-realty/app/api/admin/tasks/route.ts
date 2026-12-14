@@ -298,6 +298,11 @@ export async function POST(req: NextRequest) {
       source: input.source,
       captureText: input.captureText ?? null,
       captureConfidence: input.captureConfidence ?? null,
+      // These three are ALSO migration-065 columns — they belong here, not in
+      // base, or the degraded retry would fail for the same reason.
+      createdByName: caller.name || caller.email,
+      linkedType: input.linkedType ?? null,
+      linkedId: input.linkedId ?? null,
       ...(assigneeId !== caller.uid
         ? { assignedBy: caller.uid, assignedByName: caller.name || caller.email }
         : {}),
@@ -310,10 +315,7 @@ export async function POST(req: NextRequest) {
       priority: input.priority,
       dueAt: dueAt ? dueAt.toISOString() : null,
       agentId: assigneeId,
-      linkedType: input.linkedType ?? null,
-      linkedId: input.linkedId ?? null,
       createdBy: caller.uid,
-      createdByName: caller.name || caller.email,
     };
 
     let degraded = false;

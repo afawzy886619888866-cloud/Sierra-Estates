@@ -127,7 +127,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     // Split the patch: fields that exist on every version of the table, and the
     // migration-065 fields. If the latter are not there yet, the rest still saves.
-    const EXTENDED_KEYS = ['deferDays', 'promisedBy', 'assignedBy', 'assignedByName', 'waitingOn'];
+    const EXTENDED_KEYS = ['deferDays', 'promisedBy', 'assignedBy', 'assignedByName', 'waitingOn', 'createdByName', 'linkedType', 'linkedId'];
     const baseUpdate: RecordData = {};
     const extendedUpdate: RecordData = {};
     for (const [key, value] of Object.entries(update)) {
