@@ -38,6 +38,9 @@ export const AREA_TOLERANCE = 0.03;
 export const PRICE_TOLERANCE = 0.05;
 
 export interface DedupeFields {
+  /** The row's own id, when the caller has one. buildDedupeIndex carries it
+   *  through so a probe can say WHICH row matched. */
+  id?: string;
   compound?: string | null;
   propertyType?: string | null;
   unitType?: string | null;

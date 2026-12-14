@@ -157,8 +157,23 @@ export function toDedupeFields(unit: PipelineUnit): DedupeFields {
   };
 }
 
+/** A raw source row: the numeric fields arrive as whatever the source sends,
+ *  which is usually a string ("3", "195 m²", "14,500,000"). Normalizing them is
+ *  this function's job, so its input says so instead of pretending they are
+ *  already numbers. */
+export type RawUnitInput = Omit<
+  Partial<PipelineUnit>,
+  'bedrooms' | 'bathrooms' | 'areaSqm' | 'price' | 'floorNumber'
+> & {
+  bedrooms?: number | string | null;
+  bathrooms?: number | string | null;
+  areaSqm?: number | string | null;
+  price?: number | string | null;
+  floorNumber?: number | string | null;
+};
+
 /** Parse a raw source row into the pipeline shape. */
-export function normalizeUnit(raw: Partial<PipelineUnit>): PipelineUnit {
+export function normalizeUnit(raw: RawUnitInput): PipelineUnit {
   const out: PipelineUnit = {
     externalId: raw.externalId != null ? String(raw.externalId) : undefined,
     compound: raw.compound ?? null,
