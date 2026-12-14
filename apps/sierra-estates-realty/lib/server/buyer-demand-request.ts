@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { insertRecord, listRecords } from '@sierra-estates/db';
 import { syncRequestToSheet } from '@/lib/services/RequestSheetSyncService';
 import { normalizeEgyptianPhone } from '@/lib/utils/phone';
+import { COMPOUND_CATALOG } from '@/lib/site/compound-catalog';
 import { logger } from '@/lib/logger';
 
 export interface BuyerDemandInput {
@@ -335,6 +336,89 @@ function wantedCompounds(input: BuyerDemandInput): string[] {
     .filter(Boolean);
 }
 
+/** Lowercased, punctuation-free, invisible-character-free compound text. */
+export function cleanCompoundText(value: unknown): string {
+  return String(value ?? '')
+    .replace(/[\u200e\u200f\u202a-\u202e\u00a0\u200b]/g, ' ')
+    .replace(/[()[\]{}"'.,/\\|_*#:;!?]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+interface ResolvedCompound {
+  name: string;
+  zone: string;
+  aliases: string[];
+}
+
+let compoundIndex: Map<string, ResolvedCompound> | null = null;
+
+/** Name and alias to canonical record, built once per process. */
+function getCompoundIndex(): Map<string, ResolvedCompound> {
+  if (compoundIndex) return compoundIndex;
+  const index = new Map<string, ResolvedCompound>();
+  for (const entry of COMPOUND_CATALOG) {
+    const record: ResolvedCompound = {
+      name: cleanCompoundText(entry.n),
+      zone: cleanCompoundText(entry.z ?? ''),
+      aliases: (entry.a ?? []).map(cleanCompoundText).filter(Boolean),
+    };
+    if (!record.name) continue;
+    index.set(record.name, record);
+    for (const alias of record.aliases) if (!index.has(alias)) index.set(alias, record);
+  }
+  compoundIndex = index;
+  return index;
+}
+
+/** Canonical compound (name + zone) for a raw value, or null when unknown. */
+export function resolveCompoundTarget(raw: string): ResolvedCompound | null {
+  const key = cleanCompoundText(raw);
+  if (!key) return null;
+  const index = getCompoundIndex();
+  const direct = index.get(key);
+  if (direct) return direct;
+
+  // Containment on a long enough key, so "el shorouk city phase 2" still lands.
+  let best: ResolvedCompound | null = null;
+  let bestLen = 0;
+  for (const [candidate, record] of index) {
+    if (candidate.length < 4) continue;
+    if (key.includes(candidate) || candidate.includes(key)) {
+      if (candidate.length > bestLen) {
+        best = record;
+        bestLen = candidate.length;
+      }
+    }
+  }
+  return best;
+}
+
+function buildTargetMatcher(raw: string) {
+  const resolved = resolveCompoundTarget(raw);
+  const cleaned = cleanCompoundText(raw);
+  return {
+    name: resolved?.name || cleaned,
+    zone: resolved?.zone || '',
+    aliases: resolved?.aliases ?? [],
+  };
+}
+
+function sameZone(left: string, right: string): boolean {
+  if (!left || !right) return false;
+  return left === right || left.includes(right) || right.includes(left);
+}
+
+/** True when the unit's own compound points at a different known compound. */
+function resolvesToOtherCompound(
+  listing: ResolvedCompound | null,
+  target: { name: string },
+): boolean {
+  if (!listing) return false;
+  return listing.name !== target.name;
+}
+
 /**
  * Hard gate: deal type, compound, budget and a real price. Returns the reason
  * so a filtered unit can be explained instead of vanishing.
@@ -342,6 +426,7 @@ function wantedCompounds(input: BuyerDemandInput): string[] {
 export function buildHardFilter(input: BuyerDemandInput) {
   const requestedMode = requestedModeOf(input);
   const targets = wantedCompounds(input);
+  const targetMatchers = targets.map(buildTargetMatcher);
   const budgetMax = typeof input.budgetMax === 'number' && input.budgetMax > 0 ? input.budgetMax : null;
 
   return (row: Record<string, unknown>): { ok: boolean; reason?: string } => {
@@ -354,13 +439,37 @@ export function buildHardFilter(input: BuyerDemandInput) {
     if (price === null || price <= 0) return { ok: false, reason: 'no_price' };
     if (budgetMax !== null && price > budgetMax * 1.15) return { ok: false, reason: 'over_budget' };
 
-    if (targets.length > 0) {
-      const compound = String(row.compound ?? row.compound_name ?? row.zone ?? row.location ?? '')
-        .replace(/[\u200e\u200f\u202a-\u202e]/g, '')
-        .trim()
-        .toLowerCase();
-      if (!compound) return { ok: false, reason: 'no_compound' };
-      const hit = targets.some((target) => compound.includes(target) || target.includes(compound));
+    if (targetMatchers.length > 0) {
+      // The catalog's compound field is free text: it carries listing titles,
+      // misspellings, duplicate spellings and an invisible LRM character. A raw
+      // string compare against the picker's name rejected 560 of 560 units for
+      // a real El Shorouk request. So both sides are resolved through the
+      // compound registry (name and aliases to canonical name + zone) before
+      // anything is compared.
+      const compoundRaw = cleanCompoundText(row.compound ?? row.compound_name ?? row.title ?? '');
+      const zoneRaw = cleanCompoundText(row.zone ?? row.locationArea ?? row.location ?? row.city ?? '');
+      const listing = resolveCompoundTarget(compoundRaw);
+
+      const hit = targetMatchers.some((target) => {
+        if (compoundRaw) {
+          if (compoundRaw.includes(target.name) || target.name.includes(compoundRaw)) return true;
+          if (target.aliases.some((alias) => compoundRaw.includes(alias))) return true;
+        }
+        if (listing && listing.name === target.name) return true;
+        // Zone is the fallback for units whose compound value is junk or
+        // generic ("New Cairo (General)", a listing title): the unit counts as
+        // the requested compound's area only when its own compound does NOT
+        // resolve to a different known compound. That keeps a Hyde Park unit
+        // out of a Mivida request while still catching real Shorouk stock.
+        if (target.zone && zoneRaw && sameZone(zoneRaw, target.zone) && !resolvesToOtherCompound(listing, target)) {
+          return true;
+        }
+        if (target.zone && listing?.zone && listing.zone === target.zone && !resolvesToOtherCompound(listing, target)) {
+          return true;
+        }
+        return false;
+      });
+
       if (!hit) return { ok: false, reason: 'other_compound' };
     }
 

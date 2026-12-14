@@ -10,7 +10,12 @@ jest.mock('@sierra-estates/db', () => ({
 }));
 
 import { buildClientRequestAlert, stripHtml } from '@/lib/server/client-request-alert';
-import { buildHardFilter, hasCleanPhoto } from '@/lib/server/buyer-demand-request';
+import {
+  buildHardFilter,
+  hasCleanPhoto,
+  cleanCompoundText,
+  resolveCompoundTarget,
+} from '@/lib/server/buyer-demand-request';
 
 const request = {
   requestCode: 'REQ-68C69DFC',
@@ -129,5 +134,44 @@ describe('clean photo gate', () => {
     expect(hasCleanPhoto({ image: 'https://cdn.example.com/placeholder.jpg' })).toBe(false);
     expect(hasCleanPhoto({ images: 'not-a-url' })).toBe(false);
     expect(hasCleanPhoto({})).toBe(false);
+  });
+});
+
+describe('compound resolution through the registry', () => {
+  const filter = buildHardFilter({
+    mode: 'sale',
+    compounds: ['El Shorouk City'],
+    budgetMax: 25000000,
+  });
+
+  it('resolves the picker name to its zone, with the invisible LRM stripped', () => {
+    const resolved = resolveCompoundTarget('\u200eEl Shorouk City');
+    expect(resolved?.name).toBe('el shorouk city');
+    expect(resolved?.zone).toBe('shorouk');
+    expect(cleanCompoundText('\u200eEl Shorouk City ')).toBe('el shorouk city');
+  });
+
+  it('accepts a unit whose compound is the canonical name', () => {
+    expect(filter({ compound: '\u200eEl Shorouk City', mode: 'sale', price: 20000000 })).toEqual({
+      ok: true,
+    });
+  });
+
+  it('accepts a Shorouk unit whose compound field is junk but whose city is Shorouk', () => {
+    expect(
+      filter({
+        compound: 'For delicate Cliental only !!!! Unimaginable $$$',
+        city: 'Shorouk',
+        mode: 'sale',
+        price: 20000000,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it('still rejects a known compound in another zone', () => {
+    expect(filter({ compound: 'Mivida', city: 'New Cairo', mode: 'sale', price: 20000000 })).toEqual({
+      ok: false,
+      reason: 'other_compound',
+    });
   });
 });
