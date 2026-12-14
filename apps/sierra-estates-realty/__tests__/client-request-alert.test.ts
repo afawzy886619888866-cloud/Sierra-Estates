@@ -1,0 +1,133 @@
+/**
+ * The owner alert: the exact text he receives, and the matching rules that
+ * decide which units may appear in it.
+ */
+
+jest.mock('@sierra-estates/db', () => ({
+  listRecords: jest.fn().mockResolvedValue([]),
+  insertRecord: jest.fn().mockResolvedValue({ id: 'mock' }),
+  updateRecord: jest.fn().mockResolvedValue({ id: 'mock' }),
+}));
+
+import { buildClientRequestAlert, stripHtml } from '@/lib/server/client-request-alert';
+import { buildHardFilter, hasCleanPhoto } from '@/lib/server/buyer-demand-request';
+
+const request = {
+  requestCode: 'REQ-68C69DFC',
+  name: 'Sherif Mansour',
+  phone: '01099887766',
+  mode: 'sale',
+  compound: 'El Shorouk City',
+  bedrooms: 4,
+  budget: '15-25M',
+  source: 'website_request',
+};
+
+const matches = [
+  {
+    unitCode: 'SHR-S-2380',
+    compound: 'El Shorouk City',
+    price: 25000000,
+    priceFormatted: '25M EGP',
+    bedrooms: 4,
+    areaSqm: 650,
+    mode: 'sale',
+  },
+  {
+    unitCode: 'SHR-V-19',
+    compound: 'El Shorouk City',
+    price: 22000000,
+    priceFormatted: '22M EGP',
+    bedrooms: 4,
+    areaSqm: 400,
+    mode: 'sale',
+  },
+];
+
+describe('owner alert text', () => {
+  it('carries the request code, the client, the ask and the unit codes with prices', () => {
+    const text = buildClientRequestAlert(request, matches);
+
+    expect(text).toContain('REQ-68C69DFC');
+    expect(text).toContain('Sherif Mansour');
+    expect(text).toContain('01099887766');
+    expect(text).toContain('بيع');
+    expect(text).toContain('El Shorouk City');
+    expect(text).toContain('15-25M');
+    expect(text).toContain('SHR-S-2380');
+    expect(text).toContain('25M EGP');
+    expect(text).toContain('SHR-V-19');
+    expect(text).toContain('admin/client-requests');
+  });
+
+  it('says so plainly when nothing matches, instead of sending an empty list', () => {
+    const text = buildClientRequestAlert(request, []);
+    expect(text).toContain('مفيش وحدات مطابقة');
+  });
+
+  it('escapes client input before it reaches Telegram HTML', () => {
+    const text = buildClientRequestAlert({ ...request, name: '<b>bold</b>' }, matches);
+    expect(text).toContain('&lt;b&gt;bold&lt;/b&gt;');
+    expect(text).not.toContain('<b>bold</b>');
+  });
+
+  it('strips the HTML for a plain-text channel', () => {
+    const plain = stripHtml(buildClientRequestAlert(request, matches));
+    expect(plain).not.toMatch(/<[^>]+>/);
+    expect(plain).toContain('SHR-S-2380');
+  });
+});
+
+describe('hard filters that gate the message', () => {
+  const filter = buildHardFilter({
+    mode: 'sale',
+    compounds: ['El Shorouk City'],
+    budgetMax: 25000000,
+  });
+
+  it('rejects the wrong deal type even when its score would be high', () => {
+    const rental = {
+      code: 'OSA540-D2',
+      compound: 'El Shorouk City',
+      mode: 'rent',
+      price: 95000,
+    };
+    expect(filter(rental)).toEqual({ ok: false, reason: 'mode:rent' });
+  });
+
+  it('rejects another compound', () => {
+    const eastown = { code: 'X', compound: 'Eastown', mode: 'sale', price: 20000000 };
+    expect(filter(eastown)).toEqual({ ok: false, reason: 'other_compound' });
+  });
+
+  it('rejects a unit above the budget ceiling', () => {
+    const dear = { code: 'Y', compound: 'El Shorouk City', mode: 'sale', price: 40000000 };
+    expect(filter(dear)).toEqual({ ok: false, reason: 'over_budget' });
+  });
+
+  it('rejects a unit with no price', () => {
+    const noPrice = { code: 'Z', compound: 'El Shorouk City', mode: 'sale', price: 0 };
+    expect(filter(noPrice)).toEqual({ ok: false, reason: 'no_price' });
+  });
+
+  it('accepts the unit that actually fits', () => {
+    const good = { code: 'SHR-S-2380', compound: '‎El Shorouk City', mode: 'sale', price: 25000000 };
+    expect(filter(good)).toEqual({ ok: true });
+  });
+});
+
+describe('clean photo gate', () => {
+  it('accepts a real hosted image', () => {
+    expect(
+      hasCleanPhoto({
+        images: ['https://static.shared.propertyfinder.eg/media/images/listing/abc/original.jpg'],
+      }),
+    ).toBe(true);
+  });
+
+  it('rejects a placeholder, a broken string and an empty gallery', () => {
+    expect(hasCleanPhoto({ image: 'https://cdn.example.com/placeholder.jpg' })).toBe(false);
+    expect(hasCleanPhoto({ images: 'not-a-url' })).toBe(false);
+    expect(hasCleanPhoto({})).toBe(false);
+  });
+});

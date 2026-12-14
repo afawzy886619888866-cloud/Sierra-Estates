@@ -584,6 +584,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
             </a>
           )}
 
+          {sync?.configured && (
           <button
             type="button"
             onClick={handleSyncToGoogle}
@@ -605,6 +606,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
             <RefreshCw style={{ width: 14, height: 14, animation: syncing ? 'spin 1s linear infinite' : 'none' }} />
             <span>{syncing ? (isAr ? 'جاري المزامنة…' : 'Syncing…') : isAr ? 'مزامنة مع الشيت' : 'Sync to Sheet'}</span>
           </button>
+          )}
 
           <button
             type="button"
@@ -659,8 +661,8 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
         </div>
       </div>
 
-      {/* Sheet writer status — the honest one, not a placeholder tile */}
-      {sync && (
+      {/* Sheet writer status — only when the optional export is switched on */}
+      {sync?.configured && (
         <div
           style={{
             display: 'flex',

@@ -125,7 +125,7 @@ describe('Client requests → Google Sheet writer', () => {
     );
   });
 
-  it('fails loudly when neither Sheets v4 nor the Apps Script bridge is configured', async () => {
+  it('reports the optional export as disabled when nothing is configured', async () => {
     const fetchSpy = jest.spyOn(globalThis, 'fetch');
     configuredMock.mockReturnValue(false);
 
@@ -133,11 +133,11 @@ describe('Client requests → Google Sheet writer', () => {
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(result.ok).toBe(false);
-    expect(result.provider).toBe('none');
-    expect(String(result.error)).toContain('sheets_not_configured');
-    expect(recordMock).toHaveBeenCalledWith(
-      expect.objectContaining({ lane: 'client_requests', ok: false })
-    );
+    // The sheet is an optional export that is off by default, so this is a
+    // deliberate "disabled", not a failure, and it writes no journal row.
+    expect(result.provider).toBe('disabled');
+    expect(String(result.error)).toContain('sheet_export_disabled');
+    expect(recordMock).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });
 

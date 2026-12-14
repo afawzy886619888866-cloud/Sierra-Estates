@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { insertRecord, listRecords } from '@sierra-estates/db';
 import { syncRequestToSheet } from '@/lib/services/RequestSheetSyncService';
 import { normalizeEgyptianPhone } from '@/lib/utils/phone';
+import { logger } from '@/lib/logger';
 
 export interface BuyerDemandInput {
   mode?: 'sale' | 'rent';
@@ -58,6 +59,19 @@ export interface BuyerDemandResult {
   requestCode?: string;
   matchedUnitCodes: string[];
   topMatches: BuyerDemandTopMatch[];
+  /** Per-channel delivery of the owner alert (telegram sent/skipped/failed). */
+  notification?: {
+    ok: boolean;
+    text: string;
+    channels: { channel: string; ok: boolean; status: string; target?: string; error?: string }[];
+  } | null;
+  /** Why units were dropped before ranking, so "0 matches" is explainable. */
+  matchFunnel?: {
+    candidates: number;
+    rejectedByHardFilter: number;
+    rejectedNoPhoto: number;
+    matched: number;
+  };
 }
 
 const EXCLUDED_STATUSES = new Set([
@@ -253,6 +267,107 @@ function computeCandidateScore(
   };
 }
 
+/** Photo URLs on a listing row, whatever shape the source used. */
+export function listingPhotoUrls(row: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  const push = (value: unknown) => {
+    if (typeof value === 'string' && value.trim()) out.push(value.trim());
+  };
+  push(row.image);
+  push(row.img);
+  push(row.photoUrl);
+  push(row.coverImage);
+  const many = row.images ?? row.photos ?? row.imageUrls;
+  if (Array.isArray(many)) {
+    for (const item of many) {
+      if (typeof item === 'string') push(item);
+      else if (item && typeof item === 'object') {
+        const record = item as Record<string, unknown>;
+        push(record.url ?? record.src ?? record.href);
+      }
+    }
+  } else if (typeof many === 'string') {
+    const text = many.trim();
+    if (text.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(text);
+        if (Array.isArray(parsed)) parsed.forEach((item) => push(item));
+      } catch {
+        /* not JSON, treat as a single url below */
+      }
+    } else if (text.includes(',')) {
+      text.split(',').forEach((item) => push(item));
+    } else {
+      push(text);
+    }
+  }
+  return out;
+}
+
+/**
+ * A clean photo means a real hosted image, not a placeholder and not a broken
+ * link. The catalog carries shared and dummy image URLs, which is exactly what
+ * the poster review flagged, so the check is explicit rather than "has images".
+ */
+export function hasCleanPhoto(row: Record<string, unknown>): boolean {
+  return listingPhotoUrls(row).some((url) => {
+    if (!/^https?:\/\//i.test(url)) return false;
+    if (url.length < 24) return false;
+    return !/(placeholder|no-?image|noimage|dummy|sample|default-image|lorem)/i.test(url);
+  });
+}
+
+/** Requested deal type, normalized the same way the scorer normalizes listings. */
+function requestedModeOf(input: BuyerDemandInput): 'sale' | 'rent' {
+  if (input.mode === 'rent') return 'rent';
+  if (input.mode === 'sale') return 'sale';
+  return input.dealType === 'rent' ? 'rent' : 'sale';
+}
+
+/** The compounds the client asked for, lowercased and trimmed. */
+function wantedCompounds(input: BuyerDemandInput): string[] {
+  return [
+    ...(input.compounds ?? []),
+    ...(input.customCompound ? [input.customCompound] : []),
+    ...(input.zone ? input.zone.split(',').map((part) => part.trim()) : []),
+  ]
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/**
+ * Hard gate: deal type, compound, budget and a real price. Returns the reason
+ * so a filtered unit can be explained instead of vanishing.
+ */
+export function buildHardFilter(input: BuyerDemandInput) {
+  const requestedMode = requestedModeOf(input);
+  const targets = wantedCompounds(input);
+  const budgetMax = typeof input.budgetMax === 'number' && input.budgetMax > 0 ? input.budgetMax : null;
+
+  return (row: Record<string, unknown>): { ok: boolean; reason?: string } => {
+    const listingMode = normalizeListingMode(row);
+    if (listingMode && listingMode !== requestedMode) {
+      return { ok: false, reason: `mode:${listingMode}` };
+    }
+
+    const price = extractNumeric(row.price ?? row.price_egp ?? row.asking_price);
+    if (price === null || price <= 0) return { ok: false, reason: 'no_price' };
+    if (budgetMax !== null && price > budgetMax * 1.15) return { ok: false, reason: 'over_budget' };
+
+    if (targets.length > 0) {
+      const compound = String(row.compound ?? row.compound_name ?? row.zone ?? row.location ?? '')
+        .replace(/[\u200e\u200f\u202a-\u202e]/g, '')
+        .trim()
+        .toLowerCase();
+      if (!compound) return { ok: false, reason: 'no_compound' };
+      const hit = targets.some((target) => compound.includes(target) || target.includes(compound));
+      if (!hit) return { ok: false, reason: 'other_compound' };
+    }
+
+    return { ok: true };
+  };
+}
+
 export async function processBuyerDemandRequest(input: BuyerDemandInput): Promise<BuyerDemandResult> {
   let candidateRows: Record<string, unknown>[] = [];
   try {
@@ -300,16 +415,35 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
   }
 
   const maxMatches = Math.min(8, Math.max(1, input.limit ?? 3));
-  const ranked = candidateRows
+
+  // HARD FILTERS BEFORE ANY RANKING.
+  // Scoring alone let a Buy request in El Shorouk come back with an Eastown
+  // rental: mode and compound were soft points, so a high tier score outranked
+  // them. A unit that is the wrong deal type, in the wrong compound, above the
+  // budget, or has no price is not a match at all, so it never reaches the
+  // ranking and never reaches the owner's notification.
+  const hardFilter = buildHardFilter(input);
+  const compliant = candidateRows.filter((row) => hardFilter(row).ok);
+  const rejectedForFilter = candidateRows.length - compliant.length;
+
+  const ranked = compliant
     .map((row) => computeCandidateScore(row, input))
     .filter((item): item is { score: number; match: BuyerDemandTopMatch } => item !== null)
     .sort((a, b) => b.score - a.score);
 
   const seenCodes = new Set<string>();
   const topMatches: BuyerDemandTopMatch[] = [];
+  let skippedNoPhoto = 0;
   for (const item of ranked) {
     if (seenCodes.has(item.match.unitCode)) continue;
     seenCodes.add(item.match.unitCode);
+    // A unit we cannot show a real photo of is not a pick we put in front of a
+    // buyer, so it stays out of the top list entirely.
+    const row = compliant.find((candidate) => extractUnitCode(candidate) === item.match.unitCode);
+    if (!row || !hasCleanPhoto(row)) {
+      skippedNoPhoto += 1;
+      continue;
+    }
     topMatches.push(item.match);
     if (topMatches.length >= maxMatches) break;
   }
@@ -472,29 +606,38 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
     // Non-blocking mirror sync failure must not block user confirmation
   }
 
-  // 5. Sales Advisor Telegram notification (HTML-escaped)
+  // 5. Owner alert: the client AND the units that genuinely fit, in one
+  //    message, so he can act without opening the admin. Telegram to his own
+  //    chat today; the WhatsApp lane is a switch that stays off until the
+  //    gateway answers. The result is returned, never swallowed, so a silent
+  //    failure is impossible.
+  let notification: import('@/lib/server/client-request-alert').AlertResult | null = null;
   try {
-    const { sendTelegramNotification, formatClientRequestMessage } = await import('@/lib/services/TelegramNotifier');
-    await sendTelegramNotification(
-      formatClientRequestMessage({
-        requestId: persistedRequestCode,
-        clientName: input.name.trim(),
+    const { sendClientRequestAlert } = await import('@/lib/server/client-request-alert');
+    notification = await sendClientRequestAlert(
+      {
+        requestCode: persistedRequestCode,
+        name: input.name.trim(),
         phone: normalizedPhone,
-        transactionType: txType,
-        propertyType: resolvedUnitType || null,
-        compoundZone: preferredZone || null,
-        budgetEgp: input.budgetMax ?? null,
+        mode: input.mode ?? (input.dealType === 'rent' ? 'rent' : 'sale'),
+        compound: preferredZone,
         bedrooms: input.bedrooms ?? null,
-        promoApplied: input.campaign
-          ? `${input.campaign}${input.discountPercent != null ? ` (${input.discountPercent}% off)` : ''}`
-          : null,
+        budget: resolvedBudget,
+        source: 'website_request',
         matchedUnitCodes,
-        notes: input.notes?.trim() || null,
-      }),
-      { role: 'sales_advisor' }
-    ).catch(() => {});
-  } catch {
-    // Non-blocking Telegram alert
+      },
+      topMatches.map((match) => ({
+        unitCode: match.unitCode,
+        compound: match.compound,
+        price: match.price,
+        priceFormatted: match.priceFormatted,
+        bedrooms: match.bedrooms,
+        areaSqm: match.areaSqm,
+        mode: match.mode,
+      })),
+    );
+  } catch (err) {
+    logger.warn('[buyer-demand] owner alert failed (non-fatal):', err);
   }
 
   return {
@@ -505,5 +648,12 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
     requestCode: persistedRequestCode,
     matchedUnitCodes,
     topMatches,
+    notification,
+    matchFunnel: {
+      candidates: candidateRows.length,
+      rejectedByHardFilter: rejectedForFilter,
+      rejectedNoPhoto: skippedNoPhoto,
+      matched: matchedUnitCodes.length,
+    },
   };
 }

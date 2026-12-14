@@ -36,7 +36,7 @@ export interface CareerSheetRow {
 export interface CareerSyncResult {
   ok: boolean;
   /** Which writer did the work: the Sheets v4 service account, the legacy Apps Script bridge, or none. */
-  provider: 'sheets_v4' | 'apps_script' | 'none';
+  provider: 'sheets_v4' | 'apps_script' | 'disabled';
   /** Sheet tab the row belongs to (also exposed as `sheet` for older callers). */
   tab: string;
   sheet?: string;
@@ -142,23 +142,26 @@ export async function syncCareerToSheet(
       ? await writeCareerViaAppsScript(url, fullRow, timeoutMs)
       : {
           ok: false,
-          provider: 'none',
+          provider: 'disabled',
           tab: 'Careers_Applicants',
           sheet: 'Careers_Applicants',
-          error:
-            'sheets_not_configured: set GOOGLE_SERVICE_ACCOUNT_KEY + GOOGLE_SHEET_ID (or SHEETS_WEBAPP_URL)',
+          // The sheet is an OPTIONAL export, off by default: a request that
+          // does not reach a sheet has not failed, it lives in the admin.
+          error: 'sheet_export_disabled',
         };
   }
 
-  await recordSheetSyncAttempt({
-    lane: 'careers_applicants',
-    ok: result.ok,
-    provider: result.provider,
-    requestId: fullRow.id,
-    rowNumber: result.row,
-    updated: result.updated,
-    error: result.error,
-  });
+  if (result.provider !== 'disabled') {
+    await recordSheetSyncAttempt({
+      lane: 'careers_applicants',
+      ok: result.ok,
+      provider: result.provider,
+      requestId: fullRow.id,
+      rowNumber: result.row,
+      updated: result.updated,
+      error: result.error,
+    });
+  }
 
   return result;
 }

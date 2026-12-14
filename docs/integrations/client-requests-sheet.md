@@ -1,8 +1,15 @@
-# Client requests → Google Sheet (the real wire)
+# Client requests → Google Sheet (OPTIONAL export, off by default)
 
-Every buyer request, viewing request and career application is written to one
-Google Sheet, so the owner can read the pipeline where he already works instead
-of opening the admin.
+> **Status (2026-12-14, owner decision): the sheet is not a primary surface.**
+> Requests live in the admin at `/admin/client-requests`. This export stays off
+> unless he asks for it: with no service account configured nothing is written,
+> nothing is journalled as a failure, and the admin hides the sheet strip and
+> the "Sync to Sheet" button entirely. Nothing in the UI suggests it is
+> required.
+
+When it is switched on, every buyer request, viewing request and career
+application is written to one Google Sheet, so the owner can read the pipeline
+where he already works instead of opening the admin.
 
 This document says what the code does, what it needs from a human, and how to
 tell whether it is working.
@@ -41,7 +48,7 @@ Matched_Unit_Codes | Assigned_Agent | Status | Source | Notes`
 `App_ID | Timestamp | Full_Name | Phone | Email | Role | Work_Mode |
 Experience_Yrs | Current_Brokerage | CV_Link | Scorecard_Rating | Stage | Notes`
 
-## What has to be provided once (a human, not the code)
+## What has to be provided once, ONLY if he asks for the export
 
 1. **A Google service account with the Sheets API enabled.**
    Google Cloud console → new project (or an existing one) → enable
