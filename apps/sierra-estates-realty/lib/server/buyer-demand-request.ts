@@ -5,6 +5,9 @@ import { normalizeEgyptianPhone } from '@/lib/utils/phone';
 import { COMPOUND_CATALOG } from '@/lib/site/compound-catalog';
 import { logger } from '@/lib/logger';
 
+/** Minimal shape of the db layer's where clause (op is an open union). */
+type WhereClauseLike = { column: string; op: 'ilike'; value: string };
+
 export interface BuyerDemandInput {
   mode?: 'sale' | 'rent';
   name: string;
@@ -504,6 +507,53 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
     }
     if (Array.isArray(listed)) {
       candidateRows = listed;
+    }
+
+    // Targeted compound queries: the window above is the newest 500 rows of a
+    // ~31,000-unit inventory, so a request for a compound whose stock is older
+    // than that window found nothing at all (560 candidates, 560 rejected for a
+    // real El Shorouk request). Ask the database for the requested area instead
+    // of hoping it is in the window. The compound column is unreliable, so the
+    // name, the registry zone and the title are all queried, and the merged
+    // rows go through the same hard filter as everything else.
+    const wanted = wantedCompounds(input).slice(0, 2);
+    if (wanted.length > 0 && candidateRows.length > 0) {
+      const seen = new Set(candidateRows.map((row) => extractUnitCode(row)).filter(Boolean));
+      for (const raw of wanted) {
+        const resolved = resolveCompoundTarget(raw);
+        const needles = new Set<string>();
+        const name = cleanCompoundText(raw);
+        if (name.length >= 3) needles.add(name);
+        if (resolved?.zone && resolved.zone.length >= 3) needles.add(resolved.zone);
+        for (const alias of resolved?.aliases ?? []) {
+          if (alias.length >= 4) needles.add(alias);
+        }
+
+        const queries: WhereClauseLike[] = [];
+        for (const needle of [...needles].slice(0, 3)) {
+          queries.push({ column: 'compound', op: 'ilike', value: `%${needle}%` });
+          queries.push({ column: 'title', op: 'ilike', value: `%${needle}%` });
+          queries.push({ column: 'city', op: 'ilike', value: `%${needle}%` });
+        }
+
+        for (const where of queries) {
+          try {
+            const rows = await listRecords<Record<string, unknown>>('listings', {
+              where: [where],
+              limit: 200,
+            });
+            if (!Array.isArray(rows)) continue;
+            for (const row of rows) {
+              const key = extractUnitCode(row);
+              if (!key || seen.has(key)) continue;
+              seen.add(key);
+              candidateRows.push(row);
+            }
+          } catch {
+            // A single probe failing must not cost the whole request.
+          }
+        }
+      }
     }
 
     // When the table is large (500 rows saturated), also pull freshly harvested
