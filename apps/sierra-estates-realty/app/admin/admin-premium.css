@@ -1,0 +1,280 @@
+/* ============================================================================
+   SIERRA ESTATES — PREMIUM ADMIN LAYER
+   One instrument voice over every admin surface, without touching the palette:
+   the deep-navy cockpit, neon-cyan telemetry and gold active states stay
+   exactly as designed. This layer refines type scale, hairlines, elevation,
+   focus states and table rhythm so the whole admin reads as one flagship
+   operations product. Imported by app/admin/layout.tsx (all admin routes).
+   ============================================================================ */
+
+/* ── 1. Diagnostic command center (dg-*) — sidebar ──────────────────────── */
+.dg-side {
+  background: linear-gradient(180deg, #081731 0%, #071428 46%, #050f21 100%);
+}
+
+.dg-brand {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid rgba(0, 210, 255, 0.1);
+}
+
+.dg-brand-name {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.dg-brand-sub {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.dg-nav {
+  padding: 14px 10px;
+  gap: 2px;
+}
+
+.dg-nav-label {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  opacity: 0.66;
+}
+
+.dg-nav-item {
+  position: relative;
+  border-radius: 10px;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dg-nav-item::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dg-nav-item.active::before {
+  background: var(--dg-gold, #f1c40f);
+  box-shadow: 0 0 10px rgba(241, 196, 15, 0.55);
+}
+
+.dg-nav-item.active {
+  background: linear-gradient(90deg, rgba(241, 196, 15, 0.12), rgba(241, 196, 15, 0.02) 70%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(241, 196, 15, 0.18);
+}
+
+.dg-side-foot {
+  border-top: 1px solid rgba(0, 210, 255, 0.1);
+}
+
+.dg-side-phone {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.04em;
+}
+
+/* ── 2. dg-* topbar ─────────────────────────────────────────────────────── */
+.dg-topbar {
+  backdrop-filter: blur(14px);
+  background: rgba(5, 16, 36, 0.72);
+  border-bottom: 1px solid rgba(0, 210, 255, 0.14);
+}
+
+.dg-page-title {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.dg-page-subtitle {
+  font-size: 11.5px;
+  opacity: 0.66;
+}
+
+.dg-status-pill {
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(46, 204, 113, 0.18);
+}
+
+.dg-lang-btn {
+  border-radius: 8px;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+/* ── 3. dg-* cards ──────────────────────────────────────────────────────── */
+.dg-card {
+  border-radius: 18px;
+  transition: border-color 0.28s ease, box-shadow 0.28s ease, transform 0.28s ease;
+}
+
+.dg-card:hover {
+  border-color: rgba(0, 210, 255, 0.3);
+  transform: translateY(-2px);
+}
+
+.dg-card-title {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.dg-kv-row {
+  transition: background 0.15s ease;
+}
+
+.dg-kv-row:hover {
+  background: rgba(0, 210, 255, 0.035);
+}
+
+.dg-kv-v {
+  font-variant-numeric: tabular-nums;
+}
+
+.dg-bar {
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.dg-bar i {
+  border-radius: 999px;
+}
+
+.dg-stat-v,
+.dg-os-logo + .dg-ok-badge {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 4. cc-* command-center primitives ──────────────────────────────────── */
+.cc-glass {
+  border-radius: 16px;
+}
+
+.cc-glass-raised {
+  border-radius: 18px;
+}
+
+.cc-glass-hover {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.cc-glass-hover:hover {
+  transform: translateY(-3px);
+}
+
+.cc-num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.cc-btn {
+  border-radius: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition: transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease,
+    border-color 0.18s ease, opacity 0.18s ease;
+}
+
+.cc-btn:not(:disabled):active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.cc-btn-gold {
+  box-shadow: 0 10px 24px -12px rgba(212, 175, 55, 0.55);
+}
+
+.cc-btn-gold:hover:not(:disabled) {
+  box-shadow: 0 14px 30px -12px rgba(212, 175, 55, 0.7);
+}
+
+.cc-input {
+  border-radius: 10px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cc-pill {
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.cc-stage-column {
+  border-radius: 14px;
+}
+
+.cc-skeleton {
+  border-radius: 10px;
+}
+
+/* ── 5. Legacy Intelligence OS portal (clay system) ──────────────────────── */
+.data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.data-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-card {
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.32s ease,
+    box-shadow 0.32s ease;
+}
+
+.kpi-val {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+/* ── 6. Admin-wide focus & motion safety ────────────────────────────────── */
+.dg-root a:focus-visible,
+.cc-btn:focus-visible,
+.cc-input:focus-visible,
+.data-table a:focus-visible,
+.dg-nav-item:focus-visible {
+  outline: 2px solid rgba(241, 196, 15, 0.75);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dg-card,
+  .dg-nav-item,
+  .cc-glass-hover,
+  .kpi-card,
+  .cc-btn {
+    transition: none !important;
+  }
+  .dg-card:hover,
+  .cc-glass-hover:hover,
+  .kpi-card:hover {
+    transform: none !important;
+  }
+}
+
+/* ── 7. Print: admin consoles print as clean reports ────────────────────── */
+@media print {
+  .dg-side,
+  .dg-langs,
+  .cc-scroll::-webkit-scrollbar {
+    display: none !important;
+  }
+  .dg-root {
+    grid-template-columns: 1fr;
+    background: #fff;
+    color: #0a1628;
+  }
+  .dg-card {
+    box-shadow: none;
+    border: 1px solid #d0d7e2;
+    break-inside: avoid;
+  }
+}

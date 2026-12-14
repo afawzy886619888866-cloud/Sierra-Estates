@@ -1,0 +1,949 @@
+/* ============================================================================
+   SIERRA ESTATES — PREMIUM DESIGN LAYER (client)
+   One editorial voice on top of the existing palette: ivory paper, deep navy
+   ink, copper light. Nothing here introduces a new colour — it re-sets type
+   scale, vertical rhythm, hairlines and elevation so every page reads as one
+   flagship brand. Loaded last in the (site) layout.
+   ============================================================================ */
+
+.se-site {
+  --premium-ink: #0f2747;
+  --premium-ink-soft: rgba(15, 39, 71, 0.62);
+  --premium-ink-faint: rgba(15, 39, 71, 0.42);
+  --premium-copper: #c68b59;
+  --premium-gold: #c8961a;
+  --premium-line: rgba(15, 39, 71, 0.1);
+  --premium-line-soft: rgba(15, 39, 71, 0.06);
+  --premium-paper: #fbfaf6;
+  --premium-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --premium-section-y: clamp(64px, 8vw, 112px);
+}
+
+/* ── 1. Editorial type system ──────────────────────────────────────────── */
+.se-site h1,
+.se-site h2,
+.se-site h3,
+.se-site h4 {
+  font-family: 'Playfair Display','Playfair Display Fallback',Georgia,serif !important;
+  letter-spacing: -0.015em !important;
+  text-wrap: balance;
+}
+
+.se-site .sec-head {
+  align-items: flex-end;
+  gap: 32px;
+  margin-bottom: clamp(28px, 4vw, 44px);
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--premium-line);
+}
+
+.se-site .sec-head h2 {
+  font-size: clamp(26px, 3.2vw, 40px) !important;
+  font-family: 'Playfair Display','Playfair Display Fallback',Georgia,serif !important;
+  font-weight: 600 !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.se-site .sec-head p {
+  margin-top: 10px;
+  max-width: 560px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--muted, #64748b);
+}
+
+.se-site .eyebrow,
+.se-site .au-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-family: 'JetBrains Mono',ui-monospace,monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--premium-copper);
+}
+
+.se-site .eyebrow::before {
+  content: '';
+  width: 26px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+.se-site .sec-link {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding-bottom: 4px;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  transition: opacity 0.25s var(--premium-ease), transform 0.25s var(--premium-ease);
+}
+
+.se-site .sec-link:hover {
+  opacity: 0.72;
+  transform: translateX(3px);
+}
+
+[dir='rtl'] .se-site .sec-link:hover {
+  transform: translateX(-3px);
+}
+
+/* ── 2. Section rhythm ─────────────────────────────────────────────────── */
+.se-site section.block {
+  padding: var(--premium-section-y) 0;
+}
+
+.se-site section.block.well {
+  background: var(--bg);
+}
+
+.se-site .ticker {
+  border-top: 1px solid var(--premium-line-soft);
+  border-bottom: 1px solid var(--premium-line-soft);
+}
+
+/* ── 3. Flagship navigation ────────────────────────────────────────────── */
+.se-site .nav {
+  background: rgba(6, 17, 34, 0.94);
+  border-bottom: 1px solid rgba(233, 193, 118, 0.12);
+}
+
+.se-site .nav .wrap {
+  height: 74px;
+  gap: 20px;
+}
+
+.se-site .nav .brand {
+  gap: 10px;
+}
+
+.se-site .nav .brand b {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.se-site .nav .brand small {
+  font-size: 8.5px;
+  letter-spacing: 0.2em;
+  color: rgba(226, 232, 240, 0.5);
+}
+
+.se-site .nav .menu {
+  gap: 2px;
+  margin-inline-start: 4px;
+}
+
+.se-site .nav .menu a {
+  padding: 8px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: rgba(255, 255, 255, 0.82);
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.se-site .nav .menu a:hover {
+  color: #e9c176;
+  background: rgba(233, 193, 118, 0.07);
+  border-color: rgba(233, 193, 118, 0.16);
+}
+
+.se-site .nav .menu a.active {
+  color: #e9c176;
+  background: rgba(233, 193, 118, 0.1);
+  border-color: rgba(233, 193, 118, 0.22);
+}
+
+.se-site .nav-right {
+  gap: 8px;
+}
+
+.se-site .nav-control-pill {
+  height: 34px;
+  padding: 0 11px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.se-site .nav-control-pill:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(233, 193, 118, 0.35);
+  color: #e9c176;
+}
+
+.se-site .add-listing-btn,
+.se-site .req-now-btn {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.se-site .add-listing-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.se-site .req-now-btn {
+  background: linear-gradient(135deg, #e9c176, #c8961a);
+  color: #0a1628;
+  box-shadow: 0 8px 20px -10px rgba(201, 150, 26, 0.9);
+}
+
+.se-site .req-now-btn:hover {
+  box-shadow: 0 10px 26px -10px rgba(201, 150, 26, 1);
+  transform: translateY(-1px);
+}
+
+.se-site .al-note {
+  display: none !important;
+}
+
+@media (max-width: 1340px) {
+  .se-site .nav .menu a {
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+  .se-site .nav-control-pill .pill-text {
+    display: none;
+  }
+  .se-site .nav-control-pill {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 1180px) {
+  .se-site .add-listing-btn .al-text {
+    display: none;
+  }
+  .se-site .add-listing-btn {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+/* ── 4. Hero refinement ────────────────────────────────────────────────── */
+.se-site .hx {
+  padding: clamp(72px, 9vw, 120px) 0 clamp(48px, 6vw, 80px);
+}
+
+.se-site .hx-wrap {
+  max-width: 1280px;
+  gap: clamp(32px, 5vw, 64px);
+}
+
+.se-site .hx .laser-badge {
+  padding: 6px 13px;
+  margin-bottom: 22px;
+  border-color: rgba(15, 39, 71, 0.12);
+  box-shadow: 0 12px 30px -24px rgba(8, 20, 38, 0.7);
+}
+
+.se-site .hx .laser-badge-text {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+}
+
+.se-site .hx-eyebrow {
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+  color: var(--premium-copper);
+}
+
+.se-site .hx-title {
+  font-size: clamp(2.4rem, 5vw, 4.35rem);
+  line-height: 1.02;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.se-site .hx-sub {
+  max-width: 32rem;
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--premium-ink-soft);
+}
+
+.se-site .hx-cta {
+  gap: 9px;
+  margin-top: 30px;
+}
+
+.se-site .hx-btn {
+  height: 46px;
+  padding: 0 22px;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  border-radius: 999px;
+}
+
+.se-site .hx-btn-copper {
+  box-shadow: 0 16px 34px -18px rgba(198, 139, 89, 0.95);
+}
+
+.se-site .hx-btn-line {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(6px);
+  border-color: rgba(15, 39, 71, 0.16);
+}
+
+.se-site .hx-trust {
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid var(--premium-line-soft);
+  gap: 8px 22px;
+}
+
+.se-site .hx-trust li {
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: var(--premium-ink-faint);
+}
+
+.se-site .hx-media,
+.se-site .hx-media-clip,
+.se-site .hx-media .hx-img {
+  border-radius: 26px;
+}
+
+.se-site .hx-media {
+  box-shadow: 0 60px 120px -70px rgba(8, 20, 38, 0.8);
+}
+
+/* ── 5. Search card ────────────────────────────────────────────────────── */
+.se-site .wrap.searchbar {
+  margin-top: -34px;
+  padding-bottom: 8px;
+}
+
+.se-site .search-card {
+  border-radius: 20px !important;
+  box-shadow: 0 30px 60px -34px rgba(8, 20, 38, 0.35) !important;
+}
+
+.se-site .search-card-inner {
+  border-radius: 15px !important;
+}
+
+.se-site .search-tabs button {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.se-site .search-fields .field label,
+.se-site .search-fields label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted, #64748b);
+}
+
+.se-site .search-fields input,
+.se-site .search-fields select {
+  border-radius: 10px !important;
+  height: 46px;
+  font-size: 14px;
+}
+
+.se-site .search-fields .btn {
+  height: 46px;
+  border-radius: 10px !important;
+}
+
+/* ── 6. Property cards ─────────────────────────────────────────────────── */
+.se-site .grid-props {
+  gap: 22px;
+}
+
+.se-site .pcard {
+  border-radius: 18px !important;
+  border: 1px solid var(--premium-line) !important;
+  background: var(--surface, #fff) !important;
+  box-shadow: 0 1px 2px rgba(8, 20, 38, 0.04), 0 18px 40px -30px rgba(8, 20, 38, 0.35) !important;
+  transition: transform 0.45s var(--premium-ease), box-shadow 0.45s var(--premium-ease),
+    border-color 0.45s var(--premium-ease) !important;
+}
+
+.se-site .pcard:hover {
+  transform: translateY(-6px) !important;
+  border-color: rgba(200, 150, 26, 0.32) !important;
+  box-shadow: 0 2px 4px rgba(8, 20, 38, 0.04), 0 34px 60px -34px rgba(8, 20, 38, 0.45) !important;
+}
+
+.se-site .pcard .photo {
+  aspect-ratio: 4 / 3;
+}
+
+.se-site .pcard .photo img {
+  transition: transform 0.8s var(--premium-ease);
+}
+
+.se-site .pcard:hover .photo img {
+  transform: scale(1.045) !important;
+}
+
+.se-site .pcard .price-float {
+  border-radius: 10px !important;
+  font-family: 'JetBrains Mono',ui-monospace,monospace;
+  letter-spacing: 0.02em;
+}
+
+.se-site .pcard .ai-score {
+  border-radius: 8px !important;
+  font-family: 'JetBrains Mono',ui-monospace,monospace;
+}
+
+.se-site .pcard h3 {
+  font-family: 'Inter','IBM Plex Sans Arabic','Cairo',system-ui,sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* ── 7. Compound tiles ─────────────────────────────────────────────────── */
+.se-site .grid-comp {
+  gap: 18px;
+}
+
+.se-site .comp {
+  border-radius: 18px !important;
+  overflow: hidden;
+}
+
+.se-site .comp::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+
+.se-site .comp:hover img {
+  transform: scale(1.06);
+}
+
+.se-site .comp h4 {
+  font-family: 'Playfair Display','Playfair Display Fallback',Georgia,serif !important;
+  font-size: 19px !important;
+  letter-spacing: 0.01em !important;
+}
+
+/* ── 8. Why Sierra / net banner ────────────────────────────────────────── */
+.se-site .net-banner {
+  border-radius: 20px !important;
+  border: 1px solid rgba(200, 150, 26, 0.22) !important;
+  box-shadow: 0 30px 60px -44px rgba(8, 20, 38, 0.8) !important;
+}
+
+.se-site .grid-feat {
+  gap: 14px;
+}
+
+.se-site .feat {
+  border: 1px solid var(--premium-line) !important;
+  border-radius: 16px !important;
+  background: var(--surface, #fff) !important;
+  transition: transform 0.4s var(--premium-ease), border-color 0.4s var(--premium-ease),
+    box-shadow 0.4s var(--premium-ease) !important;
+}
+
+.se-site .feat:hover {
+  transform: translateY(-4px);
+  border-color: rgba(200, 150, 26, 0.3) !important;
+  box-shadow: 0 22px 44px -30px rgba(8, 20, 38, 0.4) !important;
+}
+
+.se-site .feat .ic {
+  border-radius: 12px !important;
+}
+
+.se-site .feat h4 {
+  font-family: 'Inter','IBM Plex Sans Arabic','Cairo',system-ui,sans-serif !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+}
+
+.se-site .feat p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted, #64748b);
+}
+
+/* ── 9. Stats band ─────────────────────────────────────────────────────── */
+.se-site .stats {
+  border-top: 1px solid var(--premium-line-soft);
+  border-bottom: 1px solid var(--premium-line-soft);
+}
+
+.se-site .stats .wrap {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+
+.se-site .stat {
+  padding: 34px 26px;
+  border-inline-start: 1px solid var(--premium-line-soft);
+}
+
+.se-site .stat:first-child {
+  border-inline-start: 0;
+}
+
+.se-site .stat b {
+  font-family: 'Playfair Display','Playfair Display Fallback',Georgia,serif !important;
+  font-size: clamp(30px, 3.4vw, 44px) !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.se-site .stat span {
+  margin-top: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted, #64748b);
+}
+
+/* ── 10. Testimonials ──────────────────────────────────────────────────── */
+.se-site .grid-testi {
+  gap: 18px;
+}
+
+.se-site .tcard {
+  position: relative;
+  border-radius: 18px !important;
+  border: 1px solid var(--premium-line) !important;
+  background: var(--surface, #fff) !important;
+  padding: 30px 28px !important;
+  box-shadow: 0 18px 40px -34px rgba(8, 20, 38, 0.4) !important;
+}
+
+.se-site .tcard p {
+  font-family: 'Playfair Display','Playfair Display Fallback',Georgia,serif !important;
+  font-size: 17px !important;
+  line-height: 1.6 !important;
+  color: var(--ink, #0d2136);
+}
+
+.se-site .tcard .stars {
+  color: var(--premium-copper) !important;
+}
+
+.se-site .tcard .av {
+  border-radius: 50% !important;
+  font-family: 'JetBrains Mono',ui-monospace,monospace;
+  background: rgba(200, 150, 26, 0.12) !important;
+  color: var(--premium-gold) !important;
+}
+
+/* ── 11. AI hub ────────────────────────────────────────────────────────── */
+.se-site .ai-hub {
+  border-top: 1px solid var(--premium-line-soft);
+}
+
+.se-site .ai-card {
+  border-radius: 16px !important;
+  border: 1px solid rgba(233, 193, 118, 0.14) !important;
+  background: rgba(255, 255, 255, 0.025) !important;
+  transition: transform 0.4s var(--premium-ease), border-color 0.4s var(--premium-ease),
+    background 0.4s var(--premium-ease) !important;
+}
+
+.se-site .ai-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(233, 193, 118, 0.36) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.se-site .ai-card h4 {
+  font-family: 'Inter','IBM Plex Sans Arabic','Cairo',system-ui,sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+}
+
+/* ── 12. CTA banner ────────────────────────────────────────────────────── */
+.se-site .cta {
+  border-radius: 22px !important;
+  padding: clamp(36px, 5vw, 56px) !important;
+}
+
+.se-site .cta h2 {
+  font-size: clamp(26px, 3.4vw, 42px);
+}
+
+/* ── 13. Footer ────────────────────────────────────────────────────────── */
+.se-site footer {
+  border-top: 1px solid rgba(233, 193, 118, 0.16);
+  padding-top: clamp(48px, 6vw, 72px);
+}
+
+.se-site .foot-grid {
+  gap: 40px 32px;
+  padding-bottom: 44px;
+}
+
+.se-site footer .fcol h5 {
+  font-family: 'JetBrains Mono',ui-monospace,monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(233, 193, 118, 0.85);
+  margin-bottom: 16px;
+}
+
+.se-site footer .fcol a {
+  font-size: 13px;
+  padding: 5px 0;
+  color: rgba(255, 255, 255, 0.58);
+  transition: color 0.2s, transform 0.25s var(--premium-ease);
+}
+
+.se-site footer .fcol a:hover {
+  color: #e9c176;
+  transform: translateX(2px);
+}
+
+[dir='rtl'] .se-site footer .fcol a:hover {
+  transform: translateX(-2px);
+}
+
+.se-site footer .news {
+  border-radius: 10px !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.se-site footer .news button {
+  background: linear-gradient(135deg, #e9c176, #c8961a) !important;
+  color: #0a1628 !important;
+}
+
+/* ── 14. Forms ─────────────────────────────────────────────────────────── */
+.se-site input[type='text'],
+.se-site input[type='tel'],
+.se-site input[type='email'],
+.se-site input[type='number'],
+.se-site select,
+.se-site textarea {
+  border-radius: 10px !important;
+  border: 1px solid var(--premium-line) !important;
+  background: var(--surface-2, #fafafa) !important;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s !important;
+}
+
+.se-site input:focus,
+.se-site select:focus,
+.se-site textarea:focus {
+  outline: none !important;
+  border-color: rgba(200, 150, 26, 0.55) !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 4px rgba(200, 150, 26, 0.1) !important;
+}
+
+/* ── 15. Inner-page headers (properties catalog) ──────────────────────── */
+.se-site .au-main {
+  max-width: 1320px;
+  padding: clamp(72px, 8vw, 108px) clamp(20px, 4vw, 48px) clamp(64px, 7vw, 96px);
+}
+
+.se-site .au-heading {
+  align-items: flex-end;
+  gap: 32px;
+  margin-bottom: clamp(28px, 4vw, 44px);
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--premium-line);
+}
+
+.se-site .au-eyebrow {
+  margin-bottom: 0;
+}
+
+.se-site .au-heading h1 {
+  font-family: 'Playfair Display','Playfair Display Fallback',Georgia,serif !important;
+  font-size: clamp(32px, 4.4vw, 58px) !important;
+  font-weight: 500 !important;
+  line-height: 1.04 !important;
+  letter-spacing: -0.025em !important;
+  max-width: 820px;
+  margin: 14px 0 0;
+}
+
+.se-site .au-heading p:not(.au-eyebrow) {
+  max-width: 620px;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--muted, #64748b);
+  margin-top: 16px;
+}
+
+.se-site .au-map-link {
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-color: var(--premium-line);
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+
+.se-site .au-map-link:hover {
+  background: var(--navy, #0a1628);
+  border-color: var(--navy, #0a1628);
+  color: #fff;
+}
+
+.se-site .au-search {
+  padding: 22px;
+  border-radius: 18px;
+  border: 1px solid var(--premium-line);
+  background: var(--surface, #fff);
+  box-shadow: 0 18px 40px -34px rgba(8, 20, 38, 0.35);
+  margin-bottom: 34px;
+}
+
+.se-site .au-search label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted, #64748b);
+}
+
+.se-site .au-search input:not([type='checkbox']),
+.se-site .au-search select {
+  border-radius: 10px;
+  height: 46px;
+  font-size: 14px;
+}
+
+.se-site .au-grid {
+  gap: 22px;
+}
+
+.se-site .au-card {
+  border-radius: 18px;
+  border: 1px solid var(--premium-line);
+  background: var(--surface, #fff);
+  transition: transform 0.45s var(--premium-ease), box-shadow 0.45s var(--premium-ease),
+    border-color 0.45s var(--premium-ease);
+}
+
+.se-site .au-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(200, 150, 26, 0.32);
+  box-shadow: 0 30px 56px -36px rgba(8, 20, 38, 0.45);
+}
+
+.se-site .au-photo {
+  aspect-ratio: 4 / 3;
+}
+
+.se-site .au-card h3 {
+  font-family: 'Playfair Display','Playfair Display Fallback',Georgia,serif !important;
+  font-size: 20px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.se-site .au-price {
+  font-family: 'JetBrains Mono',ui-monospace,monospace;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.se-site .au-deal,
+.se-site .au-photo-source,
+.se-site .au-photo-controls {
+  border-radius: 7px;
+}
+
+.se-site .au-more {
+  border-radius: 999px;
+  padding: 15px 30px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ── 16. Inner-page hero (shared .page-hero convention) ────────────────────
+   Four pages (request, property, virtual-tour, AI tools) already render the
+   navy .page-hero band. This restyles that one convention — Playfair display
+   headline, mono eyebrow crumbs, generous rhythm — so every inner page opens
+   with the same flagship voice. */
+.se-site .page-hero {
+  padding: clamp(56px, 7vw, 96px) 0 clamp(44px, 5vw, 68px);
+  border-bottom: 1px solid rgba(233, 193, 118, 0.14);
+}
+
+.se-site .page-hero h1 {
+  margin: 18px 0 0;
+  font-family: 'Playfair Display','Playfair Display Fallback',Georgia,serif;
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  max-width: 22ch;
+}
+
+.se-site .page-hero p.sub {
+  margin: 16px 0 0;
+  max-width: 58ch;
+  font-size: 15.5px;
+  line-height: 1.72;
+}
+
+.se-site .page-hero .crumbs {
+  font-family: 'JetBrains Mono',ui-monospace,monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.se-site .page-hero .crumbs .sep {
+  opacity: 0.45;
+  padding-inline: 8px;
+}
+
+/* ── 17. Mobile ────────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .se-site .stats .wrap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .se-site .stat:nth-child(3) {
+    border-inline-start: 0;
+  }
+  .se-site .stat {
+    border-top: 1px solid var(--premium-line-soft);
+  }
+  .se-site .stat:nth-child(-n + 2) {
+    border-top: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .se-site .sec-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .se-site .au-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .se-site .stats .wrap {
+    grid-template-columns: 1fr 1fr;
+  }
+  .se-site .stat {
+    padding: 24px 18px;
+  }
+  .se-site .tcard {
+    padding: 24px 22px !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .se-site .hx-title {
+    font-size: 2.15rem;
+  }
+  .se-site .hx-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .se-site .au-heading h1 {
+    font-size: 34px;
+  }
+}
+
+/* ── 18. Motion safety ─────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .se-site .pcard,
+  .se-site .pcard .photo img,
+  .se-site .feat,
+  .se-site .ai-card,
+  .se-site .au-card,
+  .se-site .comp img {
+    transition: none !important;
+  }
+  .se-site .pcard:hover,
+  .se-site .feat:hover,
+  .se-site .ai-card:hover,
+  .se-site .au-card:hover {
+    transform: none !important;
+  }
+}
+
+/* ── 19. Compound tile fallback ──────────────────────────────────────────
+   Remote listing photos are not guaranteed. The tile keeps a navy field and
+   a hairline grid underneath, so a missing photograph still reads as a
+   designed card rather than a grey box. */
+.se-site .comp {
+  position: relative;
+  background:
+    linear-gradient(160deg, #12304d 0%, #0a1a2c 62%, #071322 100%) !important;
+  isolation: isolate;
+}
+
+.se-site .comp::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(233, 193, 118, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(233, 193, 118, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 70% 20%, #000, transparent 78%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.se-site .comp img {
+  position: relative;
+  z-index: 1;
+  opacity: 0.92;
+}
+
+.se-site .comp .co-scrim {
+  z-index: 2;
+}
+
+.se-site .comp .co-body,
+.se-site .comp .co-count {
+  z-index: 3;
+}
+
+.se-site .comp h4 {
+  color: #fff !important;
+}

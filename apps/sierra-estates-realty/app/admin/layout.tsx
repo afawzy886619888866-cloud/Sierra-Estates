@@ -3,6 +3,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { isAdminPortalRole } from '@/lib/types';
+import './admin-premium.css';
 
 /**
  * Admin Layout — Server-Gated (Defense-in-Depth)
