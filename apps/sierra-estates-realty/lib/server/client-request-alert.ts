@@ -31,6 +31,8 @@ export interface AlertMatch {
   mode: string;
   /** Set when this unit came from a relaxed pass; shown so it never reads exact. */
   relaxation?: string;
+  /** The listing states no bedroom count. */
+  bedroomsUnconfirmed?: boolean;
 }
 
 export interface AlertRequest {
@@ -124,6 +126,7 @@ export function buildClientRequestAlert(
         match.compound ? esc(match.compound) : '',
         typeof match.areaSqm === 'number' && match.areaSqm > 0 ? `${match.areaSqm} م²` : '',
         typeof match.bedrooms === 'number' && match.bedrooms > 0 ? `${match.bedrooms} غرف` : '',
+        match.bedroomsUnconfirmed ? 'غرف غير مؤكدة' : '',
         match.relaxation ? `↔ ${esc(match.relaxation)}` : '',
       ].filter(Boolean);
       lines.push(`${index + 1}. ${bits.join(' · ')}`);

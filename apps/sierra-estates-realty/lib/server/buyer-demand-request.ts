@@ -36,6 +36,8 @@ export interface BuyerDemandTopMatch {
   unitCode: string;
   /** Present only when this unit came from a relaxed pass, naming the stage. */
   relaxation?: string;
+  /** The listing states no bedroom count, so the fit cannot be confirmed. */
+  bedroomsUnconfirmed?: boolean;
   code: string;
   id: string;
   title: string;
@@ -77,6 +79,7 @@ export interface BuyerDemandResult {
     relaxations?: string[];
     exact?: boolean;
     matcherVersion?: string;
+    unconfirmedBedrooms?: number;
     matchStage?: 'strict' | 'relaxed' | 'none';
     candidates: number;
     rejectedByHardFilter: number;
@@ -143,7 +146,7 @@ function formatMatchPrice(price: number | null, mode: 'sale' | 'rent'): { egpM: 
   return { egpM, priceFormatted: formattedM };
 }
 
-function computeCandidateScore(
+export function computeCandidateScore(
   row: Record<string, unknown>,
   input: BuyerDemandInput
 ): { score: number; match: BuyerDemandTopMatch } | null {
@@ -220,9 +223,16 @@ function computeCandidateScore(
   }
 
   const bedrooms = extractNumeric(row.bedrooms ?? row.beds);
+  const asksForBedrooms = typeof input.bedrooms === 'number' && input.bedrooms > 0;
+  // A unit that never states its bedroom count is not evidence that it fits, so
+  // it is labelled rather than excluded - and it can never make a request read
+  // as an exact match.
+  const bedroomsUnconfirmed = asksForBedrooms && (bedrooms === null || bedrooms <= 0);
   if (bedrooms !== null && typeof input.bedrooms === 'number' && bedrooms >= input.bedrooms) {
     score += 30;
     reasons.push('Bedrooms match');
+  } else if (bedroomsUnconfirmed) {
+    reasons.push('Bedrooms unconfirmed');
   }
 
   const furnishingRaw = String(
@@ -263,6 +273,7 @@ function computeCandidateScore(
       mode: effectiveMode,
       price,
       bedrooms,
+      ...(bedroomsUnconfirmed ? { bedroomsUnconfirmed: true } : {}),
       areaSqm,
       beds: bedrooms ?? 0,
       area: areaSqm ?? 0,
@@ -1012,6 +1023,7 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
         areaSqm: match.areaSqm,
         mode: match.mode,
         relaxation: match.relaxation,
+        bedroomsUnconfirmed: match.bedroomsUnconfirmed,
       })),
     );
   } catch (err) {
@@ -1033,6 +1045,7 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
       rejectedByReason,
       relaxations: appliedRelaxations,
       matcherVersion: MATCHER_VERSION,
+      unconfirmedBedrooms: topMatches.filter((match) => match.bedroomsUnconfirmed).length,
       matchStage:
         topMatches.length === 0
           ? 'none' // strict and every relaxation stage returned nothing
@@ -1041,7 +1054,10 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
             : 'strict',
       // "exact" means: these units came from the strict pass. A request that
       // matched nothing at any stage is not an exact match of anything.
-      exact: appliedRelaxations.length === 0 && topMatches.length > 0,
+      exact:
+        appliedRelaxations.length === 0 &&
+        topMatches.length > 0 &&
+        !topMatches.some((match) => match.bedroomsUnconfirmed),
       rejectedNoPhoto: skippedNoPhoto,
       matched: matchedUnitCodes.length,
     },

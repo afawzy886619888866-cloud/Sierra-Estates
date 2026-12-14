@@ -263,3 +263,15 @@ describe('a row that does not state its mode', () => {
     expect(filter({ price: 9_000_000 }).ok).toBe(true);
   });
 });
+
+describe('units that do not state their bedrooms', () => {
+  it('are labelled, not excluded, and can never make a request exact', async () => {
+    const { computeCandidateScore } = await import('@/lib/server/buyer-demand-request');
+    const scored = computeCandidateScore(
+      { unitCode: 'HB-S-2063', price: 8_500_000, mode: 'sale', compound: 'Hyde Park', images: ['https://cdn.example.com/a-real-photo-123456.jpg'] },
+      { name: 'x', phone: '1', mode: 'sale', bedrooms: 5, budgetMax: 30_000_000 },
+    );
+    expect(scored?.match.bedroomsUnconfirmed).toBe(true);
+    expect(scored?.match.reasons).toContain('Bedrooms unconfirmed');
+  });
+});
