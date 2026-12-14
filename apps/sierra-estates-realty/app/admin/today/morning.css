@@ -1,0 +1,51 @@
+/* ────────────────────────────────────────────────────────────────────────────
+   MORNING SCREEN — mobile refinements only (/admin/today)
+
+   Nothing here sets a colour, a font family or a token: the screen keeps the
+   console's palette exactly. These rules only stop the cockpit shell from
+   clipping on a phone — the sidebar strip used to cut section names mid-word
+   and the cards cut their own captions at 390px.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 860px) {
+  .morning-root .dg-main {
+    gap: 14px;
+    padding: 14px 12px 20px;
+  }
+
+  .morning-root .dg-page-title {
+    font-size: 1.55rem;
+  }
+
+  .morning-root .dg-topbar {
+    gap: 10px;
+  }
+}
+
+/* Below a phone width the section strip wraps instead of scrolling sideways,
+   so no section name is ever cut in half. */
+@media (max-width: 560px) {
+  .morning-root .dg-nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 2px;
+    padding: 0 8px 8px;
+  }
+
+  .morning-root .dg-nav-item {
+    flex: 0 1 auto;
+    padding: 6px 8px;
+    font-size: 0.72rem;
+    min-height: 34px;
+    gap: 5px;
+  }
+
+  .morning-root .dg-nav-item svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .morning-root .dg-brand-name {
+    font-size: 12px;
+  }
+}

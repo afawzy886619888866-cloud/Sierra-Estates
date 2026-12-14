@@ -59,6 +59,9 @@ interface Client {
   status: string | null;
   createdAt: string | null;
   looking: string;
+  transactionType: string | null;
+  propertyType: string | null;
+  compoundZone: string | null;
   budgetEgp: number | null;
   areaSqm: number | null;
   bedrooms: number | null;
@@ -129,11 +132,72 @@ const ROLE_LABEL: Record<string, string> = {
   viewer: 'مشاهدة فقط',
 };
 
-const egp = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+// Every number on this screen is Arabic-Indic, like the rest of the Arabic
+// copy: an agent should not have to switch numeral systems mid-sentence.
+const egp = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 });
+
+const PROPERTY_TYPE_AR: Record<string, string> = {
+  apartment: 'شقة',
+  villa: 'فيلا',
+  townhouse: 'تاون هاوس',
+  twinhouse: 'توين هاوس',
+  duplex: 'دوبلكس',
+  penthouse: 'بنتهاوس',
+  studio: 'استوديو',
+  chalet: 'شاليه',
+  office: 'مكتب',
+  retail: 'محل',
+  commercial: 'تجاري',
+  land: 'أرض',
+};
+
+const DEAL_TYPE_AR: Record<string, string> = {
+  rent: 'إيجار',
+  sale: 'بيع',
+  resale: 'إعادة بيع',
+  primary: 'أولية',
+};
+
+const UNIT_STATUS_AR: Record<string, string> = {
+  available: 'متاح',
+  active: 'متاح',
+  reserved: 'محجوز',
+  sold: 'مبيع',
+  rented: 'مؤجر',
+  pending: 'قيد المراجعة',
+  'pending review': 'قيد المراجعة',
+  archived: 'مؤرشف',
+  draft: 'مسودة',
+  'off-market': 'خارج السوق',
+};
+
+const COMPOUND_AR: Record<string, string> = {
+  'new cairo (general)': 'القاهرة الجديدة (عام)',
+  'new cairo': 'القاهرة الجديدة',
+  '5th settlement': 'التجمع الخامس',
+  'fifth settlement': 'التجمع الخامس',
+  katameya: 'القطامية',
+  mokattam: 'المقطم',
+  rehab: 'الرحاب',
+  madinaty: 'مدينتي',
+  'el shorouk': 'الشروق',
+  'mostakbal city': 'مدينة المستقبل',
+  'new capital': 'العاصمة الإدارية',
+  'north coast': 'الساحل الشمالي',
+  '6th of october': '٦ أكتوبر',
+  'al masrawya': 'المصراوية',
+};
+
+/** Arabic label for a stored value; anything unmapped stays as the data has it. */
+function ar(value: string | null | undefined, map: Record<string, string>): string {
+  if (!value) return '';
+  return map[value.trim().toLowerCase()] ?? value;
+}
 
 function money(value: number | null, currency?: string | null): string {
-  if (value == null || !Number.isFinite(value) || value <= 0) return '—';
-  return `${egp.format(value)} ${currency || 'EGP'}`;
+  if (value == null || !Number.isFinite(value) || value <= 0) return 'السعر مش مسجل';
+  const unit = (currency || 'EGP').toUpperCase() === 'EGP' ? 'ج.م' : (currency || '');
+  return `${egp.format(value)} ${unit}`;
 }
 
 function firstWord(value: string | null | undefined): string {
@@ -205,12 +269,26 @@ export default function MorningScreen() {
     return { clients: data?.clientTotal ?? clients.length, units, withUnits, fresh };
   }, [data]);
 
+  // One entry per person: the directory can hold two rows with the same display
+  // name (an old address and a new one), and listing both reads as a duplicate.
+  const people = useMemo(() => {
+    const seen = new Set<string>();
+    const out: Employee[] = [];
+    for (const member of data?.employees ?? []) {
+      const key = (member.name ?? member.email ?? member.id).trim().toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(member);
+    }
+    return out;
+  }, [data]);
+
   const targetName = data?.target?.name ?? '—';
   const viewingUnassigned = data?.target?.id === 'unassigned';
   const isSelf = !!data && !viewingUnassigned && data.target.id === data.viewer.id;
 
   return (
-    <div className="dg-root" dir="rtl">
+    <div className="dg-root morning-root" dir="rtl">
       <aside className="dg-side">
         <div className="dg-brand">
           <div className="dg-brand-ring">
@@ -253,7 +331,7 @@ export default function MorningScreen() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {data?.viewer?.role ? (
-              <span className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[0.7rem] text-[#f5f3ec]/70">
+              <span className="max-w-full break-words rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[0.7rem] leading-snug text-[#f5f3ec]/70">
                 {data.viewer.name ?? data.viewer.email} · {ROLE_LABEL[data.viewer.role] ?? data.viewer.role}
               </span>
             ) : null}
@@ -290,7 +368,7 @@ export default function MorningScreen() {
           <>
             {data.viewer.canViewTeam ? (
               <section className="dg-card">
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-col gap-2">
                   <label
                     htmlFor="employee-switch"
                     className="text-[0.72rem] uppercase tracking-[0.16em] text-gold-500/80"
@@ -299,36 +377,40 @@ export default function MorningScreen() {
                   </label>
                   <select
                     id="employee-switch"
-                    className="cc-input min-w-[240px] flex-1"
+                    className="cc-input w-full"
                     value={employee}
                     onChange={(event) => chooseEmployee(event.target.value)}
                   >
-                    <option value="">أنا — {data.viewer.name ?? data.viewer.email}</option>
-                    {data.employees
+                    <option value="">أنا ({data.viewer.name ?? data.viewer.email})</option>
+                    {people
                       .filter((member) => member.id !== data.viewer.id)
                       .map((member) => (
                         <option key={member.id} value={member.id}>
                           {member.name ?? member.email} · {ROLE_LABEL[member.role ?? ''] ?? member.role} ·{' '}
-                          {member.clientCount} عميل
+                          {egp.format(member.clientCount)} عميل
                         </option>
                       ))}
-                    <option value="unassigned">غير مسند — {data.totals.unassigned} طلب</option>
+                    <option value="unassigned">غير مسند · {egp.format(data.totals.unassigned)} طلب</option>
                   </select>
                 </div>
                 {viewingUnassigned ? (
-                  <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/[0.07] px-4 py-2.5 text-xs text-amber-200">
-                    دي طلبات لسه محدش مسندها في <span className="font-mono">client_requests.assigned_agent</span>. مش
-                    ملك حد، وعرضها هنا عشان تشوف حجم الشغل اللي محتاج إسناد.
+                  <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/[0.07] px-4 py-2.5 text-xs leading-relaxed text-amber-200">
+                    دي طلبات لسه محدش خدها. مش ملك حد، وعرضها هنا عشان تشوف حجم الشغل اللي محتاج إسناد من صفحة طلبات
+                    العملاء.
                   </p>
                 ) : null}
               </section>
             ) : null}
 
             <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              <Kpi label="عملاء على شاشتك" value={kpis.clients} sub={viewingUnassigned ? 'غير مسندين' : targetName} />
-              <Kpi label="وحدات مطابقة" value={kpis.units} sub="من نتيجة المطابقة المحفوظة" />
-              <Kpi label="عملاء بوحدات" value={kpis.withUnits} sub={`من ${kpis.clients}`} />
-              <Kpi label="طلبات جديدة" value={kpis.fresh} sub="حالة New" />
+              <Kpi
+                label="عملاء على الشاشة"
+                value={kpis.clients}
+                sub={viewingUnassigned ? 'بدون مالك' : isSelf ? 'مسندين ليك' : 'مسندين للموظف'}
+              />
+              <Kpi label="وحدات مطابقة" value={kpis.units} sub="من المطابقة المحفوظة" />
+              <Kpi label="عملاء بوحدات" value={kpis.withUnits} sub={`من ${egp.format(kpis.clients)}`} />
+              <Kpi label="طلبات جديدة" value={kpis.fresh} sub="لسه ما اتواصلناش" />
             </section>
 
             {data.clients.length === 0 ? (
@@ -349,15 +431,10 @@ export default function MorningScreen() {
               </section>
             )}
 
-            <footer className="pb-4 text-[0.68rem] leading-relaxed text-[#f5f3ec]/35">
-              الأرقام من <span className="font-mono">client_requests</span> و
-              <span className="font-mono">listings</span> مباشرة: {data.totals.requests} طلب في النظام،{' '}
-              {data.totals.assigned} مسند لموظف، {data.totals.unassigned} بدون إسناد
-              {data.totals.unknownOwner > 0
-                ? `، ${data.totals.unknownOwner} بإسم مش موجود في قائمة الموظفين`
-                : ''}
-              . الوحدة المطابقة بتيجي من نتيجة المطابقة المحفوظة على الطلب — الشاشة مش بتعمل مطابقة جديدة.
-            </footer>
+            <p className="pb-4 text-[0.68rem] text-[#f5f3ec]/35">
+              الأرقام محدّثة دلوقتي
+              {nowLabel ? ` · ${nowLabel}` : ''}
+            </p>
           </>
         ) : null}
       </main>
@@ -370,26 +447,33 @@ function Kpi({ label, value, sub }: { label: string; value: number; sub?: string
     <div className="dg-card">
       <div className="text-[0.66rem] uppercase tracking-[0.14em] text-[#f5f3ec]/40">{label}</div>
       <div className="mt-2 text-3xl font-semibold text-[#f5f3ec]">{egp.format(value)}</div>
-      {sub ? <div className="mt-1 truncate text-[0.7rem] text-[#f5f3ec]/40">{sub}</div> : null}
+      {sub ? <div className="mt-1 break-words text-[0.7rem] leading-snug text-[#f5f3ec]/40">{sub}</div> : null}
     </div>
   );
 }
 
 function ClientCard({ client }: { client: Client }) {
   const status = client.status ?? 'New';
+  const looking = [
+    ar(client.transactionType, DEAL_TYPE_AR),
+    ar(client.propertyType, PROPERTY_TYPE_AR),
+    ar(client.compoundZone, COMPOUND_AR),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const meta = [
     client.budgetEgp ? `ميزانية ${money(client.budgetEgp)}` : null,
-    client.areaSqm ? `${client.areaSqm} م²` : null,
-    client.bedrooms ? `${client.bedrooms} غرف` : null,
+    client.areaSqm ? `${egp.format(client.areaSqm)} م²` : null,
+    client.bedrooms ? `${egp.format(client.bedrooms)} غرف` : null,
     client.phone ? client.phone : null,
   ].filter(Boolean) as string[];
 
   return (
     <article className="dg-card">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-semibold text-[#f5f3ec]">{client.clientName ?? 'بدون اسم'}</h3>
+            <h3 className="text-base font-semibold leading-snug text-[#f5f3ec]">{client.clientName ?? 'بدون اسم'}</h3>
             {client.code ? (
               <span className="rounded-md bg-white/[0.05] px-2 py-0.5 font-mono text-[0.66rem] text-gold-300">
                 {client.code}
@@ -399,8 +483,8 @@ function ClientCard({ client }: { client: Client }) {
               {STATUS_LABEL[status] ?? status}
             </span>
           </div>
-          <p className="mt-1.5 text-[0.8rem] text-[#f5f3ec]/70">{client.looking || 'الطلب مش محدد النوع'}</p>
-          <p className="mt-1 text-[0.7rem] text-[#f5f3ec]/40" dir="auto">
+          <p className="mt-1.5 text-[0.8rem] leading-relaxed text-[#f5f3ec]/70">{looking || 'الطلب مش محدد'}</p>
+          <p className="mt-1 break-words text-[0.7rem] leading-relaxed text-[#f5f3ec]/40" dir="auto">
             {meta.join(' · ')}
           </p>
         </div>
@@ -410,7 +494,8 @@ function ClientCard({ client }: { client: Client }) {
               href={client.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="cc-btn cc-btn-gold no-underline"
+              className="cc-btn no-underline"
+              style={{ background: '#25D366', border: '1px solid #25D366', color: '#052e16', fontWeight: 600 }}
               aria-label={`واتساب مع ${client.clientName ?? 'العميل'}`}
             >
               <MessageCircle className="h-4 w-4" aria-hidden /> واتساب
@@ -437,47 +522,50 @@ function ClientCard({ client }: { client: Client }) {
         {client.units.length > 0 ? (
           <>
             <div className="mb-2 text-[0.68rem] uppercase tracking-[0.14em] text-[#f5f3ec]/40">
-              وحدات مطابقة ({client.units.length})
+              وحدات مطابقة ({egp.format(client.units.length)})
             </div>
             <ul className="flex flex-col gap-1.5">
-              {client.units.map((unit) => (
-                <li
-                  key={unit.code}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-white/[0.05] bg-white/[0.02] px-3 py-2 text-[0.76rem]"
-                >
-                  <span className="font-mono text-[0.68rem] text-gold-300">{unit.code}</span>
-                  <span className="text-[#f5f3ec]/80">{unit.compound ?? '—'}</span>
-                  <span className="text-[#f5f3ec]/50">
-                    {[unit.propertyType, unit.dealType].filter(Boolean).join(' · ') || '—'}
-                  </span>
-                  <span className="text-[#f5f3ec]/50">
-                    {[unit.bedrooms ? `${unit.bedrooms} غرف` : null, unit.areaSqm ? `${unit.areaSqm} م²` : null]
-                      .filter(Boolean)
-                      .join(' · ') || '—'}
-                  </span>
-                  <span className="ms-auto font-medium text-[#f5f3ec]/85">{money(unit.price ?? null, unit.currency)}</span>
-                  {unit.status ? (
-                    <span className="rounded-full border border-white/10 px-2 py-0.5 text-[0.62rem] text-[#f5f3ec]/45">
-                      {unit.status}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
+              {client.units.map((unit) => {
+                const facts = [
+                  ar(unit.propertyType, PROPERTY_TYPE_AR),
+                  ar(unit.dealType, DEAL_TYPE_AR),
+                  unit.bedrooms ? `${egp.format(unit.bedrooms)} غرف` : null,
+                  unit.areaSqm ? `${egp.format(unit.areaSqm)} م²` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+                return (
+                  <li
+                    key={unit.code}
+                    className="flex flex-col gap-1 rounded-lg border border-white/[0.05] bg-white/[0.02] px-3 py-2 text-[0.76rem] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3"
+                  >
+                    <span className="font-mono text-[0.68rem] text-gold-300">{unit.code}</span>
+                    <span className="text-[#f5f3ec]/80">{ar(unit.compound, COMPOUND_AR) || 'المنطقة مش مسجلة'}</span>
+                    <span className="text-[#f5f3ec]/50">{facts || 'بيانات الوحدة ناقصة'}</span>
+                    <span className="text-[#f5f3ec]/85 sm:ms-auto">{money(unit.price ?? null, unit.currency)}</span>
+                    {unit.status ? (
+                      <span className="w-fit rounded-full border border-white/10 px-2 py-0.5 text-[0.62rem] text-[#f5f3ec]/45">
+                        {ar(unit.status, UNIT_STATUS_AR)}
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           </>
         ) : client.matchedCodeCount > 0 ? (
-          <p className="text-[0.74rem] text-amber-200/80">
-            المطابقة سجلت {client.matchedCodeCount} رمز، ومفيش ولا واحد منهم موجود في المخزون الحالي — الرموز قديمة
-            ومحتاجة إعادة مطابقة. مش بنعرضها كوحدات عشان منضلّلكش.
+          <p className="text-[0.74rem] leading-relaxed text-amber-200/80">
+            المطابقة سجلت {egp.format(client.matchedCodeCount)} وحدة، ومفيش ولا واحدة منهم لسه في المخزون — الرموز قديمة
+            ومحتاجة مطابقة جديدة، ومش بنعرضها كوحدات عشان منضلّلكش.
           </p>
         ) : (
-          <p className="text-[0.74rem] text-[#f5f3ec]/45">
+          <p className="text-[0.74rem] leading-relaxed text-[#f5f3ec]/45">
             المطابقة ما أنتجتش وحدات للعميل ده لسه. لما تتولد بتظهر هنا على طول.
           </p>
         )}
 
         {client.staleCodes.length > 0 && client.units.length > 0 ? (
-          <p className="mt-2 text-[0.68rem] text-amber-200/70">
+          <p className="mt-2 break-words text-[0.68rem] leading-relaxed text-amber-200/70">
             رموز قديمة مش موجودة في المخزون: <span className="font-mono">{client.staleCodes.join(', ')}</span>
           </p>
         ) : null}
@@ -499,38 +587,36 @@ function EmptyState({
 }) {
   const { totals } = data;
   const title = viewingUnassigned
-    ? 'مفيش طلبات غير مسندة'
+    ? 'مفيش طلبات من غير مالك'
     : isSelf
       ? 'مفيش عملاء مسندين ليك لسه'
       : `مفيش عملاء مسندين لـ ${targetName} لسه`;
 
   return (
     <section className="dg-card">
-      <h2 className="text-lg font-semibold text-[#f5f3ec]">{title}</h2>
+      <h2 className="text-lg font-semibold leading-snug text-[#f5f3ec]">{title}</h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#f5f3ec]/60">
         {viewingUnassigned
-          ? 'كل الطلبات في النظام ليها مالك.'
-          : `الإسناد بيتم على عمود assigned_agent في client_requests، وهو نفس الإسناد اللي البورد والـ sheet بيستخدموه. النهاردة ${totals.assigned} من ${totals.requests} طلب مسند لموظف، و${totals.unassigned} بدون إسناد — يعني الشاشة فاضية لأن مفيش إسناد، مش لأن الشاشة مش شغالة.`}
+          ? 'كل الطلبات اللي في النظام معاها مالك.'
+          : `الشاشة بتعرض الطلبات المسندة للشخص ده، ولسه محدش مسندله حاجة. الإسناد بيتم من صفحة طلبات العملاء، ولما حد ياخد عميل هيظهر هنا على طول.`}
       </p>
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="طلبات في النظام" value={totals.requests} />
         <Stat label="مسندة لموظف" value={totals.assigned} />
-        <Stat label="بدون إسناد" value={totals.unassigned} />
-        <Stat label="إسم مش في القائمة" value={totals.unknownOwner} />
+        <Stat label="من غير مالك" value={totals.unassigned} />
+        <Stat label="بإسم مش معروف" value={totals.unknownOwner} />
       </dl>
       {data.viewer.canViewTeam && totals.unassigned > 0 ? (
-        <p className="mt-4 text-[0.78rem] text-[#f5f3ec]/50">
+        <p className="mt-4 text-[0.78rem] leading-relaxed text-[#f5f3ec]/50">
           من القائمة فوق اختار «غير مسند» تشوف الطلبات اللي محتاجة إسناد، أو افتح{' '}
           <Link href="/admin/client-requests" className="text-gold-300 underline">
             طلبات العملاء
-          </Link>
-          .
+          </Link>{' '}
+          وتختار لكل عميل الموظف المسؤول.
         </p>
       ) : null}
       {!data.viewer.canViewTeam ? (
-        <p className="mt-4 text-[0.72rem] text-[#f5f3ec]/40">
-          دورك بيفتح شاشتك بس — مش مسموح تفتح شاشة زميل.
-        </p>
+        <p className="mt-4 text-[0.72rem] text-[#f5f3ec]/40">دورك بيفتح شاشتك بس.</p>
       ) : null}
     </section>
   );

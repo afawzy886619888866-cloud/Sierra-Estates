@@ -1,5 +1,6 @@
 import '../command-center.css';
 import '../diagnostic-overview.css';
+import './morning.css';
 import MorningScreen from '@/components/admin/command-center/MorningScreen';
 
 export const metadata = {
