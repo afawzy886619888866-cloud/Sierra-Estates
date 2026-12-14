@@ -335,9 +335,15 @@ function requestedModeOf(input: BuyerDemandInput): 'sale' | 'rent' {
 
 /** The compounds the client asked for, lowercased and trimmed. */
 function wantedCompounds(input: BuyerDemandInput): string[] {
+  // The free-text field is a wish, not a compound. It only narrows the search
+  // when it actually names a compound the registry knows; otherwise using it as
+  // a compound filter returned zero units for a request that was perfectly
+  // answerable ("ground floor with a private garden" -> 0 matches).
+  const wish = (input.customCompound ?? '').trim();
+  const wishIsCompound = wish.length > 0 && resolveCompoundTarget(wish) !== null;
   return [
     ...(input.compounds ?? []),
-    ...(input.customCompound ? [input.customCompound] : []),
+    ...(wishIsCompound ? [wish] : []),
     ...(input.zone ? input.zone.split(',').map((part) => part.trim()) : []),
   ]
     .map((value) => value.trim().toLowerCase())
