@@ -76,6 +76,8 @@ export interface BuyerDemandResult {
     rejectedByReason?: Record<string, number>;
     relaxations?: string[];
     exact?: boolean;
+    matcherVersion?: string;
+    matchStage?: 'strict' | 'relaxed' | 'none';
     candidates: number;
     rejectedByHardFilter: number;
     rejectedNoPhoto: number;
@@ -545,6 +547,9 @@ export function relaxationStages(input: BuyerDemandInput): Array<{ label: string
  * of the sales. At these thresholds 79 sale rows (5.1%) and 140 rent rows
  * (6.0%) are caught - 219 of 3,872 (5.7%).
  */
+/** Bumped whenever the matching rules change, echoed on every response. */
+export const MATCHER_VERSION = 'band+bedrooms+ladder/2026-12-14';
+
 export const PRICE_BANDS = {
   /** A unit claiming sale below this is priced like a monthly rent. */
   saleFloor: 220_000,
@@ -948,6 +953,16 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
         source: 'website_request',
         matchedUnitCodes,
         relaxations: appliedRelaxations,
+      // Which matcher produced this response. A preview that does not echo this
+      // string is not running this code, which is the only way to tell a stale
+      // deployment from a live defect.
+      matcherVersion: MATCHER_VERSION,
+      matchStage:
+        topMatches.length === 0
+          ? 'none' // strict and every relaxation stage returned nothing
+          : appliedRelaxations.length > 0
+            ? 'relaxed'
+            : 'strict',
       },
       topMatches.map((match) => ({
         unitCode: match.unitCode,
