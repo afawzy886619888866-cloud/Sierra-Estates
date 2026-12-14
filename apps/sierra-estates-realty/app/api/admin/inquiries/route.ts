@@ -49,11 +49,29 @@ export async function GET(req: Request) {
 
   try {
     // database-design: select only required columns and order by indexed created_at
-    const rows = await listRecords("inquiries", {
-      select: "id,name,phone,email,mode,property_type,budget,status,source,notes,zone,assigned_to,created_at,updated_at",
-      orderBy: { column: "created_at", ascending: false },
-      limit: 200,
-    });
+    // listing_id (migration 20261211_063): the unit the inquiry was submitted
+    // from — NULL for general inquiries and all pre-migration rows. Consumed
+    // by the demand console to answer "which units are most requested".
+    const SELECT_WITH_UNIT =
+      "id,name,phone,email,mode,property_type,budget,status,source,notes,zone,assigned_to,listing_id,created_at,updated_at";
+    const SELECT_BASE =
+      "id,name,phone,email,mode,property_type,budget,status,source,notes,zone,assigned_to,created_at,updated_at";
+    const query = { orderBy: { column: "created_at", ascending: false }, limit: 200 };
+    let rows: RecordData[];
+    try {
+      rows = await listRecords("inquiries", { ...query, select: SELECT_WITH_UNIT });
+    } catch (unitColErr) {
+      // Deploy-before-migration guard (same doctrine as /api/inquiries): until
+      // 20261211_063 is applied PostgREST rejects the unknown column
+      // (PGRST204 / 42703). Drop the reference and serve the listing without
+      // it rather than failing the whole admin console.
+      const msg = String((unitColErr as { message?: string })?.message ?? unitColErr);
+      if (/listing_id|PGRST204|42703/i.test(msg)) {
+        rows = await listRecords("inquiries", { ...query, select: SELECT_BASE });
+      } else {
+        throw unitColErr;
+      }
+    }
     return NextResponse.json(rows.map(rowToInquiry));
   } catch (err) {
     console.error("[admin/inquiries] Supabase read failed:", err);

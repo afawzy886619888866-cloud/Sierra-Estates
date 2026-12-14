@@ -98,6 +98,15 @@ export default function RequestFilterFlow() {
   const { lang } = useSite();
   const isAr = lang === 'ar';
 
+  // Unit context (migration 20261211_063 → inquiries.listing_id): when the
+  // flow was opened from a listing page (?listing=<code>), the reference rides
+  // along with the submit so "which units are most requested" is answerable.
+  const [listingId, setListingId] = useState('');
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('listing');
+    if (fromUrl) setListingId(fromUrl.trim().slice(0, 120));
+  }, []);
+
   const [query, setQuery] = useState('');
   const [listOpen, setListOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -190,6 +199,7 @@ export default function RequestFilterFlow() {
         `[Discount: ${DISCOUNT_PERCENT}%]`,
         `[VIP Pass: ${passCode}]`,
         picked.length ? `[Preferred Compounds: ${picked.join(', ')}]` : '[Preferred: Greater New Cairo]',
+        ...(listingId ? [`[Unit Reference: ${listingId}]`] : []),
         `[Mode: ${mode}]`,
         `[Bedrooms: ${beds}]`,
         `[Budget: ${band.en}]`,
@@ -214,6 +224,9 @@ export default function RequestFilterFlow() {
           // and, when no compound was picked, used as the compound hint so a
           // requirement typed by the client still reaches the matching.
           customCompound: picked.length === 0 && wish.trim() ? wish.trim().slice(0, 160) : undefined,
+          // The unit this request was started from, when the flow was opened
+          // via /request?listing=<code> from a listing page.
+          ...(listingId ? { listingId } : {}),
           campaign: CAMPAIGN_KEY,
           discountPercent: DISCOUNT_PERCENT,
           voucherCode: passCode,

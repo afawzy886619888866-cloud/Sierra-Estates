@@ -29,6 +29,10 @@ export interface BuyerDemandInput {
   voucherCode?: string;
   dealType?: string;
   targetDate?: string;
+  /** The unit the request was made from, when the flow started on a listing
+   * page (migration 20261211_063 → inquiries.listing_id). Optional: the
+   * /request flow without a unit context keeps working unchanged. */
+  listingId?: string;
   limit?: number;
 }
 
@@ -895,7 +899,7 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
 
   // 2. Legacy public.inquiries projection (STRICTLY real columns on inquiries)
   try {
-    await insertRecord('inquiries', {
+    const inquiryPayload: Record<string, unknown> = {
       id: requestId,
       mode: input.mode ?? 'sale',
       name: input.name.trim(),
@@ -908,7 +912,26 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
       source: 'website_request',
       notes: input.notes?.trim() || null,
       createdAt,
-    });
+    };
+    // The unit reference lands only when the flow carried one, so general
+    // requests keep the exact insert shape they have always had.
+    if (input.listingId?.trim()) inquiryPayload.listing_id = input.listingId.trim();
+    try {
+      await insertRecord('inquiries', inquiryPayload);
+    } catch (insertError) {
+      // Deploy-before-migration guard (same doctrine as /api/inquiries): until
+      // 20261211_063 is applied PostgREST rejects the unknown column
+      // (PGRST204 / 42703). Drop the reference and keep the inquiry row — the
+      // projection is best-effort, but losing the whole row for one optional
+      // column would be the exact failure this guard exists to prevent.
+      const message = String((insertError as { message?: string })?.message ?? insertError);
+      if (inquiryPayload.listing_id && /listing_id|PGRST204|42703/i.test(message)) {
+        delete inquiryPayload.listing_id;
+        await insertRecord('inquiries', inquiryPayload);
+      } else {
+        throw insertError;
+      }
+    }
   } catch {
     // Best-effort persistence on the inquiries projection
   }

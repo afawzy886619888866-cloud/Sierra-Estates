@@ -58,6 +58,10 @@ const buyerDemandSchema = z.object({
   voucherCode: z.string().max(80).optional(),
   dealType: z.string().max(50).optional(),
   targetDate: z.string().max(50).optional(),
+  // The unit the request was made from, when the flow started on a listing
+  // page (migration 20261211_063 → inquiries.listing_id). Optional: general
+  // /request submissions omit it and keep their current shape.
+  listingId: z.string().trim().max(120).optional(),
 });
 
 /** Normalize to E.164-ish digits for lookups and wa.me links. */

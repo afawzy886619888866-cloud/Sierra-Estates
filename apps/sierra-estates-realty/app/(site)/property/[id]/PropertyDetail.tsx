@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  MapPin, BedDouble, Bath, Scaling, Phone, Calendar, ArrowRight, FileText, Paintbrush, CheckCircle2,
+  MapPin, BedDouble, Bath, Scaling, Phone, Calendar, ArrowRight, FileText, Paintbrush, CheckCircle2, Send,
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
 import PropertyCard, { type CardListing } from '@/components/site/PropertyCard';
@@ -676,6 +676,19 @@ export default function PropertyDetail({ id }: { id: string }) {
                 >
                   <MapPin className="i" style={{ width: 14, height: 14, color: '#38BDF8' }} />
                   <span>{isAr ? 'اتجاهات الموقع (Google Maps)' : 'Live Route Directions (Google Maps)'}</span>
+                </a>
+
+                {/* Unit-referenced demand flow (migration 20261211_063): the
+                    smart request form pre-carries THIS unit's code, so the
+                    inquiry lands with inquiries.listing_id filled and "most
+                    requested units" becomes answerable at the source. */}
+                <a
+                  href={`/request?listing=${encodeURIComponent(p.code || String(id))}`}
+                  className="btn btn-ghost"
+                  style={{ width: '100%', justifyContent: 'center', fontSize: 12, border: '1px solid var(--line)', marginTop: 8 }}
+                >
+                  <Send className="i" style={{ width: 14, height: 14 }} />
+                  <span>{isAr ? 'استفسار عام عن هذه الوحدة' : 'General inquiry about this unit'}</span>
                 </a>
 
                 <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 10 }}>
