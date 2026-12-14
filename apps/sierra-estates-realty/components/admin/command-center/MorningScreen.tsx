@@ -522,12 +522,18 @@ function ClientCard({ client }: { client: Client }) {
   ]
     .filter(Boolean)
     .join(' · ');
-  const meta = [
+  // Built as parts, not one string: a phone number inside an Arabic sentence
+  // gets mirrored (201000000000+) unless it keeps its own left-to-right run.
+  const meta: React.ReactNode[] = [
     client.budgetEgp ? `ميزانية ${money(client.budgetEgp)}` : null,
     client.areaSqm ? `${egp.format(client.areaSqm)} م²` : null,
     client.bedrooms ? `${egp.format(client.bedrooms)} غرف` : null,
-    client.phone ? client.phone : null,
-  ].filter(Boolean) as string[];
+    client.phone ? (
+      <span key="phone" dir="ltr" className="font-mono">
+        {client.phone}
+      </span>
+    ) : null,
+  ].filter(Boolean) as React.ReactNode[];
 
   return (
     <article className="dg-card">
@@ -558,8 +564,13 @@ function ClientCard({ client }: { client: Client }) {
             ) : null}
           </div>
           <p className="mt-1.5 text-[0.8rem] leading-relaxed text-[#f5f3ec]/70">{looking || 'الطلب مش محدد'}</p>
-          <p className="mt-1 break-words text-[0.7rem] leading-relaxed text-[#f5f3ec]/40" dir="auto">
-            {meta.join(' · ')}
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 break-words text-[0.7rem] leading-relaxed text-[#f5f3ec]/40">
+            {meta.map((part, index) => (
+              <React.Fragment key={index}>
+                {index > 0 ? <span aria-hidden="true">·</span> : null}
+                <span>{part}</span>
+              </React.Fragment>
+            ))}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-stretch gap-2">
