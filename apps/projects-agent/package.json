@@ -28,7 +28,7 @@
     "@streamdown/mermaid": "1.0.5",
     "@tailwindcss/postcss": "4.3.5",
     "@vercel/connect": "2.9.9",
-    "@vercel/oidc": "5.0.2",
+    "@vercel/oidc": "6.0.0",
     "ai": "7.1.4",
     "better-auth": "1.7.30",
     "class-variance-authority": "0.7.1",
