@@ -32,13 +32,13 @@
    - `POST /api/inventory/request-photos` exists for manual requests. Missing an automated background trigger for units with `< 8-10 photos`.
    - `AlertsView.tsx:20` starts empty (`const INITIAL_ALERTS: AlertItem[] = []`), and `AdminPortal.tsx` lacks an Unanswered Alert banner and dedicated live query for unhandled WhatsApp conversations.
    - `branding-service.ts:57-79` uses gold-ish (`{ r: 184, g: 134, b: 11, alpha: 0.5 }`) and white text instead of strict brand colors (Sierra Blue Navy `#0A1628` + Burnished Gold `#C9A84C`).
-   - `apps/sierra-estates-realty/app/api/feeds/property-finder/route.ts` is fully implemented and tested, selecting publish-gated broker sale units and scrubbing owner phones to the concierge phone `+201092048333`.
+   - `apps/sierra-estates-realty/app/api/feeds/property-finder/route.ts` is fully implemented and tested, selecting publish-gated broker sale units and scrubbing owner phones to the concierge phone `<agency-whatsapp>`.
 
 3. **R5 (Buyer Concierge, Scripts, 25% Discount, Calendar Closing)**:
    - `AdminPortal.tsx:1346-1384` (`SettingsPage`) has API key and GitHub settings, but lacks the Bot Script & Template Manager.
    - `LailaLeadIntakeService.ts` has a 7-stage qualification flow (0–6). It selects top 3 units (line 296), but lacks adjacent compound fallbacks and does not attach PDF tear-sheets (`PDFExportService`).
    - `LeadForm.tsx` submits leads to `/api/leads` without 25% discount voucher generation or linking.
-   - `apps/sierra-estates-realty/app/api/admin/schedule-viewing/route.ts:44` generates a Google Calendar web URL, but does not dispatch 3-way Google Calendar invites (CEO `a.fawzy8866@gmail.com`, Team Leader, Closer).
+   - `apps/sierra-estates-realty/app/api/admin/schedule-viewing/route.ts:44` generates a Google Calendar web URL, but does not dispatch 3-way Google Calendar invites (CEO `<owner-email>`, Team Leader, Closer).
    - `lead-timers.ts` uses day-based stage timeouts; it lacks an explicit 60-minute golden hour follow-up timer for new leads.
    - `app/api/admin/viewings/[id]/route.ts` mints survey tokens upon viewing completion and dispatches immediately, rather than scheduling a 4-hour post-viewing delay.
 

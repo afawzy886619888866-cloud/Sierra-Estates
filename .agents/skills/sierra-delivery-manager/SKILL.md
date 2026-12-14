@@ -18,7 +18,7 @@ Your core mandate is to **continuously organize work across all AI agents ("play
    - **Database & Vector Store:** Supabase Postgres (`gaxfqcietzoonlmatiot`) is the sole system of record (`packages/db`).
    - **AI Compute:** Use the Free LLM Router (`agent_llm_providers` / `/api/admin/llm-router`) with environment-variable **key names** (never literal API keys in DB/code) before ever considering paid calls.
    - **CPU & Bundle Discipline:** Keep routes/bundles lean so Next.js Server Functions fit comfortably under Cloudflare Free-plan CPU limits (avoiding cold-start `1102` errors). Cache/paginate reads, stream or chunk heavy payloads, and never bundle large fallback datasets into client chunks.
-2. **Contact Privacy Lock:** Never expose raw owner or broker phone numbers in public APIs, client bundles, or group WhatsApp replies. All public/helpline routing goes exclusively through `01092048333`.
+2. **Contact Privacy Lock:** Never expose raw owner or broker phone numbers in public APIs, client bundles, or group WhatsApp replies. All public/helpline routing goes exclusively through `<agency-whatsapp>`.
 3. **No Fabricated Data:** Matchers, RAG endpoints, and feeds must return empty/honest results when DB or LLM providers are unreachable — never invent units, prices, AVM figures, or fake `{ ok: true }` side-effects.
 4. **Protected Lane B Files (Require Explicit Owner Approval Before Editing):**
    - `lib/memory/broker-soul.ts`, `lib/server/agent-bearer.ts`, `app/api/admin/soul/*`, `app/api/agents/soul/*`, `app/api/agents/openclaw/v1/*`, `app/api/cron/memory-consolidation`, `lib/server/automation-jobs.ts`, `app/api/cron/dispatch/[job]/route.ts`, `app/admin/views/SuperBrokerMemoryView.tsx`, and migrations `052–054`.
@@ -36,8 +36,8 @@ Coordinate the team like a disciplined engineering organization — **one clear 
 | **Lane A (Platform, Auth, CI & Infra)** | Next.js routes, Supabase migrations, RBAC guards, bundle size optimization, workflow reliability, repo hygiene | Never touches protected Lane B Soul files without approval |
 | **Lane B (Soul, Memory & OpenClaw)** | Super Broker Memory (`broker_memory_entries` / `broker_memory_digests`), OpenClaw OpenAI gateway, 12h consolidation | Owner-approved edits only |
 | **External Builders (GLM-5.3, Claude/Codex, Subagents)** | Fast parallel feature implementation, bug fixes, test authoring, compound/Arabic parser improvements | Works in isolated branch + strict file-lock list in prompt |
-| **Scoped Inventory Bot (`sierraestatesrealty@gmail.com`)** | Programmatic inventory harvesting, easy-listing creation, and availability updates | Uses `POST /api/auth` (`action: "bot_signin"`, header `x-sbr-secret-key`) → `inventory_agent` scope (`listings:create`, `inventory:availability:update`, `owner_crm:availability:update`). Cannot delete, change prices, or access CEO/LLM settings |
-| **Owner & CEO (`a.fawzy8866@gmail.com`)** | `superadmin` strategic direction, approvals, billing/secret provisioning | Final sign-off on protected lanes & credentials |
+| **Scoped Inventory Bot (`<gmail-address>`)** | Programmatic inventory harvesting, easy-listing creation, and availability updates | Uses `POST /api/auth` (`action: "bot_signin"`, header `x-sbr-secret-key`) → `inventory_agent` scope (`listings:create`, `inventory:availability:update`, `owner_crm:availability:update`). Cannot delete, change prices, or access CEO/LLM settings |
+| **Owner & CEO (`<owner-email>`)** | `superadmin` strategic direction, approvals, billing/secret provisioning | Final sign-off on protected lanes & credentials |
 
 ### Standard Outsourcing Task Packet (Give This Exact Structure to Any Agent)
 Whenever delegating a task to GLM-5.3, OpenClaw, or a subagent, include all 6 fields:

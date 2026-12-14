@@ -19,7 +19,7 @@ All changes have been applied **additively and reversibly** without deleting any
 
 - **Bottom Navigation & Touch Targets:** Added mobile safe-area padding (`env(safe-area-inset-bottom)`) and minimum 44px touch targets (`.btn`, `.tb-toggle`, `.bn-item`) for seamless mobile usage.
 - **Button Activation:**
-  - Converted placeholder `#` links in the footer, social icons, newsletter form, and property cards into functional actions (WhatsApp inquiry `+2 01092048333`, direct mail, property comparison, native share API, and clipboard copy).
+  - Converted placeholder `#` links in the footer, social icons, newsletter form, and property cards into functional actions (WhatsApp inquiry `+2 <agency-whatsapp>`, direct mail, property comparison, native share API, and clipboard copy).
   - Wired the homepage "List Your Property" CTA (`#cta-list`) directly to the active inquiry section.
   - Activated the "Retake quiz" and compound match cards in `advice.html`.
 
