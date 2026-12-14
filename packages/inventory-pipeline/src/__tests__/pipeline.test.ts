@@ -1,0 +1,467 @@
+import { describe, expect, it } from 'vitest';
+import { bucketsFor } from '../dedupe';
+import {
+  BROKER_TOP_N,
+  canOverride,
+  mergeByTier,
+  normalizeUnit,
+  pricePerSqm,
+  resolveDuplicate,
+  runIngestion,
+  scoreBrokerCandidate,
+  selectTopBrokerUnits,
+  sortNewestFirst,
+  tierRankOf,
+  type ExistingRow,
+  type IngestionReport,
+  type PipelineDeps,
+  type PipelineUnit,
+  type StorePort,
+} from '../index';
+
+const owner = {
+  compound: 'Hyde Park',
+  propertyType: 'villa',
+  bedrooms: 5,
+  bathrooms: 6,
+  areaSqm: 450,
+  price: 35_000_000,
+  ownerName: 'Ahmed Owner',
+  ownerPhone: '01001234567',
+  title: 'Standalone villa in Hyde Park',
+  images: ['https://cdn.example.com/a.jpg'],
+  publishedAt: '2026-12-10T08:00:00.000Z',
+};
+
+const pfCopy = {
+  ...owner,
+  ownerName: null,
+  ownerPhone: null,
+  externalId: 'pf-100291',
+  publishedAt: '2026-12-08T08:00:00.000Z',
+};
+
+const brokerCopy = {
+  ...owner,
+  ownerPhone: null,
+  brokerPhone: '01001234567',
+  externalId: 'brk-1',
+};
+
+function makeStore(initial: ExistingRow[] = []): StorePort & {
+  inserted: Array<{ unit: PipelineUnit; tier: string }>;
+  updated: Array<{ id: string; patch: Record<string, unknown> }>;
+  runs: IngestionReport[];
+} {
+  const state = {
+    inserted: [] as Array<{ unit: PipelineUnit; tier: string }>,
+    updated: [] as Array<{ id: string; patch: Record<string, unknown> }>,
+    runs: [] as IngestionReport[],
+  };
+  let counter = 0;
+  const store: StorePort = {
+    async loadExisting() {
+      return initial;
+    },
+    async insert(unit, tier) {
+      counter += 1;
+      const id = `new-${counter}`;
+      state.inserted.push({ unit, tier });
+      const row: ExistingRow = {
+        id,
+        sourceTier: tier as ExistingRow['sourceTier'],
+        compound: unit.compound ?? null,
+        propertyType: unit.propertyType ?? unit.unitType ?? null,
+        bedrooms: unit.bedrooms ?? null,
+        areaSqm: unit.areaSqm ?? null,
+        price: unit.price ?? null,
+        ownerPhone: unit.ownerPhone ?? unit.brokerPhone ?? null,
+      };
+      initial.push(row);
+      return id;
+    },
+    async update(id, patch) {
+      state.updated.push({ id, patch });
+    },
+    async startRun() {
+      return 'run-1';
+    },
+    async finishRun(_id, report) {
+      state.runs.push(report);
+    },
+  };
+  return Object.assign(store, state);
+}
+
+function deps(overrides: Partial<PipelineDeps> = {}): PipelineDeps {
+  const store = overrides.store ?? makeStore();
+  return {
+    owners: { name: 'owners', fetch: async () => [owner] },
+    propertyFinder: { name: 'pf', fetch: async () => [pfCopy] },
+    brokers: { name: 'brokers', fetch: async () => [brokerCopy] },
+    store,
+    mode: 'dry_run',
+    ...overrides,
+    // keep the same store instance even when only sources are overridden
+    ...(overrides.store ? {} : { store }),
+  };
+}
+
+describe('tier precedence', () => {
+  it('ranks owner above property_finder above broker_top_50', () => {
+    expect(tierRankOf('owner')).toBe(1);
+    expect(tierRankOf('property_finder')).toBe(2);
+    expect(tierRankOf('broker_top_50')).toBe(3);
+    expect(tierRankOf('legacy')).toBe(4);
+  });
+
+  it('lets a higher tier override, never a lower one', () => {
+    expect(canOverride('owner', 'property_finder')).toBe(true);
+    expect(canOverride('owner', 'broker_top_50')).toBe(true);
+    expect(canOverride('property_finder', 'owner')).toBe(false);
+    expect(canOverride('broker_top_50', 'property_finder')).toBe(false);
+    expect(canOverride('owner', 'owner')).toBe(false);
+  });
+
+  it('throws on an unknown tier instead of ranking it silently', () => {
+    expect(() => tierRankOf('brokers' as never)).toThrow(/Unknown source_tier/);
+  });
+});
+
+describe('mergeByTier', () => {
+  it('takes fields from the higher tier and fills gaps from the lower one', () => {
+    const merged = mergeByTier(
+      { sourceTier: 'owner', title: 'Owner title', images: [], price: 1 },
+      { sourceTier: 'property_finder', title: 'PF title', images: ['a.jpg'], price: 2 },
+    );
+    expect(merged.tier).toBe('owner');
+    expect(merged.overridden).toBe(true);
+    expect(merged.merged.title).toBe('Owner title');
+    expect(merged.merged.price).toBe(1);
+    // the owner sent no photos, so the PF photos survive
+    expect(merged.merged.images).toEqual(['a.jpg']);
+  });
+
+  it('does not let an empty high-tier field erase real data', () => {
+    const merged = mergeByTier(
+      { sourceTier: 'owner', price: 0 },
+      { sourceTier: 'broker_top_50', price: 5_000_000 },
+    );
+    expect(merged.merged.price).toBe(5_000_000);
+  });
+});
+
+describe('broker scoring', () => {
+  const benchmarks = { 'hyde park': 70_000 };
+
+  it('scores a unit priced below its compound benchmark highest', () => {
+    const cheap = scoreBrokerCandidate(
+      {
+        compound: 'Hyde Park',
+        propertyType: 'villa',
+        bedrooms: 5,
+        areaSqm: 450,
+        price: 27_000_000, // 60k / m² vs 70k benchmark
+        ownerPhone: '01001234567',
+        images: ['a', 'b', 'c'],
+        floorNumber: 2,
+        finishingType: 'fully finished',
+      },
+      benchmarks,
+    );
+    expect(cheap.disqualified).toBeNull();
+    expect(cheap.valueScore).toBe(100);
+    expect(cheap.score).toBeGreaterThan(80);
+    expect(cheap.benchmarkDeltaPct).toBeLessThan(0);
+  });
+
+  it('ranks down a unit priced far above the benchmark', () => {
+    const expensive = scoreBrokerCandidate(
+      {
+        compound: 'Hyde Park',
+        propertyType: 'villa',
+        bedrooms: 5,
+        areaSqm: 450,
+        price: 45_000_000, // 100k / m²
+        ownerPhone: '01001234567',
+        images: ['a', 'b', 'c'],
+        floorNumber: 2,
+        finishingType: 'fully finished',
+      },
+      benchmarks,
+    );
+    expect(expensive.valueScore).toBeLessThan(50);
+    expect(expensive.score).toBeLessThan(
+      scoreBrokerCandidate(
+        {
+          compound: 'Hyde Park',
+          propertyType: 'villa',
+          bedrooms: 5,
+          areaSqm: 450,
+          price: 27_000_000,
+          ownerPhone: '01001234567',
+          images: ['a', 'b', 'c'],
+          floorNumber: 2,
+          finishingType: 'fully finished',
+        },
+        benchmarks,
+      ).score,
+    );
+  });
+
+  it('uses a neutral value score when the compound has no benchmark', () => {
+    const scored = scoreBrokerCandidate(
+      { compound: 'Unknown Compound', areaSqm: 100, price: 5_000_000 },
+      benchmarks,
+    );
+    expect(scored.valueScore).toBe(50);
+    expect(scored.benchmarkPricePerSqm).toBeNull();
+  });
+
+  it('disqualifies a unit with no price or no area instead of inventing a score', () => {
+    const scored = scoreBrokerCandidate(
+      { compound: 'Hyde Park', areaSqm: 450, price: 0 },
+      benchmarks,
+    );
+    expect(scored.disqualified).toBe('price');
+    expect(scored.score).toBe(0);
+  });
+
+  it('scores completeness — photos, floor, finishing and phone all count', () => {
+    const full = scoreBrokerCandidate(
+      {
+        compound: 'Hyde Park',
+        areaSqm: 450,
+        price: 30_000_000,
+        bedrooms: 5,
+        ownerPhone: '01001234567',
+        images: ['a', 'b', 'c'],
+        floorNumber: 1,
+        finishingType: 'core and shell',
+      },
+      benchmarks,
+    );
+    const bare = scoreBrokerCandidate(
+      { compound: 'Hyde Park', areaSqm: 450, price: 30_000_000, bedrooms: 5 },
+      benchmarks,
+    );
+    expect(full.completenessScore).toBeGreaterThan(bare.completenessScore);
+    expect(full.missing).toHaveLength(0);
+    expect(bare.missing).toEqual(expect.arrayContaining(['phone', 'photos', 'floor', 'finishing']));
+  });
+
+  it('keeps only the top 50 and reports the rest as rejected by the cap', () => {
+    const pool = Array.from({ length: 70 }, (_, i) => ({
+      compound: 'Hyde Park',
+      propertyType: 'villa',
+      bedrooms: 5,
+      areaSqm: 400 + i,
+      price: 20_000_000 + i * 1_000_000,
+      ownerPhone: `01001234${String(i).padStart(2, '0')}`,
+      images: ['a', 'b', 'c'],
+      floorNumber: 1,
+      finishingType: 'finished',
+    }));
+    const { selected, rejected } = selectTopBrokerUnits(pool, benchmarks, BROKER_TOP_N);
+    expect(selected).toHaveLength(50);
+    expect(rejected).toHaveLength(20);
+    expect(selected[0].rank).toBe(1);
+    // cheapest per m² wins a score tie, and ranks ascend
+    expect(selected[0].score.score).toBeGreaterThanOrEqual(selected[49].score.score);
+  });
+
+  it('is deterministic — the same pool yields the same selection', () => {
+    const pool = Array.from({ length: 60 }, (_, i) => ({
+      compound: 'Mivida',
+      propertyType: 'apartment',
+      bedrooms: 3,
+      areaSqm: 150 + i,
+      price: 5_000_000 + i * 100_000,
+      ownerPhone: `01001234${String(i).padStart(2, '0')}`,
+      images: ['a'],
+    }));
+    const a = selectTopBrokerUnits(pool, {}, 10).selected.map((r) => r.candidate.ownerPhone);
+    const b = selectTopBrokerUnits(pool, {}, 10).selected.map((r) => r.candidate.ownerPhone);
+    expect(a).toEqual(b);
+  });
+});
+
+describe('sortNewestFirst / pricePerSqm', () => {
+  it('orders by publish date, newest first, with undated rows last', () => {
+    const sorted = sortNewestFirst([
+      { publishedAt: '2026-12-01T00:00:00.000Z' },
+      { publishedAt: '2026-12-11T00:00:00.000Z' },
+      { publishedAt: null },
+    ] as PipelineUnit[]);
+    expect(sorted[0].publishedAt).toBe('2026-12-11T00:00:00.000Z');
+    expect(sorted[2].publishedAt).toBeNull();
+  });
+
+  it('computes price per m² and guards division by zero', () => {
+    expect(pricePerSqm({ price: 8_000_000, areaSqm: 200 } as PipelineUnit)).toBe(40_000);
+    expect(pricePerSqm({ price: 8_000_000, areaSqm: 0 } as PipelineUnit)).toBe(0);
+  });
+});
+
+describe('runIngestion', () => {
+  it('inserts the owner unit first and skips the PF/broker copies of the same unit', async () => {
+    const store = makeStore();
+    const report = await runIngestion({ ...deps({ store }), mode: 'dry_run' });
+
+    expect(report.tiers.owner.fetched).toBe(1);
+    expect(report.tiers.owner.written).toBe(1);
+    expect(report.tiers.property_finder.skippedLowerTier).toBe(1);
+    expect(report.tiers.property_finder.written).toBe(0);
+    expect(report.tiers.broker.skippedLowerTier).toBe(1);
+    expect(report.totals.written).toBe(1);
+    expect(report.overrides).toHaveLength(0);
+  });
+
+  it('lets an owner submission override an existing lower-tier row', async () => {
+    const existing: ExistingRow[] = [
+      {
+        id: 'existing-pf',
+        sourceTier: 'property_finder',
+        compound: 'Hyde Park',
+        propertyType: 'villa',
+        bedrooms: 5,
+        areaSqm: 450,
+        price: 35_000_000,
+        ownerPhone: null,
+      },
+    ];
+    const store = makeStore(existing);
+    const report = await runIngestion({ ...deps({ store }), mode: 'dry_run' });
+
+    expect(report.tiers.owner.merged).toBe(1);
+    expect(report.overrides).toEqual([
+      { id: 'existing-pf', from: 'property_finder', compound: 'Hyde Park' },
+    ]);
+  });
+
+  it('writes the override patch in live mode, including the tier re-tag', async () => {
+    const existing: ExistingRow[] = [
+      {
+        id: 'existing-broker',
+        sourceTier: 'broker_top_50',
+        compound: 'Hyde Park',
+        propertyType: 'villa',
+        bedrooms: 5,
+        areaSqm: 450,
+        price: 35_000_000,
+        ownerPhone: '01001234567',
+      },
+    ];
+    const store = makeStore(existing);
+    await runIngestion({ ...deps({ store }), mode: 'live' });
+
+    expect(store.updated).toHaveLength(1);
+    const patch = store.updated[0].patch;
+    expect(patch.source_tier).toBe('owner');
+    expect(patch.source_tier_rank).toBe(1);
+    expect(patch.owner_name).toBe('Ahmed Owner');
+    expect(patch.tier_overridden_at).toBeTruthy();
+  });
+
+  it('never writes during a dry run', async () => {
+    const store = makeStore();
+    await runIngestion({ ...deps({ store }), mode: 'dry_run' });
+    expect(store.inserted).toHaveLength(0);
+    expect(store.updated).toHaveLength(0);
+    expect(store.runs).toHaveLength(0);
+  });
+
+  it('records the run ledger in live mode', async () => {
+    const store = makeStore();
+    await runIngestion({ ...deps({ store }), mode: 'live', trigger: 'cron' });
+    expect(store.runs).toHaveLength(1);
+    expect(store.runs[0].mode).toBe('live');
+    expect(store.runs[0].tiers.owner.fetched).toBe(1);
+  });
+
+  it('keeps going when one tier fails to fetch', async () => {
+    const store = makeStore();
+    const report = await runIngestion({
+      ...deps({ store }),
+      owners: {
+        name: 'owners',
+        fetch: async () => {
+          throw new Error('supabase unreachable');
+        },
+      },
+    });
+    expect(report.tiers.owner.errors).toBe(1);
+    expect(report.warnings.join(' ')).toMatch(/supabase unreachable/);
+    expect(report.tiers.property_finder.fetched).toBe(1);
+  });
+
+  it('skips a row that cannot be fingerprinted instead of guessing', async () => {
+    const store = makeStore();
+    const report = await runIngestion({
+      ...deps({ store }),
+      owners: {
+        name: 'owners',
+        fetch: async () => [{ ...owner, areaSqm: null, price: null }],
+      },
+    });
+    expect(report.skipped[0].reason).toBe('missing_compound_area_or_price');
+    expect(report.tiers.owner.written).toBe(0);
+  });
+});
+
+describe('resolveDuplicate', () => {
+  it('returns the highest-tier match when several rows match', () => {
+    const rows: ExistingRow[] = [
+      {
+        id: 'broker-row',
+        sourceTier: 'broker_top_50',
+        compound: 'Hyde Park',
+        propertyType: 'villa',
+        bedrooms: 5,
+        areaSqm: 450,
+        price: 35_000_000,
+        ownerPhone: '01001234567',
+      },
+      {
+        id: 'owner-row',
+        sourceTier: 'owner',
+        compound: 'Hyde Park',
+        propertyType: 'villa',
+        bedrooms: 5,
+        areaSqm: 450,
+        price: 35_000_000,
+        ownerPhone: '01001234567',
+      },
+    ];
+    const realIndex = new Map<string, ExistingRow[]>();
+    for (const row of rows) {
+      for (const bucket of bucketsFor(row)) {
+        realIndex.set(bucket, [...(realIndex.get(bucket) ?? []), row]);
+      }
+    }
+    const match = resolveDuplicate(owner as PipelineUnit, realIndex);
+    expect(match.row?.id).toBe('owner-row');
+  });
+});
+
+describe('normalizeUnit', () => {
+  it('parses every field from a raw source row without inventing values', () => {
+    const unit = normalizeUnit({
+      compound: 'Mivida',
+      propertyType: 'apartment',
+      bedrooms: '3',
+      bathrooms: '2',
+      areaSqm: '195 m²',
+      price: '14,500,000',
+      dealType: 'sale',
+      images: ['a.jpg', '', 'b.jpg'],
+    });
+    expect(unit.bedrooms).toBe(3);
+    expect(unit.bathrooms).toBe(2);
+    expect(unit.areaSqm).toBe(195);
+    expect(unit.price).toBe(14_500_000);
+    expect(unit.dealType).toBe('sale');
+    expect(unit.images).toEqual(['a.jpg', 'b.jpg']);
+    expect(unit.ownerPhone).toBeNull();
+  });
+});

@@ -56,6 +56,7 @@ packages:
   - packages/deepseek-harness
   - packages/exchange
   - packages/gravity-memory
+  - packages/inventory-pipeline
   - packages/memory-engine
   - packages/obsidian
   - packages/property-finder-api
