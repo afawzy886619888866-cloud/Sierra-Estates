@@ -28,5 +28,9 @@ describe('hero compound badge', () => {
   it('has no second, divergent total in the page', () => {
     const page = read('app/(site)/HomePage.tsx');
     expect(page).not.toContain('allCompounds.length || 38');
+    // The stats strip carried its own hardcoded 38 in the text and in the
+    // counter attribute. It reads the same list now.
+    expect(page).not.toMatch(/data-count="38"/);
+    expect(page).toContain('<b data-count={allCompounds.length}>{allCompounds.length}</b>');
   });
 });
