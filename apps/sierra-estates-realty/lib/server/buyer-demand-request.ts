@@ -446,8 +446,16 @@ export function buildHardFilter(input: BuyerDemandInput) {
       // a real El Shorouk request. So both sides are resolved through the
       // compound registry (name and aliases to canonical name + zone) before
       // anything is compared.
-      const compoundRaw = cleanCompoundText(row.compound ?? row.compound_name ?? row.title ?? '');
-      const zoneRaw = cleanCompoundText(row.zone ?? row.locationArea ?? row.location ?? row.city ?? '');
+      const compoundRaw = cleanCompoundText(row.compound ?? row.compound_name ?? '');
+      const zoneRaw = cleanCompoundText(
+        row.zone ?? row.locationArea ?? row.location_area ?? row.location ?? row.city ?? row.area ?? '',
+      );
+      // Titles are descriptive ("Standalone Villa with Private Pool in El
+      // Shorouk") and are the only area signal left when the compound column
+      // holds a listing title or "New Cairo (General)".
+      const titleRaw = cleanCompoundText(
+        [row.title, row.title_ar, row.pf_title, row.description].filter(Boolean).join(' '),
+      );
       const listing = resolveCompoundTarget(compoundRaw);
 
       const hit = targetMatchers.some((target) => {
@@ -456,16 +464,18 @@ export function buildHardFilter(input: BuyerDemandInput) {
           if (target.aliases.some((alias) => compoundRaw.includes(alias))) return true;
         }
         if (listing && listing.name === target.name) return true;
-        // Zone is the fallback for units whose compound value is junk or
-        // generic ("New Cairo (General)", a listing title): the unit counts as
-        // the requested compound's area only when its own compound does NOT
-        // resolve to a different known compound. That keeps a Hyde Park unit
-        // out of a Mivida request while still catching real Shorouk stock.
-        if (target.zone && zoneRaw && sameZone(zoneRaw, target.zone) && !resolvesToOtherCompound(listing, target)) {
-          return true;
-        }
-        if (target.zone && listing?.zone && listing.zone === target.zone && !resolvesToOtherCompound(listing, target)) {
-          return true;
+
+        // Fallbacks apply only to units whose compound value is junk or
+        // generic, so a unit that names a DIFFERENT known compound can never
+        // ride in on its area or its title.
+        if (resolvesToOtherCompound(listing, target)) return false;
+
+        if (target.zone && zoneRaw && sameZone(zoneRaw, target.zone)) return true;
+        if (target.zone && listing?.zone && listing.zone === target.zone) return true;
+        if (target.zone && titleRaw) {
+          if (titleRaw.includes(target.zone)) return true;
+          if (titleRaw.includes(target.name)) return true;
+          if (target.aliases.some((alias) => alias.length >= 4 && titleRaw.includes(alias))) return true;
         }
         return false;
       });
