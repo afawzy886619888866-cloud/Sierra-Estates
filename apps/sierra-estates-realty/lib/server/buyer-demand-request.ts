@@ -953,16 +953,6 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
         source: 'website_request',
         matchedUnitCodes,
         relaxations: appliedRelaxations,
-      // Which matcher produced this response. A preview that does not echo this
-      // string is not running this code, which is the only way to tell a stale
-      // deployment from a live defect.
-      matcherVersion: MATCHER_VERSION,
-      matchStage:
-        topMatches.length === 0
-          ? 'none' // strict and every relaxation stage returned nothing
-          : appliedRelaxations.length > 0
-            ? 'relaxed'
-            : 'strict',
       },
       topMatches.map((match) => ({
         unitCode: match.unitCode,
@@ -993,6 +983,13 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
       rejectedByHardFilter: rejectedForFilter,
       rejectedByReason,
       relaxations: appliedRelaxations,
+      matcherVersion: MATCHER_VERSION,
+      matchStage:
+        topMatches.length === 0
+          ? 'none' // strict and every relaxation stage returned nothing
+          : appliedRelaxations.length > 0
+            ? 'relaxed'
+            : 'strict',
       // "exact" means: these units came from the strict pass. A request that
       // matched nothing at any stage is not an exact match of anything.
       exact: appliedRelaxations.length === 0 && topMatches.length > 0,
