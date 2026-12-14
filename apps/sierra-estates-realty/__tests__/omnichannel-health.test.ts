@@ -92,9 +92,18 @@ describe('Omnichannel Health & Telemetry Integration', () => {
         omnichannel.excelSync.configured ? 'ready' : 'not_configured',
       );
 
-      // The overall status must degrade when the messaging lane is not
-      // configured, instead of reporting everything green.
-      expect(data.status).toBe('degraded');
+      // The messaging lane being unconfigured or unreachable must never be
+      // hidden, but it is a down integration, not a sick site: `status` speaks
+      // for core health (the database answered, so the endpoint is up), and the
+      // lane is named in subsystemsDown with its own reason.
+      expect(data.status).toBe('healthy');
+      const down = data.subsystemsDown as Array<{ name: string; status: string; reason: string }>;
+      expect(Array.isArray(down)).toBe(true);
+      const lane = down.find((s) => s.name === 'omnichannel');
+      expect(lane).toBeDefined();
+      expect(['degraded', 'not_configured']).toContain(lane!.status);
+      expect(typeof lane!.reason).toBe('string');
+      expect(lane!.reason.length).toBeGreaterThan(0);
     });
   });
 });
