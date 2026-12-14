@@ -26,6 +26,7 @@ jest.mock('@/lib/logger', () => ({
 }));
 
 import { ChatListingRouter } from '@/lib/services/ChatListingRouter';
+import { logger } from '@/lib/logger';
 
 describe('harvested demand routing', () => {
   beforeEach(() => {
@@ -70,5 +71,38 @@ describe('harvested demand routing', () => {
     const row = mockInsertRecord.mock.calls.find((call) => call[0] === 'harvested_demand')?.[1];
     expect(row.extractedPhone).toBeNull();
     expect(JSON.stringify(row)).not.toContain('+201000000000');
+  });
+
+  it('keeps routing when the table does not exist yet (migration not applied)', async () => {
+    const warn = logger.warn as jest.Mock;
+    warn.mockClear();
+    mockInsertRecord.mockRejectedValue(
+      new Error('[supabase:insert harvested_demand] relation "public.harvested_demand" does not exist'),
+    );
+
+    const result = await ChatListingRouter.processChatMessage({
+      rawMessage: 'مطلوب ايجار شقة 3 غرف في ميفيدا',
+      senderName: 'Broker Y',
+      senderPhone: '+201234567891',
+      sourceGroup: 'Brokers Community',
+    });
+
+    expect(result.category).toBe('client_request');
+    expect(mockAppendToManagedTab).toHaveBeenCalled();
+    const missingTableLogs = warn.mock.calls.filter((call) =>
+      String(call[0]).includes('harvested_demand does not exist yet'),
+    );
+    expect(missingTableLogs).toHaveLength(1);
+
+    await ChatListingRouter.processChatMessage({
+      rawMessage: 'مطلوب ايجار شقة 2 غرف في ميفيدا',
+      senderName: 'Broker Z',
+      senderPhone: '+201234567892',
+      sourceGroup: 'Brokers Community',
+    });
+    const stillOne = warn.mock.calls.filter((call) =>
+      String(call[0]).includes('harvested_demand does not exist yet'),
+    );
+    expect(stillOne).toHaveLength(1);
   });
 });

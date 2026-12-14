@@ -33,6 +33,25 @@ const MASTER_INVENTORY_HEADERS = [
 ] as const;
 import { logger } from '@/lib/logger';
 
+/**
+ * Set once when public.harvested_demand does not exist yet (migration 068 not
+ * applied). The harvester must keep working in that window: the message is
+ * still recorded in the Harvested_Demand sheet, and only the first failure is
+ * logged so a missing side table cannot flood the logs.
+ */
+let harvestedDemandTableMissing = false;
+
+/** True when the insert failed because the table itself is absent. */
+function isMissingTableError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err ?? '');
+  return (
+    /42P01/.test(message) ||
+    /does not exist/i.test(message) ||
+    /schema cache/i.test(message) ||
+    /relation .* not found/i.test(message)
+  );
+}
+
 export interface ChatMessageInput {
   rawMessage: string;
   senderPhone?: string | null;
@@ -164,7 +183,18 @@ export class ChatListingRouter {
         });
         createdId = created.id;
       } catch (err) {
-        logger.warn(`[ChatListingRouter] Supabase harvested_demand write: ${err}`);
+        if (isMissingTableError(err)) {
+          // Migration 068 has not landed yet. Say it once, keep routing: the
+          // message still reaches the sheet and the rest of the pipeline.
+          if (!harvestedDemandTableMissing) {
+            harvestedDemandTableMissing = true;
+            logger.warn(
+              '[ChatListingRouter] public.harvested_demand does not exist yet (migration 068 not applied). Harvested messages are being written to the sheet only until it does.',
+            );
+          }
+        } else {
+          logger.warn(`[ChatListingRouter] Supabase harvested_demand write: ${err}`);
+        }
       }
 
       // Mirror to the Harvested_Demand tab, never to Client_Requests: a sheet
