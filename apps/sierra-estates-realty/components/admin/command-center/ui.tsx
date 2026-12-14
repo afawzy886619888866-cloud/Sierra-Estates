@@ -449,19 +449,6 @@ export function CcUnauthorized() {
           <div className="mt-6 flex flex-col gap-2.5">
             <button
               type="button"
-              onClick={() => handleInstantSignIn('a.fawzy8866@gmail.com')}
-              disabled={loading}
-              className="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-between border border-gold-500/40 bg-gradient-to-r from-gold-500/20 to-amber-600/15 text-gold-100 hover:brightness-110 transition disabled:opacity-50"
-            >
-              <span className="flex items-center gap-2">
-                <span>👑</span>
-                <span>Sign in as Ahmed Fawzy (Owner)</span>
-              </span>
-              <span className="font-mono text-[10px] text-white/60">a.fawzy8866@gmail.com</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => handleInstantSignIn('admin@sierra-estates.net')}
               disabled={loading}
               className="w-full py-2 px-4 rounded-xl font-semibold text-xs flex items-center justify-between border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 transition disabled:opacity-50"
