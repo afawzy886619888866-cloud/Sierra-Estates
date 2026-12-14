@@ -9,6 +9,16 @@ import { sanitizeAdminRedirect } from '@/lib/utils/admin-redirect';
 import styles from './LoginForm.module.css';
 import '../admin-portal.css';
 
+/**
+ * The email hint under the login field, from the build environment.
+ * It used to be the owner's personal address written into source, which
+ * advertised his inbox on a public login page. NEXT_PUBLIC_ values are inlined
+ * at build time, so this is set in the deploy workflow, not on the Worker.
+ * Unset means a neutral hint, never an address.
+ */
+const LOGIN_EMAIL_HINT =
+  process.env.NEXT_PUBLIC_ADMIN_LOGIN_HINT?.trim() || 'you@company.com';
+
 interface LoginTranslations {
   brand: string;
   subhead: string;
@@ -69,7 +79,7 @@ const T_EN: LoginTranslations = {
   tabCredentialsTitle: 'Password Sign-In',
   tabMagic: 'Magic Link OTP',
   emailLabel: 'Executive or Agent Email',
-  emailPlaceholder: 'a.fawzy8866@gmail.com or sierraestatesrealty@gmail.com',
+  emailPlaceholder: LOGIN_EMAIL_HINT,
   passLabel: 'Password',
   passPlaceholder: '••••••••••••',
   showPass: 'Show',
@@ -108,7 +118,7 @@ const T_AR: LoginTranslations = {
   tabCredentialsTitle: 'كلمة المرور',
   tabMagic: 'رابط الدخول السريع',
   emailLabel: 'البريد التنفيذي أو بريد الوكيل',
-  emailPlaceholder: 'a.fawzy8866@gmail.com أو sierraestatesrealty@gmail.com',
+  emailPlaceholder: LOGIN_EMAIL_HINT,
   passLabel: 'كلمة المرور',
   passPlaceholder: '••••••••••••',
   showPass: 'إظهار',
