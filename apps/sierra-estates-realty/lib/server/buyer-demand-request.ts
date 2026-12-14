@@ -978,7 +978,9 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
       rejectedByHardFilter: rejectedForFilter,
       rejectedByReason,
       relaxations: appliedRelaxations,
-      exact: appliedRelaxations.length === 0,
+      // "exact" means: these units came from the strict pass. A request that
+      // matched nothing at any stage is not an exact match of anything.
+      exact: appliedRelaxations.length === 0 && topMatches.length > 0,
       rejectedNoPhoto: skippedNoPhoto,
       matched: matchedUnitCodes.length,
     },
