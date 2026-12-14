@@ -23,9 +23,12 @@ export type RoleLane = 'ceo' | 'team_leader' | 'sales_advisor';
 
 export interface StaffProfileLike {
   id?: string;
-  email?: string;
-  fullName?: string;
-  role?: string;
+  /** Profile rows store null for a field that was never filled, so null is a
+   *  real value here, not an error: a staff member without a name on file is
+   *  still a staff member we may need to route a reminder for. */
+  email?: string | null;
+  fullName?: string | null;
+  role?: string | null;
   metadata?: Record<string, unknown> | null;
 }
 

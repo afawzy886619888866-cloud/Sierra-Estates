@@ -145,6 +145,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       row = await updateRecord<RecordData>('followups', id, baseUpdate);
     }
 
+    if (!row) {
+      // The task was read a few lines above, so a null update means it was
+      // deleted between the read and the write. Say so with a 404 instead of
+      // returning an empty 200 that the console would render as a task that is
+      // still fine.
+      return NextResponse.json({ success: false, error: 'Task not found.' }, { status: 404 });
+    }
+
     // Notify on a real state change: the assignee when it lands on them, and the
     // person who assigned it when the state moves. Dry run unless enabled.
     let notification: Awaited<ReturnType<typeof notifyTaskEvent>> | null = null;
