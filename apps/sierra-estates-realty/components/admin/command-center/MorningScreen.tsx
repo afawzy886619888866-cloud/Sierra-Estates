@@ -155,6 +155,26 @@ export default function MorningScreen() {
   const { data, loading, error, unauthorized, reload } = useAdminApi<MorningData>(url);
   const [nowLabel, setNowLabel] = useState('');
 
+  // A shared link (?employee=<profiles.id>) opens that person's screen, and
+  // switching in the UI writes the same parameter back, so a manager can send
+  // a colleague a link to their own screen.
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('employee');
+    if (fromUrl) setEmployee(fromUrl);
+  }, []);
+
+  const chooseEmployee = (value: string) => {
+    setEmployee(value);
+    try {
+      const next = new URL(window.location.href);
+      if (value) next.searchParams.set('employee', value);
+      else next.searchParams.delete('employee');
+      window.history.replaceState({}, '', next.toString());
+    } catch {
+      // The URL is a convenience; the screen still switches without it.
+    }
+  };
+
   useEffect(() => {
     const render = () => {
       const now = new Date();
@@ -281,7 +301,7 @@ export default function MorningScreen() {
                     id="employee-switch"
                     className="cc-input min-w-[240px] flex-1"
                     value={employee}
-                    onChange={(event) => setEmployee(event.target.value)}
+                    onChange={(event) => chooseEmployee(event.target.value)}
                   >
                     <option value="">أنا — {data.viewer.name ?? data.viewer.email}</option>
                     {data.employees
