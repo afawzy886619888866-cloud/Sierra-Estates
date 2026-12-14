@@ -62,6 +62,8 @@ export interface DashboardStats {
     inProgress: number;
     doneThisWeek: number;
     noDate: number;
+    /** Open automation-created tasks; counted separately from the human backlog. */
+    automationBacklog: number;
     byStatus: Bucket[];
     byAssignee: AssigneeRow[];
     /** True when the per-person table was computed over a capped window. */
