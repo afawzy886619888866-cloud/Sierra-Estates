@@ -210,6 +210,21 @@ function ar(value: string | null | undefined, map: Record<string, string>): stri
   return map[value.trim().toLowerCase()] ?? value;
 }
 
+/**
+ * Below this, a "budget" is not a property budget. The production data has a
+ * clean gap: of the newest 500 requests only 43 carry a budget at all, 20 of
+ * them sit under 1,000 EGP (1, 3, 5, 50...) and NOTHING sits between 1,000 and
+ * 5,000 — the next real value is 5,000 and up. So 1,000 is a floor that cannot
+ * cut a real figure, and a junk one is labelled instead of printed.
+ */
+const BUDGET_FLOOR_EGP = 1000;
+
+function budgetLabel(value: number | null): string | null {
+  if (value == null || !Number.isFinite(value) || value <= 0) return null;
+  if (value < BUDGET_FLOOR_EGP) return 'الميزانية مش واضحة';
+  return `ميزانية ${money(value)}`;
+}
+
 function money(value: number | null, currency?: string | null): string {
   if (value == null || !Number.isFinite(value) || value <= 0) return 'السعر مش مسجل';
   const unit = (currency || 'EGP').toUpperCase() === 'EGP' ? 'ج.م' : (currency || '');
@@ -440,35 +455,35 @@ export default function MorningScreen() {
             ) : null}
 
             <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              <Kpi label="عملاء ظاهرين" value={kpis.clients} sub="بعد إخفاء اللي مفيش له رقم" />
               <Kpi
-                label="عملاء على الشاشة"
-                value={kpis.clients}
-                sub={`من ${egp.format(data.clientTotal)} على الشاشة`}
+                label="عملاء مخفيين"
+                value={showUnreachable ? 0 : unreachableCount}
+                sub={showUnreachable ? 'ظاهرين دلوقتي' : 'مفيش لهم رقم صالح'}
               />
-              <Kpi label="وحدات مطابقة" value={kpis.units} sub="نفس وحدات الكروت تحت" />
-              <Kpi label="عملاء بوحدات" value={kpis.withUnits} sub={`من ${egp.format(kpis.clients)}`} />
-              <Kpi label="طلبات جديدة" value={kpis.fresh} sub="لسه ما اتواصلناش" />
+              <Kpi label="وحدات مطابقة" value={kpis.units} sub="مجموع وحدات العملاء الظاهرين" />
+              <Kpi label="عملاء معاهم وحدات" value={kpis.withUnits} sub={`من ${egp.format(kpis.clients)} ظاهرين`} />
             </section>
 
             {data.clients.length === 0 ? (
               <EmptyState data={data} viewingUnassigned={viewingUnassigned} targetName={targetName} isSelf={isSelf} />
             ) : (
               <section className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-baseline gap-2">
+                <div className="flex flex-col gap-0.5">
                   <h2 className="text-sm font-semibold text-[#f5f3ec]/80">
-                    العملاء ({egp.format(visibleClients.length)})
+                    العملاء ({egp.format(visibleClients.length)} ظاهر
+                    {unreachableCount > 0 ? ` + ${egp.format(showUnreachable ? 0 : unreachableCount)} مخفي` : ''} ={' '}
+                    {egp.format(data.clients.length)})
                   </h2>
-                  {data.clientTotal > data.clients.length ? (
-                    <span className="text-[0.7rem] font-normal text-[#f5f3ec]/40">
-                      بنعرض أول {egp.format(data.clients.length)} من {egp.format(data.clientTotal)}
-                    </span>
-                  ) : null}
+                  <p className="text-[0.7rem] text-[#f5f3ec]/40">
+                    محمّلين {egp.format(data.clients.length)} من إجمالي {egp.format(data.clientTotal)} على الشاشة دي
+                  </p>
                 </div>
                 {unreachableCount > 0 ? (
                   <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/25 bg-amber-400/[0.05] px-3 py-2 text-[0.72rem] text-amber-200/90">
                     <span>
                       {egp.format(unreachableCount)} طلب مش معاه رقم صالح للاتصال
-                      {showUnreachable ? '' : ' — مخفيين من القائمة'}
+                      {showUnreachable ? ' — ظاهرين دلوقتي' : ' — مخفيين من القائمة'}
                     </span>
                     <button
                       type="button"
@@ -524,11 +539,14 @@ function ClientCard({ client }: { client: Client }) {
     .join(' · ');
   // Built as parts, not one string: a phone number inside an Arabic sentence
   // gets mirrored (201000000000+) unless it keeps its own left-to-right run.
+  // A number that does not dial is not printed at all — the "no usable number"
+  // pill already says it, and printing a dead number above that pill would
+  // contradict it.
   const meta: React.ReactNode[] = [
-    client.budgetEgp ? `ميزانية ${money(client.budgetEgp)}` : null,
+    budgetLabel(client.budgetEgp),
     client.areaSqm ? `${egp.format(client.areaSqm)} م²` : null,
     client.bedrooms ? `${egp.format(client.bedrooms)} غرف` : null,
-    client.phone ? (
+    client.phone && client.hasUsablePhone ? (
       <span key="phone" dir="ltr" className="font-mono">
         {client.phone}
       </span>
