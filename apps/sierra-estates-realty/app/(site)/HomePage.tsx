@@ -90,7 +90,6 @@ export default function HomePage() {
   const [inventoryStatus, setInventoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [liveTotalCount, setLiveTotalCount] = useState<number | null>(null);
   const allCompounds = HZDATA.compounds as MapCompound[];
-  const compoundCount = allCompounds.length || 38;
 
   // Fetch real inventory from /api/inventory (Supabase + master Excel inventory) on mount
   useEffect(() => {
@@ -433,7 +432,7 @@ export default function HomePage() {
 
   return (
     <SiteShell active="home">
-      <HomeHeroEditorial />
+      <HomeHeroEditorial compoundCount={allCompounds.length} />
 
       {/* SEARCH CARD */}
       <div className="wrap searchbar">
@@ -831,7 +830,7 @@ export default function HomePage() {
       <section className="stats">
         <div className="wrap">
           <div className="stat rv"><b>{liveTotalCount === null ? '…' : liveTotalCount.toLocaleString()}</b><span>{t('stat1')}</span></div>
-          <div className="stat rv d1"><b data-count="38">{compoundCount || 38}</b><span>{t('stat2')}</span></div>
+          <div className="stat rv d1"><b data-count={allCompounds.length}>{allCompounds.length}</b><span>{t('stat2')}</span></div>
           <div className="stat rv d2"><b data-count="100" data-suffix="%">100%</b><span>{t('stat3')}</span></div>
           <div className="stat rv d3"><b data-count="100" data-suffix="%">100%</b><span>{t('stat4')}</span></div>
         </div>
