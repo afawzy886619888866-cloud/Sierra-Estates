@@ -816,7 +816,7 @@ export default function TasksConsole() {
                 {error.code === 'tasks_schema_missing' && (
                   <>
                     {' '}
-                    <code>supabase/migrations/20261214_065_staff_task_module.sql</code>
+                    <code>supabase/migrations/20261214_069_staff_task_module.sql</code>
                   </>
                 )}
               </div>

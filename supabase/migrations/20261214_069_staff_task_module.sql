@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- 20261214_065_staff_task_module.sql
+-- 20261214_069_staff_task_module.sql
 -- ═══════════════════════════════════════════════════════════════════════════
 -- Why this exists (owner instruction 2026-12-14): every employee needs their
 -- own task list inside the admin — each task with a due date AND time, a

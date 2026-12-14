@@ -251,7 +251,7 @@ export async function GET(req: NextRequest) {
         error: notMigrated ? 'tasks_schema_missing' : 'Failed to load tasks',
         details: message,
         hint: notMigrated
-          ? 'Migration 20261214_065_staff_task_module.sql has not been applied to this database yet.'
+          ? 'Migration 20261214_069_staff_task_module.sql has not been applied to this database yet.'
           : undefined,
       },
       { status: 500 },
