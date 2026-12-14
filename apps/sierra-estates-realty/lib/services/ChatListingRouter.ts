@@ -140,51 +140,56 @@ export class ChatListingRouter {
       const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
       const requestCode = `REQ-${dateStr}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-      // Save to Supabase client_requests
+      // Save to Supabase harvested_demand.
+      //
+      // This used to write a client_requests row, which made a scraped group
+      // message indistinguishable from someone filling the public form: it
+      // counted as a client request on the console and the careers page, and it
+      // took a slot in the daily matching batch. It is a demand signal, not a
+      // request, so it goes in its own table. The phone is left NULL when no
+      // number was extracted - never a placeholder.
       let createdId = '';
       try {
-        const created = await insertRecord<{ id: string }>('client_requests', {
+        const created = await insertRecord<{ id: string }>('harvested_demand', {
           requestCode,
-          clientName: input.senderName || 'WhatsApp Client',
-          phoneNormalized: phone || '+201000000000',
-          transactionType,
-          propertyType: 'Apartment',
-          compoundZone: 'New Cairo',
-          budgetEgp: budget > 0 ? budget : null,
-          status: 'New',
-          notes: raw,
           source: input.sourceGroup ? `whatsapp_group:${input.sourceGroup}` : 'whatsapp_dm',
+          sourceGroup: input.sourceGroup || null,
+          rawText: raw,
+          extractedName: input.senderName || null,
+          extractedPhone: phone || null,
+          extractedBudgetEgp: budget > 0 ? budget : null,
+          extractedTransactionType: transactionType,
+          extractedCompound: 'New Cairo',
+          extractedAt: now.toISOString(),
         });
         createdId = created.id;
       } catch (err) {
-        logger.warn(`[ChatListingRouter] Supabase client_request write: ${err}`);
+        logger.warn(`[ChatListingRouter] Supabase harvested_demand write: ${err}`);
       }
 
-      // Mirror to Google Sheets Client_Requests tab
+      // Mirror to the Harvested_Demand tab, never to Client_Requests: a sheet
+      // that keeps filling with chatter while the database is clean would be
+      // worse than leaving both dirty, because it would look fixed.
       try {
         await appendToManagedTab({
-          tab: SHEET_TABS.clientRequests,
-          headers: SHEET_HEADERS.clientRequests,
+          tab: SHEET_TABS.harvestedDemand,
+          headers: SHEET_HEADERS.harvestedDemand,
           values: [
             requestCode,
             now.toISOString(),
-            input.senderName || 'WhatsApp Client',
+            input.sourceGroup ? `whatsapp_group:${input.sourceGroup}` : 'whatsapp_dm',
+            input.sourceGroup || '',
+            input.senderName || '',
             phone,
             transactionType,
-            'Apartment',
             'New Cairo',
             budget,
-            '',
-            '',
-            '',
-            '',
-            '',
-            'New',
+            requestCode,
             raw,
           ],
         });
       } catch (sheetErr) {
-        logger.warn(`[ChatListingRouter] Sheets Client_Requests sync: ${sheetErr}`);
+        logger.warn(`[ChatListingRouter] Sheets Harvested_Demand sync: ${sheetErr}`);
       }
 
       return {
@@ -195,7 +200,7 @@ export class ChatListingRouter {
         compound: 'New Cairo',
         priceEgp: budget,
         advertiserType: 'Client',
-        targetSheets: ['Client_Requests'],
+        targetSheets: ['Harvested_Demand'],
         supabaseId: createdId,
         details: { rawMessage: raw, budget, phone },
       };
