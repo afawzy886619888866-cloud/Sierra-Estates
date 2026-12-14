@@ -30,6 +30,10 @@
     overflow-x: visible;
     row-gap: 2px;
     padding: 0 8px 8px;
+    /* Wrapped, but capped: the section list never eats the screen, and no
+       section name is cut in half either. */
+    max-height: 108px;
+    overflow-y: auto;
   }
 
   .morning-root .dg-nav-item {
