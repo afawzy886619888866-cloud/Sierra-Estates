@@ -24,6 +24,7 @@ import {
   Phone,
   RotateCcw,
   Search,
+  Sparkles,
   Wallet,
 } from 'lucide-react';
 
@@ -106,6 +107,7 @@ export default function RequestFilterFlow() {
   const [saleBand, setSaleBand] = useState<string>(DEFAULT_SALE_BAND);
   const [rentBand, setRentBand] = useState<string>(DEFAULT_RENT_BAND);
   const [name, setName] = useState('');
+  const [wish, setWish] = useState('');
   const [phone, setPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -191,6 +193,7 @@ export default function RequestFilterFlow() {
         `[Mode: ${mode}]`,
         `[Bedrooms: ${beds}]`,
         `[Budget: ${band.en}]`,
+        ...(wish.trim() ? [`[Wish: ${wish.trim()}]`] : []),
       ].join(' | ');
 
       const res = await fetch('/api/viewing-requests', {
@@ -207,6 +210,10 @@ export default function RequestFilterFlow() {
           budgetMax: band.max || undefined,
           dealType: mode === 'rent' ? 'rent' : 'resale',
           notes,
+          // Free text the picker does not offer: it is recorded with the request
+          // and, when no compound was picked, used as the compound hint so a
+          // requirement typed by the client still reaches the matching.
+          customCompound: picked.length === 0 && wish.trim() ? wish.trim().slice(0, 160) : undefined,
           campaign: CAMPAIGN_KEY,
           discountPercent: DISCOUNT_PERCENT,
           voucherCode: passCode,
@@ -330,7 +337,9 @@ export default function RequestFilterFlow() {
         .srf-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
         .srf-field{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:0 12px;height:48px}
         .srf-field input{flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:14px;height:100%;min-width:0}
-        .srf-field input::placeholder{color:rgba(232,238,246,.5)}
+        .srf-field input::placeholder,.srf-field textarea::placeholder{color:rgba(232,238,246,.5)}
+        .srf-field-wide{grid-column:1/-1}
+        .srf-field textarea{width:100%;background:transparent;border:0;outline:0;color:#fff;font-size:13.5px;line-height:1.5;resize:vertical;min-height:52px;font-family:inherit}
         .srf-submit{margin-top:18px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:52px;border:0;border-radius:14px;background:linear-gradient(135deg,#c9a84c,#dfad3a);color:#061122;font-size:15px;font-weight:900;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
         .srf-submit:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(201,168,76,.28)}
         .srf-submit:disabled{opacity:.65;cursor:default;transform:none}
@@ -564,6 +573,28 @@ export default function RequestFilterFlow() {
               dir="ltr"
             />
           </div>
+        </div>
+      </div>
+
+      <div className="srf-row">
+        <div className="srf-lbl">
+          <Sparkles style={{ width: 13, height: 13 }} />
+          {isAr ? 'أي حاجة تانية' : 'Anything else'} <span className="n">06</span>
+          <span className="srf-count">{isAr ? 'اختياري' : 'optional'}</span>
+        </div>
+        <div className="srf-field srf-field-wide">
+          <textarea
+            value={wish}
+            onChange={(e) => setWish(e.target.value)}
+            rows={2}
+            maxLength={200}
+            placeholder={
+              isAr
+                ? 'مثال: دور أرضي بحديقة، أو كمبوند مش في القايمة'
+                : 'e.g. ground floor with a garden, or a compound that is not in the list'
+            }
+            aria-label={isAr ? 'أي حاجة تانية' : 'Anything else'}
+          />
         </div>
       </div>
 

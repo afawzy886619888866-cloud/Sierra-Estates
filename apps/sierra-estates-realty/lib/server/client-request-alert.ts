@@ -29,6 +29,8 @@ export interface AlertMatch {
   bedrooms: number | null;
   areaSqm: number | null;
   mode: string;
+  /** Set when this unit came from a relaxed pass; shown so it never reads exact. */
+  relaxation?: string;
 }
 
 export interface AlertRequest {
@@ -41,6 +43,8 @@ export interface AlertRequest {
   budget: string;
   source: string;
   matchedUnitCodes?: string[];
+  /** Stages applied, in order. Empty means the matches are exact. */
+  relaxations?: string[];
 }
 
 export interface AlertChannelResult {
@@ -104,8 +108,13 @@ export function buildClientRequestAlert(
   lines.push(`المصدر: ${esc(request.source)}`);
   lines.push('');
 
+  const relaxations = request.relaxations ?? [];
   if (top.length === 0) {
     lines.push('⚠️ <b>مفيش وحدات مطابقة</b> بالفلتر الحالي (نوع العملية + الكمبوند + الميزانية + صورة نضيفة).');
+  } else if (relaxations.length > 0) {
+    // Never let a relaxed result read as an exact one.
+    lines.push(`⚠️ <b>مش مطابقة بالظبط</b> — وسّعنا بالترتيب: ${esc(relaxations.join(' ثم '))}`);
+    lines.push(`<b>أقرب وحدات (${top.length}):</b>`);
   } else {
     lines.push(`<b>الوحدات المطابقة (${top.length}):</b>`);
     top.forEach((match, index) => {
@@ -115,6 +124,7 @@ export function buildClientRequestAlert(
         match.compound ? esc(match.compound) : '',
         typeof match.areaSqm === 'number' && match.areaSqm > 0 ? `${match.areaSqm} م²` : '',
         typeof match.bedrooms === 'number' && match.bedrooms > 0 ? `${match.bedrooms} غرف` : '',
+        match.relaxation ? `↔ ${esc(match.relaxation)}` : '',
       ].filter(Boolean);
       lines.push(`${index + 1}. ${bits.join(' · ')}`);
     });

@@ -34,6 +34,8 @@ export interface BuyerDemandInput {
 
 export interface BuyerDemandTopMatch {
   unitCode: string;
+  /** Present only when this unit came from a relaxed pass, naming the stage. */
+  relaxation?: string;
   code: string;
   id: string;
   title: string;
@@ -72,6 +74,8 @@ export interface BuyerDemandResult {
   /** Why units were dropped before ranking, so "0 matches" is explainable. */
   matchFunnel?: {
     rejectedByReason?: Record<string, number>;
+    relaxations?: string[];
+    exact?: boolean;
     candidates: number;
     rejectedByHardFilter: number;
     rejectedNoPhoto: number;
@@ -423,6 +427,102 @@ function resolvesToOtherCompound(
   return listing.name !== target.name;
 }
 
+
+/** One matching pass: hard filter, rank, then drop units without a clean photo. */
+function runMatchPass(
+  rows: Record<string, unknown>[],
+  passInput: BuyerDemandInput,
+  maxMatches: number,
+): {
+  top: BuyerDemandTopMatch[];
+  reasons: Record<string, number>;
+  skippedNoPhoto: number;
+  compliant: Record<string, unknown>[];
+} {
+  const filter = buildHardFilter(passInput);
+  const reasons: Record<string, number> = {};
+  const compliant = rows.filter((row) => {
+    const verdict = filter(row);
+    if (verdict.ok) return true;
+    const key = verdict.reason ?? 'unknown';
+    reasons[key] = (reasons[key] ?? 0) + 1;
+    return false;
+  });
+  const ranked = compliant
+    .map((row) => computeCandidateScore(row, passInput))
+    .filter((item): item is { score: number; match: BuyerDemandTopMatch } => item !== null)
+    .sort((a, b) => b.score - a.score);
+
+  const seen = new Set<string>();
+  const top: BuyerDemandTopMatch[] = [];
+  let skippedNoPhoto = 0;
+  for (const item of ranked) {
+    if (seen.has(item.match.unitCode)) continue;
+    seen.add(item.match.unitCode);
+    const row = compliant.find((candidate) => extractUnitCode(candidate) === item.match.unitCode);
+    if (!row || !hasCleanPhoto(row)) {
+      skippedNoPhoto += 1;
+      continue;
+    }
+    top.push(item.match);
+    if (top.length >= maxMatches) break;
+  }
+  return { top, reasons, skippedNoPhoto, compliant };
+}
+
+/**
+ * The relaxation ladder. Strict matching runs first and is the only thing that
+ * runs when it succeeds. Only when it returns nothing does each stage run, in
+ * this order, and every unit it returns carries the stage label so the client
+ * and the staff can see it is not an exact match:
+ *   1. bedrooms - 1
+ *   2. budget + 25% (on top of stage 1)
+ *   3. the same zone, dropping the compound requirement
+ * At most these three, and never a fourth.
+ */
+function relaxationStages(input: BuyerDemandInput): Array<{ label: string; input: BuyerDemandInput }> {
+  const stages: Array<{ label: string; input: BuyerDemandInput }> = [];
+  const bedrooms = typeof input.bedrooms === 'number' ? input.bedrooms : null;
+  const budgetMax = typeof input.budgetMax === 'number' && input.budgetMax > 0 ? input.budgetMax : null;
+  const zone =
+    input.zone?.trim() ||
+    (input.compounds ?? [])
+      .map((raw) => resolveCompoundTarget(raw)?.zone ?? '')
+      .find((value) => value.length > 0) ||
+    '';
+
+  if (bedrooms !== null && bedrooms > 1) {
+    stages.push({
+      label: `bedrooms ${bedrooms} -> ${bedrooms - 1}`,
+      input: { ...input, bedrooms: bedrooms - 1 },
+    });
+  }
+  if (budgetMax !== null) {
+    stages.push({
+      label: `budget +25% (up to ${Math.round(budgetMax * 1.25).toLocaleString()} EGP)`,
+      input: {
+        ...input,
+        budgetMax: Math.round(budgetMax * 1.25),
+        ...(bedrooms !== null && bedrooms > 1 ? { bedrooms: bedrooms - 1 } : {}),
+      },
+    });
+  }
+  if (zone) {
+    stages.push({
+      label: `same zone: ${zone}`,
+      input: {
+        ...input,
+        compounds: [],
+        customCompound: undefined,
+        zone,
+        ...(budgetMax !== null ? { budgetMax: Math.round(budgetMax * 1.25) } : {}),
+        ...(bedrooms !== null && bedrooms > 1 ? { bedrooms: bedrooms - 1 } : {}),
+      },
+    });
+  }
+  return stages;
+}
+
 /**
  * Price sanity band, derived from the live publishable inventory rather than a
  * guessed number (measured 2026-12-14 over 3,872 priced units of
@@ -630,37 +730,26 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
   // them. A unit that is the wrong deal type, in the wrong compound, above the
   // budget, or has no price is not a match at all, so it never reaches the
   // ranking and never reaches the owner's notification.
-  const hardFilter = buildHardFilter(input);
-  const rejectedByReason: Record<string, number> = {};
-  const compliant = candidateRows.filter((row) => {
-    const verdict = hardFilter(row);
-    if (verdict.ok) return true;
-    const key = verdict.reason ?? 'unknown';
-    rejectedByReason[key] = (rejectedByReason[key] ?? 0) + 1;
-    return false;
-  });
-  const rejectedForFilter = candidateRows.length - compliant.length;
+  // STRICT PASS FIRST. Nothing is relaxed while an exact match exists.
+  const strictPass = runMatchPass(candidateRows, input, maxMatches);
+  let topMatches: BuyerDemandTopMatch[] = strictPass.top;
+  const rejectedByReason: Record<string, number> = strictPass.reasons;
+  const rejectedForFilter = candidateRows.length - strictPass.compliant.length;
+  let skippedNoPhoto = strictPass.skippedNoPhoto;
 
-  const ranked = compliant
-    .map((row) => computeCandidateScore(row, input))
-    .filter((item): item is { score: number; match: BuyerDemandTopMatch } => item !== null)
-    .sort((a, b) => b.score - a.score);
-
-  const seenCodes = new Set<string>();
-  const topMatches: BuyerDemandTopMatch[] = [];
-  let skippedNoPhoto = 0;
-  for (const item of ranked) {
-    if (seenCodes.has(item.match.unitCode)) continue;
-    seenCodes.add(item.match.unitCode);
-    // A unit we cannot show a real photo of is not a pick we put in front of a
-    // buyer, so it stays out of the top list entirely.
-    const row = compliant.find((candidate) => extractUnitCode(candidate) === item.match.unitCode);
-    if (!row || !hasCleanPhoto(row)) {
-      skippedNoPhoto += 1;
-      continue;
+  // Only when strict returns nothing: relax in the fixed order below, one stage
+  // at a time, and label every unit that comes back from a relaxed pass.
+  const appliedRelaxations: string[] = [];
+  if (topMatches.length === 0) {
+    for (const stage of relaxationStages(input)) {
+      const attempt = runMatchPass(candidateRows, stage.input, maxMatches);
+      if (attempt.top.length > 0) {
+        appliedRelaxations.push(stage.label);
+        topMatches = attempt.top.map((match) => ({ ...match, relaxation: stage.label }));
+        skippedNoPhoto = attempt.skippedNoPhoto;
+        break;
+      }
     }
-    topMatches.push(item.match);
-    if (topMatches.length >= maxMatches) break;
   }
 
   const matchedUnitCodes = topMatches.map((m) => m.unitCode);
@@ -840,6 +929,7 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
         budget: resolvedBudget,
         source: 'website_request',
         matchedUnitCodes,
+        relaxations: appliedRelaxations,
       },
       topMatches.map((match) => ({
         unitCode: match.unitCode,
@@ -849,6 +939,7 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
         bedrooms: match.bedrooms,
         areaSqm: match.areaSqm,
         mode: match.mode,
+        relaxation: match.relaxation,
       })),
     );
   } catch (err) {
@@ -868,6 +959,8 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
       candidates: candidateRows.length,
       rejectedByHardFilter: rejectedForFilter,
       rejectedByReason,
+      relaxations: appliedRelaxations,
+      exact: appliedRelaxations.length === 0,
       rejectedNoPhoto: skippedNoPhoto,
       matched: matchedUnitCodes.length,
     },
