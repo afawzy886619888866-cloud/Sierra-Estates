@@ -35,8 +35,15 @@ export interface CareerSheetRow {
 
 export interface CareerSyncResult {
   ok: boolean;
-  row?: number;
+  /** Which writer did the work: the Sheets v4 service account, the legacy Apps Script bridge, or none. */
+  provider: 'sheets_v4' | 'apps_script' | 'none';
+  /** Sheet tab the row belongs to (also exposed as `sheet` for older callers). */
+  tab: string;
   sheet?: string;
+  row?: number;
+  /** true when an existing App_ID row was rewritten instead of appended. */
+  updated?: boolean;
+  spreadsheetId?: string;
   error?: string;
 }
 
@@ -73,8 +80,13 @@ export function saveLocalCareersMirror(rows: CareerSheetRow[]): void {
 }
 
 /**
- * Forward a single candidate application to the Google Apps Script Web App
- * and persist immediately to the local spreadsheet mirror.
+ * Write one candidate application to the `Careers_Applicants` tab.
+ *
+ * Same contract as syncRequestToSheet: Sheets v4 (service account) first and
+ * upserted by App_ID, the legacy Apps Script bridge only when v4 is not
+ * configured, and an honest ok:false with the missing environment when neither
+ * is available. Every attempt is recorded in the activity journal so the admin
+ * can show the last real write and the last real error.
  */
 export async function syncCareerToSheet(
   careerData: Partial<CareerSheetRow> & { fullName: string; phone: string; position: string },
@@ -103,43 +115,117 @@ export async function syncCareerToSheet(
     source: careerData.source || 'careers_page',
   };
 
-  // 1. Update local JSON mirror immediately for zero-latency admin UI
-  const existingRows = loadLocalCareersMirror();
-  const index = existingRows.findIndex((r) => r.id === fullRow.id);
-  if (index >= 0) {
-    existingRows[index] = { ...existingRows[index], ...fullRow };
-  } else {
-    existingRows.unshift(fullRow);
+  // Local JSON mirror: dev convenience only (no writable fs on Workers).
+  try {
+    const existingRows = loadLocalCareersMirror();
+    const index = existingRows.findIndex((r) => r.id === fullRow.id);
+    if (index >= 0) {
+      existingRows[index] = { ...existingRows[index], ...fullRow };
+    } else {
+      existingRows.unshift(fullRow);
+    }
+    saveLocalCareersMirror(existingRows);
+  } catch {
+    /* mirror only */
   }
-  saveLocalCareersMirror(existingRows);
 
-  // 2. Dispatch to Google Apps Script Web App
-  const url = process.env.SHEETS_WEBAPP_URL || process.env.WF_SHEET_WRITE_URL;
+  const { isSheetSyncConfigured, recordSheetSyncAttempt } = await import(
+    '@/lib/server/sheet-sync-status'
+  );
+
+  let result: CareerSyncResult;
+  if (isSheetSyncConfigured()) {
+    result = await writeCareerViaSheetsV4(fullRow);
+  } else {
+    const url = process.env.SHEETS_WEBAPP_URL || process.env.WF_SHEET_WRITE_URL;
+    result = url
+      ? await writeCareerViaAppsScript(url, fullRow, timeoutMs)
+      : {
+          ok: false,
+          provider: 'none',
+          tab: 'Careers_Applicants',
+          sheet: 'Careers_Applicants',
+          error:
+            'sheets_not_configured: set GOOGLE_SERVICE_ACCOUNT_KEY + GOOGLE_SHEET_ID (or SHEETS_WEBAPP_URL)',
+        };
+  }
+
+  await recordSheetSyncAttempt({
+    lane: 'careers_applicants',
+    ok: result.ok,
+    provider: result.provider,
+    requestId: fullRow.id,
+    rowNumber: result.row,
+    updated: result.updated,
+    error: result.error,
+  });
+
+  return result;
+}
+
+/** Canonical column values for one Careers_Applicants row. */
+function careerSheetValues(row: CareerSheetRow): Record<string, string | number> {
+  return {
+    App_ID: row.id,
+    Timestamp: row.createdAt,
+    Full_Name: row.fullName,
+    Phone: row.phone,
+    Email: row.email || '',
+    Role: row.role,
+    Work_Mode: row.availability || '',
+    Experience_Yrs: row.experience || '',
+    Current_Brokerage: row.biggestAchievements || '',
+    CV_Link: row.cvUrl || '',
+    Scorecard_Rating: row.expectedSalary || '',
+    Stage: row.status,
+    Notes: row.notes || '',
+  };
+}
+
+async function writeCareerViaSheetsV4(row: CareerSheetRow): Promise<CareerSyncResult> {
+  const { upsertManagedRow, resolveSpreadsheetId, SHEET_HEADERS, SHEET_TABS } = await import(
+    '@/lib/services/GoogleSheetsV4Service'
+  );
+  const tab = SHEET_TABS.careersApplicants;
+  const res = await upsertManagedRow({
+    tab,
+    headers: SHEET_HEADERS.careersApplicants,
+    keyColumn: 'App_ID',
+    keyValue: row.id,
+    values: careerSheetValues(row),
+  });
+  return {
+    ok: res.ok,
+    provider: 'sheets_v4',
+    tab,
+    sheet: tab,
+    row: res.rowNumber,
+    updated: res.updated,
+    spreadsheetId: resolveSpreadsheetId() || undefined,
+    error: res.error,
+  };
+}
+
+async function writeCareerViaAppsScript(
+  url: string,
+  row: CareerSheetRow,
+  timeoutMs: number
+): Promise<CareerSyncResult> {
   const secret =
-    // Fail-closed: env-only secret chain — the hardcoded legacy literal was
-    // removed (rotation point: SIERRA_SECRET_KEY). An empty secret makes the
-    // Apps Script reject the write; the DB/local-mirror save still succeeds.
     process.env.SIERRA_SECRET_KEY ||
     process.env.SHEETS_WEBAPP_SECRET ||
     process.env.WF_SHEET_WRITE_SECRET ||
     '';
-
-  if (!url) {
-    logger.info('[CAREER_SHEET] SHEETS_WEBAPP_URL not configured — saved to local mirror & DB.');
-    return { ok: true, sheet: 'Career_Applications (Local Mirror)' };
-  }
-
   const payload = {
     action: 'career_submission',
     secret,
     tab: 'Career_Applications',
-    application: fullRow,
+    application: row,
   };
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -147,12 +233,7 @@ export async function syncCareerToSheet(
       redirect: 'follow',
       signal: controller.signal,
     });
-    clearTimeout(timer);
-
-    if (!res.ok) {
-      throw new Error(`Apps Script responded HTTP ${res.status}`);
-    }
-
+    if (!res.ok) throw new Error(`Apps Script responded HTTP ${res.status}`);
     const text = await res.text();
     let json: any = {};
     try {
@@ -160,16 +241,25 @@ export async function syncCareerToSheet(
     } catch {
       json = { ok: true, raw: text };
     }
-
+    if (json?.ok === false) throw new Error(String(json.error || 'Apps Script rejected the write'));
     return {
       ok: true,
-      row: json.row,
-      sheet: json.sheet || 'Career_Applications',
+      provider: 'apps_script',
+      tab: 'Career_Applications',
+      sheet: json?.sheet || 'Career_Applications',
+      row: typeof json?.row === 'number' ? json.row : undefined,
     };
   } catch (err: any) {
-    logger.warn('[CAREER_SHEET] Google Sheet sync dispatch warning:', err.message);
-    // honest failure: ok:true here masked dispatch outages
-    return { ok: false, error: err.message, sheet: 'Career_Applications (Local Mirror only — Apps Script dispatch failed)' };
+    logger.warn('[CAREER_SHEET] Apps Script dispatch failed:', err?.message ?? err);
+    return {
+      ok: false,
+      provider: 'apps_script',
+      tab: 'Career_Applications',
+      sheet: 'Career_Applications',
+      error: err?.message ?? 'Apps Script dispatch failed',
+    };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

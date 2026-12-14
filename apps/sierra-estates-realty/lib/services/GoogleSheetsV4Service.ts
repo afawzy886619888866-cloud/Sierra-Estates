@@ -101,7 +101,7 @@ export const SHEET_TABS = {
 
 /** Standardized header rows for each managed tab. */
 export const SHEET_HEADERS = {
-  /** Request_ID | Timestamp | Client_Name | Phone_Normalized | Transaction_Type | Property_Type | Compound_Zone | Budget_EGP | Area_SQM | Bedrooms | Promo_Applied | Matched_Unit_Codes | Assigned_Agent | Status | Notes */
+  /** Request_ID | Timestamp | Client_Name | Phone_Normalized | Transaction_Type | Property_Type | Compound_Zone | Budget_EGP | Area_SQM | Bedrooms | Promo_Applied | Matched_Unit_Codes | Assigned_Agent | Status | Source | Notes */
   clientRequests: [
     'Request_ID',
     'Timestamp',
@@ -117,6 +117,7 @@ export const SHEET_HEADERS = {
     'Matched_Unit_Codes',
     'Assigned_Agent',
     'Status',
+    'Source',
     'Notes',
   ],
   /** App_ID | Timestamp | Full_Name | Phone | Email | Role | Work_Mode | Experience_Yrs | Current_Brokerage | CV_Link | Scorecard_Rating | Stage | Notes */
@@ -318,4 +319,132 @@ export async function appendToManagedTab(options: {
   }
   const appended = await appendSheetRow(options.tab, options.values);
   return { ...appended, tabReady };
+}
+
+export interface UpsertManagedRowOptions {
+  tab: SheetTabName | string;
+  /** Canonical headers this lane writes (SHEET_HEADERS.*). */
+  headers: readonly string[];
+  /** Header name of the dedupe key, e.g. 'Request_ID'. */
+  keyColumn: string;
+  /** Key value to look for, e.g. 'REQ-68C69DFC'. */
+  keyValue: string;
+  /** Header → value. Columns the caller omits keep their current cell on update. */
+  values: Record<string, string | number | boolean | null | undefined>;
+}
+
+export interface UpsertManagedRowResult {
+  ok: boolean;
+  tab: string;
+  rowNumber?: number;
+  /** true when an existing key row was rewritten in place. */
+  updated?: boolean;
+  /** true when a new row was appended. */
+  appended?: boolean;
+  /** true when the sheet's header row was extended with columns added later. */
+  headerExtended?: boolean;
+  error?: string;
+}
+
+/**
+ * Upsert one row into a managed tab, aligned to the SHEET'S OWN header row.
+ *
+ * Why this exists: `appendToManagedTab` appends blind, so a re-sent request
+ * (retry, admin "sync now", a second status edit) duplicates the row, and a
+ * tab created before a column was added writes new values into the wrong
+ * columns. This walks the real header row instead:
+ *
+ *   1. ensure the tab + canonical header exist (create when missing);
+ *   2. read the live header row and extend it with canonical columns it is
+ *      missing — append-only, never reorders or renames live columns;
+ *   3. find the row whose keyColumn equals keyValue and rewrite it in place;
+ *   4. otherwise append a row ordered by the live header row.
+ *
+ * `ok` is only true when Google accepted the write. Nothing here reports
+ * success for a skipped or failed call.
+ */
+export async function upsertManagedRow(
+  options: UpsertManagedRowOptions,
+): Promise<UpsertManagedRowResult> {
+  const client = getSheetsV4Client();
+  if (!client) return { ok: false, tab: options.tab, error: 'sheets_not_configured' };
+
+  const { sheets, spreadsheetId } = client;
+  const { tab, headers, keyColumn, keyValue, values } = options;
+
+  try {
+    const ready = await ensureSheetTab({ tab, headers });
+    if (!ready.ok) return { ok: false, tab, error: ready.error };
+
+    // The live header row is the contract, not the constant above.
+    const head = await sheets.spreadsheets.values.get({ spreadsheetId, range: `${tab}!A1:AZ1` });
+    let sheetHeaders = (head.data.values?.[0] ?? []).map((h: any) => String(h ?? '').trim());
+
+    let headerExtended = false;
+    const missing = headers.filter((h) => !sheetHeaders.includes(h));
+    if (sheetHeaders.length > 0 && missing.length > 0) {
+      sheetHeaders = [...sheetHeaders.filter((h) => h.length > 0), ...missing];
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `${tab}!A1`,
+        valueInputOption: 'RAW',
+        requestBody: { values: [sheetHeaders] },
+      });
+      headerExtended = true;
+    }
+    if (sheetHeaders.length === 0) sheetHeaders = [...headers];
+
+    const keyIndex = sheetHeaders.indexOf(keyColumn);
+    if (keyIndex < 0) return { ok: false, tab, error: `key_column_missing:${keyColumn}` };
+
+    const read = await sheets.spreadsheets.values.get({ spreadsheetId, range: `${tab}!A:AZ` });
+    const rows = read.data.values ?? [];
+
+    let rowNumber = 0;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i]?.[keyIndex] ?? '').trim() === String(keyValue).trim()) {
+        rowNumber = i + 1; // sheets are 1-indexed
+        break;
+      }
+    }
+
+    const buildRow = (existing?: any[]): string[] =>
+      sheetHeaders.map((header, index) => {
+        const next = values[header];
+        if (next !== undefined) return next == null ? '' : String(next);
+        return existing ? String(existing[index] ?? '') : '';
+      });
+
+    if (rowNumber > 0) {
+      const existing = (rows[rowNumber - 1] ?? []).map((cell: any) => String(cell ?? ''));
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `${tab}!A${rowNumber}`,
+        valueInputOption: 'USER_ENTERED',
+        requestBody: { values: [buildRow(existing)] },
+      });
+      return { ok: true, tab, rowNumber, updated: true, headerExtended };
+    }
+
+    const appended = await sheets.spreadsheets.values.append({
+      spreadsheetId,
+      range: `${tab}!A1`,
+      valueInputOption: 'USER_ENTERED',
+      insertDataOption: 'INSERT_ROWS',
+      requestBody: { values: [buildRow()] },
+    });
+    const updatedRange = appended.data.updates?.updatedRange ?? '';
+    const match = /![A-Z]+(\d+)/.exec(updatedRange);
+    return {
+      ok: true,
+      tab,
+      rowNumber: match ? Number(match[1]) : undefined,
+      appended: true,
+      headerExtended,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    logger.error(`[GoogleSheetsV4] upsertManagedRow(${tab}) failed: ${message}`);
+    return { ok: false, tab, error: message };
+  }
 }

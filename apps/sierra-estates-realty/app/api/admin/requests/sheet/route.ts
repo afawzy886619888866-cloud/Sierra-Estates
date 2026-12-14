@@ -12,7 +12,18 @@ import {
   loadLocalCareersMirror,
   saveLocalCareersMirror,
 } from '@/lib/services/CareerSheetSyncService';
+import {
+  getSheetSyncStatus,
+  probeSheetLane,
+  sheetSpreadsheetUrl,
+  type SheetSyncLane,
+} from '@/lib/server/sheet-sync-status';
 import { logger } from '@/lib/logger';
+
+const LANE_FOR_TAB: Record<'requests' | 'careers', SheetSyncLane> = {
+  requests: 'client_requests',
+  careers: 'careers_applicants',
+};
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,11 +33,13 @@ export async function GET(request: NextRequest) {
   if (!auth.authenticated) return unauthorizedResponse();
 
   try {
-    const tab = request.nextUrl.searchParams.get('tab') || 'requests';
+    const tab = request.nextUrl.searchParams.get('tab') === 'careers' ? 'careers' : 'requests';
+    const lane = LANE_FOR_TAB[tab];
 
-    const sheetUrl =
-      process.env.SHEETS_SPREADSHEET_URL ||
-      'https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit#gid=0';
+    // The real spreadsheet link, or null when the writer is not configured.
+    // Never the Google sample sheet that used to be returned here.
+    const sheetUrl = sheetSpreadsheetUrl();
+    const sync = await getSheetSyncStatus(lane);
 
     if (tab === 'careers') {
       const careerRows = await getCareersSpreadsheetRows();
@@ -47,7 +60,8 @@ export async function GET(request: NextRequest) {
         rows: careerRows,
         stats,
         sheetUrl,
-        sheetTab: 'Career_Applications',
+        sheetTab: sync.tab,
+        sync,
         updatedAt: new Date().toISOString(),
       });
     }
@@ -69,7 +83,8 @@ export async function GET(request: NextRequest) {
       rows,
       stats,
       sheetUrl,
-      sheetTab: 'Client_Requests',
+      sheetTab: sync.tab,
+      sync,
       updatedAt: new Date().toISOString(),
     });
   } catch (error: any) {
@@ -110,33 +125,52 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === 'sync_sheet') {
-      if (tab === 'careers') {
-        const rows = await getCareersSpreadsheetRows();
-        let syncedCount = 0;
-        for (const row of rows.slice(0, 30)) {
-          await syncCareerToSheet(row);
-          syncedCount++;
-        }
-        return NextResponse.json({ ok: true, synced: syncedCount, tab: 'careers' });
-      } else {
-        const rows = await getRequestsSpreadsheetRows();
-        let syncedCount = 0;
-        for (const row of rows.slice(0, 30)) {
-          await syncRequestToSheet(row);
-          syncedCount++;
-        }
-        return NextResponse.json({ ok: true, synced: syncedCount, tab: 'requests' });
+      const lane = LANE_FOR_TAB[tab];
+      const rows = tab === 'careers' ? await getCareersSpreadsheetRows() : await getRequestsSpreadsheetRows();
+      const batch = rows.slice(0, 30);
+
+      let synced = 0;
+      const failures: { id: string; error: string }[] = [];
+      for (const row of batch) {
+        const result = tab === 'careers' ? await syncCareerToSheet(row) : await syncRequestToSheet(row);
+        if (result.ok) synced += 1;
+        else failures.push({ id: row.id, error: result.error ?? 'unknown error' });
       }
+
+      // `ok` means the sheet actually took every row. The old code counted
+      // attempts, so a totally disconnected sheet still reported success.
+      return NextResponse.json({
+        ok: failures.length === 0,
+        tab,
+        lane,
+        attempted: batch.length,
+        synced,
+        failed: failures.length,
+        failures: failures.slice(0, 5),
+        sync: await getSheetSyncStatus(lane),
+      });
+    }
+
+    if (action === 'test_sheet') {
+      const lane = LANE_FOR_TAB[tab];
+      const probe = await probeSheetLane(lane);
+      return NextResponse.json({
+        ok: probe.ok,
+        tab,
+        lane,
+        probe,
+        sync: await getSheetSyncStatus(lane),
+      });
     }
 
     if (action === 'add' && requestData) {
       const result = await syncRequestToSheet(requestData);
-      return NextResponse.json({ ok: true, result });
+      return NextResponse.json({ ok: result.ok, result, error: result.error });
     }
 
     if (action === 'add_career' && careerData) {
       const result = await syncCareerToSheet(careerData);
-      return NextResponse.json({ ok: true, result });
+      return NextResponse.json({ ok: result.ok, result, error: result.error });
     }
 
     return NextResponse.json({ ok: false, error: 'Unknown action' }, { status: 400 });
