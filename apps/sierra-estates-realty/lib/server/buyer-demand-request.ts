@@ -450,11 +450,14 @@ export function buildHardFilter(input: BuyerDemandInput) {
       const zoneRaw = cleanCompoundText(
         row.zone ?? row.locationArea ?? row.location_area ?? row.location ?? row.city ?? row.area ?? '',
       );
-      // Titles are descriptive ("Standalone Villa with Private Pool in El
-      // Shorouk") and are the only area signal left when the compound column
-      // holds a listing title or "New Cairo (General)".
-      const titleRaw = cleanCompoundText(
-        [row.title, row.title_ar, row.pf_title, row.description].filter(Boolean).join(' '),
+      // The area signal often lives OUTSIDE the compound column: the published
+      // Shorouk units carry compound "New Cairo" and say "in El Shorouk" in the
+      // title. Rather than guess which key holds it (the table mixes camelCase
+      // and snake_case across sources), scan every string value on the row.
+      const rowText = cleanCompoundText(
+        Object.values(row)
+          .filter((value): value is string => typeof value === 'string')
+          .join(' '),
       );
       const listing = resolveCompoundTarget(compoundRaw);
 
@@ -472,10 +475,10 @@ export function buildHardFilter(input: BuyerDemandInput) {
 
         if (target.zone && zoneRaw && sameZone(zoneRaw, target.zone)) return true;
         if (target.zone && listing?.zone && listing.zone === target.zone) return true;
-        if (target.zone && titleRaw) {
-          if (titleRaw.includes(target.zone)) return true;
-          if (titleRaw.includes(target.name)) return true;
-          if (target.aliases.some((alias) => alias.length >= 4 && titleRaw.includes(alias))) return true;
+        if (rowText) {
+          if (target.zone && rowText.includes(target.zone)) return true;
+          if (rowText.includes(target.name)) return true;
+          if (target.aliases.some((alias) => alias.length >= 4 && rowText.includes(alias))) return true;
         }
         return false;
       });
