@@ -17,7 +17,8 @@
 
 import React, { useActionState, useState } from 'react';
 import { CheckCircle2, Loader2, Send, UploadCloud, AlertCircle, Car, Sparkles, Brain } from 'lucide-react';
-import { submitCareerApplication, initialCareerFormState } from '@/lib/actions/career-application';
+import { submitCareerApplication } from '@/lib/actions/career-application';
+import { initialCareerFormState } from '@/lib/actions/career-form-state';
 import { CAREER_ROLES } from '@/lib/site/career-roles';
 
 const EXCEL_LEVELS = [
