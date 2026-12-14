@@ -3,19 +3,13 @@ name: fix-auth-redirect
 # One-off: point Supabase Auth's Site URL and redirect allow-list at the live
 # domain so emailed magic links stop landing on the retired Vercel host.
 # Reads the current config first, merges the allow-list instead of replacing it,
-# then prints before/after. Manual dispatch only.
+# then prints before/after. Runs when this file changes, or on manual dispatch.
 
 on:
+  push:
+    branches: [feat/admin-tasks-crm]
+    paths: ['.github/workflows/fix-auth-redirect.yml']
   workflow_dispatch:
-    inputs:
-      site_url:
-        description: Site URL to set
-        required: true
-        default: https://sierra-estates.net
-      extra_redirects:
-        description: Comma separated redirect URLs to add
-        required: true
-        default: https://sierra-estates.net/**,https://sierra-estates.net/admin/login
 
 jobs:
   fix:
@@ -23,6 +17,8 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       REF: gaxfqcietzoonlmatiot
+      SITE_URL: ${{ inputs.site_url || 'https://sierra-estates.net' }}
+      EXTRA_REDIRECTS: ${{ inputs.extra_redirects || 'https://sierra-estates.net/**,https://sierra-estates.net/admin/login' }}
     steps:
       - name: Guard on the token
         run: |
@@ -31,6 +27,8 @@ jobs:
             exit 1
           fi
           echo "token present (${#SUPABASE_ACCESS_TOKEN} chars)"
+          echo "site url target: ${SITE_URL}"
+          echo "extra redirects: ${EXTRA_REDIRECTS}"
 
       - name: Read the current auth URL config
         run: |
@@ -44,10 +42,9 @@ jobs:
       - name: Merge and patch
         run: |
           current=$(jq -r '.uri_allow_list // ""' before.json)
-          extra="${{ inputs.extra_redirects }}"
-          merged=$( { echo "$current" | tr ',' '\n'; echo "$extra" | tr ',' '\n'; } | sed 's/^ *//; s/ *$//' | sed '/^$/d' | awk '!seen[$0]++' | paste -sd, - )
+          merged=$( { echo "$current" | tr ',' '\n'; echo "$EXTRA_REDIRECTS" | tr ',' '\n'; } | sed 's/^ *//; s/ *$//' | sed '/^$/d' | awk '!seen[$0]++' | paste -sd, - )
           echo "allow-list after merge: ${merged}"
-          jq -n --arg s "${{ inputs.site_url }}" --arg u "$merged" '{site_url:$s, uri_allow_list:$u}' > patch.json
+          jq -n --arg s "$SITE_URL" --arg u "$merged" '{site_url:$s, uri_allow_list:$u}' > patch.json
           code=$(curl -sS -o after.json -w '%{http_code}' -X PATCH \
             -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
             -H 'Content-Type: application/json' \
