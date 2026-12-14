@@ -21,9 +21,9 @@
   position: relative;
   color: var(--li-ink);
   color-scheme: light;
-  background:
-    radial-gradient(800px 420px at 50% 0%, rgba(212, 175, 55, 0.10), transparent 72%),
-    var(--li-bg);
+  /* Plain white. No warm wash: the palette's page is #FFFFFF and nothing here
+     tints it. */
+  background: var(--li-bg);
 }
 
 .card {
@@ -49,7 +49,7 @@
 }
 
 .brand {
-  color: #B8912B;
+  color: var(--li-ink);
   font-family: Inter, sans-serif;
   font-size: 14px;
   font-weight: 800;
