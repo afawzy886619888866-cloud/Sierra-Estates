@@ -75,6 +75,15 @@ export interface DashboardStats {
 }
 
 const OPEN_TASK_STATUSES = ['pending', 'in_progress', 'overdue'];
+
+/**
+ * The lead-timers automation writes one "Auto-timer: ..." followup per stale
+ * lead (34,000+ rows on the production book). Those are a pipeline report, not
+ * a person's task, so every task figure here excludes them and the dashboard
+ * shows the backlog as its own number instead of hiding it.
+ */
+const AUTOMATION_TITLE = 'Auto-timer:%';
+const humanTask = { column: 'title', op: 'notLike' as const, value: AUTOMATION_TITLE };
 const DAY_MS = 86_400_000;
 
 function pct(part: number, whole: number): number {
@@ -114,21 +123,24 @@ export async function loadDashboardStats(now: Date = new Date()): Promise<Dashbo
     taskPending,
     taskDone7d,
   ] = await Promise.all([
-    safeCount('tasks.open', missing, 'followups', [{ column: 'status', op: 'in', value: [...OPEN_TASK_STATUSES] }]),
+    safeCount('tasks.open', missing, 'followups', [{ column: 'status', op: 'in', value: [...OPEN_TASK_STATUSES] }, humanTask]),
     safeCount('tasks.overdue', missing, 'followups', [
       { column: 'status', op: 'in', value: [...OPEN_TASK_STATUSES] },
       { column: 'dueAt', op: 'lt', value: nowIso },
+      humanTask,
     ]),
     safeCount('tasks.dueToday', missing, 'followups', [
       { column: 'status', op: 'in', value: [...OPEN_TASK_STATUSES] },
       { column: 'dueAt', op: 'gte', value: todayStart },
       { column: 'dueAt', op: 'lt', value: todayEnd },
+      humanTask,
     ]),
-    safeCount('tasks.inProgress', missing, 'followups', [{ column: 'status', op: 'eq', value: 'in_progress' }]),
-    safeCount('tasks.pending', missing, 'followups', [{ column: 'status', op: 'eq', value: 'pending' }]),
+    safeCount('tasks.inProgress', missing, 'followups', [{ column: 'status', op: 'eq', value: 'in_progress' }, humanTask]),
+    safeCount('tasks.pending', missing, 'followups', [{ column: 'status', op: 'eq', value: 'pending' }, humanTask]),
     safeCount('tasks.doneThisWeek', missing, 'followups', [
       { column: 'status', op: 'eq', value: 'completed' },
       { column: 'completedAt', op: 'gte', value: weekAgo },
+      humanTask,
     ]),
   ]);
 
@@ -150,7 +162,7 @@ export async function loadDashboardStats(now: Date = new Date()): Promise<Dashbo
         dueAt?: string | null;
       }>('followups', {
         select: 'id,agentId,status,dueAt',
-        where: [{ column: 'status', op: 'in', value: [...OPEN_TASK_STATUSES] }],
+        where: [{ column: 'status', op: 'in', value: [...OPEN_TASK_STATUSES] }, humanTask],
         limit: 1000,
       });
       assigneeWindowCapped = openRows.length >= 1000;
@@ -208,6 +220,12 @@ export async function loadDashboardStats(now: Date = new Date()): Promise<Dashbo
     { key: 'done7d', labelAr: 'خلصت في ٧ أيام', count: taskDone7d ?? 0, pct: pct(taskDone7d ?? 0, taskTotalForPct) },
   ];
 
+  const automationBacklog =
+    (await safeCount('tasks.automation', missing, 'followups', [
+      { column: 'title', op: 'like', value: AUTOMATION_TITLE },
+      { column: 'status', op: 'in', value: [...OPEN_TASK_STATUSES] },
+    ])) ?? 0;
+
   // ── CLIENT REQUESTS ──────────────────────────────────────────────────────
   const [reqTotal, reqNew, reqContacted, reqViewing, reqClosed, reqLast7d] = await Promise.all([
     safeCount('requests.total', missing, 'client_requests'),
@@ -221,22 +239,21 @@ export async function loadDashboardStats(now: Date = new Date()): Promise<Dashbo
   const requestsTotal = reqTotal ?? 0;
 
   // ── LEADS ────────────────────────────────────────────────────────────────
-  const activeLeadWhere = [
-    { column: 'archived', op: 'eq' as const, value: false },
-    { column: 'status', op: 'notIn' as const, value: ['won', 'lost'] },
-  ];
-  const [leadsActive, leadsNew7d, leadsHot] = await Promise.all([
-    safeCount('leads.active', missing, 'leads', activeLeadWhere),
-    safeCount('leads.last7d', missing, 'leads', [
-      ...activeLeadWhere,
-      { column: 'createdAt', op: 'gte' as const, value: weekAgo },
-    ]),
-    safeCount('leads.hot', missing, 'leads', [
-      ...activeLeadWhere,
-      { column: 'leadScore', op: 'gte' as const, value: 80 },
-    ]),
+  // Null-safe: leads.archived is NULL on most rows, so `archived = false`
+  // matches nothing and a compound filter reports zero active leads. Counting
+  // each bucket alone and subtracting is exact.
+  const [leadsTotal, leadsWon, leadsLost, leadsArchived, leadsNew7d, leadsHot] = await Promise.all([
+    safeCount('leads.total', missing, 'leads'),
+    safeCount('leads.won', missing, 'leads', [{ column: 'status', op: 'eq', value: 'won' }]),
+    safeCount('leads.lost', missing, 'leads', [{ column: 'status', op: 'eq', value: 'lost' }]),
+    safeCount('leads.archived', missing, 'leads', [{ column: 'archived', op: 'eq', value: true }]),
+    safeCount('leads.last7d', missing, 'leads', [{ column: 'createdAt', op: 'gte', value: weekAgo }]),
+    safeCount('leads.hot', missing, 'leads', [{ column: 'leadScore', op: 'gte', value: 80 }]),
   ]);
-  const leadsAvailable = leadsActive !== null;
+  const leadsAvailable = leadsTotal !== null;
+  const leadsActive = leadsAvailable
+    ? Math.max(0, (leadsTotal ?? 0) - (leadsWon ?? 0) - (leadsLost ?? 0) - (leadsArchived ?? 0))
+    : null;
 
   // ── VIEWINGS ─────────────────────────────────────────────────────────────
   const [viewUpcoming, viewPending, viewDone30d] = await Promise.all([
@@ -279,6 +296,7 @@ export async function loadDashboardStats(now: Date = new Date()): Promise<Dashbo
       inProgress: taskInProgress ?? 0,
       doneThisWeek: taskDone7d ?? 0,
       noDate,
+      automationBacklog,
       byStatus: taskBuckets,
       byAssignee,
       assigneeWindowCapped,

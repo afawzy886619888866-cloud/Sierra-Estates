@@ -91,6 +91,17 @@ UPDATE public.followups
  WHERE remind_at IS NULL
    AND due_at IS NOT NULL;
 
+-- The lead-timers automation has written one "Auto-timer: ..." followup per
+-- stale lead (34,000+ rows in production). Those are a pipeline report, not a
+-- person's task, so they are labelled source='system' here. The board and the
+-- reminder sweep exclude that label; the dashboard shows the backlog as its own
+-- number. Without this the DEFAULT 'manual' above would claim a person wrote
+-- every one of them.
+UPDATE public.followups
+   SET source = 'system'
+ WHERE source = 'manual'
+   AND (title LIKE 'Auto-timer:%' OR created_by = 'lead-timers');
+
 DROP TRIGGER IF EXISTS followups_updated_at ON public.followups;
 CREATE TRIGGER followups_updated_at
     BEFORE UPDATE ON public.followups

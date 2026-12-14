@@ -180,6 +180,10 @@ export async function runTaskReminders(options: ReminderRunOptions = {}): Promis
       where: [
         { column: 'status', op: 'in', value: ['pending', 'in_progress', 'overdue'] },
         { column: 'dueAt', op: 'gte', value: new Date(now.getTime() - maxAgeHours * 3600_000).toISOString() },
+        // The lead-timers automation writes one "Auto-timer: ..." row per stale
+        // lead. Nobody should get a Telegram message about those: they are a
+        // pipeline report, not an assigned task.
+        { column: 'title', op: 'notLike', value: 'Auto-timer:%' },
       ],
       orderBy: { column: 'dueAt', ascending: true },
       limit: 500,

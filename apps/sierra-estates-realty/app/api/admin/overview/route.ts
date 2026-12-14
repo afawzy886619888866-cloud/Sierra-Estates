@@ -105,18 +105,21 @@ export async function GET(req: NextRequest) {
     // looked exactly like the listings total repeated. Counting in the database
     // is the only honest way to show a total.
     const now = Date.now();
-    const activeLeadWhere = [
-      { column: 'archived', op: 'eq' as const, value: false },
-      { column: 'status', op: 'notIn' as const, value: ['won', 'lost'] },
-    ];
-    const [activeLeads, hotLeads, newLeads7d] = await Promise.all([
-      countRecords('leads', activeLeadWhere).catch(() => 0),
-      countRecords('leads', [...activeLeadWhere, { column: 'leadScore', op: 'gte' as const, value: 80 }]).catch(() => 0),
+    // Null-safe arithmetic, not a compound filter: `archived = false` and
+    // `status <> 'won'` both drop NULL rows in SQL, and leads.archived is NULL on
+    // most rows — a compound filter counted ZERO active leads on a 5,000-lead
+    // book. Counting each bucket on its own and subtracting is exact here.
+    const [leadsTotal, leadsWon, leadsLost, leadsArchived, hotLeads, newLeads7d] = await Promise.all([
+      countRecords('leads').catch(() => 0),
+      countRecords('leads', [{ column: 'status', op: 'eq' as const, value: 'won' }]).catch(() => 0),
+      countRecords('leads', [{ column: 'status', op: 'eq' as const, value: 'lost' }]).catch(() => 0),
+      countRecords('leads', [{ column: 'archived', op: 'eq' as const, value: true }]).catch(() => 0),
+      countRecords('leads', [{ column: 'leadScore', op: 'gte' as const, value: 80 }]).catch(() => 0),
       countRecords('leads', [
-        ...activeLeadWhere,
         { column: 'createdAt', op: 'gte' as const, value: new Date(now - 7 * DAY_MS).toISOString() },
       ]).catch(() => 0),
     ]);
+    const activeLeads = Math.max(0, leadsTotal - leadsWon - leadsLost - leadsArchived);
 
     // ── KPI 3 + 4: Verified properties & inventory freshness ────────────────
     let verifiedProperties = 0;

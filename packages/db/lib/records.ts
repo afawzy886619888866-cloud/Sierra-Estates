@@ -69,7 +69,7 @@ export function toRecord<T = RecordData>(value: unknown): T {
 export interface WhereClause {
     column: string;
     /** Defaults to equality, matching the Firestore `where(x, '==', y)` usage. */
-    op?: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'like' | 'ilike' | 'in' | 'notIn';
+    op?: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'like' | 'ilike' | 'in' | 'notIn' | 'notLike';
     value: unknown;
 }
 
@@ -126,6 +126,8 @@ function applyWhere<Q extends PostgrestFilter<Q>>(query: Q, clause: WhereClause)
         case 'notIn':
             // PostgREST has no "not in" column operator; it is not(column, 'in', ...).
             return query.not(column, 'in', value as readonly unknown[]);
+        case 'notLike':
+            return query.not(column, 'like', String(value));
         case 'eq':
         default:
             return query.eq(column, value);

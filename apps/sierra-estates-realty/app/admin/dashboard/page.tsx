@@ -99,6 +99,12 @@ export default async function DashboardPage() {
                       <div className="db-kpi-sub">مقفولة فعلاً</div>
                     </div>
                   </div>
+                  <p className="db-why">
+                    الأرقام فوق مهام الناس بس. فيه كمان{' '}
+                    <b>{tasks.automationBacklog}</b> مهمة أوتوماتيك من أتمتة
+                    متابعة العملاء الراكدين (Auto-timer) — دي تقرير بايبلاين مش
+                    شغل حد، ومستبعدة من القائمة والتنبيهات.
+                  </p>
 
                   <div className="db-grid-2">
                     <div>

@@ -107,7 +107,17 @@ export async function GET(req: NextRequest) {
     });
     const staffById = new Map(staffRows.map((row) => [row.id, row]));
 
-    const where: Array<{ column: string; op?: 'in' | 'eq'; value: unknown }> = [];
+    // public.followups also holds ~34,000 rows the lead-timers automation wrote
+    // ("Auto-timer: ..." — one per stale lead, most months overdue). They are
+    // real work for the pipeline, but they are not a person's task list, and
+    // showing them would bury every real task under them. The board hides them
+    // unless the caller asks (?includeSystem=1); the dashboard reports them as
+    // their own number so the backlog stays visible instead of disappearing.
+    const includeSystem = searchParams.get('includeSystem') === '1';
+    const where: Array<{ column: string; op?: 'in' | 'eq' | 'notLike'; value: unknown }> = [];
+    if (!includeSystem) {
+      where.push({ column: 'title', op: 'notLike', value: 'Auto-timer:%' });
+    }
     if (!caller.canManage) {
       where.push({ column: 'agentId', op: 'eq', value: caller.uid });
     } else if (assigneeParam && assigneeParam !== 'all') {
