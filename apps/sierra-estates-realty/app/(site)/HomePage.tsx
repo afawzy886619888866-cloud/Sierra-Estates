@@ -82,13 +82,16 @@ const SMART_POPULAR_COMPOUNDS = new Set([
   'Eastown', 'Villette', 'Al Rehab', 'Madinaty',
 ]);
 
-export default function HomePage() {
+export default function HomePage({ initialListingCount = null }: { initialListingCount?: number | null } = {}) {
   const { t, isAr, theme } = useSite();
   const [listings, setListings] = useState<CardListing[]>([]);
   const [cardVariant, setCardVariant] = useState<PropertyCardVariant>('showcase');
   const [intelComps, setIntelComps] = useState<IntelComp[]>([]);
   const [inventoryStatus, setInventoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [liveTotalCount, setLiveTotalCount] = useState<number | null>(null);
+  // Seeded from the server count (app/(site)/page.tsx) so the tile has a
+  // number on first paint; the inventory walk only fills it in when the
+  // server could not.
+  const [liveTotalCount, setLiveTotalCount] = useState<number | null>(initialListingCount);
   const allCompounds = HZDATA.compounds as MapCompound[];
 
   // Fetch real inventory from /api/inventory (Supabase + master Excel inventory) on mount
@@ -115,7 +118,7 @@ export default function HomePage() {
           segmentsTotal,
           Number(data.totalCount ?? data.total ?? data.count ?? data.units.length)
         );
-        if (Number.isFinite(reportedTotal) && reportedTotal > 0) {
+        if (initialListingCount === null && Number.isFinite(reportedTotal) && reportedTotal > 0) {
           setLiveTotalCount(reportedTotal);
         }
         if (data.units.length === 0) { setListings([]); return; }
