@@ -72,9 +72,10 @@ one of:
 - **red, "not connected"** — the strip names the missing environment variables.
 - **red, with an error** — the exact Google error from the last failed attempt.
 
-The **Test connection** button performs a read-only check (ensure tab + read
-A1) and returns the real Google error when it cannot reach the sheet. It writes
-no data.
+The **Test connection** button proves the service account can open this
+spreadsheet: it ensures the tab and header row exist, reads A1 back, and
+returns the real Google error when it cannot reach the sheet. It writes no
+request or applicant rows.
 
 `POST /api/admin/requests/sheet` with `{"action":"test_sheet","tab":"requests"}`
 does the same thing from a script.

@@ -107,6 +107,17 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
     notes: '',
   });
 
+  // Healthy means the writer is configured AND the newest event is a success.
+  // An old failure must not paint the strip red forever.
+  const syncHealthy = Boolean(
+    sync?.configured &&
+      (!sync.lastErrorAt ||
+        (sync.lastOkAt && Date.parse(sync.lastOkAt) >= Date.parse(sync.lastErrorAt)))
+  );
+  const syncErrorIsCurrent = Boolean(
+    sync?.lastErrorAt && (!sync.lastOkAt || Date.parse(sync.lastErrorAt) > Date.parse(sync.lastOkAt))
+  );
+
   const fetchSpreadsheetData = useCallback(async () => {
     setLoading(true);
     try {
@@ -661,10 +672,9 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
             borderRadius: 10,
             marginBottom: 12,
             fontSize: 12.5,
-            background:
-              sync.configured && !sync.lastErrorAt ? '#ecfdf5' : '#fef2f2',
-            color: sync.configured && !sync.lastErrorAt ? '#065f46' : '#991b1b',
-            border: `1px solid ${sync.configured && !sync.lastErrorAt ? '#a7f3d0' : '#fecaca'}`,
+            background: syncHealthy ? '#ecfdf5' : '#fef2f2',
+            color: syncHealthy ? '#065f46' : '#991b1b',
+            border: `1px solid ${syncHealthy ? '#a7f3d0' : '#fecaca'}`,
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -689,7 +699,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
                 : isAr
                 ? `الناقص: ${sync.missingEnv.join(' + ') || 'إعدادات'} — لازم كمان الشيت يكون متشارك مع حساب الخدمة`
                 : `Missing: ${sync.missingEnv.join(' + ') || 'configuration'} — the spreadsheet must also be shared with the service account`}
-              {sync.lastErrorAt
+              {syncErrorIsCurrent
                 ? ` · ${isAr ? 'آخر خطأ' : 'Last error'}: ${sync.lastError}`
                 : ''}
               {sync.attempts24h > 0
