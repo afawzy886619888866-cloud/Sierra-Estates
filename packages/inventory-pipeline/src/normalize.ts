@@ -2,7 +2,7 @@
  * Field normalization for the 3-tier ingestion pipeline.
  *
  * Every function here is the application-side twin of a SQL helper in
- * `supabase/migrations/20261212_065_three_tier_ingestion_pipeline.sql`.
+ * `supabase/migrations/20261214_070_three_tier_ingestion_pipeline.sql`.
  * They MUST stay behaviourally identical: the pipeline dedupes in memory during
  * a dry run and against `rpc_listing_duplicate_probe` during a live run, and a
  * divergence would make the dry run lie about what the live run will do.
