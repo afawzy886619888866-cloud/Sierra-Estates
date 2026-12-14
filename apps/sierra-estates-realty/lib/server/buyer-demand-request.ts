@@ -585,7 +585,10 @@ export function buildHardFilter(input: BuyerDemandInput) {
     if (budgetMax !== null && price > budgetMax * 1.15) return { ok: false, reason: 'over_budget' };
     // A unit whose price does not fit the mode it claims never reaches a client:
     // a 100,000 EGP "sale" is a monthly rent, a 1.7bn EGP "rent" is a sale.
-    const claimedMode = listingMode ?? requestedMode;
+    // normalizeListingMode returns '' when the row does not say, and '' ?? x
+    // keeps the empty string: priceFitsMode('') then took the rent branch, so a
+    // 60,000 EGP "sale" unit sailed past the sale floor. Fall back with ||.
+    const claimedMode = listingMode || requestedMode;
     if (!priceFitsMode(claimedMode, price)) {
       return { ok: false, reason: claimedMode === 'rent' ? 'price_sale_shaped' : 'price_rent_shaped' };
     }

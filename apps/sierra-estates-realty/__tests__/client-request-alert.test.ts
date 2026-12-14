@@ -253,3 +253,13 @@ describe('bedrooms filter', () => {
     expect(buildHardFilter({ ...base, bedrooms: 2 })({ price: 9_000_000, mode: 'sale', bedrooms: 3 }).ok).toBe(true);
   });
 });
+
+describe('a row that does not state its mode', () => {
+  it('is judged by the requested mode, not silently by the rent branch', () => {
+    const filter = buildHardFilter({ name: 'x', phone: '1', mode: 'sale', budgetMax: 30_000_000 });
+    // No mode/deal_type/purpose on the row: the empty-string fallback used to
+    // take the rent branch and let a 60,000 EGP "sale" through.
+    expect(filter({ price: 60_000 })).toEqual({ ok: false, reason: 'price_rent_shaped' });
+    expect(filter({ price: 9_000_000 }).ok).toBe(true);
+  });
+});
