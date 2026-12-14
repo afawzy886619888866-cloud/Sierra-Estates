@@ -71,6 +71,7 @@ export interface BuyerDemandResult {
   } | null;
   /** Why units were dropped before ranking, so "0 matches" is explainable. */
   matchFunnel?: {
+    rejectedByReason?: Record<string, number>;
     candidates: number;
     rejectedByHardFilter: number;
     rejectedNoPhoto: number;
@@ -423,6 +424,35 @@ function resolvesToOtherCompound(
 }
 
 /**
+ * Price sanity band, derived from the live publishable inventory rather than a
+ * guessed number (measured 2026-12-14 over 3,872 priced units of
+ * https://sierra-estates.net/api/inventory: 1,556 sale, 2,316 rent).
+ *
+ *   rent p50 60,000   rent p75 100,000   rent p90 220,000   rent p99 272,750,000
+ *   sale p5 213,750   sale p10 750,000   sale p50 15,050,000
+ *
+ * The two distributions are polluted at their tails by mislabelled rows: sale
+ * rows priced like a monthly rent (100,000 EGP "Townhouse in Eastown (SALE)")
+ * and rent rows priced like a sale (1,700,000,000 EGP "Apartment for Rent").
+ * So each mode is bounded by the other mode's 90th/10th percentile:
+ * a sale must cost more than 90% of the rents, a rent must cost less than 90%
+ * of the sales. At these thresholds 79 sale rows (5.1%) and 140 rent rows
+ * (6.0%) are caught - 219 of 3,872 (5.7%).
+ */
+export const PRICE_BANDS = {
+  /** A unit claiming sale below this is priced like a monthly rent. */
+  saleFloor: 220_000,
+  /** A unit claiming rent above this is priced like a sale. */
+  rentCeiling: 750_000,
+} as const;
+
+/** True when the price does not fit the mode the unit claims. */
+function priceFitsMode(mode: 'sale' | 'rent', price: number): boolean {
+  if (mode === 'sale') return price >= PRICE_BANDS.saleFloor;
+  return price <= PRICE_BANDS.rentCeiling;
+}
+
+/**
  * Hard gate: deal type, compound, budget and a real price. Returns the reason
  * so a filtered unit can be explained instead of vanishing.
  */
@@ -441,6 +471,12 @@ export function buildHardFilter(input: BuyerDemandInput) {
     const price = extractNumeric(row.price ?? row.price_egp ?? row.asking_price);
     if (price === null || price <= 0) return { ok: false, reason: 'no_price' };
     if (budgetMax !== null && price > budgetMax * 1.15) return { ok: false, reason: 'over_budget' };
+    // A unit whose price does not fit the mode it claims never reaches a client:
+    // a 100,000 EGP "sale" is a monthly rent, a 1.7bn EGP "rent" is a sale.
+    const claimedMode = listingMode ?? requestedMode;
+    if (!priceFitsMode(claimedMode, price)) {
+      return { ok: false, reason: claimedMode === 'rent' ? 'price_sale_shaped' : 'price_rent_shaped' };
+    }
 
     if (targetMatchers.length > 0) {
       // The catalog's compound field is free text: it carries listing titles,
@@ -595,7 +631,14 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
   // budget, or has no price is not a match at all, so it never reaches the
   // ranking and never reaches the owner's notification.
   const hardFilter = buildHardFilter(input);
-  const compliant = candidateRows.filter((row) => hardFilter(row).ok);
+  const rejectedByReason: Record<string, number> = {};
+  const compliant = candidateRows.filter((row) => {
+    const verdict = hardFilter(row);
+    if (verdict.ok) return true;
+    const key = verdict.reason ?? 'unknown';
+    rejectedByReason[key] = (rejectedByReason[key] ?? 0) + 1;
+    return false;
+  });
   const rejectedForFilter = candidateRows.length - compliant.length;
 
   const ranked = compliant
@@ -824,6 +867,7 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
     matchFunnel: {
       candidates: candidateRows.length,
       rejectedByHardFilter: rejectedForFilter,
+      rejectedByReason,
       rejectedNoPhoto: skippedNoPhoto,
       matched: matchedUnitCodes.length,
     },

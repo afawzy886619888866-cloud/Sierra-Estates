@@ -175,3 +175,34 @@ describe('compound resolution through the registry', () => {
     });
   });
 });
+
+describe('price sanity band (derived from the live inventory)', () => {
+  const base = {
+    name: 'TEST - Instinct QA',
+    phone: '+201000000000',
+    mode: 'sale' as const,
+    budgetMax: 25_000_000,
+  };
+
+  it('rejects a sale priced like a monthly rent', () => {
+    const filter = buildHardFilter(base);
+    const verdict = filter({ price: 100_000, deal_type: 'sale', compound: 'Eastown' });
+    expect(verdict).toEqual({ ok: false, reason: 'price_rent_shaped' });
+  });
+
+  it('rejects a rent priced like a sale', () => {
+    const filter = buildHardFilter({ ...base, mode: 'rent', budgetMax: undefined });
+    const verdict = filter({ price: 1_700_000_000, deal_type: 'rent', compound: 'New Cairo' });
+    expect(verdict).toEqual({ ok: false, reason: 'price_sale_shaped' });
+  });
+
+  it('accepts a sale above the floor and a rent below the ceiling', () => {
+    expect(
+      buildHardFilter(base)({ price: 8_500_000, deal_type: 'sale', compound: 'New Cairo' }).ok,
+    ).toBe(true);
+    expect(
+      buildHardFilter({ ...base, mode: 'rent' })({ price: 60_000, deal_type: 'rent', compound: 'New Cairo' })
+        .ok,
+    ).toBe(true);
+  });
+});
