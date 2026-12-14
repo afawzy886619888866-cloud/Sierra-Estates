@@ -269,6 +269,29 @@
 .tk-toast.is-ok { background: #065f46; color: #ecfdf5; }
 .tk-toast.is-bad { background: #991b1b; color: #fef2f2; }
 
+/* On a phone the console rail wrapped into ~18 rows and pushed the board off
+   the first screen entirely. Keep it as one horizontally scrollable strip so the
+   tasks are what a phone opens to. */
+@media (max-width: 900px) {
+  .iq-sidebar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 6px;
+  }
+  .iq-brand { flex: 0 0 auto; }
+  .iq-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .iq-nav-item {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .iq-side-foot { display: none; }
+}
+
 @media (max-width: 620px) {
   .tk-task { grid-template-columns: auto minmax(0, 1fr); }
   .tk-actions { grid-column: 1 / -1; justify-content: flex-start; }
