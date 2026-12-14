@@ -12,6 +12,7 @@ jest.mock('@sierra-estates/db', () => ({
 import { buildClientRequestAlert, stripHtml } from '@/lib/server/client-request-alert';
 import {
   buildHardFilter,
+  relaxationStages,
   hasCleanPhoto,
   cleanCompoundText,
   resolveCompoundTarget,
@@ -204,5 +205,36 @@ describe('price sanity band (derived from the live inventory)', () => {
       buildHardFilter({ ...base, mode: 'rent' })({ price: 60_000, deal_type: 'rent', compound: 'New Cairo' })
         .ok,
     ).toBe(true);
+  });
+});
+
+describe('relaxation ladder', () => {
+  const base = {
+    name: 'TEST - Instinct QA',
+    phone: '+201000000000',
+    mode: 'sale' as const,
+    bedrooms: 4,
+    budgetMax: 10_000_000,
+    compounds: ['El Shorouk City'],
+  };
+
+  it('relaxes in the fixed order: bedrooms -1, then budget +25%, then same zone', () => {
+    const stages = relaxationStages(base);
+    expect(stages.map((stage) => stage.label.split(' ')[0])).toEqual(['bedrooms', 'budget', 'same']);
+    expect(stages[0].input.bedrooms).toBe(3);
+    expect(stages[1].input.budgetMax).toBe(12_500_000);
+    expect(stages[1].input.bedrooms).toBe(3); // stages accumulate
+    expect(stages[2].input.compounds).toEqual([]);
+    expect(stages[2].input.zone).toBeTruthy();
+  });
+
+  it('never relaxes bedrooms below one, and stops after three stages', () => {
+    const stages = relaxationStages({ ...base, bedrooms: 1 });
+    expect(stages.length).toBeLessThanOrEqual(3);
+    expect(stages.every((stage) => (stage.input.bedrooms ?? 1) >= 1)).toBe(true);
+  });
+
+  it('has no stages when there is nothing to relax', () => {
+    expect(relaxationStages({ name: 'x', phone: '1' })).toEqual([]);
   });
 });

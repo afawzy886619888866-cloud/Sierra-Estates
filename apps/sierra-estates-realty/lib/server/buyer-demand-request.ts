@@ -480,7 +480,7 @@ function runMatchPass(
  *   3. the same zone, dropping the compound requirement
  * At most these three, and never a fourth.
  */
-function relaxationStages(input: BuyerDemandInput): Array<{ label: string; input: BuyerDemandInput }> {
+export function relaxationStages(input: BuyerDemandInput): Array<{ label: string; input: BuyerDemandInput }> {
   const stages: Array<{ label: string; input: BuyerDemandInput }> = [];
   const bedrooms = typeof input.bedrooms === 'number' ? input.bedrooms : null;
   const budgetMax = typeof input.budgetMax === 'number' && input.budgetMax > 0 ? input.budgetMax : null;
