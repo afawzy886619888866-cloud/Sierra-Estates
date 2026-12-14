@@ -284,6 +284,7 @@ jobs:
           NEXT_PUBLIC_SITE_URL: https://sierra-estates.net
           NEXT_PUBLIC_CLIENT_URL: ${{ vars.NEXT_PUBLIC_CLIENT_URL }}
           NEXT_PUBLIC_ADMIN_URL: ${{ vars.NEXT_PUBLIC_ADMIN_URL }}
+          NEXT_PUBLIC_ADMIN_LOGIN_HINT: ${{ vars.NEXT_PUBLIC_ADMIN_LOGIN_HINT }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
         run: |
           set -euo pipefail
@@ -564,4 +565,7 @@ jobs:
           [ "$WWW_CODE" = "301" ] || [ "$WWW_CODE" = "308" ] || { echo "::error::www redirect returned HTTP $WWW_CODE"; exit 1; }
           [ "$HEALTH_CODE" = "200" ] || { echo "::error::api/health returned HTTP $HEALTH_CODE"; exit 1; }
           [ "$BRAIN_CODE" = "200" ] || { echo "::error::api/openclaw-terminal returned HTTP $BRAIN_CODE"; exit 1; }
-          [ "$ADMIN_CODE" = "302" ] || [ "$ADMIN_CODE" = "200" ] || { echo "::error::admin host returned HTTP $ADMIN_CODE"; exit 1; }
+          # 307 is a correct answer here: the admin host redirects to its own
+          # login page (307 preserves the method, which is what Next.js emits).
+          # 200 and 302 are the other legitimate outcomes.
+          [ "$ADMIN_CODE" = "200" ] || [ "$ADMIN_CODE" = "302" ] || [ "$ADMIN_CODE" = "307" ] || { echo "::error::admin host returned HTTP $ADMIN_CODE"; exit 1; }

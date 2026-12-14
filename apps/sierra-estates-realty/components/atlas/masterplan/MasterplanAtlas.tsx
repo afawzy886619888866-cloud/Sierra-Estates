@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { MasterplanModel } from '@/lib/atlas/masterplan';
-import { SHEET_AXIS_LABELS, SHEET_MASS, SHEET_PARCELS, SHEET_PLACES, SHEET_ROADS } from '@/lib/atlas/reference-sheet';
+import { SHEET_AXIS_LABELS, SHEET_MASS, SHEET_PARCELS, SHEET_PLACES, SHEET_ROADS, SHEET_STREETS } from '@/lib/atlas/reference-sheet';
+import { SHEET_STREET_TEXTURE } from '@/lib/atlas/sheet-streets';
 import '@/app/site-styles/masterplan.css';
 
 const money = (n: number) => (n > 0 ? `${Math.round(n).toLocaleString('en-US')}` : '—');
@@ -109,6 +110,20 @@ export default function MasterplanAtlas({ model }: { model: MasterplanModel }) {
           {SHEET_MASS.map((d, i) => (
             <polygon key={`mass-${i}`} points={d} className="mp-mass" />
           ))}
+
+          {/* The fine street lines his sheet draws inside the mass, traced
+              from the same sheet. His drawing, not a street survey. */}
+          <g clipPath="url(#mp-mass-clip)" pointerEvents="none">
+            {SHEET_STREETS.map((d, i) => (
+              <polyline key={`street-${i}`} points={d} className="mp-street-fine" fill="none" />
+            ))}
+          </g>
+
+          {/* The street texture his sheet draws over the built area, lifted
+              from the same reference image. Drawing, not a street survey. */}
+          <g clipPath="url(#mp-mass-clip)" pointerEvents="none">
+            <image href={SHEET_STREET_TEXTURE} x="0" y="0" width={W} height={H} className="mp-sheet-streets" />
+          </g>
 
           {/* The compound parcels his sheet draws inside the mass: his own
               shapes, traced from the sheet. They are drawing, not a claim

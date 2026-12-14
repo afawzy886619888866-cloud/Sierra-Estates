@@ -1,6 +1,6 @@
 # AI Property Evaluation & Priority Classification Matrix
 
-> **Authoritative Policy**: Directives by Master Developer Ahmed Fawzy (`a.fawzy8866@gmail.com`).
+> **Authoritative Policy**: Directives by Master Developer Ahmed Fawzy (`<owner-email>`).
 > **Core Objective**: Evaluates all units before presenting them to clients, sorting by highest valuation score, and applying a mandatory **+20% Priority Bonus** for Direct Owner units.
 
 ---

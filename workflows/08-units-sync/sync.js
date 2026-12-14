@@ -1,5 +1,6 @@
 'use strict';
 const { loadWorkflowEnv } = require('../lib/google-sheets'); loadWorkflowEnv(require('path').join(__dirname, '..'));
+const { readSheetRows } = require('../lib/sheet-read');
 /**
  * Workflow 08: Units Sync — real Sierra Estates inventory sheet → Supabase
  * ────────────────────────────────────────────────────────────────────────
@@ -407,14 +408,9 @@ function rowToListing(row) {
 }
 
 async function fetchSheetRows() {
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`;
-  // gviz returns text/csv — use global fetch (node ≥18, same as workflow 02);
-  // lib requestJson force-parses JSON and would truncate the CSV.
-  const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new Error(`sheet fetch HTTP ${res.status}`);
-  const csv = await res.text();
-  if (!csv || csv.length < 20) throw new Error('sheet fetch returned empty CSV');
-  const parsed = parseCsv(csv);
+  // Service account first: the master sheet is private, and the anonymous gviz
+  // CSV read returns HTTP 401 (2026-12-14). See workflows/lib/sheet-read.js.
+  const parsed = await readSheetRows({ spreadsheetId: SHEET_ID, gid: SHEET_GID, parseCsv });
   if (!parsed.length) return { headers: [], rows: [] };
   const headers = parsed[0].map((h) => String(h).trim());
   const rows = parsed.slice(1).map((r) => {

@@ -20,8 +20,8 @@ First, read these 4 authoritative files in the workspace:
 Operating Rules (Non-Negotiable):
 - Cost ceiling: $0 / free tier first (Cloudflare Workers Free `sierra-estates`, Supabase Postgres `gaxfqcietzoonlmatiot`, Free LLM Router `agent_llm_providers`). Never enable paid billing or reintroduce Vercel/Firebase.
 - Minimal files & no bloat: Before creating any new helper, service, or doc, search existing modules and merge/extend instead of duplicating. Reject redundant files.
-- Strict privacy & truth lock: Never expose owner/broker phones publicly (only helpline `01092048333`), never fabricate listings/metrics, and never print secrets or tokens.
-- Respect protected boundaries: Do not touch `.github/workflows/deploy-cloudflare.yml` or Lane B Soul/OpenClaw core files without explicit CEO approval (`a.fawzy8866@gmail.com`). Use `sierraestatesrealty@gmail.com` (`POST /api/auth` `bot_signin`) ONLY for scoped inventory creation/availability tasks.
+- Strict privacy & truth lock: Never expose owner/broker phones publicly (only helpline `<agency-whatsapp>`), never fabricate listings/metrics, and never print secrets or tokens.
+- Respect protected boundaries: Do not touch `.github/workflows/deploy-cloudflare.yml` or Lane B Soul/OpenClaw core files without explicit CEO approval (`<owner-email>`). Use `<gmail-address>` (`POST /api/auth` `bot_signin`) ONLY for scoped inventory creation/availability tasks.
 
 Your Job Right Now:
 1. Check `git status`, `git log --oneline -5`, open GitHub PRs/CI runs, and latest live `/api/health` + `production-smoke` status.
@@ -40,7 +40,7 @@ Your Job Right Now:
 | **P0** | **Self-Improving RAG Golden Eval & Arabic/Compound Recall Loop** | Expand `lib/server/rag-harness.ts` with 50+ real Egyptian Arabic + Franco-Arabic + New Cairo compound test queries; wire zero-hit logs into Soul gap review and improve Hybrid RRF (`pgvector` + FTS) accuracy | Builder + OpenClaw Soul |
 | **P1** | **Unify `/matches` UI → Real DB `/api/matches` + `matching-engine.ts`** | Remove remaining client-side stale scoring dependencies and serve pure Supabase + RAG top matches with clear match explanations | Builder |
 | **P1** | **RLS & Security Backlog Sweep** | Tighten `client_requests_staff_access` & `broker_sessions` RLS (`is_staff()` / `service_role`), verify remaining unauthenticated internal routes fail closed | Lane A |
-| **P1** | **Scheduled Scoped Inventory Hygiene Bot (`sierraestatesrealty@gmail.com`)** | Use `bot_signin` (`inventory_agent` scope) for automated availability/freshness updates and verified listing intake without exposing admin/CEO credentials | Inventory Bot |
+| **P1** | **Scheduled Scoped Inventory Hygiene Bot (`<gmail-address>`)** | Use `bot_signin` (`inventory_agent` scope) for automated availability/freshness updates and verified listing intake without exposing admin/CEO credentials | Inventory Bot |
 
 ---
 

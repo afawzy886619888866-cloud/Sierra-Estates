@@ -21,15 +21,7 @@ import {
 } from '@/lib/services/ClientRequestPipeline';
 import { normalizeEgyptianPhone } from '@/lib/utils/phone';
 
-export interface ClientRequestFormState {
-  status: 'idle' | 'success' | 'error';
-  message: string;
-  fieldErrors?: Record<string, string>;
-  requestCode?: string;
-  matchedUnits?: MatchedUnitSummary[];
-}
-
-export const initialClientRequestState: ClientRequestFormState = { status: 'idle', message: '' };
+import type { ClientRequestFormState } from './client-request-state';
 
 const clientRequestSchema = z.object({
   clientName: z.string().trim().min(2, 'Please enter your full name.').max(120),

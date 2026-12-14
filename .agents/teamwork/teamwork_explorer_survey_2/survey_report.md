@@ -13,7 +13,7 @@ This report delivers a full-spectrum architecture and codebase investigation of 
 
 ### Core Discoveries
 1. **R2 Paced Outreach Engine**:
-   - `workflows/13-paced-outreach/paced-outreach.js` already implements the strict Mission-2 pacing doctrine: 30 messages every 2 hours between 12:00 PM and 8:00 PM Africa/Cairo (4 slots × 30 × 2 bots = 240 msgs/day total), 45–55s human typing simulation jitter (`PACE_TYPE_MIN_MS=45000`, `PACE_TYPE_JITTER_MS=10000`), 8-line OpenWA pool rotation on `:2785`, and hard exclusion of `line-2` (flagship concierge `201092048333`).
+   - `workflows/13-paced-outreach/paced-outreach.js` already implements the strict Mission-2 pacing doctrine: 30 messages every 2 hours between 12:00 PM and 8:00 PM Africa/Cairo (4 slots × 30 × 2 bots = 240 msgs/day total), 45–55s human typing simulation jitter (`PACE_TYPE_MIN_MS=45000`, `PACE_TYPE_JITTER_MS=10000`), 8-line OpenWA pool rotation on `:2785`, and hard exclusion of `line-2` (flagship concierge `<agency-whatsapp>`).
    - **Gaps**: `loadCandidates()` in `paced-outreach.js` pulls exclusively from Supabase `public.listings`. It lacks direct reading from the verified Google Owners Sheet (`gid=1127958606` or `UNITS_SHEET_ID`), which is currently only wired in `workflows/09-owner-outreach/outreach.js`. Furthermore, the 1-click human approval gate in Admin OS and the dedicated Cold Outreach Queue for unverified apartment owners need a formal database schema (`public.cold_outreach_queue` or dedicated query filters) and full UI button wiring.
 2. **R2 Easy Listing Instant Parser & Smart Coding**:
    - `apps/sierra-estates-realty/lib/server/easy-listing.ts` and `apps/sierra-estates-realty/app/api/easy-listing/route.ts` currently generate an internal code formatted as `[REGION]-[COMPOUND]-[UNIT_TYPE]-[FLOOR]-[AREA]M` (e.g. `NC-MIV-APT-F2-175M`).
@@ -48,7 +48,7 @@ This report delivers a full-spectrum architecture and codebase investigation of 
   - `apps/sierra-estates-realty/app/admin/whatsapp/WhatsAppCommandCenter.tsx` (lines 50–120)
 - **Observations**:
   - The OpenWA gateway runs on `http://127.0.0.1:2785` (`WHATSAPP_API_URL`).
-  - `CONCIERGE_LINE = 'line-2'` is defined as the flagship concierge line (phone: `+20 109 204 8333`).
+  - `CONCIERGE_LINE = 'line-2'` is defined as the flagship concierge line (phone: `<agency-whatsapp>`).
   - In `workflows/13-paced-outreach/paced-outreach.js:310-316`:
     ```javascript
     function assignLines(readyLines) {

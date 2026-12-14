@@ -65,7 +65,7 @@ flowchart LR
 2. **Gateway Pairing Procedure (OpenWA mode):**
    - Launch gateway via `start-sierra.bat` or `npm start` in `infra/whatsapp-scraper`.
    - Navigate to `http://127.0.0.1:2786/pair/qr` or request code at `POST /pair/code`.
-   - Scan QR code with the official Sierra Estates device (`+201092048333`).
+   - Scan QR code with the official Sierra Estates device (`<agency-whatsapp>`).
    - Verify connection state via `GET http://127.0.0.1:2786/api/health`.
 3. **Emergency Halt:**
    - Set `system_config` table key `whatsapp_outreach` `operatingHourStart` = `operatingHourEnd` = 0 to instantly freeze dispatch.

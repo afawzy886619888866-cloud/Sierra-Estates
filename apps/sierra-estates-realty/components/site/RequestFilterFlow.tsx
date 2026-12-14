@@ -24,6 +24,7 @@ import {
   Phone,
   RotateCcw,
   Search,
+  Sparkles,
   Wallet,
 } from 'lucide-react';
 
@@ -106,6 +107,9 @@ export default function RequestFilterFlow() {
   const [saleBand, setSaleBand] = useState<string>(DEFAULT_SALE_BAND);
   const [rentBand, setRentBand] = useState<string>(DEFAULT_RENT_BAND);
   const [name, setName] = useState('');
+  const [wish, setWish] = useState('');
+  // Optional WhatsApp consent. Unticked by default and never required.
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [phone, setPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -133,15 +137,21 @@ export default function RequestFilterFlow() {
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return options;
-    const hits = options.filter((c) => compoundHaystack(c).includes(q));
-    hits.sort((a, b) => {
-      const aRank = a.n.toLowerCase().startsWith(q) ? 0 : 1;
-      const bRank = b.n.toLowerCase().startsWith(q) ? 0 : 1;
-      return aRank - bRank || b.c - a.c;
+    const list = q ? options.filter((c) => compoundHaystack(c).includes(q)) : [...options];
+    list.sort((a, b) => {
+      const aRank = q && a.n.toLowerCase().startsWith(q) ? 0 : 1;
+      const bRank = q && b.n.toLowerCase().startsWith(q) ? 0 : 1;
+      return (
+        aRank - bRank ||
+        (a.z || '~').localeCompare(b.z || '~') ||
+        b.c - a.c ||
+        a.n.localeCompare(b.n)
+      );
     });
-    return hits;
+    return list;
   }, [query, options]);
+
+  const stockCount = useMemo(() => matches.filter((c) => c.c > 0).length, [matches]);
 
   function toggleCompound(name: string) {
     setPicked((prev) => (prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]));
@@ -185,6 +195,7 @@ export default function RequestFilterFlow() {
         `[Mode: ${mode}]`,
         `[Bedrooms: ${beds}]`,
         `[Budget: ${band.en}]`,
+        ...(wish.trim() ? [`[Wish: ${wish.trim()}]`] : []),
       ].join(' | ');
 
       const res = await fetch('/api/viewing-requests', {
@@ -201,6 +212,11 @@ export default function RequestFilterFlow() {
           budgetMax: band.max || undefined,
           dealType: mode === 'rent' ? 'rent' : 'resale',
           notes,
+          // Free text the picker does not offer: it is recorded with the request
+          // and, when no compound was picked, used as the compound hint so a
+          // requirement typed by the client still reaches the matching.
+          customCompound: picked.length === 0 && wish.trim() ? wish.trim().slice(0, 160) : undefined,
+          whatsappOptIn,
           campaign: CAMPAIGN_KEY,
           discountPercent: DISCOUNT_PERCENT,
           voucherCode: passCode,
@@ -300,7 +316,10 @@ export default function RequestFilterFlow() {
         .srf-search input::placeholder{color:rgba(232,238,246,.5)}
         .srf-browse{background:transparent;border:0;color:#e9c176;font-size:12px;font-weight:800;cursor:pointer;padding:6px 2px;white-space:nowrap}
         .srf-picked{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#e9c176;font-weight:700}
-        .srf-list{margin-top:8px;max-height:260px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(6,17,34,.55)}
+        .srf-list{margin-top:8px;max-height:min(58vh,460px);overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(6,17,34,.55)}
+        .srf-zone{position:sticky;top:0;z-index:1;padding:7px 12px;background:rgba(9,24,40,.96);color:#e9c176;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,.08)}
+        .srf-summary{padding:9px 12px;font-size:11.5px;color:rgba(232,238,246,.62);border-bottom:1px solid rgba(255,255,255,.08)}
+        .srf-opt.empty{opacity:.62}
         .srf-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.06);color:#e8eef6;font-size:13.5px;text-align:start;cursor:pointer}
         .srf-opt:last-child{border-bottom:0}
         .srf-opt:hover,.srf-opt.on{background:rgba(201,168,76,.14);color:#fff}
@@ -321,7 +340,11 @@ export default function RequestFilterFlow() {
         .srf-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
         .srf-field{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:0 12px;height:48px}
         .srf-field input{flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:14px;height:100%;min-width:0}
-        .srf-field input::placeholder{color:rgba(232,238,246,.5)}
+        .srf-field input::placeholder,.srf-field textarea::placeholder{color:rgba(232,238,246,.5)}
+        .srf-field-wide{grid-column:1/-1}
+        .srf-consent{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:12px;line-height:1.5;color:rgba(232,238,246,.72);cursor:pointer}
+        .srf-consent input{width:16px;height:16px;flex:0 0 auto;margin-top:1px;accent-color:#c9a84c;cursor:pointer}
+        .srf-field textarea{width:100%;background:transparent;border:0;outline:0;color:#fff;font-size:13.5px;line-height:1.5;resize:vertical;min-height:52px;font-family:inherit}
         .srf-submit{margin-top:18px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:52px;border:0;border-radius:14px;background:linear-gradient(135deg,#c9a84c,#dfad3a);color:#061122;font-size:15px;font-weight:900;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
         .srf-submit:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(201,168,76,.28)}
         .srf-submit:disabled{opacity:.65;cursor:default;transform:none}
@@ -417,8 +440,14 @@ export default function RequestFilterFlow() {
             <span>{isAr ? 'أي مكان في التجمع الخامس' : 'Anywhere in Fifth Settlement'}</span>
             <small>{isAr ? 'الأوسع' : 'widest'}</small>
           </button>
-          {matches.map((c) => {
+          <div className="srf-summary">
+            {isAr
+              ? `${matches.length} كمبوند · ${stockCount} فيهم وحدات متاحة`
+              : `${matches.length} compounds · ${stockCount} with units available`}
+          </div>
+          {matches.map((c, index) => {
             const on = picked.includes(c.n);
+            const showZone = Boolean(c.z) && c.z !== matches[index - 1]?.z;
             const meta = [
               c.c > 0 ? (isAr ? `${c.c.toLocaleString('ar-EG')} وحدة` : `${c.c.toLocaleString('en-US')} units`) : '',
               c.d || '',
@@ -427,22 +456,24 @@ export default function RequestFilterFlow() {
               .filter(Boolean)
               .join(' · ');
             return (
-              <button
-                key={c.n}
-                type="button"
-                role="option"
-                aria-selected={on}
-                className={`srf-opt${on ? ' on' : ''}`}
-                onClick={() => toggleCompound(c.n)}
-              >
-                <span className="srf-opt-name">
-                  <span className={`srf-box${on ? ' on' : ''}`} aria-hidden>
-                    {on ? <Check style={{ width: 11, height: 11 }} /> : null}
+              <React.Fragment key={c.n}>
+                {showZone ? <div className="srf-zone">{c.z}</div> : null}
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  className={`srf-opt${on ? ' on' : ''}${c.c === 0 ? ' empty' : ''}`}
+                  onClick={() => toggleCompound(c.n)}
+                >
+                  <span className="srf-opt-name">
+                    <span className={`srf-box${on ? ' on' : ''}`} aria-hidden>
+                      {on ? <Check style={{ width: 11, height: 11 }} /> : null}
+                    </span>
+                    {c.n}
                   </span>
-                  {c.n}
-                </span>
-                <small>{meta}</small>
-              </button>
+                  <small>{meta}</small>
+                </button>
+              </React.Fragment>
             );
           })}
           {matches.length === 0 && (
@@ -549,6 +580,42 @@ export default function RequestFilterFlow() {
           </div>
         </div>
       </div>
+
+      <div className="srf-row">
+        <div className="srf-lbl">
+          <Sparkles style={{ width: 13, height: 13 }} />
+          {isAr ? 'أي حاجة تانية' : 'Anything else'} <span className="n">06</span>
+          <span className="srf-count">{isAr ? 'اختياري' : 'optional'}</span>
+        </div>
+        <div className="srf-field srf-field-wide">
+          <textarea
+            value={wish}
+            onChange={(e) => setWish(e.target.value)}
+            rows={2}
+            maxLength={200}
+            placeholder={
+              isAr
+                ? 'مثال: دور أرضي بحديقة، أو كمبوند مش في القايمة'
+                : 'e.g. ground floor with a garden, or a compound that is not in the list'
+            }
+            aria-label={isAr ? 'أي حاجة تانية' : 'Anything else'}
+          />
+        </div>
+      </div>
+
+      <label className="srf-consent">
+        <input
+          type="checkbox"
+          checked={whatsappOptIn}
+          onChange={(e) => setWhatsappOptIn(e.target.checked)}
+          aria-label={isAr ? 'أوافق على التواصل على واتساب' : 'Agree to be contacted on WhatsApp'}
+        />
+        <span>
+          {isAr
+            ? 'موافق تتواصلوا معايا على واتساب بوحدات مناسبة وبخصوص الإيجار. اختياري.'
+            : 'I agree to be contacted on WhatsApp about matching units and about renting. Optional.'}
+        </span>
+      </label>
 
       <button type="submit" className="srf-submit" disabled={submitting}>
         {submitting ? <Loader2 style={{ width: 17, height: 17 }} /> : <ArrowRight style={{ width: 17, height: 17 }} />}

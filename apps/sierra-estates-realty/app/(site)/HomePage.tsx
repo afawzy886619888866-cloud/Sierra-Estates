@@ -344,12 +344,19 @@ export default function HomePage() {
   );
 
   const compoundOptions = useMemo(
-    () =>
-      (HZDATA.compounds as MapCompound[]).map((c) => ({
+    () => {
+      const list = (HZDATA.compounds as MapCompound[]).map((c) => ({
         name: c.n,
         zone: c.z,
         popular: SMART_POPULAR_COMPOUNDS.has(c.n),
-      })),
+      }));
+      // Cairo Plaza is the featured project, so it sits at the end of the list
+      // instead of at the top (same convention as the compounds map list).
+      return [
+        ...list.filter((c) => c.name !== 'Cairo Plaza'),
+        ...list.filter((c) => c.name === 'Cairo Plaza'),
+      ];
+    },
     []
   );
 

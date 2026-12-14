@@ -17,7 +17,7 @@ Turns raw WhatsApp broker chatter into staged inventory:
 5. **RAG** — embeds each row (`gemini-embedding-001`, 768-d, same vector space as live inventory) so the triage window can find similar live units; honest degrade when `GEMINI_API_KEY` is absent.
 6. **Approve → publish** (admin window) — approve creates the `public.listings` row, the publish gate decides Property-Finder ad eligibility, the row is appended to the Google Sheet tab, and the public site + Leaflet map pick it up automatically (RLS gate: `publish_status='PUBLISHABLE'`).
 
-**Privacy lock (hard):** full broker/owner phone numbers never leave `extraction-engine.mjs` — only `***last-7` masks and the canonical confidential contact `01092048333` travel downstream.
+**Privacy lock (hard):** full broker/owner phone numbers never leave `extraction-engine.mjs` — only `***last-7` masks and the canonical confidential contact `<agency-whatsapp>` travel downstream.
 
 ---
 

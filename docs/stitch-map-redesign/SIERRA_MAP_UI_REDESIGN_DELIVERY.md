@@ -27,7 +27,7 @@
   `UNIT CODE | TYPE | BUA m² | PRICE | STATUS`；PLOT 列整列省略（无真实字段），
   STATUS 列仅当存在真实值时渲染；行点击 → 真实详情页；`360° INSPECTION` 幽灵钮 →
   有真实媒体的首个房源详情页（绝不打开假看房器）；`WHATSAPP VIP BROKER` →
-  wa.me/201092048333 预填文本；ESC 关闭 + 焦点圈闭 + 背景点击关闭；AR 模式 RTL。
+  wa.me/<agency-whatsapp> 预填文本；ESC 关闭 + 焦点圈闭 + 背景点击关闭；AR 模式 RTL。
 - `app/site-styles/masterplan.css`（1107 行）— 双主题 token 体系（Alexandria Light /
   Nocturnal Dark，经 `[data-map-theme]` 作用域限定，不影响其他页面）：玻璃药丸、
   金色焦点光环、基准 HUD、模态表单、罗盘/坐标/比例尺、响应式（移动端 bottom-sheet

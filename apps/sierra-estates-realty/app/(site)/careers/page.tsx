@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import '../../site-styles/career.css';
 import CareerPage from '../career/CareerPage';
+import { getCareerStats } from '@/lib/site/career-stats';
+
+// The hero numbers are live counts; refresh them every five minutes.
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'Careers · Sierra Estates Luxury PropTech',
@@ -10,6 +14,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function CareersAliasPage() {
-  return <CareerPage />;
+export default async function CareersAliasPage() {
+  const stats = await getCareerStats();
+  return <CareerPage stats={stats} />;
 }

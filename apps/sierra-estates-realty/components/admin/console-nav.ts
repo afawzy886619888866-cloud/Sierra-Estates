@@ -17,6 +17,10 @@ export interface ConsoleNavItem {
 }
 
 export const CONSOLE_NAV: ConsoleNavItem[] = [
+  // The morning screen comes first on purpose: it is where an employee starts
+  // the day (their clients, the units that match them, WhatsApp in one click),
+  // and a plain sign-in lands on it.
+  { href: '/admin/today', key: 'today', emoji: '🌅', labels: { en: 'Morning Screen', fr: 'Ecran du matin', ar: 'شاشة الصباح' } },
   { href: '/admin', key: 'overview', emoji: '📊', labels: { en: 'Overview', fr: "Vue d'ensemble", ar: 'نظرة عامة' } },
   { href: '/admin/dashboard', key: 'dashboard', emoji: '📈', labels: { en: 'Dashboard', fr: 'Tableau de bord', ar: 'لوحة المتابعة' } },
   { href: '/admin/tasks', key: 'tasks', emoji: '✅', labels: { en: 'Tasks', fr: 'Tâches', ar: 'المهام' } },

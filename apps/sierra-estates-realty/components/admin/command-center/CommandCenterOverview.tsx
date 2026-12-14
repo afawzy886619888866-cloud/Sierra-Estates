@@ -43,6 +43,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Sun,
   TrendingUp,
   UserPlus,
   Users,
@@ -323,6 +324,7 @@ function Sparkline({ values, stroke = '#00d2ff', id }: { values: number[]; strok
 // this console's dark-theme lucide icons. WhatsApp Station renders the same
 // list with its own light-theme styling, so both consoles stay in sync.
 const NAV_ICONS: Record<string, React.ReactNode> = {
+  today: <Sun />,
   overview: <Grid2x2 />,
   pipeline: <KanbanSquare />,
   properties: <Home />,

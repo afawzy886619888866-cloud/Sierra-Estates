@@ -110,7 +110,7 @@ This investigation analyzed the architecture, codebase, database schemas, and bu
 ### 1.6 Property Finder Atlas v1 XML/API Feed (`/api/feeds/property-finder`)
 - **Existing Code**: `apps/sierra-estates-realty/app/api/feeds/property-finder/route.ts` (306 lines).
   - Selects only verified `publish_status = 'PUBLISHABLE'` broker sale units `>= 2,000,000 EGP`.
-  - Scrubs owner phones: Contact is always hardcoded to Sierra Concierge (`CONTACT.phone = '+201092048333'`).
+  - Scrubs owner phones: Contact is always hardcoded to Sierra Concierge (`CONTACT.phone = '<agency-whatsapp>'`).
   - Verified tests: `__tests__/property-finder-feed-route.test.ts` and `__tests__/inventory-download-privacy.test.ts` pass.
 - **Git Weight Blocker**:
   - `docs/drafts/propertyfinder/propertyfinder-owners-full.xml` (29.6 MB) and `docs/drafts/propertyfinder/propertyfinder-all-units.xml` (12.9 MB) are tracked in git and fail `__tests__/data-hygiene-and-git-weight.test.ts`.
@@ -183,11 +183,11 @@ This investigation analyzed the architecture, codebase, database schemas, and bu
   - `apps/sierra-estates-realty/app/api/admin/schedule-viewing/route.ts`:
     * Line 44: Currently generates only a web link (`calendarLink = https://calendar.google.com/calendar/u/0/r/eventedit?text=Viewing+...`).
   - `apps/sierra-estates-realty/app/api/closer/initiate/route.ts`:
-    * Sends email report to `a.fawzy8866@gmail.com`.
+    * Sends email report to `<owner-email>`.
 - **Missing / Required Implementation**:
   - Implement a 3-way Google Calendar event dispatcher in `lib/services/calendar-service.ts`:
     * Attendees:
-      1. CEO: `a.fawzy8866@gmail.com`
+      1. CEO: `<owner-email>`
       2. Team Leader: `teamleader@sierra-estates.net` (or from agent profile)
       3. Closer: Assigned sales advisor / closer email
     * Event Details: Title `Viewing: [UnitCode] in [Compound] — [ClientName]`, Location, and Description with unit specs and direct owner contact (staff only).
