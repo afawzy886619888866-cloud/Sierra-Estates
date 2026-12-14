@@ -436,6 +436,48 @@ function resolvesToOtherCompound(
 }
 
 
+
+/**
+ * Pull the inventory for the areas a pass asks for. The candidate pool is built
+ * once for the original request, so a relaxed pass that widens to a zone would
+ * otherwise search a pool that never contained that zone - which is why the
+ * "same zone" stage kept returning nothing.
+ */
+async function expandCandidatesFor(
+  input: BuyerDemandInput,
+  rows: Record<string, unknown>[],
+): Promise<void> {
+  const seen = new Set(rows.map((row) => extractUnitCode(row)).filter(Boolean));
+  const wanted = wantedCompounds(input).slice(0, 2);
+  for (const raw of wanted) {
+    const resolved = resolveCompoundTarget(raw);
+    const needles = new Set<string>();
+    const name = cleanCompoundText(raw);
+    if (name.length >= 3) needles.add(name);
+    if (resolved?.zone && resolved.zone.length >= 3) needles.add(resolved.zone);
+    for (const alias of resolved?.aliases ?? []) if (alias.length >= 4) needles.add(alias);
+    for (const needle of [...needles].slice(0, 2)) {
+      for (const column of ['compound', 'title', 'city']) {
+        try {
+          const found = await listRecords<Record<string, unknown>>('listings', {
+            where: [{ column, op: 'ilike', value: `%${needle}%` }],
+            limit: 200,
+          });
+          if (!Array.isArray(found)) continue;
+          for (const row of found) {
+            const key = extractUnitCode(row);
+            if (!key || seen.has(key)) continue;
+            seen.add(key);
+            rows.push(row);
+          }
+        } catch {
+          // A single probe failing must not cost the whole request.
+        }
+      }
+    }
+  }
+}
+
 /** One matching pass: hard filter, rank, then drop units without a clean photo. */
 function runMatchPass(
   rows: Record<string, unknown>[],
@@ -768,6 +810,10 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
   const appliedRelaxations: string[] = [];
   if (topMatches.length === 0) {
     for (const stage of relaxationStages(input)) {
+      // A stage that widens the area needs that area in the pool.
+      if (stage.input.zone || (stage.input.compounds ?? []).length !== (input.compounds ?? []).length) {
+        await expandCandidatesFor(stage.input, candidateRows);
+      }
       const attempt = runMatchPass(candidateRows, stage.input, maxMatches);
       if (attempt.top.length > 0) {
         appliedRelaxations.push(stage.label);
