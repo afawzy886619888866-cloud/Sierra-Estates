@@ -125,25 +125,38 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === 'sync_sheet') {
-      const lane = LANE_FOR_TAB[tab];
-      const rows = tab === 'careers' ? await getCareersSpreadsheetRows() : await getRequestsSpreadsheetRows();
-      const batch = rows.slice(0, 30);
+      const tabKey: 'requests' | 'careers' = tab === 'careers' ? 'careers' : 'requests';
+      const lane = LANE_FOR_TAB[tabKey];
 
+      let attempted = 0;
       let synced = 0;
       const failures: { id: string; error: string }[] = [];
-      for (const row of batch) {
-        const result = tab === 'careers' ? await syncCareerToSheet(row) : await syncRequestToSheet(row);
-        if (result.ok) synced += 1;
-        else failures.push({ id: row.id, error: result.error ?? 'unknown error' });
+
+      if (tabKey === 'careers') {
+        const batch = (await getCareersSpreadsheetRows()).slice(0, 30);
+        attempted = batch.length;
+        for (const row of batch) {
+          const result = await syncCareerToSheet(row);
+          if (result.ok) synced += 1;
+          else failures.push({ id: row.id, error: result.error ?? 'unknown error' });
+        }
+      } else {
+        const batch = (await getRequestsSpreadsheetRows()).slice(0, 30);
+        attempted = batch.length;
+        for (const row of batch) {
+          const result = await syncRequestToSheet(row);
+          if (result.ok) synced += 1;
+          else failures.push({ id: row.id, error: result.error ?? 'unknown error' });
+        }
       }
 
       // `ok` means the sheet actually took every row. The old code counted
       // attempts, so a totally disconnected sheet still reported success.
       return NextResponse.json({
         ok: failures.length === 0,
-        tab,
+        tab: tabKey,
         lane,
-        attempted: batch.length,
+        attempted,
         synced,
         failed: failures.length,
         failures: failures.slice(0, 5),
@@ -152,11 +165,12 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === 'test_sheet') {
-      const lane = LANE_FOR_TAB[tab];
+      const tabKey: 'requests' | 'careers' = tab === 'careers' ? 'careers' : 'requests';
+      const lane = LANE_FOR_TAB[tabKey];
       const probe = await probeSheetLane(lane);
       return NextResponse.json({
         ok: probe.ok,
-        tab,
+        tab: tabKey,
         lane,
         probe,
         sync: await getSheetSyncStatus(lane),

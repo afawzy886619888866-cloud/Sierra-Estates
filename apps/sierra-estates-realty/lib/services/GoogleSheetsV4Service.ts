@@ -378,7 +378,7 @@ export async function upsertManagedRow(
 
     // The live header row is the contract, not the constant above.
     const head = await sheets.spreadsheets.values.get({ spreadsheetId, range: `${tab}!A1:AZ1` });
-    let sheetHeaders = (head.data.values?.[0] ?? []).map((h: any) => String(h ?? '').trim());
+    let sheetHeaders: string[] = (head.data.values?.[0] ?? []).map((h: any) => String(h ?? '').trim());
 
     let headerExtended = false;
     const missing = headers.filter((h) => !sheetHeaders.includes(h));
