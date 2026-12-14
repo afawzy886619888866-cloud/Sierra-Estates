@@ -38,6 +38,25 @@ interface CareersStats {
   hiredCount: number;
 }
 
+/** Mirrors SheetSyncLaneStatus in lib/server/sheet-sync-status (kept local: this is a client component). */
+interface SheetSyncStatusView {
+  lane: string;
+  label: string;
+  tab: string;
+  configured: boolean;
+  provider: 'sheets_v4' | 'none';
+  spreadsheetId: string | null;
+  spreadsheetUrl: string | null;
+  missingEnv: string[];
+  lastAttemptAt: string | null;
+  lastOkAt: string | null;
+  lastErrorAt: string | null;
+  lastError: string | null;
+  lastRowNumber: number | null;
+  attempts24h: number;
+  failures24h: number;
+}
+
 export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string }) {
   const isAr = lang === 'ar';
   const [activeTab, setActiveTab] = useState<'requests' | 'careers'>('requests');
@@ -51,6 +70,8 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
   const [careerStats, setCareerStats] = useState<CareersStats | null>(null);
 
   const [sheetUrl, setSheetUrl] = useState<string>('');
+  const [sync, setSync] = useState<SheetSyncStatusView | null>(null);
+  const [testing, setTesting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -86,6 +107,17 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
     notes: '',
   });
 
+  // Healthy means the writer is configured AND the newest event is a success.
+  // An old failure must not paint the strip red forever.
+  const syncHealthy = Boolean(
+    sync?.configured &&
+      (!sync.lastErrorAt ||
+        (sync.lastOkAt && Date.parse(sync.lastOkAt) >= Date.parse(sync.lastErrorAt)))
+  );
+  const syncErrorIsCurrent = Boolean(
+    sync?.lastErrorAt && (!sync.lastOkAt || Date.parse(sync.lastErrorAt) > Date.parse(sync.lastOkAt))
+  );
+
   const fetchSpreadsheetData = useCallback(async () => {
     setLoading(true);
     try {
@@ -100,6 +132,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
           setReqStats(data.stats || null);
         }
         if (data.sheetUrl) setSheetUrl(data.sheetUrl);
+        setSync(data.sync ?? null);
       }
     } catch (err: any) {
       console.error('Failed to load spreadsheet data:', err);
@@ -128,12 +161,22 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
         setStatusMsg({
           type: 'ok',
           text: isAr
-            ? `✓ تمت مزامنة ${data.synced || 0} صف مع جوجل شيت بنجاح!`
-            : `✓ Successfully synced ${data.synced || 0} rows to Google Sheet!`,
+            ? `✓ تمت كتابة ${data.synced || 0} صف في جوجل شيت`
+            : `✓ Wrote ${data.synced || 0} rows to the Google Sheet`,
+        });
+      } else if (typeof data.synced === 'number') {
+        // Partial or total failure: say how many actually landed.
+        const firstError = data.failures?.[0]?.error || data.sync?.lastError || 'unknown error';
+        setStatusMsg({
+          type: 'err',
+          text: isAr
+            ? `✕ نجح ${data.synced || 0} وفشل ${data.failed || 0}. أول خطأ: ${firstError}`
+            : `✕ ${data.synced || 0} written, ${data.failed || 0} failed. First error: ${firstError}`,
         });
       } else {
-        throw new Error(data.error);
+        throw new Error(data.error || 'Sync failed');
       }
+      if (data.sync) setSync(data.sync);
     } catch (err: any) {
       setStatusMsg({
         type: 'err',
@@ -142,6 +185,39 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
     } finally {
       setSyncing(false);
       setTimeout(() => setStatusMsg(null), 5000);
+    }
+  };
+
+  const handleTestSheet = async () => {
+    setTesting(true);
+    setStatusMsg(null);
+    try {
+      const res = await fetch('/api/admin/requests/sheet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'test_sheet', tab: activeTab }),
+      });
+      const data = await res.json();
+      if (data.sync) setSync(data.sync);
+      if (data.ok) {
+        setStatusMsg({
+          type: 'ok',
+          text: isAr
+            ? `✓ الاتصال بالشيت شغال — التاب ${data.probe?.tab}`
+            : `✓ Sheet connection works — tab ${data.probe?.tab}`,
+        });
+      } else {
+        setStatusMsg({
+          type: 'err',
+          text:
+            (isAr ? '✕ فشل الاتصال: ' : '✕ Connection failed: ') +
+            (data.probe?.error || data.error || 'unknown'),
+        });
+      }
+    } catch (err: any) {
+      setStatusMsg({ type: 'err', text: err.message || 'Test failed' });
+    } finally {
+      setTesting(false);
     }
   };
 
@@ -508,6 +584,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
             </a>
           )}
 
+          {sync?.configured && (
           <button
             type="button"
             onClick={handleSyncToGoogle}
@@ -529,6 +606,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
             <RefreshCw style={{ width: 14, height: 14, animation: syncing ? 'spin 1s linear infinite' : 'none' }} />
             <span>{syncing ? (isAr ? 'جاري المزامنة…' : 'Syncing…') : isAr ? 'مزامنة مع الشيت' : 'Sync to Sheet'}</span>
           </button>
+          )}
 
           <button
             type="button"
@@ -582,6 +660,80 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
           </button>
         </div>
       </div>
+
+      {/* Sheet writer status — only when the optional export is switched on */}
+      {sync?.configured && (
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            padding: '10px 14px',
+            borderRadius: 10,
+            marginBottom: 12,
+            fontSize: 12.5,
+            background: syncHealthy ? '#ecfdf5' : '#fef2f2',
+            color: syncHealthy ? '#065f46' : '#991b1b',
+            border: `1px solid ${syncHealthy ? '#a7f3d0' : '#fecaca'}`,
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <strong>
+              {sync.configured
+                ? isAr
+                  ? `كاتب الشيت: ${sync.tab}`
+                  : `Sheet writer: ${sync.tab}`
+                : isAr
+                ? 'جوجل شيت غير مربوط — أي طلب جديد مش بيتكتب في شيت'
+                : 'Google Sheet not connected — new requests are NOT written to a sheet'}
+            </strong>
+            <span style={{ fontSize: 11.5 }}>
+              {sync.configured
+                ? sync.lastOkAt
+                  ? isAr
+                    ? `آخر كتابة ناجحة: ${new Date(sync.lastOkAt).toLocaleString('ar-EG')}`
+                    : `Last successful write: ${new Date(sync.lastOkAt).toLocaleString()}`
+                  : isAr
+                  ? 'لسه مفيش كتابة ناجحة'
+                  : 'No successful write yet'
+                : isAr
+                ? `الناقص: ${sync.missingEnv.join(' + ') || 'إعدادات'} — لازم كمان الشيت يكون متشارك مع حساب الخدمة`
+                : `Missing: ${sync.missingEnv.join(' + ') || 'configuration'} — the spreadsheet must also be shared with the service account`}
+              {syncErrorIsCurrent
+                ? ` · ${isAr ? 'آخر خطأ' : 'Last error'}: ${sync.lastError}`
+                : ''}
+              {sync.attempts24h > 0
+                ? ` · ${isAr ? 'محاولات ٢٤ ساعة' : '24h attempts'}: ${sync.attempts24h} (${sync.failures24h} ${isAr ? 'فشل' : 'failed'})`
+                : ''}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleTestSheet}
+            disabled={testing}
+            style={{
+              padding: '6px 12px',
+              borderRadius: 8,
+              fontSize: 11.5,
+              fontWeight: 700,
+              border: '1px solid currentColor',
+              background: 'transparent',
+              color: 'inherit',
+              cursor: testing ? 'wait' : 'pointer',
+            }}
+          >
+            {testing
+              ? isAr
+                ? 'بختبر…'
+                : 'Testing…'
+              : isAr
+              ? 'اختبر الاتصال'
+              : 'Test connection'}
+          </button>
+        </div>
+      )}
 
       {/* Status Feedback Toast */}
       {statusMsg && (

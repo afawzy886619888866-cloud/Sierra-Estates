@@ -57,26 +57,18 @@ export interface BuiltEmail {
   text: string;
 }
 
-/** Verified Email Routing destination for the owner's Gmail. */
-const DEFAULT_RECIPIENT = 'a.fawzy8866@gmail.com';
 const DEFAULT_FROM = 'Sierra Estates Alerts <alerts@sierra-estates.net>';
 export const ADMIN_CLIENT_REQUESTS_URL = 'https://admin.sierra-estates.net/admin/client-requests';
 
 /**
- * Who gets the alert. Explicit env wins, then the admin-notify aliases the
- * repo already uses, then the owner's verified destination address.
+ * Who gets the alert. CLIENT_REQUEST_EMAIL_TO is required and is the only
+ * source: there is deliberately no built-in address here, because this repo is
+ * public and a personal inbox must never be the default in source.
+ * Unset means the email lane stays off and says so; the request itself is
+ * unaffected, since the row is saved before this runs.
  */
 export function resolveClientRequestRecipient(): string {
-  const explicit = process.env.CLIENT_REQUEST_EMAIL_TO?.trim();
-  if (explicit) return explicit;
-  const adminNotify = process.env.ADMIN_NOTIFY_EMAIL?.trim();
-  if (adminNotify) return adminNotify;
-  const adminEmails = (process.env.ADMIN_EMAILS ?? '')
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean);
-  if (adminEmails.length > 0) return adminEmails[0];
-  return DEFAULT_RECIPIENT;
+  return process.env.CLIENT_REQUEST_EMAIL_TO?.trim() ?? '';
 }
 
 function escapeHtml(value: string): string {
@@ -310,6 +302,12 @@ export async function sendClientRequestEmail(
   input: ClientRequestEmailInput,
 ): Promise<EmailSendResult> {
   const to = resolveClientRequestRecipient();
+  if (!to) {
+    logger.warn(
+      `[EMAIL_NOTIFIER] CLIENT_REQUEST_EMAIL_TO is not set, so request ${input.requestCode} was not emailed`,
+    );
+    return { ok: false, to: '', error: 'client_request_email_to_not_configured' };
+  }
   const built = buildClientRequestEmail(input);
   const failures: string[] = [];
 

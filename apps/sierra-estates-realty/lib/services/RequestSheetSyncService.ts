@@ -37,8 +37,18 @@ export interface RequestSheetRow {
 
 export interface RequestSyncResult {
   ok: boolean;
-  row?: number;
+  /**
+   * Which writer did the work: the Sheets v4 service account, the legacy Apps
+   * Script bridge, or nothing at all. Callers that only check `ok` still work.
+   */
+  provider: 'sheets_v4' | 'apps_script' | 'disabled';
+  /** Sheet tab the row belongs to (also exposed as `sheet` for older callers). */
+  tab: string;
   sheet?: string;
+  row?: number;
+  /** true when an existing key row was rewritten instead of appended. */
+  updated?: boolean;
+  spreadsheetId?: string;
   error?: string;
 }
 
@@ -75,8 +85,21 @@ export function saveLocalRequestsMirror(rows: RequestSheetRow[]): void {
 }
 
 /**
- * Forward a single buyer request / viewing demand to the Google Apps Script Web App
- * and persist to the local spreadsheet mirror.
+ * Write one buyer request / viewing demand to the `Client_Requests` tab.
+ *
+ * Writers, in order:
+ *   1. Google Sheets v4 with the service account. This is the real path: it
+ *      creates the tab and header when missing and UPSERTS by Request_ID, so a
+ *      retry, an admin "sync now" or a second status push cannot duplicate the
+ *      row.
+ *   2. The legacy Apps Script bridge, only when v4 is not configured and
+ *      SHEETS_WEBAPP_URL is set.
+ *   3. Nothing, reported as ok:false with the exact missing environment. A
+ *      skipped write is never reported as success.
+ *
+ * Every attempt lands in the activity journal (lib/server/sheet-sync-status),
+ * so the admin can show the last real write and the last real error instead of
+ * a green tick that means nothing.
  */
 export async function syncRequestToSheet(
   requestData: Partial<RequestSheetRow> & { clientName: string; clientPhone: string },
@@ -107,46 +130,125 @@ export async function syncRequestToSheet(
     source: requestData.source || 'website',
   };
 
-  // 1. Update local JSON mirror immediately for zero-latency admin UI
-  const existingRows = loadLocalRequestsMirror();
-  const index = existingRows.findIndex((r) => r.id === fullRow.id);
-  if (index >= 0) {
-    existingRows[index] = { ...existingRows[index], ...fullRow };
-  } else {
-    existingRows.unshift(fullRow);
+  // Local JSON mirror: a dev convenience only. Cloudflare Workers have no
+  // writable filesystem, so this fails fast there and stays out of `ok`.
+  try {
+    const existingRows = loadLocalRequestsMirror();
+    const index = existingRows.findIndex((r) => r.id === fullRow.id);
+    if (index >= 0) {
+      existingRows[index] = { ...existingRows[index], ...fullRow };
+    } else {
+      existingRows.unshift(fullRow);
+    }
+    saveLocalRequestsMirror(existingRows);
+  } catch {
+    /* mirror only */
   }
-  saveLocalRequestsMirror(existingRows);
 
-  // 2. Dispatch to Google Apps Script Web App
-  const url = process.env.SHEETS_WEBAPP_URL || process.env.WF_SHEET_WRITE_URL;
+  const { isSheetSyncConfigured, recordSheetSyncAttempt } = await import(
+    '@/lib/server/sheet-sync-status'
+  );
+
+  let result: RequestSyncResult;
+  if (isSheetSyncConfigured()) {
+    result = await writeRequestViaSheetsV4(fullRow);
+  } else {
+    const url = process.env.SHEETS_WEBAPP_URL || process.env.WF_SHEET_WRITE_URL;
+    result = url
+      ? await writeRequestViaAppsScript(url, fullRow, timeoutMs)
+      : {
+          ok: false,
+          provider: 'disabled',
+          tab: 'Client_Requests',
+          sheet: 'Client_Requests',
+          // The sheet is an OPTIONAL export, off by default: a request that
+          // does not reach a sheet has not failed, it lives in the admin.
+          error: 'sheet_export_disabled',
+        };
+  }
+
+  if (result.provider !== 'disabled') {
+    await recordSheetSyncAttempt({
+      lane: 'client_requests',
+      ok: result.ok,
+      provider: result.provider,
+      requestId: fullRow.id,
+      rowNumber: result.row,
+      updated: result.updated,
+      error: result.error,
+    });
+  }
+
+  return result;
+}
+
+/** Canonical column values for one Client_Requests row. */
+function requestSheetValues(row: RequestSheetRow): Record<string, string | number> {
+  return {
+    Request_ID: row.id,
+    Timestamp: row.createdAt,
+    Client_Name: row.clientName,
+    Phone_Normalized: row.clientPhone,
+    Transaction_Type: row.mode,
+    Property_Type: row.unitType,
+    Compound_Zone: row.preferredZone,
+    Budget_EGP: typeof row.budget === 'number' ? row.budget : String(row.budget ?? ''),
+    Bedrooms: row.bedrooms ?? '',
+    Promo_Applied: [row.campaign, row.voucherCode].filter(Boolean).join(' / '),
+    Matched_Unit_Codes: (row.matchedUnits || []).join(', '),
+    Assigned_Agent: '',
+    Status: row.status,
+    Source: row.source,
+    Notes: row.notes || '',
+  };
+}
+
+/** Sheets v4 (service account) writer. Honest result, no swallowed errors. */
+async function writeRequestViaSheetsV4(row: RequestSheetRow): Promise<RequestSyncResult> {
+  const { upsertManagedRow, resolveSpreadsheetId, SHEET_HEADERS, SHEET_TABS } = await import(
+    '@/lib/services/GoogleSheetsV4Service'
+  );
+  const tab = SHEET_TABS.clientRequests;
+  const res = await upsertManagedRow({
+    tab,
+    headers: SHEET_HEADERS.clientRequests,
+    keyColumn: 'Request_ID',
+    keyValue: row.id,
+    values: requestSheetValues(row),
+  });
+  return {
+    ok: res.ok,
+    provider: 'sheets_v4',
+    tab,
+    sheet: tab,
+    row: res.rowNumber,
+    updated: res.updated,
+    spreadsheetId: resolveSpreadsheetId() || undefined,
+    error: res.error,
+  };
+}
+
+/** Legacy Apps Script bridge (kept for deployments that already run the script). */
+async function writeRequestViaAppsScript(
+  url: string,
+  row: RequestSheetRow,
+  timeoutMs: number
+): Promise<RequestSyncResult> {
   const secret =
-    // Fail-closed: env-only secret chain — the hardcoded legacy literal was
-    // removed (rotation point: SIERRA_SECRET_KEY). An empty secret makes the
-    // Apps Script reject the write; the DB/local-mirror save still succeeds.
     process.env.SIERRA_SECRET_KEY ||
     process.env.SHEETS_WEBAPP_SECRET ||
     process.env.WF_SHEET_WRITE_SECRET ||
     '';
-
-  if (!url) {
-    logger.info('[REQUEST_SHEET] SHEETS_WEBAPP_URL not configured — saved to local requests mirror & DB.');
-    return { ok: true, sheet: 'Client_Requests (Local Mirror)' };
-  }
-
   const payload = {
     action: 'request_submission',
     secret,
     tab: 'Client_Requests',
-    request: {
-      ...fullRow,
-      matchedUnitsStr: (fullRow.matchedUnits || []).join(', '),
-    },
+    request: { ...row, matchedUnitsStr: (row.matchedUnits || []).join(', ') },
   };
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -154,12 +256,7 @@ export async function syncRequestToSheet(
       redirect: 'follow',
       signal: controller.signal,
     });
-    clearTimeout(timer);
-
-    if (!res.ok) {
-      throw new Error(`Apps Script responded HTTP ${res.status}`);
-    }
-
+    if (!res.ok) throw new Error(`Apps Script responded HTTP ${res.status}`);
     const text = await res.text();
     let json: any = {};
     try {
@@ -167,16 +264,25 @@ export async function syncRequestToSheet(
     } catch {
       json = { ok: true, raw: text };
     }
-
+    if (json?.ok === false) throw new Error(String(json.error || 'Apps Script rejected the write'));
     return {
       ok: true,
-      row: json.row,
-      sheet: json.sheet || 'Client_Requests',
+      provider: 'apps_script',
+      tab: 'Client_Requests',
+      sheet: json?.sheet || 'Client_Requests',
+      row: typeof json?.row === 'number' ? json.row : undefined,
     };
   } catch (err: any) {
-    logger.warn('[REQUEST_SHEET] Google Sheet sync dispatch warning:', err.message);
-    // honest failure: ok:true here masked dispatch outages
-    return { ok: false, error: err.message, sheet: 'Client_Requests (Local Mirror only — Apps Script dispatch failed)' };
+    logger.warn('[REQUEST_SHEET] Apps Script dispatch failed:', err?.message ?? err);
+    return {
+      ok: false,
+      provider: 'apps_script',
+      tab: 'Client_Requests',
+      sheet: 'Client_Requests',
+      error: err?.message ?? 'Apps Script dispatch failed',
+    };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

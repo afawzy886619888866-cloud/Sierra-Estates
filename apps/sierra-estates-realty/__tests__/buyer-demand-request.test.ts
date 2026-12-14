@@ -81,6 +81,7 @@ describe('Track A: /request AI matching against fresh harvested units & isolatio
         bedrooms: 2,
         area_sqm: 130,
         status: 'available',
+        images: ['https://static.shared.propertyfinder.eg/media/images/listing/qa/x/original.jpg'],
         owner_phone: '+971501234567',
         sync_source: 'whatsapp-30d-harvest',
       },
@@ -97,6 +98,7 @@ describe('Track A: /request AI matching against fresh harvested units & isolatio
         bedrooms: 3,
         area_sqm: 185,
         status: 'available',
+        images: ['https://static.shared.propertyfinder.eg/media/images/listing/qa/x/original.jpg'],
         owner_phone: '+201012345678',
         broker_phone: '+201099988877',
         sync_source: 'whatsapp-30d-harvest',
@@ -115,6 +117,7 @@ describe('Track A: /request AI matching against fresh harvested units & isolatio
         bedrooms: 3,
         area_sqm: 170,
         status: 'available',
+        images: ['https://static.shared.propertyfinder.eg/media/images/listing/qa/x/original.jpg'],
         score_tier: 'tier_1_top_ad',
         owner_phone: '+201055566677',
       },
@@ -130,6 +133,7 @@ describe('Track A: /request AI matching against fresh harvested units & isolatio
         bedrooms: 2,
         area_sqm: 125,
         status: 'available',
+        images: ['https://static.shared.propertyfinder.eg/media/images/listing/qa/x/original.jpg'],
       },
       {
         id: 'eg-4',
@@ -143,6 +147,7 @@ describe('Track A: /request AI matching against fresh harvested units & isolatio
         bedrooms: 3,
         area_sqm: 160,
         status: 'available',
+        images: ['https://static.shared.propertyfinder.eg/media/images/listing/qa/x/original.jpg'],
       },
     ]);
 
@@ -175,7 +180,11 @@ describe('Track A: /request AI matching against fresh harvested units & isolatio
     expect(body.matchedUnitCodes).not.toContain('SE-DXB-001');
     expect(body.matchedUnitCodes).toContain('SE-RNT-MVD-777');
     expect(body.matchedUnitCodes).toContain('SE-RNT-HYD-102');
-    expect(body.topMatches).toHaveLength(4);
+    // Compound is now a HARD filter: the client asked for Mivida + Hyde Park,
+    // so the Privado and Taj City rows no longer ride along on their tier score.
+    expect(body.topMatches).toHaveLength(2);
+    expect(body.matchedUnitCodes).not.toContain('SE-RNT-PRV-103');
+    expect(body.matchedUnitCodes).not.toContain('SE-RNT-TAG-104');
 
     const freshMatch = body.topMatches.find((m: Record<string, unknown>) => m.code === 'SE-RNT-MVD-777');
     expect(freshMatch).toMatchObject({

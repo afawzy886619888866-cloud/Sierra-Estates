@@ -115,25 +115,28 @@ describe('resolveClientRequestRecipient', () => {
     expect(resolveClientRequestRecipient()).toBe('owner@example.com');
   });
 
-  it('falls back to the admin aliases, then the verified destination', () => {
+  it('has no built-in fallback address: unset means no recipient', () => {
     process.env.ADMIN_NOTIFY_EMAIL = 'alerts@example.com';
-    expect(resolveClientRequestRecipient()).toBe('alerts@example.com');
-
-    delete process.env.ADMIN_NOTIFY_EMAIL;
     process.env.ADMIN_EMAILS = 'first@example.com,second@example.com';
-    expect(resolveClientRequestRecipient()).toBe('first@example.com');
-
-    delete process.env.ADMIN_EMAILS;
-    expect(resolveClientRequestRecipient()).toBe('a.fawzy8866@gmail.com');
+    delete process.env.CLIENT_REQUEST_EMAIL_TO;
+    expect(resolveClientRequestRecipient()).toBe('');
   });
 });
 
 describe('sendClientRequestEmail', () => {
   it('reports every transport it could not use instead of a fake success', async () => {
+    process.env.CLIENT_REQUEST_EMAIL_TO = 'owner@example.com';
     const result = await sendClientRequestEmail(sample);
     expect(result.ok).toBe(false);
     expect(result.error).toContain('cloudflare_email_binding_missing');
     expect(result.error).toContain('resend_not_configured');
     expect(result.error).toContain('apps_script_not_configured');
+  });
+
+  it('sends nothing and says why when CLIENT_REQUEST_EMAIL_TO is missing', async () => {
+    const result = await sendClientRequestEmail(sample);
+    expect(result.ok).toBe(false);
+    expect(result.to).toBe('');
+    expect(result.error).toBe('client_request_email_to_not_configured');
   });
 });

@@ -5,7 +5,7 @@
     "key": "notifications.client_request_email",
     "value": {
       "label": "Email alert on every new client request",
-      "value": "lib/services/EmailNotifier.ts emails every new client request (website /request, /inquiries and staff-entered) to a.fawzy8866@gmail.com, a verified Cloudflare Email Routing destination, through the Workers send_email binding. Telegram sales-lane alert unchanged.",
+      "value": "lib/services/EmailNotifier.ts emails every new client request (website /request, /inquiries and staff-entered) to the address in CLIENT_REQUEST_EMAIL_TO (required, no built-in default), through the Workers send_email binding. Telegram sales-lane alert unchanged.",
       "display": "Owner inbox"
     },
     "source": "Owner instruction via the project assistant, 2026-12-14: an email must arrive whenever any request is created on sierra-estates.net."
