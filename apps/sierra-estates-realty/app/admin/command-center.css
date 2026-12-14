@@ -284,3 +284,53 @@ select.cc-input option {
     animation: none;
   }
 }
+
+/* ────────────────────────────────────────────────────────────────────────────
+   LIGHT IDENTITY (owner-approved palette, Dec 2026)
+
+   The command center is built on the semantic --cc-* tokens and the .cc-glass
+   surfaces, so the whole shell can follow the light identity by redefining
+   those here: #FFFFFF page, #F8FAFC surfaces, #0A192F navy type, #D4AF37 gold
+   with the #B8912B step that stays legible on white, #E2E8F0 borders.
+
+   Only colour moves. Geometry, radii, blur and layout are untouched, and the
+   dark theme is exactly as it was because none of this applies without
+   data-theme="light" on the document element.
+   ──────────────────────────────────────────────────────────────────────────── */
+html[data-theme="light"] {
+  --cc-bg: #FFFFFF;
+  --cc-surface: #F8FAFC;
+  --cc-surface-solid: #FFFFFF;
+  --cc-border: #E2E8F0;
+  --cc-border-strong: rgba(184, 145, 43, 0.34);
+  --cc-text: #0A192F;
+  --cc-text-dim: #1E293B;
+  --cc-text-faint: #64748B;
+  --cc-gold: #B8912B;
+
+  /* Gold steps that were used as text on navy become a gold that reads on
+     white; the 500 step stays the accent fill. */
+  --color-gold-200: #8A6A16;
+  --color-gold-300: #9C7719;
+  --color-gold-400: #B8912B;
+}
+
+html[data-theme="light"] .cc-glass {
+  background: #F8FAFC;
+  border-color: #E2E8F0;
+  box-shadow:
+    0 18px 40px -18px rgba(10, 25, 47, 0.12),
+    0 0 0 1px rgba(10, 25, 47, 0.03) inset;
+}
+
+html[data-theme="light"] .cc-glass-raised {
+  background: #FFFFFF;
+  border-color: rgba(184, 145, 43, 0.28);
+  box-shadow:
+    0 22px 48px -20px rgba(10, 25, 47, 0.16),
+    0 0 24px rgba(212, 175, 55, 0.06);
+}
+
+html[data-theme="light"] body {
+  background: #FFFFFF;
+}

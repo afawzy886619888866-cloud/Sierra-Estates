@@ -1314,3 +1314,44 @@
   .dg-row2 > *,
   .dg-row3 > * { min-width: 0; }
 }
+
+/* ────────────────────────────────────────────────────────────────────────────
+   LIGHT IDENTITY for the command center (owner-approved palette, Dec 2026)
+
+   The cockpit block above pins .dg-root dark on purpose so the overview and the
+   console read as one product. Under the light identity the same tokens resolve
+   to #FFFFFF page, #F8FAFC cards, #0A192F navy type, #D4AF37 gold with the
+   #B8912B step, #E2E8F0 borders. Only colour moves; geometry, spacing and the
+   diagnostic layout are untouched, and nothing here applies without
+   data-theme="light" on the document element.
+   ──────────────────────────────────────────────────────────────────────────── */
+html[data-theme="light"] .dg-root {
+  --dg-bg: #FFFFFF;
+  --dg-side: #FFFFFF;
+  --dg-card: #F8FAFC;
+  --dg-card-2: #F1F5F9;
+  --dg-cyan: #B8912B;
+  --dg-blue: #0A192F;
+  --dg-gold: #B8912B;
+  --dg-green: #0F766E;
+  --dg-red: #B91C1C;
+  --dg-amber: #B45309;
+  --dg-tx: #0A192F;
+  --dg-tx-m: #1E293B;
+  --dg-tx-s: #64748B;
+  --dg-line: #E2E8F0;
+  --dg-glow: 0 18px 40px -18px rgba(10, 25, 47, 0.12);
+  background: #FFFFFF;
+  color: var(--dg-tx);
+}
+
+html[data-theme="light"] .dg-side {
+  background: #FFFFFF;
+  border-color: #E2E8F0;
+}
+
+html[data-theme="light"] .dg-card,
+html[data-theme="light"] .dg-panel {
+  background: #F8FAFC;
+  border-color: #E2E8F0;
+}

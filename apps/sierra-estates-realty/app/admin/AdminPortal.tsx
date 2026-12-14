@@ -2181,11 +2181,11 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
   // A section route seeds the tab; the ?tab= deep link and role guard below
   // still apply, so an unpermitted section falls back to the role landing tab.
   const [tab,setTab]=useState(initialTab || 'overview');
-  // The console follows the owner-approved light identity. Every colour the
-  // console paints now comes from the --li-* tokens in admin-portal.css, which
-  // resolve to the approved palette in [data-theme="light"] and to the previous
-  // dark values in [data-theme="dark"], so both themes stay readable.
-  const theme = 'light';
+  // The console is dark-only: every console surface is designed dark, while the
+  // shared [data-theme="light"] tokens in admin-portal.css belong to the command
+  // center. Pinning the theme stops a stored admin_theme=light from rendering
+  // unreadable console text on a near-white background.
+  const theme = 'dark';
   const [langKey,setLangKey]=useState(()=>(typeof window!=='undefined'&&localStorage.getItem('admin_lang'))||'en');
   const [collapsed,setCollapsed]=useState(false);
   const [mobileOpen,setMobileOpen]=useState(false);
