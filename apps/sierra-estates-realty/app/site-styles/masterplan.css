@@ -167,6 +167,14 @@
   cursor: pointer;
 }
 
+.mp-sheet-streets {
+  opacity: 0.5;
+}
+
+.mp-root--dark .mp-sheet-streets {
+  opacity: 0.55;
+}
+
 .mp-street-fine {
   stroke: var(--mp-street-fine);
   stroke-width: 0.9;
