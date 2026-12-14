@@ -322,6 +322,9 @@ importers:
       '@sierra-estates/gravity-memory':
         specifier: workspace:*
         version: link:../../packages/gravity-memory
+      '@sierra-estates/inventory-pipeline':
+        specifier: workspace:*
+        version: link:../../packages/inventory-pipeline
       '@sierra-estates/memory-engine':
         specifier: workspace:*
         version: link:../../packages/memory-engine
@@ -801,6 +804,15 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+
+  packages/inventory-pipeline:
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/memory-engine:
     dependencies:
