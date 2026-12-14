@@ -51,6 +51,31 @@ export default function HomeHeroEditorial() {
   return (
     <header className="hx" data-testid="home-hero-editorial">
       <div className="hx-bg" aria-hidden="true" />
+      {/* Wide latitude / longitude lines across the whole hero: a map graticule,
+          not a fine grid. Lines only — no invented coordinates are printed. */}
+      <div className="hx-graticule" aria-hidden="true">
+        <svg viewBox="0 0 1200 700" preserveAspectRatio="none" focusable="false">
+          <g className="hx-gr-lines">
+            <line x1="300" y1="0" x2="300" y2="700" />
+            <line x1="600" y1="0" x2="600" y2="700" />
+            <line x1="900" y1="0" x2="900" y2="700" />
+            <line x1="0" y1="233" x2="1200" y2="233" />
+            <line x1="0" y1="466" x2="1200" y2="466" />
+          </g>
+          <g className="hx-gr-ticks">
+            <line x1="300" y1="0" x2="300" y2="11" />
+            <line x1="600" y1="0" x2="600" y2="11" />
+            <line x1="900" y1="0" x2="900" y2="11" />
+            <line x1="300" y1="689" x2="300" y2="700" />
+            <line x1="600" y1="689" x2="600" y2="700" />
+            <line x1="900" y1="689" x2="900" y2="700" />
+            <line x1="0" y1="233" x2="11" y2="233" />
+            <line x1="0" y1="466" x2="11" y2="466" />
+            <line x1="1189" y1="233" x2="1200" y2="233" />
+            <line x1="1189" y1="466" x2="1200" y2="466" />
+          </g>
+        </svg>
+      </div>
       {/* Laser scan: a thin beam sweeps the hero from top to bottom */}
       <div className="hx-scan" aria-hidden="true"><span /></div>
       <div className="hx-wrap">
