@@ -108,6 +108,8 @@ export default function RequestFilterFlow() {
   const [rentBand, setRentBand] = useState<string>(DEFAULT_RENT_BAND);
   const [name, setName] = useState('');
   const [wish, setWish] = useState('');
+  // Optional WhatsApp consent. Unticked by default and never required.
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [phone, setPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -214,6 +216,7 @@ export default function RequestFilterFlow() {
           // and, when no compound was picked, used as the compound hint so a
           // requirement typed by the client still reaches the matching.
           customCompound: picked.length === 0 && wish.trim() ? wish.trim().slice(0, 160) : undefined,
+          whatsappOptIn,
           campaign: CAMPAIGN_KEY,
           discountPercent: DISCOUNT_PERCENT,
           voucherCode: passCode,
@@ -339,6 +342,8 @@ export default function RequestFilterFlow() {
         .srf-field input{flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:14px;height:100%;min-width:0}
         .srf-field input::placeholder,.srf-field textarea::placeholder{color:rgba(232,238,246,.5)}
         .srf-field-wide{grid-column:1/-1}
+        .srf-consent{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:12px;line-height:1.5;color:rgba(232,238,246,.72);cursor:pointer}
+        .srf-consent input{width:16px;height:16px;flex:0 0 auto;margin-top:1px;accent-color:#c9a84c;cursor:pointer}
         .srf-field textarea{width:100%;background:transparent;border:0;outline:0;color:#fff;font-size:13.5px;line-height:1.5;resize:vertical;min-height:52px;font-family:inherit}
         .srf-submit{margin-top:18px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:52px;border:0;border-radius:14px;background:linear-gradient(135deg,#c9a84c,#dfad3a);color:#061122;font-size:15px;font-weight:900;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
         .srf-submit:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(201,168,76,.28)}
@@ -597,6 +602,20 @@ export default function RequestFilterFlow() {
           />
         </div>
       </div>
+
+      <label className="srf-consent">
+        <input
+          type="checkbox"
+          checked={whatsappOptIn}
+          onChange={(e) => setWhatsappOptIn(e.target.checked)}
+          aria-label={isAr ? 'أوافق على التواصل على واتساب' : 'Agree to be contacted on WhatsApp'}
+        />
+        <span>
+          {isAr
+            ? 'موافق تتواصلوا معايا على واتساب بوحدات مناسبة وبخصوص الإيجار. اختياري.'
+            : 'I agree to be contacted on WhatsApp about matching units and about renting. Optional.'}
+        </span>
+      </label>
 
       <button type="submit" className="srf-submit" disabled={submitting}>
         {submitting ? <Loader2 style={{ width: 17, height: 17 }} /> : <ArrowRight style={{ width: 17, height: 17 }} />}

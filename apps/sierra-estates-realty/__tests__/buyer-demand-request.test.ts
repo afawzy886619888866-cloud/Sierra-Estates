@@ -214,6 +214,12 @@ describe('Track A: /request AI matching against fresh harvested units & isolatio
       source: 'website_request',
     });
 
+    // Consent: the body above never sent the box, so the request is accepted
+    // (201, above) and stored as NOT opted in. Unticked must never block a
+    // submission and must never be read as a yes.
+    expect(crInsert?.[1]).toMatchObject({ whatsappOptIn: false, whatsappOptInAt: null });
+    expect(String(crInsert?.[1].notes)).toContain('[WhatsApp opt-in: no]');
+
     const inqInsert = mockInsertRecord.mock.calls.find((c) => c[0] === 'inquiries');
     expect(inqInsert?.[1]).toBeDefined();
     expect(inqInsert?.[1].unitType).toBeUndefined();
@@ -228,5 +234,28 @@ describe('Track A: /request AI matching against fresh harvested units & isolatio
     });
 
     expect(mockSyncRequestToSheet).toHaveBeenCalledTimes(1);
+  });
+
+  it('stores the opt-in when the visitor ticks the WhatsApp box', async () => {
+    mockInsertRecord.mockClear();
+    const req = new NextRequest('http://localhost/api/viewing-requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'rent',
+        name: 'Opted In Visitor',
+        phone: '01022233355',
+        compounds: ['Mivida'],
+        bedrooms: 3,
+        budgetMax: 85000,
+        whatsappOptIn: true,
+      }),
+    });
+    const res = await viewingRequestPost(req);
+    expect(res.status).toBe(201);
+    const crInsert = mockInsertRecord.mock.calls.find((c) => c[0] === 'client_requests');
+    expect(crInsert?.[1]).toMatchObject({ whatsappOptIn: true });
+    expect(typeof crInsert?.[1].whatsappOptInAt).toBe('string');
+    expect(String(crInsert?.[1].notes)).toContain('[WhatsApp opt-in: yes]');
   });
 });

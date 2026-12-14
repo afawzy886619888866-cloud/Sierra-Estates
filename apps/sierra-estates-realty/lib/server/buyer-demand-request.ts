@@ -29,6 +29,11 @@ export interface BuyerDemandInput {
   voucherCode?: string;
   dealType?: string;
   targetDate?: string;
+  /**
+   * Optional WhatsApp consent ticked on the form. Unticked and absent both mean
+   * not opted in; it never blocks a submission.
+   */
+  whatsappOptIn?: boolean;
   limit?: number;
 }
 
@@ -866,8 +871,16 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
 
   // 1. Canonical public.client_requests write (real schema columns only)
   let persistedRequestCode = requestId;
-  try {
-    const crInserted = await insertRecord<{ id?: string; requestCode?: string }>('client_requests', {
+  const whatsappOptIn = input.whatsappOptIn === true;
+  // The consent also rides in notes, so the record says what the visitor chose
+  // even on a database that has not had the opt-in migration applied yet.
+  const notesWithConsent = [
+    input.notes?.trim() || '',
+    `[WhatsApp opt-in: ${whatsappOptIn ? 'yes' : 'no'}]`,
+  ]
+    .filter(Boolean)
+    .join(' | ');
+  const requestRow = {
       requestCode: requestId,
       clientName: input.name.trim(),
       phoneNormalized: normalizedPhone,
@@ -884,10 +897,26 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
           : null,
       matchedUnitCodes,
       status: 'New',
-      notes: input.notes?.trim() || null,
+      notes: notesWithConsent,
       source: 'website_request',
       createdAt,
-    });
+  };
+  try {
+    let crInserted: { id?: string; requestCode?: string } | null = null;
+    try {
+      crInserted = await insertRecord<{ id?: string; requestCode?: string }>('client_requests', {
+        ...requestRow,
+        whatsappOptIn,
+        whatsappOptInAt: whatsappOptIn ? createdAt : null,
+      });
+    } catch {
+      // The opt-in column may not be deployed yet. The consent is still in
+      // notes, and the request itself must never be lost to a schema gap.
+      crInserted = await insertRecord<{ id?: string; requestCode?: string }>(
+        'client_requests',
+        requestRow,
+      );
+    }
     if (crInserted?.requestCode) {
       persistedRequestCode = crInserted.requestCode;
     }

@@ -58,6 +58,8 @@ const buyerDemandSchema = z.object({
   voucherCode: z.string().max(80).optional(),
   dealType: z.string().max(50).optional(),
   targetDate: z.string().max(50).optional(),
+  // Optional WhatsApp consent. Unticked means absent; it never blocks a submit.
+  whatsappOptIn: z.boolean().optional(),
 });
 
 /** Normalize to E.164-ish digits for lookups and wa.me links. */
