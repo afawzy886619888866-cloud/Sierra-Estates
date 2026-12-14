@@ -25,16 +25,8 @@ import {
 } from '@/lib/services/TelegramNotifier';
 import { logger } from '@/lib/logger';
 import { CAREER_ROLES } from '@/lib/site/career-roles';
+import type { CareerFormState } from './career-form-state';
 
-export interface CareerFormState {
-  status: 'idle' | 'success' | 'error';
-  message: string;
-  fieldErrors?: Record<string, string>;
-  appId?: string;
-  delivery?: { sheet: boolean; telegram: boolean; statusRecorded: boolean };
-}
-
-export const initialCareerFormState: CareerFormState = { status: 'idle', message: '' };
 
 const applicationSchema = z.object({
   fullName: z.string().trim().min(2, 'Please enter your full name.').max(120),

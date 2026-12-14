@@ -2,7 +2,8 @@ const insert = jest.fn(); const update = jest.fn(); const sheet = jest.fn(); con
 jest.mock('@sierra-estates/db', () => ({ insertRecord: (...a: unknown[]) => insert(...a), updateRecord: (...a: unknown[]) => update(...a) }));
 jest.mock('@/lib/services/GoogleSheetsV4Service', () => ({ SHEET_TABS: { careersApplicants: 'Careers_Applicants' }, SHEET_HEADERS: { careersApplicants: [] }, appendToManagedTab: (...a: unknown[]) => sheet(...a) }));
 jest.mock('@/lib/services/TelegramNotifier', () => ({ sendTelegramNotification: (...a: unknown[]) => notify(...a), formatCareerApplicantMessage: () => 'test only' }));
-import { submitCareerApplication, initialCareerFormState } from '@/lib/actions/career-application';
+import { submitCareerApplication } from '@/lib/actions/career-application';
+import { initialCareerFormState } from '@/lib/actions/career-form-state';
 function form() { const f = new FormData(); for (const [k,v] of Object.entries({ fullName:'Test Applicant',age:'27',phone:'01012345678',email:'test@example.com',role:'Real Estate Sales Consultant (Telesales)',experienceYears:'2',hasVehicle:'yes',excelLevel:'advanced',strengths:'Closing on the phone.',problems:'Leads going cold between calls.',trainingNeeded:'Negotiation.',aiExperience:'Automating the daily lead sheet with AI.',pitch:'This is a mocked application only.' })) f.set(k,v); return f; }
 beforeEach(()=>{ jest.clearAllMocks();insert.mockResolvedValue({id:'test-id'});update.mockResolvedValue({});sheet.mockResolvedValue({ok:true});notify.mockResolvedValue({ok:true}); });
 it('reports both delivered only when both succeed',async()=>{const x=await submitCareerApplication(initialCareerFormState,form());expect(x.status).toBe('success');expect(x.delivery).toEqual({sheet:true,telegram:true,statusRecorded:true});});
