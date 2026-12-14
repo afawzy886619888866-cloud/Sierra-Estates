@@ -96,6 +96,12 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         description: 'Drains queued WhatsApp bot replies inside the Africa/Cairo outreach window (hourly via GCP Cloud Scheduler).',
     },
     {
+        name: 'tasks-reminders',
+        window: null,
+        dedupeHours: 0,
+        description: 'Staff task reminders — sweeps public.followups for rows whose remind_at has passed and sends the assignee exactly one Telegram message (dry run unless TASKS_REMINDERS_LIVE=true). Scheduled every 15 minutes by .github/workflows/tasks-reminders.yml.',
+    },
+    {
         name: 'apply-migrations',
         window: null,
         dedupeHours: 0,

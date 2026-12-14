@@ -28,6 +28,7 @@ on:
           - sync-leads
           - whatsapp-dispatch
           - apply-migrations
+          - tasks-reminders
           # The schedules run these; the manual list did not, so an operator
           # could not re-run a failed job by hand without the CRON_SECRET.
           - llm-catalog-refresh

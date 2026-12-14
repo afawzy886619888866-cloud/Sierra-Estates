@@ -17,7 +17,7 @@
  * webhook ledger stats (public.webhook_logs — migration 037).
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { listRecords } from '@sierra-estates/db';
+import { listRecords, countRecords } from '@sierra-estates/db';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { logger } from '@/lib/logger';
 import { DEAL_STAGES, CLOSED_STAGES } from '@/lib/server/deal-stages';
@@ -48,17 +48,14 @@ export async function GET(req: NextRequest) {
     // same optimization contract as /api/admin/dashboard. Every read is also
     // fail-soft: a pending migration degrades that widget to zero instead of
     // taking the whole dashboard down (the Phase 12 degradation contract).
-    const [dealsRows, leadsRows, listingsRows, botsRows, activityRows, webhookRows] =
+    const [dealsRows, , listingsRows, botsRows, activityRows, webhookRows] =
       await Promise.all([
         listRecords('deals', {
           select: 'id,stage,dealValue,commissionAmount,updatedAt',
           limit: 5000,
           orderBy: { column: 'updatedAt', ascending: false },
         }).catch(() => [] as Record<string, unknown>[]),
-        listRecords('leads', {
-          select: 'id,status,archived,leadScore,pipelineStage,createdAt',
-          limit: 5000,
-        }).catch(() => [] as Record<string, unknown>[]),
+        Promise.resolve([] as Record<string, unknown>[]),
         listRecords('listings', {
           select: 'id,status,publishStatus,stale,freshnessScore,verified',
           limit: 20000,
@@ -101,19 +98,47 @@ export async function GET(req: NextRequest) {
     }
 
     // ── KPI 2: Active leads ────────────────────────────────────────────────
+    //
+    // EXACT counts, not a count over a fetched window. The previous version
+    // counted rows from a listRecords call, and PostgREST caps a response at
+    // 1,000 rows — so on a 5,000-lead book the tile read a flat "1,000", which
+    // looked exactly like the listings total repeated. Counting in the database
+    // is the only honest way to show a total.
     const now = Date.now();
-    let activeLeads = 0;
-    let newLeads7d = 0;
-    let hotLeads = 0;
-    for (const row of leadsRows) {
-      const status = String(row.status ?? 'new');
-      if (row.archived === true) continue;
-      if (status === 'won' || status === 'lost') continue;
-      activeLeads += 1;
-      if (num(row.leadScore) >= 80) hotLeads += 1;
-      const created = toMillis(row.createdAt);
-      if (created !== null && now - created <= 7 * DAY_MS) newLeads7d += 1;
-    }
+    // Null-safe arithmetic, not a compound filter: `archived = false` and
+    // `status <> 'won'` both drop NULL rows in SQL, and leads.archived is NULL on
+    // most rows — a compound filter counted ZERO active leads on a 5,000-lead
+    // book. Counting each bucket on its own and subtracting is exact here.
+    // Hot and new-in-7d are counts of WORK, so the same three buckets that make
+    // a lead inactive (won, lost, archived) are counted inside each of them and
+    // subtracted, exactly like activeLeads above. A hot lead that is already won
+    // is not work, and a lead created this week that is already closed is
+    // history, not inflow.
+    const HOT_LEAD = [{ column: 'leadScore', op: 'gte' as const, value: 80 }];
+    const NEW_LEAD = [
+      { column: 'createdAt', op: 'gte' as const, value: new Date(now - 7 * DAY_MS).toISOString() },
+    ];
+    const [
+      leadsTotal, leadsWon, leadsLost, leadsArchived,
+      hotTotal, hotWon, hotLost, hotArchived,
+      newTotal, newWon, newLost, newArchived,
+    ] = await Promise.all([
+      countRecords('leads').catch(() => 0),
+      countRecords('leads', [{ column: 'status', op: 'eq' as const, value: 'won' }]).catch(() => 0),
+      countRecords('leads', [{ column: 'status', op: 'eq' as const, value: 'lost' }]).catch(() => 0),
+      countRecords('leads', [{ column: 'archived', op: 'eq' as const, value: true }]).catch(() => 0),
+      countRecords('leads', HOT_LEAD).catch(() => 0),
+      countRecords('leads', [...HOT_LEAD, { column: 'status', op: 'eq' as const, value: 'won' }]).catch(() => 0),
+      countRecords('leads', [...HOT_LEAD, { column: 'status', op: 'eq' as const, value: 'lost' }]).catch(() => 0),
+      countRecords('leads', [...HOT_LEAD, { column: 'archived', op: 'eq' as const, value: true }]).catch(() => 0),
+      countRecords('leads', NEW_LEAD).catch(() => 0),
+      countRecords('leads', [...NEW_LEAD, { column: 'status', op: 'eq' as const, value: 'won' }]).catch(() => 0),
+      countRecords('leads', [...NEW_LEAD, { column: 'status', op: 'eq' as const, value: 'lost' }]).catch(() => 0),
+      countRecords('leads', [...NEW_LEAD, { column: 'archived', op: 'eq' as const, value: true }]).catch(() => 0),
+    ]);
+    const activeLeads = Math.max(0, leadsTotal - leadsWon - leadsLost - leadsArchived);
+    const hotLeads = Math.max(0, hotTotal - hotWon - hotLost - hotArchived);
+    const newLeads7d = Math.max(0, newTotal - newWon - newLost - newArchived);
 
     // ── KPI 3 + 4: Verified properties & inventory freshness ────────────────
     let verifiedProperties = 0;
