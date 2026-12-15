@@ -81,8 +81,18 @@ describe('candidate pool', () => {
   it('does not scale listings queries with the number of stages', async () => {
     insertRecord.mockResolvedValue({ id: 'row-1', requestCode: 'REQ-TEST0001' });
     await processBuyerDemandRequest(request, { deferAlerts: true });
-    // base window + a bounded set of targeted probes, never per stage.
-    expect(listRecords.mock.calls.length).toBeLessThanOrEqual(14);
+    // base window + six targeted probes, never per stage.
+    expect(listRecords.mock.calls.length).toBeLessThanOrEqual(8);
+  });
+
+  it('never asks the same needle twice across the ladder', () => {
+    const pairs = poolNeedles([
+      request,
+      { ...request, bedrooms: 3 },
+      { ...request, budgetMax: 25_000_000 },
+      { ...request, compounds: [], zone: 'New Cairo' },
+    ]);
+    expect(pairs.length).toBeLessThanOrEqual(6);
   });
 });
 

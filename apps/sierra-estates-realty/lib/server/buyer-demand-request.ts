@@ -500,7 +500,23 @@ function resolvesToOtherCompound(
  * scale its query count with the number of stages, so every needle any stage
  * could ask for is collected up front and each one is asked exactly once.
  */
-const MAX_POOL_QUERIES = 12;
+/**
+ * Six probes, not twelve.
+ *
+ * The pool used to spend up to twelve database round trips before matching
+ * started — compound name, zone and aliases against the compound, title and
+ * city columns — and every one of them was paid before the request could
+ * answer, even when the answer was "nothing matches". Six covers the two most
+ * specific needles (the compound name, then its zone) across the same three
+ * columns, which is what actually finds units in this table.
+ *
+ * The trade: alias-only matches no longer reach the pool from a probe. Aliases
+ * still count inside the hard filter for whatever the pool did return, and the
+ * newest 500 rows are always in the pool regardless. A compound whose stock is
+ * old and whose units are filed under an alias rather than the name can come
+ * back with fewer candidates than before.
+ */
+const MAX_POOL_QUERIES = 6;
 
 /** Every (column, needle) pair any pass of this request could ask for. */
 export function poolNeedles(inputs: BuyerDemandInput[]): Array<{ column: string; needle: string }> {
@@ -1057,32 +1073,9 @@ export async function processBuyerDemandRequest(
     );
   }
 
-  // 4. Google Sheets Client_Requests mirror
-  try {
-    await syncRequestToSheet({
-      id: persistedRequestCode,
-      type: 'buyer_demand',
-      clientName: input.name.trim(),
-      clientPhone: normalizedPhone,
-      clientEmail: input.email?.trim() || '',
-      mode: resolvedMode,
-      preferredZone,
-      unitType: resolvedUnitType,
-      bedrooms: input.bedrooms,
-      budget: resolvedBudget,
-      finishing: input.furnishing?.trim() || input.finishing?.trim() || 'Any',
-      campaign: input.campaign?.trim() || '',
-      voucherCode: input.voucherCode?.trim() || '',
-      targetDate: input.targetDate?.trim() || '',
-      matchedUnits: matchedUnitCodes,
-      status: 'new',
-      notes: input.notes?.trim() || '',
-      createdAt,
-      source: 'website_request',
-    });
-  } catch {
-    // Non-blocking mirror sync failure must not block user confirmation
-  }
+  // 4. Google Sheets mirror — deferred with the alerts, see deliverOwnerAlerts.
+  // It used to run here, before the response, and a Google Sheets round trip is
+  // one of the slower things this route does.
 
   // 5-6. OWNER ALERTS RUN AFTER THE RESPONSE.
   //
@@ -1217,7 +1210,35 @@ export async function deliverOwnerAlerts(args: {
     resolvedUnitType,
   } = args;
 
-    // Owner alert: the client AND the units that genuinely fit, in one
+    // Sheet mirror first: it is the record staff work from, and it is exactly as
+  // slow as the alerts it now travels with.
+  try {
+    await syncRequestToSheet({
+      id: persistedRequestCode,
+      type: 'buyer_demand',
+      clientName: input.name.trim(),
+      clientPhone: normalizedPhone,
+      clientEmail: input.email?.trim() || '',
+      mode: input.mode === 'rent' ? 'rent' : 'resale',
+      preferredZone,
+      unitType: resolvedUnitType,
+      bedrooms: input.bedrooms,
+      budget: resolvedBudget,
+      finishing: input.furnishing?.trim() || input.finishing?.trim() || 'Any',
+      campaign: input.campaign?.trim() || '',
+      voucherCode: input.voucherCode?.trim() || '',
+      targetDate: input.targetDate?.trim() || '',
+      matchedUnits: matchedUnitCodes,
+      status: 'new',
+      notes: input.notes?.trim() || '',
+      createdAt: new Date().toISOString(),
+      source: 'website_request',
+    });
+  } catch (err) {
+    logger.warn('[buyer-demand] sheet mirror failed after response:', err);
+  }
+
+  // Owner alert: the client AND the units that genuinely fit, in one
     //    message, so he can act without opening the admin. Telegram to his own
     //    chat today; the WhatsApp lane is a switch that stays off until the
     //    gateway answers. The result is returned, never swallowed, so a silent
