@@ -110,6 +110,10 @@ export interface BuyerDemandResult {
     matcherVersion?: string;
     unconfirmedBedrooms?: number;
     matchStage?: 'strict' | 'relaxed' | 'none';
+    /** True when every returned unit is in a compound the visitor picked. */
+    compoundExact?: boolean;
+    /** Set when a compound request was answered from the surrounding zone. */
+    compoundFallback?: { requested: string[]; zone: string } | null;
     candidates: number;
     rejectedByHardFilter: number;
     rejectedNoPhoto: number;
@@ -461,6 +465,13 @@ function buildTargetMatcher(raw: string) {
   };
 }
 
+/** True when the requested name is a city/district, not a single compound. */
+function isCityLevelTarget(target: { name: string; zone: string }): boolean {
+  if (!target.name) return false;
+  if (/\bcity\b/.test(target.name)) return true;
+  return Boolean(target.zone) && target.name.includes(target.zone);
+}
+
 function sameZone(left: string, right: string): boolean {
   if (!left || !right) return false;
   return left === right || left.includes(right) || right.includes(left);
@@ -726,6 +737,11 @@ export function buildHardFilter(input: BuyerDemandInput) {
   const targetMatchers = targets.map(buildTargetMatcher);
   const budgetMax = typeof input.budgetMax === 'number' && input.budgetMax > 0 ? input.budgetMax : null;
   const wantedBeds = typeof input.bedrooms === 'number' && input.bedrooms > 0 ? input.bedrooms : null;
+  // A pass that names a compound is held to that compound; a pass that only
+  // names a zone (the ladder's zone stage) may match on the zone.
+  const compoundRequested =
+    (input.compounds ?? []).some((c) => c.trim().length > 0) ||
+    Boolean(input.customCompound?.trim());
 
   return (row: Record<string, unknown>): { ok: boolean; reason?: string } => {
     const listingMode = normalizeListingMode(row);
@@ -779,22 +795,42 @@ export function buildHardFilter(input: BuyerDemandInput) {
       );
       const listing = resolveCompoundTarget(compoundRaw);
 
+      // A COMPOUND REQUEST IS ABOUT A PLACE, NOT A POSTCODE.
+      //
+      // This used to accept any unit whose zone matched, so a request for
+      // Stone Residence was answered with a unit whose compound is
+      // "New Cairo (General)" — a city-level harvest bucket — and the strict
+      // pass then labelled it exact. A district or city bucket is never the
+      // compound the visitor picked. Only the compound itself, its registry
+      // aliases, or text that names the compound can satisfy a compound
+      // request; a widened search reaches the zone through the ladder's own
+      // zone stage, which is labelled as relaxed.
       const hit = targetMatchers.some((target) => {
+        if (listing && listing.name === target.name) return true;
         if (compoundRaw) {
           if (compoundRaw.includes(target.name) || target.name.includes(compoundRaw)) return true;
           if (target.aliases.some((alias) => compoundRaw.includes(alias))) return true;
         }
-        if (listing && listing.name === target.name) return true;
 
         // Fallbacks apply only to units whose compound value is junk or
         // generic, so a unit that names a DIFFERENT known compound can never
         // ride in on its area or its title.
         if (resolvesToOtherCompound(listing, target)) return false;
 
-        if (target.zone && zoneRaw && sameZone(zoneRaw, target.zone)) return true;
-        if (target.zone && listing?.zone && listing.zone === target.zone) return true;
+        // A zone-only pass (the ladder's own zone stage) may still match on the
+        // zone: that pass is labelled relaxed, and it is not a compound claim.
+        // A request that names a CITY rather than a compound ("El Shorouk
+        // City") is also answered by the zone, because the zone is the thing
+        // the visitor actually asked for.
+        if (!compoundRequested || isCityLevelTarget(target)) {
+          if (target.zone && zoneRaw && sameZone(zoneRaw, target.zone)) return true;
+          if (target.zone && listing?.zone && listing.zone === target.zone) return true;
+        }
+
+        // The compound may only be named in the listing text (the published
+        // El Shorouk units carry compound "New Cairo" and say "in El Shorouk"
+        // in the title). That is evidence about the compound; the zone is not.
         if (rowText) {
-          if (target.zone && rowText.includes(target.zone)) return true;
           if (rowText.includes(target.name)) return true;
           if (target.aliases.some((alias) => alias.length >= 4 && rowText.includes(alias))) return true;
         }
@@ -1055,6 +1091,28 @@ export async function processBuyerDemandRequest(
   // what pushed a live request over the Worker's limits. The route now hands
   // these to ctx.waitUntil, so a slow alert cannot cost the visitor their
   // confirmation and matching cannot starve the alert.
+  // Did the answer actually come from the compound the visitor picked?
+  const requestedCanonical = new Set(
+    [...wantedCompounds(input)]
+      .map((raw) => resolveCompoundTarget(raw)?.name ?? cleanCompoundText(raw))
+      .filter(Boolean),
+  );
+  const compoundExact =
+    requestedCanonical.size === 0 ||
+    (topMatches.length > 0 &&
+      topMatches.every((match) => {
+        const canonical = resolveCompoundTarget(String(match.compound ?? ''))?.name;
+        return Boolean(canonical && requestedCanonical.has(canonical));
+      }));
+  const zoneStage = appliedRelaxations.find((label) => label.startsWith('same zone:'));
+  const compoundFallback =
+    requestedCanonical.size > 0 && !compoundExact && zoneStage
+      ? {
+          requested: [...requestedCanonical],
+          zone: zoneStage.slice('same zone:'.length).trim(),
+        }
+      : null;
+
   const alertPlan: AlertPlan = {
     input,
     requestCode: persistedRequestCode,
@@ -1106,12 +1164,22 @@ export async function processBuyerDemandRequest(
           : appliedRelaxations.length > 0
             ? 'relaxed'
             : 'strict',
-      // "exact" means: these units came from the strict pass. A request that
-      // matched nothing at any stage is not an exact match of anything.
+      // "exact" means: these units came from the strict pass AND every one of
+      // them is in the compound the visitor picked. A unit from a district
+      // bucket is not an exact match of a compound request.
       exact:
         appliedRelaxations.length === 0 &&
         topMatches.length > 0 &&
-        !topMatches.some((match) => match.bedroomsUnconfirmed),
+        !topMatches.some((match) => match.bedroomsUnconfirmed) &&
+        compoundExact,
+      /** True when every returned unit resolves to a requested compound. */
+      compoundExact,
+      /**
+       * Set when a compound request could not be served in that compound and
+       * the answer came from the surrounding zone. The page says this in plain
+       * language next to the results rather than labelling a zone unit exact.
+       */
+      compoundFallback: compoundFallback,
       rejectedNoPhoto: skippedNoPhoto,
       matched: matchedUnitCodes.length,
     },

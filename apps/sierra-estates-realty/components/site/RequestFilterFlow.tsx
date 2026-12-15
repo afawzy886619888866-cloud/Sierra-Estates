@@ -92,6 +92,8 @@ interface Submitted {
   mode: Mode;
   beds: string;
   band: string;
+  /** Set when the compound the visitor picked had nothing and the zone answered. */
+  compoundFallback?: { requested: string[]; zone: string } | null;
 }
 
 export default function RequestFilterFlow() {
@@ -224,9 +226,18 @@ export default function RequestFilterFlow() {
         }),
       });
 
-      const data = (await res.json().catch(() => ({}))) as { requestCode?: string; id?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        requestCode?: string;
+        id?: string;
+        error?: string;
+        /** The server's own words when it could not store the request. */
+        message?: string;
+        matchFunnel?: { compoundFallback?: { requested: string[]; zone: string } | null };
+      };
       if (!res.ok) {
-        throw new Error(data.error || (isAr ? 'تعذر إرسال الطلب.' : 'Could not send the request.'));
+        // A request that was not stored must never read as received: the server
+        // sends a sentence telling the visitor to call, and that is what shows.
+        throw new Error(data.message || data.error || (isAr ? 'تعذر إرسال الطلب.' : 'Could not send the request.'));
       }
 
       setDone({
@@ -236,6 +247,7 @@ export default function RequestFilterFlow() {
         mode,
         beds,
         band: band.en,
+        compoundFallback: data.matchFunnel?.compoundFallback ?? null,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : isAr ? 'تعذر إرسال الطلب.' : 'Could not send the request.');
@@ -269,6 +281,13 @@ export default function RequestFilterFlow() {
             ? 'مستشار سييرا هيبعتلك ترشيحات مطابقة على نفس الرقم.'
             : 'A Sierra advisor will send matching units to the same number.'}
         </p>
+        {done.compoundFallback && (
+          <p className="srf-done-sub srf-done-note" role="status">
+            {isAr
+              ? `مفيش متاح في ${done.compoundFallback.requested.join(' أو ')} دلوقتي، ودي أقرب اختيارات في ${done.compoundFallback.zone}. مستشارنا هيكلمك يظبطها معاك.`
+              : `Nothing available in ${done.compoundFallback.requested.join(' or ')} right now, so these are the closest options in ${done.compoundFallback.zone}. An advisor will call you to narrow it down.`}
+          </p>
+        )}
         <div className="srf-code">
           <span>{isAr ? 'رقم الطلب' : 'Request'}</span>
           <strong>{done.code}</strong>
