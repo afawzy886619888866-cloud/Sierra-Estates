@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
     ]);
     // A test row is evidence, not a customer: it never generates follow-up work
     // for the team. The row itself is untouched.
-    const leads = rawLeads.filter((l) => !l.archived && !isTestLead(l as Record<string, unknown>));
+    const leads = rawLeads.filter((l) => !l.archived && !isTestLead(l));
 
     // ── 1. Overdue flip ──────────────────────────────────────────────────
     const overdueIds = selectOverdueFollowups(followups, now);

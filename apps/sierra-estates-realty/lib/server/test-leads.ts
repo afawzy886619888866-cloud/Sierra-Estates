@@ -33,10 +33,11 @@ const NAME_KEYS = [
 ] as const;
 
 /** The row's display name, or '' when it carries none. */
-export function leadName(row: Record<string, unknown> | null | undefined): string {
-  if (!row) return '';
+export function leadName(row: unknown): string {
+  if (!row || typeof row !== 'object') return '';
+  const record = row as Record<string, unknown>;
   for (const key of NAME_KEYS) {
-    const value = row[key];
+    const value = record[key];
     if (typeof value === 'string' && value.trim()) return value.trim();
   }
   return '';
@@ -46,7 +47,7 @@ export function leadName(row: Record<string, unknown> | null | undefined): strin
  * True when the row is a test and must not be counted as a customer or reach an
  * audience. No name, or an unreadable one, counts as a test: fail closed.
  */
-export function isTestLead(row: Record<string, unknown> | null | undefined): boolean {
+export function isTestLead(row: unknown): boolean {
   const name = leadName(row).toLowerCase();
   if (!name) return true;
   if (!name.startsWith(TEST_LEAD_NAME_PREFIX)) return false;
