@@ -599,19 +599,18 @@ async function buildCandidatePool(input: BuyerDemandInput): Promise<Record<strin
     }
   }
 
+  // The probes are independent, so they run together. Sequentially they were
+  // most of the request's wall time: each Supabase round trip costs roughly a
+  // second from the Worker, and six of them in a row is six seconds before
+  // matching starts.
   const stages = relaxationStages(input).map((stage) => stage.input);
-  for (const { column, needle } of poolNeedles([input, ...stages])) {
-    try {
-      absorb(
-        await listRecords<Record<string, unknown>>('listings', {
-          where: [{ column, op: 'ilike', value: `%${needle}%` }],
-          limit: 200,
-        }),
-      );
-    } catch {
-      // One probe failing must not cost the request.
-    }
-  }
+  const probes = poolNeedles([input, ...stages]).map(({ column, needle }) =>
+    listRecords<Record<string, unknown>>('listings', {
+      where: [{ column, op: 'ilike', value: `%${needle}%` }],
+      limit: 200,
+    }).catch(() => [] as Record<string, unknown>[]),
+  );
+  for (const found of await Promise.all(probes)) absorb(found);
 
   return rows;
 }
@@ -989,17 +988,19 @@ export async function processBuyerDemandRequest(
 
   // client_requests is the canonical store. The opt-in columns may not be
   // deployed yet; the consent still rides in notes, so retry without them.
-  const storedWithOptIn = await attemptInsert('client_requests', {
-    ...requestRow,
-    whatsappOptIn,
-    whatsappOptInAt: whatsappOptIn ? createdAt : null,
-  });
-  if (!storedWithOptIn) {
-    await attemptInsert('client_requests', requestRow);
-  }
+  // Three sequential inserts cost three round trips; the two projections do not
+  // depend on the canonical row, so they go out alongside it.
+  const canonical = (async () => {
+    const storedWithOptIn = await attemptInsert('client_requests', {
+      ...requestRow,
+      whatsappOptIn,
+      whatsappOptInAt: whatsappOptIn ? createdAt : null,
+    });
+    if (!storedWithOptIn) await attemptInsert('client_requests', requestRow);
+  })();
 
   // Legacy public.inquiries projection (STRICTLY real columns on inquiries).
-  await attemptInsert('inquiries', {
+  const inquiries = attemptInsert('inquiries', {
     id: requestId,
     mode: input.mode ?? 'sale',
     name: input.name.trim(),
@@ -1015,7 +1016,7 @@ export async function processBuyerDemandRequest(
   });
 
   // Admin CRM Leads board projection (public.leads).
-  {
+  const leads = (async () => {
     const structuredSummary = [
       `[Intent: ${txType}]`,
       preferredZone ? `[Compound: ${preferredZone}]` : null,
@@ -1063,7 +1064,9 @@ export async function processBuyerDemandRequest(
       createdAt,
       updatedAt: createdAt,
     });
-  }
+  })();
+
+  await Promise.all([canonical, inquiries, leads]);
 
   if (!persistence.stored) {
     logger.error(
