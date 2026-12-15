@@ -4,6 +4,7 @@ import { verifyAdminRequest, verifyPortalRequest } from '@/lib/server/auth-guard
 import { listRecords, insertRecord, type RecordData } from '@sierra-estates/db';
 import { mapLeadToSpa, mapSpaToLeadPatch } from '@/lib/server/admin-spa-mappers';
 import { leadInScope } from '@/lib/server/partner-scope';
+import { isTestLead } from '@/lib/server/test-leads';
 import { logger } from '@/lib/logger';
 
 // Validates the SPA lead shape; passthrough keeps any extra fields the mapper reads.
@@ -78,9 +79,19 @@ export async function GET(req: NextRequest) {
       rows = rows.filter((row) => leadInScope(row, auth.scope));
     }
 
-    const leads = rows.map((row) => mapLeadToSpa(String(row.id), rowToLeadDoc(row)));
+    // Test rows stay in the list — they are evidence that intake works — but
+    // they are flagged and never counted as customers.
+    const leads = rows.map((row) => ({
+      ...mapLeadToSpa(String(row.id), rowToLeadDoc(row)),
+      isTest: isTestLead(row),
+    }));
 
-    return NextResponse.json({ success: true, leads, count: leads.length });
+    return NextResponse.json({
+      success: true,
+      leads,
+      count: leads.filter((lead) => !lead.isTest).length,
+      testCount: leads.filter((lead) => lead.isTest).length,
+    });
   } catch (err) {
     logger.error('Error fetching leads:', err);
     return NextResponse.json(

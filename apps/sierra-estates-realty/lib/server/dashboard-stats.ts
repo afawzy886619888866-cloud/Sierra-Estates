@@ -70,7 +70,7 @@ export interface DashboardStats {
     assigneeWindowCapped: boolean;
   };
   requests: { available: boolean; total: number; newLast7d: number; byStatus: Bucket[] };
-  leads: { available: boolean; active: number; newLast7d: number; hot: number; hotPct: number; newPct: number };
+  leads: { available: boolean; total: number; active: number; newLast7d: number; hot: number; hotPct: number; newPct: number; testRows: number };
   viewings: { available: boolean; upcoming7d: number; pendingApproval: number; completed30d: number };
   inventory: { available: boolean; total: number; publishable: number; stale: number; publishablePct: number; stalePct: number };
   missing: string[];
@@ -244,17 +244,21 @@ export async function loadDashboardStats(now: Date = new Date()): Promise<Dashbo
   // Null-safe: leads.archived is NULL on most rows, so `archived = false`
   // matches nothing and a compound filter reports zero active leads. Counting
   // each bucket alone and subtracting is exact.
-  const [leadsTotal, leadsWon, leadsLost, leadsArchived, leadsNew7d, leadsHot] = await Promise.all([
+  const [leadsTotal, leadsWon, leadsLost, leadsArchived, leadsNew7d, leadsHot, leadsTest] = await Promise.all([
     safeCount('leads.total', missing, 'leads'),
     safeCount('leads.won', missing, 'leads', [{ column: 'status', op: 'eq', value: 'won' }]),
     safeCount('leads.lost', missing, 'leads', [{ column: 'status', op: 'eq', value: 'lost' }]),
     safeCount('leads.archived', missing, 'leads', [{ column: 'archived', op: 'eq', value: true }]),
     safeCount('leads.last7d', missing, 'leads', [{ column: 'createdAt', op: 'gte', value: weekAgo }]),
     safeCount('leads.hot', missing, 'leads', [{ column: 'leadScore', op: 'gte', value: 80 }]),
+    // Test rows are evidence, not customers (lib/server/test-leads). Counted
+    // here so they can be taken back out of the figure the console shows.
+    safeCount('leads.test', missing, 'leads', [{ column: 'fullName', op: 'ilike', value: 'test%' }]),
   ]);
   const leadsAvailable = leadsTotal !== null;
+  const leadsRealTotal = leadsAvailable ? Math.max(0, (leadsTotal ?? 0) - (leadsTest ?? 0)) : null;
   const leadsActive = leadsAvailable
-    ? Math.max(0, (leadsTotal ?? 0) - (leadsWon ?? 0) - (leadsLost ?? 0) - (leadsArchived ?? 0))
+    ? Math.max(0, (leadsTotal ?? 0) - (leadsTest ?? 0) - (leadsWon ?? 0) - (leadsLost ?? 0) - (leadsArchived ?? 0))
     : null;
 
   // ── VIEWINGS ─────────────────────────────────────────────────────────────
@@ -316,7 +320,11 @@ export async function loadDashboardStats(now: Date = new Date()): Promise<Dashbo
     },
     leads: {
       available: leadsAvailable,
+      // Customers only: the test rows are reported separately rather than
+      // silently dropped, so the count and the board always reconcile.
+      total: leadsRealTotal ?? 0,
       active: leadsActive ?? 0,
+      testRows: leadsTest ?? 0,
       newLast7d: leadsNew7d ?? 0,
       hot: leadsHot ?? 0,
       hotPct: pct(leadsHot ?? 0, leadsActive ?? 0),
