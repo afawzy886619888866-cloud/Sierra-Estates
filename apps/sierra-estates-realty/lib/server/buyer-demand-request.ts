@@ -64,9 +64,31 @@ export interface BuyerDemandTopMatch {
   aiScore: number;
 }
 
+/** One attempt to write the request somewhere the business actually reads. */
+export interface PersistenceAttempt {
+  table: string;
+  ok: boolean;
+  error?: string;
+}
+
+/** Where a request ended up. `stored: false` means it went nowhere. */
+export interface PersistenceStatus {
+  stored: boolean;
+  table: string | null;
+  attempts: PersistenceAttempt[];
+}
+
+/** Everything the owner alerts need, handed to the route so it can defer them. */
+export type AlertPlan = Parameters<typeof deliverOwnerAlerts>[0];
+
 export interface BuyerDemandResult {
-  ok: true;
-  success: true;
+  /** True only when at least one row was actually written. */
+  ok: boolean;
+  success: boolean;
+  /** Where the request landed, and what failed trying. */
+  persistence: PersistenceStatus;
+  /** Present when the caller asked to send the owner alerts after responding. */
+  alertPlan?: AlertPlan;
   id: string;
   requestId: string;
   requestCode?: string;
@@ -456,44 +478,115 @@ function resolvesToOtherCompound(
 
 
 /**
- * Pull the inventory for the areas a pass asks for. The candidate pool is built
- * once for the original request, so a relaxed pass that widens to a zone would
- * otherwise search a pool that never contained that zone - which is why the
- * "same zone" stage kept returning nothing.
+ * The candidate pool is built ONCE, for the request and every relaxation stage
+ * it could reach.
+ *
+ * It used to be built per stage: the base window, then up to nine compound /
+ * title / city probes for the request, then the same again for each of the
+ * three relaxation stages. On a large compound that is two dozen listings
+ * queries before matching even starts, and a live /request for Mivida died at
+ * the Worker's subrequest limit with the lead unwritten. Matching must not
+ * scale its query count with the number of stages, so every needle any stage
+ * could ask for is collected up front and each one is asked exactly once.
  */
-async function expandCandidatesFor(
-  input: BuyerDemandInput,
-  rows: Record<string, unknown>[],
-): Promise<void> {
-  const seen = new Set(rows.map((row) => extractUnitCode(row)).filter(Boolean));
-  const wanted = wantedCompounds(input).slice(0, 2);
-  for (const raw of wanted) {
-    const resolved = resolveCompoundTarget(raw);
-    const needles = new Set<string>();
-    const name = cleanCompoundText(raw);
-    if (name.length >= 3) needles.add(name);
-    if (resolved?.zone && resolved.zone.length >= 3) needles.add(resolved.zone);
-    for (const alias of resolved?.aliases ?? []) if (alias.length >= 4) needles.add(alias);
-    for (const needle of [...needles].slice(0, 2)) {
-      for (const column of ['compound', 'title', 'city']) {
-        try {
-          const found = await listRecords<Record<string, unknown>>('listings', {
-            where: [{ column, op: 'ilike', value: `%${needle}%` }],
-            limit: 200,
-          });
-          if (!Array.isArray(found)) continue;
-          for (const row of found) {
-            const key = extractUnitCode(row);
-            if (!key || seen.has(key)) continue;
-            seen.add(key);
-            rows.push(row);
-          }
-        } catch {
-          // A single probe failing must not cost the whole request.
-        }
+const MAX_POOL_QUERIES = 12;
+
+/** Every (column, needle) pair any pass of this request could ask for. */
+export function poolNeedles(inputs: BuyerDemandInput[]): Array<{ column: string; needle: string }> {
+  const pairs: Array<{ column: string; needle: string }> = [];
+  const seen = new Set<string>();
+  const add = (column: string, needle: string) => {
+    const key = `${column}::${needle.trim().toLowerCase()}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    pairs.push({ column, needle: needle.trim() });
+  };
+  for (const input of inputs) {
+    for (const raw of wantedCompounds(input).slice(0, 2)) {
+      const resolved = resolveCompoundTarget(raw);
+      const needles = new Set<string>();
+      const name = cleanCompoundText(raw);
+      if (name.length >= 3) needles.add(name);
+      if (resolved?.zone && resolved.zone.length >= 3) needles.add(resolved.zone);
+      for (const alias of resolved?.aliases ?? []) if (alias.length >= 4) needles.add(alias);
+      for (const needle of [...needles].slice(0, 3)) {
+        add('compound', needle);
+        add('title', needle);
+        add('city', needle);
       }
     }
+    // A relaxation stage can widen to the request's zone with no compounds at all.
+    const zone = input.zone?.trim() ?? '';
+    if (zone.length >= 3 && (input.compounds ?? []).length === 0) {
+      add('compound', zone);
+      add('title', zone);
+      add('city', zone);
+    }
   }
+  return pairs.slice(0, MAX_POOL_QUERIES);
+}
+
+async function buildCandidatePool(input: BuyerDemandInput): Promise<Record<string, unknown>[]> {
+  const rows: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
+  const absorb = (found: unknown) => {
+    if (!Array.isArray(found)) return;
+    for (const row of found as Record<string, unknown>[]) {
+      const key = extractUnitCode(row);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      rows.push(row);
+    }
+  };
+
+  try {
+    let listed: Record<string, unknown>[] = [];
+    try {
+      listed = await listRecords<Record<string, unknown>>('listings', {
+        orderBy: { column: 'updatedAt', ascending: false },
+        limit: 500,
+      });
+    } catch {
+      listed = await listRecords<Record<string, unknown>>('listings', { limit: 500 });
+    }
+    absorb(listed);
+  } catch {
+    // A dead base window still leaves the targeted probes below.
+  }
+
+  // Newly harvested WhatsApp units always enter ranking when the window is full.
+  if (rows.length >= 500) {
+    try {
+      absorb(
+        await listRecords<Record<string, unknown>>('listings', {
+          where: [
+            { column: 'syncSource', op: 'eq', value: 'whatsapp-30d-harvest' },
+            { column: 'publishToClient', op: 'eq', value: true },
+          ],
+          orderBy: { column: 'updatedAt', ascending: false },
+          limit: 200,
+        }),
+      );
+    } catch {
+      // Best-effort secondary merge.
+    }
+  }
+
+  const stages = relaxationStages(input).map((stage) => stage.input);
+  for (const { column, needle } of poolNeedles([input, ...stages])) {
+    try {
+      absorb(
+        await listRecords<Record<string, unknown>>('listings', {
+          where: [{ column, op: 'ilike', value: `%${needle}%` }],
+          limit: 200,
+        }),
+      );
+    } catch {
+      // One probe failing must not cost the request.
+    }
+  }
+
+  return rows;
 }
 
 /** One matching pass: hard filter, rank, then drop units without a clean photo. */
@@ -715,98 +808,11 @@ export function buildHardFilter(input: BuyerDemandInput) {
   };
 }
 
-export async function processBuyerDemandRequest(input: BuyerDemandInput): Promise<BuyerDemandResult> {
-  let candidateRows: Record<string, unknown>[] = [];
-  try {
-    let listed: Record<string, unknown>[] = [];
-    try {
-      listed = await listRecords<Record<string, unknown>>('listings', {
-        orderBy: { column: 'updatedAt', ascending: false },
-        limit: 500,
-      });
-    } catch {
-      listed = await listRecords<Record<string, unknown>>('listings', { limit: 500 });
-    }
-    if (Array.isArray(listed)) {
-      candidateRows = listed;
-    }
-
-    // Targeted compound queries: the window above is the newest 500 rows of a
-    // ~31,000-unit inventory, so a request for a compound whose stock is older
-    // than that window found nothing at all (560 candidates, 560 rejected for a
-    // real El Shorouk request). Ask the database for the requested area instead
-    // of hoping it is in the window. The compound column is unreliable, so the
-    // name, the registry zone and the title are all queried, and the merged
-    // rows go through the same hard filter as everything else.
-    const wanted = wantedCompounds(input).slice(0, 2);
-    if (wanted.length > 0 && candidateRows.length > 0) {
-      const seen = new Set(candidateRows.map((row) => extractUnitCode(row)).filter(Boolean));
-      for (const raw of wanted) {
-        const resolved = resolveCompoundTarget(raw);
-        const needles = new Set<string>();
-        const name = cleanCompoundText(raw);
-        if (name.length >= 3) needles.add(name);
-        if (resolved?.zone && resolved.zone.length >= 3) needles.add(resolved.zone);
-        for (const alias of resolved?.aliases ?? []) {
-          if (alias.length >= 4) needles.add(alias);
-        }
-
-        const queries: WhereClauseLike[] = [];
-        for (const needle of [...needles].slice(0, 3)) {
-          queries.push({ column: 'compound', op: 'ilike', value: `%${needle}%` });
-          queries.push({ column: 'title', op: 'ilike', value: `%${needle}%` });
-          queries.push({ column: 'city', op: 'ilike', value: `%${needle}%` });
-        }
-
-        for (const where of queries) {
-          try {
-            const rows = await listRecords<Record<string, unknown>>('listings', {
-              where: [where],
-              limit: 200,
-            });
-            if (!Array.isArray(rows)) continue;
-            for (const row of rows) {
-              const key = extractUnitCode(row);
-              if (!key || seen.has(key)) continue;
-              seen.add(key);
-              candidateRows.push(row);
-            }
-          } catch {
-            // A single probe failing must not cost the whole request.
-          }
-        }
-      }
-    }
-
-    // When the table is large (500 rows saturated), also pull freshly harvested
-    // WhatsApp units explicitly so newly captured inventory always enters ranking.
-    if (candidateRows.length >= 500) {
-      try {
-        const freshHarvested = await listRecords<Record<string, unknown>>('listings', {
-          where: [
-            { column: 'syncSource', op: 'eq', value: 'whatsapp-30d-harvest' },
-            { column: 'publishToClient', op: 'eq', value: true },
-          ],
-          orderBy: { column: 'updatedAt', ascending: false },
-          limit: 200,
-        });
-        if (Array.isArray(freshHarvested) && freshHarvested.length > 0) {
-          const seenKeys = new Set(candidateRows.map((r) => extractUnitCode(r)).filter(Boolean));
-          for (const hr of freshHarvested) {
-            const k = extractUnitCode(hr);
-            if (k && !seenKeys.has(k)) {
-              seenKeys.add(k);
-              candidateRows.push(hr);
-            }
-          }
-        }
-      } catch {
-        // Best-effort secondary merge
-      }
-    }
-  } catch {
-    candidateRows = [];
-  }
+export async function processBuyerDemandRequest(
+  input: BuyerDemandInput,
+  options: { deferAlerts?: boolean } = {},
+): Promise<BuyerDemandResult> {
+  const candidateRows = await buildCandidatePool(input);
 
   const maxMatches = Math.min(8, Math.max(1, input.limit ?? 3));
 
@@ -828,10 +834,8 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
   const appliedRelaxations: string[] = [];
   if (topMatches.length === 0) {
     for (const stage of relaxationStages(input)) {
-      // A stage that widens the area needs that area in the pool.
-      if (stage.input.zone || (stage.input.compounds ?? []).length !== (input.compounds ?? []).length) {
-        await expandCandidatesFor(stage.input, candidateRows);
-      }
+      // The pool already holds every area any stage can ask for
+      // (buildCandidatePool), so a widening stage costs no further queries.
       const attempt = runMatchPass(candidateRows, stage.input, maxMatches);
       if (attempt.top.length > 0) {
         appliedRelaxations.push(stage.label);
@@ -901,51 +905,65 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
       source: 'website_request',
       createdAt,
   };
-  try {
-    let crInserted: { id?: string; requestCode?: string } | null = null;
+  // 1-3. THE REQUEST MUST LAND SOMEWHERE, AND THE CALLER MUST KNOW WHERE.
+  //
+  // These three writes used to sit in try/catch blocks that swallowed every
+  // error, so a live request could return 201 with "Request received" while
+  // nothing was written anywhere — the visitor believed they had asked and the
+  // business never heard. A 201 now means at least one row exists; otherwise
+  // the caller must not claim success.
+  const persistence: PersistenceStatus = { stored: false, table: null, attempts: [] };
+
+  const attemptInsert = async (
+    table: string,
+    payload: Record<string, unknown>,
+  ): Promise<boolean> => {
     try {
-      crInserted = await insertRecord<{ id?: string; requestCode?: string }>('client_requests', {
-        ...requestRow,
-        whatsappOptIn,
-        whatsappOptInAt: whatsappOptIn ? createdAt : null,
-      });
-    } catch {
-      // The opt-in column may not be deployed yet. The consent is still in
-      // notes, and the request itself must never be lost to a schema gap.
-      crInserted = await insertRecord<{ id?: string; requestCode?: string }>(
-        'client_requests',
-        requestRow,
-      );
+      const row = await insertRecord<{ id?: string; requestCode?: string }>(table, payload);
+      persistence.attempts.push({ table, ok: true });
+      if (!persistence.stored) {
+        persistence.stored = true;
+        persistence.table = table;
+      }
+      if (row?.requestCode) persistedRequestCode = row.requestCode;
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      persistence.attempts.push({ table, ok: false, error: message });
+      logger.error(`[buyer-demand] ${table} insert failed for ${requestId}: ${message}`);
+      return false;
     }
-    if (crInserted?.requestCode) {
-      persistedRequestCode = crInserted.requestCode;
-    }
-  } catch {
-    // Non-fatal in mocked unit test environments
+  };
+
+  // client_requests is the canonical store. The opt-in columns may not be
+  // deployed yet; the consent still rides in notes, so retry without them.
+  const storedWithOptIn = await attemptInsert('client_requests', {
+    ...requestRow,
+    whatsappOptIn,
+    whatsappOptInAt: whatsappOptIn ? createdAt : null,
+  });
+  if (!storedWithOptIn) {
+    await attemptInsert('client_requests', requestRow);
   }
 
-  // 2. Legacy public.inquiries projection (STRICTLY real columns on inquiries)
-  try {
-    await insertRecord('inquiries', {
-      id: requestId,
-      mode: input.mode ?? 'sale',
-      name: input.name.trim(),
-      phone: normalizedPhone,
-      email: input.email?.trim() || null,
-      zone: preferredZone,
-      propertyType: resolvedUnitType,
-      budget: resolvedBudget,
-      status: 'new',
-      source: 'website_request',
-      notes: input.notes?.trim() || null,
-      createdAt,
-    });
-  } catch {
-    // Best-effort persistence on the inquiries projection
-  }
+  // Legacy public.inquiries projection (STRICTLY real columns on inquiries).
+  await attemptInsert('inquiries', {
+    id: requestId,
+    mode: input.mode ?? 'sale',
+    name: input.name.trim(),
+    phone: normalizedPhone,
+    email: input.email?.trim() || null,
+    zone: preferredZone,
+    propertyType: resolvedUnitType,
+    budget: resolvedBudget,
+    status: 'new',
+    source: 'website_request',
+    notes: input.notes?.trim() || null,
+    createdAt,
+  });
 
-  // 3. Admin CRM Leads board projection (public.leads)
-  try {
+  // Admin CRM Leads board projection (public.leads).
+  {
     const structuredSummary = [
       `[Intent: ${txType}]`,
       preferredZone ? `[Compound: ${preferredZone}]` : null,
@@ -959,7 +977,7 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
       .filter(Boolean)
       .join(' | ');
 
-    await insertRecord('leads', {
+    await attemptInsert('leads', {
       fullName: input.name.trim(),
       phone: normalizedPhone,
       email: input.email?.trim() || null,
@@ -993,8 +1011,14 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
       createdAt,
       updatedAt: createdAt,
     });
-  } catch {
-    // Non-fatal Admin CRM mirror
+  }
+
+  if (!persistence.stored) {
+    logger.error(
+      `[buyer-demand] NOTHING STORED for ${requestId} (${persistence.attempts
+        .map((a) => `${a.table}:${a.ok ? 'ok' : a.error}`)
+        .join(' | ')})`,
+    );
   }
 
   // 4. Google Sheets Client_Requests mirror
@@ -1024,76 +1048,43 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
     // Non-blocking mirror sync failure must not block user confirmation
   }
 
-  // 5. Owner alert: the client AND the units that genuinely fit, in one
-  //    message, so he can act without opening the admin. Telegram to his own
-  //    chat today; the WhatsApp lane is a switch that stays off until the
-  //    gateway answers. The result is returned, never swallowed, so a silent
-  //    failure is impossible.
+  // 5-6. OWNER ALERTS RUN AFTER THE RESPONSE.
+  //
+  // They used to run before it, inside the request budget: matching 984
+  // candidates and then a Telegram call and an email in the same invocation is
+  // what pushed a live request over the Worker's limits. The route now hands
+  // these to ctx.waitUntil, so a slow alert cannot cost the visitor their
+  // confirmation and matching cannot starve the alert.
+  const alertPlan: AlertPlan = {
+    input,
+    requestCode: persistedRequestCode,
+    topMatches,
+    matchedUnitCodes,
+    relaxations: appliedRelaxations,
+    persistence,
+    resolvedBudget,
+    preferredZone,
+    normalizedPhone,
+    txType,
+    resolvedUnitType,
+  };
   let notification: import('@/lib/server/client-request-alert').AlertResult | null = null;
-  try {
-    const { sendClientRequestAlert } = await import('@/lib/server/client-request-alert');
-    notification = await sendClientRequestAlert(
-      {
-        requestCode: persistedRequestCode,
-        name: input.name.trim(),
-        phone: normalizedPhone,
-        mode: input.mode ?? (input.dealType === 'rent' ? 'rent' : 'sale'),
-        compound: preferredZone,
-        bedrooms: input.bedrooms ?? null,
-        budget: resolvedBudget,
-        source: 'website_request',
-        matchedUnitCodes,
-        relaxations: appliedRelaxations,
-      },
-      topMatches.map((match) => ({
-        unitCode: match.unitCode,
-        compound: match.compound,
-        price: match.price,
-        priceFormatted: match.priceFormatted,
-        bedrooms: match.bedrooms,
-        areaSqm: match.areaSqm,
-        mode: match.mode,
-        relaxation: match.relaxation,
-        bedroomsUnconfirmed: match.bedroomsUnconfirmed,
-      })),
-    );
-  } catch (err) {
-    logger.warn('[buyer-demand] owner alert failed (non-fatal):', err);
-  }
-
-  // 6. Owner-inbox email alert (the same lane processClientRequest fires).
   let email: { ok: boolean; transport?: string; to?: string; error?: string } = {
     ok: false,
-    error: 'not_attempted',
+    error: options.deferAlerts ? 'deferred_to_waituntil' : 'not_attempted',
   };
-  try {
-    const { sendClientRequestEmail } = await import('@/lib/services/EmailNotifier');
-    email = await sendClientRequestEmail({
-      requestCode: persistedRequestCode,
-      clientName: input.name.trim(),
-      phone: normalizedPhone,
-      email: input.email?.trim() || null,
-      transactionType: txType,
-      propertyType: resolvedUnitType || null,
-      compoundZone: preferredZone || null,
-      budgetEgp: input.budgetMax ?? null,
-      bedrooms: input.bedrooms ?? null,
-      promoApplied: input.campaign
-        ? `${input.campaign}${input.discountPercent != null ? ` (${input.discountPercent}% off)` : ''}`
-        : input.voucherCode
-          ? `Voucher ${input.voucherCode}`
-          : null,
-      notes: input.notes?.trim() || null,
-      matchedUnitCodes,
-      source: 'website_request',
-    });
-  } catch (err) {
-    email = { ok: false, error: `email_notifier_threw: ${err instanceof Error ? err.message : String(err)}` };
+  if (!options.deferAlerts) {
+    const delivered = await deliverOwnerAlerts(alertPlan);
+    notification = delivered.notification;
+    email = delivered.email;
   }
 
   return {
-    ok: true,
-    success: true,
+    // A 201 is only honest when something was actually written.
+    ok: persistence.stored,
+    success: persistence.stored,
+    persistence,
+    ...(options.deferAlerts ? { alertPlan } : {}),
     id: persistedRequestCode,
     requestId: persistedRequestCode,
     requestCode: persistedRequestCode,
@@ -1125,4 +1116,109 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
       matched: matchedUnitCodes.length,
     },
   };
+}
+
+/** The owner's two alerts, run after the visitor already has their answer. */
+export async function deliverOwnerAlerts(args: {
+  input: BuyerDemandInput;
+  requestCode: string;
+  topMatches: BuyerDemandTopMatch[];
+  matchedUnitCodes: string[];
+  relaxations: string[];
+  persistence: PersistenceStatus;
+  resolvedBudget: string;
+  preferredZone: string;
+  normalizedPhone: string;
+  txType: string;
+  resolvedUnitType: string;
+}): Promise<{
+  notification: import('@/lib/server/client-request-alert').AlertResult | null;
+  email: { ok: boolean; transport?: string; to?: string; error?: string };
+}> {
+  const {
+    input,
+    requestCode: persistedRequestCode,
+    topMatches,
+    matchedUnitCodes,
+    relaxations: appliedRelaxations,
+    persistence,
+    resolvedBudget,
+    preferredZone,
+    normalizedPhone,
+    txType,
+    resolvedUnitType,
+  } = args;
+
+    // Owner alert: the client AND the units that genuinely fit, in one
+    //    message, so he can act without opening the admin. Telegram to his own
+    //    chat today; the WhatsApp lane is a switch that stays off until the
+    //    gateway answers. The result is returned, never swallowed, so a silent
+    //    failure is impossible.
+    let notification: import('@/lib/server/client-request-alert').AlertResult | null = null;
+    try {
+      const { sendClientRequestAlert } = await import('@/lib/server/client-request-alert');
+      notification = await sendClientRequestAlert(
+        {
+          requestCode: persistedRequestCode,
+          name: input.name.trim(),
+          phone: normalizedPhone,
+          mode: input.mode ?? (input.dealType === 'rent' ? 'rent' : 'sale'),
+          compound: preferredZone,
+          bedrooms: input.bedrooms ?? null,
+          budget: resolvedBudget,
+          source: 'website_request',
+          matchedUnitCodes,
+          relaxations: appliedRelaxations,
+          // A lead that reached the site and was not saved is an emergency,
+          // not an arrival: the alert must never say a lead came in.
+          persistenceFailed: !persistence.stored,
+        },
+        topMatches.map((match) => ({
+          unitCode: match.unitCode,
+          compound: match.compound,
+          price: match.price,
+          priceFormatted: match.priceFormatted,
+          bedrooms: match.bedrooms,
+          areaSqm: match.areaSqm,
+          mode: match.mode,
+          relaxation: match.relaxation,
+          bedroomsUnconfirmed: match.bedroomsUnconfirmed,
+        })),
+      );
+    } catch (err) {
+      logger.warn('[buyer-demand] owner alert failed (non-fatal):', err);
+    }
+
+    // 6. Owner-inbox email alert (the same lane processClientRequest fires).
+    let email: { ok: boolean; transport?: string; to?: string; error?: string } = {
+      ok: false,
+      error: 'not_attempted',
+    };
+    try {
+      const { sendClientRequestEmail } = await import('@/lib/services/EmailNotifier');
+      email = await sendClientRequestEmail({
+        requestCode: persistedRequestCode,
+        clientName: input.name.trim(),
+        phone: normalizedPhone,
+        email: input.email?.trim() || null,
+        transactionType: txType,
+        propertyType: resolvedUnitType || null,
+        compoundZone: preferredZone || null,
+        budgetEgp: input.budgetMax ?? null,
+        bedrooms: input.bedrooms ?? null,
+        promoApplied: input.campaign
+          ? `${input.campaign}${input.discountPercent != null ? ` (${input.discountPercent}% off)` : ''}`
+          : input.voucherCode
+            ? `Voucher ${input.voucherCode}`
+            : null,
+        notes: input.notes?.trim() || null,
+        matchedUnitCodes,
+        source: 'website_request',
+      });
+    } catch (err) {
+      email = { ok: false, error: `email_notifier_threw: ${err instanceof Error ? err.message : String(err)}` };
+    }
+
+
+  return { notification, email };
 }
