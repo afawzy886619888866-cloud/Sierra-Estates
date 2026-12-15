@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
     // compound already spends most of the invocation's subrequests, and an
     // alert sent before the response could starve the write that keeps the
     // lead. ctx.waitUntil keeps the isolate alive for them.
-    const { alertPlan, ...body } = result;
+    const { alertPlan, ...responseBody } = result;
     if (alertPlan) {
       const delivering = deliverOwnerAlerts(alertPlan).catch((err) => {
         logger.error('[viewing-requests] owner alert failed after response:', err);
@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
       );
       return NextResponse.json(
         {
-          ...body,
+          ...responseBody,
           ok: false,
           success: false,
           error: 'request_not_stored',
@@ -149,7 +149,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json(body, { status: 201 });
+    return NextResponse.json(responseBody, { status: 201 });
   }
 
   const parsed = requestSchema.safeParse(body);
