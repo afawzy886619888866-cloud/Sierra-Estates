@@ -13,6 +13,7 @@
  * .github/workflows/automations.yml schedule this endpoint. Manual calls
  * also require CRON_SECRET.
  */
+import { isTestLead } from '@/lib/server/test-leads';
 import { NextRequest, NextResponse } from 'next/server';
 import { insertRecord, insertRecords, listRecords, updateRecord } from '@sierra-estates/db';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
@@ -44,7 +45,9 @@ export async function GET(req: NextRequest) {
       }),
       listRecords<FollowupLike & { id: string }>('followups', { limit: 500 }),
     ]);
-    const leads = rawLeads.filter((l) => !l.archived);
+    // A test row is evidence, not a customer: it never generates follow-up work
+    // for the team. The row itself is untouched.
+    const leads = rawLeads.filter((l) => !l.archived && !isTestLead(l as Record<string, unknown>));
 
     // ── 1. Overdue flip ──────────────────────────────────────────────────
     const overdueIds = selectOverdueFollowups(followups, now);
