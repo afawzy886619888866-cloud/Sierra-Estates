@@ -21,12 +21,16 @@ const mockHasRecentSuccess = jest.fn();
 const mockRecordRun = jest.fn();
 const mockRecordFailure = jest.fn();
 const mockResolveFailures = jest.fn();
+const mockMarkStarted = jest.fn();
+const mockSweepKilled = jest.fn();
 
 jest.mock('@/lib/server/automation-run', () => ({
     hasRecentSuccess: (...a: unknown[]) => mockHasRecentSuccess(...a),
     recordAutomationRun: (...a: unknown[]) => mockRecordRun(...a),
     recordAutomationFailure: (...a: unknown[]) => mockRecordFailure(...a),
     resolveAutomationFailures: (...a: unknown[]) => mockResolveFailures(...a),
+    markRunStarted: (...a: unknown[]) => mockMarkStarted(...a),
+    sweepKilledRuns: (...a: unknown[]) => mockSweepKilled(...a),
     summarizeResponse: (body: unknown) => ({ response: body }),
 }));
 
@@ -87,6 +91,8 @@ async function callDispatch(target: string, query: Record<string, string> = {}, 
 beforeEach(() => {
     jest.clearAllMocks();
     mockHasRecentSuccess.mockResolvedValue(false);
+    mockMarkStarted.mockResolvedValue(null);
+    mockSweepKilled.mockResolvedValue([]);
     for (const handler of Object.values(mockJobHandlers)) {
         handler.mockReset().mockResolvedValue(NextResponse.json({ success: true }));
     }
@@ -324,6 +330,95 @@ describe('/api/cron/dispatch/[job]', () => {
         } finally {
             if (process.env.CRON_SECRET === 'cron-s3cret') delete process.env.CRON_SECRET;
         }
+    });
+
+    it('opens a ledger row before the job runs and closes that same row with the outcome', async () => {
+        mockMarkStarted.mockResolvedValue('run-row-1');
+
+        await callDispatch('maintenance');
+
+        // Opened before invocation, so a killed worker still leaves a row.
+        expect(mockMarkStarted).toHaveBeenCalledWith({
+            job: 'maintenance',
+            triggerSource: 'scheduled',
+            startedAt: expect.any(Date),
+        });
+        // Completion updates that row instead of inserting a second one.
+        expect(mockRecordRun).toHaveBeenCalledTimes(1);
+        expect(mockRecordRun.mock.calls[0][0]).toMatchObject({ status: 'success', runId: 'run-row-1' });
+    });
+
+    it('records a job that outlives its dispatch deadline as failed and still runs the rest of the window', async () => {
+        process.env.DISPATCH_JOB_DEADLINE_MS = '10';
+        try {
+            mockJobHandlers['maintenance'].mockImplementation(() => new Promise(() => {}));
+
+            const res = await callDispatch('night');
+            expect(res.status).toBe(500);
+
+            const body = await res.json();
+            expect(body.results.find((r: { job: string }) => r.job === 'maintenance')).toMatchObject({
+                status: 'failed',
+                error: 'job "maintenance" exceeded its dispatch deadline of 10ms',
+            });
+            expect(body.summary.succeeded).toBe(listAutomationWindowJobs('night').length - 1);
+            const failedRun = mockRecordRun.mock.calls.find((c) => c[0].status === 'failed');
+            expect(failedRun?.[0].error).toContain('exceeded its dispatch deadline');
+            expect(mockRecordFailure).toHaveBeenCalledWith(
+                'maintenance',
+                'job "maintenance" exceeded its dispatch deadline of 10ms',
+                {},
+            );
+        } finally {
+            delete process.env.DISPATCH_JOB_DEADLINE_MS;
+        }
+    });
+
+    it('stops starting new jobs once the dispatch budget is spent and records them as skipped', async () => {
+        process.env.DISPATCH_BUDGET_MS = '1';
+        try {
+            // First job burns the (1ms) budget so the loop must stop starting work.
+            mockJobHandlers['maintenance'].mockImplementation(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 30));
+                return NextResponse.json({ success: true });
+            });
+
+            const res = await callDispatch('night');
+            expect(res.status).toBe(200);
+
+            const body = await res.json();
+            const night = listAutomationWindowJobs('night');
+            expect(body.summary.budgetExhausted).toBe(true);
+            expect(body.summary.succeeded).toBe(1);
+
+            // The remaining night jobs were never invoked…
+            for (const job of night.slice(1)) {
+                const handler = mockJobHandlers[job.name];
+                if (handler) expect(handler).not.toHaveBeenCalled();
+            }
+            // …but each one has an honest skipped row explaining why.
+            for (const job of night.slice(1)) {
+                const skipped = mockRecordRun.mock.calls.find(
+                    (c) => c[0].job === job.name && c[0].status === 'skipped',
+                );
+                expect(skipped?.[0].summary).toMatchObject({ reason: 'dispatch-budget-exhausted' });
+            }
+            expect(body.results.filter((r: { reason?: string }) => r.reason === 'dispatch-budget-exhausted')).toHaveLength(
+                night.length - 1,
+            );
+        } finally {
+            delete process.env.DISPATCH_BUDGET_MS;
+        }
+    });
+
+    it('closes runs a killed worker left open and reports them in the dispatch payload', async () => {
+        mockSweepKilled.mockResolvedValue(['client-matches']);
+
+        const res = await callDispatch('maintenance');
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(mockSweepKilled).toHaveBeenCalled();
+        expect(body.killedRunsClosed).toEqual(['client-matches']);
     });
 });
 
