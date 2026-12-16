@@ -38,7 +38,13 @@
 
 import crypto from 'node:crypto';
 
-export const DEFAULT_SHEET_ID = '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+/**
+ * Master workbook, as of 16 Dec 2026. The previous default
+ * (1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk) is the older copy of the same
+ * workbook; this one is the converted native Google Sheet that the bound Apps
+ * Script (apps-script/master-sheet-sync.gs) also reads.
+ */
+export const DEFAULT_SHEET_ID = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 export const MASTER_TAB = 'Master_Inventory';
 export const SYNC_SOURCE = 'master-owner-sheet';
 
