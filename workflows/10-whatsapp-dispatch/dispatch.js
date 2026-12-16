@@ -149,7 +149,12 @@ async function run() {
         method: 'PATCH',
         headers: sbHeaders({ Prefer: 'return=minimal' }),
         body: {
-          status: 'cancelled',
+          // 'failed' is the only honest terminal value the whatsapp_queue CHECK
+          // allows here: skipped-quota/skipped-hours mean something specific,
+          // expired means stale, pending/queued mean still to come. This used to
+          // write 'cancelled', which the constraint rejects — so an opted-out
+          // recipient was never marked and was re-attempted on every pass.
+          status: 'failed',
           error_message: 'recipient_opted_out',
           updated_at: new Date().toISOString(),
         },
