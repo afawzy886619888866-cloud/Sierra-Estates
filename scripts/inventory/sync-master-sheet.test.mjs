@@ -10,6 +10,7 @@ import {
   canTransition,
   makePinResolver,
   listingIdFor,
+  parseCsvText,
 } from './sync-master-sheet.mjs';
 
 const HEADER = [
@@ -129,4 +130,11 @@ test('pin resolver matches punctuation and spacing variants only', () => {
 test('ids are stable and code-derived', () => {
   assert.equal(listingIdFor('MT-B14-3U-8.34M'), 'mt-b14-3u-8_34m');
   assert.equal(listingIdFor('MT-B14-3U-8.34M'), listingIdFor('mt-b14-3u-8.34m'));
+});
+
+test('CSV parser handles quoted commas and escaped quotes', () => {
+  assert.deepEqual(
+    parseCsvText('"Unit Code","Description"\r\n"X1","A, ""luxury"" unit"\r\n'),
+    [['Unit Code', 'Description'], ['X1', 'A, "luxury" unit']],
+  );
 });

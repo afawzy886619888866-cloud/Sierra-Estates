@@ -38,7 +38,7 @@
 
 import crypto from 'node:crypto';
 
-export const DEFAULT_SHEET_ID = '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+export const DEFAULT_SHEET_ID = '1e5wHwBHOL3qtB3MwydVFHHi9fnD530X2';
 export const MASTER_TAB = 'Master_Inventory';
 export const SYNC_SOURCE = 'master-owner-sheet';
 
@@ -321,9 +321,46 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
 
 function loadServiceAccount(env = process.env) {
   const raw = env.GOOGLE_SERVICE_ACCOUNT_JSON || env.GOOGLE_SERVICE_ACCOUNT_KEY;
-  if (!raw) throw new Error('GOOGLE_SERVICE_ACCOUNT_JSON is not set');
+  if (!raw) return null;
   const text = raw.trim().startsWith('{') ? raw : Buffer.from(raw, 'base64').toString('utf8');
   return JSON.parse(text);
+}
+
+export function parseCsvText(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  const source = text.replace(/^\uFEFF/, '');
+
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (char === '"') {
+      if (quoted && source[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (char === ',' && !quoted) {
+      row.push(field);
+      field = '';
+    } else if ((char === '\n' || char === '\r') && !quoted) {
+      if (char === '\r' && source[i + 1] === '\n') i++;
+      row.push(field);
+      if (row.some((value) => value !== '')) rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += char;
+    }
+  }
+
+  if (field !== '' || row.length) {
+    row.push(field);
+    if (row.some((value) => value !== '')) rows.push(row);
+  }
+  return rows;
 }
 
 export async function googleAccessToken(serviceAccount) {
@@ -363,6 +400,15 @@ export async function readSheet(token, sheetId, tab = MASTER_TAB) {
   if (!res.ok) throw new Error(`Sheets read failed: ${res.status} ${await res.text()}`);
   const body = await res.json();
   return body.values || [];
+}
+
+export async function readPublicSheet(sheetId, tab = MASTER_TAB) {
+  const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Public Sheets read failed: ${res.status} ${await res.text()}`);
+  const values = parseCsvText(await res.text());
+  if (!values.length) throw new Error('Master_Inventory is empty');
+  return values;
 }
 
 // ── Supabase ────────────────────────────────────────────────────────────────
@@ -532,8 +578,12 @@ export async function sync(options = {}) {
     values = JSON.parse(fs.readFileSync(options.fromFile, 'utf8'));
   } else {
     const sa = loadServiceAccount(env);
-    const token = await googleAccessToken(sa);
-    values = await readSheet(token, sheetId);
+    if (sa) {
+      const token = await googleAccessToken(sa);
+      values = await readSheet(token, sheetId);
+    } else {
+      values = await readPublicSheet(sheetId);
+    }
   }
   if (!values.length) throw new Error('Master_Inventory is empty');
 
