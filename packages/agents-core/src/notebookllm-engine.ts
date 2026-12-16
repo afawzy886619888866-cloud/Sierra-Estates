@@ -159,7 +159,18 @@ export class NotebookLMEngine {
     }
 
     const model = this.genAI.getGenerativeModel({ model: 'gemini-3.6-flash' });
-    const activeSources = sources.length > 0 ? sources : NotebookLMEngine.getDefaultCorpus();
+    const activeSources = sources;
+    if (activeSources.length === 0) {
+      return {
+        answer:
+          language === 'ar'
+            ? 'لا توجد مصادر حية في بنك المعلومات حاليًا للإجابة بثقة.'
+            : 'No live Information Bank sources are available to answer confidently.',
+        citations: [],
+        groundingScore: 0,
+        keyTakeaways: [],
+      };
+    }
 
     const formattedSources = activeSources
       .map((s, idx) => `=== SOURCE [${idx + 1}]: ${s.title} (ID: ${s.id}, Type: ${s.type}) ===\n${s.content}\n`)
@@ -206,7 +217,55 @@ Respond ONLY with valid JSON.`;
 
     const result = await model.generateContent(prompt);
     const text = result.response.text().replace(/```json|```/g, '').trim();
-    return JSON.parse(text) as GroundedSynthesisResponse;
+    try {
+      const parsed = JSON.parse(text) as Partial<GroundedSynthesisResponse>;
+      const citations = Array.isArray(parsed.citations)
+        ? parsed.citations
+            .filter((citation): citation is SourceCitation =>
+              Boolean(
+                citation &&
+                typeof citation.sourceId === 'string' &&
+                typeof citation.sourceTitle === 'string' &&
+                typeof citation.excerpt === 'string',
+              ),
+            )
+            .map((citation) => ({
+              sourceId: citation.sourceId,
+              sourceTitle: citation.sourceTitle,
+              excerpt: citation.excerpt,
+              confidence: Number.isFinite(Number(citation.confidence))
+                ? Math.max(0, Math.min(1, Number(citation.confidence)))
+                : 0,
+            }))
+        : [];
+      const groundingScore = Number.isFinite(Number(parsed.groundingScore))
+        ? Math.max(0, Math.min(1, Number(parsed.groundingScore)))
+        : 0;
+
+      return {
+        answer:
+          typeof parsed.answer === 'string' && parsed.answer.trim()
+            ? parsed.answer.trim()
+            : (language === 'ar'
+                ? 'المعلومات المتاحة في بنك المعرفة لا تكفي للإجابة بثقة.'
+                : 'The available Information Bank sources do not contain enough evidence to answer confidently.'),
+        citations,
+        groundingScore,
+        keyTakeaways: Array.isArray(parsed.keyTakeaways)
+          ? parsed.keyTakeaways.filter((item): item is string => typeof item === 'string')
+          : [],
+      };
+    } catch {
+      return {
+        answer:
+          language === 'ar'
+            ? 'تعذر استخراج إجابة موثوقة من المستندات المتاحة.'
+            : 'A reliable answer could not be extracted from the available sources.',
+        citations: [],
+        groundingScore: 0,
+        keyTakeaways: [],
+      };
+    }
   }
 
   /**

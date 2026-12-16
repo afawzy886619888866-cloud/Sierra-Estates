@@ -50,64 +50,23 @@ const LoginForm = dynamic(() => import('./LoginForm'), {
         </div>
 
         {/* Google button skeleton */}
-        <div
-          style={{
-            width: '100%',
-            height: 46,
-            borderRadius: 10,
-            border: '1px solid rgba(255,255,255,0.18)',
-            background:
-              'linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.06) 100%)',
-            marginBottom: 20,
-          }}
-        />
+        <div className={styles.skeletonOAuth} />
 
         {/* Divider skeleton */}
         <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            marginBottom: 20,
-            color: 'rgba(240,237,229,0.3)',
-            fontSize: 11,
-          }}
+          className={styles.skeletonDivider}
         >
-          <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
+          <div className={styles.skeletonRule} />
           <span>Loading… / جاري التحميل</span>
-          <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
+          <div className={styles.skeletonRule} />
         </div>
 
         {/* Input skeletons */}
-        <div
-          style={{
-            height: 38,
-            borderRadius: 10,
-            background: 'rgba(255,255,255,0.05)',
-            border: '1px solid rgba(255,255,255,0.08)',
-            marginBottom: 16,
-          }}
-        />
-        <div
-          style={{
-            height: 38,
-            borderRadius: 10,
-            background: 'rgba(255,255,255,0.05)',
-            border: '1px solid rgba(255,255,255,0.08)',
-            marginBottom: 20,
-          }}
-        />
+        <div className={styles.skeletonInput} />
+        <div className={styles.skeletonInput} style={{ marginBottom: 20 }} />
 
         {/* Submit skeleton */}
-        <div
-          style={{
-            width: '100%',
-            height: 42,
-            borderRadius: 10,
-            background: 'linear-gradient(135deg, #C8961A, #E9C176)',
-            opacity: 0.5,
-          }}
-        />
+        <div className={styles.skeletonSubmit} />
       </div>
     </div>
   ),

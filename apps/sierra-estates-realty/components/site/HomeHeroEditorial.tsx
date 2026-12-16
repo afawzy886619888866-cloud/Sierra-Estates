@@ -1,9 +1,7 @@
 'use client';
 
 /**
- * Editorial home hero (light alabaster / navy / copper), ported from the
- * "Real Estate Agency (Copy)" base44 design. Keeps the site's glowing laser
- * tag (.laser-badge) and adds the animated laser line under the headline.
+ * Editorial home hero in the site's light clay-blue visual language.
  * Copy comes from the existing HZDATA slide 0 so Arabic/English stay in sync.
  * No units, prices or counts are invented here (Master Rule 5).
  */
@@ -51,8 +49,6 @@ export default function HomeHeroEditorial() {
   return (
     <header className="hx" data-testid="home-hero-editorial">
       <div className="hx-bg" aria-hidden="true" />
-      {/* Laser scan: a thin beam sweeps the hero from top to bottom */}
-      <div className="hx-scan" aria-hidden="true"><span /></div>
       <div className="hx-wrap">
         <div className="hx-copy">
           <div className="laser-badge hx-badge">
@@ -70,7 +66,6 @@ export default function HomeHeroEditorial() {
           <h1 className="hx-title">
             {lead} <span className="hx-hl">{hl}</span>
           </h1>
-          <div className="hx-laser" aria-hidden="true"><span /></div>
           <p className="hx-sub">
             {isAr
               ? 'استكشف بيع وإيجار عقارات التجمع الخامس، بصور السجلات وتفاصيل واضحة، وقارن كل سعر بالمتر مع الكمبوند والسوق.'
@@ -100,10 +95,7 @@ export default function HomeHeroEditorial() {
         </div>
 
         <div className="hx-media">
-          {/* Clip wrapper: the hero photo runs a slow Ken Burns zoom (base44
-              parity), so it needs its own overflow-clipped box. The floating
-              cards stay outside it because .hx-media itself is overflow:visible
-              so they can overhang the photo. */}
+          {/* Keep the photo clipped while the live-data overlays sit above it. */}
           <div className="hx-media-clip">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="hx-img" src={s.img} alt={isAr ? 'فيلا في التجمع الخامس' : 'Villa in the Fifth Settlement'} width={1200} height={900} fetchPriority="high" />

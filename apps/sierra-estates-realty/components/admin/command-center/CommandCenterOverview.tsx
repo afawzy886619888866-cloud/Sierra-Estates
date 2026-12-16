@@ -4,10 +4,8 @@
 /**
  * SIERRA ESTATES — DIAGNOSTIC COMMAND OVERVIEW (/admin)
  *
- * Visual language ported from the owner's ITQANE PC-Diagnostic reference
- * (deep navy cockpit, neon-cyan glow borders, gold active states, green OK
- * telemetry): fixed instrument sidebar + breadcrumb status bar + a card
- * wall that reads like a diagnostic bay — portfolio information, four
+ * Deep navy diagnostic cockpit: a compact navigation rail, clear status
+ * hierarchy and telemetry surfaces for portfolio information, four
  * vertical quick-stat gauges, pipeline/leads/inventory detail cards with
  * progress bars and sparklines, AI fleet + webhook battery telemetry and
  * the concierge contact card.

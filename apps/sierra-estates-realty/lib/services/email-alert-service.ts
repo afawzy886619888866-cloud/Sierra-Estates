@@ -191,3 +191,86 @@ export async function sendNewListingEmailAlert(data: ListingNotificationData): P
   logger.info(`[EMAIL_ALERT] Notice generated for ${data.code} to ${recipient}`);
   return false;
 }
+
+export interface InformationBankQuestionData {
+  question: string;
+  language: 'ar' | 'en';
+  askedBy?: string;
+  groundingScore?: number;
+}
+
+export async function sendInformationBankQuestionEmail(
+  data: InformationBankQuestionData,
+): Promise<boolean> {
+  const recipient =
+    process.env.ADMIN_NOTIFY_EMAIL ||
+    process.env.ADMIN_BOOTSTRAP_EMAIL ||
+    process.env.ADMIN_EMAIL ||
+    'info@sierra-estates.net';
+  const escapedQuestion = data.question.replace(/[&<>"']/g, (char) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char,
+  );
+  const subject = `[Information Bank] Unanswered ${data.language.toUpperCase()} question`;
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:680px;color:#172033">
+      <h2>Sierra Estates Information Bank Request</h2>
+      <p><strong>Language:</strong> ${data.language === 'ar' ? 'Arabic' : 'English'}</p>
+      ${data.askedBy ? `<p><strong>Asked by:</strong> ${data.askedBy}</p>` : ''}
+      ${typeof data.groundingScore === 'number' ? `<p><strong>Grounding score:</strong> ${data.groundingScore.toFixed(2)}</p>` : ''}
+      <blockquote style="border-left:4px solid #83b4f1;padding:12px 16px;background:#eef4fb">${escapedQuestion}</blockquote>
+      <p>Please add a verified answer to the Knowledge Base and rerun the question.</p>
+    </div>
+  `.trim();
+
+  if (process.env.RESEND_API_KEY) {
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: process.env.EMAIL_FROM || 'Sierra Estates Alerts <alerts@sierra-estates.net>',
+          to: recipient,
+          subject,
+          html,
+        }),
+      });
+      if (response.ok) {
+        logger.info(`[INFORMATION_BANK] Escalation email delivered to ${recipient}`);
+        return true;
+      }
+    } catch (error) {
+      logger.warn('[INFORMATION_BANK] Resend escalation failed:', error);
+    }
+  }
+
+  const scriptUrl = process.env.SHEETS_WEBAPP_URL || process.env.APPS_SCRIPT_URL || '';
+  const secret = process.env.SIERRA_SECRET_KEY || process.env.SHEETS_WEBAPP_SECRET || '';
+  if (scriptUrl) {
+    try {
+      const response = await fetch(scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          secret,
+          mode: 'send_email_notification',
+          recipient,
+          subject,
+          htmlBody: html,
+        }),
+        redirect: 'follow',
+      });
+      if (response.ok) {
+        logger.info(`[INFORMATION_BANK] Apps Script escalation delivered to ${recipient}`);
+        return true;
+      }
+    } catch (error) {
+      logger.warn('[INFORMATION_BANK] Apps Script escalation failed:', error);
+    }
+  }
+
+  logger.warn(`[INFORMATION_BANK] Escalation email could not be delivered to ${recipient}`);
+  return false;
+}

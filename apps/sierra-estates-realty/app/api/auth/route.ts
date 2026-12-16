@@ -108,71 +108,10 @@ export async function POST(req: Request) {
 
   // Path 0 — Quick Sovereign Sign-In on verified administrative workstations (localhost/dev)
   if (body.action === "quick_signin") {
-    const isDirectLocal = (
-      reqHost === "localhost" ||
-      reqHost === "127.0.0.1" ||
-      reqHost === "::1" ||
-      reqHost?.startsWith("localhost:") ||
-      reqHost?.startsWith("127.0.0.1:") ||
-      process.env.NODE_ENV !== "production"
+    return NextResponse.json(
+      { error: "Quick sign-in is disabled. Use Supabase or configured credentials." },
+      { status: 403, headers: NO_STORE_HEADERS }
     );
-
-    if (!isDirectLocal) {
-      return NextResponse.json(
-        { error: "Direct sign-in is only available on verified administrative workstations." },
-        { status: 403, headers: NO_STORE_HEADERS }
-      );
-    }
-
-    const targetEmail = (body.email || OWNER_CEO_EMAIL).trim().toLowerCase();
-    const adminEmails = (process.env.ADMIN_EMAILS || "")
-      .split(",")
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean);
-
-    const isInvAgent = isInventoryAgentEmail(targetEmail);
-    const isAuthorized =
-      isInvAgent ||
-      isOwnerCeoEmail(targetEmail) ||
-      targetEmail === "admin@sierra-estates.net" ||
-      adminEmails.includes(targetEmail) ||
-      targetEmail.endsWith("@sierra-estates.net");
-
-    if (!isAuthorized) {
-      return NextResponse.json(
-        { error: "Specified account is not an authorized executive administrator." },
-        { status: 403, headers: NO_STORE_HEADERS }
-      );
-    }
-
-    const sessionRole: Role = isInvAgent ? "agent" : "superadmin";
-    const sess = await signSession({
-      uid: isInvAgent
-        ? "cfc68fe3-395b-42d4-b45f-643f5e9750cc"
-        : isOwnerCeoEmail(targetEmail)
-        ? "37284816-53f2-417e-9db4-a02b16992d5d"
-        : "staff-admin-sierra-estates-net",
-      email: targetEmail,
-      name: isInvAgent
-        ? "Sierra Inventory Agent & AI Bots"
-        : isOwnerCeoEmail(targetEmail)
-        ? "Ahmed Fawzy — Owner & CEO"
-        : "Sierra Estates Executive Admin",
-      role: sessionRole,
-      ...(isInvAgent ? { scopeMode: "inventory_agent" as const } : {}),
-    });
-
-    const res = NextResponse.json(
-      {
-        ok: true,
-        role: sessionRole,
-        email: targetEmail,
-        ...(isInvAgent ? { scopeMode: "inventory_agent" } : {}),
-      },
-      { headers: NO_STORE_HEADERS }
-    );
-    res.cookies.set(SESSION_COOKIE, sess, cookieOpts(reqHost));
-    return res;
   }
 
   // Path D — Bots & AI Agents Sign-In (scoped strictly to sierraestatesrealty@gmail.com)

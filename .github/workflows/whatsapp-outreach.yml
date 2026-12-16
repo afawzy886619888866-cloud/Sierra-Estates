@@ -84,7 +84,7 @@ jobs:
           UNITS_SHEET_GID: ${{ vars.UNITS_SHEET_GID || '1127958606' }}
           WF_SHEET_WRITE_URL: ${{ secrets.WF_SHEET_WRITE_URL || vars.WF_SHEET_WRITE_URL }}
           WF_SHEET_WRITE_SECRET: ${{ secrets.WF_SHEET_WRITE_SECRET }}
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON || secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
 
           # Supabase Dedupe & Audit Ledger
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL || 'https://gaxfqcietzoonlmatiot.supabase.co' }}
