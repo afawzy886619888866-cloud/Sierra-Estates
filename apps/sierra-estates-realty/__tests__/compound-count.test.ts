@@ -24,11 +24,11 @@ describe('hero compound badge', () => {
     // The map gets the filtered list, which is derived from allCompounds.
     expect(page).toContain('areas={mapAreas}');
     expect(page).toMatch(/const mapAreas = useMemo\(\(\) => \{[\s\S]*?allCompounds\.filter/);
-    expect(page).toContain('<HomeHeroEditorial compoundCount={allCompounds.length} />');
+    expect(page).toContain('<HomeIceHero compoundCount={allCompounds.length} />');
   });
 
   it('does not compute a count of its own', () => {
-    const hero = read('components/site/HomeHeroEditorial.tsx');
+    const hero = read('components/site/HomeIceHero.tsx');
     expect(hero).not.toContain('HZDATA.compounds.length');
     expect(hero).toMatch(/compoundCount: number/);
   });
