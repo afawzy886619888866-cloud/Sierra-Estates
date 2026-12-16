@@ -169,6 +169,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The public inventory feed is read-only and page-bounded, so the edge
+        // may hold a page briefly. Without this the global no-cache rule above
+        // makes every crawler page a fresh database read.
+        source: '/api/inventory/v2',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' },
+        ],
+      },
+      {
         source: '/(hero|cairo-plaza|maps|assets)/:all*',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },

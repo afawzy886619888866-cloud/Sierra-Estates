@@ -3,7 +3,11 @@ import os
 import subprocess
 import shutil
 
-TOKEN = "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"
+# A plaintext GitHub token used to live here. Read it from the environment
+# instead, and fail fast rather than running with no credential.
+TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
+if not TOKEN:
+    raise SystemExit("GITHUB_TOKEN is not set; this legacy scratch tool needs a repo-scoped token.")
 WORKSPACE_DIR = r"C:\Users\sierr\.gemini\antigravity-ide\scratch\repos_temp"
 
 if not os.path.exists(WORKSPACE_DIR):

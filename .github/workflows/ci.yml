@@ -101,7 +101,25 @@ jobs:
       # had NO runner and silently drifted to 39 failing tests. It is now
       # part of CI via the test:root script.
       - name: Install Cline CLI
-        run: npm install -g cline@3.0.73
+        # cline-runner.test.ts needs a resolvable cline binary, so this step is
+        # not optional. It failed CI once (2026-12-12 02:57Z) on a registry
+        # answer of "No matching version found for @ai-sdk/openai@4.0.134", a
+        # transitive dependency of cline that npm could not resolve at that
+        # moment; the same commit's next run installed fine. A third-party
+        # registry hiccup must not block production deploys, so retry it
+        # bounded instead of failing on the first attempt.
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if npm install -g cline@3.0.73; then
+              echo "cline installed on attempt ${attempt}."
+              exit 0
+            fi
+            echo "::warning::cline install attempt ${attempt} failed (registry resolution); retrying in 20s."
+            sleep 20
+          done
+          echo "::error::cline could not be installed after 3 attempts — cline-runner.test.ts cannot pass without it."
+          exit 1
 
       - name: Root vitest suite (workflows, contracts, hygiene, memory)
         run: pnpm test:root

@@ -18,6 +18,11 @@
     // through getCloudflareContext().env.AI (lib/server/cloudflare-ai.ts).
     "binding": "AI"
   },
+  // Email sending (Cloudflare Email Service): free, keyless. A domain with
+  // Email Routing configured may send to the account's VERIFIED destination
+  // addresses, and those sends do not count against the daily quota. Used by
+  // lib/services/EmailNotifier.ts for the "new client request" alert.
+  "send_email": [{ "name": "EMAIL" }],
   "upload_source_maps": false,
   "assets": {
     "directory": ".open-next/assets",

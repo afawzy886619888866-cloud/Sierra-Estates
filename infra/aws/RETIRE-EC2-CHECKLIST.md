@@ -30,7 +30,7 @@ variants are listed only in case valid keys are restored first.
 - [ ] Workflow Studio shows `daily-digest` succeeded on the Docker runner
       (`last_run_label` starts with `docker-runner:`), twice, on two
       different days
-- [ ] The 03:00 Cairo briefing arrived on 01092048333 both mornings
+- [ ] The 03:00 Cairo briefing arrived on <agency-whatsapp> both mornings
 
 ## Step 1 — Archive the instance (the "keep it archived" step)
 

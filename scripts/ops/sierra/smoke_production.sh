@@ -226,20 +226,39 @@ fi
 # isolates warming their DB connections) before the site self-heals — observed
 # on both post-deploy smokes (2026-12-03 21:35 and 22:38). Retry the WHOLE
 # check — status code and body — for up to ~60s before declaring failure.
+# 2026-12-12: /api/health now separates "serving" from "everything works".
+# `ready` is true when the site can serve and Supabase answered; `status` drops
+# to "degraded" whenever any channel is off (the WhatsApp gateway has been off
+# for days). Asserting status == "healthy" here would fail every smoke run for
+# as long as one channel is down, which tells nobody anything new. So: require
+# ready + a healthy Supabase, and print what is degraded instead of hiding it.
 h_ok=0
 for attempt in 1 2 3 4 5; do
   code=$(http_code "$BASE_URL/api/health" "$TMP/health.json")
   if [ "$code" = "200" ] && python3 - "$TMP/health.json" <<'PY'
 import json, sys
 h = json.load(open(sys.argv[1]))
-assert h.get("status") == "healthy", h.get("status")
+assert h.get("ready") is True, h.get("ready")
 assert (h.get("components") or {}).get("supabase", {}).get("status") == "healthy"
 PY
-  then h_ok=1; note "health attempt $attempt → healthy"; break; fi
-  note "health attempt $attempt → $code (degraded), retrying in 15s…"
+  then h_ok=1; note "health attempt $attempt → ready"; break; fi
+  note "health attempt $attempt → $code (not ready), retrying in 15s…"
   [ "$attempt" -lt 5 ] && sleep 15
 done
-[ "$h_ok" = "1" ] && ok "/api/health → healthy (supabase connected)" || bad "/api/health → 503 or unhealthy (after 5 attempts)"
+if [ "$h_ok" = "1" ]; then
+  ok "/api/health → ready (supabase connected)"
+  python3 - "$TMP/health.json" <<'PY'
+import json, sys
+h = json.load(open(sys.argv[1]))
+omni = (h.get("components") or {}).get("omnichannel") or {}
+wa = omni.get("whatsapp") or {}
+if h.get("status") != "healthy":
+    print(f"  note: overall status is {h.get('status')}; messaging lane {omni.get('status')}, "
+          f"whatsapp gateway {wa.get('gateway')} (lines: {wa.get('lines')})")
+PY
+else
+  bad "/api/health → not ready (after 5 attempts)"
+fi
 
 # --- 13: robots.txt ------------------------------------------------------------
 code=$(http_code_retry "$BASE_URL/robots.txt" "$TMP/robots.txt" 3)

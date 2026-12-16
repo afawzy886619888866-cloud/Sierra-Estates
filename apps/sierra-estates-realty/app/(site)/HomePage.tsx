@@ -27,6 +27,7 @@ import HomeHeroEditorial from '@/components/site/HomeHeroEditorial';
 import HomeIntelLab, { type IntelComp } from '@/components/site/HomeIntelLab';
 import { AI_ICONS } from '@/components/site/AiIcons';
 import { useSite } from '@/lib/site/SiteContext';
+import { readBaths } from '@/lib/site/unit-fields';
 import { HZDATA } from '@/lib/site/data';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import type { MapCompound } from '@/components/site/CompoundsMap';
@@ -82,15 +83,17 @@ const SMART_POPULAR_COMPOUNDS = new Set([
   'Eastown', 'Villette', 'Al Rehab', 'Madinaty',
 ]);
 
-export default function HomePage() {
+export default function HomePage({ initialListingCount = null }: { initialListingCount?: number | null } = {}) {
   const { t, isAr, theme } = useSite();
   const [listings, setListings] = useState<CardListing[]>([]);
   const [cardVariant, setCardVariant] = useState<PropertyCardVariant>('showcase');
   const [intelComps, setIntelComps] = useState<IntelComp[]>([]);
   const [inventoryStatus, setInventoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [liveTotalCount, setLiveTotalCount] = useState<number | null>(null);
+  // Seeded from the server count (app/(site)/page.tsx) so the tile has a
+  // number on first paint; the inventory walk only fills it in when the
+  // server could not.
+  const [liveTotalCount, setLiveTotalCount] = useState<number | null>(initialListingCount);
   const allCompounds = HZDATA.compounds as MapCompound[];
-  const compoundCount = allCompounds.length || 38;
 
   // Fetch real inventory from /api/inventory (Supabase + master Excel inventory) on mount
   useEffect(() => {
@@ -116,7 +119,7 @@ export default function HomePage() {
           segmentsTotal,
           Number(data.totalCount ?? data.total ?? data.count ?? data.units.length)
         );
-        if (Number.isFinite(reportedTotal) && reportedTotal > 0) {
+        if (initialListingCount === null && Number.isFinite(reportedTotal) && reportedTotal > 0) {
           setLiveTotalCount(reportedTotal);
         }
         if (data.units.length === 0) { setListings([]); return; }
@@ -140,7 +143,7 @@ export default function HomePage() {
             zone: u.zone || '',
             type: u.propertyType || u.type || '',
             beds: u.beds || 0,
-            bath: u.bath || 0,
+            bath: readBaths(u),
             area: u.area || 0,
             price,
             egpM: egpM > 0 ? egpM : 0,
@@ -234,7 +237,7 @@ export default function HomePage() {
             zone: u.zone || '',
             type: u.propertyType || u.type || '',
             beds: u.beds || 0,
-            bath: u.bath || 0,
+            bath: readBaths(u),
             area: u.area || 0,
             price,
             egpM: egpM > 0 ? egpM : 0,
@@ -344,12 +347,19 @@ export default function HomePage() {
   );
 
   const compoundOptions = useMemo(
-    () =>
-      (HZDATA.compounds as MapCompound[]).map((c) => ({
+    () => {
+      const list = (HZDATA.compounds as MapCompound[]).map((c) => ({
         name: c.n,
         zone: c.z,
         popular: SMART_POPULAR_COMPOUNDS.has(c.n),
-      })),
+      }));
+      // Cairo Plaza is the featured project, so it sits at the end of the list
+      // instead of at the top (same convention as the compounds map list).
+      return [
+        ...list.filter((c) => c.name !== 'Cairo Plaza'),
+        ...list.filter((c) => c.name === 'Cairo Plaza'),
+      ];
+    },
     []
   );
 
@@ -426,7 +436,7 @@ export default function HomePage() {
 
   return (
     <SiteShell active="home">
-      <HomeHeroEditorial />
+      <HomeHeroEditorial compoundCount={allCompounds.length} />
 
       {/* SEARCH CARD */}
       <div className="wrap searchbar">
@@ -635,6 +645,28 @@ export default function HomePage() {
         </div>
       </div>
 
+      {/* AI HUB */}
+      <section className="ai-hub" id="ai">
+        <div className="ai-gridlines" aria-hidden="true" />
+        <div className="ai-watermark" id="ai-watermark" aria-hidden="true" />
+        <div className="wrap">
+          <div className="ai-eye rv"><span className="live" /> <span>{t('aiEye')}</span></div>
+          <h2 className="rv">Intelligence<sup>1</sup> Engine<sup>™</sup></h2>
+          <p className="ai-lead rv">{t('aiSub')}</p>
+          <div className="ai-scan" />
+          <div className="ai-grid" id="ai-grid">
+            {AI_TOOLS.map((tool, i) => (
+              <Link key={tool.k} href={tool.href} className={`ai-card rv d${(i % 4) + 1}`}>
+                <span className="ai-ic">{AI_ICONS[tool.k]}</span>
+                <h4>{t(tool.t)}</h4>
+                <p>{t(tool.s)}</p>
+                {tool.live && <span className="live-tag">{t('aiLive')}</span>}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* INTERACTIVE MASTERPLAN MAP SECTION (CANONICAL 4K & GIS ENGINE) */}
       <section className="block well" id="interactive-map">
         <div className="wrap">
@@ -793,6 +825,21 @@ export default function HomePage() {
 
       {/* PRICE & YIELD LAB (top of page: the differentiator) */}
       <HomeIntelLab comps={intelComps} status={inventoryStatus} />
+
+      {/* STATS — Phase 8.1: every figure here is DERIVED, not asserted:
+          live public-inventory count, real curated compound total, and two
+          100% process/positioning statements (review pipeline + market focus).
+          The removed hardcoded claims (1900+ listings, 53 compounds, 68 licensed
+          agents, EGP 4.2B closed) had no data source. */}
+      <section className="stats">
+        <div className="wrap">
+          <div className="stat rv"><b>{liveTotalCount === null ? '…' : liveTotalCount.toLocaleString()}</b><span>{t('stat1')}</span></div>
+          <div className="stat rv d1"><b data-count={allCompounds.length}>{allCompounds.length}</b><span>{t('stat2')}</span></div>
+          <div className="stat rv d2"><b data-count="100" data-suffix="%">100%</b><span>{t('stat3')}</span></div>
+          <div className="stat rv d3"><b data-count="100" data-suffix="%">100%</b><span>{t('stat4')}</span></div>
+        </div>
+      </section>
+
 
       {/* IMPORTANT PROJECTS */}
       <section className="block cairo-project-feature" id="important-projects" aria-labelledby="important-projects-title">
@@ -1010,20 +1057,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* STATS — Phase 8.1: every figure here is DERIVED, not asserted:
-          live public-inventory count, real curated compound total, and two
-          100% process/positioning statements (review pipeline + market focus).
-          The removed hardcoded claims (1900+ listings, 53 compounds, 68 licensed
-          agents, EGP 4.2B closed) had no data source. */}
-      <section className="stats">
-        <div className="wrap">
-          <div className="stat rv"><b>{liveTotalCount === null ? '…' : liveTotalCount.toLocaleString()}</b><span>{t('stat1')}</span></div>
-          <div className="stat rv d1"><b data-count="38">{compoundCount || 38}</b><span>{t('stat2')}</span></div>
-          <div className="stat rv d2"><b data-count="100" data-suffix="%">100%</b><span>{t('stat3')}</span></div>
-          <div className="stat rv d3"><b data-count="100" data-suffix="%">100%</b><span>{t('stat4')}</span></div>
-        </div>
-      </section>
-
       {/* TESTIMONIALS */}
       <section className="block testi-band" id="testimonials">
         <div className="wrap">
@@ -1183,28 +1216,6 @@ export default function HomePage() {
                 </div>
               )}
             </form>
-          </div>
-        </div>
-      </section>
-
-      {/* AI HUB */}
-      <section className="ai-hub" id="ai">
-        <div className="ai-gridlines" aria-hidden="true" />
-        <div className="ai-watermark" id="ai-watermark" aria-hidden="true" />
-        <div className="wrap">
-          <div className="ai-eye rv"><span className="live" /> <span>{t('aiEye')}</span></div>
-          <h2 className="rv">Intelligence<sup>1</sup> Engine<sup>™</sup></h2>
-          <p className="ai-lead rv">{t('aiSub')}</p>
-          <div className="ai-scan" />
-          <div className="ai-grid" id="ai-grid">
-            {AI_TOOLS.map((tool, i) => (
-              <Link key={tool.k} href={tool.href} className={`ai-card rv d${(i % 4) + 1}`}>
-                <span className="ai-ic">{AI_ICONS[tool.k]}</span>
-                <h4>{t(tool.t)}</h4>
-                <p>{t(tool.s)}</p>
-                {tool.live && <span className="live-tag">{t('aiLive')}</span>}
-              </Link>
-            ))}
           </div>
         </div>
       </section>

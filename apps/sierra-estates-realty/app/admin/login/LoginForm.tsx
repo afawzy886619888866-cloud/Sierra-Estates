@@ -9,6 +9,16 @@ import { sanitizeAdminRedirect } from '@/lib/utils/admin-redirect';
 import styles from './LoginForm.module.css';
 import '../admin-portal.css';
 
+/**
+ * The email hint under the login field, from the build environment.
+ * It used to be the owner's personal address written into source, which
+ * advertised his inbox on a public login page. NEXT_PUBLIC_ values are inlined
+ * at build time, so this is set in the deploy workflow, not on the Worker.
+ * Unset means a neutral hint, never an address.
+ */
+const LOGIN_EMAIL_HINT =
+  process.env.NEXT_PUBLIC_ADMIN_LOGIN_HINT?.trim() || 'you@company.com';
+
 interface LoginTranslations {
   brand: string;
   subhead: string;
@@ -62,14 +72,14 @@ const T_EN: LoginTranslations = {
   instantLocalBtn: 'Local 1-Click',
   selectedBadge: 'Selected',
   botDrawerTitle: 'Bots & AI Agents Sign-In (API)',
-  botDrawerDesc: 'Automated bots sign in strictly under sierraestatesrealty@gmail.com (add listings + availability updates only).',
+  botDrawerDesc: 'Automated bots sign in with the credentials provisioned for them in the Worker environment (add listings + availability updates only).',
   googleBtn: 'Sign In with Google',
   googleAsBtn: 'Continue with Google as',
   divider: 'OR CONTINUE WITH CREDENTIALS',
   tabCredentialsTitle: 'Password Sign-In',
   tabMagic: 'Magic Link OTP',
   emailLabel: 'Executive or Agent Email',
-  emailPlaceholder: 'a.fawzy8866@gmail.com or sierraestatesrealty@gmail.com',
+  emailPlaceholder: LOGIN_EMAIL_HINT,
   passLabel: 'Password',
   passPlaceholder: '••••••••••••',
   showPass: 'Show',
@@ -101,14 +111,14 @@ const T_AR: LoginTranslations = {
   instantLocalBtn: 'دخول فوري محلي',
   selectedBadge: 'محدد',
   botDrawerTitle: 'دخول الروبوتات ووكلاء الذكاء الاصطناعي (API)',
-  botDrawerDesc: 'تسجّل الروبوتات دخولها حصريًا بحساب sierraestatesrealty@gmail.com (إضافة وحدات وتحديث الإتاحة فقط).',
+  botDrawerDesc: 'تسجّل الروبوتات دخولها بالبيانات المُهيّأة لها في بيئة العامل (إضافة وحدات وتحديث الإتاحة فقط).',
   googleBtn: 'تسجيل الدخول عبر Google',
   googleAsBtn: 'المتابعة عبر Google بحساب',
   divider: 'أو المتابعة ببيانات الدخول المعتمدة',
   tabCredentialsTitle: 'كلمة المرور',
   tabMagic: 'رابط الدخول السريع',
   emailLabel: 'البريد التنفيذي أو بريد الوكيل',
-  emailPlaceholder: 'a.fawzy8866@gmail.com أو sierraestatesrealty@gmail.com',
+  emailPlaceholder: LOGIN_EMAIL_HINT,
   passLabel: 'كلمة المرور',
   passPlaceholder: '••••••••••••',
   showPass: 'إظهار',
@@ -148,7 +158,9 @@ async function createAdminSession(session: { access_token: string; user: { email
 
 export default function LoginForm() {
   const [lang, setLang] = useState<'en' | 'ar'>('en');
-  const [email, setEmail] = useState('a.fawzy8866@gmail.com');
+  // Deliberately empty: this field used to default to the owner's personal
+  // address, which published it to every visitor. See the neutral hint below.
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [linkPaste, setLinkPaste] = useState('');
   const [pasting, setPasting] = useState(false);
@@ -168,23 +180,23 @@ export default function LoginForm() {
   const t = lang === 'ar' ? T_AR : T_EN;
   const isAr = lang === 'ar';
 
+  // Where a plain sign-in lands. /admin/today is the employee morning screen
+  // (clients they own, matched units, WhatsApp); a deep link (?redirect=...)
+  // still wins, so links into a specific console keep working.
+  const ADMIN_HOME = '/admin/today';
+
   const getDestination = () => {
-    if (typeof window === 'undefined') return '/admin';
-    return sanitizeAdminRedirect(new URLSearchParams(window.location.search).get('redirect'));
+    if (typeof window === 'undefined') return ADMIN_HOME;
+    const requested = new URLSearchParams(window.location.search).get('redirect');
+    if (!requested) return ADMIN_HOME;
+    return sanitizeAdminRedirect(requested);
   };
 
   const buildCallbackUrl = () => {
     if (typeof window === 'undefined') return undefined;
     const safeRedirect = getDestination();
     const base = `${window.location.origin}/admin/login`;
-    return safeRedirect !== '/admin' ? `${base}?redirect=${encodeURIComponent(safeRedirect)}` : base;
-  };
-
-  const selectRoleEmail = (target: string) => {
-    setEmail(target);
-    if (!isMagicLink) {
-      setTimeout(() => passwordInputRef.current?.focus(), 0);
-    }
+    return safeRedirect !== ADMIN_HOME ? `${base}?redirect=${encodeURIComponent(safeRedirect)}` : base;
   };
 
   // ── 1. Hydrate saved language, remember-me & workstation host on mount ──
@@ -562,7 +574,7 @@ export default function LoginForm() {
             style={{
               fontSize: 11,
               fontWeight: 600,
-              color: 'rgba(240,237,229,0.55)',
+              color: 'var(--li-muted)',
               textDecoration: 'none',
               transition: 'color .2s ease',
               display: 'inline-flex',
@@ -579,10 +591,10 @@ export default function LoginForm() {
             className={styles.languageSwitch}
             style={{
               display: 'flex',
-              background: 'rgba(0,0,0,0.35)',
+              background: 'var(--li-inset)',
               padding: 2,
               borderRadius: 14,
-              border: '1px solid rgba(234,179,8,0.16)',
+              border: '1px solid rgba(184,145,43,0.18)',
             }}
           >
             <button
@@ -594,8 +606,8 @@ export default function LoginForm() {
                 padding: '3px 10px',
                 borderRadius: 10,
                 border: 'none',
-                background: lang === 'en' ? 'rgba(212,175,55,0.2)' : 'transparent',
-                color: lang === 'en' ? '#D4AF37' : 'rgba(240,237,229,0.55)',
+                background: lang === 'en' ? 'rgba(184,145,43,0.2)' : 'transparent',
+                color: lang === 'en' ? 'var(--li-ink)' : 'var(--li-muted)',
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -613,8 +625,8 @@ export default function LoginForm() {
                 padding: '3px 10px',
                 borderRadius: 10,
                 border: 'none',
-                background: lang === 'ar' ? 'rgba(212,175,55,0.2)' : 'transparent',
-                color: lang === 'ar' ? '#D4AF37' : 'rgba(240,237,229,0.55)',
+                background: lang === 'ar' ? 'rgba(184,145,43,0.2)' : 'transparent',
+                color: lang === 'ar' ? 'var(--li-ink)' : 'var(--li-muted)',
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -654,8 +666,8 @@ export default function LoginForm() {
               gap: 8,
               padding: '4px 12px',
               borderRadius: 20,
-              background: 'rgba(212,175,55,0.08)',
-              border: '1px solid rgba(212,175,55,0.22)',
+              background: 'rgba(184,145,43,0.08)',
+              border: '1px solid rgba(184,145,43,0.22)',
               marginBottom: 12,
             }}
           >
@@ -678,7 +690,7 @@ export default function LoginForm() {
                 fontSize: 10,
                 fontWeight: 600,
                 letterSpacing: '.14em',
-                color: '#D4AF37',
+                color: 'var(--li-ink)',
                 textTransform: 'uppercase',
               }}
             >
@@ -695,7 +707,7 @@ export default function LoginForm() {
               fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
               fontSize: 11,
               letterSpacing: isAr ? 'normal' : '.12em',
-              color: 'rgba(240,237,229,.50)',
+              color: 'var(--li-muted)',
               marginTop: 4,
             }}
           >
@@ -710,8 +722,8 @@ export default function LoginForm() {
             marginBottom: 20,
             padding: '14px',
             borderRadius: 16,
-            background: '#0F1E36',
-            border: '1px solid rgba(212,175,55,0.28)',
+            background: 'var(--li-bg)',
+            border: '1px solid rgba(184,145,43,0.28)',
           }}
         >
           <div
@@ -721,7 +733,7 @@ export default function LoginForm() {
               fontWeight: 700,
               letterSpacing: isAr ? 'normal' : '.12em',
               textTransform: 'uppercase',
-              color: '#d4af37',
+              color: 'var(--li-ink)',
               marginBottom: 10,
               display: 'flex',
               alignItems: 'center',
@@ -734,9 +746,9 @@ export default function LoginForm() {
               style={{
                 fontSize: 9,
                 fontWeight: 700,
-                color: '#D4AF37',
-                background: 'rgba(212,175,55,0.1)',
-                border: '1px solid rgba(212,175,55,0.2)',
+                color: 'var(--li-ink)',
+                background: 'rgba(184,145,43,0.1)',
+                border: '1px solid rgba(184,145,43,0.2)',
                 padding: '2px 7px',
                 borderRadius: 6,
               }}
@@ -762,14 +774,8 @@ export default function LoginForm() {
               style={{
                 padding: '10px 12px',
                 borderRadius: 12,
-                border: email.trim().toLowerCase() === 'a.fawzy8866@gmail.com'
-                  ? '1.5px solid rgba(212,175,55,0.85)'
-                  : '1px solid rgba(212,175,55,0.32)',
-                background: email.trim().toLowerCase() === 'a.fawzy8866@gmail.com'
-                  ? 'linear-gradient(135deg, rgba(212,175,55,0.26) 0%, rgba(200,150,26,0.14) 100%)'
-                  : 'rgba(212,175,55,0.08)',
-                cursor: 'pointer',
-                transition: 'all .18s ease',
+                border: '1px solid rgba(184,145,43,0.32)',
+                background: 'rgba(184,145,43,0.08)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -808,14 +814,9 @@ export default function LoginForm() {
               style={{
                 padding: '10px 12px',
                 borderRadius: 12,
-                border: email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com'
-                  ? '1.5px solid rgba(45,212,191,0.75)'
-                  : '1px solid rgba(45,212,191,0.28)',
-                background: email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com'
-                  ? 'rgba(45,212,191,0.12)'
-                  : 'rgba(45,212,191,0.04)',
-                cursor: 'pointer',
-                transition: 'all .18s ease',
+                border: '1px solid var(--li-line)',
+                borderLeft: '3px solid #D4AF37',
+                background: 'var(--li-bg)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -855,9 +856,9 @@ export default function LoginForm() {
                 width: '100%',
                 padding: '11px 16px',
                 borderRadius: 12,
-                border: '1px solid rgba(255,255,255,0.14)',
-                background: 'rgba(255,255,255,0.06)',
-                color: '#F0EDE5',
+                border: '1px solid var(--li-line)',
+                background: 'var(--li-line)',
+                color: 'var(--li-ink)',
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: loading ? 'wait' : 'pointer',
@@ -903,7 +904,7 @@ export default function LoginForm() {
                 alignItems: 'center',
                 gap: 12,
                 marginBottom: 18,
-                color: 'rgba(240,237,229,0.35)',
+                color: 'var(--li-muted)',
                 fontSize: 10,
                 fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
                 letterSpacing: isAr ? 'normal' : '.12em',
@@ -922,10 +923,10 @@ export default function LoginForm() {
           style={{
             display: 'flex',
             borderRadius: 12,
-            background: 'rgba(0,0,0,0.35)',
+            background: 'var(--li-inset)',
             padding: 3,
             marginBottom: 18,
-            border: '1px solid rgba(255,255,255,0.06)',
+            border: '1px solid var(--li-line)',
           }}
         >
           <button
@@ -938,8 +939,8 @@ export default function LoginForm() {
               padding: '8px 0',
               borderRadius: 9,
               border: 'none',
-              background: !isMagicLink ? 'rgba(212,175,55,0.18)' : 'transparent',
-              color: !isMagicLink ? '#D4AF37' : 'rgba(240,237,229,0.58)',
+              background: !isMagicLink ? 'rgba(184,145,43,0.18)' : 'transparent',
+              color: !isMagicLink ? 'var(--li-ink)' : 'var(--li-muted)',
               fontSize: 12,
               fontWeight: 600,
               cursor: 'pointer',
@@ -959,8 +960,8 @@ export default function LoginForm() {
               padding: '8px 0',
               borderRadius: 9,
               border: 'none',
-              background: isMagicLink ? 'rgba(212,175,55,0.18)' : 'transparent',
-              color: isMagicLink ? '#D4AF37' : 'rgba(240,237,229,0.58)',
+              background: isMagicLink ? 'rgba(184,145,43,0.18)' : 'transparent',
+              color: isMagicLink ? 'var(--li-ink)' : 'var(--li-muted)',
               fontSize: 12,
               fontWeight: 600,
               cursor: 'pointer',
@@ -983,7 +984,7 @@ export default function LoginForm() {
               fontWeight: 600,
               letterSpacing: isAr ? 'normal' : '.15em',
               textTransform: 'uppercase',
-              color: 'rgba(240,237,229,.65)',
+              color: 'var(--li-muted)',
               marginBottom: 6,
               fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit',
             }}
@@ -1002,9 +1003,9 @@ export default function LoginForm() {
             required
             style={{
               marginBottom: isMagicLink ? 18 : 14,
-              color: '#F0EDE5',
-              border: '1px solid rgba(212,175,55,0.24)',
-              background: 'rgba(0,0,0,0.3)',
+              color: 'var(--li-ink)',
+              border: '1px solid rgba(184,145,43,0.24)',
+              background: 'var(--li-inset)',
               borderRadius: 10,
               padding: '10px 14px',
               width: '100%',
@@ -1024,7 +1025,7 @@ export default function LoginForm() {
                   fontWeight: 600,
                   letterSpacing: isAr ? 'normal' : '.15em',
                   textTransform: 'uppercase',
-                  color: 'rgba(240,237,229,.65)',
+                  color: 'var(--li-muted)',
                   marginBottom: 6,
                   fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit',
                 }}
@@ -1046,9 +1047,9 @@ export default function LoginForm() {
                   style={{
                     marginBottom: 0,
                     paddingInlineEnd: 42,
-                    color: '#F0EDE5',
-                    border: '1px solid rgba(212,175,55,0.24)',
-                    background: 'rgba(0,0,0,0.3)',
+                    color: 'var(--li-ink)',
+                    border: '1px solid rgba(184,145,43,0.24)',
+                    background: 'var(--li-inset)',
                     width: '100%',
                     boxSizing: 'border-box',
                     borderRadius: 10,
@@ -1070,7 +1071,7 @@ export default function LoginForm() {
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: showPassword ? '#D4AF37' : 'rgba(240,237,229,0.55)',
+                    color: showPassword ? 'var(--li-ink)' : 'var(--li-muted)',
                     padding: 6,
                     display: 'flex',
                     alignItems: 'center',
@@ -1099,7 +1100,7 @@ export default function LoginForm() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   fontSize: 11,
-                  color: 'rgba(240,237,229,0.5)',
+                  color: 'var(--li-muted)',
                   marginBottom: 16,
                   padding: '2px 0',
                 }}
@@ -1136,8 +1137,8 @@ export default function LoginForm() {
                 marginBottom: 16,
                 padding: '12px 14px',
                 borderRadius: 12,
-                border: '1px dashed rgba(212,175,55,0.28)',
-                background: 'rgba(0,0,0,0.22)',
+                border: '1px dashed rgba(184,145,43,0.28)',
+                background: 'var(--li-inset)',
               }}
             >
               <label
@@ -1148,7 +1149,7 @@ export default function LoginForm() {
                   fontWeight: 600,
                   letterSpacing: isAr ? 'normal' : '.12em',
                   textTransform: 'uppercase',
-                  color: 'rgba(240,237,229,.6)',
+                  color: 'var(--li-muted)',
                   marginBottom: 6,
                 }}
               >
@@ -1163,9 +1164,9 @@ export default function LoginForm() {
                 style={{
                   width: '100%',
                   boxSizing: 'border-box',
-                  color: '#F0EDE5',
-                  border: '1px solid rgba(212,175,55,0.24)',
-                  background: 'rgba(0,0,0,0.3)',
+                  color: 'var(--li-ink)',
+                  border: '1px solid rgba(184,145,43,0.24)',
+                  background: 'var(--li-inset)',
                   borderRadius: 10,
                   padding: '9px 12px',
                   fontSize: 12,
@@ -1181,9 +1182,9 @@ export default function LoginForm() {
                   width: '100%',
                   padding: '9px 12px',
                   borderRadius: 10,
-                  border: '1px solid rgba(212,175,55,0.4)',
-                  background: pasting ? 'rgba(212,175,55,0.16)' : 'rgba(212,175,55,0.1)',
-                  color: '#D4AF37',
+                  border: '1px solid rgba(184,145,43,0.4)',
+                  background: pasting ? 'rgba(184,145,43,0.16)' : 'rgba(184,145,43,0.1)',
+                  color: 'var(--li-ink)',
                   fontSize: 12,
                   fontWeight: 700,
                   cursor: pasting ? 'wait' : 'pointer',
@@ -1243,13 +1244,13 @@ export default function LoginForm() {
               padding: '13px 0',
               borderRadius: 12,
               border: 'none',
-              background: '#D4AF37',
-              color: '#061122',
+              background: '#B8912B',
+              color: 'var(--li-ink)',
               fontWeight: 800,
               fontSize: 13,
               cursor: loading ? 'wait' : 'pointer',
               fontFamily: 'inherit',
-              boxShadow: '0 8px 18px rgba(0,0,0,0.24)',
+              boxShadow: '0 8px 18px var(--li-inset)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1288,11 +1289,11 @@ export default function LoginForm() {
               className={styles.botGuideToggle}
               style={{
                 width: '100%',
-                background: 'rgba(212,175,55,0.06)',
-                border: '1px solid rgba(212,175,55,0.2)',
+                background: 'rgba(184,145,43,0.06)',
+                border: '1px solid rgba(184,145,43,0.2)',
                 borderRadius: 10,
                 padding: '8px 12px',
-                color: '#D4AF37',
+                color: 'var(--li-ink)',
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -1313,10 +1314,10 @@ export default function LoginForm() {
                   marginTop: 8,
                   padding: '10px 12px',
                   borderRadius: 10,
-                  background: 'rgba(0,0,0,0.42)',
-                  border: '1px solid rgba(45,212,191,0.18)',
+                  background: 'var(--li-inset)',
+                  border: '1px solid var(--li-line)',
                   fontSize: 10.5,
-                  color: 'rgba(240,237,229,0.78)',
+                  color: 'var(--li-ink-soft)',
                   lineHeight: 1.5,
                 }}
               >
@@ -1327,15 +1328,15 @@ export default function LoginForm() {
                     margin: 0,
                     padding: 8,
                     borderRadius: 8,
-                    background: 'rgba(5,14,24,0.85)',
-                    color: '#2DD4BF',
+                    background: 'var(--li-surface)',
+                    color: 'var(--li-ink)',
                     fontFamily: "'JetBrains Mono', monospace",
                     fontSize: 9.5,
                     overflowX: 'auto',
                   }}
                 >{`POST /api/auth
 Authorization: Bearer <SBR_SECRET_KEY>
-{"action":"bot_signin","email":"sierraestatesrealty@gmail.com","botName":"openclaw-inventory"}`}</pre>
+{"action":"bot_signin","email":"<bot-email-from-env>","botName":"openclaw-inventory"}`}</pre>
               </div>
             )}
           </div>
@@ -1346,14 +1347,14 @@ Authorization: Bearer <SBR_SECRET_KEY>
             style={{
               marginTop: 20,
               paddingTop: 16,
-              borderTop: '1px solid rgba(255,255,255,0.06)',
+              borderTop: '1px solid var(--li-line)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: 12,
               flexWrap: 'wrap',
               fontSize: 9.5,
-              color: 'rgba(240,237,229,0.38)',
+              color: 'var(--li-muted)',
               fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
             }}
           >

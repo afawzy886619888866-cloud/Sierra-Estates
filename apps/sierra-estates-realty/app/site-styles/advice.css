@@ -75,7 +75,7 @@
 .match-card .mc-zone{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:14px;}
 .match-card .mc-score-bar{height:6px;background:var(--surface);border-radius:3px;overflow:hidden;}
 .match-card .mc-score-fill{height:100%;background:linear-gradient(90deg,#34d399,var(--pri));border-radius:3px;transform-origin:left;animation:scoreGrow 1.2s var(--silk) both;}
-[data-theme="dark"] .match-card .mc-score-fill{background:linear-gradient(90deg,#e9c176,#c8961a);}
+[data-theme="dark"] .match-card .mc-score-fill{background:linear-gradient(90deg,#e9c176,#D4AF37);}
 @keyframes scoreGrow{from{transform:scaleX(0);}to{transform:scaleX(1);}}
 .match-card .mc-score-num{font-family:var(--mono);font-size:13px;font-weight:800;color:var(--ink);margin-top:8px;display:flex;justify-content:space-between;}
 .match-card .mc-score-num span:last-child{color:#34d399;}

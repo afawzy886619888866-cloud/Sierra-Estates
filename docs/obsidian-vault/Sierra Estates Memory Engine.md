@@ -16,7 +16,7 @@ Explore the nodes below to understand how the system aggregates listings, calcul
 2. **[[Sales Scripts & Outreach]] [NEW]**
    * Central registry for WhatsApp outreach scripts to owners and brokers, email senders, and active co-broke coordination scripts.
 3. **[[WhatsApp CRM & Hand-off Pipeline]] [NEW]**
-   * Conversational needs matching, dynamic styled PDF brochure & Photo Offer delivery, Google Calendar scheduling, and failover bot closing sending emails to `a.fawzy8866@gmail.com`.
+   * Conversational needs matching, dynamic styled PDF brochure & Photo Offer delivery, Google Calendar scheduling, and failover bot closing sending emails to `<owner-email>`.
 4. **[📊 Forecasting Engine & Predictive Models](file:///C:/Users/sierr/.gemini/antigravity/worktrees/Final/refine-full-stack-ecosystem/docs/obsidian-vault/Forecasting%20Engine.md)**
    * Big Data algorithms to forecast capital appreciation, rent yields in EGP, and investment viability in Egypt.
 5. **[📐 Market Valuation & Pricing per Square Meter](file:///C:/Users/sierr/.gemini/antigravity/worktrees/Final/refine-full-stack-ecosystem/docs/obsidian-vault/Market%20Valuation%20Models.md)**

@@ -1,3 +1,8 @@
+/* Light identity (owner-approved palette, Dec 2026). The login page was the last
+   surface still painted dark: #FFFFFF page, #F8FAFC card, #0A192F navy type,
+   #D4AF37 gold with the #B8912B step that stays legible on white, #E2E8F0
+   borders. Only colour moves - geometry, radii, spacing and the logo frame are
+   exactly as they were. */
 .page {
   --clay-ground: #eef4fb;
   --clay-surface: #f8fbff;

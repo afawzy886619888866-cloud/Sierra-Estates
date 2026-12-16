@@ -29,13 +29,15 @@ function splitHeadline(text: string) {
   return { lead: words.join(' '), hl };
 }
 
-export default function HomeHeroEditorial() {
+export default function HomeHeroEditorial({ compoundCount }: { compoundCount: number }) {
   const { t, isAr } = useSite();
   const s = (HZDATA.slides as Slide[])[0];
   const { lead, hl } = isAr
     ? splitHeadline(s.mainAr)
     : { lead: "Egypt's first property platform built exclusively for", hl: 'the Fifth Settlement.' };
-  const compoundCount = HZDATA.compounds.length;
+  // The badge counts exactly what the map below renders: HomePage passes the
+  // length of the same list it hands to HomeAreaMap, so a visitor can count the
+  // pins and get the same number. It is not a claim about the compounds table.
   const { units } = usePublicListings(6000);
   // Real listing only: sale unit with a photo and a plausible price per m2. Nothing is invented;
   // when no unit qualifies the floating cards simply do not render.

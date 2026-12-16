@@ -11,9 +11,9 @@
  * lead upsert, the CRM row and the stored request keep their current shape.
  */
 
-import React, { useMemo, useState } from 'react';
-import { HZDATA } from '@/lib/site/data';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSite } from '@/lib/site/SiteContext';
+import { COMPOUND_CATALOG, type CompoundCatalogEntry } from '@/lib/site/compound-catalog';
 import {
   ArrowRight,
   BedDouble,
@@ -24,18 +24,13 @@ import {
   Phone,
   RotateCcw,
   Search,
+  Sparkles,
   Wallet,
 } from 'lucide-react';
 
 type Mode = 'sale' | 'rent';
 
-interface CompoundOption {
-  id: number;
-  n: string;
-  z?: string;
-  priceM?: number;
-  rent?: number;
-}
+type CompoundOption = CompoundCatalogEntry;
 
 interface Band {
   key: string;
@@ -44,9 +39,15 @@ interface Band {
   ar: string;
 }
 
-const COMPOUNDS: CompoundOption[] = (
-  (HZDATA as unknown as { compounds?: CompoundOption[] }).compounds || []
-).slice();
+// Starts from the generated catalog (real compounds, real inventory counts) and
+// refreshes from /api/compounds/options on mount, so a compound added to the
+// compounds table appears without a deploy.
+const COMPOUNDS: CompoundOption[] = COMPOUND_CATALOG;
+
+/** Everything a visitor might type for a compound: name, developer, zone, aliases. */
+function compoundHaystack(c: CompoundOption): string {
+  return [c.n, c.d, c.z, ...(c.a || [])].filter(Boolean).join(' ').toLowerCase();
+}
 
 const BEDS = ['1', '2', '3', '4', '5+'];
 
@@ -91,6 +92,8 @@ interface Submitted {
   mode: Mode;
   beds: string;
   band: string;
+  /** Set when the compound the visitor picked had nothing and the zone answered. */
+  compoundFallback?: { requested: string[]; zone: string } | null;
 }
 
 export default function RequestFilterFlow() {
@@ -99,12 +102,16 @@ export default function RequestFilterFlow() {
 
   const [query, setQuery] = useState('');
   const [listOpen, setListOpen] = useState(false);
-  const [compound, setCompound] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [options, setOptions] = useState<CompoundOption[]>(COMPOUNDS);
   const [mode, setMode] = useState<Mode>('sale');
   const [beds, setBeds] = useState<string>(DEFAULT_BEDS);
   const [saleBand, setSaleBand] = useState<string>(DEFAULT_SALE_BAND);
   const [rentBand, setRentBand] = useState<string>(DEFAULT_RENT_BAND);
   const [name, setName] = useState('');
+  const [wish, setWish] = useState('');
+  // Optional WhatsApp consent. Unticked by default and never required.
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [phone, setPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,15 +121,50 @@ export default function RequestFilterFlow() {
   const bandKey = mode === 'rent' ? rentBand : saleBand;
   const band = bands.find((b) => b.key === bandKey) || bands[0];
 
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/compounds/options')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const list = (d as { options?: CompoundOption[] } | null)?.options;
+        if (alive && Array.isArray(list) && list.length > 0) setOptions(list);
+      })
+      .catch(() => {
+        /* keep the bundled catalog */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const pool = q
-      ? COMPOUNDS.filter((c) => c.n.toLowerCase().includes(q) || (c.z || '').toLowerCase().includes(q))
-      : COMPOUNDS;
-    return pool.slice(0, 12);
-  }, [query]);
+    const list = q ? options.filter((c) => compoundHaystack(c).includes(q)) : [...options];
+    list.sort((a, b) => {
+      const aRank = q && a.n.toLowerCase().startsWith(q) ? 0 : 1;
+      const bRank = q && b.n.toLowerCase().startsWith(q) ? 0 : 1;
+      return (
+        aRank - bRank ||
+        (a.z || '~').localeCompare(b.z || '~') ||
+        b.c - a.c ||
+        a.n.localeCompare(b.n)
+      );
+    });
+    return list;
+  }, [query, options]);
 
-  const compoundLabel = compound || (isAr ? 'أي مكان في التجمع الخامس' : 'Anywhere in Fifth Settlement');
+  const stockCount = useMemo(() => matches.filter((c) => c.c > 0).length, [matches]);
+
+  function toggleCompound(name: string) {
+    setPicked((prev) => (prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]));
+  }
+
+  const compoundLabel =
+    picked.length > 0
+      ? picked.join(' · ')
+      : isAr
+        ? 'أي مكان في التجمع الخامس'
+        : 'Anywhere in Fifth Settlement';
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -151,10 +193,11 @@ export default function RequestFilterFlow() {
         `[Campaign: ${CAMPAIGN_KEY}]`,
         `[Discount: ${DISCOUNT_PERCENT}%]`,
         `[VIP Pass: ${passCode}]`,
-        compound ? `[Preferred Compounds: ${compound}]` : '[Preferred: Greater New Cairo]',
+        picked.length ? `[Preferred Compounds: ${picked.join(', ')}]` : '[Preferred: Greater New Cairo]',
         `[Mode: ${mode}]`,
         `[Bedrooms: ${beds}]`,
         `[Budget: ${band.en}]`,
+        ...(wish.trim() ? [`[Wish: ${wish.trim()}]`] : []),
       ].join(' | ');
 
       const res = await fetch('/api/viewing-requests', {
@@ -164,13 +207,18 @@ export default function RequestFilterFlow() {
           mode,
           name: trimmedName,
           phone: digits,
-          zone: compound || undefined,
-          compounds: compound ? [compound] : [],
+          zone: picked[0] || undefined,
+          compounds: picked,
           bedrooms: Number.parseInt(beds, 10) || 3,
           budget: band.en,
           budgetMax: band.max || undefined,
           dealType: mode === 'rent' ? 'rent' : 'resale',
           notes,
+          // Free text the picker does not offer: it is recorded with the request
+          // and, when no compound was picked, used as the compound hint so a
+          // requirement typed by the client still reaches the matching.
+          customCompound: picked.length === 0 && wish.trim() ? wish.trim().slice(0, 160) : undefined,
+          whatsappOptIn,
           campaign: CAMPAIGN_KEY,
           discountPercent: DISCOUNT_PERCENT,
           voucherCode: passCode,
@@ -178,9 +226,18 @@ export default function RequestFilterFlow() {
         }),
       });
 
-      const data = (await res.json().catch(() => ({}))) as { requestCode?: string; id?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        requestCode?: string;
+        id?: string;
+        error?: string;
+        /** The server's own words when it could not store the request. */
+        message?: string;
+        matchFunnel?: { compoundFallback?: { requested: string[]; zone: string } | null };
+      };
       if (!res.ok) {
-        throw new Error(data.error || (isAr ? 'تعذر إرسال الطلب.' : 'Could not send the request.'));
+        // A request that was not stored must never read as received: the server
+        // sends a sentence telling the visitor to call, and that is what shows.
+        throw new Error(data.message || data.error || (isAr ? 'تعذر إرسال الطلب.' : 'Could not send the request.'));
       }
 
       setDone({
@@ -190,6 +247,7 @@ export default function RequestFilterFlow() {
         mode,
         beds,
         band: band.en,
+        compoundFallback: data.matchFunnel?.compoundFallback ?? null,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : isAr ? 'تعذر إرسال الطلب.' : 'Could not send the request.');
@@ -201,7 +259,7 @@ export default function RequestFilterFlow() {
   function reset() {
     setDone(null);
     setError(null);
-    setCompound(null);
+    setPicked([]);
     setQuery('');
     setMode('sale');
     setBeds(DEFAULT_BEDS);
@@ -223,6 +281,13 @@ export default function RequestFilterFlow() {
             ? 'مستشار سييرا هيبعتلك ترشيحات مطابقة على نفس الرقم.'
             : 'A Sierra advisor will send matching units to the same number.'}
         </p>
+        {done.compoundFallback && (
+          <p className="srf-done-sub srf-done-note" role="status">
+            {isAr
+              ? `مفيش متاح في ${done.compoundFallback.requested.join(' أو ')} دلوقتي، ودي أقرب اختيارات في ${done.compoundFallback.zone}. مستشارنا هيكلمك يظبطها معاك.`
+              : `Nothing available in ${done.compoundFallback.requested.join(' or ')} right now, so these are the closest options in ${done.compoundFallback.zone}. An advisor will call you to narrow it down.`}
+          </p>
+        )}
         <div className="srf-code">
           <span>{isAr ? 'رقم الطلب' : 'Request'}</span>
           <strong>{done.code}</strong>
@@ -270,11 +335,22 @@ export default function RequestFilterFlow() {
         .srf-search input::placeholder{color:rgba(232,238,246,.5)}
         .srf-browse{background:transparent;border:0;color:#e9c176;font-size:12px;font-weight:800;cursor:pointer;padding:6px 2px;white-space:nowrap}
         .srf-picked{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#e9c176;font-weight:700}
-        .srf-list{margin-top:8px;max-height:190px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(6,17,34,.55)}
+        .srf-list{margin-top:8px;max-height:min(58vh,460px);overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(6,17,34,.55)}
+        .srf-zone{position:sticky;top:0;z-index:1;padding:7px 12px;background:rgba(9,24,40,.96);color:#e9c176;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,.08)}
+        .srf-summary{padding:9px 12px;font-size:11.5px;color:rgba(232,238,246,.62);border-bottom:1px solid rgba(255,255,255,.08)}
+        .srf-opt.empty{opacity:.62}
         .srf-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.06);color:#e8eef6;font-size:13.5px;text-align:start;cursor:pointer}
         .srf-opt:last-child{border-bottom:0}
         .srf-opt:hover,.srf-opt.on{background:rgba(201,168,76,.14);color:#fff}
-        .srf-opt small{color:rgba(232,238,246,.5);font-size:11px}
+        .srf-opt small{color:rgba(232,238,246,.5);font-size:11px;text-align:end}
+        .srf-count{margin-inline-start:auto;font-size:10.5px;letter-spacing:.04em;text-transform:none;color:#e9c176}
+        .srf-opt-name{display:inline-flex;align-items:center;gap:8px;min-width:0}
+        .srf-box{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;border:1px solid rgba(255,255,255,.28);flex:0 0 auto}
+        .srf-box.on{background:#c9a84c;border-color:#c9a84c;color:#061122}
+        .srf-picked-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+        .srf-picked-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(201,168,76,.16);border:1px solid rgba(233,193,118,.45);color:#f3e3b8;font-size:12px;font-weight:700;cursor:pointer}
+        .srf-picked-chip span{opacity:.75;font-size:13px;line-height:1}
+        .srf-picked-clear{background:transparent;border:0;color:rgba(232,238,246,.6);font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;padding:6px 2px}
         .srf-chips{display:flex;flex-wrap:wrap;gap:8px}
         .srf-chip{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#dfe8f3;font-size:13px;font-weight:700;cursor:pointer;transition:all .18s ease}
         .srf-chip:hover{border-color:rgba(233,193,118,.55);color:#fff}
@@ -283,7 +359,11 @@ export default function RequestFilterFlow() {
         .srf-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
         .srf-field{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:0 12px;height:48px}
         .srf-field input{flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:14px;height:100%;min-width:0}
-        .srf-field input::placeholder{color:rgba(232,238,246,.5)}
+        .srf-field input::placeholder,.srf-field textarea::placeholder{color:rgba(232,238,246,.5)}
+        .srf-field-wide{grid-column:1/-1}
+        .srf-consent{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:12px;line-height:1.5;color:rgba(232,238,246,.72);cursor:pointer}
+        .srf-consent input{width:16px;height:16px;flex:0 0 auto;margin-top:1px;accent-color:#c9a84c;cursor:pointer}
+        .srf-field textarea{width:100%;background:transparent;border:0;outline:0;color:#fff;font-size:13.5px;line-height:1.5;resize:vertical;min-height:52px;font-family:inherit}
         .srf-submit{margin-top:18px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:52px;border:0;border-radius:14px;background:linear-gradient(135deg,#c9a84c,#dfad3a);color:#061122;font-size:15px;font-weight:900;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
         .srf-submit:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(201,168,76,.28)}
         .srf-submit:disabled{opacity:.65;cursor:default;transform:none}
@@ -312,7 +392,12 @@ export default function RequestFilterFlow() {
       <div className="srf-row">
         <div className="srf-lbl">
           <MapPin style={{ width: 13, height: 13 }} />
-          {isAr ? 'الكمبوند' : 'Compound'} <span className="n">01</span>
+          {isAr ? 'الكمبوندات' : 'Compounds'} <span className="n">01</span>
+          {picked.length > 0 && (
+            <span className="srf-count">
+              {isAr ? `${picked.length} مختار` : `${picked.length} selected`}
+            </span>
+          )}
         </div>
         <div className="srf-search">
           <Search style={{ width: 15, height: 15, color: 'rgba(233,193,118,.9)' }} />
@@ -323,7 +408,7 @@ export default function RequestFilterFlow() {
               setListOpen(true);
             }}
             onFocus={() => setListOpen(true)}
-            placeholder={isAr ? 'دوّر على كمبوند…' : 'Search a compound…'}
+            placeholder={isAr ? 'دوّر باسم الكمبوند أو المطوّر…' : 'Search a compound or developer…'}
             aria-label={isAr ? 'ابحث عن كمبوند' : 'Search a compound'}
           />
           <button
@@ -335,40 +420,86 @@ export default function RequestFilterFlow() {
             {listOpen ? (isAr ? 'إغلاق' : 'Close') : isAr ? 'تصفح' : 'Browse'}
           </button>
         </div>
-        <div className="srf-picked">
-          {compound && <Check style={{ width: 13, height: 13 }} />} {compoundLabel}
-        </div>
+        {picked.length > 0 ? (
+          <div className="srf-picked-chips">
+            {picked.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="srf-picked-chip"
+                onClick={() => toggleCompound(name)}
+                aria-label={isAr ? `إزالة ${name}` : `Remove ${name}`}
+              >
+                {name}
+                <span aria-hidden>&times;</span>
+              </button>
+            ))}
+            <button type="button" className="srf-picked-clear" onClick={() => setPicked([])}>
+              {isAr ? 'مسح الكل' : 'Clear all'}
+            </button>
+          </div>
+        ) : (
+          <div className="srf-picked">{compoundLabel}</div>
+        )}
         {listOpen && (
-        <div className="srf-list" role="listbox" aria-label={isAr ? 'الكمبوندات' : 'Compounds'}>
+        <div
+          className="srf-list"
+          role="listbox"
+          aria-multiselectable="true"
+          aria-label={isAr ? 'الكمبوندات' : 'Compounds'}
+        >
           <button
             type="button"
-            className={`srf-opt${compound === null ? ' on' : ''}`}
+            className={`srf-opt${picked.length === 0 ? ' on' : ''}`}
             onClick={() => {
-              setCompound(null);
-              setListOpen(false);
+              setPicked([]);
+              setQuery('');
             }}
           >
             <span>{isAr ? 'أي مكان في التجمع الخامس' : 'Anywhere in Fifth Settlement'}</span>
             <small>{isAr ? 'الأوسع' : 'widest'}</small>
           </button>
-          {matches.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={`srf-opt${compound === c.n ? ' on' : ''}`}
-              onClick={() => {
-                setCompound(c.n);
-                setListOpen(false);
-                setQuery('');
-              }}
-            >
-              <span>{c.n}</span>
-              <small>{c.z || ''}</small>
-            </button>
-          ))}
+          <div className="srf-summary">
+            {isAr
+              ? `${matches.length} كمبوند · ${stockCount} فيهم وحدات متاحة`
+              : `${matches.length} compounds · ${stockCount} with units available`}
+          </div>
+          {matches.map((c, index) => {
+            const on = picked.includes(c.n);
+            const showZone = Boolean(c.z) && c.z !== matches[index - 1]?.z;
+            const meta = [
+              c.c > 0 ? (isAr ? `${c.c.toLocaleString('ar-EG')} وحدة` : `${c.c.toLocaleString('en-US')} units`) : '',
+              c.d || '',
+              c.z || '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <React.Fragment key={c.n}>
+                {showZone ? <div className="srf-zone">{c.z}</div> : null}
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  className={`srf-opt${on ? ' on' : ''}${c.c === 0 ? ' empty' : ''}`}
+                  onClick={() => toggleCompound(c.n)}
+                >
+                  <span className="srf-opt-name">
+                    <span className={`srf-box${on ? ' on' : ''}`} aria-hidden>
+                      {on ? <Check style={{ width: 11, height: 11 }} /> : null}
+                    </span>
+                    {c.n}
+                  </span>
+                  <small>{meta}</small>
+                </button>
+              </React.Fragment>
+            );
+          })}
           {matches.length === 0 && (
             <div className="srf-opt" style={{ cursor: 'default', opacity: 0.7 }}>
-              {isAr ? 'مفيش كمبوند بالاسم ده — سيبها "أي مكان"' : 'No compound matches that — leave it on Anywhere'}
+              {isAr
+                ? 'مفيش كمبوند بالاسم ده — سيبها "أي مكان" أو كلّمنا على واتساب'
+                : 'No compound matches that — leave it on Anywhere, or tell us on WhatsApp'}
             </div>
           )}
         </div>
@@ -468,6 +599,42 @@ export default function RequestFilterFlow() {
           </div>
         </div>
       </div>
+
+      <div className="srf-row">
+        <div className="srf-lbl">
+          <Sparkles style={{ width: 13, height: 13 }} />
+          {isAr ? 'أي حاجة تانية' : 'Anything else'} <span className="n">06</span>
+          <span className="srf-count">{isAr ? 'اختياري' : 'optional'}</span>
+        </div>
+        <div className="srf-field srf-field-wide">
+          <textarea
+            value={wish}
+            onChange={(e) => setWish(e.target.value)}
+            rows={2}
+            maxLength={200}
+            placeholder={
+              isAr
+                ? 'مثال: دور أرضي بحديقة، أو كمبوند مش في القايمة'
+                : 'e.g. ground floor with a garden, or a compound that is not in the list'
+            }
+            aria-label={isAr ? 'أي حاجة تانية' : 'Anything else'}
+          />
+        </div>
+      </div>
+
+      <label className="srf-consent">
+        <input
+          type="checkbox"
+          checked={whatsappOptIn}
+          onChange={(e) => setWhatsappOptIn(e.target.checked)}
+          aria-label={isAr ? 'أوافق على التواصل على واتساب' : 'Agree to be contacted on WhatsApp'}
+        />
+        <span>
+          {isAr
+            ? 'موافق تتواصلوا معايا على واتساب بوحدات مناسبة وبخصوص الإيجار. اختياري.'
+            : 'I agree to be contacted on WhatsApp about matching units and about renting. Optional.'}
+        </span>
+      </label>
 
       <button type="submit" className="srf-submit" disabled={submitting}>
         {submitting ? <Loader2 style={{ width: 17, height: 17 }} /> : <ArrowRight style={{ width: 17, height: 17 }} />}

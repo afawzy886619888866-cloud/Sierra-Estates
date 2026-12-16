@@ -49,6 +49,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadWorkflowEnv } = require('../lib/google-sheets');
+const { readSheetRows } = require('../lib/sheet-read');
 
 loadWorkflowEnv(path.join(__dirname, '..'));
 
@@ -277,15 +278,9 @@ function parseCsv(text) {
 async function fetchSheetCandidates(sheetId = DEFAULT_OWNERS_SHEET_ID, gid = DEFAULT_OWNERS_SHEET_GID) {
   if (!sheetId || !gid) return [];
   try {
-    const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&gid=${gid}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
-    if (!res.ok) {
-      log(`sheet fetch HTTP ${res.status}`);
-      return [];
-    }
-    const csv = await res.text();
-    if (!csv || csv.length < 20) return [];
-    const parsed = parseCsv(csv);
+    // Service account first: the owner sheet is private, so the anonymous gviz
+    // CSV read returns HTTP 401 (2026-12-14). See workflows/lib/sheet-read.js.
+    const parsed = await readSheetRows({ spreadsheetId: sheetId, gid, parseCsv, log });
     if (parsed.length <= 1) return [];
     const headers = parsed[0].map((h) => String(h || '').trim());
     return parsed.slice(1).map((r) => {

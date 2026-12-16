@@ -1,0 +1,147 @@
+name: stack-health
+
+# Daily 09:00 Cairo health check, 30-day window: 2026-12-12 → 2027-01-11.
+#
+# Base44 Workflows are not available on this workspace's plan, so the recurring
+# check lives here instead. Two UTC crons cover Egypt's DST shift and the guard
+# keeps exactly one run per day at 09:00 Africa/Cairo. Scheduled runs only fire
+# from the default branch — this file takes effect once merged to main.
+#
+# Probes (read-only, no secrets):
+#   · https://sierra-estates.net/        edge + homepage
+#   · /api/health                        Supabase, automations registry, omnichannel config
+#   · /api/health/deep                   DB latency/SLA + memory engine
+#   · https://admin.sierra-estates.net/  admin surface
+# The OpenWA gateway (:2785), workflow runner (:2786), admin bridge (:2790) and
+# n8n (:5678) run on the owner's own machine behind a Cloudflare Tunnel. GitHub
+# cannot reach them, so their live state stays with `openclaw_status` there.
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # 09:00 Cairo during EEST (UTC+3)
+    - cron: "0 7 * * *" # 09:00 Cairo during EET (UTC+2)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stack-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    name: Daily stack health
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Guard (09:00 Cairo · 30-day window)
+        id: guard
+        run: |
+          cairo_hour=$(TZ=Africa/Cairo date +%H)
+          today=$(date -u +%F)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$cairo_hour" != "09" ]; then
+            echo "Cairo hour is $cairo_hour, not 09 — skipping this cron slot."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$today" > "2027-01-11" ]]; then
+            echo "30-day window ended on 2027-01-11 — remove this guard to keep checking."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Probe the stack
+        if: steps.guard.outputs.run == 'true'
+        run: |
+          set -uo pipefail
+          SITE="https://sierra-estates.net"
+          ADMIN="https://admin.sierra-estates.net"
+          UA="sierra-stack-health/1.0"
+          FAILED=()
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+
+          probe() { # url outfile -> prints final HTTP code
+            local url="$1" out="$2" code="000"
+            for attempt in 1 2 3; do
+              # Keep curl's code separate from the fallback: `curl || echo 000`
+              # inside $( ) concatenates both into "000000".
+              code=$(curl -sS -A "$UA" -o "$out" -w '%{http_code}' -L --max-time 25 "$url" 2>/dev/null) || code="000"
+              [ "$code" = "200" ] && break
+              sleep 5
+            done
+            echo "$code"
+          }
+
+          # 1) Homepage
+          root_code=$(probe "$SITE/" $TMP/root.html)
+          root_state="ok"
+          [ "$root_code" = "200" ] || { root_state="DOWN ($root_code)"; FAILED+=("homepage $root_code"); }
+
+          # 2) /api/health — component report
+          health_code=$(probe "$SITE/api/health" $TMP/health.json)
+          health_state="DOWN ($health_code)"
+          if [ "$health_code" = "200" ] && jq -e '.status == "healthy"' $TMP/health.json >/dev/null 2>&1; then
+            health_state=$(jq -r '
+              "healthy · supabase \(.components.supabase.status) \(.components.supabase.latencyMs)ms · "
+              + "\(.telemetry.activeProperties) listings · automations "
+              + "\(.systemAlignment.automations.active)/\(.systemAlignment.automations.total) active, "
+              + "\(.systemAlignment.automations.needsEnvKey) need env"' $TMP/health.json)
+          elif [ -s $TMP/health.json ] && jq -e . $TMP/health.json >/dev/null 2>&1; then
+            health_state=$(jq -r '"\(.status) · supabase \(.components.supabase.status): \(.components.supabase.error // "unknown")"' $TMP/health.json)
+            FAILED+=("/api/health $health_state")
+          else
+            FAILED+=("/api/health $health_code")
+          fi
+
+          # 3) /api/health/deep — DB latency + memory engine
+          deep_code=$(probe "$SITE/api/health/deep" $TMP/deep.json)
+          deep_state="DOWN ($deep_code)"
+          if [ "$deep_code" = "200" ] && jq -e '.status == "healthy"' $TMP/deep.json >/dev/null 2>&1; then
+            # Shapes differ between the deployed build (telemetry.*) and the
+            # current source (checks.*) — read whichever this build exposes.
+            deep_state=$(jq -r '
+              "healthy · db \((.telemetry.supabase.status // .checks.supabase.status // "n/a")) "
+              + "\((.telemetry.supabase.latencyMs // .checks.supabase.latencyMs // 0))ms · "
+              + "sla \(.sla.metSLA) · memory \((.telemetry.memoryEngine.status // .checks.memoryEngine.status // "n/a")) · "
+              + "gateway \((.telemetry.whatsappGateway.status // .checks.whatsappGateway.status // "n/a"))"' $TMP/deep.json)
+          elif [ -s $TMP/deep.json ] && jq -e . $TMP/deep.json >/dev/null 2>&1; then
+            deep_state=$(jq -r '"\(.status) · db \((.telemetry.supabase.status // .checks.supabase.status // "n/a")): \((.telemetry.supabase.error // .checks.supabase.error // "unknown"))"' $TMP/deep.json)
+            FAILED+=("/api/health/deep $deep_state")
+          else
+            FAILED+=("/api/health/deep $deep_code")
+          fi
+
+          # 4) Admin surface (redirects are fine, 5xx is not)
+          admin_code=$(probe "$ADMIN/" $TMP/admin.html)
+          admin_state="ok ($admin_code)"
+          case "$admin_code" in
+            200|301|302|307|308) ;;
+            *) admin_state="DOWN ($admin_code)"; FAILED+=("admin $admin_code") ;;
+          esac
+
+          {
+            echo "### Stack health — $(TZ=Africa/Cairo date '+%F %H:%M') Cairo"
+            echo
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+            echo "| Homepage | $root_state |"
+            echo "| /api/health | $health_state |"
+            echo "| /api/health/deep | $deep_state |"
+            echo "| Admin | $admin_state |"
+            echo
+            if [ ${#FAILED[@]} -gt 0 ]; then
+              echo "**Failed:** ${FAILED[*]}"
+            else
+              echo "All probes passed."
+            fi
+            echo
+            echo "_Local daemons (gateway :2785, runner :2786, bridge :2790, n8n :5678) are not reachable from GitHub; check them with \`openclaw_status\` on the owner machine._"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ ${#FAILED[@]} -gt 0 ]; then
+            echo "::error::${FAILED[*]}"
+            exit 1
+          fi

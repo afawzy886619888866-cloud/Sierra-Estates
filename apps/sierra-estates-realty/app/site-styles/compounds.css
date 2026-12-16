@@ -10,7 +10,7 @@
 .zchip{font-family:var(--font);font-weight:600;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line-2);border-radius:999px;padding:8px 15px;cursor:pointer;transition:.2s var(--silk);display:inline-flex;align-items:center;gap:7px;}
 .zchip:hover{border-color:var(--pri);color:var(--pri);}
 .zchip.on{background:var(--navy);border-color:var(--navy);color:#fff;}
-[data-theme="dark"] .zchip.on{background:linear-gradient(135deg,#e9c176,#c8961a);border-color:#e9c176;color:#0d0d0f;}
+[data-theme="dark"] .zchip.on{background:linear-gradient(135deg,#e9c176,#D4AF37);border-color:#e9c176;color:#0d0d0f;}
 .zchip .zc-n{font-family:var(--mono);font-size:11px;font-weight:700;padding:1px 6px;border-radius:10px;background:var(--pri-soft);color:var(--pri);}
 .zchip.on .zc-n{background:rgba(255,255,255,.25);color:#fff;}
 [data-theme="dark"] .zchip.on .zc-n{background:rgba(0,0,0,.2);color:#0d0d0f;}
@@ -45,7 +45,7 @@
 .cpd-marker .u{background:rgba(233,193,118,.3);border-radius:999px;padding:0 5px;font-size:9.5px;color:#fff;}
 .cpd-marker i.lucide,.cpd-marker svg{opacity:.85;}
 .you-pin{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--navy);border:3px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.4);animation:pulseDot 2s infinite;}
-[data-theme="dark"] .you-pin{background:#c8961a;border-color:#17181b;}
+[data-theme="dark"] .you-pin{background:#D4AF37;border-color:#17181b;}
 .you-pin i{width:7px;height:7px;border-radius:50%;background:#fff;}
 [data-theme="dark"] .you-pin i{background:#0d0d0f;}
 .near-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}
@@ -63,9 +63,9 @@
 .near-dist{font-family:var(--mono);font-weight:700;color:var(--pri);font-size:15px;text-align:end;flex:none;}
 .near-dist i{display:block;font-style:normal;font-size:9.5px;color:var(--muted);font-weight:400;letter-spacing:.06em;}
 .cpd-marker:hover{transform:scale(1.12);}
-.cpd-marker.hot{background:linear-gradient(135deg,#c8961a,#e9c176);color:#09090f;border-color:#09090f;}
-[data-theme="dark"] .cpd-marker{background:#17222e;color:#e9c176;border-color:#c8961a;}
-[data-theme="dark"] .cpd-marker.hot{background:linear-gradient(135deg,#e9c176,#c8961a);color:#0d0d0f;}
+.cpd-marker.hot{background:linear-gradient(135deg,#D4AF37,#e9c176);color:#09090f;border-color:#09090f;}
+[data-theme="dark"] .cpd-marker{background:#17222e;color:#e9c176;border-color:#D4AF37;}
+[data-theme="dark"] .cpd-marker.hot{background:linear-gradient(135deg,#e9c176,#D4AF37);color:#0d0d0f;}
 .leaflet-container{font-family:var(--font);}
 
 /* Map command deck refinement: quiet chrome, one accent, and readable map density. */

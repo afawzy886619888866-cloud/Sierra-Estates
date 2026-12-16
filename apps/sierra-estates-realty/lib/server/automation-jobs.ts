@@ -96,6 +96,12 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         description: 'Drains queued WhatsApp bot replies inside the Africa/Cairo outreach window (hourly via GCP Cloud Scheduler).',
     },
     {
+        name: 'tasks-reminders',
+        window: null,
+        dedupeHours: 0,
+        description: 'Staff task reminders — sweeps public.followups for rows whose remind_at has passed and sends the assignee exactly one Telegram message (dry run unless TASKS_REMINDERS_LIVE=true). Scheduled every 15 minutes by .github/workflows/tasks-reminders.yml.',
+    },
+    {
         name: 'apply-migrations',
         window: null,
         dedupeHours: 0,
@@ -118,6 +124,12 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         window: 'morning',
         dedupeHours: 20,
         description: 'Daily client matching: queues top matches for active client requests into client_matches (migration 061), then dispatches owner-availability verification pings for pending rows through the WhatsApp queue (migration 062, bounded 25/run).',
+    },
+    {
+        name: 'ingest-tiers',
+        window: null,
+        dedupeHours: 12,
+        description: '3-tier unit ingestion (migration 065): owner workflow first, then the newest Property Finder ads, then the best 50 broker units scored against the compound AVM — every tier deduped against the ones before it. Runs at 02:05 UTC, before the night window, so the other syncs read a deduped inventory.',
     },
     {
         name: 'memory-consolidation',

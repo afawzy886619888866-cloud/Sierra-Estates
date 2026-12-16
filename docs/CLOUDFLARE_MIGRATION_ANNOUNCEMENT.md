@@ -53,7 +53,7 @@ Two complementary mitigations govern this notice:
 
 - **Engine 1 (Memory):** Obsidian Vault + ECC Memory Engine + OpenClaw episodic ledger (`C:\Users\Sierr\.openclaw\memory\episodic.jsonl`) + Amphion Command Deck memory (`/api/memory/events`).
 - **Engine 2 (RAG & GIS):** Supabase `listings` / `real_available_units` + pgvector + New Cairo GIS masterplan (`4,440+` fast-snapshot + `26,364` live DB properties).
-- **Engine 3 (Valuation & Harness):** Cairo AVM + DeepSeek Harness + Gemini `2.5-flash` (`/api/openclaw-terminal`) + privacy/rent-ceiling invariant gates (`01092048333` helpline lock).
+- **Engine 3 (Valuation & Harness):** Cairo AVM + DeepSeek Harness + Gemini `2.5-flash` (`/api/openclaw-terminal`) + privacy/rent-ceiling invariant gates (`<agency-whatsapp>` helpline lock).
 - **Engine 4 (Workflows & Closer):** OpenClaw MCP bridge (`scripts/openclaw-mcp-server.mjs`, **62 skills** + `SOUL.md` executive twin) + local daemons (`:2785` OpenWA, `:2786` Workflow Runner, `:2790` Admin Bridge, `:5678` n8n, `:8000` Sierra Webhook).
 
 ---

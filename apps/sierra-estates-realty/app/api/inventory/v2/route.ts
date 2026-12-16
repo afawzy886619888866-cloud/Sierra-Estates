@@ -28,7 +28,49 @@ async function loadPublicCompounds(db: ReturnType<typeof getSupabase>): Promise<
   return compoundInFlight;
 }
 
+// Edge cache in front of the page read. A headless crawler walking the feed
+// re-requests the same URLs; each miss costs a database round trip and the row
+// mapping, which is what pushes the isolate over the free plan's CPU ceiling.
+// The Workers cache is explicit here because next.config.ts sets
+// `Cache-Control: no-cache` on every response, so nothing is cached implicitly.
+const EDGE_CACHE_TTL_SECONDS = 300;
+
+function edgeCacheKey(request: Request): Request {
+  const url = new URL(request.url);
+  url.searchParams.sort();
+  return new Request(url.toString(), { method: 'GET' });
+}
+
+type EdgeCache = {
+  match: (request: Request) => Promise<Response | undefined>;
+  put: (request: Request, response: Response) => Promise<void>;
+};
+
+function edgeCache(): EdgeCache | null {
+  try {
+    const storage = (globalThis as unknown as { caches?: { default?: EdgeCache } }).caches;
+    return storage?.default ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(request: Request) {
+  const cache = edgeCache();
+  const cacheKey = cache ? edgeCacheKey(request) : null;
+  if (cache && cacheKey) {
+    try {
+      const hit = await cache.match(cacheKey);
+      if (hit) {
+        const cached = new NextResponse(hit.body, hit);
+        cached.headers.set('X-Inventory-Cache', 'hit');
+        return cached;
+      }
+    } catch {
+      /* a cache read must never fail the request */
+    }
+  }
+
   const params = new URL(request.url).searchParams;
   const size = Number(params.get('pageSize') ?? 50);
   if (!Number.isInteger(size) || size < 1 || size > 200) return NextResponse.json({ error: 'Invalid page size' }, { status: 400 });
@@ -67,7 +109,15 @@ export async function GET(request: Request) {
     const nextCursor = more && raw.length ? Buffer.from(JSON.stringify({ signature, after: raw[raw.length - 1].id })).toString('base64url') : null;
     const body = JSON.stringify({ schemaVersion: 2, source: 'supabase', generatedAt: new Date().toISOString(), units, pageCount: units.length, scannedRows: raw.length, nextCursor, traversalComplete: !more, snapshotConsistent: false, endOfPage: 'inventory-v2-complete' });
     const bytes = new TextEncoder().encode(body).byteLength;
-    return new NextResponse(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600', 'X-Inventory-Body-Bytes': String(bytes), 'X-Inventory-Integrity': 'utf8-length-and-end-marker' } });
+    const headers = { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=60, s-maxage=${EDGE_CACHE_TTL_SECONDS}, stale-while-revalidate=600`, 'X-Inventory-Body-Bytes': String(bytes), 'X-Inventory-Integrity': 'utf8-length-and-end-marker' };
+    if (cache && cacheKey) {
+      try {
+        await cache.put(cacheKey, new Response(body, { headers: { ...headers, 'Cache-Control': `public, max-age=${EDGE_CACHE_TTL_SECONDS}` } }));
+      } catch {
+        /* storing is best effort; the response is still correct */
+      }
+    }
+    return new NextResponse(body, { headers: { ...headers, 'X-Inventory-Cache': 'miss' } });
   } catch {
     // Never convert a failed read into an honest-looking empty inventory.
     return NextResponse.json({ error: 'Inventory page unavailable', retryable: true }, { status: 503, headers: { 'Cache-Control': 'no-store' } });

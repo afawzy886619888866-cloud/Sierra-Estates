@@ -17,7 +17,7 @@ Use this skill whenever handling WhatsApp group scrapes, owner DM outreach repli
    - Normalize compact price notations (`3.5م` / `3.5M` → `3,500,000`, `25 الف` / `25k` → `25,000`).
 3. **Egyptian Phone Normalization & Privacy Lock:**
    - Convert Eastern Arabic numerals (`٠١٢٣٤٥٦٧٨٩`) first, then validate strictly to Egyptian mobile E.164 (`+201[0125]\d{8}`) via `normalizeEgyptianPhone` (`apps/sierra-estates-realty/lib/utils/phone.ts`) or `harvester.js`.
-   - **Never** leak raw owner/broker numbers into public APIs, website copy, or group WhatsApp replies — route confidential contacts privately to `01092048333`.
+   - **Never** leak raw owner/broker numbers into public APIs, website copy, or group WhatsApp replies — route confidential contacts privately to `<agency-whatsapp>`.
 4. **Owner Reply Classification & Structured Follow-up:**
    - Respect silent `opt_out` without further messages.
    - Track `Last_Contact_Date`, `Next_Available_Date` (for rented units `Rented for [X] months`), and Broker routing into `Feedback_Status` / `automation` JSONB.

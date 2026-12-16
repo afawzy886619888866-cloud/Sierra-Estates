@@ -355,7 +355,7 @@ below; never rewrite history.*
 
 - **Blocker 1 is CLOSED in production** — verified live this session:
   anonymous `GET /api/inventory/download?dataset=owners` now serves 5,532
-  rows with exactly ONE distinct `Owner Phone` (`+201092048333`, the
+  rows with exactly ONE distinct `Owner Phone` (`<agency-whatsapp>`, the
   concierge redaction) and one wa.me link. The Vercel GitHub integration
   auto-deployed the G2.5 fix when `23d1374` landed on main — the "deploy
   needed" note was stale.

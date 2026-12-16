@@ -14,7 +14,7 @@ By routing requests through the OpenClaw `/chat/completions` API endpoint, Sierr
 1. **Direct Database Access:** Query live Firestore collections to match listings in New Cairo on-the-fly.
 2. **Valuation Calculations:** Reads the `[[Market Valuation Models]]` baseline to tell clients whether a specific unit is undervalued.
 3. **PDF Proposal Generation:** Formats property details dynamically into downloadable brochures.
-4. **Auto-Scheduling:** Books viewings directly on Google Calendar and triggers emails to `a.fawzy8866@gmail.com`.
+4. **Auto-Scheduling:** Books viewings directly on Google Calendar and triggers emails to `<owner-email>`.
 
 ---
 
