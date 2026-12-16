@@ -97,6 +97,7 @@ export const SHEET_TABS = {
   ownersMaster: process.env.OWNERS_MASTER_TAB || 'Owners Master',
   masterInventory: process.env.MASTER_INVENTORY_TAB || 'Master_Inventory',
   realAvailableUnits: process.env.REAL_AVAILABLE_TAB || 'Real_Available_Units',
+  harvestedDemand: process.env.HARVESTED_DEMAND_TAB || 'Harvested_Demand',
 } as const;
 
 /** Standardized header rows for each managed tab. */
@@ -119,6 +120,20 @@ export const SHEET_HEADERS = {
     'Status',
     'Source',
     'Notes',
+  ],
+  /** Harvest_ID | Timestamp | Source | Source_Group | Client_Name | Phone_Extracted | Transaction_Type | Compound_Zone | Budget_EGP | Request_Code | Raw_Text */
+  harvestedDemand: [
+    'Harvest_ID',
+    'Timestamp',
+    'Source',
+    'Source_Group',
+    'Client_Name',
+    'Phone_Extracted',
+    'Transaction_Type',
+    'Compound_Zone',
+    'Budget_EGP',
+    'Request_Code',
+    'Raw_Text',
   ],
   /** App_ID | Timestamp | Full_Name | Phone | Email | Role | Work_Mode | Experience_Yrs | Current_Brokerage | CV_Link | Scorecard_Rating | Stage | Notes */
   careersApplicants: [
