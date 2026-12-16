@@ -70,3 +70,40 @@
 | 60 | Madinaty Executive Villas | 30.115, 31.635 | unchanged | approximate | no Google place whose name contains ours |
 | 61 | Madinaty Lake Park | 30.088, 31.655 | unchanged | approximate | no Google place whose name contains ours |
 | 62 | Cairo Plaza | 30.129, 31.312 | unchanged | approximate | Google place "Cairo Plaza Consultant" is 14.88 km away, too far to trust without a manual check |
+
+## Second pass, 2026-12-16
+
+Method: every one of the 62 compounds was looked up again on Google Maps, twice (once as
+`<compound> Egypt`, once as `<compound> <zone> Egypt`), and the distance between our stored point
+and Google's place was measured. A lookup that landed on a shop, an office, a street or a
+different building was treated as no answer, not as a correction.
+
+The nine compounds the 2026-12-04 pass left as `approximate` because the jump was 4.9 to 17.6 km
+were resolved this time: each was found as a named place, and the stored point is now Google's own.
+
+| compound | before | after (Google) | was off by |
+|---|---|---|---|
+| Swan Lake Residence | 30.045, 31.635 | 30.057954, 31.442615 | 16.8 km |
+| Stone Residence | 30.028, 31.557 | 29.978769, 31.383504 | 17.6 km |
+| The Waterway | 30.028, 31.612 | 30.041309, 31.477102 | 13.1 km |
+| Taj City | 30.065, 31.531 | 30.068367, 31.406569 | 12.0 km |
+| Hyde Park Phase 2 | 30.012, 31.652 | 29.973913, 31.544969 | 11.1 km |
+| Al Burouj | 30.155, 31.63 | 30.204487, 31.672363 | 6.8 km |
+| Cairo Festival City | 30.016, 31.469 | 30.032864, 31.410012 | 6.0 km |
+| Mivida Parks | 30.003, 31.595 | 30.009763, 31.537328 | 5.6 km |
+| Fifth Square Boulevard | 30.027, 31.582 | 30.048339, 31.537020 | 4.9 km |
+
+Hyde Park Phase 2 and Fifth Square Boulevard now sit on Hyde Park's and Fifth Square's own points:
+Google has no separate pin for either phase, and a second invented pin would be worse than an
+overlap.
+
+Still `approximate`, unchanged, and listed in `GOOGLE_UNVERIFIED_COMPOUNDS`
+(`apps/sierra-estates-realty/lib/site/map-verified.ts`) so no surface can present them as checked:
+The Brooks, Cairo Plaza, Al Andalus, Village Gardens Katameya, Azad & Azad Views, Aeon, Jayd,
+Al Narges, North 90th, Al Banafsaj, Madinaty District 1. Google returned a developer's office, a
+bank, a lighting shop, a mall, a street or a different building for each.
+
+District and city labels (El Shorouk City, Madinaty, Al Rehab, Madinaty District 3, Madinaty Lake
+Park, El Shorouk Springs, Dar Misr El Shorouk, South Academy) are area centres, 1.4 to 3.8 km from
+Google's centre of the same name, and were left alone. Villette (1.0 km) and Uptown Cairo (1.4 km)
+are inside large compounds and were left alone too.

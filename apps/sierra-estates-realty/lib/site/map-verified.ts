@@ -1,5 +1,5 @@
 // Compounds whose map point was checked against a Google Maps place
-// (docs/COMPOUND_COORDS_CHECK.md, 2026-12-16). Every compound in this set was
+// (docs/COMPOUND_COORDS_CHECK.md, second pass 2026-12-16). Every compound in this set was
 // looked up on Google Maps that day; nine of them had their point corrected to
 // Google's own coordinates, and the rest already sat within 1 km of it.
 export const GOOGLE_CHECKED_COMPOUNDS: ReadonlySet<string> = new Set([
