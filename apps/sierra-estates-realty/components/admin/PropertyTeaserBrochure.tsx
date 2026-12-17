@@ -88,7 +88,7 @@ export function PropertyTeaserBrochure({ initialData: _initialData, lang: _lang 
         installmentTenureYears: '6',
         deliveryYear: '2026',
         brokerName: 'Ahmed Fawzy',
-        brokerPhone: '+201092048333',
+        brokerPhone: '+201133892192',
       });
     } else if (type === 'cairo-plaza') {
       setFormData({
@@ -106,7 +106,7 @@ export function PropertyTeaserBrochure({ initialData: _initialData, lang: _lang 
         installmentTenureYears: '5',
         deliveryYear: '2026',
         brokerName: 'Sierra Estates Desk',
-        brokerPhone: '+201092048333',
+        brokerPhone: '+201133892192',
       });
     }
     setErrorMsg('');

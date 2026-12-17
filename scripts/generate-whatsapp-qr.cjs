@@ -4,7 +4,7 @@ const sharp = require('sharp');
 const QRCode = require('qrcode');
 
 const root = path.resolve(__dirname, '../apps/sierra-estates-realty/public/assets');
-const waUrl = 'https://wa.me/201092048333?text=Hello%20Sierra%20Estates';
+const waUrl = 'https://wa.me/201133892192?text=Hello%20Sierra%20Estates';
 
 async function generate() {
   console.log('Generating QR code buffer...');
@@ -106,7 +106,7 @@ async function generate() {
       
       <!-- Phone Badge -->
       <rect x="${(cardW - 360) / 2}" y="790" width="360" height="52" rx="26" fill="rgba(16, 185, 129, 0.15)" stroke="#10B981" stroke-width="1.5" />
-      <text x="${cardW / 2}" y="824" text-anchor="middle" fill="#10B981" font-family="system-ui, sans-serif" font-size="20" font-weight="bold" letter-spacing="1">+20 109 204 8333</text>
+      <text x="${cardW / 2}" y="824" text-anchor="middle" fill="#10B981" font-family="system-ui, sans-serif" font-size="20" font-weight="bold" letter-spacing="1">+20 113 389 2192</text>
 
       <text x="${cardW / 2}" y="885" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="16" font-weight="600">Scan with camera to start instant conversation</text>
       <text x="${cardW / 2}" y="915" text-anchor="middle" fill="#64748B" font-family="system-ui, sans-serif" font-size="13">امسح الرمز بكاميرا الهاتف لبدء المحادثة الفورية مع المستشار العقاري</text>

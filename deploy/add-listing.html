@@ -735,7 +735,7 @@
         ? `السلام عليكم، تم تسجيل عقار جديد عبر بوابة سييرا:\n• الكود: ${unitRef}\n• صفة المعلن: ${selectedRole === 'agent' ? 'وكيل عقاري' : (selectedRole === 'broker' ? 'وسيط' : 'مالك')} (${payload.submitterName})\n• الهاتف: ${fullPhone}\n• التفاصيل: ${desc.substring(0, 180)}...\n\nمرفق الصور للتأكيد وتحديث المحفظة 📸`
         : `Hello, a new luxury unit was submitted via Sierra Portal:\n• Ref: ${unitRef}\n• Submitter: ${payload.submitterName} (${selectedRole})\n• Phone: ${fullPhone}\n• Details: ${desc.substring(0, 180)}...\n\nPhotos attached for verification 📸`;
 
-      document.getElementById('modalWhatsAppBtn').href = `https://wa.me/201092048333?text=${encodeURIComponent(waMsg)}`;
+      document.getElementById('modalWhatsAppBtn').href = `https://wa.me/201133892192?text=${encodeURIComponent(waMsg)}`;
       document.getElementById('successModal').classList.remove('hidden');
 
     } catch (err) {

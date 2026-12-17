@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
           success: false,
           error: 'request_not_stored',
           message:
-            'We could not save your request. Please call or WhatsApp us on +20 109 204 8333 so it is not lost.',
+            'We could not save your request. Please call or WhatsApp us on +20 113 389 2192 so it is not lost.',
         },
         { status: 502 },
       );
@@ -391,7 +391,7 @@ export async function POST(request: NextRequest) {
         requestId: viewing.id,
         leadId,
         message: 'Viewing request received — our team will confirm shortly.',
-        whatsappConfirmUrl: `https://wa.me/201092048333?text=${waText}`,
+        whatsappConfirmUrl: `https://wa.me/201133892192?text=${waText}`,
         calendarLink,
         goldenHourFollowupAt: goldenHourAt,
         calendarDispatch: dispatchResults,

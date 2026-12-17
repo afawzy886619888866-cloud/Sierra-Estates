@@ -228,7 +228,7 @@ export default function PropertyDetail({ id }: { id: string }) {
           <span style={{ fontSize: 11, color: '#64748b' }}>Luxury Real Estate Portfolio · New Cairo &amp; North Coast</span>
         </div>
         <div style={{ textAlign: 'right', fontSize: 11, color: '#0f172a' }}>
-          <b>Concierge Hotline:</b> +20 109 204 8333<br />
+          <b>Concierge Hotline:</b> +20 113 389 2192<br />
           <b>Ref Code:</b> {p.code}
         </div>
       </div>
@@ -587,7 +587,7 @@ export default function PropertyDetail({ id }: { id: string }) {
                           alignItems: 'center',
                           gap: 8,
                         }}
-                        href={`https://wa.me/201092048333?text=${encodeURIComponent(
+                        href={`https://wa.me/201133892192?text=${encodeURIComponent(
                           isAr
                             ? `مرحباً سييرا العقارية، أود الاستفسار وحجز موعد معاينة خاصة للوحدة [${p.code}] في ${p.cmp} (${formattedEgpPrice}).`
                             : `Hello Sierra Estates — I would like to book a private viewing tour for unit [${p.code}] in ${p.cmp} (${formattedEgpPrice}).`
@@ -604,7 +604,7 @@ export default function PropertyDetail({ id }: { id: string }) {
                 <a
                   className="btn btn-navy"
                   style={{ width: '100%', justifyContent: 'center', marginBottom: 10 }}
-                  href="tel:+201092048333"
+                  href="tel:+201133892192"
                 >
                   <Phone className="i" />
                   <span>{isAr ? 'اتصل بالمستشار' : 'Call an advisor'}</span>

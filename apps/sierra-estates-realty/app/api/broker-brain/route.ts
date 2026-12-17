@@ -166,7 +166,7 @@ PRICING INTELLIGENCE (New Cairo 2026):
 RULES:
 1. Always cite compound name, price, area, bedrooms in your recommendations.
 2. Flag "⭐ Direct Owner" listings — no commission, better deals.
-3. Always offer: viewing scheduling, WhatsApp contact (+201092048333), or similar alternatives.
+3. Always offer: viewing scheduling, WhatsApp contact (+201133892192), or similar alternatives.
 4. Remember the client's stated budget, preference, and history across this session.
 5. For investment questions: give cap rate, expected annual yield, payback period.
 6. Response format: conversational, structured with bullet points for listings, concise.
@@ -273,7 +273,7 @@ export async function POST(req: NextRequest) {
         (marketStats
           ? `\n\nMarket stats for ${marketStats.compound || 'the market'}: ${marketStats.count} available units, avg EGP ${marketStats.avg?.toLocaleString()}, median EGP ${marketStats.median?.toLocaleString()}.`
           : '') +
-        `\n\nTo book a viewing or reach us on WhatsApp: +20 109 204 8333.`;
+        `\n\nTo book a viewing or reach us on WhatsApp: +20 113 389 2192.`;
     }
 
     // 7. Save session memory

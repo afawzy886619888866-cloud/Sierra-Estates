@@ -27,7 +27,7 @@ import { useSite } from '@/lib/site/SiteContext';
 import CareerApplicationForm from '@/components/client/CareerApplicationForm';
 import { CAREER_ROLES } from '@/lib/site/career-roles';
 
-const WHATSAPP = 'https://wa.me/201092048333';
+const WHATSAPP = 'https://wa.me/201133892192';
 
 const TRACK_EN: Record<string, string> = {
   sales: 'Sales & advisory',
@@ -209,7 +209,7 @@ const COPY = {
     formLabel: '07 · Apply',
     formTitle: 'Apply now. Two minutes.',
     formLead: 'These answers go straight to the hiring desk. We read all of them and reply to the ones that fit.',
-    contact: 'Or message us on WhatsApp: +20 109 204 8333',
+    contact: 'Or message us on WhatsApp: +20 113 389 2192',
     quoteAr: 'شغل بشغف… أو متعملهوش.',
     quoteEn: 'Do it with passion or not at all.',
   },

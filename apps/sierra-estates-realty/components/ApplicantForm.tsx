@@ -172,7 +172,7 @@ export default function ApplicantForm({
     const waText = isAr
       ? `مرحباً سييرا إيستيتس، قمت بتقديم طلب توظيف لوظيفة (${submittedCandidate.position}) بكود رقم (${submittedCandidate.applicationId}). الاسم: ${submittedCandidate.fullName}. أرجو المتابعة.`
       : `Hello Sierra Estates, I submitted an application for (${submittedCandidate.position}) with reference (${submittedCandidate.applicationId}). Name: ${submittedCandidate.fullName}. Please confirm receipt.`;
-    const waUrl = `https://wa.me/201092048333?text=${encodeURIComponent(waText)}`;
+    const waUrl = `https://wa.me/201133892192?text=${encodeURIComponent(waText)}`;
 
     return (
       <div
@@ -387,7 +387,7 @@ export default function ApplicantForm({
             }}
           >
             <MessageCircle style={{ width: 16, height: 16 }} />
-            <span>{isAr ? 'تواصل مع مسؤول التوظيف عبر واتساب' : 'WhatsApp Talent Desk (+20 109 204 8333)'}</span>
+            <span>{isAr ? 'تواصل مع مسؤول التوظيف عبر واتساب' : 'WhatsApp Talent Desk (+20 113 389 2192)'}</span>
           </a>
 
           {whatsappApplyHref && (

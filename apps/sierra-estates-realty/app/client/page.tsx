@@ -5,8 +5,8 @@ import dynamic from 'next/dynamic';
 import './client-portal.css';
 
 // STRICT SIERRA PROTOCOL: SOLE AUTHORIZED CONTACT PHONE & WHATSAPP
-const _SIERRA_CONTACT_PHONE = '01092048333';
-const _SIERRA_WHATSAPP_PHONE = '201092048333';
+const _SIERRA_CONTACT_PHONE = '01133892192';
+const _SIERRA_WHATSAPP_PHONE = '201133892192';
 
 const SierraMasterRegistryApp = dynamic(
   () => import('@/components/MasterRegistryMap/SierraMasterRegistryApp'),

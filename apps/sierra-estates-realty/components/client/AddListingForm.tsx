@@ -747,8 +747,8 @@ export default function AddListingForm({ defaultLang, isAdmin = false }: AddList
       }
 
       const generatedAd = isAr
-        ? `🏛️ *Sierra Estates — وحدة مميزة (${mode === 'rent' ? 'للإيجار' : 'للبيع'})*\n📍 الكمبوند: ${finalCompound}\n🏠 النوع: ${propertyType} (${finishing})\n📐 المساحة: ${area} م² | 🛏️ ${beds} غرف | 🛁 ${baths} حمام\n💰 السعر: ${numericPrice.toLocaleString('en-US')} ج.م\n🔖 كود الوحدة: ${data.code || code}\n📲 للتواصل عبر سييرا إستيتس: +201092048333`
-        : `🏛️ *Sierra Estates — Featured ${propertyType} (${mode === 'rent' ? 'For Rent' : 'For Sale'})*\n📍 Compound: ${finalCompound}\n📐 Area: ${area} m² | 🛏️ ${beds} Beds | 🛁 ${baths} Baths\n✨ Finishing: ${finishing}\n💰 Price: EGP ${numericPrice.toLocaleString('en-US')}\n🔖 Code: ${data.code || code}\n📲 Contact Sierra Estates: +201092048333`;
+        ? `🏛️ *Sierra Estates — وحدة مميزة (${mode === 'rent' ? 'للإيجار' : 'للبيع'})*\n📍 الكمبوند: ${finalCompound}\n🏠 النوع: ${propertyType} (${finishing})\n📐 المساحة: ${area} م² | 🛏️ ${beds} غرف | 🛁 ${baths} حمام\n💰 السعر: ${numericPrice.toLocaleString('en-US')} ج.م\n🔖 كود الوحدة: ${data.code || code}\n📲 للتواصل عبر سييرا إستيتس: +201133892192`
+        : `🏛️ *Sierra Estates — Featured ${propertyType} (${mode === 'rent' ? 'For Rent' : 'For Sale'})*\n📍 Compound: ${finalCompound}\n📐 Area: ${area} m² | 🛏️ ${beds} Beds | 🛁 ${baths} Baths\n✨ Finishing: ${finishing}\n💰 Price: EGP ${numericPrice.toLocaleString('en-US')}\n🔖 Code: ${data.code || code}\n📲 Contact Sierra Estates: +201133892192`;
 
       setSubmittedResult({
         code: data.code || code,

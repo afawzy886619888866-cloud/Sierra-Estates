@@ -169,7 +169,7 @@ export default function CompoundExcelSheetModal({
             const msg = encodeURIComponent(
               `Hello Sierra Estates, I would like to book a viewing / inquire about unit ${u.unitCode} in ${u.compoundNameEn}.`
             );
-            window.open(`https://wa.me/201092048333?text=${msg}`, "_blank", "noopener,noreferrer");
+            window.open(`https://wa.me/201133892192?text=${msg}`, "_blank", "noopener,noreferrer");
           }}
         />
       )}
