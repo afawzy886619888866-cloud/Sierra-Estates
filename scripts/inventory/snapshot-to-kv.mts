@@ -219,7 +219,7 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
   });
 
   // Keep the pager's display order for homepage and other limited consumers.
-  deduped.sort((a, b) => Number(Boolean(b.hasPhoto)) - Number(Boolean(a.hasPhoto)) || (b.price || 0) - (a.price || 0));
+  units.sort((a, b) => Number(Boolean(b.hasPhoto)) - Number(Boolean(a.hasPhoto)) || (b.price || 0) - (a.price || 0));
   const segments: Record<string, number> = { total: units.length, owners_rent: 0, owners_buy: 0, broker_rent: 0, broker_buy: 0, unknown: 0 };
   const compoundCounts: Record<string, number> = {};
   const compoundSheetCounts: Record<string, number> = {};
