@@ -81,7 +81,8 @@ function validUrl(v: string | undefined): boolean {
 function validKey(v: string | undefined): boolean {
   if (!v) return false;
   if (v.length < 40) return false;
-  return !/YOUR|your|PLACEHOLDER|placeholder/.test(v);
+  if (v.startsWith('sb_publishable_')) return true;
+  try { return JSON.parse(Buffer.from(v.split('.')[1], 'base64url').toString('utf8')).role === 'anon'; } catch { return false; }
 }
 
 function candidates(): Credentials[] {
