@@ -36,6 +36,8 @@ name: Inventory Snapshot (database → Workers KV)
 # `wrangler kv namespace create INVENTORY_SNAPSHOT`).
 
 on:
+  push:
+    branches: ['ops/seed-storefront-inventory-20261217']
   schedule:
     # 03:40 UTC = 05:40 Cairo, 20 minutes after the sheet sync (03:20 UTC).
     - cron: '40 3 * * *'
@@ -81,7 +83,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          INVENTORY_KV_NAMESPACE_ID: ${{ vars.INVENTORY_KV_NAMESPACE_ID }}
+          INVENTORY_KV_NAMESPACE_ID: 701b41990e8d41d1a1d26bec94f8618f
         run: |
           set -euo pipefail
           test -s /tmp/inventory-snapshot.json.gz
