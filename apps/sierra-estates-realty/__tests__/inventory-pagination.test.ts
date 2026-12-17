@@ -33,7 +33,9 @@ describe('bounded live inventory v2', () => {
   test('deduplicates concurrent browser loads and caches a completed result', async () => {
     clearInventoryPageCache();
     const originalFetch = global.fetch;
-    const fetcher = jest.fn(async () => Response.json({
+    const fetcher = jest.fn(async (input: RequestInfo | URL) => String(input).includes('/snapshot')
+      ? new Response(null, { status: 503 })
+      : Response.json({
       schemaVersion: 2,
       source: 'supabase',
       generatedAt: 'now',
@@ -48,15 +50,19 @@ describe('bounded live inventory v2', () => {
         loadInventoryPages(''),
         loadInventoryPages(''),
       ]);
+      expect(fetcher.mock.calls.map(([input]) => String(input))).toEqual([
+        '/api/inventory/snapshot',
+        '/api/inventory/v2?pageSize=50',
+      ]);
       expect(first.count).toBe(1);
       expect(second.count).toBe(1);
-      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(fetcher).toHaveBeenCalledTimes(2);
 
       await loadInventoryPages('');
-      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(fetcher).toHaveBeenCalledTimes(2);
 
       await loadInventoryPages('', { forceRefresh: true });
-      expect(fetcher).toHaveBeenCalledTimes(2);
+      expect(fetcher).toHaveBeenCalledTimes(4);
     } finally {
       clearInventoryPageCache();
       global.fetch = originalFetch;

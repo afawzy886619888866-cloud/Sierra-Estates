@@ -43,27 +43,6 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
     const inFlight = inventoryLoadCache.get(cacheKey);
     if (inFlight) return inFlight;
   }
-  // DAILY SNAPSHOT FIRST (2026-12-18). An unfiltered read is ONE request
-  // against a gzipped KV object instead of a 296-page drain of the live feed
-  // (14,779 rows / 13.1 MB from Supabase per visit, measured 2026-12-17).
-  // Every unfiltered consumer comes through here — /properties,
-  // AvailableUnits, ListingNetMap, the home page map, the admin views — so the
-  // snapshot is reached by the pages that actually 503, not only by the API.
-  // Filtered queries (compound/mode/segment) still use the live pager, because
-  // the snapshot is the whole catalogue.
-  if (!options.fetcher) {
-    const filters = new URLSearchParams(params);
-    filters.delete('pageSize');
-    if ([...filters.keys()].length === 0) {
-      const snapshot = await loadInventorySnapshot(options.signal ?? undefined, Boolean(options.forceRefresh));
-      if (snapshot) {
-        options.onProgress?.(snapshot);
-        if (cacheable) inventoryResultCache.set(cacheKey, { result: snapshot, expiresAt: Date.now() + INVENTORY_CLIENT_TTL_MS });
-        return snapshot;
-      }
-    }
-  }
-
   const seen = new Map<string, InventoryUnit>();
   const visited = new Set<string>();
   const seenIds = new Set<string>();
@@ -114,6 +93,26 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
     }
   };
   const execute = async (): Promise<InventoryProgress> => {
+    // DAILY SNAPSHOT FIRST (2026-12-18). An unfiltered read is ONE request
+    // against a gzipped KV object instead of a 296-page drain of the live feed
+    // (14,779 rows / 13.1 MB from Supabase per visit, measured 2026-12-17).
+    // Every unfiltered consumer comes through here — /properties,
+    // AvailableUnits, ListingNetMap, the home page map, the admin views — so the
+    // snapshot is reached by the pages that actually 503, not only by the API.
+    // Filtered queries (compound/mode/segment) still use the live pager, because
+    // the snapshot is the whole catalogue.
+    if (!options.fetcher) {
+      const filters = new URLSearchParams(params);
+      filters.delete('pageSize');
+      if ([...filters.keys()].length === 0) {
+        const snapshot = await loadInventorySnapshot(options.signal ?? undefined, Boolean(options.forceRefresh));
+        if (snapshot) {
+          options.onProgress?.(snapshot);
+          if (cacheable) inventoryResultCache.set(cacheKey, { result: snapshot, expiresAt: Date.now() + INVENTORY_CLIENT_TTL_MS });
+          return snapshot;
+        }
+      }
+    }
     const result = await run();
     if (cacheable && result.complete) {
       inventoryResultCache.set(cacheKey, {
