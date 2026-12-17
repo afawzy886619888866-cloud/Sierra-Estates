@@ -12,7 +12,7 @@
  * control center degrades honestly instead of taking the dashboard down.
  */
 import { NextResponse } from "next/server";
-import { listRecords, countRecords } from "@sierra-estates/db";
+import { listRecords, listAllRecords, countRecords } from "@sierra-estates/db";
 import { requireRole } from "@/lib/auth";
 import type { DashboardKPIs, Inquiry, Lead, Listing } from "@/lib/types";
 import { verifyRequest, verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
@@ -71,7 +71,7 @@ export async function GET(req: Request) {
     // and the catch below retries the core KPIs without the new columns
     // (inventoryHealth then reports null — unavailable, never fake zeros).
     const [listingRows, inquiryRows, leadRows, uCount, cCount, inventoryHealthRows] = await Promise.all([
-      listRecords("listings", {
+      listAllRecords("listings", {
         select: "id,status,agent_name,valuation_status,price",
       }),
       listRecords("inquiries", {
@@ -88,7 +88,7 @@ export async function GET(req: Request) {
       countRecords("compounds"),
       // Phase 12 control center: freshness / publishability / verification
       // columns (013) — one lightweight projection of the whole table.
-      listRecords("listings", {
+      listAllRecords("listings", {
         select: "id,source_verified_at,publish_status,verified,dupe_check_hash",
       }),
     ]);
@@ -108,7 +108,7 @@ export async function GET(req: Request) {
     console.error("[dashboard] Supabase read failed (013 applied?):", err);
     try {
       const [listingRows, inquiryRows, leadRows, uCount, cCount] = await Promise.all([
-        listRecords("listings", { select: "id,status,agent_name,valuation_status,price" }),
+        listAllRecords("listings", { select: "id,status,agent_name,valuation_status,price" }),
         listRecords("inquiries", {
           select: "id,name,mode,status,created_at",
           orderBy: { column: "created_at", ascending: false },

@@ -176,6 +176,58 @@ export async function listRecords<T = RecordData>(
     return toRecord<T[]>(data ?? []);
 }
 
+/** The default page size for a paged read.
+ *
+ * PostgREST answers at most `db-max-rows` rows per request (1000 on Supabase),
+ * whatever `limit` or `Range` the caller asks for. A single `listRecords` call
+ * therefore never sees past the first page, which is why counting rows from one
+ * is wrong on any table bigger than that ceiling.
+ */
+export const POSTGREST_PAGE_SIZE = 1000;
+
+export interface ListAllOptions extends ListOptions {
+    /** Rows per request. Never above POSTGREST_PAGE_SIZE - asking for more is
+     *  silently truncated by the server, not honoured. */
+    pageSize?: number;
+    /** Safety stop so a runaway table cannot page forever. Exceeding it throws
+     *  instead of returning a partial table dressed up as the whole thing. */
+    maxRows?: number;
+}
+
+/**
+ * Every row matching `options`, across as many requests as it takes.
+ *
+ * Use this - not `listRecords` - whenever the caller counts, sums or buckets the
+ * result: a total computed from one page is the page's size, not the table's.
+ * `countRecords` remains the right call when only the number is needed.
+ *
+ * The loop stops on an EMPTY page rather than a short one, so it stays correct
+ * even when the server's ceiling is lower than the requested page size.
+ */
+export async function listAllRecords<T = RecordData>(
+    table: string,
+    options: ListAllOptions = {}
+): Promise<T[]> {
+    const { pageSize: requested = POSTGREST_PAGE_SIZE, maxRows = 100_000, ...list } = options;
+    const pageSize = Math.min(Math.max(requested, 1), POSTGREST_PAGE_SIZE);
+    const out: T[] = [];
+    let offset = 0;
+    for (;;) {
+        if (offset >= maxRows) {
+            throw new Error(
+                `[supabase:list-all ${table}] still returning rows past ${maxRows} - refusing to hand back a partial table as a total`
+            );
+        }
+        const page = await listRecords<T>(table, { ...list, limit: pageSize, offset });
+        if (page.length === 0) return out;
+        out.push(...page);
+        // Advance by what came back, not by what was asked for: when the server
+        // ceiling is below the page size, a fixed stride would skip the rows in
+        // between and report the remainder as the whole table.
+        offset += page.length;
+    }
+}
+
 export async function getRecord<T = RecordData>(
     table: string,
     id: string,

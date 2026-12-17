@@ -17,7 +17,7 @@
  * webhook ledger stats (public.webhook_logs — migration 037).
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { listRecords, countRecords } from '@sierra-estates/db';
+import { listRecords, listAllRecords, countRecords } from '@sierra-estates/db';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { logger } from '@/lib/logger';
 import { DEAL_STAGES, CLOSED_STAGES } from '@/lib/server/deal-stages';
@@ -50,15 +50,15 @@ export async function GET(req: NextRequest) {
     // taking the whole dashboard down (the Phase 12 degradation contract).
     const [dealsRows, , listingsRows, botsRows, activityRows, webhookRows] =
       await Promise.all([
-        listRecords('deals', {
+        listAllRecords('deals', {
           select: 'id,stage,dealValue,commissionAmount,updatedAt',
-          limit: 5000,
           orderBy: { column: 'updatedAt', ascending: false },
         }).catch(() => [] as Record<string, unknown>[]),
         Promise.resolve([] as Record<string, unknown>[]),
-        listRecords('listings', {
+        // Every listing row: the tiles below count and bucket these rows, so a
+        // single capped page would report the page as if it were the inventory.
+        listAllRecords('listings', {
           select: 'id,status,publishStatus,stale,freshnessScore,verified',
-          limit: 20000,
         }).catch(() => [] as Record<string, unknown>[]),
         listRecords('system_status', {
           select: 'id,status,lastPulse,enabled,stats',
@@ -69,9 +69,8 @@ export async function GET(req: NextRequest) {
           limit: 10,
           orderBy: { column: 'createdAt', ascending: false },
         }).catch(() => [] as Record<string, unknown>[]),
-        listRecords('webhook_logs', {
+        listAllRecords('webhook_logs', {
           select: 'id,source,status,createdAt',
-          limit: 5000,
           orderBy: { column: 'createdAt', ascending: false },
         }).catch(() => [] as Record<string, unknown>[]),
       ]);
