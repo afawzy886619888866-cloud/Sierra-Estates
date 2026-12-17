@@ -9,6 +9,7 @@
  * HTML, so the tile no longer depends on the map's payload at all.
  */
 import { countRecords } from '@sierra-estates/db';
+import { readSnapshotMeta } from '@/lib/server/inventory-snapshot';
 
 /** A count worth showing, or null. Zero and garbage are not numbers to claim. */
 export function resolveListingCount(count: number | null | undefined): number | null {
@@ -22,6 +23,17 @@ export function resolveListingCount(count: number | null | undefined): number | 
  * falls back to its loading state rather than taking the page down.
  */
 export async function countPublicListings(): Promise<number | null> {
+  // SNAPSHOT FIRST (2026-12-18): the daily snapshot already knows how many
+  // units it carries, so the home page's tile can answer without a database
+  // call at all. That removes the last per-render query from the busiest
+  // server render, and it keeps the tile correct when Supabase answers 402.
+  try {
+    const meta = await readSnapshotMeta();
+    const fromSnapshot = resolveListingCount(meta?.count);
+    if (fromSnapshot !== null) return fromSnapshot;
+  } catch {
+    /* fall through to the live count */
+  }
   try {
     const count = await countRecords('listings', [
       { column: 'publish_status', op: 'eq', value: 'PUBLISHABLE' },
