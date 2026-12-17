@@ -3,7 +3,9 @@ export interface InventoryProgress {
   units: InventoryUnit[];
   count: number;
   complete: boolean;
-  source: 'supabase';
+  /** 'snapshot' when the daily KV snapshot answered, 'supabase' when the
+   *  paged live feed did — never silently relabelled. */
+  source: 'supabase' | 'snapshot';
   generatedAt: string;
   snapshotConsistent: false;
   error?: string;
@@ -19,6 +21,10 @@ const inventoryLoadCache = new Map<string, Promise<InventoryProgress>>();
 export function clearInventoryPageCache(): void {
   inventoryResultCache.clear();
   inventoryLoadCache.clear();
+  // The snapshot is a second cache in front of the pager: a bust that leaves it
+  // in place would re-serve exactly the rows the caller is trying to refresh.
+  snapshotCache = null;
+  snapshotInFlight = null;
 }
 
 export async function loadInventoryPages(query = '', options: { onProgress?: (progress: InventoryProgress) => void; signal?: AbortSignal; fetcher?: typeof fetch; forceRefresh?: boolean } = {}): Promise<InventoryProgress> {
@@ -37,6 +43,27 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
     const inFlight = inventoryLoadCache.get(cacheKey);
     if (inFlight) return inFlight;
   }
+  // DAILY SNAPSHOT FIRST (2026-12-18). An unfiltered read is ONE request
+  // against a gzipped KV object instead of a 296-page drain of the live feed
+  // (14,779 rows / 13.1 MB from Supabase per visit, measured 2026-12-17).
+  // Every unfiltered consumer comes through here — /properties,
+  // AvailableUnits, ListingNetMap, the home page map, the admin views — so the
+  // snapshot is reached by the pages that actually 503, not only by the API.
+  // Filtered queries (compound/mode/segment) still use the live pager, because
+  // the snapshot is the whole catalogue.
+  if (!options.fetcher) {
+    const filters = new URLSearchParams(params);
+    filters.delete('pageSize');
+    if ([...filters.keys()].length === 0) {
+      const snapshot = await loadInventorySnapshot(options.signal ?? undefined, Boolean(options.forceRefresh));
+      if (snapshot) {
+        options.onProgress?.(snapshot);
+        if (cacheable) inventoryResultCache.set(cacheKey, { result: snapshot, expiresAt: Date.now() + INVENTORY_CLIENT_TTL_MS });
+        return snapshot;
+      }
+    }
+  }
+
   const seen = new Map<string, InventoryUnit>();
   const visited = new Set<string>();
   const seenIds = new Set<string>();
@@ -110,6 +137,56 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
   }
   return execute();
 }
+/**
+ * DAILY SNAPSHOT (2026-12-17, free-tier egress fix).
+ *
+ * The unfiltered feed is served as one KV-backed object instead of a 296-page
+ * drain. Measured 2026-12-17: one drained traversal read 14,779 rows /
+ * 13,107,661 bytes from Supabase, which is the whole 5 GB free allowance at
+ * ~34 visits a day; the snapshot costs one request and no database read.
+ *
+ * Filtered callers (compound/mode/segment) still use the paged live feed:
+ * the snapshot is the whole catalogue, so honouring a filter means either
+ * filtering 14,779 rows client-side or reading a page server-side, and the
+ * live pager already does the latter correctly. Falls through silently when
+ * no snapshot exists yet (503) or the fetch fails.
+ */
+const SNAPSHOT_URL = '/api/inventory/snapshot';
+const SNAPSHOT_CLIENT_TTL_MS = 60 * 1000;
+let snapshotCache: { result: InventoryProgress; expiresAt: number } | null = null;
+let snapshotInFlight: Promise<InventoryProgress | null> | null = null;
+
+async function loadInventorySnapshot(signal?: AbortSignal, forceRefresh = false): Promise<InventoryProgress | null> {
+  if (!forceRefresh && snapshotCache && snapshotCache.expiresAt > Date.now()) return snapshotCache.result;
+  if (!forceRefresh && snapshotInFlight) return snapshotInFlight;
+  const run = (async (): Promise<InventoryProgress | null> => {
+  try {
+    const response = await fetch(SNAPSHOT_URL, { signal });
+    if (!response.ok) return null;
+    const payload = await response.json() as { units?: InventoryUnit[]; generatedAt?: string; count?: number };
+    if (!Array.isArray(payload.units) || payload.units.length === 0) return null;
+    const result: InventoryProgress = {
+      units: payload.units,
+      count: payload.units.length,
+      complete: true,
+      source: 'snapshot',
+      generatedAt: payload.generatedAt ?? '',
+      snapshotConsistent: false,
+    };
+    snapshotCache = { result, expiresAt: Date.now() + SNAPSHOT_CLIENT_TTL_MS };
+    return result;
+  } catch {
+    // No snapshot, offline, or aborted: the live pager is the fallback.
+    return null;
+  }
+  })();
+  if (!forceRefresh) {
+    snapshotInFlight = run;
+    void run.finally(() => { if (snapshotInFlight === run) snapshotInFlight = null; });
+  }
+  return run;
+}
+
 /** Compatibility response for legacy widgets. Counts explicitly describe a
  * completed traversal; the caller's limit applies only after draining. */
 export async function fetchInventoryResponse(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
@@ -118,6 +195,8 @@ export async function fetchInventoryResponse(input: RequestInfo | URL, init?: Re
   // Client-only flag (never sent to the server): also return slim comparables from the FULL drained set.
   const wantComps = url.searchParams.get('comps') === '1';
   url.searchParams.delete('comps');
+  // loadInventoryPages answers unfiltered reads from the snapshot and filtered
+  // ones from the live pager, so every consumer gets the same behaviour.
   const data = await loadInventoryPages(url.search, { signal: init?.signal ?? undefined });
   const units = Number.isInteger(limit) && limit > 0 ? data.units.slice(0, limit) : data.units;
   const compoundCounts: Record<string, number> = {};

@@ -30,5 +30,25 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  // Workers Cache (2026-12-18): a per-Worker cache consulted BEFORE the Worker
+  // runs, tiered by default and collapsing concurrent misses. This is the
+  // mechanism that lets the storefront answer without executing the Worker at
+  // all, which is what a cold isolate needs (the kills are `exceededCpu`
+  // during cold start, before the request is handled). Zone Cache Rules and
+  // Page Rules do not apply to a Worker's own responses; this does.
+  // https://developers.cloudflare.com/workers/cache/
+  "cache": {
+    "enabled": true
+  },
+  // Daily inventory snapshot (lib/server/inventory-snapshot.ts, written by
+  // .github/workflows/inventory-snapshot.yml). Serving the map from this
+  // object removes the per-visit full-table read: one drained traversal
+  // measured 14,779 rows / 13.1 MB of Supabase egress on 2026-12-17, and that
+  // is the whole 5 GB free allowance at ~34 visits a day.
+  // Create it once with `wrangler kv namespace create INVENTORY_SNAPSHOT` and
+  // paste the id it prints below — the placeholder will fail a deploy.
+  "kv_namespaces": [
+    { "binding": "INVENTORY_SNAPSHOT", "id": "701b41990e8d41d1a1d26bec94f8618f" }
+  ]
 }
