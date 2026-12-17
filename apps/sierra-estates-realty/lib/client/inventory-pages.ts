@@ -163,8 +163,10 @@ async function loadInventorySnapshot(signal?: AbortSignal, forceRefresh = false)
   try {
     const response = await fetch(SNAPSHOT_URL, { signal });
     if (!response.ok) return null;
-    const payload = await response.json() as { units?: InventoryUnit[]; generatedAt?: string; count?: number };
-    if (!Array.isArray(payload.units) || payload.units.length === 0) return null;
+    const payload = await response.json() as { units?: InventoryUnit[]; generatedAt?: string; count?: number; complete?: boolean; source?: string };
+    if (payload.source !== 'snapshot' || payload.complete !== true || !Array.isArray(payload.units) || payload.units.length === 0 ||
+        payload.count !== payload.units.length || !payload.generatedAt || !Number.isFinite(Date.parse(payload.generatedAt)) ||
+        payload.units.some((unit) => !unit || typeof unit.id !== 'string' || !unit.id)) return null;
     const result: InventoryProgress = {
       units: payload.units,
       count: payload.units.length,

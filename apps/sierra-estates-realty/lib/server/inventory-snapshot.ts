@@ -88,6 +88,7 @@ async function getKv(): Promise<KvBinding | null> {
 }
 
 function snapshotHeaders(meta: Pick<SnapshotMeta, 'generatedAt' | 'count'>, extra: Record<string, string> = {}): Headers {
+  const ageHours = Math.max(0, (Date.now() - Date.parse(meta.generatedAt)) / 3_600_000);
   return new Headers({
     'Content-Type': 'application/json',
     // The bytes are gzipped at rest, so no compression work per request.
@@ -99,6 +100,8 @@ function snapshotHeaders(meta: Pick<SnapshotMeta, 'generatedAt' | 'count'>, extr
     'Cache-Control': 'public, max-age=300, s-maxage=21600, stale-while-revalidate=86400',
     'X-Inventory-Snapshot-Generated': meta.generatedAt,
     'X-Inventory-Snapshot-Count': String(meta.count),
+    'X-Inventory-Snapshot-Age-Hours': Number.isFinite(ageHours) ? String(Math.floor(ageHours)) : 'unknown',
+    ...(ageHours >= 48 ? { 'X-Inventory-Snapshot-Stale': 'true' } : {}),
     ...extra,
   });
 }
@@ -112,6 +115,7 @@ export async function readSnapshotMeta(): Promise<SnapshotMeta | null> {
     const { value, metadata } = await kv.getWithMetadata(SNAPSHOT_KV_KEY, 'stream');
     if (!value) return null;
     // The stream is never consumed here: metadata is the whole answer.
+    void value.cancel().catch(() => undefined);
     return metadata && typeof metadata.generatedAt === 'string' && typeof metadata.count === 'number'
       ? metadata
       : null;
@@ -121,7 +125,16 @@ export async function readSnapshotMeta(): Promise<SnapshotMeta | null> {
 }
 
 function acceptsGzip(request: Request): boolean {
-  return (request.headers.get('accept-encoding') || '').toLowerCase().includes('gzip');
+  const cf = (request as Request & { cf?: { clientAcceptEncoding?: string | null } }).cf;
+  const encodings = (cf?.clientAcceptEncoding ?? request.headers.get('accept-encoding') ?? '').toLowerCase();
+  const quality = new Map<string, number>();
+  for (const entry of encodings.split(',')) {
+    const [coding, ...parameters] = entry.split(';').map((s) => s.trim());
+    const q = parameters.find((s) => /^q\s*=/.test(s));
+    const weight = q === undefined ? 1 : Number(q.split('=')[1]?.trim());
+    if (coding) quality.set(coding, Number.isFinite(weight) && weight >= 0 && weight <= 1 ? weight : 0);
+  }
+  return (quality.get('gzip') ?? quality.get('*') ?? 0) > 0;
 }
 
 /**

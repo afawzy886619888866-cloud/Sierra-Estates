@@ -27,10 +27,8 @@ name: Inventory Snapshot (database → Workers KV)
 # --metadata` is the documented binary-safe write with metadata attached to the
 # same key, so the generator never has to hand-roll a Cloudflare API call.
 #
-# FIRST RUN: a new workflow file cannot be dispatched until it exists on the
-# branch you dispatch from. Before this is merged, run it with
-#   gh workflow run inventory-snapshot.yml --ref <branch>
-# The cron below only starts once this is on the default branch.
+# The scheduled/manual workflow is registered on the default branch. Seed
+# the namespace separately and verify it before the first serving cutover.
 #
 # Needs: secrets CLOUDFLARE_API_TOKEN (Workers KV edit), NEXT_PUBLIC_SUPABASE_URL
 # and NEXT_PUBLIC_SUPABASE_ANON_KEY (already present for the deploy); vars
