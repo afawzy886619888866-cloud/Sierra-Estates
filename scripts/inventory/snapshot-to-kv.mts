@@ -117,8 +117,10 @@ async function pickCredentials(): Promise<Credentials> {
   const failures: string[] = [];
   for (const creds of list) {
     try {
-      const res = await fetch(`${creds.url}/rest/v1/`, { headers: headersFor(creds) });
-      if (res.status === 200) {
+      const res = await fetch(`${creds.url}/rest/v1/listings?select=id&${PREDICATE}&limit=1`, {
+        headers: headersFor(creds, { Prefer: 'count=exact', 'Range-Unit': 'items', Range: '0-0' }),
+      });
+      if (res.ok && /\/\d+$/.test(res.headers.get('content-range') ?? '')) {
         log(`using ${creds.name} credentials (host=${new URL(creds.url).host}, key_len=${creds.key.length})`);
         return creds;
       }
