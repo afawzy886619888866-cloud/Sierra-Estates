@@ -9,7 +9,7 @@ name: Inventory Snapshot (database → Workers KV)
 # produces Cloudflare error 1102 (exceededCpu at cold start).
 #
 # This job performs the read ONCE a day, off the request path and off the
-# Worker's CPU budget, and stores the result gzipped in Workers KV with its
+# Worker's CPU budget, and stores the result as JSON in Workers KV with its
 # metadata attached to the same key, where serving it costs no Worker
 # execution at all once Workers Cache holds it.
 #
@@ -86,8 +86,9 @@ jobs:
           set -euo pipefail
           test -s /tmp/inventory-snapshot.json.gz
           test -s /tmp/inventory-snapshot.json.gz.meta.json
-          npx --yes wrangler@4 kv key put "inventory/snapshot.json.gz" \
-            --path /tmp/inventory-snapshot.json.gz \
+          gzip -dc /tmp/inventory-snapshot.json.gz > /tmp/inventory-snapshot.json
+          npx --yes wrangler@4 kv key put "inventory/snapshot.json" \
+            --path /tmp/inventory-snapshot.json \
             --metadata "$(cat /tmp/inventory-snapshot.json.gz.meta.json)" \
             --namespace-id "$INVENTORY_KV_NAMESPACE_ID" \
             --remote

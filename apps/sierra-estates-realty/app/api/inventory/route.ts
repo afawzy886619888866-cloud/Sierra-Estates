@@ -502,7 +502,7 @@ export async function GET(request: Request) {
     filterSheetOnly || filterWithPhotoOnly || filterLimit,
   );
   if (!hasFilter) {
-    const snapshot = await serveSnapshot(request, { 'X-Inventory-Served-By': 'snapshot' });
+    const snapshot = await serveSnapshot({ 'X-Inventory-Served-By': 'snapshot' });
     if (snapshot) return snapshot;
   }
 

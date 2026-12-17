@@ -12,7 +12,7 @@ import 'server-only';
  * Mapping those rows inside the Worker is also what produces Cloudflare error
  * 1102, and the kills are `exceededCpu` during cold start.
  *
- * WHAT THIS DOES: one gzipped object in Workers KV, written once a day by
+ * WHAT THIS DOES: one JSON object in Workers KV, written once a day by
  * `.github/workflows/inventory-snapshot.yml` from PostgREST directly.
  *
  * HOW IT IS SERVED: through Workers Cache, not the Cache API. Workers Cache is
@@ -28,9 +28,9 @@ import 'server-only';
  *     with KV type 'stream', then handed to the Response as the body. Nothing
  *     parses 13 MB per request and nothing re-compresses it.
  *
- *  2. PRECOMPRESSED BYTES ARE DECLARED AS SUCH. `encodeBody: 'manual'` is set,
- *     because the runtime is otherwise entitled to encode a body that is
- *     already gzipped — double compression, not merely a missed cache.
+ *  2. STORE PLAIN JSON. The OpenNext preview stripped Content-Encoding from
+ *     a precompressed response. Stream the stored JSON and let Cloudflare
+ *     manage compression according to the client request.
  *
  *  3. BODY AND METADATA ARE ONE VALUE. They are written as one KV entry with
  *     the metadata attached to the same key and read with `getWithMetadata`,
@@ -45,8 +45,8 @@ import 'server-only';
  * Clients compute age from generatedAt.
  */
 
-/** One key: gzipped body with the generation metadata attached. */
-export const SNAPSHOT_KV_KEY = 'inventory/snapshot.json.gz';
+/** One key: raw JSON body with the generation metadata attached. */
+export const SNAPSHOT_KV_KEY = 'inventory/snapshot.json';
 
 interface KvBinding {
   getWithMetadata(
@@ -66,7 +66,7 @@ export interface SnapshotMeta {
   rowsExpected: number;
   /** Uncompressed payload size in bytes. */
   bytes: number;
-  /** Stored (gzipped) size in bytes. */
+  /** Size in bytes of the generation artifact before the JSON upload. */
   gzipBytes: number;
   /** sha256 of the uncompressed payload. */
   sha256: string;
@@ -91,9 +91,6 @@ function snapshotHeaders(meta: Pick<SnapshotMeta, 'generatedAt' | 'count'>, extr
   const ageHours = Math.max(0, (Date.now() - Date.parse(meta.generatedAt)) / 3_600_000);
   return new Headers({
     'Content-Type': 'application/json',
-    // The bytes are gzipped at rest, so no compression work per request.
-    'Content-Encoding': 'gzip',
-    Vary: 'Accept-Encoding',
     // Workers Cache holds this at the edge (tiered, collapsing misses) and
     // serves it without running the Worker. Six hours: the object changes once
     // a day, and every extra hour is one less cold-isolate execution.
@@ -124,25 +121,12 @@ export async function readSnapshotMeta(): Promise<SnapshotMeta | null> {
   }
 }
 
-function acceptsGzip(request: Request): boolean {
-  const cf = (request as Request & { cf?: { clientAcceptEncoding?: string | null } }).cf;
-  const encodings = (cf?.clientAcceptEncoding ?? request.headers.get('accept-encoding') ?? '').toLowerCase();
-  const quality = new Map<string, number>();
-  for (const entry of encodings.split(',')) {
-    const [coding, ...parameters] = entry.split(';').map((s) => s.trim());
-    const q = parameters.find((s) => /^q\s*=/.test(s));
-    const weight = q === undefined ? 1 : Number(q.split('=')[1]?.trim());
-    if (coding) quality.set(coding, Number.isFinite(weight) && weight >= 0 && weight <= 1 ? weight : 0);
-  }
-  return (quality.get('gzip') ?? quality.get('*') ?? 0) > 0;
-}
-
 /**
  * Serve the snapshot: one streamed KV read, no parsing.
  * Returns null when no snapshot exists — the caller must fall back, never
  * fabricate an empty catalogue.
  */
-export async function serveSnapshot(request: Request, extra: Record<string, string> = {}): Promise<Response | null> {
+export async function serveSnapshot(extra: Record<string, string> = {}): Promise<Response | null> {
   const kv = await getKv();
   if (!kv) return null;
 
@@ -157,20 +141,7 @@ export async function serveSnapshot(request: Request, extra: Record<string, stri
   }
   if (!stream || !meta || typeof meta.generatedAt !== 'string') return null;
 
-  const headers = snapshotHeaders(meta, extra);
-  let body: BodyInit = stream;
-
-  if (!acceptsGzip(request)) {
-    // Rare: a client that does not accept gzip. Decompress rather than hand it
-    // bytes it cannot read. This path is never cached (see Vary above).
-    const Decompression = (globalThis as unknown as {
-      DecompressionStream?: new (format: string) => TransformStream<Uint8Array, Uint8Array>;
-    }).DecompressionStream;
-    if (!Decompression) return null;
-    headers.delete('Content-Encoding');
-    headers.set('Cache-Control', 'no-store');
-    body = stream.pipeThrough(new Decompression('gzip'));
-  }
-
-  return new Response(body, { headers, encodeBody: 'manual' } as unknown as ResponseInit);
+  // OpenNext removed Content-Encoding on the preview. Keep the stored and
+  // application response bytes JSON; Cloudflare handles wire compression.
+  return new Response(stream, { headers: snapshotHeaders(meta, extra) });
 }
