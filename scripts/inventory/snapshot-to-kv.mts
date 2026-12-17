@@ -81,7 +81,8 @@ function validUrl(v: string | undefined): boolean {
 function validKey(v: string | undefined): boolean {
   if (!v) return false;
   if (v.length < 40) return false;
-  return !/YOUR|your|PLACEHOLDER|placeholder/.test(v);
+  if (v.startsWith('sb_publishable_')) return true;
+  try { return JSON.parse(Buffer.from(v.split('.')[1], 'base64url').toString('utf8')).role === 'anon'; } catch { return false; }
 }
 
 function candidates(): Credentials[] {
@@ -116,8 +117,10 @@ async function pickCredentials(): Promise<Credentials> {
   const failures: string[] = [];
   for (const creds of list) {
     try {
-      const res = await fetch(`${creds.url}/rest/v1/`, { headers: headersFor(creds) });
-      if (res.status === 200) {
+      const res = await fetch(`${creds.url}/rest/v1/listings?select=id&${PREDICATE}&limit=1`, {
+        headers: headersFor(creds, { Prefer: 'count=exact', 'Range-Unit': 'items', Range: '0-0' }),
+      });
+      if (res.ok && /\/\d+$/.test(res.headers.get('content-range') ?? '')) {
         log(`using ${creds.name} credentials (host=${new URL(creds.url).host}, key_len=${creds.key.length})`);
         return creds;
       }
@@ -216,7 +219,7 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
   });
 
   // Keep the pager's display order for homepage and other limited consumers.
-  deduped.sort((a, b) => Number(Boolean(b.hasPhoto)) - Number(Boolean(a.hasPhoto)) || (b.price || 0) - (a.price || 0));
+  units.sort((a, b) => Number(Boolean(b.hasPhoto)) - Number(Boolean(a.hasPhoto)) || (b.price || 0) - (a.price || 0));
   const segments: Record<string, number> = { total: units.length, owners_rent: 0, owners_buy: 0, broker_rent: 0, broker_buy: 0, unknown: 0 };
   const compoundCounts: Record<string, number> = {};
   const compoundSheetCounts: Record<string, number> = {};
