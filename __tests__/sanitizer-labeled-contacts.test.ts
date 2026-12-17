@@ -39,13 +39,13 @@ process.stdout.write(JSON.stringify(input.map((s) => scrubText(s))));
 describe('Sanitizer v3 — labeled-context malformed contacts', () => {
   it('scrubs an 11-digit mistyped contact under an explicit label', () => {
     const [out] = scrubViaSanitizer(['contact: 11155953366 | name: دكتور علي']);
-    expect(out).toContain('+201092048333');
+    expect(out).toContain('+201133892192');
     expect(out).not.toContain('11155953366');
   });
 
   it('scrubs a 9-digit truncated owner number under رقم المالك (with LRM mark)', () => {
     const [out] = scrubViaSanitizer(['رقم المالك: \u200e+20 10 2924495 | Exclusive luxury Townhouse']);
-    expect(out).toContain('+201092048333');
+    expect(out).toContain('+201133892192');
     expect(out).not.toContain('2924495');
   });
 
@@ -53,13 +53,13 @@ describe('Sanitizer v3 — labeled-context malformed contacts', () => {
     const [a, b] = scrubViaSanitizer(['phone: +20 100 882 1490 (Owner Direct)', 'tel: 011-0088-8834']);
     expect(a).not.toContain('882 1490');
     expect(b).not.toContain('0088-8834');
-    expect(a).toContain('+201092048333');
-    expect(b).toContain('+201092048333');
+    expect(a).toContain('+201133892192');
+    expect(b).toContain('+201133892192');
   });
 
   it('is idempotent on the concierge number', () => {
-    const [out] = scrubViaSanitizer(['contact: +201092048333']);
-    expect(out).toBe('contact: +201092048333');
+    const [out] = scrubViaSanitizer(['contact: +201133892192']);
+    expect(out).toBe('contact: +201133892192');
   });
 
   it('does NOT touch unlabeled digit runs (ids, timestamps, jids, prices)', () => {

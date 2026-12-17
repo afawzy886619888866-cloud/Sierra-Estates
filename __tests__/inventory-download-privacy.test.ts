@@ -38,7 +38,7 @@ import * as route from '../apps/sierra-estates-realty/app/api/inventory/download
 
 const authGuard = { verifyPortalRequest: vi.mocked(verifyPortalRequest) };
 
-const CONCIERGE_PHONE = '+201092048333';
+const CONCIERGE_PHONE = '+201133892192';
 const OWNER_PHONE_CELL_RE = /^01[0125][0-9]{8}$/;
 const ANY_MOBILE_RE = /(?:\+?20)?1[0125][0-9]{8}/g;
 
@@ -72,7 +72,7 @@ describe('GET /api/inventory/download — owner-privacy gate', () => {
       if (
         u['Owner Phone'] !== CONCIERGE_PHONE ||
         u['Owner Contact Name'] !== 'Sierra Estates Advisory' ||
-        u['WhatsApp Direct'] !== 'https://wa.me/201092048333'
+        u['WhatsApp Direct'] !== 'https://wa.me/201133892192'
       ) {
         offending.push(u);
       }
@@ -92,7 +92,7 @@ describe('GET /api/inventory/download — owner-privacy gate', () => {
       const desc = String(u.Description || '');
       const found = desc.match(ANY_MOBILE_RE) || [];
       for (const p of found) {
-        if (p !== '+201092048333' && p !== '201092048333' && p !== '01092048333') allPhones.push(p);
+        if (p !== '+201133892192' && p !== '201133892192' && p !== '01133892192') allPhones.push(p);
       }
     }
     expect(allPhones).toEqual([]);
