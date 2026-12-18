@@ -16,6 +16,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { WHATSAPP_GROUP_REGISTRY } from '../../../../packages/agents/tools/whatsappGroupRegistry';
+import { pollWhileVisible } from './command-center/useVisiblePoll';
 
 interface ParsedUnit {
   id: string;
@@ -118,10 +119,11 @@ export default function WhatsAppChatScanner({
     }
   }, []);
 
+  // EGRESS (2026-12-18): 20s poll, hidden tabs included. Same rule as the
+  // console's pollers (PR #412): nothing while hidden, 60s floor.
   useEffect(() => {
     fetchHarvesterStats();
-    const timer = setInterval(fetchHarvesterStats, 20000);
-    return () => clearInterval(timer);
+    return pollWhileVisible(fetchHarvesterStats, 20_000, 60_000);
   }, [fetchHarvesterStats]);
 
   // Pre-filtered owner groups from canonical registry

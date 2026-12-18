@@ -14,6 +14,7 @@ import {
   Zap,
   ShieldCheck,
 } from 'lucide-react';
+import { pollWhileVisible } from './command-center/useVisiblePoll';
 
 interface ScheduledJobItem {
   id: string;
@@ -88,11 +89,12 @@ export default function WhatsAppScheduledSender({ lang = 'en' }: { lang?: string
     } catch (_) {}
   };
 
+  // EGRESS (2026-12-18): 15s poll, hidden tabs included. Same rule as the
+  // console's pollers (PR #412): nothing while hidden, 60s floor.
   useEffect(() => {
     fetchQueue();
     fetchGatewayLines();
-    const interval = setInterval(fetchQueue, 15000);
-    return () => clearInterval(interval);
+    return pollWhileVisible(fetchQueue, 15_000, 60_000);
   }, []);
 
   const parsedRecipients = useMemo(() => {
