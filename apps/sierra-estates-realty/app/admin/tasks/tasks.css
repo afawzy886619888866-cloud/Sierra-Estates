@@ -339,3 +339,44 @@ html[data-clay='on'][data-theme='dark'] .tk-check {
 html[data-clay='on'][data-theme='dark'] .tk-proposal {
   background: var(--iq-panel);
 }
+
+/* ── Reminder preview ────────────────────────────────────────────────────────
+   A colleague's message, shown before anyone sends it. Sits above the page but
+   inside the same palette: the panel is the console's own surface, the message
+   is a monospace block so the exact text (and its line breaks) is what you see. */
+.tk-preview {
+  position: fixed;
+  inset-block-end: 18px;
+  inset-inline-start: 18px;
+  width: min(520px, calc(100vw - 36px));
+  max-height: 70vh;
+  overflow: auto;
+  z-index: 60;
+  background: var(--iq-panel, #0f1b2d);
+  border: 1px solid var(--iq-line, #1f3350);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+  color: var(--iq-text, #e8eef8);
+}
+
+.tk-preview-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--iq-line, #1f3350);
+}
+
+.tk-preview-bd { padding: 12px 14px 14px; }
+
+.tk-preview-msg {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--iq-soft, rgba(255, 255, 255, 0.04));
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
