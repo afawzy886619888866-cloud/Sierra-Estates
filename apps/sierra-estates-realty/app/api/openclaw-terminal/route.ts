@@ -280,7 +280,7 @@ export function resolveProviderCandidates(): LlmCandidate[] {
  * then the legacy env chain above as fallback. Best-effort: a DB/cache
  * failure degrades to the env chain only.
  */
-export async function resolveAllCandidates(): Promise<Array<{ provider: string; apiKey: string; model: string; baseUrl: string }>> {
+export async function resolveAllCandidates(): Promise<LlmCandidate[]> {
   const legacy = resolveProviderCandidates();
   try {
     const { resolveCandidates } = await import("@/lib/llm/agent-router");
@@ -289,6 +289,8 @@ export async function resolveAllCandidates(): Promise<Array<{ provider: string; 
       apiKey: apiKey || "",
       model: process.env.OPENCLAW_MODEL || provider.default_model || (provider.models?.[0]?.id ?? "gemini-2.5-flash"),
       baseUrl,
+      keyId: apiKey ? keyFingerprint(apiKey) : undefined,
+      keyLabel: `router:${provider.slug}`,
     }));
     return [...routerCandidates, ...legacy];
   } catch (err) {
