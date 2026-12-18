@@ -119,3 +119,31 @@
   [data-theme="dark"] .se-site .mobile-footer-action{background:#172b3b;border-color:#304352;color:#e3edf3}
 }
 @media(prefers-reduced-motion:reduce){.se-site .mobile-footer-action{transition:none!important}}
+
+/* ─── Header fit between 1100px and 1440px ────────────────────────────────
+   The nav carries the brand, seven menu links and five controls (Add Listing,
+   Add Request, theme, language, WhatsApp). Above 1440 that fits; at laptop
+   widths it did not, and the WhatsApp pill was clipped by the viewport edge
+   (seen at 1286px). The controls drop out in priority order as the width
+   falls, and every one of them is still in the drawer and the footer, so
+   nothing becomes unreachable. The 760px block above already collapses the
+   rest. Prefix and !important are deliberate: base44-theme.css sets these
+   pills with !important, and this rule has to outrank it. */
+@media (max-width: 1440px) {
+  .se-site nav.nav .wrap { gap: 16px !important; }
+  .se-site nav.nav .menu { gap: 2px !important; }
+  .se-site nav.nav .menu a { padding-inline: 6px !important; letter-spacing: .14em !important; }
+}
+@media (max-width: 1320px) {
+  /* The language pill is the widest control (icon + word + badge) and it is
+     already in the drawer, which is where the component's own comment says it
+     belongs below 1100. It leaves first. */
+  .se-site nav.nav .nav-lang-pill { display: none !important; }
+}
+@media (max-width: 1250px) {
+  .se-site nav.nav .nav-wa-pill { display: none !important; }
+}
+@media (max-width: 1120px) {
+  .se-site nav.nav .nav-theme-pill .pill-text { display: none !important; }
+  .se-site nav.nav .nav-control-pill { padding: 10px 12px !important; }
+}
