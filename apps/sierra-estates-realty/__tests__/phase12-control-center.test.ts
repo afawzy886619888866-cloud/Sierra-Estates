@@ -19,6 +19,9 @@ const mockRequireRole = jest.fn();
 
 jest.mock('@sierra-estates/db', () => ({
     listRecords: (...a: unknown[]) => mockListRecords(...a),
+    // The dashboard route pages whole tables now (listAllRecords); against this
+    // stub it resolves to the same rows, so the assertions below are unchanged.
+    listAllRecords: (...a: unknown[]) => mockListRecords(...a),
     countRecords: (...a: unknown[]) => mockCountRecords(...a),
 }));
 
