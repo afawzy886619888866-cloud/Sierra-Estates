@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import AdminThemeSync from '@/components/admin/AdminThemeSync';
 import { MAP_GROUPS, SYSTEM_MAP, connections, type MapEntry, type MapWrite } from '@/lib/admin/system-map';
 import './system-map.css';
 
@@ -98,9 +97,6 @@ export default function SystemMapPage() {
 
   return (
     <main className="smap" dir="rtl">
-      {/* Mirrors the admin's stored theme and language onto <html>, so the map
-          follows the same dark/light switch as the rest of the console. */}
-      <AdminThemeSync />
       <header className="smap-hero">
         <p className="smap-kicker">Sierra Estates · الأدمن</p>
         <h1>خريطة النظام</h1>
