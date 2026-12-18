@@ -1,0 +1,477 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   CLAY — the one admin identity.
+
+   Owner direction 2026-12-18: light and dark are two degrees of the SAME clay,
+   not two designs. The light palette is the mock he approved, sampled value for
+   value. The dark palette is that same palette stepped down: the same amber,
+   the same mint and peach, the same card language, on a deep WARM ink canvas
+   instead of the old navy world. Every hue below is carried over, only the
+   luminance moves.
+
+   Three layers, one set of values:
+     1. shell tokens  (--bg/--tx/--bd/--clay-bg-card …) that admin-portal.css
+        defines per theme, so the sidebar, topbar and every .clay-card follow;
+     2. console tokens (--iq-*) that itqane-console.css defines, so the pages
+        built on the console inherit the same palette;
+     3. component rules written once against local --c-* values, so a card is a
+        card and a pill is a pill in both themes.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. SHELL TOKENS ─────────────────────────────────────────────────────── */
+
+/* light: the approved mock */
+html[data-clay='on'][data-theme='light'] {
+  --bg: #eef2f8;
+  --bg-s: #f4f7fc;
+  --bg-e: #f4f7fc;
+  --bg-e2: #e8eef7;
+  --surf: rgba(26, 41, 68, 0.04);
+  --surf2: rgba(26, 41, 68, 0.02);
+  --tx: #1a2944;
+  --tx-s: #101c33;
+  --tx-m: rgba(26, 41, 68, 0.68);
+  --tx-f: rgba(26, 41, 68, 0.45);
+  --bd: rgba(26, 41, 68, 0.10);
+  --bd-s: rgba(26, 41, 68, 0.18);
+  --gold: #c9a75e;
+  --gold-lt: #dcc088;
+  --gold-deep: #a8873f;
+  --gold-hyouz: #c9a75e;
+  --gold-hyouz-light: #dcc088;
+  --gold-hyouz-deep: #a8873f;
+  --gold-hyouz-glow: rgba(201, 167, 94, 0.18);
+  --clay-bg-card: #f4f7fc;
+  --clay-bg-card-elevated: #f8fafd;
+  --clay-bg-card-gold: #f9f0da;
+  --clay-bg-inset: #e8eef7;
+  --clay-bg-pill: #f7fafd;
+  --clay-card-shadow: 0 18px 34px -22px rgba(26, 41, 68, 0.30), 0 2px 6px -3px rgba(26, 41, 68, 0.06);
+  --clay-card-inset: none;
+  --clay-card-gold-shadow: 0 16px 30px -20px rgba(168, 135, 63, 0.55);
+  --clay-card-gold-inset: none;
+  --clay-btn-shadow: 0 8px 16px -12px rgba(168, 135, 63, 0.8);
+  --clay-input-inset: inset 1px 1px 3px rgba(26, 41, 68, 0.07);
+  --clay-chip-inset: none;
+  --clay-rad-2xl: 24px;
+  --clay-rad-xl: 20px;
+  --clay-rad-lg: 16px;
+}
+
+/* dark: the same clay, stepped down onto warm ink */
+html[data-clay='on'][data-theme='dark'] {
+  --bg: #15120d;
+  --bg-s: #1b1710;
+  --bg-e: #201b14;
+  --bg-e2: #262019;
+  --surf: rgba(244, 238, 227, 0.05);
+  --surf2: rgba(244, 238, 227, 0.03);
+  --tx: #f4eee3;
+  --tx-s: #fffaf0;
+  --tx-m: rgba(244, 238, 227, 0.72);
+  --tx-f: rgba(244, 238, 227, 0.44);
+  --bd: rgba(211, 174, 107, 0.16);
+  --bd-s: rgba(211, 174, 107, 0.30);
+  --gold: #d3ae6b;
+  --gold-lt: #e6c98f;
+  --gold-deep: #b08f4d;
+  --gold-hyouz: #d3ae6b;
+  --gold-hyouz-light: #e6c98f;
+  --gold-hyouz-deep: #b08f4d;
+  --gold-hyouz-glow: rgba(211, 174, 107, 0.20);
+  --clay-bg-card: #201b14;
+  --clay-bg-card-elevated: #262019;
+  --clay-bg-card-gold: #2a2216;
+  --clay-bg-inset: #100e0a;
+  --clay-bg-pill: #262019;
+  --clay-card-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.80);
+  --clay-card-inset: none;
+  --clay-card-gold-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.85);
+  --clay-card-gold-inset: none;
+  --clay-btn-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.9);
+  --clay-input-inset: inset 1px 1px 3px rgba(0, 0, 0, 0.55);
+  --clay-chip-inset: none;
+}
+
+/* one flat canvas in both themes: no navy radial washes behind the clay */
+html[data-clay='on'] body,
+html[data-clay='on'][data-theme='dark'] body,
+html[data-clay='on'][data-theme='light'] body {
+  background: var(--bg);
+}
+
+/* ── 2. CONSOLE TOKENS (the --iq-* set) ──────────────────────────────────── */
+
+html[data-clay='on']:not([data-theme='dark']) .iq-root {
+  --iq-bg: #eef2f8;
+  --iq-bg-deep: #e8eef7;
+  --iq-panel: #f4f7fc;
+  --iq-card: #f4f7fc;
+  --iq-edge: rgba(26, 41, 68, 0.10);
+  --iq-hair: rgba(26, 41, 68, 0.07);
+  --iq-text: #1a2944;
+  --iq-dim: #7b89a4;
+  --iq-faint: #94a3b8;
+  --iq-gold: #c9a75e;
+  --iq-gold-hi: #b8934a;
+  --iq-gold-dim: rgba(201, 167, 94, 0.16);
+  --iq-ok: #2f8a70;
+  --iq-warn: #c98a2e;
+  --iq-danger: #c0554f;
+  --iq-cyan: #4a7fa5;
+  --iq-purple: #6b7fae;
+  --iq-wa: #2f8a70;
+  --iq-clay-shadow: 0 18px 34px -22px rgba(26, 41, 68, 0.30), 0 2px 6px -3px rgba(26, 41, 68, 0.06);
+  --iq-clay-inset: none;
+  --iq-clay-well: inset 1px 1px 3px rgba(26, 41, 68, 0.07);
+}
+
+html[data-clay='on'][data-theme='dark'] .iq-root {
+  --iq-bg: #15120d;
+  --iq-bg-deep: #100e0a;
+  --iq-panel: #201b14;
+  --iq-card: #201b14;
+  --iq-edge: rgba(244, 238, 227, 0.10);
+  --iq-hair: rgba(244, 238, 227, 0.07);
+  --iq-text: #f4eee3;
+  --iq-dim: #a99d89;
+  --iq-faint: #7c7365;
+  --iq-gold: #d3ae6b;
+  --iq-gold-hi: #e6c98f;
+  --iq-gold-dim: rgba(211, 174, 107, 0.18);
+  --iq-ok: #74c4a9;
+  --iq-warn: #dda85e;
+  --iq-danger: #d98a80;
+  --iq-cyan: #9ab8cc;
+  --iq-purple: #a9a2cf;
+  --iq-wa: #74c4a9;
+  --iq-clay-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.80);
+  --iq-clay-inset: none;
+  --iq-clay-well: inset 1px 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+/* ── 3. COMPONENTS: written once, correct in both themes ─────────────────── */
+
+html[data-clay='on']:not([data-theme='dark']) {
+  --c-panel: #f4f7fc;
+  --c-line: rgba(26, 41, 68, 0.05);
+  --c-line-strong: rgba(26, 41, 68, 0.10);
+  --c-field: #f7fafd;
+  --c-field-line: rgba(26, 41, 68, 0.09);
+  --c-mint-bg: #e8f5f0;
+  --c-mint-ink: #2f8a70;
+  --c-peach-bg: #faeede;
+  --c-peach-ink: #c98a2e;
+  --c-gold-a: #d6ae5c;
+  --c-gold-b: #bd9951;
+  --c-gold-ink: #2a2007;
+  --c-track: #e2e8f0;
+  --c-late-bg: #fdf4f1;
+  --c-coral-a: #dd9070;
+  --c-coral-b: #d8a656;
+  --c-mint-a: #8fd3bd;
+  --c-mint-b: #78c8ae;
+  --c-shadow: 0 18px 34px -22px rgba(26, 41, 68, 0.30), 0 2px 6px -3px rgba(26, 41, 68, 0.06);
+  --c-row-shadow: 0 12px 24px -20px rgba(26, 41, 68, 0.30);
+  --c-chip-bg: rgba(255, 255, 255, 0.66);
+  --c-banner-bad-bg: #fbe6e3;
+  --c-banner-bad-ink: #b04b45;
+  --c-banner-info-bg: #e9f1f8;
+  --c-banner-info-ink: #4a7fa5;
+}
+
+html[data-clay='on'][data-theme='dark'] {
+  --c-panel: #201b14;
+  --c-line: rgba(244, 238, 227, 0.07);
+  --c-line-strong: rgba(244, 238, 227, 0.14);
+  --c-field: #191510;
+  --c-field-line: rgba(244, 238, 227, 0.10);
+  --c-mint-bg: rgba(116, 196, 169, 0.13);
+  --c-mint-ink: #74c4a9;
+  --c-peach-bg: rgba(221, 168, 94, 0.15);
+  --c-peach-ink: #dda85e;
+  --c-gold-a: #d6b371;
+  --c-gold-b: #c9a75e;
+  --c-gold-ink: #241b09;
+  --c-track: rgba(244, 238, 227, 0.12);
+  --c-late-bg: rgba(217, 138, 128, 0.10);
+  --c-coral-a: #d98a80;
+  --c-coral-b: #dda85e;
+  --c-mint-a: #74c4a9;
+  --c-mint-b: #9ad9c2;
+  --c-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.80);
+  --c-row-shadow: 0 14px 28px -22px rgba(0, 0, 0, 0.85);
+  --c-chip-bg: rgba(244, 238, 227, 0.06);
+  --c-banner-bad-bg: rgba(217, 138, 128, 0.12);
+  --c-banner-bad-ink: #e6a49c;
+  --c-banner-info-bg: rgba(154, 184, 204, 0.12);
+  --c-banner-info-ink: #a9c6d8;
+}
+
+/* canvas */
+html[data-clay='on'] .iq-root { background: var(--iq-bg); color: var(--iq-text); }
+html[data-clay='on'] .iq-shell,
+html[data-clay='on'] .iq-content { background: transparent; }
+
+html[data-clay='on'] .iq-sidebar {
+  background: transparent;
+  border-inline-end: 1px solid var(--iq-hair);
+  box-shadow: none;
+}
+html[data-clay='on'] .iq-header {
+  background: transparent;
+  border-bottom: none;
+  box-shadow: none;
+}
+
+/* the real brand mark, sized for the rail */
+html[data-clay='on'] .iq-brand-logo {
+  background: none;
+  border: none;
+  box-shadow: none;
+  width: 34px;
+  height: 36px;
+  padding: 0;
+}
+html[data-clay='on'] .iq-brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* active nav = the amber pill, in both themes */
+html[data-clay='on'] .iq-nav-item.is-active {
+  background: linear-gradient(160deg, var(--c-gold-a), var(--c-gold-b));
+  border: 1px solid rgba(189, 153, 81, 0.45);
+  border-inline-start: 1px solid rgba(189, 153, 81, 0.45);
+  border-radius: 999px;
+  color: var(--c-gold-ink);
+  font-weight: 700;
+  box-shadow: 0 8px 16px -12px rgba(168, 135, 63, 0.9);
+}
+
+/* cards */
+html[data-clay='on'] .iq-panel,
+html[data-clay='on'] .iq-panel-inner {
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: 22px;
+  box-shadow: var(--c-shadow);
+}
+html[data-clay='on'] .iq-panel-hd { border-bottom: 1px solid var(--iq-hair); }
+
+html[data-clay='on'] .iq-statcard {
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: 22px;
+  padding: 18px 18px 16px;
+  box-shadow: var(--c-shadow);
+}
+html[data-clay='on'] .iq-statcard:hover { border-color: var(--c-line-strong); transform: none; }
+html[data-clay='on'] .iq-stat-label {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--iq-dim);
+}
+html[data-clay='on'] .iq-stat-value {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--iq-text);
+}
+html[data-clay='on'] .iq-statcard.is-mint {
+  background: var(--c-mint-bg);
+  border-color: transparent;
+}
+html[data-clay='on'] .iq-statcard.is-mint .iq-stat-value { color: var(--c-mint-ink); }
+html[data-clay='on'] .iq-statcard.is-peach {
+  background: var(--c-peach-bg);
+  border-color: transparent;
+}
+html[data-clay='on'] .iq-statcard.is-peach .iq-stat-value { color: var(--c-peach-ink); }
+html[data-clay='on'] .iq-statcard .iq-chip {
+  align-self: flex-start;
+  background: var(--c-chip-bg);
+  border-color: var(--c-line);
+  color: var(--iq-dim);
+  font-size: 10.5px;
+  padding: 3px 9px;
+}
+
+/* task rows */
+html[data-clay='on'] .tk-task {
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: 20px;
+  padding: 14px 16px;
+  box-shadow: var(--c-row-shadow);
+}
+html[data-clay='on'] .tk-task.is-late { background: var(--c-late-bg); border-color: transparent; }
+html[data-clay='on'] .tk-title { font-size: 14px; font-weight: 700; color: var(--iq-text); }
+html[data-clay='on'] .tk-check { background: var(--c-field); border-color: var(--c-field-line); }
+html[data-clay='on'] .tk-check.is-on {
+  background: var(--c-mint-bg);
+  border-color: rgba(47, 138, 112, 0.35);
+  color: var(--c-mint-ink);
+}
+
+/* pills */
+html[data-clay='on'] .iq-chip.ok {
+  background: var(--c-mint-bg);
+  border-color: transparent;
+  color: var(--c-mint-ink);
+  font-weight: 700;
+}
+html[data-clay='on'] .iq-chip.warn {
+  background: var(--c-peach-bg);
+  border-color: transparent;
+  color: var(--c-peach-ink);
+}
+html[data-clay='on'] .iq-chip.bad {
+  background: var(--c-banner-bad-bg);
+  border-color: transparent;
+  color: var(--c-banner-bad-ink);
+}
+html[data-clay='on'] .iq-chip.gold {
+  background: rgba(201, 167, 94, 0.18);
+  border-color: transparent;
+  color: var(--iq-gold-hi);
+}
+html[data-clay='on'] .iq-chip.cyan {
+  background: rgba(74, 127, 165, 0.14);
+  border-color: transparent;
+  color: var(--iq-cyan);
+}
+
+/* buttons */
+html[data-clay='on'] .iq-btn-gold {
+  background: linear-gradient(160deg, var(--c-gold-a), var(--c-gold-b));
+  border-color: rgba(189, 153, 81, 0.45);
+  color: var(--c-gold-ink);
+  border-radius: 999px;
+  box-shadow: 0 8px 16px -12px rgba(168, 135, 63, 0.9);
+}
+html[data-clay='on'] .iq-btn-green {
+  background: var(--c-mint-bg);
+  border-color: transparent;
+  color: var(--c-mint-ink);
+  border-radius: 999px;
+}
+html[data-clay='on'] .iq-btn-ghost {
+  background: var(--c-field);
+  border-color: var(--c-field-line);
+  color: var(--iq-dim);
+  border-radius: 999px;
+}
+html[data-clay='on'] .iq-lang-btn {
+  border-radius: 999px;
+  border-color: var(--c-field-line);
+  background: var(--c-field);
+  color: var(--iq-dim);
+}
+html[data-clay='on'] .iq-lang-btn.is-active {
+  background: linear-gradient(160deg, var(--c-gold-a), var(--c-gold-b));
+  border-color: rgba(189, 153, 81, 0.45);
+  color: var(--c-gold-ink);
+}
+
+/* fields */
+html[data-clay='on'] .iq-input,
+html[data-clay='on'] .iq-select,
+html[data-clay='on'] .iq-textarea,
+html[data-clay='on'] .tk-input,
+html[data-clay='on'] .tk-select,
+html[data-clay='on'] .tk-textarea {
+  background: var(--c-field);
+  border: 1px solid var(--c-field-line);
+  border-radius: 14px;
+  color: var(--iq-text);
+  box-shadow: var(--iq-clay-well);
+}
+html[data-clay='on'] .iq-input:focus,
+html[data-clay='on'] .iq-select:focus,
+html[data-clay='on'] .tk-input:focus,
+html[data-clay='on'] .tk-select:focus,
+html[data-clay='on'] .tk-textarea:focus {
+  border-color: rgba(201, 167, 94, 0.6);
+  outline: none;
+}
+
+/* progress */
+html[data-clay='on'] .iq-bar { background: var(--c-track); box-shadow: none; height: 9px; }
+html[data-clay='on'] .iq-bar-fill.warn { background: linear-gradient(90deg, var(--c-coral-a), var(--c-coral-b)); }
+html[data-clay='on'] .iq-bar-fill.ok { background: linear-gradient(90deg, var(--c-mint-a), var(--c-mint-b)); }
+html[data-clay='on'] .iq-bar-fill.bad { background: linear-gradient(90deg, var(--c-coral-a), #cf6f63); }
+
+/* banners */
+html[data-clay='on'] .tk-banner {
+  background: var(--c-banner-bad-bg);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  color: var(--c-banner-bad-ink);
+}
+html[data-clay='on'] .tk-banner.is-info {
+  background: var(--c-banner-info-bg);
+  color: var(--c-banner-info-ink);
+}
+
+
+/* ── 4. SHELL CHROME (admin-portal.css classes) ──────────────────────────── */
+html[data-clay='on'] .sidebar,
+html[data-clay='on'] .mobile-sidebar {
+  background: var(--bg-s);
+  border-inline-end: 1px solid var(--bd);
+}
+html[data-clay='on'] #topbar {
+  background: var(--bg-s);
+  border-bottom: 1px solid var(--bd);
+  box-shadow: none;
+}
+/* admin-portal.css defines .nav-item.active twice, the second time blue with
+   !important. The clay identity has to answer in the same currency. */
+html[data-clay='on'] .nav-item.active,
+html[data-clay='on'][dir='rtl'] .nav-item.active {
+  background: linear-gradient(160deg, var(--c-gold-a), var(--c-gold-b)) !important;
+  color: var(--c-gold-ink) !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(189, 153, 81, 0.45) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 8px 16px -12px rgba(168, 135, 63, 0.9) !important;
+}
+html[data-clay='on'] .nav-item.active .nav-icon { color: var(--c-gold-ink) !important; }
+html[data-clay='on'] .nav-item { border-radius: 999px; color: var(--tx-m); }
+html[data-clay='on'] .topbar-pill.on {
+  background: linear-gradient(160deg, var(--c-gold-a), var(--c-gold-b));
+  border-color: rgba(189, 153, 81, 0.45);
+  color: var(--c-gold-ink);
+}
+html[data-clay='on'] .clay-card {
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: 22px;
+  box-shadow: var(--c-shadow);
+}
+html[data-clay='on'] .clay-card-gold {
+  background: var(--c-peach-bg);
+  border: 1px solid transparent;
+  border-radius: 22px;
+  box-shadow: var(--c-shadow);
+}
+html[data-clay='on'] .clay-btn-gold,
+html[data-clay='on'] .btn-pri {
+  background: linear-gradient(160deg, var(--c-gold-a), var(--c-gold-b));
+  border-color: rgba(189, 153, 81, 0.45);
+  color: var(--c-gold-ink);
+  border-radius: 999px;
+}
+html[data-clay='on'] .clay-btn-emerald,
+html[data-clay='on'] .btn-ok {
+  background: var(--c-mint-bg);
+  border-color: transparent;
+  color: var(--c-mint-ink);
+  border-radius: 999px;
+}
+html[data-clay='on'] .clay-chip,
+html[data-clay='on'] .chip {
+  background: var(--c-chip-bg);
+  border-color: var(--c-line);
+  border-radius: 999px;
+}
+html[data-clay='on'] .chip-green { background: var(--c-mint-bg); color: var(--c-mint-ink); }
+html[data-clay='on'] .chip-red { background: var(--c-banner-bad-bg); color: var(--c-banner-bad-ink); }

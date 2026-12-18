@@ -4,14 +4,20 @@
  * PATCH  — status, title, notes, priority, due time, type. Managers can also
  *          reassign and re-link. Moving the due time resets the reminder, so a
  *          rescheduled task gets a fresh reminder instead of staying silent.
+ *          Closing a task (DONE / cancelled) or reopening it is allowed for any
+ *          staff member, on anyone's task: the shared register has to say DONE
+ *          when the work is done, and it records who said so.
  * DELETE — managers only. Everyone else cancels (PATCH status='cancelled'),
  *          which keeps the audit trail of what was dropped and by whom.
+ *
+ * Auth: requireTaskCallerOrApi — a staff session, or an agent holding the task
+ * API token (source='api' on rows it creates).
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getRecord, updateRecord, deleteRecord, type RecordData } from '@sierra-estates/db';
-import { requireTaskCaller, canTouchTask } from '@/lib/tasks/task-access';
+import { requireTaskCallerOrApi, canTouchTask, canCloseTask } from '@/lib/tasks/task-access';
 import type { StaffProfileLike } from '@/lib/tasks/assignee-channels';
 import { REMINDER_LEAD_MINUTES } from '@/lib/tasks/reminders';
 import { notifyTaskEvent } from '@/lib/tasks/notify';
@@ -49,7 +55,7 @@ const patchSchema = z
   .strict();
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { caller, response } = await requireTaskCaller(req);
+  const { caller, response } = await requireTaskCallerOrApi(req);
   if (!caller) return response as NextResponse;
 
   const { id } = await params;
@@ -71,7 +77,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!existing) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 });
     }
-    if (!canTouchTask(caller, (existing.agentId as string | null) ?? null)) {
+    // Closing or reopening is the one write any staff member may make on a task
+    // that is not theirs, and only when the request changes nothing else.
+    const onlyStatus = Object.keys(patch).length === 1 && patch.status !== undefined;
+    const closing = patch.status === 'completed' || patch.status === 'cancelled';
+    const reopening = ['pending', 'in_progress'].includes(String(patch.status)) &&
+      ['completed', 'cancelled'].includes(String(existing.status));
+    const closingSomeoneElses = onlyStatus && (closing || reopening) && canCloseTask(caller);
+    if (!closingSomeoneElses && !canTouchTask(caller, (existing.agentId as string | null) ?? null)) {
       return NextResponse.json({ error: 'Not your task' }, { status: 403 });
     }
     // Handing your own task to someone else is allowed (he assigns to Amnah,
@@ -92,9 +105,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     if (patch.status === 'completed' && !existing.completedAt) {
       update.completedAt = new Date().toISOString();
+      // Who marked it DONE. The register is shared, so this is often not the
+      // assignee; completed_by_name keeps the audit line readable.
+      update.completedBy = caller.uid || null;
+      update.completedByName = caller.name || caller.email || 'api';
     }
     if (patch.status && ['pending', 'in_progress', 'overdue'].includes(patch.status)) {
       update.completedAt = null;
+      update.completedBy = null;
+      update.completedByName = null;
+    }
+    if (patch.status === 'cancelled' && !existing.completedAt) {
+      update.completedAt = new Date().toISOString();
+      update.completedBy = caller.uid || null;
+      update.completedByName = caller.name || caller.email || 'api';
     }
     if (patch.deferDays !== undefined) {
       if (patch.deferDays === null) {
@@ -111,7 +135,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       if (!patch.status && patch.waitingOn) update.status = 'waiting';
     }
     if (reassigning) {
-      update.assignedBy = caller.uid;
+      update.assignedBy = caller.uid || null;
       update.assignedByName = caller.name || caller.email;
     }
     if (patch.dueAt !== undefined) {
@@ -127,7 +151,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     // Split the patch: fields that exist on every version of the table, and the
     // migration-065 fields. If the latter are not there yet, the rest still saves.
-    const EXTENDED_KEYS = ['deferDays', 'promisedBy', 'assignedBy', 'assignedByName', 'waitingOn', 'createdByName', 'linkedType', 'linkedId'];
+    const EXTENDED_KEYS = ['deferDays', 'promisedBy', 'assignedBy', 'assignedByName', 'waitingOn', 'createdByName', 'linkedType', 'linkedId', 'completedBy', 'completedByName'];
     const baseUpdate: RecordData = {};
     const extendedUpdate: RecordData = {};
     for (const [key, value] of Object.entries(update)) {
@@ -189,7 +213,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { caller, response } = await requireTaskCaller(req);
+  const { caller, response } = await requireTaskCallerOrApi(req);
   if (!caller) return response as NextResponse;
   if (!caller.canManage) {
     return NextResponse.json(

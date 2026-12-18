@@ -1,0 +1,230 @@
+/**
+ * GET /api/admin/workflow-health — the honest state of the automation surface.
+ *
+ * Why this exists (owner instruction 2026-12-18): «صفحة أتابع وأعدّل بيها
+ * الورك فلو، ولو في خطأ يبان من خلالها». The workflow page could start a job
+ * and show the runner's health, but it had nothing to say about what actually
+ * FAILED, and it printed "Success Rate: 100%" for jobs that had never run at
+ * all. A page that cannot show a failure is not a control page.
+ *
+ * THREE REAL SOURCES, NOTHING INVENTED
+ *   · automation_runs (migration 017) — one row per scheduled execution, with
+ *     status success/failed/skipped, the error text and the timings. This is
+ *     where a job failure actually lands.
+ *   · webhook_logs (migration 037) — inbound WhatsApp/Telegram events with
+ *     status='error' and the reason.
+ *   · leads.pipeline_stage — where the demand actually sits, and how long since
+ *     anything moved, which is what "a record is stuck" means.
+ *
+ * Every block says how many rows it looked at, and anything the schema cannot
+ * answer is listed in `notAvailable` instead of being guessed. The runner's own
+ * health is NOT read here: /api/admin/workflow-ops owns that, and the page
+ * already shows it.
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { listRecords } from '@sierra-estates/db';
+import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { CRM_STAGE_META } from '@/lib/crm-stages';
+import { logger } from '@/lib/logger';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+/** A lead that has not moved in this many days is reported as stuck. */
+const STUCK_DAYS = 7;
+/** How far back the run ledger is read. */
+const RUN_WINDOW_DAYS = 7;
+/** Cap on the rows read, so this stays cheap on the Workers CPU budget. */
+const RUN_LIMIT = 500;
+const LEAD_LIMIT = 3000;
+
+interface RunRow {
+  job?: string | null;
+  status?: string | null;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  durationMs?: number | null;
+  error?: string | null;
+  triggerSource?: string | null;
+}
+
+interface WebhookRow {
+  id?: string;
+  source?: string | null;
+  status?: string | null;
+  error?: string | null;
+  createdAt?: string | null;
+}
+
+interface LeadRow {
+  pipelineStage?: string | null;
+  updatedAt?: string | null;
+}
+
+const daysSince = (iso: string | null | undefined, now: number): number | null => {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return null;
+  return Math.max(0, Math.round(((now - t) / 86_400_000) * 10) / 10);
+};
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyAdminRequest(req);
+  if (!auth.authenticated) return unauthorizedResponse();
+
+  const now = Date.now();
+  const runSince = new Date(now - RUN_WINDOW_DAYS * 86_400_000).toISOString();
+  const dayAgo = new Date(now - 86_400_000).toISOString();
+
+  // Each source is read independently: one table being unavailable (a missing
+  // migration, a slow query) must not blank the whole page.
+  const unavailable: string[] = [];
+
+  let runs: RunRow[] = [];
+  try {
+    runs = (await listRecords<RunRow>('automation_runs', {
+      select: 'job,status,startedAt,finishedAt,durationMs,error,triggerSource',
+      where: [{ column: 'startedAt', op: 'gte', value: runSince }],
+      orderBy: { column: 'startedAt', ascending: false },
+      limit: RUN_LIMIT,
+    })) as RunRow[];
+  } catch (err) {
+    unavailable.push('automation_runs');
+    logger.error('[workflow-health] automation_runs read failed', err);
+  }
+
+  let webhookErrors: WebhookRow[] = [];
+  try {
+    webhookErrors = (await listRecords<WebhookRow>('webhook_logs', {
+      select: 'id,source,status,error,createdAt',
+      where: [{ column: 'status', op: 'eq', value: 'error' }],
+      orderBy: { column: 'createdAt', ascending: false },
+      limit: 100,
+    })) as WebhookRow[];
+  } catch (err) {
+    unavailable.push('webhook_logs');
+    logger.error('[workflow-health] webhook_logs read failed', err);
+  }
+
+  let leads: LeadRow[] = [];
+  try {
+    leads = (await listRecords<LeadRow>('leads', {
+      select: 'pipelineStage,updatedAt',
+      limit: LEAD_LIMIT,
+    })) as LeadRow[];
+  } catch (err) {
+    unavailable.push('leads');
+    logger.error('[workflow-health] leads read failed', err);
+  }
+
+  // ── Runs, per job ────────────────────────────────────────────────────────
+  const byJob = new Map<
+    string,
+    { job: string; runs: number; failed: number; skipped: number; lastAt: string | null; lastStatus: string | null; lastError: string | null }
+  >();
+  for (const run of runs) {
+    const job = String(run.job ?? 'unknown');
+    const entry =
+      byJob.get(job) ??
+      { job, runs: 0, failed: 0, skipped: 0, lastAt: null, lastStatus: null, lastError: null };
+    entry.runs += 1;
+    if (run.status === 'failed') entry.failed += 1;
+    if (run.status === 'skipped') entry.skipped += 1;
+    // runs are ordered newest first, so the first sighting of a job is its latest
+    if (entry.lastAt === null) {
+      entry.lastAt = run.startedAt ?? null;
+      entry.lastStatus = run.status ?? null;
+      entry.lastError = run.error ?? null;
+    }
+    byJob.set(job, entry);
+  }
+
+  const failures = runs
+    .filter((run) => run.status === 'failed')
+    .slice(0, 25)
+    .map((run) => ({
+      job: String(run.job ?? 'unknown'),
+      at: run.startedAt ?? null,
+      error: (run.error ?? '').slice(0, 400) || null,
+      durationMs: run.durationMs ?? null,
+      trigger: run.triggerSource ?? null,
+    }));
+
+  // ── Pipeline stages: where the demand sits, and what has not moved ────────
+  const stageAgg = new Map<string, { count: number; oldestDays: number | null; stale: number }>();
+  for (const lead of leads) {
+    const stage = String(lead.pipelineStage ?? '') || 'unknown';
+    const entry = stageAgg.get(stage) ?? { count: 0, oldestDays: null, stale: 0 };
+    entry.count += 1;
+    const age = daysSince(lead.updatedAt, now);
+    if (age !== null) {
+      if (entry.oldestDays === null || age > entry.oldestDays) entry.oldestDays = age;
+      if (age >= STUCK_DAYS) entry.stale += 1;
+    }
+    stageAgg.set(stage, entry);
+  }
+
+  const stages = CRM_STAGE_META.map((meta) => {
+    const agg = stageAgg.get(meta.id) ?? { count: 0, oldestDays: null, stale: 0 };
+    return {
+      stage: meta.id,
+      label: meta.label,
+      short: meta.short,
+      tone: meta.tone,
+      count: agg.count,
+      stale: agg.stale,
+      oldestDays: agg.oldestDays,
+      stuck: agg.oldestDays !== null && agg.oldestDays >= STUCK_DAYS,
+    };
+  });
+
+  // Stages the data carries that the canonical vocabulary does not know about:
+  // reported, never silently folded into a real stage.
+  const unknownStages = Array.from(stageAgg.entries())
+    .filter(([stage]) => !CRM_STAGE_META.some((meta) => meta.id === stage))
+    .map(([stage, agg]) => ({ stage, count: agg.count }));
+
+  const webhookErrors24h = webhookErrors.filter((row) => (row.createdAt ?? '') >= dayAgo);
+  const lastWebhookError = webhookErrors.length > 0 ? webhookErrors[0] : null;
+
+  return NextResponse.json({
+    ok: true,
+    window: { runsHours: RUN_WINDOW_DAYS * 24, webhookHours: 24, stuckDays: STUCK_DAYS },
+    runs: {
+      read: runs.length,
+      total: runs.length,
+      failed: runs.filter((run) => run.status === 'failed').length,
+      skipped: runs.filter((run) => run.status === 'skipped').length,
+      succeeded: runs.filter((run) => run.status === 'success').length,
+      jobs: Array.from(byJob.values()).sort((a, b) => b.runs - a.runs),
+    },
+    failures,
+    webhooks: {
+      read: webhookErrors.length,
+      errors24h: webhookErrors24h.length,
+      last: lastWebhookError
+        ? {
+            source: lastWebhookError.source ?? null,
+            at: lastWebhookError.createdAt ?? null,
+            error: (lastWebhookError.error ?? '').slice(0, 300) || null,
+          }
+        : null,
+    },
+    stages: {
+      read: leads.length,
+      capped: leads.length >= LEAD_LIMIT,
+      rows: stages,
+      unknown: unknownStages,
+      stuck: stages.reduce((sum, stage) => sum + stage.stale, 0),
+    },
+    notAvailable: [
+      ...(unavailable.length
+        ? [`لم نقرأ: ${unavailable.join(' · ')} — الجدول مش موجود أو الاستعلام فشل.`]
+        : []),
+      'سبب تعطّل الجلسة نفسها (runner) مش هنا — ده في /api/admin/workflow-ops.',
+      'مدة كل خطوة جوه الجوب مش مسجّلة، فالتأخير بيتقاس على مستوى الجوب مش على مستوى الخطوة.',
+    ],
+    generatedAt: new Date(now).toISOString(),
+  });
+}

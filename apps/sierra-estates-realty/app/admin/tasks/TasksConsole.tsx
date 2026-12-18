@@ -23,6 +23,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../itqane-console.css';
 import './tasks.css';
+import '../design/tokens.css';
 import { CONSOLE_NAV } from '../../../components/admin/console-nav';
 import {
   cairoParts,
@@ -42,6 +43,8 @@ interface TaskDto {
   priority: string;
   dueAt: string | null;
   completedAt: string | null;
+  completedBy: string | null;
+  completedByName: string | null;
   assigneeId: string | null;
   assigneeName: string | null;
   assigneeEmail: string | null;
@@ -219,8 +222,8 @@ const DICT = {
     langSwitch: 'EN',
     navSwitch: 'روابط',
     viewMine: 'مهامي',
-    viewGiven: 'اللي أنا مسندها',
-    viewTeam: 'الفريق كله',
+    viewShared: 'المشتركة',
+    viewAll: 'كل المهام',
     statusWaiting: 'مستنية حد',
     statusDeferred: 'هتتعمل خلال مدة',
     actWait: 'مستنية حد',
@@ -229,9 +232,18 @@ const DICT = {
     waitPrompt: 'مستنية مين؟ (مثال: المالك، أمنة)',
     deferPrompt: 'هتخلص خلال كام يوم؟ (1-90)',
     assignedByChip: 'من',
+    addedByChip: 'أضافها',
+    doneByChip: 'خلّصها',
+    registerMeta: 'سجل واحد · الفريق كله',
     promisedChip: 'وعد',
     days: 'يوم',
-    viewHint: 'شوف شغلك، واللي انت مسنده، والفريق كله',
+    viewHint: 'شغلك لوحدك، اللي بينك وبين حد، وكل حاجة في السجل',
+    groupBots: 'البوتات',
+    groupGithub: 'GitHub',
+    waitingOn: 'بانتظار',
+    waitingOnMe: 'مستنية منك',
+    githubEmpty: 'مفيش عناصر GitHub في السجل — الربط مش متوصل، فالعدد ده صفر حقيقي مش تقدير.',
+    sharedEmpty: 'مفيش مهام مشتركة لحد الآن.',
     sideFoot: 'صفحة المهام · سييرا إستيتس',
   },
   en: {
@@ -340,8 +352,8 @@ const DICT = {
     langSwitch: 'ع',
     navSwitch: 'Links',
     viewMine: 'My tasks',
-    viewGiven: 'Assigned by me',
-    viewTeam: 'Whole team',
+    viewShared: 'Shared',
+    viewAll: 'All tasks',
     statusWaiting: 'Waiting on someone',
     statusDeferred: 'Promised in N days',
     actWait: 'Waiting on',
@@ -350,9 +362,18 @@ const DICT = {
     waitPrompt: 'Waiting on whom? (e.g. the owner, Amnah)',
     deferPrompt: 'Done within how many days? (1-90)',
     assignedByChip: 'from',
+    addedByChip: 'added by',
+    doneByChip: 'done by',
+    registerMeta: 'one register · the whole team',
     promisedChip: 'promised',
     days: 'days',
-    viewHint: 'Your own work, what you handed out, and the whole team',
+    viewHint: 'Your own work, what you share with someone, and everything in the register',
+    groupBots: 'Bots',
+    groupGithub: 'GitHub',
+    waitingOn: 'waiting on',
+    waitingOnMe: 'waiting on you',
+    githubEmpty: 'No GitHub items in the register — the sync is not connected, so this zero is real, not an estimate.',
+    sharedEmpty: 'Nothing shared yet.',
     sideFoot: 'Tasks · Sierra Estates',
   },
 } as const;
@@ -420,6 +441,25 @@ function inputsToIso(date: string, time: string): string | null {
 
 export default function TasksConsole() {
   const [lang, setLang] = useState<Lang>('ar');
+  // Theme lives on <html> so the whole document flips, not just this page's
+  // wrapper. Read once on mount, write through the same keys AdminPortal uses.
+  const [theme, setTheme] = useState<'dark' | 'light'>('light');
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem('admin_theme');
+    const next = stored === 'dark' ? 'dark' : 'light';
+    setTheme(next);
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.setAttribute('data-clay', 'on');
+  }, []);
+
+  const switchTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    window.localStorage.setItem('admin_theme', next);
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.setAttribute('data-clay', 'on');
+  };
   const t: Dict = DICT[lang];
   const isAr = lang === 'ar';
 
@@ -432,7 +472,7 @@ export default function TasksConsole() {
 
   // The three questions he actually asks: what is on me, what did I hand out,
   // and what is the team carrying.
-  const [view, setView] = useState<'mine' | 'given' | 'team'>('mine');
+  const [view, setView] = useState<'mine' | 'shared' | 'all'>('mine');
   const [filters, setFilters] = useState({
     assignee: 'all',
     status: 'all',
@@ -535,7 +575,17 @@ export default function TasksConsole() {
     const myId = board?.me?.id ?? '';
     const list = [...(board?.tasks ?? [])].filter((task) => {
       if (view === 'mine') return task.assigneeId === myId;
-      if (view === 'given') return task.assignedBy === myId;
+      if (view === 'shared') {
+        // Shared means exactly two parties and one of them is me: either I
+        // handed it to someone, or someone handed it to me. A task I assigned
+        // to myself is mine alone, and a task between two other people is not
+        // mine to see here.
+        const by = task.assignedBy ?? '';
+        const to = task.assigneeId ?? '';
+        if (by === myId) return !!to && to !== myId;
+        if (to === myId) return !!by && by !== myId;
+        return false;
+      }
       return true;
     });
     list.sort((a, b) => {
@@ -549,23 +599,74 @@ export default function TasksConsole() {
     return list;
   }, [board, view]);
 
-  const grouped = useMemo(() => {
-    if (!canManage || filters.assignee !== 'all') {
-      return [{ key: 'all', name: '', tasks: sortedTasks }];
+  // Every view states its own size, so "what is where" is one glance.
+  const scopeCounts = useMemo(() => {
+    const myId = board?.me?.id ?? '';
+    const all = board?.tasks ?? [];
+    let mine = 0;
+    let shared = 0;
+    for (const task of all) {
+      const by = task.assignedBy ?? '';
+      const to = task.assigneeId ?? '';
+      if (to === myId) mine += 1;
+      if ((by === myId && to && to !== myId) || (to === myId && by && by !== myId)) shared += 1;
     }
+    return { mine, shared, all: all.length };
+  }, [board]);
+
+  const grouped = useMemo(() => {
+    const myId = board?.me?.id ?? '';
+    const nameOf = (id: string | null | undefined) =>
+      (id ? staffById.get(id)?.name ?? '' : '') || t.groupUnassigned;
+
+    // Shared: grouped by the other person, with what is waiting on whom.
+    if (view === 'shared') {
+      const groups = new Map<string, TaskDto[]>();
+      for (const task of sortedTasks) {
+        const other = task.assignedBy === myId ? task.assigneeId : task.assignedBy;
+        const key = other ?? '__unknown__';
+        const list = groups.get(key) ?? [];
+        list.push(task);
+        groups.set(key, list);
+      }
+      return Array.from(groups.entries()).map(([key, tasks]) => ({
+        key,
+        name: key === '__unknown__' ? t.groupUnassigned : nameOf(key),
+        note: tasks[0]?.assigneeId === myId ? t.waitingOnMe : `${t.waitingOn} ${nameOf(tasks[0]?.assigneeId)}`,
+        tasks,
+      }));
+    }
+
+    // Mine, or the person filter: one list.
+    if (view === 'mine' || filters.assignee !== 'all') {
+      return [{ key: 'all', name: '', note: '', tasks: sortedTasks }];
+    }
+
+    // All: the team by person, then the bots, then GitHub — every task in the
+    // register is in exactly one of these groups, so the counts add up.
+    const isBot = (task: TaskDto) => task.source === 'api' || task.source === 'system';
+    const isGithub = (task: TaskDto) => task.source === 'github';
     const groups = new Map<string, TaskDto[]>();
+    const bots: TaskDto[] = [];
+    const github: TaskDto[] = [];
     for (const task of sortedTasks) {
+      if (isGithub(task)) { github.push(task); continue; }
+      if (isBot(task)) { bots.push(task); continue; }
       const key = task.assigneeId ?? '__unassigned__';
       const list = groups.get(key) ?? [];
       list.push(task);
       groups.set(key, list);
     }
-    return Array.from(groups.entries()).map(([key, tasks]) => ({
+    const people = Array.from(groups.entries()).map(([key, tasks]) => ({
       key,
-      name: key === '__unassigned__' ? t.groupUnassigned : staffById.get(key)?.name ?? key,
+      name: key === '__unassigned__' ? t.groupUnassigned : nameOf(key),
+      note: '',
       tasks,
     }));
-  }, [canManage, filters.assignee, sortedTasks, staffById, t.groupUnassigned]);
+    if (bots.length) people.push({ key: '__bots__', name: t.groupBots, note: '', tasks: bots });
+    people.push({ key: '__github__', name: t.groupGithub, note: github.length ? '' : t.githubEmpty, tasks: github });
+    return people;
+  }, [board, view, filters.assignee, sortedTasks, staffById, t.groupUnassigned, t.groupBots, t.groupGithub, t.waitingOn, t.waitingOnMe, t.githubEmpty]);
 
   const patchTask = useCallback(
     async (task: TaskDto, patch: Record<string, unknown>) => {
@@ -749,10 +850,10 @@ export default function TasksConsole() {
   }, [board?.me?.capabilities]);
 
   const kpis = [
-    { label: t.kpiOverdue, value: board?.counts.overdue ?? 0, hint: t.kpiOverdueHint, tone: 'bad' },
-    { label: t.kpiToday, value: board?.counts.dueToday ?? 0, hint: t.kpiTodayHint, tone: 'warn' },
-    { label: t.kpiOpen, value: board?.counts.open ?? 0, hint: t.kpiOpenHint, tone: 'cyan' },
-    { label: t.kpiDone, value: board?.counts.doneThisWeek ?? 0, hint: t.kpiDoneHint, tone: 'ok' },
+    { label: t.kpiOverdue, value: board?.counts.overdue ?? 0, hint: t.kpiOverdueHint, tone: 'bad', fill: 'is-peach' },
+    { label: t.kpiToday, value: board?.counts.dueToday ?? 0, hint: t.kpiTodayHint, tone: 'warn', fill: 'is-mint' },
+    { label: t.kpiOpen, value: board?.counts.open ?? 0, hint: t.kpiOpenHint, tone: 'cyan', fill: '' },
+    { label: t.kpiDone, value: board?.counts.doneThisWeek ?? 0, hint: t.kpiDoneHint, tone: 'ok', fill: '' },
   ] as const;
 
   return (
@@ -760,7 +861,7 @@ export default function TasksConsole() {
       <div className="iq-shell">
         <aside className="iq-sidebar">
           <div className="iq-brand">
-            <div className="iq-brand-logo">✓</div>
+            <div className="iq-brand-logo"><img src="/assets/logo-gold.png" alt="Sierra Estates" /></div>
             <div>
               <div className="iq-brand-name">{t.brand}</div>
               <div className="iq-brand-sub">SIERRA ESTATES · {t.brandSub}</div>
@@ -799,6 +900,19 @@ export default function TasksConsole() {
             </button>
             <div className="iq-langs">
               <span className="iq-chip">{t.lastLoad}: {lastLoad || t.never}</span>
+              {/* Light/dark switch. Same keys the console uses (admin_theme,
+                  data-theme, data-clay), so the choice follows him between
+                  pages. The clay tokens in design/tokens.css carry both
+                  themes; tasks.css maps them onto the --iq-* palette. */}
+              <button
+                type="button"
+                className="iq-lang-btn"
+                onClick={switchTheme}
+                title={isAr ? 'تبديل المظهر' : 'Switch theme'}
+                aria-label={isAr ? 'تبديل المظهر' : 'Switch theme'}
+              >
+                {theme === 'dark' ? '☀️' : '🌙'}
+              </button>
               <button
                 type="button"
                 className={`iq-lang-btn ${isAr ? 'is-active' : ''}`}
@@ -824,7 +938,7 @@ export default function TasksConsole() {
 
             <section className="iq-row r-4">
               {kpis.map((kpi) => (
-                <div className="iq-statcard" key={kpi.label}>
+                <div className={`iq-statcard ${kpi.fill}`} key={kpi.label}>
                   <div className="iq-stat-label">{kpi.label}</div>
                   <div className="iq-stat-value">{kpi.value}</div>
                   <div className={`iq-chip ${kpi.tone}`}>{kpi.hint}</div>
@@ -839,17 +953,17 @@ export default function TasksConsole() {
                     <span className="iq-panel-ic">✅</span>
                     <span className="iq-panel-title">{t.boardTitle}</span>
                     <span className="iq-panel-meta">
-                      {canManage ? t.boardMeta : `${t.me}: ${me?.name || me?.id || ''}`}
+                      {t.registerMeta}
                     </span>
                   </div>
                   <div className="iq-panel-bd">
                     <div className="tk-toolbar" style={{ borderBottom: 'none', paddingBottom: 0 }}>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', width: '100%' }}>
                         {([
-                          ['mine', t.viewMine],
-                          ['given', t.viewGiven],
-                          ['team', t.viewTeam],
-                        ] as const).map(([key, label]) => (
+                          ['mine', t.viewMine, scopeCounts.mine],
+                          ['shared', t.viewShared, scopeCounts.shared],
+                          ['all', t.viewAll, scopeCounts.all],
+                        ] as const).map(([key, label, count]) => (
                           <button
                             key={key}
                             type="button"
@@ -857,31 +971,33 @@ export default function TasksConsole() {
                             onClick={() => setView(key)}
                           >
                             {label}
+                            <span className={`iq-chip ${view === key ? 'gold' : ''}`} style={{ marginInlineStart: 6 }}>{count}</span>
                           </button>
                         ))}
                         <span className="tk-evidence" style={{ alignSelf: 'center' }}>{t.viewHint}</span>
                       </div>
                     </div>
                     <div className="tk-toolbar">
-                      {canManage && (
-                        <label className="tk-field">
-                          <span>{t.filterAssignee}</span>
-                          <select
-                            className="tk-select"
-                            value={filters.assignee}
-                            onChange={(e) => setFilters((f) => ({ ...f, assignee: e.target.value }))}
-                          >
-                            <option value="all">{t.all}</option>
-                            <option value={me?.id ?? 'me'}>{t.me}</option>
-                            <option value="unassigned">{t.unassigned}</option>
-                            {(board?.staff ?? []).map((member) => (
-                              <option key={member.id} value={member.id}>
-                                {member.name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      )}
+                      {/* The register is shared, so everyone filters by person,
+                          not only a manager: "what is Amnah on?" is a question a
+                          colleague asks, not a privilege. */}
+                      <label className="tk-field">
+                        <span>{t.filterAssignee}</span>
+                        <select
+                          className="tk-select"
+                          value={filters.assignee}
+                          onChange={(e) => setFilters((f) => ({ ...f, assignee: e.target.value }))}
+                        >
+                          <option value="all">{t.all}</option>
+                          <option value={me?.id ?? 'me'}>{t.me}</option>
+                          <option value="unassigned">{t.unassigned}</option>
+                          {(board?.staff ?? []).map((member) => (
+                            <option key={member.id} value={member.id}>
+                              {member.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
 
                       <label className="tk-field">
                         <span>{t.filterStatus}</span>
@@ -955,6 +1071,7 @@ export default function TasksConsole() {
                                 <div className="tk-group-hd">
                                   <span>{group.name}</span>
                                   <span className="tk-count">{group.tasks.length}</span>
+                                  {group.note && <span className="tk-evidence">{group.note}</span>}
                                   {late > 0 && <span className="tk-group-late">{late} {t.groupLate}</span>}
                                 </div>
                               )}
@@ -1000,6 +1117,17 @@ export default function TasksConsole() {
                                         {task.assignedByName && (
                                           <span className="iq-chip gold">
                                             {t.assignedByChip}: {task.assignedByName}
+                                          </span>
+                                        )}
+                                        {task.createdByName && task.createdByName !== task.assignedByName && (
+                                          <span className="iq-chip">
+                                            {t.addedByChip}: {task.createdByName}
+                                          </span>
+                                        )}
+                                        {done && task.completedByName && (
+                                          <span className="iq-chip ok">
+                                            ✓ {t.doneByChip}: {task.completedByName}
+                                            {task.completedAt ? ` · ${formatCairo(new Date(task.completedAt), lang, true)}` : ''}
                                           </span>
                                         )}
                                         {task.deferDays ? (

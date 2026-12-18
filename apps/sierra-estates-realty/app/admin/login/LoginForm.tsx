@@ -8,6 +8,8 @@ import { isAdminPortalRole } from '@/lib/types';
 import { sanitizeAdminRedirect } from '@/lib/utils/admin-redirect';
 import styles from './LoginForm.module.css';
 import '../admin-portal.css';
+import '../design/tokens.css';
+import '../design/clay.css';
 
 /**
  * The email hint under the login field, from the build environment.
@@ -156,7 +158,25 @@ async function createAdminSession(session: { access_token: string; user: { email
   }
 }
 
+// The login page carries the same identity as the console: it reads the theme
+// the console switch stored (dark by default) and paints itself with the clay
+// tokens, so signing in never jumps from one design into another.
+function useClayTheme() {
+  React.useEffect(() => {
+    let theme = 'dark';
+    try {
+      const stored = window.localStorage.getItem('admin_theme');
+      if (stored === 'light' || stored === 'dark') theme = stored;
+    } catch {
+      /* storage blocked: keep the default */
+    }
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.clay = 'on';
+  }, []);
+}
+
 export default function LoginForm() {
+  useClayTheme();
   const [lang, setLang] = useState<'en' | 'ar'>('en');
   // Deliberately empty: this field used to default to the owner's personal
   // address, which published it to every visitor. See the neutral hint below.
@@ -638,7 +658,7 @@ export default function LoginForm() {
         <div style={{ textAlign: 'center', marginBottom: 18 }}>
           <div className={styles.logoFrame}>
             <Image
-              src="/assets/sierra-estates-official-logo.png"
+              src="/assets/logo-gold.png"
               alt="Sierra Estates Official Emblem"
               width={70}
               height={70}

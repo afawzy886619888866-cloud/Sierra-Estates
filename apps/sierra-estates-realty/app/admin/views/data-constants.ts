@@ -19,7 +19,7 @@ export const LANG: Record<string, Record<string, string>> = {
     closer:'Stage-9 Closer', reports:'Reports', intelligence:'Fleet Intelligence', settings:'System Config',
     commission_report:'Commission & Owners',
     main:'Main', operations:'Operations', analytics:'Analytics', system:'System',
-    collapse:'Collapse', livesite:'Live Site', theme:'Theme', lang:'Language',
+    collapse:'Collapse', livesite:'Live Site', theme:'Theme', lang:'Language', more:'More', less:'Less',
     addLead:'+ Add Lead', exportCSV:'Export CSV', importCSV:'Import CSV',
     search:'Search…', totalListings:'Total Listings', activeLeads:'Active Leads',
     avgDeal:'Avg Deal Value', dealsClosed:'Deals Closed', avgResponse:'Weighted Forecast',
@@ -60,7 +60,7 @@ export const LANG: Record<string, Record<string, string>> = {
     commission_report:'تقرير العمولات والملاك',
     memory_brain:'الذاكرة المركزية وDeepSeek',
     main:'رئيسي', operations:'العمليات', analytics:'التحليلات', system:'النظام',
-    collapse:'طي القائمة', livesite:'الموقع المباشر', theme:'المظهر', lang:'اللغة',
+    collapse:'طي القائمة', livesite:'الموقع المباشر', theme:'المظهر', lang:'اللغة', more:'المزيد', less:'أقل',
     addLead:'+ إضافة عميل', exportCSV:'تصدير CSV', importCSV:'استيراد CSV',
     search:'بحث…', totalListings:'إجمالي الوحدات', activeLeads:'العملاء المهتمين',
     avgDeal:'متوسط قيمة الصفقة', dealsClosed:'الصفقات المغلقة', avgResponse:'التوقع المرجّح',
@@ -155,7 +155,22 @@ export interface NavItem {
   badgeCls?: string;
   /** When set, the entry is a real page: the sidebar links to it instead of switching tabs. */
   href?: string;
+  /**
+   * Owner instruction 2026-12-18: the admin is too much to scan, so the
+   * sidebar leads with the four screens he actually uses and everything else
+   * folds under one "More" group. Nothing is deleted; a secondary entry is
+   * one click away and still permission-filtered exactly as before.
+   */
+  secondary?: boolean;
 }
+
+/** The four screens the owner opens: tasks, dashboard, workflow, WhatsApp. */
+export const PRIMARY_NAV_IDS: readonly string[] = [
+  'tasks',
+  'dashboard',
+  'workflow_ops',
+  'whatsapp',
+];
 
 export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
   const isPartner = typeof role === 'string' && role.trim().toLowerCase() === 'partner';
@@ -212,6 +227,18 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       // No static count: inventory is only shown where a live source backs it.
       badge: '—',
       badgeCls: 'nb-green',
+    },
+    // 2b. Units Studio — available units split by where they came from
+    //     (owner-direct / broker / pending third section). Owner instruction
+    //     2026-12-18. Reads public.listings through /api/admin/units-studio.
+    {
+      id: 'units_studio',
+      href: '/admin/units_studio',
+      label: isAr ? 'استوديو الوحدات' : 'Units Studio',
+      icon: '🗂️',
+      section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
+      badge: 'New',
+      badgeCls: 'nb-gold',
     },
     // 3. Sales, CRM & Viewing Ops (Leads, Pipeline S1-S10, Tasks, Viewings & Feedback, Stage-9 Closer, Contracts)
     {
@@ -327,7 +354,10 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       badge: 'P7',
       badgeCls: 'nb-red',
     },
-  ];
+  ].map((item) => ({
+    ...item,
+    secondary: !PRIMARY_NAV_IDS.includes(item.id),
+  }));
 };
 
 export const OPENCLAW_LOGS = [

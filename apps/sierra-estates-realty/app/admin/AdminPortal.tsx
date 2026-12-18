@@ -12,6 +12,8 @@
  */
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import './admin-portal.css';
+import './design/tokens.css';
+import './design/clay.css';
 import AgentIntelligence from './intelligence/AgentIntelligence';
 import {
   DashboardView,
@@ -89,11 +91,43 @@ function SidebarContent({ T, tab, setTab, collapsed, setCollapsed, onClose, item
   // navItemsForRole): a user only ever sees the tabs their role is granted.
   const pathname = usePathname();
   const navItems = items;
-  const sections = [...new Set(navItems.map(n => n.section))];
+  // Owner instruction 2026-12-18: lead with the four screens he uses and fold
+  // the rest under one "More" group. Nothing is removed and the role filter
+  // above still decides what exists at all.
+  const [showMore, setShowMore] = useState(false);
+  const primary = navItems.filter((n) => !n.secondary);
+  const secondary = navItems.filter((n) => n.secondary);
+  const sections = [...new Set(primary.map(n => n.section))];
+  const secondarySections = [...new Set(secondary.map(n => n.section))];
+
+  const renderItem = (n: NavItem) => {
+    const inner = (
+      <>
+        <span className="nav-icon">{n.icon}</span>
+        <span>{n.label}</span>
+        {n.badge && !collapsed && <span className={`nav-badge ${n.badgeCls}`}>{n.badge}</span>}
+      </>
+    );
+    // An entry with an href is a real page rather than a console tab:
+    // it navigates, and it is active when the browser is on that route.
+    if (n.href) {
+      return (
+        <Link key={n.id} href={n.href} className={`nav-item ${pathname===n.href?'active':''}`} onClick={()=>{onClose&&onClose();}} title={n.label}>
+          {inner}
+        </Link>
+      );
+    }
+    return (
+      <div key={n.id} className={`nav-item ${tab===n.id?'active':''}`} onClick={()=>{setTab(n.id);onClose&&onClose();}} title={n.label}>
+        {inner}
+      </div>
+    );
+  };
+
   return (
     <>
       <div className="brand">
-        <ShieldLogo size={28}/>
+        <img src="/assets/logo-gold.png" alt="Sierra Estates" width={24} height={34} style={{flexShrink:0,objectFit:"contain",width:"auto",height:34}} />
         {!collapsed && <div className="brand-text"><div className="brand-name">{T('brand')}</div><div className="brand-sub">{T('brandSub')}</div></div>}
         {onClose && <button onClick={onClose} title="Close sidebar" aria-label="Close sidebar" style={{marginInlineStart:'auto',background:'none',border:'none',color:'var(--tx-f)',cursor:'pointer'}}><Ic.X/></button>}
       </div>
@@ -101,31 +135,25 @@ function SidebarContent({ T, tab, setTab, collapsed, setCollapsed, onClose, item
         {sections.map(sec => (
           <div key={sec}>
             {!collapsed && <div className="nav-section">{sec}</div>}
-            {navItems.filter(n => n.section===sec).map(n => {
-              const inner = (
-                <>
-                  <span className="nav-icon">{n.icon}</span>
-                  <span>{n.label}</span>
-                  {n.badge && !collapsed && <span className={`nav-badge ${n.badgeCls}`}>{n.badge}</span>}
-                </>
-              );
-              // An entry with an href is a real page rather than a console tab:
-              // it navigates, and it is active when the browser is on that route.
-              if (n.href) {
-                return (
-                  <Link key={n.id} href={n.href} className={`nav-item ${pathname===n.href?'active':''}`} onClick={()=>{onClose&&onClose();}} title={n.label}>
-                    {inner}
-                  </Link>
-                );
-              }
-              return (
-                <div key={n.id} className={`nav-item ${tab===n.id?'active':''}`} onClick={()=>{setTab(n.id);onClose&&onClose();}} title={n.label}>
-                  {inner}
-                </div>
-              );
-            })}
+            {primary.filter(n => n.section===sec).map(renderItem)}
           </div>
         ))}
+        {secondary.length > 0 && (
+          <div>
+            {!collapsed && <div className="nav-section">{T('more')}</div>}
+            <div className="nav-item" onClick={()=>setShowMore(v=>!v)} title={showMore ? T('less') : T('more')}>
+              <span className="nav-icon" style={{transform:showMore?'rotate(90deg)':'none',transition:'transform 200ms'}}><Ic.Collapse/></span>
+              {!collapsed && <span>{showMore ? T('less') : T('more')}</span>}
+              {!collapsed && <span className="nav-badge" style={{marginInlineStart:'auto'}}>{secondary.length}</span>}
+            </div>
+            {showMore && secondarySections.map(sec => (
+              <div key={`more-${sec}`}>
+                {!collapsed && <div className="nav-section" style={{opacity:0.7}}>{sec}</div>}
+                {secondary.filter(n => n.section===sec).map(renderItem)}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       {!onClose && (
         <div style={{borderTop:'1px solid var(--bd)',padding:'10px 8px'}}>
@@ -2181,11 +2209,13 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
   // A section route seeds the tab; the ?tab= deep link and role guard below
   // still apply, so an unpermitted section falls back to the role landing tab.
   const [tab,setTab]=useState(initialTab || 'overview');
-  // The console is dark-only: every console surface is designed dark, while the
-  // shared [data-theme="light"] tokens in admin-portal.css belong to the command
-  // center. Pinning the theme stops a stored admin_theme=light from rendering
-  // unreadable console text on a near-white background.
-  const theme = 'dark';
+  // Two degrees of one clay identity (owner direction 2026-12-18). Light is the
+  // default: it is the palette he approved, and the switch keeps dark one tap
+  // away. The choice is remembered per browser.
+  const [theme,setTheme]=useState<'dark'|'light'>(()=>{
+    if (typeof window === 'undefined') return 'light';
+    return localStorage.getItem('admin_theme') === 'dark' ? 'dark' : 'light';
+  });
   const [langKey,setLangKey]=useState(()=>(typeof window!=='undefined'&&localStorage.getItem('admin_lang'))||'en');
   const [collapsed,setCollapsed]=useState(false);
   const [mobileOpen,setMobileOpen]=useState(false);
@@ -2248,9 +2278,13 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
 
   useEffect(()=>{
     document.documentElement.setAttribute('data-theme',theme);
+    // Both themes are clay now: the attribute selects the layer, the theme
+    // attribute selects which degree of it.
+    document.documentElement.setAttribute('data-clay','on');
     document.documentElement.setAttribute('dir',isAr?'rtl':'ltr');
     document.body.style.fontFamily=isAr?"'Cairo','Inter',sans-serif":"'Inter',sans-serif";
     localStorage.setItem('admin_lang',langKey);
+    localStorage.setItem('admin_theme',theme);
   },[theme,langKey,isAr]);
 
   useEffect(() => {
@@ -3042,6 +3076,15 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
             <button className="topbar-pill" onClick={()=>setLangKey(l=>l==='en'?'ar':'en')} title="Toggle Language / تبديل اللغة" aria-label="Toggle Language / تبديل اللغة">
               {isAr?'EN':'ع'}
             </button>
+            {/* Theme switch — one system, two themes (owner direction 2026-12-18). */}
+            <button
+              className="topbar-pill"
+              onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}
+              title={isAr ? 'تبديل المظهر (الفاتح لسه بيتظبط صفحة صفحة)' : 'Switch theme (light is being converted page by page)'}
+              aria-label={isAr ? 'تبديل المظهر' : 'Switch theme'}
+            >
+              {theme==='dark' ? '☀️' : '🌙'} {theme==='dark' ? (isAr?'فاتح':'Light') : (isAr?'غامق':'Dark')}
+            </button>
             <a href="/" target="_blank" rel="noopener noreferrer" className="topbar-pill" style={{textDecoration:'none'}} title={isAr ? 'فتح بوابة العملاء المباشرة' : 'Open Live Public Client Portal'}>↗ {T('livesite')}</a>
             <div className="topbar-pill on" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <HyouzBeacon color="#10B981" size={7} />
@@ -3127,6 +3170,7 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
           </div>
         </div>
         <div id="content">
+
           {/* Master orchestrator — staff fleet console (admin-only APIs) */}
           {!isPartner && !isInventoryAgent && <SierraMasterOrchestrator lang={langKey} onNavigate={guardedSetTab} />}
 

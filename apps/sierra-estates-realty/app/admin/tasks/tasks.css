@@ -298,3 +298,15 @@
   .tk-list { max-height: none; }
   .tk-row-2 { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DARK THEME — the same clay, one token file
+   Owner direction 2026-12-18: one design system, two themes, and a switch on
+   the page itself. The --iq-* palette in itqane-console.css is the light clay
+   definition; here it is remapped onto the --clay-* counterparts that
+   design/tokens.css carries for both themes. Nothing above this block changes,
+   so the light page he approved renders exactly as before.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Dark theme is owned by design/clay.css: same clay, stepped down.
+   Nothing here repaints a theme. */
