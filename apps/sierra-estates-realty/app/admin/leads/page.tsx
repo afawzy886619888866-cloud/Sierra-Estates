@@ -3,7 +3,6 @@ import '../design/tokens.css';
 import '../design/clay.css';
 import '../command-center-clay.css';
 import LeadsConsole from '@/components/admin/command-center/LeadsConsole';
-import AdminThemeSync from '@/components/admin/AdminThemeSync';
 
 export const metadata = {
   title: 'Leads & AI Matchmaker · Sierra Estates Command Center',
@@ -20,7 +19,6 @@ export const dynamic = 'force-dynamic';
 export default function LeadsPage() {
   return (
     <>
-      <AdminThemeSync dir="ltr" />
       <LeadsConsole />
     </>
   );

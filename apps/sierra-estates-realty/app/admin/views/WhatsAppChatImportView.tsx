@@ -308,7 +308,7 @@ export default function WhatsAppChatImportView({ lang = 'en' }: Props) {
             {isAr ? 'وحدات الملاك المباشرة: ' : 'Direct Owner Units: '}
             {openClawTelemetry?.directOwnersCount ?? '...'}
           </span>
-          <span style={{ padding: '4px 10px', borderRadius: 8, background: 'rgba(59, 130, 246, 0.15)', color: '#3B82F6', fontWeight: 700 }}>
+          <span style={{ padding: '4px 10px', borderRadius: 8, background: 'rgba(200, 150, 26, 0.15)', color: '#c8961a', fontWeight: 700 }}>
             {isAr ? 'مسودات التواصل التلقائي مع الملاك: ' : 'Pending Owner Outreach Drafts: '}
             {openClawTelemetry?.pendingOutreachCount ?? '...'}
           </span>
@@ -349,8 +349,8 @@ export default function WhatsAppChatImportView({ lang = 'en' }: Props) {
         style={{
           padding: '18px 20px',
           borderRadius: 14,
-          background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(200, 150, 26, 0.08))',
-          border: '1px solid rgba(59, 130, 246, 0.3)',
+          background: 'linear-gradient(135deg, rgba(200, 150, 26, 0.08), rgba(200, 150, 26, 0.08))',
+          border: '1px solid rgba(200, 150, 26, 0.3)',
           display: 'flex',
           flexDirection: 'column',
           gap: 14,
@@ -377,7 +377,7 @@ export default function WhatsAppChatImportView({ lang = 'en' }: Props) {
             style={{
               padding: '10px 18px',
               borderRadius: 10,
-              background: 'linear-gradient(135deg, #3B82F6, #1D4ED8)',
+              background: 'linear-gradient(135deg, #c8961a, #1D4ED8)',
               color: '#fff',
               border: 'none',
               fontWeight: 700,
@@ -387,7 +387,7 @@ export default function WhatsAppChatImportView({ lang = 'en' }: Props) {
               gap: 8,
               cursor: isMultiPlatformScanning ? 'not-allowed' : 'pointer',
               opacity: isMultiPlatformScanning ? 0.7 : 1,
-              boxShadow: '0 4px 12px rgba(59, 130, 246, 0.25)',
+              boxShadow: '0 4px 12px rgba(200, 150, 26, 0.25)',
             }}
           >
             {isMultiPlatformScanning ? (
@@ -408,7 +408,7 @@ export default function WhatsAppChatImportView({ lang = 'en' }: Props) {
         {multiPlatformReport && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 11 }}>
-              <span style={{ padding: '4px 10px', borderRadius: 8, background: 'rgba(59, 130, 246, 0.15)', color: '#3B82F6', fontWeight: 700 }}>
+              <span style={{ padding: '4px 10px', borderRadius: 8, background: 'rgba(200, 150, 26, 0.15)', color: '#c8961a', fontWeight: 700 }}>
                 {isAr ? 'إجمالي المعروض: ' : 'Total Processed: '}
                 {multiPlatformReport.report.totalProcessed}
               </span>
@@ -444,7 +444,7 @@ export default function WhatsAppChatImportView({ lang = 'en' }: Props) {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontWeight: 800, color: 'var(--tx-p)' }}>{u.compound}</span>
-                    <span style={{ padding: '2px 8px', borderRadius: 6, background: 'rgba(59, 130, 246, 0.2)', color: '#60A5FA', fontSize: 10, fontWeight: 700 }}>
+                    <span style={{ padding: '2px 8px', borderRadius: 6, background: 'rgba(200, 150, 26, 0.2)', color: '#e3c37d', fontSize: 10, fontWeight: 700 }}>
                       {u.platform.toUpperCase()}
                     </span>
                   </div>

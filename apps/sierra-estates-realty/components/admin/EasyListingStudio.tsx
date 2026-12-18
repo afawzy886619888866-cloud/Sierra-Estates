@@ -427,7 +427,7 @@ export default function EasyListingStudio({
                 <span className="clay-stat-badge bg-[#211A0D] border border-[#C8961A]/40 text-[#E9C176]">
                   {formData.sierraCode ?? "—"}
                 </span>
-                <span className="clay-stat-badge bg-purple-950/80 border border-purple-800/60 text-purple-300">
+                <span className="clay-stat-badge bg-[#071422]/80 border border-gold-800/60 text-gold-300">
                   AI: {formData.aiScore ?? "—"}/10
                 </span>
               </div>
@@ -754,7 +754,7 @@ export default function EasyListingStudio({
                         active
                           ? t.category === "eco"
                             ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shadow-sm"
-                            : "bg-blue-500/20 text-blue-300 border border-blue-500/50 shadow-sm"
+                            : "bg-gold-500/20 text-gold-300 border border-gold-500/50 shadow-sm"
                           : "bg-slate-900/60 text-slate-400 border border-slate-800 hover:border-slate-700"
                       }`}
                     >

@@ -117,7 +117,7 @@ html[data-clay='on']:not([data-theme='dark']) .iq-root {
   --iq-ok: #2f8a70;
   --iq-warn: #c98a2e;
   --iq-danger: #c0554f;
-  --iq-cyan: #4a7fa5;
+  --iq-cyan: #94a3b8;
   --iq-purple: #6b7fae;
   --iq-wa: #2f8a70;
   --iq-clay-shadow: 0 18px 34px -22px rgba(26, 41, 68, 0.30), 0 2px 6px -3px rgba(26, 41, 68, 0.06);
@@ -176,7 +176,7 @@ html[data-clay='on']:not([data-theme='dark']) {
   --c-banner-bad-bg: #fbe6e3;
   --c-banner-bad-ink: #b04b45;
   --c-banner-info-bg: #e9f1f8;
-  --c-banner-info-ink: #4a7fa5;
+  --c-banner-info-ink: #94a3b8;
 }
 
 html[data-clay='on'][data-theme='dark'] {

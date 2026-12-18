@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import WhatsAppShell from './WhatsAppShell';
-import AdminThemeSync from '@/components/admin/AdminThemeSync';
 // The console's dark palette lives in the shared clay tokens. This route only
 // imported itqane-console.css, so the dark block was never in its CSS graph and
 // the page stayed light no matter what data-theme said. Verified on the live
@@ -22,10 +21,6 @@ export const metadata: Metadata = {
 export default function WhatsAppControlPage() {
   return (
     <>
-      {/* The stored theme, mirrored onto <html> — this console had no theme
-          wiring at all, so it stayed light while the rest of the admin went
-          dark. */}
-      <AdminThemeSync />
       <WhatsAppShell />
     </>
   );

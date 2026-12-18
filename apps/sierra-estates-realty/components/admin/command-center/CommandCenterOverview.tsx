@@ -133,6 +133,7 @@ const STR = {
     ok: 'OK',
     watch: 'WATCH',
     alert: 'ALERT',
+    na: 'Not available',
     pipelineTitle: 'Pipeline',
     pipelineHw: 'CRM 10-Stage Deal Flow',
     activeDealsK: 'Active Deals',
@@ -228,6 +229,7 @@ const STR = {
     ok: 'سليم',
     watch: 'مراقبة',
     alert: 'تنبيه',
+    na: 'غير متاح',
     pipelineTitle: 'الصفقات',
     pipelineHw: 'تدفق الصفقات — 10 مراحل',
     activeDealsK: 'صفقات نشطة',
@@ -304,7 +306,7 @@ function pctOf(part: number, whole: number): number {
 }
 
 /** Inline SVG sparkline (polyline + soft area) — deterministic, no deps. */
-function Sparkline({ values, stroke = '#00d2ff', id }: { values: number[]; stroke?: string; id: string }) {
+function Sparkline({ values, stroke = '#e3c37d', id }: { values: number[]; stroke?: string; id: string }) {
   const w = 240;
   const h = 46;
   const n = Math.max(values.length, 2);
@@ -359,8 +361,11 @@ const NAV = CONSOLE_NAV.map((item) => ({ ...item, icon: NAV_ICONS[item.key] }));
 /* ── component ───────────────────────────────────────────────────────────── */
 
 /** A figure the API could not answer prints as words, never as 0. */
-const fmtMaybe = (v: number | null | undefined, fmt: (n: number) => string = formatNumber): string =>
-  v == null ? 'غير متاح' : fmt(v);
+const fmtMaybe = (
+  v: number | null | undefined,
+  fmt: (n: number) => string = formatNumber,
+  lang: 'ar' | 'en' = 'en',
+): string => (v == null ? (lang === 'ar' ? 'غير متاح' : 'Not available') : fmt(v));
 
 export default function CommandCenterOverview() {
 
@@ -379,15 +384,18 @@ export default function CommandCenterOverview() {
   // (admin_lang / admin_theme), so a choice made here holds on the next page and
   // the next page's choice holds here. Two pages disagreeing about which
   // language the admin is in was a real bug on the grid and the tasks page.
-  const [lang, setLang] = useState<Lang>('en');
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
-
-  useEffect(() => {
-    const storedLang = window.localStorage.getItem('admin_lang');
-    setLang(storedLang === 'ar' ? 'ar' : 'en');
-    const storedTheme = window.localStorage.getItem('admin_theme');
-    setTheme(storedTheme === 'dark' ? 'dark' : 'light');
-  }, []);
+  // Seed from storage on the first render, not in an effect: the effect below
+  // mirrors the state onto <html> AND persists it, so a default state that
+  // started as 'light' wrote 'light' over the user's stored choice on mount —
+  // which is why this page kept opening light inside a dark console.
+  const [lang, setLang] = useState<Lang>(() => {
+    if (typeof window === 'undefined') return 'en';
+    return window.localStorage.getItem('admin_lang') === 'ar' ? 'ar' : 'en';
+  });
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'dark';
+    return window.localStorage.getItem('admin_theme') === 'light' ? 'light' : 'dark';
+  });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -618,11 +626,11 @@ export default function CommandCenterOverview() {
                         </div>
                         <div className="dg-kv-row">
                           <span className="dg-kv-k">{t('totalListings')}</span>
-                          <span className="dg-kv-v">{fmtMaybe(k.totalListings)}</span>
+                          <span className="dg-kv-v">{fmtMaybe(k.totalListings, undefined, lang)}</span>
                         </div>
                         <div className="dg-kv-row">
                           <span className="dg-kv-k">{t('verified')}</span>
-                          <span className="dg-kv-v">{fmtMaybe(k.verifiedProperties)}</span>
+                          <span className="dg-kv-v">{fmtMaybe(k.verifiedProperties, undefined, lang)}</span>
                         </div>
                         <div className="dg-kv-row">
                           <span className="dg-kv-k">{t('activeDeals')}</span>
@@ -688,8 +696,8 @@ export default function CommandCenterOverview() {
                 </span>
                 <span className="dg-quick-label">{t('qVerified')}</span>
                 <span className="dg-quick-value">
-                  {fmtMaybe(k.verifiedProperties)}
-                  <small> / {fmtMaybe(k.totalListings)}</small>
+                  {fmtMaybe(k.verifiedProperties, undefined, lang)}
+                  <small> / {fmtMaybe(k.totalListings, undefined, lang)}</small>
                 </span>
                 <span className={`dg-quick-status${(derived.verifiedPct ?? -1) >= 60 ? '' : ' warn'}`}>
                   {(derived.verifiedPct ?? -1) >= 60 ? t('ok') : t('watch')}
@@ -713,7 +721,7 @@ export default function CommandCenterOverview() {
                     derived.freshPct == null ? ' warn' : derived.freshPct >= 90 ? '' : derived.freshPct >= 60 ? ' warn' : ' alert'
                   }`}
                 >
-                  {derived.freshPct == null ? 'غير متاح' : derived.freshPct >= 90 ? t('ok') : derived.freshPct >= 60 ? t('watch') : t('alert')}
+                  {derived.freshPct == null ? t('na') : derived.freshPct >= 90 ? t('ok') : derived.freshPct >= 60 ? t('watch') : t('alert')}
                 </span>
                 <span className="dg-bar">
                   <i
@@ -792,7 +800,7 @@ export default function CommandCenterOverview() {
                       {(data?.pipelineByStage ?? []).length} {t('stages')}
                     </span>
                   </div>
-                  <Sparkline id="pipeline" values={derived.stageValues} stroke="#00d2ff" />
+                  <Sparkline id="pipeline" values={derived.stageValues} stroke="#e3c37d" />
                 </div>
               </div>
 
@@ -884,7 +892,7 @@ export default function CommandCenterOverview() {
                           <div>
                             <div className="dg-drive-name">{b.label}</div>
                             <div className="dg-drive-cap">
-                              {fmtMaybe(b.value)} / {fmtMaybe(k.totalListings)} · {b.cap}
+                              {fmtMaybe(b.value, undefined, lang)} / {fmtMaybe(k.totalListings, undefined, lang)} · {b.cap}
                             </div>
                           </div>
                           <div className="dg-drive-meta">

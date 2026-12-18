@@ -753,7 +753,7 @@ export default function WorkflowOpsView({ lang = 'en' }: { lang?: string }) {
             }}
           >
             <span style={{ fontSize: 11, color: '#94a3b8' }}>💬 {t.replies2h}</span>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#60a5fa' }}>
+            <div style={{ fontSize: 24, fontWeight: 900, color: '#e3c37d' }}>
               <HyouzCounter value={radar?.report?.replies_in_last_2h ?? 0} />
               <span style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginInlineStart: 4 }}>
                 {isAr ? 'رد وارد' : 'inbox'}
@@ -850,7 +850,7 @@ export default function WorkflowOpsView({ lang = 'en' }: { lang?: string }) {
                       <code style={{ fontSize: 10.5, color: '#d4af37', background: 'rgba(212, 175, 55, 0.1)', padding: '1px 6px', borderRadius: 4 }}>
                         {item.code || 'Unit Code'}
                       </code>
-                      <span style={{ fontSize: 10, color: '#60a5fa', background: 'rgba(96, 165, 250, 0.1)', padding: '1px 6px', borderRadius: 4 }}>
+                      <span style={{ fontSize: 10, color: '#e3c37d', background: 'rgba(227, 195, 125, 0.1)', padding: '1px 6px', borderRadius: 4 }}>
                         {item.session || 'line-1'}
                       </span>
                     </div>

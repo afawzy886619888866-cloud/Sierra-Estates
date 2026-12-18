@@ -482,9 +482,9 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
                 width: 38,
                 height: 38,
                 borderRadius: 10,
-                background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+                background: 'linear-gradient(135deg, #c8961a 0%, #0369a1 100%)',
                 color: '#ffffff',
-                boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)',
+                boxShadow: '0 4px 12px rgba(200, 150, 26, 0.3)',
               }}
             >
               <Table2 style={{ width: 20, height: 20 }} />
@@ -524,7 +524,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
                 fontWeight: 700,
                 border: 'none',
                 cursor: 'pointer',
-                background: activeTab === 'requests' ? '#0ea5e9' : 'transparent',
+                background: activeTab === 'requests' ? '#c8961a' : 'transparent',
                 color: activeTab === 'requests' ? '#ffffff' : '#475569',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -595,7 +595,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
               gap: 6,
               padding: '8px 14px',
               borderRadius: 10,
-              background: syncing ? '#94a3b8' : '#0284c7',
+              background: syncing ? '#94a3b8' : '#c8961a',
               color: '#ffffff',
               fontSize: 12,
               fontWeight: 700,
@@ -617,13 +617,13 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
               gap: 6,
               padding: '8px 14px',
               borderRadius: 10,
-              background: activeTab === 'careers' ? '#4f46e5' : '#0ea5e9',
+              background: activeTab === 'careers' ? '#4f46e5' : '#c8961a',
               color: '#ffffff',
               fontSize: 12,
               fontWeight: 700,
               border: 'none',
               cursor: 'pointer',
-              boxShadow: '0 4px 10px rgba(14, 165, 233, 0.22)',
+              boxShadow: '0 4px 10px rgba(200, 150, 26, 0.22)',
             }}
           >
             <Plus style={{ width: 14, height: 14 }} />
@@ -768,8 +768,8 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
             <div style={{ fontSize: 24, fontWeight: 900, color: '#0f172a', marginTop: 4 }}>{reqStats?.total || 0}</div>
           </div>
           <div style={{ background: '#ffffff', padding: '14px 18px', borderRadius: 12, border: '1px solid #e2e8f0' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: '#0284c7' }}>{isAr ? 'طلبات شراء/إيجار' : 'Buyer Demands'}</div>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#0284c7', marginTop: 4 }}>{reqStats?.buyerDemands || 0}</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#c8961a' }}>{isAr ? 'طلبات شراء/إيجار' : 'Buyer Demands'}</div>
+            <div style={{ fontSize: 24, fontWeight: 900, color: '#c8961a', marginTop: 4 }}>{reqStats?.buyerDemands || 0}</div>
           </div>
           <div style={{ background: '#ffffff', padding: '14px 18px', borderRadius: 12, border: '1px solid #e2e8f0' }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: '#d97706' }}>{isAr ? 'طلبات معاينة' : 'Viewing Requests'}</div>
@@ -798,8 +798,8 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
             <div style={{ fontSize: 24, fontWeight: 900, color: '#6366f1', marginTop: 4 }}>{careerStats?.salesCount || 0}</div>
           </div>
           <div style={{ background: '#ffffff', padding: '14px 18px', borderRadius: 12, border: '1px solid #e2e8f0' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: '#0284c7' }}>{isAr ? 'إدارة وعمليات' : 'Admin & Ops'}</div>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#0284c7', marginTop: 4 }}>{careerStats?.adminCount || 0}</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#c8961a' }}>{isAr ? 'إدارة وعمليات' : 'Admin & Ops'}</div>
+            <div style={{ fontSize: 24, fontWeight: 900, color: '#c8961a', marginTop: 4 }}>{careerStats?.adminCount || 0}</div>
           </div>
           <div style={{ background: '#ffffff', padding: '14px 18px', borderRadius: 12, border: '1px solid #e2e8f0' }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: '#16a34a' }}>{isAr ? 'يمتلك سيارة خاصة' : 'With Vehicle'}</div>
@@ -944,7 +944,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
                 ) : (
                   filteredReqRows.map((row) => (
                     <tr key={row.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '10px 14px', fontFamily: 'monospace', fontWeight: 700, color: '#0284c7' }}>
+                      <td style={{ padding: '10px 14px', fontFamily: 'monospace', fontWeight: 700, color: '#c8961a' }}>
                         {row.id}
                       </td>
                       <td style={{ padding: '10px 14px', whiteSpace: 'nowrap', color: '#64748b', fontSize: 11.5 }}>
@@ -1163,7 +1163,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 4,
-                              color: '#0284c7',
+                              color: '#c8961a',
                               fontSize: 11.5,
                               fontWeight: 700,
                               textDecoration: 'none',
@@ -1396,7 +1396,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
                     padding: '8px 16px',
                     borderRadius: 8,
                     border: 'none',
-                    background: '#0284c7',
+                    background: '#c8961a',
                     color: '#ffffff',
                     fontSize: 13,
                     fontWeight: 700,

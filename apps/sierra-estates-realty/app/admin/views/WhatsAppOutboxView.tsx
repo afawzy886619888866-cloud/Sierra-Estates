@@ -114,9 +114,9 @@ function statusBadge(status?: string, isAr = false): { label: string; bg: string
     case 'read':
       return { label: isAr ? 'تمت القراءة' : 'Read', bg: 'rgba(45, 212, 191, 0.14)', color: '#2dd4bf', border: 'rgba(45, 212, 191, 0.3)' };
     case 'queued':
-      return { label: isAr ? 'بالانتظار' : 'Queued', bg: 'rgba(59, 130, 246, 0.14)', color: '#60a5fa', border: 'rgba(96, 165, 250, 0.3)' };
+      return { label: isAr ? 'بالانتظار' : 'Queued', bg: 'rgba(200, 150, 26, 0.14)', color: '#e3c37d', border: 'rgba(227, 195, 125, 0.3)' };
     case 'pending':
-      return { label: isAr ? 'معلق' : 'Pending', bg: 'rgba(59, 130, 246, 0.14)', color: '#60a5fa', border: 'rgba(96, 165, 250, 0.3)' };
+      return { label: isAr ? 'معلق' : 'Pending', bg: 'rgba(200, 150, 26, 0.14)', color: '#e3c37d', border: 'rgba(227, 195, 125, 0.3)' };
     case 'sending':
     case 'processing':
       return { label: isAr ? 'قيد الإرسال' : 'Sending', bg: 'rgba(245, 158, 11, 0.14)', color: '#f59e0b', border: 'rgba(245, 158, 11, 0.3)' };
@@ -364,8 +364,8 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
               fontWeight: 700,
               borderRadius: 10,
               textDecoration: 'none',
-              border: '1px solid rgba(59, 130, 246, 0.4)',
-              background: 'rgba(59, 130, 246, 0.12)',
+              border: '1px solid rgba(200, 150, 26, 0.4)',
+              background: 'rgba(200, 150, 26, 0.12)',
               color: '#93c5fd',
               display: 'flex',
               alignItems: 'center',
@@ -476,7 +476,7 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
             <div
               style={{
                 background: 'rgba(15, 23, 42, 0.65)',
-                border: '1px solid rgba(59, 130, 246, 0.25)',
+                border: '1px solid rgba(200, 150, 26, 0.25)',
                 borderRadius: 12,
                 padding: 14,
               }}
@@ -582,8 +582,8 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
                 {isAr ? 'لوحة الاختبار السريع والإرسال المباشر للمشغّل' : 'Fast Operator Dispatch & Test Console'}
               </span>
             </div>
-            <div style={{ fontSize: 11, color: '#93c5fd', fontFamily: 'monospace', background: 'rgba(59, 130, 246, 0.1)', padding: '3px 10px', borderRadius: 6, border: '1px solid rgba(59, 130, 246, 0.3)' }}>
-              Target WhatsApp JID: <strong style={{ color: '#60a5fa' }}>{previewNormalizedPhone(quickPhone)}</strong>
+            <div style={{ fontSize: 11, color: '#93c5fd', fontFamily: 'monospace', background: 'rgba(200, 150, 26, 0.1)', padding: '3px 10px', borderRadius: 6, border: '1px solid rgba(200, 150, 26, 0.3)' }}>
+              Target WhatsApp JID: <strong style={{ color: '#e3c37d' }}>{previewNormalizedPhone(quickPhone)}</strong>
             </div>
           </div>
 
@@ -744,8 +744,8 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
               badgeColor = '#fbbf24';
               badgeText = isAr ? 'مسح الباركود' : 'SCAN QR';
             } else if (isStarting) {
-              badgeBg = 'rgba(59, 130, 246, 0.18)';
-              badgeColor = '#60a5fa';
+              badgeBg = 'rgba(200, 150, 26, 0.18)';
+              badgeColor = '#e3c37d';
               badgeText = isAr ? 'جاري التشغيل' : 'STARTING';
             }
 
@@ -1026,7 +1026,7 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
       {/* ── QUEUE STATS BENTO ─────────────────────────────────────────── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
         {[
-          { label: isAr ? 'بالانتظار' : 'Queued', val: stats?.queued ?? 0, color: '#60a5fa' },
+          { label: isAr ? 'بالانتظار' : 'Queued', val: stats?.queued ?? 0, color: '#e3c37d' },
           { label: isAr ? 'قيد المعالجة' : 'Sending', val: stats?.sending ?? 0, color: '#f59e0b' },
           { label: isAr ? 'أُرسلت اليوم' : 'Sent Today', val: stats?.sentToday ?? 0, color: '#34d399' },
           { label: isAr ? 'إجمالي الناجحة' : 'Total Delivered', val: stats?.sent ?? 0, color: '#2dd4bf' },

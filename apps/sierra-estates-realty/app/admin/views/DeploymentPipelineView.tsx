@@ -242,7 +242,7 @@ export default function DeploymentPipelineView({ lang = 'en' }: { lang?: string 
             style={{
               padding: '10px 18px',
               borderRadius: 12,
-              background: 'linear-gradient(135deg, #C8961A, #1E88D9)',
+              background: 'linear-gradient(135deg, #C8961A, #c8961a)',
               color: '#071422',
               fontSize: 12.5,
               fontWeight: 700,
@@ -293,7 +293,7 @@ export default function DeploymentPipelineView({ lang = 'en' }: { lang?: string 
           { name: 'Cloudflare Workers', status: 'HEALTHY', latency: '42ms', uptime: '99.99%', tech: 'Next.js OpenNext', color: '#C8961A' },
           { name: 'Cloud Run Python API', status: 'HEALTHY', latency: '128ms', uptime: '99.95%', tech: 'FastAPI 3.12', color: '#10B981' },
           { name: 'Supabase Postgres 16', status: 'HEALTHY', latency: '18ms', uptime: '99.99%', tech: 'pgvector + RLS', color: '#34D399' },
-          { name: 'n8n Automation Engine', status: 'RUNNING', latency: '85ms', uptime: '99.90%', tech: 'Docker :5678', color: '#8B5CF6' },
+          { name: 'n8n Automation Engine', status: 'RUNNING', latency: '85ms', uptime: '99.90%', tech: 'Docker :5678', color: '#d6ae5c' },
         ].map((node, i) => (
           <div
             key={i}

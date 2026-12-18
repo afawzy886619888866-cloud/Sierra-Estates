@@ -3,7 +3,6 @@ import '../design/tokens.css';
 import '../design/clay.css';
 import '../command-center-clay.css';
 import ClientRequestsConsole from '@/components/admin/command-center/ClientRequestsConsole';
-import AdminThemeSync from '@/components/admin/AdminThemeSync';
 
 export const metadata = {
   title: 'Client Requests · Sierra Estates Command Center',
@@ -21,7 +20,6 @@ export const dynamic = 'force-dynamic';
 export default function ClientRequestsPage() {
   return (
     <>
-      <AdminThemeSync />
       <ClientRequestsConsole />
     </>
   );

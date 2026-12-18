@@ -226,7 +226,14 @@ export default function LoginForm() {
   // ── 1. Hydrate saved language, remember-me & workstation host on mount ──
   useEffect(() => {
     try {
-      const savedLang = localStorage.getItem('sierra_admin_login_lang') as 'en' | 'ar' | null;
+      // One language choice for the whole admin: the console stores it as
+      // admin_lang, so the login reads that first and only falls back to its own
+      // older key for browsers that still carry one.
+      const consoleLang = localStorage.getItem('admin_lang');
+      const savedLang =
+        consoleLang === 'ar' || consoleLang === 'en'
+          ? consoleLang
+          : (localStorage.getItem('sierra_admin_login_lang') as 'en' | 'ar' | null);
       if (savedLang === 'ar' || savedLang === 'en') {
         setLang(savedLang);
       }
@@ -242,6 +249,9 @@ export default function LoginForm() {
     setLang(nextLang);
     try {
       localStorage.setItem('sierra_admin_login_lang', nextLang);
+      // Keep the console's key in step so signing in lands on the same language
+      // the user just picked here.
+      localStorage.setItem('admin_lang', nextLang);
     } catch (_storageErr) {}
   };
 

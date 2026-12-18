@@ -61,8 +61,10 @@
   gap: 12px;
 }
 .db-kpi {
-  background: linear-gradient(160deg, #ffffff 0%, #f4f8ff 100%);
-  border: 1px solid rgba(14, 165, 233, 0.22);
+  /* Follows the identity: the same KPI card in both themes instead of a
+     hardcoded white surface that stayed white inside a dark console. */
+  background: linear-gradient(160deg, var(--clay-surface, #ffffff) 0%, var(--clay-surface-2, #f4f8ff) 100%);
+  border: 1px solid var(--clay-line, rgba(200, 150, 26, 0.22));
   border-radius: 16px;
   padding: 13px 14px;
   box-shadow: var(--iq-clay-shadow), var(--iq-clay-inset);
@@ -71,8 +73,8 @@
   gap: 6px;
 }
 .db-kpi.is-primary {
-  border-color: rgba(217, 119, 6, 0.45);
-  background: linear-gradient(160deg, #fffdf7 0%, #fdf3e3 100%);
+  border-color: var(--clay-gold, rgba(217, 119, 6, 0.45));
+  background: linear-gradient(160deg, var(--clay-surface, #fffdf7) 0%, var(--clay-surface-2, #fdf3e3) 100%);
 }
 .db-kpi .db-kpi-label {
   font-size: 11px;

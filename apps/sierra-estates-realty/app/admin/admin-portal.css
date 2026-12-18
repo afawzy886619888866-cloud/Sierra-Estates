@@ -15,8 +15,8 @@
   --cyan-lt: #78C5E5;
   --red: #E63946;
   --emerald: #34D399;
-  --blue: #287FB2;
-  --purple: #7C3AED;
+  --blue: #c8961a;
+  --purple: #c8961a;
   --amber: #f59e0b;
   --clay-rad-2xl: 26px;
   --clay-rad-xl: 20px;
@@ -61,7 +61,7 @@
 [data-theme="dark"] body {
   background: 
     radial-gradient(1200px 700px at 85% -5%, rgba(212, 175, 55, 0.07), transparent 60%),
-    radial-gradient(1000px 600px at -5% 105%, rgba(30, 136, 217, 0.05), transparent 55%),
+    radial-gradient(1000px 600px at -5% 105%, rgba(200, 150, 26, 0.05), transparent 55%),
     radial-gradient(800px 500px at 50% 50%, rgba(52, 211, 153, 0.02), transparent 70%),
     var(--bg);
 }
@@ -84,9 +84,9 @@
   --clay-bg-card-gold: linear-gradient(155deg, #fffdf7 0%, #fef7e6 65%, #f9edd0 100%);
   --clay-bg-inset: linear-gradient(145deg, #edf2fa 0%, #f7f9fd 100%);
   --clay-bg-pill: linear-gradient(155deg, #ffffff 0%, #eff4fc 100%);
-  --clay-card-shadow: 0 14px 32px -8px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(56, 189, 248, 0.08);
+  --clay-card-shadow: 0 14px 32px -8px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(227, 195, 125, 0.08);
   --clay-card-inset: inset 3px 3px 6px rgba(255, 255, 255, 0.98), inset -3px -3px 7px rgba(148, 163, 184, 0.16);
-  --clay-card-gold-shadow: 0 14px 34px -6px rgba(217, 160, 22, 0.18), 0 4px 14px rgba(14, 165, 233, 0.08);
+  --clay-card-gold-shadow: 0 14px 34px -6px rgba(217, 160, 22, 0.18), 0 4px 14px rgba(200, 150, 26, 0.08);
   --clay-card-gold-inset: inset 3px 3px 6px rgba(255, 255, 255, 1), inset -3px -3px 6px rgba(217, 160, 22, 0.14);
   --clay-btn-shadow: 0 8px 18px -4px rgba(15, 23, 42, 0.1), inset 2px 2px 4px rgba(255, 255, 255, 0.98), inset -2px -2px 4px rgba(148, 163, 184, 0.18);
   --clay-btn-active-shadow: inset 3px 3px 6px rgba(148, 163, 184, 0.25), inset -1px -1px 3px rgba(255, 255, 255, 0.95);
@@ -639,7 +639,7 @@ table, th, td {
   border: 1.5px solid rgba(217, 160, 22, 0.32);
   box-shadow:
     0 16px 36px -10px rgba(15, 23, 42, 0.08),
-    0 4px 16px -4px rgba(14, 165, 233, 0.1),
+    0 4px 16px -4px rgba(200, 150, 26, 0.1),
     inset 3px 3px 7px rgba(255, 255, 255, 0.98),
     inset -3px -3px 8px rgba(148, 163, 184, 0.16);
 }
@@ -650,7 +650,7 @@ table, th, td {
   inset: 0;
   border-radius: 24px;
   padding: 1.5px;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.55) 0%, rgba(14, 165, 233, 0.45) 55%, rgba(16, 185, 129, 0.45) 100%);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.55) 0%, rgba(200, 150, 26, 0.45) 55%, rgba(16, 185, 129, 0.45) 100%);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -660,7 +660,7 @@ table, th, td {
 .station-kpi-pillar {
   background: linear-gradient(165deg, #ffffff 0%, #f4f8ff 65%, #e8f0fc 100%);
   border-radius: 20px;
-  border: 1px solid rgba(14, 165, 233, 0.22);
+  border: 1px solid rgba(200, 150, 26, 0.22);
   box-shadow:
     0 12px 24px -8px rgba(15, 23, 42, 0.08),
     inset 3px 3px 6px rgba(255, 255, 255, 0.98),
@@ -671,7 +671,7 @@ table, th, td {
 .station-kpi-pillar:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 16px 30px -8px rgba(14, 165, 233, 0.18),
+    0 16px 30px -8px rgba(200, 150, 26, 0.18),
     inset 3px 3px 6px rgba(255, 255, 255, 1),
     inset -3px -3px 6px rgba(148, 163, 184, 0.18);
 }
@@ -707,8 +707,8 @@ table, th, td {
 .station-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #10b981 0%, #0ea5e9 65%, #f59e0b 100%);
-  box-shadow: 0 0 8px rgba(14, 165, 233, 0.35);
+  background: linear-gradient(90deg, #10b981 0%, #c8961a 65%, #f59e0b 100%);
+  box-shadow: 0 0 8px rgba(200, 150, 26, 0.35);
 }
 
 .clay-pill {

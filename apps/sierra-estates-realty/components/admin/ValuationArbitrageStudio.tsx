@@ -379,7 +379,7 @@ export default function ValuationArbitrageStudio({ lang = 'en' }: { lang?: strin
             {/* Price / Sqm */}
             <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
               <span className="text-xs text-slate-400 font-mono flex items-center gap-1">
-                <Layers className="w-3.5 h-3.5 text-purple-400" />
+                <Layers className="w-3.5 h-3.5 text-gold-400" />
                 <span>PRICE / SQM</span>
               </span>
               <div className="text-xl font-black text-white font-mono">

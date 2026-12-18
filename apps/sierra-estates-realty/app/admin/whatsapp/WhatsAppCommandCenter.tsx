@@ -523,8 +523,8 @@ function LineHealthGauge({ pct, center, label }: { pct: number; center: string; 
         direction: 'ltr',
         padding: '4px 10px',
         borderRadius: 10,
-        background: 'rgba(56, 189, 248, 0.06)',
-        border: '1px solid rgba(56, 189, 248, 0.2)',
+        background: 'rgba(227, 195, 125, 0.06)',
+        border: '1px solid rgba(227, 195, 125, 0.2)',
       }}
       title={label}
     >
@@ -753,8 +753,8 @@ export default function WhatsAppCommandCenter() {
 
     // soft fill under the line
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
-    grad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
+    grad.addColorStop(0, 'rgba(227, 195, 125, 0.28)');
+    grad.addColorStop(1, 'rgba(227, 195, 125, 0.02)');
     ctx.beginPath();
     ctx.moveTo(pts[0][0], h);
     pts.forEach(([x, y]) => ctx.lineTo(x, y));
@@ -769,7 +769,7 @@ export default function WhatsAppCommandCenter() {
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+    ctx.strokeStyle = 'rgba(227, 195, 125, 0.9)';
     ctx.lineWidth = 1.6;
     ctx.stroke();
   }, [activity]);
@@ -1168,7 +1168,7 @@ export default function WhatsAppCommandCenter() {
                       <div className="iq-osbox">
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 3, width: 34 }}>
                           {Array.from({ length: 4 }).map((_, i) => (
-                            <div key={i} style={{ height: 15, borderRadius: 2, background: 'rgba(56,189,248,.55)' }} />
+                            <div key={i} style={{ height: 15, borderRadius: 2, background: 'rgba(227,195,125,.55)' }} />
                           ))}
                         </div>
                         <div className="iq-os-name">{t.osName(lineIds.length)}</div>

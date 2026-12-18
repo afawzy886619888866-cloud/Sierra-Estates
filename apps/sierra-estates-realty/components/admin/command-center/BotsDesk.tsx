@@ -119,7 +119,7 @@ const WORKFLOWS: {
     botId: 'harvester-gis-bot',
     label: 'Engine 2: Run Harvester',
     blurb: 'Scrape WhatsApp broker groups ("Data" & "داتا ايمان") & map GIS.',
-    icon: <Compass className="h-4 w-4 text-cyan-400" />,
+    icon: <Compass className="h-4 w-4 text-gold-400" />,
   },
   {
     id: 'engine3_valuation',
@@ -133,7 +133,7 @@ const WORKFLOWS: {
     botId: 'openclaw-closer-bot',
     label: 'Engine 4: OpenClaw Closer',
     blurb: 'Multi-line owner outreach dispatch & Telegram Easy Listing intake.',
-    icon: <Send className="h-4 w-4 text-purple-400" />,
+    icon: <Send className="h-4 w-4 text-gold-400" />,
   },
   {
     id: 'scribe',
@@ -380,7 +380,7 @@ export default function BotsDesk() {
           </section>
 
           {/* ── WhatsApp 8-Line Fleet & Gateway Operator Bar ── */}
-          <div className="mt-8 rounded-2xl border border-gold-500/30 bg-gradient-to-r from-gold-500/10 via-black/40 to-blue-500/10 p-4">
+          <div className="mt-8 rounded-2xl border border-gold-500/30 bg-gradient-to-r from-gold-500/10 via-black/40 to-gold-500/10 p-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-500/20 text-xl text-gold-300">
@@ -409,7 +409,7 @@ export default function BotsDesk() {
                   href="http://127.0.0.1:2785/map"
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-xl border border-blue-500/40 bg-blue-500/20 px-3.5 py-2 text-xs font-bold text-blue-200 transition hover:bg-blue-500/30"
+                  className="rounded-xl border border-gold-500/40 bg-gold-500/20 px-3.5 py-2 text-xs font-bold text-gold-200 transition hover:bg-gold-500/30"
                 >
                   🗺️ Live Map Station
                 </a>

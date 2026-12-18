@@ -5,7 +5,6 @@ import '../command-center-clay.css';
 import '../diagnostic-overview.css';
 import './morning.css';
 import MorningScreen from '@/components/admin/command-center/MorningScreen';
-import AdminThemeSync from '@/components/admin/AdminThemeSync';
 
 export const metadata = {
   title: 'شاشة الصباح · Sierra Estates Command Center',
@@ -29,7 +28,6 @@ export const dynamic = 'force-dynamic';
 export default function AdminTodayPage() {
   return (
     <>
-      <AdminThemeSync />
       <MorningScreen />
     </>
   );

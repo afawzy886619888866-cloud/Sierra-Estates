@@ -148,7 +148,7 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
     document.documentElement.setAttribute('data-theme', next);
     document.documentElement.setAttribute('data-clay', 'on');
     const storedLang = window.localStorage.getItem('admin_lang');
-    document.documentElement.setAttribute('dir', storedLang === 'en' ? 'ltr' : 'rtl');
+    document.documentElement.setAttribute('dir', storedLang === 'ar' ? 'rtl' : 'ltr');
   }, []);
 
   // Reset pagination whenever filters change.

@@ -127,8 +127,8 @@ const STATUS_META: Record<
   rented: {
     label: "Rented",
     labelAr: "تم الإيجار",
-    cls: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-    dot: "#38bdf8",
+    cls: "bg-gold-500/15 text-gold-300 border-gold-500/30",
+    dot: "#e3c37d",
   },
   hold: {
     label: "On Hold",
@@ -872,7 +872,7 @@ export default function InventoryCommandView({
               }
             }}
             disabled={syncingSheet}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0f3460] border border-[#1d6fa5] text-[#7dd3fc] hover:bg-[#1e4976] hover:text-white transition-all text-xs font-semibold disabled:opacity-50 cursor-pointer"
+            className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0f3460] border border-[#1d6fa5] text-[#eed9a8] hover:bg-[#1e4976] hover:text-white transition-all text-xs font-semibold disabled:opacity-50 cursor-pointer"
             title="Pull latest inventory from Google Sheet → Supabase"
           >
             {syncingSheet ? (
@@ -1501,7 +1501,7 @@ export default function InventoryCommandView({
                               </option>
                               <option
                                 value="Rented"
-                                className="bg-[#0A1628] text-sky-300"
+                                className="bg-[#0A1628] text-gold-300"
                               >
                                 Rented
                               </option>
@@ -1576,13 +1576,13 @@ export default function InventoryCommandView({
                                 </option>
                                 <option
                                   value="North 90th Specialist"
-                                  className="bg-[#0A1628] text-sky-400"
+                                  className="bg-[#0A1628] text-gold-400"
                                 >
                                   North 90th
                                 </option>
                                 <option
                                   value="Eastown Rep"
-                                  className="bg-[#0A1628] text-purple-400"
+                                  className="bg-[#0A1628] text-gold-400"
                                 >
                                   Eastown Rep
                                 </option>
@@ -1821,7 +1821,7 @@ export default function InventoryCommandView({
                               </option>
                               <option
                                 value="Rented"
-                                className="bg-[#0A1628] text-sky-300"
+                                className="bg-[#0A1628] text-gold-300"
                               >
                                 Rented
                               </option>
@@ -1861,13 +1861,13 @@ export default function InventoryCommandView({
                               </option>
                               <option
                                 value="North 90th Specialist"
-                                className="bg-[#0A1628] text-sky-400"
+                                className="bg-[#0A1628] text-gold-400"
                               >
                                 North 90th
                               </option>
                               <option
                                 value="Eastown Rep"
-                                className="bg-[#0A1628] text-purple-400"
+                                className="bg-[#0A1628] text-gold-400"
                               >
                                 Eastown Rep
                               </option>
@@ -2336,7 +2336,7 @@ function InventoryInsightsPanel({
           title="Avg Price/m²"
           value={kpis.avgSqm ? `${kpis.avgSqm.toLocaleString()} EGP` : "—"}
           sub="Sale units with area data"
-          color="#7dd3fc"
+          color="#eed9a8"
           icon={<BarChart2 className="w-5 h-5" />}
         />
       </div>
@@ -2464,7 +2464,7 @@ function InventoryInsightsPanel({
                 Sale: <strong className="text-white">{saleCount}</strong>
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
+                <span className="w-2.5 h-2.5 rounded-full bg-gold-400" />
                 Rent: <strong className="text-white">{rentCount}</strong>
               </span>
             </div>

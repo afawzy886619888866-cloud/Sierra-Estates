@@ -303,7 +303,7 @@ export default function DashboardView({
               hot: true,
               score: l.score ?? undefined,
               budget: l.budget ? `${(l.budget / 1000000).toFixed(1)}M EGP` : '',
-              color: l.color || ['#C8961A', '#10B981', '#8B5CF6', '#F59E0B'][i % 4],
+              color: l.color || ['#C8961A', '#10B981', '#d6ae5c', '#F59E0B'][i % 4],
             }));
           if (mapped.length > 0) {
             setHotLeads(mapped);
@@ -514,9 +514,9 @@ export default function DashboardView({
             value: metrics.leads,
             growth: metrics.leadsGrowth,
             icon: '👥',
-            valueCls: 'text-blue-400',
-            rail: 'from-blue-600 to-sky-400',
-            chip: 'bg-blue-950/90 border-blue-700/60 text-blue-300',
+            valueCls: 'text-gold-400',
+            rail: 'from-gold-600 to-gold-400',
+            chip: 'bg-[#0a192f]/90 border-gold-700/60 text-gold-300',
           },
           {
             label: isAr ? 'متوسط قيمة الصفقة' : 'Avg Deal Value',
@@ -532,9 +532,9 @@ export default function DashboardView({
             value: liveData?.conversionRate !== undefined ? `${liveData.conversionRate.toFixed(1)}%` : '—',
             growth: 'closed / inquiries · live',
             icon: '🤖',
-            valueCls: 'text-purple-400',
-            rail: 'from-purple-600 to-fuchsia-400',
-            chip: 'bg-purple-950/90 border-purple-700/60 text-purple-300',
+            valueCls: 'text-gold-400',
+            rail: 'from-gold-600 to-gold-400',
+            chip: 'bg-[#071422]/90 border-gold-700/60 text-gold-300',
           },
         ].map((kpi) => (
           <HyouzCard
@@ -668,7 +668,7 @@ export default function DashboardView({
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[9px] uppercase">Gate Stage</span>
-                    <span className="text-blue-400 font-bold">Pending Review</span>
+                    <span className="text-gold-400 font-bold">Pending Review</span>
                   </div>
                 </div>
               </div>
@@ -691,17 +691,17 @@ export default function DashboardView({
             </div>
 
             {/* App 3: WhatsApp Sender */}
-            <div className="clay-card p-5 flex flex-col justify-between border border-blue-900/40 hover:border-blue-500/60 transition-all group bg-blue-950/15">
+            <div className="clay-card p-5 flex flex-col justify-between border border-[#0a192f]/40 hover:border-gold-500/60 transition-all group bg-[#0a192f]/15">
               <div>
                 <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-900/30 border border-blue-700/40 flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform text-blue-400">
+                  <div className="w-10 h-10 rounded-xl bg-[#071422]/30 border border-gold-700/40 flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform text-gold-400">
                     <Send className="w-5 h-5" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-950 border border-blue-800 text-blue-300 text-[10px] font-mono font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-[#0a192f] border border-gold-700 text-gold-300 text-[10px] font-mono font-bold">
                     15 Groups Live
                   </span>
                 </div>
-                <h4 className="text-base font-bold text-white font-mono group-hover:text-blue-300 transition-colors">
+                <h4 className="text-base font-bold text-white font-mono group-hover:text-gold-300 transition-colors">
                   {isAr ? 'مرسل الواتساب المجدول' : 'WhatsApp Outreach & Sender'}
                 </h4>
                 <p className="text-xs text-slate-400 mt-1 line-clamp-2">
@@ -716,14 +716,14 @@ export default function DashboardView({
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[9px] uppercase">Delivery Engine</span>
-                    <span className="text-blue-400 font-bold">OpenWA + Fallback</span>
+                    <span className="text-gold-400 font-bold">OpenWA + Fallback</span>
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-2 pt-2 border-t border-slate-800/80">
                 <button
                   onClick={() => navigate && navigate('whatsapp_outreach')}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-blue-900/40 hover:bg-blue-800/60 border border-blue-700/60 text-blue-200 text-xs font-mono font-bold transition-all cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#071422]/40 hover:bg-[#0a192f]/60 border border-gold-700/60 text-gold-200 text-xs font-mono font-bold transition-all cursor-pointer"
                 >
                   <span>{isAr ? 'فتح مرسل الواتساب' : 'Open WhatsApp Sender'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -743,8 +743,8 @@ export default function DashboardView({
         {/* ── STAGE 2: AI AGENTS & AUTOMATION WORKFLOWS ── */}
         <div className="space-y-3 pt-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono font-bold text-purple-400 uppercase tracking-wider flex items-center gap-1.5">
-              <span className="px-1.5 py-0.5 rounded bg-purple-950 border border-purple-700 text-purple-300 text-[10px]">STAGE 2</span>
+            <span className="text-[11px] font-mono font-bold text-gold-400 uppercase tracking-wider flex items-center gap-1.5">
+              <span className="px-1.5 py-0.5 rounded bg-[#071422] border border-gold-700 text-gold-300 text-[10px]">STAGE 2</span>
               <span>{isAr ? 'المرحلة الثانية: أسطول الوكلاء ومحرك الأتمتة' : 'Stage 2 · Autonomous AI Agents & Workflows Engine'}</span>
             </span>
             <span className="text-[10px] font-mono text-slate-400">Cognitive & Automated Fleet</span>
@@ -752,17 +752,17 @@ export default function DashboardView({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* App 4: Bots & Agents */}
-            <div className="clay-card p-5 flex flex-col justify-between border border-purple-900/40 hover:border-purple-500/60 transition-all group bg-purple-950/15">
+            <div className="clay-card p-5 flex flex-col justify-between border border-gold-900/40 hover:border-gold-500/60 transition-all group bg-[#071422]/15">
               <div>
                 <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-purple-900/30 border border-purple-700/40 flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform text-purple-400">
+                  <div className="w-10 h-10 rounded-xl bg-[#071422]/30 border border-gold-700/40 flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform text-gold-400">
                     <Bot className="w-5 h-5" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-purple-950 border border-purple-800 text-purple-300 text-[10px] font-mono font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-[#071422] border border-gold-800 text-gold-300 text-[10px] font-mono font-bold">
                     10 Agents Online
                   </span>
                 </div>
-                <h4 className="text-base font-bold text-white font-mono group-hover:text-purple-300 transition-colors">
+                <h4 className="text-base font-bold text-white font-mono group-hover:text-gold-300 transition-colors">
                   {isAr ? 'أسطول الوكلاء الأذكياء (ليلى وسييرا)' : 'Autonomous Bots & Agent Fleet'}
                 </h4>
                 <p className="text-xs text-slate-400 mt-1 line-clamp-2">
@@ -777,18 +777,18 @@ export default function DashboardView({
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[9px] uppercase">Arabic Lead</span>
-                    <span className="text-purple-300 font-bold">Laila / Lola</span>
+                    <span className="text-gold-300 font-bold">Laila / Lola</span>
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[9px] uppercase">Closer Bot</span>
-                    <span className="text-blue-400 font-bold">Stage-9</span>
+                    <span className="text-gold-400 font-bold">Stage-9</span>
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-2 pt-2 border-t border-slate-800/80">
                 <button
                   onClick={() => navigate && navigate('agents')}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-purple-900/40 hover:bg-purple-800/60 border border-purple-700/60 text-purple-200 text-xs font-mono font-bold transition-all cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#071422]/40 hover:bg-gold-500/60 border border-gold-700/60 text-gold-200 text-xs font-mono font-bold transition-all cursor-pointer"
                 >
                   <span>{isAr ? 'فتح أسطول الوكلاء' : 'Open Agents Console'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -981,13 +981,13 @@ export default function DashboardView({
               <a
                 href="/downloads/Sierra_Estates_Resale_Master.xlsx"
                 download="Sierra_Estates_Resale_Master.xlsx"
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900/80 border border-blue-800/50 hover:bg-blue-950/40 hover:border-blue-600 text-left transition-all group cursor-pointer"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900/80 border border-gold-700/50 hover:bg-[#0a192f]/40 hover:border-gold-600 text-left transition-all group cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-lg bg-blue-950/60 flex items-center justify-center text-blue-400 shrink-0 group-hover:scale-110 transition-transform">
+                <div className="w-8 h-8 rounded-lg bg-[#0a192f]/60 flex items-center justify-center text-gold-400 shrink-0 group-hover:scale-110 transition-transform">
                   <Download className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <span className="block text-xs font-bold text-white group-hover:text-blue-400 truncate">
+                  <span className="block text-xs font-bold text-white group-hover:text-gold-400 truncate">
                     Resale Master
                   </span>
                   <span className="block text-[10px] text-slate-400 font-mono">
@@ -1287,7 +1287,7 @@ export default function DashboardView({
                 {isAr ? 'أعلى 5 كمبوندات في المخزون الحي' : 'Top 5 compounds in the live inventory'}
               </p>
             </div>
-            <span className="clay-stat-badge bg-blue-950/70 border border-blue-800 text-blue-300">
+            <span className="clay-stat-badge bg-[#0a192f]/70 border border-gold-700 text-gold-300">
               LIVE DATA
             </span>
           </div>
@@ -1295,7 +1295,7 @@ export default function DashboardView({
           <div className="space-y-2.5 text-xs font-mono">
             {invStats && invStats.topCompounds.length > 0 ? (
               invStats.topCompounds.map((c, i: number) => {
-                const colors = ['from-[#C8961A] to-[#F5D78E]', 'from-emerald-600 to-emerald-400', 'from-blue-600 to-sky-400', 'from-purple-600 to-pink-400', 'from-amber-600 to-yellow-400'];
+                const colors = ['from-[#C8961A] to-[#F5D78E]', 'from-emerald-600 to-emerald-400', 'from-gold-600 to-gold-400', 'from-gold-600 to-pink-400', 'from-amber-600 to-yellow-400'];
                 const topCount = invStats.topCompounds[0].count || 1;
                 return (
                   <div key={c.name} className="space-y-1">
@@ -1330,7 +1330,7 @@ export default function DashboardView({
                 {isAr ? 'توزيع أسعار البيع الفعلية في المخزون' : 'Distribution of actual asking prices'}
               </p>
             </div>
-            <span className="clay-stat-badge bg-purple-950/70 border border-purple-800 text-purple-300">
+            <span className="clay-stat-badge bg-[#071422]/70 border border-gold-800 text-gold-300">
               LIVE DATA
             </span>
           </div>
@@ -1525,7 +1525,7 @@ export default function DashboardView({
             title="Workflows & Automation Hub"
             aria-label="Workflows & Automation Hub"
           >
-            <span className="text-blue-400">⚡</span>
+            <span className="text-gold-400">⚡</span>
             <span>{isAr ? 'مسارات العمل' : 'Workflows Hub'}</span>
           </button>
           <button
@@ -1535,7 +1535,7 @@ export default function DashboardView({
             title="AI Agents Fleet Command"
             aria-label="AI Agents Fleet Command"
           >
-            <span className="text-purple-400">🤖</span>
+            <span className="text-gold-400">🤖</span>
             <span>{isAr ? 'أسطول الوكلاء' : 'AI Agents Fleet'}</span>
           </button>
           <button
@@ -1657,8 +1657,8 @@ export default function DashboardView({
             {funnel && funnel.ingested > 0 ? (
               ([
                 { label: '1. Ingested Inquiries', value: funnel.ingested, cls: 'text-[#E9C176]', bar: 'from-[#C8961A] to-[#F5D78E]' },
-                { label: '2. AI Qualified Leads', value: funnel.qualified, cls: 'text-blue-400', bar: 'from-blue-600 to-sky-400' },
-                { label: '3. Scheduled Viewings', value: funnel.viewings, cls: 'text-purple-400', bar: 'from-purple-600 to-fuchsia-400' },
+                { label: '2. AI Qualified Leads', value: funnel.qualified, cls: 'text-gold-400', bar: 'from-gold-600 to-gold-400' },
+                { label: '3. Scheduled Viewings', value: funnel.viewings, cls: 'text-gold-400', bar: 'from-gold-600 to-gold-400' },
                 { label: '4. Closing Negotiations', value: funnel.closings, cls: 'text-emerald-400', bar: 'from-emerald-600 to-emerald-400' },
               ] as const).map((stage) => (
                 <div key={stage.label}>

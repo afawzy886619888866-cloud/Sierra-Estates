@@ -1,4 +1,9 @@
 import type { Metadata } from 'next';
+// The login route is its own entry point, so it has to carry the identity
+// tokens itself: without these the card falls back to the light clay defaults
+// in LoginForm.module.css and paints light inside a dark console.
+import '../design/tokens.css';
+import '../design/clay.css';
 import LoginFormShell from './LoginFormShell';
 
 export const dynamic = 'force-dynamic';

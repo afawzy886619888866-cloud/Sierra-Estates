@@ -403,7 +403,7 @@ function agoLabel(iso: string | null, lang: Lang): string {
 }
 
 export default function PfLeadsConsole() {
-  const [lang, setLang] = useState<Lang>('ar');
+  const [lang, setLang] = useState<Lang>('en');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
   useEffect(() => {
