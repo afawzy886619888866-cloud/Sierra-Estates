@@ -53,6 +53,9 @@ jobs:
           workload_identity_provider: projects/941030513456/locations/global/workloadIdentityPools/github-pool/providers/github-oidc
           service_account: sierra-sheets-writer@sierra-blu.iam.gserviceaccount.com
           token_format: access_token
+          # Default is cloud-platform, which Sheets rejects with
+          # ACCESS_TOKEN_SCOPE_INSUFFICIENT. The sync only ever reads.
+          access_token_scopes: https://www.googleapis.com/auth/spreadsheets.readonly
 
       - name: Sync
         env:
