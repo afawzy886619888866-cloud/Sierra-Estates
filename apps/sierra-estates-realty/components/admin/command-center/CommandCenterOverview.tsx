@@ -41,6 +41,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  AlertTriangle,
   Sun,
   TrendingUp,
   UserPlus,
@@ -72,6 +73,8 @@ interface OverviewKpis {
   staleListings: number | null;
   inventoryFreshnessScore: number | null;
   freshOver90: number | null;
+  /** The four freshness buckets, together, or null when the database could not answer. */
+  freshness?: { fresh: number; aging: number; stale: number; never: number; percent: number } | null;
   bots: { total: number; enabled: number; active: number; erroring: number };
 }
 
@@ -152,6 +155,14 @@ const STR = {
     driveFreshCap: 'listings verified fresh',
     driveStaleName: 'Stale Backlog — listings needing refresh',
     driveStaleCap: 'listings pending re-verification',
+    freshBucket: 'Fresh',
+    freshBucketCap: 'verified at the source in the last 30 days',
+    agingBucket: 'Aging',
+    agingBucketCap: '30 to 90 days since the source last confirmed it',
+    staleBucket: 'Stale',
+    staleBucketCap: 'not verified in 90+ days',
+    neverBucket: 'Never verified',
+    neverBucketCap: 'no source verification has ever been recorded',
     good: 'Good',
     needsAction: 'Needs action',
     fleetTitle: 'AI Fleet',
@@ -239,6 +250,14 @@ const STR = {
     driveFreshCap: 'وحدة موثّقة منتعة',
     driveStaleName: 'التأخير المتراكم — وحدات تحتاج تحديثًا',
     driveStaleCap: 'وحدة بانتظار إعادة التوثيق',
+    freshBucket: 'منتعش',
+    freshBucketCap: 'اتأكد من المصدر خلال ٣٠ يوم',
+    agingBucket: 'بين الاتنين',
+    agingBucketCap: 'من ٣٠ لـ ٩٠ يوم من آخر تأكيد من المصدر',
+    staleBucket: 'قديم',
+    staleBucketCap: 'مش متأكد منه من أكتر من ٩٠ يوم',
+    neverBucket: 'عمره ما اتأكد',
+    neverBucketCap: 'مفيش أي تأكيد من المصدر متسجل خالص',
     good: 'جيد',
     needsAction: 'يحتاج إجراء',
     fleetTitle: 'أسطول الذكاء',
@@ -839,51 +858,44 @@ export default function CommandCenterOverview() {
                   <Database />
                   <span className="dg-card-title">{t('inventoryTitle')}</span>
                 </div>
-                <div className="dg-drive">
-                  <div className="dg-drive-head">
-                    <span className="dg-drive-icon">
-                      <Sparkles />
-                    </span>
-                    <div>
-                      <div className="dg-drive-name">{t('driveFreshName')}</div>
-                      <div className="dg-drive-cap">
-                        {fmtMaybe(k.freshOver90)} / {fmtMaybe(k.totalListings)} {t('driveFreshCap')}
+                {(() => {
+                  const total = k.totalListings ?? 0;
+                  const f = k.freshness ?? null;
+                  const buckets = [
+                    { key: 'fresh', label: t('freshBucket'), cap: t('freshBucketCap'), value: f?.fresh ?? null, fill: 'green' },
+                    { key: 'aging', label: t('agingBucket'), cap: t('agingBucketCap'), value: f?.aging ?? null, fill: 'gold' },
+                    { key: 'stale', label: t('staleBucket'), cap: t('staleBucketCap'), value: f?.stale ?? null, fill: 'gold' },
+                    { key: 'never', label: t('neverBucket'), cap: t('neverBucketCap'), value: f?.never ?? null, fill: 'red' },
+                  ];
+                  return buckets.map((b) => {
+                    const pct = b.value !== null && total > 0 ? Math.round((b.value / total) * 100) : null;
+                    const alarm = b.key === 'never' && pct !== null && pct >= 25;
+                    return (
+                      <div className="dg-drive" key={b.key}>
+                        <div className="dg-drive-head">
+                          <span className="dg-drive-icon">
+                            {b.key === 'never' ? <AlertTriangle size={14} /> : <Sparkles size={14} />}
+                          </span>
+                          <div>
+                            <div className="dg-drive-name">{b.label}</div>
+                            <div className="dg-drive-cap">
+                              {fmtMaybe(b.value)} / {fmtMaybe(k.totalListings)} · {b.cap}
+                            </div>
+                          </div>
+                          <div className="dg-drive-meta">
+                            <b className={alarm ? 'alert' : ''}>{pct === null ? '—' : `${pct}%`}</b>
+                          </div>
+                        </div>
+                        <div className="dg-bar">
+                          <i
+                            className={`dg-bar-fill-${b.fill}`}
+                            style={{ width: `${pct ?? 0}%` }}
+                          />
+                        </div>
                       </div>
-                    </div>
-                    <div className="dg-drive-meta">
-                      <b>{t('good')}</b>
-                      <br />
-                      {derived.freshPct ?? '—'}%
-                    </div>
-                  </div>
-                  <div className="dg-bar">
-                    <i className="dg-bar-fill-cyan" style={{ width: `${derived.freshPct ?? '—'}%` }} />
-                  </div>
-                </div>
-                <div className="dg-drive">
-                  <div className="dg-drive-head">
-                    <span className="dg-drive-icon">
-                      <RefreshCw />
-                    </span>
-                    <div>
-                      <div className="dg-drive-name">{t('driveStaleName')}</div>
-                      <div className="dg-drive-cap">
-                        {fmtMaybe(k.staleListings)} / {fmtMaybe(k.totalListings)} {t('driveStaleCap')}
-                      </div>
-                    </div>
-                    <div className="dg-drive-meta">
-                      <b className={(derived.stalePct ?? 0) > 30 ? 'alert' : 'warn'}>{t('needsAction')}</b>
-                      <br />
-                      {derived.stalePct ?? '—'}%
-                    </div>
-                  </div>
-                  <div className="dg-bar">
-                    <i
-                      className={`dg-bar-fill-${(derived.stalePct ?? 0) > 30 ? 'red' : 'gold'}`}
-                      style={{ width: `${derived.stalePct ?? '—'}%` }}
-                    />
-                  </div>
-                </div>
+                    );
+                  });
+                })()}
                 <div className="dg-note">
                   <Phone />
                   <span>{t('protectedNote')}</span>

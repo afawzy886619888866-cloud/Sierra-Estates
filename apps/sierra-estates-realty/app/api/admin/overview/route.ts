@@ -252,6 +252,13 @@ async function computeOverview(): Promise<Record<string, unknown>> {
         staleListings,
         inventoryFreshnessScore,
         freshOver90,
+        // The four freshness buckets travel together on purpose. The dashboard
+        // used to receive two of them (a percentage and a stale count), which
+        // read as a contradiction: 10% fresh beside 0 stale, when half the book
+        // has never been verified at all.
+        freshness: numbers
+          ? { ...numbers.freshness, percent: numbers.freshnessPercent }
+          : null,
         bots: {
           total: botStatuses.length,
           enabled: botsEnabled,
