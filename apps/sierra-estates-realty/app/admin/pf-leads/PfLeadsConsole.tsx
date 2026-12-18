@@ -361,6 +361,10 @@ export default function PfLeadsConsole() {
   const [lastLoad, setLastLoad] = useState('');
   const [tab, setTab] = useState<Tab>('waiting');
   const [query, setQuery] = useState('');
+  // Owner requirement 2026-12-18: "screens must not feel crowded". The book is
+  // 858 leads; the list used to render every one of them in a single scroll.
+  // Fifty at a time, with the real total on the pager underneath.
+  const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [channel, setChannel] = useState<Channel>('whatsapp');
   const [note, setNote] = useState('');
@@ -461,6 +465,15 @@ export default function PfLeadsConsole() {
       .filter(matches)
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }, [data, matches, tab]);
+
+  const PAGE_SIZE = 50;
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const pageRows = rows.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(0);
+  }, [query, tab]);
 
   const waitingCount = numbers?.notContacted ?? null;
   const contactedCount = numbers?.contacted ?? null;
@@ -687,7 +700,7 @@ export default function PfLeadsConsole() {
                     </div>
                   ) : (
                     <div className="pf-list">
-                      {rows.map((lead) => {
+                      {pageRows.map((lead) => {
                         const state = stateOf(lead);
                         const isOpen = openId === lead.id;
                         return (
@@ -830,6 +843,32 @@ export default function PfLeadsConsole() {
                     </div>
                   )}
 
+                  {rows.length > PAGE_SIZE && (
+                    <div className="pf-foot" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                      <span>
+                        {currentPage * PAGE_SIZE + 1}–{Math.min(rows.length, (currentPage + 1) * PAGE_SIZE)} / {rows.length}
+                      </span>
+                      <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          onClick={() => setPage(Math.max(0, currentPage - 1))}
+                          disabled={currentPage === 0}
+                          style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--iq-edge, rgba(148,163,184,0.34))', background: 'transparent', color: 'inherit', cursor: currentPage === 0 ? 'default' : 'pointer', opacity: currentPage === 0 ? 0.4 : 1 }}
+                        >
+                          ‹
+                        </button>
+                        <span>{currentPage + 1} / {pageCount}</span>
+                        <button
+                          type="button"
+                          onClick={() => setPage(Math.min(pageCount - 1, currentPage + 1))}
+                          disabled={currentPage >= pageCount - 1}
+                          style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--iq-edge, rgba(148,163,184,0.34))', background: 'transparent', color: 'inherit', cursor: currentPage >= pageCount - 1 ? 'default' : 'pointer', opacity: currentPage >= pageCount - 1 ? 0.4 : 1 }}
+                        >
+                          ›
+                        </button>
+                      </span>
+                    </div>
+                  )}
                   {data?.truncated && (
                     <div className="pf-foot">
                       {t.truncated} {rows.length} {t.truncatedRest}

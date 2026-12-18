@@ -129,6 +129,12 @@ export default function PipelineBoard() {
   const [realtimeOn, setRealtimeOn] = useState(false);
   const [busyLeadId, setBusyLeadId] = useState<string | null>(null);
   const [dragError, setDragError] = useState<string | null>(null);
+  // Owner requirement 2026-12-18: "screens must not feel crowded". A column of
+  // 45 cards is a wall you scroll, not a board you read. Each column renders its
+  // first 15 and offers the rest on demand; the count badge still shows the
+  // true total, so nothing is hidden from the reader, only folded.
+  const [expandedStages, setExpandedStages] = useState<Record<string, boolean>>({});
+  const STAGE_PAGE = 15;
 
   // Lead modal state
   const [openLead, setOpenLead] = useState<BoardLead | null>(null);
@@ -406,7 +412,7 @@ export default function PipelineBoard() {
                           style={{ maxHeight: 'calc(100vh - 340px)' }}
                         >
                           {provided.placeholder}
-                          {stageLeads.map((lead, index) => {
+                          {(expandedStages[meta.id] ? stageLeads : stageLeads.slice(0, STAGE_PAGE)).map((lead, index) => {
                             const leadDeals = dealsByLead.get(lead.id) ?? [];
                             return (
                               <Draggable
@@ -465,6 +471,15 @@ export default function PipelineBoard() {
                             <p className="py-6 text-center text-[0.66rem] text-[#f5f3ec]/25">
                               Drop a lead here
                             </p>
+                          )}
+                          {stageLeads.length > STAGE_PAGE && !expandedStages[meta.id] && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedStages((prev) => ({ ...prev, [meta.id]: true }))}
+                              className="mt-1 w-full rounded-lg border border-white/[0.08] bg-white/[0.03] py-1.5 text-[0.66rem] text-[#f5f3ec]/70 transition-colors hover:border-gold-500/40"
+                            >
+                              Show {stageLeads.length - STAGE_PAGE} more · عرض {stageLeads.length - STAGE_PAGE} كمان
+                            </button>
                           )}
                         </div>
                       )}
