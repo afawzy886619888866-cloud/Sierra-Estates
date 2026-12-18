@@ -57,7 +57,6 @@ import {
   formatNumber,
   useAdminApi,
 } from '@/components/admin/command-center/ui';
-import SystemPulseCard from './SystemPulseCard';
 
 interface OverviewKpis {
   totalDealsValue: number;
@@ -726,8 +725,13 @@ export default function CommandCenterOverview() {
               </Link>
             </section>
 
-            {/* ── SYSTEM PULSE · the local bridge (PC heartbeat) ───────── */}
-            <SystemPulseCard lang={lang} />
+            {/* ── SYSTEM PULSE · retired 2026-12-18 ────────────────────────
+                It reported on a heartbeat that only his office PC writes, so it
+                could only ever say "never" in production. Owner decision: take
+                it off the surface until there is an always-on machine to report
+                on, rather than paint a card that cannot be true. The component
+                and /api/admin/system-state stay in place for when that box
+                exists; this line is the only thing that has to come back. */}
 
             {/* ── ROW 2 · pipeline / leads / inventory detail cards ────── */}
             <section className="dg-row2">
