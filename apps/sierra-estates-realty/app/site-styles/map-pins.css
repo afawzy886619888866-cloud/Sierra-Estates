@@ -1,0 +1,95 @@
+/* =============================================================================
+   Map pins — designed markers for the live compound map (Dec 2026)
+
+   One movement colour (#2E90C8), a white ring so the pin stays legible on the
+   ice ground and over OSM tiles, a soft halo so the moment the map answers a
+   filter reads as an arrival, and a white cluster pill so several compounds
+   close together read as one object instead of a pile.
+   ============================================================================= */
+
+.hz-pin-wrap { background: none; border: 0; }
+
+.hz-pin {
+  position: relative;
+  display: block;
+  width: var(--hz-size, 22px);
+  height: var(--hz-size, 22px);
+  transition: transform .25s cubic-bezier(.22, 1, .36, 1);
+}
+.hz-pin:hover { transform: scale(1.08); }
+
+/* the glow that makes the pin arrive rather than appear */
+.hz-pin-halo {
+  position: absolute;
+  inset: -85%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(46, 144, 200, .42) 0%, rgba(46, 144, 200, .16) 46%, rgba(46, 144, 200, 0) 72%);
+  animation: hzPinIn .55s cubic-bezier(.22, 1, .36, 1) both, hzPinPulse 2.6s ease-in-out .55s 2;
+  pointer-events: none;
+}
+.hz-pin-core {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #2e90c8;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px rgba(46, 144, 200, .22), 0 4px 10px rgba(15, 42, 67, .28);
+}
+/* the small inner highlight: a jewel, not a flat dot */
+.hz-pin-core::after {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 62%);
+}
+
+/* cluster: one elegant object with a count */
+.hz-pin-cluster {
+  display: grid;
+  place-items: center;
+}
+.hz-pin-cluster .hz-pin-halo { inset: -55%; background: radial-gradient(circle, rgba(46, 144, 200, .34) 0%, rgba(46, 144, 200, .12) 50%, rgba(46, 144, 200, 0) 74%); }
+.hz-pin-cluster::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #fff;
+  border: 1.5px solid #2e90c8;
+  box-shadow: 0 0 0 4px rgba(46, 144, 200, .14), 0 6px 16px rgba(15, 42, 67, .22);
+}
+.hz-pin-count {
+  position: relative;
+  font-family: var(--font, Roboto, system-ui, sans-serif);
+  font-weight: 700;
+  font-size: calc(var(--hz-size, 30px) * .38);
+  line-height: 1;
+  color: #0f2a43;
+  letter-spacing: -.02em;
+}
+
+/* selected: the pin the visitor picked holds the light */
+.hz-pin-on { transform: scale(1.18); }
+.hz-pin-on .hz-pin-core {
+  background: #fff;
+  border-color: #2e90c8;
+  border-width: 3px;
+  box-shadow: 0 0 0 5px rgba(46, 144, 200, .18), 0 6px 18px rgba(15, 42, 67, .3);
+}
+.hz-pin-on .hz-pin-halo { inset: -110%; background: radial-gradient(circle, rgba(46, 144, 200, .5) 0%, rgba(46, 144, 200, 0) 70%); }
+.hz-pin-on.hz-pin-cluster::before { border-width: 2.5px; box-shadow: 0 0 0 6px rgba(46, 144, 200, .18), 0 8px 20px rgba(15, 42, 67, .26); }
+
+@keyframes hzPinIn {
+  from { opacity: 0; transform: scale(.35); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes hzPinPulse {
+  0%, 100% { opacity: .55; transform: scale(1); }
+  50%      { opacity: 1;   transform: scale(1.18); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hz-pin-halo { animation: none; }
+  .hz-pin, .hz-pin:hover, .hz-pin-on { transition: none; transform: none; }
+}

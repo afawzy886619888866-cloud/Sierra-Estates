@@ -6,3 +6,14 @@
 @media(max-width:600px){.registry-map{height:420px}.registry-top{padding:14px;font-size:10px;flex-direction:column;gap:5px}.registry-detail{width:calc(100% - 36px);padding:20px}.registry-hud{left:12px;bottom:30px;padding:10px}.registry-hud b{font-size:10px}.registry-bottom{padding:14px}.registry-targets>span{width:100%}}
 .registry-base-tiles{filter:grayscale(1) invert(1) hue-rotate(180deg) brightness(.65) contrast(.9)}
 .au-sierra-badge{position:absolute;top:12px;inset-inline-end:12px;width:28px;height:35px;border-radius:4px;background:#ffffffeb;padding:3px;box-shadow:0 2px 8px #0002;pointer-events:none}.au-photo .au-sierra-badge img{width:100%;height:100%;object-fit:contain;scale:1!important}
+
+/* Filter-driven results map on /master-map: closed until the visitor filters. */
+.au-map-hint{margin:-20px 0 28px;font-size:13px;color:var(--muted)}
+.au-map-reveal{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:20px;margin:0 0 30px}
+.au-map-head{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:14px}
+.au-map-eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--pri);font-weight:700;margin:0 0 4px}
+.au-map-head h2{font-size:22px;margin:0}
+.au-map-close{background:transparent;border:1px solid var(--line);border-radius:6px;padding:9px 14px;color:var(--ink);font-size:13px;cursor:pointer;white-space:nowrap}
+.au-map-reveal .home-area-map{border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.au-map-note{font-size:11px;color:var(--muted);margin:12px 0 0;max-width:900px}
+@media(max-width:600px){.au-map-head{flex-direction:column;align-items:stretch}.au-map-close{width:100%}.au-map-reveal{padding:14px}}

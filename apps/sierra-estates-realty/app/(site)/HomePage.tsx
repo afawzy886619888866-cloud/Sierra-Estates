@@ -176,7 +176,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
   const [inqMode, setInqMode] = useState<'buy' | 'rent' | 'sell'>('buy');
   const [searchMode, setSearchMode] = useState<'buy' | 'rent' | 'new'>('buy');
   const [search, setSearch] = useState({ compound: '', type: '', beds: '0', price: '', condition: '' });
-  const [selectedMapCompound, setSelectedMapCompound] = useState<string | null>('Mivida');
+  const [selectedMapCompound, setSelectedMapCompound] = useState<string | null>(null);
   const [sheetModalOpen, setSheetModalOpen] = useState(false);
   const [inspectedMapUnit, setInspectedMapUnit] = useState<CadastralUnitListing | null>(null);
   const [sheetModalCompound, setSheetModalCompound] = useState<string | null>(null);
@@ -391,6 +391,23 @@ export default function HomePage({ initialListingCount = null }: { initialListin
   }, [listings, searchMode, search]);
 
   const hasActiveFilters = Boolean(search.compound || search.type || search.beds !== '0' || search.price || search.condition);
+
+  // The map answers the filter: it plots only the compounds that match what the
+  // visitor picked, and it does not render at all until they pick something.
+  const mapAreas = useMemo(() => {
+    const q = search.compound.trim().toLowerCase();
+    const list = q ? allCompounds.filter((c) => c.n.toLowerCase().includes(q)) : allCompounds;
+    return list.map((c) => ({ n: c.n, c: c.c, z: c.z }));
+  }, [allCompounds, search.compound]);
+
+  useEffect(() => {
+    if (!hasActiveFilters) return;
+    const t = window.setTimeout(() => {
+      document.getElementById('interactive-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasActiveFilters]);
   const handleResetFilters = () => {
     setSearch({ compound: '', type: '', beds: '0', price: '', condition: '' });
     setSearchMode('buy');
@@ -687,9 +704,10 @@ export default function HomePage({ initialListingCount = null }: { initialListin
           </div>
 
           {/* Interactive Master Cartographic Map Canvas */}
+          {hasActiveFilters ? (<>
           <div className="map-workspace rv" style={{ borderRadius: 20, overflow: 'hidden', border: theme === 'light' ? '1px solid rgba(0, 0, 0, 0.08)' : '1px solid rgba(200, 150, 26, 0.25)', boxShadow: theme === 'light' ? '0 16px 40px rgba(0, 0, 0, 0.05)' : '0 25px 60px rgba(0, 0, 0, 0.85)', background: theme === 'light' ? '#ffffff' : '#061122' }}>
             <HomeAreaMap
-              areas={allCompounds.map((c) => ({ n: c.n, c: c.c, z: c.z }))}
+              areas={mapAreas}
               selected={selectedMapCompound}
               onSelect={(name) => setSelectedMapCompound(name)}
               height={520}
@@ -820,6 +838,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               </div>
             </div>
           )}
+          </>) : (<p className="map-quiet">{isAr ? 'الخريطة مقفولة لحد ما تفلتر. اختار الكمبوند واللي عايزه فوق وهي تفتح على النتيجة.' : 'The map stays closed until you filter. Pick a compound and what you want above, and it opens on that result.'}</p>)}
         </div>
       </section>
 
