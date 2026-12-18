@@ -29,7 +29,7 @@ DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results,
 4. In `apps/sierra-estates-realty/lib/services/branding-service.ts`:
    - Upgrade watermarking engine to apply strict Sierra Blue Navy gradient (`#0A1628`) + Burnished Gold (`#C9A84C`) watermark overlays to uploaded property media.
 5. In `apps/sierra-estates-realty/app/api/feeds/property-finder/route.ts`:
-   - Verify that the Property Finder Atlas v1 XML/API feed returns valid XML and that ALL owner mobile numbers are scrubbed to the company concierge line (`+201092048333`).
+   - Verify that the Property Finder Atlas v1 XML/API feed returns valid XML and that ALL owner mobile numbers are scrubbed to the company concierge line (`<agency-whatsapp>`).
 6. Run build/test verification:
    - `pnpm test:root __tests__/property-finder-enterprise.test.ts`
    - `pnpm test:root __tests__/inventory-download-privacy.test.ts`

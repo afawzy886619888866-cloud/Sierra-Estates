@@ -27,8 +27,16 @@ on:
           - top
           - bottom
   schedule:
-    # Runs every 30 minutes between 08:00 and 18:00 UTC (10:00 - 20:00 Cairo)
-    - cron: "*/30 8-18 * * *"
+    # Hourly, off the hour, across the Cairo business window (08:00-18:00 UTC).
+    #
+    # This declared `*/30 8-18` (21 runs a day) until 2026-12-12. GitHub ran it
+    # about 1.3 times a day instead, at hours like 23:06 and 01:11: dense crons
+    # are the ones GitHub delays and drops first, and a dropped run never shows
+    # up as a failure. A single off-minute hourly entry is the cadence GitHub
+    # actually honours, and the Cloudflare Worker already dispatches
+    # `whatsapp-dispatch` from the Automations workflow with a 0.5h dedupe
+    # guard, so the two schedulers do not double-send.
+    - cron: "23 8-18 * * *"
 
 permissions:
   contents: read
@@ -41,7 +49,7 @@ jobs:
   outreach:
     name: WhatsApp Outreach (${{ github.event_name == 'schedule' && 'Scheduled' || (inputs.dry_run && 'Simulation' || 'Live Send') }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository

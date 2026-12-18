@@ -1,581 +1,382 @@
 'use client';
 
-import React, { useState } from 'react';
+/**
+ * SIERRA ESTATES — CAREERS (/careers and /ar/careers).
+ *
+ * Editorial redesign: who we are, what the work actually is, how pay and
+ * commission are structured, the training a new hire gets, why join, and the
+ * application form. Every factual claim comes from the company's own documents
+ * (unified operations reference, company papers pack, work plan) or from the
+ * roles list in lib/site/career-roles.ts. Pay is explained structurally and no
+ * commission or salary figure is printed: the papers pack (10 Dec 2026) marks
+ * that policy unapproved and says no job ad carries numbers until it is settled.
+ *
+ * The section order is fixed and the page renders every section on first paint;
+ * nothing here waits on a scroll trigger.
+ */
+
+import React from 'react';
+import type { CareerStats } from '@/lib/site/career-stats';
 import {
-  Mail, Phone, Briefcase, Clock, MapPin, ArrowRight, Rocket, ChevronDown,
-  GraduationCap, Coffee, Palmtree, HeartPulse, Sparkles, Award, DollarSign, Building,
-  CheckCircle2, MessageSquare,
+  ArrowLeft, ArrowRight, Check, Clock, MapPin, MessageSquare, Wallet,
+  GraduationCap, Sparkles, Building2, Users, FileText, ShieldCheck, Target,
+  UserCheck, Bot, Video,
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
 import { useSite } from '@/lib/site/SiteContext';
 import CareerApplicationForm from '@/components/client/CareerApplicationForm';
+import { CAREER_ROLES } from '@/lib/site/career-roles';
 
-/* ------------------------------------------------------------------ */
-/*  DATA — BILINGUAL CAREERS (SALES & ADMIN FOCUS)                     */
-/* ------------------------------------------------------------------ */
+const WHATSAPP = 'https://wa.me/201092048333';
 
-interface JobListing {
-  id: string;
-  dept: 'sales' | 'admin' | 'all';
-  deptEn: string;
-  deptAr: string;
-  titleEn: string;
-  titleAr: string;
-  typeEn: string;
-  typeAr: string;
-  locEn: string;
-  locAr: string;
-  urgent: boolean;
-  salaryEn: string;
-  salaryAr: string;
-  descEn: string;
-  descAr: string;
-  responsibilitiesEn: string[];
-  responsibilitiesAr: string[];
-  requirementsEn: string[];
-  requirementsAr: string[];
-  skills: string[];
+const TRACK_EN: Record<string, string> = {
+  sales: 'Sales & advisory',
+  field: 'Viewings & closing',
+  ops: 'Operations & sourcing',
+  marketing: 'Marketing & content',
+};
+
+const COPY = {
+  ar: {
+    kicker: 'باب التوظيف مفتوح · التجمع الخامس',
+    titleA: 'مش لازم تبدأ من الصفر.',
+    titleB: 'لازم تبدأ صح.',
+    sub:
+      'سييرا إستيتس شركة تقنية عقارية في التجمع الخامس. بنحوّل بيانات الملاك الخام لوحدات موثّقة ومنشورة، وبنوصّل كل عميل طالب لوحدة بالظبط. الاستشاري هنا بيدير صفقة، مش بيدوّر على ليد.',
+    ctaPrimary: 'شوف الأدوار المتاحة',
+    ctaSecondary: 'قدّم في دقيقتين',
+    ctaWhats: 'كلّم التوظيف',
+    stats: [
+      { num: '—', label: 'وحدة منشورة في المخزون' },
+      { num: '—', label: 'طلب عميل في آخر ٩٠ يوم' },
+      { num: '—', label: 'وكيل على المنصة' },
+    ],
+    whoLabel: '٠١ · مين إحنا',
+    whoTitle: 'شركة تقنية عقارية، مش مكتب وساطة.',
+    whoBody:
+      'بنستقبل بيانات الوحدة من المالك — نصوص وصور. النظام بيقراها ويطلّع الكمبوند والمساحة والغرف والسعر، ويدّي الوحدة كود داخلي، ويتأكد إنها مش مكررة، وبعدين بتنشر على بروبرتي فيندر وقنوات الشركة. لما عميل يسأل، النظام بيرشّح له أقرب ٥ وحدات من مخزون حقيقي، والاستشاري بيكلّمه، بيعاين معاه، وبيقفل.',
+    whoPoints: [
+      'كل وحدة بكود — مفيش إعلان مكرر ولا وحدة اتباعت ولسه معروضة.',
+      'العميل بيوصلك وطلبه مكتوب: كمبوند، إيجار ولا شرا، غرف، وميزانية.',
+      'الشغل على أدوات الشركة: CRM، شيتات، وخط واتساب باسمك.',
+    ],
+    rolesLabel: '٠٢ · الشغل نفسه',
+    rolesTitle: 'أربع أدوار. كل واحد ليه يوم واضح.',
+    rolesSub: 'دي الأرقام اليومية المكتوبة في المرجع التشغيلي بتاعنا، مش كلام تحفيزي.',
+    roleDayTitle: 'اليوم عندك',
+    roleFitTitle: 'مناسب لمين',
+    roleApply: 'قدّم للدور ده',
+    moneyLabel: '٠٣ · الفلوس',
+    moneyTitle: 'بنية بسيطة، من غير لف.',
+    moneyLead: 'الشغل في العقارات بيتقاس بالصفقات اللي بتتقفل. الفلوس عندنا بتيجي من تلات مصادر:',
+    money: [
+      {
+        title: 'عمولة على كل صفقة',
+        body:
+          'بتتحسب من أتعاب الشركة في الصفقة، وبتتوزع على أدوار الصفقة: اللي جاب الوحدة، اللي كلّم العميل، واللي عاين وقفل. مفيش سقف.',
+      },
+      {
+        title: 'مرتب أساسي',
+        body: 'للمكتب أو عن بُعد، وبيتصرف كامل لما تحقق المستهدف الشهري.',
+      },
+      {
+        title: 'بونص',
+        body: 'التزام التواصل اليومي من خطوط الشركة، وبونص معاينات لمختص المعاينات.',
+      },
+    ],
+    moneyNote:
+      'الأرقام والنسب النهائية بنكتبها في عرض العمل قبل التوقيع — مش في إعلان. وبتتحسب على صفقات مقفولة فعلاً، مش على وعود.',
+    trainLabel: '٠٤ · التدريب',
+    trainTitle: 'التدريب مش كلام على الورق.',
+    trainLead: 'قبل أول مكالمة لعميل، بتعدّي على برنامج تأهيل مكتوب، وبتتختبر عليه.',
+    train: [
+      { t: 'الوحدات التدريبية ١–٨ و١٢', d: 'بتقراها قبل أي تواصل مع عميل — مش بعد ما تبدأ.' },
+      { t: 'مكتبة السكريبتات', d: 'مكالمة المالك، الرد على الليد، معالجة الاعتراضات، ورسالة الواتساب الصبح.' },
+      { t: 'إجراءات مكتوبة', d: 'استلام الوحدة وتكويدها، الرد الأول، المعاينة والإغلاق — خطوة بخطوة.' },
+      { t: 'اختبار عملي قبل أول عميل', d: 'تسجيل ٣ وحدات كاملة، أو مطابقة ٥ طلبات عملاء بوحدات موجودة.' },
+      { t: 'متابعة يومية وأسبوعية', d: 'استاند أب ٩ الصبح، ومراجعة أرقام كل يوم اثنين.' },
+      { t: 'أدوات الشركة', d: 'خط واتساب باسمك، CRM، شيتات، ونظام التكويد — مش شغل على رقمك الشخصي.' },
+    ],
+    whyLabel: '٠٥ · ليه تنضم',
+    whyTitle: 'اللي بيفرق فعلاً في أول ٩٠ يوم.',
+    why: [
+      { t: 'بتكلم ناس طلبت فعلاً', d: 'كل طلب داخل متطابق مع وحدات موجودة قبل ما يوصلك، ومكتوب فيه طلبه وميزانيته.' },
+      { t: 'مش هتخترع الطريقة', d: 'إجراءات وسكريبتات مكتوبة، ومدير مباشر بيراجع معاك أول صفقاتك.' },
+      { t: 'أدواتك جاهزة', d: 'خط الشركة والـCRM والشيتات ونظام التكويد — بتوصل وتشتغل.' },
+      { t: 'قواعد واضحة', d: 'رد على العميل خلال ساعة، متابعة بعد ٣ أيام، وتحديث CRM في ٢٤ ساعة. الوضوح ده في صالحك.' },
+      { t: 'قائد الفريق بيسلّمك الداتا', d: 'مش بتبدأ لوحدك: قائد الفريق بيسلّمك بيانات الشغل ويمشي معاك خطوة بخطوة في البداية.' },
+      { t: 'وكيل AI شخصي بعد التدريب', d: 'كل واحد بيعدّي التدريب بياخد وكيل ذكاء اصطناعي شخصي يساعده في شغله اليومي.' },
+      { t: 'المالك بياخد فيديو احترافي ببلاش', d: 'بنصوّر للمالك فيديو احترافي لوحدته وبنبعتهوله من غير أي تكلفة — وده بيفتحلك الباب.' },
+    ],
+    ruleLabel: 'القاعدة الأهم',
+    ruleBody: 'مفيش ليد بيعدّي من غير ما يتلمس. لو خدت ٥٠ رقم، الخمسين بيتكلموا كلهم في يوم أو اتنين. ولو حاجة وقفت في طريقك، بتقولها وبتتكتب — مش بتسيبها.',
+    ruleFoot: 'الرقم اللي معاك أمانة، والعميل اللي طلب مش هيستنى.',
+    stepLabel: '٠٦ · الطريق',
+    stepTitle: 'من التقديم لأول صفقة.',
+    steps: [
+      { t: 'قدّم النموذج', d: 'دقيقتين، من غير CV لو مش معاك.' },
+      { t: 'مقابلة قصيرة', d: 'خبرتك، وأسلوبك، وإيه اللي أنت شاطر فيه بجد.' },
+      { t: 'عرض مكتوب وأوراق', d: 'عرض العمل، اتفاقية السرية، وإقرار استلام السياسات.' },
+      { t: 'تجهيز الحسابات', d: 'إيميل الشركة، خط واتساب، وبوت تليجرام الموظفين.' },
+      { t: 'تدريب واختبار', d: 'الوحدات التدريبية، وبعدها ٣ وحدات أو ٥ مطابقات.' },
+      { t: 'أول عميل', d: 'بتدخل الطابور ومعاك مديرك المباشر.' },
+    ],
+    formLabel: '٠٧ · التقديم',
+    formTitle: 'قدّم دلوقتي. دقيقتين.',
+    formLead: 'الأسئلة دي بتوصل لفريق التوظيف على طول. بنقراها كلها، وبنرد على اللي مناسب.',
+    contact: 'أو كلّمنا على واتساب: ٠١٠٩٢٠٤٨٣٣٣',
+    quoteAr: 'شغل بشغف… أو متعملهوش.',
+    quoteEn: 'Do it with passion or not at all.',
+  },
+  en: {
+    kicker: 'Hiring now · Fifth Settlement, New Cairo',
+    titleA: 'You do not have to start from zero.',
+    titleB: 'You do have to start right.',
+    sub:
+      'Sierra Estates is a property technology company in Fifth Settlement. We turn raw owner data into verified, published units and put each client in front of the unit they actually asked for. Our consultants run deals; they do not chase leads.',
+    ctaPrimary: 'See the open roles',
+    ctaSecondary: 'Apply in two minutes',
+    ctaWhats: 'Talk to hiring',
+    stats: [
+      { num: '—', label: 'units published in live inventory' },
+      { num: '—', label: 'client requests in the last 90 days' },
+      { num: '—', label: 'agents on the platform' },
+    ],
+    whoLabel: '01 · Who we are',
+    whoTitle: 'A property technology company, not a brokerage desk.',
+    whoBody:
+      'A unit arrives from its owner as text and photos. The system reads it, extracts compound, area, rooms and price, assigns an internal code, checks it is not a duplicate, and publishes it to Property Finder and our channels. When a client asks, the system shortlists the five closest real units; the consultant calls, walks the viewing, and closes.',
+    whoPoints: [
+      'Every unit carries a code, so nothing is duplicated and nothing already let stays listed.',
+      'The client reaches you with the request written down: compound, rent or sale, rooms, budget.',
+      'You work on company tools: CRM, sheets, and a WhatsApp line in your own name.',
+    ],
+    rolesLabel: '02 · The work',
+    rolesTitle: 'Four roles. Each with a clear day.',
+    rolesSub: 'These daily numbers come from our operations reference, not from a pitch deck.',
+    roleDayTitle: 'Your day',
+    roleFitTitle: 'Best fit',
+    roleApply: 'Apply for this role',
+    moneyLabel: '03 · Pay',
+    moneyTitle: 'A simple structure, no fog.',
+    moneyLead: 'Real estate work is measured in closed deals. Our pay comes from three places:',
+    money: [
+      {
+        title: 'Commission per deal',
+        body:
+          'Calculated from the company fee on the deal and shared across the roles in it: the person who sourced the unit, the one who worked the client, the one who viewed and closed. No cap.',
+      },
+      { title: 'Base salary', body: 'In-office or remote, paid in full when the monthly target is met.' },
+      { title: 'Bonuses', body: 'Daily outreach commitment, plus a viewings bonus for the closing specialist.' },
+    ],
+    moneyNote:
+      'The final numbers and percentages are written into the offer before you sign, not into an advert. They are paid on deals that actually close.',
+    trainLabel: '04 · Training',
+    trainTitle: 'Training that is not a slide deck.',
+    trainLead: 'Before your first client call you go through a written onboarding programme, and you are tested on it.',
+    train: [
+      { t: 'Training modules 1–8 and 12', d: 'Read before any client contact, not after you start.' },
+      { t: 'The scripts library', d: 'Owner call, inbound lead reply, objection handling, the morning WhatsApp.' },
+      { t: 'Written procedures', d: 'Unit intake and coding, first response, viewing and closing, step by step.' },
+      { t: 'A practical test', d: 'Register three complete units, or match five client requests to real units.' },
+      { t: 'Daily and weekly review', d: '9am stand-up, and a numbers review every Monday.' },
+      { t: 'Company tools', d: 'Your own WhatsApp line, the CRM, the sheets and the coding system.' },
+    ],
+    whyLabel: '05 · Why join',
+    whyTitle: 'What actually matters in your first 90 days.',
+    why: [
+      { t: 'The people you call already asked', d: 'Every request arrives matched to real units, with the requirement and budget written down.' },
+      { t: 'You will not invent the method', d: 'Written procedures and scripts, and a direct manager who reviews your first deals with you.' },
+      { t: 'Your tools are ready', d: 'Company line, CRM, sheets and the coding system, from day one.' },
+      { t: 'Clear rules', d: 'Reply within an hour, follow up after three days, update the CRM within 24. Clarity works in your favour.' },
+      { t: 'A team leader hands you the data', d: 'You do not start alone: your team leader hands you the working data and guides you step by step at the start.' },
+      { t: 'A personal AI agent after training', d: 'Everyone who passes the training gets a personal AI agent to help with the daily work.' },
+      { t: 'A free professional video for the owner', d: 'We shoot a professional video of the owner\'s unit and send it to them at no cost, which opens the door for you.' },
+    ],
+    ruleLabel: 'The rule that matters most',
+    ruleBody: 'No lead is left untouched. If you take fifty numbers, all fifty are contacted within a day or two. If something gets in the way, you say so and it is recorded, not dropped.',
+    ruleFoot: 'The number in your hand is a trust, and the client who asked is not going to wait.',
+    stepLabel: '06 · The path',
+    stepTitle: 'From application to first deal.',
+    steps: [
+      { t: 'Apply', d: 'Two minutes, no CV needed if you do not have one.' },
+      { t: 'Short interview', d: 'Your experience, how you work, and what you are genuinely good at.' },
+      { t: 'Written offer and papers', d: 'Offer letter, confidentiality agreement, policy acknowledgement.' },
+      { t: 'Accounts set up', d: 'Company email, WhatsApp line, staff Telegram bot.' },
+      { t: 'Training and test', d: 'The training modules, then three units or five matches.' },
+      { t: 'First client', d: 'You join the queue with your manager beside you.' },
+    ],
+    formLabel: '07 · Apply',
+    formTitle: 'Apply now. Two minutes.',
+    formLead: 'These answers go straight to the hiring desk. We read all of them and reply to the ones that fit.',
+    contact: 'Or message us on WhatsApp: +20 109 204 8333',
+    quoteAr: 'شغل بشغف… أو متعملهوش.',
+    quoteEn: 'Do it with passion or not at all.',
+  },
+} as const;
+
+
+/** Exact count with thousands separators; a dash when the count failed. */
+function formatCount(n: number | null | undefined): string {
+  return n == null ? '—' : n.toLocaleString('en-US');
 }
 
-const JOBS: JobListing[] = [
-  // ── THE THREE OPEN ROLES (Module 3 spec) ──
-  {
-    id: 'online-real-estate-consultant',
-    dept: 'sales',
-    deptEn: 'Sales & Advisory — Online',
-    deptAr: 'المبيعات والاستشارات — أونلاين',
-    titleEn: 'Online Real Estate Consultant',
-    titleAr: 'مستشار عقاري أونلاين (Online Consultant)',
-    typeEn: 'Full-time · Remote',
-    typeAr: 'دوام كامل · عن بُعد',
-    locEn: 'Remote (New Cairo market)',
-    locAr: 'عن بُعد (سوق القاهرة الجديدة)',
-    urgent: true,
-    salaryEn: 'Tier 1 Commission: 30% of Sierra fee + 25% online-channel discount to close',
-    salaryAr: 'شريحة 1: عمولة 30% من أتعاب سييرا + خصم 25% لقناة الأونلاين',
-    descEn: 'Run AI-matched buyer and tenant requests end-to-end from anywhere: instant inventory matching, virtual tours over WhatsApp video, and remote closings across Hyde Park, Mountain View iCity and every Fifth Settlement compound.',
-    descAr: 'إدارة طلبات الشراء والتأجير المؤهلة بالذكاء الاصطناعي بالكامل عن بُعد: مطابقة فورية للانفنتوري، جولات افتراضية عبر واتساب، وإغلاق صفقات التجمع الخامس وهايد بارك وأي سيتي عن بعد.',
-    responsibilitiesEn: [
-      'Work the Client_Requests queue — every request arrives AI-matched to live unit codes',
-      'Host virtual tours and negotiate remotely with owners and buyers',
-      'Keep the CRM pipeline stages current (New → Contacted → Viewing → Closed)',
-      'Coordinate with in-office advisors for physical viewings and handovers',
-    ],
-    responsibilitiesAr: [
-      'متابعة طلبات العملاء المؤهلة مسبقاً بنظام المطابقة الذكي',
-      'تنظيم الجولات الافتراضية والتفاوض عن بُعد مع الملاك والمشترين',
-      'تحديث مراحل الصفقات على نظام الـ CRM باستمرار',
-      'التنسيق مع مستشاري المكتب للمعاينات الميدانية والاستلام',
-    ],
-    requirementsEn: [
-      '1+ year in New Cairo real estate brokerage',
-      'Fluent Arabic + presentable English; strong phone/WhatsApp etiquette',
-      'Comfortable with digital tools (CRM, Google Sheets, virtual tours)',
-      'Own smartphone + stable internet; laptop preferred',
-    ],
-    requirementsAr: [
-      'خبرة سنة أو أكثر في الوساطة العقارية بالتجمع الخامس',
-      'إجادة اللغة العربية ومستوى جيد بالإنجليزية مع لباقة في التواصل',
-      'إلمام بالأدوات الرقمية (CRM، جوجل شيتس، الجولات الافتراضية)',
-      'هاتف ذكي وإنترنت مستقر — يفضل امتلاك لابتوب',
-    ],
-    skills: ['Remote Advisory', 'AI-Matched Leads', 'Virtual Tours', 'WhatsApp Negotiation', 'CRM'],
-  },
-  {
-    id: 'in-office-senior-property-advisor',
-    dept: 'sales',
-    deptEn: 'Sales & Advisory — Fifth Settlement HQ',
-    deptAr: 'المبيعات والاستشارات — مقر التجمع الخامس',
-    titleEn: 'In-Office Senior Property Advisor (Fifth Settlement)',
-    titleAr: 'مستشار عقاري أول بالمكتب (التجمع الخامس)',
-    typeEn: 'Full-time · On-site',
-    typeAr: 'دوام كامل · من المكتب',
-    locEn: 'Sierra Estates HQ — Fifth Settlement, New Cairo',
-    locAr: 'مقر سييرا استيتس — التجمع الخامس، القاهرة الجديدة',
-    urgent: true,
-    salaryEn: 'Tier 2 Commission: 35% of Sierra fee + quarterly milestone bonus',
-    salaryAr: 'شريحة 2: عمولة 35% من أتعاب سييرا + بونص ربع سنوي',
-    descEn: 'The senior advisory seat at our Fifth Settlement headquarters: lead high-value site tours across Hyde Park and Mountain View iCity, mentor the online consultants, and own the direct owner relationships that keep our inventory exclusive.',
-    descAr: 'المقعد الاستشاري الأول في مقرنا بالتجمع الخامس: قيادة المعاينات عالية القيمة في هايد بارك وماونتن فيو أي سيتي، تدريب مستشاري الأونلاين، وإدارة علاقات الملاك المباشرة التي تحفظ حصرية الانفنتوري.',
-    responsibilitiesEn: [
-      'Lead physical viewings and closings for high-ticket sales & leasing mandates',
-      'Mentor online consultants; co-own their hardest negotiations',
-      'Build direct-owner pipelines (Owners Master) across target compounds',
-      'Represent Sierra in developer and owner meetings with the Sierra Blue Realty identity',
-    ],
-    responsibilitiesAr: [
-      'قيادة المعاينات الميدانية وإغلاق صفقات البيع والتأجير الكبرى',
-      'تدريب مستشاري الأونلاين والمشاركة في أصعب مفاوضاتهم',
-      'بناء قاعدة ملاك مباشرين في الكمبوندات المستهدفة',
-      'تمثيل سييرا في اجتماعات المطورين والملاك بهوية Sierra Blue Realty',
-    ],
-    requirementsEn: [
-      '3+ years New Cairo / Fifth Settlement brokerage with a closing track record',
-      'Deep compound knowledge (Hyde Park phases, iCity zones, Golden Square)',
-      'Valid driving license and personal vehicle',
-      'Bilingual Arabic/English presentation skills',
-    ],
-    requirementsAr: [
-      'خبرة 3 سنوات أو أكثر في وساطة التجمع الخامس مع سجل صفقات موثق',
-      'معرفة عميقة بالكمبوندات (مراحل هايد بارك، مناطق أي سيتي، جولدن سكوير)',
-      'رخصة قيادة سارية وسيارة خاصة',
-      'مهارات عرض ثنائية اللغة (عربي/إنجليزي)',
-    ],
-    skills: ['Luxury Advisory', 'Owner Relations', 'Deal Closing', 'Mentoring', 'Negotiation'],
-  },
-  {
-    id: 'proptech-inventory-operations-specialist',
-    dept: 'admin',
-    deptEn: 'PropTech & Inventory Operations',
-    deptAr: 'التقنية العقارية وعمليات الانفنتوري',
-    titleEn: 'PropTech & Inventory Operations Specialist',
-    titleAr: 'أخصائي عمليات الانفنتوري والتقنية العقارية',
-    typeEn: 'Full-time · On-site (hybrid possible)',
-    typeAr: 'دوام كامل · من المكتب (هجين ممكن)',
-    locEn: 'Sierra Estates HQ — Fifth Settlement, New Cairo',
-    locAr: 'مقر سييرا استيتس — التجمع الخامس، القاهرة الجديدة',
-    urgent: false,
-    salaryEn: 'Fixed salary + Tier 3 override on every unit you code & verify',
-    salaryAr: 'راتب ثابت + حافز على كل وحدة تقوم بترميزها وتوثيقها',
-    descEn: 'Own the inventory OS behind every deal: unit coding (SE-SL/SE-RNT gazetteer rules), deduplication, the Google Sheets ↔ Supabase sync health (Owners Master, Master_Inventory, Real_Available_Units), and the Telegram/WhatsApp automation pipelines.',
-    descAr: 'امتلاك نظام تشغيل الانفنتوري خلف كل صفقة: ترميز الوحدات، إزالة التكرار، سلامة المزامنة بين جوجل شيتس وسوبابيس (Owners Master / Master_Inventory / Real_Available_Units)، وخطوط أتمتة تليجرام وواتساب.',
-    responsibilitiesEn: [
-      'Code, verify and dedupe every incoming unit against Owners Master & Master_Inventory',
-      'Keep the Real_Available_Units mirror honest — statuses, prices, photos',
-      'Run the SVG masterplan zone/pin tagging for Hyde Park & Mountain View iCity',
-      'Monitor the automation workflows (ingestion → AI parsing → coding → sync → notifications)',
-    ],
-    responsibilitiesAr: [
-      'ترميز وتوثيق كل وحدة واردة ومطابقتها ضد شيتات الملاك والانفنتوري الرئيسي',
-      'الحفاظ على دقة مرآة الوحدات المتاحة — الحالات والأسعار والصور',
-      'تشغيل التوسيم المكاني على المسقط الافتتاحي لهايد بارك وأي سيتي',
-      'مراقبة سير العمل الآلي (الاستقبال ← التحليل الذكي ← الترميز ← المزامنة ← التنبيهات)',
-    ],
-    requirementsEn: [
-      '1+ year in real estate operations, data, or PropTech',
-      'Advanced Google Sheets + Excel; comfort with SQL/CRMs a strong plus',
-      'Obsessive data hygiene — duplicates and stale statuses are your enemy',
-      'Based in / commuting to New Cairo',
-    ],
-    requirementsAr: [
-      'خبرة سنة أو أكثر في العمليات العقارية أو البيانات أو التقنية العقارية',
-      'إجادة متقدمة لجوجل شيتس وإكسل — معرفة SQL أنظمة CRM ميزة قوية',
-      'دقة هوس في نظافة البيانات — التكرار والحالات القديمة عدوك الأول',
-      'الإقامة أو القدرة على التنقل إلى القاهرة الجديدة',
-    ],
-    skills: ['Data Operations', 'Google Sheets API', 'Unit Coding Rules', 'Deduplication', 'Automation'],
-  },
-];
-
-
-const VALUES = [
-  {
-    icon: DollarSign,
-    titleEn: 'Clear Commission Tiers',
-    titleAr: 'شرائح عمولة واضحة',
-    descEn: 'Tier 1 — Online Consultant: 30% of the Sierra fee. Tier 2 — In-Office Senior Advisor: 35% + quarterly milestone bonus. Tier 3 — PropTech Ops: fixed salary + per-unit coding override. All uncapped, all paid promptly.',
-    descAr: 'الشريحة 1 — مستشار أونلاين: 30% من أتعاب سييرا. الشريحة 2 — مستشار أول بالمكتب: 35% + بونص ربع سنوي. الشريحة 3 — عمليات الانفنتوري: راتب ثابت + حافز لكل وحدة. جميعها بدون سقف وتُصرف فوراً.',
-  },
-  {
-    icon: Sparkles,
-    titleEn: 'AI-Powered Leads & Inventory Tools',
-    titleAr: 'ليدات وأدوات انفنتوري بالذكاء الاصطناعي',
-    descEn: 'Every client request arrives AI-matched to live unit codes from Real_Available_Units; every listing you touch is coded, deduped and synced across Supabase + Google Sheets automatically. Stop cold-calling — start advising.',
-    descAr: 'كل طلب عميل يصلك مطابقاً مسبقاً لأكواد وحدات حقيقية من الوحدات المتاحة؛ وكل إعلان تعمل عليه يُرمز ويُنقّى من التكرار ويُزامن تلقائياً بين سوبابيس وجوجل شيتس. وداعاً للاتصال العشوائي — ابدأ الاستشارة.',
-  },
-  {
-    icon: Rocket,
-    titleEn: 'Fast Career Progression',
-    titleAr: 'مسار وظيفي وترقيات سريعة',
-    descEn: 'Clear, transparent milestone-based promotion paths from Consultant to Team Leader and Unit Manager.',
-    descAr: 'خطوات ترقية واضحة ومحددة بالأداء من مستشار إلى قائد فريق ومدير قطاع.',
-  },
-  {
-    icon: Building,
-    titleEn: 'Sierra Blue Realty — New Cairo & Fifth Settlement',
-    titleAr: 'Sierra Blue Realty — القاهرة الجديدة والتجمع الخامس',
-    descEn: 'THE BEST DECISIONS, AI-DRIVEN. Exclusive mandates across Hyde Park, Mountain View iCity and the Golden Square compounds of the Fifth Settlement.',
-    descAr: 'أفضل القرارات، بالذكاء الاصطناعي. تفويضات حصرية في هايد بارك وماونتن فيو أي سيتي وكمبوندات جولدن سكوير بالتجمع الخامس.',
-  },
-];
-
-const PERKS = [
-  {
-    icon: DollarSign,
-    labelEn: 'Prompt Commission Payouts',
-    labelAr: 'صرف عمولات سريع ودوري',
-    subEn: 'Transparent commission tracking dashboard with fast payout cycles upon deal closing.',
-    subAr: 'لوحة تحكم شفافة لمتابعة عمولاتك وصرف فوري ومستمر مع كل صفقة.',
-  },
-  {
-    icon: HeartPulse,
-    labelEn: 'Full Medical Insurance',
-    labelAr: 'تأمين طبي شامل',
-    subEn: 'Comprehensive medical coverage in top private hospitals and clinics across Egypt.',
-    subAr: 'تغطية طبية متميزة في كبرى المستشفيات والمراكز الطبية في مصر.',
-  },
-  {
-    icon: GraduationCap,
-    labelEn: 'Sierra Sales Academy',
-    labelAr: 'أكاديمية تدريب متقدمة',
-    subEn: 'Continuous masterclasses on negotiation, luxury selling, and market analysis.',
-    subAr: 'تدريب احترافي دوري على مهارات التفاوض المتقدم وإغلاق الصفقات الكبرى.',
-  },
-  {
-    icon: Coffee,
-    labelEn: 'Luxury Work Environment',
-    labelAr: 'بيئة عمل فندقية راقية',
-    subEn: 'State-of-the-art office spaces in New Cairo with modern amenities and meeting suites.',
-    subAr: 'مكاتب مجهزة بأعلى مستوى في قلب التجمع الخامس وقاعات اجتماعات فاخرة.',
-  },
-  {
-    icon: Palmtree,
-    labelEn: 'Paid Annual Leave',
-    labelAr: 'إجازات سنوية مدفوعة',
-    subEn: 'Generous paid time off + official national holidays for balanced wellbeing.',
-    subAr: 'رصيد إجازات سنوية سخي بالإضافة إلى كافة العطلات الرسمية.',
-  },
-  {
-    icon: Award,
-    labelEn: 'Annual VIP Incentives',
-    labelAr: 'رحلات وحوافز كبار النجوم',
-    subEn: 'Top-performer international trips, luxury tech gifts, and annual gala recognition.',
-    subAr: 'رحلات سفر دولية وهدايا قيمة وتكريم سنوي لكبار محققي المبيعات.',
-  },
-];
-
-const PROCESS = [
-  {
-    step: '01',
-    titleEn: 'Apply Fast',
-    titleAr: 'تقديم سريع',
-    descEn: 'Submit your CV online or connect directly via WhatsApp in 30 seconds.',
-    descAr: 'قدم سيرتك الذاتية عبر النموذج أو تواصل معنا مباشرة عبر الواتساب في ثوانٍ.',
-  },
-  {
-    step: '02',
-    titleEn: 'HR Screening',
-    titleAr: 'المقابلة الأولى',
-    descEn: 'A focused discussion with our talent team about your experience and aspirations.',
-    descAr: 'جلسة تعارف ومناقشة مركزة مع فريق الموارد البشرية حول خبراتك وطموحاتك.',
-  },
-  {
-    step: '03',
-    titleEn: 'Commercial Brief',
-    titleAr: 'مقابلة القيادة',
-    descEn: 'A practical conversation with our Sales/Operations Director on real deal scenarios.',
-    descAr: 'مقابلة مهنية مع مدير القطاع لمناقشة خطط العمل وسيناريوهات الصفقات.',
-  },
-  {
-    step: '04',
-    titleEn: 'Offer & Onboarding',
-    titleAr: 'عرض العمل والانطلاق',
-    descEn: 'Receive your formal offer, begin intensive onboarding, and start closing from week one.',
-    descAr: 'استلام العرض الرسمي، وبدء التدريب والتجهيز لإغلاق صفقاتك الأولى بنجاح.',
-  },
-];
-
-/* ------------------------------------------------------------------ */
-/*  MAIN CAREER PAGE COMPONENT                                         */
-/* ------------------------------------------------------------------ */
-
-export default function CareerPage() {
+export default function CareerPage({ stats }: { stats?: CareerStats } = {}) {
   const { isAr } = useSite();
+  const c = isAr ? COPY.ar : COPY.en;
 
-  const [deptFilter, setDeptFilter] = useState<'all' | 'sales' | 'admin'>('all');
-  const [selectedPosition, setSelectedPosition] = useState('');
-  const [expandedJob, setExpandedJob] = useState<string | null>('sales-senior-consultant');
-  const filteredJobs = deptFilter === 'all'
-    ? JOBS
-    : JOBS.filter((j) => j.dept === deptFilter);
+  // Live numbers, counted server-side in lib/site/career-stats.ts.
+  const liveStats = [formatCount(stats?.units), formatCount(stats?.requests), formatCount(stats?.agents)];
+  const Arrow = isAr ? ArrowLeft : ArrowRight;
 
-  // Recruitment content is visible from the first render. Do not gate job,
-  // benefit or process cards behind scroll-triggered opacity animations:
-  // delayed hydration and filter changes must never hide application content.
-
-  const applyViaWhatsApp = (job?: JobListing) => {
-    const jobTitle = job ? (isAr ? job.titleAr : job.titleEn) : (selectedPosition || (isAr ? 'وظائف المبيعات / الإدارة' : 'Sales / Admin Role'));
+  const applyWhatsApp = (roleTitle?: string) => {
     const text = isAr
-      ? `مرحباً سييرا استيتس، أود التقدم لشغل وظيفة (${jobTitle}). أرجو إفادتي بالخطوات التالية وإرسال السيرة الذاتية.`
-      : `Hello Sierra Estates, I would like to apply for the position: (${jobTitle}). Please let me know the next steps to share my CV.`;
-    window.open(`https://wa.me/201092048333?text=${encodeURIComponent(text)}`, '_blank');
+      ? `مساء الخير، أنا عايز أقدّم على وظيفة${roleTitle ? ` (${roleTitle})` : ''} في سييرا إستيتس.`
+      : `Hello, I would like to apply for${roleTitle ? ` the ${roleTitle} role` : ' a role'} at Sierra Estates.`;
+    window.open(`${WHATSAPP}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   };
 
   return (
     <SiteShell active="career">
-      <div dir={isAr ? 'rtl' : 'ltr'} className="cr-page-wrapper">
-        
-        {/* ── HERO SECTION ────────────────────────────────────────── */}
+      <div dir={isAr ? 'rtl' : 'ltr'} className="cr-page">
+
+        {/* ── HERO ───────────────────────────────────────────────── */}
         <header className="cr-hero">
-          <div className="cr-wrap">
-            <div className="cr-badge">
-              <Sparkles style={{ width: 14, height: 14 }} />
-              {isAr ? 'باب التوظيف مفتوح — انضم إلى نخبة العقارات' : "WE'RE HIRING — JOIN THE ELITE"}
-            </div>
-            
-            <h1 className="cr-hero-title">
-              {isAr ? (
-                <>ابنِ مستقبلك المهني مع<br /><span style={{ color: '#c9a86a' }}>Sierra Estates</span></>
-              ) : (
-                <>Elevate Your Career at<br /><span style={{ color: '#c9a86a' }}>Sierra Estates</span></>
-              )}
-            </h1>
-
-            <p className="cr-hero-sub">
-              {isAr
-                ? 'نبحث عن كوادر متميزة في قطاعي المبيعات العقارية (Sales) والشؤون الإدارية والعمليات (Admin & Operations) للعمل في مقراتنا بالتجمع الخامس ومشروعاتنا الكبرى.'
-                : 'We are expanding our elite team in New Cairo. Hiring ambitious Real Estate Sales Professionals & Operations Administrators with unmatched growth potential.'}
-            </p>
-
-            <div className="cr-hero-stats">
-              <div className="cr-stat">
-                <span className="cr-stat-num">EGP 2B+</span>
-                <span className="cr-stat-label">{isAr ? 'حجم المحفظة المدارة' : 'Portfolio Tracked'}</span>
-              </div>
-              <div className="cr-stat">
-                <span className="cr-stat-num">{isAr ? 'بدون سقف' : 'Uncapped'}</span>
-                <span className="cr-stat-label">{isAr ? 'عمولات مبيعات فورية' : 'Sales Commissions'}</span>
-              </div>
-              <div className="cr-stat">
-                <span className="cr-stat-num">48h</span>
-                <span className="cr-stat-label">{isAr ? 'سرعة الرد والمقابلات' : 'Interview SLA'}</span>
-              </div>
-              <div className="cr-stat">
-                <span className="cr-stat-num">New Cairo</span>
-                <span className="cr-stat-label">{isAr ? 'المقر: التجمع الخامس' : 'HQ Location'}</span>
+          <div className="cr-wrap cr-hero-grid">
+            <div className="cr-hero-copy">
+              <span className="cr-kicker">{c.kicker}</span>
+              <h1 className="cr-hero-title">
+                <span className="cr-hero-line">{c.titleA}</span>
+                <span className="cr-hero-line cr-hero-line--accent">{c.titleB}</span>
+              </h1>
+              <p className="cr-hero-sub">{c.sub}</p>
+              <div className="cr-hero-actions">
+                <a href="#roles" className="cr-btn cr-btn--primary">
+                  {c.ctaPrimary} <Arrow className="cr-btn-icon" />
+                </a>
+                <a href="#apply" className="cr-btn cr-btn--ghost">{c.ctaSecondary}</a>
+                <button type="button" onClick={() => applyWhatsApp()} className="cr-btn cr-btn--wa">
+                  <MessageSquare className="cr-btn-icon" /> {c.ctaWhats}
+                </button>
               </div>
             </div>
 
-            <div className="cr-hero-actions">
-              <a href="#positions" className="cr-cta">
-                {isAr ? 'استعرض الوظائف المتاحة' : 'View Open Roles'} <ArrowRight className="cr-cta-icon" />
-              </a>
-              <button type="button" onClick={() => applyViaWhatsApp()} className="cr-cta cr-cta-secondary">
-                <MessageSquare className="cr-cta-icon" />
-                {isAr ? 'تقديم فوري عبر واتساب' : 'Fast-Track via WhatsApp'}
-              </button>
+            <div className="cr-hero-facts">
+              {c.stats.map((s, i) => (
+                <div className="cr-fact" key={s.label}>
+                  <span className="cr-fact-num">{liveStats[i] ?? s.num}</span>
+                  <span className="cr-fact-label">{s.label}</span>
+                </div>
+              ))}
             </div>
           </div>
         </header>
 
-        {/* ── SALES & ADMIN SPOTLIGHT BOXES ────────────────────────── */}
+        {/* ── WHO WE ARE ─────────────────────────────────────────── */}
         <section className="cr-section">
-          <div className="cr-wrap">
-            <div className="cr-section-label">{isAr ? 'المسارات الوظيفية الأساسية' : 'CORE CAREER TRACKS'}</div>
-            <h2 className="cr-section-title">
-              {isAr ? 'فرص استثنائية في المبيعات والإدارة' : 'Tailored Opportunities in Sales & Admin'}
-            </h2>
-
-            <div className="cr-dept-spotlight">
-              {/* Sales Track */}
-              <div className="cr-spotlight-card">
-                <span className="cr-spotlight-tag">{isAr ? 'قطاع المبيعات والاستشارات' : 'SALES & ADVISORY TRACK'}</span>
-                <h3>{isAr ? 'فريق المبيعات العقارية (Sales)' : 'Real Estate Sales Force'}</h3>
-                <p>
-                  {isAr
-                    ? 'احصل على تدفق يومي من العملاء المؤهلين (AI-Matched Leads) مع أعلى نسب عمولة في السوق وتفويضات بيع حصرية في أرقى كمبوندات التجمع والعاصمة والمشروعات التجارية.'
-                    : 'Unleash your closing potential with pre-qualified high-intent leads, uncapped commissions, and exclusive marketing mandates across premier luxury and commercial developments.'}
-                </p>
-                <ul className="cr-spotlight-features">
-                  <li><CheckCircle2 /> {isAr ? 'عمولات فورية بدون حد أقصى + بونص ربع سنوي' : 'Uncapped direct commission + quarterly milestone bonuses'}</li>
-                  <li><CheckCircle2 /> {isAr ? 'ليدات حصرية ساخنة ومؤهلة بنظام الـ AI' : 'Daily pre-screened leads matched by AI engine'}</li>
-                  <li><CheckCircle2 /> {isAr ? 'أكاديمية تدريب مستمرة ودعم إغلاق من القيادات' : 'Continuous closing masterclasses & leadership coaching'}</li>
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeptFilter('sales');
-                    const el = document.getElementById('positions');
-                    el?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="cr-job-apply-form"
-                >
-                  {isAr ? 'وظائف المبيعات الشاغرة (2)' : 'View Sales Roles (2)'} →
-                </button>
-              </div>
-
-              {/* Admin & Operations Track */}
-              <div className="cr-spotlight-card">
-                <span className="cr-spotlight-tag" style={{ background: 'rgba(201, 148, 54, 0.16)', color: '#9e7934' }}>
-                  {isAr ? 'قطاع الشؤون الإدارية والعمليات' : 'ADMIN & OPERATIONS TRACK'}
-                </span>
-                <h3>{isAr ? 'الشؤون الإدارية والعمليات (Admin)' : 'Operations & Executive Support'}</h3>
-                <p>
-                  {isAr
-                    ? 'كن الركيزة الأساسية لنجاح الشركة في إدارة العقود، متابعة المطورين، تنظيم بيانات الـ CRM، وإدارة المكتب التنفيذي في بيئة عمل احترافية ومستقرة.'
-                    : 'Be the operational engine of Sierra Estates. Oversee developer bookings, streamline CRM property datasets, and manage executive workflows in a modern luxury office.'}
-                </p>
-                <ul className="cr-spotlight-features">
-                  <li><CheckCircle2 /> {isAr ? 'رواتب ثابتة مجزية + تأمينات وحوافز أداء دورية' : 'Competitive fixed compensation + quarterly performance bonus'}</li>
-                  <li><CheckCircle2 /> {isAr ? 'بيئة عمل منظمة وتكنولوجيا حديثة لإدارة العمليات' : 'Modern PropTech stack and streamlined digital workflows'}</li>
-                  <li><CheckCircle2 /> {isAr ? 'استقرار وظيفي وتدرج إداري سريع' : 'Career stability with transparent growth ladders'}</li>
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeptFilter('admin');
-                    const el = document.getElementById('positions');
-                    el?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="cr-job-apply-form"
-                  style={{ background: 'linear-gradient(135deg, #c99436, #9e7934)', color: '#081423' }}
-                >
-                  {isAr ? 'وظائف العمليات الشاغرة (1)' : 'View Operations Role (1)'} →
-                </button>
-              </div>
+          <div className="cr-wrap cr-two-col">
+            <div>
+              <span className="cr-label">{c.whoLabel}</span>
+              <h2 className="cr-title">{c.whoTitle}</h2>
+            </div>
+            <div className="cr-prose">
+              <p>{c.whoBody}</p>
+              <ul className="cr-check-list">
+                {c.whoPoints.map((p) => (
+                  <li key={p}><Check className="cr-check" /> <span>{p}</span></li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
 
-        {/* ── VALUES & ADVANTAGES ─────────────────────────────────── */}
-        <section className="cr-section cr-section--alt">
+        {/* ── ROLES ──────────────────────────────────────────────── */}
+        <section className="cr-section cr-section--tint" id="roles">
           <div className="cr-wrap">
-            <div className="cr-section-label">{isAr ? 'لماذا سييرا استيتس؟' : 'WHY SIERRA ESTATES'}</div>
-            <h2 className="cr-section-title">
-              {isAr ? 'بيئة عمل صُممت لنجاحك وازدهارك' : 'Built to Empower Your Success'}
-            </h2>
-            <div className="cr-perks-grid">
-              {VALUES.map((v) => (
-                <div className="cr-perk-card" key={v.titleEn}>
-                  <div className="cr-perk-icon"><v.icon /></div>
-                  <div>
-                    <h4>{isAr ? v.titleAr : v.titleEn}</h4>
-                    <p>{isAr ? v.descAr : v.descEn}</p>
+            <span className="cr-label">{c.rolesLabel}</span>
+            <h2 className="cr-title">{c.rolesTitle}</h2>
+            <p className="cr-lead">{c.rolesSub}</p>
+
+            <div className="cr-role-grid">
+              {CAREER_ROLES.map((role, i) => (
+                <article className="cr-job-card" key={role.id}>
+                  <div className="cr-job-top">
+                    <span className="cr-role-index">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="cr-role-track">{isAr ? role.trackAr : TRACK_EN[role.track]}</span>
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ── OPEN POSITIONS (SALES & ADMIN) ───────────────────────── */}
-        <section className="cr-section" id="positions">
-          <div className="cr-wrap">
-            <div className="cr-section-label">{isAr ? 'الوظائف المتاحة حالياً' : 'CAREERS & OPEN POSITIONS'}</div>
-            <h2 className="cr-section-title">
-              {isAr ? 'اختر الدور المناسب لخبراتك' : 'Find Your Next Role'}
-            </h2>
-
-            {/* Department Filter Buttons */}
-            <div className="cr-dept-filters" aria-label={isAr ? 'أقسام الوظائف' : 'Department filters'}>
-              {[
-                { id: 'all', labelEn: 'All Openings', labelAr: 'جميع الوظائف الشاغرة' },
-                { id: 'sales', labelEn: 'Sales & Advisory (2)', labelAr: 'المبيعات والاستشارات (2)' },
-                { id: 'admin', labelEn: 'PropTech & Operations (1)', labelAr: 'التقنية والعمليات (1)' },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  title={isAr ? tab.labelAr : tab.labelEn}
-                  className={`cr-dept-btn ${deptFilter === tab.id ? 'cr-dept-btn--active' : ''}`}
-                  onClick={() => setDeptFilter(tab.id as any)}
-                >
-                  {isAr ? tab.labelAr : tab.labelEn}
-                </button>
-              ))}
-            </div>
-
-            {/* Jobs Accordion List */}
-            <div className="cr-jobs-list">
-              {filteredJobs.map((j) => {
-                const isOpen = expandedJob === j.id;
-                return (
-                  <div
-                    key={j.id}
-                    className={`cr-job-card ${j.urgent ? 'cr-job-card--urgent' : ''}`}
+                  <h3>{isAr ? role.titleAr : role.title}</h3>
+                  <p className="cr-role-summary">{isAr ? role.summaryAr : role.summaryEn}</p>
+                  <p className="cr-role-hours">
+                    <Clock className="cr-inline-icon" />
+                    {isAr ? role.hoursAr : role.hoursEn}
+                  </p>
+                  <h4 className="cr-role-sub">{c.roleDayTitle}</h4>
+                  <ul className="cr-role-day">
+                    {(isAr ? role.dayAr : role.dayEn).map((d) => (
+                      <li key={d}>{d}</li>
+                    ))}
+                  </ul>
+                  <p className="cr-role-fit">
+                    <strong>{c.roleFitTitle}:</strong> {isAr ? role.fitAr : role.fitEn}
+                  </p>
+                  <a
+                    href="#apply"
+                    className="cr-role-cta"
+                    data-role={role.title}
+                    onClick={() => {
+                      const select = document.getElementById('ca-role') as HTMLSelectElement | null;
+                      if (select) select.value = role.title;
+                    }}
                   >
-                    <div
-                      className="cr-job-header"
-                      onClick={() => setExpandedJob(isOpen ? null : j.id)}
-                    >
-                      <div className="cr-job-main">
-                        <h3>{isAr ? j.titleAr : j.titleEn}</h3>
-                        <div className="cr-job-meta">
-                          <span><Briefcase className="cr-meta-icon" /> {isAr ? j.deptAr : j.deptEn}</span>
-                          <span><Clock className="cr-meta-icon" /> {isAr ? j.typeAr : j.typeEn}</span>
-                          <span><MapPin className="cr-meta-icon" /> {isAr ? j.locAr : j.locEn}</span>
-                        </div>
-                      </div>
-                      <div className="cr-job-actions">
-                        <span className="cr-salary-pill">{isAr ? j.salaryAr : j.salaryEn}</span>
-                        {j.urgent && (
-                          <span className="cr-urgent-badge">{isAr ? 'توظيف عاجل' : 'URGENT'}</span>
-                        )}
-                        <ChevronDown className={`cr-expand-icon ${isOpen ? 'cr-expand-icon--open' : ''}`} />
-                      </div>
-                    </div>
-
-                    {isOpen && (
-                      <div className="cr-job-detail">
-                        <p>{isAr ? j.descAr : j.descEn}</p>
-
-                        <div className="cr-job-specs">
-                          <div>
-                            <h4>{isAr ? 'المهام والمسؤوليات الأساسية:' : 'Key Responsibilities:'}</h4>
-                            <ul>
-                              {(isAr ? j.responsibilitiesAr : j.responsibilitiesEn).map((r, i) => (
-                                <li key={i}>{r}</li>
-                              ))}
-                            </ul>
-                          </div>
-                          <div>
-                            <h4>{isAr ? 'المتطلبات والشروط:' : 'Requirements & Qualifications:'}</h4>
-                            <ul>
-                              {(isAr ? j.requirementsAr : j.requirementsEn).map((req, i) => (
-                                <li key={i}>{req}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        </div>
-
-                        <div className="cr-job-skills">
-                          {j.skills.map((s) => (
-                            <span className="cr-skill-tag" key={s}>{s}</span>
-                          ))}
-                        </div>
-
-                        <div className="cr-job-cta-row">
-                          <button
-                            type="button"
-                            onClick={() => applyViaWhatsApp(j)}
-                            className="cr-job-apply-wa"
-                          >
-                            <MessageSquare style={{ width: 15, height: 15 }} />
-                            {isAr ? 'تقديم فوري عبر واتساب' : 'Apply via WhatsApp'}
-                          </button>
-                          <a
-                            href="#apply"
-                            onClick={() => {
-                              setSelectedPosition(j.titleEn);
-                            }}
-                            className="cr-job-apply-form"
-                          >
-                            {isAr ? 'تعبئة استمارة التقديم' : 'Fill Application Form'} ↓
-                          </a>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                    {c.roleApply} <Arrow className="cr-btn-icon" />
+                  </a>
+                </article>
+              ))}
             </div>
           </div>
         </section>
 
-        {/* ── PERKS & BENEFITS ─────────────────────────────────────── */}
-        <section className="cr-section cr-section--alt">
+        {/* ── PAY ────────────────────────────────────────────────── */}
+        <section className="cr-section" id="pay">
           <div className="cr-wrap">
-            <div className="cr-section-label">{isAr ? 'المزايا والحوافز' : 'BENEFITS & PERKS'}</div>
-            <h2 className="cr-section-title">
-              {isAr ? 'ما نقدمه لك عند انضمامك لفريقنا' : 'What We Offer Our Team'}
-            </h2>
-            <div className="cr-perks-grid">
-              {PERKS.map((p) => (
-                <div className="cr-perk-card" key={p.labelEn}>
-                  <div className="cr-perk-icon"><p.icon /></div>
+            <span className="cr-label">{c.moneyLabel}</span>
+            <h2 className="cr-title">{c.moneyTitle}</h2>
+            <p className="cr-lead">{c.moneyLead}</p>
+
+            <div className="cr-pay-grid">
+              {c.money.map((m, i) => (
+                <div className="cr-perk-card" key={m.title}>
+                  <div className="cr-perk-icon">
+                    {i === 0 ? <Wallet /> : i === 1 ? <Building2 /> : <Sparkles />}
+                  </div>
                   <div>
-                    <h4>{isAr ? p.labelAr : p.labelEn}</h4>
-                    <p>{isAr ? p.subAr : p.subEn}</p>
+                    <h4>{m.title}</h4>
+                    <p>{m.body}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <p className="cr-note">
+              <ShieldCheck className="cr-inline-icon" /> {c.moneyNote}
+            </p>
+          </div>
+        </section>
+
+        {/* ── TRAINING ───────────────────────────────────────────── */}
+        <section className="cr-section cr-section--tint" id="training">
+          <div className="cr-wrap">
+            <span className="cr-label">{c.trainLabel}</span>
+            <h2 className="cr-title">{c.trainTitle}</h2>
+            <p className="cr-lead">{c.trainLead}</p>
+
+            <div className="cr-train-list">
+              {c.train.map((t, i) => (
+                <div className="cr-train-item" key={t.t}>
+                  <span className="cr-train-num">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h4><GraduationCap className="cr-inline-icon" /> {t.t}</h4>
+                    <p>{t.d}</p>
                   </div>
                 </div>
               ))}
@@ -583,71 +384,79 @@ export default function CareerPage() {
           </div>
         </section>
 
-        {/* ── HIRING PROCESS TIMELINE ──────────────────────────────── */}
+        {/* ── WHY JOIN ───────────────────────────────────────────── */}
         <section className="cr-section">
           <div className="cr-wrap">
-            <div className="cr-section-label">{isAr ? 'مراحل التعيين' : 'HIRING PROCESS'}</div>
-            <h2 className="cr-section-title">
-              {isAr ? 'من التقديم إلى العرض الوظيفي خلال 48 ساعة' : 'Fast-Track 4-Step Hiring Process'}
-            </h2>
-            <div className="cr-process">
-              {PROCESS.map((p) => (
-                <div className="cr-process-step" key={p.step}>
-                  <div className="cr-process-num">{p.step}</div>
-                  <h4>{isAr ? p.titleAr : p.titleEn}</h4>
-                  <p>{isAr ? p.descAr : p.descEn}</p>
+            <span className="cr-label">{c.whyLabel}</span>
+            <h2 className="cr-title">{c.whyTitle}</h2>
+            <div className="cr-why-grid">
+              {c.why.map((w, i) => (
+                <div className="cr-why-card" key={w.t}>
+                  <div className="cr-why-icon">
+                    {i === 0 ? <Target /> : i === 1 ? <FileText /> : i === 2 ? <Users /> : i === 3 ? <ShieldCheck /> : i === 4 ? <UserCheck /> : i === 5 ? <Bot /> : <Video />}
+                  </div>
+                  <h4>{w.t}</h4>
+                  <p>{w.d}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ── APPLICATION FORM ─────────────────────────────────────── */}
-        <section className="cr-section cr-section--alt cr-form-section" id="apply">
+        {/* ── THE RULE ───────────────────────────────────────────── */}
+        <section className="cr-rule">
+          <div className="cr-wrap cr-rule-inner">
+            <span className="cr-rule-label">{c.ruleLabel}</span>
+            <p className="cr-rule-body">{c.ruleBody}</p>
+            <p className="cr-rule-foot">{c.ruleFoot}</p>
+          </div>
+        </section>
+
+        {/* ── PROCESS ────────────────────────────────────────────── */}
+        <section className="cr-section cr-section--tint">
           <div className="cr-wrap">
-            <div className="cr-section-label">{isAr ? 'نموذج التقديم' : 'APPLICATION FORM'}</div>
-            <h2 className="cr-section-title">
-              {isAr ? 'ابدأ خطوتك القادمة معنا' : 'Submit Your Application'}
-            </h2>
+            <span className="cr-label">{c.stepLabel}</span>
+            <h2 className="cr-title">{c.stepTitle}</h2>
+            <ol className="cr-process">
+              {c.steps.map((s, i) => (
+                <li className="cr-process-step" key={s.t}>
+                  <span className="cr-process-num">{String(i + 1).padStart(2, '0')}</span>
+                  <h4>{s.t}</h4>
+                  <p>{s.d}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
-            {/* WhatsApp Fast-Track Banner */}
-            <div className="cr-form-card" style={{ marginBottom: 24, padding: 0, overflow: 'hidden' }}>
-              <div className="cr-wa-fasttrack" style={{ marginBottom: 0, border: 'none' }}>
-                <div className="cr-wa-fasttrack-text">
-                  <strong>{isAr ? '⚡ تفضل التقديم المباشر والسريع؟' : '⚡ Prefer Fast WhatsApp Submission?'}</strong>
-                  <span>{isAr ? 'تواصل مع مسؤول التوظيف وأرسل سيرتك الذاتية في ثوانٍ' : 'Chat with our hiring desk and send your CV directly via WhatsApp'}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => applyViaWhatsApp()}
-                  className="cr-wa-btn-direct"
-                >
-                  <MessageSquare style={{ width: 16, height: 16 }} />
-                  {isAr ? 'محادثة واتساب مباشرة' : 'Direct WhatsApp Chat'}
-                </button>
-              </div>
-            </div>
+        {/* ── APPLICATION ────────────────────────────────────────── */}
+        <section className="cr-section cr-form-section" id="apply">
+          <div className="cr-wrap">
+            <span className="cr-label">{c.formLabel}</span>
+            <h2 className="cr-title">{c.formTitle}</h2>
+            <p className="cr-lead">{c.formLead}</p>
 
-            <CareerApplicationForm
-              key={selectedPosition}
-              isAr={isAr}
-              defaultRole={selectedPosition}
-            />
+            <CareerApplicationForm isAr={isAr} />
 
-            {/* Direct HR Contacts */}
             <div className="cr-contact-bar">
-              <a href="mailto:careers@sierra-estates.net" className="cr-contact-item">
-                <Mail className="cr-contact-icon" /> careers@sierra-estates.net
-              </a>
-              <a href="https://wa.me/201092048333" target="_blank" rel="noopener noreferrer" className="cr-contact-item">
-                <Phone className="cr-contact-icon" /> +2 01092048333 (HR Recruitment Desk)
+              <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="cr-contact-item">
+                <MessageSquare className="cr-contact-icon" /> {c.contact}
               </a>
               <span className="cr-contact-item">
-                <MapPin className="cr-contact-icon" /> {isAr ? 'التجمع الخامس، القاهرة الجديدة' : 'New Cairo, Egypt'}
+                <MapPin className="cr-contact-icon" /> {isAr ? 'التجمع الخامس، القاهرة الجديدة' : 'Fifth Settlement, New Cairo'}
               </span>
             </div>
           </div>
         </section>
+
+        {/* ── CLOSING ────────────────────────────────────────────── */}
+        <footer className="cr-closing">
+          <div className="cr-wrap">
+            <p className="cr-quote-en">{c.quoteEn}</p>
+            <p className="cr-quote-ar">{c.quoteAr}</p>
+            <span className="cr-quote-attr">Zig Ziglar</span>
+          </div>
+        </footer>
       </div>
     </SiteShell>
   );

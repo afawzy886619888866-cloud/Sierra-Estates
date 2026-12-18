@@ -51,26 +51,74 @@ function extractPhone(rawText) {
   return /^01[0125]\d{8}$/.test(d) ? d : null;
 }
 
+const RENT_CEILING_EGP = 400_000;
+const SALE_FLOOR_EGP = 500_000;
+
+/**
+ * A price has to make sense for the mode it was read in. A monthly rent above
+ * the ceiling is not a rent, and a sale below the floor is not a sale: both mean
+ * the mode was read wrong, so the caller is told the candidate was rejected
+ * instead of being handed a number it will publish.
+ */
+function priceFitsMode(val, mode) {
+  if (!Number.isFinite(val) || val <= 0) return false;
+  if (mode === 'rent' && val > RENT_CEILING_EGP) return false;
+  if (mode === 'sale' && val < SALE_FLOOR_EGP) return false;
+  return true;
+}
+
+/**
+ * Read a price out of normalized listing text.
+ *
+ * Returns { priceEgp, rejectedByMode } — rejectedByMode is true when a candidate
+ * was found but the mode forbids it, which is a signal about the mode rather
+ * than a price.
+ *
+ * The traps this has to survive, all of them seen in real messages:
+ *   "40000 m"                        — a plot AREA, not forty billion pounds
+ *   "apartment 70 m for rent 40000 EGP" — the area must not beat the rent
+ *   "1234567890"                     — ten digits, must not truncate to nine
+ */
 function extractPriceEgp(normalizedText, mode) {
-  const millionMatch = normalizedText.match(/(\d+(?:[.,]\d+)?)\s*(?:مليون|million|\bm\b)/i);
-  if (millionMatch) {
-    return Math.round(Number(millionMatch[1].replace(',', '.')) * 1_000_000);
+  const candidates = [];
+
+  // Unambiguous multipliers first.
+  const wordMillion = normalizedText.match(/(\d+(?:[.,]\d+)?)\s*(?:مليون|million)/i);
+  if (wordMillion) {
+    candidates.push(Math.round(Number(wordMillion[1].replace(',', '.')) * 1_000_000));
   }
-  const thousandMatch = normalizedText.match(/(\d+(?:[.,]\d+)?)\s*(?:الف|\bk\b|thousand)/i);
-  if (thousandMatch) {
-    const val = Math.round(Number(thousandMatch[1].replace(',', '.')) * 1_000);
-    return val;
-  }
-  const numMatch = normalizedText.match(/(\d{1,3}(?:,\d{3})+|\d{5,9})\s*(?:جنيه|ج\.?م|egp|le)?/i);
-  if (numMatch) {
-    const val = Number(numMatch[1].replace(/,/g, ''));
-    if (Number.isFinite(val) && val > 0) {
-      if (mode === 'rent' && val <= 400_000) return val;
-      if (mode === 'sale' && val >= 500_000) return val;
-      return val;
+
+  // A bare "m" is ambiguous: brokers write "40000 m" for a plot and "3 m" for
+  // three million. Only a small number counts as millions, and only when the
+  // same text does not carry a currency-marked figure, which is what an
+  // area-then-rent message looks like.
+  const hasCurrencyNumber = /(\d{4,})\s*(?:جنيه|ج\.?م|egp|le(?![a-z])|pounds?)/i.test(normalizedText);
+  if (!hasCurrencyNumber) {
+    const bareM = normalizedText.match(/(?<![\d.,])(\d{1,3}(?:[.,]\d+)?)\s*m(?![a-z0-9²])/i);
+    if (bareM) {
+      candidates.push(Math.round(Number(bareM[1].replace(',', '.')) * 1_000_000));
     }
   }
-  return null;
+
+  const thousandMatch = normalizedText.match(/(\d+(?:[.,]\d+)?)\s*(?:الف|\bk\b|thousand)/i);
+  if (thousandMatch) {
+    candidates.push(Math.round(Number(thousandMatch[1].replace(',', '.')) * 1_000));
+  }
+
+  // Plain figures: grouped (1,250,000) or bare. Bounded on both sides so a ten
+  // digit price is read whole instead of being cut to nine.
+  const numMatch = normalizedText.match(/(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d{5,12})(?![\d])/i);
+  if (numMatch) {
+    const val = Number(numMatch[1].replace(/,/g, ''));
+    if (Number.isFinite(val) && val > 0) candidates.push(val);
+  }
+
+  let rejectedByMode = false;
+  for (const val of candidates) {
+    if (priceFitsMode(val, mode)) return { priceEgp: val, rejectedByMode: false };
+    rejectedByMode = true;
+  }
+  return { priceEgp: null, rejectedByMode };
 }
 
 /**
@@ -112,10 +160,12 @@ function preFilterArabicListing(rawText) {
   const areaSqm = extractAreaSqm(norm);
   const bedrooms = extractBedrooms(norm);
   const phone = extractPhone(rawText);
-  const priceEgp = extractPriceEgp(norm, mode);
+  const { priceEgp, rejectedByMode } = extractPriceEgp(norm, mode);
 
-  // Guard: rent ceiling <= 400,000 EGP/mo; prices > 400,000 strongly imply sale unless explicit rent
-  if (mode === 'rent' && priceEgp && priceEgp > 400_000) {
+  // A candidate the mode forbids means the mode itself is suspect: a "rent" of
+  // 1.3 million is a sale price read under a rent label. The price is dropped
+  // and the listing is flagged for confirmation rather than published.
+  if (rejectedByMode) {
     modeConflict = true;
   }
 

@@ -38,11 +38,23 @@ export async function GET(req: NextRequest) {
         } catch (soulErr) {
             logger.warn('[cron/llm-catalog-refresh] Soul remember skipped:', (soulErr as Error).message);
         }
+        // The refresh job's own work succeeded as soon as every provider was
+        // probed and its health recorded. `failed` used to be spread into this
+        // body, and the dispatcher reads a top-level `failed > 0` as "the job
+        // failed" — so one dead free provider turned every 3-hourly Automations
+        // run red (28 of 48 scheduled runs in the week to 2026-12-12). Report
+        // provider health as its own field: visible, not fatal.
         return NextResponse.json({
             success: true,
             timestamp: new Date().toISOString(),
-            message: `LLM catalog refresh complete: ${summary.ok}/${summary.checked} providers healthy, ${summary.totalModels} models discovered.`,
-            ...summary,
+            message: `LLM catalog refresh complete: ${summary.ok}/${summary.checked} providers healthy, ${summary.totalModels} models discovered${summary.failed ? `, ${summary.failed} provider(s) unhealthy` : ''}.`,
+            checked: summary.checked,
+            healthy: summary.ok,
+            providersFailed: summary.failed,
+            totalModels: summary.totalModels,
+            degraded: summary.failed > 0,
+            results: summary.results,
+            refreshedAt: summary.refreshedAt,
         });
     } catch (err) {
         logger.error('[cron/llm-catalog-refresh] Error:', (err as Error).message);

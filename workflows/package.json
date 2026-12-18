@@ -20,7 +20,7 @@
     "wf:pf-ad-push": "node 24-propertyfinder-ad-push/push.js"
   },
   "dependencies": {
-    "@google/genai": "^3.7.0",
+    "@google/genai": "^3.9.0",
     "@sendgrid/mail": "^8.1.0",
     "@supabase/supabase-js": "^2.120.0",
     "axios": "^1.22.0",

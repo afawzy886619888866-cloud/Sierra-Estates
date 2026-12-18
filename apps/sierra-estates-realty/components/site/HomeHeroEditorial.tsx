@@ -1,7 +1,9 @@
 'use client';
 
 /**
- * Editorial home hero in the site's light clay-blue visual language.
+ * Editorial home hero (light alabaster / navy / copper), ported from the
+ * "Real Estate Agency (Copy)" base44 design. Keeps the site's glowing laser
+ * tag (.laser-badge) and adds the animated laser line under the headline.
  * Copy comes from the existing HZDATA slide 0 so Arabic/English stay in sync.
  * No units, prices or counts are invented here (Master Rule 5).
  */
@@ -29,13 +31,15 @@ function splitHeadline(text: string) {
   return { lead: words.join(' '), hl };
 }
 
-export default function HomeHeroEditorial() {
+export default function HomeHeroEditorial({ compoundCount }: { compoundCount: number }) {
   const { t, isAr } = useSite();
   const s = (HZDATA.slides as Slide[])[0];
   const { lead, hl } = isAr
     ? splitHeadline(s.mainAr)
     : { lead: "Egypt's first property platform built exclusively for", hl: 'the Fifth Settlement.' };
-  const compoundCount = HZDATA.compounds.length;
+  // The badge counts exactly what the map below renders: HomePage passes the
+  // length of the same list it hands to HomeAreaMap, so a visitor can count the
+  // pins and get the same number. It is not a claim about the compounds table.
   const { units } = usePublicListings(6000);
   // Real listing only: sale unit with a photo and a plausible price per m2. Nothing is invented;
   // when no unit qualifies the floating cards simply do not render.
@@ -49,6 +53,33 @@ export default function HomeHeroEditorial() {
   return (
     <header className="hx" data-testid="home-hero-editorial">
       <div className="hx-bg" aria-hidden="true" />
+      {/* Wide latitude / longitude lines across the whole hero: a map graticule,
+          not a fine grid. Lines only — no invented coordinates are printed. */}
+      <div className="hx-graticule" aria-hidden="true">
+        <svg viewBox="0 0 1200 700" preserveAspectRatio="none" focusable="false">
+          <g className="hx-gr-lines">
+            <line x1="300" y1="0" x2="300" y2="700" />
+            <line x1="600" y1="0" x2="600" y2="700" />
+            <line x1="900" y1="0" x2="900" y2="700" />
+            <line x1="0" y1="233" x2="1200" y2="233" />
+            <line x1="0" y1="466" x2="1200" y2="466" />
+          </g>
+          <g className="hx-gr-ticks">
+            <line x1="300" y1="0" x2="300" y2="11" />
+            <line x1="600" y1="0" x2="600" y2="11" />
+            <line x1="900" y1="0" x2="900" y2="11" />
+            <line x1="300" y1="689" x2="300" y2="700" />
+            <line x1="600" y1="689" x2="600" y2="700" />
+            <line x1="900" y1="689" x2="900" y2="700" />
+            <line x1="0" y1="233" x2="11" y2="233" />
+            <line x1="0" y1="466" x2="11" y2="466" />
+            <line x1="1189" y1="233" x2="1200" y2="233" />
+            <line x1="1189" y1="466" x2="1200" y2="466" />
+          </g>
+        </svg>
+      </div>
+      {/* Laser scan: a thin beam sweeps the hero from top to bottom */}
+      <div className="hx-scan" aria-hidden="true"><span /></div>
       <div className="hx-wrap">
         <div className="hx-copy">
           <div className="laser-badge hx-badge">
@@ -66,6 +97,7 @@ export default function HomeHeroEditorial() {
           <h1 className="hx-title">
             {lead} <span className="hx-hl">{hl}</span>
           </h1>
+          <div className="hx-laser" aria-hidden="true"><span /></div>
           <p className="hx-sub">
             {isAr
               ? 'استكشف بيع وإيجار عقارات التجمع الخامس، بصور السجلات وتفاصيل واضحة، وقارن كل سعر بالمتر مع الكمبوند والسوق.'
@@ -95,7 +127,10 @@ export default function HomeHeroEditorial() {
         </div>
 
         <div className="hx-media">
-          {/* Keep the photo clipped while the live-data overlays sit above it. */}
+          {/* Clip wrapper: the hero photo runs a slow Ken Burns zoom (base44
+              parity), so it needs its own overflow-clipped box. The floating
+              cards stay outside it because .hx-media itself is overflow:visible
+              so they can overhang the photo. */}
           <div className="hx-media-clip">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="hx-img" src={s.img} alt={isAr ? 'فيلا في التجمع الخامس' : 'Villa in the Fifth Settlement'} width={1200} height={900} fetchPriority="high" />

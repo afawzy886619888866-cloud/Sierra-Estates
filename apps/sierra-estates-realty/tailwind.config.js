@@ -49,6 +49,21 @@ module.exports = {
           900: 'var(--color-accent-dark)',
           950: 'var(--color-accent-dark)',
         },
+        // Sierra Estates — light identity (owner-approved palette, Dec 2026).
+        // Page #FFFFFF, cards #F8FAFC, navy type #0A192F, gold #D4AF37 with
+        // #F4D03F as its light step, borders #E2E8F0. The same values live as
+        // CSS custom properties in app/site-styles/sierra-light-tokens.css, so
+        // Tailwind classes and the site's own semantic vars stay in step.
+        sierra: {
+          bg: '#FFFFFF',
+          surface: '#F8FAFC',
+          navy: '#0A192F',
+          ink: '#1E293B',
+          muted: '#64748B',
+          gold: '#D4AF37',
+          goldLight: '#F4D03F',
+          border: '#E2E8F0',
+        },
         // Sierra Estates Official Palette V3.0 — Dark Theme + Blue Accents
         // For Egyptian Luxury Real Estate Market
         slate: {

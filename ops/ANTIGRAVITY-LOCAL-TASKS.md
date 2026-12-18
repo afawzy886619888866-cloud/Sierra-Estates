@@ -21,7 +21,7 @@ The last commit must include the **PC auto-start kit** (`ENABLE-AUTO-START.bat`,
 `sierra-autostart.bat`, `DISABLE-AUTO-START.bat`). If not, stop and report.
 
 **Hard rules:** never modify committed schedules (`0 3 * * *`, `*/30 9-21 * * *`),
-never change any client-facing phone number (01092048333 is the only one),
+never change any client-facing phone number (<agency-whatsapp> is the only one),
 never commit `infra/.env` or any secret, never force-push.
 
 ## Task 1 — Keys in `infra\.env` (copy from `infra\.env.example` if missing)
@@ -31,7 +31,7 @@ never commit `infra/.env` or any secret, never force-push.
 - `RUNNER_API_KEY` — strong random value (runner control API; fail-closed)
 - `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` — required for telemetry;
   without them the scheduler stays idle (fail-closed by design)
-- `WF_DIGEST_TO=201092048333` — the 03:00 briefing lands on the owner's phone
+- `WF_DIGEST_TO=<agency-whatsapp>` — the 03:00 briefing lands on the owner's phone
 - **Check `WF_OUTREACH_ACTIVE_HOURS`**: it must be `9-22` or absent.
   A stale `10-20` / `10-22` pin here would silently re-close the 9 AM lane
   even though every code default now says 9-22. Delete the line if unsure.
@@ -62,14 +62,14 @@ Both `sierra-whatsapp-rag-station` and `sierra-workflow-runner` must be
 
 
 > [!IMPORTANT]
-> **FLAGSHIP LINE PROTECTION:** `line-2` (`201092048333`) is reserved exclusively for
+> **FLAGSHIP LINE PROTECTION:** `line-2` (`<agency-whatsapp>`) is reserved exclusively for
 > client conversations and the 03:00 morning briefing. It is completely removed from
 > the campaign outreach rotation (`OPENWA_SESSION_IDS=line-1,line-3,line-4,line-5,line-6,line-7,line-8`).
 > Never add line-2 to outreach. Never pair `201031622600`.
 
 
 Open `http://localhost:2785` (pairing dashboard) and scan the QR **with the
-phone that owns 01092048333** — that is `line-2` / `201092048333`, the
+phone that owns <agency-whatsapp>** — that is `line-2` / `<agency-whatsapp>`, the
 business line, the one to scan.
 
 - Do **NOT** pair `201031622600` (second line, not for scanning).
@@ -98,7 +98,7 @@ old value, restart the runner container once
 curl -X POST -H "X-API-Key: <RUNNER_API_KEY>" http://127.0.0.1:2786/api/workflows/daily-digest/run
 ```
 
-The Arabic briefing must arrive on WhatsApp 01092048333 within a minute:
+The Arabic briefing must arrive on WhatsApp <agency-whatsapp> within a minute:
 gateway health, automation status, **campaign results (24 h sends)**, new
 leads, new units. If nothing arrives, check
 `docker compose -f infra/docker-compose.runner.yml logs -f` for
@@ -140,7 +140,7 @@ Task 1 env keys:    PASS/FAIL  (which were missing)
 Task 2 stack up:    PASS/FAIL  (docker ps status)
 Task 3 pairing:     PASS/FAIL  (line + status)
 Task 4 schedules:   PASS/FAIL  (digest / outreach rows)
-Task 5 briefing:    PASS/FAIL  (delivered to 01092048333? y/n)
+Task 5 briefing:    PASS/FAIL  (delivered to <agency-whatsapp>? y/n)
 Task 6 auto-start:  PASS/FAIL  (startup entry + test run)
 Task 7 EC2:         DONE/PARTIAL/SKIPPED (AMI created? instance stopped?)
 ```

@@ -2879,14 +2879,14 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
                     boxSizing: 'border-box',
                     padding: '12px 16px',
                     borderRadius: 12,
-                    background: '#477da9',
-                    color: '#ffffff',
+                    background: 'linear-gradient(135deg, #3ECF8E 0%, #C8961A 100%)',
+                    color: '#071422',
                     fontWeight: 800,
                     fontSize: 13,
                     textDecoration: 'none',
                   }}
                 >
-                  Sign In to Admin Portal
+                  Sign In to Admin Portal →
                 </a>
               </div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12 }}>

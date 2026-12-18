@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-16 · **Baseline commit:** `6ab71c6` — `chore: clean repository structure, migrate config to Cloudflare, and reset baseline` · **Status: LOCAL ONLY — awaiting your explicit approval to force-push**
 
-**Cloudflare account:** signed up with `a.fawzy886619888866@gmail.com` (GitHub email). Follow **`CLOUDFLARE-SETUP-GUIDE.md`** (also in-repo at `docs/deployment/cloudflare-setup.md`) to create the API token, set the two GitHub secrets, and attach `sierra-estates.net` + `admin.sierra-estates.net`.
+**Cloudflare account:** signed up with `<gmail-address>` (GitHub email). Follow **`CLOUDFLARE-SETUP-GUIDE.md`** (also in-repo at `docs/deployment/cloudflare-setup.md`) to create the API token, set the two GitHub secrets, and attach `sierra-estates.net` + `admin.sierra-estates.net`.
 
 ---
 
@@ -96,7 +96,7 @@ Contract tests rewritten to pin the new world (Vercel decommissioning assertions
 
 ## 8. HARD STOP — what happens next (your move)
 
-0. **Cloudflare side (account `a.fawzy886619888866@gmail.com`):** follow
+0. **Cloudflare side (account `<gmail-address>`):** follow
    `CLOUDFLARE-SETUP-GUIDE.md` → confirm account, add the `sierra-estates.net`
    zone, create the "Edit Cloudflare Workers" API token, set GitHub secrets
    `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`.

@@ -156,18 +156,13 @@ export function isAdminEmail(email: string): boolean {
   if (envMatch) return true;
 
   if (process.env.NODE_ENV !== "production") {
-    // Legacy dev-only list (never active in production).
-    const legacyDevEmails = [
-      "admin@sierra-estates.net",
-      "sierra@sierra-estates.net",
-      "owner@sierra-estates.net",
-      "developer@sierra-estates.net",
-      "admin",
-      "a.fawzy8866@gmail.com",
-      "sierrablue8866@gmail.com",
-      "sierrablue8866-droid@gmail.com",
-      "a.fawzy@sierra-estates.net",
-    ];
+    // Legacy dev-only list (never active in production). Kept in the
+    // environment rather than in this public repo: set LEGACY_DEV_EMAILS to a
+    // comma-separated list to sign in locally with those addresses.
+    const legacyDevEmails = (process.env.LEGACY_DEV_EMAILS || "")
+      .split(",")
+      .map((entry) => entry.trim().toLowerCase())
+      .filter(Boolean);
     return legacyDevEmails.includes(clean);
   }
 

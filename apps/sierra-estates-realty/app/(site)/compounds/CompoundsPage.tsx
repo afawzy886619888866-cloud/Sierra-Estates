@@ -1,6 +1,7 @@
 'use client';
 
 /** Port of deploy/compounds.html. */
+import { readBaths } from '@/lib/site/unit-fields';
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
@@ -141,7 +142,7 @@ export default function CompoundsPage() {
           code: u.code || u.id || `${compoundFlagCode(selected)}-${i + 1}`,
           type: u.propertyType || u.type || '',
           beds: u.beds ?? 0,
-          bath: u.bath ?? 0,
+          bath: readBaths(u),
           area: u.area ?? 0,
           status: u.status || u.availability || 'Available',
           mode,

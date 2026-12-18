@@ -56,6 +56,7 @@ packages:
   - packages/deepseek-harness
   - packages/exchange
   - packages/gravity-memory
+  - packages/inventory-pipeline
   - packages/memory-engine
   - packages/obsidian
   - packages/property-finder-api
@@ -75,7 +76,7 @@ catalog:
   '@replit/vite-plugin-runtime-error-modal': ^0.0.6
   '@tailwindcss/vite': ^4.1.14
   '@tanstack/react-query': ^5.90.21
-  '@types/node': ^26.6.11
+  '@types/node': ^26.6.12
   '@types/react': ^19.3.0
   '@types/react-dom': ^19.3.0
   '@vitejs/plugin-react': ^6.0.4

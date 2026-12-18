@@ -58,6 +58,8 @@ const buyerDemandSchema = z.object({
   voucherCode: z.string().max(80).optional(),
   dealType: z.string().max(50).optional(),
   targetDate: z.string().max(50).optional(),
+  // Optional WhatsApp consent. Unticked means absent; it never blocks a submit.
+  whatsappOptIn: z.boolean().optional(),
 });
 
 /** Normalize to E.164-ish digits for lookups and wa.me links. */
@@ -102,9 +104,52 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { processBuyerDemandRequest } = await import('@/lib/server/buyer-demand-request');
-    const result = await processBuyerDemandRequest(demandParsed.data);
-    return NextResponse.json(result, { status: 201 });
+    const { processBuyerDemandRequest, deliverOwnerAlerts } = await import(
+      '@/lib/server/buyer-demand-request'
+    );
+    const result = await processBuyerDemandRequest(demandParsed.data, { deferAlerts: true });
+
+    // The owner alerts run AFTER the visitor has their answer: matching a large
+    // compound already spends most of the invocation's subrequests, and an
+    // alert sent before the response could starve the write that keeps the
+    // lead. ctx.waitUntil keeps the isolate alive for them.
+    const { alertPlan, ...responseBody } = result;
+    if (alertPlan) {
+      const delivering = deliverOwnerAlerts(alertPlan).catch((err) => {
+        logger.error('[viewing-requests] owner alert failed after response:', err);
+      });
+      try {
+        const { getCloudflareContext } = await import('@opennextjs/cloudflare');
+        const ctx = await getCloudflareContext({ async: true });
+        ctx.ctx.waitUntil(delivering);
+      } catch {
+        // No Cloudflare context (local dev / tests): finish the alerts inline.
+        await delivering;
+      }
+    }
+
+    if (!result.persistence.stored) {
+      // Nothing was written. Saying "request received" here is how a lead is
+      // lost while the visitor believes they have been heard.
+      logger.error(
+        `[viewing-requests] request not stored: ${result.persistence.attempts
+          .map((a) => `${a.table}:${a.ok ? 'ok' : a.error ?? 'failed'}`)
+          .join(' | ')}`,
+      );
+      return NextResponse.json(
+        {
+          ...responseBody,
+          ok: false,
+          success: false,
+          error: 'request_not_stored',
+          message:
+            'We could not save your request. Please call or WhatsApp us on +20 109 204 8333 so it is not lost.',
+        },
+        { status: 502 },
+      );
+    }
+
+    return NextResponse.json(responseBody, { status: 201 });
   }
 
   const parsed = requestSchema.safeParse(body);
@@ -174,7 +219,7 @@ export async function POST(request: NextRequest) {
     // lands.
     const goldenHourAt = new Date(new Date(`${data.preferredDate}T12:00:00Z`).getTime() + 60 * 60 * 1000).toISOString();
     const dispatchRoster = {
-      ceoEmail: 'a.fawzy8866@gmail.com',
+      ceoEmail: (process.env.OWNER_EMAIL ?? '').trim(),
       teamLeaderEmail: 'teamleader@sierra-estates.net',
       salesAdvisorEmail: 'advisory@sierra-estates.net',
     };
@@ -286,7 +331,7 @@ export async function POST(request: NextRequest) {
     // Same date/attendee values step 4 renders into the visitor's link —
     // computed here first because the dispatch (step 3) runs before them.
     const calDate = data.preferredDate.replace(/-/g, '');
-    const attendees = ['a.fawzy8866@gmail.com', 'teamleader@sierra-estates.net', 'advisory@sierra-estates.net', data.visitorEmail]
+    const attendees = [(process.env.OWNER_EMAIL ?? '').trim(), 'teamleader@sierra-estates.net', 'advisory@sierra-estates.net', data.visitorEmail]
       .filter(Boolean)
       .join(',');
     const staffCalendarLink =

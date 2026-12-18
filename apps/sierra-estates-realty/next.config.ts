@@ -169,6 +169,35 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // WORKERS CACHE (2026-12-18). Workers Cache is consulted BEFORE the
+        // Worker runs, is tiered by default, and collapses concurrent misses,
+        // so a cached response costs no Worker execution at all. That is what
+        // a cold isolate needs: the kills are `exceededCpu` during cold start,
+        // before the request is handled (cpuTime 10, wallTime 13), so the only
+        // durable fix is for the storefront's hot paths to not run the Worker.
+        // Five minutes of edge freshness, browsers revalidate immediately.
+        // Deploys are safe: the cache key includes the Worker version.
+        source: '/properties',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' },
+        ],
+      },
+      {
+        source: '/',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' },
+        ],
+      },
+      {
+        // The public inventory feed is read-only and page-bounded, so the edge
+        // may hold a page briefly. Without this the global no-cache rule above
+        // makes every crawler page a fresh database read.
+        source: '/api/inventory/v2',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' },
+        ],
+      },
+      {
         source: '/(hero|cairo-plaza|maps|assets)/:all*',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },

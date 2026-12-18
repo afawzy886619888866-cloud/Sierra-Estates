@@ -1,43 +1,60 @@
-/* Editorial home hero: mineral blue surfaces, deep ink and a quiet clay accent. */
-.se-site .hx{position:relative;overflow:hidden;background:#eaf1f5;color:#20364a;padding:96px 0 56px}
+/* Editorial home hero: light alabaster, navy text, copper accent. Scoped to .hx. */
+.se-site .hx{position:relative;overflow:hidden;background:#FFFFFF;color:#0A192F;padding:112px 0 64px}
+.se-site .hx-graticule{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.se-site .hx-graticule svg{display:block;width:100%;height:100%}
+.se-site .hx-graticule .hx-gr-lines line{stroke:rgba(15,39,71,.13);stroke-width:1;vector-effect:non-scaling-stroke}
+.se-site .hx-graticule .hx-gr-ticks line{stroke:rgba(212,175,55,.55);stroke-width:1.5;vector-effect:non-scaling-stroke}
+@media(max-width:980px){.se-site .hx-graticule .hx-gr-lines line{stroke:rgba(15,39,71,.09)}}
 .se-site .hx-bg{position:absolute;inset:0;pointer-events:none;background:
- radial-gradient(560px circle at 6% 0%,rgba(183,131,99,.10),transparent 72%),
- radial-gradient(640px circle at 100% 35%,rgba(71,125,169,.11),transparent 70%)}
+ radial-gradient(520px circle at -5% -10%,rgba(198,139,89,.16),transparent 70%),
+ radial-gradient(460px circle at 105% 30%,rgba(34,211,238,.10),transparent 70%),
+ linear-gradient(to right,rgba(15,39,71,.045) 1px,transparent 1px) 0 0/72px 72px,
+ linear-gradient(to bottom,rgba(15,39,71,.045) 1px,transparent 1px) 0 0/72px 72px;
+ -webkit-mask-image:radial-gradient(ellipse at 30% 20%,#000,transparent 75%);mask-image:radial-gradient(ellipse at 30% 20%,#000,transparent 75%)}
 .se-site .hx-wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:0 32px;display:grid;grid-template-columns:1.04fr .96fr;gap:48px;align-items:center}
-.se-site .hx .laser-badge{display:inline-flex;align-items:center;gap:8px;border:1px solid #d1dfe7;background:#f9fbfc;border-radius:999px;padding:8px 14px;box-shadow:5px 7px 16px rgba(46,75,99,.08),-4px -4px 12px rgba(255,255,255,.8);margin-bottom:20px}
-.se-site .hx .laser-badge img{display:block;border-radius:50%;border:1px solid rgba(71,125,169,.28);object-fit:contain}
-.se-site .hx .laser-badge-dot{display:block;width:7px;height:7px;border-radius:50%;background:#477da9}
-.se-site .hx .laser-badge-text{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#486175}
-.se-site .hx-eyebrow{margin:0;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#35698f}
-/* Keep the editorial hero legible if the visitor switches the rest of the site
-   to dark mode; this surface remains intentionally light. */
+.se-site .hx .laser-badge{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(15,39,71,.14);background:rgba(255,255,255,.85);border-radius:999px;padding:7px 14px;box-shadow:0 10px 30px -24px rgba(8,20,38,.6);margin-bottom:20px}
+.se-site .hx .laser-badge img{display:block;border-radius:50%;border:1px solid rgba(198,139,89,.5);object-fit:contain}
+.se-site .hx .laser-badge-dot{display:block;width:6px;height:6px;border-radius:50%;background:#22d3ee;animation:hxPulse 1.8s ease-in-out infinite}
+.se-site .hx .laser-badge-text{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(15,39,71,.75)}
+.se-site .hx-eyebrow{margin:0;font-size:11px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:#D4AF37}
+/* Dark theme: the hero band stays a light island by design (base44 parity),
+   so the hero's ink must not follow the dark theme's global heading colour.
+   Pin it here, at a specificity the global override cannot beat. */
 [data-theme="dark"] .se-site .hx,
 [data-theme="dark"] .se-site .hx-title,
 [data-theme="dark"] .se-site .hx-sub,
 [data-theme="dark"] .se-site .hx-trust li,
-.se-site .hx-btn-line{color:#20364a}
-[data-theme="dark"] .se-site .hx-title .hx-hl{color:#35698f}
-.se-site .hx-title{margin:12px 0 0;font-family:var(--font-playfair,'Playfair Display',Georgia,serif);font-weight:600;font-size:clamp(2.1rem,4.9vw,4rem);line-height:1.08;color:#20364a;text-wrap:balance;letter-spacing:-.025em}
-.se-site .hx-hl{font-style:normal;color:#35698f}
-.se-site .hx-sub{margin:20px 0 0;max-width:34rem;font-size:16px;line-height:1.7;color:#506679}
+[data-theme="dark"] .se-site .hx-btn-line{color:#0A192F}
+[data-theme="dark"] .se-site .hx-title .hx-hl{color:#D4AF37}
+.se-site .hx-title{margin:12px 0 0;font-family:var(--font-display,Georgia,serif);font-weight:500;font-size:clamp(2.1rem,4.9vw,4rem);line-height:1.04;color:#0A192F;text-wrap:balance}
+.se-site .hx-hl{font-style:italic;color:#D4AF37}
+.se-site .hx-laser{margin-top:20px;width:176px;height:1px;position:relative;overflow:hidden;background:linear-gradient(90deg,transparent,rgba(198,139,89,.7),rgba(34,211,238,.85),transparent);box-shadow:0 0 18px rgba(34,211,238,.35),0 0 40px rgba(198,139,89,.25)}
+.se-site .hx-laser span{position:absolute;top:-1.5px;left:0;width:22%;height:4px;filter:blur(1.5px);background:linear-gradient(90deg,transparent,#fff,transparent);animation:hxSweep 3.8s cubic-bezier(.4,0,.2,1) infinite}
+/* Vertical laser scan across the hero, top to bottom */
+.se-site .hx-scan{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.se-site .hx-scan span{position:absolute;left:0;right:0;top:-2%;height:2px;background:linear-gradient(90deg,transparent,rgba(198,139,89,.55) 18%,rgba(34,211,238,.9) 50%,rgba(198,139,89,.55) 82%,transparent);box-shadow:0 0 18px rgba(34,211,238,.45),0 0 42px rgba(198,139,89,.3);animation:hxScanDown 7s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes hxScanDown{0%{top:-2%;opacity:0}8%{opacity:1}50%{opacity:1}92%{top:100%;opacity:0}100%{top:100%;opacity:0}}
+@media(prefers-reduced-motion:reduce){.se-site .hx-scan span{animation:none;opacity:0}}
+.se-site .hx-sub{margin:20px 0 0;max-width:34rem;font-size:15px;line-height:1.7;color:rgba(15,39,71,.62)}
 .se-site .hx-cta{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px}
-.se-site .hx-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;border-radius:12px;padding:11px 18px;font-size:13px;font-weight:650;letter-spacing:.01em;text-transform:none;text-decoration:none;transition:transform 150ms ease,background-color 180ms ease,border-color 180ms ease,box-shadow 180ms ease}
-.se-site .hx-btn:active{transform:translateY(1px)}
-.se-site .hx-btn-copper{background:#477da9;color:#fff;box-shadow:6px 8px 18px rgba(56,93,130,.18),-4px -4px 12px rgba(255,255,255,.78)}
-.se-site .hx-btn-copper:hover{background:#35698f;box-shadow:7px 10px 20px rgba(56,93,130,.2),-4px -4px 12px rgba(255,255,255,.82)}
-.se-site .hx-btn-line{border:1px solid #cfdee7;background:#f9fbfc;color:#29465d;box-shadow:4px 6px 14px rgba(46,75,99,.07),-3px -3px 10px rgba(255,255,255,.82)}
-.se-site .hx-btn-line:hover{background:#e4eef4;color:#254c68;border-color:#a9c2d4}
-.se-site .hx-trust{list-style:none;margin:26px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px}
-.se-site .hx-trust li{display:flex;align-items:center;gap:7px;font-size:12px;line-height:1.4;color:#486175}
-.se-site .hx-trust svg{color:#477da9}
-.se-site .hx-media{position:relative;border-radius:24px;overflow:hidden;background:#dce7ed;box-shadow:10px 14px 30px rgba(46,75,99,.13),-6px -6px 16px rgba(255,255,255,.78);border:1px solid rgba(61,106,140,.18)}
+.se-site .hx-btn{display:inline-flex;align-items:center;gap:10px;border-radius:999px;padding:12px 22px;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;transition:.2s}
+.se-site .hx-btn-copper{background:#D4AF37;color:#fff;box-shadow:0 14px 30px -18px rgba(198,139,89,.9)}
+.se-site .hx-btn-copper:hover{background:#B8912B;transform:translateY(-1px)}
+.se-site .hx-btn-line{border:1px solid rgba(15,39,71,.2);background:rgba(255,255,255,.7);color:#0A192F}
+.se-site .hx-btn-line:hover{background:#0A192F;color:#fff;border-color:#0A192F}
+.se-site .hx-trust{list-style:none;margin:26px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 20px}
+.se-site .hx-trust li{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:rgba(15,39,71,.5)}
+.se-site .hx-trust svg{color:#D4AF37}
+.se-site .hx-media{position:relative;border-radius:32px;overflow:hidden;background:#0A192F;box-shadow:0 50px 120px -60px rgba(8,20,38,.75);outline:1px solid #fff}
 .se-site .hx-img{display:block;width:100%;height:440px;object-fit:cover}
 .se-site .hx-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(15,39,71,.7),rgba(15,39,71,.05) 55%,transparent)}
-.se-site .hx-chip{position:absolute;left:20px;bottom:20px;display:flex;align-items:center;gap:12px;background:#f9fbfc;border:1px solid rgba(255,255,255,.82);border-radius:14px;padding:10px 16px 10px 12px;box-shadow:5px 7px 16px rgba(20,40,58,.16)}
+.se-site .hx-chip{position:absolute;left:20px;bottom:20px;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.92);border-radius:16px;padding:10px 16px 10px 12px;backdrop-filter:blur(6px)}
 .se-site .hx-chip img{border-radius:8px;object-fit:contain}
-.se-site .hx-chip b{display:block;font-size:13px;color:#20364a}
-.se-site .hx-chip small{font-size:11px;color:#506679}
+.se-site .hx-chip b{display:block;font-size:13px;color:#0A192F}
+.se-site .hx-chip small{font-size:11px;color:rgba(15,39,71,.6)}
 [dir="rtl"] .se-site .hx-chip,.se-site[dir="rtl"] .hx-chip{left:auto;right:20px}
+@keyframes hxSweep{0%{left:-25%}100%{left:105%}}
+@keyframes hxPulse{50%{opacity:.35}}
 @media(max-width:980px){.se-site .hx{padding:92px 0 48px}.se-site .hx-wrap{grid-template-columns:1fr;gap:32px;padding:0 24px}.se-site .hx-img{height:300px}}
 @media(max-width:560px){.se-site .hx-title{font-size:2rem}.se-site .hx-btn{width:100%;justify-content:center}.se-site .hx .laser-badge-text{font-size:10px;letter-spacing:.1em}
  /* Phones: the badge label is the widest thing in the copy column and used to
@@ -46,27 +63,46 @@
  .se-site .hx-wrap>*{min-width:0}
  .se-site .hx .laser-badge{max-width:100%}
  .se-site .hx .laser-badge-text{white-space:normal;line-height:1.35}}
+@media(prefers-reduced-motion:reduce){.se-site .hx-laser span,.se-site .hx .laser-badge-dot{animation:none}}
 .se-site .hx-media{overflow:visible}
-.se-site .hx-media .hx-img{border-radius:24px}
-.se-site .hx-live{position:absolute;right:16px;bottom:16px;z-index:3;background:#f9fbfc;border:1px solid #d5e0e7;border-radius:14px;padding:14px 18px;box-shadow:6px 8px 18px rgba(20,40,58,.16);display:flex;flex-direction:column;gap:2px;min-width:132px}
+.se-site .hx-media .hx-img{border-radius:32px}
+.se-site .hx-live{position:absolute;right:16px;bottom:16px;z-index:3;background:rgba(255,255,255,.95);border:1px solid #E2E8F0;border-radius:18px;padding:14px 18px;box-shadow:0 24px 50px -28px rgba(8,21,38,.5);display:flex;flex-direction:column;gap:2px;min-width:132px}
 .se-site .hx-live-k{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#5c6b7f}
 .se-site .hx-live-k i{width:6px;height:6px;border-radius:50%;background:#22c55e;display:block}
-.se-site .hx-live b{font-family:var(--display);font-weight:600;font-size:2rem;color:#20364a;line-height:1.1}
+.se-site .hx-live b{font-family:var(--display);font-weight:500;font-size:2rem;color:#1b2f4b;line-height:1.1}
 .se-site .hx-live small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#5c6b7f}
 .se-site .hx-live-grid{display:flex;gap:18px;margin-top:6px}
 .se-site .hx-live-grid div{display:flex;flex-direction:column}
 .se-site .hx-live-grid b{font-size:1.6rem}
-.se-site .hx-float{position:absolute;left:-34px;top:24px;z-index:3;width:150px;background:#f9fbfc;border:1px solid #d5e0e7;border-radius:14px;padding:6px 6px 10px;box-shadow:6px 8px 18px rgba(20,40,58,.16);display:flex;flex-direction:column;gap:2px}
+.se-site .hx-float{position:absolute;left:-34px;top:24px;z-index:3;width:150px;background:rgba(255,255,255,.96);border:1px solid #E2E8F0;border-radius:16px;padding:6px 6px 10px;box-shadow:0 24px 50px -28px rgba(8,21,38,.5);display:flex;flex-direction:column;gap:2px}
 .se-site .hx-float img{width:100%;height:84px;object-fit:cover;border-radius:12px}
-.se-site .hx-float b{font-size:11px;color:#20364a;padding:4px 6px 0;letter-spacing:.02em}
-.se-site .hx-float small{font-size:10px;color:#506679;padding:0 6px}
+.se-site .hx-float b{font-size:11px;color:#1b2f4b;padding:4px 6px 0;letter-spacing:.04em}
+.se-site .hx-float small{font-size:10px;color:#5c6b7f;padding:0 6px}
 .se-site .hx-from{position:absolute;left:24px;bottom:96px;z-index:2;color:#fff;display:flex;flex-direction:column;text-shadow:0 2px 12px rgba(0,0,0,.45)}
 .se-site .hx-from small{font-size:10px;letter-spacing:.16em;text-transform:uppercase}
 .se-site .hx-from b{font-family:var(--display);font-weight:500;font-size:1.5rem}
 @media(max-width:860px){.se-site .hx-float{left:6px;top:8px}.se-site .hx-live{right:8px;bottom:8px}}
 
-/* Keep the photo and its data overlays still so the property details remain easy to scan. */
-.se-site .hx-media-clip{position:relative;border-radius:24px;overflow:hidden;isolation:isolate}
+/* Laser tag: a cyan beam travels around the badge outline */
+.se-site .hx .laser-badge{position:relative;isolation:isolate}
+.se-site .hx .laser-badge::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--hx-laser,0deg),transparent 0 70%,#22d3ee 85%,#D4AF37 95%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:hxLaserSpin 3.6s linear infinite;pointer-events:none;z-index:-1;filter:drop-shadow(0 0 6px rgba(34,211,238,.7))}
+@property --hx-laser{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes hxLaserSpin{to{--hx-laser:360deg}}
+@media(prefers-reduced-motion:reduce){.se-site .hx .laser-badge::before{animation:none}}
+
+/* Hero media motion — parity with the base44 export, which runs a slow Ken
+   Burns zoom on the hero photo (.hero-media-img, 1.02 -> 1.09 over 18s) and a
+   gentle drift on the floating cards (.hero-float-a/b). Our floats overhang
+   the photo, so the zoom lives inside .hx-media-clip and the cards sit outside
+   it. Reduced-motion turns all three off. */
+.se-site .hx-media-clip{position:relative;border-radius:32px;overflow:hidden;isolation:isolate}
+.se-site .hx-media-clip .hx-img{transform-origin:50% 55%;will-change:transform;animation:hxKenBurns 18s ease-in-out infinite alternate}
+.se-site .hx-float{animation:hxFloatA 4.2s ease-in-out infinite alternate}
+.se-site .hx-live{animation:hxFloatB 5.6s ease-in-out infinite alternate}
+@keyframes hxKenBurns{from{transform:scale(1.02)}to{transform:scale(1.09)}}
+@keyframes hxFloatA{from{transform:translateY(0)}to{transform:translateY(-9px)}}
+@keyframes hxFloatB{from{transform:translateY(0)}to{transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.se-site .hx-media-clip .hx-img,.se-site .hx-float,.se-site .hx-live{animation:none}}
 
 /* ── Arabic display type for the editorial hero ───────────────────────────
    arabic-typography.css sets every h1/h2 on an Arabic page to Alexandria and

@@ -75,6 +75,9 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             <Link href="/compounds" className={act('cpds')}>{t('navCpds')}</Link>
             <Link href="/properties" className={act('properties')}>{isAr ? 'العقارات' : 'Residences'}</Link>
             <Link href="/roi">{isAr ? 'استثمر' : 'Invest'}</Link>
+            <Link href={isAr ? '/ar/careers' : '/careers'} className={act('career')}>
+              {isAr ? 'الوظائف' : 'Careers'}
+            </Link>
           </div>
 
           <div className="nav-right">

@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import { Metadata } from 'next';
 import '../../site-styles/career.css';
 import CareerPage from '../../(site)/career/CareerPage';
+import { getCareerStats } from '@/lib/site/career-stats';
 
 export const metadata: Metadata = {
   title: 'وظائف المبيعات والإدارة العقارية · Sierra Estates Careers',
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ArCareersAliasPage() {
-  return <CareerPage />;
+export default async function ArCareersAliasPage() {
+  const stats = await getCareerStats();
+  return <CareerPage stats={stats} />;
 }

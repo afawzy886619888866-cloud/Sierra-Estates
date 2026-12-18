@@ -10,10 +10,12 @@
  *     pretending to be data that was read.
  */
 const listRecordsMock = jest.fn();
+const countRecordsMock = jest.fn();
 const verifyAdminRequestMock = jest.fn();
 
 jest.mock('@sierra-estates/db', () => ({
   listRecords: (...args: unknown[]) => listRecordsMock(...args),
+  countRecords: (...args: unknown[]) => countRecordsMock(...args),
 }));
 
 jest.mock('@/lib/server/auth-guard', () => ({
@@ -31,10 +33,33 @@ function daysAgo(n: number): string {
   return new Date(Date.now() - n * 86_400_000).toISOString();
 }
 
+type Clause = { column: string; op: string; value: unknown };
+
+/** Count the fixture rows that satisfy the route's where clauses, so the
+ *  counts the endpoint asks the database for come from the same real rows. */
+function countRows(rows: Record<string, unknown>[], where: Clause[]): number {
+  return rows.filter((row) =>
+    where.every(({ column, op, value }) => {
+      const actual = row[column];
+      if (op === 'eq') return actual === value;
+      if (op === 'gte') {
+        if (actual === null || actual === undefined) return false;
+        return typeof actual === 'number' && typeof value === 'number'
+          ? actual >= value
+          : String(actual) >= String(value);
+      }
+      throw new Error(`unsupported operator in fixture: ${op}`);
+    }),
+  ).length;
+}
+
 /** Route-shaped fixture: resolve the table name from the mocked calls. */
 function mockTables(tables: Record<string, Record<string, unknown>[]>): void {
   listRecordsMock.mockImplementation((table: string) =>
     Promise.resolve(tables[table] ?? []),
+  );
+  countRecordsMock.mockImplementation((table: string, where: Clause[] = []) =>
+    Promise.resolve(countRows(tables[table] ?? [], where)),
   );
 }
 

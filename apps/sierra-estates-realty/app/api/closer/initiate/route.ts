@@ -5,6 +5,12 @@ import { InventoryQueryService } from '@/lib/services/inventory-query';
 import { logger } from '@/lib/logger';
 import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 
+/** The owner's inbox, from the Worker env (OWNER_EMAIL). No address lives in source. */
+function ownerEmail(): string {
+  return (process.env.OWNER_EMAIL ?? '').trim();
+}
+
+
 /**
  * API: INITIATE CLOSING (STAGE 9)
  * Triggers the Leila/Sierra Fail-Safe Closing Engine.
@@ -87,7 +93,7 @@ export async function POST(request: Request) {
 
     // 5. Email notification payload
     const emailPayload = {
-      to: 'a.fawzy8866@gmail.com',
+      to: ownerEmail(),
       subject: `📅 [Sierra Estates AI] Viewing Scheduled — Code: ${propertyCode}`,
       body: `
 Dear Ahmed Fawzy,

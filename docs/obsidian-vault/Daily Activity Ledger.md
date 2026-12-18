@@ -29,7 +29,7 @@ Every 24 hours, the system generates a new ledger entry with the following layou
 #### 💼 Transaction & Closing Pipeline (Fail-safe AI Closer)
 - **Contracts Scaffolded:** [Count]
 - **Google Calendar Viewings Booked:** [Count]
-- **Email Notifications Sent to a.fawzy8866@gmail.com:** [Count]
+- **Email Notifications Sent to <owner-email>:** [Count]
 
 #### 📡 Property Finder Sync
 - **Active Listings Synced:** [Count]

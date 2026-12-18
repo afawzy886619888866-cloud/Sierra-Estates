@@ -57,7 +57,14 @@ async function run() {
   }
 
   // Expire stale queue rows (owner-approved 2026-12-03: older than 7 days are
-  // cancelled, never sent). Runs before the hours gate; it only marks rows.
+  // expired, never sent). Runs before the hours gate; it only marks rows.
+  //
+  // The status MUST be one the whatsapp_queue CHECK constraint allows
+  // (pending | queued | processing | sending | sent | delivered | read |
+  // failed | skipped-quota | skipped-hours | expired). This used to write
+  // 'cancelled', which the constraint rejects, so every pass answered 400 and
+  // nothing was ever expired: on 2026-12-16 the queue still held 5,521 rows
+  // older than seven days.
   const expireDays = Math.max(1, parseInt(process.env.WHATSAPP_QUEUE_EXPIRE_DAYS || '7', 10) || 7);
   const expireBefore = new Date(Date.now() - expireDays * 86_400_000).toISOString();
   summary.expired = 0;
@@ -68,7 +75,7 @@ async function run() {
         method: 'PATCH',
         headers: sbHeaders({ Prefer: 'return=representation' }),
         body: {
-          status: 'cancelled',
+          status: 'expired',
           error_message: `expired_older_than_${expireDays}_days`,
           updated_at: new Date().toISOString(),
         },
@@ -142,7 +149,12 @@ async function run() {
         method: 'PATCH',
         headers: sbHeaders({ Prefer: 'return=minimal' }),
         body: {
-          status: 'cancelled',
+          // 'failed' is the only honest terminal value the whatsapp_queue CHECK
+          // allows here: skipped-quota/skipped-hours mean something specific,
+          // expired means stale, pending/queued mean still to come. This used to
+          // write 'cancelled', which the constraint rejects — so an opted-out
+          // recipient was never marked and was re-attempted on every pass.
+          status: 'failed',
           error_message: 'recipient_opted_out',
           updated_at: new Date().toISOString(),
         },
