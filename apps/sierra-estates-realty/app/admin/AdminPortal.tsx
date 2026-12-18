@@ -654,7 +654,7 @@ function WorkflowsPage({ T, onNavigate, lang = 'en' }: { T: any; onNavigate?: (t
           </button>
         </div>
 
-        <div className="card" style={{padding:'14px 16px',borderTop:'3px solid #7C3AED'}}>
+        <div className="card" style={{padding:'14px 16px',borderTop:'3px solid #c8961a'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
             <span style={{fontWeight:700,fontSize:13,color:'var(--tx)'}}>🤖 Autonomous Bots Sweep</span>
             <span className="chip chip-purple">10 Agents</span>
@@ -662,7 +662,7 @@ function WorkflowsPage({ T, onNavigate, lang = 'en' }: { T: any; onNavigate?: (t
           <p style={{fontSize:11,color:'var(--tx-m)',marginBottom:10,lineHeight:1.4}}>{isAr ? 'تفعيل وكلاء الذكاء الاصطناعي العشرة لمتابعة العملاء وتنسيق الصفقات وتدقيق المخزون.' : 'Trigger full 10-agent autonomous fleet to follow up leads, sync portals, and curate inventory.'}</p>
           <button 
             className="btn btn-ghost" 
-            style={{width:'100%',justifyContent:'center',fontSize:11,borderColor:'rgba(124,58,237,.3)',color:'#7C3AED'}}
+            style={{width:'100%',justifyContent:'center',fontSize:11,borderColor:'rgba(200,150,26,.3)',color:'#c8961a'}}
             onClick={() => triggerOp('Autonomous Agent Fleet Sweep', '/api/orchestrate')}
             disabled={running}
           >
@@ -1211,7 +1211,7 @@ function CuratorPage({ T }) {
       {/* Compound Summary */}
       {selected && (
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:20}}>
-          {[['AI Score',`${selected.ai}/10`,selected.color],['Avg Price',selected.avgM,'#C8961A'],['Units',formatCount(selected.units),'#c8961a'],['Growth',selected.growth,'#34D399'],['Zone',selected.zone,'#7C3AED']].map(([l,v,c],i)=>(
+          {[['AI Score',`${selected.ai}/10`,selected.color],['Avg Price',selected.avgM,'#C8961A'],['Units',formatCount(selected.units),'#c8961a'],['Growth',selected.growth,'#34D399'],['Zone',selected.zone,'#c8961a']].map(([l,v,c],i)=>(
             <div key={i} style={{background:'var(--bg-e)',border:'1px solid var(--bd)',borderRadius:12,padding:'12px 14px',borderTop:`3px solid ${c}`}}>
               <div style={{fontFamily:'JetBrains Mono',fontSize:13,fontWeight:700,color:c,marginBottom:3}}>{v}</div>
               <div style={{fontSize:9,color:'var(--tx-f)',textTransform:'uppercase',letterSpacing:'.12em'}}>{l}</div>
@@ -1250,7 +1250,7 @@ function CuratorPage({ T }) {
           <div className="card-hd"><span className="card-title">📊 {T('qualityScore')} Distribution</span></div>
           <div className="card-body">
             <div className="bar-chart">
-              {[['90-100',4,'#34D399'],['80-90',8,'#C8961A'],['70-80',6,'#c8961a'],['60-70',3,'#7C3AED'],['<60',1,'#E63946']].map(([l,v,c],i)=>(
+              {[['90-100',4,'#34D399'],['80-90',8,'#C8961A'],['70-80',6,'#c8961a'],['60-70',3,'#c8961a'],['<60',1,'#E63946']].map(([l,v,c],i)=>(
                 <div key={i} className="bar-col">
                   <div className="bar-fill" style={{height:`${v*9}%`,background:`linear-gradient(180deg,${c},${c}55)`}}/>
                   <span className="bar-lbl">{l}</span>
@@ -1447,7 +1447,7 @@ function ReportsPage({ T }) {
         { l: isAr ? 'قيمة الصفقات المفتوحة' : 'Pipeline Value', v: egp(openValue), c: '#C8961A', note: isAr ? `${openDeals.length} صفقة مفتوحة في public.deals` : `${openDeals.length} open deals in public.deals` },
         { l: isAr ? 'اتقفلت بنجاح (كل الفترة)' : 'Closed Won (all time)', v: egp(closedValue), c: '#34D399', note: isAr ? 'مفيش تقسيم شهري في الداتا' : 'The data has no monthly split' },
         { l: isAr ? 'متوسط الصفقة المفتوحة' : 'Avg Open Deal', v: openDeals.length ? egp(openValue / openDeals.length) : null, c: '#c8961a', note: isAr ? 'قيمة الصفقات المفتوحة ÷ عددها' : 'Open pipeline value / open deal count' },
-        { l: isAr ? 'عمولات متوقعة على المفتوح' : 'Commission on Open Deals', v: egp(openCommission), c: '#7C3AED', note: isAr ? 'مجموع commissionAmount للصفقات المفتوحة' : 'Sum of commissionAmount over open deals' },
+        { l: isAr ? 'عمولات متوقعة على المفتوح' : 'Commission on Open Deals', v: egp(openCommission), c: '#c8961a', note: isAr ? 'مجموع commissionAmount للصفقات المفتوحة' : 'Sum of commissionAmount over open deals' },
       ]
     : [];
 

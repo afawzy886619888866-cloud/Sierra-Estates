@@ -13,7 +13,7 @@
   --dg-side: #071428;
   --dg-card: #061226;
   --dg-card-2: #0a1a33;
-  --dg-cyan: #00d2ff;
+  --dg-cyan: #e3c37d;
   --dg-blue: #c8961a;
   --dg-green: #2ecc71;
   --dg-gold: #f1c40f;
@@ -669,7 +669,7 @@
 .dg-chip-gold { background: linear-gradient(135deg, #aa8222, #d4af37); }
 .dg-chip-green { background: linear-gradient(135deg, #1d9e57, #2ecc71); }
 .dg-chip-red { background: linear-gradient(135deg, #c62828, #ef5350); }
-.dg-chip-cyan { background: linear-gradient(135deg, #0d6ebd, #00d2ff); }
+.dg-chip-cyan { background: linear-gradient(135deg, #a97b14, #c8961a); }
 
 .dg-badge {
   margin-inline-start: auto;

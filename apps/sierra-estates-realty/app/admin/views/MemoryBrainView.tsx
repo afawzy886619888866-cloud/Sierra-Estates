@@ -1214,7 +1214,7 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
                   padding: '10px 20px',
                   borderRadius: 10,
                   border: 'none',
-                  background: 'linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%)',
+                  background: 'linear-gradient(135deg, #a78bfa 0%, #d6ae5c 100%)',
                   color: '#ffffff',
                   fontSize: 12,
                   fontWeight: 700,

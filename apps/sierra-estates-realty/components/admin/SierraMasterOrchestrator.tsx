@@ -421,7 +421,7 @@ export default function SierraMasterOrchestrator({
           actionTab: 'agents',
           badges: [
             { label: 'Active Fleet', val: '6/6 Running', color: '#34D399' },
-            { label: 'Model', val: 'Gemini 2.5 + DeepSeek', color: '#7C3AED' },
+            { label: 'Model', val: 'Gemini 2.5 + DeepSeek', color: '#c8961a' },
           ],
         });
         if (onNavigate) onNavigate('agents');
@@ -1081,7 +1081,7 @@ export default function SierraMasterOrchestrator({
                           ? '#C8961A20'
                           : l.category === 'leads'
                           ? '#34D39920'
-                          : '#7C3AED20',
+                          : '#c8961a20',
                       color:
                         l.category === 'photos'
                           ? '#f59e0b'
@@ -1089,7 +1089,7 @@ export default function SierraMasterOrchestrator({
                           ? '#C8961A'
                           : l.category === 'leads'
                           ? '#34D399'
-                          : '#7C3AED',
+                          : '#c8961a',
                     }}
                   >
                     {l.category.toUpperCase()}

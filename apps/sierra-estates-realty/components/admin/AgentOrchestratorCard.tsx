@@ -143,7 +143,7 @@ export default function AgentOrchestratorCard({
               width: 36,
               height: 36,
               borderRadius: 8,
-              background: 'linear-gradient(135deg, #C8961A 0%, #7C3AED 100%)',
+              background: 'linear-gradient(135deg, #C8961A 0%, #c8961a 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

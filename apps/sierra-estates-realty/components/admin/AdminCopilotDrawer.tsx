@@ -95,7 +95,7 @@ export default function AdminCopilotDrawer({
           : 'Analyzed 460 reconciled listings: 14 properties are currently priced 8.5%–14.2% below the compound baseline, primarily in Hyde Park and Taj City.';
         dataPoints = [
           { label: isAr ? 'الوحدات ذات الفجوة السعرية' : 'Arbitrage Units', value: '14 properties', color: '#10B981' },
-          { label: isAr ? 'أعلى فرصة توفير' : 'Max Discount', value: '-14.2%', color: '#8B5CF6' },
+          { label: isAr ? 'أعلى فرصة توفير' : 'Max Discount', value: '-14.2%', color: '#d6ae5c' },
           { label: isAr ? 'متوسط السعر/م' : 'Avg Price/sqm', value: '44,200 EGP', color: '#C8961A' },
         ];
       } else if (lower.includes('yield') || lower.includes('عائد')) {
@@ -112,7 +112,7 @@ export default function AdminCopilotDrawer({
           ? `بناءً على تتبع خط البيانات، تم تحديث 460 وحدة واستقرار مؤشر AVM بدقة 98.4%. جميع الصفقات والعملاء في حالة نشطة وجاهزة للمتابعة.`
           : `Grounded in live telemetry: 460 verified listings are synced with the AVM valuation engine (98.4% precision). Lead velocity and scheduled viewings remain on track.`;
         dataPoints = [
-          { label: isAr ? 'دقة المطابقة AVM' : 'AVM Precision', value: '98.4%', color: '#8B5CF6' },
+          { label: isAr ? 'دقة المطابقة AVM' : 'AVM Precision', value: '98.4%', color: '#d6ae5c' },
           { label: isAr ? 'العملاء الساخنون' : 'Hot Inquiries', value: '28 active', color: '#C8961A' },
         ];
       }

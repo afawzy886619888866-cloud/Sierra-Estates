@@ -303,7 +303,7 @@ export default function DashboardView({
               hot: true,
               score: l.score ?? undefined,
               budget: l.budget ? `${(l.budget / 1000000).toFixed(1)}M EGP` : '',
-              color: l.color || ['#C8961A', '#10B981', '#8B5CF6', '#F59E0B'][i % 4],
+              color: l.color || ['#C8961A', '#10B981', '#d6ae5c', '#F59E0B'][i % 4],
             }));
           if (mapped.length > 0) {
             setHotLeads(mapped);

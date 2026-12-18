@@ -303,7 +303,7 @@ function pctOf(part: number, whole: number): number {
 }
 
 /** Inline SVG sparkline (polyline + soft area) — deterministic, no deps. */
-function Sparkline({ values, stroke = '#00d2ff', id }: { values: number[]; stroke?: string; id: string }) {
+function Sparkline({ values, stroke = '#e3c37d', id }: { values: number[]; stroke?: string; id: string }) {
   const w = 240;
   const h = 46;
   const n = Math.max(values.length, 2);
@@ -378,15 +378,18 @@ export default function CommandCenterOverview() {
   // (admin_lang / admin_theme), so a choice made here holds on the next page and
   // the next page's choice holds here. Two pages disagreeing about which
   // language the admin is in was a real bug on the grid and the tasks page.
-  const [lang, setLang] = useState<Lang>('en');
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
-
-  useEffect(() => {
-    const storedLang = window.localStorage.getItem('admin_lang');
-    setLang(storedLang === 'ar' ? 'ar' : 'en');
-    const storedTheme = window.localStorage.getItem('admin_theme');
-    setTheme(storedTheme === 'dark' ? 'dark' : 'light');
-  }, []);
+  // Seed from storage on the first render, not in an effect: the effect below
+  // mirrors the state onto <html> AND persists it, so a default state that
+  // started as 'light' wrote 'light' over the user's stored choice on mount —
+  // which is why this page kept opening light inside a dark console.
+  const [lang, setLang] = useState<Lang>(() => {
+    if (typeof window === 'undefined') return 'en';
+    return window.localStorage.getItem('admin_lang') === 'ar' ? 'ar' : 'en';
+  });
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'dark';
+    return window.localStorage.getItem('admin_theme') === 'light' ? 'light' : 'dark';
+  });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -791,7 +794,7 @@ export default function CommandCenterOverview() {
                       {(data?.pipelineByStage ?? []).length} {t('stages')}
                     </span>
                   </div>
-                  <Sparkline id="pipeline" values={derived.stageValues} stroke="#00d2ff" />
+                  <Sparkline id="pipeline" values={derived.stageValues} stroke="#e3c37d" />
                 </div>
               </div>
 

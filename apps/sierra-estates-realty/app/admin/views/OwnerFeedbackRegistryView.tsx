@@ -44,7 +44,7 @@ const TAB_CONFIGS = [
   { key: 'all', label: 'الكل', labelEn: 'All', icon: '📋', color: '#6366f1' },
   { key: 'available', label: 'متاح', labelEn: 'Available', icon: '✅', color: '#10b981' },
   { key: 'negotiating', label: 'تفاوض', labelEn: 'Negotiating', icon: '💬', color: '#f59e0b' },
-  { key: 'general_reply', label: 'ردود', labelEn: 'Replies', icon: '💌', color: '#8b5cf6' },
+  { key: 'general_reply', label: 'ردود', labelEn: 'Replies', icon: '💌', color: '#d6ae5c' },
   { key: 'brokers', label: 'بروكرز', labelEn: 'Brokers', icon: '🏢', color: '#ef4444' },
   { key: 'inactive', label: 'غير نشط', labelEn: 'Inactive', icon: '🚫', color: '#6b7280' },
   { key: 'no_reply', label: 'بدون رد', labelEn: 'No Reply', icon: '⏳', color: '#94a3b8' },
@@ -234,7 +234,7 @@ export default function OwnerFeedbackRegistryView({ lang = 'en' }: { lang?: stri
             disabled={refreshing}
             style={{
               padding: '8px 16px', fontSize: 13, fontWeight: 600,
-              background: refreshing ? '#94a3b8' : 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+              background: refreshing ? '#94a3b8' : 'linear-gradient(135deg, #6366f1, #d6ae5c)',
               color: '#fff', border: 'none', borderRadius: 8, cursor: refreshing ? 'wait' : 'pointer',
               boxShadow: '0 2px 8px rgba(99,102,241,0.3)', transition: 'all 0.2s',
             }}
@@ -271,7 +271,7 @@ export default function OwnerFeedbackRegistryView({ lang = 'en' }: { lang?: stri
           <StatCard icon="💬" label={isAr ? 'تفاوض' : 'Negotiating'} value={stats.breakdown.negotiating} color="#f59e0b" />
           <StatCard icon="🏢" label={isAr ? 'بروكرز' : 'Brokers'} value={stats.breakdown.broker} color="#ef4444" />
           <StatCard icon="🚫" label={isAr ? 'اتباعت' : 'Sold'} value={stats.breakdown.unavailable} color="#6b7280" />
-          <StatCard icon="💌" label={isAr ? 'ردود عامة' : 'General'} value={stats.breakdown.general_reply} color="#8b5cf6" />
+          <StatCard icon="💌" label={isAr ? 'ردود عامة' : 'General'} value={stats.breakdown.general_reply} color="#d6ae5c" />
         </div>
       )}
 
