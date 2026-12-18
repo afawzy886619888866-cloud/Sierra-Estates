@@ -20,7 +20,7 @@ import { normalizeEgyptianPhone } from '@/lib/utils/phone';
  * what happened.
  */
 
-type ReplyState = 'never_contacted' | 'no_reply' | 'unknown' | 'invalid_phone' | 'replied';
+type ReplyState = 'never_contacted' | 'no_reply' | 'not_recorded' | 'invalid_phone' | 'replied';
 
 interface Row {
   phone: string;
@@ -32,6 +32,7 @@ interface Row {
   lastContactDate: string | null;
   feedbackStatus: string | null;
   replyState: ReplyState;
+  replyStateRaw?: string;
   replyLastAt: string | null;
   source: string | null;
   importedAt: string | null;
@@ -46,6 +47,7 @@ interface Payload {
   total: number;
   filtered: number;
   counts: Record<ReplyState, number> | null;
+  phoneQuality?: { total: number; clean: number; fixed: number; unusable: number };
   partyCounts: Record<string, number> | null;
   rows: Row[];
   limit: number;
@@ -62,7 +64,7 @@ const PAGE_SIZE = 100;
 const STATE_LABEL: Record<ReplyState, { ar: string; en: string }> = {
   never_contacted: { ar: 'لسه ما اتواصلناش', en: 'Never contacted' },
   no_reply: { ar: 'اتواصلنا ومفيش رد', en: 'Contacted, no reply' },
-  unknown: { ar: 'مش معروف', en: 'Unknown' },
+  not_recorded: { ar: 'مش متسجل', en: 'Not recorded' },
   invalid_phone: { ar: 'رقم غلط', en: 'Invalid number' },
   replied: { ar: 'رد', en: 'Replied' },
 };
@@ -76,19 +78,30 @@ const PARTY_LABEL: Record<string, { ar: string; en: string }> = {
 const fmt = (n: number, isAr: boolean) =>
   new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-GB', { maximumFractionDigits: 0 }).format(n);
 
-/** wa.me wants digits only, with the country code. */
-function whatsappHref(phone: string): string | null {
-  const normalized = normalizeEgyptianPhone(phone);
-  const digits = String(normalized ?? phone ?? '').replace(/\D/g, '');
-  if (digits.length < 10) return null;
+/** wa.me wants digits only, with the country code. The key arrives from the
+ *  API already normalised; anything that is not an Egyptian mobile gets no link
+ *  at all, because a link built from a broken key opens the wrong chat or none. */
+function whatsappHref(phoneKey: string): string | null {
+  const digits = String(phoneKey ?? '').replace(/\D/g, '');
+  if (!/^20(10|11|12|15)\d{8}$/.test(digits)) return null;
   return `https://wa.me/${digits}`;
+}
+
+/** A state the table stores that this screen has no word for is shown exactly
+ *  as stored: calling it "not recorded" would say the row has no record when it
+ *  has one. */
+function unrecognisedState(row: Row): row is Row & { replyStateRaw: string } {
+  const raw = (row.replyStateRaw ?? '').trim();
+  return Boolean(raw) && raw !== 'unknown' && !(raw in STATE_LABEL);
 }
 
 export default function OwnerOutreach({ lang = 'ar' }: { lang?: Lang }) {
   const isAr = lang === 'ar';
   const [theme, setTheme] = useState<'dark' | 'light'>('light');
   const [party, setParty] = useState<Party>('all');
-  const [state, setState] = useState<ReplyState | 'all'>('never_contacted');
+  // Every row arrives with whatever state the table holds, so the screen opens
+  // on all of them rather than on a filter that can start empty.
+  const [state, setState] = useState<ReplyState | 'all'>('all');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const [data, setData] = useState<Payload | null>(null);
@@ -202,8 +215,8 @@ export default function OwnerOutreach({ lang = 'ar' }: { lang?: Lang }) {
         ? 'مين رد علينا ومين لسه. الجدول ده للقراية بس: مفيش أي رسالة بتتبعت من هنا.'
         : 'Who answered us and who has not. Read-only: nothing is sent from this screen.',
       coverage: isAr
-        ? 'الردود مش متسجلة قبل ١٨ ديسمبر، والردود المعروفة كلها من الشات المباشر. يعني «لسه ما اتواصلناش» هنا معناها إن مفيش رد متسجل، مش إن محدش رد فعلاً.'
-        : 'Replies were not recorded before 18 December, and the only known replies are the direct chats. So "never contacted" here means no reply was recorded, not that nobody replied.',
+        ? 'الحالات دي متسجلة من الشيت والملاحظات، والردود المعروفة كلها من الشات المباشر. يعني «مش متسجل» هنا معناها إن مفيش حد كتب حاجة، مش إن محدش رد فعلاً.'
+        : 'These states come from the sheet and the logged notes, and the known replies are the direct chats. So "not recorded" here means nobody wrote anything down, not that nobody replied.',
       partyAll: isAr ? 'الكل' : 'All',
       stateAll: isAr ? 'كل الحالات' : 'All states',
       search: isAr ? 'بحث بالرقم أو الاسم أو الكومباوند' : 'Search number, name or compound',
@@ -232,9 +245,12 @@ export default function OwnerOutreach({ lang = 'ar' }: { lang?: Lang }) {
     [isAr],
   );
 
-  const states: ReplyState[] = ['never_contacted', 'no_reply', 'replied', 'invalid_phone', 'unknown'];
+  const states: ReplyState[] = ['never_contacted', 'no_reply', 'replied', 'invalid_phone', 'not_recorded'];
   const counts = data?.counts ?? null;
   const rows = data?.rows ?? [];
+  // What the coverage line counts. A row with a state is not "not recorded".
+  const notRecorded = counts?.not_recorded ?? 0;
+  const classified = Math.max((data?.total ?? 0) - notRecorded, 0);
   const filtered = data?.filtered ?? 0;
   const hasMore = (page + 1) * PAGE_SIZE < filtered;
 
@@ -263,7 +279,34 @@ export default function OwnerOutreach({ lang = 'ar' }: { lang?: Lang }) {
         </div>
       </header>
 
-      <p className="oo-coverage">{T.coverage}</p>
+      {/* The coverage note is not a footnote: it sits above the numbers, and it
+          describes the table as it is now rather than as it looked when it was
+          written. A row that has a state is never called unrecorded. */}
+      <section className="oo-coverage">
+        {counts && (
+          <p className="oo-coverage-head">
+            {classified === 0
+              ? isAr
+                ? `${fmt(data?.total ?? 0, isAr)} رقم، ومفيش ولا واحد منهم متسجل عليه حالة رد.`
+                : `${fmt(data?.total ?? 0, isAr)} numbers, and not one of them carries a recorded reply state.`
+              : notRecorded === 0
+                ? isAr
+                  ? `${fmt(data?.total ?? 0, isAr)} رقم، وكلهم عليهم حالة رد متسجلة.`
+                  : `${fmt(data?.total ?? 0, isAr)} numbers, every one of them with a recorded reply state.`
+                : isAr
+                  ? `${fmt(data?.total ?? 0, isAr)} رقم: ${fmt(classified, isAr)} عليهم حالة رد متسجلة، و${fmt(notRecorded, isAr)} مفيش عليهم أي حالة متسجلة.`
+                  : `${fmt(data?.total ?? 0, isAr)} numbers: ${fmt(classified, isAr)} carry a recorded reply state, ${fmt(notRecorded, isAr)} ${notRecorded === 1 ? 'has' : 'have'} none recorded at all.`}
+          </p>
+        )}
+        <p className="oo-coverage-note">{T.coverage}</p>
+        {data?.phoneQuality && data.phoneQuality.total > 0 && (
+          <p className="oo-coverage-keys">
+            {isAr
+              ? `الأرقام نفسها: ${fmt(data.phoneQuality.clean, isAr)} سليمة، ${fmt(data.phoneQuality.fixed, isAr)} اتصلحت وقت القراية (مسافات وعلامات اقتباس وصفر زيادة)، ${fmt(data.phoneQuality.unusable, isAr)} مش رقم مصري فمفيش لينك واتساب يتعمل منها.`
+              : `The numbers themselves: ${fmt(data.phoneQuality.clean, isAr)} clean, ${fmt(data.phoneQuality.fixed, isAr)} repaired on read (spaces, stray quotes, a stray leading zero), ${fmt(data.phoneQuality.unusable, isAr)} not an Egyptian mobile at all, so no WhatsApp link can be built from them.`}
+          </p>
+        )}
+      </section>
 
       {counts && (
         <div className="oo-strip">
@@ -348,11 +391,13 @@ export default function OwnerOutreach({ lang = 'ar' }: { lang?: Lang }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
-                const href = whatsappHref(row.phone);
+              {rows.map((row, index) => {
+                const href = whatsappHref(row.phoneKey);
                 return (
-                  <tr key={row.phoneKey || row.phone}>
-                    <td className="oo-mono" dir="ltr">{row.phone || '—'}</td>
+                  <tr key={`${row.phoneKey || row.phone}-${index}`}>
+                    <td className="oo-mono" dir="ltr" title={row.phone !== row.phoneKey ? row.phone : undefined}>
+                      {row.phoneKey || row.phone || '—'}
+                    </td>
                     <td>{row.contactName || '—'}</td>
                     <td>{PARTY_LABEL[row.partyType]?.[isAr ? 'ar' : 'en'] ?? row.partyType ?? '—'}</td>
                     <td className="oo-compounds">{row.compounds.length ? row.compounds.slice(0, 3).join(' · ') + (row.compounds.length > 3 ? ` +${row.compounds.length - 3}` : '') : '—'}</td>
@@ -360,8 +405,13 @@ export default function OwnerOutreach({ lang = 'ar' }: { lang?: Lang }) {
                     <td className="oo-date" dir="ltr">{row.lastContactDate || '—'}</td>
                     <td className="oo-feedback">{row.feedbackStatus || '—'}</td>
                     <td>
-                      <span className={`oo-chip oo-chip-${row.replyState}`}>
-                        {STATE_LABEL[row.replyState]?.[isAr ? 'ar' : 'en'] ?? row.replyState}
+                      <span
+                        className={`oo-chip oo-chip-${row.replyState}`}
+                        title={unrecognisedState(row) ? row.replyStateRaw : undefined}
+                      >
+                        {unrecognisedState(row)
+                          ? row.replyStateRaw
+                          : STATE_LABEL[row.replyState]?.[isAr ? 'ar' : 'en'] ?? row.replyState}
                       </span>
                     </td>
                     <td className="oo-date" dir="ltr">{row.replyLastAt ? row.replyLastAt.slice(0, 16).replace('T', ' ') : '—'}</td>
