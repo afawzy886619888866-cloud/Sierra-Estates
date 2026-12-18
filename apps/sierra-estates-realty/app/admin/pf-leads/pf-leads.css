@@ -557,3 +557,15 @@
     display: none;
   }
 }
+
+/* On a phone the assignment select shares one row with the assign button and
+   the "already has an owner" warning, and 140px cuts "Ahmed Fawzy — Owner & CEO"
+   down to "zy — Owner & CEO" — the one label that must be unambiguous before a
+   bulk hand-over. Give it its own full-width row below 900px. */
+@media (max-width: 900px) {
+  .pf-root .pf-assignsel {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+  }
+}
