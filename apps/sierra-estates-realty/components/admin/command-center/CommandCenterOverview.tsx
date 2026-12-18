@@ -807,7 +807,7 @@ export default function CommandCenterOverview() {
                     <div>
                       <div className="dg-drive-name">{t('driveFreshName')}</div>
                       <div className="dg-drive-cap">
-                        {formatNumber(k.freshOver90)} / {fmtMaybe(k.totalListings)} {t('driveFreshCap')}
+                        {fmtMaybe(k.freshOver90)} / {fmtMaybe(k.totalListings)} {t('driveFreshCap')}
                       </div>
                     </div>
                     <div className="dg-drive-meta">
@@ -828,7 +828,7 @@ export default function CommandCenterOverview() {
                     <div>
                       <div className="dg-drive-name">{t('driveStaleName')}</div>
                       <div className="dg-drive-cap">
-                        {formatNumber(k.staleListings)} / {fmtMaybe(k.totalListings)} {t('driveStaleCap')}
+                        {fmtMaybe(k.staleListings)} / {fmtMaybe(k.totalListings)} {t('driveStaleCap')}
                       </div>
                     </div>
                     <div className="dg-drive-meta">
