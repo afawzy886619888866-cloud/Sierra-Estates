@@ -3,3 +3,7 @@ tsconfig.tsbuildinfo
 eslint-results.json
 .env*
 /.swc
+
+# Local preview store for /admin/units_grid (scripts/seed-units-grid-local.mjs).
+# Never committed: it is a machine-local preview of the grid, not data.
+.local/

@@ -21,6 +21,10 @@ export const INVENTORY_AGENT_NAV_IDS = [
   'easy_listing',
   'listings',
   'owner_feedback',
+  // The working grid (2026-12-18): the scoped agent sees it and may edit only
+  // `status` there — writableFieldsFor() in lib/server/units-grid/actor.ts holds
+  // the field restriction, so the nav entry cannot widen what it can write.
+  'units_grid',
 ] as const;
 
 export type InventoryAgentNavId = (typeof INVENTORY_AGENT_NAV_IDS)[number];
