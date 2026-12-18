@@ -75,13 +75,15 @@ const POLL_MS = 4000;
 const numFmt = (lang: Lang, digits = 0) =>
   new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { maximumFractionDigits: digits });
 
-const fmtNumber = (value: number | null, lang: Lang, digits = 0): string =>
-  value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : numFmt(lang, digits).format(Number(value));
+// Every call site in this component passes `isAr`, so the formatters take that
+// boolean rather than a language string; `lang` stays the prop's vocabulary.
+const fmtNumber = (value: number | null, isAr: boolean, digits = 0): string =>
+  value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : numFmt(isAr ? 'ar' : 'en', digits).format(Number(value));
 
-const fmtTime = (iso: string, lang: Lang): string => {
+const fmtTime = (iso: string, isAr: boolean): string => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', {
+  return d.toLocaleString(isAr ? 'ar-EG' : 'en-GB', {
     timeZone: 'Africa/Cairo',
     day: '2-digit',
     month: '2-digit',
@@ -97,7 +99,7 @@ const fmtFieldValue = (field: string, raw: string | null, lang: Lang): string =>
     const kind = EDITABLE_FIELDS[field].kind;
     if (kind === 'money' || kind === 'number' || kind === 'int') {
       const n = Number(raw);
-      if (Number.isFinite(n)) return fmtNumber(n, lang, kind === 'money' ? 0 : 1);
+      if (Number.isFinite(n)) return fmtNumber(n, lang === 'ar', kind === 'money' ? 0 : 1);
     }
   }
   return raw;
@@ -456,7 +458,7 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
           </button>
         )}
         <span className="wg-meta">
-          {fmtNumber(Math.min(page * PAGE_SIZE + 1, total), isAr)}–{fmtNumber(Math.min((page + 1) * PAGE_SIZE, total), isAr)} {T.of} {fmtNumber(total, isAr)}
+          {fmtNumber(Math.min(page * PAGE_SIZE + 1, total), lang)}–{fmtNumber(Math.min((page + 1) * PAGE_SIZE, total), isAr)} {T.of} {fmtNumber(total, lang)}
         </span>
         {notice && <span className="wg-notice">{notice}</span>}
       </div>
@@ -599,7 +601,7 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
               {T.prev}
             </button>
             <span className="wg-meta">
-              {fmtNumber(page + 1, isAr)} / {fmtNumber(pages, isAr)}
+              {fmtNumber(page + 1, lang)} / {fmtNumber(pages, lang)}
             </span>
             <button type="button" className="wg-btn" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
               {T.next}
@@ -626,7 +628,7 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
         <aside className="wg-feed" aria-label={T.feed}>
           <div className="wg-gridhead">
             <h2>{T.feed}</h2>
-            <span className="wg-hint">{fmtNumber(changes.length, isAr)}</span>
+            <span className="wg-hint">{fmtNumber(changes.length, lang)}</span>
           </div>
           <p className="wg-hint wg-feednote">{T.feedNote}</p>
           {feedError && <div className="wg-error">{feedError}</div>}
@@ -650,7 +652,7 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
                 </div>
                 <div className="wg-change-foot">
                   {change.source !== 'admin_units_grid' && <span className="wg-src">{change.source}</span>}
-                  {isEditableField(change.field) && writable.includes(change.field) && change.field !== '(created)' && (
+                  {change.field !== '(created)' && isEditableField(change.field) && writable.includes(change.field) && (
                     <button type="button" className="wg-undo" onClick={() => void undo(change)}>
                       {T.undo}
                     </button>
