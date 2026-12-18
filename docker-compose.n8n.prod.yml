@@ -7,9 +7,11 @@ services:
   n8n:
     image: n8nio/n8n:latest
     container_name: sierra-n8n
+    profiles: ["n8n-prod"]
     restart: unless-stopped
+    mem_limit: 512m
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"
     environment:
       # ── Base URL (update to your VPS public IP or domain) ──
       N8N_PROTOCOL: "https"
