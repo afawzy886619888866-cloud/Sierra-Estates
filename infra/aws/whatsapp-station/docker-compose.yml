@@ -1,0 +1,128 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# Sierra Estates · WhatsApp station, AWS layer
+# File: infra/aws/whatsapp-station/docker-compose.yml
+# ═══════════════════════════════════════════════════════════════════════════
+#
+#  Two long-running services on one small instance, plus an optional tunnel:
+#
+#    gateway : the WhatsApp lines that live on this box (the reader line).
+#               Same image as the owner's PC station; a line that runs here
+#               must not run there (one line, one place).
+#    scraper : reads the units that already landed in Supabase and mirrors
+#               them into the owner workbook. It has no WhatsApp credentials
+#               in its environment, so it cannot send a message.
+#    tunnel  : profile "tunnel" only: the named Cloudflare tunnel. Off by
+#               default so a first install needs no Cloudflare account.
+#
+#  RAM: this file is sized for a 1 GB t3.micro with 2 GB of swap. One line is
+#  the ceiling on that instance; see docs/WHATSAPP_STATION_AWS_RUNBOOK.md §2.
+#
+#  Start:   docker compose up -d
+#  Check:   docker compose ps && docker compose logs -f scraper
+#  Runbook: docs/WHATSAPP_STATION_AWS_RUNBOOK.md
+# ═══════════════════════════════════════════════════════════════════════════
+
+x-logging: &station-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # ───────────────────────────────────────────────────────────────────────────
+  #  The lines that live on this box
+  # ───────────────────────────────────────────────────────────────────────────
+  gateway:
+    build:
+      context: ../../..
+      dockerfile: apps/agents/whatsapp-multi-session/Dockerfile
+    image: sierra-whatsapp-station-gateway:local
+    container_name: se-station-gateway
+    restart: unless-stopped
+    mem_limit: ${GATEWAY_MEM_LIMIT:-900m}
+    environment:
+      PORT: "2785"
+      NODE_ENV: production
+      TZ: ${TZ:-Africa/Cairo}
+      # Which lines live on this host. One id on a 1 GB instance.
+      OPENWA_SESSION_IDS: ${OPENWA_SESSION_IDS:?set OPENWA_SESSION_IDS in .env}
+      # Reader lines are recorded here so the station can tell them apart.
+      READER_LINE_IDS: ${READER_LINE_IDS:-}
+      OPENWA_ADMIN_API_KEY: ${OPENWA_ADMIN_API_KEY:?set OPENWA_ADMIN_API_KEY in .env}
+      OPENWA_OPERATOR_KEY: ${OPENWA_OPERATOR_KEY:-}
+      MAX_DAILY_MESSAGES_PER_LINE: ${MAX_DAILY_MESSAGES_PER_LINE:-40}
+      STRICT_GATEWAY_AUTH: ${STRICT_GATEWAY_AUTH:-1}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      # Host-local only. Ingress is the tunnel, never a public port.
+      - "127.0.0.1:${GATEWAY_PORT:-2785}:2785"
+    volumes:
+      # Pairing lives here. A real directory on the instance, never in the image.
+      - ./data/whatsapp-auth:/app/whatsapp-auth
+    logging: *station-logging
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:2785/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+
+  # ───────────────────────────────────────────────────────────────────────────
+  #  Supabase -> owner workbook
+  # ───────────────────────────────────────────────────────────────────────────
+  scraper:
+    build:
+      context: ../../..
+      dockerfile: infra/aws/whatsapp-station/scraper/Dockerfile
+    image: sierra-whatsapp-station-scraper:local
+    container_name: se-station-scraper
+    restart: unless-stopped
+    mem_limit: ${SCRAPER_MEM_LIMIT:-256m}
+    environment:
+      NODE_ENV: production
+      TZ: ${TZ:-Africa/Cairo}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      # Same two variables the sheets sync uses. Set exactly one of them.
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${GOOGLE_SERVICE_ACCOUNT_JSON:-}
+      GOOGLE_SERVICE_ACCOUNT_KEY: ${GOOGLE_SERVICE_ACCOUNT_KEY:-}
+      GOOGLE_SHEET_ID: ${GOOGLE_SHEET_ID:-}
+      SHEET_INBOX_TAB: ${SHEET_INBOX_TAB:-WhatsApp_Inbox}
+      SHEET_MASTER_TAB: ${SHEET_MASTER_TAB:-Units}
+      SHEET_PROMOTE_MODE: ${SHEET_PROMOTE_MODE:-off}
+      SHEET_MAX_ROWS_PER_RUN: ${SHEET_MAX_ROWS_PER_RUN:-200}
+      LISTINGS_SYNC_SOURCE_FILTER: ${LISTINGS_SYNC_SOURCE_FILTER:-like.whatsapp*}
+      SCRAPER_INTERVAL_SECONDS: ${SCRAPER_INTERVAL_SECONDS:-300}
+      SCRAPER_LOOKBACK_DAYS: ${SCRAPER_LOOKBACK_DAYS:-90}
+      SCRAPER_PAGE_SIZE: ${SCRAPER_PAGE_SIZE:-200}
+      SCRAPER_STATE_DIR: /data
+    volumes:
+      - ./data/scraper:/data
+    logging: *station-logging
+    healthcheck:
+      test: ["CMD", "node", "scraper/healthcheck.cjs"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # ───────────────────────────────────────────────────────────────────────────
+  #  Named Cloudflare tunnel. Optional: `docker compose --profile tunnel up -d`
+  # ───────────────────────────────────────────────────────────────────────────
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: se-station-tunnel
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      gateway:
+        condition: service_healthy
+    logging: *station-logging

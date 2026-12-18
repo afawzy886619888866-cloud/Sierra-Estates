@@ -1,0 +1,5 @@
+# Station runtime state and secrets. Nothing here is ever committed.
+.env
+lines.json
+data/
+*.log
