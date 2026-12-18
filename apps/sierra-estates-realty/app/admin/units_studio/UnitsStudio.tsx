@@ -52,6 +52,10 @@ interface Payload {
   counts: Counts | null;
   shown: number;
   units: Unit[];
+  /** Units left out because they came from Property Finder (owner decision
+   *  2026-12-18: this studio is for the units we brought in ourselves). */
+  excludedPortal?: number;
+  portalExclusionAvailable?: boolean;
   notAvailable: string[];
   error?: string;
 }
@@ -207,7 +211,11 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
             <div className="us-total">
               <span className="us-total-value">{fmt(data.counts.total, isAr)}</span>
               <span className="us-total-label">
-                {data.setLabel === 'published' ? (isAr ? 'وحدة منشورة' : 'published units') : (isAr ? 'صف خام' : 'raw rows')}
+                {data.setLabel === 'published'
+                  ? (data.excludedPortal
+                      ? (isAr ? 'وحدة من مالك أو بروكر' : 'owner & broker units')
+                      : (isAr ? 'وحدة منشورة' : 'published units'))
+                  : (isAr ? 'صف خام' : 'raw rows')}
               </span>
             </div>
           )}
@@ -235,6 +243,13 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
           <span className="us-meta">
             {data.source} · {T.generated} {new Date(data.generatedAt).toLocaleString(isAr ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })} ·{' '}
             {data.complete ? T.complete : T.incomplete}
+          </span>
+        )}
+        {view === 'snapshot' && data && typeof data.excludedPortal === 'number' && data.excludedPortal > 0 && (
+          <span className="us-meta">
+            {isAr
+              ? `مستبعد: ${fmt(data.excludedPortal, true)} وحدة Property Finder`
+              : `excluded: ${fmt(data.excludedPortal, false)} Property Finder units`}
           </span>
         )}
       </div>

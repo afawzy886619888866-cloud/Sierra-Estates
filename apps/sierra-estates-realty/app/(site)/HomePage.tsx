@@ -773,7 +773,11 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                     <span>{isAr ? 'فتح كشف الإكسل للوحدات' : 'Open Excel Units Sheet'}</span>
                   </button>
                   <a
-                    href="/api/inventory/sheets/all"
+                    href={
+                      selectedMapCompound
+                        ? `/api/inventory/sheets/compound?name=${encodeURIComponent(selectedMapCompound)}`
+                        : '/api/inventory/sheets/all'
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn"
@@ -789,9 +793,13 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                       color: 'var(--ink, #0f172a)',
                       textDecoration: 'none',
                     }}
-                    title={isAr ? 'تصدير جدول الوحدات المتصل بقاعدة البيانات مباشرة (CSV)' : 'Live Supabase-backed CSV sheet feed'}
+                    title={
+                      isAr
+                        ? 'كل وحدات الكومباوند المختار من الداتابيز كملف إكسل (مش بس اللي عليها صور)'
+                        : 'The selected compound\'s full inventory from the database as Excel (not only the photographed units)'
+                    }
                   >
-                    <span>{isAr ? 'الشيت الحي CSV' : 'Live CSV Sheet'}</span>
+                    <span>{isAr ? 'إكسل الكومباوند' : 'Compound Excel'}</span>
                   </a>
                   <button
                     type="button"

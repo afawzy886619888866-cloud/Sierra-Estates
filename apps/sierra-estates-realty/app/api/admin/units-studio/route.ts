@@ -21,7 +21,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { countRecords } from '@sierra-estates/db';
+import { countRecords, getSupabaseAdmin } from '@sierra-estates/db';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import type { InventoryResponse, InventoryUnit } from '@/lib/inventory/types';
 import { logger } from '@/lib/logger';
@@ -43,6 +43,71 @@ function partyOfSegment(segment: unknown): Party {
   if (OWNER_SEGMENTS.includes(s)) return 'owner';
   if (BROKER_SEGMENTS.includes(s)) return 'broker';
   return 'unknown';
+}
+
+/**
+ * PROPERTY FINDER IS NOT OUR SOURCING (owner instruction 2026-12-18).
+ *
+ * The studio exists to show the units we brought in ourselves, from an owner or
+ * a broker, so a row that came off a portal must not be counted as ours. The
+ * payload the site serves does not carry source_channel, and pf_reference_number
+ * is only present on a fraction of the portal rows (181 of 14,777 measured
+ * 2026-12-18), so neither field alone is the test. This reads the ids of the
+ * portal rows from the table once and matches the snapshot against them.
+ *
+ * Two tests, either one is enough:
+ *   · pf_reference_number is not null — the row carries a Property Finder ref
+ *   · source_channel matches a portal marker — the channel the PF feed itself
+ *     uses to recognise broker/portal rows (app/api/feeds/property-finder)
+ *
+ * Cached for ten minutes: this is an admin page, the set moves slowly, and
+ * re-reading a few thousand ids on every tab click would be a self-inflicted
+ * egress bill on the same free tier this page exists to protect.
+ */
+const PORTAL_CHANNEL_PATTERNS = [
+  '%property-finder%',
+  '%property_finder%',
+  '%propertyfinder%',
+  '%property finder%',
+  '%dubizzle%',
+];
+const PORTAL_ID_CACHE_MS = 10 * 60 * 1000;
+const PORTAL_ID_MAX_PAGES = 30; // 30,000 portal rows — past this we fail loudly
+let portalIdCache: { ids: Set<string>; expiresAt: number; failed: boolean } | null = null;
+
+async function portalListingIds(): Promise<Set<string> | null> {
+  if (portalIdCache && Date.now() < portalIdCache.expiresAt) {
+    return portalIdCache.failed ? null : portalIdCache.ids;
+  }
+  const ids = new Set<string>();
+  const PAGE = 1000;
+  try {
+    const sb = getSupabaseAdmin();
+    const readPage = async (apply: (query: any) => any): Promise<void> => {
+      for (let page = 0; page < PORTAL_ID_MAX_PAGES; page++) {
+        const from = page * PAGE;
+        const { data, error } = await apply(sb.from('listings')).range(from, from + PAGE - 1);
+        if (error) throw new Error(error.message);
+        const rows = (Array.isArray(data) ? data : []) as Array<{ id?: unknown }>;
+        for (const row of rows) if (row.id) ids.add(String(row.id));
+        if (rows.length < PAGE) return;
+      }
+      throw new Error(`portal id read passed ${PORTAL_ID_MAX_PAGES} pages — refusing a partial set`);
+    };
+
+    await readPage((q) => q.select('id').not('pf_reference_number', 'is', null));
+    for (const pattern of PORTAL_CHANNEL_PATTERNS) {
+      await readPage((q) => q.select('id').ilike('source_channel', pattern));
+    }
+    portalIdCache = { ids, expiresAt: Date.now() + PORTAL_ID_CACHE_MS, failed: false };
+    return ids;
+  } catch (err) {
+    logger.error('[units-studio] portal id read failed', err);
+    // Honest degradation: the page must not silently present portal units as
+    // ours, so it says the exclusion is unavailable instead of dropping it.
+    portalIdCache = { ids: new Set(), expiresAt: Date.now() + 60 * 1000, failed: true };
+    return null;
+  }
 }
 
 /** The raw-table rule (only used by view=raw). */
@@ -139,7 +204,14 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const units = (snapshot.units as InventoryUnit[])
+  // Property Finder rows leave the population before the tabs are counted, so
+  // a tab's number and the rows under it can never disagree.
+  const allUnits = snapshot.units as InventoryUnit[];
+  const includePortal = params.get('includePortal') === '1';
+  const portalIds = includePortal ? new Set<string>() : await portalListingIds();
+  const portalExclusionAvailable = includePortal || portalIds !== null;
+  const units = allUnits
+    .filter((u) => includePortal || !(portalIds && portalIds.has(String(u.id))))
     .filter((u) => partyOfSegment(u.segment) === group)
     .filter((u) => {
       if (compound && !String(u.compound ?? u.location ?? '').toLowerCase().includes(compound)) return false;
@@ -153,15 +225,18 @@ export async function GET(req: NextRequest) {
     .slice(0, limit)
     .map(toUnit);
 
+  // Counts are computed from the SAME filtered population the rows come from,
+  // not from the snapshot's own segment totals, which include the portal rows
+  // this page exists to leave out.
+  const ourUnits = allUnits.filter((u) => includePortal || !(portalIds && portalIds.has(String(u.id))));
+  const counts = {
+    total: ourUnits.length,
+    owner: ourUnits.filter((u) => partyOfSegment(u.segment) === 'owner').length,
+    broker: ourUnits.filter((u) => partyOfSegment(u.segment) === 'broker').length,
+    unknown: ourUnits.filter((u) => partyOfSegment(u.segment) === 'unknown').length,
+  };
   const segments = (snapshot.segments ?? null) as unknown as InventoryResponse['segments'] | null;
-  const counts = segments
-    ? {
-        total: segments.total,
-        owner: (segments.owners_rent ?? 0) + (segments.owners_buy ?? 0),
-        broker: (segments.broker_rent ?? 0) + (segments.broker_buy ?? 0),
-        unknown: segments.unknown ?? 0,
-      }
-    : null;
+  const excludedPortal = includePortal ? 0 : Math.max(0, allUnits.length - ourUnits.length);
 
   return NextResponse.json({
     ok: true,
@@ -169,15 +244,19 @@ export async function GET(req: NextRequest) {
     setLabel: 'published',
     source: snapshot.source,
     generatedAt: snapshot.generatedAt,
-    complete: snapshot.complete !== false,
+    complete: snapshot.complete !== false && portalExclusionAvailable,
     counts,
     segments,
     shown: units.length,
     units,
+    excludedPortal,
+    portalExclusionAvailable,
     notAvailable: [
       'دي مجموعة الموقع المنشور (publish-gated) اللي العميل بيشوفها. الجدول الخام في public.listings رقم تاني خالص ومش بيتعرض هنا على إنه نفس الحاجة.',
       'segment=unknown معناها إن المصدر مش مسجّل كفاية في الصف، مش إن الوحدة مالهاش مالك.',
       'هوية المالك أو البروكر كشخص مش في البيندنج، فمفيش عدّ بالوسيط.',
+      'وحدات Property Finder مستبعدة من كل التابات (قرار المالك 18-12): الاستوديو للوحدات اللي جبناها من مالك أو بروكر. استخدم ?includePortal=1 لو محتاج تشوفها.',
+      ...(portalExclusionAvailable ? [] : ['تعذر بناء قائمة Property Finder دلوقتي، فالأرقام دي ممكن تكون شاملة وحدات البورتال. مش هخبي ده ورا رقم صافي.']),
     ],
   });
 }

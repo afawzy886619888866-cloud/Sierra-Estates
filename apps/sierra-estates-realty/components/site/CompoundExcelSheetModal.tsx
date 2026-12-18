@@ -107,6 +107,24 @@ export default function CompoundExcelSheetModal({
           </div>
 
           <div className="flex items-center gap-2">
+            {/* The sheet in the browser is the photographed, available set the
+                site carries. The file is the compound's full publish-gated
+                inventory from the database, including the units with no photo
+                yet — that is the path the owner asked for on 2026-12-18: pick a
+                compound, take its sheet, then request the photos. */}
+            <a
+              href={`/api/inventory/sheets/compound?name=${encodeURIComponent(compoundName)}`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border border-amber-500/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+              download
+              title={
+                isAr
+                  ? 'كل وحدات الكومباوند من الداتابيز كملف إكسل، وعمود الصور بيقول كل وحدة عندها كام صورة'
+                  : "This compound's full inventory from the database as Excel, with a Photos column per unit"
+              }
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>{isAr ? 'تحميل إكسل الكومباوند' : 'Download compound Excel'}</span>
+            </a>
             {sheetMode === "cadastral" && (
               <button
                 type="button"
