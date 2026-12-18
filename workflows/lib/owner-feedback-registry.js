@@ -25,8 +25,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT_DIR = path.resolve(__dirname, '..', '..');
-const STATE_DIR = path.join(ROOT_DIR, 'workflows', '.state');
+const WF_DIR = path.resolve(__dirname, '..');
+const ROOT_DIR = fs.existsSync(path.join(WF_DIR, '..', 'data')) ? path.resolve(WF_DIR, '..') : WF_DIR;
+const STATE_DIR = process.env.WF_STATE_DIR || path.join(WF_DIR, '.state');
 const LEDGER_FILE = path.join(STATE_DIR, 'owner-outreach-ledger.jsonl');
 const INBOX_FILE = path.join(STATE_DIR, 'inbox.jsonl');
 const REGISTRY_FILE = path.join(STATE_DIR, 'owner-feedback-registry.json');
@@ -277,6 +278,7 @@ function buildOwnerFeedbackRegistry() {
   // ─── 7. Persist to disk ───
   const output = { stats, registry, tabs: { available: tabs.available.length, negotiating: tabs.negotiating.length, brokers: tabs.brokers.length, inactive: tabs.inactive.length, no_reply: tabs.no_reply.length, general_reply: tabs.general_reply.length } };
   try {
+    fs.mkdirSync(path.dirname(REGISTRY_FILE), { recursive: true });
     fs.writeFileSync(REGISTRY_FILE, JSON.stringify(output, null, 2), 'utf8');
     console.log(`[registry] Written ${registry.length} entries → ${REGISTRY_FILE}`);
   } catch (err) {

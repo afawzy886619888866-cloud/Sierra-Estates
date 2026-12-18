@@ -132,8 +132,12 @@ services:
     volumes:
       # Run-state (overlap locks, last-run summaries, opt-out ledger) survives rebuilds.
       - runner-state:/app/.state
-      # Staged WhatsApp chat exports for Workflow 21 (usb-phone-harvester).
-      - ../data/whatsapp-phone-import:/app/data/whatsapp-phone-import:ro
+      # Shared data directory (includes whatsapp-phone-import for Workflow 21 and CSV/Excel syncs for Workflow 20).
+      - ../data:/app/data
+      # Read-only access to host OpenWA harvested JSONL files for Workflow 20 (broker-sync).
+      - ../apps/agents/whatsapp-multi-session/whatsapp-auth:/app/whatsapp-auth:ro
+      # Read-only scripts mount for github-daily-radar / rag-accuracy-gate / zero-hit-harvest.
+      - ../scripts:/app/scripts:ro
       # OPTIONAL Google service-account key file for private-sheet workflows
       # (if not using inline GOOGLE_SERVICE_ACCOUNT_JSON above).
       # Uncomment ONLY after the file exists on the host (a missing bind
