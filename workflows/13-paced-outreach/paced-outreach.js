@@ -415,7 +415,7 @@ async function pulseSystemStatus(stats) {
   try {
     await client.from('system_status').upsert({
       id: 'paced-outreach-bot',
-      name: 'Paced Owner Outreach',
+      // No `name` column on public.system_status — it made every pulse a 400.
       status: stats.status || 'active',
       last_pulse: new Date().toISOString(),
       stats,
