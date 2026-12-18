@@ -36,27 +36,31 @@ name: Inventory Snapshot (database → Workers KV)
 # `wrangler kv namespace create INVENTORY_SNAPSHOT`).
 
 on:
-  # SCHEDULE MOVED TO CLOUDFLARE (2026-12-18): this cron produced no run at all
-  # on 18 Dec. A Cloudflare Cron Trigger (wrangler.jsonc triggers.crons) now
-  # dispatches this workflow at 03:40 UTC, and a successful deploy still
-  # refreshes the snapshot. The GitHub schedule is left here, disabled, as the
-  # way back.
-  # schedule:
-  #   # 03:40 UTC = 05:40 Cairo, 20 minutes after the sheet sync (03:20 UTC).
-  #   - cron: '40 3 * * *'
+  # The daily schedule lives in two places on purpose: a Cloudflare Cron
+  # Trigger (wrangler.jsonc triggers.crons, 03:40 UTC) dispatches this
+  # workflow, and the GitHub cron below is the free backstop when that
+  # dispatch cannot run.
   workflow_dispatch:
-  # RELIABILITY (2026-12-18). GitHub's scheduler delivered none of this
-  # repository's daily crons on 18 Dec: this one never fired at 03:40 UTC, the
-  # 03:20 UTC sheet sync (inventory-sync) never fired either, and the */15
-  # tasks-reminders cron ran 4 times in 24 hours instead of 96. A daily job that
-  # silently does not run leaves the storefront serving a day-old snapshot, so a
-  # successful production deploy also refreshes it. The cron stays as the
-  # quiet-day fallback; both paths write the same KV key, so a double refresh is
-  # harmless.
-  workflow_run:
-    workflows: ["Deploy Cloudflare (Unified · sierra-estates)"]
-    types: [completed]
-    branches: [main]
+  # EGRESS (2026-12-18). This workflow also ran on every successful deploy
+  # (`workflow_run`). Each run is a full traversal of the catalogue: 14,777
+  # rows, 13,107,661 bytes out of Supabase. Measured from the Actions API, 18
+  # successful runs on 18 Dec alone - 18 deploys, 18 rebuilds, about 236 MB of
+  # a 5 GB monthly allowance spent rebuilding a snapshot a deploy does not
+  # change. Removed.
+  #
+  # What refreshes the snapshot now:
+  #   - the Cloudflare Cron Trigger at 03:40 UTC (wrangler.jsonc), which
+  #     dispatches this workflow;
+  #   - the GitHub schedule below, restored as the free backstop. GitHub's
+  #     scheduler is unreliable here (no run at all on 18 Dec), so treat it as
+  #     a backstop, not the schedule;
+  #   - manual dispatch, any time.
+  # PRECONDITION: the Cloudflare path needs the Worker secret
+  # GITHUB_DISPATCH_TOKEN. Without it the cron records a skip, and this
+  # workflow's only automatic path is GitHub's own cron.
+  schedule:
+    # 03:40 UTC = 05:40 Cairo, 20 minutes after the sheet sync (03:20 UTC).
+    - cron: '40 3 * * *'
 
 concurrency:
   group: inventory-snapshot
@@ -70,9 +74,6 @@ jobs:
     name: Snapshot inventory to KV
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # A deploy only refreshes the snapshot when it succeeded; cron and manual
-    # runs carry no workflow_run payload and always proceed.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     defaults:
       run:
         working-directory: apps/sierra-estates-realty
