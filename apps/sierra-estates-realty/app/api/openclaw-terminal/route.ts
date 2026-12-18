@@ -15,6 +15,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { verifyAppCheck } from "@/lib/server/app-check";
 import { verifyAdminRequest, unauthorizedResponse } from "@/lib/server/auth-guard";
 import { applyRateLimit, publicEndpointLimiter } from "@/lib/server/rate-limit";
@@ -55,6 +56,111 @@ Always respond with valid JSON:
   "diff": "--- a/path/to/file\\n+++ b/path/to/file\\n@@ -N,M +N,M @@\\n context\\n+addition\\n-removal"
 }`;
 
+/* ── Multi-key rotation ──────────────────────────────────────────────────── */
+
+/**
+ * Gemini keys, tried in order until one answers.
+ *
+ * WHY A LIST (2026-12-18, owner's request): one key running out of allowance
+ * should not take the terminal down. `GEMINI_API_KEYS` takes a comma, space or
+ * semicolon separated list; the single-key variables are appended so an
+ * existing deployment keeps working unchanged. Order is preserved and
+ * duplicates are dropped (GOOGLE_AI_API_KEY and GOOGLE_GENAI_API_KEY are
+ * usually the same key as GEMINI_API_KEY).
+ *
+ * WHAT THE OWNER NEEDS TO KNOW: Gemini quota is per Google Cloud PROJECT, not
+ * per key. Five keys minted in one project share one allowance, so rotation
+ * only buys headroom when the keys come from different projects. That is
+ * exactly why this reads a list: adding a key from another project later is a
+ * configuration change, not a code change.
+ */
+export function resolveGeminiKeys(env: NodeJS.ProcessEnv = process.env): string[] {
+    const listed = String(env.GEMINI_API_KEYS ?? "")
+        .split(/[,\s;]+/)
+        .map((k) => k.trim())
+        .filter(Boolean);
+    const singles = [env.GEMINI_API_KEY, env.GOOGLE_AI_API_KEY, env.GOOGLE_GENAI_API_KEY].filter(
+        (k): k is string => Boolean(k && k.trim()),
+    );
+    return Array.from(new Set([...listed, ...singles]));
+}
+
+/** Stable, non-reversible id for a key: names it in logs and responses without carrying it. */
+export function keyFingerprint(key: string): string {
+    return createHash("sha256").update(key).digest("hex").slice(0, 8);
+}
+
+/**
+ * Spent keys, parked until their window resets. In-memory per isolate, which is
+ * the right scope: the point is to stop one Worker from retrying a dead key on
+ * every request, not to share state across the fleet.
+ */
+const keyCooldowns = new Map<string, number>();
+
+/** Default park when the provider sends no Retry-After. */
+export const DEFAULT_KEY_COOLDOWN_MS = 60_000;
+/** Never park a key for longer than this, whatever the header claims. */
+export const MAX_KEY_COOLDOWN_MS = 60 * 60_000;
+
+export function isKeyCoolingDown(id: string, now: number = Date.now()): boolean {
+    const until = keyCooldowns.get(id);
+    if (until === undefined) return false;
+    if (until <= now) {
+        keyCooldowns.delete(id);
+        return false;
+    }
+    return true;
+}
+
+export function keyCooldownUntil(id: string): number | undefined {
+    const until = keyCooldowns.get(id);
+    return until !== undefined && until > Date.now() ? until : undefined;
+}
+
+export function startKeyCooldown(id: string, ms: number, now: number = Date.now()): number {
+    const until = now + Math.min(Math.max(ms, 1_000), MAX_KEY_COOLDOWN_MS);
+    keyCooldowns.set(id, until);
+    return until;
+}
+
+/** Test hook: forget every parked key. */
+export function resetKeyCooldowns(): void {
+    keyCooldowns.clear();
+}
+
+/**
+ * Is this response "the key is out of allowance" rather than "the request was
+ * wrong"? 429 covers rate limiting and quota; Gemini's OpenAI-compatible
+ * endpoint also reports exhaustion in the body, which must rotate the key
+ * rather than be treated as a bad request.
+ */
+export function isQuotaExhausted(status: number, body: string): boolean {
+    if (status === 429) return true;
+    const t = String(body ?? "").toLowerCase();
+    return (
+        t.includes("resource_exhausted") ||
+        t.includes("resource exhausted") ||
+        t.includes("quota") ||
+        t.includes("rate limit") ||
+        t.includes("rate_limit") ||
+        t.includes("too many requests")
+    );
+}
+
+/** How long to park a spent key: Retry-After when present, else one minute. */
+export function cooldownMsFromResponse(res: { headers?: { get(name: string): string | null } }): number {
+    const raw = res.headers?.get("retry-after");
+    if (raw) {
+        const secs = Number(raw);
+        if (Number.isFinite(secs) && secs > 0) return Math.min(secs * 1_000, MAX_KEY_COOLDOWN_MS);
+        const when = Date.parse(raw);
+        if (!Number.isNaN(when)) {
+            return Math.min(Math.max(when - Date.now(), 1_000), MAX_KEY_COOLDOWN_MS);
+        }
+    }
+    return DEFAULT_KEY_COOLDOWN_MS;
+}
+
 /* ── Provider routing ────────────────────────────────────────────────────── */
 
 const DEFAULT_MODELS: Record<string, string> = {
@@ -70,24 +176,27 @@ const BASE_URLS: Record<string, string> = {
 };
 
 function resolveProviderConfig() {
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || process.env.GOOGLE_GENAI_API_KEY;
+  const geminiKeys = resolveGeminiKeys();
   const openclawKey = process.env.OPENCLAW_API_KEY;
   const explicitProvider = process.env.OPENCLAW_PROVIDER?.toLowerCase();
 
   const provider =
     explicitProvider ||
-    (geminiKey ? "gemini" : "openai");
+    (geminiKeys.length ? "gemini" : "openai");
 
   const apiKey =
     openclawKey ||
-    (provider === "gemini" ? geminiKey : process.env.OPENAI_API_KEY) ||
-    geminiKey ||
+    (provider === "gemini" ? geminiKeys[0] : process.env.OPENAI_API_KEY) ||
+    geminiKeys[0] ||
     "";
 
   const model = process.env.OPENCLAW_MODEL || DEFAULT_MODELS[provider] || "gemini-2.5-flash";
   const baseUrl = BASE_URLS[provider] || BASE_URLS.gemini;
 
-  return { provider, apiKey, model, baseUrl };
+  // Key COUNT is reported, never the keys: the status endpoint is public.
+  const keyCount = openclawKey ? 1 : provider === "gemini" ? geminiKeys.length : apiKey ? 1 : 0;
+
+  return { provider, apiKey, model, baseUrl, keyCount };
 }
 
 /**
@@ -96,33 +205,64 @@ function resolveProviderConfig() {
  * openrouter) engages only when the primary call fails — so one provider
  * outage no longer takes the terminal down.
  */
-export function resolveProviderCandidates() {
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || process.env.GOOGLE_GENAI_API_KEY;
+export interface LlmCandidate {
+  provider: string;
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+  /** Fingerprint of the key, for cooldown bookkeeping and honest reporting. */
+  keyId?: string;
+  /** Human label used in the response and the logs, never the key itself. */
+  keyLabel?: string;
+}
+
+export function resolveProviderCandidates(): LlmCandidate[] {
+  const geminiKeys = resolveGeminiKeys();
   const openclawKey = process.env.OPENCLAW_API_KEY;
   const openaiKey = process.env.OPENAI_API_KEY;
   const openrouterKey = process.env.OPENROUTER_API_KEY;
   const explicit = process.env.OPENCLAW_PROVIDER?.toLowerCase();
 
-  const primary = explicit || (geminiKey ? "gemini" : "openai");
+  const primary = explicit || (geminiKeys.length ? "gemini" : "openai");
   const order = [primary, "openai", "gemini", "openrouter"];
+  const modelFor = (p: string) => process.env.OPENCLAW_MODEL || DEFAULT_MODELS[p] || "gemini-2.5-flash";
   const keyFor = (p: string) =>
     openclawKey ||
-    (p === "gemini" ? geminiKey : undefined) ||
     (p === "openai" ? openaiKey : undefined) ||
     (p === "openrouter" ? openrouterKey : undefined);
 
   const seen = new Set<string>();
-  const candidates: Array<{ provider: string; apiKey: string; model: string; baseUrl: string }> = [];
+  const candidates: LlmCandidate[] = [];
   for (const provider of order) {
     if (seen.has(provider)) continue;
     seen.add(provider);
+
+    // Gemini rotates across every configured key before the chain moves on.
+    // OPENCLAW_API_KEY is an explicit override and collapses the list to one.
+    if (provider === "gemini") {
+      const keys = openclawKey ? [openclawKey] : geminiKeys;
+      keys.forEach((key, index) => {
+        candidates.push({
+          provider,
+          apiKey: key,
+          model: modelFor(provider),
+          baseUrl: BASE_URLS.gemini,
+          keyId: keyFingerprint(key),
+          keyLabel: keys.length > 1 ? `gemini key ${index + 1}/${keys.length}` : "gemini key",
+        });
+      });
+      continue;
+    }
+
     const apiKey = keyFor(provider);
     if (!apiKey) continue;
     candidates.push({
       provider,
       apiKey,
-      model: process.env.OPENCLAW_MODEL || DEFAULT_MODELS[provider] || "gemini-2.5-flash",
+      model: modelFor(provider),
       baseUrl: BASE_URLS[provider] || BASE_URLS.gemini,
+      keyId: keyFingerprint(apiKey),
+      keyLabel: provider,
     });
   }
   return candidates;
@@ -237,7 +377,18 @@ async function buildGrounding(prompt: string): Promise<string> {
   return parts.join("\n\n");
 }
 
-async function callLLM(prompt: string, grounding = ""): Promise<{ reply: string; diff?: string }> {
+export interface LlmAnswer {
+  reply: string;
+  diff?: string;
+  /** Which provider and key actually answered. Never carries the key itself. */
+  answeredBy?: { provider: string; key?: string; model?: string } | null;
+  /** True when nothing answered because every key and fallback was spent. */
+  exhausted?: boolean;
+  /** When set, the earliest moment a parked key frees up (ISO 8601). */
+  retryAfter?: string;
+}
+
+async function callLLM(prompt: string, grounding = ""): Promise<LlmAnswer> {
   const candidates = await resolveAllCandidates();
 
   if (candidates.length === 0) {
@@ -252,7 +403,14 @@ async function callLLM(prompt: string, grounding = ""): Promise<{ reply: string;
     : SYSTEM_PROMPT;
 
   let lastError = "no provider attempted";
+  const parkedNow: Array<{ key: string; until: number }> = [];
   for (const candidate of candidates) {
+    // A key that ran out earlier in its window is not retried on every request.
+    if (candidate.keyId && isKeyCoolingDown(candidate.keyId)) {
+      const until = keyCooldownUntil(candidate.keyId);
+      if (until) parkedNow.push({ key: candidate.keyLabel ?? candidate.provider, until });
+      continue;
+    }
     try {
       const res = await fetch(`${candidate.baseUrl}/chat/completions`, {
         method: "POST",
@@ -278,6 +436,16 @@ async function callLLM(prompt: string, grounding = ""): Promise<{ reply: string;
 
       if (!res.ok) {
         const detail = await res.text().catch(() => "");
+        // QUOTA / RATE LIMIT: park this key for the rest of its window and move
+        // to the next one immediately. This is the case the rotation exists
+        // for, and it must not be confused with a bad request.
+        if (candidate.keyId && isQuotaExhausted(res.status, detail)) {
+          const ms = cooldownMsFromResponse(res);
+          const until = startKeyCooldown(candidate.keyId, ms);
+          parkedNow.push({ key: candidate.keyLabel ?? candidate.provider, until });
+          lastError = `${candidate.keyLabel ?? candidate.provider} is out of allowance (HTTP ${res.status}) — parked for ${Math.round(ms / 1000)}s`;
+          continue;
+        }
         lastError = `${candidate.provider} returned ${res.status}${detail ? ": " + detail.slice(0, 200) : ""}`;
         continue; // failover to the next candidate
       }
@@ -285,14 +453,20 @@ async function callLLM(prompt: string, grounding = ""): Promise<{ reply: string;
       const json = await res.json();
       const raw = json.choices?.[0]?.message?.content ?? "{}";
 
+      const answeredBy = {
+        provider: candidate.provider,
+        key: candidate.keyLabel,
+        model: candidate.model,
+      };
       try {
         const parsed = JSON.parse(raw) as { reply?: string; diff?: string };
         return {
           reply: parsed.reply ?? "Done.",
           diff: parsed.diff ?? undefined,
+          answeredBy,
         };
       } catch {
-        return { reply: String(raw) };
+        return { reply: String(raw), answeredBy };
       }
     } catch (err) {
       lastError = `${candidate.provider}: ${err instanceof Error ? err.message : "request failed"}`;
@@ -300,13 +474,29 @@ async function callLLM(prompt: string, grounding = ""): Promise<{ reply: string;
     }
   }
 
-  throw new Error(`All configured LLM providers failed — last error: ${lastError}`);
+  // EVERYTHING IS SPENT: one clear answer, no hang, no silent failure, and an
+  // honest statement that nothing was generated.
+  const soonest = parkedNow.reduce<number | undefined>(
+    (min, p) => (min === undefined || p.until < min ? p.until : min),
+    undefined,
+  );
+  const parked = parkedNow.map((p) => p.key).join(", ");
+  return {
+    reply:
+      "Every model key is out of allowance right now, so nothing was generated. " +
+      (parked ? `Parked until their window resets: ${parked}. ` : "") +
+      (soonest ? `The next key frees up at ${new Date(soonest).toISOString()}. ` : "") +
+      `Last error: ${lastError}`,
+    answeredBy: null,
+    exhausted: true,
+    retryAfter: soonest ? new Date(soonest).toISOString() : undefined,
+  };
 }
 
 /* ── Route handlers ──────────────────────────────────────────────────────── */
 
 export async function GET() {
-  const { provider, apiKey, model } = resolveProviderConfig();
+  const { provider, apiKey, model, keyCount } = resolveProviderConfig();
   let apiFactory = null;
   let oneBigBrain = { unifiedEntries: 0, hasGithubRadar: false, hasIdleSelfImprove: false };
   try {
@@ -338,6 +528,8 @@ export async function GET() {
       provider,
       model,
       configured: Boolean(apiKey),
+      /** How many Gemini keys are configured for rotation (count only). */
+      keyCount,
       failoverChain: (await resolveAllCandidates()).map((c) => c.provider),
       apiFactory,
       oneBigBrain,
