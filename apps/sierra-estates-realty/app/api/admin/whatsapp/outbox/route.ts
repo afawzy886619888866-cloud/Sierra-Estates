@@ -4,7 +4,7 @@ import { getRecord, insertRecord, listRecords, updateRecord, type WhereClause } 
 import { drainWhatsAppQueue, enforceOutreachNotice } from '@/lib/server/whatsapp-drain';
 import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { logger } from '@/lib/logger';
-import { parseOpenwaSessions } from '@/lib/openwa-config';
+import { getLineRole, parseOpenwaSessions, type WhatsAppLineRole } from '@/lib/openwa-config';
 import {
   buildWhatsAppApprovalSnapshot,
   fingerprintWhatsAppApproval,
@@ -45,6 +45,7 @@ interface GatewaySession {
   hasQr?: boolean;
   qrDataUrl?: string | null;
   error?: string | null;
+  role?: WhatsAppLineRole;
 }
 
 interface GatewayInfo {
@@ -168,6 +169,7 @@ async function fetchGatewayStatus(): Promise<GatewayInfo> {
         hasQr: Boolean(s.hasQr),
         qrDataUrl: s.qrDataUrl ? String(s.qrDataUrl) : null,
         error: s.error ? String(s.error) : null,
+        role: getLineRole(String(s.id || ''), s.phone ? String(s.phone) : null),
       }));
 
       // Enrich QR data for awaiting lines if not attached
@@ -440,6 +442,42 @@ export async function POST(req: NextRequest) {
         } catch (_) {}
       }
       return NextResponse.json({ success: triggered, action, sessionId });
+    }
+
+    // 2b. Gateway Direct Action: logout_session (explicit manual sign-out ONLY)
+    if (action === 'logout_session') {
+      const sessionId = String(body?.sessionId || '').trim();
+      if (!sessionId || !/^[a-zA-Z0-9_-]{1,32}$/.test(sessionId)) {
+        return NextResponse.json({ success: false, error: 'Valid sessionId is required' }, { status: 400 });
+      }
+      if (body?.confirm !== true) {
+        return NextResponse.json({ success: false, error: 'Explicit confirm: true is required to log out a WhatsApp line' }, { status: 400 });
+      }
+      const endpoints = getCandidateEndpoints();
+      const key = process.env.OPENWA_ADMIN_API_KEY || process.env.WHATSAPP_API_KEY || '';
+      let lastErr = 'Gateway unreachable';
+      for (const endpoint of endpoints) {
+        try {
+          const res = await fetch(`${endpoint}/api/sessions/${encodeURIComponent(sessionId)}/logout`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(key ? { 'X-API-Key': key } : {}),
+            },
+            body: JSON.stringify({ confirm: true, reinit: Boolean(body?.reinit) }),
+            signal: AbortSignal.timeout(10000),
+          });
+          if (res.ok) {
+            const detail = await res.json().catch(() => ({}));
+            return NextResponse.json({ success: true, action, sessionId, detail });
+          }
+          const errJson = await res.json().catch(() => ({}));
+          lastErr = String(errJson?.error || `HTTP ${res.status}`);
+        } catch (err) {
+          lastErr = (err as Error)?.message || lastErr;
+        }
+      }
+      return NextResponse.json({ success: false, action, sessionId, error: lastErr }, { status: 502 });
     }
 
     // 3. Gateway Direct Action: test_send (auto-normalized & 20s timeout)

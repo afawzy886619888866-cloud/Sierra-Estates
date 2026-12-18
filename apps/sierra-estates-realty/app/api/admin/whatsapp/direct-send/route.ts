@@ -5,6 +5,7 @@ import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { logger } from '@/lib/logger';
 import { isInternalForward } from '@/lib/server/agent-forward';
 import { sendViaOpenwaGateway } from '@/lib/server/twilio-client';
+import { isLineAllowedForOwnerAuto } from '@/lib/openwa-config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -67,6 +68,54 @@ export async function POST(req: NextRequest) {
     // Max batch limit for direct instant dispatch to prevent accidental mass blast
     const MAX_DIRECT_BATCH = 20;
     const batch = recipients.slice(0, MAX_DIRECT_BATCH);
+
+    // Resolve safe owner-only pool when sessionId === 'auto' so VIP (+201092048333 / line-2)
+    // and 011 client lines are NEVER picked by round-robin.
+    let explicitPool: string[] | undefined =
+      sessionId && sessionId !== 'auto' ? [String(sessionId)] : undefined;
+    if (!explicitPool) {
+      const gwBase = (
+        process.env.WHATSAPP_API_URL ||
+        process.env.WHATSAPP_GATEWAY_URL ||
+        'http://127.0.0.1:2785'
+      ).replace(/\/+$/, '');
+      const gwKey = process.env.OPENWA_ADMIN_API_KEY || process.env.WHATSAPP_API_KEY || '';
+      try {
+        const sRes = await fetch(`${gwBase}/api/sessions`, {
+          headers: gwKey ? { 'X-API-Key': gwKey } : {},
+          signal: AbortSignal.timeout(4000),
+          cache: 'no-store',
+        });
+        if (!sRes.ok) {
+          return NextResponse.json(
+            { success: false, error: 'Cannot verify line roles on gateway for auto dispatch — select a specific line or restore gateway connectivity' },
+            { status: 503 },
+          );
+        }
+        const list = (await sRes.json().catch(() => null)) as Array<{ id?: string; phone?: string | null; status?: string }> | null;
+        if (!Array.isArray(list)) {
+          return NextResponse.json(
+            { success: false, error: 'Malformed gateway sessions list — refusing auto dispatch to protect VIP/client lines' },
+            { status: 502 },
+          );
+        }
+        const safeOwners = list
+          .filter((s) => s?.id && String(s.status || '').toLowerCase() === 'ready' && isLineAllowedForOwnerAuto(String(s.id), s.phone))
+          .map((s) => String(s.id));
+        if (safeOwners.length === 0) {
+          return NextResponse.json(
+            { success: false, error: 'No ready 010 owner/scraping line available for auto dispatch (VIP line-2 and 011 client lines are protected)' },
+            { status: 503 },
+          );
+        }
+        explicitPool = safeOwners;
+      } catch (err) {
+        return NextResponse.json(
+          { success: false, error: `Gateway unreachable for role verification: ${(err as Error)?.message || 'timeout'}` },
+          { status: 503 },
+        );
+      }
+    }
 
     const results: Array<{
       phone: string;
@@ -132,7 +181,7 @@ export async function POST(req: NextRequest) {
         const gw = await sendViaOpenwaGateway(
           chatId,
           personalizedText,
-          sessionId && sessionId !== 'auto' ? [sessionId] : undefined,
+          explicitPool,
         );
 
         if (!gw.ok) {
