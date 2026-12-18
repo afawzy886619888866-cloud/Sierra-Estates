@@ -30,11 +30,17 @@ export async function GET(req: NextRequest) {
   if (afterRaw && (!Number.isInteger(afterId) || Number(afterId) < 0)) {
     return NextResponse.json({ ok: false, error: 'bad_cursor' }, { status: 400 });
   }
+  // `before=<id>` pages further back: rows older than the oldest one on screen.
+  const beforeRaw = params.get('before');
+  const beforeId = beforeRaw ? Number(beforeRaw) : undefined;
+  if (beforeRaw && (!Number.isInteger(beforeId) || Number(beforeId) <= 0)) {
+    return NextResponse.json({ ok: false, error: 'bad_cursor' }, { status: 400 });
+  }
   const listingId = (params.get('listingId') ?? '').trim() || undefined;
 
   try {
     const store = getUnitsGridStore();
-    const changes = await store.changes({ afterId, listingId, limit });
+    const changes = await store.changes({ afterId, beforeId, listingId, limit });
     const cursor = changes.reduce((max, row) => (row.id > max ? row.id : max), afterId ?? 0);
     return NextResponse.json(
       { ok: true, store: store.kind, changes, cursor, generatedAt: new Date().toISOString() },

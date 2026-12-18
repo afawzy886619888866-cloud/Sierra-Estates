@@ -121,7 +121,10 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
   const [page, setPage] = useState(0);
 
   const [units, setUnits] = useState<Unit[]>([]);
-  const [total, setTotal] = useState(0);
+  // No exact total: counting 31,178 rows costs seconds and the page used to sit
+  // on a wrong-looking "0-0 of 0" while it waited. One extra row is fetched
+  // instead, and its presence is what enables Next.
+  const [hasMore, setHasMore] = useState(false);
   const [storeKind, setStoreKind] = useState<'database' | 'local_preview' | null>(null);
   const [writable, setWritable] = useState<GridFieldKey[]>([]);
   const [loading, setLoading] = useState(true);
@@ -139,6 +142,8 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
   const [changes, setChanges] = useState<Change[]>([]);
   const [feedError, setFeedError] = useState<string | null>(null);
   const [freshIds, setFreshIds] = useState<number[]>([]);
+  const [olderLoading, setOlderLoading] = useState(false);
+  const [hasOlder, setHasOlder] = useState(false);
   const cursorRef = useRef(0);
 
   // ── theme + direction: the same keys the console uses ────────────────────
@@ -183,7 +188,7 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
           if (!options?.silent) setUnits([]);
         } else {
           setUnits(json.units as Unit[]);
-          setTotal(Number(json.total) || 0);
+          setHasMore(Boolean(json.hasMore));
           setStoreKind(json.store);
           setWritable((json.writable ?? []) as GridFieldKey[]);
           setLoadError(null);
@@ -208,6 +213,8 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
       const rows = (json.changes ?? []) as Change[];
       setChanges(rows);
       cursorRef.current = Number(json.cursor) || 0;
+      // A full first page means there is probably more behind it.
+      setHasOlder(rows.length >= 40);
       setFeedError(null);
     } catch {
       setFeedError(isAr ? 'سجل التغييرات مش راضي يقرا' : 'Could not read the change feed');
@@ -224,6 +231,31 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
   useEffect(() => {
     void loadFeed();
   }, [loadFeed]);
+
+  /** One page further back: rows older than the oldest one on screen. */
+  const loadOlder = useCallback(async () => {
+    const oldest = changes.length > 0 ? changes[changes.length - 1].id : null;
+    if (!oldest) return;
+    setOlderLoading(true);
+    try {
+      const res = await fetch(`/api/admin/units-grid/changes?before=${oldest}&limit=40`, { cache: 'no-store' });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
+        setFeedError(json?.detail || json?.error || (isAr ? 'مش قادر أقرا أقدم' : 'Could not read older changes'));
+        return;
+      }
+      const rows = (json.changes ?? []) as Change[];
+      setChanges((current) => {
+        const seen = new Set(current.map((row) => row.id));
+        return [...current, ...rows.filter((row) => !seen.has(row.id))].slice(0, 400);
+      });
+      setHasOlder(rows.length >= 40);
+    } catch {
+      setFeedError(isAr ? 'مش قادر أقرا أقدم' : 'Could not read older changes');
+    } finally {
+      setOlderLoading(false);
+    }
+  }, [changes, isAr]);
 
   // ── the feed stays live: ask for what is newer than the last id we saw ────
   useEffect(() => {
@@ -371,6 +403,7 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
       shown: isAr ? 'ظاهر' : 'shown',
       of: isAr ? 'من' : 'of',
       undo: isAr ? 'رجّع' : 'Undo',
+      older: isAr ? 'أقدم' : 'Older',
       unknown: isAr ? 'غير معروف' : 'unknown',
       you: isAr ? 'أنت' : 'you',
       previewBadge: isAr ? 'معاينة محلية — مش قاعدة البيانات' : 'Local preview — not the database',
@@ -387,7 +420,6 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
     [isAr],
   );
 
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const editableColumns = useMemo(
     () => GRID_COLUMNS.filter((column) => column.editable && isEditableField(column.key)),
     [],
@@ -465,7 +497,9 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
           </button>
         )}
         <span className="wg-meta">
-          {fmtNumber(Math.min(page * PAGE_SIZE + 1, total), lang)}–{fmtNumber(Math.min((page + 1) * PAGE_SIZE, total), isAr)} {T.of} {fmtNumber(total, lang)}
+          {units.length === 0
+            ? '—'
+            : `${fmtNumber(page * PAGE_SIZE + 1, lang)}–${fmtNumber(page * PAGE_SIZE + units.length, lang)}`}
         </span>
         {notice && <span className="wg-notice">{notice}</span>}
       </div>
@@ -610,10 +644,8 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
             <button type="button" className="wg-btn" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
               {T.prev}
             </button>
-            <span className="wg-meta">
-              {fmtNumber(page + 1, lang)} / {fmtNumber(pages, lang)}
-            </span>
-            <button type="button" className="wg-btn" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
+            <span className="wg-meta">{fmtNumber(page + 1, lang)}</span>
+            <button type="button" className="wg-btn" disabled={!hasMore} onClick={() => setPage((p) => p + 1)}>
               {T.next}
             </button>
           </div>
@@ -672,6 +704,17 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
             ))}
           </ol>
           {changes.length === 0 && !feedError && <div className="wg-empty">{isAr ? 'لسه مفيش تغييرات مسجلة.' : 'No changes recorded yet.'}</div>}
+          {changes.length > 0 && (
+            <div className="wg-feedmore">
+              {hasOlder ? (
+                <button type="button" className="wg-btn" onClick={() => void loadOlder()} disabled={olderLoading}>
+                  {olderLoading ? '…' : isAr ? 'أقدم' : 'Older'}
+                </button>
+              ) : (
+                <span className="wg-hint">{isAr ? 'دي البداية' : 'Start of the log'}</span>
+              )}
+            </div>
+          )}
         </aside>
       </div>
     </div>

@@ -450,3 +450,10 @@
   background: rgba(192, 85, 79, 0.1);
   color: var(--clay-red);
 }
+
+/* Feed footer: one page further back. */
+.wg-feedmore {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
