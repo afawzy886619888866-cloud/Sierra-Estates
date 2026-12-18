@@ -1,6 +1,7 @@
 'use strict';
 const { loadWorkflowEnv } = require('../lib/google-sheets'); loadWorkflowEnv(require('path').join(__dirname, '..'));
 const { readSheetRows } = require('../lib/sheet-read');
+const { evaluatePriceSanity, buildGateHistoryEntry, priceGateAction } = require('../lib/price-sanity');
 /**
  * Workflow 08: Units Sync — real Sierra Estates inventory sheet → Supabase
  * ────────────────────────────────────────────────────────────────────────
@@ -72,6 +73,12 @@ const SHEET_ID = process.env.UNITS_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNV
 const SHEET_GID = process.env.UNITS_SHEET_GID || '1127958606';
 const SB_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+
+/** Price-sanity gate: demote rows that are already live, not just new ones.
+ *  Off by default — the existing failing rows are one decision for the owner. */
+const PRICE_GATE_SWEEP_EXISTING = process.env.PRICE_GATE_SWEEP_EXISTING === '1';
+/** How many gated rows the run summary carries (the count is always exact). */
+const PRICE_GATE_SAMPLE = 20;
 
 const summary = {
   rows: 0, validUnits: 0, upserted: 0, skippedNoCode: 0, errors: 0,
@@ -435,7 +442,7 @@ async function syncChunk(listings) {
 
   // Probe existing rows by either code or dupe_check_hash
   const probe = await requestJson(
-    `${SB_URL}/rest/v1/listings?select=id,code,dupe_check_hash,status&or=(code.in.(${encodeURIComponent(codes)}),dupe_check_hash.in.(${encodeURIComponent(hashes)}))`,
+    `${SB_URL}/rest/v1/listings?select=id,code,dupe_check_hash,status,price,publish_status,status_history&or=(code.in.(${encodeURIComponent(codes)}),dupe_check_hash.in.(${encodeURIComponent(hashes)}))`,
     { headers: sbHeaders(), timeoutMs: 20000 }
   );
   if (!probe.ok) throw new Error(`existing read HTTP ${probe.status}: ${JSON.stringify(probe.data).slice(0, 200)}`);
@@ -451,7 +458,26 @@ async function syncChunk(listings) {
   const fresh = [];
   for (const l of unique) {
     const existing = existingMap.get(l.code) || existingMap.get(l.dupe_check_hash);
-    if (!existing) { fresh.push(l); continue; }
+    // PRICE-SANITY GATE (2026-12-18) — see workflows/lib/price-sanity.js.
+    // Two Al Rehab resales reached the public grid at 650,000,000 EGP / 127 sqm
+    // and 870,300,170 EGP / 103 sqm because nothing tested a price against its
+    // area. A row that fails the ceiling is held for review, with the reason
+    // written into status_history the same way those two were logged.
+    const gate = evaluatePriceSanity({ price: l.price, areaSqm: l.area_sqm, currency: l.price_currency });
+    summary.priceGate = summary.priceGate || { flagged: 0, unchecked: 0, held: 0, demoted: 0, existingLive: 0, sample: [] };
+    if (gate.verdict === 'gate') summary.priceGate.flagged++;
+    if (gate.verdict === 'unknown') summary.priceGate.unchecked++;
+    if (!existing) {
+      if (gate.verdict === 'gate') {
+        l.status_history = [buildGateHistoryEntry({ price: l.price, areaSqm: l.area_sqm, pricePerSqm: gate.pricePerSqm, from: null })];
+        summary.priceGate.held++;
+        if (summary.priceGate.sample.length < PRICE_GATE_SAMPLE) {
+          summary.priceGate.sample.push({ code: l.code, price: l.price, area_sqm: l.area_sqm, price_per_sqm: gate.pricePerSqm, action: 'held on insert' });
+        }
+        console.warn(`units-sync: price gate — new row ${l.code} held for review (${gate.reason})`);
+      }
+      fresh.push(l); continue;
+    }
     // ANTI-OVERWRITE: UPDATE path MUST NOT modify human-controlled
     // verification fields (publish_status, verified_at, verified_by).
     // Omit status to prevent Postgres trigger "Illegal listing transition" rejections;
@@ -459,6 +485,41 @@ async function syncChunk(listings) {
     const { publish_status, verified_at, verified_by, status: _st, ...updatePayload } = l;
     delete updatePayload.code;
     delete updatePayload.dupe_check_hash;
+    // PRICE-SANITY GATE on the UPDATE path. The anti-overwrite rule above
+    // keeps automated syncs away from publish_status, and that stays true for
+    // every row that passes the gate. It does not apply to a row that is
+    // live with an impossible price and has just received a new one: that is
+    // exactly how the two Al Rehab rows stayed on the map, so a failing row
+    // whose price changed in this run is demoted and logged.
+    //
+    // A row that is ALREADY live with an impossible price and did not change
+    // in this run is listed, not demoted: the 172 rows that trip the ceiling
+    // today are one decision for the owner, not a side effect of a sync. Set
+    // PRICE_GATE_SWEEP_EXISTING=1 to demote those too once he has decided.
+    if (gate.verdict === 'gate') {
+      const isLive = String(existing.publish_status || '').toUpperCase() === 'PUBLISHABLE';
+      const priceChanged = Number(existing.price) !== Number(l.price);
+      const action = priceGateAction({ verdict: gate.verdict, isLive, priceChanged, sweepExisting: PRICE_GATE_SWEEP_EXISTING });
+      if (action === 'demote') {
+        const history = Array.isArray(existing.status_history) ? existing.status_history : [];
+        updatePayload.publish_status = 'REVIEW_REQUIRED';
+        updatePayload.status_history = [
+          ...history,
+          buildGateHistoryEntry({ price: l.price, areaSqm: l.area_sqm, pricePerSqm: gate.pricePerSqm, from: 'PUBLISHABLE' }),
+        ];
+        summary.priceGate.demoted++;
+        if (summary.priceGate.sample.length < PRICE_GATE_SAMPLE) {
+          summary.priceGate.sample.push({ code: l.code, price: l.price, area_sqm: l.area_sqm, price_per_sqm: gate.pricePerSqm, action: 'demoted to REVIEW_REQUIRED' });
+        }
+        console.warn(`units-sync: price gate — ${l.code} demoted to REVIEW_REQUIRED (${gate.reason})`);
+      } else if (action === 'list') {
+        summary.priceGate.existingLive++;
+        if (summary.priceGate.sample.length < PRICE_GATE_SAMPLE) {
+          summary.priceGate.sample.push({ code: l.code, price: l.price, area_sqm: l.area_sqm, price_per_sqm: gate.pricePerSqm, action: 'already live, listed only' });
+        }
+        console.warn(`units-sync: price gate — ${l.code} is already live with an impossible price; listed, not demoted (${gate.reason})`);
+      }
+    }
     const p = await requestJson(
       `${SB_URL}/rest/v1/listings?id=eq.${existing.id}`,
       { method: 'PATCH', headers: sbHeaders({ Prefer: 'return=minimal' }), body: updatePayload, timeoutMs: 20000 }
