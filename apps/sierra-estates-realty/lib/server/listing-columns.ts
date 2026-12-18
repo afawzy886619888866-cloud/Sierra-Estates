@@ -92,6 +92,12 @@ const LISTING_COLUMNS = new Set([
     'publishToClient', 'img', 'tag',
     'contactStatus', 'listingStatus', 'verifiedAvailableDate', 'aiFairPrice',
     'isFeaturedGem', 'sourcedByAgent', 'verifiedByEmployee',
+    // Tier model (migration 070). The easy-listing intake route tags every
+    // submission sourceTier: 'owner'; without this entry toListingColumns
+    // parks it in raw_data and the row is stored with the column default
+    // 'legacy', so the pipeline's tier precedence, the duplicate probe and
+    // the broker-pool filter all treat an owner unit as unranked.
+    'sourceTier',
 ]);
 
 /**
