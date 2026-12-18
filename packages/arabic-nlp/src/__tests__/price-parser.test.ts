@@ -56,4 +56,34 @@ describe('price extraction', () => {
     expect(r.priceEgp).toBe(25_000);
     expect(r.mode).toBe('rent');
   });
+
+  // The next three are real messages whose stored price had to be quarantined:
+  // a bare "m" that is an area was still read as millions whenever the message
+  // carried no currency-marked number.
+  it('does not read a built-up area written "307m" as millions', () => {
+    const r = preFilterArabicListing(
+      'Silversands Twinhouse Bua 307m Land area 402m Garden area 249 sqm Fully finished',
+    );
+    expect(r.priceEgp).not.toBe(307_000_000);
+    expect(r.priceEgp).toBeNull();
+  });
+
+  it('does not read a flat area as millions when the message has no currency word', () => {
+    const r = preFilterArabicListing(
+      'Sarai # Elan # 80 m 1 bed 2 bathrooms Dp 1.050.000 Remaining 1.625.000',
+    );
+    expect(r.priceEgp).not.toBe(80_000_000);
+  });
+
+  it('does not read a garden area as millions', () => {
+    const r = preFilterArabicListing(
+      'Chalet 140 sqm. Garden 112 m 2 bedrooms 2 bathrooms Reception',
+    );
+    expect(r.priceEgp).not.toBe(112_000_000);
+  });
+
+  it('still reads a bare m as millions when a currency word follows it', () => {
+    const r = preFilterArabicListing('شقة للبيع 3.5m جنيه في ماونتن فيو');
+    expect(r.priceEgp).toBe(3_500_000);
+  });
 });
