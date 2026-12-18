@@ -65,16 +65,6 @@ const OVERDUE_FLIP_LIMIT = 2_000;
 /** Followups that count as "this lead already has an open timer". */
 const OPEN_FOLLOWUP_STATUSES = ['pending', 'in_progress', 'overdue'] as const;
 
-/**
- * PENDING CLEANUP (2026-12-18): the ~38k duplicate "Auto-timer:" rows this
- * route created are waiting on the owner's decision about a cleanup script, so
- * they are excluded from the overdue flip until that lands. Without the
- * exclusion the first run after this deploy would flip ~37k of them to
- * 'overdue' and hand the admin board a 38k-row overdue pile before he has
- * agreed to delete them. Remove this clause together with the cleanup.
- */
-const AUTO_TIMER_TITLE_PREFIX = 'Auto-timer:';
-
 /** Open followups belonging to exactly these leads. */
 async function openFollowupsForLeadIds(leadIds: string[]): Promise<FollowupLike[]> {
   const out: FollowupLike[] = [];
@@ -127,7 +117,6 @@ export async function GET(req: NextRequest) {
         where: [
           { column: 'status', op: 'eq', value: 'pending' },
           { column: 'dueAt', op: 'lt', value: now.toISOString() },
-          { column: 'title', op: 'notLike', value: `${AUTO_TIMER_TITLE_PREFIX}%` },
         ],
         orderBy: { column: 'dueAt', ascending: true },
         limit: OVERDUE_FLIP_LIMIT,

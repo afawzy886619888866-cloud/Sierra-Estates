@@ -1,5 +1,7 @@
 'use client';
 
+import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
+
 /**
  * System Pulse - the local bridge card.
  *
@@ -168,11 +170,14 @@ export default function SystemPulseCard({ lang = 'en' }: { lang?: Lang }) {
   // Re-render every 5s so the ages keep counting up between fetches, and refetch
   // every 30s so a heartbeat that starts or stops is noticed.
   useEffect(() => {
+    // The age counters tick locally; nothing is fetched. The fetch is the poll
+    // below, which stops while the tab is hidden and never runs faster than the
+    // console floor.
     const clock = setInterval(() => setNow(Date.now()), 5000);
-    const poll = setInterval(() => setTick((n) => n + 1), 30000);
+    const stopPoll = pollWhileVisible(() => setTick((n) => n + 1), POLL_FLOOR_MS);
     return () => {
       clearInterval(clock);
-      clearInterval(poll);
+      stopPoll();
     };
   }, []);
 

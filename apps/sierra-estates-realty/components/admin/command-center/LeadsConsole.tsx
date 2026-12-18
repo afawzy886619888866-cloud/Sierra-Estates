@@ -1,5 +1,7 @@
 'use client';
 
+import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
+
 /**
  * SIERRA ESTATES — LEADS & AI MATCHMAKER HUB (/admin/leads)
  *
@@ -10,7 +12,7 @@
  * matches into a luxury WhatsApp portfolio and queues it through the
  * production dispatch pipeline. Leads link straight into the pipeline board.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -145,16 +147,31 @@ export default function LeadsConsole() {
     '/api/admin/leads?limit=500&order=recent',
   );
 
-  // Auto-refresh every 20s. There is no Supabase realtime channel for leads on
-  // this page, so a new intake used to be invisible until someone reloaded by
-  // hand — while the header claimed "LIVE · CDC". Polling plus an honest badge
-  // is the small correct fix; a real CDC channel is a bigger change than a bug
-  // fix and is tracked in the report.
+  // Refresh without re-reading the whole book. There is no Supabase realtime
+  // channel for leads on this page, so a new intake used to be invisible until
+  // someone reloaded by hand — while the header claimed "LIVE · CDC". The old
+  // fix polled all 500 rows every 20 seconds: about 53 MB an hour per open tab,
+  // for a screen that renders fifty. Now the poll asks the cheapest question
+  // that can prove something changed — the newest lead — and fetches the rows
+  // only when the answer differs. It also stops entirely while the tab is
+  // hidden. A deletion is not visible until the next real reload; nothing here
+  // deletes a lead.
   const [lastSync, setLastSync] = useState<string | null>(null);
-  useEffect(() => {
-    const id = setInterval(() => reload(), 20_000);
-    return () => clearInterval(id);
-  }, [reload]);
+  const probeRef = useRef<string | null>(null);
+  useEffect(() => pollWhileVisible(async () => {
+    const res = await fetch('/api/admin/leads?probe=1', { cache: 'no-store' });
+    if (!res.ok) return;
+    const body = (await res.json()) as { newestId?: string | null; newestAt?: string | null };
+    const stamp = `${body.newestId ?? ''}|${body.newestAt ?? ''}`;
+    if (probeRef.current === null) {
+      probeRef.current = stamp;
+      return;
+    }
+    if (probeRef.current !== stamp) {
+      probeRef.current = stamp;
+      reload();
+    }
+  }, POLL_FLOOR_MS), [reload]);
   useEffect(() => {
     if (!loading && data) {
       setLastSync(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));

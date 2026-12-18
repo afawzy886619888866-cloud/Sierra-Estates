@@ -746,7 +746,7 @@ html[data-clay='on'][data-theme='dark'] .iq-sidebar {
 }
 
 html[data-clay='on'][data-theme='dark'] .iq-header {
-  background: linear-gradient(180deg, rgba(32, 27, 20, 0.92), rgba(21, 18, 13, 0.55));
+  background: linear-gradient(180deg, rgba(11, 21, 38, 0.92), rgba(5, 8, 15, 0.55));
 }
 
 html[data-clay='on'][data-theme='dark'] .iq-panel-inner {

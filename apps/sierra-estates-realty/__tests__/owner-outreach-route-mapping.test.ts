@@ -26,7 +26,7 @@ jest.mock('@/lib/server/auth-guard', () => ({
     new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 }),
 }));
 
-import { GET } from '@/app/api/admin/owner-outreach/route';
+import { GET, resetOwnerOutreachCache } from '@/app/api/admin/owner-outreach/route';
 import { NextRequest } from 'next/server';
 
 /** The real boundary conversion, not a copy of it: if `records.ts` ever stops
@@ -89,6 +89,9 @@ const makeReq = (query = 'state=all&limit=10') =>
 describe('GET /api/admin/owner-outreach — row mapping', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // The route caches its table read for five minutes; each case below uses a
+    // different fixture, so the cache must not carry over.
+    resetOwnerOutreachCache();
     verifyAdminRequestMock.mockResolvedValue({ authenticated: true, uid: 'admin-1' });
     // The db layer hands back camelCase, which is what this asserts.
     listAllRecordsMock.mockResolvedValue(toRecord(storedRows));
@@ -150,6 +153,40 @@ describe('GET /api/admin/owner-outreach — row mapping', () => {
     expect(odd.replyState).toBe('not_recorded');
     expect(odd.replyStateRaw).toBe('some_state_we_do_not_know');
     expect(odd.contactName).toBe('Someone Else');
+  });
+
+  test('asks for the columns the screen renders, and never select=*', async () => {
+    await GET(makeReq());
+
+    const select = String((listAllRecordsMock.mock.calls[0][1] as { select: string }).select);
+    expect(select).not.toBe('*');
+    const columns = select.split(',');
+    for (const column of [
+      'phone',
+      'party_type',
+      'contact_name',
+      'compounds',
+      'unit_rows',
+      'last_contact_date',
+      'feedback_status',
+      'reply_state',
+      'reply_last_at',
+      'source',
+      'imported_at',
+    ]) {
+      expect(columns).toContain(column);
+    }
+    // The column exists but holds the phone value with its first digit
+    // dropped on nearly every row, so the route reads `phone` instead and
+    // lets toRow's fallback fill phoneKey.
+    expect(columns).not.toContain('phone_key');
+  });
+
+  test('a second call inside the window reads the table once, not twice', async () => {
+    await GET(makeReq());
+    await GET(makeReq('state=no_reply&limit=10'));
+
+    expect(listAllRecordsMock).toHaveBeenCalledTimes(1);
   });
 
   test('filters by the state the table now actually reports', async () => {

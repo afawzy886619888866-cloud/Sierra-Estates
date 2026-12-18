@@ -1,5 +1,7 @@
 'use client';
 
+import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
+
 /**
  * SIERRA ESTATES — CRM 10-STAGE PIPELINE BOARD (/admin/pipeline)
  *
@@ -231,17 +233,10 @@ export default function PipelineBoard() {
   // would otherwise never live-update. Poll every 20s while visible until
   // staff flows get real Supabase Auth sessions (then authenticated RLS
   // applies and CDC streams for real).
-  useEffect(() => {
-    const POLL_MS = 20_000;
-    const id = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        reloadLeadsRef.current();
-        reloadDealsRef.current();
-      }
-    }, POLL_MS);
-    return () => window.clearInterval(id);
-
-  }, []);
+  useEffect(() => pollWhileVisible(() => {
+    reloadLeadsRef.current();
+    reloadDealsRef.current();
+  }, POLL_FLOOR_MS), []);
 
   // ── Derived groupings ────────────────────────────────────────────────────
   const dealsByLead = useMemo(() => {

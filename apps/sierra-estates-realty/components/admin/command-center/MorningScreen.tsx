@@ -1,5 +1,7 @@
 'use client';
 
+import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
+
 /**
  * SIERRA ESTATES — THE MORNING SCREEN (/admin/today)
  *
@@ -294,8 +296,7 @@ export default function MorningScreen() {
       setNowLabel(`${date} · ${time}`);
     };
     render();
-    const id = setInterval(render, 60_000);
-    return () => clearInterval(id);
+    return pollWhileVisible(render, 60_000, POLL_FLOOR_MS);
   }, []);
 
   const unreachableCount = (data?.clients ?? []).filter((c) => !c.hasUsablePhone).length;

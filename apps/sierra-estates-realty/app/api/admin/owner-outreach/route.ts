@@ -36,6 +36,78 @@ export const dynamic = 'force-dynamic';
 const TABLE = 'owner_outreach_status';
 const MAX_ROWS = 20_000;
 
+/**
+ * CACHE (2026-12-18). Reading the whole table costs three PostgREST pages —
+ * 1,000 rows, 1,000 rows, then the empty page past the end — about 285 kB a
+ * walk, and the console asked for it roughly twice a minute. Measured on the
+ * API gateway, that walk was the largest single line on the egress meter:
+ * 15 of 50 requests in a 2m38s window, about 32 MB of a measured 43 MB an
+ * hour. Outreach status only moves when a message is sent or a reply lands,
+ * so five minutes is the right window. Counts and the page come from the same
+ * cached read, so the header strip and the table can never disagree.
+ *
+ * The read is bounded and fail-soft exactly as before; only its frequency
+ * changes. The browser still gets `cache-control: no-store`, so a reload never
+ * shows a stale tab from its own cache; what it may show is a read up to five
+ * minutes old, which is the point.
+ */
+const OUTREACH_TTL_MS = 5 * 60 * 1000;
+let outreachCache: { at: number; rows: OutreachRow[] } | null = null;
+let outreachInFlight: Promise<OutreachRow[]> | null = null;
+
+/** Only the columns the screen renders. `select=*` also carried the table's
+ *  wider columns, which this route never reads.
+ *
+ *  `phone_key` is deliberately absent, and that is a data fix, not only a
+ *  payload one. The column exists, but it is mangled on nearly every row: of
+ *  500 rows read on 2026-12-18, 499 carried a `phone_key` that is the `phone`
+ *  value with its first digit dropped ("1500907979" -> "500907979",
+ *  "1120009935" -> "120009935"), and one matched. Left out of the select,
+ *  `phoneKey` falls back to `phone` in toRow, which is the fuller of the two.
+ *  It also means a select naming a column that does not exist cannot take the
+ *  whole read down, which is the failure mode an explicit column list
+ *  introduces and `select=*` never had. */
+const OUTREACH_COLUMNS = [
+  'phone',
+  'party_type',
+  'contact_name',
+  'compounds',
+  'unit_rows',
+  'last_contact_date',
+  'feedback_status',
+  'reply_state',
+  'reply_last_at',
+  'source',
+  'imported_at',
+].join(',');
+
+async function readOutreachTable(): Promise<OutreachRow[]> {
+  if (outreachCache && Date.now() - outreachCache.at < OUTREACH_TTL_MS) {
+    return outreachCache.rows;
+  }
+  if (!outreachInFlight) {
+    outreachInFlight = listAllRecords<OutreachRow>(TABLE, {
+      select: OUTREACH_COLUMNS,
+      maxRows: MAX_ROWS,
+    })
+      .then((rows) => {
+        outreachCache = { at: Date.now(), rows };
+        return rows;
+      })
+      .finally(() => {
+        outreachInFlight = null;
+      });
+  }
+  return outreachInFlight;
+}
+
+/** Drop the cached read. For tests, which call GET several times in one
+ *  process against different fixtures; production never needs it. */
+export function resetOwnerOutreachCache(): void {
+  outreachCache = null;
+  outreachInFlight = null;
+}
+
 // 'not_recorded' is the honest name for a row with no classification: the
 // field was never filled, which is not the same as somebody looking and being
 // unable to tell.
@@ -177,7 +249,7 @@ export async function GET(req: NextRequest) {
       // if it were the whole population.
       previewTotals = parsed && !Array.isArray(parsed) ? parsed : null;
     } else {
-      raw = await listAllRecords<OutreachRow>(TABLE, { select: '*', maxRows: MAX_ROWS });
+      raw = await readOutreachTable();
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
