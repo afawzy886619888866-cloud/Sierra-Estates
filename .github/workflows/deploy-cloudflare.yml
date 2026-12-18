@@ -77,73 +77,81 @@ jobs:
         id: decide
         env:
           EVENT_NAME: ${{ github.event_name }}
-          CI_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
-          CI_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          CI_HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
-          CI_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           DEPLOY_SHA: ${{ github.sha }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "$EVENT_NAME" = "workflow_run" ]; then
-            echo "deploy_sha=${CI_HEAD_SHA}" >> "$GITHUB_OUTPUT"
-            # The CI run that fired this event may be for an older commit than the
-            # current head of main. The deployment record GitHub creates for this
-            # run carries ${github.sha} (the head at trigger time), not the SHA we
-            # actually check out, so deploying an older commit writes a false
-            # "this commit is deployed" record and every later run for the newer
-            # commit then skips. On 2026-12-12 that shipped 8a65a5d9 while main
-            # was at ceb5446d and marked ceb5446d deployed: production ran code
-            # that did not include the commit it claimed to. Only deploy when the
-            # tested SHA is the current head; a later CI run covers the newer one.
-            if [ -n "${CI_HEAD_SHA}" ] && [ "${CI_HEAD_SHA}" != "${DEPLOY_SHA}" ]; then
-              echo "::notice::CI finished for ${CI_HEAD_SHA}, but main is at ${DEPLOY_SHA}. Skipping this deploy so the newer commit is the one that ships; its own CI run will trigger the deploy."
+          set -u
+          REPO="${{ github.repository }}"
+
+          # WHAT WE SHIP IS MAIN'S HEAD, NOT THE COMMIT THAT TRIGGERED THIS RUN.
+          # The old gate required the CI run that fired this event to still be the
+          # head, to stop the 2026-12-12 false deployment record. But with merges
+          # landing every few minutes that race is lost every time: each run found
+          # main had moved on, skipped, and reported success, so nothing shipped
+          # for hours while every run was green. The question that matters is not
+          # "was the triggering commit still the head" but "is the head green",
+          # and the answer is read here.
+          HEAD_SHA=$(gh api "repos/${REPO}/commits/main" --jq .sha) || {
+            echo "::error::Could not read main's head from the API."
+            exit 1
+          }
+          echo "deploy_sha=${HEAD_SHA}" >> "$GITHUB_OUTPUT"
+
+          # On a dispatch, CI for the head may still be running: wait for it
+          # instead of deciding against a pending run. Automatic runs arrive
+          # because CI finished, so they rarely wait.
+          WAITED=0
+          RESULT="timeout"
+          while :; do
+            LINE=$(gh run list --workflow=ci.yml --repo "$REPO" --branch main --commit "$HEAD_SHA" --limit 1 \
+              --json status,conclusion,headSha --jq '.[0] | "\(.status) \(.conclusion) \(.headSha)"' \
+              2>/dev/null || echo "unknown unknown unknown")
+            STATUS=$(echo "$LINE" | cut -d' ' -f1)
+            CONCLUSION=$(echo "$LINE" | cut -d' ' -f2)
+            RUN_SHA=$(echo "$LINE" | cut -d' ' -f3)
+            echo "ci.yml for ${HEAD_SHA}: ${STATUS}/${CONCLUSION}/${RUN_SHA}"
+            if [ "$STATUS" = "completed" ] && [ "$RUN_SHA" = "$HEAD_SHA" ]; then
+              RESULT="$CONCLUSION"
+              break
+            fi
+            if [ "$WAITED" -ge 600 ]; then
+              RESULT="timeout"
+              break
+            fi
+            sleep 20
+            WAITED=$((WAITED + 20))
+          done
+
+          if [ "$RESULT" != "success" ]; then
+            echo "::error::CI for main's head ${HEAD_SHA} is '${RESULT}'. Production deploy BLOCKED - nothing was deployed."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Never repeat a deployment that already succeeded for this SHA.
+          DEPLOYMENT_IDS=$(gh api --paginate \
+            "repos/${REPO}/deployments?environment=Cloudflare%20Production&sha=${HEAD_SHA}&per_page=100" \
+            --jq '.[].id') || {
+            echo "::error::Failed to query prior Cloudflare Production deployments for ${HEAD_SHA}."
+            exit 1
+          }
+          while IFS= read -r DEPLOYMENT_ID; do
+            [ -n "$DEPLOYMENT_ID" ] || continue
+            HAS_SUCCESSFUL_DEPLOYMENT=$(gh api \
+              "repos/${REPO}/deployments/${DEPLOYMENT_ID}/statuses?per_page=100" \
+              --jq 'any(.[]; .state == "success")') || {
+              echo "::error::Failed to inspect deployment status ${DEPLOYMENT_ID}."
+              exit 1
+            }
+            if [ "$HAS_SUCCESSFUL_DEPLOYMENT" = "true" ]; then
+              echo "::notice::${HEAD_SHA} already has a successful Cloudflare Production deployment; nothing to deploy."
               echo "proceed=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            if [ "$CI_CONCLUSION" = "success" ] && \
-               [ "$CI_HEAD_BRANCH" = "main" ] && \
-               [ "$CI_HEAD_REPOSITORY" = "${{ github.repository }}" ]; then
-              DEPLOYMENT_IDS=$(gh api --paginate \
-                "repos/${GITHUB_REPOSITORY}/deployments?environment=Cloudflare%20Production&sha=${CI_HEAD_SHA}&per_page=100" \
-                --jq '.[].id') || {
-                echo "::error::Failed to query prior Cloudflare Production deployments for ${CI_HEAD_SHA}."
-                exit 1
-              }
-              while IFS= read -r DEPLOYMENT_ID; do
-                [ -n "$DEPLOYMENT_ID" ] || continue
-                HAS_SUCCESSFUL_DEPLOYMENT=$(gh api \
-                  "repos/${GITHUB_REPOSITORY}/deployments/${DEPLOYMENT_ID}/statuses?per_page=100" \
-                  --jq 'any(.[]; .state == "success")') || {
-                  echo "::error::Failed to inspect deployment status ${DEPLOYMENT_ID}."
-                  exit 1
-                }
-                if [ "$HAS_SUCCESSFUL_DEPLOYMENT" = "true" ]; then
-                  echo "::notice::Commit ${CI_HEAD_SHA} already has a successful Cloudflare Production deployment; skipping duplicate automatic deployment."
-                  echo "proceed=false" >> "$GITHUB_OUTPUT"
-                  exit 0
-                fi
-              done <<< "$DEPLOYMENT_IDS"
-              echo "::notice::CI gate satisfied for tested main commit ${CI_HEAD_SHA}."
-              echo "proceed=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "::error::CI workflow run is not an eligible successful main-branch run. Production deploy blocked."
-              echo "proceed=false" >> "$GITHUB_OUTPUT"
-            fi
-            exit 0
-          fi
-          echo "deploy_sha=${DEPLOY_SHA}" >> "$GITHUB_OUTPUT"
-          CONCLUSION=$(gh run list --workflow=ci.yml --repo "${{ github.repository }}" --branch main --commit "$DEPLOY_SHA" --limit 1 --json status,conclusion,headSha --jq '.[0] | "\(.status) \(.conclusion) \(.headSha)"' || echo "unknown unknown unknown")
-          echo "Latest ci.yml run: $CONCLUSION"
-          STATUS=$(echo "$CONCLUSION" | cut -d' ' -f1)
-          RESULT=$(echo "$CONCLUSION" | cut -d' ' -f2)
-          HEAD_SHA=$(echo "$CONCLUSION" | cut -d' ' -f3)
-          if [ "$STATUS" = "completed" ] && [ "$RESULT" = "success" ] && [ "$HEAD_SHA" = "$DEPLOY_SHA" ]; then
-            echo "::notice::CI gate satisfied — production deploy authorized."
-            echo "proceed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::CI gate failed: ci.yml for '$DEPLOY_SHA' is '$STATUS/$RESULT/$HEAD_SHA'. Production deploy BLOCKED."
-            echo "proceed=false" >> "$GITHUB_OUTPUT"
-          fi
+          done <<< "$DEPLOYMENT_IDS"
+
+          echo "::notice::CI gate satisfied for main head ${HEAD_SHA} - production deploy authorized."
+          echo "proceed=true" >> "$GITHUB_OUTPUT"
 
   # IMPORTANT NOTICE (Deferred — Cloudflare Workers Plan):
   # Free Plan enforces a 10 ms CPU cap per isolate, so heavy cold starts can
@@ -576,3 +584,31 @@ jobs:
           # login page (307 preserves the method, which is what Next.js emits).
           # 200 and 302 are the other legitimate outcomes.
           [ "$ADMIN_CODE" = "200" ] || [ "$ADMIN_CODE" = "302" ] || [ "$ADMIN_CODE" = "307" ] || { echo "::error::admin host returned HTTP $ADMIN_CODE"; exit 1; }
+
+  # A skipped deploy used to leave the whole run green: on 2026-12-18 two hand
+  # dispatches showed "CI gate (production)" success and "OpenNext deploy"
+  # SKIPPED, and the run read as a successful deploy of code that never shipped.
+  # This job makes that impossible: the run only reads green when a deploy job
+  # actually ran and succeeded.
+  outcome:
+    name: Deploy outcome · green only if something deployed
+    needs: [gate, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: State what actually happened
+        env:
+          GATE_RESULT: ${{ needs.gate.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          DEPLOY_SHA: ${{ needs.gate.outputs.deploy_sha }}
+        run: |
+          echo "gate=${GATE_RESULT} deploy=${DEPLOY_RESULT} sha=${DEPLOY_SHA:-<none>}"
+          echo "| gate | deploy | sha |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| \`${GATE_RESULT}\` | \`${DEPLOY_RESULT}\` | \`${DEPLOY_SHA:-none}\` |" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${DEPLOY_RESULT}" = "success" ]; then
+            echo "::notice::Production deploy completed for ${DEPLOY_SHA}."
+            exit 0
+          fi
+          echo "::error::No production deploy happened (deploy job: ${DEPLOY_RESULT}, gate: ${GATE_RESULT}). This run is NOT a deploy: nothing was shipped to production. Read the gate job's log for why."
+          exit 1
