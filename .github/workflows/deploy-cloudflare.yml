@@ -289,6 +289,13 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/ensure-snapshot.mjs
+          # The admin shows the number the public site actually serves, dated by the
+          # snapshot's own generatedAt. Non-fatal on purpose: if the live payload
+          # cannot be read the committed values stay (correctly dated) and the build
+          # goes on rather than blocking the deploy.
+          SNAPSHOT_URL=https://sierra-estates.net/api/inventory/snapshot \
+            node scripts/write-snapshot-meta.mjs \
+            || echo "::warning::snapshot meta not refreshed - keeping the committed values"
           pnpm exec next build --webpack
           npx opennextjs-cloudflare build --skipNextBuild --minify
           find .open-next -name '*.map' -delete

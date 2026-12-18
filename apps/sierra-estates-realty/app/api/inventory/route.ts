@@ -38,6 +38,7 @@ import { scrubOwnerContactText } from "@/lib/server/owner-privacy";
 import { comparePriority, priorityTier } from "@/lib/inventory/priority";
 import { getCompoundGisData } from "@/lib/gis/compound-polygons";
 import type { InventoryResponse, InventoryUnit } from "@/lib/inventory/types";
+import { classifyParty } from "@/lib/inventory/party";
 import { verifyRequest, verifyInventoryAgentOrAdmin, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { safeEqual } from '@/lib/auth';
 import { serveSnapshot } from '@/lib/server/inventory-snapshot';
@@ -51,25 +52,21 @@ const INVENTORY_JSON_HEADERS = {
 };
 
 /** Evidence-based segment attribution (Direct vs Broker) for the map's
- * 5-way segment bar. Only EXPLICIT evidence is used — anything ambiguous
- * stays unattributed (undefined → counted as 'unknown') rather than guessed,
- * mirroring the anti-fabrication stance of this endpoint. Evidence source:
- *   - source_channel containing 'owner'          → Direct (owners_*)
- *   - source_channel broker/agent/portal channels → Broker (broker_*)
- *     ('property_finder' and 'dubizzle' postings are broker-published inventory)
- *   - 'direct' / 'website' / 'whatsapp_group' / '' → ambiguous, no attribution.
- * The map's own filter falls back to unit.mode for unattributed units, so
- * those remain visible in both rent tabs — the honest overlap we documented. */
+ * 5-way segment bar. Owner instruction 2026-12-18 settled the owner test:
+ * anything whose source says owner, or مالك / المالك in Arabic, is an owner
+ * unit — case-insensitive text, not a channel whitelist. The vocabulary lives
+ * in lib/inventory/party.ts so the public segments and the admin units studio
+ * cannot drift apart. Ambiguous rows stay unattributed (undefined → counted as
+ * 'unknown') rather than guessed, mirroring the anti-fabrication stance of this
+ * endpoint. */
 function deriveSegment(
   sourceChannel: unknown,
   mode: string,
 ): InventoryUnit["segment"] | undefined {
-  const src = String(sourceChannel || "").toLowerCase();
   const isRent = mode === "rent";
-  if (src.includes("owner")) return isRent ? "owners_rent" : "owners_buy";
-  if (/(broker|agent|property_finder|dubizzle)/.test(src)) {
-    return isRent ? "broker_rent" : "broker_buy";
-  }
+  const party = classifyParty(sourceChannel);
+  if (party === "owner") return isRent ? "owners_rent" : "owners_buy";
+  if (party === "broker") return isRent ? "broker_rent" : "broker_buy";
   return undefined;
 }
 

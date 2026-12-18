@@ -1,0 +1,274 @@
+/* Units Studio — available units by source.
+   Logical properties only, so Arabic RTL and English LTR are the same layout. */
+
+.us-root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px clamp(12px, 3vw, 32px) 40px;
+  color: var(--clay-text);
+  font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+}
+
+.us-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.us-head h1 {
+  margin: 0;
+  font-size: clamp(18px, 2.4vw, 24px);
+  font-weight: 800;
+}
+.us-head p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--clay-text-muted);
+  max-width: 70ch;
+}
+.us-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 10px 16px;
+  border: 1px solid var(--clay-line);
+  border-radius: 14px;
+  background: var(--clay-surface);
+}
+.us-total-value {
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.us-total-label {
+  font-size: 11px;
+  color: var(--clay-text-muted);
+}
+
+.us-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.us-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--clay-line);
+  background: transparent;
+  color: var(--clay-text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+.us-tab.is-on {
+  background: linear-gradient(160deg, #d6ae5c, #bd9951);
+  border-color: rgba(189, 153, 81, 0.55);
+  color: #2a2007;
+  box-shadow: 0 8px 16px -12px rgba(189, 153, 81, 0.9);
+}
+.us-tab.is-on .us-tab-count {
+  background: rgba(42, 32, 7, 0.14);
+  color: #2a2007;
+}
+.us-tab[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.us-tab-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+}
+
+.us-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #b0781f;
+}
+
+.us-filters {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.us-input {
+  flex: 1 1 220px;
+  min-width: 180px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-surface);
+  color: inherit;
+  font-size: 12.5px;
+  font-family: inherit;
+}
+.us-input:focus {
+  outline: 2px solid rgba(212, 175, 55, 0.45);
+  outline-offset: 1px;
+}
+.us-meta {
+  font-size: 11px;
+  color: var(--clay-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.us-tablewrap {
+  overflow-x: auto;
+  border: 1px solid var(--clay-line);
+  border-radius: 14px;
+  background: var(--clay-surface);
+}
+.us-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+.us-table th {
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--clay-text-faint);
+  text-align: start;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--clay-line);
+  white-space: nowrap;
+}
+.us-table td {
+  font-size: 12px;
+  padding: 9px 12px;
+  border-bottom: 1px solid rgba(30, 39, 57, 0.6);
+  color: var(--clay-text);
+}
+.us-table tr:last-child td {
+  border-bottom: none;
+}
+.us-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.us-mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 11.5px;
+  color: #d4af37;
+  white-space: nowrap;
+}
+.us-src {
+  color: var(--clay-text-muted);
+  white-space: nowrap;
+}
+
+.us-empty,
+.us-error {
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-surface);
+  color: var(--clay-text-muted);
+}
+.us-error {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.08);
+  color: #fca5a5;
+}
+
+.us-na {
+  font-size: 11px;
+  color: var(--clay-text-faint);
+}
+.us-na summary {
+  cursor: pointer;
+  color: var(--clay-text-muted);
+}
+.us-na ul {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+  line-height: 1.8;
+}
+
+/* The console is dark today; on the light theme the clay tokens take over. */
+[data-theme='light'][data-clay='on'] .us-root {
+  color: var(--clay-text);
+}
+[data-theme='light'][data-clay='on'] .us-tablewrap,
+[data-theme='light'][data-clay='on'] .us-input,
+[data-theme='light'][data-clay='on'] .us-total,
+[data-theme='light'][data-clay='on'] .us-empty {
+  background: var(--clay-surface);
+  border-color: var(--clay-line);
+}
+[data-theme='light'][data-clay='on'] .us-table td {
+  color: var(--clay-text);
+  border-bottom-color: var(--clay-line);
+}
+[data-theme='light'][data-clay='on'] .us-mono {
+  color: var(--clay-gold);
+}
+
+/* Set switcher: published snapshot vs the raw table. Never merged visually. */
+.us-setbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.us-segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-surface);
+  gap: 2px;
+}
+.us-seg {
+  border: none;
+  background: transparent;
+  color: var(--clay-text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.us-seg.is-on {
+  background: linear-gradient(160deg, #d6ae5c, #bd9951);
+  color: #2a2007;
+  box-shadow: 0 6px 12px -10px rgba(189, 153, 81, 0.9);
+}
+[data-theme='light'][data-clay='on'] .us-segmented {
+  background: var(--clay-surface);
+  border-color: var(--clay-line);
+}
+
+/* Standalone page controls: language + theme, same keys as the console. */
+.us-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.us-controls .us-seg {
+  border: 1px solid var(--clay-line);
+  background: var(--clay-surface);
+  padding: 6px 12px;
+}
+[data-theme='light'][data-clay='on'] .us-controls .us-seg {
+  background: var(--clay-surface);
+  border-color: var(--clay-line);
+  color: var(--clay-text);
+}

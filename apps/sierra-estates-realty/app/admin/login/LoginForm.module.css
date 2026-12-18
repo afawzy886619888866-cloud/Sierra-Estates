@@ -4,13 +4,14 @@
    borders. Only colour moves - geometry, radii, spacing and the logo frame are
    exactly as they were. */
 .page {
-  --li-bg: #FFFFFF;
-  --li-surface: #F8FAFC;
-  --li-ink: #0A192F;
-  --li-ink-soft: #1E293B;
-  --li-muted: #64748B;
-  --li-line: #E2E8F0;
-  --li-inset: rgba(10, 25, 47, 0.05);
+  /* one identity: the login card is the same clay as the console */
+  --li-bg: var(--clay-bg, #eef2f8);
+  --li-surface: var(--clay-surface, #f4f7fc);
+  --li-ink: var(--clay-text, #1a2944);
+  --li-ink-soft: var(--clay-text, #1a2944);
+  --li-muted: var(--clay-text-muted, #7b89a4);
+  --li-line: var(--clay-line, rgba(26, 41, 68, 0.10));
+  --li-inset: var(--clay-inset, #e8eef7);
   min-height: 100dvh;
   display: flex;
   align-items: center;
@@ -41,10 +42,11 @@
 
 .logoFrame {
   display: inline-flex;
-  padding: 4px;
-  border: 1px solid rgba(212, 175, 55, 0.32);
-  border-radius: 14px;
-  background: #0f1e36;
+  padding: 6px;
+  border: 1px solid var(--clay-line, rgba(26, 41, 68, 0.10));
+  border-radius: 16px;
+  background: var(--clay-surface, #f4f7fc);
+  box-shadow: var(--clay-shadow-raised);
   margin-bottom: 10px;
 }
 
@@ -104,4 +106,14 @@
   .spinner {
     animation: none;
   }
+}
+
+
+/* The same clay, stepped down: the login page follows the console theme. */
+:global(html[data-theme='dark']) .page {
+  color-scheme: dark;
+}
+:global(html[data-theme='dark']) .card {
+  border-color: var(--clay-line);
+  box-shadow: var(--clay-shadow-raised);
 }

@@ -5,19 +5,23 @@
  * lead-timers cron writes SLA follow-ups into, so the board and the automation
  * can never disagree about what is open.
  *
- * GET  — the board: tasks + the staff roster + honest counts.
- *        Managers see every task; every other staff member sees their own.
+ * GET  — the register: every task, the staff roster, honest counts.
+ *        Every signed-in staff member sees the whole register (owner
+ *        instruction 2026-12-18: one page, the same list for all of us);
+ *        managers additionally keep the destructive powers.
  * POST — create a task (manual), or confirm a proposal the note parser made
- *        (source='auto' with captureText kept verbatim).
+ *        (source='auto' with captureText kept verbatim). An agent holding the
+ *        task API token posts here too, with source='api'.
  *
- * Auth: requireTaskCaller (lib/tasks/task-access) — staff, not admin-console
- * only, because sales agents are the people the page is for.
+ * Auth: requireTaskCallerOrApi (lib/tasks/task-access) — staff session, or the
+ * task API token for an agent, because sales agents are the people the page is
+ * for and the agents are the ones that have no cookie.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { listRecords, insertRecord, getRecord, type RecordData } from '@sierra-estates/db';
-import { requireTaskCaller, TASK_STAFF_ROLES } from '@/lib/tasks/task-access';
+import { requireTaskCallerOrApi, TASK_STAFF_ROLES } from '@/lib/tasks/task-access';
 import { REMINDER_LEAD_MINUTES } from '@/lib/tasks/reminders';
 import { notifyTaskEvent } from '@/lib/tasks/notify';
 import { logger } from '@/lib/logger';
@@ -51,9 +55,11 @@ const createSchema = z.object({
   linkedType: z.enum(LINKED_TYPES).optional().nullable(),
   linkedId: z.string().max(128).optional().nullable(),
   /** 'auto' only when the note-capture parser proposed it and a person confirmed. */
-  source: z.enum(['manual', 'auto']).default('manual'),
+  source: z.enum(['manual', 'auto', 'api']).default('manual'),
   captureText: z.string().max(4000).optional().nullable(),
   captureConfidence: z.number().min(0).max(1).optional().nullable(),
+  /** Token callers address a person by email or name; a session always knows its uid. */
+  assignee: z.string().trim().max(120).optional().nullable(),
 });
 
 /**
@@ -79,6 +85,8 @@ function taskToDto(row: RecordData, staffById: Map<string, StaffRow>) {
     priority: (row.priority as string) ?? 'medium',
     dueAt: (row.dueAt as string) ?? null,
     completedAt: (row.completedAt as string) ?? null,
+    completedBy: (row.completedBy as string) ?? null,
+    completedByName: (row.completedByName as string) ?? null,
     assigneeId,
     assigneeName: assignee?.fullName ?? null,
     assigneeEmail: assignee?.email ?? null,
@@ -88,6 +96,10 @@ function taskToDto(row: RecordData, staffById: Map<string, StaffRow>) {
     source: (row.source as string) ?? 'manual',
     createdBy: (row.createdBy as string) ?? null,
     createdByName: (row.createdByName as string) ?? null,
+    // The console reads the hand-off as `assignedBy`; the column is createdBy.
+    // One alias here keeps the two names from drifting apart.
+    assignedBy: (row.createdBy as string) ?? null,
+    assignedByName: (row.createdByName as string) ?? null,
     captureText: (row.captureText as string) ?? null,
     captureConfidence: row.captureConfidence ?? null,
     remindAt: (row.remindAt as string) ?? null,
@@ -99,7 +111,7 @@ function taskToDto(row: RecordData, staffById: Map<string, StaffRow>) {
 }
 
 export async function GET(req: NextRequest) {
-  const { caller, response } = await requireTaskCaller(req);
+  const { caller, response } = await requireTaskCallerOrApi(req);
   if (!caller) return response as NextResponse;
 
   const { searchParams } = new URL(req.url);
@@ -127,12 +139,13 @@ export async function GET(req: NextRequest) {
     // their own number so the backlog stays visible instead of disappearing.
     const includeSystem = searchParams.get('includeSystem') === '1';
     const where: Array<{ column: string; op?: 'in' | 'eq' | 'notLike'; value: unknown }> = [];
+    // One register: every signed-in staff member reads the whole list, not only
+    // their own rows (owner instruction 2026-12-18). The filter below is the
+    // person filter the page offers, not an access boundary.
     if (!includeSystem) {
       where.push({ column: 'title', op: 'notLike', value: 'Auto-timer:%' });
     }
-    if (!caller.canManage) {
-      where.push({ column: 'agentId', op: 'eq', value: caller.uid });
-    } else if (assigneeParam && assigneeParam !== 'all') {
+    if (assigneeParam && assigneeParam !== 'all') {
       if (assigneeParam === 'unassigned') {
         // PostgREST has no is-null filter through this helper; filtered below.
       } else {
@@ -235,6 +248,7 @@ export async function GET(req: NextRequest) {
         role: caller.role,
         canManage: caller.canManage,
         canWrite: caller.canWrite,
+        isMachine: caller.isMachine,
         // The nav on this console is filtered on these, so a staff account
         // never sees the WhatsApp centre link (whatsapp:manage).
         capabilities: caller.capabilities,
@@ -260,7 +274,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const { caller, response } = await requireTaskCaller(req);
+  const { caller, response } = await requireTaskCallerOrApi(req);
   if (!caller) return response as NextResponse;
   if (!caller.canWrite) {
     return NextResponse.json({ error: 'Read-only account' }, { status: 403 });
@@ -279,14 +293,36 @@ export async function POST(req: NextRequest) {
   }
   const input = parsed.data;
 
-  const assigneeId = input.assigneeId ?? caller.uid;
-  if (!caller.canManage && assigneeId !== caller.uid) {
+  // Who the task is for.
+  //   session caller: themselves, unless a manager hands it to someone;
+  //   token caller (an agent): anyone it names, by id, email or name, because an
+  //   agent has no uid of its own and the owner's brief is that an agent can put
+  //   a task on the register for a person.
+  let assigneeId: string | null = input.assigneeId ?? (caller.isMachine ? null : caller.uid);
+  if (input.assignee && !input.assigneeId) {
+    const wanted = input.assignee.trim().toLowerCase();
+    const roster = await listRecords<StaffRow>('profiles', {
+      where: [{ column: 'role', op: 'in', value: [...TASK_STAFF_ROLES] }],
+      limit: 200,
+    });
+    const match = roster.find(
+      (row) =>
+        (row.email ?? '').toLowerCase() === wanted ||
+        (row.fullName ?? '').trim().toLowerCase() === wanted ||
+        (row.fullName ?? '').trim().toLowerCase().includes(wanted),
+    );
+    if (!match) {
+      return NextResponse.json({ error: `No staff member matches "${input.assignee}"` }, { status: 400 });
+    }
+    assigneeId = match.id;
+  }
+  if (!caller.isMachine && !caller.canManage && assigneeId !== caller.uid) {
     return NextResponse.json({ error: 'You can only create tasks for yourself' }, { status: 403 });
   }
 
   try {
-    const assignee = await getRecord<StaffRow>('profiles', assigneeId);
-    if (!assignee) {
+    const assignee = assigneeId ? await getRecord<StaffRow>('profiles', assigneeId) : null;
+    if (assigneeId && !assignee) {
       return NextResponse.json({ error: 'Assignee not found' }, { status: 400 });
     }
 
@@ -303,8 +339,8 @@ export async function POST(req: NextRequest) {
       createdByName: caller.name || caller.email,
       linkedType: input.linkedType ?? null,
       linkedId: input.linkedId ?? null,
-      ...(assigneeId !== caller.uid
-        ? { assignedBy: caller.uid, assignedByName: caller.name || caller.email }
+      ...(assigneeId && assigneeId !== caller.uid
+        ? { assignedBy: caller.uid || null, assignedByName: caller.name || caller.email }
         : {}),
     };
     const base: RecordData = {
@@ -315,7 +351,9 @@ export async function POST(req: NextRequest) {
       priority: input.priority,
       dueAt: dueAt ? dueAt.toISOString() : null,
       agentId: assigneeId,
-      createdBy: caller.uid,
+      // created_by is TEXT: a session writes its uid, a token caller writes the
+      // agent's name, because it has no profile row of its own.
+      createdBy: caller.uid || `api:${caller.name}`,
     };
 
     let degraded = false;
@@ -331,7 +369,7 @@ export async function POST(req: NextRequest) {
     // Tell the assignee, on the same lane the reminders use. Dry run unless the
     // operator turned sending on; the write above already succeeded either way.
     let notification: Awaited<ReturnType<typeof notifyTaskEvent>> | null = null;
-    if (assigneeId !== caller.uid) {
+    if (assignee && assigneeId !== caller.uid) {
       notification = await notifyTaskEvent(
         'assigned',
         { title: input.title, dueAt: dueAt ? dueAt.toISOString() : null, priority: input.priority, assignedByName: caller.name || caller.email, note: input.notes ?? null },
@@ -339,7 +377,9 @@ export async function POST(req: NextRequest) {
       ).catch(() => null);
     }
 
-    const staffById = new Map<string, StaffRow>([[assignee.id, assignee]]);
+    const staffById = new Map<string, StaffRow>(
+      assignee ? ([[assignee.id, assignee]] as Array<[string, StaffRow]>) : [],
+    );
     return NextResponse.json(
       {
         success: true,

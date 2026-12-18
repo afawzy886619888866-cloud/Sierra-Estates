@@ -16,6 +16,8 @@ import { listRecords, listAllRecords, countRecords } from "@sierra-estates/db";
 import { requireRole } from "@/lib/auth";
 import type { DashboardKPIs, Inquiry, Lead, Listing } from "@/lib/types";
 import { verifyRequest, verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { getCanonicalNumbers } from '@/lib/server/canonical-numbers';
+import { leadStageCounts, CLOSED_LEAD_STAGE_ALIASES } from '@/lib/server/lead-stages';
 
 async function checkAuth(request: Request) {
   const auth = await verifyRequest(request as import('next/server').NextRequest);
@@ -176,6 +178,21 @@ export async function GET(req: Request) {
     };
   }
 
+  // Every inventory number below comes from the one canonical definition
+  // (lib/server/canonical-numbers.ts). The block above counts `inventoryRows`,
+  // which is the first 1,000 rows PostgREST returns, so on a 31,178-row
+  // inventory it reported 1,000 units, 231 publishable and 758 to review.
+  const numbers = await getCanonicalNumbers(now);
+  if (inventoryHealthAvailable) {
+    inventoryHealth = {
+      freshness: numbers.freshness,
+      publishStatusCounts: numbers.publishStatusCounts,
+      needsVerification: numbers.needsVerification,
+      unfingerprinted: numbers.unfingerprinted,
+      totalListings: numbers.listingsTotal,
+    };
+  }
+
   // ── Phase 11/12: Automation health (guarded — needs migration 017) ────────
   let automationHealth: DashboardKPIs["automationHealth"] = null;
   try {
@@ -300,10 +317,38 @@ export async function GET(req: Request) {
       if (bucket) funnelCounts.set(bucket.stage, (funnelCounts.get(bucket.stage) ?? 0) + 1);
     }
 
+    // Exact CRM figures. `leadAggRows` is a window — `limit: 5000` is still
+    // capped at 1,000 rows by PostgREST — so the funnel, the source mix, the
+    // active count and the 7-day inflow all described the newest 1,000 leads
+    // (34 new in 7 days here against 62 in /api/admin/overview: one table, two
+    // numbers). Count in the database instead.
+    const [leadsTotalExact, archivedExact, closedExact, newLeadsExact, exactFunnel] = await Promise.all([
+      countRecords("leads").catch(() => leadAggRows.length),
+      countRecords("leads", [{ column: "archived", op: "eq" as const, value: true }]).catch(() => archivedLeads),
+      countRecords("leads", [{ column: "stage", op: "in" as const, value: CLOSED_LEAD_STAGE_ALIASES }]).catch(() => 0),
+      countRecords("leads", [{ column: "created_at", op: "gte" as const, value: new Date(weekAgoMs).toISOString() }]).catch(() => leadsNew7d),
+      leadStageCounts(),
+    ]);
+    const exactActiveLeads = Math.max(0, leadsTotalExact - archivedExact - closedExact);
+    const exactLeadsNew7d = newLeadsExact;
+    // Per-source counts over the whole table. A source that never appears in the
+    // newest 1,000 rows cannot be discovered from here; an exact arbitrary
+    // grouping needs a database-side aggregate, which is the follow-up.
+    const observedSources = Object.keys(sourceCounts);
+    const sourceTotals = await Promise.all(
+      observedSources.map((source) =>
+        countRecords("leads", [{ column: "source", op: "eq" as const, value: source }]).catch(() => 0)
+      )
+    );
+    const exactSourceCounts: Record<string, number> = {};
+    observedSources.forEach((source, index) => {
+      if (sourceTotals[index] > 0) exactSourceCounts[source] = sourceTotals[index];
+    });
+
     crmPipeline = {
-      activeLeadsCount,
-      leadsNew7d,
-      leadSources: sourceCounts,
+      activeLeadsCount: exactActiveLeads,
+      leadsNew7d: exactLeadsNew7d,
+      leadSources: exactSourceCounts,
       dealsTotal: dealRows.length,
       dealsActive: dealRows.filter((d) => !CLOSED_STAGES.has(String(d.stage))).length,
       dealsClosed,
@@ -314,7 +359,7 @@ export async function GET(req: Request) {
       avgDealValue: dealRows.length ? dealValueSum / dealRows.length : null,
       commissionPipeline,
       eliteBrokers: agentCount,
-      pipelineFunnel: FUNNEL.map((f) => ({ stage: f.stage, count: funnelCounts.get(f.stage) ?? 0 })),
+      pipelineFunnel: exactFunnel,
     };
   } catch (err) {
     console.error("[dashboard] CRM pipeline read failed:", err);
@@ -374,10 +419,15 @@ export async function GET(req: Request) {
     .sort((a, b) => b.listings - a.listings)
     .slice(0, 5);
 
+  // Totals from the canonical definition. `listings` is the same 1,000-row
+  // window, so `listings.length` reported 1,000 for a 31,178-row inventory.
+  const totalListingsExact = numbers.listingsTotal;
+  const activeListingsExact = numbers.listingsActive;
+
   return NextResponse.json<DashboardKPIs>({
     generatedAt: new Date().toISOString(),
-    totalListings: listings.length,
-    activeListings: activeListings.length,
+    totalListings: totalListingsExact,
+    activeListings: activeListingsExact,
     newInquiries7d,
     conversionRate,
     activeCompounds: compoundsCount,

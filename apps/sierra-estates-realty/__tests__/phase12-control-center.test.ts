@@ -136,6 +136,37 @@ describe('/api/admin/dashboard inventoryHealth + automationHealth', () => {
                 ],
                 inquiries: [],
                 leads: [],
+                // The canonical view (migration 20261218_071). The dashboard reads
+                // its one row instead of counting the first PostgREST page; the
+                // fixture below is four listings: one fresh, one aging, one stale,
+                // one never verified, of which three still need verification and
+                // two have no dupe fingerprint. STALE and DUPLICATE are not
+                // canonical publish statuses, so those two land in UNCLASSIFIED.
+                v_admin_canonical_numbers: [
+                    {
+                        listingsTotal: 4,
+                        listingsActive: 1,
+                        unitsDistinct: 3,
+                        unitsPublished: 1,
+                        unitsOwnerDirect: 1,
+                        unitsBroker: 2,
+                        unitsWithPhotos: 3,
+                        unitsOnPropertyFinder: 1,
+                        freshCount: 1,
+                        agingCount: 1,
+                        staleCount: 1,
+                        neverCount: 1,
+                        publishable: 1,
+                        reviewRequired: 1,
+                        draft: 0,
+                        archivedExternal: 0,
+                        unclassified: 2,
+                        needsVerification: 3,
+                        unfingerprinted: 2,
+                        freshnessPercent: 25,
+                        generatedAt: daysAgo(0),
+                    },
+                ],
                 automation_runs: [
                     // Ordered newest-first, as the real started_at DESC query returns.
                     { job: 'sync-leads', status: 'success', finishedAt: daysAgo(0.1), durationMs: 1200, triggerSource: 'github-actions' },
@@ -150,9 +181,17 @@ describe('/api/admin/dashboard inventoryHealth + automationHealth', () => {
         expect(res.status).toBe(200);
         const body = await res.json();
 
+        // The canonical contract: the five publish buckets are fixed keys, and a
+        // status outside them (STALE, DUPLICATE here) is reported as UNCLASSIFIED.
         expect(body.inventoryHealth).toEqual({
             freshness: { fresh: 1, aging: 1, stale: 1, never: 1 },
-            publishStatusCounts: { PUBLISHABLE: 1, REVIEW_REQUIRED: 1, STALE: 1, DUPLICATE: 1 },
+            publishStatusCounts: {
+                PUBLISHABLE: 1,
+                REVIEW_REQUIRED: 1,
+                DRAFT: 0,
+                ARCHIVED_EXTERNAL: 0,
+                UNCLASSIFIED: 2,
+            },
             needsVerification: 3,
             unfingerprinted: 2,
             totalListings: 4,
@@ -182,7 +221,13 @@ describe('/api/admin/dashboard inventoryHealth + automationHealth', () => {
         const body = await res.json();
         expect(body.inventoryHealth).toEqual({
             freshness: { fresh: 0, aging: 0, stale: 0, never: 0 },
-            publishStatusCounts: {},
+            publishStatusCounts: {
+                PUBLISHABLE: 0,
+                REVIEW_REQUIRED: 0,
+                DRAFT: 0,
+                ARCHIVED_EXTERNAL: 0,
+                UNCLASSIFIED: 0,
+            },
             needsVerification: 0,
             unfingerprinted: 0,
             totalListings: 0,
@@ -211,7 +256,8 @@ describe('/api/admin/dashboard inventoryHealth + automationHealth', () => {
             }
             return [];
         });
-        mockCountRecords.mockResolvedValue(4);
+        // Exact counts: two listings in this database, four dead-letter rows.
+        mockCountRecords.mockImplementation(async (table: string) => (table === 'listings' ? 2 : 4));
 
         const res = await callDashboard();
         expect(res.status).toBe(200);
@@ -247,11 +293,20 @@ describe('/api/admin/dashboard inventoryHealth + automationHealth', () => {
         const body = await res.json();
         expect(body.automationHealth).toBeNull();
         // The inventory projection itself still worked (013 applied).
+        // Exact counts all return 1 here, so every bucket the database counts is 1;
+        // `never` is derived as total - fresh - aging - stale and the five publish
+        // buckets are fixed keys, with UNCLASSIFIED derived from the remainder.
         expect(body.inventoryHealth).toEqual({
-            freshness: { fresh: 0, aging: 0, stale: 0, never: 1 },
-            publishStatusCounts: { UNCLASSIFIED: 1 },
-            needsVerification: 1,
-            unfingerprinted: 1,
+            freshness: { fresh: 1, aging: 1, stale: 1, never: 0 },
+            publishStatusCounts: {
+                PUBLISHABLE: 1,
+                REVIEW_REQUIRED: 1,
+                DRAFT: 1,
+                ARCHIVED_EXTERNAL: 1,
+                UNCLASSIFIED: 0,
+            },
+            needsVerification: 0,
+            unfingerprinted: 0,
             totalListings: 1,
         });
     });

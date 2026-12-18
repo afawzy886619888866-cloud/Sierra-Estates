@@ -21,6 +21,7 @@ import { listRecords, listAllRecords, countRecords } from '@sierra-estates/db';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { logger } from '@/lib/logger';
 import { DEAL_STAGES, CLOSED_STAGES } from '@/lib/server/deal-stages';
+import { getCanonicalNumbers } from '@/lib/server/canonical-numbers';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -159,9 +160,22 @@ export async function GET(req: NextRequest) {
         if (score >= 90) freshOver90 += 1;
       }
     }
-    const inventoryFreshnessScore = freshnessCount
+    let inventoryFreshnessScore = freshnessCount
       ? Math.round(freshnessSum / freshnessCount)
       : 0;
+
+    // Canonical inventory numbers. The loop above counts `listingsRows`, which
+    // PostgREST caps at 1,000 rows, so on a 31,178-row inventory it described
+    // the first 3% of the book. lib/server/canonical-numbers.ts is the one
+    // definition every screen reads.
+    try {
+      const numbers = await getCanonicalNumbers(now);
+      verifiedProperties = numbers.unitsPublished;
+      staleListings = numbers.freshness.stale;
+      inventoryFreshnessScore = numbers.freshnessPercent;
+    } catch (err) {
+      logger.warn('[overview] canonical numbers unavailable, keeping row-window figures');
+    }
 
     // ── KPI 5: Bot fleet status ────────────────────────────────────────────
     let botsActive = 0;
