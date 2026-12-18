@@ -1218,7 +1218,6 @@ export default function LoginForm() {
               width: '100%',
               maxWidth: 360,
               marginInline: 'auto',
-              display: 'flex',
               padding: '12px 0',
               borderRadius: 12,
               border: '1px solid var(--li-sky-line)',
