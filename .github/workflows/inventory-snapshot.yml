@@ -112,3 +112,10 @@ jobs:
             --metadata "$(cat /tmp/inventory-snapshot.json.gz.meta.json)" \
             --namespace-id "$INVENTORY_KV_NAMESPACE_ID" \
             --remote
+          # /atlas reads this pre-reduced model instead of paging the listings
+          # table on every render.
+          test -s /tmp/inventory-snapshot.json.gz.atlas.json
+          npx --yes wrangler@4 kv key put "inventory/atlas.json" \
+            --path /tmp/inventory-snapshot.json.gz.atlas.json \
+            --namespace-id "$INVENTORY_KV_NAMESPACE_ID" \
+            --remote

@@ -41,6 +41,7 @@ import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
+import { buildAtlasLiveData } from '@/lib/atlas/aggregate';
 
 /** Identical to app/api/inventory/v2/route.ts — the public column set. */
 const COLUMNS =
@@ -286,11 +287,20 @@ async function main() {
     source: 'postgrest',
   };
 
+  // ATLAS MODEL. /atlas used to page the whole table on every render (14,779
+  // rows x 20 columns, 15 requests, 5-6.7 s measured 2026-12-18) because
+  // revalidate = 900 does not hold on this deployment. The page needs one row
+  // per compound, so the reduction happens here, once a day, from the same
+  // units — and the page then reads a few kilobytes instead of the table.
+  const atlas = buildAtlasLiveData(payload.units, payload.generatedAt);
+  if (!atlas) throw new Error('atlas reduction produced no compounds — refusing to publish an empty atlas');
+
   const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : '/tmp/inventory-snapshot.json.gz';
   await writeFile(out, gz);
   await writeFile(`${out}.meta.json`, JSON.stringify(metadata, null, 2));
-  log(`wrote ${out} (${gz.length}B) and ${out}.meta.json — upload with wrangler kv key put --path --metadata`);
-  log(`KV key: ${SNAPSHOT_KV_KEY}`);
+  await writeFile(`${out}.atlas.json`, JSON.stringify(atlas));
+  log(`wrote ${out} (${gz.length}B), ${out}.meta.json and ${out}.atlas.json (${atlas.compounds.length} compounds, ${atlas.totalUnits} units)`);
+  log(`KV keys: ${SNAPSHOT_KV_KEY} and inventory/atlas.json`);
 }
 
 main().catch((err) => {
