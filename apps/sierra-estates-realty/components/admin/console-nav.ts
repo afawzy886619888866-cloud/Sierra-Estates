@@ -26,6 +26,10 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   { href: '/admin/tasks', key: 'tasks', emoji: '✅', labels: { en: 'Tasks', fr: 'Tâches', ar: 'المهام' } },
   { href: '/admin/pipeline', key: 'pipeline', emoji: '🗂️', labels: { en: 'CRM Pipeline', fr: 'Pipeline CRM', ar: 'خط الصفقات' } },
   { href: '/admin/properties', key: 'properties', emoji: '🏢', labels: { en: 'Properties Inventory', fr: 'Inventaire des biens', ar: 'مخزون العقارات' } },
+  // Owner instruction 2026-12-18: the studio for the units we brought in from
+  // owners and brokers sat at a route nobody could find, because it was not in
+  // this list. It goes next to the inventory it belongs to.
+  { href: '/admin/units_studio', key: 'units_studio', emoji: '🗂️', labels: { en: 'Units Studio', fr: 'Studio des unités', ar: 'استوديو الوحدات' } },
   { href: '/admin/leads', key: 'leads', emoji: '👥', labels: { en: 'Leads', fr: 'Prospects', ar: 'العملاء المحتملون' } },
   // The Property Finder book: who was contacted and who was not. It sits right
   // after Leads because it IS the lead work for the PF intake, and the owner
