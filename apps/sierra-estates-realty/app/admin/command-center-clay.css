@@ -329,3 +329,13 @@ html[data-clay='on']:not([data-theme='dark']) .dg-quick-status,
 html[data-clay='on']:not([data-theme='dark']) .dg-status-main {
   filter: saturate(1.15) brightness(0.82);
 }
+
+/* ── Pipeline cards follow the theme ─────────────────────────────────────────
+   The card used to hardcode navy (bg-[#0a192f]/85), so a light console showed
+   navy cards floating on a light page. It now takes the clay surface and line
+   in both themes. */
+.cc-lead-card {
+  background: var(--clay-surface, rgba(10, 25, 47, 0.85));
+  border-color: var(--clay-line, rgba(255, 255, 255, 0.08));
+  color: var(--clay-text, #f5f3ec);
+}
