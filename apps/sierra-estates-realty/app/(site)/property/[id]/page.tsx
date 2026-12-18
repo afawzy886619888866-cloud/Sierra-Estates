@@ -64,8 +64,11 @@ export async function generateMetadata(
   const p = await resolveForMeta(id);
   if (!p) return { title: 'Listing' };
 
-  const compoundLabel = p.cmp || p.zone || 'New Cairo';
-  const title = `${p.type} in ${compoundLabel}${p.code ? ` · ${p.code}` : ''}`;
+  // No invented location: when the listing has neither a compound nor a zone
+  // the title says the property type alone. The guard in
+  // __tests__/phase13-security-sweep.test.ts exists to stop exactly this.
+  const compoundLabel = p.cmp || p.zone || '';
+  const title = `${p.type}${compoundLabel ? ` in ${compoundLabel}` : ''}${p.code ? ` · ${p.code}` : ''}`;
   const formattedPrice = formatMoney(p.price, p.priceCurrency);
   const isRent = p.mode.toLowerCase() === 'rent';
 
