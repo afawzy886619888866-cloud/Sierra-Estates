@@ -266,7 +266,14 @@ const DICT = {
   },
 } as const;
 
-type Dict = (typeof DICT)['ar'];
+/**
+ * The two dictionaries carry identical keys and different literal strings, so
+ * the union of the two objects is not assignable to either one. Index it by the
+ * key set instead and hold the values as plain strings, which is what both
+ * dictionaries really are.
+ */
+type DictKey = keyof (typeof DICT)['ar'];
+type Dict = Record<DictKey, string>;
 
 const CHANNEL_LABEL: Record<Channel, keyof Dict> = {
   whatsapp: 'chWhatsapp',
