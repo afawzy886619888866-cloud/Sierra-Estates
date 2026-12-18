@@ -77,6 +77,27 @@ describe('GET /api/admin/overview', () => {
     mockTables({});
   });
 
+  test('a nocache request is answered fresh, not from the cache', async () => {
+    // The cache is a module variable keyed by nothing, so this is the only way
+    // a caller can force a real read. A check that believes it busted the cache
+    // and did not is how a deployed field got reported as missing on 12-18.
+    mockTables({ leads: [{ id: 'l1', status: 'new', archived: false, leadScore: 85, createdAt: daysAgo(1) }] });
+
+    const first = await GET(makeReq());
+    expect(first.headers.get('x-overview-cache')).toBe('miss');
+
+    const cached = await GET(makeReq());
+    expect(cached.headers.get('x-overview-cache')).toBe('hit');
+
+    const fresh = await GET(
+      new NextRequest('http://localhost:3000/api/admin/overview?nocache=1'),
+    );
+    expect(fresh.headers.get('x-overview-cache')).toBe('bypass');
+
+    const again = await GET(makeReq());
+    expect(again.headers.get('x-overview-cache')).toBe('hit');
+  });
+
   test('rejects unauthenticated requests', async () => {
     verifyAdminRequestMock.mockResolvedValue({ authenticated: false });
 

@@ -13,7 +13,32 @@ import { findPartnerAccount } from "./server/partner-scope";
 import { isOwnerCeoEmail } from "./inventory-agent-access";
 
 const COOKIE_NAME = "sierra_sess";
-const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12h
+const DEFAULT_SESSION_TTL_DAYS = 30;
+
+/**
+ * Session lifetime.
+ *
+ * Owner direction 2026-12-18: "log in once and never be asked again". A fixed
+ * 12h cookie signed him out twice a day. The window is now 30 days and it
+ * SLIDES: GET /api/auth re-signs the cookie once half the window has passed,
+ * so an admin who opens the portal at all is never asked to sign in again.
+ *
+ * The window is not the only guard. Every protected path still re-checks
+ * profiles.status, so a suspended, deleted or pending account is locked out
+ * mid-window (see enforceSessionAccountStatus), and rotating the signing key
+ * invalidates every outstanding cookie.
+ *
+ * SESSION_TTL_MS (exact, for tests) wins over SESSION_TTL_DAYS (operators).
+ */
+export function sessionTtlMs(): number {
+  const rawMs = Number(process.env.SESSION_TTL_MS);
+  if (Number.isFinite(rawMs) && rawMs > 0) return rawMs;
+  const rawDays = Number(process.env.SESSION_TTL_DAYS);
+  if (Number.isFinite(rawDays) && rawDays > 0) {
+    return Math.round(rawDays * 24 * 60 * 60 * 1000);
+  }
+  return DEFAULT_SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
+}
 
 const IS_PROD = process.env.NODE_ENV === "production";
 
@@ -72,9 +97,10 @@ async function hmacSha256(data: string, key: string): Promise<string> {
   return Buffer.from(new Uint8Array(sig)).toString("base64url");
 }
 
-export async function signSession(s: Omit<Session, "exp">): Promise<string> {
-  const exp = Date.now() + SESSION_TTL_MS;
-  const payload = { ...s, exp };
+export async function signSession(s: Omit<Session, "exp" | "iat"> & { iat?: number }): Promise<string> {
+  const now = Date.now();
+  const exp = now + sessionTtlMs();
+  const payload = { ...s, iat: typeof s.iat === "number" ? s.iat : now, exp };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const sig = await hmacSha256(body, getKey());
   return `${body}.${sig}`;
@@ -97,6 +123,35 @@ export async function verifySession(token: string | null | undefined): Promise<S
 
 export const SESSION_COOKIE = COOKIE_NAME;
 
+/**
+ * When the session was minted. Tokens signed before `iat` existed are dated by
+ * subtracting the current window from their expiry, which makes them look
+ * exactly as old as they are.
+ */
+export function sessionIssuedAt(s: Session): number {
+  if (typeof s.iat === "number" && Number.isFinite(s.iat)) return s.iat;
+  return s.exp - sessionTtlMs();
+}
+
+/**
+ * True once half the window has elapsed. That is the renewal trigger: the
+ * cookie is re-signed on the next /api/auth read, so a session never lapses
+ * while it is being used, and an abandoned session still dies on its own.
+ */
+export function sessionNeedsRenewal(s: Session, now: number = Date.now()): boolean {
+  return now - sessionIssuedAt(s) >= sessionTtlMs() / 2;
+}
+
+/**
+ * Re-sign a verified session with a fresh window. The claims are carried
+ * verbatim — this cannot add or change a role, because it only ever takes a
+ * session that already passed signature verification.
+ */
+export async function renewSession(s: Session): Promise<string> {
+  const { exp: _exp, iat: _iat, ...claims } = s;
+  return signSession(claims as Omit<Session, "exp" | "iat">);
+}
+
 export function cookieOpts(reqHost?: string) {
   const host = (reqHost || "").toLowerCase();
   const isLocal =
@@ -113,7 +168,7 @@ export function cookieOpts(reqHost?: string) {
     secure: IS_PROD && !isLocal,
     sameSite: "lax" as const,
     path: "/",
-    maxAge: SESSION_TTL_MS / 1000,
+    maxAge: Math.floor(sessionTtlMs() / 1000),
     ...(domain ? { domain } : {}),
   };
 }
@@ -210,7 +265,8 @@ export function tryDemoLogin(email: string, password: string): Session | null {
     email: cleanEmail,
     name: isCeo ? "Ahmed Fawzy — Owner & CEO" : "Sierra Estates Executive Admin",
     role: (isCeo ? "superadmin" : "admin") as Role,
-    exp: Date.now() + SESSION_TTL_MS,
+    iat: Date.now(),
+    exp: Date.now() + sessionTtlMs(),
   };
 }
 
@@ -244,7 +300,8 @@ export function tryPartnerLogin(email: string, password: string): Session | null
     name: account.name,
     role: "partner" as Role,
     scope: account.scope,
-    exp: Date.now() + SESSION_TTL_MS,
+    iat: Date.now(),
+    exp: Date.now() + sessionTtlMs(),
   };
 }
 

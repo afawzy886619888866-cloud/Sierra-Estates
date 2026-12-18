@@ -729,3 +729,63 @@
   .iq-header { padding: 12px 14px; gap: 10px; }
   .iq-scan-widget { order: 3; width: 100%; }
 }
+
+
+/* ── DARK: the surfaces that were painted literal white ──────────────────────
+   The console's palette already steps down in app/admin/design/clay.css
+   (html[data-clay='on'][data-theme='dark'] .iq-root). What did not step down
+   were the handful of surfaces painted literal #ffffff below the tokens, which
+   is why /admin/whatsapp and /admin/dashboard stayed white while the rest of
+   the console went dark. Repainted here onto the same tokens, so the two pages
+   join the one identity instead of getting a palette of their own.
+
+   Two surfaces stay white on purpose: .iq-side-qr and .iq-qr-frame. A QR code
+   needs a white quiet zone to scan, in either theme. */
+html[data-clay='on'][data-theme='dark'] .iq-sidebar {
+  background: linear-gradient(180deg, var(--iq-bg-deep) 0%, var(--iq-bg) 100%);
+}
+
+html[data-clay='on'][data-theme='dark'] .iq-header {
+  background: linear-gradient(180deg, rgba(32, 27, 20, 0.92), rgba(21, 18, 13, 0.55));
+}
+
+html[data-clay='on'][data-theme='dark'] .iq-panel-inner {
+  background: linear-gradient(160deg, var(--iq-panel) 0%, var(--iq-bg-deep) 100%);
+}
+
+html[data-clay='on'][data-theme='dark'] .iq-statcard {
+  background: linear-gradient(160deg, var(--iq-panel) 0%, var(--iq-bg) 100%);
+}
+
+html[data-clay='on'][data-theme='dark'] .iq-line {
+  background: var(--iq-panel);
+}
+
+html[data-clay='on'][data-theme='dark'] .iq-root {
+  background:
+    radial-gradient(1100px 520px at 85% -10%, rgba(211, 174, 107, 0.06), transparent 60%),
+    var(--iq-bg);
+}
+
+/* Remaining literal-white surfaces found by scanning the live page in dark:
+   the segmented control, the table header, the cyan action pill and the QR
+   stage. The QR frame itself stays white - a code needs its quiet zone. */
+html[data-clay='on'][data-theme='dark'] .iq-seg {
+  background: var(--iq-bg-deep);
+  border-color: var(--iq-edge);
+}
+
+html[data-clay='on'][data-theme='dark'] .iq-table th {
+  background: var(--iq-bg-deep);
+  color: var(--iq-dim);
+}
+
+html[data-clay='on'][data-theme='dark'] .iq-btn-cyan {
+  background: linear-gradient(160deg, var(--iq-panel) 0%, var(--iq-bg-deep) 100%);
+  color: var(--iq-text);
+  border-color: var(--iq-edge);
+}
+
+html[data-clay='on'][data-theme='dark'] .iq-qr-stage {
+  background: var(--iq-bg-deep);
+}

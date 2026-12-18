@@ -183,19 +183,23 @@ function fillInTierOrder(
  * rows the public map serves), Real_Available_Units sheet fallback when the
  * database returns fewer than 3 candidates. Returns the top-N unit codes.
  */
-export async function matchInventoryForRequest(input: ClientRequestInput, limit = 5): Promise<MatchedUnitSummary[]> {
-  const answers = {
-    budget: (input.budgetEgp ?? 0) / EGP_PER_USD,
-    beds: input.bedrooms ?? 0,
-    // §21 no-fabrication: an unstated property type is NO preference — never
-    // an invented 'Apartment' default (match-scoring skips the 15-pt type
-    // bonus when answers.type is null/undefined).
-    type: (input.propertyType ?? null) as Listing['type'] | null,
-    mode: (input.transactionType === 'Rent' ? 'rent' : 'sale') as ListingMode,
-    preferredZone: input.compoundZone as Listing['zone'],
-  };
+/**
+ * The candidate pool a matching pass runs against.
+ *
+ * Loaded ONCE per pass and handed to every client in that pass. Before
+ * 2026-12-18 the matcher loaded it inside `matchInventoryForRequest`, so a
+ * 50-client pass issued ~100 listing queries and pulled ~35,000 rows — the
+ * fan-out that got `client-matches` killed on every run for a week.
+ */
+export interface MatchPool {
+  /** Raw listing rows, in tier order for the cascade. */
+  rows: Record<string, unknown>[];
+  /** The same rows typed for the scorer. */
+  candidates: Listing[];
+}
 
-  let candidates: Listing[] = [];
+/** Load the candidate pool once: publishable listings + harvested owner units. */
+export async function loadMatchPool(): Promise<MatchPool> {
   const rawRows: Record<string, unknown>[] = [];
   try {
     const [publishableRows, harvestedRows] = await Promise.all([
@@ -229,10 +233,36 @@ export async function matchInventoryForRequest(input: ClientRequestInput, limit 
         rawRows.push(r);
       }
     }
-    candidates = rawRows.map(toListingRecord) as unknown as Listing[];
   } catch (err) {
     logger.warn(`[ClientRequestPipeline] Supabase listing read failed: ${err instanceof Error ? err.message : err}`);
   }
+  return { rows: rawRows, candidates: rawRows.map(toListingRecord) as unknown as Listing[] };
+}
+
+/**
+ * Automated inventory matcher against an already-loaded pool.
+ *
+ * Same scoring, same tier cascade, same sheet fallback as before — it just
+ * does not fetch the pool itself. Callers that match many clients in one pass
+ * must use this one.
+ */
+export async function matchInventoryForRequestFromPool(
+  input: ClientRequestInput,
+  pool: MatchPool,
+  limit = 5,
+): Promise<MatchedUnitSummary[]> {
+  const answers = {
+    budget: (input.budgetEgp ?? 0) / EGP_PER_USD,
+    beds: input.bedrooms ?? 0,
+    // §21 no-fabrication: an unstated property type is NO preference — never
+    // an invented 'Apartment' default (match-scoring skips the 15-pt type
+    // bonus when answers.type is null/undefined).
+    type: (input.propertyType ?? null) as Listing['type'] | null,
+    mode: (input.transactionType === 'Rent' ? 'rent' : 'sale') as ListingMode,
+    preferredZone: input.compoundZone as Listing['zone'],
+  };
+  const rawRows = pool.rows;
+  const candidates = pool.candidates;
 
   // Rank a WIDER set than the quota (mirrors the engine patch): if the
   // best-scoring rows are all tier-3 (broker), lower-scoring tier-1
@@ -285,6 +315,19 @@ export async function matchInventoryForRequest(input: ClientRequestInput, limit 
   }
 
   return summaries.slice(0, limit);
+}
+
+/**
+ * Automated inventory matcher — one client, pool loaded for it.
+ *
+ * Kept for single-client callers (webhooks, admin, tests). A batch caller must
+ * load the pool once with `loadMatchPool` and use
+ * `matchInventoryForRequestFromPool`, or it re-creates the fan-out that broke
+ * the daily pass.
+ */
+export async function matchInventoryForRequest(input: ClientRequestInput, limit = 5): Promise<MatchedUnitSummary[]> {
+  const pool = await loadMatchPool();
+  return matchInventoryForRequestFromPool(input, pool, limit);
 }
 
 /** Read the Real_Available_Units tab (Sheets v4) and match heuristically. */

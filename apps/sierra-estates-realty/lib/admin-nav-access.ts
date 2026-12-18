@@ -59,9 +59,16 @@ export const NAV_REQUIRED_PERMISSIONS: Readonly<Record<string, readonly string[]
   // surfaces — whoever works the demand. Owner instruction 2026-12-18.
   pf_leads: ['leads:read:all', 'leads:read:assigned'],
   pipeline: ['leads:read:all'],
+  // Who answered our outreach and who did not: the owners area, read-only.
+  owners_outreach: ['inventory:read'],
   // The task board is for every employee, not only pipeline readers.
   tasks: ['tasks:read:all', 'tasks:read:own'],
   dashboard: ['dashboard:read'],
+  // The system map is read-only and holds no data of its own: it describes what
+  // each page edits and where that edit lands, straight from lib/admin/system-map.
+  // Anyone who can open the console can read it, which is what inventory:read
+  // already means for every staff role (same grant as the overview).
+  system_map: ['inventory:read'],
   owner_feedback: ['inventory:write'],
   // Operator-only: pairing lines and sending real messages is not a page for
   // every employee. campaigns:write used to open it to marketing + inventory

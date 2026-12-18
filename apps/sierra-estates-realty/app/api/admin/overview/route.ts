@@ -51,7 +51,19 @@ function toMillis(v: unknown): number | null {
 // minute for numbers that only move on a sheet sync. Five minutes matches the
 // inventory snapshot's freshness and is the window the owner asked for.
 const OVERVIEW_TTL_MS = 5 * 60 * 1000;
-let overviewCache: { at: number; body: Record<string, unknown> } | null = null;
+/**
+ * WHICH SHAPE OF THIS ROUTE WROTE THE CACHED BODY.
+ *
+ * This cache is a module-level variable: one per isolate, keyed by nothing, so
+ * it cannot be busted by a query string. On 2026-12-18 the route gained
+ * `kpis.freshness`; a caller checked six minutes after the deploy with
+ * cache-busting and no-store, was answered from an isolate that still held the
+ * pre-deploy body, and reasonably concluded the field was missing from the
+ * deployed code. It was not. Bump this string whenever the response shape
+ * changes, so a body from another shape is recomputed instead of replayed.
+ */
+const OVERVIEW_CACHE_VERSION = 'overview-v3-2026-12-18-freshness';
+let overviewCache: { at: number; v: string; body: Record<string, unknown> } | null = null;
 let overviewInFlight: Promise<Record<string, unknown>> | null = null;
 
 /** Drop the cached response. For tests, which call GET several times in one
@@ -65,13 +77,24 @@ export async function GET(req: NextRequest) {
   const auth = await verifyAdminRequest(req);
   if (!auth.authenticated) return unauthorizedResponse();
 
-  if (overviewCache && Date.now() - overviewCache.at < OVERVIEW_TTL_MS) {
+  // A caller who asks for a fresh read must get one: the entry above is keyed
+  // by nothing, so `?nocache` could never bust it without this branch, and a
+  // check that thinks it busted the cache but did not is worse than no check.
+  const bypass =
+    req.nextUrl.searchParams.has('nocache') || req.nextUrl.searchParams.has('bust');
+
+  if (
+    !bypass &&
+    overviewCache &&
+    overviewCache.v === OVERVIEW_CACHE_VERSION &&
+    Date.now() - overviewCache.at < OVERVIEW_TTL_MS
+  ) {
     return NextResponse.json(overviewCache.body, { headers: { 'x-overview-cache': 'hit' } });
   }
   if (!overviewInFlight) {
     overviewInFlight = computeOverview()
       .then((body) => {
-        overviewCache = { at: Date.now(), body };
+        overviewCache = { at: Date.now(), v: OVERVIEW_CACHE_VERSION, body };
         return body;
       })
       .finally(() => {
@@ -80,7 +103,9 @@ export async function GET(req: NextRequest) {
   }
   try {
     const body = await overviewInFlight;
-    return NextResponse.json(body, { headers: { 'x-overview-cache': 'miss' } });
+    return NextResponse.json(body, {
+      headers: { 'x-overview-cache': bypass ? 'bypass' : 'miss' },
+    });
   } catch (error) {
     logger.error('[ADMIN_OVERVIEW_API_ERROR]', error);
     return NextResponse.json(

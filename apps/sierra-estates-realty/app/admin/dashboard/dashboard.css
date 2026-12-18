@@ -193,3 +193,17 @@
   .db-table th:nth-child(4),
   .db-table td:nth-child(4) { display: none; }
 }
+
+
+/* ── DARK: the two KPI gradients, onto the console's own tokens ──────────────
+   Everything else on this page already reads --iq-*, so it follows the theme
+   the moment the page sets one. These two were literal white/cream. */
+html[data-theme='dark'] .db-kpi {
+  background: linear-gradient(160deg, var(--iq-panel) 0%, var(--iq-bg-deep) 100%);
+  border-color: var(--iq-edge);
+}
+
+html[data-theme='dark'] .db-kpi.is-primary {
+  background: linear-gradient(160deg, var(--iq-panel) 0%, rgba(211, 174, 107, 0.10) 100%);
+  border-color: rgba(211, 174, 107, 0.35);
+}

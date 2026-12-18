@@ -15,6 +15,7 @@ import { NextResponse } from "next/server";
 import {
   signSession, verifySession, tryDemoLogin, tryPartnerLogin, cookieOpts, SESSION_COOKIE,
   parseCookies, enforceSessionAccountStatus, safeEqual,
+  sessionNeedsRenewal, renewSession,
 } from "@/lib/auth";
 import { getSupabaseAdmin, getRecord, updateRecord, insertRecord, listRecords } from "@sierra-estates/db";
 import { isAdminPortalRole } from "@/lib/types";
@@ -42,6 +43,9 @@ const NO_STORE_HEADERS = {
 };
 
 export async function GET(req: Request) {
+  const reqHost = (() => {
+    try { return new URL(req.url).hostname; } catch { return req.headers.get("host") || undefined; }
+  })();
   const cookies = parseCookies(req.headers.get("cookie"));
   const sess = await verifySession(cookies[SESSION_COOKIE]);
   if (!sess) {
@@ -67,7 +71,7 @@ export async function GET(req: Request) {
     );
   }
 
-  return NextResponse.json(
+  const res = NextResponse.json(
     {
       signedIn: true,
       role: sess.role,
@@ -87,6 +91,19 @@ export async function GET(req: Request) {
     },
     { headers: NO_STORE_HEADERS }
   );
+
+  // Sliding renewal (owner direction 2026-12-18: log in once, never asked
+  // again). Once half the window has passed, re-sign and hand back a fresh
+  // cookie on the same read the shell already makes on every load. The claims
+  // come from the session that just passed signature verification, so renewal
+  // can never add a role. A session that is already expired never reaches
+  // here: verifySession returned null above, and he signs in again.
+  if (sessionNeedsRenewal(sess)) {
+    const renewed = await renewSession(sess);
+    res.cookies.set(SESSION_COOKIE, renewed, cookieOpts(reqHost));
+  }
+
+  return res;
 }
 
 export async function POST(req: Request) {

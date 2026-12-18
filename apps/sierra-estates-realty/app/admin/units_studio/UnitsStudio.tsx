@@ -85,6 +85,10 @@ interface Payload {
   counts: Counts | null;
   shown: number;
   units: Unit[];
+  /** Units left out because they came from Property Finder (owner decision
+   *  2026-12-18: this studio is for the units we brought in ourselves). */
+  excludedPortal?: number;
+  portalExclusionAvailable?: boolean;
   notAvailable: string[];
   error?: string;
 }
@@ -126,6 +130,7 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
   const [photos, setPhotos] = useState<PhotoFilter>('all');
   const [mode, setMode] = useState<ModeFilter>('all');
   const [layout, setLayout] = useState<LayoutMode>('cards');
+  const [includePortal, setIncludePortal] = useState(false);
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const [compound, setCompound] = useState('');
@@ -138,7 +143,7 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem('admin_theme');
-    const next = storedTheme === 'dark' ? 'dark' : 'light';
+    const next = storedTheme === 'light' ? 'light' : 'dark';
     setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
     document.documentElement.setAttribute('data-clay', 'on');
@@ -149,7 +154,7 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
   // Reset pagination whenever filters change.
   useEffect(() => {
     setPage(1);
-  }, [group, photos, mode, q, compound, view]);
+  }, [group, photos, mode, includePortal, q, compound, view]);
 
   const switchLang = (next: 'ar' | 'en') => {
     window.localStorage.setItem('admin_lang', next);
@@ -176,6 +181,7 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
         page: String(page),
         limit: String(PAGE_LIMIT),
       });
+      if (includePortal) params.set('includePortal', '1');
       if (q.trim()) params.set('q', q.trim());
       if (compound.trim()) params.set('compound', compound.trim());
       const res = await fetch(`/api/admin/units-studio?${params.toString()}`, { cache: 'no-store' });
@@ -193,7 +199,7 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
     } finally {
       setLoading(false);
     }
-  }, [group, view, photos, mode, page, q, compound, isAr]);
+  }, [group, view, photos, mode, includePortal, page, q, compound, isAr]);
 
   useEffect(() => {
     const handle = setTimeout(() => { void load(); }, q || compound ? 300 : 0);
@@ -366,7 +372,11 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
             <div className="us-total">
               <span className="us-total-value">{fmt(data.counts.total, isAr)}</span>
               <span className="us-total-label">
-                {data.setLabel === 'published' ? (isAr ? 'وحدة متاحة منشورة' : 'published units') : (isAr ? 'صف خام' : 'raw rows')}
+                {data.setLabel === 'published'
+                  ? (data.excludedPortal
+                      ? (isAr ? 'وحدة من مالك أو بروكر' : 'owner & broker units')
+                      : (isAr ? 'وحدة منشورة' : 'published units'))
+                  : (isAr ? 'صف خام' : 'raw rows')}
               </span>
             </div>
           )}
@@ -396,6 +406,24 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
             {new Date(data.generatedAt).toLocaleString(isAr ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })} ·{' '}
             {data.complete ? T.complete : T.incomplete}
           </span>
+        )}
+        {view === 'snapshot' && data && typeof data.excludedPortal === 'number' && data.excludedPortal > 0 && (
+          <span className="us-meta">
+            {isAr
+              ? `مستبعد: ${fmt(data.excludedPortal, true)} وحدة Property Finder`
+              : `excluded: ${fmt(data.excludedPortal, false)} Property Finder units`}
+          </span>
+        )}
+        {view === 'snapshot' && (
+          <button
+            type="button"
+            className={`us-seg ${includePortal ? 'is-on' : ''}`}
+            onClick={() => setIncludePortal((prev) => !prev)}
+          >
+            {includePortal
+              ? (isAr ? 'إخفاء وحدات Property Finder' : 'Hide Property Finder')
+              : (isAr ? 'تضمين Property Finder' : 'Include Property Finder')}
+          </button>
         )}
       </div>
 

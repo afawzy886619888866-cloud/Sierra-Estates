@@ -279,6 +279,18 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       badge: 'New',
       badgeCls: 'nb-gold',
     },
+    // 3a-bis. Owner & broker replies — who answered our outreach and who never
+    //     did (owner request 2026-12-18 3:42pm). Read-only by construction:
+    //     GET /api/admin/owner-outreach has no write handler.
+    {
+      id: 'owners_outreach',
+      href: '/admin/owners_outreach',
+      label: isAr ? 'ردود الملاك والبروكرز' : 'Owner & broker replies',
+      icon: '📇',
+      section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
+      badge: 'New',
+      badgeCls: 'nb-gold',
+    },
     // 3b. Deals Pipeline — the live kanban on public.deals (GET/PATCH
     // /api/admin/deals). Previously this board hid inside the app-switcher
     // flyout; the sales team gets a first-class sidebar slot. Permission-gated
@@ -373,7 +385,19 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       badge: 'RBAC',
       badgeCls: 'nb-green',
     },
-    // 7. Access Approvals Queue (Superadmin-only gated queue for elevated role and access requests)
+    // 7. System map — what each page edits and where that edit lands. Read-only
+    //    by construction (no fetch, no write path), so every staff role can open
+    //    it. Content: lib/admin/system-map.ts.
+    {
+      id: 'system_map',
+      href: '/admin/system-map',
+      label: isAr ? 'خريطة النظام' : 'System Map',
+      icon: '🗺️',
+      section: isAr ? 'الحوكمة والإدارة' : 'Platform Governance',
+      badge: 'New',
+      badgeCls: 'nb-gold',
+    },
+    // 8. Access Approvals Queue (Superadmin-only gated queue for elevated role and access requests)
     {
       id: 'access_approvals',
       href: '/admin/access_approvals',

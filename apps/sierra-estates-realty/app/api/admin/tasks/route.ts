@@ -23,6 +23,7 @@ import { z } from 'zod';
 import { listRecords, insertRecord, getRecord, type RecordData } from '@sierra-estates/db';
 import { requireTaskCallerOrApi, TASK_STAFF_ROLES } from '@/lib/tasks/task-access';
 import { REMINDER_LEAD_MINUTES } from '@/lib/tasks/reminders';
+import { resolveAssigneeChannel } from '@/lib/tasks/assignee-channels';
 import { notifyTaskEvent } from '@/lib/tasks/notify';
 import { logger } from '@/lib/logger';
 
@@ -58,6 +59,12 @@ const createSchema = z.object({
   source: z.enum(['manual', 'auto', 'api']).default('manual'),
   captureText: z.string().max(4000).optional().nullable(),
   captureConfidence: z.number().min(0).max(1).optional().nullable(),
+  /**
+   * Minutes before due_at the reminder is owed. 30 is the default the sweep has
+   * always used; 0 means no reminder at all (a real choice, stored as a NULL
+   * remind_at, not as a reminder that silently never fires).
+   */
+  remindLeadMinutes: z.number().int().min(0).max(10_080).optional(),
   /** Token callers address a person by email or name; a session always knows its uid. */
   assignee: z.string().trim().max(120).optional().nullable(),
 });
@@ -224,23 +231,93 @@ export async function GET(req: NextRequest) {
       ).length,
     };
 
-    const staff = staffRows.map((row) => {
+    // ── Can a reminder actually reach this person? ──────────────────────────
+    // The board used to report "telegramLinked" from the profile metadata alone,
+    // which is half the truth: a role lane (ceo, team_leader, sales_advisor) is
+    // a real channel too. Ask the same resolver the reminder sweep asks, so the
+    // page and the sweep can never disagree about who is reachable. Lanes are
+    // memoised per request: twelve people, at most three lanes.
+    const laneMemo = new Map<string, Awaited<ReturnType<typeof resolveAssigneeChannel>>>();
+    const staff: Array<{
+      id: string;
+      name: string;
+      email: string;
+      role: string;
+      telegramLinked: boolean;
+      openTasks: number;
+      reachable: boolean;
+      channelSource: 'profile' | 'role' | 'none';
+      channelLane: string | null;
+      channelReason: string | null;
+      open: number;
+      overdue: number;
+      dueToday: number;
+      nextDueAt: string | null;
+    }> = [];
+    for (const row of staffRows) {
       const metadata = (row.metadata ?? {}) as Record<string, unknown>;
       const chatId = metadata.telegram_chat_id ?? metadata.telegramChatId;
-      return {
+      const mine = openAll.filter((task) => task.agentId === row.id);
+      const withDue = mine
+        .filter((task) => task.dueAt)
+        .sort((a, b) => new Date(a.dueAt as string).getTime() - new Date(b.dueAt as string).getTime());
+      let channel = laneMemo.get(`lane:${row.role ?? ''}`);
+      if (!channel) {
+        channel = await resolveAssigneeChannel({
+          id: row.id,
+          role: row.role ?? null,
+          metadata: (row.metadata ?? null) as Record<string, unknown> | null,
+        });
+        laneMemo.set(`lane:${row.role ?? ''}`, channel);
+      }
+      staff.push({
         id: row.id,
         name: row.fullName ?? row.email ?? row.id,
         email: row.email ?? '',
         role: row.role ?? '',
         telegramLinked: typeof chatId === 'string' ? chatId.trim().length > 0 : typeof chatId === 'number',
-        openTasks: openAll.filter((task) => task.agentId === row.id).length,
-      };
-    });
+        openTasks: mine.length,
+        reachable: Boolean(channel.chatId),
+        channelSource: channel.source,
+        channelLane: channel.lane ?? null,
+        channelReason: channel.chatId ? null : (channel.reason ?? 'no channel'),
+        open: mine.length,
+        overdue: mine.filter((task) => task.dueAt && new Date(task.dueAt as string).getTime() < now).length,
+        dueToday: mine.filter((task) => {
+          if (!task.dueAt) return false;
+          const t = new Date(task.dueAt as string).getTime();
+          return t >= startOfToday.getTime() && t < endOfToday.getTime();
+        }).length,
+        nextDueAt: withDue.length ? (withDue[0].dueAt as string) : null,
+      });
+    }
+    // Managers read this table to decide who to chase, so the heaviest first.
+    const teamLoad = [...staff].sort(
+      (a, b) => b.overdue - a.overdue || b.open - a.open || a.name.localeCompare(b.name),
+    );
+    const reachableStaff = staff.filter((person) => person.reachable).length;
+    const channel = {
+      staff: staff.length,
+      reachable: reachableStaff,
+      unreachable: staff.length - reachableStaff,
+      // What the page needs to say instead of implying reminders work.
+      why:
+        staff.length === 0
+          ? 'no_staff'
+          : reachableStaff === 0
+            ? 'no_chat_id'
+            : reachableStaff < staff.length
+              ? 'some_missing'
+              : 'all_reachable',
+      sendingEnabled: (process.env.TASKS_REMINDERS_LIVE ?? '').trim().toLowerCase() === 'true',
+    };
 
     return NextResponse.json({
       success: true,
       tasks,
       staff,
+      teamLoad,
+      channel,
       counts,
       me: {
         id: caller.uid,
@@ -330,7 +407,12 @@ export async function POST(req: NextRequest) {
     // Columns from migration 065. Written when present; dropped with an honest
     // `degraded` flag when the migration has not been applied to this database.
     const extended: RecordData = {
-      remindAt: dueAt ? new Date(dueAt.getTime() - REMINDER_LEAD_MINUTES * 60000).toISOString() : null,
+      remindAt:
+        dueAt && input.remindLeadMinutes !== 0
+          ? new Date(
+              dueAt.getTime() - (input.remindLeadMinutes ?? REMINDER_LEAD_MINUTES) * 60000,
+            ).toISOString()
+          : null,
       source: input.source,
       captureText: input.captureText ?? null,
       captureConfidence: input.captureConfidence ?? null,

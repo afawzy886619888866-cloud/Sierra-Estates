@@ -242,7 +242,13 @@ async function executeJob(
         // Clean per-job URL + propagated auth header, mirroring a scheduled call.
         const url = new URL(`/api/cron/${job.name}`, req.nextUrl.origin);
         const subRequest = new NextRequest(url, {
-            headers: { authorization: req.headers.get('authorization') ?? '' },
+            headers: {
+                authorization: req.headers.get('authorization') ?? '',
+                // Tells the job route that the ledger row for this run already
+                // exists (opened above, before the job ran). Without it a job
+                // that writes its own row doubles every run.
+                'x-automation-dispatch': job.name,
+            },
         });
 
         const module = await handler();
