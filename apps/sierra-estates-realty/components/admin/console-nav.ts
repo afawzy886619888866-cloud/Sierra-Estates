@@ -27,6 +27,10 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   { href: '/admin/pipeline', key: 'pipeline', emoji: '🗂️', labels: { en: 'CRM Pipeline', fr: 'Pipeline CRM', ar: 'خط الصفقات' } },
   { href: '/admin/properties', key: 'properties', emoji: '🏢', labels: { en: 'Properties Inventory', fr: 'Inventaire des biens', ar: 'مخزون العقارات' } },
   { href: '/admin/leads', key: 'leads', emoji: '👥', labels: { en: 'Leads', fr: 'Prospects', ar: 'العملاء المحتملون' } },
+  // The Property Finder book: who was contacted and who was not. It sits right
+  // after Leads because it IS the lead work for the PF intake, and the owner
+  // could not find it anywhere on 2026-12-18 — half of that was the nav.
+  { href: '/admin/pf-leads', key: 'pf_leads', emoji: '🎯', labels: { en: 'Property Finder Leads', fr: 'Leads Property Finder', ar: 'ليدز Property Finder' } },
   { href: '/admin/bots', key: 'bots', emoji: '🤖', labels: { en: 'AI Agents Workflow', fr: 'Workflow des agents IA', ar: 'سير عمل وكلاء الذكاء' } },
   { href: '/admin/applicants', key: 'applicants', emoji: '🧑‍💼', labels: { en: 'Applicants', fr: 'Candidats', ar: 'المتقدمون' } },
   { href: '/admin/whatsapp', key: 'whatsapp', emoji: '💬', labels: { en: 'WhatsApp Station', fr: 'Station WhatsApp', ar: 'محطة واتساب' } },
