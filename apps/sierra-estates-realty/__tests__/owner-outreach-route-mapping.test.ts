@@ -131,7 +131,7 @@ describe('GET /api/admin/owner-outreach — row mapping', () => {
     expect(body.counts).toEqual({
       never_contacted: 0,
       no_reply: 1,
-      unknown: 1,
+      not_recorded: 1,
       invalid_phone: 0,
       replied: 1,
     });
@@ -139,12 +139,16 @@ describe('GET /api/admin/owner-outreach — row mapping', () => {
     expect(body.coverage.repliesKnown).toBe(1);
   });
 
-  test('a state the screen does not know is still counted, as unknown', async () => {
+  test('a state the screen does not know is counted as not recorded, and kept as stored', async () => {
     const res = await GET(makeReq('state=all&limit=10'));
     const body = await res.json();
 
     const odd = body.rows.find((row: { phone: string }) => row.phone === '01000000001');
-    expect(odd.replyState).toBe('unknown');
+    // This route's contract now: a value the screen has no word for is counted
+    // as 'not_recorded' and its stored text travels with the row, so the screen
+    // can show what the table says instead of renaming it.
+    expect(odd.replyState).toBe('not_recorded');
+    expect(odd.replyStateRaw).toBe('some_state_we_do_not_know');
     expect(odd.contactName).toBe('Someone Else');
   });
 
