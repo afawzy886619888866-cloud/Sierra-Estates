@@ -83,7 +83,7 @@ const T_EN: LoginTranslations = {
   emailLabel: 'Executive or Agent Email',
   emailPlaceholder: LOGIN_EMAIL_HINT,
   passLabel: 'Password',
-  passPlaceholder: '••••••••••••',
+  passPlaceholder: 'Type your password',
   showPass: 'Show',
   hidePass: 'Hide',
   rememberMe: 'Remember this workstation',
@@ -122,7 +122,7 @@ const T_AR: LoginTranslations = {
   emailLabel: 'البريد التنفيذي أو بريد الوكيل',
   emailPlaceholder: LOGIN_EMAIL_HINT,
   passLabel: 'كلمة المرور',
-  passPlaceholder: '••••••••••••',
+  passPlaceholder: 'اكتب كلمة المرور',
   showPass: 'إظهار',
   hidePass: 'إخفاء',
   rememberMe: 'تذكّر مساحة العمل هذه',
@@ -194,6 +194,7 @@ export default function LoginForm() {
   const [loading, setLoading] = useState(false);
 
   const passwordInputRef = useRef<HTMLInputElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordSubmitInFlightRef = useRef(false);
   const sessionExchangeInFlightRef = useRef(false);
 
@@ -391,7 +392,39 @@ export default function LoginForm() {
     setLoading(true);
     passwordSubmitInFlightRef.current = true;
 
-    const cleanEmail = email.trim();
+    // Credentials filled by the browser's password manager land in the DOM
+    // without firing React's onChange, and the next render resets these
+    // controlled inputs to their empty state: the password box shows dots while
+    // the value the form submits is empty, so the browser blocks the submit with
+    // its own "Please fill out this field" bubble and nothing reaches the server.
+    // Read both fields from the DOM at submit time and treat that as the truth;
+    // typed values arrive through state exactly as before.
+    const domEmail = emailInputRef.current?.value;
+    const domPassword = passwordInputRef.current?.value;
+    const submittedEmail = (domEmail ?? email).trim();
+    const submittedPassword = domPassword ?? password;
+
+    // Say it in the page. A `required` field with an empty value is blocked by
+    // the browser before this handler runs, and on a phone its "Please fill out
+    // this field" bubble is easy to miss — the button looks dead.
+    if (!submittedEmail) {
+      setError(isAr ? 'اكتب بريدك الأول.' : 'Type your email first.');
+      setLoading(false);
+      passwordSubmitInFlightRef.current = false;
+      emailInputRef.current?.focus();
+      return;
+    }
+    if (!submittedPassword) {
+      setError(isAr ? 'اكتب كلمة المرور الأول.' : 'Type your password first.');
+      setLoading(false);
+      passwordSubmitInFlightRef.current = false;
+      passwordInputRef.current?.focus();
+      return;
+    }
+    if (domPassword !== undefined && domPassword !== password) setPassword(domPassword);
+    if (domEmail !== undefined && domEmail !== email) setEmail(domEmail);
+
+    const cleanEmail = submittedEmail;
     const supaEmail = cleanEmail.includes('@') ? cleanEmail : `${cleanEmail}@sierra-estates.net`;
 
     try {
@@ -411,7 +444,7 @@ export default function LoginForm() {
       try {
         const res = await supabase.auth.signInWithPassword({
           email: supaEmail,
-          password,
+          password: submittedPassword,
         });
         if (res.data?.session?.access_token) {
           supaToken = res.data.session.access_token;
@@ -430,7 +463,7 @@ export default function LoginForm() {
         body: JSON.stringify({
           action: 'signin',
           email: supaEmail,
-          password,
+          password: submittedPassword,
           token: supaToken,
         }),
       });
@@ -976,6 +1009,7 @@ export default function LoginForm() {
           </label>
           <input
             id="admin-login-email"
+            ref={emailInputRef}
             className="f-in"
             type="text"
             inputMode="email"
@@ -983,7 +1017,6 @@ export default function LoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={t.emailPlaceholder}
-            required
             style={{
               marginBottom: isMagicLink ? 18 : 14,
               marginInline: 'auto',
@@ -1029,7 +1062,6 @@ export default function LoginForm() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t.passPlaceholder}
-                  required
                   style={{
                     marginBottom: 0,
                     paddingInlineEnd: 42,
