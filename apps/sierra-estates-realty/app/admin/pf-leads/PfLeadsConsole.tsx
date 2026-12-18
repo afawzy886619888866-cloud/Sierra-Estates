@@ -101,6 +101,21 @@ interface Payload {
   me: { email: string; role: string };
 }
 
+/** A profile that can own a lead — /api/admin/team, filtered to people. */
+interface TeamMember {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+/** What the WhatsApp outbox reports about the gateway behind the sender. */
+interface GatewayState {
+  checked: boolean;
+  up: boolean;
+  detail: string;
+}
+
 const DICT = {
   ar: {
     brand: 'ليدز Property Finder',
@@ -182,6 +197,35 @@ const DICT = {
     contactRecord: 'تسجيل التواصل',
     by: 'بواسطة',
     viewNote: 'مرتب: اللي محدش كلّمه الأول، والأحدث قبل الأقدم',
+    pickLead: 'اختيار الليد',
+    selectAll: 'حدد الظاهر',
+    clearSel: 'مسح التحديد',
+    selectedCount: 'محدد',
+    assignLabel: 'إسناد إلى',
+    assignBtn: 'أسند المحدد',
+    assigning: 'بيسند…',
+    assignedPrefix: 'تم إسناد',
+    assignedTo: 'إلى',
+    errAssign: 'ماحصلش الإسناد',
+    bulkWhats: 'واتساب للمحدد',
+    composeTitle: 'رسالة واتساب للمحدد',
+    composeHint:
+      'اكتب النص زي ما تحب يتبعت بالظبط. مفيش رسالة بتتبعت من غير موافقتك على النص ده، وبعدها موافقة تانية لكل رسالة في الأوت بوكس.',
+    composePlaceholder: 'مثال: أهلاً، بخصوص الوحدة اللي حضرتك سألت عنها في…',
+    approveLabel: 'أوافق على إرسال النص ده للمحددين',
+    sendBtn: 'إرسال',
+    sendingLabel: 'بيبعت…',
+    closePanel: 'إغلاق',
+    gatewayDown: 'الواتساب مش شغال دلوقتي — الإرسال مقفول لحد ما يرجع',
+    gatewayUp: 'الواتساب شغال',
+    recipients: 'المستلمين',
+    queuedMsg: 'اتحطت في طابور الإرسال:',
+    skippedNoPhoneMsg: 'من غير موبايل:',
+    skippedOptOutMsg: 'مرفوضين (طلبوا عدم التواصل):',
+    queuedToast: 'الرسالة في الطابور — محتاجة موافقة في الأوت بوكس قبل الإرسال',
+    errSend: 'مابعتناش',
+    openChat: 'افتح محادثة',
+    reassignWarn: 'منهم عندهم مسؤول بالفعل — الإسناد هيغيّر المسؤول',
   },
   en: {
     brand: 'Property Finder leads',
@@ -263,6 +307,35 @@ const DICT = {
     contactRecord: 'Contact record',
     by: 'by',
     viewNote: 'Ordered: never-contacted first, newest before oldest',
+    pickLead: 'Select lead',
+    selectAll: 'Select shown',
+    clearSel: 'Clear selection',
+    selectedCount: 'selected',
+    assignLabel: 'Hand to',
+    assignBtn: 'Assign selected',
+    assigning: 'Assigning…',
+    assignedPrefix: 'Assigned',
+    assignedTo: 'to',
+    errAssign: 'Not assigned',
+    bulkWhats: 'WhatsApp the selected',
+    composeTitle: 'WhatsApp message to the selected leads',
+    composeHint:
+      'Write the exact text you want sent. Nothing leaves without your approval of this text, and then a second approval per message in the outbox.',
+    composePlaceholder: 'e.g. Hello, about the unit you asked about in…',
+    approveLabel: 'I approve sending this exact text to the selected leads',
+    sendBtn: 'Send',
+    sendingLabel: 'Sending…',
+    closePanel: 'Close',
+    gatewayDown: 'WhatsApp is down right now — sending is locked until it is back',
+    gatewayUp: 'WhatsApp is up',
+    recipients: 'Recipients',
+    queuedMsg: 'Queued:',
+    skippedNoPhoneMsg: 'no phone:',
+    skippedOptOutMsg: 'opted out:',
+    queuedToast: 'Queued — each message still needs approval in the outbox before it sends',
+    errSend: 'Not sent',
+    openChat: 'Open chat',
+    reassignWarn: 'of them already have an owner — assigning replaces it',
   },
 } as const;
 
@@ -367,6 +440,18 @@ export default function PfLeadsConsole() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; kind: 'ok' | 'bad' } | null>(null);
 
+  // ── selection: hand leads to a person, or message a group ──────────────
+  const [selected, setSelected] = useState<string[]>([]);
+  const [team, setTeam] = useState<TeamMember[]>([]);
+  const [assignTo, setAssignTo] = useState('');
+  const [assigning, setAssigning] = useState(false);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [composeText, setComposeText] = useState('');
+  const [composeApproved, setComposeApproved] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendResult, setSendResult] = useState<string | null>(null);
+  const [gateway, setGateway] = useState<GatewayState>({ checked: false, up: false, detail: '' });
+
   const showToast = useCallback((message: string, kind: 'ok' | 'bad' = 'ok') => {
     setToast({ message, kind });
     window.setTimeout(() => setToast(null), 3200);
@@ -434,6 +519,58 @@ export default function PfLeadsConsole() {
     [load, showToast, t.errSave, t.undone, t.undoConfirm],
   );
 
+  /** Staff who can own a lead. Bots are profiles too, so they are filtered out
+   *  here rather than in the API: a lead is owned by a person. */
+  const loadTeam = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/team', { cache: 'no-store' });
+      if (!res.ok) return;
+      const payload = (await res.json()) as { team?: TeamMember[] };
+      const people = (payload.team ?? []).filter(
+        (member) =>
+          ['admin', 'agent', 'broker'].includes(String(member.role ?? '').toLowerCase()) &&
+          !/bot|ai bots/i.test(String(member.name ?? '')),
+      );
+      setTeam(people);
+      // Default to the person reading the page — the owner's own profile.
+      setAssignTo((current) => {
+        if (current) return current;
+        const mine = people.find((member) => member.email === data?.me?.email);
+        return mine?.id ?? people[0]?.id ?? '';
+      });
+    } catch {
+      /* the assignment control simply stays empty */
+    }
+  }, [data?.me?.email]);
+
+  useEffect(() => {
+    void loadTeam();
+  }, [loadTeam]);
+
+  /** The gateway behind the WhatsApp sender. Read once when the composer opens:
+   *  a send is refused while it is down, so the panel must say so before he
+   *  types, not after he presses send. */
+  const loadGateway = useCallback(async () => {
+    setGateway({ checked: false, up: false, detail: '' });
+    try {
+      const res = await fetch('/api/admin/whatsapp/outbox?limit=1', { cache: 'no-store' });
+      const payload = (await res.json()) as {
+        gateway?: { reachable?: boolean; error?: string; activeSessions?: number; totalSessions?: number };
+      };
+      const g = payload.gateway ?? {};
+      const up = g.reachable === true;
+      setGateway({
+        checked: true,
+        up,
+        detail: up
+          ? `${g.activeSessions ?? 0}/${g.totalSessions ?? 0}`
+          : String(g.error ?? 'unreachable'),
+      });
+    } catch {
+      setGateway({ checked: true, up: false, detail: 'unreachable' });
+    }
+  }, []);
+
   const tracking = data?.tracking ?? 'recorded';
   const numbers = data?.numbers;
 
@@ -466,6 +603,101 @@ export default function PfLeadsConsole() {
   const contactedCount = numbers?.contacted ?? null;
 
   const navItems = useMemo(() => CONSOLE_NAV.filter((item) => item.href !== '/admin/pf-leads'), []);
+
+  // ── selection actions ────────────────────────────────────────────────────
+  const toggleSelected = useCallback((id: string) => {
+    setSelected((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  }, []);
+
+  const selectAllVisible = useCallback(() => {
+    setSelected(rows.map((row) => row.id));
+  }, [rows]);
+
+  const clearSelection = useCallback(() => {
+    setSelected([]);
+    setComposeOpen(false);
+    setComposeApproved(false);
+    setSendResult(null);
+  }, []);
+
+  /** Hand the selected leads to a person — one statement server-side. */
+  const assignSelected = useCallback(async () => {
+    if (!assignTo || selected.length === 0) return;
+    setAssigning(true);
+    try {
+      const res = await fetch('/api/admin/pf-leads/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'assign', ids: selected, assignedTo: assignTo }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as { updated?: number; error?: string };
+      if (!res.ok) throw new Error(payload.error || `HTTP ${res.status}`);
+      const name = team.find((member) => member.id === assignTo)?.name ?? '';
+      showToast(`${t.assignedPrefix} ${payload.updated ?? selected.length} ${t.assignedTo} ${name}`, 'ok');
+      setSelected([]);
+      await load();
+    } catch (err) {
+      showToast(`${t.errAssign} (${err instanceof Error ? err.message : 'error'})`, 'bad');
+    } finally {
+      setAssigning(false);
+    }
+  }, [assignTo, load, selected, showToast, t.assignedPrefix, t.assignedTo, t.errAssign, team]);
+
+  /** Selected leads that already carry a name. Assigning replaces the owner,
+   *  so the bar says how many before he presses it. */
+  const reassignCount = useMemo(
+    () => rows.filter((row) => selected.includes(row.id) && row.assignedName).length,
+    [rows, selected],
+  );
+
+  const openCompose = useCallback(() => {
+    setComposeOpen(true);
+    setComposeApproved(false);
+    setSendResult(null);
+    void loadGateway();
+  }, [loadGateway]);
+
+  /**
+   * Queue one message for the selected leads.
+   *
+   * Three things must all hold before this call happens, and all three are in
+   * the UI on purpose: a written message, his explicit approval of that exact
+   * text, and a reachable gateway. The drain then requires a per-message
+   * approval in the outbox before anything leaves, so this queues — it does
+   * not send.
+   */
+  const sendBulkMessage = useCallback(async () => {
+    const message = composeText.trim();
+    if (!message || !composeApproved || !gateway.up || selected.length === 0) return;
+    setSending(true);
+    setSendResult(null);
+    try {
+      const res = await fetch('/api/admin/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ leadIds: selected, customMessage: message }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        totalDispatched?: number;
+        dispatched?: number;
+        skippedNoPhone?: number;
+        skippedOptOut?: number;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(payload.error || `HTTP ${res.status}`);
+      const queued = payload.totalDispatched ?? payload.dispatched ?? 0;
+      const bits = [`${t.queuedMsg} ${queued}`];
+      if (payload.skippedNoPhone) bits.push(`${t.skippedNoPhoneMsg} ${payload.skippedNoPhone}`);
+      if (payload.skippedOptOut) bits.push(`${t.skippedOptOutMsg} ${payload.skippedOptOut}`);
+      setSendResult(bits.join(' · '));
+      setComposeApproved(false);
+      showToast(t.queuedToast, 'ok');
+    } catch (err) {
+      showToast(`${t.errSend} (${err instanceof Error ? err.message : 'error'})`, 'bad');
+    } finally {
+      setSending(false);
+    }
+  }, [composeApproved, composeText, gateway.up, selected, showToast, t.errSend, t.queuedMsg, t.queuedToast, t.skippedNoPhoneMsg, t.skippedOptOutMsg]);
 
   const stateOf = (lead: LeadDto): { key: 'contacted' | 'auto' | 'nothing' | 'unknown'; label: string } => {
     if (lead.contactedAt) return { key: 'contacted', label: t.stateContacted };
@@ -673,6 +905,142 @@ export default function PfLeadsConsole() {
                     />
                   </div>
 
+                  {/* Selection bar — the whole point of it is that 858 unowned
+                      leads are useless until someone's name is on them. */}
+                  <div className="pf-selbar">
+                    <label className="pf-selall">
+                      <input
+                        type="checkbox"
+                        checked={rows.length > 0 && selected.length === rows.length}
+                        onChange={() => (selected.length === rows.length ? clearSelection() : selectAllVisible())}
+                        aria-label={t.selectAll}
+                      />
+                      <span>{t.selectAll}</span>
+                    </label>
+                    <span className="pf-selcount">
+                      {selected.length} {t.selectedCount}
+                    </span>
+                    {selected.length > 0 && (
+                      <button type="button" className="iq-btn iq-btn-ghost iq-btn-sm" onClick={clearSelection}>
+                        {t.clearSel}
+                      </button>
+                    )}
+                    <div className="pf-selactions">
+                      <select
+                        className="iq-input pf-assignsel"
+                        value={assignTo}
+                        onChange={(event) => setAssignTo(event.target.value)}
+                        aria-label={t.assignLabel}
+                        disabled={assigning}
+                      >
+                        {team.length === 0 && <option value="">—</option>}
+                        {team.map((member) => (
+                          <option key={member.id} value={member.id}>
+                            {member.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="iq-btn iq-btn-gold iq-btn-sm"
+                        disabled={!assignTo || selected.length === 0 || assigning}
+                        onClick={() => void assignSelected()}
+                        title={reassignCount > 0 ? `${reassignCount} ${t.reassignWarn}` : undefined}
+                      >
+                        {assigning ? t.assigning : `${t.assignBtn} (${selected.length})`}
+                      </button>
+                      {reassignCount > 0 && (
+                        <span className="pf-reassign">
+                          {reassignCount} {t.reassignWarn}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="iq-btn iq-btn-ghost iq-btn-sm"
+                        disabled={selected.length === 0}
+                        onClick={openCompose}
+                      >
+                        {t.bulkWhats}
+                      </button>
+                      {selected.length === 1 &&
+                        (() => {
+                          const only = rows.find((row) => row.id === selected[0]);
+                          if (!only?.phone) return null;
+                          return (
+                            <a
+                              className="iq-btn iq-btn-ghost iq-btn-sm"
+                              href={whatsappLink(only.phone)}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                            >
+                              {t.openChat}
+                            </a>
+                          );
+                        })()}
+                    </div>
+                  </div>
+
+                  {composeOpen && (
+                    <div className="pf-compose">
+                      <div className="pf-compose-hd">
+                        <strong>{t.composeTitle}</strong>
+                        <span className="iq-chip">
+                          {selected.length} {t.recipients}
+                        </span>
+                        <span className={`pf-gw ${gateway.up ? 'is-up' : 'is-down'}`}>
+                          {!gateway.checked
+                            ? t.loading
+                            : gateway.up
+                              ? `${t.gatewayUp} · ${gateway.detail}`
+                              : `${t.gatewayDown} (${gateway.detail})`}
+                        </span>
+                      </div>
+                      <p className="pf-compose-hint">{t.composeHint}</p>
+                      <textarea
+                        className="iq-input pf-compose-text"
+                        rows={4}
+                        value={composeText}
+                        onChange={(event) => {
+                          setComposeText(event.target.value);
+                          setComposeApproved(false);
+                          setSendResult(null);
+                        }}
+                        placeholder={t.composePlaceholder}
+                        maxLength={900}
+                      />
+                      <label className="pf-compose-approve">
+                        <input
+                          type="checkbox"
+                          checked={composeApproved}
+                          onChange={(event) => setComposeApproved(event.target.checked)}
+                          disabled={!gateway.up || !composeText.trim()}
+                        />
+                        <span>{t.approveLabel}</span>
+                      </label>
+                      <div className="pf-compose-actions">
+                        <button
+                          type="button"
+                          className="iq-btn iq-btn-green iq-btn-sm"
+                          disabled={!gateway.up || !composeApproved || !composeText.trim() || sending}
+                          onClick={() => void sendBulkMessage()}
+                        >
+                          {sending ? t.sendingLabel : t.sendBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className="iq-btn iq-btn-ghost iq-btn-sm"
+                          onClick={() => {
+                            setComposeOpen(false);
+                            setSendResult(null);
+                          }}
+                        >
+                          {t.closePanel}
+                        </button>
+                        {sendResult && <span className="pf-compose-result">{sendResult}</span>}
+                      </div>
+                    </div>
+                  )}
+
                   {loading && !data ? (
                     <div className="pf-empty">{t.loading}</div>
                   ) : rows.length === 0 ? (
@@ -693,7 +1061,16 @@ export default function PfLeadsConsole() {
                         return (
                           <article className={`pf-lead ${lead.isTest ? 'is-test' : ''}`} key={lead.id}>
                             <div className="pf-lead-hd">
-                              <span className={`pf-dot is-${state.key}`} aria-hidden="true" />
+                              <span className="pf-pick">
+                                <input
+                                  type="checkbox"
+                                  className="pf-pick-box"
+                                  checked={selected.includes(lead.id)}
+                                  onChange={() => toggleSelected(lead.id)}
+                                  aria-label={`${t.pickLead}: ${lead.name}`}
+                                />
+                                <span className={`pf-dot is-${state.key}`} aria-hidden="true" />
+                              </span>
                               <div className="pf-lead-id">
                                 <div className="pf-lead-name">
                                   <strong>{lead.name}</strong>

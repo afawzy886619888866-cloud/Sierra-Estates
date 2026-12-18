@@ -378,3 +378,149 @@
     max-height: none;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SELECTION, ASSIGNMENT AND THE BULK WHATSAPP COMPOSER
+   The owner's 3:36pm ask: select leads, hand them to a person, or message a
+   group through the sender. Same tokens as the rest of the page, so it is
+   correct in light and dark without a second stylesheet.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.pf-selbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border: 1px dashed var(--iq-hair);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--iq-panel) 60%, transparent);
+}
+.pf-selall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--iq-dim);
+  cursor: pointer;
+}
+.pf-selcount {
+  font-size: 11.5px;
+  color: var(--iq-faint);
+  white-space: nowrap;
+}
+.pf-selactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-inline-start: auto;
+}
+.pf-assignsel {
+  max-width: 200px;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+/* the pick box sits with the state dot in the row's first column */
+.pf-pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding-top: 2px;
+}
+.pf-pick-box {
+  width: 14px;
+  height: 14px;
+  margin: 1px 0 0;
+  accent-color: var(--iq-ok);
+  cursor: pointer;
+}
+
+.pf-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--iq-edge);
+  border-radius: 14px;
+  background: var(--iq-card);
+  box-shadow: var(--iq-clay-shadow);
+}
+.pf-compose-hd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--iq-text);
+}
+.pf-gw {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--iq-edge);
+  color: var(--iq-dim);
+}
+.pf-gw.is-up {
+  color: var(--iq-ok);
+  border-color: color-mix(in srgb, var(--iq-ok) 45%, transparent);
+  background: color-mix(in srgb, var(--iq-ok) 10%, transparent);
+}
+.pf-gw.is-down {
+  color: var(--iq-danger);
+  border-color: color-mix(in srgb, var(--iq-danger) 45%, transparent);
+  background: color-mix(in srgb, var(--iq-danger) 10%, transparent);
+}
+.pf-compose-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--iq-dim);
+}
+.pf-compose-text {
+  width: 100%;
+  resize: vertical;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.pf-compose-approve {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--iq-text);
+  cursor: pointer;
+}
+.pf-compose-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pf-compose-result {
+  font-size: 11.5px;
+  color: var(--iq-ok);
+}
+
+@media (max-width: 900px) {
+  .pf-selactions {
+    margin-inline-start: 0;
+    width: 100%;
+  }
+  .pf-assignsel {
+    flex: 1 1 140px;
+    max-width: none;
+  }
+}
+
+.pf-reassign {
+  font-size: 11px;
+  color: var(--iq-warn);
+  max-width: 220px;
+  line-height: 1.45;
+}
