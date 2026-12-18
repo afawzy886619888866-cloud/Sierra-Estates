@@ -57,20 +57,24 @@ html[data-clay='on'][data-theme='light'] {
   --clay-rad-lg: 16px;
 }
 
-/* dark: the same clay, stepped down onto warm ink */
+/* dark: the same clay, stepped down onto navy.
+   This block and app/admin/design/tokens.css describe the same dark, and they
+   diverged once - tokens went navy and this stayed warm ink - so every page
+   reading --bg here stayed warm while the overview went navy, and the console
+   changed colour between pages. Same values in both files now. */
 html[data-clay='on'][data-theme='dark'] {
-  --bg: #15120d;
-  --bg-s: #1b1710;
-  --bg-e: #201b14;
-  --bg-e2: #262019;
-  --surf: rgba(244, 238, 227, 0.05);
-  --surf2: rgba(244, 238, 227, 0.03);
-  --tx: #f4eee3;
-  --tx-s: #fffaf0;
-  --tx-m: rgba(244, 238, 227, 0.72);
-  --tx-f: rgba(244, 238, 227, 0.44);
-  --bd: rgba(211, 174, 107, 0.16);
-  --bd-s: rgba(211, 174, 107, 0.30);
+  --bg: #05080f;
+  --bg-s: #07101d;
+  --bg-e: #0b1526;
+  --bg-e2: #101d33;
+  --surf: rgba(242, 246, 252, 0.05);
+  --surf2: rgba(242, 246, 252, 0.03);
+  --tx: #f2f6fc;
+  --tx-s: #ffffff;
+  --tx-m: rgba(242, 246, 252, 0.72);
+  --tx-f: rgba(242, 246, 252, 0.44);
+  --bd: rgba(201, 168, 76, 0.18);
+  --bd-s: rgba(201, 168, 76, 0.30);
   --gold: #d3ae6b;
   --gold-lt: #e6c98f;
   --gold-deep: #b08f4d;
@@ -78,11 +82,11 @@ html[data-clay='on'][data-theme='dark'] {
   --gold-hyouz-light: #e6c98f;
   --gold-hyouz-deep: #b08f4d;
   --gold-hyouz-glow: rgba(211, 174, 107, 0.20);
-  --clay-bg-card: #201b14;
-  --clay-bg-card-elevated: #262019;
-  --clay-bg-card-gold: #2a2216;
-  --clay-bg-inset: #100e0a;
-  --clay-bg-pill: #262019;
+  --clay-bg-card: #0b1526;
+  --clay-bg-card-elevated: #101d33;
+  --clay-bg-card-gold: #141d2e;
+  --clay-bg-inset: #07101d;
+  --clay-bg-pill: #101d33;
   --clay-card-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.80);
   --clay-card-inset: none;
   --clay-card-gold-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.85);
@@ -126,15 +130,15 @@ html[data-clay='on']:not([data-theme='dark']) .iq-root {
 }
 
 html[data-clay='on'][data-theme='dark'] .iq-root {
-  --iq-bg: #15120d;
-  --iq-bg-deep: #100e0a;
-  --iq-panel: #201b14;
-  --iq-card: #201b14;
-  --iq-edge: rgba(244, 238, 227, 0.10);
-  --iq-hair: rgba(244, 238, 227, 0.07);
-  --iq-text: #f4eee3;
-  --iq-dim: #a99d89;
-  --iq-faint: #7c7365;
+  --iq-bg: #05080f;
+  --iq-bg-deep: #03060c;
+  --iq-panel: #0b1526;
+  --iq-card: #0b1526;
+  --iq-edge: rgba(201, 168, 76, 0.18);
+  --iq-hair: rgba(201, 168, 76, 0.10);
+  --iq-text: #f2f6fc;
+  --iq-dim: #9fb0c9;
+  --iq-faint: #6f819c;
   --iq-gold: #d3ae6b;
   --iq-gold-hi: #e6c98f;
   --iq-gold-dim: rgba(211, 174, 107, 0.18);
@@ -180,11 +184,11 @@ html[data-clay='on']:not([data-theme='dark']) {
 }
 
 html[data-clay='on'][data-theme='dark'] {
-  --c-panel: #201b14;
-  --c-line: rgba(244, 238, 227, 0.07);
-  --c-line-strong: rgba(244, 238, 227, 0.14);
-  --c-field: #191510;
-  --c-field-line: rgba(244, 238, 227, 0.10);
+  --c-panel: #0b1526;
+  --c-line: rgba(233, 240, 252, 0.07);
+  --c-line-strong: rgba(233, 240, 252, 0.14);
+  --c-field: #07101d;
+  --c-field-line: rgba(233, 240, 252, 0.10);
   --c-mint-bg: rgba(116, 196, 169, 0.13);
   --c-mint-ink: #74c4a9;
   --c-peach-bg: rgba(221, 168, 94, 0.15);
@@ -192,7 +196,7 @@ html[data-clay='on'][data-theme='dark'] {
   --c-gold-a: #d6b371;
   --c-gold-b: #c9a75e;
   --c-gold-ink: #241b09;
-  --c-track: rgba(244, 238, 227, 0.12);
+  --c-track: rgba(233, 240, 252, 0.12);
   --c-late-bg: rgba(217, 138, 128, 0.10);
   --c-coral-a: #d98a80;
   --c-coral-b: #dda85e;
@@ -200,7 +204,7 @@ html[data-clay='on'][data-theme='dark'] {
   --c-mint-b: #9ad9c2;
   --c-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.80);
   --c-row-shadow: 0 14px 28px -22px rgba(0, 0, 0, 0.85);
-  --c-chip-bg: rgba(244, 238, 227, 0.06);
+  --c-chip-bg: rgba(242, 246, 252, 0.06);
   --c-banner-bad-bg: rgba(217, 138, 128, 0.12);
   --c-banner-bad-ink: #e6a49c;
   --c-banner-info-bg: rgba(154, 184, 204, 0.12);
