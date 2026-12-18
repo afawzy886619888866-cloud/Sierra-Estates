@@ -852,12 +852,17 @@ export default function InventoryCommandView({
                   body: JSON.stringify({ sheetId: '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY' }),
                 });
                 const data = await res.json().catch(() => ({}));
-                if (res.ok && data.success) {
-                  setSheetSyncMsg(`✓ ${data.count || 0} units synced from Google Sheet`);
+                // A count of 0 used to print as "✓ 0 units synced", which reads
+                // as a success. Only a positive count is a success; anything
+                // else reports the failure and says the count is unknown.
+                if (res.ok && data.success && typeof data.count === 'number' && data.count > 0) {
+                  setSheetSyncMsg(`✓ ${data.count} units synced from Google Sheet`);
                   await fetchInventoryResponse('/api/inventory', { method: 'DELETE', headers: { 'x-admin-secret': '' } }).catch(() => {});
                   loadLive();
                 } else {
-                  setSheetSyncMsg(`✗ Sync failed: ${data.error || res.statusText}`);
+                  const why = data.error || res.statusText || 'no detail returned';
+                  const count = typeof data.count === 'number' ? ` (count ${data.count})` : ' (no count returned)';
+                  setSheetSyncMsg(`✗ Sync failed: ${why}${count}`);
                 }
               } catch (e: unknown) {
                 setSheetSyncMsg(`✗ ${e instanceof Error ? e.message : 'network error'}`);

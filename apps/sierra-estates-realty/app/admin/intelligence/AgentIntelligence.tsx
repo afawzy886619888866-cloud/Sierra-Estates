@@ -1,4 +1,5 @@
 'use client';
+import NotAvailable from '@/components/admin/NotAvailable';
 
 /**
  * Executive Agent Intelligence OS · Fleet Operations
@@ -606,7 +607,7 @@ export default function AgentIntelligence({ lang = 'en' }: { lang?: string }) {
             <div className="p-4 rounded-lg bg-slate-950/60 border border-slate-800">
               <div className="text-xs text-slate-400 uppercase font-semibold">Pattern Count</div>
               <div className="text-base font-bold text-white mt-1 font-mono">
-                {data?.patterns?.length || 4} Active Clusters
+                {Array.isArray(data?.patterns) ? `${data.patterns.length} Active Clusters` : <NotAvailable isAr={isAr} />}
               </div>
               <div className="text-xs text-slate-400 mt-1">
                 Continuously learning

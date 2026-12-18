@@ -40,26 +40,71 @@ function toMillis(v: unknown): number | null {
   return Number.isFinite(t) ? t : null;
 }
 
+/**
+ * CACHE: the dashboard polls this endpoint every 30 seconds from every open
+ * tab. The computation is cheap now (see below), but three staff tabs should
+ * still cost one query set, not three. Fifteen seconds, per isolate, with
+ * in-flight de-duplication so simultaneous requests share one run.
+ */
+const OVERVIEW_TTL_MS = 15_000;
+let overviewCache: { at: number; body: Record<string, unknown> } | null = null;
+let overviewInFlight: Promise<Record<string, unknown>> | null = null;
+
+/** Drop the cached response. For tests, which call GET several times in one
+ *  process against different fixtures; production never needs it. */
+export function resetOverviewCache(): void {
+  overviewCache = null;
+  overviewInFlight = null;
+}
+
 export async function GET(req: NextRequest) {
   const auth = await verifyAdminRequest(req);
   if (!auth.authenticated) return unauthorizedResponse();
 
+  if (overviewCache && Date.now() - overviewCache.at < OVERVIEW_TTL_MS) {
+    return NextResponse.json(overviewCache.body, { headers: { 'x-overview-cache': 'hit' } });
+  }
+  if (!overviewInFlight) {
+    overviewInFlight = computeOverview()
+      .then((body) => {
+        overviewCache = { at: Date.now(), body };
+        return body;
+      })
+      .finally(() => {
+        overviewInFlight = null;
+      });
+  }
+  try {
+    const body = await overviewInFlight;
+    return NextResponse.json(body, { headers: { 'x-overview-cache': 'miss' } });
+  } catch (error) {
+    logger.error('[ADMIN_OVERVIEW_API_ERROR]', error);
+    return NextResponse.json(
+      { error: 'Failed to compute command center overview.' },
+      { status: 500 },
+    );
+  }
+}
+
+async function computeOverview(): Promise<Record<string, unknown>> {
+  const now = Date.now();
   try {
     // Heavy columns (pgvector embeddings, photo arrays) are never selected —
     // same optimization contract as /api/admin/dashboard. Every read is also
     // fail-soft: a pending migration degrades that widget to zero instead of
     // taking the whole dashboard down (the Phase 12 degradation contract).
-    const [dealsRows, , listingsRows, botsRows, activityRows, webhookRows] =
+    // WHY THERE IS NO LISTINGS WALK HERE ANY MORE
+    // This route used to page all ~14,800 listings through PostgREST on every
+    // request (about 15 sequential round trips) and then overwrite the result
+    // with getCanonicalNumbers() a few lines later. That walk is why the
+    // endpoint took longer than 30 seconds from a signed-in session and left
+    // the dashboard spinning. The canonical numbers are one row from a database
+    // view, and they are the definition of these figures anyway.
+    const [dealsRows, botsRows, activityRows, webhookRows, numbers] =
       await Promise.all([
         listAllRecords('deals', {
           select: 'id,stage,dealValue,commissionAmount,updatedAt',
           orderBy: { column: 'updatedAt', ascending: false },
-        }).catch(() => [] as Record<string, unknown>[]),
-        Promise.resolve([] as Record<string, unknown>[]),
-        // Every listing row: the tiles below count and bucket these rows, so a
-        // single capped page would report the page as if it were the inventory.
-        listAllRecords('listings', {
-          select: 'id,status,publishStatus,stale,freshnessScore,verified',
         }).catch(() => [] as Record<string, unknown>[]),
         listRecords('system_status', {
           select: 'id,status,lastPulse,enabled,stats',
@@ -70,10 +115,14 @@ export async function GET(req: NextRequest) {
           limit: 10,
           orderBy: { column: 'createdAt', ascending: false },
         }).catch(() => [] as Record<string, unknown>[]),
+        // Only the window the widget reports on, and bounded: this used to walk
+        // the whole webhook ledger to count 24 hours of it.
         listAllRecords('webhook_logs', {
           select: 'id,source,status,createdAt',
-          orderBy: { column: 'createdAt', ascending: false },
+          where: [{ column: 'createdAt', op: 'gte', value: new Date(now - DAY_MS).toISOString() }],
+          maxRows: 5000,
         }).catch(() => [] as Record<string, unknown>[]),
+        getCanonicalNumbers(now).catch(() => null),
       ]);
 
     // ── KPI 1: Total deals value (active pipeline) ─────────────────────────
@@ -104,7 +153,6 @@ export async function GET(req: NextRequest) {
     // 1,000 rows — so on a 5,000-lead book the tile read a flat "1,000", which
     // looked exactly like the listings total repeated. Counting in the database
     // is the only honest way to show a total.
-    const now = Date.now();
     // Null-safe arithmetic, not a compound filter: `archived = false` and
     // `status <> 'won'` both drop NULL rows in SQL, and leads.archived is NULL on
     // most rows — a compound filter counted ZERO active leads on a 5,000-lead
@@ -141,41 +189,16 @@ export async function GET(req: NextRequest) {
     const newLeads7d = Math.max(0, newTotal - newWon - newLost - newArchived);
 
     // ── KPI 3 + 4: Verified properties & inventory freshness ────────────────
-    let verifiedProperties = 0;
-    let staleListings = 0;
-    let freshnessSum = 0;
-    let freshnessCount = 0;
-    let freshOver90 = 0;
-    for (const row of listingsRows) {
-      const publishable = String(row.publishStatus ?? '') === 'PUBLISHABLE';
-      const status = String(row.status ?? '');
-      if (publishable && !row.stale && (status === 'active' || status === 'available')) {
-        verifiedProperties += 1;
-      }
-      if (row.stale === true) staleListings += 1;
-      const score = row.freshnessScore;
-      if (typeof score === 'number' && Number.isFinite(score)) {
-        freshnessSum += score;
-        freshnessCount += 1;
-        if (score >= 90) freshOver90 += 1;
-      }
-    }
-    let inventoryFreshnessScore = freshnessCount
-      ? Math.round(freshnessSum / freshnessCount)
-      : 0;
-
-    // Canonical inventory numbers. The loop above counts `listingsRows`, which
-    // PostgREST caps at 1,000 rows, so on a 31,178-row inventory it described
-    // the first 3% of the book. lib/server/canonical-numbers.ts is the one
-    // definition every screen reads.
-    try {
-      const numbers = await getCanonicalNumbers(now);
-      verifiedProperties = numbers.unitsPublished;
-      staleListings = numbers.freshness.stale;
-      inventoryFreshnessScore = numbers.freshnessPercent;
-    } catch (err) {
-      logger.warn('[overview] canonical numbers unavailable, keeping row-window figures');
-    }
+    // From getCanonicalNumbers(): one row from public.v_admin_canonical_numbers
+    // (or exact counts before that view is applied). null means "the database
+    // could not answer", which is not the same as zero and must not render as 0.
+    const verifiedProperties = numbers ? numbers.unitsPublished : null;
+    const totalListings = numbers ? numbers.listingsTotal : null;
+    const staleListings = numbers ? numbers.freshness.stale : null;
+    const inventoryFreshnessScore = numbers ? numbers.freshnessPercent : null;
+    // No >=90 bucket exists in the canonical numbers, so this one is unknown
+    // rather than approximated from a different definition.
+    const freshOver90: number | null = null;
 
     // ── KPI 5: Bot fleet status ────────────────────────────────────────────
     let botsActive = 0;
@@ -211,7 +234,7 @@ export async function GET(req: NextRequest) {
       if (String(row.status ?? '') === 'error') webhookErrors24h += 1;
     }
 
-    return NextResponse.json({
+    return {
       generatedAt: new Date().toISOString(),
       kpis: {
         totalDealsValue,
@@ -221,7 +244,7 @@ export async function GET(req: NextRequest) {
         newLeads7d,
         hotLeads,
         verifiedProperties,
-        totalListings: listingsRows.length,
+        totalListings,
         staleListings,
         inventoryFreshnessScore,
         freshOver90,
@@ -243,12 +266,14 @@ export async function GET(req: NextRequest) {
           errors: webhookErrors24h,
         },
       },
-    });
+      // Which figures could not be answered this time, so a screen can say so
+      // instead of printing a zero.
+      unavailable: numbers
+        ? []
+        : ['verifiedProperties', 'totalListings', 'staleListings', 'inventoryFreshnessScore'],
+    };
   } catch (error) {
     logger.error('[ADMIN_OVERVIEW_API_ERROR]', error);
-    return NextResponse.json(
-      { error: 'Failed to compute command center overview.' },
-      { status: 500 },
-    );
+    throw error;
   }
 }

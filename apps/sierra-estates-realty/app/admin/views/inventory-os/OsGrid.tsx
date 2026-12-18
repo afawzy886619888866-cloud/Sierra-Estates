@@ -1,4 +1,6 @@
 'use client';
+import NotAvailable from '@/components/admin/NotAvailable';
+import { formatCount } from '../../../../lib/format/money';
 /**
  * Inventory OS — smart grid: fuzzy search, multi-filter, sortable columns,
  * CSV export, pagination. Rows open the unit drawer. Clay tokens.
@@ -178,16 +180,16 @@ export function OsGrid({ units, isAr, t, onOpen, loading }: {
                     </td>
                     <td style={{ padding: '10px 12px', opacity: 0.85, whiteSpace: 'nowrap' }}>
                       {isAr ? (TYPE_LABEL[u.propertyType]?.ar ?? u.propertyType) : (TYPE_LABEL[u.propertyType]?.en ?? u.propertyType)}
-                      {' · '}{u.bedrooms ?? 0}BR{' · '}{Math.round(Number(u.areaSqm ?? 0))}m²
+                      {' · '}{u.bedrooms ?? 0}BR{' · '}{u.areaSqm == null ? <NotAvailable /> : Math.round(Number(u.areaSqm)).toLocaleString('en-US')}m²
                       <div style={{ fontSize: 10.5, opacity: 0.55 }}>{u.finishingType ? (isAr ? 'تشطيب' : 'finish') + ': ' + String(u.finishingType).replace(/_/g, ' ') : ''}</div>
                     </td>
                     <td style={{ padding: '10px 12px', fontWeight: 800, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                       {u.offerType === 'rent' ? `${fmtM(u.price)}/${u.priceCurrency === 'USD' ? 'yr' : t('mo', 'ش')}` : fmtM(u.price)}
                     </td>
                     <td style={{ padding: '10px 12px', fontVariantNumeric: 'tabular-nums', opacity: 0.8 }}>
-                      {u.pricePerSqm ? Math.round(Number(u.pricePerSqm)).toLocaleString() : '—'}
+                      {formatCount(u.pricePerSqm)}
                     </td>
-                    <td style={{ padding: '10px 12px', fontVariantNumeric: 'tabular-nums' }}>{Math.round(Number(u.areaSqm ?? 0))}</td>
+                    <td style={{ padding: '10px 12px', fontVariantNumeric: 'tabular-nums' }}>{u.areaSqm == null ? <NotAvailable /> : Math.round(Number(u.areaSqm)).toLocaleString('en-US')}</td>
                     <td style={{ padding: '10px 12px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <div style={{ width: 42, height: 5, borderRadius: 99, background: 'var(--surf2)', overflow: 'hidden' }}>

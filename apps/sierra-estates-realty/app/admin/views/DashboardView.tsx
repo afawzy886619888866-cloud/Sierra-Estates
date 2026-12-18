@@ -1,4 +1,6 @@
 'use client';
+import { fmtTime } from '@/lib/format/datetime';
+import { formatMoney } from '../../../lib/format/money';
 import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 /* cspell:disable */
 
@@ -147,7 +149,7 @@ export default function DashboardView({
       ? liveData.inventoryHealth.totalListings - liveData.inventoryHealth.needsVerification
       : null;
   const numbersAsOf = liveData?.generatedAt
-    ? new Date(liveData.generatedAt).toLocaleTimeString(isAr ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' })
+    ? fmtTime(liveData.generatedAt, isAr ? 'ar' : 'en')
     : null;
   const numbersCaption = isAr
     ? `مباشر من جدول listings${numbersAsOf ? ` · ${numbersAsOf}` : ''}`
@@ -1259,7 +1261,7 @@ export default function DashboardView({
             <div className="clay-inset p-3 text-center">
               <div className="text-[10px] uppercase font-mono text-slate-400">{isAr ? 'متوسط الإيجار' : 'Avg Rent / Month'}</div>
               <div className="text-base font-extrabold text-emerald-400 font-mono mt-0.5">
-                {invStats?.avgRent !== undefined ? `${invStats.avgRent.toLocaleString('en-US')} EGP` : '—'}
+                {invStats?.avgRent !== undefined ? formatMoney(invStats.avgRent) : '—'}
               </div>
               <div className="text-[9.5px] text-slate-500 font-mono mt-0.5">{isAr ? 'من الوحدات المسعرة فقط' : 'priced units only'}</div>
             </div>

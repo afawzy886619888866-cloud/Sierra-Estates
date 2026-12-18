@@ -1,4 +1,5 @@
 'use client';
+import NotAvailable from '@/components/admin/NotAvailable';
 import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 import React, { useState, useMemo, useCallback } from 'react';
@@ -45,7 +46,7 @@ export interface InventoryUnitRow {
   compound?: string;
   compoundCluster?: string;
   compoundClusterKey?: string;
-  price?: number | string;
+  price?: number | string | null;
   rooms?: number | string | null;
   beds?: number | string | null;
   bathrooms?: number | string | null;
@@ -217,7 +218,7 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
         compound: comp,
         compoundCluster: clusterObj ? clusterObj.labelEn : 'Other Enclaves',
         compoundClusterKey: clusterKey,
-        price: u.price != null && !isNaN(Number(u.price)) ? Number(u.price) : 0,
+        price: u.price != null && !isNaN(Number(u.price)) && Number(u.price) > 0 ? Number(u.price) : null,
         rooms: u.rooms ?? u.beds ?? null,
         bathrooms: u.bathrooms ?? (u as any).bath ?? null,
         space: u.space ?? (u as any).area ?? null,
@@ -422,7 +423,7 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
                 compound: comp,
                 compoundCluster: COMPOUND_CLUSTERS[clusterKey]?.labelEn || 'Other Enclaves',
                 compoundClusterKey: clusterKey,
-                price: u.price || 0,
+                price: u.price != null && !isNaN(Number(u.price)) && Number(u.price) > 0 ? Number(u.price) : null,
                 rooms: u.beds || null,
                 bathrooms: u.bath || null,
                 space: u.area ? `${u.area} m²` : null,
@@ -628,7 +629,7 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
           `"${r.compound || ''}"`,
           `"${r.propertyType || 'Apartment'}"`,
           `"${r.deal || ''}"`,
-          r.price || 0,
+          r.price ?? '',
           `"${r.rooms ?? '—'}"`,
           `"${r.bathrooms ?? '—'}"`,
           `"${r.space ?? '—'}"`,
@@ -1234,7 +1235,7 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
                           {row.price && Number(row.price) > 0 ? (
                             <div>
                               <span className="font-bold text-[#F5D78E] font-mono text-sm tabular-nums block">
-                                {Number(row.price).toLocaleString('en-US')} EGP
+                                {row.price == null ? <NotAvailable /> : `${Number(row.price).toLocaleString('en-US')} EGP`}
                               </span>
                               <span className="text-[10px] text-slate-400 font-mono">
                                 {row.deal === 'Rent' ? '/ شهرياً' : 'إجمالي السعر'}
@@ -1524,7 +1525,9 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
                 <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
                   <span className="text-[10px] text-slate-400 block font-mono">السعر</span>
                   <span className="font-bold text-[#F5D78E] font-mono text-sm">
-                    {Number(previewUnit.price || 0).toLocaleString('en-US')} EGP
+                    {previewUnit.price == null || Number(previewUnit.price) <= 0
+                      ? <NotAvailable />
+                      : `${Number(previewUnit.price).toLocaleString('en-US')} EGP`}
                   </span>
                 </div>
 

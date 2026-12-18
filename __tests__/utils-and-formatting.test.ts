@@ -39,9 +39,21 @@ describe('Formatting Utilities', () => {
   });
 
   describe('fmtScore', () => {
-    it('formats null/undefined to 0.0', () => {
-      expect(fmtScore(null)).toBe('0.0');
-      expect(fmtScore(undefined)).toBe('0.0');
+    // Honest-numbers contract (owner direction 2026-12-18): a score nobody
+    // computed is MISSING, not 0.0. The exact dash is asserted, and the string
+    // is checked to contain no digit at all, so reintroducing any numeric
+    // fallback — 0.0, "N/A"-with-a-number, whatever comes next — fails here
+    // rather than quietly passing a "not zero" check.
+    it('renders a dash for null and undefined, never a zero', () => {
+      expect(fmtScore(null)).toBe('—');
+      expect(fmtScore(undefined)).toBe('—');
+      expect(fmtScore(null)).not.toMatch(/\d/);
+      expect(fmtScore(undefined)).not.toMatch(/\d/);
+    });
+
+    it('does not treat 0 as missing', () => {
+      // A real zero is a real answer and must keep looking like one.
+      expect(fmtScore(0)).toBe('0.0');
     });
 
     it('formats number to 1 decimal place', () => {
@@ -82,9 +94,17 @@ describe('Formatting Utilities', () => {
   });
 
   describe('fmtPercent', () => {
-    it('handles null and undefined', () => {
-      expect(fmtPercent(null)).toBe('0%');
-      expect(fmtPercent(undefined)).toBe('0%');
+    // Same contract as fmtScore: a percentage nobody computed is missing, not
+    // zero percent. Exact dash, and no digit anywhere in the output.
+    it('renders a dash for null and undefined, never a zero percent', () => {
+      expect(fmtPercent(null)).toBe('—');
+      expect(fmtPercent(undefined)).toBe('—');
+      expect(fmtPercent(null)).not.toMatch(/\d/);
+      expect(fmtPercent(undefined)).not.toMatch(/\d/);
+    });
+
+    it('does not treat 0 as missing', () => {
+      expect(fmtPercent(0)).toBe('0.0%');
     });
 
     it('formats number to specified digits', () => {

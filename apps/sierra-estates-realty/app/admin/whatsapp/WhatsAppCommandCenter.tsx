@@ -1,4 +1,5 @@
 'use client';
+import NotAvailable from '@/components/admin/NotAvailable';
 /* cspell:disable */
 
 /**
@@ -1561,10 +1562,16 @@ export default function WhatsAppCommandCenter() {
                           {isAr ? 'المرسل اليوم / الهدف' : 'Sent Today / Target'}
                         </div>
                         <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--iq-text)', marginTop: 4 }}>
-                          {dailyReport?.totalSentToday || dailyReport?.totalSent || 0} <span style={{ fontSize: 14, color: 'var(--iq-dim)', fontWeight: 400 }}>/ {dailyReport?.targetDaily || 400}</span>
+                          {dailyReport?.totalSentToday ?? dailyReport?.totalSent ?? 0}{' '}
+                          <span style={{ fontSize: 14, color: 'var(--iq-dim)', fontWeight: 400 }}>
+                            / {dailyReport?.targetDaily != null ? dailyReport.targetDaily : <NotAvailable isAr={isAr} />}
+                          </span>
                         </div>
                         <div style={{ fontSize: 10, color: 'var(--iq-gold)', marginTop: 4 }}>
-                          {dailyReport?.totalHistorical || 527} {isAr ? 'إجمالي الملاك المتواصل معهم تاريخياً' : 'historical owners contacted'}
+                          {dailyReport?.totalHistorical != null
+                            ? dailyReport.totalHistorical
+                            : <NotAvailable isAr={isAr} note={isAr ? 'الرقم ده مش راجع من التقرير' : 'The report returned no figure'} />}{' '}
+                          {isAr ? 'إجمالي الملاك المتواصل معهم تاريخياً' : 'historical owners contacted'}
                         </div>
                       </div>
 

@@ -1,4 +1,5 @@
 'use client';
+import { fmtDateTime, fmtDate } from '@/lib/format/datetime';
 
 /**
  * ACCESS APPROVALS — Phase 1 approval queue (superadmin-only tab).
@@ -54,10 +55,10 @@ const ROLE_LABELS: Record<string, string> = {
 
 const isArabic = (lang: string) => lang === 'ar';
 
-function formatDate(value: string | null): string {
+function formatDate(value: string | null, lang: 'ar' | 'en' = 'en'): string {
   if (!value) return '—';
   try {
-    return new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+    return fmtDateTime(value, lang);
   } catch {
     return value;
   }
@@ -202,7 +203,7 @@ export function AccessApprovalsView({ lang }: { lang: string }) {
                   <div style={{ flex: '1 1 260px', minWidth: 240 }}>
                     <div style={{ fontWeight: 700, fontFamily: 'JetBrains Mono', fontSize: 12.5 }}>{req.email}</div>
                     <div style={{ fontSize: 11, opacity: 0.65, marginTop: 3 }}>
-                      {ar ? 'المزوّد' : 'Provider'}: {req.provider || '—'} · {ar ? 'طُلب في' : 'Requested'} {formatDate(req.requestedAt)}
+                      {ar ? 'المزوّد' : 'Provider'}: {req.provider || '—'} · {ar ? 'طُلب في' : 'Requested'} {formatDate(req.requestedAt, ar ? 'ar' : 'en')}
                     </div>
                   </div>
                   <select
@@ -264,7 +265,7 @@ export function AccessApprovalsView({ lang }: { lang: string }) {
                 </span>
                 <span style={{ fontFamily: 'JetBrains Mono', fontSize: 12 }}>{req.email}</span>
                 <span style={{ opacity: 0.65, fontSize: 11 }}>
-                  {ar ? 'الدور الممنوح' : 'Granted role'}: {req.grantedRole || '—'} · {ar ? 'بواسطة' : 'By'} {req.decidedBy || '—'} · {formatDate(req.decidedAt)}
+                  {ar ? 'الدور الممنوح' : 'Granted role'}: {req.grantedRole || '—'} · {ar ? 'بواسطة' : 'By'} {req.decidedBy || '—'} · {formatDate(req.decidedAt, ar ? 'ar' : 'en')}
                 </span>
               </div>
             ))

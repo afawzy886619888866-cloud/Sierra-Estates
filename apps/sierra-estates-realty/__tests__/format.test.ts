@@ -65,9 +65,12 @@ describe('fmtScore', () => {
     expect(fmtScore(8.55)).toBe('8.6');
   });
 
-  it('falls back to "0.0" for null and undefined', () => {
-    expect(fmtScore(null)).toBe('0.0');
-    expect(fmtScore(undefined)).toBe('0.0');
+  it('renders a dash for null and undefined, never a zero', () => {
+    // The honest-numbers rule: a missing score is missing, not 0.0. Asserting
+    // the dash (not merely "not zero") is what makes a reintroduced fallback
+    // fail this test.
+    expect(fmtScore(null)).toBe('—');
+    expect(fmtScore(undefined)).toBe('—');
   });
 
   it('does not treat 0 as missing', () => {
@@ -85,9 +88,9 @@ describe('fmtPercent', () => {
     expect(fmtPercent(12.9, 0)).toBe('13%');
   });
 
-  it('falls back to "0%" for null and undefined', () => {
-    expect(fmtPercent(null)).toBe('0%');
-    expect(fmtPercent(undefined)).toBe('0%');
+  it('renders a dash for null and undefined, never a zero percent', () => {
+    expect(fmtPercent(null)).toBe('—');
+    expect(fmtPercent(undefined)).toBe('—');
   });
 
   it('does not treat 0 as missing', () => {

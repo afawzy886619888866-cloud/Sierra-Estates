@@ -4,6 +4,8 @@
  * All financial metrics are pure, testable functions — never AI-guessed.
  */
 
+import { formatMoney } from './format/money';
+
 // ─── Types ───────────────────────────────────────────────────────────
 export interface UnitFinancials {
   purchasePrice: number;
@@ -158,12 +160,11 @@ export function calcPaybackPeriod(purchasePrice: number, annualNetRent: number):
 // ─── Currency Formatting ─────────────────────────────────────────────
 
 export function formatEGP(amount: number, locale: 'en' | 'ar' = 'en'): string {
-  return new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
-    style: 'currency',
-    currency: locale === 'ar' ? 'EGP' : 'EGP', // Intl handles currency display based on locale
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
+  // One rule, in both languages: Western digits with one separator. ar-EG used
+  // to print Arabic-Indic digits here, so an amount from the financial engine
+  // disagreed with the same amount on any other console screen.
+  void locale;
+  return formatMoney(amount);
 }
 
 export function formatCompactEGP(amount: number): string {
