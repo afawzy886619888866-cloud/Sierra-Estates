@@ -28,7 +28,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { listAllRecords } from '@sierra-estates/db';
 import { verifyAdminRequest } from '@/lib/server/auth-guard';
 import { normalizeEgyptianPhone } from '@/lib/utils/phone';
-import { normalizeEgyptianPhone } from '@/lib/utils/phone';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -129,7 +128,6 @@ function toRow(raw: OutreachRow): OwnerOutreachRow {
     lastContactDate: raw.lastContactDate ?? null,
     feedbackStatus: raw.feedbackStatus ?? null,
     replyState: asState(raw.replyState),
-    replyStateRaw: String(raw.replyState ?? ''),
     replyStateRaw: String(raw.replyState ?? ''),
     replyLastAt: raw.replyLastAt ?? null,
     source: raw.source ?? null,
