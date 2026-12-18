@@ -524,3 +524,36 @@
   max-width: 220px;
   line-height: 1.45;
 }
+
+/* ── phones: the console's nav stacks full width here ──────────────────────
+   .iq-nav-item is width:100% in the shared console stylesheet, so at 390px the
+   sidebar becomes an 880px column and the leads start below the fold — the page
+   is unusable on the device he actually carries. Scoped to this page so no
+   other console screen changes: the nav becomes one horizontally scrollable
+   strip and the list sits directly under it. */
+@media (max-width: 900px) {
+  .pf-root .iq-sidebar {
+    padding: 10px 12px 8px;
+    gap: 6px;
+  }
+  .pf-root .iq-brand {
+    padding-bottom: 6px;
+  }
+  .pf-root .iq-nav {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pf-root .iq-nav-item {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 7px 10px;
+  }
+  .pf-root .iq-side-foot {
+    display: none;
+  }
+}
