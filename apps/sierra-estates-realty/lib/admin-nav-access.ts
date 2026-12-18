@@ -55,6 +55,9 @@ export const NAV_REQUIRED_PERMISSIONS: Readonly<Record<string, readonly string[]
 
   // Operations
   leads: ['leads:read:all', 'leads:read:assigned'],
+  // The Property Finder book (/admin/pf-leads): same audience as the lead
+  // surfaces — whoever works the demand. Owner instruction 2026-12-18.
+  pf_leads: ['leads:read:all', 'leads:read:assigned'],
   pipeline: ['leads:read:all'],
   // The task board is for every employee, not only pipeline readers.
   tasks: ['tasks:read:all', 'tasks:read:own'],

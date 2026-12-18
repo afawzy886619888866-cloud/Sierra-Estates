@@ -265,6 +265,20 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       badge: 'Pipeline',
       badgeCls: 'nb-blue',
     },
+    // 3a. Property Finder leads — the PF intake book: how many arrived, when
+    //     the last one did, who has been contacted and who has not, with the
+    //     not-contacted list first. Owner instruction 2026-12-18: the leads
+    //     arrive and nothing recorded or showed whether anyone contacted them.
+    //     Reads /api/admin/pf-leads (migration 073).
+    {
+      id: 'pf_leads',
+      href: '/admin/pf-leads',
+      label: isAr ? 'ليدز Property Finder' : 'Property Finder Leads',
+      icon: '🎯',
+      section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
+      badge: 'New',
+      badgeCls: 'nb-gold',
+    },
     // 3b. Deals Pipeline — the live kanban on public.deals (GET/PATCH
     // /api/admin/deals). Previously this board hid inside the app-switcher
     // flyout; the sales team gets a first-class sidebar slot. Permission-gated
