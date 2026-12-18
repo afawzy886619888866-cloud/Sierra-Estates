@@ -539,8 +539,13 @@ export default function PfLeadsConsole() {
       // Default to the person reading the page — the owner's own profile.
       setAssignTo((current) => {
         if (current) return current;
-        const mine = people.find((member) => member.email === data?.me?.email);
-        return mine?.id ?? people[0]?.id ?? '';
+        // Wait for the session identity before choosing a default. On the first
+        // pass `data` is still null, and falling back to people[0] pre-filled the
+        // bar with whichever colleague sorts first — one click from handing 300
+        // leads to the wrong person. It defaulted to Layla Mansour in production.
+        if (!data?.me?.email) return '';
+        const mine = people.find((member) => member.email === data.me.email);
+        return mine?.id ?? '';
       });
     } catch {
       /* the assignment control simply stays empty */
