@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic';
 export default function LeadsPage() {
   return (
     <>
-      <AdminThemeSync />
+      <AdminThemeSync dir="ltr" />
       <LeadsConsole />
     </>
   );
