@@ -126,6 +126,33 @@ describe('serveCompoundInventorySheet', () => {
     expect(body).toContain("'@SUM");
   });
 
+  it('serves the on-screen sheet as JSON with what each row is missing and its three actions', async () => {
+    result = {
+      data: [
+        row(),
+        row({ code: 'MV-102', img: null, images: [], price: 0, bedrooms: 0 }),
+      ],
+      error: null,
+    };
+    const res = await serveCompoundInventorySheet(request('?name=Mivida&format=json'));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.rows).toBe(2);
+    expect(body.withPhotos).toBe(1);
+    const [full, bare] = body.units;
+    expect(full.missing).toEqual([]);
+    expect(full.photos).toBe(2);
+    // A row that is missing photos and price says so, in the client's words,
+    // and still carries the three ask-actions: nothing here is a dead end.
+    expect(bare.missing).toEqual(['price', 'bedrooms', 'photos']);
+    expect(bare.actions).toEqual({
+      photos: '/api/inventory/request-photos',
+      appointment: '/api/viewing-requests',
+      contact: '/api/inquiries',
+    });
+    expect(JSON.stringify(body)).not.toMatch(/owner_phone|broker_phone|ownerPhone/i);
+  });
+
   it('hides backend error detail behind a 503', async () => {
     result = { data: null, error: { message: 'relation "listings" secret detail' } };
     const res = await serveCompoundInventorySheet(request('?name=Mivida'));

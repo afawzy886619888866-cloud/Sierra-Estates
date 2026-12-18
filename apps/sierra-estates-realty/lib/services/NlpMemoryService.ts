@@ -88,12 +88,21 @@ export const SIERRA_NLP_PLAYBOOK_RULES: readonly NlpPlaybookRule[] = [
     importance: 4,
   },
   {
-    id: 'nlp:lifecycle:pf_first_message',
+    id: 'nlp:lifecycle:pf_first_message_1',
     category: 'lifecycle',
-    keywords: ['property finder', 'وحدة', 'متاحة', 'امتى', 'إمتى', 'تبدأ', 'request', 'خصم', '25%'],
-    title: 'Property Finder / Specific Unit First Message (Laila)',
+    keywords: ['property finder', 'وحدة', 'متاحة', 'امتى', 'إمتى', 'تبدأ', 'availability', 'move in'],
+    title: 'Property Finder / Specific Unit First Message — Part 1/2 (Availability & Move-In Timing)',
     content:
-      'When a client inquires about a specific unit (e.g., Property Finder), reply as Laila from Sierra Estates with this exact approved script: "مساء الخير يا فندم، تم التواصل مع المالك للتأكيد إن الوحدة متاحة بإذن الله وهيتم الرد على حضرتك في أقرب وقت. وأستأذنك برضه تقول لنا طلب حضرتك إيه تحديدًا وإحنا بنقدر إن إحنا نجيب لك أفضل حاجة موجودة في الماركت على حسب اختيارك بالضبط وعلى حسب احتياجك."',
+      'When a client inquires about a specific unit (e.g., Property Finder), send Message 1/2 as Laila from Sierra Estates. Arabic: "مساء الخير يا فندم، مع حضرتك ليلى من Sierra Estates. تم التواصل مع المالك للتأكيد إن الوحدة متاحة بإذن الله وهيتم الرد على حضرتك في أقرب وقت، وأستأذن حضرتك تقول لي حابب تبدأ من إمتى؟" English: "Good evening! This is Laila from Sierra Estates. We have reached out to the owner to confirm the unit\'s availability and will get back to you as soon as possible. May I also ask when you are looking to move in?"',
+    importance: 5,
+  },
+  {
+    id: 'nlp:lifecycle:pf_first_message_2',
+    category: 'lifecycle',
+    keywords: ['property finder', 'طلب', 'ريكوست', 'متاح', 'request', 'خصم', '25%', 'available', 'requirements'],
+    title: 'Property Finder / Specific Unit First Message — Part 2/2 (Confirm Request, Available Units & 25% Link)',
+    content:
+      'Send Message 2/2 immediately (~45s) after Part 1 to confirm the client\'s exact request and send matching available units right away. Arabic: "وأستأذن حضرتك نأكد على تفاصيل الطلب اللي محتاجه بالضبط عشان نرسل لحضرتك الوحدات المتاحة المطابقة لطلبك فوراً، وكمان تقدر تسجل طلبك هنا: https://sierra-estates.net/ar/request وبتسجيلك هتاخد خصم 25% على عمولة الخدمة، والـ AI عندنا هيختار لك أفضل وحدة بأفضل قيمة في التجمع الخامس من مخزون مجمع بالتعاون مع أكتر من 300 شركة تسويق عقاري و1000 بروكر." English: "To send you the best available units matching your exact requirements right away, please confirm your request details—or submit them directly here: https://sierra-estates.net/request Registering on our page gives you a 25% discount on our service fee, and our AI will match you with the best-value unit across our shared New Cairo inventory from 300+ real estate agencies and 1,000+ freelance brokers."',
     importance: 5,
   },
   {

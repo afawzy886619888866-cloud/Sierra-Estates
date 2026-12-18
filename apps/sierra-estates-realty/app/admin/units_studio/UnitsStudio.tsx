@@ -4,35 +4,54 @@ import { useCallback, useEffect, useState } from 'react';
 import '../design/tokens.css';
 import '../design/clay.css';
 import './units-studio.css';
-import { formatMoney, moneyTitle } from '../../../lib/format/money';
+import { MONEY_UNKNOWN, formatMoney, moneyTitle } from '../../../lib/format/money';
+import {
+  buildFacebookShareUrl,
+  buildUnitPublicUrl,
+  buildWhatsAppShareUrl,
+} from '../../../lib/units-studio/share';
 
 /**
- * Units Studio — the available units, split by who they came from.
- *
- * Owner instruction 2026-12-18, corrected the same night: the tabs count the
- * PUBLISHED set the site serves (/api/inventory), not the raw listings table.
- * The published numbers are the snapshot's own segments, so the page and the
- * site can never disagree. The raw-table split is a separate, explicitly
- * labelled view — a different population, never shown as the same number.
+ * Units Studio — ALL available published units (with or without photos),
+ * with full specs and 1-click client sharing (WhatsApp, Facebook, Copy Link,
+ * and direct link to the public unit page on sierra-estates.net).
  */
 
 type Party = 'owner' | 'broker' | 'unknown';
+type Group = 'all' | Party;
 type View = 'snapshot' | 'raw';
+type PhotoFilter = 'all' | 'with' | 'without';
+type ModeFilter = 'all' | 'rent' | 'sale';
+type LayoutMode = 'cards' | 'table';
 
 interface Unit {
   id: string;
   reference: string | null;
+  title: string | null;
+  titleAr: string | null;
   compound: string | null;
   area: string | null;
+  zone: string | null;
   type: string | null;
   bedrooms: number | null;
+  bathrooms: number | null;
   sqm: number | null;
   price: number | null;
   currency: string;
   mode: string | null;
   segment: string | null;
   segmentLabel: string | null;
+  party: string | null;
   status: string | null;
+  finishing: string | null;
+  furnishing: string | null;
+  description: string | null;
+  descriptionAr: string | null;
+  img: string | null;
+  images: string[];
+  photoCount: number;
+  hasPhoto: boolean;
+  updatedAt: string | null;
 }
 
 interface Counts {
@@ -42,9 +61,23 @@ interface Counts {
   unknown: number;
 }
 
+interface PhotoCounts {
+  all: number;
+  withPhotos: number;
+  withoutPhotos: number;
+}
+
 interface Payload {
   ok: boolean;
   view: View;
+  group?: Group;
+  photos?: PhotoFilter;
+  mode?: ModeFilter;
+  page?: number;
+  limit?: number;
+  totalMatched?: number;
+  totalPages?: number;
+  photoCounts?: PhotoCounts;
   setLabel: 'published' | 'raw_table';
   source: string;
   generatedAt: string;
@@ -60,27 +93,54 @@ interface Payload {
   error?: string;
 }
 
-const fmt = (n: number | null, isAr: boolean): string =>
-  n === null ? '—' : new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-GB', { maximumFractionDigits: 0 }).format(n);
+const PAGE_LIMIT = 48;
+
+const fmt = (n: number | null | undefined, isAr: boolean): string =>
+  n === null || n === undefined ? '—' : new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-GB', { maximumFractionDigits: 0 }).format(n);
+
+async function copyTextSafe(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback below
+  }
+  try {
+    const el = document.createElement('textarea');
+    el.value = text;
+    el.setAttribute('readonly', '');
+    el.style.position = 'fixed';
+    el.style.opacity = '0';
+    document.body.appendChild(el);
+    el.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(el);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
   const isAr = lang === 'ar';
   const [view, setView] = useState<View>('snapshot');
-  // The fourth tab ("third section") is a placeholder the owner has not specified yet:
-  // it is rendered disabled and can never be selected, so the state carries the value
-  // only so its empty body type-checks. The three real groups are owner/broker/unknown.
-  const [group, setGroup] = useState<Party | 'third'>('owner');
+  const [group, setGroup] = useState<Group>('all');
+  const [photos, setPhotos] = useState<PhotoFilter>('all');
+  const [mode, setMode] = useState<ModeFilter>('all');
+  const [layout, setLayout] = useState<LayoutMode>('cards');
+  const [includePortal, setIncludePortal] = useState(false);
+  const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const [compound, setCompound] = useState('');
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedUnit, setSelectedUnit] = useState<Unit | null>(null);
 
-  // The page is a standalone route, so it carries its own Arabic/English and
-  // light/dark controls instead of relying on the console's top bar. Both write
-  // the same keys the console uses (admin_lang, admin_theme) and set the same
-  // attributes on <html>, so the choice survives navigation either way.
   useEffect(() => {
     const storedTheme = window.localStorage.getItem('admin_theme');
     const next = storedTheme === 'light' ? 'light' : 'dark';
@@ -90,6 +150,11 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
     const storedLang = window.localStorage.getItem('admin_lang');
     document.documentElement.setAttribute('dir', storedLang === 'ar' ? 'rtl' : 'ltr');
   }, []);
+
+  // Reset pagination whenever filters change.
+  useEffect(() => {
+    setPage(1);
+  }, [group, photos, mode, includePortal, q, compound, view]);
 
   const switchLang = (next: 'ar' | 'en') => {
     window.localStorage.setItem('admin_lang', next);
@@ -101,8 +166,6 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
     const next = theme === 'light' ? 'dark' : 'light';
     window.localStorage.setItem('admin_theme', next);
     document.documentElement.setAttribute('data-theme', next);
-    // Both themes are clay (owner direction 2026-12-18). Turning the layer off
-    // in dark is what left this page on the retired console styling.
     document.documentElement.setAttribute('data-clay', 'on');
     setTheme(next);
   };
@@ -110,7 +173,15 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ group, view });
+      const params = new URLSearchParams({
+        group,
+        view,
+        photos,
+        mode,
+        page: String(page),
+        limit: String(PAGE_LIMIT),
+      });
+      if (includePortal) params.set('includePortal', '1');
       if (q.trim()) params.set('q', q.trim());
       if (compound.trim()) params.set('compound', compound.trim());
       const res = await fetch(`/api/admin/units-studio?${params.toString()}`, { cache: 'no-store' });
@@ -128,25 +199,33 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
     } finally {
       setLoading(false);
     }
-  }, [group, view, q, compound, isAr]);
+  }, [group, view, photos, mode, includePortal, page, q, compound, isAr]);
 
   useEffect(() => {
     const handle = setTimeout(() => { void load(); }, q || compound ? 300 : 0);
     return () => clearTimeout(handle);
   }, [load, q, compound]);
 
+  const handleCopy = async (unit: Unit) => {
+    const url = buildUnitPublicUrl(unit);
+    const ok = await copyTextSafe(url);
+    if (ok) {
+      setCopiedId(unit.id);
+      window.setTimeout(() => {
+        setCopiedId((prev) => (prev === unit.id ? null : prev));
+      }, 2000);
+    }
+  };
+
   const T = {
-    title: isAr ? 'استوديو الوحدات المتاحة' : 'Available units studio',
+    title: isAr ? 'استوديو الوحدات المتاحة والمشاركة' : 'Available Units & Client Share Studio',
     sub: isAr
-      ? 'الأرقام دي مجموعة الموقع المنشور نفسه اللي العميل بيشوفها، مش جدول الداتا الخام.'
-      : 'These numbers are the published set the site serves, not the raw data table.',
+      ? 'جميع الوحدات المتاحة والمنشورة على الموقع (بصور أو بدون صور) مع تفاصيلها الكاملة وأزرار إرسال فورية للعميل عبر واتساب وفيسبوك ورابط صفحة الوحدة.'
+      : 'All available published units (with or without photos), complete unit specs, and 1-click sharing to clients via WhatsApp, Facebook, or direct website link.',
+    all: isAr ? 'كل الوحدات المتاحة' : 'All available',
     owner: isAr ? 'من المالك مباشرة' : 'From owners',
     broker: isAr ? 'من البروكر' : 'From brokers',
     unknown: isAr ? 'مصدر غير معروف' : 'Unknown source',
-    third: isAr ? 'قسم تالت (لسه)' : 'Third section (pending)',
-    thirdBody: isAr
-      ? 'أحمد بدأ يوصف القسم التالت ووقف. التاب موجود فاضي لحد ما يقول إيه اللي يتعرض فيه، ومش هخترع محتوى مكانه.'
-      : 'Ahmed started to describe this section and stopped. The tab stays empty until he says what belongs in it; nothing is invented to fill it.',
     published: isAr ? 'المنشور على الموقع' : 'Published on the site',
     raw: isAr ? 'الجدول الخام (رقم مختلف)' : 'Raw table (a different number)',
     rawNote: isAr
@@ -155,26 +234,108 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
     complete: isAr ? 'قراءة كاملة' : 'complete read',
     incomplete: isAr ? 'قراءة ناقصة' : 'incomplete read',
     generated: isAr ? 'اتولّد' : 'generated',
-    ref: isAr ? 'المرجع' : 'Reference',
+    photosAll: isAr ? 'الكل (بصور وبدون)' : 'All (with & without)',
+    photosWith: isAr ? 'بصور فقط' : 'With pics',
+    photosWithout: isAr ? 'بدون صور' : 'Without pics',
+    modeAll: isAr ? 'بيع وإيجار' : 'All modes',
+    modeRent: isAr ? 'إيجار' : 'Rent',
+    modeSale: isAr ? 'بيع' : 'Sale',
+    layoutCards: isAr ? 'كروت بالصور' : 'Cards',
+    layoutTable: isAr ? 'جدول' : 'Table',
+    ref: isAr ? 'الكود' : 'Code',
     compound: isAr ? 'الكومباوند / المنطقة' : 'Compound / area',
     type: isAr ? 'النوع' : 'Type',
     beds: isAr ? 'غرف' : 'Beds',
+    baths: isAr ? 'حمام' : 'Baths',
     sqm: isAr ? 'م²' : 'm²',
     price: isAr ? 'السعر' : 'Price',
-    mode: isAr ? 'نوع العرض' : 'Mode',
-    search: isAr ? 'بحث بالمرجع أو الكومباوند أو النوع' : 'Search reference, compound or type',
+    mode: isAr ? 'العرض' : 'Mode',
+    actions: isAr ? 'مشاركة للعميل' : 'Share to client',
+    search: isAr ? 'بحث بالكود أو الكومباوند أو النوع أو الوصف' : 'Search code, compound, type or description',
     compoundFilter: isAr ? 'فلتر كومباوند' : 'Filter compound',
     empty: isAr ? 'مفيش وحدات مطابقة.' : 'No units match.',
-    shown: isAr ? 'ظاهر' : 'shown',
-    notAvailable: isAr ? 'مش متاح من الداتا' : 'Not available from the data',
+    matched: isAr ? 'مطابق' : 'matched',
+    shown: isAr ? 'في الصفحة' : 'on page',
+    noPhotos: isAr ? 'بدون صور حالياً' : 'No photos yet',
+    photosCount: isAr ? 'صور' : 'pics',
+    wa: isAr ? 'واتساب' : 'WhatsApp',
+    fb: isAr ? 'فيسبوك' : 'Facebook',
+    copy: isAr ? 'نسخ الرابط' : 'Copy Link',
+    copied: isAr ? 'تم النسخ ✓' : 'Copied ✓',
+    viewPage: isAr ? 'صفحة الوحدة' : 'Unit Page',
+    details: isAr ? 'التفاصيل' : 'Details',
+    priceOnRequest: isAr ? 'السعر عند الطلب' : 'Price on request',
+    rentUnit: isAr ? 'إيجار' : 'Rent',
+    saleUnit: isAr ? 'بيع' : 'Sale',
+    prev: isAr ? 'السابق' : 'Previous',
+    next: isAr ? 'التالي' : 'Next',
+    pageOf: (p: number, tot: number) => (isAr ? `صفحة ${fmt(p, true)} من ${fmt(tot, true)}` : `Page ${p} of ${tot}`),
+    close: isAr ? 'إغلاق' : 'Close',
+    notAvailable: isAr ? 'ملاحظات الداتا' : 'Data notes',
   };
 
-  const tabs: Array<{ key: Party | 'third'; label: string; count?: number }> = [
+  const tabs: Array<{ key: Group; label: string; count?: number }> = [
+    { key: 'all', label: T.all, count: data?.counts?.total },
     { key: 'owner', label: T.owner, count: data?.counts?.owner },
     { key: 'broker', label: T.broker, count: data?.counts?.broker },
     { key: 'unknown', label: T.unknown, count: data?.counts?.unknown },
-    { key: 'third', label: T.third },
   ];
+
+  const totalPages = data?.totalPages ?? 1;
+  const currentPage = data?.page ?? page;
+  const photoCounts = data?.photoCounts;
+
+  const formatUnitPrice = (u: Unit) => {
+    const m = formatMoney(u.price, u.currency || 'EGP');
+    return m === MONEY_UNKNOWN ? T.priceOnRequest : m;
+  };
+
+  const renderShareButtons = (unit: Unit, compact = false) => {
+    const publicUrl = buildUnitPublicUrl(unit);
+    const waUrl = buildWhatsAppShareUrl(unit, lang);
+    const fbUrl = buildFacebookShareUrl(unit);
+    const isCopied = copiedId === unit.id;
+
+    return (
+      <div className={`us-actions ${compact ? 'is-compact' : ''}`}>
+        <a
+          href={waUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="us-btn us-btn-wa"
+          title={T.wa}
+        >
+          {T.wa}
+        </a>
+        <a
+          href={fbUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="us-btn us-btn-fb"
+          title={T.fb}
+        >
+          {T.fb}
+        </a>
+        <button
+          type="button"
+          className={`us-btn us-btn-copy ${isCopied ? 'is-copied' : ''}`}
+          onClick={() => void handleCopy(unit)}
+          title={publicUrl}
+        >
+          {isCopied ? T.copied : T.copy}
+        </button>
+        <a
+          href={publicUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="us-btn us-btn-open"
+          title={publicUrl}
+        >
+          {T.viewPage} ↗
+        </a>
+      </div>
+    );
+  };
 
   return (
     <div className="us-root" dir={isAr ? 'rtl' : 'ltr'}>
@@ -241,7 +402,8 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
         </div>
         {data && (
           <span className="us-meta">
-            {data.source} · {T.generated} {new Date(data.generatedAt).toLocaleString(isAr ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })} ·{' '}
+            {data.source} · {T.generated}{' '}
+            {new Date(data.generatedAt).toLocaleString(isAr ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })} ·{' '}
             {data.complete ? T.complete : T.incomplete}
           </span>
         )}
@@ -251,6 +413,17 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
               ? `مستبعد: ${fmt(data.excludedPortal, true)} وحدة Property Finder`
               : `excluded: ${fmt(data.excludedPortal, false)} Property Finder units`}
           </span>
+        )}
+        {view === 'snapshot' && (
+          <button
+            type="button"
+            className={`us-seg ${includePortal ? 'is-on' : ''}`}
+            onClick={() => setIncludePortal((prev) => !prev)}
+          >
+            {includePortal
+              ? (isAr ? 'إخفاء وحدات Property Finder' : 'Hide Property Finder')
+              : (isAr ? 'تضمين Property Finder' : 'Include Property Finder')}
+          </button>
         )}
       </div>
 
@@ -262,12 +435,7 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
             key={tab.key}
             type="button"
             className={`us-tab ${tab.key === group ? 'is-on' : ''}`}
-            onClick={() => {
-              if (tab.key === 'third') return;
-              setGroup(tab.key as Party);
-            }}
-            disabled={tab.key === 'third'}
-            aria-disabled={tab.key === 'third'}
+            onClick={() => setGroup(tab.key)}
           >
             <span>{tab.label}</span>
             {typeof tab.count === 'number' && <span className="us-tab-count">{fmt(tab.count, isAr)}</span>}
@@ -275,85 +443,363 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
         ))}
       </nav>
 
-      {group === 'third' ? null : (
+      {view === 'snapshot' && (
         <>
-          {view === 'snapshot' && (
-            <div className="us-filters">
-              <input
-                className="us-input"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder={T.search}
-                aria-label={T.search}
-              />
-              <input
-                className="us-input"
-                value={compound}
-                onChange={(e) => setCompound(e.target.value)}
-                placeholder={T.compoundFilter}
-                aria-label={T.compoundFilter}
-              />
-              {data && <span className="us-meta">{fmt(data.shown, isAr)} {T.shown}</span>}
+          <div className="us-filters">
+            <input
+              className="us-input"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={T.search}
+              aria-label={T.search}
+            />
+            <input
+              className="us-input"
+              value={compound}
+              onChange={(e) => setCompound(e.target.value)}
+              placeholder={T.compoundFilter}
+              aria-label={T.compoundFilter}
+            />
+          </div>
+
+          <div className="us-toolbar">
+            <div className="us-segmented" role="group" aria-label="Photos filter">
+              <button
+                type="button"
+                className={`us-seg ${photos === 'all' ? 'is-on' : ''}`}
+                onClick={() => setPhotos('all')}
+              >
+                {T.photosAll}
+                {photoCounts ? ` (${fmt(photoCounts.all, isAr)})` : ''}
+              </button>
+              <button
+                type="button"
+                className={`us-seg ${photos === 'with' ? 'is-on' : ''}`}
+                onClick={() => setPhotos('with')}
+              >
+                {T.photosWith}
+                {photoCounts ? ` (${fmt(photoCounts.withPhotos, isAr)})` : ''}
+              </button>
+              <button
+                type="button"
+                className={`us-seg ${photos === 'without' ? 'is-on' : ''}`}
+                onClick={() => setPhotos('without')}
+              >
+                {T.photosWithout}
+                {photoCounts ? ` (${fmt(photoCounts.withoutPhotos, isAr)})` : ''}
+              </button>
             </div>
-          )}
 
-          {error && <div className="us-error">{error}</div>}
-          {loading && !data && <div className="us-empty">…</div>}
-
-          {view === 'raw' && (
-            <div className="us-empty">
-              {isAr
-                ? 'الجدول الخام بيتعرض كأرقام بس. اختار «المنشور على الموقع» فوق عشان تشوف الوحدات نفسها.'
-                : 'The raw table is shown as counts only. Switch to Published above to see the units themselves.'}
+            <div className="us-segmented" role="group" aria-label="Mode filter">
+              <button
+                type="button"
+                className={`us-seg ${mode === 'all' ? 'is-on' : ''}`}
+                onClick={() => setMode('all')}
+              >
+                {T.modeAll}
+              </button>
+              <button
+                type="button"
+                className={`us-seg ${mode === 'rent' ? 'is-on' : ''}`}
+                onClick={() => setMode('rent')}
+              >
+                {T.modeRent}
+              </button>
+              <button
+                type="button"
+                className={`us-seg ${mode === 'sale' ? 'is-on' : ''}`}
+                onClick={() => setMode('sale')}
+              >
+                {T.modeSale}
+              </button>
             </div>
-          )}
 
-          {view === 'snapshot' && data && data.units.length === 0 && <div className="us-empty">{T.empty}</div>}
-
-          {view === 'snapshot' && data && data.units.length > 0 && (
-            <div className="us-tablewrap">
-              <table className="us-table">
-                <thead>
-                  <tr>
-                    <th>{T.ref}</th>
-                    <th>{T.compound}</th>
-                    <th>{T.type}</th>
-                    <th className="us-num">{T.beds}</th>
-                    <th className="us-num">{T.sqm}</th>
-                    <th className="us-num">{T.price}</th>
-                    <th>{T.mode}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.units.map((unit) => (
-                    <tr key={unit.id}>
-                      <td className="us-mono">{unit.reference ?? '—'}</td>
-                      <td>{unit.compound ?? unit.area ?? '—'}</td>
-                      <td>{unit.type ?? '—'}</td>
-                      <td className="us-num">{unit.bedrooms ?? '—'}</td>
-                      <td className="us-num">{fmt(unit.sqm, isAr)}</td>
-                      <td className="us-num" title={moneyTitle(unit.price)}>
-                        {formatMoney(unit.price, unit.currency || 'EGP')}
-                      </td>
-                      <td className="us-src">{unit.segmentLabel ?? unit.mode ?? '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="us-segmented" role="group" aria-label="Layout toggle">
+              <button
+                type="button"
+                className={`us-seg ${layout === 'cards' ? 'is-on' : ''}`}
+                onClick={() => setLayout('cards')}
+              >
+                {T.layoutCards}
+              </button>
+              <button
+                type="button"
+                className={`us-seg ${layout === 'table' ? 'is-on' : ''}`}
+                onClick={() => setLayout('table')}
+              >
+                {T.layoutTable}
+              </button>
             </div>
-          )}
 
-          {group === 'unknown' && (
-            <p className="us-note">
-              {isAr
-                ? 'الوحدات دي مصدرها مش مسجّل في البيندنج. العدد حقيقي، والسبب إن حقل المصدر فاضي مش إن الوحدة مالهاش مصدر.'
-                : 'These units do not record their source in the payload. The count is real; the source field is empty, the unit is not ownerless.'}
-            </p>
-          )}
+            {data && (
+              <span className="us-meta">
+                {fmt(data.totalMatched ?? data.shown, isAr)} {T.matched} · {fmt(data.shown, isAr)} {T.shown}
+              </span>
+            )}
+          </div>
         </>
       )}
 
-      {group === 'third' && <div className="us-empty">{T.thirdBody}</div>}
+      {error && <div className="us-error">{error}</div>}
+      {loading && !data && <div className="us-empty">…</div>}
+
+      {view === 'raw' && (
+        <div className="us-empty">
+          {isAr
+            ? 'الجدول الخام بيتعرض كأرقام بس. اختار «المنشور على الموقع» فوق عشان تشوف الوحدات نفسها وتشاركها.'
+            : 'The raw table is shown as counts only. Switch to Published above to view and share units.'}
+        </div>
+      )}
+
+      {view === 'snapshot' && data && data.units.length === 0 && <div className="us-empty">{T.empty}</div>}
+
+      {view === 'snapshot' && data && data.units.length > 0 && layout === 'cards' && (
+        <div className="us-grid">
+          {data.units.map((unit) => {
+            const isRent = String(unit.mode || '').toLowerCase() === 'rent';
+            const displayCompound = unit.compound || unit.area || unit.zone || '—';
+            const displayTitle =
+              (isAr ? unit.titleAr || unit.title : unit.title || unit.titleAr) ||
+              `${unit.type || (isAr ? 'وحدة عقارية' : 'Unit')} — ${displayCompound}`;
+
+            return (
+              <article key={unit.id} className="us-card">
+                <div className="us-card-media">
+                  {unit.img ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={unit.img} alt={displayTitle} loading="lazy" />
+                  ) : (
+                    <div className="us-card-nophoto">
+                      <span>🖼️</span>
+                      <span>{T.noPhotos}</span>
+                    </div>
+                  )}
+                  <div className="us-card-badges">
+                    <span className={`us-badge ${isRent ? 'is-rent' : 'is-sale'}`}>
+                      {isRent ? T.rentUnit : T.saleUnit}
+                    </span>
+                    <span className="us-badge is-photo">
+                      📷 {fmt(unit.photoCount, isAr)} {unit.hasPhoto ? T.photosCount : ''}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="us-card-body">
+                  <div className="us-card-top">
+                    <span className="us-mono">{unit.reference ?? unit.id}</span>
+                    <button
+                      type="button"
+                      className="us-linkbtn"
+                      onClick={() => setSelectedUnit(unit)}
+                    >
+                      {T.details}
+                    </button>
+                  </div>
+
+                  <h3 className="us-card-title" title={displayTitle}>
+                    {displayTitle}
+                  </h3>
+                  <div className="us-card-loc">
+                    {displayCompound}
+                    {unit.zone && unit.zone !== displayCompound ? ` · ${unit.zone}` : ''}
+                  </div>
+
+                  <div className="us-card-price" title={moneyTitle(unit.price)}>
+                    {formatUnitPrice(unit)}
+                  </div>
+
+                  <div className="us-specs">
+                    <span>{unit.type ?? '—'}</span>
+                    <span>•</span>
+                    <span>{unit.bedrooms !== null ? `${fmt(unit.bedrooms, isAr)} ${T.beds}` : '—'}</span>
+                    <span>•</span>
+                    <span>{unit.bathrooms !== null ? `${fmt(unit.bathrooms, isAr)} ${T.baths}` : '—'}</span>
+                    <span>•</span>
+                    <span>{unit.sqm !== null ? `${fmt(unit.sqm, isAr)} ${T.sqm}` : '—'}</span>
+                  </div>
+
+                  {(unit.finishing || unit.furnishing || unit.segmentLabel) && (
+                    <div className="us-chips">
+                      {unit.finishing && <span className="us-chip">{unit.finishing}</span>}
+                      {unit.furnishing && <span className="us-chip">{unit.furnishing}</span>}
+                      {unit.segmentLabel && <span className="us-chip is-muted">{unit.segmentLabel}</span>}
+                    </div>
+                  )}
+
+                  {renderShareButtons(unit)}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {view === 'snapshot' && data && data.units.length > 0 && layout === 'table' && (
+        <div className="us-tablewrap">
+          <table className="us-table">
+            <thead>
+              <tr>
+                <th>{isAr ? 'الصورة' : 'Pic'}</th>
+                <th>{T.ref}</th>
+                <th>{T.compound}</th>
+                <th>{T.type}</th>
+                <th className="us-num">{T.beds}</th>
+                <th className="us-num">{T.sqm}</th>
+                <th className="us-num">{T.price}</th>
+                <th>{T.mode}</th>
+                <th>{T.actions}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.units.map((unit) => (
+                <tr key={unit.id}>
+                  <td>
+                    <div className="us-thumb">
+                      {unit.img ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={unit.img} alt={unit.reference ?? unit.id} loading="lazy" />
+                      ) : (
+                        <span className="us-thumb-empty">—</span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="us-mono">
+                    <button type="button" className="us-linkbtn" onClick={() => setSelectedUnit(unit)}>
+                      {unit.reference ?? unit.id}
+                    </button>
+                  </td>
+                  <td>{unit.compound ?? unit.area ?? '—'}</td>
+                  <td>{unit.type ?? '—'}</td>
+                  <td className="us-num">{unit.bedrooms ?? '—'}</td>
+                  <td className="us-num">{fmt(unit.sqm, isAr)}</td>
+                  <td className="us-num" title={moneyTitle(unit.price)}>
+                    {formatUnitPrice(unit)}
+                  </td>
+                  <td className="us-src">{unit.segmentLabel ?? unit.mode ?? '—'}</td>
+                  <td>{renderShareButtons(unit, true)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {view === 'snapshot' && data && totalPages > 1 && (
+        <div className="us-pager">
+          <button
+            type="button"
+            className="us-seg"
+            disabled={currentPage <= 1 || loading}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            {T.prev}
+          </button>
+          <span className="us-meta">{T.pageOf(currentPage, totalPages)}</span>
+          <button
+            type="button"
+            className="us-seg"
+            disabled={currentPage >= totalPages || loading}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          >
+            {T.next}
+          </button>
+        </div>
+      )}
+
+      {group === 'unknown' && (
+        <p className="us-note">
+          {isAr
+            ? 'الوحدات دي مصدرها مش مسجّل في البيندنج. العدد حقيقي، والسبب إن حقل المصدر فاضي مش إن الوحدة مالهاش مصدر.'
+            : 'These units do not record their source in the payload. The count is real; the source field is empty, the unit is not ownerless.'}
+        </p>
+      )}
+
+      {selectedUnit && (
+        <div className="us-modal-backdrop" onClick={() => setSelectedUnit(null)}>
+          <div
+            className="us-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedUnit.reference ?? selectedUnit.id}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="us-modal-head">
+              <div>
+                <span className="us-mono">{selectedUnit.reference ?? selectedUnit.id}</span>
+                <h2>
+                  {(isAr
+                    ? selectedUnit.titleAr || selectedUnit.title
+                    : selectedUnit.title || selectedUnit.titleAr) ||
+                    `${selectedUnit.type || (isAr ? 'وحدة عقارية' : 'Unit')} — ${
+                      selectedUnit.compound || selectedUnit.area || '—'
+                    }`}
+                </h2>
+              </div>
+              <button type="button" className="us-seg" onClick={() => setSelectedUnit(null)}>
+                ✕ {T.close}
+              </button>
+            </div>
+
+            {selectedUnit.images.length > 0 ? (
+              <div className="us-modal-gallery">
+                {selectedUnit.images.map((src, idx) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={`${src}-${idx}`} src={src} alt={`Photo ${idx + 1}`} loading="lazy" />
+                ))}
+              </div>
+            ) : (
+              <div className="us-empty">{T.noPhotos}</div>
+            )}
+
+            <div className="us-modal-info">
+              <div className="us-card-price">{formatUnitPrice(selectedUnit)}</div>
+              <div className="us-specs">
+                <span>{selectedUnit.compound ?? selectedUnit.area ?? '—'}</span>
+                {selectedUnit.zone && (
+                  <>
+                    <span>•</span>
+                    <span>{selectedUnit.zone}</span>
+                  </>
+                )}
+                <span>•</span>
+                <span>{selectedUnit.type ?? '—'}</span>
+                <span>•</span>
+                <span>{selectedUnit.bedrooms !== null ? `${fmt(selectedUnit.bedrooms, isAr)} ${T.beds}` : '—'}</span>
+                <span>•</span>
+                <span>{selectedUnit.bathrooms !== null ? `${fmt(selectedUnit.bathrooms, isAr)} ${T.baths}` : '—'}</span>
+                <span>•</span>
+                <span>{selectedUnit.sqm !== null ? `${fmt(selectedUnit.sqm, isAr)} ${T.sqm}` : '—'}</span>
+                {selectedUnit.finishing && (
+                  <>
+                    <span>•</span>
+                    <span>{selectedUnit.finishing}</span>
+                  </>
+                )}
+                {selectedUnit.furnishing && (
+                  <>
+                    <span>•</span>
+                    <span>{selectedUnit.furnishing}</span>
+                  </>
+                )}
+              </div>
+
+              {(isAr ? selectedUnit.descriptionAr || selectedUnit.description : selectedUnit.description || selectedUnit.descriptionAr) && (
+                <p className="us-modal-desc">
+                  {isAr
+                    ? selectedUnit.descriptionAr || selectedUnit.description
+                    : selectedUnit.description || selectedUnit.descriptionAr}
+                </p>
+              )}
+
+              <div className="us-modal-url">
+                <code>{buildUnitPublicUrl(selectedUnit)}</code>
+              </div>
+
+              {renderShareButtons(selectedUnit)}
+            </div>
+          </div>
+        </div>
+      )}
 
       <details className="us-na">
         <summary>ℹ️ {T.notAvailable}</summary>

@@ -149,18 +149,7 @@ export function CcPageShell({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      className="min-h-[100dvh] font-sans"
-      // Follow the identity instead of pinning navy: the shell is the page
-      // background for every command-center screen, so hardcoding it here was
-      // what made light mode show a navy page with light cards on top. The
-      // #05080f / #f5f3ec values stay as the fallback for a page that loads
-      // before the tokens do.
-      style={{
-        background: 'var(--clay-bg, #05080f)',
-        color: 'var(--clay-text, #f5f3ec)',
-      }}
-    >
+    <div className="cc-page-shell min-h-[100dvh] font-sans">
       <div
         className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 py-6 lg:py-10"
         style={{ fontFamily: "'Cairo', 'Segoe UI', system-ui, sans-serif" }}

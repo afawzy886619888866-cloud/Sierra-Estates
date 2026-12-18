@@ -31,6 +31,9 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type Party = 'owner' | 'broker' | 'unknown';
+type Group = 'all' | Party;
+type PhotoFilter = 'all' | 'with' | 'without';
+type ModeFilter = 'all' | 'rent' | 'sale';
 
 const OWNER_SEGMENTS = ['owners_rent', 'owners_buy'];
 const BROKER_SEGMENTS = ['broker_rent', 'broker_buy'];
@@ -152,14 +155,33 @@ const num = (value: unknown): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
+function extractImages(u: InventoryUnit): string[] {
+  const rawList = Array.isArray(u.images) && u.images.length > 0 ? u.images : u.img ? [u.img] : [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of rawList) {
+    const src = String(item ?? '').trim();
+    if (!/^https?:\/\//i.test(src) || seen.has(src)) continue;
+    seen.add(src);
+    out.push(src);
+  }
+  return out;
+}
+
 function toUnit(u: InventoryUnit) {
+  const extra = u as unknown as Record<string, unknown>;
+  const images = extractImages(u);
   return {
     id: String(u.id ?? ''),
     reference: u.code ?? u.id ?? null,
+    title: typeof extra.title === 'string' ? extra.title : null,
+    titleAr: typeof extra.titleAr === 'string' ? extra.titleAr : null,
     compound: u.compound ?? u.location ?? null,
     area: u.location ?? null,
+    zone: u.zone ?? null,
     type: u.propertyType ?? u.type ?? null,
     bedrooms: u.beds ?? null,
+    bathrooms: num(extra.baths ?? u.bath),
     sqm: u.area ?? null,
     price: num(u.price),
     currency: u.priceCurrency ?? 'EGP',
@@ -168,6 +190,15 @@ function toUnit(u: InventoryUnit) {
     segmentLabel: u.segmentLabel ?? null,
     party: u.party ?? null,
     status: u.status ?? null,
+    finishing: typeof extra.finishing === 'string' ? extra.finishing : u.finishingQuality ?? null,
+    furnishing: u.furnishing ?? u.furnished ?? null,
+    description: u.description ?? null,
+    descriptionAr: typeof extra.descriptionAr === 'string' ? extra.descriptionAr : null,
+    img: images[0] ?? null,
+    images,
+    photoCount: images.length,
+    hasPhoto: images.length > 0,
+    updatedAt: u.updatedAt ?? null,
   };
 }
 
@@ -177,11 +208,21 @@ export async function GET(req: NextRequest) {
 
   const params = new URL(req.url).searchParams;
   const view = (params.get('view') ?? 'snapshot').toLowerCase() === 'raw' ? 'raw' : 'snapshot';
-  const groupParam = (params.get('group') ?? 'owner').toLowerCase();
-  const group: Party = groupParam === 'broker' || groupParam === 'unknown' ? (groupParam as Party) : 'owner';
+  const groupParam = (params.get('group') ?? 'all').toLowerCase();
+  const group: Group =
+    groupParam === 'owner' || groupParam === 'broker' || groupParam === 'unknown'
+      ? (groupParam as Party)
+      : 'all';
+  const photosParam = (params.get('photos') ?? 'all').toLowerCase();
+  const photos: PhotoFilter =
+    photosParam === 'with' || photosParam === 'without' ? (photosParam as PhotoFilter) : 'all';
+  const modeParam = (params.get('mode') ?? 'all').toLowerCase();
+  const mode: ModeFilter =
+    modeParam === 'rent' || modeParam === 'sale' ? (modeParam as ModeFilter) : 'all';
   const q = (params.get('q') ?? '').trim().toLowerCase();
   const compound = (params.get('compound') ?? '').trim().toLowerCase();
-  const limit = Math.min(Math.max(parseInt(params.get('limit') ?? '60', 10) || 60, 1), 200);
+  const limit = Math.min(Math.max(parseInt(params.get('limit') ?? '50', 10) || 50, 1), 100);
+  const requestedPage = Math.max(parseInt(params.get('page') ?? '1', 10) || 1, 1);
 
   if (view === 'raw') {
     return rawView(group, q, compound, limit);
@@ -205,30 +246,66 @@ export async function GET(req: NextRequest) {
   }
 
   // Property Finder rows leave the population before the tabs are counted, so
-  // a tab's number and the rows under it can never disagree.
+  // a tab's number and the rows under it can never disagree (unless ?includePortal=1).
   const allUnits = snapshot.units as InventoryUnit[];
   const includePortal = params.get('includePortal') === '1';
   const portalIds = includePortal ? new Set<string>() : await portalListingIds();
   const portalExclusionAvailable = includePortal || portalIds !== null;
-  const units = allUnits
-    .filter((u) => includePortal || !(portalIds && portalIds.has(String(u.id))))
-    .filter((u) => partyOfSegment(u.segment) === group)
-    .filter((u) => {
-      if (compound && !String(u.compound ?? u.location ?? '').toLowerCase().includes(compound)) return false;
-      if (!q) return true;
-      return [u.code, u.id, u.compound, u.location, u.zone, u.propertyType, u.type, u.segmentLabel]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-        .includes(q);
-    })
-    .slice(0, limit)
-    .map(toUnit);
+  const ourUnits = allUnits.filter((u) => includePortal || !(portalIds && portalIds.has(String(u.id))));
+
+  const beforePhotoFilter = ourUnits.filter((u) => {
+    if (group !== 'all' && partyOfSegment(u.segment) !== group) return false;
+    if (mode !== 'all' && String(u.mode ?? '').toLowerCase() !== mode) return false;
+    if (compound && !String(u.compound ?? u.location ?? '').toLowerCase().includes(compound)) return false;
+    if (!q) return true;
+    const extra = u as unknown as Record<string, unknown>;
+    return [
+      u.code,
+      u.id,
+      u.compound,
+      u.location,
+      u.zone,
+      u.propertyType,
+      u.type,
+      u.segmentLabel,
+      extra.title,
+      u.description,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+      .includes(q);
+  });
+
+  let withPhotos = 0;
+  let withoutPhotos = 0;
+  for (const u of beforePhotoFilter) {
+    if (extractImages(u).length > 0) withPhotos++;
+    else withoutPhotos++;
+  }
+  const photoCounts = {
+    all: beforePhotoFilter.length,
+    withPhotos,
+    withoutPhotos,
+  };
+
+  const finalFiltered =
+    photos === 'all'
+      ? beforePhotoFilter
+      : beforePhotoFilter.filter((u) => {
+          const hasPhoto = extractImages(u).length > 0;
+          return photos === 'with' ? hasPhoto : !hasPhoto;
+        });
+
+  const totalMatched = finalFiltered.length;
+  const totalPages = Math.max(1, Math.ceil(totalMatched / limit));
+  const safePage = Math.min(requestedPage, totalPages);
+  const start = (safePage - 1) * limit;
+  const units = finalFiltered.slice(start, start + limit).map(toUnit);
 
   // Counts are computed from the SAME filtered population the rows come from,
   // not from the snapshot's own segment totals, which include the portal rows
-  // this page exists to leave out.
-  const ourUnits = allUnits.filter((u) => includePortal || !(portalIds && portalIds.has(String(u.id))));
+  // this page exists to leave out by default.
   const counts = {
     total: ourUnits.length,
     owner: ourUnits.filter((u) => partyOfSegment(u.segment) === 'owner').length,
@@ -241,6 +318,14 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     ok: true,
     view,
+    group,
+    photos,
+    mode,
+    page: safePage,
+    limit,
+    totalMatched,
+    totalPages,
+    photoCounts,
     setLabel: 'published',
     source: snapshot.source,
     generatedAt: snapshot.generatedAt,
@@ -262,7 +347,7 @@ export async function GET(req: NextRequest) {
 }
 
 /** The older raw-table split. A different population, returned only on request. */
-async function rawView(group: Party, q: string, compound: string, limit: number) {
+async function rawView(_group: Group, _q: string, _compound: string, _limit: number) {
   const unavailable: string[] = [];
   let total = 0;
   let ownerCount = 0;

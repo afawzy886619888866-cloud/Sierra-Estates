@@ -4,7 +4,7 @@ import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { MasterHeader } from './MasterHeader';
+import { MasterHeader, type RegistryTab } from './MasterHeader';
 import { EditorialRibbon } from './EditorialRibbon';
 import { CartographicMap } from './CartographicMap';
 import { ExcelInventorySheet } from './ExcelInventorySheet';
@@ -41,7 +41,7 @@ export default function SierraMasterRegistryApp({
   initialDarkMode = false,
   initialCompoundId,
 }: SierraMasterRegistryAppProps) {
-  const [currentTab, setCurrentTab] = useState<'map' | 'excel' | 'add-listing' | 'threed' | 'yield' | 'compounds' | 'radar' | 'dossier'>('map');
+  const [currentTab, setCurrentTab] = useState<RegistryTab>('map');
   const [lang, setLang] = useState<'en' | 'ar'>('en');
   const [isDarkMode, setIsDarkMode] = useState<boolean>(initialDarkMode);
 
@@ -262,7 +262,7 @@ export default function SierraMasterRegistryApp({
           >
             {liveInventoryCount !== null
               ? isAr
-                ? `متصل بالمخزون الحي (${liveInventoryCount.toLocaleString()} وحدة)`
+                ? `تمت مزامنة المخزون الحي (${liveInventoryCount.toLocaleString()} وحدة)`
                 : `LIVE INVENTORY SYNCED (${liveInventoryCount.toLocaleString()} UNITS)`
               : isAr
               ? `سجل الوحدات المعتمد (${UNIT_LISTINGS.length} وحدة)`

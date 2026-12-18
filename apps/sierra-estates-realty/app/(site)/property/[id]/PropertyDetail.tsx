@@ -25,6 +25,7 @@ export default function PropertyDetail({ id }: { id: string }) {
   // the app-vocabulary record (compound/price/beds/area/mode/…) and a real
   // 404 for unknown ids — no fabricated fallback (Master Rule 5).
   const [liveUnit, setLiveUnit] = useState<CardListing | null>(null);
+  const [liveExtra, setLiveExtra] = useState<{ description?: string; furnishing?: string }>({});
   const [loadingLive, setLoadingLive] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -33,6 +34,7 @@ export default function PropertyDetail({ id }: { id: string }) {
     setLoadFailed(false);
     setLoadingLive(true);
     setLiveUnit(null);
+    setLiveExtra({});
     fetch(`/api/listings/${encodeURIComponent(String(id))}`)
       .then((r) => {
         if (r.status === 404) return null;
@@ -43,6 +45,10 @@ export default function PropertyDetail({ id }: { id: string }) {
         if (cancelled || !u || !u.id) return;
         const mode = u.mode === 'rent' || u.dealType === 'rent' ? 'rent' : 'sale';
         const price = Number(u.price) || 0;
+        setLiveExtra({
+          description: typeof u.description === 'string' && u.description.trim() ? u.description.trim() : undefined,
+          furnishing: typeof u.furnishing === 'string' && u.furnishing.trim() ? u.furnishing.trim() : undefined,
+        });
         setLiveUnit({
           id: 0,
           code: u.code || u.referenceCode || u.refId || String(u.id),
@@ -60,6 +66,7 @@ export default function PropertyDetail({ id }: { id: string }) {
           mode,
           agent: 'Sierra Advisor Desk',
           ago: u.ago || 'Live sync',
+          finishing: u.finishing || undefined,
           img: (u.img && !isStockPhotoUrl(u.img)) ? u.img : (Array.isArray(u.images) && u.images[0] && !isStockPhotoUrl(u.images[0])) ? u.images[0] : '',
           images: Array.isArray(u.images) ? u.images.filter((x: unknown) => typeof x === 'string' && String(x).startsWith('http') && !isStockPhotoUrl(String(x)) && !String(x).includes('placeholder')) : [],
           tags: Array.isArray(u.tags) ? u.tags : [],
@@ -392,6 +399,12 @@ export default function PropertyDetail({ id }: { id: string }) {
                     <b style={{ color: '#C9A84C' }}><Paintbrush style={{ width: 15, height: 15 }} /> {p.finishing}</b>
                   </div>
                 )}
+                {liveExtra.furnishing && (
+                  <div className="spec-box">
+                    <span>{isAr ? 'الفرش' : 'Furnishing'}</span>
+                    <b>{liveExtra.furnishing}</b>
+                  </div>
+                )}
                 {p.availability && (
                   <div className="spec-box">
                     <span>{isAr ? 'الجاهزية' : 'Availability'}</span>
@@ -419,6 +432,11 @@ export default function PropertyDetail({ id }: { id: string }) {
                     ? `${p.type || 'وحدة'} بمساحة ${p.area > 0 ? p.area : '—'} م² في ${p.cmp || '—'}${p.zone ? `، ${p.zone}` : ''}.${p.beds > 0 ? ` تضم ${p.beds} غرف نوم و${p.bath > 0 ? p.bath : '—'} حمامات.` : ''}${p.ai > 0 ? ` ومصنّفة ${p.ai.toFixed(1)} على مؤشر سييرا للذكاء العقاري بناءً على السعر مقارنة بالمثيل، ومعدل النمو، والطلب الحالي.` : ''}`
                     : `A ${p.area > 0 ? p.area : '—'} m² ${p.type ? p.type.toLowerCase() : 'property'} in ${p.cmp || '—'}${p.zone ? `, ${p.zone}` : ''}.${p.beds > 0 ? ` ${p.beds} bedrooms and ${p.bath > 0 ? p.bath : '—'} bathrooms.` : ''}${p.ai > 0 ? ` Scored ${p.ai.toFixed(1)} on the Sierra intelligence index against live comparables, growth rate and current demand.` : ''}`}
                 </p>
+                {liveExtra.description && (
+                  <p style={{ color: 'var(--text)', maxWidth: '68ch', marginTop: 12, lineHeight: 1.75, whiteSpace: 'pre-line' }}>
+                    {liveExtra.description}
+                  </p>
+                )}
 
                 {/* Mortgage & Investment Yield Analyzer */}
                 <div

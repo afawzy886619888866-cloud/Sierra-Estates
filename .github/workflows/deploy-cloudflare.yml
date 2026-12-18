@@ -72,6 +72,7 @@ jobs:
     outputs:
       proceed: ${{ steps.decide.outputs.proceed }}
       deploy_sha: ${{ steps.decide.outputs.deploy_sha }}
+      skip_reason: ${{ steps.decide.outputs.skip_reason }}
     steps:
       - name: Decide deployment authorization
         id: decide
@@ -99,7 +100,8 @@ jobs:
 
           # On a dispatch, CI for the head may still be running: wait for it
           # instead of deciding against a pending run. Automatic runs arrive
-          # because CI finished, so they rarely wait.
+          # because CI finished, so they rarely wait. The wait covers a full
+          # ci.yml run (12-15 minutes here) plus queueing.
           WAITED=0
           RESULT="timeout"
           while :; do
@@ -114,7 +116,10 @@ jobs:
               RESULT="$CONCLUSION"
               break
             fi
-            if [ "$WAITED" -ge 600 ]; then
+            # This repo's ci.yml takes 12-15 minutes. Waiting only 10 would time
+            # out on a dispatch fired right after a merge, which is the normal
+            # case. 25 minutes covers a full CI run plus queueing.
+            if [ "$WAITED" -ge 1500 ]; then
               RESULT="timeout"
               break
             fi
@@ -125,6 +130,7 @@ jobs:
           if [ "$RESULT" != "success" ]; then
             echo "::error::CI for main's head ${HEAD_SHA} is '${RESULT}'. Production deploy BLOCKED - nothing was deployed."
             echo "proceed=false" >> "$GITHUB_OUTPUT"
+            echo "skip_reason=ci-not-green" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -146,6 +152,7 @@ jobs:
             if [ "$HAS_SUCCESSFUL_DEPLOYMENT" = "true" ]; then
               echo "::notice::${HEAD_SHA} already has a successful Cloudflare Production deployment; nothing to deploy."
               echo "proceed=false" >> "$GITHUB_OUTPUT"
+              echo "skip_reason=already-deployed" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           done <<< "$DEPLOYMENT_IDS"
@@ -602,13 +609,30 @@ jobs:
           GATE_RESULT: ${{ needs.gate.result }}
           DEPLOY_RESULT: ${{ needs.deploy.result }}
           DEPLOY_SHA: ${{ needs.gate.outputs.deploy_sha }}
+          SKIP_REASON: ${{ needs.gate.outputs.skip_reason }}
         run: |
-          echo "gate=${GATE_RESULT} deploy=${DEPLOY_RESULT} sha=${DEPLOY_SHA:-<none>}"
-          echo "| gate | deploy | sha |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| \`${GATE_RESULT}\` | \`${DEPLOY_RESULT}\` | \`${DEPLOY_SHA:-none}\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "gate=${GATE_RESULT} deploy=${DEPLOY_RESULT} sha=${DEPLOY_SHA:-<none>} skip_reason=${SKIP_REASON:-none}"
+          echo "| gate | deploy | sha | skip reason |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| \`${GATE_RESULT}\` | \`${DEPLOY_RESULT}\` | \`${DEPLOY_SHA:-none}\` | \`${SKIP_REASON:-none}\` |" >> "$GITHUB_STEP_SUMMARY"
+
+          # A deploy happened: green.
           if [ "${DEPLOY_RESULT}" = "success" ]; then
             echo "::notice::Production deploy completed for ${DEPLOY_SHA}."
             exit 0
           fi
-          echo "::error::No production deploy happened (deploy job: ${DEPLOY_RESULT}, gate: ${GATE_RESULT}). This run is NOT a deploy: nothing was shipped to production. Read the gate job's log for why."
+
+          # Duplicate: this head already has a successful production deploy, so
+          # there was nothing to do and nothing went wrong. Green, and the line
+          # says which of the two it was. Red here would make red meaningless.
+          if [ "${SKIP_REASON}" = "already-deployed" ]; then
+            echo "::notice::Skipped as a duplicate: ${DEPLOY_SHA} already has a successful Cloudflare Production deployment. Nothing was deployed by this run and nothing needed to be."
+            exit 0
+          fi
+
+          # Everything else that did not deploy is a failure, loudly.
+          if [ "${SKIP_REASON}" = "ci-not-green" ]; then
+            echo "::error::No production deploy: CI for main's head ${DEPLOY_SHA} is not green (or did not finish in time). Nothing was shipped to production."
+            exit 1
+          fi
+          echo "::error::No production deploy happened (deploy job: ${DEPLOY_RESULT}, gate: ${GATE_RESULT}, skip reason: ${SKIP_REASON:-none}). This run is NOT a deploy: nothing was shipped to production. Read the gate job's log for why."
           exit 1

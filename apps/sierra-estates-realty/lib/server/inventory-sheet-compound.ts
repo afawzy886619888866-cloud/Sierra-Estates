@@ -113,6 +113,19 @@ function photoCount(row: SheetRow): number {
   return listingPhotoLinks(row.img, row.images).length;
 }
 
+/** What a row is missing, named the way the client sees it. The completeness
+ *  rule is the owner's own field list minus phone (the public export carries no
+ *  phone): price, area, bedrooms, compound, photos. */
+function missingSheetFields(row: SheetRow): string[] {
+  const missing: string[] = [];
+  if (!(Number(row.price) > 0)) missing.push('price');
+  if (!(Number(row.area_sqm) > 0)) missing.push('area');
+  if (!(Number(row.bedrooms) > 0)) missing.push('bedrooms');
+  if (!String(row.compound ?? '').trim()) missing.push('compound');
+  if (photoCount(row) === 0) missing.push('photos');
+  return missing;
+}
+
 async function readCompoundRows(compound: string): Promise<{ rows: SheetRow[]; complete: boolean }> {
   const supabase = getSupabase();
   // PostgREST's `or` syntax treats commas and parentheses as its own grammar, so
@@ -245,11 +258,12 @@ function buildCsv(rows: SheetRow[]): string {
   return redactOwnerCsv(`${lines.join('\n')}\n`);
 }
 
-/** GET /api/inventory/sheets/compound?name=<compound>&format=xlsx|csv */
+/** GET /api/inventory/sheets/compound?name=<compound>&format=xlsx|csv|json */
 export async function serveCompoundInventorySheet(request: NextRequest): Promise<NextResponse> {
   const params = new URL(request.url).searchParams;
   const compound = (params.get('name') || params.get('compound') || '').trim();
-  const format = (params.get('format') || 'xlsx').toLowerCase() === 'csv' ? 'csv' : 'xlsx';
+  const rawFormat = (params.get('format') || 'xlsx').toLowerCase();
+  const format = rawFormat === 'csv' ? 'csv' : rawFormat === 'json' ? 'json' : 'xlsx';
 
   if (!compound) {
     return NextResponse.json(
@@ -284,6 +298,47 @@ export async function serveCompoundInventorySheet(request: NextRequest): Promise
       'X-Inventory-Complete': complete ? 'true' : 'false',
       'X-Inventory-With-Photos': String(rows.filter((row) => photoCount(row) > 0).length),
     };
+
+    if (format === 'json') {
+      // The on-screen sheet. Same rows as the file, plus what each row is
+      // missing and the three request actions the client can take on it
+      // (owner instruction 2026-12-18 4:33pm: request the photos, request an
+      // appointment, request contact with the responsible person). The action
+      // URLs point at the routes that already own those jobs — nothing is
+      // invented here, and a row with nothing missing still gets them.
+      return NextResponse.json(
+        {
+          compound,
+          rows: rows.length,
+          complete,
+          withPhotos: rows.filter((row) => photoCount(row) > 0).length,
+          units: rows.map((row) => ({
+            code: String(row.code || row.ref_id || row.sbr_code || ''),
+            title: scrubOwnerContactText(row.title ?? ''),
+            compound: row.compound ?? '',
+            zone: row.location_area || row.city || '',
+            type: row.property_type ?? '',
+            dealType: row.deal_type ?? '',
+            price: row.price ?? null,
+            currency: row.price_currency ?? null,
+            area: row.area_sqm ?? null,
+            beds: row.bedrooms ?? null,
+            baths: row.bathrooms ?? null,
+            finishing: row.finishing_type ?? '',
+            photos: photoCount(row),
+            status: row.status ?? '',
+            updatedAt: row.updated_at ?? '',
+            missing: missingSheetFields(row),
+            actions: {
+              photos: '/api/inventory/request-photos',
+              appointment: '/api/viewing-requests',
+              contact: '/api/inquiries',
+            },
+          })),
+        },
+        { status: 200, headers: { ...headers, 'Content-Type': 'application/json' } },
+      );
+    }
 
     if (format === 'csv') {
       return new NextResponse(buildCsv(rows), {
