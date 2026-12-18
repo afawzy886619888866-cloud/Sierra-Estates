@@ -198,6 +198,24 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // THE DAILY SNAPSHOT NEEDS ITS OWN RULE (2026-12-19). The catch-all
+        // above sets `no-cache, no-transform` on every path, and config headers
+        // override the ones serveSnapshot() sets. Two measured consequences on
+        // sierra-estates.net: `no-transform` forbids Cloudflare's compression,
+        // so the 13.1 MB body went out raw (transferSize 13,076,976 with
+        // encodedBodySize === decodedBodySize, no content-encoding), and
+        // `no-cache` kept Workers Cache from storing it (cf-cache-status
+        // EXPIRED), so every visitor re-streamed 13.1 MB from KV through a
+        // Worker. /api/inventory/v2, which has its own rule, compresses
+        // 40,677 -> 7,868 bytes; the snapshot sent all 13 MB. On a phone that
+        // is a minute of "0 results · still loading". Same values
+        // serveSnapshot() already intends: the object changes once a day.
+        source: '/api/inventory/snapshot',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=300, s-maxage=21600, stale-while-revalidate=86400' },
+        ],
+      },
+      {
         source: '/(hero|cairo-plaza|maps|assets)/:all*',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
