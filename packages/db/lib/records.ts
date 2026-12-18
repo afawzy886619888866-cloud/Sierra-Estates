@@ -222,6 +222,36 @@ export async function updateRecord<T = RecordData>(
     return data ? toRecord<T>(data) : null;
 }
 
+/**
+ * Update every row matching `where` in ONE statement.
+ *
+ * Why this exists (2026-12-18): /api/cron/lead-timers used to flip
+ * pending → overdue one row per round trip (`updateRecord` in a loop). With a
+ * real backlog that loop ran to hundreds of sequential PostgREST calls, blew
+ * the dispatcher's 45 s deadline, and every run died with a 500 while nothing
+ * was flipped. The same decision expressed as one statement costs one round
+ * trip regardless of backlog size.
+ *
+ * An empty `where` is refused: a filterless bulk update would rewrite the
+ * whole table, which is never what a caller means.
+ */
+export async function updateRecordsWhere(
+    table: string,
+    where: WhereClause[],
+    values: RecordData
+): Promise<number> {
+    if (!where.length) {
+        throw new Error(`[supabase:update ${table}] refusing a bulk update with no filter`);
+    }
+    let query = writeClient().from(table).update(toColumns(values));
+    for (const clause of where) {
+        query = applyWhere(query, clause);
+    }
+    const { data, error } = await query.select('id');
+    raise(`update ${table} (bulk)`, error);
+    return (data ?? []).length;
+}
+
 /** Insert or update on conflict — the Firestore `set(..., { merge: true })` shape. */
 export async function upsertRecord<T = RecordData>(
     table: string,
