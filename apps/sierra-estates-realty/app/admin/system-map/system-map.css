@@ -1,0 +1,453 @@
+/*
+ * /admin/system-map — styles for the Arabic system map.
+ *
+ * Deliberately self-contained: the page reads no console CSS graph, so it looks
+ * the same whatever theme the rest of the admin is in, and it cannot be broken
+ * by a change to another page's stylesheet. Palette follows the admin identity
+ * (navy, gold, warm paper) with a dark block for the console's dark mode.
+ */
+
+.smap {
+  --smap-ink: #10192b;
+  --smap-ink-soft: #46536b;
+  --smap-paper: #f7f4ee;
+  --smap-card: #ffffff;
+  --smap-line: #e2dbcf;
+  --smap-gold: #a8842f;
+  --smap-gold-soft: #f3e7c8;
+  --smap-green: #1d6b4f;
+  --smap-green-soft: #dff0e7;
+  --smap-red: #9a3b2e;
+  --smap-red-soft: #f8e4df;
+  --smap-blue: #2b4f7d;
+  --smap-blue-soft: #e3ecf7;
+
+  min-height: 100vh;
+  padding: 40px 24px 72px;
+  background: var(--smap-paper);
+  color: var(--smap-ink);
+  font-family: var(--font-cairo, 'Cairo', 'Segoe UI', Tahoma, sans-serif);
+  line-height: 1.7;
+}
+
+@media (prefers-color-scheme: dark) {
+  .smap {
+    --smap-ink: #eef2f8;
+    --smap-ink-soft: #a7b3c6;
+    --smap-paper: #0b1220;
+    --smap-card: #121b2c;
+    --smap-line: #23304a;
+    --smap-gold: #e0b95f;
+    --smap-gold-soft: #2a2415;
+    --smap-green: #6fd3a8;
+    --smap-green-soft: #12291f;
+    --smap-red: #f0a094;
+    --smap-red-soft: #2a1714;
+    --smap-blue: #9dbde6;
+    --smap-blue-soft: #15243a;
+  }
+}
+
+[data-theme='dark'] .smap,
+.smap[data-theme='dark'] {
+  --smap-ink: #eef2f8;
+  --smap-ink-soft: #a7b3c6;
+  --smap-paper: #0b1220;
+  --smap-card: #121b2c;
+  --smap-line: #23304a;
+  --smap-gold: #e0b95f;
+  --smap-gold-soft: #2a2415;
+  --smap-green: #6fd3a8;
+  --smap-green-soft: #12291f;
+  --smap-red: #f0a094;
+  --smap-red-soft: #2a1714;
+  --smap-blue: #9dbde6;
+  --smap-blue-soft: #15243a;
+}
+
+.smap-hero {
+  max-width: 1120px;
+  margin: 0 auto 28px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--smap-line);
+}
+
+.smap-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--smap-gold);
+}
+
+.smap-hero h1 {
+  margin: 0 0 10px;
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.smap-lead {
+  margin: 0 0 18px;
+  max-width: 62ch;
+  font-size: 17px;
+  color: var(--smap-ink-soft);
+}
+
+.smap-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.smap-stats li {
+  padding: 8px 14px;
+  border: 1px solid var(--smap-line);
+  border-radius: 999px;
+  background: var(--smap-card);
+  font-size: 14px;
+  color: var(--smap-ink-soft);
+}
+
+.smap-stats b {
+  color: var(--smap-ink);
+  font-size: 16px;
+}
+
+.smap-source {
+  margin: 0;
+  padding: 12px 16px;
+  border-inline-start: 3px solid var(--smap-gold);
+  border-radius: 8px;
+  background: var(--smap-gold-soft);
+  font-size: 14px;
+  color: var(--smap-ink);
+}
+
+.smap-index {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 1120px;
+  margin: 0 auto 26px;
+  padding: 12px 0;
+  background: var(--smap-paper);
+  border-bottom: 1px solid var(--smap-line);
+}
+
+.smap-index a {
+  padding: 6px 12px;
+  border: 1px solid var(--smap-line);
+  border-radius: 999px;
+  background: var(--smap-card);
+  color: var(--smap-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.smap-index a:hover,
+.smap-index a:focus-visible {
+  border-color: var(--smap-gold);
+  color: var(--smap-gold);
+}
+
+.smap-group,
+.smap-connections {
+  max-width: 1120px;
+  margin: 0 auto 36px;
+  scroll-margin-top: 70px;
+}
+
+.smap-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  margin-bottom: 14px;
+}
+
+.smap-group-head h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.smap-group-head p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--smap-ink-soft);
+}
+
+.smap-entries {
+  display: grid;
+  gap: 14px;
+}
+
+.smap-entry {
+  padding: 18px 20px;
+  border: 1px solid var(--smap-line);
+  border-radius: 14px;
+  background: var(--smap-card);
+  box-shadow: 0 1px 2px rgba(16, 25, 43, 0.04);
+  scroll-margin-top: 80px;
+}
+
+.smap-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.smap-entry-head h3 {
+  margin: 0 0 2px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.smap-path {
+  font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+  font-size: 12.5px;
+  color: var(--smap-ink-soft);
+  direction: ltr;
+  unicode-bidi: embed;
+}
+
+.smap-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.smap-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.smap-write-read {
+  background: var(--smap-blue-soft);
+  color: var(--smap-blue);
+}
+
+.smap-write-write {
+  background: var(--smap-green-soft);
+  color: var(--smap-green);
+}
+
+.smap-write-mixed {
+  background: var(--smap-gold-soft);
+  color: var(--smap-gold);
+}
+
+.smap-badge-nav {
+  background: transparent;
+  color: var(--smap-ink-soft);
+  border-color: var(--smap-line);
+}
+
+.smap-badge-legacy,
+.smap-badge-dup {
+  background: var(--smap-red-soft);
+  color: var(--smap-red);
+}
+
+.smap-what {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+
+.smap-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 18px;
+}
+
+.smap-cols h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--smap-gold);
+}
+
+.smap-cols ul {
+  margin: 0;
+  padding-inline-start: 18px;
+  font-size: 14px;
+}
+
+.smap-cols li {
+  margin-bottom: 4px;
+}
+
+.smap-muted {
+  margin: 0;
+  font-size: 14px;
+  color: var(--smap-ink-soft);
+}
+
+.smap-lands {
+  padding-inline-start: 0 !important;
+  list-style: none;
+}
+
+.smap-lands li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--smap-line);
+}
+
+.smap-lands li:last-child {
+  border-bottom: 0;
+}
+
+.smap-kind {
+  flex: 0 0 auto;
+  align-self: start;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--smap-blue-soft);
+  color: var(--smap-blue);
+}
+
+.smap-kind-service {
+  background: var(--smap-gold-soft);
+  color: var(--smap-gold);
+}
+
+.smap-kind-none {
+  background: transparent;
+  color: var(--smap-ink-soft);
+  border: 1px solid var(--smap-line);
+}
+
+.smap-target {
+  flex: 0 1 auto;
+  text-align: right;
+  font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+  font-size: 13px;
+  font-weight: 600;
+  direction: ltr;
+  unicode-bidi: embed;
+  overflow-wrap: anywhere;
+}
+
+.smap-note {
+  flex: 1 0 100%;
+  font-size: 13px;
+  color: var(--smap-ink-soft);
+}
+
+.smap-warning {
+  margin: 14px 0 0;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--smap-gold);
+  border-radius: 8px;
+  background: var(--smap-paper);
+  color: var(--smap-ink-soft);
+  font-size: 13.5px;
+}
+
+.smap-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--smap-line);
+  border-radius: 14px;
+  background: var(--smap-card);
+}
+
+.smap-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.smap-table th,
+.smap-table td {
+  padding: 10px 14px;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--smap-line);
+}
+
+.smap-table th {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--smap-gold);
+  background: var(--smap-gold-soft);
+}
+
+.smap-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.smap-shared {
+  color: var(--smap-ink-soft);
+}
+
+.smap-foot {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--smap-line);
+  font-size: 13.5px;
+  color: var(--smap-ink-soft);
+}
+
+.smap-foot code {
+  font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+  font-size: 12.5px;
+  direction: ltr;
+  unicode-bidi: embed;
+}
+
+@media (max-width: 900px) {
+  .smap {
+    padding: 24px 14px 56px;
+  }
+
+  .smap-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .smap-index {
+    position: static;
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+
+  .smap-entry {
+    padding: 14px;
+  }
+}
+
+@media print {
+  .smap-index {
+    display: none;
+  }
+
+  .smap-entry {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+}

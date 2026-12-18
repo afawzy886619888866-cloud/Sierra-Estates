@@ -60,5 +60,8 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   // back with the form that fills it.
   { href: '/admin/workflow_ops', key: 'workflow_ops', emoji: '⚙️', labels: { en: 'Workflow Operations', fr: 'Opérations de workflow', ar: 'تشغيل سير العمل' } },
   { href: '/admin/settings', key: 'settings', emoji: '🔧', labels: { en: 'Platform Settings', fr: 'Paramètres', ar: 'إعدادات النظام' } },
+  // The map of what each page edits and where that edit lands, in Arabic. Read
+  // only by construction: no fetch, no form, no write path (lib/admin/system-map.ts).
+  { href: '/admin/system-map', key: 'system_map', emoji: '🗺️', labels: { en: 'System Map', fr: 'Carte du système', ar: 'خريطة النظام' } },
   { href: '/admin/access_approvals', key: 'access_approvals', emoji: '✅', labels: { en: 'Access Approvals', fr: "Approbations d'accès", ar: 'طلبات الوصول' } },
 ];
