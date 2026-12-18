@@ -29,7 +29,7 @@
   overflow-x: hidden;
   position: relative;
   color: var(--li-ink);
-  color-scheme: light;
+  color-scheme: light dark;
   /* Plain white. No warm wash: the palette's page is #FFFFFF and nothing here
      tints it. */
   background: var(--li-bg);
