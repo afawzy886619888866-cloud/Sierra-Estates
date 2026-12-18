@@ -4,7 +4,7 @@
  * The question this answers (owner, 2026-12-18 11:32am): the PF leads arrive
  * and the webhook sends its Gmail notification, but nothing records whether a
  * person contacted the lead and no screen reads it. This route reads the two
- * views migration 073 adds, which do that work in the database over the whole
+ * views migration 074 adds, which do that work in the database over the whole
  * table — never by paging rows into the app, which is how the admin ended up
  * with three different totals for the same thing (migration 071).
  *
@@ -239,7 +239,7 @@ export async function GET(req: NextRequest) {
   const limit = Math.min(Math.max(parseInt(params.get('limit') || String(LIST_LIMIT), 10) || LIST_LIMIT, 1), 500);
 
   try {
-    // ── The normal path: the views exist (migration 073 applied). ──────────
+    // ── The normal path: the views exist (migration 074 applied). ──────────
     try {
       const numbersRows = await listRecords<NumbersRow>('v_admin_pf_lead_numbers', { limit: 1 });
       const numbers = numbersRows[0] ?? {};

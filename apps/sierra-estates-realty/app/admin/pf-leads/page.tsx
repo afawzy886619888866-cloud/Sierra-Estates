@@ -16,7 +16,7 @@ export const metadata: Metadata = {
  * the data routes re-check the caller with verifyAdminRequest.
  *
  * Everything on the page comes from GET /api/admin/pf-leads, which reads the
- * views migration 073 adds. There is no seeded row and no demo number: an empty
+ * views migration 074 adds. There is no seeded row and no demo number: an empty
  * book renders an empty book, and a database that never recorded contact
  * status says so instead of showing a zero.
  */

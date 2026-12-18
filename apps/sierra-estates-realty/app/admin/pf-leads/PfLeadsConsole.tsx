@@ -17,7 +17,7 @@
  *   3. مفيش حاجة — nothing has gone out at all.
  *
  * Data: GET /api/admin/pf-leads (numbers from public.v_admin_pf_lead_numbers,
- * rows from public.v_admin_pf_lead_rows, both migration 073).
+ * rows from public.v_admin_pf_leads, both migration 074).
  * Write: POST/DELETE /api/admin/pf-leads/:id/contact.
  *
  * When the contact record does not exist in the database yet, the API says so
@@ -130,7 +130,7 @@ const DICT = {
     noTrackingBody:
       'مفيش خانة كانت بتسجّل إن حد كلّم الليد، فالصفحة دي مش بتقول صفر ومش بتخترع أرقام. الليدز اللي تحت جاية من Property Finder فعلاً. أول ما تسجّل تواصل من هنا، التسجيل يبدأ والحساب يبقى حقيقي.',
     noTrackingSchema:
-      'كمان الـmigration اللي بتضيف خانة التسجيل لسه ما اشتغلتش على قاعدة البيانات دي (supabase/migrations/20261218_073_pf_lead_contact_tracking.sql).',
+      'كمان الـmigration اللي بتضيف خانة التسجيل لسه ما اشتغلتش على قاعدة البيانات دي (supabase/migrations/20261218_074_pf_lead_contact_tracking.sql).',
     emptyWaiting: 'مفيش ليد مستني — كل الليدز اللي وصلت متسجل إن حد كلّمها.',
     emptyContacted: 'لسه محدش سجّل تواصل. اضغط «تم التواصل» على أي ليد عشان التسجيل يبدأ.',
     emptyAll: 'مفيش ليدز من Property Finder لسه.',
@@ -211,7 +211,7 @@ const DICT = {
     noTrackingBody:
       'Nothing has ever stored whether a person contacted the lead, so this page will not print a zero or invent numbers. The leads below are real Property Finder leads. From the first contact you record here, the count becomes real.',
     noTrackingSchema:
-      'The migration that adds the record has not run on this database either (supabase/migrations/20261218_073_pf_lead_contact_tracking.sql).',
+      'The migration that adds the record has not run on this database either (supabase/migrations/20261218_074_pf_lead_contact_tracking.sql).',
     emptyWaiting: 'Nobody is waiting — every lead that arrived has a recorded contact.',
     emptyContacted: 'No contact recorded yet. Press “Contacted” on any lead to start the record.',
     emptyAll: 'No Property Finder leads yet.',

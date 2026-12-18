@@ -2,7 +2,7 @@
  * /api/admin/pf-leads/:id/contact — the one action the page exists for.
  *
  * POST records that a person contacted this Property Finder lead: when, who,
- * on which channel and what was said. It writes the five columns migration 073
+ * on which channel and what was said. It writes the five columns migration 074
  * adds, appends a line to the activity journal, and — only when the lead is
  * still at 'new' — moves its status to 'contacted', so the existing CRM board
  * and the bots that read `status IN ('new','contacted')` see the same fact
