@@ -16,6 +16,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAppCheck } from "@/lib/server/app-check";
+import { verifyAdminRequest, unauthorizedResponse } from "@/lib/server/auth-guard";
 import { applyRateLimit, publicEndpointLimiter } from "@/lib/server/rate-limit";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@sierra-estates/db";
 import { embedQuery768, isGeminiEmbeddingConfigured } from "@/lib/server/gemini-embeddings";
@@ -361,11 +362,41 @@ export async function GET() {
   });
 }
 
+/**
+ * Who may drive the terminal.
+ *
+ * Two ways in, and only two:
+ *
+ *  1. An attested client — the attestation header matching APP_CHECK_SECRET,
+ *     exactly as before.
+ *  2. A verified ADMIN session — the cookie/token the admin console already
+ *     holds, checked by verifyAdminRequest (verified identity + admin role +
+ *     account status). This is the path the OpenClaw tab in /admin uses.
+ *
+ * Why the second path exists (2026-12-18): APP_CHECK_SECRET was never set on
+ * the Worker, so the route failed closed with 503 and the terminal could not
+ * answer a single question, even for a signed-in admin. A secret the owner
+ * must configure before a console he is already logged into will answer is
+ * not a security boundary, it is an outage.
+ *
+ * Nothing is loosened for an anonymous caller: with no attestation and no
+ * admin session the response is the attestation failure (503 when the secret
+ * is unset, 401 when the header is missing or wrong) and the model is never
+ * called.
+ */
+async function authorizeTerminal(request: NextRequest): Promise<NextResponse | null> {
+  const attestation = await verifyAppCheck(request);
+  if (attestation.isValid) return null;
+
+  const admin = await verifyAdminRequest(request);
+  if (admin.authenticated) return null;
+
+  return attestation.errorResponse ?? unauthorizedResponse("Unauthorized: admin session or attestation required");
+}
+
 export async function POST(request: NextRequest) {
-  const { isValid, errorResponse } = await verifyAppCheck(request);
-  if (!isValid) {
-    return errorResponse;
-  }
+  const denied = await authorizeTerminal(request);
+  if (denied) return denied;
 
   const rateLimitResponse = await applyRateLimit(request, publicEndpointLimiter);
   if (rateLimitResponse) return rateLimitResponse;
