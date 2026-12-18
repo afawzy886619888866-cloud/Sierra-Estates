@@ -149,7 +149,7 @@ export function CcPageShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-[100dvh] bg-[#05080f] text-[#f5f3ec] font-sans">
+    <div className="cc-page-shell min-h-[100dvh] font-sans">
       <div
         className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 py-6 lg:py-10"
         style={{ fontFamily: "'Cairo', 'Segoe UI', system-ui, sans-serif" }}

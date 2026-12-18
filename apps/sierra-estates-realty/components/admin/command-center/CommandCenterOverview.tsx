@@ -57,6 +57,7 @@ import {
   formatNumber,
   useAdminApi,
 } from '@/components/admin/command-center/ui';
+import { hasSystemWarnings } from '@/lib/utils/admin-overview-status';
 import SystemPulseCard from './SystemPulseCard';
 
 interface OverviewKpis {
@@ -111,9 +112,9 @@ const STR = {
     scan: 'Scan Estate',
     lastScan: 'Last sync',
     systemOk: 'System <span>OK</span>',
-    systemWarn: 'Fleet <span class="warn">needs attention</span>',
+    systemWarn: 'System <span class="warn">needs attention</span>',
     okSub: 'All estate pipelines are running normally',
-    warnSub: 'Agent fleet errors detected — open the bots desk',
+    warnSub: 'Errors detected in agents or communication channels — review Bots and Channels.',
     infoTitle: 'Portfolio Information',
     company: 'Company',
     platform: 'Platform',
@@ -206,9 +207,9 @@ const STR = {
     scan: 'فحص المحفظة',
     lastScan: 'آخر مزامنة',
     systemOk: 'النظام <span>سليم</span>',
-    systemWarn: 'الأسطول <span class="warn">يحتاج انتباهًا</span>',
+    systemWarn: 'النظام <span class="warn">يحتاج انتباهًا</span>',
     okSub: 'جميع خطوط العقارات تعمل بشكل طبيعي',
-    warnSub: 'اكتُشفت أخطاء في أسطول الوكلاء — افتح لوحة الروبوتات',
+    warnSub: 'اكتُشفت أخطاء في الوكلاء أو قنوات الاتصال — راجع قسمي الروبوتات والقنوات.',
     infoTitle: 'معلومات المحفظة',
     company: 'الشركة',
     platform: 'المنصة',
@@ -421,7 +422,7 @@ export default function CommandCenterOverview() {
       healthPct: wh.total > 0 ? 100 - pctOf(wh.errors, wh.total) : 100,
       stageValues: (data?.pipelineByStage ?? []).map((s) => s.value),
       botPulses: (data?.botStatuses ?? []).map((b) => (b.status === 'active' ? 1 : b.status === 'error' ? 0.25 : 0.6)),
-      systemWarn: !!(k && k.bots.erroring > 0),
+      systemWarn: hasSystemWarnings(k?.bots.erroring ?? 0, wh.errors),
     };
   }, [k, data]);
 

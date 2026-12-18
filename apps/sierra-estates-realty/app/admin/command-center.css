@@ -52,6 +52,11 @@
   --cc-silk: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.cc-page-shell {
+  background: var(--cc-bg);
+  color: var(--cc-text);
+}
+
 /* ── Glassmorphism surfaces ────────────────────────────────────────────── */
 .cc-glass {
   background:
