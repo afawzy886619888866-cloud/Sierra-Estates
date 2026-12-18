@@ -177,6 +177,9 @@ export default function HomePage({ initialListingCount = null }: { initialListin
   const [searchMode, setSearchMode] = useState<'buy' | 'rent' | 'new'>('buy');
   const [search, setSearch] = useState({ compound: '', type: '', beds: '0', price: '', condition: '' });
   const [selectedMapCompound, setSelectedMapCompound] = useState<string | null>(null);
+  // Hovering a pin previews the compound before any click, and without the
+  // smart filter having run: the map answers to the cursor now.
+  const [hoveredMapCompound, setHoveredMapCompound] = useState<string | null>(null);
   const [sheetModalOpen, setSheetModalOpen] = useState(false);
   const [inspectedMapUnit, setInspectedMapUnit] = useState<CadastralUnitListing | null>(null);
   const [sheetModalCompound, setSheetModalCompound] = useState<string | null>(null);
@@ -703,18 +706,28 @@ export default function HomePage({ initialListingCount = null }: { initialListin
             </div>
           </div>
 
-          {/* Interactive Master Cartographic Map Canvas */}
-          {hasActiveFilters ? (<>
+          {/* Interactive Master Cartographic Map Canvas - always on: it answers
+              to the cursor and to the smart filter, and the filter is no longer
+              a precondition for seeing it. */}
+          <>
           <div className="map-workspace rv" style={{ borderRadius: 20, overflow: 'hidden', border: theme === 'light' ? '1px solid rgba(0, 0, 0, 0.08)' : '1px solid rgba(200, 150, 26, 0.25)', boxShadow: theme === 'light' ? '0 16px 40px rgba(0, 0, 0, 0.05)' : '0 25px 60px rgba(0, 0, 0, 0.85)', background: theme === 'light' ? '#ffffff' : '#061122' }}>
             <HomeAreaMap
               areas={mapAreas}
               selected={selectedMapCompound}
               onSelect={(name) => setSelectedMapCompound(name)}
+              onHover={setHoveredMapCompound}
               height={520}
             />
           
           </div>
           <div className="map-status" role="status" aria-live="polite">
+            {hoveredMapCompound && !selectedMapCompound && (
+              <span className="map-hover-hint">
+                {isAr
+                  ? `${hoveredMapCompound} · اضغط لعرض وحداتها`
+                  : `${hoveredMapCompound} · click to see its units`}
+              </span>
+            )}
             {inventoryStatus === 'loading' && (isAr ? 'جاري مزامنة المخزون الحي…' : 'Syncing live inventory…')}
             {inventoryStatus === 'error' && (isAr ? 'تعذر تحميل المخزون. لا نعرض بيانات بديلة.' : 'Inventory could not be loaded. No substitute inventory is shown.')}
             {inventoryStatus === 'ready' && (
@@ -846,7 +859,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               </div>
             </div>
           )}
-          </>) : (<p className="map-quiet">{isAr ? 'الخريطة مقفولة لحد ما تفلتر. اختار الكمبوند واللي عايزه فوق وهي تفتح على النتيجة.' : 'The map stays closed until you filter. Pick a compound and what you want above, and it opens on that result.'}</p>)}
+          </>
         </div>
       </section>
 

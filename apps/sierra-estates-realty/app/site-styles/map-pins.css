@@ -70,6 +70,13 @@
 }
 
 /* selected: the pin the visitor picked holds the light */
+.hz-pin-hov { transform: scale(1.14); }
+.hz-pin-hov .hz-pin-core {
+  border-color: #2e90c8;
+  border-width: 3px;
+  box-shadow: 0 0 0 4px rgba(46, 144, 200, .16), 0 5px 16px rgba(15, 42, 67, .28);
+}
+.hz-pin-hov .hz-pin-halo { inset: -100%; background: radial-gradient(circle, rgba(46, 144, 200, .45) 0%, rgba(46, 144, 200, 0) 70%); }
 .hz-pin-on { transform: scale(1.18); }
 .hz-pin-on .hz-pin-core {
   background: #fff;
