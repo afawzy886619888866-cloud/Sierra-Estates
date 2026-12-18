@@ -57,18 +57,22 @@
   --clay-shadow-float: 0 18px 34px -22px rgba(26, 41, 68, 0.30);
 }
 
-/* ── Dark: the same clay, stepped down onto warm ink ─────────────────────── */
+/* ── Dark: navy, not warm ink ────────────────────────────────────────────────
+   The owner's reference is a dark NAVY interface with thin gold borders. The
+   dark palette used to sit on warm ink (#15120d) while the console's own
+   surfaces were navy, so a page read as two different darks stacked. Every dark
+   surface is now in the navy family, stepped so cards lift off the ground. */
 [data-theme='dark'] {
-  --clay-bg: #15120d;
-  --clay-surface: #201b14;
-  --clay-surface-2: #262019;
-  --clay-inset: #100e0a;
-  --clay-line: rgba(244, 238, 227, 0.10);
-  --clay-hair: rgba(244, 238, 227, 0.07);
+  --clay-bg: #05080f;
+  --clay-surface: #0b1526;
+  --clay-surface-2: #101d33;
+  --clay-inset: #07101d;
+  --clay-line: rgba(201, 168, 76, 0.18);
+  --clay-hair: rgba(233, 240, 252, 0.07);
 
-  --clay-text: #f4eee3;
-  --clay-text-muted: #a99d89;
-  --clay-text-faint: #7c7365;
+  --clay-text: #f2f6fc;
+  --clay-text-muted: #9fb0c9;
+  --clay-text-faint: #6f819c;
 
   /* the same hues as the light palette, lifted for a dark surface */
   --clay-gold: #d3ae6b;
