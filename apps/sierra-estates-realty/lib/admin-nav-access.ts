@@ -45,6 +45,8 @@ export const NAV_REQUIRED_PERMISSIONS: Readonly<Record<string, readonly string[]
   inventory_command: ['inventory:write'],
   // The units studio is a read-only view of the published set: no writes there.
   units_studio: ['inventory:read'],
+  // The working grid writes to public.listings, so it needs the write grant.
+  units_grid: ['inventory:write'],
   easy_listing: ['inventory:write'],
   whatsapp_outreach: ['campaigns:write'],
   agents: ['automation:read'],

@@ -240,6 +240,21 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       badge: 'New',
       badgeCls: 'nb-gold',
     },
+    // 2c. The working grid — the sheet stops being where the work happens.
+    //     Owner instruction 2026-12-18 (Telegram anchor 170206259): a sheet-like
+    //     surface over public.listings that he and the agents edit, with every
+    //     change recorded and shown as it happens. Writes go through
+    //     /api/admin/units-grid/edit only. Permission-gated by
+    //     NAV_REQUIRED_PERMISSIONS.units_grid = ['inventory:write'].
+    {
+      id: 'units_grid',
+      href: '/admin/units_grid',
+      label: isAr ? 'شبكة العمل' : 'Working grid',
+      icon: '🧮',
+      section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
+      badge: 'New',
+      badgeCls: 'nb-gold',
+    },
     // 3. Sales, CRM & Viewing Ops (Leads, Pipeline S1-S10, Tasks, Viewings & Feedback, Stage-9 Closer, Contracts)
     {
       id: 'leads',
