@@ -36,6 +36,9 @@ import {
 
 type Lang = 'ar' | 'en';
 
+/** Counts on this page are Western digits in both languages (house rule). */
+const fmtCount = (n: number): string => new Intl.NumberFormat('en-US').format(n);
+
 interface TaskDto {
   id: string;
   title: string;
@@ -75,6 +78,35 @@ interface StaffDto {
   role: string;
   telegramLinked: boolean;
   openTasks: number;
+  /** Can a reminder reach this person at all, and through what. From the same
+   *  resolver the reminder sweep uses, so the page cannot disagree with it. */
+  reachable?: boolean;
+  channelSource?: 'profile' | 'role' | 'none';
+  channelLane?: string | null;
+  channelReason?: string | null;
+  open?: number;
+  overdue?: number;
+  dueToday?: number;
+  nextDueAt?: string | null;
+}
+
+/** The reminder channel, stated as a fact the page can print. */
+interface ChannelState {
+  staff: number;
+  reachable: number;
+  unreachable: number;
+  why: 'no_staff' | 'no_chat_id' | 'some_missing' | 'all_reachable';
+  sendingEnabled: boolean;
+}
+
+interface ReminderPreview {
+  task: { id: string; title: string; status: string | null; dueAt: string | null; remindAt: string | null; reminderSentAt: string | null; reminderStatus: string | null };
+  assignee: { id: string; name: string; role: string | null } | null;
+  channel: { reachable: boolean; source: string; lane: string | null; chatIdMasked: string | null; reason: string };
+  state: { closed: boolean; alreadySent: boolean; dueForReminder: boolean; hasDueDate: boolean };
+  message: string;
+  sendingEnabled: boolean;
+  note: string;
 }
 
 interface Counts {
@@ -91,6 +123,8 @@ interface Counts {
 interface Board {
   tasks: TaskDto[];
   staff: StaffDto[];
+  teamLoad?: StaffDto[];
+  channel?: ChannelState;
   counts: Counts;
   me: {
     id: string;
@@ -131,6 +165,37 @@ const DICT = {
     kpiToday: 'النهاردة',
     kpiOpen: 'مفتوحة',
     kpiDone: 'خلصت الأسبوع',
+    teamLoadTitle: 'حِمل الفريق',
+    teamLoadHint: 'مين عليه إيه، ومين ينفع يوصله تذكير',
+    colOverdue: 'متأخرة',
+    colToday: 'النهاردة',
+    colNext: 'أقرب موعد',
+    colChannel: 'قناة التذكير',
+    chProfile: 'شات شخصي',
+    chLane: 'لينك الدور',
+    chNone: 'مافيش قناة',
+    channelNoneTitle: 'مافيش حد يمكن يوصله تذكير',
+    channelSomeTitle: 'التذكير مش واصل لكل الفريق',
+    channelFix: 'كل شخص يبعت رسالة للبوت على تليجرام مرة واحدة، وبعدها الشات بتاعه يتسجل على البروفايل ويوصله التذكير.',
+    channelReachableOf: 'من',
+    channelCanReceive: 'يمكن يصلهم تذكير',
+    previewReminder: 'معاينة التذكير',
+    previewTitle: 'التذكير اللي هيوصله',
+    previewClose: 'إغلاق',
+    previewLoading: 'بنحضّر الرسالة…',
+    previewErr: 'معرفناش نجهّز التذكير',
+    previewSendingOff: 'الإرسال مقفول — دي الرسالة زي ما هي',
+    previewSendingOn: 'الإرسال شغال على السيرفر',
+    previewAlreadySent: 'اتبعت تذكير للمهمة دي قبل كده',
+    previewClosed: 'المهمة مقفولة',
+    previewNoDate: 'المهمة من غير موعد، فمافيش تذكير',
+    previewDue: 'مستحق دلوقتي',
+    previewNotYet: 'لسه ماوصلش ميعاده',
+    remindLead: 'التذكير قبل الموعد',
+    lead30: '٣٠ دقيقة',
+    lead60: 'ساعة',
+    lead1440: 'يوم',
+    leadNone: 'بدون تذكير',
     kpiOverdueHint: 'فات موعدها',
     kpiTodayHint: 'مستحقة النهاردة',
     kpiOpenHint: 'كل المهام الشغالة',
@@ -261,6 +326,37 @@ const DICT = {
     kpiToday: 'Due today',
     kpiOpen: 'Open',
     kpiDone: 'Done this week',
+    teamLoadTitle: 'Team load',
+    teamLoadHint: 'who owes what, and who a reminder can reach',
+    colOverdue: 'Overdue',
+    colToday: 'Today',
+    colNext: 'Next due',
+    colChannel: 'Reminder channel',
+    chProfile: 'personal chat',
+    chLane: 'role lane',
+    chNone: 'no channel',
+    channelNoneTitle: 'No one can receive a reminder yet',
+    channelSomeTitle: 'Reminders do not reach everyone',
+    channelFix: 'Each person messages the Telegram bot once; their chat is then saved on their profile and reminders reach them.',
+    channelReachableOf: 'of',
+    channelCanReceive: 'can receive a reminder',
+    previewReminder: 'Preview reminder',
+    previewTitle: 'The reminder they would get',
+    previewClose: 'Close',
+    previewLoading: 'Building the message…',
+    previewErr: 'Could not build the reminder',
+    previewSendingOff: 'Sending is off — this is the message as it stands',
+    previewSendingOn: 'Sending is on at the server',
+    previewAlreadySent: 'A reminder was already sent for this task',
+    previewClosed: 'The task is closed',
+    previewNoDate: 'No due date, so no reminder',
+    previewDue: 'due now',
+    previewNotYet: 'not due yet',
+    remindLead: 'Remind before due',
+    lead30: '30 minutes',
+    lead60: '1 hour',
+    lead1440: '1 day',
+    leadNone: 'No reminder',
     kpiOverdueHint: 'past their time',
     kpiTodayHint: 'due today',
     kpiOpenHint: 'everything open',
@@ -495,8 +591,37 @@ export default function TasksConsole() {
     time: '',
     priority: 'medium',
     assigneeId: '',
+    remindLeadMinutes: '30',
   });
   const [creating, setCreating] = useState(false);
+
+  // The reminder a person would actually receive. Built by the API from the same
+  // wording function the sweep uses, so a preview cannot drift from the real
+  // message. Nothing here sends: sending is the sweep's job, behind its switch.
+  const [preview, setPreview] = useState<{
+    id: string;
+    loading: boolean;
+    data: ReminderPreview | null;
+    error: string | null;
+  } | null>(null);
+
+  const openPreview = useCallback(async (taskId: string) => {
+    setPreview({ id: taskId, loading: true, data: null, error: null });
+    try {
+      const res = await fetch(`/api/admin/tasks/reminder-preview?taskId=${encodeURIComponent(taskId)}`, {
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        setPreview({ id: taskId, loading: false, data: null, error: json?.error ?? null });
+        return;
+      }
+      setPreview({ id: taskId, loading: false, data: json as ReminderPreview, error: null });
+    } catch {
+      setPreview({ id: taskId, loading: false, data: null, error: null });
+    }
+  }, []);
 
   const [noteText, setNoteText] = useState('');
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -736,6 +861,7 @@ export default function TasksConsole() {
           priority: draft.priority,
           dueAt: inputsToIso(draft.date, draft.time),
           assigneeId: draft.assigneeId || undefined,
+          remindLeadMinutes: Number(draft.remindLeadMinutes),
           source: 'manual',
         }),
       });
@@ -744,7 +870,15 @@ export default function TasksConsole() {
         showToast(json?.error ? `${t.errCreate}: ${json.error}` : t.errCreate, 'bad');
         return;
       }
-      setDraft({ title: '', notes: '', date: '', time: '', priority: 'medium', assigneeId: draft.assigneeId });
+      setDraft({
+        title: '',
+        notes: '',
+        date: '',
+        time: '',
+        priority: 'medium',
+        assigneeId: draft.assigneeId,
+        remindLeadMinutes: draft.remindLeadMinutes,
+      });
       showToast(t.created, 'ok');
       void loadBoard();
     } catch {
@@ -967,6 +1101,18 @@ export default function TasksConsole() {
               ))}
             </section>
 
+            {board?.channel && board.channel.staff > 0 && board.channel.reachable < board.channel.staff && (
+              <div className={`tk-banner ${board.channel.reachable === 0 ? 'is-bad' : 'is-info'}`} role="status">
+                <b>
+                  {board.channel.reachable === 0 ? t.channelNoneTitle : t.channelSomeTitle}
+                </b>
+                {' · '}
+                {fmtCount(board.channel.reachable)} {t.channelReachableOf} {fmtCount(board.channel.staff)}{' '}
+                {t.channelCanReceive}
+                <div style={{ marginTop: 4 }}>{t.channelFix}</div>
+              </div>
+            )}
+
             <section className="iq-row r-2a">
               <div className="iq-panel">
                 <div className="iq-panel-inner">
@@ -1166,6 +1312,13 @@ export default function TasksConsole() {
                                     </div>
 
                                     <div className="tk-actions">
+                                      <button
+                                        type="button"
+                                        className="iq-btn iq-btn-ghost iq-btn-sm"
+                                        onClick={() => void openPreview(task.id)}
+                                      >
+                                        🔔 {t.previewReminder}
+                                      </button>
                                       {!done && (
                                         <button type="button" className="iq-btn iq-btn-green iq-btn-sm" disabled={!canWrite} onClick={() => void patchTask(task, { status: 'completed' })}>
                                           {t.actDoneShort}
@@ -1287,6 +1440,19 @@ export default function TasksConsole() {
                             <option value="medium">{t.prioMedium}</option>
                             <option value="high">{t.prioHigh}</option>
                             <option value="urgent">{t.prioUrgent}</option>
+                          </select>
+                        </label>
+                        <label className="tk-field">
+                          <span>{t.remindLead}</span>
+                          <select
+                            className="tk-select"
+                            value={draft.remindLeadMinutes}
+                            onChange={(e) => setDraft((d) => ({ ...d, remindLeadMinutes: e.target.value }))}
+                          >
+                            <option value="30">{t.lead30}</option>
+                            <option value="60">{t.lead60}</option>
+                            <option value="1440">{t.lead1440}</option>
+                            <option value="0">{t.leadNone}</option>
                           </select>
                         </label>
                         <label className="tk-field">
@@ -1435,16 +1601,49 @@ export default function TasksConsole() {
                       <span className="iq-panel-meta">{t.teamHint}</span>
                     </div>
                     <div className="iq-panel-bd">
-                      {(board?.staff ?? []).map((member) => (
-                        <div className="tk-staff-row" key={member.id}>
-                          <span className="tk-staff-name">{member.name}</span>
-                          <span className="tk-staff-role">{member.role}</span>
-                          <span className="iq-chip">{member.openTasks} {t.openCount}</span>
-                          <span className={`iq-chip ${member.telegramLinked ? 'ok' : 'warn'}`}>
-                            {member.telegramLinked ? t.telegramYes : t.telegramNo}
-                          </span>
-                        </div>
-                      ))}
+                      {(board?.teamLoad ?? board?.staff ?? []).map((member) => {
+                        // The most urgent open task for this person, which is the
+                        // one a chase would be about.
+                        const mine = sortedTasks
+                          .filter((task) => task.assigneeId === member.id && !['completed', 'cancelled'].includes(task.status))
+                          .sort((a, b) => {
+                            const at = a.dueAt ? new Date(a.dueAt).getTime() : Number.MAX_SAFE_INTEGER;
+                            const bt = b.dueAt ? new Date(b.dueAt).getTime() : Number.MAX_SAFE_INTEGER;
+                            return at - bt;
+                          });
+                        const next = mine[0] ?? null;
+                        return (
+                          <div className="tk-staff-row" key={member.id} style={{ flexWrap: 'wrap', gap: 6 }}>
+                            <span className="tk-staff-name">{member.name}</span>
+                            <span className="tk-staff-role">{member.role}</span>
+                            <span className="iq-chip">{fmtCount(member.open ?? member.openTasks)} {t.openCount}</span>
+                            {(member.overdue ?? 0) > 0 && (
+                              <span className="iq-chip bad">{fmtCount(member.overdue ?? 0)} {t.colOverdue}</span>
+                            )}
+                            {(member.dueToday ?? 0) > 0 && (
+                              <span className="iq-chip warn">{fmtCount(member.dueToday ?? 0)} {t.colToday}</span>
+                            )}
+                            {member.nextDueAt && (
+                              <span className="iq-chip">{t.colNext}: {formatCairo(new Date(member.nextDueAt), lang, true)}</span>
+                            )}
+                            <span
+                              className={`iq-chip ${member.reachable ? (member.channelSource === 'profile' ? 'ok' : 'gold') : 'warn'}`}
+                              title={member.channelReason ?? ''}
+                            >
+                              🔔 {member.reachable ? (member.channelSource === 'profile' ? t.chProfile : t.chLane) : t.chNone}
+                            </span>
+                            {next && (
+                              <button
+                                type="button"
+                                className="iq-btn iq-btn-ghost iq-btn-sm"
+                                onClick={() => void openPreview(next.id)}
+                              >
+                                {t.previewReminder}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
                       {(board?.staff ?? []).length === 0 && <div className="tk-empty">{t.loading}</div>}
                     </div>
                   </div>
@@ -1454,6 +1653,55 @@ export default function TasksConsole() {
           </div>
         </div>
       </div>
+
+      {preview && (
+        <div className="tk-preview" role="dialog" aria-label={t.previewTitle}>
+          <div className="tk-preview-hd">
+            <b>{t.previewTitle}</b>
+            {preview.data?.assignee && <span className="tk-staff-role">{preview.data.assignee.name}</span>}
+            <button
+              type="button"
+              className="iq-btn iq-btn-ghost iq-btn-sm"
+              onClick={() => setPreview(null)}
+              style={{ marginInlineStart: 'auto' }}
+            >
+              {t.previewClose}
+            </button>
+          </div>
+          <div className="tk-preview-bd">
+            {preview.loading && <div className="tk-evidence">{t.previewLoading}</div>}
+            {!preview.loading && !preview.data && <div className="tk-banner is-bad">{t.previewErr}</div>}
+            {preview.data && (
+              <>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                  <span className={`iq-chip ${preview.data.channel.reachable ? (preview.data.channel.source === 'profile' ? 'ok' : 'gold') : 'warn'}`} title={preview.data.channel.reason}>
+                    🔔 {preview.data.channel.reachable
+                      ? preview.data.channel.source === 'profile'
+                        ? `${t.chProfile} ${preview.data.channel.chatIdMasked ?? ''}`.trim()
+                        : t.chLane
+                      : t.chNone}
+                  </span>
+                  {preview.data.state.alreadySent && <span className="iq-chip ok">{t.previewAlreadySent}</span>}
+                  {preview.data.state.closed && <span className="iq-chip">{t.previewClosed}</span>}
+                  {!preview.data.state.hasDueDate && <span className="iq-chip warn">{t.previewNoDate}</span>}
+                  {preview.data.state.hasDueDate && !preview.data.state.closed && !preview.data.state.alreadySent && (
+                    <span className={`iq-chip ${preview.data.state.dueForReminder ? 'bad' : ''}`}>
+                      {preview.data.state.dueForReminder ? t.previewDue : t.previewNotYet}
+                    </span>
+                  )}
+                </div>
+                {/* The message exactly as it would be sent; Telegram markup shown as text. */}
+                <pre className="tk-preview-msg">
+                  {preview.data.message.replace(/<[^>]+>/g, '')}
+                </pre>
+                <div className="tk-evidence">
+                  {preview.data.sendingEnabled ? t.previewSendingOn : t.previewSendingOff}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {toast && <div className={`tk-toast is-${toast.kind}`}>{toast.message}</div>}
     </div>
