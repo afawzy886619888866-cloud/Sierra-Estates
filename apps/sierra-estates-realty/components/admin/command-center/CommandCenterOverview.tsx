@@ -356,7 +356,27 @@ export default function CommandCenterOverview() {
     return () => clearInterval(id);
   }, [reload]);
 
+  // Language and theme come from the same keys the rest of the console writes
+  // (admin_lang / admin_theme), so a choice made here holds on the next page and
+  // the next page's choice holds here. Two pages disagreeing about which
+  // language the admin is in was a real bug on the grid and the tasks page.
   const [lang, setLang] = useState<Lang>('en');
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+
+  useEffect(() => {
+    const storedLang = window.localStorage.getItem('admin_lang');
+    setLang(storedLang === 'ar' ? 'ar' : 'en');
+    const storedTheme = window.localStorage.getItem('admin_theme');
+    setTheme(storedTheme === 'dark' ? 'dark' : 'light');
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-clay', 'on');
+    document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    window.localStorage.setItem('admin_theme', theme);
+    window.localStorage.setItem('admin_lang', lang);
+  }, [theme, lang]);
 
   const t = (key: StrKey): string => STR[lang][key];
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -410,7 +430,7 @@ export default function CommandCenterOverview() {
       <aside className="dg-side">
         <div className="dg-brand">
           <div className="dg-brand-ring">
-            <img src="/assets/logo-mark-96.png" alt="Sierra Estates" />
+            <img src="/assets/brand/sierra-mark-128.png" alt="Sierra Estates" />
           </div>
           <div className="dg-brand-text">
             <div className="dg-brand-name">SIERRA ESTATES</div>
@@ -512,6 +532,26 @@ export default function CommandCenterOverview() {
               <Globe />
               العربية
             </button>
+            <button
+              type="button"
+              className="dg-lang-btn"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              title={lang === 'ar' ? 'تبديل المظهر' : 'Switch theme'}
+              aria-label={lang === 'ar' ? 'تبديل المظهر' : 'Switch theme'}
+            >
+              {theme === 'dark' ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4.2" fill="currentColor" />
+                  <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                    <path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" />
+                  </g>
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z" fill="currentColor" />
+                </svg>
+              )}
+            </button>
           </div>
         </header>
 
@@ -541,7 +581,7 @@ export default function CommandCenterOverview() {
                     <div className="dg-info-visual">
                       <img
                         className="dg-info-img"
-                        src="/assets/sierra-estates-official-logo.png"
+                        src="/assets/brand/sierra-mark-128.png"
                         alt="Sierra Estates"
                       />
                       <div className="dg-kv">
@@ -581,7 +621,7 @@ export default function CommandCenterOverview() {
                     </div>
                   </div>
                   <div className="dg-info-status">
-                    <img className="dg-os-logo" src="/assets/logo-mark-96.png" alt="" />
+                    <img className="dg-os-logo" src="/assets/brand/sierra-mark-128.png" alt="" />
                     <div className={`dg-ok-badge${derived.systemWarn ? ' warn' : ''}`}>
                       {derived.systemWarn ? <Zap /> : <Activity />}
                     </div>
@@ -970,7 +1010,7 @@ export default function CommandCenterOverview() {
                   <span className="dg-card-title">{t('contactTitle')}</span>
                 </div>
                 <div className="dg-contact-avatar">
-                  <img src="/assets/logo-mark-96.png" alt="" />
+                  <img src="/assets/brand/sierra-mark-128.png" alt="" />
                 </div>
                 <div className="dg-contact-name">{t('contactName')}</div>
                 <div className="dg-contact-sub">{t('contactSub')}</div>

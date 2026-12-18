@@ -1,0 +1,331 @@
+/* ────────────────────────────────────────────────────────────────────────────
+   COMMAND CENTER — CLAY IDENTITY LAYER
+
+   The Command Center shell was a second product: deep navy, neon-cyan borders,
+   its own gold, its own logo. Tasks, the units studio, the Property Finder
+   page and the login are clay. Owner direction 2026-12-18: one identity on
+   every admin page, light and dark are two degrees of the same clay.
+
+   This file is the bridge, not a redesign: it maps the shell's own --dg-*
+   tokens onto the clay tokens (design/tokens.css) and repaints the handful of
+   surfaces that were hardcoded navy. Every rule is scoped to the shell classes
+   (.dg-*), so the content inside the overview is untouched — the figures were
+   just made honest and must not move.
+
+   Loaded after diagnostic-overview.css, and only together with
+   design/tokens.css + design/clay.css, which supply the values.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+html[data-clay='on'] .dg-root {
+  /* palette */
+  --dg-bg: var(--clay-bg, #eef2f8);
+  --dg-side: transparent;
+  --dg-card: var(--clay-surface, #f4f7fc);
+  --dg-card-2: var(--clay-surface, #f4f7fc);
+  --dg-cyan: var(--clay-blue, #4a7fa5);
+  --dg-blue: var(--clay-blue, #4a7fa5);
+  --dg-green: var(--clay-green, #2f8a70);
+  --dg-gold: var(--clay-gold, #c9a75e);
+  --dg-red: var(--clay-red, #c0554f);
+  --dg-amber: var(--clay-amber, #c98a2e);
+  --dg-tx: var(--clay-text, #1a2944);
+  --dg-tx-m: var(--clay-text-muted, #7b89a4);
+  --dg-tx-s: var(--clay-text-faint, #94a3b8);
+  --dg-line: var(--clay-line, rgba(26, 41, 68, 0.10));
+  --dg-glow: var(--clay-shadow-raised, 0 18px 34px -22px rgba(26, 41, 68, 0.30));
+
+  /* one flat canvas: no navy radial washes behind the clay */
+  background: var(--clay-bg, #eef2f8);
+  color: var(--clay-text, #1a2944);
+}
+
+/* ── rail ──────────────────────────────────────────────────────────────── */
+html[data-clay='on'] .dg-side {
+  background: transparent;
+  border-inline-end: 1px solid var(--clay-line, rgba(26, 41, 68, 0.10));
+  scrollbar-color: var(--clay-line) transparent;
+}
+
+html[data-clay='on'] .dg-brand-ring {
+  background: none;
+  border: none;
+  box-shadow: none;
+  width: 34px;
+  height: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+html[data-clay='on'] .dg-brand-ring img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: none;
+}
+html[data-clay='on'] .dg-brand-name {
+  color: var(--clay-text, #1a2944);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+html[data-clay='on'] .dg-brand-sub,
+html[data-clay='on'] .dg-nav-label,
+html[data-clay='on'] .dg-side-tag {
+  color: var(--clay-text-muted, #7b89a4);
+}
+
+html[data-clay='on'] .dg-nav-item {
+  color: var(--clay-text-muted, #7b89a4);
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+html[data-clay='on'] .dg-nav-item:hover {
+  background: var(--clay-inset, #e8eef7);
+  color: var(--clay-text, #1a2944);
+}
+html[data-clay='on'] .dg-nav-item.active {
+  /* the amber pill, exactly as the tasks console draws it */
+  background: linear-gradient(160deg, var(--c-gold-a, #d6ae5c), var(--c-gold-b, #bd9951));
+  border: 1px solid rgba(189, 153, 81, 0.45);
+  color: var(--c-gold-ink, #2a2007);
+  font-weight: 700;
+  box-shadow: 0 8px 16px -12px rgba(168, 135, 63, 0.9);
+}
+html[data-clay='on'] .dg-nav-item.active svg {
+  color: var(--c-gold-ink, #2a2007);
+}
+/* the badge sits inside the gold pill when the item is active, so it takes the
+   pill's ink instead of the mint it wears on an inactive row */
+html[data-clay='on'] .dg-nav-item.active .dg-nav-badge {
+  background: rgba(42, 32, 7, 0.14);
+  border-color: transparent;
+  color: var(--c-gold-ink, #2a2007);
+}
+html[data-clay='on'] .dg-nav-badge {
+  background: var(--c-mint-bg, #e8f5f0);
+  color: var(--c-mint-ink, #2f8a70);
+  border-color: transparent;
+}
+
+/* ── top bar ───────────────────────────────────────────────────────────── */
+html[data-clay='on'] .dg-topbar {
+  background: transparent;
+  border-bottom: 1px solid var(--clay-line, rgba(26, 41, 68, 0.10));
+}
+html[data-clay='on'] .dg-page-title {
+  color: var(--clay-text, #1a2944);
+}
+html[data-clay='on'] .dg-page-subtitle {
+  color: var(--clay-text-muted, #7b89a4);
+}
+html[data-clay='on'] .dg-status-pill {
+  background: var(--clay-surface, #f4f7fc);
+  border: 1px solid var(--clay-line, rgba(26, 41, 68, 0.10));
+  box-shadow: var(--clay-shadow-raised, 0 18px 34px -22px rgba(26, 41, 68, 0.30));
+}
+html[data-clay='on'] .dg-status-main {
+  color: var(--clay-text, #1a2944);
+}
+html[data-clay='on'] .dg-status-meta {
+  color: var(--clay-text-muted, #7b89a4);
+}
+html[data-clay='on'] .dg-lang-btn {
+  background: var(--clay-surface, #f4f7fc);
+  border: 1px solid var(--clay-line, rgba(26, 41, 68, 0.10));
+  color: var(--clay-text-muted, #7b89a4);
+}
+html[data-clay='on'] .dg-lang-btn.active {
+  background: linear-gradient(160deg, var(--c-gold-a, #d6ae5c), var(--c-gold-b, #bd9951));
+  border-color: rgba(189, 153, 81, 0.45);
+  color: var(--c-gold-ink, #2a2007);
+}
+
+/* ── cards and tiles ───────────────────────────────────────────────────── */
+html[data-clay='on'] .dg-card,
+html[data-clay='on'] .cc-glass,
+html[data-clay='on'] .cc-glass-raised {
+  background: var(--clay-surface, #f4f7fc);
+  border: 1px solid var(--clay-line, rgba(26, 41, 68, 0.10));
+  box-shadow: var(--clay-shadow-raised, 0 18px 34px -22px rgba(26, 41, 68, 0.30));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-clay='on'] .dg-card-title,
+html[data-clay='on'] .dg-kv-v,
+html[data-clay='on'] .dg-quick-value {
+  color: var(--clay-text, #1a2944);
+}
+html[data-clay='on'] .dg-kv-k,
+html[data-clay='on'] .dg-quick-label,
+html[data-clay='on'] .dg-card-h {
+  color: var(--clay-text-muted, #7b89a4);
+  border-bottom-color: var(--clay-line, rgba(26, 41, 68, 0.10));
+}
+html[data-clay='on'] .dg-quick-icon {
+  background: var(--clay-inset, #e8eef7);
+  border-color: var(--clay-line, rgba(26, 41, 68, 0.10));
+}
+html[data-clay='on'] .dg-bar {
+  background: var(--c-track, #e2e8f0);
+}
+html[data-clay='on'] .dg-ok-badge {
+  background: var(--clay-inset, #e8eef7);
+  border-color: var(--clay-line, rgba(26, 41, 68, 0.10));
+}
+html[data-clay='on'] .dg-info-img,
+html[data-clay='on'] .dg-os-logo {
+  filter: none;
+}
+
+
+/* ────────────────────────────────────────────────────────────────────────────
+   THE OTHER COMMAND CENTER PAGES
+
+   pipeline, leads, properties, bots, applicants, today and client-requests do
+   not use the dg-* shell. They are built from the cc-* primitives in
+   command-center.css plus Tailwind utilities, and their text colours are
+   written as literal hex (#f5f3ec at a dozen opacities) chosen against navy.
+
+   Rather than repaint component by component — thousands of lines, and every
+   edit a chance to change a figure — this maps the tokens they already read:
+   the Tailwind theme colours, the cc-* primitives, and the literal text family
+   the pages use. One place, both themes, no component touched.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+html[data-clay='on'] {
+  /* the command center's own tokens, for pages that have no .dg-root */
+  --cc-bg: var(--clay-bg, #eef2f8);
+  --cc-surface: var(--clay-surface, #f4f7fc);
+  --cc-surface-solid: var(--clay-surface, #f4f7fc);
+  --cc-border: var(--clay-line, rgba(26, 41, 68, 0.10));
+  --cc-border-strong: var(--clay-line, rgba(26, 41, 68, 0.18));
+  --cc-text: var(--clay-text, #1a2944);
+  --cc-text-dim: var(--clay-text-muted, #7b89a4);
+  --cc-text-faint: var(--clay-text-faint, #94a3b8);
+  --cc-gold: var(--clay-gold, #c9a75e);
+
+  /* the Tailwind theme scales the components use */
+  --color-navy-950: var(--clay-bg, #eef2f8);
+  --color-navy-900: var(--clay-surface, #f4f7fc);
+  --color-navy-850: var(--clay-surface, #f4f7fc);
+  --color-navy-800: var(--clay-surface, #f4f7fc);
+  --color-navy-700: var(--clay-line, rgba(26, 41, 68, 0.10));
+  --color-navy-600: var(--clay-line, rgba(26, 41, 68, 0.18));
+  --color-navy-500: var(--clay-text-faint, #94a3b8);
+  --color-gold-200: var(--clay-gold, #c9a75e);
+  --color-gold-300: var(--clay-gold, #c9a75e);
+  --color-gold-400: var(--clay-gold, #c9a75e);
+  --color-gold-500: var(--clay-gold, #c9a75e);
+  --color-gold-600: #b8934a;
+  --color-gold-700: #9a7a3a;
+  --color-emerald-soft: var(--clay-green, #2f8a70);
+  --color-ruby-soft: var(--clay-red, #c0554f);
+  --color-azure-soft: var(--clay-blue, #4a7fa5);
+}
+
+/* ── primitives ────────────────────────────────────────────────────────── */
+html[data-clay='on'] .cc-glass,
+html[data-clay='on'] .cc-glass-raised {
+  background: var(--clay-surface, #f4f7fc);
+  border: 1px solid var(--clay-line, rgba(26, 41, 68, 0.10));
+  box-shadow: var(--clay-shadow-raised, 0 18px 34px -22px rgba(26, 41, 68, 0.30));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-clay='on'] .cc-glass-hover:hover {
+  border-color: var(--clay-line, rgba(26, 41, 68, 0.18));
+  box-shadow: var(--clay-shadow-raised, 0 18px 34px -22px rgba(26, 41, 68, 0.30));
+}
+html[data-clay='on'] .cc-gold-text {
+  color: var(--clay-gold, #c9a75e);
+}
+html[data-clay='on'] .cc-btn {
+  background: var(--clay-surface, #f4f7fc);
+  border: 1px solid var(--clay-line, rgba(26, 41, 68, 0.10));
+  color: var(--clay-text, #1a2944);
+}
+html[data-clay='on'] .cc-btn-gold {
+  background: linear-gradient(160deg, var(--c-gold-a, #d6ae5c), var(--c-gold-b, #bd9951));
+  border-color: rgba(189, 153, 81, 0.45);
+  color: var(--c-gold-ink, #2a2007);
+}
+html[data-clay='on'] .cc-btn-ghost {
+  background: transparent;
+  color: var(--clay-text-muted, #7b89a4);
+}
+html[data-clay='on'] .cc-btn-ghost:hover:not(:disabled) {
+  background: var(--clay-inset, #e8eef7);
+  color: var(--clay-text, #1a2944);
+}
+html[data-clay='on'] .cc-input {
+  background: var(--clay-inset, #e8eef7);
+  border-color: var(--clay-line, rgba(26, 41, 68, 0.10));
+  color: var(--clay-text, #1a2944);
+}
+html[data-clay='on'] .cc-input::placeholder {
+  color: var(--clay-text-faint, #94a3b8);
+}
+html[data-clay='on'] .cc-pill {
+  background: var(--clay-inset, #e8eef7);
+  border-color: var(--clay-line, rgba(26, 41, 68, 0.10));
+  color: var(--clay-text-muted, #7b89a4);
+}
+html[data-clay='on'] .cc-stage-column {
+  background: var(--clay-surface, #f4f7fc);
+  border-color: var(--clay-line, rgba(26, 41, 68, 0.10));
+}
+
+/* ── the literal text family chosen against navy ───────────────────────── */
+html[data-clay='on'] .text-\[\#f5f3ec\],
+html[data-clay='on'] .text-\[\#f5f3ec\]\/90,
+html[data-clay='on'] .text-\[\#f5f3ec\]\/85,
+html[data-clay='on'] .text-\[\#f5f3ec\]\/80,
+html[data-clay='on'] .text-\[\#f5f3ec\]\/75,
+html[data-clay='on'] .text-\[\#f5f3ec\]\/70 {
+  color: var(--clay-text, #1a2944);
+}
+html[data-clay='on'] .text-\[\#f5f3ec\]\/60,
+html[data-clay='on'] .text-\[\#f5f3ec\]\/55,
+html[data-clay='on'] .text-\[\#f5f3ec\]\/50,
+html[data-clay='on'] .text-\[\#f5f3ec\]\/45 {
+  color: var(--clay-text-muted, #7b89a4);
+}
+html[data-clay='on'] .text-\[\#f5f3ec\]\/40,
+html[data-clay='on'] .text-\[\#f5f3ec\]\/35,
+html[data-clay='on'] .text-\[\#f5f3ec\]\/30,
+html[data-clay='on'] .text-\[\#f5f3ec\]\/25,
+html[data-clay='on'] .text-\[\#f5f3ec\]\/20 {
+  color: var(--clay-text-faint, #94a3b8);
+}
+/* the dark surface used as a modal/card fill */
+html[data-clay='on'] .bg-\[\#0a192f\]\/95 {
+  background: var(--clay-surface, #f4f7fc);
+}
+html[data-clay='on'] .text-\[\#52657a\] {
+  color: var(--clay-text-muted, #7b89a4);
+}
+
+
+/* ────────────────────────────────────────────────────────────────────────────
+   LIGHT-MODE LEGIBILITY
+
+   The status palette was picked against navy. On the clay card (#f4f7fc) the
+   measured contrast is: green #2f8a70 3.9:1, blue #4a7fa5 4.0:1, red #c0554f
+   4.2:1, amber #c98a2e 2.7:1, gold #c9a75e 2.1:1. Green, blue and red hold up
+   for a chip, a dot or a bar. Amber and gold do not hold up as small text in
+   daylight, so in the light theme only the TEXT forms are darkened; the fills,
+   borders and bars keep the exact clay gold.
+   ──────────────────────────────────────────────────────────────────────────── */
+html[data-clay='on']:not([data-theme='dark']) .text-gold-200,
+html[data-clay='on']:not([data-theme='dark']) .text-gold-300,
+html[data-clay='on']:not([data-theme='dark']) .text-gold-400,
+html[data-clay='on']:not([data-theme='dark']) .text-amber-300,
+html[data-clay='on']:not([data-theme='dark']) .text-amber-400 {
+  color: #8a6410;
+}
+html[data-clay='on']:not([data-theme='dark']) .cc-gold-text {
+  color: #8a6410;
+}
+html[data-clay='on']:not([data-theme='dark']) .dg-quick-status,
+html[data-clay='on']:not([data-theme='dark']) .dg-status-main {
+  filter: saturate(1.15) brightness(0.82);
+}

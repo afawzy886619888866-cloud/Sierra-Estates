@@ -1,7 +1,11 @@
 import '../command-center.css';
+import '../design/tokens.css';
+import '../design/clay.css';
+import '../command-center-clay.css';
 import '../diagnostic-overview.css';
 import './morning.css';
 import MorningScreen from '@/components/admin/command-center/MorningScreen';
+import AdminThemeSync from '@/components/admin/AdminThemeSync';
 
 export const metadata = {
   title: 'شاشة الصباح · Sierra Estates Command Center',
@@ -23,5 +27,10 @@ export const dynamic = 'force-dynamic';
  * colours, the sidebar and the top bar are the ones the admin already uses.
  */
 export default function AdminTodayPage() {
-  return <MorningScreen />;
+  return (
+    <>
+      <AdminThemeSync />
+      <MorningScreen />
+    </>
+  );
 }

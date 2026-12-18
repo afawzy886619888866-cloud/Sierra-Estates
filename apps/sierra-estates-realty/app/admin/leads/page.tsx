@@ -1,5 +1,9 @@
 import '../command-center.css';
+import '../design/tokens.css';
+import '../design/clay.css';
+import '../command-center-clay.css';
 import LeadsConsole from '@/components/admin/command-center/LeadsConsole';
+import AdminThemeSync from '@/components/admin/AdminThemeSync';
 
 export const metadata = {
   title: 'Leads & AI Matchmaker · Sierra Estates Command Center',
@@ -14,5 +18,10 @@ export const dynamic = 'force-dynamic';
  * the curated WhatsApp recommendation dispatch.
  */
 export default function LeadsPage() {
-  return <LeadsConsole />;
+  return (
+    <>
+      <AdminThemeSync />
+      <LeadsConsole />
+    </>
+  );
 }
