@@ -7,7 +7,7 @@
   https://sierra-easy-listing.vercel.app
 
 📊 Google Sheet (قاعدة البيانات — موجود بالفعل):
-  https://docs.google.com/spreadsheets/d/1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk/edit
+  https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/edit
 
 💾 الكود على GitHub (برانش easy-listing):
   https://github.com/afawzy886619888866-cloud/Sierra-Estates/tree/easy-listing

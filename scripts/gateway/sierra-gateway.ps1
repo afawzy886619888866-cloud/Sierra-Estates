@@ -38,7 +38,7 @@ $Instances       = @(
 )
 
 $DirectMgmtPhone = '+201092048333'
-$SheetCsvUrl     = 'https://docs.google.com/spreadsheets/d/1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk/export?format=csv'
+$SheetCsvUrl     = 'https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/export?format=csv'
 $RepoUrl         = 'https://github.com/afawzy886619888866-cloud/Sierra-Estates.git'
 $WorkDir         = Join-Path $HOME 'Sierra-Estates'
 $LogDir          = Join-Path $HOME 'Sierra-Gateway-Logs'

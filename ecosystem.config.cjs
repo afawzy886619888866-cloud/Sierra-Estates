@@ -22,7 +22,7 @@ module.exports = {
         OPENWA_SESSION_IDS: 'line-1,line-2,line-3,line-6',
         WF_PARALLEL_LINES: '4',
         WF_ASK_STRUCTURED_DETAILS: '1',
-        GOOGLE_SHEET_ID: '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk',
+        GOOGLE_SHEET_ID: '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY',
         SIERRA_API_URL: 'https://sierra-estates.net',
       },
       error_file: './.state/pm2-runner-error.log',

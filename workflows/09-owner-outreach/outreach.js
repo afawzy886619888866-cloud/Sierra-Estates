@@ -219,7 +219,7 @@ function appendOutreachSpreadsheet(cand, session, dateStr) {
   }
 }
 
-const SHEET_ID = process.env.UNITS_SHEET_ID || '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+const SHEET_ID = process.env.UNITS_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 const SHEET_GID = process.env.UNITS_SHEET_GID || '1127958606';
 
 // ── Supabase audit trail (G2 queue item 4, 2026-10-19) ─────────────────────

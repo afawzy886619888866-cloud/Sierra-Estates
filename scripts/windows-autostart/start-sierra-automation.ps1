@@ -126,7 +126,7 @@ function Start-WorkflowRunnerIfDown {
   $env:WF_OUTREACH_ACTIVE_HOURS = '10-22'
   $env:WF_PACE_MIN_MS = '30000'
   $env:WF_PACE_JITTER_MS = '10000'
-  $env:UNITS_SHEET_ID = '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk'
+  $env:UNITS_SHEET_ID = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY'
   $env:UNITS_SHEET_GID = '1127958606'
 
   $runOut = Join-Path $StateDir 'runner-autostart.out.log'

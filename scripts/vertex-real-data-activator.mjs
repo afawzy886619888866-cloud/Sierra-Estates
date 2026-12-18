@@ -59,7 +59,7 @@ loadEnv(path.join(ROOT, 'apps/sierra-estates-realty/.env'));
 // ═══════════════════════════════════════════════════════════════
 // STAGE 1: FETCH REAL DATA FROM GOOGLE SHEETS
 // ═══════════════════════════════════════════════════════════════
-const MASTER_SHEET_ID = '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+const MASTER_SHEET_ID = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 const GVIZ_URL = `https://docs.google.com/spreadsheets/d/${MASTER_SHEET_ID}/gviz/tq?tqx=out:json`;
 
 const COMPOUND_IMAGES = {

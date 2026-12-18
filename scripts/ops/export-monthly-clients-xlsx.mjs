@@ -36,7 +36,7 @@ loadWorkflowEnv(WF_DIR);
 const { createClient } = require('@supabase/supabase-js');
 const XLSX = require('xlsx');
 
-const SHEET_ID = process.env.GOOGLE_SHEET_ID || '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+const SHEET_ID = process.env.GOOGLE_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 const OUT_FILE = path.join(ROOT_DIR, 'data', 'clients-november-2026.xlsx');
 
 const SINCE_ARG = (() => {

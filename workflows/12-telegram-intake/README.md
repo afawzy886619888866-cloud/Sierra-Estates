@@ -44,7 +44,7 @@ TELEGRAM_BOT_TOKEN=123456:AA...            # from @BotFather
 TELEGRAM_AGENT_GROUP_IDS=-100111111:Fareda,-100222222:Christina,-100333333:Heba
 TELEGRAM_GENERAL_GROUP_ID=-100444444        # the "General" broadcast group
 # Sheet (optional — defaults to UNITS_SHEET_ID from the runner compose):
-TELEGRAM_MASTER_SHEET_ID=1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk
+TELEGRAM_MASTER_SHEET_ID=1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY
 # Google service account (same one the other sheet workflows use) — inline
 # JSON (plain or base64) or a mounted file via GOOGLE_SERVICE_ACCOUNT_KEY:
 GOOGLE_SERVICE_ACCOUNT_JSON={"client_email":"…","private_key":"-----BEGIN…"}

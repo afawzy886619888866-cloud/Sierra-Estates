@@ -808,7 +808,7 @@ async function main() {
   const newClientRequests = [];
   const supabaseUnits = [];
 
-  // Exact Master Sheet rows (matched 1:1 to live 1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk columns)
+  // Exact Master Sheet rows (matched 1:1 to live 1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY columns)
   const sheetMasterRows = [];
   const sheetAvailableRows = [];
   const sheetOwnersRentRows = [];
