@@ -40,6 +40,18 @@ on:
     # 03:40 UTC = 05:40 Cairo, 20 minutes after the sheet sync (03:20 UTC).
     - cron: '40 3 * * *'
   workflow_dispatch:
+  # RELIABILITY (2026-12-18). GitHub's scheduler delivered none of this
+  # repository's daily crons on 18 Dec: this one never fired at 03:40 UTC, the
+  # 03:20 UTC sheet sync (inventory-sync) never fired either, and the */15
+  # tasks-reminders cron ran 4 times in 24 hours instead of 96. A daily job that
+  # silently does not run leaves the storefront serving a day-old snapshot, so a
+  # successful production deploy also refreshes it. The cron stays as the
+  # quiet-day fallback; both paths write the same KV key, so a double refresh is
+  # harmless.
+  workflow_run:
+    workflows: ["Deploy Cloudflare (Unified · sierra-estates)"]
+    types: [completed]
+    branches: [main]
 
 concurrency:
   group: inventory-snapshot
@@ -53,6 +65,9 @@ jobs:
     name: Snapshot inventory to KV
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # A deploy only refreshes the snapshot when it succeeded; cron and manual
+    # runs carry no workflow_run payload and always proceed.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     defaults:
       run:
         working-directory: apps/sierra-estates-realty
