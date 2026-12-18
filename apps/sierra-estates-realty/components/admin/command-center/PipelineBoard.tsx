@@ -439,7 +439,7 @@ export default function PipelineBoard() {
                                     {...dragProvided.draggableProps}
                                     {...dragProvided.dragHandleProps}
                                     onClick={() => setOpenLead(lead)}
-                                    className={`w-full rounded-xl border border-white/[0.08] bg-[#0a192f]/85 p-3 text-left transition-colors hover:border-gold-500/40 focus:outline-none focus-visible:ring-1 focus-visible:ring-gold-500/60 ${
+                                    className={`cc-lead-card w-full rounded-xl border p-3 text-left transition-colors hover:border-gold-500/40 focus:outline-none focus-visible:ring-1 focus-visible:ring-gold-500/60 ${
                                       dragSnapshot.isDragging ? 'cc-card-dragging' : ''
                                     } ${busyLeadId === lead.id ? 'opacity-50' : ''}`}
                                     style={dragProvided.draggableProps.style}
