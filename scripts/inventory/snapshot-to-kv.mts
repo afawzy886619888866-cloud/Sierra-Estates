@@ -42,6 +42,7 @@ import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 import { buildAtlasLiveData } from '@/lib/atlas/aggregate';
+import { selectPublicUnits } from '@/lib/inventory/public-selection';
 
 /** Identical to app/api/inventory/v2/route.ts — the public column set. */
 const COLUMNS =
@@ -55,6 +56,10 @@ const PAGE = 1000;
 const MAX_PAGES = 60;
 /** Below this the catalogue is not plausible. Refuse to overwrite a good one. */
 const MIN_UNITS = 1000;
+/** The public payload is a subset by design (available + photographed), so it
+ *  gets its own floor: 302 units measured 2026-12-18. Below this something is
+ *  broken upstream, not merely a quiet week. */
+const MIN_VISIBLE_UNITS = 100;
 
 const SNAPSHOT_KV_KEY = 'inventory/snapshot.json.gz';
 
@@ -211,13 +216,31 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
   // before and after this step are logged: a big drop means the source has
   // duplicate unit codes, which is a data question, not a silent subtraction.
   const seen = new Set<string>();
-  const units = mapped.filter((u) => {
+  const deduped = mapped.filter((u) => {
     const key = String(u.code || u.id || '').trim().toUpperCase();
     if (!key) return true;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
+
+  // PUBLIC VISIBILITY (owner instruction 2026-12-18, 3:41pm).
+  //
+  // The site carries only the units that are available now AND have a real
+  // photo. Everything else stays in the database and is served on demand: the
+  // client names a compound and /api/inventory/sheets/compound returns that
+  // compound's units as an Excel sheet, with the photo ask on top.
+  //
+  // "Available now" is the same two predicates this job already reads by
+  // (status = active, publish_status = PUBLISHABLE) — the row is live and
+  // publish-gated. "Has a real photo" is the mapper's own hasPhoto: an https
+  // photo URL in img/images that is not a stock or placeholder host, i.e. the
+  // same test that decides whether the site can render the unit at all.
+  //
+  // Measured 2026-12-18 before this landed: 14,777 publish-gated rows, 302 with
+  // a real photo, 298 of those with three or more.
+  const selection = selectPublicUnits(deduped as never);
+  const units = selection.units as typeof deduped;
 
   // Keep the pager's display order for homepage and other limited consumers.
   units.sort((a, b) => Number(Boolean(b.hasPhoto)) - Number(Boolean(a.hasPhoto)) || (b.price || 0) - (a.price || 0));
@@ -232,7 +255,7 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
     if (!u.hasPhoto) compoundSheetCounts[key] = (compoundSheetCounts[key] || 0) + 1;
   }
 
-  return { mappedCount: mapped.length, payload: {
+  return { mappedCount: mapped.length, dedupedUnits: deduped, payload: {
     generatedAt: new Date().toISOString(),
     source: 'snapshot',
     count: units.length,
@@ -241,6 +264,14 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
     compoundCounts,
     compoundSheetCounts,
     observedUniqueTotal: units.length,
+    hiddenWithoutPhoto: deduped.length - selection.poolCount,
+    selection: {
+      rule: 'owner-direct with a photo first, then the best 100 of the rest',
+      photographedPool: selection.poolCount,
+      ownerDirect: selection.ownerCount,
+      bestOfTheRest: selection.bestCount,
+      leftOutToSheet: selection.leftOut,
+    },
     subset: false,
     units,
   } };
@@ -264,15 +295,15 @@ async function main() {
   const distinctIds = new Set(rows.map((r) => String(r.id))).size;
   if (distinctIds !== rows.length) throw new Error(`read ${rows.length} rows but only ${distinctIds} distinct ids — paging overlapped`);
 
-  const { mappedCount, payload } = buildPayload(rows, compounds);
-  if (payload.units.length < MIN_UNITS) throw new Error(`mapped only ${payload.units.length} units — keeping the previous snapshot`);
+  const { mappedCount, dedupedUnits, payload } = buildPayload(rows, compounds);
+  if (payload.units.length < MIN_VISIBLE_UNITS) throw new Error(`only ${payload.units.length} units have a photo (< ${MIN_VISIBLE_UNITS}) — refusing to publish a storefront that thin`);
 
   const json = JSON.stringify(payload);
   const plain = Buffer.from(json, 'utf8');
   const gz = gzipSync(plain, { level: 9 });
   const sha256 = createHash('sha256').update(plain).digest('hex');
 
-  log(`rows=${rows.length}/${expected} distinct_ids=${distinctIds} mapped=${mappedCount} units_after_code_dedup=${payload.units.length} (dropped ${mappedCount - payload.units.length} duplicate codes)`);
+  log(`rows=${rows.length}/${expected} distinct_ids=${distinctIds} mapped=${mappedCount} units_after_code_dedup=${dedupedUnits.length} visible_with_photo=${payload.units.length} (hidden: ${dedupedUnits.length - payload.units.length} without a real photo)`);
   log(`json=${plain.length}B gzip=${gz.length}B (${(100 * gz.length / plain.length).toFixed(1)}%) in ${Math.round((Date.now() - started) / 1000)}s`);
 
   const metadata = {
@@ -285,14 +316,23 @@ async function main() {
     sha256,
     keySet: creds.name,
     source: 'postgrest',
+    /** Rows the public payload leaves out because they have no real photo.
+     *  They are still in the database; they are served per compound as a sheet. */
+    hiddenWithoutPhoto: payload.hiddenWithoutPhoto,
   };
 
   // ATLAS MODEL. /atlas used to page the whole table on every render (14,779
   // rows x 20 columns, 15 requests, 5-6.7 s measured 2026-12-18) because
   // revalidate = 900 does not hold on this deployment. The page needs one row
-  // per compound, so the reduction happens here, once a day, from the same
-  // units — and the page then reads a few kilobytes instead of the table.
-  const atlas = buildAtlasLiveData(payload.units, payload.generatedAt);
+  // per compound, so the reduction happens here, once a day.
+  //
+  // BUILT FROM THE DEDUPED SET, NOT THE VISIBLE SET (2026-12-18): /atlas is a
+  // market view — a median price per compound — not the list of units on offer.
+  // Reducing only the 302 photographed units would compute a compound's price
+  // from two or three rows and hide every compound that has no photographed
+  // unit today. The inventory list stays photo-gated; the market view keeps its
+  // coverage.
+  const atlas = buildAtlasLiveData(dedupedUnits, payload.generatedAt);
   if (!atlas) throw new Error('atlas reduction produced no compounds — refusing to publish an empty atlas');
 
   const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : '/tmp/inventory-snapshot.json.gz';

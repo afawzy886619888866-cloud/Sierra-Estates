@@ -3,7 +3,9 @@ import { GET } from '@/app/api/inventory/v2/route';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 import { getSupabase } from '@sierra-estates/db';
 jest.mock('@sierra-estates/db', () => ({ getSupabase: jest.fn() }));
-const row = (n: number) => ({ id: String(n).padStart(6,'0'), code: `UNIT-${n}`, compound: 'Mivida', status: 'active', publish_status: 'PUBLISHABLE', price: 10000000, area_sqm: 100, deal_type: 'sale' });
+// A real photo URL is part of being public inventory since 2026-12-18: the
+// payload carries only units that are available now AND have a photo.
+const row = (n: number) => ({ id: String(n).padStart(6,'0'), code: `UNIT-${n}`, compound: 'Mivida', status: 'active', publish_status: 'PUBLISHABLE', price: 10000000, area_sqm: 100, deal_type: 'sale', img: `https://cdn.example.com/unit-${n}.jpg` });
 function database(rows: any[], failure = false) {
   const calls: {column: string; value: unknown}[] = [];
   const limits: number[] = [];

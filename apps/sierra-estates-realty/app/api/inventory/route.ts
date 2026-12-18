@@ -36,6 +36,7 @@ import { hasPendingPhoto } from "@/lib/inventory/normalize";
 import { getSupabase } from "@sierra-estates/db";
 import { scrubOwnerContactText } from "@/lib/server/owner-privacy";
 import { comparePriority, priorityTier } from "@/lib/inventory/priority";
+import { selectPublicUnits } from "@/lib/inventory/public-selection";
 import { getCompoundGisData } from "@/lib/gis/compound-polygons";
 import type { InventoryResponse, InventoryUnit } from "@/lib/inventory/types";
 import { classifyParty } from "@/lib/inventory/party";
@@ -377,20 +378,32 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
       };
     });
 
+    // PUBLIC VISIBILITY (owner instruction 2026-12-18, 3:41pm): the site carries
+    // only the units that are available now AND have a real photo. This read is
+    // already the available-and-publish-gated set; the photo test is the
+    // mapper's own hasPhoto (an https photo URL in img/images that is not a
+    // stock or placeholder host), the same test that decides whether the unit
+    // can render at all. Everything filtered out here stays in the database and
+    // is served per compound by /api/inventory/sheets/compound.
+    // Measured 2026-12-18: 14,777 gated rows, 302 with a real photo.
+    // The owner's ranking (owner-direct first, then the best 100 of the rest),
+    // shared with the daily snapshot builder so the two cannot disagree.
+    const visibleUnits = selectPublicUnits(units).units;
+
     // DISPLAY PRIORITY (owner's instruction, 11 Dec 2026): owners with
     // available units first, then premium brokers, then the rest. Within a
-    // tier, photographed rows lead. Nothing is filtered out.
-    units.sort(comparePriority);
+    // tier, photographed rows lead.
+    visibleUnits.sort(comparePriority);
 
-    if (units.length) {
+    if (visibleUnits.length) {
       const res: InventoryResponse = {
         generatedAt: new Date().toISOString(),
         source: "supabase",
-        count: units.length,
+        count: visibleUnits.length,
         // PARTIAL HONESTY: complete is false when a later page failed after
         // retry — consumers get the verified rows we do hold, clearly marked.
         complete: !partial,
-        units,
+        units: visibleUnits,
       };
       if (isAll && !partial) {
         cachedSupabaseListings = {
@@ -446,7 +459,9 @@ async function fetchDomain(): Promise<InventoryResponse | null> {
       limit: 300,
     });
     if (!rows.length) return null;
-    const units = rows.map(queryUnitToMapUnit);
+    // Same public-visibility rule as the primary path (2026-12-18).
+    const units = rows.map(queryUnitToMapUnit).filter((u) => u.hasPhoto);
+    if (!units.length) return null;
     units.sort((a, b) => (b.hasPhoto ? 1 : 0) - (a.hasPhoto ? 1 : 0));
     return {
       generatedAt: new Date().toISOString(),
