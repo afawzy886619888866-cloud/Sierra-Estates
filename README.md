@@ -143,6 +143,7 @@ Database changes are migrations in `supabase/migrations`, applied with `pnpm dep
 
 ## Where to read more
 
+- `docs/COMPANY.md`: the business in one file, in Arabic. Market, offer, team, system, what is missing and the decisions that are open, with the source document named under every section
 - `ARCHITECTURE.md`: the system in more depth, with diagrams
 - `docs/REPO-MAP.md`: folder by folder, and what is safe to move
 - `DEPLOYMENT.md`: deploy and rollback in detail
