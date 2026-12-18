@@ -4,13 +4,17 @@
  * ─────────────────────────────────────────────────────────────────────────
  * Targets Property Finder leads from November 2026 (or October+November with
  * --include-prev-month), enforces opt-out & duplicate suppression, and
- * enqueues Laila's concise Turn-1 message with the /ar/request 25% discount
- * link into `public.whatsapp_queue` for OpenWA 8-line paced dispatch.
+ * enqueues Laila's 2-message opening split into `public.whatsapp_queue`:
+ *   - Message 1/2 (immediate): owner availability check + move-in timing
+ *   - Message 2/2 (+45s delay): confirm exact request to send matching
+ *     available units + /request 25% discount link
  *
  * Usage:
  *   node scripts/ops/queue-pf-november-outreach.mjs --dry-run
+ *   node scripts/ops/queue-pf-november-outreach.mjs --dry-run --lang=en
  *   node scripts/ops/queue-pf-november-outreach.mjs --enqueue
  *   node scripts/ops/queue-pf-november-outreach.mjs --enqueue --include-prev-month
+ *   node scripts/ops/queue-pf-november-outreach.mjs --enqueue --lang=en
  */
 
 import fs from 'fs';
@@ -44,10 +48,13 @@ function loadEnv() {
 
 loadEnv();
 
-const ARGS = new Set(process.argv.slice(2));
-const ENQUEUE = ARGS.has('--enqueue');
-const INCLUDE_PREV_MONTH = ARGS.has('--include-prev-month');
+const ARGS = process.argv.slice(2);
+const ARG_SET = new Set(ARGS);
+const ENQUEUE = ARG_SET.has('--enqueue');
+const INCLUDE_PREV_MONTH = ARG_SET.has('--include-prev-month');
+const LANG = ARGS.includes('--lang=en') ? 'en' : 'ar';
 const PURPOSE_TAG = 'pf_november_request_campaign';
+const SECOND_MSG_DELAY_MS = 45_000;
 
 const SB_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -68,12 +75,39 @@ function normalizeEgyptPhone(raw) {
   return null;
 }
 
-// Exact owner-approved auto-reply (2026-12-03) — do not edit the wording.
-const CLIENT_FIRST_MESSAGE =
-  'مساء الخير يا فندم، تم التواصل مع المالك للتأكيد إن الوحدة متاحة بإذن الله وهيتم الرد على حضرتك في أقرب وقت. وأستأذنك برضه تقول لنا طلب حضرتك إيه تحديدًا وإحنا بنقدر إن إحنا نجيب لك أفضل حاجة موجودة في الماركت على حسب اختيارك بالضبط وعلى حسب احتياجك.';
+/**
+ * Build the 2-message Property Finder opening sequence in Arabic ('ar') or English ('en').
+ */
+function buildFirstMessages(lang = 'ar') {
+  if (lang === 'en') {
+    const msg1 =
+      "Good evening! This is Laila from Sierra Estates. We have reached out to the owner to confirm the unit's availability and will get back to you as soon as possible. May I also ask when you are looking to move in?";
+    const msg2 =
+      `To send you the best available units matching your exact requirements right away, please confirm your request details—or submit them directly here:\n` +
+      `${SITE_URL}/request\n` +
+      `Registering on our page gives you a 25% discount on our service fee, and our AI will match you with the best-value unit across our shared New Cairo inventory from 300+ real estate agencies and 1,000+ freelance brokers.`;
+    return [msg1, msg2];
+  }
 
-function buildFirstMessage() {
-  return CLIENT_FIRST_MESSAGE;
+  const msg1 =
+    'مساء الخير يا فندم، مع حضرتك ليلى من Sierra Estates.\n' +
+    'تم التواصل مع المالك للتأكيد إن الوحدة متاحة بإذن الله وهيتم الرد على حضرتك في أقرب وقت، وأستأذن حضرتك تقول لي حابب تبدأ من إمتى؟';
+  const msg2 =
+    'وأستأذن حضرتك نأكد على تفاصيل الطلب اللي محتاجه بالضبط عشان نرسل لحضرتك الوحدات المتاحة المطابقة لطلبك فوراً، وكمان تقدر تسجل طلبك هنا:\n' +
+    `${SITE_URL}/ar/request\n` +
+    'وبتسجيلك هتاخد خصم 25% على عمولة الخدمة، والـ AI عندنا هيختار لك أفضل وحدة بأفضل قيمة في التجمع الخامس من مخزون مجمع بالتعاون مع أكتر من 300 شركة تسويق عقاري و1000 بروكر.';
+  return [msg1, msg2];
+}
+
+function printMessagePreview(selectedLang) {
+  const orderedLangs = selectedLang === 'en' ? ['en', 'ar'] : ['ar', 'en'];
+  for (const lang of orderedLangs) {
+    const [msg1, msg2] = buildFirstMessages(lang);
+    const label = lang === 'ar' ? 'Arabic (Default)' : 'English';
+    console.log(`\n=== Sample Message Preview [${label}] ===`);
+    console.log(`Message 1/2:\n${msg1}`);
+    console.log(`\nMessage 2/2 (+45s delay):\n${msg2}`);
+  }
 }
 
 async function sbFetch(urlPath, init = {}) {
@@ -101,12 +135,12 @@ async function main() {
   const startDate = INCLUDE_PREV_MONTH ? '2026-10-01T00:00:00.000Z' : '2026-11-01T00:00:00.000Z';
   const endDate = '2026-12-01T00:00:00.000Z';
 
-  console.log(`[pf-november-outreach] Mode: ${ENQUEUE ? 'ENQUEUE (LIVE)' : 'DRY-RUN'}`);
+  console.log(`[pf-november-outreach] Mode: ${ENQUEUE ? 'ENQUEUE (LIVE)' : 'DRY-RUN'} | Lang: ${LANG}`);
   console.log(`[pf-november-outreach] Window: ${startDate} -> ${endDate}`);
 
   if (!SB_URL || !SB_KEY) {
     console.error('[pf-november-outreach] Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY.');
-    console.log('\nSample Message Preview:\n' + buildFirstMessage(''));
+    printMessagePreview(LANG);
     process.exit(ENQUEUE ? 1 : 0);
   }
 
@@ -148,6 +182,7 @@ async function main() {
 
   const seenPhones = new Set();
   const candidates = [];
+  const defaultMessages = buildFirstMessages(LANG);
   for (const lead of pfLeads) {
     const phone = normalizeEgyptPhone(lead.phone);
     if (!phone || seenPhones.has(phone) || blocked.has(phone) || alreadyQueued.has(phone)) continue;
@@ -156,42 +191,76 @@ async function main() {
       leadId: lead.id,
       name: lead.full_name || '',
       phone,
-      message: buildFirstMessage(lead.full_name || ''),
+      messages: defaultMessages,
     });
   }
 
-  console.log(`[pf-november-outreach] Total leads in window: ${leadsRes.data.length} | PF leads: ${pfLeads.length} | Eligible unique: ${candidates.length}`);
+  console.log(`[pf-november-outreach] Total leads in window: ${leadsRes.data.length} | PF leads: ${pfLeads.length} | Eligible unique: ${candidates.length} (${candidates.length * 2} queued messages)`);
 
   if (!ENQUEUE || candidates.length === 0) {
-    console.log('\nSample Message Preview:\n' + buildFirstMessage(''));
+    printMessagePreview(LANG);
     if (!ENQUEUE && candidates.length > 0) {
-      console.log('\nRun with --enqueue to queue these into public.whatsapp_queue for OpenWA dispatch.');
+      console.log('\nRun with --enqueue to queue these 2-message sequences into public.whatsapp_queue for OpenWA dispatch.');
     }
     return;
   }
 
-  let queued = 0;
+  const requestUrl = LANG === 'en' ? `${SITE_URL}/request` : `${SITE_URL}/ar/request`;
+  let queuedLeads = 0;
+  let queuedMessages = 0;
   for (const c of candidates) {
-    const ins = await sbFetch('whatsapp_queue', {
+    const baseNowMs = Date.now();
+    const ins1 = await sbFetch('whatsapp_queue', {
       method: 'POST',
       body: JSON.stringify({
         recipient_phone: c.phone,
-        message_body: c.message,
+        message_body: c.messages[0],
         status: 'queued',
         purpose: PURPOSE_TAG,
+        scheduled_for: new Date(baseNowMs).toISOString(),
         metadata: {
           lead_id: c.leadId,
           campaign: PURPOSE_TAG,
-          discount: '25%',
-          request_url: `${SITE_URL}/ar/request`,
+          message_part: 1,
+          message_total: 2,
+          language: LANG,
         },
       }),
     });
-    if (ins.ok) queued++;
-    else console.warn(`[pf-november-outreach] Failed to queue ${c.phone}:`, ins.status, ins.data);
+    if (!ins1.ok) {
+      console.warn(`[pf-november-outreach] Failed to queue part 1/2 for ${c.phone}:`, ins1.status, ins1.data);
+      continue;
+    }
+
+    queuedMessages++;
+    const ins2 = await sbFetch('whatsapp_queue', {
+      method: 'POST',
+      body: JSON.stringify({
+        recipient_phone: c.phone,
+        message_body: c.messages[1],
+        status: 'queued',
+        purpose: PURPOSE_TAG,
+        scheduled_for: new Date(baseNowMs + SECOND_MSG_DELAY_MS).toISOString(),
+        metadata: {
+          lead_id: c.leadId,
+          campaign: PURPOSE_TAG,
+          message_part: 2,
+          message_total: 2,
+          language: LANG,
+          discount: '25%',
+          request_url: requestUrl,
+        },
+      }),
+    });
+    if (ins2.ok) {
+      queuedMessages++;
+      queuedLeads++;
+    } else {
+      console.warn(`[pf-november-outreach] Queued part 1/2 but failed part 2/2 for ${c.phone}:`, ins2.status, ins2.data);
+    }
   }
 
-  console.log(`[pf-november-outreach] Successfully queued ${queued}/${candidates.length} messages into whatsapp_queue.`);
+  console.log(`[pf-november-outreach] Successfully queued ${queuedMessages} messages across ${queuedLeads}/${candidates.length} leads into whatsapp_queue.`);
 }
 
 main().catch((err) => {
