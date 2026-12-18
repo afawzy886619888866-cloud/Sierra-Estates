@@ -43,6 +43,8 @@ export const NAV_REQUIRED_PERMISSIONS: Readonly<Record<string, readonly string[]
   today: ['inventory:read', 'leads:read:assigned', 'leads:read:all'],
   overview: ['inventory:read'],
   inventory_command: ['inventory:write'],
+  // The units studio is a read-only view of the published set: no writes there.
+  units_studio: ['inventory:read'],
   easy_listing: ['inventory:write'],
   whatsapp_outreach: ['campaigns:write'],
   agents: ['automation:read'],
