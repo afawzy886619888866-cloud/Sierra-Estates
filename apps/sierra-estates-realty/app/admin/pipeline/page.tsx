@@ -23,7 +23,7 @@ export const dynamic = 'force-dynamic';
 export default function PipelinePage() {
   return (
     <>
-      <AdminThemeSync />
+      <AdminThemeSync dir="ltr" />
       <PipelineBoard />
     </>
   );
