@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "date": "2026-12-19",
+  "generated_at": "2026-12-18T22:28:23.616Z",
+  "source_mode": "public",
+  "metrics": {
+    "inventory.sellable_units": 4270,
+    "inventory.active_listings": 31179,
+    "inventory.unresolved_units": 44
+  }
+}

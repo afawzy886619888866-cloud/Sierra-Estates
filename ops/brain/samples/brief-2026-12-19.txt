@@ -1,0 +1,66 @@
+══════════════════════════════════════════════════════════════════════════════
+ SIERRA ESTATES — DAILY BRIEF — Saturday, 19 December 2026
+══════════════════════════════════════════════════════════════════════════════
+ generated 19/12/2026 00:28 Africa/Cairo · data: public read-only endpoints (no service key in this environment)
+ areas: 5th Settlement and New Cairo first, then the rest of the 38-compound list in the compounds table
+ every number carries its source in [brackets]; a section that cannot
+ be computed says so in one line and prints no number.
+
+── 1. OWNER OUTREACH ─────────────────────────────────────────────────────────
+   NOT COMPUTED — owner_outreach_log — needs SUPABASE_SERVICE_ROLE_KEY (this run has no key, so the
+   table was not read). Tables it would read: owner_outreach_log, owner_outreach_claims,
+   owner_inbound_events, owner_listing_intakes.
+
+── 2. CLIENT DEMAND ──────────────────────────────────────────────────────────
+   NOT COMPUTED — leads — needs SUPABASE_SERVICE_ROLE_KEY (this run has no key, so the table was not
+   read). Tables it would read: leads, client_requests, inquiries.
+   leads, client_requests and inquiries are three separate intake tables and are never added together:
+   the same client can appear in more than one.
+
+── 3. INVENTORY BY AREA, AGAINST DEMAND ──────────────────────────────────────
+   Sellable units on the book: 4,270
+   [public /api/inventory compoundSheetCounts (publish-gated feed, source=supabase)]
+   Active listings on the book (all statuses): 31,179   [/api/health telemetry.activeProperties]
+   Units whose compound matches no known area: 44
+   [same rows, compound string resolved to no compounds.name / zone]
+
+   Supply by area (demand not computed)
+   Area                   Units  Biggest compound / area
+   -----------------------------------------------------
+   5th Settlement         1,288  Mivida
+   New Cairo              2,233  New Cairo
+   6th of October             2  6th of October
+   Katameya                  19  Katameya Heights
+   Madinaty                 355  Madinaty
+   Mokattam                  27  Uptown Cairo
+   New Heliopolis            37  SODIC East
+   North 90th                16  90 Avenue
+   Rehab                    230  Al Rehab
+   Suez Road / Mostakbal     19  Sarai
+   [public /api/inventory compoundSheetCounts (publish-gated feed, source=supabase)]
+
+   DEMAND NOT COMPUTED — leads — needs SUPABASE_SERVICE_ROLE_KEY (this run has no key, so the table was
+   not read). The supply numbers above are complete; demand is missing, not zero.
+   44 units carry a compound string that matches no entry in the compounds table; they are counted in
+   their own line above, not assigned to an area.
+
+── 4. ADVERTS BY AREA ────────────────────────────────────────────────────────
+   NOT COMPUTED — nothing in the system records advert performance: no table carries impressions,
+   clicks, spend or cost-per-lead, and no lead row carries a campaign id.
+
+   What would have to be instrumented before this section can exist:
+     1. An ad record with an area: ad_campaigns(id, platform, area_zone, creative_key, started_at,
+     ended_at, daily_budget_egp). The area has to be on the advert, not inferred later.
+     2. A daily metrics table: ad_metrics_daily(campaign_id, metric_date, impressions, clicks,
+     spend_egp) pulled from the ad platform, one row per campaign per day.
+     3. Attribution on the lead: leads.ad_campaign_id and client_requests.ad_campaign_id written at
+     intake (from the click id or the adset), so a lead can be traced to the advert that produced it.
+     4. Then the only honest score is derived: leads_attributed ÷ spend_egp per campaign per area,
+     compared with the same area's baseline cost per lead.
+
+── CHANGES SINCE YESTERDAY ──────────────────────────────────────────────────────
+   No earlier snapshot to compare with — this is the first run in
+   /tmp/sierra-test/ops/brain/snapshots. Tomorrow's brief will show the change.
+
+──────────────────────────────────────────────────────────────────────────────
+ brief 2026-12-19 · 0/4 sections complete · 1 partial (some numbers computed, some named as missing)

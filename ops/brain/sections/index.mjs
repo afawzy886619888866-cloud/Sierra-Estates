@@ -1,0 +1,19 @@
+/**
+ * The section registry.
+ *
+ * ADDING A SECTION: create a file in this directory that default-exports
+ *   { id, title, needs: [table, ...], async run(ctx) => result }
+ * and add it to SECTIONS below. Nothing else changes — the runner discovers
+ * metrics, tables and notes from the result and the snapshot stores every
+ * numeric metric automatically. See ops/brain/README.md for the result shape and
+ * the one rule a section must obey: a number is printed only with its source.
+ */
+
+import ownerOutreach from './owner-outreach.mjs';
+import clientDemand from './client-demand.mjs';
+import inventory from './inventory.mjs';
+import adverts from './adverts.mjs';
+
+export const SECTIONS = [ownerOutreach, clientDemand, inventory, adverts];
+
+export default SECTIONS;
