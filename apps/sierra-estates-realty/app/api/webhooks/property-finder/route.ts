@@ -193,6 +193,13 @@ export async function POST(request: NextRequest) {
         // fields that are empty, so a person's edit is never overwritten, and a
         // failure here never fails the intake (owner direction 2026-12-18: the
         // lead book could not say what 674 of 856 leads asked about).
+        //
+        // Deliberately NO call to Property Finder's listing API here. For a
+        // competitor's listing that call is the only way to learn the area, but
+        // it does not belong on the intake path: PF expects a fast 200, and a
+        // slow or failing upstream inside a webhook is how you get retries and
+        // duplicate lead events. That fetch is a scheduled backfill with its own
+        // retries and rate limit, run against the reference this line stores.
         if (listingRef) {
           await enrichPfLeadFromInventory({ pfLeadId, listingRef }).catch(() => undefined);
         }

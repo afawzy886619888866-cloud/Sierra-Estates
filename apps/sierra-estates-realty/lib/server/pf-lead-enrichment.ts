@@ -15,6 +15,16 @@
  *    instead of more columns on the upsert.
  *  · It never throws. Intake must not fail because an enrichment could not run;
  *    the caller gets false and the lead is exactly as PF sent it.
+ *  · IT MAKES NO NETWORK CALL, ON PURPOSE — DO NOT ADD ONE HERE.
+ *    When the reference is not one of our units (a competitor's listing), the
+ *    area can only come from Property Finder's listing API. That call belongs
+ *    in a scheduled backfill with retries and a rate limit, NOT in the lead
+ *    webhook: PF expects a fast 200, and a slow or failing upstream inside
+ *    intake is exactly how you get retries, duplicate events and a lead book
+ *    that quietly stops filling. Owner direction 2026-12-18: the intake path
+ *    does the least it can and returns fast, the same rule that made the
+ *    inventory snapshot cheap. The reference is stored in its own column so
+ *    that job can exist later without changing this one.
  */
 
 import 'server-only';
