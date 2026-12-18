@@ -15,6 +15,8 @@ interface Props {
   areas: HomeMapArea[];
   selected: string | null;
   onSelect: (name: string) => void;
+  /** Fires as the cursor enters and leaves a compound pin, so the page can preview it. */
+  onHover?: (name: string | null) => void;
   height?: number;
 }
 
@@ -39,12 +41,14 @@ function pinIcon(count: number, on: boolean) {
  *
  * Marker positions are approximate area positions, not unit addresses.
  */
-export default function HomeAreaMap({ areas, selected, onSelect, height = 520 }: Props) {
+export default function HomeAreaMap({ areas, selected, onSelect, onHover, height = 520 }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const onHoverRef = useRef(onHover);
+  onHoverRef.current = onHover;
 
   const draw = () => {
     const m = map.current;
@@ -90,6 +94,18 @@ export default function HomeAreaMap({ areas, selected, onSelect, height = 520 }:
       mk.on('click', () => {
         if (names.length === 1) onSelectRef.current(names[0]);
         else m.setView(L.latLng(group.lat, group.lng), Math.min(16, m.getZoom() + 2), { animate: true });
+      });
+      // Hover answers immediately: no click, and no need to run the smart
+      // filter first.
+      mk.on('mouseover', () => {
+        const node = mk.getElement();
+        if (node) node.querySelector('.hz-pin')?.classList.add('hz-pin-hov');
+        if (names.length === 1) onHoverRef.current?.(names[0]);
+      });
+      mk.on('mouseout', () => {
+        const node = mk.getElement();
+        if (node) node.querySelector('.hz-pin')?.classList.remove('hz-pin-hov');
+        if (names.length === 1) onHoverRef.current?.(null);
       });
     });
   };
