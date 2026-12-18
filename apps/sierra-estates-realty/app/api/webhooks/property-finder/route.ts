@@ -8,6 +8,7 @@ import { generateLeadGreeting } from '@/lib/server/pf-lead-greeting';
 import { approvedFirstReply } from '@/lib/server/approved-first-reply';
 import { resolveGreetingLanguage } from '@/lib/server/whatsapp-language';
 import { dispatchP0InboundToWorkflowRunner } from '@/lib/server/p0-inbound-dispatch';
+import { enrichPfLeadFromInventory } from '@/lib/server/pf-lead-enrichment';
 
 /**
  * Property Finder Enterprise (Atlas OpenAPI 3.1.0) outbound webhook.
@@ -177,11 +178,24 @@ export async function POST(request: NextRequest) {
             mode: isSellerLead && sellerProperty?.offeringType === 'rent' ? 'rent' : 'sale',
             ...(isSellerLead ? { leadType: 'seller' } : {}),
             pfLeadId: pfLeadId || undefined,
+            // The listing reference in its own column. It used to exist only
+            // inside the summary sentence ("PF Listing Ref: X"), which meant
+            // nothing could resolve a lead to a unit without parsing prose.
+            pfListingReferenceNumber: listingRef || undefined,
             summaryNotes,
             updatedAt: new Date().toISOString(),
           },
           'pf_lead_id',
         );
+
+        // Best effort: fill the unit's compound / sub-area / type from our own
+        // inventory when the lead names a reference we own. It only fills
+        // fields that are empty, so a person's edit is never overwritten, and a
+        // failure here never fails the intake (owner direction 2026-12-18: the
+        // lead book could not say what 674 of 856 leads asked about).
+        if (listingRef) {
+          await enrichPfLeadFromInventory({ pfLeadId, listingRef }).catch(() => undefined);
+        }
 
         if (clientPhone) {
           const greetingLanguage = resolveGreetingLanguage(clientPhone);
