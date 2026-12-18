@@ -82,7 +82,7 @@ import SierraMasterOrchestrator from '@/components/admin/SierraMasterOrchestrato
 import { HyouzPageTransition, AnimatePresence, HyouzBeacon } from '@/components/admin/HyouzMotion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LANG, AGENTS_DATA, WORKFLOWS_DATA, LEADS_DATA, COMPOUNDS_DATA, NAV_ITEMS, OPENCLAW_LOGS, NEXUS_INIT, type TranslationFn, type NavItem } from './views/data-constants';
+import { LANG, AGENTS_DATA, LEADS_DATA, COMPOUNDS_DATA, NAV_ITEMS, OPENCLAW_LOGS, NEXUS_INIT, type TranslationFn, type NavItem } from './views/data-constants';
 import { Ic, ShieldLogo, Sparkline, exportCSV } from './views/admin-shared';
 
 
@@ -465,7 +465,36 @@ function AgentsPage({ T }) {
 /* ── WORKFLOWS PAGE ───────────────────────────────────────────────────── */
 function WorkflowsPage({ T, onNavigate, lang = 'en' }: { T: any; onNavigate?: (tab: string) => void; lang?: string }) {
   const isAr = lang === 'ar' || T('lang') === 'ar';
-  const [wfs, setWfs] = useState(WORKFLOWS_DATA.map(w => ({ ...w })));
+  // Real workflows from /api/admin/workflows, never the invented list that used
+  // to seed this tab (eight fictional jobs with fictional run counts, including
+  // the 1,240 he caught). Empty until the fetch says otherwise, and an honest
+  // empty row when there are none.
+  const [wfs, setWfs] = useState<Array<{ name: string; status: string; runs: number; last: string; color: string }>>([]);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/admin/workflows', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { workflows: [] }))
+      .then((data) => {
+        if (!alive) return;
+        const rows = Array.isArray(data?.workflows) ? data.workflows : [];
+        setWfs(
+          rows.map((w: Record<string, unknown>) => ({
+            name: String(w.name ?? w.nameAr ?? '—'),
+            status: String(w.status ?? 'paused'),
+            runs: Number(w.runs ?? w.runCount ?? 0) || 0,
+            last: String(w.last ?? w.lastRunAt ?? '—'),
+            color: String(w.color ?? '#c8961a'),
+          })),
+        );
+      })
+      .catch(() => {
+        if (alive) setWfs([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [running, setRunning] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [actionOutput, setActionOutput] = useState<string | null>(null);
@@ -653,6 +682,13 @@ function WorkflowsPage({ T, onNavigate, lang = 'en' }: { T: any; onNavigate?: (t
         <div className="card">
           <div className="card-hd"><span className="card-title">Automation Workflows · n8n</span></div>
           <div style={{padding:'8px 0'}}>
+            {wfs.length === 0 && (
+              <div style={{padding:'18px 16px',borderRadius:14,border:'1px dashed var(--line)',color:'var(--tx-m)',fontSize:12,lineHeight:1.6}}>
+                {isAr
+                  ? 'مفيش مسارات عمل متعرّفة لحد دلوقتي. أول ما يتم تعريف مسار هيظهر هنا بأرقامه الحقيقية.'
+                  : 'No workflows are defined yet. The moment one is, it appears here with its real numbers.'}
+              </div>
+            )}
             {wfs.map((w,i)=>(
               <div key={i} className="wf-node">
                 <div className="wf-dot pulse-dot" style={{background:w.color}}/>
