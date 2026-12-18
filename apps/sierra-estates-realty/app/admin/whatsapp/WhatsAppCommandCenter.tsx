@@ -904,7 +904,7 @@ export default function WhatsAppCommandCenter() {
       const json = await res.json().catch(() => null);
       if (json && json.success) {
         showToast(t.tLoggedOut(id), 'ok');
-        void probe();
+        void pollOutbox(true);
       } else {
         showToast(String((json && json.error) || t.tError), 'bad');
       }
