@@ -50,6 +50,9 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   { href: '/admin/inventory_command', key: 'inventory_command', emoji: '🏢', labels: { en: 'Unified Inventory OS', fr: 'Inventaire unifié', ar: 'منظومة المخزون الموحد' } },
   { href: '/admin/reports/commission', key: 'commission_report', emoji: '📊', labels: { en: 'Commission Report', fr: 'Rapport de commission', ar: 'تقرير العمولات' } },
   { href: '/admin/whatsapp_outreach', key: 'whatsapp_outreach', emoji: '📤', labels: { en: 'WhatsApp Outreach', fr: 'Campagnes WhatsApp', ar: 'حملات واتساب' } },
+  // The owners area: who we reached, what came back, and — new 2026-12-18 —
+  // who answered and who never did. Read-only; it sends nothing.
+  { href: '/admin/owners_outreach', key: 'owners_outreach', emoji: '📇', labels: { en: 'Owner & broker replies', fr: 'Réponses propriétaires', ar: 'ردود الملاك والبروكرز' } },
   { href: '/admin/owner_feedback', key: 'owner_feedback', emoji: '💬', labels: { en: 'Owner Feedback', fr: 'Retour des propriétaires', ar: 'ملاحظات الملاك' } },
   // RETIRED FROM THE NAV 2026-12-18 (owner decision), same reason as
   // applicants: no writer anywhere, so the list is empty forever. The page,
