@@ -31,7 +31,29 @@ const SUPPLY_RE = /(?:^|[\s،,.;:()\/-])(معروض|متاح|مباشر|للبي
 const BROKER_RE = /(?:^|[\s،,.;:()\/-])(بروكر|وسيط|مكتب|شركه تسويق|عموله|نصف عموله|broker|agent|agency|commission)(?=$|[\s،,.;:()\/-])/i;
 const OWNER_RE = /(?:^|[\s،,.;:()\/-])(المالك|من المالك|مباشر من المالك|بدون عموله|owner|direct owner|by owner)(?=$|[\s،,.;:()\/-])/i;
 
-function extractAreaSqm(normalizedText) {
+/**
+ * Area in square metres.
+ *
+ * exportMode widens the unit tokens for WhatsApp export text, where a broker
+ * writes "307m", "120 م" or "1,200 متر" and the bare m/m forms below never
+ * matched. It only ever ADDS an area where the default path returns null, so
+ * the live listing path is unchanged. A bare m/m is not read as an area when a
+ * currency word follows it ("3.5m جنيه" is money, not 3.5 sqm).
+ */
+function extractAreaSqm(normalizedText, exportMode = false) {
+  if (exportMode) {
+    const re = /(\d{1,2}[.,]\d{3}|\d{2,5})\s*(?:متر\s*مربع|متر|م2|م²|sq\.?\s*m|sqm|m2|(?:م|m)(?![a-z\u0600-\u06FF]))/gi;
+    for (const m of normalizedText.matchAll(re)) {
+      const raw = m[1];
+      const unit = m[0].slice(raw.length).trim().toLowerCase();
+      const tail = normalizedText.slice(m.index + m[0].length, m.index + m[0].length + 12);
+      const val = Number(raw.replace(/,/g, ''));
+      if (!Number.isFinite(val) || val <= 0) continue;
+      if (/^(?:م|m)$/.test(unit) && /^\s*(?:جنيه|ج\.?م|egp\b|le(?![a-z])|pounds?|usd\b|\$)/i.test(tail)) continue;
+      return val;
+    }
+    return null;
+  }
   const m = normalizedText.match(/(\d{2,4})\s*(?:متر|م2|م²|m2|sqm|sq\.?\s*m)/i);
   return m ? Number(m[1]) : null;
 }
@@ -79,8 +101,85 @@ function priceFitsMode(val, mode) {
  *   "apartment 70 m for rent 40000 EGP" — the area must not beat the rent
  *   "1234567890"                     — ten digits, must not truncate to nine
  */
-function extractPriceEgp(normalizedText, mode) {
+const NUM_WORD_AR = {
+  'واحد': '1', 'اتنين': '2', 'اثنين': '2', 'تلاته': '3', 'ثلاثه': '3', 'اربعه': '4',
+  'خمسه': '5', 'سته': '6', 'سبعه': '7', 'تمانين': '8', 'تمانيه': '8', 'ثمانيه': '8',
+  'تسعه': '9', 'عشره': '10',
+  one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8',
+  nine: '9', ten: '10',
+};
+const AR_LETTER = '[\\u0600-\\u06FFa-z]';
+
+/**
+ * A price written in words ("خمسة مليون", "five million", "5 ونص مليون").
+ * Rewritten into the digit + multiplier form the readers below already handle,
+ * so there is still exactly one place that decides what a price is.
+ */
+function expandNumberWords(text) {
+  const half = '0.5';
+  let out = text;
+  out = out.replace(new RegExp(`(?<!${AR_LETTER})(?:نص|half(?:\\s+an?)?)\\s*(?:مليون|million)(?!${AR_LETTER})`, 'gi'), `${half} مليون`);
+  out = out.replace(new RegExp(`(?<!${AR_LETTER})ربع\\s*(?:مليون|million)(?!${AR_LETTER})`, 'gi'), '0.25 مليون');
+  const words = Object.keys(NUM_WORD_AR).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const re = new RegExp(
+    `(?<!${AR_LETTER})(${words})\\s*(?:و\\s*)?(نص|ربع)?\\s*(مليون|مليونين|مليونان|الف|الفين|million|thousand)(?!${AR_LETTER})`,
+    'gi',
+  );
+  out = out.replace(re, (_m, w, frac, unit) => {
+    const base = Number(NUM_WORD_AR[String(w).toLowerCase()] || NUM_WORD_AR[w]);
+    if (!Number.isFinite(base)) return _m;
+    const bump = frac === 'نص' ? 0.5 : frac === 'ربع' ? 0.25 : 0;
+    const twice = /مليونين|مليونان|الفين/i.test(unit);
+    const val = twice ? 2 + bump : base + bump;
+    return `${val} ${/مليون|million/i.test(unit) ? 'مليون' : 'الف'}`;
+  });
+  out = out.replace(/(\d+(?:[.,]\d+)?)\s*ونص\s*(مليون|الف)/gi, (_m, n, u) => `${Number(n.replace(',', '.')) + 0.5} ${u}`);
+  return out;
+}
+
+const PER_SQM_LABEL = /(?:سعر\s*ال?متر|سعر\s*متر|للمتر|لكل\s*متر|price\s*per\s*met(?:er|re)|per\s*met(?:er|re))/i;
+
+/**
+ * A rate per square metre is not a price for the unit. Reading "25000 جنيه
+ * للمتر" as a 25,000 EGP unit price is exactly the wrong number to publish, so
+ * the rate is returned separately and priceEgp stays null.
+ */
+function readPerSqmRate(text) {
+  const label = text.match(PER_SQM_LABEL);
+  if (!label) return null;
+  const take = (chunk, last) => {
+    const nums = chunk.match(/\d{2,7}(?:[.,]\d+)?/g);
+    if (!nums || !nums.length) return null;
+    const v = Number((last ? nums[nums.length - 1] : nums[0]).replace(/,/g, ''));
+    return Number.isFinite(v) && v > 0 ? v : null;
+  };
+  const after = take(text.slice(label.index + label[0].length, label.index + label[0].length + 30), false);
+  if (after) return after;
+  return take(text.slice(Math.max(0, label.index - 30), label.index), true);
+}
+
+/**
+ * Read a price out of normalized listing text.
+ *
+ * Returns { priceEgp, pricePerSqm, rejectedByMode } — rejectedByMode is true
+ * when a candidate was found but the mode forbids it, which is a signal about
+ * the mode rather than a price.
+ *
+ * The traps this has to survive, all of them seen in real messages:
+ *   "40000 m"                        — a plot AREA, not forty billion pounds
+ *   "apartment 70 m for rent 40000 EGP" — the area must not beat the rent
+ *   "1234567890"                     — ten digits, must not truncate to nine
+ *
+ * exportMode additionally reads prices written in words and refuses to treat a
+ * per-metre rate as the unit's price. It never loosens the live path.
+ */
+function extractPriceEgp(normalizedText, mode, exportMode = false) {
   const candidates = [];
+  if (exportMode) {
+    const perSqm = readPerSqmRate(normalizedText);
+    if (perSqm !== null) return { priceEgp: null, pricePerSqm: perSqm, rejectedByMode: false };
+    normalizedText = expandNumberWords(normalizedText);
+  }
 
   // Unambiguous multipliers first.
   const wordMillion = normalizedText.match(/(\d+(?:[.,]\d+)?)\s*(?:مليون|million)/i);
@@ -117,16 +216,17 @@ function extractPriceEgp(normalizedText, mode) {
 
   let rejectedByMode = false;
   for (const val of candidates) {
-    if (priceFitsMode(val, mode)) return { priceEgp: val, rejectedByMode: false };
+    if (priceFitsMode(val, mode)) return { priceEgp: val, pricePerSqm: null, rejectedByMode: false };
     rejectedByMode = true;
   }
-  return { priceEgp: null, rejectedByMode };
+  return { priceEgp: null, pricePerSqm: null, rejectedByMode };
 }
 
 /**
  * Deterministically classify an Arabic/English listing message and score confidence.
  */
-function preFilterArabicListing(rawText) {
+function preFilterArabicListing(rawText, options = {}) {
+  const exportMode = Boolean(options && options.exportMode);
   const norm = normalizeArabicText(rawText);
   const hasRent = RENT_RE.test(norm);
   const hasSale = SALE_RE.test(norm);
@@ -159,10 +259,10 @@ function preFilterArabicListing(rawText) {
   }
 
   const advertiserRole = hasBroker ? 'broker' : hasOwner ? 'owner' : 'unknown';
-  const areaSqm = extractAreaSqm(norm);
+  const areaSqm = extractAreaSqm(norm, exportMode);
   const bedrooms = extractBedrooms(norm);
   const phone = extractPhone(rawText);
-  const { priceEgp, rejectedByMode } = extractPriceEgp(norm, mode);
+  const { priceEgp, pricePerSqm, rejectedByMode } = extractPriceEgp(norm, mode, exportMode);
 
   // A candidate the mode forbids means the mode itself is suspect: a "rent" of
   // 1.3 million is a sale price read under a rent label. The price is dropped
@@ -193,6 +293,7 @@ function preFilterArabicListing(rawText) {
     bedrooms,
     phone,
     priceEgp,
+    pricePerSqm: pricePerSqm ?? null,
     confidence,
     needsModeConfirmation,
     autoPublishEligible: Boolean(mode && !modeConflict && intent === 'supply' && confidence >= 0.85),
@@ -211,4 +312,7 @@ module.exports = {
   normalizeDigits,
   normalizeArabicText,
   preFilterArabicListing,
+  extractAreaSqm,
+  extractPriceEgp,
+  expandNumberWords,
 };

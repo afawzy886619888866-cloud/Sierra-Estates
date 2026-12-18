@@ -71,6 +71,8 @@ packages/whatsapp-station/
     ├── index.mjs             CLI entry (--health/--usb/--similar)
     ├── station-agent.mjs     6-step agentic harness (BaseAgent-compatible)
     ├── extraction-engine.mjs privacy masking + RAG text + waiting-row map
+    ├── export-parser.mjs      reads an Export-chat .txt into per-message records + units (JSON/CSV)
+    ├── parse-export.mjs       CLI: node src/parse-export.mjs "WhatsApp Chat with X.txt"
     ├── rag.mjs               768-d Gemini embeddings + cosine retrieval
     └── usb-import.mjs        USB/MTP export harvesting
 supabase/migrations/20261120_052_listing_waiting_list.sql
