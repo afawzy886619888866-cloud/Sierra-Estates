@@ -17,6 +17,7 @@ import {
 } from '@/lib/server/cairo-plaza-notice';
 import { logger } from '@/lib/logger';
 import { gateOutbound } from '@/lib/whatsapp/opt-out';
+import { probeWhatsAppGateway } from '@/lib/server/whatsapp-gateway-probe';
 import {
   buildWhatsAppApprovalSnapshot,
   hasCurrentWhatsAppApproval,
@@ -116,8 +117,12 @@ export interface WhatsAppDrainSummary {
   skippedApproval: number;
   skippedQuota: number;
   deferredScheduled: number;
-  /** Set when the run stopped early to stay inside the invocation's subrequest budget. */
-  aborted?: 'subrequest-limit';
+  /**
+   * Set when the run stopped early: to stay inside the invocation's subrequest
+   * budget, or because the gateway disappeared mid-pass and the remaining
+   * rows were left queued rather than recorded as sent.
+   */
+  aborted?: 'subrequest-limit' | 'gateway-simulated';
   timestamp: string;
 }
 
@@ -269,6 +274,30 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
     };
   }
 
+  // Gateway reachability, before anything is claimed. A down gateway used to
+  // degrade to a simulated send that the drain recorded as 'sent' — a queue
+  // that lies about who was contacted is worse than a queue that waits. When
+  // the gateway cannot answer, touch nothing and say why (2026-12-18).
+  if (provider === 'openwa') {
+    const probe = await probeWhatsAppGateway();
+    if (probe.gateway !== 'reachable' || (probe.lines ?? 0) === 0) {
+      logger.warn(
+        `[whatsapp-drain] gateway not usable (${probe.gateway}${probe.error ? `: ${probe.error}` : ''}, lines=${probe.lines ?? 'unknown'}) — nothing claimed, no row touched`,
+      );
+      return {
+        skipped: 'gateway-unreachable',
+        processed: 0,
+        sent: 0,
+        failed: 0,
+        skippedOptOut: 0,
+        skippedApproval: 0,
+        skippedQuota: 0,
+        deferredScheduled: 0,
+        timestamp: new Date().toISOString(),
+      };
+    }
+  }
+
   // Gateway mode: ONE paired sender, quota counted from the queue itself.
   // Legacy mode: seed + claim from the 4 WABA sender rows as before.
   const gatewayMode = provider === 'openwa';
@@ -327,7 +356,7 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
   let skippedApproval = 0;
   let skippedQuota = 0;
   let deferredScheduled = 0;
-  let aborted: 'subrequest-limit' | undefined;
+  let aborted: 'subrequest-limit' | 'gateway-simulated' | undefined;
   const nowMs = Date.now();
 
   for (const job of queued) {
@@ -435,6 +464,20 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
             statusCallback,
             gatewayMode ? { gatewaySessions: choice.sessions } : undefined,
           );
+      // Belt and braces behind the pre-flight probe: a simulated send is never
+      // a send. If the gateway dies mid-pass and the degrade chain produces a
+      // SIMULATED_ sid, put the row back where it was and stop — do not record
+      // a delivery that never happened.
+      if ((result as { simulated?: boolean }).simulated) {
+        await updateRecord('whatsapp_queue', job.id, {
+          status: 'queued',
+          errorMessage: 'gateway unreachable mid-pass — simulated send refused, row returned to queued',
+          updatedAt: new Date().toISOString(),
+        });
+        aborted = 'gateway-simulated';
+        logger.error('[whatsapp-drain] simulated send refused — stopping the pass with the row returned to queued');
+        break;
+      }
       await updateRecord('whatsapp_queue', job.id, {
         status: 'sent',
         twilioMessageSid: result.sid,
