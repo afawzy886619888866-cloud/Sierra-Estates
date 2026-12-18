@@ -99,15 +99,22 @@ async function fromView(): Promise<CanonicalNumbers | null> {
             const parsed = typeof value === 'string' ? Number.parseInt(value, 10) : Number(value);
             return Number.isFinite(parsed) ? parsed : 0;
         };
+        /** For the figures the view can honestly leave unknown (NULL). */
+        const maybeNum = (value: unknown): number | null => {
+            if (value === null || value === undefined || value === '') return null;
+            const parsed = typeof value === 'string' ? Number.parseInt(value, 10) : Number(value);
+            return Number.isFinite(parsed) ? parsed : null;
+        };
         return {
             listingsTotal: num(row.listingsTotal),
             listingsActive: num(row.listingsActive),
-            unitsDistinct: num(row.unitsDistinct),
+            // NULL in the view means not known (no dedupe fingerprint), not zero.
+            unitsDistinct: maybeNum(row.unitsDistinct),
             unitsPublished: num(row.unitsPublished),
             unitsOwnerDirect: num(row.unitsOwnerDirect),
             unitsBroker: num(row.unitsBroker),
-            unitsWithPhotos: num(row.unitsWithPhotos),
-            unitsOnPropertyFinder: num(row.unitsOnPropertyFinder),
+            unitsWithPhotos: maybeNum(row.unitsWithPhotos),
+            unitsOnPropertyFinder: maybeNum(row.unitsOnPropertyFinder),
             freshness: {
                 fresh: num(row.freshCount),
                 aging: num(row.agingCount),
