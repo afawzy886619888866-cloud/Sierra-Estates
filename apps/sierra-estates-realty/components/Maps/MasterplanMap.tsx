@@ -101,7 +101,7 @@ const TOP_TIER = new Set([
 ]);
 
 const NEW_CAIRO_CENTER: [number, number] = [30.0131, 31.4989];
-const WHATSAPP_NUMBER = '201092048333'; // real site VIP broker line
+const WHATSAPP_NUMBER = '201133892192'; // real site VIP broker line
 
 const HEADER_COPY: Record<MapLang, string> = {
   en: 'New Cairo City (Fifth Settlement) — Interactive Spatial Masterplan',

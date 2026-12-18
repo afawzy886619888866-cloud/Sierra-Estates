@@ -56,7 +56,7 @@ export default function AiToolPage({
             </div>
             <div className="ct-act">
               <a
-                href="https://wa.me/201092048333"
+                href="https://wa.me/201133892192"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-white"

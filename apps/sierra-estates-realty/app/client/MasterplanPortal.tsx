@@ -945,7 +945,7 @@ export default function MasterplanPortal() {
             {/* Quick Action CTAs (Helpline Compliant) */}
             <div className="space-y-2">
               <a
-                href={`https://wa.me/201092048333?text=${encodeURIComponent(
+                href={`https://wa.me/201133892192?text=${encodeURIComponent(
                   `Inquiry regarding ${selectedCompound.title} masterplan cadastral inventory (ID: ${selectedCompound.cadastralId})`
                 )}`}
                 target="_blank"
@@ -1290,7 +1290,7 @@ export default function MasterplanPortal() {
                   Scale 1:25,000 • High-Fidelity Satellite Raster
                 </div>
                 <a
-                  href={`https://wa.me/201092048333?text=${encodeURIComponent(
+                  href={`https://wa.me/201133892192?text=${encodeURIComponent(
                     `Inquiry for 360 inspection data of ${selectedCompound.title}`
                   )}`}
                   target="_blank"
@@ -1367,7 +1367,7 @@ export default function MasterplanPortal() {
 
               <div className="mt-6 flex flex-col sm:flex-row items-center gap-3">
                 <a
-                  href={`https://wa.me/201092048333?text=${encodeURIComponent(
+                  href={`https://wa.me/201133892192?text=${encodeURIComponent(
                     `Hello Sierra VIP Concierge, I would like to reserve or schedule a private viewing for unit ${modalUnit.id} (${modalUnit.name}) in ${selectedCompound.title}.`
                   )}`}
                   target="_blank"

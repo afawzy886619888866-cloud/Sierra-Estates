@@ -80,7 +80,7 @@ function VipBookingSection({ isAr }: { isAr: boolean }) {
 
         <div className="ct-act" style={{ marginTop: 8 }}>
           <a
-            href={`https://wa.me/201092048333?text=${encodeURIComponent(waMessage)}`}
+            href={`https://wa.me/201133892192?text=${encodeURIComponent(waMessage)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-white"

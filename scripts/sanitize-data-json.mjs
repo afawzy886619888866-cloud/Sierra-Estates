@@ -4,7 +4,7 @@
  * Owner-phone privacy scrubber for every committed TEXT data file.
  * Doctrine (lib/server/owner-privacy.ts): the public repo must never carry
  * a real owner mobile — every Egyptian mobile becomes the Sierra Estates
- * concierge number +201092048333, and every wa.me deep link points at it.
+ * concierge number +201133892192, and every wa.me deep link points at it.
  *
  * v1 blind spots fixed here (audit 2026-10-31):
  *   1. snapshot.json was resolved under data/ but actually lives in
@@ -52,9 +52,9 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const CONCIERGE = '+201092048333';
-const CONCIERGE_BARE = '201092048333';
-const CONCIERGE_LAST10 = '1092048333';
+const CONCIERGE = '+201133892192';
+const CONCIERGE_BARE = '201133892192';
+const CONCIERGE_LAST10 = '1133892192';
 
 // ── Matching machinery ────────────────────────────────────────────────────
 // ≤1 separator char (space, dash, dot, parens, NBSP, narrow NBSP) between

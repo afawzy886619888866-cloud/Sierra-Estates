@@ -111,7 +111,7 @@ export function sanitizeRealtimeListing(
     agent: 'Sierra Advisor Desk',
     ago: 'Live update',
     img: String(raw.img ?? ''),
-    whatsapp: 'https://wa.me/201092048333',
+    whatsapp: 'https://wa.me/201133892192',
     lat: Number(row.latitude ?? row.lat ?? 0) || 0,
     lng: Number(row.longitude ?? row.lng ?? 0) || 0,
     description: row.description ? String(row.description) : undefined,

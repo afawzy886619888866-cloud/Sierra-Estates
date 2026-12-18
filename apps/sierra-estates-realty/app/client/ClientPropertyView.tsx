@@ -27,7 +27,7 @@ export interface ClientPropertyViewProps {
 
 export default function ClientPropertyView({ property }: ClientPropertyViewProps) {
   const unitId = property?.unitId || property?.code || property?.id || 'SBR-NC-001';
-  const rawPhone = property?.advisorPhone || '201092048333';
+  const rawPhone = property?.advisorPhone || '201133892192';
   const phone = rawPhone.replace(/[^0-9]/g, '');
   const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(`Inquiring about Unit ${unitId}`)}`;
 

@@ -18,8 +18,8 @@ import {
 } from './icons';
 
 export const SILK: [number, number, number, number] = [0.16, 1, 0.3, 1];
-const PHONE = '+2 01092048333';
-const WHATSAPP = 'https://wa.me/201092048333';
+const PHONE = '+2 01133892192';
+const WHATSAPP = 'https://wa.me/201133892192';
 
 /* Entrance reveal — translateY only, opacity ends at 1, respects reduced motion. */
 export function Reveal({

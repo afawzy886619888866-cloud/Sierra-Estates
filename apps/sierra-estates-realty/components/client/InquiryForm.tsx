@@ -370,12 +370,12 @@ export default function InquiryForm({
   };
 
   const whatsAppDirectUrl = submittedPass
-    ? `https://wa.me/201092048333?text=${encodeURIComponent(
+    ? `https://wa.me/201133892192?text=${encodeURIComponent(
         isAr
           ? `مرحباً سييرا إستيتس، قمت بتسجيل طلب عقاري جديد وحصلت على بطاقة خصم 25% على العمولة (كود: ${submittedPass.code}). أرجو تأكيد تسجيلي وإرسال الوحدات المطابقة.`
           : `Hello Sierra Estates, I submitted my property request and received my 25% Commission Discount VIP Pass (Code: ${submittedPass.code}). Please confirm and send matching units.`
       )}`
-    : `https://wa.me/201092048333?text=${encodeURIComponent('Hello Sierra Estates, I want to request a property in New Cairo.')}`;
+    : `https://wa.me/201133892192?text=${encodeURIComponent('Hello Sierra Estates, I want to request a property in New Cairo.')}`;
 
   return (
     <div
@@ -764,7 +764,7 @@ export default function InquiryForm({
               }}
             >
               <MessageCircle style={{ width: 18, height: 18 }} />
-              <span>{isAr ? 'تأكيد الحجز فوراً عبر واتساب (+20 109 204 8333)' : 'Instant WhatsApp Confirmation (+20 109 204 8333)'}</span>
+              <span>{isAr ? 'تأكيد الحجز فوراً عبر واتساب (+20 113 389 2192)' : 'Instant WhatsApp Confirmation (+20 113 389 2192)'}</span>
             </a>
 
             <button
@@ -1216,7 +1216,7 @@ export default function InquiryForm({
                     type="tel"
                     required
                     dir="ltr"
-                    placeholder="01092048333"
+                    placeholder="01133892192"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     style={{

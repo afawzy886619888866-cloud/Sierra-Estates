@@ -1047,7 +1047,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                                 ? `مرحباً سييرا استيتس، أود الاستفسار عن وحدات متاحة في مشروع ${compound.nameAr} (${compound.nameEn})`
                                 : `Hello Sierra Estates, I would like to inquire about available units in ${compound.nameEn}`;
                               window.open(
-                                `https://wa.me/201092048333?text=${encodeURIComponent(text)}`,
+                                `https://wa.me/201133892192?text=${encodeURIComponent(text)}`,
                                 "_blank",
                               );
                             }}
@@ -1449,7 +1449,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
 
             <div className={styles.qrModalActions}>
               <a
-                href="https://wa.me/201092048333?text=Hello%20Sierra%20Estates"
+                href="https://wa.me/201133892192?text=Hello%20Sierra%20Estates"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.qrChatBtn}
@@ -1457,8 +1457,8 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                 <MessageCircle style={{ width: 18, height: 18 }} />
                 <span>
                   {isAr
-                    ? "بدء المحادثة على واتساب (+20 109 204 8333)"
-                    : "Open WhatsApp (+20 109 204 8333)"}
+                    ? "بدء المحادثة على واتساب (+20 113 389 2192)"
+                    : "Open WhatsApp (+20 113 389 2192)"}
                 </span>
                 <ExternalLink style={{ width: 14, height: 14 }} />
               </a>

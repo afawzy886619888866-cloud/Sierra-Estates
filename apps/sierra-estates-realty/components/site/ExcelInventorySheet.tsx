@@ -24,8 +24,8 @@ import {
 import type { InventoryUnit } from "@/lib/inventory/types";
 
 // STRICT SIERRA ESTATES PROTOCOL CONTACT NUMBER (ZERO TOLERANCE FOR ANY OTHER NUMBER)
-export const SIERRA_CONTACT_PHONE = "01092048333";
-export const SIERRA_WHATSAPP_PHONE = "201092048333";
+export const SIERRA_CONTACT_PHONE = "01133892192";
+export const SIERRA_WHATSAPP_PHONE = "201133892192";
 
 export interface ExcelInventorySheetProps {
   compoundName?: string | null;
