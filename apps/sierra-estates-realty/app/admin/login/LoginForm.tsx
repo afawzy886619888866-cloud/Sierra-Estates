@@ -658,10 +658,10 @@ export default function LoginForm() {
         <div style={{ textAlign: 'center', marginBottom: 18 }}>
           <div className={styles.logoFrame}>
             <Image
-              src="/assets/logo-gold.png"
+              src="/assets/brand/sierra-mark-128.png"
               alt="Sierra Estates Official Emblem"
-              width={70}
-              height={70}
+              width={82}
+              height={82}
               priority
               style={{
                 borderRadius: 16,
@@ -725,6 +725,22 @@ export default function LoginForm() {
             }}
           >
             {t.subhead}
+          </div>
+          {/* The tagline, directly under the wordmark: small, letterspaced,
+              copper in light and lifted copper in dark, so it reads without
+              crowding the form (owner direction 2026-12-18). */}
+          <div
+            style={{
+              marginTop: 10,
+              fontSize: 10.5,
+              fontWeight: 800,
+              letterSpacing: '0.16em',
+              textTransform: 'uppercase',
+              color: 'var(--li-tagline, #a9724c)',
+              fontFamily: "'Inter', system-ui, sans-serif",
+            }}
+          >
+            THE BEST DECISIONS, AI-DRIVEN
           </div>
         </div>
 
@@ -965,12 +981,16 @@ export default function LoginForm() {
             required
             style={{
               marginBottom: isMagicLink ? 18 : 14,
+              marginInline: 'auto',
+              display: 'block',
               color: 'var(--li-ink)',
-              border: '1px solid rgba(184,145,43,0.24)',
-              background: 'var(--li-inset)',
-              borderRadius: 10,
+              border: '1px solid var(--li-sky-line)',
+              background: 'var(--li-sky-bg)',
+              boxShadow: 'var(--li-sky-glow)',
+              borderRadius: 12,
               padding: '10px 14px',
               width: '100%',
+              maxWidth: 360,
               boxSizing: 'border-box',
               fontSize: 13,
             }}
@@ -994,7 +1014,7 @@ export default function LoginForm() {
                 {t.passLabel}
               </label>
 
-              <div style={{ position: 'relative', marginBottom: 12 }}>
+              <div style={{ position: 'relative', marginBottom: 12, maxWidth: 360, marginInline: 'auto' }}>
                 <input
                   id="admin-login-password"
                   ref={passwordInputRef}
@@ -1009,11 +1029,13 @@ export default function LoginForm() {
                     marginBottom: 0,
                     paddingInlineEnd: 42,
                     color: 'var(--li-ink)',
-                    border: '1px solid rgba(184,145,43,0.24)',
-                    background: 'var(--li-inset)',
+                    border: '1px solid var(--li-sky-line)',
+                    background: 'var(--li-sky-bg)',
+                    boxShadow: 'var(--li-sky-glow)',
                     width: '100%',
+                    maxWidth: 360,
                     boxSizing: 'border-box',
-                    borderRadius: 10,
+                    borderRadius: 12,
                     padding: '10px 14px',
                     fontSize: 13,
                   }}
@@ -1194,16 +1216,18 @@ export default function LoginForm() {
             disabled={loading}
             style={{
               width: '100%',
-              padding: '13px 0',
+              maxWidth: 360,
+              marginInline: 'auto',
+              padding: '12px 0',
               borderRadius: 12,
-              border: 'none',
-              background: '#B8912B',
-              color: 'var(--li-ink)',
+              border: '1px solid var(--li-sky-line)',
+              background: 'linear-gradient(160deg, #d6ae5c, #bd9951)',
+              color: '#2a2007',
               fontWeight: 800,
               fontSize: 13,
               cursor: loading ? 'wait' : 'pointer',
               fontFamily: 'inherit',
-              boxShadow: '0 8px 18px var(--li-inset)',
+              boxShadow: 'var(--li-sky-glow)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

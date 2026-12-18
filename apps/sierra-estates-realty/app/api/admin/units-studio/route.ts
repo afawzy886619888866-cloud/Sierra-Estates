@@ -25,6 +25,7 @@ import { countRecords } from '@sierra-estates/db';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import type { InventoryResponse, InventoryUnit } from '@/lib/inventory/types';
 import { logger } from '@/lib/logger';
+import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -55,11 +56,23 @@ function partyOfRow(row: { ownerType?: string | null; sourceChannel?: string | n
   return 'unknown';
 }
 
-async function readSnapshot(req: NextRequest, segment: string, limit: number): Promise<InventoryResponse | null> {
+/**
+ * Last resort, for an environment without the KV binding (local dev, preview).
+ * Production reads the snapshot in-process through readSnapshotJson(); this
+ * HTTP path is what returned 503 in production, because a Worker fetching its
+ * own 13.1 MB inventory route re-pays the whole read and CPU bill the snapshot
+ * was built to avoid. It stays only so a machine without the binding still has
+ * a working page, and it is bounded by a timeout instead of hanging.
+ */
+async function readSnapshotFallback(req: NextRequest): Promise<InventoryResponse | null> {
   const origin = new URL(req.url).origin;
-  const url = `${origin}/api/inventory?segment=${encodeURIComponent(segment)}&limit=${limit}`;
+  const url = `${origin}/api/inventory?limit=1`;
   try {
-    const res = await fetch(url, { cache: 'no-store', headers: { accept: 'application/json' } });
+    const res = await fetch(url, {
+      cache: 'no-store',
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(30_000),
+    });
     if (!res.ok) return null;
     return (await res.json()) as InventoryResponse;
   } catch (err) {
@@ -110,11 +123,11 @@ export async function GET(req: NextRequest) {
   }
 
   // ── Published snapshot ────────────────────────────────────────────────────
-  const segmentsToRead = group === 'owner' ? OWNER_SEGMENTS : group === 'broker' ? BROKER_SEGMENTS : ['unknown'];
-  const payloads = await Promise.all(segmentsToRead.map((segment) => readSnapshot(req, segment, limit)));
-  const first = payloads.find(Boolean) ?? null;
+  // Read the KV snapshot in-process and filter it here. One parse per isolate,
+  // no HTTP hop, no 13.1 MB request against our own route.
+  const snapshot = (await readSnapshotJson()) ?? (await readSnapshotFallback(req));
 
-  if (!first) {
+  if (!snapshot) {
     return NextResponse.json(
       {
         ok: false,
@@ -126,8 +139,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const units = payloads
-    .flatMap((payload) => payload?.units ?? [])
+  const units = (snapshot.units as InventoryUnit[])
     .filter((u) => partyOfSegment(u.segment) === group)
     .filter((u) => {
       if (compound && !String(u.compound ?? u.location ?? '').toLowerCase().includes(compound)) return false;
@@ -141,7 +153,7 @@ export async function GET(req: NextRequest) {
     .slice(0, limit)
     .map(toUnit);
 
-  const segments = first.segments ?? null;
+  const segments = (snapshot.segments ?? null) as unknown as InventoryResponse['segments'] | null;
   const counts = segments
     ? {
         total: segments.total,
@@ -155,9 +167,9 @@ export async function GET(req: NextRequest) {
     ok: true,
     view,
     setLabel: 'published',
-    source: first.source,
-    generatedAt: first.generatedAt,
-    complete: first.complete !== false,
+    source: snapshot.source,
+    generatedAt: snapshot.generatedAt,
+    complete: snapshot.complete !== false,
     counts,
     segments,
     shown: units.length,

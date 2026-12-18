@@ -20,7 +20,7 @@ const LoginForm = dynamic(() => import('./LoginForm'), {
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
           <div className={styles.logoFrame}>
             <Image
-              src="/assets/logo-gold.png"
+              src="/assets/brand/sierra-mark-128.png"
               alt="Sierra Estates"
               width={56}
               height={56}

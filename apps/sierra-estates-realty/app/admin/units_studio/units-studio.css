@@ -6,6 +6,11 @@
   flex-direction: column;
   gap: 16px;
   padding: 20px clamp(12px, 3vw, 32px) 40px;
+  /* Own the canvas. The admin layout paints an architectural watermark at 4%
+     opacity behind every page; a page without an opaque canvas lets it read
+     through as a ghosted console. */
+  min-height: 100vh;
+  background: var(--bg, #eef2f8);
   color: var(--clay-text);
   font-family: 'Cairo', 'Inter', system-ui, sans-serif;
 }

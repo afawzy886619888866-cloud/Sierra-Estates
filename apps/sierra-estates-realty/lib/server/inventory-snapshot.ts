@@ -145,3 +145,79 @@ export async function serveSnapshot(extra: Record<string, string> = {}): Promise
   // application response bytes JSON; Cloudflare handles wire compression.
   return new Response(stream, { headers: snapshotHeaders(meta, extra) });
 }
+
+/** The parsed snapshot payload — the same shape /api/inventory serves. */
+export interface SnapshotPayload {
+  generatedAt: string;
+  source: string;
+  count?: number;
+  complete?: boolean;
+  segments?: Record<string, number>;
+  units: unknown[];
+}
+
+/**
+ * Read the snapshot as a parsed object.
+ *
+ * serveSnapshot() streams the bytes and never parses them, which is right for
+ * the public route. An internal caller that has to FILTER the snapshot cannot
+ * do that, and it must not fetch its own HTTP route either: on a Worker that
+ * self-fetch re-reads 13 MB through the whole request pipeline and dies on CPU
+ * exactly the way the public route was fixed not to. So this reads the same KV
+ * value directly, inflates it when the stored bytes are gzipped, and keeps the
+ * parsed result for a short while so a page of tabs costs one parse per
+ * isolate, not one per request.
+ *
+ * Returns null when there is no snapshot (local dev, missing binding, broken
+ * value) — the caller reports that honestly instead of showing an empty list.
+ */
+const PAYLOAD_TTL_MS = 10 * 60 * 1000;
+let payloadCache: { at: number; generatedAt: string; payload: SnapshotPayload } | null = null;
+let payloadInFlight: Promise<SnapshotPayload | null> | null = null;
+
+async function inflate(stream: ReadableStream): Promise<ArrayBuffer> {
+  const buf = await new Response(stream).arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const gzipped = bytes.length > 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+  if (!gzipped) return buf;
+  const Decompressor = (globalThis as unknown as { DecompressionStream?: new (format: string) => unknown })
+    .DecompressionStream;
+  if (!Decompressor) throw new Error('DecompressionStream unavailable');
+  const inflated = new Response(
+    new Response(buf).body!.pipeThrough(new Decompressor('gzip') as unknown as TransformStream<Uint8Array, Uint8Array>),
+  );
+  return await inflated.arrayBuffer();
+}
+
+export async function readSnapshotJson(): Promise<SnapshotPayload | null> {
+  if (payloadCache && Date.now() - payloadCache.at < PAYLOAD_TTL_MS) return payloadCache.payload;
+  if (payloadInFlight) return payloadInFlight;
+
+  const run = (async (): Promise<SnapshotPayload | null> => {
+    const kv = await getKv();
+    if (!kv) return null;
+    try {
+      const { value, metadata } = await kv.getWithMetadata(SNAPSHOT_KV_KEY, 'stream');
+      if (!value) return null;
+      const text = new TextDecoder().decode(await inflate(value));
+      const parsed = JSON.parse(text) as SnapshotPayload;
+      if (!Array.isArray(parsed?.units)) return null;
+      const entry = {
+        at: Date.now(),
+        generatedAt: String(parsed.generatedAt ?? metadata?.generatedAt ?? ''),
+        payload: parsed,
+      };
+      payloadCache = entry;
+      return entry.payload;
+    } catch {
+      return null;
+    }
+  })();
+
+  payloadInFlight = run;
+  try {
+    return await run;
+  } finally {
+    if (payloadInFlight === run) payloadInFlight = null;
+  }
+}

@@ -24,6 +24,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import '../itqane-console.css';
 import './tasks.css';
 import '../design/tokens.css';
+import '../design/clay.css';
 import { CONSOLE_NAV } from '../../../components/admin/console-nav';
 import {
   cairoParts,
@@ -451,6 +452,11 @@ export default function TasksConsole() {
     setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
     document.documentElement.setAttribute('data-clay', 'on');
+    // Publish the language this page is actually showing. Other admin pages
+    // read `admin_lang`, and a stale value there is what left the units studio
+    // in English inside an Arabic admin: the key said 'en' while this page
+    // showed Arabic. Writing it on mount keeps every page on one answer.
+    window.localStorage.setItem('admin_lang', lang);
   }, []);
 
   const switchTheme = () => {
@@ -861,7 +867,7 @@ export default function TasksConsole() {
       <div className="iq-shell">
         <aside className="iq-sidebar">
           <div className="iq-brand">
-            <div className="iq-brand-logo"><img src="/assets/logo-gold.png" alt="Sierra Estates" /></div>
+            <div className="iq-brand-logo"><img src="/assets/brand/sierra-mark-128.png" alt="Sierra Estates" /></div>
             <div>
               <div className="iq-brand-name">{t.brand}</div>
               <div className="iq-brand-sub">SIERRA ESTATES · {t.brandSub}</div>
@@ -911,7 +917,21 @@ export default function TasksConsole() {
                 title={isAr ? 'تبديل المظهر' : 'Switch theme'}
                 aria-label={isAr ? 'تبديل المظهر' : 'Switch theme'}
               >
-                {theme === 'dark' ? '☀️' : '🌙'}
+                {theme === 'dark' ? (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4.2" fill="currentColor" />
+                    <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                      <path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" />
+                    </g>
+                  </svg>
+                ) : (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                )}
               </button>
               <button
                 type="button"

@@ -310,3 +310,32 @@
 
 /* Dark theme is owned by design/clay.css: same clay, stepped down.
    Nothing here repaints a theme. */
+
+
+/* ── dark: the same clay, stepped down ─────────────────────────────────────
+   design/clay.css owns the palette; this block only repaints the values this
+   file had written as literal white. Without it, dark mode flips the tokens
+   and leaves white cards and white fields sitting on the dark canvas. */
+html[data-clay='on'][data-theme='dark'] .tk-input,
+html[data-clay='on'][data-theme='dark'] .tk-select,
+html[data-clay='on'][data-theme='dark'] .tk-textarea {
+  background: var(--iq-panel);
+  color: var(--iq-text);
+  box-shadow: var(--iq-clay-well);
+}
+html[data-clay='on'][data-theme='dark'] .tk-task {
+  background: linear-gradient(160deg, #211c15 0%, #1b1710 100%);
+  border-color: var(--iq-hair);
+  box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.8);
+}
+html[data-clay='on'][data-theme='dark'] .tk-task.is-late {
+  border-color: rgba(217, 138, 128, 0.42);
+  background: linear-gradient(160deg, #241a17 0%, #201715 100%);
+}
+html[data-clay='on'][data-theme='dark'] .tk-check {
+  background: var(--iq-panel);
+  border-color: var(--iq-edge);
+}
+html[data-clay='on'][data-theme='dark'] .tk-proposal {
+  background: var(--iq-panel);
+}
