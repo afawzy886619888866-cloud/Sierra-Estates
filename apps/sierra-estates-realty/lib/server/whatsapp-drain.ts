@@ -356,7 +356,7 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
   let skippedApproval = 0;
   let skippedQuota = 0;
   let deferredScheduled = 0;
-  let aborted: 'subrequest-limit' | undefined;
+  let aborted: 'subrequest-limit' | 'gateway-simulated' | undefined;
   const nowMs = Date.now();
 
   for (const job of queued) {
