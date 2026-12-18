@@ -200,10 +200,13 @@ export default function LoginForm() {
   const t = lang === 'ar' ? T_AR : T_EN;
   const isAr = lang === 'ar';
 
-  // Where a plain sign-in lands. /admin/today is the employee morning screen
-  // (clients they own, matched units, WhatsApp); a deep link (?redirect=...)
-  // still wins, so links into a specific console keep working.
-  const ADMIN_HOME = '/admin/today';
+  // Where a plain sign-in lands: the unified overview (/admin), which shows the
+  // portfolio and the funnel at a glance. It used to be /admin/today, the
+  // per-employee morning screen — a client-assignment list — so every forced
+  // re-login dropped the owner onto a list of clients instead of the console.
+  // A deep link (?redirect=...) still wins, so links into a specific console
+  // keep working, and the morning screen is one click away in the nav.
+  const ADMIN_HOME = '/admin';
 
   const getDestination = () => {
     if (typeof window === 'undefined') return ADMIN_HOME;

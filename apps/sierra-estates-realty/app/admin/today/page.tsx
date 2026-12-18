@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
 /**
  * THE MORNING SCREEN — the per-employee home of the admin.
  *
- * Route: /admin/today (and the destination of a plain sign-in).
+ * Route: /admin/today (the morning screen; a plain sign-in now lands on /admin).
  * Data: /api/admin/today — public.client_requests (ownership), public.listings
  * (the matched units), public.profiles (who the employees are).
  *
