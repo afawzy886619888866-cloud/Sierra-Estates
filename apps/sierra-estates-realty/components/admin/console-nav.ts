@@ -32,7 +32,11 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   // could not find it anywhere on 2026-12-18 — half of that was the nav.
   { href: '/admin/pf-leads', key: 'pf_leads', emoji: '🎯', labels: { en: 'Property Finder Leads', fr: 'Leads Property Finder', ar: 'ليدز Property Finder' } },
   { href: '/admin/bots', key: 'bots', emoji: '🤖', labels: { en: 'AI Agents Workflow', fr: 'Workflow des agents IA', ar: 'سير عمل وكلاء الذكاء' } },
-  { href: '/admin/applicants', key: 'applicants', emoji: '🧑‍💼', labels: { en: 'Applicants', fr: 'Candidats', ar: 'المتقدمون' } },
+  // RETIRED FROM THE NAV 2026-12-18 (owner decision). Nothing in this system
+  // ever writes the applicants table — there is no application form and no
+  // intake route — so the page could only ever show an empty table, which reads
+  // as broken even when it is honest. The page, its API and the table are all
+  // still there; this line comes back the day a writer exists.
   { href: '/admin/whatsapp', key: 'whatsapp', emoji: '💬', labels: { en: 'WhatsApp Station', fr: 'Station WhatsApp', ar: 'محطة واتساب' } },
   { href: '/admin/apps', key: 'apps', emoji: '🧩', labels: { en: 'Applications', fr: 'Applications', ar: 'التطبيقات' } },
   { href: '/admin/console', key: 'console', emoji: '🎛️', labels: { en: 'Console', fr: 'Console', ar: 'وحدة التحكم' } },
@@ -43,7 +47,10 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   { href: '/admin/reports/commission', key: 'commission_report', emoji: '📊', labels: { en: 'Commission Report', fr: 'Rapport de commission', ar: 'تقرير العمولات' } },
   { href: '/admin/whatsapp_outreach', key: 'whatsapp_outreach', emoji: '📤', labels: { en: 'WhatsApp Outreach', fr: 'Campagnes WhatsApp', ar: 'حملات واتساب' } },
   { href: '/admin/owner_feedback', key: 'owner_feedback', emoji: '💬', labels: { en: 'Owner Feedback', fr: 'Retour des propriétaires', ar: 'ملاحظات الملاك' } },
-  { href: '/admin/listing_waiting_list', key: 'listing_waiting_list', emoji: '📝', labels: { en: 'Listing Waiting List', fr: "Liste d'attente", ar: 'قائمة انتظار الوحدات' } },
+  // RETIRED FROM THE NAV 2026-12-18 (owner decision), same reason as
+  // applicants: no writer anywhere, so the list is empty forever. The page,
+  // /api/admin/waiting-list and listing_waiting_list all stay; this line comes
+  // back with the form that fills it.
   { href: '/admin/workflow_ops', key: 'workflow_ops', emoji: '⚙️', labels: { en: 'Workflow Operations', fr: 'Opérations de workflow', ar: 'تشغيل سير العمل' } },
   { href: '/admin/settings', key: 'settings', emoji: '🔧', labels: { en: 'Platform Settings', fr: 'Paramètres', ar: 'إعدادات النظام' } },
   { href: '/admin/access_approvals', key: 'access_approvals', emoji: '✅', labels: { en: 'Access Approvals', fr: "Approbations d'accès", ar: 'طلبات الوصول' } },
