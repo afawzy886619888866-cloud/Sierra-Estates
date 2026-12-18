@@ -36,9 +36,14 @@ name: Inventory Snapshot (database → Workers KV)
 # `wrangler kv namespace create INVENTORY_SNAPSHOT`).
 
 on:
-  schedule:
-    # 03:40 UTC = 05:40 Cairo, 20 minutes after the sheet sync (03:20 UTC).
-    - cron: '40 3 * * *'
+  # SCHEDULE MOVED TO CLOUDFLARE (2026-12-18): this cron produced no run at all
+  # on 18 Dec. A Cloudflare Cron Trigger (wrangler.jsonc triggers.crons) now
+  # dispatches this workflow at 03:40 UTC, and a successful deploy still
+  # refreshes the snapshot. The GitHub schedule is left here, disabled, as the
+  # way back.
+  # schedule:
+  #   # 03:40 UTC = 05:40 Cairo, 20 minutes after the sheet sync (03:20 UTC).
+  #   - cron: '40 3 * * *'
   workflow_dispatch:
 
 concurrency:
