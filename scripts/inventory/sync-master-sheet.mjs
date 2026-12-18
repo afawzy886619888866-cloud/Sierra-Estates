@@ -554,7 +554,9 @@ export async function sync(options = {}) {
     values = JSON.parse(fs.readFileSync(options.fromFile, 'utf8'));
   } else {
     const token = env.GOOGLE_OAUTH_ACCESS_TOKEN || (await googleAccessToken(loadServiceAccount(env)));
+    console.log(`reading sheet ${sheetId} ...`);
     values = await readSheet(token, sheetId);
+    console.log(`sheet rows read (incl. header): ${values.length}`);
   }
   if (!values.length) throw new Error('Master_Inventory is empty');
 
@@ -692,7 +694,10 @@ if (isMain) {
       }
     })
     .catch((err) => {
-      console.error(`sync failed: ${err.message}`);
+      // 'fetch failed' alone says nothing about which hop broke; print the cause chain.
+      const causes = [];
+      for (let c = err.cause; c; c = c.cause) causes.push(c.code || c.message || String(c));
+      console.error(`sync failed: ${err.message}${causes.length ? ` (cause: ${causes.join(' <- ')})` : ''}`);
       process.exit(1);
     });
 }
