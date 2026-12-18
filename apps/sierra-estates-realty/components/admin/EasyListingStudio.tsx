@@ -754,7 +754,7 @@ export default function EasyListingStudio({
                         active
                           ? t.category === "eco"
                             ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shadow-sm"
-                            : "bg-blue-500/20 text-blue-300 border border-blue-500/50 shadow-sm"
+                            : "bg-gold-500/20 text-gold-300 border border-gold-500/50 shadow-sm"
                           : "bg-slate-900/60 text-slate-400 border border-slate-800 hover:border-slate-700"
                       }`}
                     >

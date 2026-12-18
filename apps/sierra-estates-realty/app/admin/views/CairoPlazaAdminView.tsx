@@ -1177,7 +1177,7 @@ export default function CairoPlazaAdminView({
           </div>
           <div>
             <div style={{ fontSize: 10, color: '#A0AEC0', marginBottom: 2 }}>{isAr ? 'الصور والمواد التسويقية' : 'Media Assets Ready'}</div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#60A5FA' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: '#e3c37d' }}>
               📸 {SITE_PHOTOS.length} {isAr ? 'صور موقع' : 'Photos'} + {COMMERCIAL_CREATIVES.length} {isAr ? 'إعلانات' : 'Creatives'}
             </div>
           </div>
@@ -1270,15 +1270,15 @@ export default function CairoPlazaAdminView({
             padding: '10px 18px',
             borderRadius: 8,
             border: 'none',
-            background: activeTab === 'inventory' ? 'linear-gradient(135deg, rgba(96, 165, 250, 0.25), rgba(96, 165, 250, 0.1))' : 'transparent',
-            color: activeTab === 'inventory' ? '#60A5FA' : 'var(--tx-m, #A0AEC0)',
+            background: activeTab === 'inventory' ? 'linear-gradient(135deg, rgba(227, 195, 125, 0.25), rgba(227, 195, 125, 0.1))' : 'transparent',
+            color: activeTab === 'inventory' ? '#e3c37d' : 'var(--tx-m, #A0AEC0)',
             fontSize: 13,
             fontWeight: 700,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             gap: 7,
-            borderBottom: activeTab === 'inventory' ? '2px solid #60A5FA' : '2px solid transparent',
+            borderBottom: activeTab === 'inventory' ? '2px solid #e3c37d' : '2px solid transparent',
           }}
         >
           <Building2 size={16} />
@@ -2177,20 +2177,20 @@ Sierra Estates Commercial Desk: +20 109 204 8333`}
               <div
                 style={{
                   background: 'rgba(11, 19, 43, 0.7)',
-                  border: '1px solid rgba(96, 165, 250, 0.3)',
+                  border: '1px solid rgba(227, 195, 125, 0.3)',
                   borderRadius: 12,
                   padding: 18,
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: '#60A5FA' }}>الأبراج الإدارية والعيادات الطبية</span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: '#e3c37d' }}>الأبراج الإدارية والعيادات الطبية</span>
                   <span style={{ fontSize: 11, color: '#A0AEC0' }}>الأبراج 1 و 3 و 7</span>
                 </div>
                 <div style={{ fontSize: 13, color: '#CBD5E1', marginBottom: 4 }}>
                   المساحات: <b style={{ color: '#F0EDE5' }}>45 م² إلى 80 م²</b>
                 </div>
                 <div style={{ fontSize: 13, color: '#CBD5E1', marginBottom: 4 }}>
-                  سعر المتر: <b style={{ color: '#60A5FA' }}>13,000 إلى 26,000 ج.م</b>
+                  سعر المتر: <b style={{ color: '#e3c37d' }}>13,000 إلى 26,000 ج.م</b>
                 </div>
                 <div style={{ fontSize: 14, fontWeight: 800, color: '#34D399', marginTop: 8 }}>
                   سعر الوحدة: يبدأ من 585,000 إلى 1,472,000 ج.م
@@ -2244,7 +2244,7 @@ Sierra Estates Commercial Desk: +20 109 204 8333`}
 
               {/* Flagship Retail 26-35 SQM */}
               <div style={{ background: 'rgba(11, 19, 43, 0.6)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 10, padding: 16 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: '#60A5FA', marginBottom: 4 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#e3c37d', marginBottom: 4 }}>
                   🏪 المحلات والواجهات الرئيسية (26 – 35 م²)
                 </div>
                 <div style={{ fontSize: 11, color: '#34D399', fontWeight: 600, marginBottom: 8 }}>

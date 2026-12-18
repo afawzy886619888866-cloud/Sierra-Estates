@@ -32,7 +32,7 @@
   /* Semantic */
   --color-emerald-soft: #34d399;
   --color-ruby-soft: #e63946;
-  --color-azure-soft: #1e88d9;
+  --color-azure-soft: #c8961a;
 
   --font-sans: 'Inter', 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
@@ -215,7 +215,7 @@ select.cc-input option {
 
 /* ── Pipeline stage tones (lib/crm-stages.ts CRM_STAGE_META) ──────────── */
 .cc-stage-neutral { --cc-stage-accent: rgba(245, 243, 236, 0.5); }
-.cc-stage-cool    { --cc-stage-accent: rgba(30, 136, 217, 0.75); }
+.cc-stage-cool    { --cc-stage-accent: rgba(200, 150, 26, 0.75); }
 .cc-stage-warm    { --cc-stage-accent: rgba(245, 158, 11, 0.8); }
 .cc-stage-gold    { --cc-stage-accent: rgba(212, 175, 55, 0.9); }
 .cc-stage-green   { --cc-stage-accent: rgba(52, 211, 153, 0.85); }

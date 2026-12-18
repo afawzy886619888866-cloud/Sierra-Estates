@@ -665,7 +665,7 @@ export default function ExcelMergerView({ lang = 'en' }: { lang?: string }) {
             <div className="flex gap-2">
               <button
                 onClick={onDownload}
-                className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold flex items-center gap-2 transition-colors shadow-lg"
+                className="px-4 py-2 rounded-lg bg-[#0a192f] hover:bg-gold-600 text-white text-xs font-semibold flex items-center gap-2 transition-colors shadow-lg"
               >
                 <Download className="w-4 h-4" />
                 {isAr ? 'تحميل Excel' : 'Download Excel'}
@@ -673,7 +673,7 @@ export default function ExcelMergerView({ lang = 'en' }: { lang?: string }) {
               <button
                 onClick={onSyncToDb}
                 disabled={isSyncing}
-                className="px-4 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-600 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-2 transition-colors shadow-lg"
+                className="px-4 py-2 rounded-lg bg-[#0a192f] hover:bg-gold-600 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-2 transition-colors shadow-lg"
               >
                 {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
                 {isAr ? 'مزامنة مع قاعدة البيانات' : 'Sync to Database'}
@@ -724,7 +724,7 @@ export default function ExcelMergerView({ lang = 'en' }: { lang?: string }) {
             { icon: <Copy className="w-4 h-4" />, label: isAr ? 'مكرر' : 'Duplicates', val: stats.duplicatesRemoved, color: 'text-amber-400' },
             { icon: <CheckCircle2 className="w-4 h-4" />, label: isAr ? 'فريد' : 'Unique', val: stats.uniqueRows, color: 'text-emerald-400' },
             { icon: <Banknote className="w-4 h-4" />, label: isAr ? 'للبيع' : 'For Sale', val: stats.saleCount, color: 'text-[#E9C176]' },
-            { icon: <Building2 className="w-4 h-4" />, label: isAr ? 'إيجار' : 'For Rent', val: stats.rentCount, color: 'text-blue-400' },
+            { icon: <Building2 className="w-4 h-4" />, label: isAr ? 'إيجار' : 'For Rent', val: stats.rentCount, color: 'text-gold-400' },
             { icon: <Users className="w-4 h-4" />, label: isAr ? 'ملاك' : 'Owners', val: stats.ownerCount, color: 'text-purple-400' },
           ].map((s) => (
             <div
@@ -788,7 +788,7 @@ export default function ExcelMergerView({ lang = 'en' }: { lang?: string }) {
             <div className="flex gap-2">
               <button
                 onClick={onDownload}
-                className="px-3 py-1.5 rounded-lg bg-blue-700/80 hover:bg-blue-600 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-[#0a192f]/80 hover:bg-gold-600 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 {isAr ? 'تحميل' : 'Download'}
@@ -796,7 +796,7 @@ export default function ExcelMergerView({ lang = 'en' }: { lang?: string }) {
               <button
                 onClick={onSyncToDb}
                 disabled={isSyncing}
-                className="px-3 py-1.5 rounded-lg bg-indigo-700/80 hover:bg-indigo-600 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-[#0a192f]/80 hover:bg-gold-600 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
               >
                 {isSyncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Database className="w-3.5 h-3.5" />}
                 {isAr ? 'مزامنة' : 'Sync'}
@@ -857,7 +857,7 @@ export default function ExcelMergerView({ lang = 'en' }: { lang?: string }) {
                         className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                           row.sourceType === 'owner'
                             ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/60'
-                            : 'bg-blue-950 text-blue-400 border border-blue-800/60'
+                            : 'bg-[#0a192f] text-gold-400 border border-gold-700/60'
                         }`}
                       >
                         {row.sourceType}

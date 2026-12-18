@@ -129,7 +129,7 @@ export default function WhatsAppStationView({ lang }: { lang: string }) {
         {[
           { k: isAr ? 'بانتظار الموافقة' : 'Pending review', v: counts.PENDING ?? 0, c: '#D4AF37' },
           { k: isAr ? 'معتمد' : 'Approved', v: counts.APPROVED ?? 0, c: '#10B981' },
-          { k: isAr ? 'منشور إعلانه' : 'Imported → PF', v: counts.IMPORTED ?? 0, c: '#1E88D9' },
+          { k: isAr ? 'منشور إعلانه' : 'Imported → PF', v: counts.IMPORTED ?? 0, c: '#c8961a' },
           { k: isAr ? 'مرفوض' : 'Rejected', v: counts.REJECTED ?? 0, c: '#E63946' },
           { k: isAr ? 'مجموعات مسجلة' : 'Broker groups', v: status?.groups?.length ?? 0, c: '#7C3AED' },
         ].map((x) => (

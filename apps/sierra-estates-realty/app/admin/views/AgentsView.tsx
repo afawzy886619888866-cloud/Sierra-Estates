@@ -633,7 +633,7 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
             }}
             title="Open plain-language guide"
           >
-            <HelpCircle className="w-3.5 h-3.5 text-sky-400" />
+            <HelpCircle className="w-3.5 h-3.5 text-gold-400" />
             <span>{isAr ? 'دليل مبسط' : 'Plain Guide'}</span>
           </button>
 

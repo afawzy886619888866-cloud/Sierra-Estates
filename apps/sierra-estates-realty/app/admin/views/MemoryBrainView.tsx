@@ -258,7 +258,7 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
             title: isAr ? 'مستودع Obsidian' : 'Obsidian Vault',
             badge: data?.obsidian?.totalNotes != null ? `${data.obsidian.totalNotes} NOTES` : 'غير متاح',
             desc: isAr ? 'أدلة المجمعات ونماذج التسعير' : 'Compound guides & policy docs',
-            accent: '#38bdf8',
+            accent: '#e3c37d',
           },
           {
             id: 'ecc',
@@ -410,8 +410,8 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
                       <span
                         style={{
                           fontSize: 9.5,
-                          background: 'rgba(56, 189, 248, 0.12)',
-                          color: '#38bdf8',
+                          background: 'rgba(227, 195, 125, 0.12)',
+                          color: '#e3c37d',
                           padding: '2px 6px',
                           borderRadius: 6,
                           textTransform: 'uppercase',
@@ -567,7 +567,7 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
               </span>
             </div>
 
-            <div style={{ fontSize: 11, color: '#38bdf8' }}>
+            <div style={{ fontSize: 11, color: '#e3c37d' }}>
               📍 Local Path: <code style={{ color: '#c5a059' }}>docs/obsidian-vault/</code>
             </div>
           </div>
@@ -611,8 +611,8 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
                       key={i}
                       style={{
                         fontSize: 9.5,
-                        background: 'rgba(56, 189, 248, 0.1)',
-                        color: '#38bdf8',
+                        background: 'rgba(227, 195, 125, 0.1)',
+                        color: '#e3c37d',
                         padding: '2px 6px',
                         borderRadius: 4,
                       }}
@@ -660,8 +660,8 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
               </div>
               <span
                 style={{
-                  background: 'rgba(56, 189, 248, 0.15)',
-                  color: '#38bdf8',
+                  background: 'rgba(227, 195, 125, 0.15)',
+                  color: '#e3c37d',
                   padding: '4px 8px',
                   borderRadius: 12,
                   fontSize: 10.5,
@@ -983,13 +983,13 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
                                     fontWeight: 700,
                                     background:
                                       item.type === 'buyer'
-                                        ? 'rgba(56, 189, 248, 0.15)'
+                                        ? 'rgba(227, 195, 125, 0.15)'
                                         : item.type === 'owner'
                                         ? 'rgba(167, 139, 250, 0.15)'
                                         : 'rgba(52, 211, 153, 0.15)',
                                     color:
                                       item.type === 'buyer'
-                                        ? '#38bdf8'
+                                        ? '#e3c37d'
                                         : item.type === 'owner'
                                         ? '#a78bfa'
                                         : '#34d399',

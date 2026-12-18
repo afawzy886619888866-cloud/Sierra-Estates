@@ -308,8 +308,8 @@ export default function AgentIntelligence({ lang = 'en' }: { lang?: string }) {
             title: isAr ? 'وحدات الملاك الموثقة' : 'Verified Owner Units',
             value: '585',
             subtext: isAr ? '302 إيجار + 283 إعادة بيع' : '302 Rent · 283 Re-sale',
-            icon: <Layers className="w-5 h-5 text-blue-400" />,
-            rail: 'from-blue-600 to-sky-400',
+            icon: <Layers className="w-5 h-5 text-gold-400" />,
+            rail: 'from-gold-600 to-gold-400',
             badge: '100% Direct',
           },
           {

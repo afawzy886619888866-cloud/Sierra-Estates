@@ -53,7 +53,7 @@ interface ApproveResult {
 
 const STATUSES = ['PENDING', 'APPROVED', 'IMPORTED', 'REJECTED'] as const;
 const STATUS_COLOR: Record<string, string> = {
-  PENDING: '#D4AF37', APPROVED: '#10B981', IMPORTED: '#1E88D9', REJECTED: '#E63946',
+  PENDING: '#D4AF37', APPROVED: '#10B981', IMPORTED: '#c8961a', REJECTED: '#E63946',
 };
 
 const fmtPrice = (n?: number) =>

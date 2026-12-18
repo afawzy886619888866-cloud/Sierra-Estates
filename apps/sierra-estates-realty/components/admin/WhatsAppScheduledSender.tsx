@@ -387,14 +387,14 @@ export default function WhatsAppScheduledSender({ lang = 'en' }: { lang?: string
                 <button
                   type="button"
                   onClick={() => applyTemplate('viewing-reminder')}
-                  className="clay-stat-badge bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs py-1.5 px-3 cursor-pointer"
+                  className="clay-stat-badge bg-gold-50 hover:bg-gold-100 text-gold-700 border border-gold-200 text-xs py-1.5 px-3 cursor-pointer"
                 >
                   📅 Viewing Reminder
                 </button>
                 <button
                   type="button"
                   onClick={() => applyTemplate('market-briefing')}
-                  className="clay-stat-badge bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs py-1.5 px-3 cursor-pointer"
+                  className="clay-stat-badge bg-gold-50 hover:bg-gold-100 text-gold-800 border border-gold-200 text-xs py-1.5 px-3 cursor-pointer"
                 >
                   📊 Market Report
                 </button>
@@ -498,7 +498,7 @@ export default function WhatsAppScheduledSender({ lang = 'en' }: { lang?: string
                 <button
                   type="button"
                   onClick={() => setRecipientInput('+201092048333, +201032206443, +201061399688')}
-                  className="clay-stat-badge bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[10px] py-1 px-2.5 cursor-pointer"
+                  className="clay-stat-badge bg-gold-50 hover:bg-gold-100 border border-gold-200 text-gold-700 text-[10px] py-1 px-2.5 cursor-pointer"
                 >
                   <span>👥</span>
                   <span>{isAr ? 'ملاك موثوقون (3 أرقام)' : 'Verified Owners (3)'}</span>
@@ -580,7 +580,7 @@ export default function WhatsAppScheduledSender({ lang = 'en' }: { lang?: string
                     </div>
                     <div className="flex items-center justify-end gap-1 text-[9px] text-slate-500 font-mono pt-0.5">
                       <span>{new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                      <span className="text-sky-600 font-bold">✓✓</span>
+                      <span className="text-gold-600 font-bold">✓✓</span>
                     </div>
                   </div>
                 </div>

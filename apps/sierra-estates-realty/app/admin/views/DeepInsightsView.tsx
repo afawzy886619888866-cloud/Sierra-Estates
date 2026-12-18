@@ -136,7 +136,7 @@ export default function DeepInsightsView({ lang = 'en' }: { lang?: string }) {
                 </div>
                 <div className="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800/80">
                   <div
-                    className="h-full rounded-full bg-linear-to-r from-[#E9C176] via-blue-500 to-purple-500 transition-all duration-500"
+                    className="h-full rounded-full bg-linear-to-r from-[#E9C176] via-gold-500 to-purple-500 transition-all duration-500"
                     style={{ width: `${barWidth}%` }}
                   />
                 </div>

@@ -242,7 +242,7 @@ export default function DeploymentPipelineView({ lang = 'en' }: { lang?: string 
             style={{
               padding: '10px 18px',
               borderRadius: 12,
-              background: 'linear-gradient(135deg, #C8961A, #1E88D9)',
+              background: 'linear-gradient(135deg, #C8961A, #c8961a)',
               color: '#071422',
               fontSize: 12.5,
               fontWeight: 700,

@@ -957,7 +957,7 @@ export function LeadsPage({ T }: { T: any }) {
   return (
     <div className="fade-up">
       {/* Property Finder Status Banner */}
-      <div style={{background:'linear-gradient(135deg,rgba(200,150,26,0.12) 0%,rgba(30,136,217,0.08) 100%)',border:'1px solid rgba(200,150,26,0.3)',borderRadius:14,padding:'14px 18px',marginBottom:16,display:'flex',flexWrap:'wrap',gap:12,alignItems:'center'}}>
+      <div style={{background:'linear-gradient(135deg,rgba(200,150,26,0.12) 0%,rgba(200,150,26,0.08) 100%)',border:'1px solid rgba(200,150,26,0.3)',borderRadius:14,padding:'14px 18px',marginBottom:16,display:'flex',flexWrap:'wrap',gap:12,alignItems:'center'}}>
         <div style={{flex:1,minWidth:200}}>
           <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}>
             <span style={{fontSize:16}}>🏢</span>
@@ -1175,7 +1175,7 @@ function CuratorPage({ T }) {
       {/* Compound Summary */}
       {selected && (
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:20}}>
-          {[['AI Score',`${selected.ai}/10`,selected.color],['Avg Price',selected.avgM,'#C8961A'],['Units',formatCount(selected.units),'#1E88D9'],['Growth',selected.growth,'#34D399'],['Zone',selected.zone,'#7C3AED']].map(([l,v,c],i)=>(
+          {[['AI Score',`${selected.ai}/10`,selected.color],['Avg Price',selected.avgM,'#C8961A'],['Units',formatCount(selected.units),'#c8961a'],['Growth',selected.growth,'#34D399'],['Zone',selected.zone,'#7C3AED']].map(([l,v,c],i)=>(
             <div key={i} style={{background:'var(--bg-e)',border:'1px solid var(--bd)',borderRadius:12,padding:'12px 14px',borderTop:`3px solid ${c}`}}>
               <div style={{fontFamily:'JetBrains Mono',fontSize:13,fontWeight:700,color:c,marginBottom:3}}>{v}</div>
               <div style={{fontSize:9,color:'var(--tx-f)',textTransform:'uppercase',letterSpacing:'.12em'}}>{l}</div>
@@ -1214,7 +1214,7 @@ function CuratorPage({ T }) {
           <div className="card-hd"><span className="card-title">📊 {T('qualityScore')} Distribution</span></div>
           <div className="card-body">
             <div className="bar-chart">
-              {[['90-100',4,'#34D399'],['80-90',8,'#C8961A'],['70-80',6,'#1E88D9'],['60-70',3,'#7C3AED'],['<60',1,'#E63946']].map(([l,v,c],i)=>(
+              {[['90-100',4,'#34D399'],['80-90',8,'#C8961A'],['70-80',6,'#c8961a'],['60-70',3,'#7C3AED'],['<60',1,'#E63946']].map(([l,v,c],i)=>(
                 <div key={i} className="bar-col">
                   <div className="bar-fill" style={{height:`${v*9}%`,background:`linear-gradient(180deg,${c},${c}55)`}}/>
                   <span className="bar-lbl">{l}</span>
@@ -1338,7 +1338,7 @@ function NexusAIPage({ T }) {
         <div className="card">
           <div className="card-hd"><span className="card-title">📊 Parse Stats · Live</span></div>
           <div className="card-body" style={{display:'flex',flexDirection:'column',gap:10}}>
-            {[['Parsed OK',93,'#34D399'],['Processing',6,'#f59e0b'],['Failed',1,'#E63946'],['Arabic entries',38,'#C8961A'],['English entries',62,'#1E88D9']].map(([l,v,c],i)=>(
+            {[['Parsed OK',93,'#34D399'],['Processing',6,'#f59e0b'],['Failed',1,'#E63946'],['Arabic entries',38,'#C8961A'],['English entries',62,'#c8961a']].map(([l,v,c],i)=>(
               <div key={i}>
                 <div style={{display:'flex',justifyContent:'space-between',marginBottom:4,fontSize:11}}>
                   <span style={{color:'var(--tx-m)'}}>{l}</span>
@@ -1410,7 +1410,7 @@ function ReportsPage({ T }) {
     ? [
         { l: isAr ? 'قيمة الصفقات المفتوحة' : 'Pipeline Value', v: egp(openValue), c: '#C8961A', note: isAr ? `${openDeals.length} صفقة مفتوحة في public.deals` : `${openDeals.length} open deals in public.deals` },
         { l: isAr ? 'اتقفلت بنجاح (كل الفترة)' : 'Closed Won (all time)', v: egp(closedValue), c: '#34D399', note: isAr ? 'مفيش تقسيم شهري في الداتا' : 'The data has no monthly split' },
-        { l: isAr ? 'متوسط الصفقة المفتوحة' : 'Avg Open Deal', v: openDeals.length ? egp(openValue / openDeals.length) : null, c: '#1E88D9', note: isAr ? 'قيمة الصفقات المفتوحة ÷ عددها' : 'Open pipeline value / open deal count' },
+        { l: isAr ? 'متوسط الصفقة المفتوحة' : 'Avg Open Deal', v: openDeals.length ? egp(openValue / openDeals.length) : null, c: '#c8961a', note: isAr ? 'قيمة الصفقات المفتوحة ÷ عددها' : 'Open pipeline value / open deal count' },
         { l: isAr ? 'عمولات متوقعة على المفتوح' : 'Commission on Open Deals', v: egp(openCommission), c: '#7C3AED', note: isAr ? 'مجموع commissionAmount للصفقات المفتوحة' : 'Sum of commissionAmount over open deals' },
       ]
     : [];
@@ -1728,7 +1728,7 @@ function Stage9CloserPage({T}){
     {id:'all',lbl:'All Deals'},
     {id:'initial',lbl:'Initial Contact',c:'#E63946'},
     {id:'negotiation',lbl:'Negotiation',c:'#f59e0b'},
-    {id:'contract',lbl:'Contract Draft',c:'#1E88D9'},
+    {id:'contract',lbl:'Contract Draft',c:'#c8961a'},
     {id:'closed',lbl:'Closed ✓',c:'#34D399'},
   ];
   const filtered=stageF==='all'?DEALS_DATA:DEALS_DATA.filter(d=>d.stage===stageF);
@@ -1925,13 +1925,13 @@ function TasksPage({ T }: { T: any }) {
   });
 
   const stats = [
-    [tasks.length, ar ? 'إجمالي المهام' : 'Total Tasks', '#1E88D9'],
+    [tasks.length, ar ? 'إجمالي المهام' : 'Total Tasks', '#c8961a'],
     [tasks.filter(t => t.done).length, ar ? 'مكتملة' : 'Completed', '#34D399'],
     [tasks.filter(t => !t.done && t.pr === 'high').length, ar ? 'عاجلة' : 'High Priority', '#E63946'],
     [tasks.filter(t => !t.done).length, ar ? 'قيد التنفيذ' : 'Pending', '#C8961A'],
   ];
 
-  const prC: Record<string, string> = { high: '#E63946', med: '#f59e0b', low: '#1E88D9' };
+  const prC: Record<string, string> = { high: '#E63946', med: '#f59e0b', low: '#c8961a' };
   const agentsList = ['All', 'Photo Team', 'Property Finder', 'Sierra Bot', 'Leila', 'Stage-9', 'Curator', 'Scribe'];
 
   return (
@@ -2049,7 +2049,7 @@ function TasksPage({ T }: { T: any }) {
             </div>
 
             <div style={{display:'flex',alignItems:'center',gap:8}}>
-              <span style={{background:(prC[t.pr]||'#1E88D9')+'1a',color:prC[t.pr]||'#1E88D9',fontSize:8.5,fontWeight:700,padding:'3px 9px',borderRadius:12,textTransform:'uppercase',letterSpacing:'.08em'}}>
+              <span style={{background:(prC[t.pr]||'#c8961a')+'1a',color:prC[t.pr]||'#c8961a',fontSize:8.5,fontWeight:700,padding:'3px 9px',borderRadius:12,textTransform:'uppercase',letterSpacing:'.08em'}}>
                 {t.pr}
               </span>
 
@@ -2186,11 +2186,11 @@ function AutomationsPage({ T }) {
   const [autos,setAutos]=useState(AUTOS_INIT);
   const toggle=i=>setAutos(p=>p.map((a,j)=>j===i?{...a,on:!a.on}:a));
   const tmpls=[
-    {ic:'✉️',bg:'#1E88D9',n:ar?'رسالة ترحيب':'Welcome Message',d:ar?'واتساب تلقائي للعملاء الجدد':'Auto WhatsApp to new leads'},
+    {ic:'✉️',bg:'#c8961a',n:ar?'رسالة ترحيب':'Welcome Message',d:ar?'واتساب تلقائي للعملاء الجدد':'Auto WhatsApp to new leads'},
     {ic:'🔔',bg:'#E63946',n:ar?'تنبيه صفقة كبيرة':'Big Deal Alert',d:ar?'مهمة للمدير للصفقات > 15م':'Task for manager on deals > 15M'},
     {ic:'✦',bg:'#34D399',n:ar?'فوز بالصفقة':'Deal Won',d:ar?'تهنئة عند إغلاق الصفقة':'Celebration email when deal closes'},
   ];
-  const stats=[[autos.length,ar?'إجمالي القواعد':'Total Rules','#C8961A'],[autos.filter(a=>a.on).length,ar?'نشطة':'Active','#34D399'],[autos.filter(a=>!a.on).length,ar?'موقوفة':'Disabled','#E63946'],['98.4%',ar?'نسبة النجاح':'Success Rate','#1E88D9']];
+  const stats=[[autos.length,ar?'إجمالي القواعد':'Total Rules','#C8961A'],[autos.filter(a=>a.on).length,ar?'نشطة':'Active','#34D399'],[autos.filter(a=>!a.on).length,ar?'موقوفة':'Disabled','#E63946'],['98.4%',ar?'نسبة النجاح':'Success Rate','#c8961a']];
   return (
     <div className="fade-up">
       <div className="kpi-grid" style={{gridTemplateColumns:'repeat(auto-fill,minmax(150px,1fr))'}}>
@@ -2673,7 +2673,7 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
                 </span>
                 <span className="text-base">🔍</span>
               </div>
-              <div className="text-2xl font-extrabold font-mono text-sky-600">
+              <div className="text-2xl font-extrabold font-mono text-gold-600">
                 {stationStats.harvestedUnits}
                 <span className="text-xs font-semibold text-[var(--tx-f)] ms-1">
                   ({stationStats.messagesScraped} msg)
@@ -2685,7 +2685,7 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
                   style={{ width: `${Math.min(100, Math.max(15, stationStats.harvestedUnits * 15))}%` }}
                 />
               </div>
-              <div className="text-[10.5px] font-bold text-sky-600">
+              <div className="text-[10.5px] font-bold text-gold-600">
                 ● {isArabic ? 'حاصد الجروبات نشط' : 'Harvester Active'}
               </div>
             </div>
@@ -2764,10 +2764,10 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               fontSize: 13,
               fontWeight: 700,
               cursor: 'pointer',
-              border: subTab === 'scan' ? '1.5px solid #0ea5e9' : '1px solid transparent',
+              border: subTab === 'scan' ? '1.5px solid #c8961a' : '1px solid transparent',
               background: subTab === 'scan' ? 'linear-gradient(145deg, #ffffff, #f0f9ff)' : 'transparent',
               color: subTab === 'scan' ? '#0369a1' : 'var(--tx-m)',
-              boxShadow: subTab === 'scan' ? '0 6px 14px -4px rgba(14,165,233,0.25)' : 'none',
+              boxShadow: subTab === 'scan' ? '0 6px 14px -4px rgba(200,150,26,0.25)' : 'none',
               display: 'flex',
               alignItems: 'center',
               gap: 8,

@@ -12,7 +12,7 @@ type UnitRow = Record<string, any>;
 const BAR_COLORS = [
   'var(--gold-luxury,#D4AF37)', 'var(--gold-lt,#E9C176)', 'var(--emerald,#34D399)',
   'var(--purple,#A78BFA)', 'var(--amber,#F59E0B)', 'var(--gold-champagne,#F5D76E)',
-  'var(--blue,#1E88D9)', '#F472B6',
+  'var(--blue,#c8961a)', '#F472B6',
 ];
 
 function Panel({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {

@@ -219,7 +219,7 @@ export default function FollowupsQueue({ leads, T }: { leads: any[]; T: any }) {
       <div style={{ display: 'flex', gap: 8, margin: '0 14px 12px', flexWrap: 'wrap' }}>
         {tabPill('overdue', tr('Overdue', 'المتأخرة'), '🔥', buckets.overdue.length, '#EF4444', '#fff')}
         {tabPill('today', tr('Due Today', 'اليوم'), '📌', buckets.today.length, '#C8961A', '#071422')}
-        {tabPill('upcoming', tr('Upcoming', 'القادمة'), '🗓️', buckets.upcoming.length, '#1E88D9', '#fff')}
+        {tabPill('upcoming', tr('Upcoming', 'القادمة'), '🗓️', buckets.upcoming.length, '#c8961a', '#fff')}
       </div>
 
       {error && (

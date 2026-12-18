@@ -211,7 +211,7 @@ export default function AgentOrchestratorCard({
               fontSize: 11,
               fontWeight: 600,
               background: showTechDetails ? 'rgba(0, 174, 255, 0.25)' : 'rgba(255, 255, 255, 0.05)',
-              color: showTechDetails ? '#38BDF8' : '#D1D5DB',
+              color: showTechDetails ? '#e3c37d' : '#D1D5DB',
               border: '1px solid rgba(255, 255, 255, 0.12)',
               borderRadius: 8,
               cursor: 'pointer',
@@ -406,7 +406,7 @@ export default function AgentOrchestratorCard({
               <div style={{ fontSize: 10, color: 'rgba(255, 255, 255, 0.5)', textTransform: 'uppercase' }}>
                 {isAr ? 'المتابعة الحية' : 'Background Tasks'}
               </div>
-              <div style={{ fontSize: 12.5, fontWeight: 700, color: '#38BDF8' }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: '#e3c37d' }}>
                 {isAr ? 'واتساب + بروبرتي فايندر + صور' : 'WhatsApp + Feeds + Vision'}
               </div>
             </div>
@@ -433,7 +433,7 @@ export default function AgentOrchestratorCard({
             <div style={{ fontSize: 10, color: 'rgba(255, 255, 255, 0.5)', textTransform: 'uppercase', letterSpacing: '.05em' }}>
               {isAr ? 'المشروع المسجل في AO' : 'Registered AO Project'}
             </div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#38BDF8', marginTop: 2 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#e3c37d', marginTop: 2 }}>
               se-vercel-deploy-main
             </div>
             <div style={{ fontSize: 9.5, color: 'rgba(255, 255, 255, 0.4)', marginTop: 2, fontFamily: 'monospace' }}>
@@ -457,7 +457,7 @@ export default function AgentOrchestratorCard({
               {[
                 { id: 'agy', label: 'Agy (Antigravity)', color: '#34D399' },
                 { id: 'claude-code', label: 'Claude Code', color: '#A78BFA' },
-                { id: 'copilot', label: 'Copilot', color: '#60A5FA' },
+                { id: 'copilot', label: 'Copilot', color: '#e3c37d' },
               ].map((h) => (
                 <span
                   key={h.id}
@@ -534,7 +534,7 @@ export default function AgentOrchestratorCard({
                   fontSize: 11,
                   fontWeight: selectedHarness === h ? 700 : 500,
                   background: selectedHarness === h ? 'rgba(0, 174, 255, 0.25)' : 'rgba(255, 255, 255, 0.05)',
-                  color: selectedHarness === h ? '#38BDF8' : '#D1D5DB',
+                  color: selectedHarness === h ? '#e3c37d' : '#D1D5DB',
                   border: `1px solid ${selectedHarness === h ? '#C8961A' : 'rgba(255, 255, 255, 0.1)'}`,
                   cursor: 'pointer',
                 }}

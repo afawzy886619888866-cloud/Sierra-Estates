@@ -59,7 +59,7 @@ interface Health {
 
 const TONE: Record<string, string> = {
   neutral: '#94a3b8',
-  cool: '#38bdf8',
+  cool: '#e3c37d',
   warm: '#fb923c',
   gold: '#d4af37',
   green: '#34d399',

@@ -368,7 +368,7 @@ export default function AdminMiniMap({
             className="p-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-[#E9C176] hover:border-[#C8961A]/50 transition-colors cursor-pointer"
             title={theme === 'dark' ? 'Switch to Light Masterplan' : 'Switch to Dark Masterplan'}
           >
-            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-400" />}
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-gold-400" />}
           </button>
 
           {/* Zoom controls */}

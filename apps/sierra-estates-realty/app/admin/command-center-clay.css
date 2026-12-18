@@ -22,8 +22,8 @@ html[data-clay='on'] .dg-root {
   --dg-side: transparent;
   --dg-card: var(--clay-surface, #f4f7fc);
   --dg-card-2: var(--clay-surface, #f4f7fc);
-  --dg-cyan: var(--clay-blue, #4a7fa5);
-  --dg-blue: var(--clay-blue, #4a7fa5);
+  --dg-cyan: var(--clay-blue, #94a3b8);
+  --dg-blue: var(--clay-blue, #94a3b8);
   --dg-green: var(--clay-green, #2f8a70);
   --dg-gold: var(--clay-gold, #c9a75e);
   --dg-red: var(--clay-red, #c0554f);
@@ -219,7 +219,7 @@ html[data-clay='on'] {
   --color-gold-700: #9a7a3a;
   --color-emerald-soft: var(--clay-green, #2f8a70);
   --color-ruby-soft: var(--clay-red, #c0554f);
-  --color-azure-soft: var(--clay-blue, #4a7fa5);
+  --color-azure-soft: var(--clay-blue, #94a3b8);
 }
 
 /* ── primitives ────────────────────────────────────────────────────────── */
@@ -309,7 +309,7 @@ html[data-clay='on'] .text-\[\#52657a\] {
    LIGHT-MODE LEGIBILITY
 
    The status palette was picked against navy. On the clay card (#f4f7fc) the
-   measured contrast is: green #2f8a70 3.9:1, blue #4a7fa5 4.0:1, red #c0554f
+   measured contrast is: green #2f8a70 3.9:1, blue #94a3b8 4.0:1, red #c0554f
    4.2:1, amber #c98a2e 2.7:1, gold #c9a75e 2.1:1. Green, blue and red hold up
    for a chip, a dot or a bar. Amber and gold do not hold up as small text in
    daylight, so in the light theme only the TEXT forms are darkened; the fills,

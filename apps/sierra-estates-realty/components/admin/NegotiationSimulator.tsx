@@ -126,7 +126,7 @@ export function NegotiationSimulator() {
               <div
                 key={round.round}
                 style={{
-                  borderLeft: `3px solid ${round.proposedBy === 'closer' ? 'var(--gold)' : round.proposedBy === 'buyer' ? '#3B82F6' : '#10B981'}`,
+                  borderLeft: `3px solid ${round.proposedBy === 'closer' ? 'var(--gold)' : round.proposedBy === 'buyer' ? '#c8961a' : '#10B981'}`,
                   padding: '8px 12px',
                   background: 'var(--surf)',
                   borderRadius: '0 8px 8px 0',

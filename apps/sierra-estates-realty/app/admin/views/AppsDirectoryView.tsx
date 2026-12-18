@@ -98,7 +98,7 @@ export const APPS_CATALOG: AppService[] = [
     repoPath: 'apps/sierra-estates-realty/app/admin/apps',
     status: 'online',
     icon: '🧩',
-    accentColor: '#38BDF8',
+    accentColor: '#e3c37d',
     actionType: 'external',
     actionTarget: '/admin/apps',
   },
@@ -518,7 +518,7 @@ export const APPS_CATALOG: AppService[] = [
     repoPath: 'apps/sierra-estates-realty/app/admin/views/InvenTreeHubView.tsx',
     status: 'online',
     icon: '📦',
-    accentColor: '#0EA5E9',
+    accentColor: '#c8961a',
     actionType: 'navigate',
     actionTarget: 'inventree_hub',
   },
@@ -700,7 +700,7 @@ export default function AppsDirectoryView({
                     ? '1px solid rgba(0, 174, 255, 0.45)'
                     : '1px solid rgba(255, 255, 255, 0.08)',
                   background: active
-                    ? 'linear-gradient(135deg, rgba(0, 174, 255, 0.22) 0%, rgba(30, 136, 217, 0.12) 100%)'
+                    ? 'linear-gradient(135deg, rgba(0, 174, 255, 0.22) 0%, rgba(200, 150, 26, 0.12) 100%)'
                     : 'rgba(255, 255, 255, 0.03)',
                   color: active ? '#FFFFFF' : 'rgba(240, 237, 229, 0.7)',
                   transition: 'all 160ms ease',

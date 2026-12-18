@@ -153,7 +153,7 @@ export default function AdminCopilotDrawer({
         {/* Drawer Header */}
         <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/80">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-linear-to-br from-[#E9C176] to-blue-600 flex items-center justify-center text-white text-base shadow-sm">
+            <div className="w-8 h-8 rounded-xl bg-linear-to-br from-[#E9C176] to-gold-600 flex items-center justify-center text-white text-base shadow-sm">
               ✦
             </div>
             <div>
