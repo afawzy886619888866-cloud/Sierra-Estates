@@ -1,4 +1,6 @@
 'use client';
+import { fmtDateTime, fmtDate } from '@/lib/format/datetime';
+import { formatRate } from '../../../../lib/format/money';
 /**
  * Inventory OS — unit drawer: full specs, payment plans with the interactive
  * Egyptian installment calculator, price history with reason-tracked repricing,
@@ -214,7 +216,9 @@ export function OsDrawer({ unitId, isAr, t, onClose, onChanged, notify }: {
     </div>
   );
 
-  const num = (v: unknown, d = 0) => (v === null || v === undefined || v === '' ? '—' : Number(v).toLocaleString(undefined, { maximumFractionDigits: d }));
+  // Pinned to en-US: the browser's own locale used to decide, so an Arabic-locale
+  // machine printed Arabic-Indic digits here and nowhere else.
+  const num = (v: unknown, d = 0) => (v === null || v === undefined || v === '' ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d }));
 
   return (
     <div
@@ -279,7 +283,7 @@ export function OsDrawer({ unitId, isAr, t, onClose, onChanged, notify }: {
               <span style={{ fontSize: 20, fontWeight: 900, color: 'var(--gold-champagne)', fontVariantNumeric: 'tabular-nums' }}>
                 {unit.offerType === 'rent' ? `${fmtM(unit.price)}/${unit.priceCurrency === 'USD' ? 'yr' : t('mo', 'ش')}` : fmtEgp(unit.price)}
               </span>
-              {unit.pricePerSqm ? <span style={{ fontSize: 12, opacity: 0.75, fontVariantNumeric: 'tabular-nums' }}>{Math.round(Number(unit.pricePerSqm)).toLocaleString()} EGP/m²</span> : null}
+              {unit.pricePerSqm ? <span style={{ fontSize: 12, opacity: 0.75, fontVariantNumeric: 'tabular-nums' }}>{formatRate(unit.pricePerSqm)}</span> : null}
               {unit.defaultPlanName ? <span style={{ fontSize: 11.5, opacity: 0.75 }}>· {unit.defaultPlanName}</span> : null}
               <span style={{ marginInlineStart: 'auto', fontSize: 10.5, opacity: 0.6 }}>
                 DQ {Math.round(Number(unit.dqComputed ?? unit.dataQualityScore ?? 0))}/100 · {unit.daysOnMarket ?? 0}d {t('live', 'معروض')}
@@ -481,7 +485,7 @@ export function OsDrawer({ unitId, isAr, t, onClose, onChanged, notify }: {
                           <span style={{ color: m.color }}>{isAr ? m.ar : m.en}</span>
                         </div>
                         <div style={{ fontSize: 10.5, opacity: 0.6 }}>
-                          {h.createdAt ? new Date(h.createdAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}
+                          {fmtDateTime(h.createdAt, isAr ? 'ar' : 'en')}
                           {' · '}{h.actor ?? 'system'}
                           {h.note ? ` · ${h.note}` : ''}
                         </div>

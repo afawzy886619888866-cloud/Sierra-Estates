@@ -1,4 +1,5 @@
 "use client";
+import { formatMoney } from '../../../lib/format/money';
 
 import React, { useState, useEffect, useCallback } from "react";
 import {
@@ -429,7 +430,7 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
                     <h3 className="font-semibold text-slate-100 text-xs leading-snug">{item.title}</h3>
                     <p className="text-[11px] text-slate-400 mt-1">{item.compound} • {item.district}</p>
                     <p className="text-[11px] text-emerald-400 font-semibold mt-2">
-                      {item.parameters.totalPriceEgp.toLocaleString()} EGP
+                      {formatMoney(item.parameters.totalPriceEgp)}
                     </p>
                     <p className="text-[10px] text-slate-400 mt-1 italic">{explanation}</p>
                   </div>
@@ -448,7 +449,7 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
                           district: item.district,
                           lat: 0,
                           lng: 0,
-                          priceFormatted: `${item.parameters.totalPriceEgp.toLocaleString()} EGP`,
+                          priceFormatted: formatMoney(item.parameters.totalPriceEgp),
                           priceEgp: item.parameters.totalPriceEgp,
                           mode: "sale",
                           status: "available",

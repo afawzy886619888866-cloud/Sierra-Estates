@@ -1,4 +1,5 @@
 'use client';
+import { fmtDateTime, fmtDate } from '@/lib/format/datetime';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -271,7 +272,7 @@ export default function AcademyView({ lang = 'en' }: { lang?: string }) {
                         <td className="py-2 pr-3 text-xs text-zinc-400" dir="ltr">
                           {enr.status === 'completed'
                             ? t('done', 'مكتمل')
-                            : new Date(enr.next_send_at).toLocaleString(isAr ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })}
+                            : fmtDateTime(enr.next_send_at, isAr ? 'ar' : 'en')}
                         </td>
                         <td className="py-2 pr-3">
                           <div className="flex gap-2">

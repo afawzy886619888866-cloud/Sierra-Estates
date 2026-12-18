@@ -65,11 +65,13 @@ interface OverviewKpis {
   activeLeads: number;
   newLeads7d: number;
   hotLeads: number;
-  verifiedProperties: number;
-  totalListings: number;
-  staleListings: number;
-  inventoryFreshnessScore: number;
-  freshOver90: number;
+  // These four come from the canonical numbers. null means the database could
+  // not answer, which is not zero and must not be printed as one.
+  verifiedProperties: number | null;
+  totalListings: number | null;
+  staleListings: number | null;
+  inventoryFreshnessScore: number | null;
+  freshOver90: number | null;
   bots: { total: number; enabled: number; active: number; erroring: number };
 }
 
@@ -337,6 +339,10 @@ const NAV = CONSOLE_NAV.map((item) => ({ ...item, icon: NAV_ICONS[item.key] }));
 
 /* ── component ───────────────────────────────────────────────────────────── */
 
+/** A figure the API could not answer prints as words, never as 0. */
+const fmtMaybe = (v: number | null | undefined, fmt: (n: number) => string = formatNumber): string =>
+  v == null ? 'غير متاح' : fmt(v);
+
 export default function CommandCenterOverview() {
 
   const pathname = usePathname();
@@ -358,15 +364,18 @@ export default function CommandCenterOverview() {
   const k = data?.kpis;
 
   const derived = useMemo(() => {
-    const totalListings = k?.totalListings ?? 0;
+    const totalListings = k?.totalListings ?? null;
     const bots = k?.bots ?? { total: 0, enabled: 0, active: 0, erroring: 0 };
     const wh = data?.webhookStats.last24h ?? { total: 0, whatsapp: 0, telegram: 0, errors: 0 };
     return {
       bots,
       wh,
-      verifiedPct: pctOf(k?.verifiedProperties ?? 0, totalListings),
-      freshPct: Math.max(0, Math.min(100, Math.round(k?.inventoryFreshnessScore ?? 0))),
-      stalePct: pctOf(k?.staleListings ?? 0, totalListings),
+      verifiedPct: totalListings && k?.verifiedProperties != null ? pctOf(k.verifiedProperties, totalListings) : null,
+      freshPct:
+        k?.inventoryFreshnessScore == null
+          ? null
+          : Math.max(0, Math.min(100, Math.round(k.inventoryFreshnessScore))),
+      stalePct: totalListings && k?.staleListings != null ? pctOf(k.staleListings, totalListings) : null,
       hotPct: pctOf(k?.hotLeads ?? 0, Math.max(k?.activeLeads ?? 0, 1)),
       fleetLoadPct: pctOf(bots.active, Math.max(bots.total, 1)),
       dealLoadPct: pctOf(k?.activeDealsCount ?? 0, Math.max((k?.activeDealsCount ?? 0) + 6, 10)),
@@ -550,11 +559,11 @@ export default function CommandCenterOverview() {
                         </div>
                         <div className="dg-kv-row">
                           <span className="dg-kv-k">{t('totalListings')}</span>
-                          <span className="dg-kv-v">{formatNumber(k.totalListings)}</span>
+                          <span className="dg-kv-v">{fmtMaybe(k.totalListings)}</span>
                         </div>
                         <div className="dg-kv-row">
                           <span className="dg-kv-k">{t('verified')}</span>
-                          <span className="dg-kv-v">{formatNumber(k.verifiedProperties)}</span>
+                          <span className="dg-kv-v">{fmtMaybe(k.verifiedProperties)}</span>
                         </div>
                         <div className="dg-kv-row">
                           <span className="dg-kv-k">{t('activeDeals')}</span>
@@ -620,14 +629,14 @@ export default function CommandCenterOverview() {
                 </span>
                 <span className="dg-quick-label">{t('qVerified')}</span>
                 <span className="dg-quick-value">
-                  {formatNumber(k.verifiedProperties)}
-                  <small> / {formatNumber(k.totalListings)}</small>
+                  {fmtMaybe(k.verifiedProperties)}
+                  <small> / {fmtMaybe(k.totalListings)}</small>
                 </span>
-                <span className={`dg-quick-status${derived.verifiedPct >= 60 ? '' : ' warn'}`}>
-                  {derived.verifiedPct >= 60 ? t('ok') : t('watch')}
+                <span className={`dg-quick-status${(derived.verifiedPct ?? -1) >= 60 ? '' : ' warn'}`}>
+                  {(derived.verifiedPct ?? -1) >= 60 ? t('ok') : t('watch')}
                 </span>
                 <span className="dg-bar">
-                  <i className="dg-bar-fill-green" style={{ width: `${derived.verifiedPct}%` }} />
+                  <i className="dg-bar-fill-green" style={{ width: `${derived.verifiedPct ?? '—'}%` }} />
                 </span>
               </Link>
 
@@ -637,22 +646,22 @@ export default function CommandCenterOverview() {
                 </span>
                 <span className="dg-quick-label">{t('qFresh')}</span>
                 <span className="dg-quick-value">
-                  {derived.freshPct}
+                  {derived.freshPct ?? '—'}
                   <small>%</small>
                 </span>
                 <span
                   className={`dg-quick-status${
-                    derived.freshPct >= 90 ? '' : derived.freshPct >= 60 ? ' warn' : ' alert'
+                    derived.freshPct == null ? ' warn' : derived.freshPct >= 90 ? '' : derived.freshPct >= 60 ? ' warn' : ' alert'
                   }`}
                 >
-                  {derived.freshPct >= 90 ? t('ok') : derived.freshPct >= 60 ? t('watch') : t('alert')}
+                  {derived.freshPct == null ? 'غير متاح' : derived.freshPct >= 90 ? t('ok') : derived.freshPct >= 60 ? t('watch') : t('alert')}
                 </span>
                 <span className="dg-bar">
                   <i
                     className={`dg-bar-fill-${
-                      derived.freshPct >= 90 ? 'green' : derived.freshPct >= 60 ? 'gold' : 'red'
+                      derived.freshPct == null ? 'gold' : derived.freshPct >= 90 ? 'green' : derived.freshPct >= 60 ? 'gold' : 'red'
                     }`}
-                    style={{ width: `${derived.freshPct}%` }}
+                    style={{ width: `${derived.freshPct ?? '—'}%` }}
                   />
                 </span>
               </Link>
@@ -798,17 +807,17 @@ export default function CommandCenterOverview() {
                     <div>
                       <div className="dg-drive-name">{t('driveFreshName')}</div>
                       <div className="dg-drive-cap">
-                        {formatNumber(k.freshOver90)} / {formatNumber(k.totalListings)} {t('driveFreshCap')}
+                        {formatNumber(k.freshOver90)} / {fmtMaybe(k.totalListings)} {t('driveFreshCap')}
                       </div>
                     </div>
                     <div className="dg-drive-meta">
                       <b>{t('good')}</b>
                       <br />
-                      {derived.freshPct}%
+                      {derived.freshPct ?? '—'}%
                     </div>
                   </div>
                   <div className="dg-bar">
-                    <i className="dg-bar-fill-cyan" style={{ width: `${derived.freshPct}%` }} />
+                    <i className="dg-bar-fill-cyan" style={{ width: `${derived.freshPct ?? '—'}%` }} />
                   </div>
                 </div>
                 <div className="dg-drive">
@@ -819,19 +828,19 @@ export default function CommandCenterOverview() {
                     <div>
                       <div className="dg-drive-name">{t('driveStaleName')}</div>
                       <div className="dg-drive-cap">
-                        {formatNumber(k.staleListings)} / {formatNumber(k.totalListings)} {t('driveStaleCap')}
+                        {formatNumber(k.staleListings)} / {fmtMaybe(k.totalListings)} {t('driveStaleCap')}
                       </div>
                     </div>
                     <div className="dg-drive-meta">
-                      <b className={derived.stalePct > 30 ? 'alert' : 'warn'}>{t('needsAction')}</b>
+                      <b className={(derived.stalePct ?? 0) > 30 ? 'alert' : 'warn'}>{t('needsAction')}</b>
                       <br />
-                      {derived.stalePct}%
+                      {derived.stalePct ?? '—'}%
                     </div>
                   </div>
                   <div className="dg-bar">
                     <i
-                      className={`dg-bar-fill-${derived.stalePct > 30 ? 'red' : 'gold'}`}
-                      style={{ width: `${derived.stalePct}%` }}
+                      className={`dg-bar-fill-${(derived.stalePct ?? 0) > 30 ? 'red' : 'gold'}`}
+                      style={{ width: `${derived.stalePct ?? '—'}%` }}
                     />
                   </div>
                 </div>

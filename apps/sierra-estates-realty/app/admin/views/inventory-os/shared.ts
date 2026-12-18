@@ -1,4 +1,5 @@
 'use client';
+import { formatMoney } from '../../../../lib/format/money';
 /**
  * Inventory OS — shared stage metadata, normalizers, formatters and the
  * Egyptian payment-plan calculator (DP + installments + balloon + maintenance).
@@ -42,7 +43,10 @@ export const fmtM = (n: unknown) => {
   return v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}K` : String(v);
 };
 
-export const fmtEgp = (n: unknown) => `${Number(n ?? 0).toLocaleString('en-EG')} EGP`;
+/* One rule for money here too: Western digits, and a dash when the price was
+   never recorded (the old version printed "0 EGP" for a real zero and for a
+   missing price alike). */
+export const fmtEgp = (n: unknown) => formatMoney(n);
 
 /* ─── Egyptian payment-plan calculator ──────────────────────────────── */
 export type PlanInputs = {

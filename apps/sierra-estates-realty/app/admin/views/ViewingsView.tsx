@@ -1,4 +1,5 @@
 'use client';
+import { fmtDateTime, fmtDate } from '@/lib/format/datetime';
 
 /**
  * ViewingsView — Phase 9 admin VIEWINGS board.
@@ -354,10 +355,10 @@ export default function ViewingsView({ lang = 'en' }: { lang?: string }) {
                 <tr key={r.id}>
                   <td style={{ whiteSpace: 'nowrap', fontFamily: 'JetBrains Mono, monospace', fontSize: 11 }}>
                     {r.scheduledAt
-                      ? new Date(r.scheduledAt).toLocaleString(isAr ? 'ar-EG' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })
+                      ? fmtDateTime(r.scheduledAt, isAr ? 'ar' : 'en')
                       : r.preferredDate
                         ? `${r.preferredDate}${r.preferredTime ? ` · ${r.preferredTime}` : ''}`
-                        : new Date(r.createdAt).toLocaleDateString(isAr ? 'ar-EG' : 'en-GB')}
+                        : fmtDate(r.createdAt, isAr ? 'ar' : 'en')}
                   </td>
                   <td>
                     <div style={{ fontWeight: 700 }}>{r.visitorName ?? '—'}</div>
@@ -569,7 +570,7 @@ export default function ViewingsView({ lang = 'en' }: { lang?: string }) {
                       <div style={{ fontStyle: 'italic', color: 'var(--tx-m)' }}>“{feedbackFor.feedback.clientComment}”</div>
                     )}
                     <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 10.5, color: 'var(--tx-m)' }}>
-                      {new Date(feedbackFor.feedback.surveySubmittedAt).toLocaleString(isAr ? 'ar-EG' : 'en-GB')}
+                      {fmtDateTime(feedbackFor.feedback.surveySubmittedAt, isAr ? 'ar' : 'en')}
                     </div>
                   </div>
                 ) : (

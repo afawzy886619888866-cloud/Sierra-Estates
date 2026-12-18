@@ -25,6 +25,7 @@ import '../itqane-console.css';
 import './tasks.css';
 import '../design/tokens.css';
 import '../design/clay.css';
+import { fmtTime } from '@/lib/format/datetime';
 import { CONSOLE_NAV } from '../../../components/admin/console-nav';
 import {
   cairoParts,
@@ -551,7 +552,7 @@ export default function TasksConsole() {
         },
         me: json.me ?? { id: '', name: '', role: '', canManage: false, canWrite: false },
       });
-      setLastLoad(new Date().toLocaleTimeString(isAr ? 'ar-EG-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' }));
+      setLastLoad(fmtTime(new Date(), isAr ? 'ar' : 'en'));
     } catch (err) {
       setError({ message: `${t.errLoad} — ${err instanceof Error ? err.message : 'network'}` });
       setBoard(null);

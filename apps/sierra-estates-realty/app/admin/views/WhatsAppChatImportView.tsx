@@ -1,4 +1,5 @@
 'use client';
+import { fmtDateTime, fmtDate } from '@/lib/format/datetime';
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Upload, MessageSquare, CheckCircle2, AlertTriangle, Loader2, FileText, Database, BarChart2, Phone } from 'lucide-react';
@@ -652,7 +653,7 @@ export default function WhatsAppChatImportView({ lang = 'en' }: Props) {
                   : `✅ Import Complete — ${report.listingsFound} listings extracted`}
               </div>
               <div style={{ fontSize: 11, color: 'var(--tx-m)' }}>
-                {new Date(report.timestamp).toLocaleString()}
+                {fmtDateTime(report.timestamp, isAr ? 'ar' : 'en')}
               </div>
             </div>
           </div>

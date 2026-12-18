@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import '../design/tokens.css';
 import '../design/clay.css';
 import './units-studio.css';
+import { formatMoney, moneyTitle } from '../../../lib/format/money';
 
 /**
  * Units Studio — the available units, split by who they came from.
@@ -182,8 +183,25 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
           <button type="button" className="us-seg" onClick={() => switchLang(isAr ? 'en' : 'ar')}>
             {isAr ? 'EN' : 'ع'}
           </button>
-          <button type="button" className="us-seg" onClick={switchTheme}>
-            {theme === 'light' ? '🌙' : '☀️'}
+          <button
+            type="button"
+            className="us-seg"
+            onClick={switchTheme}
+            title={isAr ? 'تبديل المظهر' : 'Switch theme'}
+            aria-label={isAr ? 'تبديل المظهر' : 'Switch theme'}
+          >
+            {theme === 'light' ? (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z" fill="currentColor" />
+              </svg>
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="4.2" fill="currentColor" />
+                <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" />
+                </g>
+              </svg>
+            )}
           </button>
           {data?.counts && (
             <div className="us-total">
@@ -299,7 +317,9 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
                       <td>{unit.type ?? '—'}</td>
                       <td className="us-num">{unit.bedrooms ?? '—'}</td>
                       <td className="us-num">{fmt(unit.sqm, isAr)}</td>
-                      <td className="us-num">{fmt(unit.price, isAr)} {unit.price !== null ? unit.currency : ''}</td>
+                      <td className="us-num" title={moneyTitle(unit.price)}>
+                        {formatMoney(unit.price, unit.currency || 'EGP')}
+                      </td>
                       <td className="us-src">{unit.segmentLabel ?? unit.mode ?? '—'}</td>
                     </tr>
                   ))}
