@@ -4,6 +4,10 @@ import { redirect } from 'next/navigation';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { can } from '@/lib/server/role-levels';
 import { loadDashboardStats } from '@/lib/server/dashboard-stats';
+import AdminThemeSync from '@/components/admin/AdminThemeSync';
+// Same reason as /admin/whatsapp: the dark --iq-* tokens live in clay.css, and
+// this page's CSS graph did not include it.
+import '../design/clay.css';
 import '../itqane-console.css';
 import './dashboard.css';
 
@@ -38,6 +42,9 @@ export default async function DashboardPage() {
 
   return (
     <div className="iq-root" dir="rtl">
+      {/* The stored theme, mirrored onto <html>. Without this the page rendered
+          on whatever the server sent while the rest of the console flipped. */}
+      <AdminThemeSync />
       <div className="db-wrap">
         <header className="db-head">
           <div>
