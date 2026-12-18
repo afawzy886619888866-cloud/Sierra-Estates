@@ -42,13 +42,29 @@
    every number below it means. */
 .oo-coverage {
   margin: 0;
-  padding: 11px 14px;
+  padding: 13px 16px;
   border-radius: 12px;
   border: 1px solid rgba(201, 138, 46, 0.45);
   background: rgba(201, 138, 46, 0.1);
   color: var(--clay-amber);
   font-size: 12px;
   line-height: 1.8;
+}
+
+.oo-coverage p {
+  margin: 0;
+}
+
+.oo-coverage-head {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--clay-text);
+  margin-bottom: 4px !important;
+}
+
+.oo-coverage-keys {
+  margin-top: 6px !important;
+  color: var(--clay-muted);
 }
 
 .oo-strip {
@@ -282,14 +298,16 @@
   display: inline-block;
   padding: 3px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(47, 138, 112, 0.5);
-  color: var(--clay-green);
+  /* Quiet on purpose: the state chip beside it carries the colour, and a link
+     that is the same colour as a state reads as one. */
+  border: 1px solid var(--clay-line);
+  color: var(--clay-text-muted);
   font-size: 10.5px;
   font-weight: 700;
   text-decoration: none;
 }
 .oo-wa:hover {
-  background: rgba(47, 138, 112, 0.12);
+  background: var(--clay-inset);
 }
 
 .oo-pager {

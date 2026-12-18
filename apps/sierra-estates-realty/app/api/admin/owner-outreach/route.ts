@@ -27,6 +27,8 @@ import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
 import { listAllRecords } from '@sierra-estates/db';
 import { verifyAdminRequest } from '@/lib/server/auth-guard';
+import { normalizeEgyptianPhone } from '@/lib/utils/phone';
+import { normalizeEgyptianPhone } from '@/lib/utils/phone';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -35,7 +37,10 @@ export const dynamic = 'force-dynamic';
 const TABLE = 'owner_outreach_status';
 const MAX_ROWS = 20_000;
 
-const REPLY_STATES = ['never_contacted', 'no_reply', 'unknown', 'invalid_phone', 'replied'] as const;
+// 'not_recorded' is the honest name for a row with no classification: the
+// field was never filled, which is not the same as somebody looking and being
+// unable to tell.
+const REPLY_STATES = ['never_contacted', 'no_reply', 'not_recorded', 'invalid_phone', 'replied'] as const;
 type ReplyState = (typeof REPLY_STATES)[number];
 
 const PARTY_TYPES = ['owner', 'broker', 'direct_chat'] as const;
@@ -77,6 +82,9 @@ export interface OwnerOutreachRow {
   lastContactDate: string | null;
   feedbackStatus: string | null;
   replyState: ReplyState;
+  /** The value exactly as stored, so a state this screen has no word for is
+   *  shown as itself rather than renamed "not recorded". */
+  replyStateRaw: string;
   replyLastAt: string | null;
   source: string | null;
   importedAt: string | null;
@@ -88,17 +96,32 @@ const num = (value: unknown): number => {
 };
 
 const asState = (value: unknown): ReplyState =>
-  (REPLY_STATES as readonly string[]).includes(String(value)) ? (String(value) as ReplyState) : 'unknown';
+  (REPLY_STATES as readonly string[]).includes(String(value)) ? (String(value) as ReplyState) : 'not_recorded';
 
 const asParty = (value: unknown): PartyType => {
   const raw = String(value ?? '').toLowerCase();
   return (PARTY_TYPES as readonly string[]).includes(raw) ? (raw as PartyType) : 'owner';
 };
 
+/** The canonical Egyptian mobile normaliser, applied once here so every
+ *  surface downstream (the WhatsApp link, the export, a future write) works from
+ *  the same key. `null` means it is not an Egyptian mobile at all, and no link
+ *  built from it can work.
+ *
+ *  The key is built from `phone`, never from `phone_key`: phone_key is not a
+ *  key, it is the phone with its first digit cut off (1500907979 became
+ *  500907979), and 499 of 500 rows differ from the phone they belong to. The
+ *  phone values are the national number without the leading zero, which the
+ *  normaliser restores. */
+function normalisePhone(raw: unknown): string | null {
+  return normalizeEgyptianPhone(String(raw ?? ''));
+}
+
 function toRow(raw: OutreachRow): OwnerOutreachRow {
+  const rawPhone = String(raw.phone ?? '');
   return {
-    phone: String(raw.phone ?? raw.phoneKey ?? ''),
-    phoneKey: String(raw.phoneKey ?? raw.phone ?? ''),
+    phone: rawPhone,
+    phoneKey: normalisePhone(rawPhone) ?? rawPhone,
     partyType: String(raw.partyType ?? ''),
     contactName: raw.contactName ?? null,
     compounds: Array.isArray(raw.compounds) ? raw.compounds.filter(Boolean) : [],
@@ -106,6 +129,8 @@ function toRow(raw: OutreachRow): OwnerOutreachRow {
     lastContactDate: raw.lastContactDate ?? null,
     feedbackStatus: raw.feedbackStatus ?? null,
     replyState: asState(raw.replyState),
+    replyStateRaw: String(raw.replyState ?? ''),
+    replyStateRaw: String(raw.replyState ?? ''),
     replyLastAt: raw.replyLastAt ?? null,
     source: raw.source ?? null,
     importedAt: raw.importedAt ?? null,
@@ -115,7 +140,7 @@ function toRow(raw: OutreachRow): OwnerOutreachRow {
 const emptyCounts = (): Record<ReplyState, number> => ({
   never_contacted: 0,
   no_reply: 0,
-  unknown: 0,
+  not_recorded: 0,
   invalid_phone: 0,
   replied: 0,
 });
@@ -129,8 +154,8 @@ export async function GET(req: NextRequest) {
   const params = new URL(req.url).searchParams;
   const partyParam = (params.get('party') ?? 'all').toLowerCase();
   const party = (PARTY_TYPES as readonly string[]).includes(partyParam) ? (partyParam as PartyType) : 'all';
-  const stateParam = (params.get('state') ?? 'never_contacted').toLowerCase();
-  const state = stateParam === 'all' || (REPLY_STATES as readonly string[]).includes(stateParam) ? stateParam : 'never_contacted';
+  const stateParam = (params.get('state') ?? 'all').toLowerCase();
+  const state = stateParam === 'all' || (REPLY_STATES as readonly string[]).includes(stateParam) ? stateParam : 'all';
   const q = (params.get('q') ?? '').trim().toLowerCase();
   const wantsExport = params.get('export') === '1';
   const limit = wantsExport
@@ -185,10 +210,20 @@ export async function GET(req: NextRequest) {
   // Counts over the whole table, never over the page.
   const counts = emptyCounts();
   const partyCounts: Record<PartyType, number> = { owner: 0, broker: 0, direct_chat: 0 };
+  // How the stored keys survive normalisation: `fixed` was dirty in the sheet
+  // and is a working E.164 now; `unusable` is not an Egyptian mobile at all, so
+  // no WhatsApp link can be built from it.
+  const phoneQuality = { total: 0, clean: 0, fixed: 0, unusable: 0 };
   for (const row of rows) {
     counts[row.replyState] += 1;
     const p = asParty(row.partyType);
     partyCounts[p] += 1;
+    phoneQuality.total += 1;
+    const rawKey = String(row.phone ?? '');
+    const normalized = normalisePhone(rawKey);
+    if (!normalized) phoneQuality.unusable += 1;
+    else if (normalized === rawKey.trim()) phoneQuality.clean += 1;
+    else phoneQuality.fixed += 1;
   }
   if (previewTotals?.counts) {
     for (const key of REPLY_STATES) {
@@ -236,6 +271,7 @@ export async function GET(req: NextRequest) {
       filtered: filtered.length,
       counts,
       partyCounts,
+      phoneQuality,
       rows: wantsExport ? filtered.slice(0, limit) : filtered.slice(offset, offset + limit),
       limit,
       offset,
