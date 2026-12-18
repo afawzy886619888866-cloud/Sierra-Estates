@@ -75,15 +75,18 @@ const POLL_MS = 4000;
 const numFmt = (lang: Lang, digits = 0) =>
   new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { maximumFractionDigits: digits });
 
-// Every call site in this component passes `isAr`, so the formatters take that
-// boolean rather than a language string; `lang` stays the prop's vocabulary.
-const fmtNumber = (value: number | null, isAr: boolean, digits = 0): string =>
-  value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : numFmt(isAr ? 'ar' : 'en', digits).format(Number(value));
+// The component passes `isAr` at most call sites and `lang` at one, so the
+// formatters accept either and resolve it once here.
+type LangLike = Lang | boolean;
+const isArabic = (value: LangLike): boolean => (typeof value === 'boolean' ? value : value === 'ar');
 
-const fmtTime = (iso: string, isAr: boolean): string => {
+const fmtNumber = (value: number | null, langOrIsAr: LangLike, digits = 0): string =>
+  value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : numFmt(isArabic(langOrIsAr) ? 'ar' : 'en', digits).format(Number(value));
+
+const fmtTime = (iso: string, langOrIsAr: LangLike): string => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString(isAr ? 'ar-EG' : 'en-GB', {
+  return d.toLocaleString(isArabic(langOrIsAr) ? 'ar-EG' : 'en-GB', {
     timeZone: 'Africa/Cairo',
     day: '2-digit',
     month: '2-digit',
@@ -99,7 +102,7 @@ const fmtFieldValue = (field: string, raw: string | null, lang: Lang): string =>
     const kind = EDITABLE_FIELDS[field].kind;
     if (kind === 'money' || kind === 'number' || kind === 'int') {
       const n = Number(raw);
-      if (Number.isFinite(n)) return fmtNumber(n, lang === 'ar', kind === 'money' ? 0 : 1);
+      if (Number.isFinite(n)) return fmtNumber(n, lang, kind === 'money' ? 0 : 1);
     }
   }
   return raw;

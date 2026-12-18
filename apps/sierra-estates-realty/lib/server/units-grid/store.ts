@@ -181,7 +181,7 @@ class DatabaseStore implements UnitsGridStore {
       throw new GridWriteError(error.message, 500, 'read_failed');
     }
     return {
-      units: (data ?? []).map((row) => toGridUnit(row as Record<string, unknown>)),
+      units: (data ?? []).map((row) => toGridUnit(row as unknown as Record<string, unknown>)),
       total: count ?? (data ?? []).length,
     };
   }
