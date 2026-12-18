@@ -385,7 +385,19 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       badge: 'RBAC',
       badgeCls: 'nb-green',
     },
-    // 7. Access Approvals Queue (Superadmin-only gated queue for elevated role and access requests)
+    // 7. System map — what each page edits and where that edit lands. Read-only
+    //    by construction (no fetch, no write path), so every staff role can open
+    //    it. Content: lib/admin/system-map.ts.
+    {
+      id: 'system_map',
+      href: '/admin/system-map',
+      label: isAr ? 'خريطة النظام' : 'System Map',
+      icon: '🗺️',
+      section: isAr ? 'الحوكمة والإدارة' : 'Platform Governance',
+      badge: 'New',
+      badgeCls: 'nb-gold',
+    },
+    // 8. Access Approvals Queue (Superadmin-only gated queue for elevated role and access requests)
     {
       id: 'access_approvals',
       href: '/admin/access_approvals',
