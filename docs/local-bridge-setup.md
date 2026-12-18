@@ -102,3 +102,52 @@ the script is not running, the PC is off or asleep, or the key was rejected
 - **STALE** — 3 to 15 minutes
 - **PC OFF** — over 15 minutes
 - **NO SIGNAL** — nothing has ever arrived
+
+---
+
+## The agent runner — picking up a task from the board
+
+The heartbeat proves the PC is alive. The agent runner is the other half: it
+lets a task from the admin task list actually be worked on that PC and come
+back with a result the owner can see.
+
+**The path, in four steps**
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| 1 | Admin | A task is handed to the agent: `POST /api/admin/agent/dispatch` with `{ taskId }` (admin session or admin key). It writes one `agent_executions` row with status `queued`. |
+| 2 | PC | `START-AGENT-RUNNER.bat` (or `node scripts/local/agent-runner.mjs`) claims the oldest queued row: `POST /api/local/agent/claim`. The row flips to `claimed` before the answer, so two runners cannot take the same task. |
+| 3 | PC | The runner runs `AGENT_EXEC_COMMAND` with the task as JSON on stdin and its answer on stdout. No executor configured means the task is reported **failed** with that reason — never faked as done. |
+| 4 | PC → cloud | `POST /api/local/agent/result` closes the execution with the output and latency, writes one `activity_journal` entry, and appends the result to the task's notes — marking it completed on success. That is what the owner sees in the admin task list. |
+
+**What the runner needs**
+
+Both credentials already exist on the PC; either one opens the local routes:
+
+- `LOCAL_HEARTBEAT_KEY` — the same key as the heartbeat, in `scripts/local/.env.bridge`
+- or `WHATSAPP_AGENT_TOKEN` — the agent bearer token, in `apps/sierra-estates-realty/.env.local`
+
+**Config, all optional except the credential**
+
+| Variable | Meaning |
+| --- | --- |
+| `AGENT_EXEC_COMMAND` | the program that does the work; receives the task JSON on stdin |
+| `AGENT_EXEC_ARGS` | arguments for it, space separated |
+| `AGENT_POLL_INTERVAL_MS` | how often to ask for a task, default 60000 |
+| `AGENT_NAME` | the name recorded on the execution, default `openclaw` |
+
+**What success looks like**
+
+```
+[agent] claimed exec-abc123 — Call the owner about the Maadi unit
+[agent] reported exec-abc123: succeeded (task updated)
+```
+
+and in the admin, the task now carries the agent's answer in its notes and is
+marked completed. A failed run leaves the task open with the error appended.
+
+**What it never does**
+
+It does not auto-queue anything: one dispatch call hands over one task, chosen
+by a person. It does not delete or rewrite data. And it does not invent a
+result — with no executor configured it reports the failure honestly.
