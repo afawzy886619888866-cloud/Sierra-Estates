@@ -181,14 +181,23 @@ describe('overdue flip', () => {
     expect((await res.json()).flippedOverdue).toBe(0);
   });
 
-  it('leaves the pending Auto-timer duplicates out of the flip', async () => {
+  // The flip used to exclude anything titled 'Auto-timer:%' while ~37k duplicate
+  // auto-created rows waited on a cleanup decision. That exclusion is what kept
+  // every real reminder frozen: the rows it skipped were the only timers 951
+  // leads had. The duplicates are cancelled now, so the filter is gone and the
+  // flip sees them - the assertion is inverted on purpose, not relaxed.
+  it('flips by status and due date only, with no title exclusion', async () => {
     await GET(authed());
     const overdueRead = (listRecords.mock.calls as Array<[string, Options]>).find(
       ([table, options]) => table === 'followups' && options.select === 'id',
     );
     expect(overdueRead).toBeDefined();
     const where = overdueRead![1].where ?? [];
-    expect(where).toContainEqual({ column: 'title', op: 'notLike', value: 'Auto-timer:%' });
+    expect(where).not.toContainEqual(expect.objectContaining({ column: 'title' }));
+    expect(where).toEqual([
+      { column: 'status', op: 'eq', value: 'pending' },
+      { column: 'dueAt', op: 'lt', value: expect.any(String) },
+    ]);
   });
 });
 
