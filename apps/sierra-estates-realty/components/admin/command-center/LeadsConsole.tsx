@@ -129,6 +129,11 @@ export default function LeadsConsole() {
   const [source, setSource] = useState('all');
   const [openLead, setOpenLead] = useState<LeadRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Owner requirement 2026-12-18: "screens must not feel crowded". The API
+  // returns a 500-row window and the table used to render every row of it, so a
+  // person scrolled a wall of leads to find one. Fifty at a time, with the true
+  // total on the pager, is the same data without the wall.
+  const [page, setPage] = useState(0);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
@@ -167,6 +172,17 @@ export default function LeadsConsole() {
         .some((v) => String(v).toLowerCase().includes(needle));
     });
   }, [data, search, source]);
+
+  const PAGE_SIZE = 50;
+  const pageCount = Math.max(1, Math.ceil(leads.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const pageLeads = leads.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE);
+
+  // A filter change is a new list: go back to its first page rather than leave
+  // the reader on page 4 of a result set that now has one page.
+  useEffect(() => {
+    setPage(0);
+  }, [search, source]);
 
   const stats = useMemo(() => {
     const all = data?.leads ?? [];
@@ -328,7 +344,7 @@ export default function LeadsConsole() {
                   </tr>
                 </thead>
                 <tbody>
-                  {leads.map((lead) => {
+                  {pageLeads.map((lead) => {
                     const matchCount = matchedUnitCount(lead);
                     return (
                       <tr
@@ -405,6 +421,43 @@ export default function LeadsConsole() {
                 </tbody>
               </table>
             </div>
+            {leads.length > PAGE_SIZE && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  padding: '10px 4px 2px',
+                  fontSize: 12,
+                }}
+              >
+                <span style={{ opacity: 0.75 }}>
+                  {currentPage * PAGE_SIZE + 1}–{Math.min(leads.length, (currentPage + 1) * PAGE_SIZE)} of {leads.length}
+                </span>
+                <span style={{ display: 'inline-flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => setPage(Math.max(0, currentPage - 1))}
+                    disabled={currentPage === 0}
+                    style={{ padding: '5px 11px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.18)', background: 'transparent', color: 'inherit', cursor: currentPage === 0 ? 'default' : 'pointer', opacity: currentPage === 0 ? 0.4 : 1 }}
+                  >
+                    ‹ Prev
+                  </button>
+                  <span style={{ alignSelf: 'center', opacity: 0.75 }}>
+                    {currentPage + 1} / {pageCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPage(Math.min(pageCount - 1, currentPage + 1))}
+                    disabled={currentPage >= pageCount - 1}
+                    style={{ padding: '5px 11px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.18)', background: 'transparent', color: 'inherit', cursor: currentPage >= pageCount - 1 ? 'default' : 'pointer', opacity: currentPage >= pageCount - 1 ? 0.4 : 1 }}
+                  >
+                    Next ›
+                  </button>
+                </span>
+              </div>
+            )}
           </CcCard>
         </>
       )}
