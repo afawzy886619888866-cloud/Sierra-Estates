@@ -22,8 +22,9 @@ Use this skill whenever the user asks to scan folders, nested repos, or branches
    Get-ChildItem Env: | Where-Object { $_.Name -match 'TEMP|TMP|CACHE|STORE|NUGET|PIP|PNPM|NPM|YARN|UV' }
    ```
    - **Never delete or move** directories actively referenced by `TEMP`, `TMP`, `npm_config_cache`, `npm_config_store_dir`, `PNPM_STORE_DIR`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, `YARN_CACHE_FOLDER`, or `NUGET_PACKAGES` (e.g., `H:\Sierra-Data`, `F:\C FILES\dev-caches`).
-2. **Check active operational paths** in `H:\Sierra Estates`:
-   - Protect `data/` (live WhatsApp/inventory data), `.env`, `.env.local`, `.state/` (PM2/autostart logs), `Sierra_Estates_Master_Units.xlsx`, `sierra_checkpoint.json`, `node_modules/`, `.venv/`, and any non-empty git stashes unless explicitly approved.
+2. **Check active operational & WhatsApp paths** in `H:\Sierra Estates`:
+   - **Strictly protect everything WhatsApp-related** unless the user explicitly approves modifying it: `apps/agents/whatsapp-multi-session/**`, `apps/whatsapp-bot/**`, `data/*whatsapp*`, `workflows/**`, `workflows/.state/**`.
+   - Protect `data/` (live inventory/media), `.env`, `.env.local`, `.state/` (PM2/autostart logs), `Sierra_Estates_Master_Units.xlsx`, `sierra_checkpoint.json`, `node_modules/`, `.venv/`, and any non-empty git stashes unless explicitly approved.
 3. **Create a safety backup branch** on `main` before merging or pruning:
    ```powershell
    git branch "backup/pre-merge1-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
@@ -62,10 +63,13 @@ For each target folder (external source folders + suspicious untracked/legacy di
    - SHA-256 content hashes (`Get-FileHash -Algorithm SHA256`) against canonical copies in `H:\Sierra Estates` (`assets/`, `public/`, `data/`, `scripts/`, `apps/`)
    - Nested `.git` repos: inspect `git remote -v`, `git log -n 5`, `git status -s`, and check if any commits or files are missing from `main`.
    - `.worktrees/*`: check `git worktree list` and `git status -s`; save any unique uncommitted diffs as `.patch` + copy untracked source files to `H:\other\...\<worktree>-preserved\` before `git worktree remove --force`.
-2. **Apply disposition:**
-   - **Integrate into `H:\Sierra Estates`:** newer/missing code, assets, or docs that belong in the active monorepo and pass tests/hygiene checks.
-   - **Delete:** empty directory trees (0 files), exact SHA-256 duplicates already in canonical folders, accidental junk files (e.g., corrupted-name dumps with 0 refs), orphaned clean worktrees, and retired/regenerable caches (`.cache`, `.next-temp`, `.swc-cache`, `.amphion.disabled`, `.claude-flow`, `debug.log`).
-   - **Move to `H:\other\sierra-estates-cleanup-YYYY-MM-DD\`:** files/folders that are non-project, uncertain, legacy snapshots, or contain sensitive untracked files (`.env.production`, `github-secrets.txt`, old bundles/patches, legacy design docs).
+2. **Apply disposition (reclaim disk space — merge, then delete):**
+   - **Integrate into `H:\Sierra Estates`:** copy/merge ONLY genuinely needed newer/missing code, assets, or docs into the active monorepo (and verify tests/hygiene pass), then **delete the redundant source folder** so two copies never remain.
+   - **Delete directly (never bloat `H:\other` with junk or duplicates):**
+     - Empty directory trees (0 files) and exact SHA-256 duplicates already in canonical folders (both across source folders and inside `H:\Sierra Estates`).
+     - Obsolete/regenerable non-WhatsApp bloat inside `H:\Sierra Estates`: `coverage/`, redundant caches (`.cache`, `.next-temp`, `.swc-cache`, `.amphion.disabled`, `.claude-flow`), regenerable gitignored draft exports (e.g. `docs/drafts/propertyfinder/*.xml|*.csv` except tracked files), `debug.log`, orphaned clean `.worktrees`, and superseded caches in `H:\Sierra-Data` once env vars point elsewhere. (Never auto-delete any WhatsApp sessions, `.tmp` profiles, or `workflows/.state` files without explicit approval.)
+     - Empty the drive Recycle Bin (`Clear-RecycleBin -DriveLetter H -Force`) after confirming deletions.
+   - **Move to `H:\other\sierra-estates-cleanup-YYYY-MM-DD\` (strictly minimal):** ONLY uncertain non-project files or untracked sensitive/secret dumps (`.env.production`, `github-secrets.txt`, unmerged `.patch` backups) that must not be committed yet cannot safely be discarded immediately.
    - *(Tip on Windows: for deep `node_modules` or read-only `.git/objects`, use `robocopy <emptyDir> <targetDir> /MIR /MT:16 /NFL /NDL /NJH /NJS /NC /NS /NP /R:0 /W:0` followed by `cmd /c rd /s /q <targetDir>`.)*
 
 ---
