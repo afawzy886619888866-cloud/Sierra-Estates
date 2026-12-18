@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import '../design/tokens.css';
+import '../design/clay.css';
 import './units-studio.css';
 
 /**
@@ -76,7 +78,12 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
   // attributes on <html>, so the choice survives navigation either way.
   useEffect(() => {
     const storedTheme = window.localStorage.getItem('admin_theme');
-    setTheme(storedTheme === 'light' ? 'light' : 'dark');
+    const next = storedTheme === 'dark' ? 'dark' : 'light';
+    setTheme(next);
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.setAttribute('data-clay', 'on');
+    const storedLang = window.localStorage.getItem('admin_lang');
+    document.documentElement.setAttribute('dir', storedLang === 'en' ? 'ltr' : 'rtl');
   }, []);
 
   const switchLang = (next: 'ar' | 'en') => {
@@ -89,7 +96,9 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
     const next = theme === 'light' ? 'dark' : 'light';
     window.localStorage.setItem('admin_theme', next);
     document.documentElement.setAttribute('data-theme', next);
-    document.documentElement.setAttribute('data-clay', next === 'light' ? 'on' : 'off');
+    // Both themes are clay (owner direction 2026-12-18). Turning the layer off
+    // in dark is what left this page on the retired console styling.
+    document.documentElement.setAttribute('data-clay', 'on');
     setTheme(next);
   };
 

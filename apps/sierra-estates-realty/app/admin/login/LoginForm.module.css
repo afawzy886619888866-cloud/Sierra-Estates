@@ -12,6 +12,14 @@
   --li-muted: var(--clay-text-muted, #7b89a4);
   --li-line: var(--clay-line, rgba(26, 41, 68, 0.10));
   --li-inset: var(--clay-inset, #e8eef7);
+  /* Owner direction 2026-12-18: the form controls carry a light sky-blue tint
+     and a soft sky glow, never a solid blue and never navy. The tint lives on
+     the tokens so the same markup is right in both themes. */
+  --li-sky-bg: rgba(56, 189, 248, 0.12);
+  --li-sky-line: rgba(56, 189, 248, 0.40);
+  --li-sky-glow: 0 10px 22px -14px rgba(56, 189, 248, 0.80), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --li-sky-ink: var(--clay-text, #1a2944);
+  --li-tagline: #a9724c;
   min-height: 100dvh;
   display: flex;
   align-items: center;
@@ -116,4 +124,14 @@
 :global(html[data-theme='dark']) .card {
   border-color: var(--clay-line);
   box-shadow: var(--clay-shadow-raised);
+}
+
+
+/* The sky treatment, stepped down for the dark theme: the same hue, a touch
+   more of it so it reads on warm ink, and a wider softer glow. */
+:global(html[data-theme='dark']) .page {
+  --li-sky-bg: rgba(56, 189, 248, 0.14);
+  --li-sky-line: rgba(125, 211, 252, 0.32);
+  --li-sky-glow: 0 12px 26px -18px rgba(56, 189, 248, 0.65);
+  --li-tagline: #d9b892;
 }
