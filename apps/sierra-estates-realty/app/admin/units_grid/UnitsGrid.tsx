@@ -96,13 +96,13 @@ const fmtTime = (iso: string, langOrIsAr: LangLike): string => {
 };
 
 /** A stored value rendered for its field: numbers as numbers, blanks as ∅. */
-const fmtFieldValue = (field: string, raw: string | null, lang: Lang): string => {
+const fmtFieldValue = (field: string, raw: string | null, langOrIsAr: LangLike): string => {
   if (raw === null || raw === '') return '∅';
   if (isEditableField(field)) {
     const kind = EDITABLE_FIELDS[field].kind;
     if (kind === 'money' || kind === 'number' || kind === 'int') {
       const n = Number(raw);
-      if (Number.isFinite(n)) return fmtNumber(n, lang, kind === 'money' ? 0 : 1);
+      if (Number.isFinite(n)) return fmtNumber(n, langOrIsAr, kind === 'money' ? 0 : 1);
     }
   }
   return raw;
