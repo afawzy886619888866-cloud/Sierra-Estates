@@ -260,6 +260,22 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
   const cols = columnIndex(header);
   const rows = [];
   let skippedNoCode = 0;
+  // The owner's header row is his own; never require him to rename a column for
+  // this script. If the "Unit Code" header is absent (it was blanked on the
+  // 16-11-2026 master sheet), fall back to column A -- the column every row's
+  // unit code has always lived in -- and record that we did.
+  let codeColumnFallback = false;
+  if (cols.code < 0 && values.length > 1) {
+    const firstColFilled = values.slice(1).filter((r) => String((r || [])[0] ?? '').trim()).length;
+    if (firstColFilled > 0) {
+      cols.code = 0;
+      codeColumnFallback = true;
+      process.stderr.write(
+        'WARN: no "Unit Code" header found in row 1; falling back to column A ' +
+        `(${firstColFilled} non-empty values). Ask the owner to restore the header.\n`,
+      );
+    }
+  }
 
   for (let i = 1; i < values.length; i++) {
     const raw = values[i] || [];
@@ -320,7 +336,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
     };
     rows.push(row);
   }
-  return { rows, stats: { read: values.length - 1, skippedNoCode } };
+  return { rows, stats: { read: values.length - 1, skippedNoCode, codeColumnFallback } };
 }
 
 // ── Google Sheets ───────────────────────────────────────────────────────────
@@ -537,8 +553,7 @@ export async function sync(options = {}) {
     const fs = await import('node:fs');
     values = JSON.parse(fs.readFileSync(options.fromFile, 'utf8'));
   } else {
-    const sa = loadServiceAccount(env);
-    const token = await googleAccessToken(sa);
+    const token = env.GOOGLE_OAUTH_ACCESS_TOKEN || (await googleAccessToken(loadServiceAccount(env)));
     values = await readSheet(token, sheetId);
   }
   if (!values.length) throw new Error('Master_Inventory is empty');
@@ -571,6 +586,7 @@ export async function sync(options = {}) {
     mode: apply ? 'apply' : 'dry-run',
     sheetRows: stats.read,
     skippedNoCode: stats.skippedNoCode,
+    codeColumnFallback: Boolean(stats.codeColumnFallback),
     parsed: rows.length,
     withCoordinates: rows.filter((r) => r.latitude != null).length,
     withoutCoordinates: rows.filter((r) => r.latitude == null).length,
