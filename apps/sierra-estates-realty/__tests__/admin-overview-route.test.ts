@@ -15,6 +15,10 @@ const verifyAdminRequestMock = jest.fn();
 
 jest.mock('@sierra-estates/db', () => ({
   listRecords: (...args: unknown[]) => listRecordsMock(...args),
+  // The route pages whole tables now, so the totals and buckets cover every
+  // row instead of one PostgREST page. Against this fixture the paged read
+  // resolves to the same rows, which is what the assertions below check.
+  listAllRecords: (...args: unknown[]) => listRecordsMock(...args),
   countRecords: (...args: unknown[]) => countRecordsMock(...args),
 }));
 

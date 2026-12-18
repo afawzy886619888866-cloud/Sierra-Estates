@@ -23,7 +23,7 @@
  *   8 pending-backlog    listings waiting on verification
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { listRecords } from '@sierra-estates/db';
+import { listAllRecords } from '@sierra-estates/db';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { logger } from '@/lib/logger';
 import { CRM_PIPELINE_STAGES } from '@/lib/crm-stages';
@@ -42,8 +42,10 @@ function text(v: unknown): string {
   return typeof v === 'string' ? v.trim() : '';
 }
 
-function read<T extends Row>(table: string, select: string, limit: number): Promise<T[]> {
-  return listRecords<T>(table, { select, limit, orderBy: { column: 'createdAt', ascending: false } }).catch((err) => {
+/** Every matching row, paged: the block denominators below are shares of the
+ *  whole book, so a capped first page would make each one a share of the page. */
+function read<T extends Row>(table: string, select: string): Promise<T[]> {
+  return listAllRecords<T>(table, { select, orderBy: { column: 'createdAt', ascending: false } }).catch((err) => {
     logger.warn('admin/demand: read failed', { table, error: String(err) });
     return [] as T[];
   });
@@ -54,11 +56,11 @@ export async function GET(req: NextRequest) {
   if (!auth.authenticated) return unauthorizedResponse();
 
   const [leads, listings, viewings, requests, deals] = await Promise.all([
-    read('leads', 'id,pipelineStage,targetCompound,budgetMax,preferredBedrooms,archived,createdAt,status', 20000),
-    read('listings', 'id,code,seCode,compound,propertyType,status,publishStatus,verified,isHotDeal,freshnessScore,stale,price,bedrooms,dealType', 20000),
-    read('viewings', 'id,unitId,status,createdAt', 5000),
-    read('client_requests', 'id,status,matchedUnitCodes,compoundZone,propertyType,budgetEgp,createdAt', 5000),
-    read('deals', 'id,stage,dealValue', 5000),
+    read('leads', 'id,pipelineStage,targetCompound,budgetMax,preferredBedrooms,archived,createdAt,status'),
+    read('listings', 'id,code,seCode,compound,propertyType,status,publishStatus,verified,isHotDeal,freshnessScore,stale,price,bedrooms,dealType'),
+    read('viewings', 'id,unitId,status,createdAt'),
+    read('client_requests', 'id,status,matchedUnitCodes,compoundZone,propertyType,budgetEgp,createdAt'),
+    read('deals', 'id,stage,dealValue'),
   ]);
 
   const liveLeads = leads.filter((l) => l.archived !== true);
