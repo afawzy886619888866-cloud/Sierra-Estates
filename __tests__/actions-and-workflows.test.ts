@@ -126,6 +126,10 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
       expect(deploy).toContain('needs: [gate, deploy]');
       expect(deploy).toContain('if: always()');
       expect(deploy).toContain('No production deploy happened');
+      // A duplicate deploy is not a failure: red has to stay meaningful, so
+      // only the already-deployed skip reads green, with its own message.
+      expect(deploy).toContain('skip_reason=already-deployed');
+      expect(deploy).toContain('Skipped as a duplicate');
     });
 
     it('CI and deployment workflows must declare concurrency groups to cancel obsolete runs', () => {
