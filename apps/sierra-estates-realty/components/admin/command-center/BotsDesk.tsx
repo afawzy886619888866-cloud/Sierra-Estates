@@ -1,5 +1,7 @@
 'use client';
 
+import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
+
 /**
  * SIERRA ESTATES — AI COO & 10-BOT OPERATIONS DESK (/admin/bots)
  *
@@ -252,15 +254,9 @@ export default function BotsDesk() {
   // sierra_sess cookie, not a Supabase session), so the postgres_changes
   // stream is RLS-filtered to nothing. Poll every 20s while visible until
   // staff flows carry real Supabase Auth sessions.
-  useEffect(() => {
-    const POLL_MS = 20_000;
-    const id = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        reloadLogsRef.current();
-      }
-    }, POLL_MS);
-    return () => window.clearInterval(id);
-  }, []);
+  useEffect(() => pollWhileVisible(() => {
+    reloadLogsRef.current();
+  }, POLL_FLOOR_MS), []);
 
   async function runWorkflow(workflow: (typeof WORKFLOWS)[number]['id']) {
     setRunning(workflow);

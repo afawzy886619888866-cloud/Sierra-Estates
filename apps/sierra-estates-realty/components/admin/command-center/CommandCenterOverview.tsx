@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
+import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
+
 /**
  * SIERRA ESTATES — DIAGNOSTIC COMMAND OVERVIEW (/admin)
  *
@@ -375,10 +377,7 @@ export default function CommandCenterOverview() {
   );
 
   // Wallboard sweep — every 30s (the animated pill bar is this clock).
-  useEffect(() => {
-    const id = setInterval(reload, 30_000);
-    return () => clearInterval(id);
-  }, [reload]);
+  useEffect(() => pollWhileVisible(reload, POLL_FLOOR_MS), [reload]);
 
   // Language and theme come from the same keys the rest of the console writes
   // (admin_lang / admin_theme), so a choice made here holds on the next page and
