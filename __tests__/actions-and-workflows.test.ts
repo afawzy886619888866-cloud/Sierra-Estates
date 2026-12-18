@@ -108,8 +108,8 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
     it('automatic Cloudflare deploys skip SHAs already successfully deployed', () => {
       const deploy = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf-8');
       expect(deploy).toContain('deployments: read');
-      expect(deploy).toContain('if [ "$EVENT_NAME" = "workflow_run" ]; then');
-      expect(deploy).toContain('environment=Cloudflare%20Production&sha=${CI_HEAD_SHA}');
+      expect(deploy).toContain('repos/${REPO}/commits/main');
+      expect(deploy).toContain('environment=Cloudflare%20Production&sha=${HEAD_SHA}');
       expect(deploy).toContain('any(.[]; .state == "success")');
       expect(deploy).toContain('already has a successful Cloudflare Production deployment');
       expect(deploy).toContain('  workflow_dispatch:');
