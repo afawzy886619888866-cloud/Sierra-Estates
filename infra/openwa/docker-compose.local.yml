@@ -8,9 +8,11 @@ services:
   openwa-local:
     image: ghcr.io/rmyndharis/openwa:latest
     container_name: sierra-openwa-local
+    profiles: ["openwa-local"]
     restart: unless-stopped
+    mem_limit: 512m
     ports:
-      - "2785:3000"
+      - "127.0.0.1:2785:3000"
     environment:
       - PORT=3000
       - NODE_ENV=production
@@ -18,7 +20,7 @@ services:
       - DATABASE_TYPE=sqlite
       - DATABASE_PATH=/data/openwa.db
       - ADMIN_API_KEY=${OPENWA_ADMIN_API_KEY:?Set OPENWA_ADMIN_API_KEY}
-      - DEFAULT_OPERATOR_KEY=${OPENWA_OPERATOR_KEY:-change-me-operator-key}
+      - DEFAULT_OPERATOR_KEY=${OPENWA_OPERATOR_KEY:?Set OPENWA_OPERATOR_KEY}
       - DEFAULT_ENGINE=wwebjs
       - RATE_LIMIT_WINDOW_MS=60000
       - RATE_LIMIT_MAX_MESSAGES=40

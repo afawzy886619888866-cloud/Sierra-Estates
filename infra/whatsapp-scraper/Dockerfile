@@ -24,9 +24,9 @@ COPY . .
 # Create auth directory for Baileys session
 RUN mkdir -p /app/auth
 
-# Health check — simple node process check
-HEALTHCHECK --interval=60s --timeout=10s --retries=3 \
-  CMD node -e "process.exit(0)" || exit 1
+# Health check — verify node process and auth directory exist
+HEALTHCHECK --interval=60s --timeout=10s --retries=3 --start-period=45s \
+  CMD sh -c "test -d /app/auth && (test -s /app/auth/creds.json || pgrep -f 'node src/index.js' >/dev/null)"
 
 # Run the bot
 CMD ["node", "src/index.js"]

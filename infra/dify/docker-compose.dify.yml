@@ -11,13 +11,14 @@ services:
   dify-api:
     image: langgenius/dify-api:latest
     container_name: sierra-dify-api
+    profiles: ["dify-heavy"]
     restart: unless-stopped
     environment:
       - MODE=api
       - DEBUG=false
-      - SECRET_KEY=${DIFY_SECRET_KEY:-sierra-estates-dify-secure-secret-2026}
+      - SECRET_KEY=${DIFY_SECRET_KEY:?Set DIFY_SECRET_KEY}
       - DB_USERNAME=${DIFY_DB_USERNAME:-postgres}
-      - DB_PASSWORD=${DIFY_DB_PASSWORD:-sierra_postgres_pass}
+      - DB_PASSWORD=${DIFY_DB_PASSWORD:?Set DIFY_DB_PASSWORD}
       - DB_HOST=${DIFY_DB_HOST:-dify-db}
       - DB_PORT=5432
       - DB_DATABASE=${DIFY_DB_NAME:-dify}
@@ -48,13 +49,14 @@ services:
   dify-worker:
     image: langgenius/dify-api:latest
     container_name: sierra-dify-worker
+    profiles: ["dify-heavy"]
     restart: unless-stopped
     environment:
       - MODE=worker
       - DEBUG=false
-      - SECRET_KEY=${DIFY_SECRET_KEY:-sierra-estates-dify-secure-secret-2026}
+      - SECRET_KEY=${DIFY_SECRET_KEY:?Set DIFY_SECRET_KEY}
       - DB_USERNAME=${DIFY_DB_USERNAME:-postgres}
-      - DB_PASSWORD=${DIFY_DB_PASSWORD:-sierra_postgres_pass}
+      - DB_PASSWORD=${DIFY_DB_PASSWORD:?Set DIFY_DB_PASSWORD}
       - DB_HOST=${DIFY_DB_HOST:-dify-db}
       - DB_PORT=5432
       - DB_DATABASE=${DIFY_DB_NAME:-dify}
@@ -80,12 +82,13 @@ services:
   dify-web:
     image: langgenius/dify-web:latest
     container_name: sierra-dify-web
+    profiles: ["dify-heavy"]
     restart: unless-stopped
     environment:
       - CONSOLE_API_URL=http://localhost:5001
       - APP_API_URL=http://localhost:5001
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     depends_on:
       - dify-api
     networks:
@@ -94,10 +97,11 @@ services:
   dify-db:
     image: postgres:15-alpine
     container_name: sierra-dify-postgres
+    profiles: ["dify-heavy"]
     restart: unless-stopped
     environment:
       - POSTGRES_USER=${DIFY_DB_USERNAME:-postgres}
-      - POSTGRES_PASSWORD=${DIFY_DB_PASSWORD:-sierra_postgres_pass}
+      - POSTGRES_PASSWORD=${DIFY_DB_PASSWORD:?Set DIFY_DB_PASSWORD}
       - POSTGRES_DB=${DIFY_DB_NAME:-dify}
     volumes:
       - dify-pgdata:/var/lib/postgresql/data
@@ -107,6 +111,7 @@ services:
   dify-redis:
     image: redis:7-alpine
     container_name: sierra-dify-redis
+    profiles: ["dify-heavy"]
     restart: unless-stopped
     volumes:
       - dify-redisdata:/data
@@ -116,6 +121,7 @@ services:
   dify-weaviate:
     image: semitechnologies/weaviate:1.24.8
     container_name: sierra-dify-weaviate
+    profiles: ["dify-heavy"]
     restart: unless-stopped
     environment:
       - QUERY_DEFAULTS_LIMIT=25
@@ -132,9 +138,10 @@ services:
   dify-sandbox:
     image: langgenius/dify-sandbox:latest
     container_name: sierra-dify-sandbox
+    profiles: ["dify-heavy"]
     restart: unless-stopped
     environment:
-      - API_KEY=${DIFY_SANDBOX_API_KEY:-sierra-sandbox-key}
+      - API_KEY=${DIFY_SANDBOX_API_KEY:?Set DIFY_SANDBOX_API_KEY}
     networks:
       - sierra-dify-net
 
@@ -143,6 +150,7 @@ services:
       context: ../..
       dockerfile: Dockerfile
     container_name: sierra-agent-bridge
+    profiles: ["dify-heavy"]
     restart: unless-stopped
     environment:
       - NODE_ENV=production
