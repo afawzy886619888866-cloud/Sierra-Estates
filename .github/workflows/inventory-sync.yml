@@ -66,7 +66,10 @@ jobs:
           # hostname that does not exist (fetch ENOTFOUND). This URL is public
           # front-end config, not a credential.
           SUPABASE_URL: https://gaxfqcietzoonlmatiot.supabase.co
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # SUPABASE_SERVICE_ROLE_KEY holds a 30-char placeholder (not a JWT) and
+          # answers 401. SUPABASE_SECRET_KEY is the real, working key - verified
+          # 200 against /rest/v1/listings by the supabase-secrets-check probe.
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           DRY_RUN: ${{ inputs.dry_run }}
           LIMIT: ${{ inputs.limit }}
         run: |
