@@ -849,7 +849,7 @@ export default function InventoryCommandView({
                 const res = await fetch('/api/sync/master-sheet', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ sheetId: '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk' }),
+                  body: JSON.stringify({ sheetId: '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY' }),
                 });
                 const data = await res.json().catch(() => ({}));
                 if (res.ok && data.success) {

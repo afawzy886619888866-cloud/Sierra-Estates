@@ -40,7 +40,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 const SCRATCH_DIR = 'C:\\Users\\Sierr\\.gemini\\antigravity\\brain\\4f24c6b2-8a5e-412c-86f8-7dbfc95f1c77\\scratch';
-const SHEET_ID = '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+const SHEET_ID = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 
 // Compound -> Single-Letter Code Mapping for Unified Sierra Coding System
 const COMPOUND_CODE_LETTER = {

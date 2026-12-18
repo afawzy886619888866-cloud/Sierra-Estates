@@ -239,7 +239,7 @@ function supabase() {
   } catch (e) { log(`supabase init failed: ${e.message}`); return null; }
 }
 
-const DEFAULT_OWNERS_SHEET_ID = process.env.UNITS_SHEET_ID || process.env.GOOGLE_SHEET_ID || '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+const DEFAULT_OWNERS_SHEET_ID = process.env.UNITS_SHEET_ID || process.env.GOOGLE_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 const DEFAULT_OWNERS_SHEET_GID = process.env.OWNERS_SHEET_GID || process.env.UNITS_SHEET_GID || '1127958606';
 
 function parseCsv(text) {

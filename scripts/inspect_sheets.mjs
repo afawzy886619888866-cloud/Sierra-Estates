@@ -1,4 +1,4 @@
-const sheetId = '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+const sheetId = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 
 async function checkGid(gid) {
   try {

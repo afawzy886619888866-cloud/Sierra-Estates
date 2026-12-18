@@ -367,7 +367,7 @@ function main() {
     { 'Metric': 'Follow-Up / Pending', 'Count / Value': cleaned.filter(c => c.availability.includes('Follow') || c.availability.includes('No Answer')).length },
     { 'Metric': 'Unavailable (Sold/Rented)', 'Count / Value': cleaned.filter(c => c.availability.includes('Unavailable')).length },
     { 'Metric': 'Top Compound', 'Count / Value': 'Madinaty' },
-    { 'Metric': 'Master Sheet Reference', 'Count / Value': 'https://docs.google.com/spreadsheets/d/1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk/edit?usp=sharing' }
+    { 'Metric': 'Master Sheet Reference', 'Count / Value': 'https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/edit?usp=sharing' }
   ];
   const wsSummary = XLSX.utils.json_to_sheet(summaryData);
   XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary_Report');

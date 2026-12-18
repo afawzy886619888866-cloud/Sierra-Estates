@@ -58,7 +58,7 @@ This skill is invoked whenever the user says:
 3. **Multi-Channel Sync**:
    - **Supabase**: Sole backend authority (`public.listings`).
    - **GIS Map**: Synchronized via `scripts/build-map-inventory.mjs` into `data/map-inventory.json`.
-   - **Google Sheets**: Synchronized via `scripts/sync-sheets-inventory-bidirectional.mjs` to Master Owner Sheet (`1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk`).
+   - **Google Sheets**: Synchronized via `scripts/sync-sheets-inventory-bidirectional.mjs` to Master Owner Sheet (`1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY`).
    - **Property Finder Approval Studio**: Visible on `/admin/pf-approval`.
 
 ## Execution Commands

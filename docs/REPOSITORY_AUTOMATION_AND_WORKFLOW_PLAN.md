@@ -26,7 +26,7 @@ flowchart TB
     end
 
     subgraph Engine2 ["Engine 2 · Master Inventory & Spatial RAG"]
-        GSHEET["Google Sheet Master (gid=1127958606)\n2,580 Units · 6 Dropdown Menus"]
+        GSHEET["Google Sheet Master (gid=1734301610)\n2,580 Units · 6 Dropdown Menus"]
         APPS_SCRIPT["In-Sheet Apps Script v3\nsetupMasterInventory() & Webhook API"]
         XLSX["Pristine Excel Workbook (.xlsx)\nsierra-estates-master-inventory-clean.xlsx"]
         SYNC_WF["Workflow 08: Units Sync\nworkflows/08-units-sync/sync.js"]
@@ -71,7 +71,7 @@ flowchart TB
 ## 2. Master Inventory & Google Sheets Ingestion Pipeline
 
 ### 2.1 The Authoritative Schema (19 Canonical Columns)
-The master inventory operates on a strict 19-column contract matching both the live Google Sheet (`gid=1127958606`) and the standalone Excel workbook:
+The master inventory operates on a strict 19-column contract matching both the live Google Sheet (`gid=1734301610`) and the standalone Excel workbook:
 
 | Col # | Header Name | Type / Validation | Operational Role |
 |---|---|---|---|
@@ -294,7 +294,7 @@ All 10 workflows are orchestrated via `workflows/runner.js` on port `2786`:
 | **05** | `unit-adder` | Automated intake of structured listing data into Supabase `public.listings` | Webhook / Hourly |
 | **06** | `gateway-sentinel` | Health checker for all 4 WhatsApp lines, alerting on QR disconnects | Every 5 minutes |
 | **07** | `daily-digest` | Synthesizes daily outreach metrics, verified units, and leads for management | `21:00` Cairo time |
-| **08** | `units-sync` | Bidirectional sync between Google Sheet `gid=1127958606` and Supabase | Hourly / Manual trigger |
+| **08** | `units-sync` | Bidirectional sync between Google Sheet `gid=1734301610` and Supabase | Hourly / Manual trigger |
 | **09** | `owner-outreach` | Paced follow-up and verification loop for rental and resale units | `10:00–20:00` Cairo time |
 | **10** | `whatsapp-dispatch` | Paced outbound queue worker enforcing 45–55s human delays | Continuous Queue Worker |
 
@@ -314,7 +314,7 @@ All 10 workflows are orchestrated via `workflows/runner.js` on port `2786`:
 ## 9. Immediate Action Items & Operator Guide
 
 1. **Execute In-Sheet Setup**:
-   - Open [Google Sheet gid=1127958606](https://docs.google.com/spreadsheets/d/1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk/edit?gid=1127958606).
+   - Open [Google Sheet gid=1734301610](https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/edit?gid=1734301610).
    - In **Extensions** > **Apps Script**, paste [`scripts/google_apps_script_master.js`](file:///h:/Sierra%20Estates/scripts/google_apps_script_master.js), save, and run `setupMasterInventory()`.
    - Toggle **General Access** to **Anyone with the link** (Editor) so background daemons can sync seamlessly.
 2. **Launch Rent Verification Batch**:
