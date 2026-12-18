@@ -5,11 +5,11 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'استوديو الوحدات · Sierra Estates Admin',
-  description: 'الوحدات المتاحة مقسّمة حسب المصدر: من المالك مباشرة، ومن البروكر، وقسم تالت لسه.',
+  description: 'جميع الوحدات المتاحة (بصور أو بدون صور) مع تفاصيلها الكاملة ومشاركة مباشرة للعميل عبر واتساب وفيسبوك ورابط الموقع.',
 };
 
 /**
- * /admin/units_studio — available units, split by source.
+ * /admin/units_studio — all available published units (with & without photos) + share studio.
  *
  * Owner instruction 2026-12-18. Auth is enforced by app/admin/layout.tsx (the
  * server-gated session cookie) and the data route re-checks the caller
