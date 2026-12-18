@@ -100,7 +100,8 @@ jobs:
 
           # On a dispatch, CI for the head may still be running: wait for it
           # instead of deciding against a pending run. Automatic runs arrive
-          # because CI finished, so they rarely wait.
+          # because CI finished, so they rarely wait. The wait covers a full
+          # ci.yml run (12-15 minutes here) plus queueing.
           WAITED=0
           RESULT="timeout"
           while :; do
@@ -115,7 +116,10 @@ jobs:
               RESULT="$CONCLUSION"
               break
             fi
-            if [ "$WAITED" -ge 600 ]; then
+            # This repo's ci.yml takes 12-15 minutes. Waiting only 10 would time
+            # out on a dispatch fired right after a merge, which is the normal
+            # case. 25 minutes covers a full CI run plus queueing.
+            if [ "$WAITED" -ge 1500 ]; then
               RESULT="timeout"
               break
             fi
