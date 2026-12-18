@@ -1,0 +1,245 @@
+/**
+ * GET /api/admin/owner-outreach — who answered our outreach, and who never did.
+ *
+ * The question (owner, 2026-12-18 3:42pm): which owners and brokers replied to
+ * our messages and which did not. The answer lives in one table another agent
+ * filled: public.owner_outreach_status, one row per phone number, carrying the
+ * party type, the compounds it was seen in, how many unit rows it covers, when
+ * it was last contacted and what came back.
+ *
+ * READ ONLY. This route has a GET handler and nothing else: there is no POST,
+ * PATCH or DELETE here, and no way to write through it. Nothing in this screen
+ * messages an owner either — the WhatsApp gateway is down and no owner is
+ * contacted without the owner's word.
+ *
+ * WHY IT READS THE WHOLE TABLE. 1,453 rows is small, and the counts have to
+ * cover the whole table rather than the page on screen, or the header strip
+ * would report the filter instead of the truth. One read, then count and slice
+ * in memory. `maxRows` refuses to pretend a partial read is the whole table.
+ *
+ * HONEST DEGRADATION. If the table is not there yet, the route answers 200 with
+ * `available: false` and no numbers, so the page can say the data is missing
+ * rather than print a confident zero.
+ */
+
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { NextRequest, NextResponse } from 'next/server';
+import { listAllRecords } from '@sierra-estates/db';
+import { verifyAdminRequest } from '@/lib/server/auth-guard';
+import { logger } from '@/lib/logger';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const TABLE = 'owner_outreach_status';
+const MAX_ROWS = 20_000;
+
+const REPLY_STATES = ['never_contacted', 'no_reply', 'unknown', 'invalid_phone', 'replied'] as const;
+type ReplyState = (typeof REPLY_STATES)[number];
+
+const PARTY_TYPES = ['owner', 'broker', 'direct_chat'] as const;
+type PartyType = (typeof PARTY_TYPES)[number];
+
+interface OutreachRow {
+  phone?: string | null;
+  phone_key?: string | null;
+  party_type?: string | null;
+  contact_name?: string | null;
+  compounds?: string[] | null;
+  unit_rows?: number | string | null;
+  last_contact_date?: string | null;
+  feedback_status?: string | null;
+  reply_state?: string | null;
+  reply_last_at?: string | null;
+  source?: string | null;
+  imported_at?: string | null;
+}
+
+export interface OwnerOutreachRow {
+  phone: string;
+  phoneKey: string;
+  partyType: string;
+  contactName: string | null;
+  compounds: string[];
+  unitRows: number;
+  lastContactDate: string | null;
+  feedbackStatus: string | null;
+  replyState: ReplyState;
+  replyLastAt: string | null;
+  source: string | null;
+  importedAt: string | null;
+}
+
+const num = (value: unknown): number => {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+};
+
+const asState = (value: unknown): ReplyState =>
+  (REPLY_STATES as readonly string[]).includes(String(value)) ? (String(value) as ReplyState) : 'unknown';
+
+const asParty = (value: unknown): PartyType => {
+  const raw = String(value ?? '').toLowerCase();
+  return (PARTY_TYPES as readonly string[]).includes(raw) ? (raw as PartyType) : 'owner';
+};
+
+function toRow(raw: OutreachRow): OwnerOutreachRow {
+  return {
+    phone: String(raw.phone ?? raw.phone_key ?? ''),
+    phoneKey: String(raw.phone_key ?? raw.phone ?? ''),
+    partyType: String(raw.party_type ?? ''),
+    contactName: raw.contact_name ?? null,
+    compounds: Array.isArray(raw.compounds) ? raw.compounds.filter(Boolean) : [],
+    unitRows: num(raw.unit_rows),
+    lastContactDate: raw.last_contact_date ?? null,
+    feedbackStatus: raw.feedback_status ?? null,
+    replyState: asState(raw.reply_state),
+    replyLastAt: raw.reply_last_at ?? null,
+    source: raw.source ?? null,
+    importedAt: raw.imported_at ?? null,
+  };
+}
+
+const emptyCounts = (): Record<ReplyState, number> => ({
+  never_contacted: 0,
+  no_reply: 0,
+  unknown: 0,
+  invalid_phone: 0,
+  replied: 0,
+});
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyAdminRequest(req);
+  if (!auth.authenticated) {
+    return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const params = new URL(req.url).searchParams;
+  const partyParam = (params.get('party') ?? 'all').toLowerCase();
+  const party = (PARTY_TYPES as readonly string[]).includes(partyParam) ? (partyParam as PartyType) : 'all';
+  const stateParam = (params.get('state') ?? 'never_contacted').toLowerCase();
+  const state = stateParam === 'all' || (REPLY_STATES as readonly string[]).includes(stateParam) ? stateParam : 'never_contacted';
+  const q = (params.get('q') ?? '').trim().toLowerCase();
+  const wantsExport = params.get('export') === '1';
+  const limit = wantsExport
+    ? 5000
+    : Math.min(Math.max(parseInt(params.get('limit') ?? '100', 10) || 100, 1), 500);
+  const offset = Math.max(parseInt(params.get('offset') ?? '0', 10) || 0, 0);
+
+  let raw: OutreachRow[];
+  let previewTotals: { total?: number; counts?: Record<string, number>; party?: Record<string, number> } | null = null;
+  // A machine without database credentials can still render the screen against
+  // a file, the same way the working grid does. Never reachable in production,
+  // and every response from it says so.
+  const previewFile = process.env.OWNER_OUTREACH_PREVIEW_FILE;
+  const preview = process.env.OWNER_OUTREACH_PREVIEW === '1' && process.env.NODE_ENV !== 'production';
+  try {
+    if (preview && previewFile) {
+      const parsed = JSON.parse(await fs.readFile(path.resolve(previewFile), 'utf8'));
+      raw = Array.isArray(parsed) ? parsed : Array.isArray(parsed.rows) ? parsed.rows : [];
+      // A sample of rows is not the table: the strip's totals come from the
+      // file when it carries them, so a preview cannot print a sample count as
+      // if it were the whole population.
+      previewTotals = parsed && !Array.isArray(parsed) ? parsed : null;
+    } else {
+      raw = await listAllRecords<OutreachRow>(TABLE, { select: '*', maxRows: MAX_ROWS });
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const missing = /does not exist|schema cache|42P01|relation/i.test(message);
+    logger.error('[owner-outreach] read failed', err);
+    return NextResponse.json(
+      {
+        ok: true,
+        available: false,
+        table: TABLE,
+        generatedAt: new Date().toISOString(),
+        reason: missing
+          ? 'public.owner_outreach_status is not on this database yet'
+          : 'the table could not be read',
+        detail: message,
+        counts: null,
+        rows: [],
+        filtered: 0,
+        limit,
+        offset,
+      },
+      { headers: { 'cache-control': 'no-store' } },
+    );
+  }
+
+  const rows = raw.map(toRow);
+
+  // Counts over the whole table, never over the page.
+  const counts = emptyCounts();
+  const partyCounts: Record<PartyType, number> = { owner: 0, broker: 0, direct_chat: 0 };
+  for (const row of rows) {
+    counts[row.replyState] += 1;
+    const p = asParty(row.partyType);
+    partyCounts[p] += 1;
+  }
+  if (previewTotals?.counts) {
+    for (const key of REPLY_STATES) {
+      const value = Number(previewTotals.counts[key]);
+      if (Number.isFinite(value)) counts[key] = value;
+    }
+    for (const key of PARTY_TYPES) {
+      const value = Number(previewTotals.party?.[key]);
+      if (Number.isFinite(value)) partyCounts[key] = value;
+    }
+  }
+  const totalRows = previewTotals?.total ?? rows.length;
+
+  const filtered = rows
+    .filter((row) => (party === 'all' ? true : asParty(row.partyType) === party))
+    .filter((row) => (state === 'all' ? true : row.replyState === state))
+    .filter((row) => {
+      if (!q) return true;
+      return [row.phone, row.contactName, row.compounds.join(' '), row.feedbackStatus]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
+    })
+    // The follow-up queue is worked from the top: the numbers covering the most
+    // unit rows first, then whoever was contacted longest ago.
+    .sort((a, b) => {
+      if (b.unitRows !== a.unitRows) return b.unitRows - a.unitRows;
+      const aDate = a.lastContactDate ?? '';
+      const bDate = b.lastContactDate ?? '';
+      if (aDate === bDate) return a.phone.localeCompare(b.phone);
+      if (!aDate) return -1;
+      if (!bDate) return 1;
+      return aDate < bDate ? -1 : 1;
+    });
+
+  return NextResponse.json(
+    {
+      ok: true,
+      available: true,
+      table: TABLE,
+      store: preview ? 'preview' : 'database',
+      generatedAt: new Date().toISOString(),
+      total: totalRows,
+      filtered: filtered.length,
+      counts,
+      partyCounts,
+      rows: wantsExport ? filtered.slice(0, limit) : filtered.slice(offset, offset + limit),
+      limit,
+      offset,
+      /**
+       * What the numbers can and cannot say. The screen prints this; it is not
+       * a footnote to be dropped.
+       */
+      coverage: {
+        repliesRecordedFrom: '2026-12-18',
+        note:
+          'الردود مش متسجلة قبل ١٨ ديسمبر، والردود المعروفة كلها من الشات المباشر. ' +
+          'يعني "لسه ما اتواصلناش" هنا معناها إن مفيش رد متسجل، مش إن محدش رد فعلاً.',
+        repliesKnown: counts.replied,
+      },
+    },
+    { headers: { 'cache-control': 'no-store' } },
+  );
+}

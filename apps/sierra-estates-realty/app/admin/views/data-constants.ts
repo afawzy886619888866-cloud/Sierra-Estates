@@ -279,6 +279,18 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       badge: 'New',
       badgeCls: 'nb-gold',
     },
+    // 3a-bis. Owner & broker replies — who answered our outreach and who never
+    //     did (owner request 2026-12-18 3:42pm). Read-only by construction:
+    //     GET /api/admin/owner-outreach has no write handler.
+    {
+      id: 'owners_outreach',
+      href: '/admin/owners_outreach',
+      label: isAr ? 'ردود الملاك والبروكرز' : 'Owner & broker replies',
+      icon: '📇',
+      section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
+      badge: 'New',
+      badgeCls: 'nb-gold',
+    },
     // 3b. Deals Pipeline — the live kanban on public.deals (GET/PATCH
     // /api/admin/deals). Previously this board hid inside the app-switcher
     // flyout; the sales team gets a first-class sidebar slot. Permission-gated

@@ -1,0 +1,314 @@
+/* Owner outreach — read-only. Clay tokens, both themes, logical properties so
+   Arabic RTL and English LTR are the same layout. */
+
+.oo-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px clamp(12px, 3vw, 32px) 40px;
+  min-height: 100vh;
+  background: var(--bg, #eef2f8);
+  color: var(--clay-text);
+  font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+}
+
+.oo-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.oo-head h1 {
+  margin: 0;
+  font-size: clamp(18px, 2.4vw, 24px);
+  font-weight: 800;
+}
+.oo-head p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--clay-text-muted);
+  max-width: 78ch;
+}
+.oo-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* The honest line. It sits directly under the title because it changes what
+   every number below it means. */
+.oo-coverage {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 138, 46, 0.45);
+  background: rgba(201, 138, 46, 0.1);
+  color: var(--clay-amber);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.oo-strip {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.oo-tile {
+  flex: 1 1 140px;
+  min-width: 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-surface);
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+.oo-tile:hover {
+  border-color: var(--clay-gold);
+}
+.oo-tile.is-on {
+  border-color: var(--clay-gold);
+  box-shadow: inset 0 0 0 1px var(--clay-gold);
+}
+.oo-tile-value {
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.oo-tile-label {
+  font-size: 11px;
+  color: var(--clay-text-muted);
+}
+.oo-tile-replied .oo-tile-value {
+  color: var(--clay-green);
+}
+.oo-tile-never_contacted .oo-tile-value {
+  color: var(--clay-gold);
+}
+.oo-tile-invalid_phone .oo-tile-value {
+  color: var(--clay-red);
+}
+
+.oo-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.oo-toggle {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-surface);
+}
+.oo-seg {
+  border: none;
+  background: transparent;
+  color: var(--clay-text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.oo-seg.is-on {
+  background: linear-gradient(160deg, #d6ae5c, #bd9951);
+  color: #2a2007;
+}
+.oo-input {
+  flex: 1 1 220px;
+  min-width: 170px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-surface);
+  color: inherit;
+  font-size: 12.5px;
+  font-family: inherit;
+}
+.oo-select {
+  flex: 0 0 auto;
+  min-width: 170px;
+}
+.oo-input:focus {
+  outline: 2px solid rgba(201, 167, 94, 0.5);
+  outline-offset: 1px;
+}
+.oo-btn {
+  border: 1px solid var(--clay-line);
+  background: var(--clay-surface);
+  color: var(--clay-text);
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+.oo-btn:hover:not(:disabled) {
+  border-color: var(--clay-gold);
+}
+.oo-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.oo-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 10px;
+}
+.oo-meta {
+  font-size: 11px;
+  color: var(--clay-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.oo-tablewrap {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid var(--clay-line);
+  border-radius: 14px;
+  background: var(--clay-surface);
+}
+.oo-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 1080px;
+}
+.oo-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--clay-inset);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--clay-text-faint);
+  text-align: start;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--clay-line);
+  white-space: nowrap;
+}
+.oo-table td {
+  font-size: 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--clay-hair);
+  color: var(--clay-text);
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.oo-table tbody tr:hover td {
+  background: var(--clay-surface-2);
+}
+.oo-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.oo-mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 11.5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: start;
+}
+.oo-date {
+  font-variant-numeric: tabular-nums;
+  color: var(--clay-text-muted);
+}
+.oo-compounds,
+.oo-feedback {
+  color: var(--clay-text-muted);
+}
+.oo-muted {
+  color: var(--clay-text-faint);
+}
+
+.oo-chip {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-inset);
+  color: var(--clay-text-muted);
+  white-space: nowrap;
+}
+.oo-chip-replied {
+  border-color: rgba(47, 138, 112, 0.5);
+  color: var(--clay-green);
+  background: rgba(47, 138, 112, 0.1);
+}
+.oo-chip-never_contacted {
+  border-color: rgba(201, 167, 94, 0.55);
+  color: var(--clay-gold);
+  background: rgba(201, 167, 94, 0.1);
+}
+.oo-chip-no_reply {
+  border-color: rgba(74, 127, 165, 0.5);
+  color: var(--clay-blue);
+  background: rgba(74, 127, 165, 0.1);
+}
+.oo-chip-invalid_phone {
+  border-color: rgba(192, 85, 79, 0.45);
+  color: var(--clay-red);
+  background: rgba(192, 85, 79, 0.08);
+}
+.oo-chip-preview {
+  border-color: rgba(201, 138, 46, 0.5);
+  background: rgba(201, 138, 46, 0.12);
+  color: var(--clay-amber);
+}
+
+.oo-wa {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 138, 112, 0.5);
+  color: var(--clay-green);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.oo-wa:hover {
+  background: rgba(47, 138, 112, 0.12);
+}
+
+.oo-pager {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.oo-empty,
+.oo-error {
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-surface);
+  color: var(--clay-text-muted);
+}
+.oo-error {
+  border-color: rgba(192, 85, 79, 0.45);
+  background: rgba(192, 85, 79, 0.1);
+  color: var(--clay-red);
+}
