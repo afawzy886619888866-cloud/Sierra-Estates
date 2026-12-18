@@ -67,7 +67,7 @@ export function queryUnitToMapUnit(u: QueryUnit): InventoryUnit {
     // Without these fields the domain tier could not judge a photo and every
     // row failed the filter, which made the whole fallback tier dead.
     images: u.images ?? [],
-    img: u.img ?? null,
+    img: u.img ?? undefined,
     hasPhoto: (u.images?.length ?? 0) > 0 || Boolean(u.img),
   };
 }
