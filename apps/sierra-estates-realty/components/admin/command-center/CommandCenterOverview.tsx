@@ -132,6 +132,7 @@ const STR = {
     ok: 'OK',
     watch: 'WATCH',
     alert: 'ALERT',
+    na: 'Not available',
     pipelineTitle: 'Pipeline',
     pipelineHw: 'CRM 10-Stage Deal Flow',
     activeDealsK: 'Active Deals',
@@ -227,6 +228,7 @@ const STR = {
     ok: 'سليم',
     watch: 'مراقبة',
     alert: 'تنبيه',
+    na: 'غير متاح',
     pipelineTitle: 'الصفقات',
     pipelineHw: 'تدفق الصفقات — 10 مراحل',
     activeDealsK: 'صفقات نشطة',
@@ -358,8 +360,11 @@ const NAV = CONSOLE_NAV.map((item) => ({ ...item, icon: NAV_ICONS[item.key] }));
 /* ── component ───────────────────────────────────────────────────────────── */
 
 /** A figure the API could not answer prints as words, never as 0. */
-const fmtMaybe = (v: number | null | undefined, fmt: (n: number) => string = formatNumber): string =>
-  v == null ? 'غير متاح' : fmt(v);
+const fmtMaybe = (
+  v: number | null | undefined,
+  fmt: (n: number) => string = formatNumber,
+  lang: 'ar' | 'en' = 'en',
+): string => (v == null ? (lang === 'ar' ? 'غير متاح' : 'Not available') : fmt(v));
 
 export default function CommandCenterOverview() {
 
@@ -620,11 +625,11 @@ export default function CommandCenterOverview() {
                         </div>
                         <div className="dg-kv-row">
                           <span className="dg-kv-k">{t('totalListings')}</span>
-                          <span className="dg-kv-v">{fmtMaybe(k.totalListings)}</span>
+                          <span className="dg-kv-v">{fmtMaybe(k.totalListings, undefined, lang)}</span>
                         </div>
                         <div className="dg-kv-row">
                           <span className="dg-kv-k">{t('verified')}</span>
-                          <span className="dg-kv-v">{fmtMaybe(k.verifiedProperties)}</span>
+                          <span className="dg-kv-v">{fmtMaybe(k.verifiedProperties, undefined, lang)}</span>
                         </div>
                         <div className="dg-kv-row">
                           <span className="dg-kv-k">{t('activeDeals')}</span>
@@ -690,8 +695,8 @@ export default function CommandCenterOverview() {
                 </span>
                 <span className="dg-quick-label">{t('qVerified')}</span>
                 <span className="dg-quick-value">
-                  {fmtMaybe(k.verifiedProperties)}
-                  <small> / {fmtMaybe(k.totalListings)}</small>
+                  {fmtMaybe(k.verifiedProperties, undefined, lang)}
+                  <small> / {fmtMaybe(k.totalListings, undefined, lang)}</small>
                 </span>
                 <span className={`dg-quick-status${(derived.verifiedPct ?? -1) >= 60 ? '' : ' warn'}`}>
                   {(derived.verifiedPct ?? -1) >= 60 ? t('ok') : t('watch')}
@@ -715,7 +720,7 @@ export default function CommandCenterOverview() {
                     derived.freshPct == null ? ' warn' : derived.freshPct >= 90 ? '' : derived.freshPct >= 60 ? ' warn' : ' alert'
                   }`}
                 >
-                  {derived.freshPct == null ? 'غير متاح' : derived.freshPct >= 90 ? t('ok') : derived.freshPct >= 60 ? t('watch') : t('alert')}
+                  {derived.freshPct == null ? t('na') : derived.freshPct >= 90 ? t('ok') : derived.freshPct >= 60 ? t('watch') : t('alert')}
                 </span>
                 <span className="dg-bar">
                   <i
@@ -886,7 +891,7 @@ export default function CommandCenterOverview() {
                           <div>
                             <div className="dg-drive-name">{b.label}</div>
                             <div className="dg-drive-cap">
-                              {fmtMaybe(b.value)} / {fmtMaybe(k.totalListings)} · {b.cap}
+                              {fmtMaybe(b.value, undefined, lang)} / {fmtMaybe(k.totalListings, undefined, lang)} · {b.cap}
                             </div>
                           </div>
                           <div className="dg-drive-meta">
