@@ -58,12 +58,14 @@ Always respond with valid JSON:
 
 const DEFAULT_MODELS: Record<string, string> = {
   gemini:     "gemini-2.5-flash",
+  deepseek:   "deepseek-chat",
   openai:     "gpt-4o-mini",
   openrouter: "openai/gpt-4o-mini",
 };
 
 const BASE_URLS: Record<string, string> = {
   gemini:     "https://generativelanguage.googleapis.com/v1beta/openai",
+  deepseek:   "https://api.deepseek.com/v1",
   openai:     "https://api.openai.com/v1",
   openrouter: "https://openrouter.ai/api/v1",
 };
@@ -98,15 +100,17 @@ function resolveProviderConfig() {
 export function resolveProviderCandidates() {
   const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || process.env.GOOGLE_GENAI_API_KEY;
   const openclawKey = process.env.OPENCLAW_API_KEY;
+  const deepseekKey = process.env.DEEPSEEK_API_KEY;
   const openaiKey = process.env.OPENAI_API_KEY;
   const openrouterKey = process.env.OPENROUTER_API_KEY;
   const explicit = process.env.OPENCLAW_PROVIDER?.toLowerCase();
 
-  const primary = explicit || (geminiKey ? "gemini" : "openai");
-  const order = [primary, "openai", "gemini", "openrouter"];
+  const primary = explicit || (geminiKey ? "gemini" : deepseekKey ? "deepseek" : "openai");
+  const order = [primary, "deepseek", "openai", "gemini", "openrouter"];
   const keyFor = (p: string) =>
     openclawKey ||
     (p === "gemini" ? geminiKey : undefined) ||
+    (p === "deepseek" ? deepseekKey : undefined) ||
     (p === "openai" ? openaiKey : undefined) ||
     (p === "openrouter" ? openrouterKey : undefined);
 
@@ -257,7 +261,7 @@ async function callLLM(prompt: string, grounding = ""): Promise<{ reply: string;
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${candidate.apiKey}`,
+          ...(candidate.apiKey ? { Authorization: `Bearer ${candidate.apiKey}` } : {}),
           ...(candidate.provider === "openrouter" && {
             "HTTP-Referer": process.env.NEXT_PUBLIC_CLIENT_URL ?? "https://sierra-estates.net",
             "X-Title": "Sierra Estates — OpenClaw Terminal",
