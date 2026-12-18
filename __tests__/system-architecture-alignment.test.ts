@@ -238,7 +238,7 @@ describe('Sierra Estates 5-Phase System Architecture Alignment', () => {
           NEXT_PUBLIC_SUPABASE_URL: 'https://gaxfqcietzoonlmatiot.supabase.co',
           NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon-key',
           SUPABASE_SERVICE_ROLE_KEY: 'service-key',
-          INVENTORY_SHEET_ID: '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk',
+          INVENTORY_SHEET_ID: '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY',
           SESSION_SECRET: 'super-secret-hex-value',
         },
       });

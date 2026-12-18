@@ -1,7 +1,6 @@
 /* ────────────────────────────────────────────────────────────────────────────
    SIERRA ESTATES — UNIFIED ADMIN COMMAND CENTER · "Luxury Minimal" theme
-   (Apple-inspired: Deep Navy #0A192F + Royal Gold #D4AF37, crisp borders,
-   glassmorphism cards).
+   (Deep Navy #0A192F + Royal Gold #D4AF37).
 
    Tailwind lives here rather than in app/globals.css — same isolation
    contract as app/admin/admin-portal.css: the client site's design comes
@@ -93,10 +92,7 @@
 
 /* ── Gold typography ───────────────────────────────────────────────────── */
 .cc-gold-text {
-  background: linear-gradient(100deg, #f5d77f 0%, #d4af37 45%, #f8e7b3 90%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #d4af37;
 }
 
 .cc-num {
@@ -116,10 +112,20 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   padding: 0.55rem 1rem;
+  min-height: 44px;
   cursor: pointer;
-  transition: all 220ms var(--cc-silk);
+  transition:
+    transform 160ms var(--cc-silk),
+    color 180ms var(--cc-silk),
+    background-color 180ms var(--cc-silk),
+    border-color 180ms var(--cc-silk),
+    box-shadow 180ms var(--cc-silk);
   border: 1px solid transparent;
   white-space: nowrap;
+}
+
+.cc-btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .cc-btn:disabled {
@@ -163,6 +169,7 @@
 
 .cc-input {
   width: 100%;
+  min-height: 44px;
   background: rgba(5, 8, 15, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;

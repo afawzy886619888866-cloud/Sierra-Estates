@@ -255,6 +255,7 @@ export async function verifyAdminRequest(req: NextRequest): Promise<AuthResult> 
     authenticated: true,
     uid: result.uid,
     email: result.email,
+    role: profileRole,
     method: result.method,
   };
 }

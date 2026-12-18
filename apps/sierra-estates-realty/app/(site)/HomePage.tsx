@@ -10,7 +10,7 @@ import {
   Sun,
   Moon,
   ArrowRight, Radar, TrendingUp, HeartHandshake, BadgeCheck, Search, Map as MapIcon,
-  Star, Send, CheckCircle, Plus, Phone, Mail, RotateCcw, Sparkles,
+  Star, Send, CheckCircle, Plus, Phone, Mail, RotateCcw, Sparkles, ShieldCheck,
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
 import PropertyCard, { type CardListing, type PropertyCardVariant } from '@/components/site/PropertyCard';
@@ -881,7 +881,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                   </span>
                   {([
                     { id: 'all', label: isAr ? 'جميع العقارات' : 'All Listings' },
-                    { id: 'owner', label: isAr ? '🛡️ مباشر من المالك' : '🛡️ Direct Owner' },
+                    { id: 'owner', label: isAr ? 'مباشر من المالك' : 'Direct Owner' },
                     { id: 'sale', label: isAr ? 'إعادة بيع' : 'Resale' },
                     { id: 'rent', label: isAr ? 'إيجار شهري' : 'Rent' },
                   ] as const).map((opt) => (
@@ -889,18 +889,21 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                       key={opt.id}
                       type="button"
                       onClick={() => setFeaturedFilter(opt.id)}
+                      aria-pressed={featuredFilter === opt.id}
                       style={{
-                        padding: '5px 13px',
+                        minHeight: 44,
+                        padding: '8px 14px',
                         borderRadius: 20,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 700,
                         cursor: 'pointer',
-                        border: featuredFilter === opt.id ? '1px solid #10B981' : '1px solid rgba(255,255,255,0.12)',
-                        background: featuredFilter === opt.id ? 'rgba(16, 185, 129, 0.22)' : 'rgba(255,255,255,0.03)',
-                        color: featuredFilter === opt.id ? '#34D399' : 'var(--ink, #fff)',
-                        transition: 'all 0.2s',
+                        border: `1px solid ${featuredFilter === opt.id ? 'var(--pri)' : 'var(--line)'}`,
+                        background: featuredFilter === opt.id ? 'var(--pri-soft)' : 'var(--surface)',
+                        color: featuredFilter === opt.id ? 'var(--pri-d)' : 'var(--ink)',
+                        transition: 'background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease',
                       }}
                     >
+                      {opt.id === 'owner' && <ShieldCheck className="i" aria-hidden="true" />}
                       {opt.label}
                     </button>
                   ))}
@@ -921,16 +924,18 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                       key={opt.id}
                       type="button"
                       onClick={() => setCardVariant(opt.id as PropertyCardVariant)}
+                      aria-pressed={cardVariant === opt.id}
                       style={{
-                        padding: '5px 12px',
+                        minHeight: 44,
+                        padding: '8px 14px',
                         borderRadius: 20,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 700,
                         cursor: 'pointer',
-                        border: cardVariant === opt.id ? '1px solid #C8961A' : '1px solid rgba(255,255,255,0.12)',
-                        background: cardVariant === opt.id ? 'rgba(200, 150, 26, 0.18)' : 'rgba(255,255,255,0.03)',
-                        color: cardVariant === opt.id ? '#E9C176' : 'var(--ink, #fff)',
-                        transition: 'all 0.2s',
+                        border: `1px solid ${cardVariant === opt.id ? 'var(--pri)' : 'var(--line)'}`,
+                        background: cardVariant === opt.id ? 'var(--pri-soft)' : 'var(--surface)',
+                        color: cardVariant === opt.id ? 'var(--pri-d)' : 'var(--ink)',
+                        transition: 'background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease',
                       }}
                     >
                       {opt.label}

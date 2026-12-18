@@ -1,8 +1,7 @@
 /* ────────────────────────────────────────────────────────────────────────────
    SIERRA ESTATES — DIAGNOSTIC COMMAND THEME (/admin overview)
-   Inspired by the ITQANE PC-Diagnostic reference: deep navy cockpit,
-   neon cyan glow borders, gold active states, green OK telemetry,
-   progress bars, sparklines and a fixed instrument sidebar.
+   Deep navy cockpit, neon-cyan glow borders, gold active states and green
+   telemetry retain the established Admin visual identity.
 
    Scoped 100% under `.dg-*` classes — coexists with command-center.css
    (tailwind + cc-*) and never touches the client site's stylesheets.
@@ -34,7 +33,7 @@
     radial-gradient(700px 400px at -10% 110%, rgba(0, 210, 255, 0.07), transparent 60%),
     var(--dg-bg);
   color: var(--dg-tx);
-  font-family: 'Inter', 'Cairo', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-public-sans, 'Public Sans'), 'Cairo', 'Segoe UI', system-ui, sans-serif;
   font-size: 14px;
 }
 
@@ -1158,7 +1157,7 @@
 /* ── RTL (العربية) ───────────────────────────────────────────────────────── */
 
 [dir='rtl'] .dg-root {
-  font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+  font-family: 'Cairo', var(--font-public-sans, 'Public Sans'), system-ui, sans-serif;
 }
 
 [dir='rtl'] .dg-status-bar i {
@@ -1170,11 +1169,7 @@
   text-align: start;
 }
 
-/* Dark cockpit. Tokens mirror the console's dark palette in admin-portal.css
-   ([data-theme="dark"]: navy surfaces #05080E / #080D16 / #0D1422 / #121C2E,
-   gold #D4AF37, ink #F5F3EC) so the command center and the console read as one
-   product instead of two. The previous block here was a light "map-room"
-   override that made this page the only light admin surface. */
+/* Original dark cockpit palette retained for the Admin overview. */
 .dg-root {
   --dg-bg: #05080E;
   --dg-side: #080D16;
@@ -1193,7 +1188,6 @@
     radial-gradient(1000px 600px at -5% 105%, rgba(30, 136, 217, 0.05), transparent 55%),
     var(--dg-bg);
   color: var(--dg-tx);
-  font-family: var(--font-jakarta, 'Plus Jakarta Sans'), 'Inter', 'Cairo', system-ui, sans-serif;
 }
 
 .dg-side {

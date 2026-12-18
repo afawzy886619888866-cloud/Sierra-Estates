@@ -165,12 +165,14 @@ export function cooldownMsFromResponse(res: { headers?: { get(name: string): str
 
 const DEFAULT_MODELS: Record<string, string> = {
   gemini:     "gemini-2.5-flash",
+  deepseek:   "deepseek-chat",
   openai:     "gpt-4o-mini",
   openrouter: "openai/gpt-4o-mini",
 };
 
 const BASE_URLS: Record<string, string> = {
   gemini:     "https://generativelanguage.googleapis.com/v1beta/openai",
+  deepseek:   "https://api.deepseek.com/v1",
   openai:     "https://api.openai.com/v1",
   openrouter: "https://openrouter.ai/api/v1",
 };
@@ -219,15 +221,18 @@ export interface LlmCandidate {
 export function resolveProviderCandidates(): LlmCandidate[] {
   const geminiKeys = resolveGeminiKeys();
   const openclawKey = process.env.OPENCLAW_API_KEY;
+  const deepseekKey = process.env.DEEPSEEK_API_KEY;
   const openaiKey = process.env.OPENAI_API_KEY;
   const openrouterKey = process.env.OPENROUTER_API_KEY;
   const explicit = process.env.OPENCLAW_PROVIDER?.toLowerCase();
 
-  const primary = explicit || (geminiKeys.length ? "gemini" : "openai");
-  const order = [primary, "openai", "gemini", "openrouter"];
+  const primary = explicit || (geminiKeys.length ? "gemini" : deepseekKey ? "deepseek" : "openai");
+  const order = [primary, "deepseek", "openai", "gemini", "openrouter"];
   const modelFor = (p: string) => process.env.OPENCLAW_MODEL || DEFAULT_MODELS[p] || "gemini-2.5-flash";
+  // Gemini is expanded per key below, so it is deliberately absent here.
   const keyFor = (p: string) =>
     openclawKey ||
+    (p === "deepseek" ? deepseekKey : undefined) ||
     (p === "openai" ? openaiKey : undefined) ||
     (p === "openrouter" ? openrouterKey : undefined);
 
@@ -416,7 +421,7 @@ async function callLLM(prompt: string, grounding = ""): Promise<LlmAnswer> {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${candidate.apiKey}`,
+          ...(candidate.apiKey ? { Authorization: `Bearer ${candidate.apiKey}` } : {}),
           ...(candidate.provider === "openrouter" && {
             "HTTP-Referer": process.env.NEXT_PUBLIC_CLIENT_URL ?? "https://sierra-estates.net",
             "X-Title": "Sierra Estates — OpenClaw Terminal",

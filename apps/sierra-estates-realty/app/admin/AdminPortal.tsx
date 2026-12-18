@@ -504,7 +504,7 @@ function WorkflowsPage({ T, onNavigate, lang = 'en' }: { T: any; onNavigate?: (t
               📁 {isAr ? 'فتح جوجل درايف' : 'Open Google Drive Folder'} ↗
             </a>
             <a 
-              href="https://docs.google.com/spreadsheets/d/1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk/edit?gid=1127958606#gid=1127958606" 
+              href="https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/edit?gid=1734301610#gid=1734301610" 
               target="_blank" 
               rel="noopener noreferrer" 
               className="btn btn-ghost"
@@ -751,7 +751,7 @@ function OpenClawPage({ T }) {
         </div>
       </div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(150px,1fr))',gap:10}}>
-        {[{l:'Deploy Frontend',c:'🚀'},{l:'Sync Firestore',c:'🔄'},{l:'Run All Agents',c:'🤖'},{l:'Backup Database',c:'💾'},{l:'Clear Cache',c:'🧹'},{l:'Test Webhooks',c:'⚡'}].map((a,i)=>(
+        {[{l:'Deploy Frontend',c:'🚀'},{l:'Sync Supabase',c:'🔄'},{l:'Run All Agents',c:'🤖'},{l:'Backup Database',c:'💾'},{l:'Clear Cache',c:'🧹'},{l:'Test Webhooks',c:'⚡'}].map((a,i)=>(
           <button key={i} className="btn btn-ghost" style={{flexDirection:'column',height:56,justifyContent:'center',gap:4}}
             onClick={()=>setLogs(l=>[...l,{t:'blue',l:`[~] Running: ${a.l}...`},{t:'green',l:`[✓] ${a.l} completed`}])}>
             <span style={{fontSize:18}}>{a.c}</span><span style={{fontSize:9,fontFamily:'JetBrains Mono'}}>{a.l}</span>
@@ -2859,27 +2859,7 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
 
   // Auth gate: the console shell itself waits for a verified session.
   // Data was always API-protected; this also protects the shell/UX.
-  const handleQuickSignIn = async (email: string) => {
-    try {
-      const res = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ action: 'quick_signin', email }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.ok) {
-        window.location.reload();
-        return;
-      }
-    } catch {}
-    window.location.href = '/admin/login';
-  };
-
   if (!currentUser) {
-    const isLocal =
-      typeof window !== 'undefined' &&
-      ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg, #070B14)', color: 'var(--tx-f, #F0EDE5)', fontFamily: 'Inter, sans-serif' }}>
         <div style={{ textAlign: 'center', maxWidth: 420, padding: 32, background: 'rgba(255,255,255,0.03)', borderRadius: 20, border: '1px solid rgba(255,255,255,0.08)' }}>
@@ -2890,55 +2870,27 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               <p style={{ fontSize: 13, opacity: 0.75, margin: '0 0 18px', color: '#F0EDE5' }}>
                 Sign in with an authorized account to enter the Intelligence OS.
               </p>
-              {isLocal ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
-                  <button
-                    type="button"
-                    onClick={() => handleQuickSignIn('admin@sierra-estates.net')}
-                    style={{
-                      padding: '10px 16px',
-                      borderRadius: 10,
-                      border: '1px solid rgba(62,207,142,0.3)',
-                      background: 'linear-gradient(135deg, rgba(62,207,142,0.18) 0%, rgba(9,30,25,0.3) 100%)',
-                      color: '#E0F8EE',
-                      fontWeight: 600,
-                      fontSize: 12.5,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <span>🛡️ Sign In: Executive Admin</span>
-                    <span style={{ fontSize: 10, opacity: 0.7, fontFamily: 'monospace' }}>admin@sierra-estates.net</span>
-                  </button>
-                </div>
-              ) : (
-                <div style={{ marginBottom: 16 }}>
-                  <a
-                    href="/admin/login"
-                    style={{
-                      display: 'block',
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '12px 16px',
-                      borderRadius: 12,
-                      background: 'linear-gradient(135deg, #3ECF8E 0%, #C8961A 100%)',
-                      color: '#071422',
-                      fontWeight: 800,
-                      fontSize: 13,
-                      textDecoration: 'none',
-                    }}
-                  >
-                    Sign In to Admin Portal →
-                  </a>
-                </div>
-              )}
+              <div style={{ marginBottom: 16 }}>
+                <a
+                  href="/admin/login"
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '12px 16px',
+                    borderRadius: 12,
+                    background: 'linear-gradient(135deg, #3ECF8E 0%, #C8961A 100%)',
+                    color: '#071422',
+                    fontWeight: 800,
+                    fontSize: 13,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Sign In to Admin Portal →
+                </a>
+              </div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12 }}>
                 <button onClick={() => window.location.reload()} className="btn btn-pri" style={{ padding: '6px 14px', borderRadius: 8, border: 0, cursor: 'pointer', background: 'rgba(255,255,255,0.08)', color: '#F0EDE5', fontSize: 12 }}>Retry</button>
-                {isLocal && (
-                  <a href="/admin/login" style={{ padding: '6px 14px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.15)', textDecoration: 'none', color: '#F0EDE5', fontSize: 12, lineHeight: '24px' }}>Credentials Login →</a>
-                )}
               </div>
             </>
           ) : (
@@ -3276,6 +3228,6 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
 }
 
 
-export default function AdminPortalRoot({ initialTab }: { initialTab?: string } = {}) {
+export default function AdminPortalRoot({ initialTab }: { initialTab?: string }) {
   return <div id="root"><AdminApp initialTab={initialTab}/></div>;
 }

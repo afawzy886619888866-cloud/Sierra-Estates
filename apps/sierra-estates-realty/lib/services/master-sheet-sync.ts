@@ -16,7 +16,7 @@ import {
   resolveMasterColumns,
 } from '@/lib/services/master-sheet-schema';
 
-export const MASTER_SHEET_ID_DEFAULT = '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+export const MASTER_SHEET_ID_DEFAULT = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 
 /** Stamp written to listings.sync_source for rows produced by this sync. */
 export const SYNC_SOURCE = 'master-owner-sheet';

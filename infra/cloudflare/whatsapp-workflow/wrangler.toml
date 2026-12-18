@@ -8,7 +8,7 @@ crons = ["*/30 8-18 * * *"]
 
 [vars]
 SUPABASE_URL = "https://gaxfqcietzoonlmatiot.supabase.co"
-SHEET_ID = "1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk"
+SHEET_ID = "1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY"
 SHEET_GID = "1127958606"
 ACTIVE_HOURS_START = "10"
 ACTIVE_HOURS_END = "20"

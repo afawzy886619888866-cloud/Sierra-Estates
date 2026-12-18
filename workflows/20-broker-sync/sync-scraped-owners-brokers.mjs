@@ -43,11 +43,15 @@ const XLSX = require('xlsx');
 const STATE_DIR = process.env.WF_STATE_DIR || path.join(WF_DIR, '.state');
 const SCRATCH_DIR = process.env.SYNC_SCRATCH_DIR || STATE_DIR;
 
-const HARVESTED_JSONL = path.join(ROOT_DIR, 'apps', 'agents', 'whatsapp-multi-session', 'whatsapp-auth', 'harvested_units.jsonl');
+const HARVESTED_JSONL = fs.existsSync(path.join(ROOT_DIR, 'whatsapp-auth', 'harvested_units.jsonl'))
+  ? path.join(ROOT_DIR, 'whatsapp-auth', 'harvested_units.jsonl')
+  : path.join(ROOT_DIR, 'apps', 'agents', 'whatsapp-multi-session', 'whatsapp-auth', 'harvested_units.jsonl');
 const SCRAPED_LISTINGS_JSONL = path.join(STATE_DIR, 'scraped-listings.jsonl');
 const HARVEST_30D_JSON = path.join(STATE_DIR, 'harvest-30d-latest.json');
 const HARVEST_30D_REQ_JSON = path.join(STATE_DIR, 'harvest-30d-requests.json');
-const CLIENT_REQ_JSONL = path.join(ROOT_DIR, 'apps', 'agents', 'whatsapp-multi-session', 'whatsapp-auth', 'client_requests.jsonl');
+const CLIENT_REQ_JSONL = fs.existsSync(path.join(ROOT_DIR, 'whatsapp-auth', 'client_requests.jsonl'))
+  ? path.join(ROOT_DIR, 'whatsapp-auth', 'client_requests.jsonl')
+  : path.join(ROOT_DIR, 'apps', 'agents', 'whatsapp-multi-session', 'whatsapp-auth', 'client_requests.jsonl');
 const INBOX_JSONL = path.join(STATE_DIR, 'inbox.jsonl');
 const INBOX_OLD_JSONL = path.join(STATE_DIR, 'inbox.jsonl.old');
 const PARTITIONS_JSON = path.join(STATE_DIR, 'owner-partitions.json');
@@ -804,7 +808,7 @@ async function main() {
   const newClientRequests = [];
   const supabaseUnits = [];
 
-  // Exact Master Sheet rows (matched 1:1 to live 1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk columns)
+  // Exact Master Sheet rows (matched 1:1 to live 1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY columns)
   const sheetMasterRows = [];
   const sheetAvailableRows = [];
   const sheetOwnersRentRows = [];

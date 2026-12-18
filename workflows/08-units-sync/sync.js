@@ -9,7 +9,7 @@ const { readSheetRows } = require('../lib/sheet-read');
  * into Supabase `public.listings`, keyed by a deterministic dedup hash of
  * the unit Code (the sheet's own SBR-style codes, e.g. MT-B14-3U-8.34M).
  *
- * Sheet contract (tab gid=1127958606, verified 2026-10-04, 324 rows):
+ * Sheet contract (tab gid=1734301610, verified 2026-10-04, 324 rows):
  *   Timestamp, NO, تاريخ اخر تحديث, Name, Mobile, Availablty, bedrooms,
  *   Location, Unit Price, Furnished or not, Type, Property Tybe, Code,
  *   Owner, Garden, Space, Pool, Comment
@@ -65,7 +65,7 @@ const { readSheetRows } = require('../lib/sheet-read');
 const crypto = require('crypto');
 const { requestJson } = require('../lib/gateway-client'); // Supabase REST calls
 
-const SHEET_ID = process.env.UNITS_SHEET_ID || '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+const SHEET_ID = process.env.UNITS_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 // gid 1127958606 = the owner inventory tab (docstring contract above). The old
 // 341562911 default pointed at the BROKER INBOX tab (no Code/Mobile columns)
 // so sync silently upserted nothing — fixed 2026-10-17.

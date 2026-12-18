@@ -24,7 +24,7 @@ const LEDGER = path.join(STATE_DIR, 'owner-outreach-ledger.jsonl');
 const PARTITIONS_FILE = path.join(STATE_DIR, 'owner-partitions.json');
 const GATEWAY_URL = process.env.WHATSAPP_API_URL || 'http://127.0.0.1:2785';
 
-const SHEET_ID = process.env.UNITS_SHEET_ID || '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+const SHEET_ID = process.env.UNITS_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 const SHEET_GID = process.env.UNITS_SHEET_GID || '1127958606';
 const DAILY_CAP_PER_LINE = 100; // Strict daily cap: 100 numbers per WhatsApp line per day
 const AVAIL_OK = String(process.env.WF_OUTREACH_AVAILABILITIES || 'available,follow up,no answer,متاح')

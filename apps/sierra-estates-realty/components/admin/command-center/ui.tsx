@@ -4,10 +4,9 @@
  * SIERRA ESTATES — UNIFIED ADMIN COMMAND CENTER · shared primitives
  *
  * The design-system layer for the /admin command-center routes (overview,
- * pipeline, properties, leads, bots, applicants): glassmorphism cards in the
- * "Luxury Minimal" register (Deep Navy #0A192F + Royal Gold #D4AF37 — see
- * app/admin/command-center.css), KPI widgets, pills, modals, loading/empty/
- * error states and the API fetch hook every console view shares.
+ * pipeline, properties, leads, bots, applicants): Deep Navy and Royal Gold
+ * surfaces (see app/admin/command-center.css), KPI widgets, pills, modals,
+ * loading/empty/error states and the API fetch hook every console view shares.
  *
  * These are intentionally framework-light (no external UI kit): the legacy
  * Intelligence OS portal keeps its own stack, and the command center stays
@@ -150,10 +149,10 @@ export function CcPageShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#05080f] text-[#f5f3ec] font-sans">
+    <div className="min-h-[100dvh] bg-[#05080f] text-[#f5f3ec] font-sans">
       <div
         className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 py-6 lg:py-10"
-        style={{ fontFamily: "'Inter', 'Cairo', system-ui, sans-serif" }}
+        style={{ fontFamily: "'Cairo', 'Segoe UI', system-ui, sans-serif" }}
       >
         <header className="mb-6 lg:mb-10">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -293,11 +292,6 @@ export function CcKpi({
 
   const inner = (
     <div className="cc-glass cc-glass-hover relative overflow-hidden p-5 sm:p-6 h-full">
-      <div
-        className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full blur-3xl"
-        style={{ background: tone === 'gold' ? 'rgba(212,175,55,0.12)' : tone === 'green' ? 'rgba(52,211,153,0.1)' : 'rgba(30,136,217,0.1)' }}
-        aria-hidden
-      />
       <div className="flex items-start justify-between gap-3">
         <p className="text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-[#f5f3ec]/45">
           {label}
@@ -417,39 +411,6 @@ export function CcError({ message, onRetry }: { message: string; onRetry?: () =>
 }
 
 export function CcUnauthorized() {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isLocalhost, setIsLocalhost] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const host = window.location.hostname;
-      setIsLocalhost(host === 'localhost' || host === '127.0.0.1' || host === '::1');
-    }
-  }, []);
-
-  const handleInstantSignIn = async (email: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ action: 'quick_signin', email }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.ok) {
-        window.location.reload();
-        return;
-      }
-      throw new Error(data?.error || 'Direct sign-in was not authorized for this workstation.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed.');
-      setLoading(false);
-    }
-  };
-
   return (
     <CcCard className="p-10 text-center max-w-lg mx-auto" raised>
       <p className="text-[0.66rem] font-semibold uppercase tracking-[0.28em] text-gold-500/70">
@@ -461,46 +422,14 @@ export function CcUnauthorized() {
         with an authorized executive account to continue.
       </p>
 
-      {error && (
-        <div className="mt-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
-          {error}
-        </div>
-      )}
-
-      {isLocalhost ? (
-        <>
-          {/* 1-Click Sovereign Admin Sign-in right from the admin page (localhost only) */}
-          <div className="mt-6 flex flex-col gap-2.5">
-            <button
-              type="button"
-              onClick={() => handleInstantSignIn('admin@sierra-estates.net')}
-              disabled={loading}
-              className="w-full py-2 px-4 rounded-xl font-semibold text-xs flex items-center justify-between border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 transition disabled:opacity-50"
-            >
-              <span className="flex items-center gap-2">
-                <span>🛡️</span>
-                <span>Sign in as Executive Admin</span>
-              </span>
-              <span className="font-mono text-[10px] text-white/60">admin@sierra-estates.net</span>
-            </button>
-          </div>
-
-          <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-center gap-4 text-xs">
-            <a href="/admin/login" className="text-white/40 hover:text-white/80 transition">
-              Full credentials sign-in →
-            </a>
-          </div>
-        </>
-      ) : (
-        <div className="mt-6">
-          <a
-            href="/admin/login"
-            className="inline-flex w-full items-center justify-center py-3 px-5 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-400 to-amber-400 text-[#071422] hover:brightness-105 transition"
-          >
-            Sign in to Admin Portal →
-          </a>
-        </div>
-      )}
+      <div className="mt-6">
+        <a
+          href="/admin/login"
+          className="inline-flex w-full items-center justify-center py-3 px-5 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-400 to-amber-400 text-[#071422] hover:brightness-105 transition"
+        >
+          Sign in to Admin Portal →
+        </a>
+      </div>
     </CcCard>
   );
 }
@@ -535,7 +464,7 @@ export function CcModal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#05080f]/80 p-4 backdrop-blur-sm sm:p-8"
+      className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#17233a]/35 p-4 backdrop-blur-sm sm:p-8"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -549,12 +478,12 @@ export function CcModal({
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-[#f5f3ec]">{title}</h2>
-            {subtitle && <p className="mt-1 text-xs text-[#f5f3ec]/50">{subtitle}</p>}
+            <h2 className="text-lg font-semibold text-[#17233a]">{title}</h2>
+            {subtitle && <p className="mt-1 text-xs text-[#52657a]">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-[#f5f3ec]/60 transition hover:border-white/25 hover:text-[#f5f3ec]"
+            className="rounded-lg border border-[#477da9]/20 bg-[#edf4fa] px-2.5 py-1 text-xs text-[#52657a] transition hover:border-[#477da9]/40 hover:text-[#1d4f7a]"
             aria-label="Close dialog"
           >
             ESC
@@ -570,11 +499,11 @@ export function CcModal({
 /** Definition list row used inside detail modals. */
 export function CcField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-white/[0.05] py-2.5 last:border-0">
-      <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-[#f5f3ec]/40">
+    <div className="flex items-baseline justify-between gap-4 border-b border-[#477da9]/10 py-2.5 last:border-0">
+      <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-[#52657a]">
         {label}
       </dt>
-      <dd className="text-right text-sm text-[#f5f3ec]/85">{children}</dd>
+      <dd className="text-right text-sm text-[#17233a]">{children}</dd>
     </div>
   );
 }

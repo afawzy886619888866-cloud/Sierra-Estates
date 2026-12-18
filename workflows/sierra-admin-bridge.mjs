@@ -197,8 +197,11 @@ function bridgeAuthorized(req, url) {
   const provided =
     req.headers['x-sbr-secret-key'] || req.headers['x-runner-key'] || req.headers['x-api-key'] || '';
   if (!provided) return false;
-  return ADMIN_BRIDGE_SERVICE_KEYS.some((k) => crypto.timingSafeEqual(Buffer.from(String(provided)), Buffer.from(k)) ||
-    (String(provided).length === k.length && String(provided) === k));
+  return ADMIN_BRIDGE_SERVICE_KEYS.some((k) => {
+    const a = Buffer.from(String(provided));
+    const b = Buffer.from(String(k));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
 }
 
 const server = http.createServer(async (req, res) => {

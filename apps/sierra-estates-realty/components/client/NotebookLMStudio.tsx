@@ -33,6 +33,8 @@ interface Message {
   citations?: Citation[];
   groundingScore?: number;
   keyTakeaways?: string[];
+  insufficientEvidence?: boolean;
+  escalation?: { attempted: boolean; delivered: boolean };
 }
 
 interface DialogueTurn {
@@ -102,8 +104,8 @@ export default function NotebookLMStudio() {
         id: 'welcome',
         role: 'ai',
         content: isAr
-          ? 'مرحباً بك في بنك معلومات سييرا العقاري (Information Bank) — الموسوعة الذكية الشاملة لكافة كمبوندات ووحدات وفرص القاهرة الجديدة (التجمع الخامس، المربع الذهبي، ومدينة المستقبل). تم ربط جميع المخططات المعتمدة، أسعار المتر لعام 2026، عوائد الإيجار، وتفاصيل الأقساط والاستلام الفوري. اسألني عن أي وحدة أو كمبوند أو ميزانية وسأقترح لك الخيار الأفضل بدقة متناهية.'
-          : 'Welcome to the Sierra Information Bank — the all-knowing AI Real Estate authority for New Cairo (Fifth Settlement, Golden Square, & Mostakbal City). Grounded across 9,000+ verified units, price/sqm benchmarks, payment plans, and rental yields. Ask anything to receive the best property recommendations tailored to your exact budget and goals.',
+          ? 'مرحباً بك في بنك معلومات سييرا العقاري. يمكنني الإجابة فقط من المصادر المعتمدة في قاعدة المعرفة وقائمة الوحدات النشطة، وسأوضح كل مصدر مستخدم.'
+          : 'Welcome to the Sierra Information Bank. Answers are grounded in the current knowledge base and active listings, with source citations shown when evidence is available.',
         citations: [],
         groundingScore: 1.0,
       },
@@ -132,7 +134,6 @@ export default function NotebookLMStudio() {
         body: JSON.stringify({
           action: 'query',
           query: textToSend,
-          sources,
           language: isAr ? 'ar' : 'en',
         }),
       });
@@ -146,6 +147,8 @@ export default function NotebookLMStudio() {
           citations: json.data.citations,
           groundingScore: json.data.groundingScore,
           keyTakeaways: json.data.keyTakeaways,
+          insufficientEvidence: Boolean(json.data.insufficientEvidence),
+          escalation: json.data.escalation,
         };
         setMessages((prev) => [...prev, aiMsg]);
       } else {
@@ -176,7 +179,6 @@ export default function NotebookLMStudio() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'audio-overview',
-          sources,
           language: isAr ? 'ar' : 'en',
         }),
       });
@@ -247,7 +249,6 @@ export default function NotebookLMStudio() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'study-guide',
-          sources,
           language: isAr ? 'ar' : 'en',
         }),
       });
@@ -373,10 +374,22 @@ export default function NotebookLMStudio() {
                   {messages.map((m) => (
                     <div key={m.id} className={`nlm-message ${m.role}`}>
                       <div className="nlm-avatar">
-                        {m.role === 'ai' ? <Building2 className="w-5 h-5 text-[#d4af37]" /> : '👤'}
+                        {m.role === 'ai' ? <Building2 className="w-5 h-5 text-[#83b4f1]" /> : <Sparkles className="w-4 h-4" />}
                       </div>
                       <div className="nlm-bubble">
                         <div className="whitespace-pre-wrap">{m.content}</div>
+
+                        {m.insufficientEvidence && (
+                          <div className="mt-3 rounded-xl border border-[#83b4f1]/30 bg-[#102440] px-3 py-2 text-xs text-[#d3e2f6]">
+                            {m.escalation?.delivered
+                              ? (isAr
+                                  ? 'تم إرسال السؤال إلى فريق المحتوى عبر البريد الإلكتروني لأن المعلومات الحالية غير كافية.'
+                                  : 'Your question was emailed to the content team because the current sources were insufficient.')
+                              : (isAr
+                                  ? 'المعلومات الحالية غير كافية. تعذر إرسال التنبيه بالبريد؛ يرجى مراجعة إعدادات البريد.'
+                                  : 'The current sources were insufficient. The email alert could not be sent; check email configuration.')}
+                          </div>
+                        )}
 
                         {/* Citation Chips */}
                         {m.citations && m.citations.length > 0 && (

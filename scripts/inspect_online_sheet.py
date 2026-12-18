@@ -2,11 +2,11 @@ import urllib.request, csv, io, sys
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 
-url = 'https://docs.google.com/spreadsheets/d/1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk/gviz/tq?tqx=out:csv&gid=1127958606'
+url = 'https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/gviz/tq?tqx=out:csv&gid=1734301610'
 content = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})).read().decode('utf-8')
 rows = list(csv.reader(io.StringIO(content)))
 headers = rows[0]
-print('=== CURRENT GOOGLE SHEET (gid=1127958606) ===')
+print('=== CURRENT GOOGLE SHEET (gid=1734301610) ===')
 print('Total Columns:', len(headers))
 print('Columns:', headers)
 print('Total Rows in Sheet:', len(rows) - 1)

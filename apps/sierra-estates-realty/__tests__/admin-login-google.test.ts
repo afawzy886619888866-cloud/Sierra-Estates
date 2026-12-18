@@ -103,6 +103,60 @@ describe('Admin Login & Google Mail Authentication', () => {
   });
 
   describe('POST /api/auth endpoint', () => {
+    it('does not allow quick sign-in outside a loopback host', async () => {
+      const previousNodeEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'development';
+      try {
+        const req = new NextRequest('https://sierra-estates.net/api/auth', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', host: 'sierra-estates.net' },
+          body: JSON.stringify({
+            action: 'quick_signin',
+            email: 'a.fawzy8866@gmail.com',
+          }),
+        });
+
+        const res = await POST(req);
+        expect(res.status).toBe(403);
+        expect(res.headers.get('set-cookie')).toBeNull();
+      } finally {
+        if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = previousNodeEnv;
+      }
+    });
+
+    it('refuses quick sign-in on loopback because credential authentication is required', async () => {
+      const previousNodeEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'development';
+      try {
+        const owner = new NextRequest('http://localhost:3000/api/auth', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', host: 'localhost:3000' },
+          body: JSON.stringify({
+            action: 'quick_signin',
+            email: 'a.fawzy8866@gmail.com',
+          }),
+        });
+        const ownerRes = await POST(owner);
+        expect(ownerRes.status).toBe(403);
+        expect(ownerRes.headers.get('set-cookie')).toBeNull();
+
+        const stranger = new NextRequest('http://127.0.0.1:3000/api/auth', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', host: '127.0.0.1:3000' },
+          body: JSON.stringify({
+            action: 'quick_signin',
+            email: 'outsider@gmail.com',
+          }),
+        });
+        const strangerRes = await POST(stranger);
+        expect(strangerRes.status).toBe(403);
+      } finally {
+        if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = previousNodeEnv;
+      }
+    });
+
     it('refuses a google sign-in claim that carries no verified token', async () => {
       // This previously returned 200 with an admin cookie: `provider`, `email`
       // and `name` all came from the request body and none was verified, so

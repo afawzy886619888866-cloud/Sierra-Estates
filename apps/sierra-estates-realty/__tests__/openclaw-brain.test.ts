@@ -24,6 +24,7 @@ const ENV_KEYS = [
   'GEMINI_API_KEY',
   'GOOGLE_AI_API_KEY',
   'GOOGLE_GENAI_API_KEY',
+  'DEEPSEEK_API_KEY',
   'OPENAI_API_KEY',
   'OPENROUTER_API_KEY',
   'OPENCLAW_MODEL',
@@ -60,16 +61,25 @@ describe('resolveProviderCandidates (failover chain)', () => {
       },
     ));
 
-  it('defaults to gemini primary when a gemini key exists, then openai', () =>
-    withEnv({ GEMINI_API_KEY: 'g-key', OPENAI_API_KEY: 'sk-oai' }, () => {
+  it('defaults to gemini primary when a gemini key exists, then deepseek, then openai', () =>
+    withEnv({ GEMINI_API_KEY: 'g-key', DEEPSEEK_API_KEY: 'ds-key', OPENAI_API_KEY: 'sk-oai' }, () => {
       const candidates = resolveProviderCandidates();
-      expect(candidates.map((c: { provider: string }) => c.provider)).toEqual(['gemini', 'openai']);
+      expect(candidates.map((c: { provider: string }) => c.provider)).toEqual(['gemini', 'deepseek', 'openai']);
       expect(candidates[0].apiKey).toBe('g-key');
-      expect(candidates[1].apiKey).toBe('sk-oai');
+      expect(candidates[1].apiKey).toBe('ds-key');
+      expect(candidates[1].baseUrl).toBe('https://api.deepseek.com/v1');
+      expect(candidates[2].apiKey).toBe('sk-oai');
     }));
 
-  it('falls back to openai primary when no gemini key is present', () =>
-    withEnv({ GEMINI_API_KEY: undefined, OPENAI_API_KEY: 'sk-oai' }, () => {
+  it('falls back to deepseek when gemini is absent and deepseek is configured', () =>
+    withEnv({ GEMINI_API_KEY: undefined, DEEPSEEK_API_KEY: 'ds-key', OPENAI_API_KEY: 'sk-oai' }, () => {
+      const candidates = resolveProviderCandidates();
+      expect(candidates.map((c: { provider: string }) => c.provider)).toEqual(['deepseek', 'openai']);
+      expect(candidates[0].model).toBe('deepseek-chat');
+    }));
+
+  it('falls back to openai primary when no gemini or deepseek key is present', () =>
+    withEnv({ GEMINI_API_KEY: undefined, DEEPSEEK_API_KEY: undefined, OPENAI_API_KEY: 'sk-oai' }, () => {
       const candidates = resolveProviderCandidates();
       expect(candidates[0].provider).toBe('openai');
     }));
@@ -92,6 +102,7 @@ describe('resolveProviderCandidates (failover chain)', () => {
         GEMINI_API_KEY: undefined,
         GOOGLE_AI_API_KEY: undefined,
         GOOGLE_GENAI_API_KEY: undefined,
+        DEEPSEEK_API_KEY: undefined,
         OPENAI_API_KEY: undefined,
         OPENROUTER_API_KEY: undefined,
       },

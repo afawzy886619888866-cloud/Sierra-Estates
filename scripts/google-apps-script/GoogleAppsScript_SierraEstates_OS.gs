@@ -4,7 +4,7 @@
  * ============================================================================
  *
  * Instructions:
- * 1. Open your master Google Sheet (https://docs.google.com/spreadsheets/d/1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk/edit).
+ * 1. Open your master Google Sheet (https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/edit).
  * 2. Click Extensions > Apps Script.
  * 3. Replace all existing code with this file and save (Ctrl + S).
  * 4. From the sheet toolbar, use menu: 🏛️ Sierra Estates OS
@@ -29,7 +29,7 @@
  */
 
 const SIERRA_CFG = {
-  SPREADSHEET_ID: "1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk",
+  SPREADSHEET_ID: "1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY",
   MASTER_TAB: "Master_Inventory",
   OWNERS_RENT_TAB: "Owners_Rent",
   OWNERS_RENT_2_TAB: "Owners_Rent_2",
