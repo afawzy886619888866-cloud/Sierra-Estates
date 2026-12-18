@@ -341,7 +341,7 @@ const PILL_STYLES: Record<PillTone, { border: string; bg: string; color: string 
   gold: { border: 'rgba(212,175,55,0.45)', bg: 'rgba(212,175,55,0.1)', color: '#e9c176' },
   green: { border: 'rgba(52,211,153,0.45)', bg: 'rgba(52,211,153,0.08)', color: '#6ee7b7' },
   red: { border: 'rgba(230,57,70,0.45)', bg: 'rgba(230,57,70,0.08)', color: '#ff8b95' },
-  azure: { border: 'rgba(200,150,26,0.45)', bg: 'rgba(200,150,26,0.08)', color: '#7cc4f5' },
+  azure: { border: 'rgba(200,150,26,0.45)', bg: 'rgba(200,150,26,0.08)', color: '#e3c37d' },
   neutral: { border: 'rgba(255,255,255,0.16)', bg: 'rgba(255,255,255,0.04)', color: 'rgba(245,243,236,0.72)' },
   amber: { border: 'rgba(245,158,11,0.45)', bg: 'rgba(245,158,11,0.08)', color: '#fcd34d' },
 };
