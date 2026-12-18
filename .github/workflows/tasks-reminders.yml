@@ -14,9 +14,15 @@ name: Tasks Reminders
 # a colleague receives, so turning it on is an explicit operator decision after
 # the owner approved the wording and the recipients. Until then this workflow is
 # a 15-minute no-op that still records what it WOULD have sent.
+# SCHEDULE MOVED TO CLOUDFLARE (2026-12-18). GitHub delivered 4 of 96 fires of
+# this cron in the 24 hours to 12:45 UTC on 18 Dec, so the 15-minute cadence now
+# runs on a Cloudflare Cron Trigger on the sierra-estates Worker
+# (wrangler.jsonc triggers.crons, handler in custom-worker.ts), which calls this
+# same dispatcher. The GitHub schedule is left here, disabled, as the way back:
+# uncomment `schedule:` below to restore it.
 on:
-  schedule:
-    - cron: '*/15 * * * *'
+  # schedule:
+  #   - cron: '*/15 * * * *'
   workflow_dispatch:
     inputs:
       live:
