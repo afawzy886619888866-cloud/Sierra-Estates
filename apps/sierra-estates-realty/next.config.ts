@@ -198,6 +198,20 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // THE SNAPSHOT WAS NEVER ACTUALLY CACHED (2026-12-18). The route sends
+        // `s-maxage=21600`, but the global no-cache rule above wins, so the
+        // live response carried `cache-control: no-cache, no-transform` and
+        // `cf-cache-status: EXPIRED` on every request (measured 18 Dec 22:17
+        // EET, two consecutive GETs). Workers Cache therefore never held the
+        // object: every visit executed the Worker and streamed 13 MB out of
+        // KV, which is the cold-start CPU cost the KV path exists to avoid.
+        // The object changes once a day, so six hours at the edge is free.
+        source: '/api/inventory/snapshot',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=60, s-maxage=21600, stale-while-revalidate=86400' },
+        ],
+      },
+      {
         source: '/(hero|cairo-plaza|maps|assets)/:all*',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
