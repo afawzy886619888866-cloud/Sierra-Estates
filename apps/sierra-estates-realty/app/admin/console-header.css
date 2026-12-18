@@ -1,0 +1,261 @@
+/* ── THE CONSOLE HEADER BAND ─────────────────────────────────────────────────
+   One band on every admin page, taken from the owner's own instrument panel:
+   a near-neutral dark strip that is deliberately NOT the navy of the body,
+   brand and tagline on the left, a status pill in the centre, the language
+   buttons on the right. Dark and light both get the band; in light it takes the
+   light palette's own surfaces so the console does not go dark on a light page. */
+
+.ch-band {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 60px;
+  padding: 10px 22px;
+  background: #201f22;
+  border-bottom: 1px solid rgba(99, 141, 215, 0.28);
+  color: #f8f8f8;
+}
+
+html[data-theme='light'] .ch-band {
+  background: var(--clay-surface, #f4f7fc);
+  border-bottom: 1px solid var(--clay-line, rgba(26, 41, 68, 0.12));
+  color: var(--clay-text, #17233a);
+}
+
+.ch-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ch-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #05133e;
+  background: linear-gradient(140deg, #f8b028, #d3a15e);
+  box-shadow: 0 0 18px -6px rgba(248, 176, 40, 0.65);
+}
+
+.ch-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.ch-name {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+.ch-tagline {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: #a8b0c8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-theme='light'] .ch-tagline {
+  color: var(--clay-text-muted, #5c6b85);
+}
+
+/* the status pill, centred like his */
+.ch-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(32, 208, 96, 0.55);
+  background: rgba(32, 208, 96, 0.08);
+  box-shadow: 0 0 22px -8px rgba(32, 208, 96, 0.55);
+  min-width: 190px;
+}
+
+.ch-pill.is-warn {
+  border-color: rgba(248, 176, 40, 0.6);
+  background: rgba(248, 176, 40, 0.1);
+  box-shadow: 0 0 22px -8px rgba(248, 176, 40, 0.55);
+}
+
+.ch-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #20d060;
+  box-shadow: 0 0 10px rgba(32, 208, 96, 0.9);
+  flex: none;
+}
+
+.ch-pill.is-warn .ch-dot {
+  background: #f8b028;
+  box-shadow: 0 0 10px rgba(248, 176, 40, 0.9);
+}
+
+.ch-pill-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.ch-pill-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ch-pill-detail {
+  font-size: 10px;
+  color: #a8b0c8;
+}
+
+html[data-theme='light'] .ch-pill-detail {
+  color: var(--clay-text-muted, #5c6b85);
+}
+
+.ch-refresh {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 4px;
+  opacity: 0.8;
+}
+
+.ch-refresh:hover { opacity: 1; }
+.ch-refresh.is-busy { animation: ch-spin 900ms linear infinite; }
+
+@keyframes ch-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ch-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+
+.ch-langs {
+  display: inline-flex;
+  border: 1px solid rgba(99, 141, 215, 0.45);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+html[data-theme='light'] .ch-langs {
+  border-color: var(--clay-line, rgba(26, 41, 68, 0.18));
+}
+
+.ch-lang {
+  background: transparent;
+  border: 0;
+  border-inline-end: 1px solid rgba(99, 141, 215, 0.28);
+  color: #a8b0c8;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.ch-lang:last-child { border-inline-end: 0; }
+
+.ch-lang:hover { color: #f8f8f8; background: rgba(99, 141, 215, 0.12); }
+
+.ch-lang.is-on {
+  color: #05133e;
+  background: linear-gradient(140deg, #f8b028, #d3a15e);
+  box-shadow: 0 0 16px -6px rgba(248, 176, 40, 0.6);
+}
+
+html[data-theme='light'] .ch-lang {
+  color: var(--clay-text-muted, #5c6b85);
+  border-inline-end-color: var(--clay-line, rgba(26, 41, 68, 0.14));
+}
+
+html[data-theme='light'] .ch-lang:hover {
+  color: var(--clay-text, #17233a);
+  background: rgba(26, 41, 68, 0.06);
+}
+
+html[data-theme='light'] .ch-lang.is-on {
+  color: #241b09;
+  background: linear-gradient(140deg, #e6c98f, #d3a15e);
+  box-shadow: none;
+}
+
+/* ── the instrument gauge ────────────────────────────────────────────────────
+   His panel shows percentages as rings, not bars. The ring is the reading. */
+.ch-gauge {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.ch-gauge-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 1.05;
+}
+
+.ch-gauge-text b {
+  font-size: 15px;
+  font-weight: 800;
+  color: #f8f8f8;
+}
+
+.ch-gauge-text i {
+  font-size: 8.5px;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a8b0c8;
+}
+
+html[data-theme='light'] .ch-gauge-text b { color: var(--clay-text, #17233a); }
+html[data-theme='light'] .ch-gauge-text i { color: var(--clay-text-muted, #5c6b85); }
+
+/* ── numbers inside Arabic ───────────────────────────────────────────────────
+   Western digits in an RTL paragraph are resolved by the bidi algorithm unless
+   they are isolated, which is how "+201500907979" came out as "+2015009079 79"
+   and a unit count split the same way. Every figure that is a number rather than
+   words is its own LTR run: direction ltr, and unicode-bidi isolate so it cannot
+   reorder with the Arabic around it. */
+.num-ltr,
+.oo-mono,
+.oo-num,
+.oo-date,
+.oo-tile-value,
+.oo-tile-label,
+.dg-stat-v,
+.dg-quick-value,
+.dg-drive-meta b,
+.dg-kv-v,
+.cc-num {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Inside an RTL tile the value stays centred under its Arabic label. */
+[dir='rtl'] .oo-tile-value,
+[dir='rtl'] .dg-stat-v,
+[dir='rtl'] .dg-quick-value {
+  text-align: center;
+}

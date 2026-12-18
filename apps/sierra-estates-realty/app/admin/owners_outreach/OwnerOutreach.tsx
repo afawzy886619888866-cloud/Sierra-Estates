@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import '../design/tokens.css';
 import '../design/clay.css';
-import './owner-outreach.css';
+import '../console-header.css';
+import ConsoleHeader from '@/components/admin/console/ConsoleHeader';
 import { normalizeEgyptianPhone } from '@/lib/utils/phone';
+import './owner-outreach.css';
 
 /**
  * OWNER OUTREACH — who answered, and who never did.
@@ -256,13 +258,26 @@ export default function OwnerOutreach({ lang = 'ar' }: { lang?: Lang }) {
 
   return (
     <div className="oo-root" dir={isAr ? 'rtl' : 'ltr'}>
+      <ConsoleHeader
+        tagline={isAr ? 'تحليل · مطابقة · إتمام' : 'Analyse · Match · Close'}
+        lang={isAr ? 'ar' : 'en'}
+        status={{
+          label: loading ? (isAr ? 'بيقرأ الجدول' : 'Reading the table') : (isAr ? 'النظام سليم' : 'System OK'),
+          detail: data
+            ? (isAr
+                ? `${fmt(data.total ?? 0, isAr)} رقم`
+                : `${fmt(data.total ?? 0, isAr)} numbers`)
+            : undefined,
+          onRefresh: () => { setPage(0); window.location.reload(); },
+          busy: loading,
+        }}
+      />
       <header className="oo-head">
         <div>
           <h1>{T.title}</h1>
           <p>{T.sub}</p>
         </div>
         <div className="oo-controls">
-          <button type="button" className="oo-btn" onClick={switchLang}>{isAr ? 'EN' : 'ع'}</button>
           <button type="button" className="oo-btn oo-btn-icon" onClick={switchTheme} aria-label="theme">
             {theme === 'light' ? (
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

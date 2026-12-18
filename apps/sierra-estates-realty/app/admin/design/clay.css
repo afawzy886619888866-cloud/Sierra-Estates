@@ -63,18 +63,18 @@ html[data-clay='on'][data-theme='light'] {
    reading --bg here stayed warm while the overview went navy, and the console
    changed colour between pages. Same values in both files now. */
 html[data-clay='on'][data-theme='dark'] {
-  --bg: #05080f;
-  --bg-s: #07101d;
-  --bg-e: #0b1526;
-  --bg-e2: #101d33;
-  --surf: rgba(242, 246, 252, 0.05);
-  --surf2: rgba(242, 246, 252, 0.03);
-  --tx: #f2f6fc;
+  --bg: #05133e;
+  --bg-s: #030f30;
+  --bg-e: #061340;
+  --bg-e2: #0a1a4c;
+  --surf: rgba(99, 141, 215, 0.07);
+  --surf2: rgba(99, 141, 215, 0.04);
+  --tx: #f8f8f8;
   --tx-s: #ffffff;
-  --tx-m: rgba(242, 246, 252, 0.72);
-  --tx-f: rgba(242, 246, 252, 0.44);
-  --bd: rgba(201, 168, 76, 0.18);
-  --bd-s: rgba(201, 168, 76, 0.30);
+  --tx-m: rgba(168, 176, 200, 0.92);
+  --tx-f: rgba(168, 176, 200, 0.55);
+  --bd: rgba(99, 141, 215, 0.55);
+  --bd-s: rgba(99, 141, 215, 0.75);
   --gold: #d3ae6b;
   --gold-lt: #e6c98f;
   --gold-deep: #b08f4d;
@@ -82,11 +82,11 @@ html[data-clay='on'][data-theme='dark'] {
   --gold-hyouz-light: #e6c98f;
   --gold-hyouz-deep: #b08f4d;
   --gold-hyouz-glow: rgba(211, 174, 107, 0.20);
-  --clay-bg-card: #0b1526;
-  --clay-bg-card-elevated: #101d33;
-  --clay-bg-card-gold: #141d2e;
-  --clay-bg-inset: #07101d;
-  --clay-bg-pill: #101d33;
+  --clay-bg-card: #061340;
+  --clay-bg-card-elevated: #0a1a4c;
+  --clay-bg-card-gold: #0b1a3c;
+  --clay-bg-inset: #030f30;
+  --clay-bg-pill: #0a1a4c;
   --clay-card-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.80);
   --clay-card-inset: none;
   --clay-card-gold-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.85);
@@ -130,15 +130,15 @@ html[data-clay='on']:not([data-theme='dark']) .iq-root {
 }
 
 html[data-clay='on'][data-theme='dark'] .iq-root {
-  --iq-bg: #05080f;
-  --iq-bg-deep: #03060c;
-  --iq-panel: #0b1526;
-  --iq-card: #0b1526;
-  --iq-edge: rgba(201, 168, 76, 0.18);
-  --iq-hair: rgba(201, 168, 76, 0.10);
-  --iq-text: #f2f6fc;
-  --iq-dim: #9fb0c9;
-  --iq-faint: #6f819c;
+  --iq-bg: #05133e;
+  --iq-bg-deep: #030f30;
+  --iq-panel: #061340;
+  --iq-card: #061340;
+  --iq-edge: rgba(99, 141, 215, 0.55);
+  --iq-hair: rgba(99, 141, 215, 0.18);
+  --iq-text: #f8f8f8;
+  --iq-dim: #a8b0c8;
+  --iq-faint: #6f7f9e;
   --iq-gold: #d3ae6b;
   --iq-gold-hi: #e6c98f;
   --iq-gold-dim: rgba(211, 174, 107, 0.18);
@@ -184,11 +184,11 @@ html[data-clay='on']:not([data-theme='dark']) {
 }
 
 html[data-clay='on'][data-theme='dark'] {
-  --c-panel: #0b1526;
-  --c-line: rgba(233, 240, 252, 0.07);
-  --c-line-strong: rgba(233, 240, 252, 0.14);
-  --c-field: #07101d;
-  --c-field-line: rgba(233, 240, 252, 0.10);
+  --c-panel: #061340;
+  --c-line: rgba(99, 141, 215, 0.45);
+  --c-line-strong: rgba(99, 141, 215, 0.70);
+  --c-field: #030f30;
+  --c-field-line: rgba(99, 141, 215, 0.35);
   --c-mint-bg: rgba(116, 196, 169, 0.13);
   --c-mint-ink: #74c4a9;
   --c-peach-bg: rgba(221, 168, 94, 0.15);
@@ -479,3 +479,17 @@ html[data-clay='on'] .chip {
 }
 html[data-clay='on'] .chip-green { background: var(--c-mint-bg); color: var(--c-mint-ink); }
 html[data-clay='on'] .chip-red { background: var(--c-banner-bad-bg); color: var(--c-banner-bad-ink); }
+
+
+/* ── The lit panel ────────────────────────────────────────────────────────────
+   His panels are not outlined, they are lit from behind: a 1px bright edge with
+   a soft halo outside it. A flat blue border reads as a 2010 dashboard; the
+   halo is what makes it an instrument. Dark only — light is untouched. */
+html[data-clay='on'][data-theme='dark'] .iq-panel,
+html[data-clay='on'][data-theme='dark'] .iq-card,
+html[data-clay='on'][data-theme='dark'] .clay-card {
+  border: 1px solid rgba(99, 141, 215, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(99, 141, 215, 0.10),
+    0 0 26px -6px rgba(99, 141, 215, 0.45);
+}

@@ -13,7 +13,7 @@
 
 @theme {
   /* Deep Navy — brand surface scale */
-  --color-navy-950: #05080f;
+  --color-navy-950: #05133e;
   --color-navy-900: #0a192f;
   --color-navy-850: #0d1f3a;
   --color-navy-800: #102542;
@@ -40,7 +40,7 @@
 
 /* ── Command-center tokens ─────────────────────────────────────────────── */
 :root {
-  --cc-bg: #05080f;
+  --cc-bg: #05133e;
   --cc-surface: rgba(16, 25, 40, 0.62);
   --cc-surface-solid: #0a192f;
   --cc-border: rgba(212, 175, 55, 0.16);
@@ -60,7 +60,7 @@
 /* ── Glassmorphism surfaces ────────────────────────────────────────────── */
 .cc-glass {
   background:
-    linear-gradient(155deg, rgba(16, 25, 40, 0.92) 0%, rgba(10, 19, 33, 0.88) 55%, rgba(5, 8, 15, 0.94) 100%);
+    linear-gradient(155deg, rgba(10, 26, 76, 0.92) 0%, rgba(7, 22, 58, 0.88) 55%, rgba(5, 19, 62, 0.94) 100%);
   border: 1px solid var(--cc-border);
   backdrop-filter: blur(16px) saturate(1.15);
   -webkit-backdrop-filter: blur(16px) saturate(1.15);
@@ -175,7 +175,7 @@
 .cc-input {
   width: 100%;
   min-height: 44px;
-  background: rgba(5, 8, 15, 0.6);
+  background: rgba(5, 19, 62, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   color: var(--cc-text);

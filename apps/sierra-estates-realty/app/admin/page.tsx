@@ -5,6 +5,7 @@ import './diagnostic-overview.css';
 import './design/tokens.css';
 import './design/clay.css';
 import './command-center-clay.css';
+import './console-header.css';
 import CommandCenterOverview from '@/components/admin/command-center/CommandCenterOverview';
 
 export const metadata = {

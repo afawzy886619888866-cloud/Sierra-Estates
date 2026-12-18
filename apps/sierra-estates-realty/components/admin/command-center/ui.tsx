@@ -13,6 +13,7 @@
  * deterministic, typed and dependency-free.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import ConsoleHeader, { type ConsoleStatus } from '@/components/admin/console/ConsoleHeader';
 import { AlertTriangle, Inbox, Loader2, RefreshCw, Wifi, WifiOff } from 'lucide-react';
 
 // ─── Formatting ────────────────────────────────────────────────────────────
@@ -140,16 +141,20 @@ export function CcPageShell({
   title,
   subtitle,
   actions,
+  status,
   children,
 }: {
   eyebrow: string;
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;
+  /** What the instrument reports, for the header band's centre pill. */
+  status?: ConsoleStatus;
   children: React.ReactNode;
 }) {
   return (
     <div className="cc-page-shell min-h-[100dvh] font-sans">
+      <ConsoleHeader tagline={eyebrow} status={status} />
       <div
         className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 py-6 lg:py-10"
         style={{ fontFamily: "'Cairo', 'Segoe UI', system-ui, sans-serif" }}
@@ -157,11 +162,10 @@ export function CcPageShell({
         <header className="mb-6 lg:mb-10">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-[0.68rem] font-semibold tracking-[0.28em] uppercase text-gold-500/80">
-                {eyebrow}
-              </p>
-              <h1 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight">
-                <span className="cc-gold-text">{title}</span>
+              {/* White, not gold: in his panel gold is an instrument reading,
+                  never a heading. */}
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-[#f8f8f8]">
+                {title}
               </h1>
               {subtitle && (
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#f5f3ec]/60">

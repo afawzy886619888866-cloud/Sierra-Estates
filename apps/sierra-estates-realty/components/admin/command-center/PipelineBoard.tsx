@@ -342,8 +342,14 @@ export default function PipelineBoard() {
 
   return (
     <CcPageShell
-      eyebrow="Sierra Estates · Unified Admin Command Center"
+      eyebrow="Analyse · Match · Close"
       title="CRM Pipeline · 10 Stages"
+      status={{
+        label: leadsApi.loading ? 'Reading the funnel' : 'System OK',
+        detail: 'Pipeline and deals',
+        onRefresh: () => { leadsApi.reload(); dealsApi.reload(); },
+        busy: leadsApi.loading,
+      }}
       subtitle="The canonical demand funnel (leads.pipeline_stage). Drag a card to advance a lead — every move is audited into orchestration_history and streamed back over Realtime CDC."
       actions={
         <>

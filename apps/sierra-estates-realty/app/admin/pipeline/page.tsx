@@ -1,6 +1,7 @@
 import '../command-center.css';
 import '../design/tokens.css';
 import '../design/clay.css';
+import '../console-header.css';
 import '../command-center-clay.css';
 import PipelineBoard from '@/components/admin/command-center/PipelineBoard';
 
