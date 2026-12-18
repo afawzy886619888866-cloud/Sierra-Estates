@@ -50,6 +50,13 @@ const OVERVIEW_TTL_MS = 15_000;
 let overviewCache: { at: number; body: Record<string, unknown> } | null = null;
 let overviewInFlight: Promise<Record<string, unknown>> | null = null;
 
+/** Drop the cached response. For tests, which call GET several times in one
+ *  process against different fixtures; production never needs it. */
+export function resetOverviewCache(): void {
+  overviewCache = null;
+  overviewInFlight = null;
+}
+
 export async function GET(req: NextRequest) {
   const auth = await verifyAdminRequest(req);
   if (!auth.authenticated) return unauthorizedResponse();
