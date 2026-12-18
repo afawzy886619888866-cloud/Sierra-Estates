@@ -131,8 +131,11 @@ Both credentials already exist on the PC; either one opens the local routes:
 
 | Variable | Meaning |
 | --- | --- |
-| `AGENT_EXEC_COMMAND` | the program that does the work; receives the task JSON on stdin |
-| `AGENT_EXEC_ARGS` | arguments for it, space separated |
+| `AGENT_EXEC_COMMAND` | the program that does the work; receives the task JSON on stdin. `START-AGENT-RUNNER.bat` defaults it to `node` |
+| `AGENT_EXEC_ARGS` | arguments for it. Defaults to `scripts\local\openclaw-exec.mjs` |
+| `GEMINI_API_KEY` | the model key `openclaw-exec.mjs` uses (the same key the site has). A local Ollama is used if no key is present |
+| `AGENT_MODEL` | Gemini model name, default `gemini-2.5-flash` |
+| `OLLAMA_URL` / `OLLAMA_MODEL` | local fallback, defaults `http://127.0.0.1:11434` and `llama3.1` |
 | `AGENT_POLL_INTERVAL_MS` | how often to ask for a task, default 60000 |
 | `AGENT_NAME` | the name recorded on the execution, default `openclaw` |
 
@@ -145,6 +148,22 @@ Both credentials already exist on the PC; either one opens the local routes:
 
 and in the admin, the task now carries the agent's answer in its notes and is
 marked completed. A failed run leaves the task open with the error appended.
+
+**The executor, and why it is not `openclaw-task-runner.ts`**
+
+`scripts/openclaw-task-runner.ts` is the documented OpenClaw entry point, but it
+delegates to `VertexAgent`, which builds `GoogleGenAI({ vertexai: true, project,
+location })` — Google Cloud Vertex AI with Application Default Credentials. A
+machine with a Gemini API key but no GCP project fails on auth there. So
+`scripts/local/openclaw-exec.mjs` is the executor: it loads the OpenClaw persona
+from `packages/agents-core/src/openclaw.md`, sends one prompt to the Gemini API
+with the key already on the machine, falls back to a local Ollama, and exits
+non-zero with the reason if it has neither.
+
+`node scripts\local\openclaw-exec.mjs --check` reports which backend it found
+without doing any work. `START-AGENT-RUNNER.bat` runs that check before it
+claims anything, so a machine with no model never turns a queued task into a
+failed one.
 
 **What it never does**
 
