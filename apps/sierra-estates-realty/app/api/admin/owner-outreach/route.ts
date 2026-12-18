@@ -41,19 +41,30 @@ type ReplyState = (typeof REPLY_STATES)[number];
 const PARTY_TYPES = ['owner', 'broker', 'direct_chat'] as const;
 type PartyType = (typeof PARTY_TYPES)[number];
 
+/**
+ * The row as `listAllRecords` hands it over: camelCase, not snake_case.
+ *
+ * `packages/db/lib/records.ts` converts every column name at that boundary
+ * (`toRecord`), so a table read through it yields `partyType`, `replyState`,
+ * `lastContactDate` and so on. This interface used to be declared in snake_case
+ * with a `T` that asserts rather than checks, so every multi-word field read as
+ * undefined and the screen showed 1,453 unclassified rows while the table held
+ * the classification. Single-word columns (`phone`, `compounds`, `source`) came
+ * through untouched, which is what made the failure look like a column grant.
+ */
 interface OutreachRow {
   phone?: string | null;
-  phone_key?: string | null;
-  party_type?: string | null;
-  contact_name?: string | null;
+  phoneKey?: string | null;
+  partyType?: string | null;
+  contactName?: string | null;
   compounds?: string[] | null;
-  unit_rows?: number | string | null;
-  last_contact_date?: string | null;
-  feedback_status?: string | null;
-  reply_state?: string | null;
-  reply_last_at?: string | null;
+  unitRows?: number | string | null;
+  lastContactDate?: string | null;
+  feedbackStatus?: string | null;
+  replyState?: string | null;
+  replyLastAt?: string | null;
   source?: string | null;
-  imported_at?: string | null;
+  importedAt?: string | null;
 }
 
 export interface OwnerOutreachRow {
@@ -86,18 +97,18 @@ const asParty = (value: unknown): PartyType => {
 
 function toRow(raw: OutreachRow): OwnerOutreachRow {
   return {
-    phone: String(raw.phone ?? raw.phone_key ?? ''),
-    phoneKey: String(raw.phone_key ?? raw.phone ?? ''),
-    partyType: String(raw.party_type ?? ''),
-    contactName: raw.contact_name ?? null,
+    phone: String(raw.phone ?? raw.phoneKey ?? ''),
+    phoneKey: String(raw.phoneKey ?? raw.phone ?? ''),
+    partyType: String(raw.partyType ?? ''),
+    contactName: raw.contactName ?? null,
     compounds: Array.isArray(raw.compounds) ? raw.compounds.filter(Boolean) : [],
-    unitRows: num(raw.unit_rows),
-    lastContactDate: raw.last_contact_date ?? null,
-    feedbackStatus: raw.feedback_status ?? null,
-    replyState: asState(raw.reply_state),
-    replyLastAt: raw.reply_last_at ?? null,
+    unitRows: num(raw.unitRows),
+    lastContactDate: raw.lastContactDate ?? null,
+    feedbackStatus: raw.feedbackStatus ?? null,
+    replyState: asState(raw.replyState),
+    replyLastAt: raw.replyLastAt ?? null,
     source: raw.source ?? null,
-    importedAt: raw.imported_at ?? null,
+    importedAt: raw.importedAt ?? null,
   };
 }
 
