@@ -88,16 +88,18 @@ function extractPriceEgp(normalizedText, mode) {
     candidates.push(Math.round(Number(wordMillion[1].replace(',', '.')) * 1_000_000));
   }
 
-  // A bare "m" is ambiguous: brokers write "40000 m" for a plot and "3 m" for
-  // three million. Only a small number counts as millions, and only when the
-  // same text does not carry a currency-marked figure, which is what an
-  // area-then-rent message looks like.
-  const hasCurrencyNumber = /(\d{4,})\s*(?:جنيه|ج\.?م|egp|le(?![a-z])|pounds?)/i.test(normalizedText);
-  if (!hasCurrencyNumber) {
-    const bareM = normalizedText.match(/(?<![\d.,])(\d{1,3}(?:[.,]\d+)?)\s*m(?![a-z0-9²])/i);
-    if (bareM) {
-      candidates.push(Math.round(Number(bareM[1].replace(',', '.')) * 1_000_000));
-    }
+  // A bare "m" only counts as millions when it is written as a currency
+  // shorthand, with a currency word right after it: "3.5m EGP", "2 m جنيه".
+  // Any other bare m is an AREA ("Bua 307m", "Garden 112 m", "40000 m"), and
+  // reading one as millions is how a 307 sqm twinhouse was stored at 307
+  // million pounds. A message that carries no currency word at all ("Sarai
+  // 80 m ... Dp 1.050.000") now yields no price from the area: the caller is
+  // told there is nothing to publish instead of being handed the area as money.
+  const bareM = normalizedText.match(
+    /(?<![\d.,])(\d{1,4}(?:[.,]\d+)?)\s*m\.?\s*(?=جنيه|ج\.?م|egp\b|le(?![a-z])|pounds?|usd\b|\$)/i,
+  );
+  if (bareM) {
+    candidates.push(Math.round(Number(bareM[1].replace(',', '.')) * 1_000_000));
   }
 
   const thousandMatch = normalizedText.match(/(\d+(?:[.,]\d+)?)\s*(?:الف|\bk\b|thousand)/i);
