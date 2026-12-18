@@ -46,7 +46,11 @@ function toMillis(v: unknown): number | null {
  * still cost one query set, not three. Fifteen seconds, per isolate, with
  * in-flight de-duplication so simultaneous requests share one run.
  */
-const OVERVIEW_TTL_MS = 15_000;
+// 2026-12-18: 15 s -> 5 minutes. The wallboard polls every 30 s and every open
+// tab polls independently, so a 15-second window still recomputed four times a
+// minute for numbers that only move on a sheet sync. Five minutes matches the
+// inventory snapshot's freshness and is the window the owner asked for.
+const OVERVIEW_TTL_MS = 5 * 60 * 1000;
 let overviewCache: { at: number; body: Record<string, unknown> } | null = null;
 let overviewInFlight: Promise<Record<string, unknown>> | null = null;
 
