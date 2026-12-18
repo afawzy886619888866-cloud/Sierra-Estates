@@ -47,12 +47,16 @@ import 'server-only';
 
 /** One key: raw JSON body with the generation metadata attached. */
 export const SNAPSHOT_KV_KEY = 'inventory/snapshot.json';
+/** Pre-reduced atlas model (one row per compound), written by the same job.
+ *  A few kilobytes, so /atlas can read it without parsing the catalogue. */
+export const ATLAS_KV_KEY = 'inventory/atlas.json';
 
 interface KvBinding {
   getWithMetadata(
     key: string,
     type: 'stream',
   ): Promise<{ value: ReadableStream | null; metadata: SnapshotMeta | null }>;
+  get(key: string, type: 'text'): Promise<string | null>;
 }
 
 export interface SnapshotMeta {
@@ -101,6 +105,25 @@ function snapshotHeaders(meta: Pick<SnapshotMeta, 'generatedAt' | 'count'>, extr
     ...(ageHours >= 48 ? { 'X-Inventory-Snapshot-Stale': 'true' } : {}),
     ...extra,
   });
+}
+
+/**
+ * The pre-reduced atlas model (/atlas). Written by the daily job from the same
+ * units as the snapshot, so the page reads kilobytes instead of paging the
+ * listings table on every render. Returns null when absent — the caller falls
+ * back to the live read.
+ */
+export async function readAtlasSnapshot(): Promise<import('@/lib/atlas/aggregate').AtlasLiveData | null> {
+  const kv = await getKv();
+  if (!kv) return null;
+  try {
+    const raw = await kv.get(ATLAS_KV_KEY, 'text');
+    if (!raw) return null;
+    const data = JSON.parse(raw) as import('@/lib/atlas/aggregate').AtlasLiveData;
+    return Array.isArray(data?.compounds) && data.compounds.length > 0 ? data : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Metadata only — used by the home page's listing count, so it can answer

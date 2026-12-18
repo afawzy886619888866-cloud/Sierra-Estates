@@ -17,50 +17,6 @@
 import { getSupabase } from '@sierra-estates/db';
 import { comparePriority, priorityTier, type PriorityTier } from '@/lib/inventory/priority';
 
-export interface AtlasLiveUnit {
-  code: string;
-  title: string | null;
-  price: number;
-  dealType: string;
-  areaSqm: number | null;
-  bedrooms: number | null;
-  hasPhoto: boolean;
-  image: string | null;
-  tier: PriorityTier;
-}
-
-export interface AtlasLiveCompound {
-  name: string;
-  lat: number;
-  lng: number;
-  units: number;
-  rent: number;
-  sale: number;
-  minPrice: number;
-  maxPrice: number;
-  /**
-   * Median, not mean, and split by deal type. A handful of corrupt prices in
-   * the table (a 300,000,000,000 EGP "sale" row, rent figures written into the
-   * sale column) move a mean by an order of magnitude; a median ignores them.
-   * Averaging monthly rents together with sale prices is meaningless anyway.
-   */
-  medianRent: number;
-  medianSale: number;
-  withPhotos: number;
-  /** Units per display tier: 1 owners-available, 2 premium brokers, 3 rest, 4 unavailable. */
-  tiers: Record<PriorityTier, number>;
-  /** Best (lowest) tier present, used to order the compound list. */
-  priority: PriorityTier;
-  samples: AtlasLiveUnit[];
-}
-
-export interface AtlasLiveData {
-  generatedAt: string;
-  totalUnits: number;
-  withPhotos: number;
-  compounds: AtlasLiveCompound[];
-}
-
 const PAGE = 1000;
 const MAX_ROWS = 40_000;
 
@@ -71,7 +27,23 @@ const median = (nums: number[]): number | null => {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
 
+export type { AtlasLiveUnit, AtlasLiveCompound, AtlasLiveData } from './aggregate';
+import { readAtlasSnapshot } from '@/lib/server/inventory-snapshot';
+import type { AtlasLiveData, AtlasLiveCompound } from './aggregate';
+
 export async function loadAtlasInventory(): Promise<AtlasLiveData | null> {
+  // SNAPSHOT FIRST (2026-12-18). This page used to page the whole listings
+  // table on every render: 14,779 rows x 20 columns including image arrays,
+  // 15 PostgREST requests, 5-6.7 s measured, and `revalidate = 900` did not
+  // hold on this deployment so every view paid it again. The same reduction is
+  // now computed once a day by scripts/inventory/snapshot-to-kv.mts and read
+  // here as a few kilobytes — no table read and no 13 MB parse.
+  try {
+    const snapshot = await readAtlasSnapshot();
+    if (snapshot) return snapshot;
+  } catch {
+    /* fall through to the live read */
+  }
   try {
     const supabase = getSupabase();
     const rows: any[] = [];
