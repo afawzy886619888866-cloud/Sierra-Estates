@@ -135,3 +135,41 @@
   --li-sky-glow: 0 12px 26px -18px rgba(56, 189, 248, 0.65);
   --li-tagline: #d9b892;
 }
+
+
+/* ── Owner direction 2026-12-18: on a phone the credentials come first ─────
+   He asked to log in from his phone, and at 390x760 the role cards and the
+   Google button pushed the email and password fields below the fold. The card
+   becomes a column only at phone sizes (and on short windows), and the order
+   is: brand, credentials, Google, role cards. Nothing is hidden and nothing
+   about the desktop layout moves - the same markup, reordered. */
+@media (max-width: 480px), (max-height: 760px) {
+  .card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .credentials {
+    order: 1;
+  }
+
+  .googleBlock {
+    order: 2;
+  }
+
+  .roleCards {
+    order: 3;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Trim the masthead so the first field is comfortably on screen, not
+     one line under it. */
+  .brandMark {
+    margin-bottom: 10px !important;
+  }
+
+  .brandHeader {
+    margin-bottom: 14px !important;
+  }
+}

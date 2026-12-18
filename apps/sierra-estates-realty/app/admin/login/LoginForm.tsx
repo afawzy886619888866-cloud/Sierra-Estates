@@ -655,7 +655,7 @@ export default function LoginForm() {
         </div>
 
         {/* ── Official Brand Logo with Gold Glow ───────────────────────── */}
-        <div style={{ textAlign: 'center', marginBottom: 18 }}>
+        <div className={styles.brandMark} style={{ textAlign: 'center', marginBottom: 18 }}>
           <div className={styles.logoFrame}>
             <Image
               src="/assets/brand/sierra-mark-128.png"
@@ -673,7 +673,7 @@ export default function LoginForm() {
         </div>
 
         {/* ── Brand & Supabase Header ─────────────────────────── */}
-        <div style={{ textAlign: 'center', marginBottom: 22 }}>
+        <div className={styles.brandHeader} style={{ textAlign: 'center', marginBottom: 22 }}>
           <div
             style={{
               display: 'inline-flex',
@@ -746,6 +746,7 @@ export default function LoginForm() {
 
         {/* ── Executive & Scoped Inventory Agent Role Cards ────── */}
         <div
+          className={styles.roleCards}
           style={{
             marginBottom: 20,
             padding: '14px',
@@ -829,7 +830,7 @@ export default function LoginForm() {
         </div>
 
         {googleEnabled && (
-          <>
+          <div className={styles.googleBlock}>
             {/* ── Google OAuth Button ──────────────────────────────── */}
             <button
               type="button"
@@ -896,9 +897,13 @@ export default function LoginForm() {
               <span>{t.divider}</span>
               <div style={{ flex: 1, height: 1, background: 'var(--li-line)' }} />
             </div>
-          </>
+          </div>
         )}
 
+        {/* ── Credentials (owner direction 2026-12-18: on a phone the
+            credentials come first; the Google button and the role cards
+            follow, so nothing is lost, it is only reordered). ── */}
+        <div className={styles.credentials}>
         {/* ── Mode Switcher (Password vs Magic Link) ──────────── */}
         <div
           style={{
@@ -1336,6 +1341,7 @@ Authorization: Bearer <SBR_SECRET_KEY>
             <span className={styles.securityBadge}>{t.secBadgeEdge}</span>
           </div>
         </form>
+        </div>
       </div>
 
     </div>
