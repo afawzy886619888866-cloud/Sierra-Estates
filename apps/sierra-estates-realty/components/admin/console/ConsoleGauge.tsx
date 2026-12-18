@@ -1,5 +1,7 @@
 'use client';
 
+import type { CSSProperties } from 'react';
+
 /**
  * THE INSTRUMENT GAUGE — a ring, not a bar.
  *
@@ -47,6 +49,7 @@ export default function ConsoleGauge({
   const c = 2 * Math.PI * r;
   const dash = (pct / 100) * c;
   const colour = TONE_COLOUR[tone];
+  const glowStyle: CSSProperties = { filter: `drop-shadow(0 0 6px ${colour})` };
 
   return (
     <span className="ch-gauge" style={{ width: size, height: size }}>
@@ -70,7 +73,7 @@ export default function ConsoleGauge({
             strokeLinecap="round"
             strokeDasharray={`${dash} ${c - dash}`}
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
-            style={{ filter: `drop-shadow(0 0 6px ${colour})` }}
+            style={glowStyle}
           />
         )}
       </svg>
