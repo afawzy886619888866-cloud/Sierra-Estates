@@ -59,7 +59,10 @@ const fmt = (n: number | null, isAr: boolean): string =>
 export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
   const isAr = lang === 'ar';
   const [view, setView] = useState<View>('snapshot');
-  const [group, setGroup] = useState<Party>('owner');
+  // The fourth tab ("third section") is a placeholder the owner has not specified yet:
+  // it is rendered disabled and can never be selected, so the state carries the value
+  // only so its empty body type-checks. The three real groups are owner/broker/unknown.
+  const [group, setGroup] = useState<Party | 'third'>('owner');
   const [q, setQ] = useState('');
   const [compound, setCompound] = useState('');
   const [data, setData] = useState<Payload | null>(null);
