@@ -91,8 +91,17 @@ export class GridWriteError extends Error {
 
 export interface UnitsGridStore {
   kind: StoreKind;
-  list(query: ListQuery): Promise<{ units: GridUnit[]; total: number }>;
-  changes(options: { afterId?: number; listingId?: string; limit: number }): Promise<ChangeRow[]>;
+  /**
+   * One page of units.
+   *
+   * `total` is deliberately NOT counted on the read path: an exact count over
+   * 31,178 rows costs seconds, and the page used to paint "0-0 of 0" while it
+   * waited — a wrong-looking zero that reads as broken. The page asks for one
+   * row more than it shows and uses `hasMore` to decide whether Next works;
+   * a caller that really wants the number passes `withTotal`.
+   */
+  list(query: ListQuery & { withTotal?: boolean }): Promise<{ units: GridUnit[]; hasMore: boolean; total: number | null }>;
+  changes(options: { afterId?: number; beforeId?: number; listingId?: string; limit: number }): Promise<ChangeRow[]>;
   edit(input: {
     listingId: string;
     field: GridFieldKey;
@@ -158,13 +167,15 @@ function safeFilterText(value: string): string {
 class DatabaseStore implements UnitsGridStore {
   kind: StoreKind = 'database';
 
-  async list({ search, publish, source, limit, offset }: ListQuery) {
+  async list({ search, publish, source, limit, offset, withTotal }: ListQuery & { withTotal?: boolean }) {
     const supabase = getSupabaseAdmin();
+    // One row more than the page: its presence is the paging signal, and it
+    // costs one row instead of an exact count over the whole table.
     let query = supabase
       .from('listings')
-      .select(GRID_SELECT.join(','), { count: 'exact' })
+      .select(GRID_SELECT.join(','))
       .order('updated_at', { ascending: false })
-      .range(offset, offset + limit - 1);
+      .range(offset, offset + limit);
 
     if (search) {
       const term = safeFilterText(search);
@@ -175,18 +186,25 @@ class DatabaseStore implements UnitsGridStore {
     if (publish) query = query.eq('publish_status', publish);
     if (source) query = query.eq('source_channel', source);
 
-    const { data, error, count } = await query;
+    const { data, error } = await query;
     if (error) {
       logger.error('[units-grid] list failed', error);
       throw new GridWriteError(error.message, 500, 'read_failed');
     }
-    return {
-      units: (data ?? []).map((row) => toGridUnit(row as unknown as Record<string, unknown>)),
-      total: count ?? (data ?? []).length,
-    };
+    const rows = (data ?? []).map((row) => toGridUnit(row as unknown as Record<string, unknown>));
+    const hasMore = rows.length > limit;
+
+    // The exact count only when a caller asks for it: it is the slow part.
+    let total: number | null = null;
+    if (withTotal) {
+      const { count } = await supabase.from('listings').select('id', { count: 'exact', head: true });
+      total = count ?? null;
+    }
+
+    return { units: rows.slice(0, limit), hasMore, total };
   }
 
-  async changes({ afterId, listingId, limit }: { afterId?: number; listingId?: string; limit: number }) {
+  async changes({ afterId, beforeId, listingId, limit }: { afterId?: number; beforeId?: number; listingId?: string; limit: number }) {
     const supabase = getSupabaseAdmin();
     let query = supabase
       .from('listing_change_log')
@@ -194,6 +212,8 @@ class DatabaseStore implements UnitsGridStore {
       .order('id', { ascending: false })
       .limit(limit);
     if (afterId) query = query.gt('id', afterId);
+    // Older than the oldest row on screen: how the feed goes further back.
+    if (beforeId) query = query.lt('id', beforeId);
     if (listingId) query = query.eq('listing_id', listingId);
 
     const { data, error } = await query;
@@ -319,6 +339,7 @@ class LocalPreviewStore implements UnitsGridStore {
   }
 
   async list({ search, publish, source, limit, offset }: ListQuery) {
+    // The preview store knows its own size; withTotal is a database concern.
     const state = await this.load();
     const term = (search ?? '').trim().toLowerCase();
     const rows = state.units
@@ -335,14 +356,16 @@ class LocalPreviewStore implements UnitsGridStore {
       .sort((a, b) => String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? '')));
     return {
       units: rows.slice(offset, offset + limit).map(toGridUnit),
+      hasMore: rows.length > offset + limit,
       total: rows.length,
     };
   }
 
-  async changes({ afterId, listingId, limit }: { afterId?: number; listingId?: string; limit: number }) {
+  async changes({ afterId, beforeId, listingId, limit }: { afterId?: number; beforeId?: number; listingId?: string; limit: number }) {
     const state = await this.load();
     return state.changes
       .filter((c) => (afterId ? c.id > afterId : true))
+      .filter((c) => (beforeId ? c.id < beforeId : true))
       .filter((c) => (listingId ? c.listing_id === listingId : true))
       .sort((a, b) => b.id - a.id)
       .slice(0, limit);

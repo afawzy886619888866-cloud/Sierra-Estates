@@ -29,12 +29,16 @@ export async function GET(req: NextRequest) {
 
   try {
     const store = getUnitsGridStore();
-    const { units, total } = await store.list({
+    // `total=1` asks for the exact count. It is off by default: counting 31,178
+    // rows costs seconds, and the page would rather paint an honest range at
+    // once than a wrong-looking "0 of 0" while it waits.
+    const { units, hasMore, total } = await store.list({
       search: (params.get('q') ?? '').trim() || undefined,
       publish: (params.get('publish') ?? '').trim() || undefined,
       source: (params.get('source') ?? '').trim() || undefined,
       limit,
       offset,
+      withTotal: params.get('total') === '1',
     });
 
     return NextResponse.json(
@@ -43,6 +47,7 @@ export async function GET(req: NextRequest) {
         store: store.kind,
         generatedAt: new Date().toISOString(),
         total,
+        hasMore,
         limit,
         offset,
         units,
