@@ -1,5 +1,9 @@
 import '../command-center.css';
+import '../design/tokens.css';
+import '../design/clay.css';
+import '../command-center-clay.css';
 import BotsDesk from '@/components/admin/command-center/BotsDesk';
+import AdminThemeSync from '@/components/admin/AdminThemeSync';
 
 export const metadata = {
   title: 'AI COO · Bot Operations · Sierra Estates Command Center',
@@ -15,5 +19,10 @@ export const dynamic = 'force-dynamic';
  * Closer / Matchmaker execution (/api/admin/bots/run).
  */
 export default function BotsPage() {
-  return <BotsDesk />;
+  return (
+    <>
+      <AdminThemeSync />
+      <BotsDesk />
+    </>
+  );
 }

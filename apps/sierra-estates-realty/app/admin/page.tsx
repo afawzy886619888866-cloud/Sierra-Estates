@@ -1,5 +1,10 @@
 import './command-center.css';
 import './diagnostic-overview.css';
+// One identity: the clay tokens and layer every other admin page already uses,
+// then the bridge that maps this shell's own tokens onto them.
+import './design/tokens.css';
+import './design/clay.css';
+import './command-center-clay.css';
 import CommandCenterOverview from '@/components/admin/command-center/CommandCenterOverview';
 
 export const metadata = {
