@@ -62,7 +62,10 @@ jobs:
           MASTER_SHEET_ID: ${{ secrets.MASTER_SHEET_ID }}
           GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON || secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
-          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          # Literal, not the secret: NEXT_PUBLIC_SUPABASE_URL resolves to a
+          # hostname that does not exist (fetch ENOTFOUND). This URL is public
+          # front-end config, not a credential.
+          SUPABASE_URL: https://gaxfqcietzoonlmatiot.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           DRY_RUN: ${{ inputs.dry_run }}
           LIMIT: ${{ inputs.limit }}
