@@ -212,6 +212,9 @@ describe('GET /api/inventory — publish gate (Phase D)', () => {
         bedrooms: 3,
         area: 180,
         ownerType: 'broker',
+        // A real photo, because the public selection rule (2026-12-18) drops
+        // photo-less units; this test is about the publish gate.
+        images: ['https://static.shared.propertyfinder.eg/media/images/listing/x/dom-1.jpg'],
       },
     ]);
 

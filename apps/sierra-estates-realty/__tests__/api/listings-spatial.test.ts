@@ -39,7 +39,9 @@ jest.mock('@/lib/supabase', () => ({
           longitude: 31.545,
           status: 'available',
           publish_status: 'PUBLISHABLE',
-          images: [],
+          // The public selection rule (2026-12-18) needs a real photo to be
+          // public; this fixture is about the publish gate, so it has one.
+          images: ['https://static.shared.propertyfinder.eg/media/images/listing/x/rpc-publishable.jpg'],
         },
       ],
       error: null,
@@ -192,7 +194,7 @@ describe('GET /api/listings/spatial Endpoint', () => {
           status: 'available',
           // REVIEW_REQUIRED must be dropped even though status is available.
           publish_status: 'REVIEW_REQUIRED',
-          images: [],
+          images: ['https://static.shared.propertyfinder.eg/media/images/listing/x/rpc-unverified.jpg'],
         },
       ],
       error: null,

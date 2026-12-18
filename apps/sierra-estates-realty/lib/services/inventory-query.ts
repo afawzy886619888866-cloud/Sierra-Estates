@@ -39,6 +39,9 @@ export interface InventoryUnit {
   description?: string;
   syncSource?: string;
   updatedAt?: string;
+  /** Photos as stored on the listings row (the public selection needs them, 2026-12-18). */
+  images?: string[] | null;
+  img?: string | null;
 }
 
 export interface InventoryQuery {
