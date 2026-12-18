@@ -3,7 +3,6 @@ import '../design/tokens.css';
 import '../design/clay.css';
 import '../command-center-clay.css';
 import ApplicantsConsole from '@/components/admin/command-center/ApplicantsConsole';
-import AdminThemeSync from '@/components/admin/AdminThemeSync';
 
 export const metadata = {
   title: 'Recruitment · Sierra Estates Command Center',
@@ -20,7 +19,6 @@ export const dynamic = 'force-dynamic';
 export default function ApplicantsPage() {
   return (
     <>
-      <AdminThemeSync />
       <ApplicantsConsole />
     </>
   );

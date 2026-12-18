@@ -3,7 +3,6 @@ import '../design/tokens.css';
 import '../design/clay.css';
 import '../command-center-clay.css';
 import PropertiesConsole from '@/components/admin/command-center/PropertiesConsole';
-import AdminThemeSync from '@/components/admin/AdminThemeSync';
 
 export const metadata = {
   title: 'Inventory & Freshness · Sierra Estates Command Center',
@@ -21,7 +20,6 @@ export const dynamic = 'force-dynamic';
 export default function PropertiesPage() {
   return (
     <>
-      <AdminThemeSync />
       <PropertiesConsole />
     </>
   );
