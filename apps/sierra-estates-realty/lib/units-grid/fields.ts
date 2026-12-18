@@ -302,6 +302,22 @@ export function validateFieldValue(field: GridFieldKey, raw: unknown): FieldVali
   return { ok: true, value: text };
 }
 
+/**
+ * MONEY IS ALWAYS WESTERN DIGITS, in Arabic and in English.
+ *
+ * Console-wide rule (2026-12-18): he prices from these screens, and Arabic-Indic
+ * numerals next to Latin unit codes are hard to scan and easy to misread. Counts
+ * and dates keep the reader's own numerals; money never does.
+ *
+ * The same rule as lib/format.ts (en-US), which the rest of the console uses.
+ * When lib/format/money.ts lands, this becomes an import of it — the shape is
+ * deliberately the same: no decimals, comma separators, no currency symbol.
+ */
+export function formatMoney(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
+  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(value));
+}
+
 /** Price per m², or null when either side is missing. Same arithmetic as the gate. */
 export function pricePerSqm(price: unknown, areaSqm: unknown): number | null {
   const p = Number(price);

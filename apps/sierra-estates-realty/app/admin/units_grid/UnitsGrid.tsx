@@ -7,6 +7,7 @@ import './units-grid.css';
 import {
   EDITABLE_FIELDS,
   GRID_COLUMNS,
+  formatMoney,
   isEditableField,
   validateFieldValue,
   wouldBreakPriceGate,
@@ -100,9 +101,12 @@ const fmtFieldValue = (field: string, raw: string | null, langOrIsAr: LangLike):
   if (raw === null || raw === '') return '∅';
   if (isEditableField(field)) {
     const kind = EDITABLE_FIELDS[field].kind;
-    if (kind === 'money' || kind === 'number' || kind === 'int') {
-      const n = Number(raw);
-      if (Number.isFinite(n)) return fmtNumber(n, langOrIsAr, kind === 'money' ? 0 : 1);
+    const n = Number(raw);
+    // Money in Western digits in both languages (console-wide rule); every
+    // other number keeps the reader's own numerals.
+    if (kind === 'money' && Number.isFinite(n)) return formatMoney(n);
+    if ((kind === 'number' || kind === 'int') && Number.isFinite(n)) {
+      return fmtNumber(n, langOrIsAr, kind === 'int' ? 0 : 1);
     }
   }
   return raw;
@@ -502,8 +506,11 @@ export default function UnitsGrid({ lang = 'ar' }: { lang?: Lang }) {
                             const raw = (unit as unknown as Record<string, unknown>)[field];
                             const isEditing = editing?.id === unit.id && editing.field === (field as GridFieldKey);
                             const canEdit = column.editable && editable(field) && writable.includes(field as GridFieldKey);
-                            const value = column.kind === 'money' || column.kind === 'number' || column.kind === 'int'
-                              ? fmtNumber(raw === null || raw === undefined ? null : Number(raw), isAr, column.kind === 'money' ? 0 : column.kind === 'int' ? 0 : 1)
+                            const numeric = raw === null || raw === undefined ? null : Number(raw);
+                            const value = column.kind === 'money'
+                              ? formatMoney(numeric)
+                              : column.kind === 'number' || column.kind === 'int'
+                              ? fmtNumber(numeric, isAr, column.kind === 'int' ? 0 : 1)
                               : column.kind === 'date'
                                 ? (raw ? fmtTime(String(raw), isAr) : '—')
                                 : raw === null || raw === undefined || raw === '' ? '—' : String(raw);
