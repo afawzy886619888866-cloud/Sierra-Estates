@@ -15,6 +15,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Inbox, Loader2, RefreshCw, Wifi, WifiOff } from 'lucide-react';
+import ConsoleSidebar from './ConsoleSidebar';
 
 // ─── Formatting ────────────────────────────────────────────────────────────
 
@@ -136,6 +137,14 @@ export async function mutateApi(
 
 // ─── Layout primitives ─────────────────────────────────────────────────────
 
+/**
+ * The command-center page chrome: the SAME diagnostic layout the /admin
+ * overview uses — `dg-root` grid, shared ConsoleSidebar (CONSOLE_NAV), and
+ * a `dg-main` column with the page header. Every console route (overview,
+ * pipeline, properties, leads, bots, applicants, client-requests…) now
+ * navigates identically; the chrome styles are the .dg-* block in
+ * app/admin/diagnostic-overview.css, imported by app/admin/layout.tsx.
+ */
 export function CcPageShell({
   eyebrow,
   title,
@@ -150,31 +159,27 @@ export function CcPageShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#05080f] text-[#f5f3ec] font-sans">
-      <div
-        className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 py-6 lg:py-10"
-        style={{ fontFamily: "'Inter', 'Cairo', system-ui, sans-serif" }}
-      >
-        <header className="mb-6 lg:mb-10">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-[0.68rem] font-semibold tracking-[0.28em] uppercase text-gold-500/80">
-                {eyebrow}
+    <div className="dg-root">
+      <ConsoleSidebar lang="en" />
+      <main className="dg-main">
+        <header className="dg-topbar">
+          <div className="min-w-0">
+            <p className="text-[0.68rem] font-semibold tracking-[0.28em] uppercase text-gold-500/80">
+              {eyebrow}
+            </p>
+            <h1 className="dg-page-title">
+              <span className="cc-gold-text">{title}</span>
+            </h1>
+            {subtitle && (
+              <p className="dg-page-subtitle max-w-2xl">
+                {subtitle}
               </p>
-              <h1 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight">
-                <span className="cc-gold-text">{title}</span>
-              </h1>
-              {subtitle && (
-                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#f5f3ec]/60">
-                  {subtitle}
-                </p>
-              )}
-            </div>
-            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+            )}
           </div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
         {children}
-      </div>
+      </main>
     </div>
   );
 }

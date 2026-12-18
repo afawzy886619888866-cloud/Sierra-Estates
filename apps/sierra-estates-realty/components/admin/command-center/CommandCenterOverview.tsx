@@ -24,27 +24,19 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { CONSOLE_NAV } from '../console-nav';
 import {
   Activity,
   Bot,
-  ClipboardList,
   Database,
   Flame,
   Gem,
   Globe,
-  Grid2x2,
-  Home,
   KanbanSquare,
-  LayoutGrid,
   MessageCircle,
   Phone,
   RefreshCw,
-  ShieldCheck,
   Sparkles,
   TrendingUp,
-  UserPlus,
   Users,
   Webhook,
   Zap,
@@ -58,6 +50,7 @@ import {
   useAdminApi,
 } from '@/components/admin/command-center/ui';
 import SystemPulseCard from './SystemPulseCard';
+import ConsoleSidebar from './ConsoleSidebar';
 
 interface OverviewKpis {
   totalDealsValue: number;
@@ -319,27 +312,14 @@ function Sparkline({ values, stroke = '#00d2ff', id }: { values: number[]; strok
 
 /* ── nav model ───────────────────────────────────────────────────────────── */
 
-// Shared console navigation (components/admin/console-nav.ts) rendered with
-// this console's dark-theme lucide icons. WhatsApp Station renders the same
-// list with its own light-theme styling, so both consoles stay in sync.
-const NAV_ICONS: Record<string, React.ReactNode> = {
-  overview: <Grid2x2 />,
-  pipeline: <KanbanSquare />,
-  properties: <Home />,
-  leads: <Users />,
-  bots: <Bot />,
-  applicants: <UserPlus />,
-  whatsapp: <MessageCircle />,
-  apps: <LayoutGrid />,
-  console: <ClipboardList />,
-};
-const NAV = CONSOLE_NAV.map((item) => ({ ...item, icon: NAV_ICONS[item.key] }));
+// The instrument sidebar (brand, full CONSOLE_NAV, sign-in shortcut, concierge
+// QR footer) lives in ConsoleSidebar and is shared with every command-center
+// route via CcPageShell — see components/admin/command-center/ConsoleSidebar.tsx.
 
 /* ── component ───────────────────────────────────────────────────────────── */
 
 export default function CommandCenterOverview() {
 
-  const pathname = usePathname();
   const { data, loading, error, unauthorized, reload } = useAdminApi<OverviewData>(
     '/api/admin/overview',
   );
@@ -397,48 +377,8 @@ export default function CommandCenterOverview() {
 
   return (
     <div className="dg-root" dir={dir}>
-      {/* ══ SIDEBAR ═══════════════════════════════════════════════════════ */}
-      <aside className="dg-side">
-        <div className="dg-brand">
-          <div className="dg-brand-ring">
-            <img src="/assets/logo-mark-96.png" alt="Sierra Estates" />
-          </div>
-          <div className="dg-brand-text">
-            <div className="dg-brand-name">SIERRA ESTATES</div>
-            <div className="dg-brand-sub">{t('brandSub')}</div>
-          </div>
-        </div>
-
-        <nav className="dg-nav" aria-label={t('navSection')}>
-          <div className="dg-nav-label">{t('navSection')}</div>
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`dg-nav-item${pathname === item.href ? ' active' : ''}`}
-              aria-current={pathname === item.href ? 'page' : undefined}
-              aria-label={item.labels[lang]}
-              title={item.labels[lang]}
-            >
-              {item.icon}
-              <span>{item.labels[lang]}</span>
-              {item.href === '/admin' && <span className="dg-nav-badge" aria-hidden="true">LIVE</span>}
-            </Link>
-          ))}
-          <Link href="/admin/login" className="dg-nav-item" aria-label={t('navSignIn')} title={t('navSignIn')}>
-            <ShieldCheck />
-            <span>{t('navSignIn')}</span>
-          </Link>
-        </nav>
-
-        <div className="dg-side-foot">
-          <span className="dg-qr-box">
-            <img src="/admin/sierra-whatsapp-qr.png" alt="WhatsApp — Sierra Estates concierge" />
-          </span>
-          <div className="dg-side-tag">{t('sideTag')}</div>
-          <div className="dg-side-phone">+20 109 204 8333</div>
-        </div>
-      </aside>
+      {/* ══ SIDEBAR — shared instrument rail (CONSOLE_NAV, QR footer) ══════ */}
+      <ConsoleSidebar lang={lang} />
 
       {/* ══ MAIN ═════════════════════════════════════════════════════════ */}
       <main className="dg-main">
@@ -520,8 +460,91 @@ export default function CommandCenterOverview() {
           </>
         ) : !k ? null : (
           <>
-            {/* ── ROW 1 · portfolio information + four quick gauges ─────── */}
-            <section className="dg-row1">
+            {/* ── ROW 1 · flagship KPI strip (four compact gauges) ─────── */}
+            <section className="dg-kpi-row">
+              <Link href="/admin/pipeline" className="dg-card dg-quick">
+                <span className="dg-quick-icon">
+                  <TrendingUp />
+                </span>
+                <span className="dg-quick-body">
+                  <span className="dg-quick-label">{t('qDeals')}</span>
+                  <span className="dg-quick-value">{compactEgp(k.totalDealsValue)}</span>
+                  <span className="dg-quick-status">{t('ok')}</span>
+                </span>
+                <span className="dg-bar">
+                  <i className="dg-bar-fill-gold" style={{ width: `${derived.dealLoadPct}%` }} />
+                </span>
+              </Link>
+
+              <Link href="/admin/leads" className="dg-card dg-quick">
+                <span className="dg-quick-icon">
+                  <Users />
+                </span>
+                <span className="dg-quick-body">
+                  <span className="dg-quick-label">{t('qLeads')}</span>
+                  <span className="dg-quick-value">{formatNumber(k.activeLeads)}</span>
+                  <span className={`dg-quick-status${k.activeLeads > 0 ? '' : ' warn'}`}>
+                    {k.activeLeads > 0 ? t('ok') : t('watch')}
+                  </span>
+                </span>
+                <span className="dg-bar">
+                  <i
+                    className={`dg-bar-fill-${k.activeLeads > 0 ? 'cyan' : 'gold'}`}
+                    style={{ width: `${Math.max(pctOf(k.activeLeads, Math.max(k.activeLeads + 20, 25)), 4)}%` }}
+                  />
+                </span>
+              </Link>
+
+              <Link href="/admin/properties" className="dg-card dg-quick">
+                <span className="dg-quick-icon">
+                  <Gem />
+                </span>
+                <span className="dg-quick-body">
+                  <span className="dg-quick-label">{t('qVerified')}</span>
+                  <span className="dg-quick-value">
+                    {formatNumber(k.verifiedProperties)}
+                    <small> / {formatNumber(k.totalListings)}</small>
+                  </span>
+                  <span className={`dg-quick-status${derived.verifiedPct >= 60 ? '' : ' warn'}`}>
+                    {derived.verifiedPct >= 60 ? t('ok') : t('watch')}
+                  </span>
+                </span>
+                <span className="dg-bar">
+                  <i className="dg-bar-fill-green" style={{ width: `${derived.verifiedPct}%` }} />
+                </span>
+              </Link>
+
+              <Link href="/admin/properties" className="dg-card dg-quick">
+                <span className="dg-quick-icon">
+                  <Sparkles />
+                </span>
+                <span className="dg-quick-body">
+                  <span className="dg-quick-label">{t('qFresh')}</span>
+                  <span className="dg-quick-value">
+                    {derived.freshPct}
+                    <small>%</small>
+                  </span>
+                  <span
+                    className={`dg-quick-status${
+                      derived.freshPct >= 90 ? '' : derived.freshPct >= 60 ? ' warn' : ' alert'
+                    }`}
+                  >
+                    {derived.freshPct >= 90 ? t('ok') : derived.freshPct >= 60 ? t('watch') : t('alert')}
+                  </span>
+                </span>
+                <span className="dg-bar">
+                  <i
+                    className={`dg-bar-fill-${
+                      derived.freshPct >= 90 ? 'green' : derived.freshPct >= 60 ? 'gold' : 'red'
+                    }`}
+                    style={{ width: `${derived.freshPct}%` }}
+                  />
+                </span>
+              </Link>
+            </section>
+
+            {/* ── ROW 1b · portfolio information card ─────────────────── */}
+            <section className="dg-row1 dg-row1-solo">
               <div className="dg-card dg-info-card">
                 <div className="dg-card-h">
                   <Database />
@@ -583,79 +606,6 @@ export default function CommandCenterOverview() {
                   </div>
                 </div>
               </div>
-
-              {/* four vertical quick gauges */}
-              <Link href="/admin/pipeline" className="dg-card dg-quick">
-                <span className="dg-quick-icon">
-                  <TrendingUp />
-                </span>
-                <span className="dg-quick-label">{t('qDeals')}</span>
-                <span className="dg-quick-value">{compactEgp(k.totalDealsValue)}</span>
-                <span className="dg-quick-status">{t('ok')}</span>
-                <span className="dg-bar">
-                  <i className="dg-bar-fill-gold" style={{ width: `${derived.dealLoadPct}%` }} />
-                </span>
-              </Link>
-
-              <Link href="/admin/leads" className="dg-card dg-quick">
-                <span className="dg-quick-icon">
-                  <Users />
-                </span>
-                <span className="dg-quick-label">{t('qLeads')}</span>
-                <span className="dg-quick-value">{formatNumber(k.activeLeads)}</span>
-                <span className={`dg-quick-status${k.activeLeads > 0 ? '' : ' warn'}`}>
-                  {k.activeLeads > 0 ? t('ok') : t('watch')}
-                </span>
-                <span className="dg-bar">
-                  <i
-                    className={`dg-bar-fill-${k.activeLeads > 0 ? 'cyan' : 'gold'}`}
-                    style={{ width: `${Math.max(pctOf(k.activeLeads, Math.max(k.activeLeads + 20, 25)), 4)}%` }}
-                  />
-                </span>
-              </Link>
-
-              <Link href="/admin/properties" className="dg-card dg-quick">
-                <span className="dg-quick-icon">
-                  <Gem />
-                </span>
-                <span className="dg-quick-label">{t('qVerified')}</span>
-                <span className="dg-quick-value">
-                  {formatNumber(k.verifiedProperties)}
-                  <small> / {formatNumber(k.totalListings)}</small>
-                </span>
-                <span className={`dg-quick-status${derived.verifiedPct >= 60 ? '' : ' warn'}`}>
-                  {derived.verifiedPct >= 60 ? t('ok') : t('watch')}
-                </span>
-                <span className="dg-bar">
-                  <i className="dg-bar-fill-green" style={{ width: `${derived.verifiedPct}%` }} />
-                </span>
-              </Link>
-
-              <Link href="/admin/properties" className="dg-card dg-quick">
-                <span className="dg-quick-icon">
-                  <Sparkles />
-                </span>
-                <span className="dg-quick-label">{t('qFresh')}</span>
-                <span className="dg-quick-value">
-                  {derived.freshPct}
-                  <small>%</small>
-                </span>
-                <span
-                  className={`dg-quick-status${
-                    derived.freshPct >= 90 ? '' : derived.freshPct >= 60 ? ' warn' : ' alert'
-                  }`}
-                >
-                  {derived.freshPct >= 90 ? t('ok') : derived.freshPct >= 60 ? t('watch') : t('alert')}
-                </span>
-                <span className="dg-bar">
-                  <i
-                    className={`dg-bar-fill-${
-                      derived.freshPct >= 90 ? 'green' : derived.freshPct >= 60 ? 'gold' : 'red'
-                    }`}
-                    style={{ width: `${derived.freshPct}%` }}
-                  />
-                </span>
-              </Link>
             </section>
 
             {/* ── SYSTEM PULSE · the local bridge (PC heartbeat) ───────── */}

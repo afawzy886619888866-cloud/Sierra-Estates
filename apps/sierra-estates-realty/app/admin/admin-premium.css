@@ -35,6 +35,12 @@
   gap: 2px;
 }
 
+/* 18 entries + 5 group captions + the QR footer must fit one viewport:
+   slightly tighter rows than the diagnostic default (9.5px). */
+.dg-nav-item {
+  padding: 8px 12px;
+}
+
 .dg-nav-label {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 8.5px;
@@ -136,6 +142,9 @@
 
 .dg-kv-v {
   font-variant-numeric: tabular-nums;
+  /* Wrap at spaces, never mid-token (a timestamp used to split "2026," in
+     half); break-word keeps long values from overflowing their cell. */
+  overflow-wrap: break-word;
 }
 
 .dg-bar {
@@ -213,7 +222,188 @@
   border-radius: 10px;
 }
 
-/* ── 5. Legacy Intelligence OS portal (clay system) ──────────────────────── */
+/* ── 8. Grouped sidebar rail ──────────────────────────────────────────────
+   17 flat console links become five scannable sections (ConsoleSidebar).
+   The group label is a hairline mono caption; a soft rule separates groups. */
+.dg-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid rgba(0, 210, 255, 0.08);
+}
+
+.dg-nav-group:last-of-type {
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.dg-nav-group .dg-nav-label {
+  padding: 10px 10px 5px;
+}
+
+/* On the ≤860px rail the sidebar collapses to a horizontal strip (see
+   diagnostic-overview.css); the groups must flow inline there too. */
+@media (max-width: 860px) {
+  .dg-nav-group {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding-bottom: 0;
+    margin-bottom: 0;
+    border-bottom: 0;
+    padding-inline-end: 8px;
+  }
+
+  .dg-nav-group + .dg-nav-group {
+    border-inline-end: 1px solid rgba(0, 210, 255, 0.08);
+    padding-inline-end: 8px;
+    margin-inline-end: 8px;
+  }
+
+  .dg-nav-group .dg-nav-label {
+    padding: 0 4px 0 2px;
+  }
+}
+
+/* ── 9. Overview compaction — flagship KPI row ────────────────────────────
+   The four quick gauges were tall centered stacks with dead space; they are
+   now a dedicated compact KPI strip ABOVE the portfolio card — icon ring
+   left, label / value / status stacked, 3px telemetry rail on the card's
+   bottom edge. The portfolio card follows full-width (.dg-row1-solo). */
+.dg-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.dg-row1.dg-row1-solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dg-quick {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  text-align: start;
+  gap: 13px;
+  padding: 14px 16px 20px;
+}
+
+@media (max-width: 1120px) {
+  .dg-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .dg-kpi-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dg-quick-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+
+.dg-quick-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.dg-quick-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.dg-quick-value {
+  font-size: 20px;
+}
+
+.dg-quick-status {
+  letter-spacing: 0.14em;
+}
+
+.dg-quick .dg-bar {
+  position: absolute;
+  inset-inline: 16px;
+  bottom: 9px;
+  width: auto;
+  height: 3px;
+  margin-top: 0;
+}
+
+/* Portfolio information card — was the tallest card on the page with a big
+   stacked status column. The status block is now one horizontal telemetry
+   row (badge + verdict + sub-line), and the redundant OS logo is dropped;
+   key/value rows tighten so the card halves in height. */
+.dg-info-status {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px 16px;
+  padding: 12px 4px 2px;
+  text-align: start;
+}
+
+.dg-info-status .dg-os-logo {
+  display: none;
+}
+
+.dg-ok-badge {
+  width: 44px;
+  height: 44px;
+  border-width: 2.5px;
+  flex: none;
+}
+
+.dg-ok-badge svg {
+  width: 19px;
+  height: 19px;
+}
+
+.dg-ok-text {
+  font-size: 13px;
+}
+
+.dg-ok-sub {
+  text-align: start;
+  max-width: none;
+  flex: 1;
+  min-width: 180px;
+}
+
+.dg-info-visual {
+  gap: 14px;
+}
+
+.dg-info-img {
+  width: 104px;
+  height: 72px;
+  padding: 6px;
+}
+
+.dg-kv {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 6px 16px;
+}
+
+.dg-kv-row {
+  font-size: 12px;
+  padding-bottom: 4px;
+}
+
+/* ── 10. Legacy Intelligence OS portal (clay system) ──────────────────────── */
 .data-table th {
   position: sticky;
   top: 0;
