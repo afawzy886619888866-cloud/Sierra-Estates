@@ -383,6 +383,12 @@ export interface Session {
   role: Role;
   exp: number;
   /**
+   * When the session was minted (ms). Optional: cookies signed before this
+   * claim existed are dated from their expiry instead — see
+   * sessionIssuedAt() in lib/auth.ts. Used only to decide sliding renewal.
+   */
+  iat?: number;
+  /**
    * Partner portfolio scope (developers + compounds). Only meaningful when
    * role === 'partner' — the merged-in property accounts that see only their
    * own Inventory / Ad Listing / CRM data. See lib/server/partner-scope.ts.
