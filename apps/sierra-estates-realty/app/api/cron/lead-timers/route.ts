@@ -12,13 +12,36 @@
  * SCHEDULING NOTE: the Phase 11 dispatcher and
  * .github/workflows/automations.yml schedule this endpoint. Manual calls
  * also require CRON_SECRET.
+ *
+ * DEDUPE + BUDGET FIX (2026-12-18). This route had been dead since
+ * 2026-12-17 17:58Z — four runs killed mid-job, then four straight 500s — and
+ * in the week before that it minted ~1,200–1,600 duplicate "Auto-timer:"
+ * followups a day (38,303 rows for 944 leads, measured live). Two causes, both
+ * fixed here:
+ *
+ *   • The dedupe read was `listRecords('followups', { limit: 500 })` — the
+ *     newest 500 rows of a 38k-row table. Any lead whose open timer was older
+ *     than that window looked untouched and got another one, every run. The
+ *     read is now scoped to the leads actually being considered (see
+ *     openFollowupsForLeadIds), so a lead's existing timer is always visible
+ *     however old it is.
+ *   • The overdue flip was one `updateRecord` per row. With thousands of
+ *     pending-past-due rows that is thousands of round trips, which overran
+ *     the dispatcher's 45 s deadline (DISPATCH_JOB_DEADLINE_MS) and returned
+ *     500 before anything was written. It is now a single filtered statement
+ *     (`updateRecordsWhere`), bounded per run.
+ *
+ * Every step is bounded so one run finishes inside the 45 s deadline even when
+ * the backlog is large: at most MAX_STALE_LEADS_PER_RUN leads are considered,
+ * at most MAX_DRAFTS_PER_RUN followups are created, and at most
+ * OVERDUE_FLIP_LIMIT rows flip per run (the rest catch up on later runs).
  */
 import { isTestLead } from '@/lib/server/test-leads';
 import { NextRequest, NextResponse } from 'next/server';
-import { insertRecord, insertRecords, listRecords, updateRecord } from '@sierra-estates/db';
+import { insertRecord, insertRecords, listRecords, updateRecordsWhere } from '@sierra-estates/db';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import {
-  selectOverdueFollowups,
+  isLeadStale,
   selectStaleLeads,
   type FollowupLike,
   type LeadLike,
@@ -29,37 +52,103 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
+/** Wall-clock this route may spend before it stops starting new work. */
+const RUN_BUDGET_MS = 35_000;
+/** Stale leads considered per run (most of a run's I/O is per-lead-chunk). */
+const MAX_STALE_LEADS_PER_RUN = 200;
+/** Lead ids per followups lookup — keeps the PostgREST URL a sane length. */
+const LEAD_IDS_PER_QUERY = 50;
+/** Followups created per run. */
+const MAX_DRAFTS_PER_RUN = 200;
+/** Rows flipped pending → overdue per run. */
+const OVERDUE_FLIP_LIMIT = 2_000;
+/** Followups that count as "this lead already has an open timer". */
+const OPEN_FOLLOWUP_STATUSES = ['pending', 'in_progress', 'overdue'] as const;
+
+/**
+ * PENDING CLEANUP (2026-12-18): the ~38k duplicate "Auto-timer:" rows this
+ * route created are waiting on the owner's decision about a cleanup script, so
+ * they are excluded from the overdue flip until that lands. Without the
+ * exclusion the first run after this deploy would flip ~37k of them to
+ * 'overdue' and hand the admin board a 38k-row overdue pile before he has
+ * agreed to delete them. Remove this clause together with the cleanup.
+ */
+const AUTO_TIMER_TITLE_PREFIX = 'Auto-timer:';
+
+/** Open followups belonging to exactly these leads. */
+async function openFollowupsForLeadIds(leadIds: string[]): Promise<FollowupLike[]> {
+  const out: FollowupLike[] = [];
+  for (let i = 0; i < leadIds.length; i += LEAD_IDS_PER_QUERY) {
+    const chunk = leadIds.slice(i, i + LEAD_IDS_PER_QUERY);
+    const rows = await listRecords<FollowupLike>('followups', {
+      select: 'id,leadId,status,dueAt',
+      where: [
+        { column: 'leadId', op: 'in', value: chunk },
+        { column: 'status', op: 'in', value: [...OPEN_FOLLOWUP_STATUSES] },
+      ],
+      limit: 5000,
+    });
+    out.push(...rows);
+  }
+  return out;
+}
+
 export async function GET(req: NextRequest) {
   const denied = verifyCronRequest(req);
   if (denied) return denied;
 
+  const startedAt = Date.now();
+  const elapsed = () => Date.now() - startedAt;
+
   try {
     const now = new Date();
 
-    // Active leads + all open-ish followups (bounded read, newest 500).
-    // In-memory filter on !l.archived ensures resilience against PostgREST schema cache reload timing.
-    const [rawLeads, followups] = await Promise.all([
-      listRecords<LeadLike>('leads', {
-        orderBy: { column: 'updatedAt', ascending: false },
-        limit: 500,
-      }),
-      listRecords<FollowupLike & { id: string }>('followups', { limit: 500 }),
-    ]);
+    // Active leads (bounded read, newest 500). In-memory filter on !archived
+    // keeps this resilient to PostgREST schema-cache reload timing.
+    const rawLeads = await listRecords<LeadLike>('leads', {
+      orderBy: { column: 'updatedAt', ascending: false },
+      limit: 500,
+    });
     // A test row is evidence, not a customer: it never generates follow-up work
     // for the team. The row itself is untouched.
     const leads = rawLeads.filter((l) => !l.archived && !isTestLead(l));
 
-    // ── 1. Overdue flip ──────────────────────────────────────────────────
-    const overdueIds = selectOverdueFollowups(followups, now);
-    for (const id of overdueIds) {
-      await updateRecord('followups', id, { status: 'overdue', updatedAt: now.toISOString() }).catch((err: unknown) =>
-        logger.warn(`[cron/lead-timers] overdue flip failed for ${id}: ${err instanceof Error ? err.message : String(err)}`)
-      );
+    // Which leads are actually stale right now? Pure decision, no I/O — only
+    // these leads need their followups looked up at all.
+    const staleLeads = leads
+      .filter((l) => isLeadStale(l, now).stale)
+      .slice(0, MAX_STALE_LEADS_PER_RUN);
+
+    // ── 1: Overdue flip — ONE statement, bounded ─────────────────────────
+    let flipped = 0;
+    if (elapsed() < RUN_BUDGET_MS - 20_000) {
+      const overdueRows = await listRecords<{ id: string }>('followups', {
+        select: 'id',
+        where: [
+          { column: 'status', op: 'eq', value: 'pending' },
+          { column: 'dueAt', op: 'lt', value: now.toISOString() },
+          { column: 'title', op: 'notLike', value: `${AUTO_TIMER_TITLE_PREFIX}%` },
+        ],
+        orderBy: { column: 'dueAt', ascending: true },
+        limit: OVERDUE_FLIP_LIMIT,
+      });
+      const overdueIds = overdueRows.map((r) => String(r.id ?? '')).filter(Boolean);
+      if (overdueIds.length) {
+        flipped = await updateRecordsWhere(
+          'followups',
+          [{ column: 'id', op: 'in', value: overdueIds }],
+          { status: 'overdue', updatedAt: now.toISOString() },
+        );
+      }
     }
 
-    // ── 2. Stale-lead followups ───────────────────────────────────────────
-    const drafts = selectStaleLeads(leads, followups, now);
-    if (drafts.length > 0) {
+    // ── 2: Stale-lead followups — deduped against the leads' own timers ───
+    let drafts: ReturnType<typeof selectStaleLeads> = [];
+    if (staleLeads.length && elapsed() < RUN_BUDGET_MS - 12_000) {
+      const openFollowups = await openFollowupsForLeadIds(staleLeads.map((l) => String(l.id)));
+      drafts = selectStaleLeads(staleLeads, openFollowups, now).slice(0, MAX_DRAFTS_PER_RUN);
+    }
+    if (drafts.length) {
       await insertRecords(
         'followups',
         drafts.map((d) => ({
@@ -68,15 +157,15 @@ export async function GET(req: NextRequest) {
           createdBy: 'lead-timers',
           createdAt: now.toISOString(),
           updatedAt: now.toISOString(),
-        }))
+        })),
       );
     }
 
-    // ── 3. Honest summary in the admin activity feed ──────────────────────
+    // ── 3: Honest summary in the admin activity feed ──────────────────────
     const summary =
-      drafts.length === 0 && overdueIds.length === 0
+      drafts.length === 0 && flipped === 0
         ? 'Lead timers: no stale leads, no overdue followups (nothing to do).'
-        : `Lead timers: ${drafts.length} stale-lead followup(s) created, ${overdueIds.length} followup(s) flipped to overdue.`;
+        : `Lead timers: ${drafts.length} stale-lead followup(s) created, ${flipped} followup(s) flipped to overdue.`;
     await insertRecord('activities', {
       type: 'lead_timers_run',
       actorId: 'system',
@@ -89,7 +178,13 @@ export async function GET(req: NextRequest) {
       logger.warn(`[cron/lead-timers] activity write failed: ${err instanceof Error ? err.message : String(err)}`);
     });
 
-    return NextResponse.json({ success: true, created: drafts.length, flippedOverdue: overdueIds.length });
+    return NextResponse.json({
+      success: true,
+      created: drafts.length,
+      flippedOverdue: flipped,
+      staleLeadsConsidered: staleLeads.length,
+      durationMs: elapsed(),
+    });
   } catch (error) {
     logger.error('[cron/lead-timers] run failed:', error);
     return NextResponse.json(
