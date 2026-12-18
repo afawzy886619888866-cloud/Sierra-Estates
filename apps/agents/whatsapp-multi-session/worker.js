@@ -292,29 +292,39 @@ async function initSession(sessionId) {
     }
   } catch (_) {}
 
-  // Session Vault Protection: prevent transient QR boots from wiping valid .data.json files
+  // Session Vault Protection: prevent transient QR boots from wiping valid .data.json files,
+  // but NEVER resurrect a session that WhatsApp explicitly logged out or rejected (prevents infinite restore loops).
   try {
-    // Protect existing valid session vault: never overwrite >1 KB vault with smaller/truncated data,
-    // and mark stale/truncated files cleanly for auto-restore or QR relink.
     const dataFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json`);
     const vaultFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json.vault`);
     const bakFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json.bak`);
+    const rejectedFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json.rejected`);
     const dataSize = fs.existsSync(dataFile) ? fs.statSync(dataFile).size : 0;
+    const isExplicitlyLoggedOut =
+      dataSize > 0 &&
+      dataSize < 64 &&
+      /LOGGED OUT/i.test(fs.readFileSync(dataFile, 'utf8').trim());
+    const rejectedSize = fs.existsSync(rejectedFile) ? fs.statSync(rejectedFile).size : 0;
+
     if (dataSize > 1000) {
       const prevVaultSize = fs.existsSync(vaultFile) ? fs.statSync(vaultFile).size : 0;
       if (dataSize >= prevVaultSize * 0.5 || prevVaultSize <= 1000) {
         fs.copyFileSync(dataFile, vaultFile);
       }
       fs.copyFileSync(dataFile, bakFile);
+    } else if (isExplicitlyLoggedOut) {
+      console.log(`[${sessionId}] Session is LOGGED OUT — skipping stale vault restore so fresh QR can pair`);
     } else {
       const vaultSize = fs.existsSync(vaultFile) ? fs.statSync(vaultFile).size : 0;
       const bakSize = fs.existsSync(bakFile) ? fs.statSync(bakFile).size : 0;
-      if (vaultSize > 1000) {
+      if (vaultSize > 1000 && vaultSize !== rejectedSize) {
         fs.copyFileSync(vaultFile, dataFile);
         console.log(`[${sessionId}] 🛡️ Restored session credentials from vault (${vaultSize} bytes)`);
-      } else if (bakSize > 1000) {
+      } else if (bakSize > 1000 && bakSize !== rejectedSize) {
         fs.copyFileSync(bakFile, dataFile);
         console.log(`[${sessionId}] 🛡️ Restored session credentials from backup (${bakSize} bytes)`);
+      } else if (rejectedSize > 1000) {
+        console.log(`[${sessionId}] Skipping previously rejected vault (${rejectedSize} bytes) — awaiting fresh QR`);
       }
     }
   } catch (vErr) {

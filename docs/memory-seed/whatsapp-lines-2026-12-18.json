@@ -1,0 +1,35 @@
+[
+  {
+    "agentId": "sierra-system",
+    "category": "whatsapp-operations",
+    "key": "whatsapp.lines.active_roles",
+    "value": {
+      "active_count": 5,
+      "breakdown": {
+        "vip_count": 1,
+        "vip_number": "+201092048333",
+        "vip_role": "vip_flagship",
+        "clients_011_count": 1,
+        "clients_011_role": "clients_only",
+        "owners_or_scrape_010_count": 3,
+        "owners_or_scrape_010_role": "normal_owners_and_scraping"
+      },
+      "roles_by_prefix": {
+        "011": "clients",
+        "010": "normal_owners_or_scraping"
+      },
+      "notes": "All 5 lines are active per owner: 1 VIP (+201092048333, line-2 in infra/docker-compose.runner.yml), 1 011 line for clients only, and 3 010 lines for normal owners outreach or group scraping. VIP and 011 client lines must never join owner outreach/scraping pools. Exact line-X ID mapping for the 011 and 3 010 lines to be confirmed on pairing."
+    },
+    "source": "Owner messages in Antigravity chat, 2026-12-18 ('كلهم شغالين 011 عملاء 010 كلهم ملاك عادي 01092048333 مميز' and '1 عملاء 011 الباقي كله ملاك او سكراب'). Owner-stated operational facts."
+  },
+  {
+    "agentId": "sierra-system",
+    "category": "infrastructure",
+    "key": "aws.new_account_plan",
+    "value": {
+      "purpose": "New AWS account under a newly created email, intended to run an online WhatsApp/automation lane alongside the local PC host.",
+      "previous_account_status": "Old EC2 account 453195924104 (i-0be8ff8c5cfba7363, t3.micro, us-east-1, EIP 18.232.148.172) marked deprecated in infra/aws/RETIRE-EC2-CHECKLIST.md."
+    },
+    "source": "Owner message in Antigravity chat, 2026-12-18. Owner-stated decision."
+  }
+]
