@@ -394,8 +394,20 @@ export default function PipelineBoard() {
                         </p>
                         <h2 className="text-sm font-semibold text-[#f5f3ec]">{meta.label}</h2>
                       </div>
-                      <span className="cc-num rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[0.68rem] text-[#f5f3ec]/70">
-                        {stageLeads.length}
+                      {/* A bare total next to a column that renders only the
+                          first page reads as a lie: 493 in the header, fifteen
+                          cards in the body. Say both numbers when they differ. */}
+                      <span
+                        className="cc-num rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[0.68rem] text-[#f5f3ec]/70"
+                        title={
+                          stageLeads.length > STAGE_PAGE && !expandedStages[meta.id]
+                            ? `Showing ${STAGE_PAGE} of ${stageLeads.length} — scroll the column or press Show more`
+                            : `${stageLeads.length} leads`
+                        }
+                      >
+                        {stageLeads.length > STAGE_PAGE && !expandedStages[meta.id]
+                          ? `${STAGE_PAGE} / ${stageLeads.length}`
+                          : stageLeads.length}
                       </span>
                     </header>
                     <p className="px-3.5 pb-2 text-[0.62rem] leading-relaxed text-[#f5f3ec]/35" title={meta.blurb}>
