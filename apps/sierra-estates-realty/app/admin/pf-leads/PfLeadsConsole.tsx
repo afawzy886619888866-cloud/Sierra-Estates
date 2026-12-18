@@ -331,11 +331,11 @@ function agoLabel(iso: string | null, lang: Lang): string {
 
 export default function PfLeadsConsole() {
   const [lang, setLang] = useState<Lang>('ar');
-  const [theme, setTheme] = useState<'dark' | 'light'>('light');
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem('admin_theme');
-    const nextTheme = storedTheme === 'dark' ? 'dark' : 'light';
+    const nextTheme = storedTheme === 'light' ? 'light' : 'dark';
     setTheme(nextTheme);
     document.documentElement.setAttribute('data-theme', nextTheme);
     document.documentElement.setAttribute('data-clay', 'on');

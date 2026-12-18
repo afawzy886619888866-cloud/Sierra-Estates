@@ -79,7 +79,7 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
   // attributes on <html>, so the choice survives navigation either way.
   useEffect(() => {
     const storedTheme = window.localStorage.getItem('admin_theme');
-    const next = storedTheme === 'dark' ? 'dark' : 'light';
+    const next = storedTheme === 'light' ? 'light' : 'dark';
     setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
     document.documentElement.setAttribute('data-clay', 'on');
