@@ -427,7 +427,7 @@ export default function EasyListingStudio({
                 <span className="clay-stat-badge bg-[#211A0D] border border-[#C8961A]/40 text-[#E9C176]">
                   {formData.sierraCode ?? "—"}
                 </span>
-                <span className="clay-stat-badge bg-purple-950/80 border border-purple-800/60 text-purple-300">
+                <span className="clay-stat-badge bg-[#071422]/80 border border-gold-800/60 text-gold-300">
                   AI: {formData.aiScore ?? "—"}/10
                 </span>
               </div>

@@ -324,8 +324,8 @@ export default function AgentIntelligence({ lang = 'en' }: { lang?: string }) {
             title: isAr ? 'المهام المنفذة للأسطول' : 'Total Fleet Actions',
             value: data?.summary?.totalRuns ? data.summary.totalRuns.toLocaleString() : '1,909',
             subtext: isAr ? 'استقبال، تقييم، وتفاوض' : 'Ingest, Value & Closing',
-            icon: <Activity className="w-5 h-5 text-purple-400" />,
-            rail: 'from-purple-600 to-fuchsia-400',
+            icon: <Activity className="w-5 h-5 text-gold-400" />,
+            rail: 'from-gold-600 to-gold-400',
             badge: '4 Workflows',
           },
         ].map((kpi, idx) => (

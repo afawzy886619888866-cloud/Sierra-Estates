@@ -167,7 +167,7 @@ export default function RecommendationsView({ lang = 'en' }: { lang?: string }) 
                       className={`text-xs px-2.5 py-0.5 rounded-full font-mono font-semibold border ${
                         item.matchScore >= 90
                           ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800'
-                          : 'bg-purple-950/80 text-purple-300 border-purple-800'
+                          : 'bg-[#071422]/80 text-gold-300 border-gold-800'
                       }`}
                     >
                       {isAr ? `تطابق ${item.matchScore}%` : `Match: ${item.matchScore}%`}

@@ -101,7 +101,7 @@ export default function SecurityView({ lang = 'en' }: { lang?: string }) {
 
         <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
           <span className="text-xs text-slate-400 font-mono">AGENT RUNTIME ISOLATION</span>
-          <div className="text-lg font-bold text-purple-400">Zero Trust Context</div>
+          <div className="text-lg font-bold text-gold-400">Zero Trust Context</div>
           <p className="text-[11px] text-slate-500">Isolated memory stores per tenant/client</p>
         </div>
       </div>

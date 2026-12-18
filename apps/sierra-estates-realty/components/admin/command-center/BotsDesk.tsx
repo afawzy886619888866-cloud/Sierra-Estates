@@ -133,7 +133,7 @@ const WORKFLOWS: {
     botId: 'openclaw-closer-bot',
     label: 'Engine 4: OpenClaw Closer',
     blurb: 'Multi-line owner outreach dispatch & Telegram Easy Listing intake.',
-    icon: <Send className="h-4 w-4 text-purple-400" />,
+    icon: <Send className="h-4 w-4 text-gold-400" />,
   },
   {
     id: 'scribe',

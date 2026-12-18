@@ -1582,7 +1582,7 @@ export default function InventoryCommandView({
                                 </option>
                                 <option
                                   value="Eastown Rep"
-                                  className="bg-[#0A1628] text-purple-400"
+                                  className="bg-[#0A1628] text-gold-400"
                                 >
                                   Eastown Rep
                                 </option>
@@ -1867,7 +1867,7 @@ export default function InventoryCommandView({
                               </option>
                               <option
                                 value="Eastown Rep"
-                                className="bg-[#0A1628] text-purple-400"
+                                className="bg-[#0A1628] text-gold-400"
                               >
                                 Eastown Rep
                               </option>

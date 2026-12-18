@@ -131,12 +131,12 @@ export default function DeepInsightsView({ lang = 'en' }: { lang?: string }) {
                   <div className="flex items-center gap-3 font-mono">
                     <span className="text-[#E9C176]">{c.pricePerSqm}</span>
                     <span className="text-emerald-400">{c.appreciation.split(' ')[0]}</span>
-                    <span className="text-purple-400">{c.rentalYield.split(' ')[0]}</span>
+                    <span className="text-gold-400">{c.rentalYield.split(' ')[0]}</span>
                   </div>
                 </div>
                 <div className="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800/80">
                   <div
-                    className="h-full rounded-full bg-linear-to-r from-[#E9C176] via-gold-500 to-purple-500 transition-all duration-500"
+                    className="h-full rounded-full bg-linear-to-r from-[#E9C176] via-gold-500 to-gold-500 transition-all duration-500"
                     style={{ width: `${barWidth}%` }}
                   />
                 </div>
@@ -165,7 +165,7 @@ export default function DeepInsightsView({ lang = 'en' }: { lang?: string }) {
             </div>
 
             <div className="pt-3 border-t border-slate-800/80 flex justify-between items-center text-xs">
-              <span className="text-purple-300 font-mono">{item.rentalYield}</span>
+              <span className="text-gold-300 font-mono">{item.rentalYield}</span>
               <span className="text-slate-400 font-mono">{item.pricePerSqm}</span>
             </div>
           </div>

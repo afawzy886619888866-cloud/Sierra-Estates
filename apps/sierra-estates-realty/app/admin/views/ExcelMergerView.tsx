@@ -725,7 +725,7 @@ export default function ExcelMergerView({ lang = 'en' }: { lang?: string }) {
             { icon: <CheckCircle2 className="w-4 h-4" />, label: isAr ? 'فريد' : 'Unique', val: stats.uniqueRows, color: 'text-emerald-400' },
             { icon: <Banknote className="w-4 h-4" />, label: isAr ? 'للبيع' : 'For Sale', val: stats.saleCount, color: 'text-[#E9C176]' },
             { icon: <Building2 className="w-4 h-4" />, label: isAr ? 'إيجار' : 'For Rent', val: stats.rentCount, color: 'text-gold-400' },
-            { icon: <Users className="w-4 h-4" />, label: isAr ? 'ملاك' : 'Owners', val: stats.ownerCount, color: 'text-purple-400' },
+            { icon: <Users className="w-4 h-4" />, label: isAr ? 'ملاك' : 'Owners', val: stats.ownerCount, color: 'text-gold-400' },
           ].map((s) => (
             <div
               key={s.label}
