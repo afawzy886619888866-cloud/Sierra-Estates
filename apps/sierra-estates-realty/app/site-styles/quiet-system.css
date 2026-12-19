@@ -1,4 +1,18 @@
 /* Shared public design system. Scoped away from operational/admin controls. */
+
+/* Sierra palette - text tokens only.
+   quiet-system maps ~15 .se-site tokens onto the --sierra-* names, and
+   sierra-light-tokens.css is imported nowhere, so every var() in that chain
+   was invalid at computed-value time: --ink/--text/--muted fell back to
+   inherited colour, and currentColor borders followed it. Defining the three
+   text tokens restores the intended navy/ink/muted hierarchy. --sierra-bg,
+   --sierra-surface, --sierra-border and the golds stay undefined on purpose,
+   so surfaces, hairlines and icons keep rendering exactly as they do today. */
+:root{
+  --sierra-navy:#0a192f;
+  --sierra-ink:#1e293b;
+  --sierra-muted:#64748b;
+}
 .se-site{--pri:var(--sierra-gold);--pri-d:var(--sierra-gold-dark);--gold:var(--sierra-gold);--gold-accent:var(--sierra-gold-light);--accent:var(--sierra-gold);--navy:var(--sierra-navy);--royal-navy:var(--sierra-navy);--bg:var(--sierra-bg);--surface:var(--sierra-surface);--surface-2:#ffffff;--ink:var(--sierra-navy);--text:var(--sierra-ink);--muted:var(--sierra-muted);--line:var(--sierra-border);--r-btn:8px;--r-card:12px;--display:var(--font);font-family:var(--font);background:var(--sierra-bg);color:var(--sierra-navy)}
 [data-theme="dark"] .se-site{--bg:#0b1724;--surface:#122231;--surface-2:#172b3b;--ink:#FFFFFF;--text:#c4cdd3;--muted:#b4c0c9;--line:#304352;--pri:#F4D03F;--pri-d:#e3d6ad}
 .se-site h1,.se-site h2,.se-site h3{font-family:var(--font);font-weight:700;letter-spacing:-.025em;text-wrap:balance}
@@ -147,3 +161,12 @@
   .se-site nav.nav .nav-theme-pill .pill-text { display: none !important; }
   .se-site nav.nav .nav-control-pill { padding: 10px 12px !important; }
 }
+
+/* Sierra palette - companion rules.
+   Two home blocks paint themselves navy through background:var(--ink) and then
+   take --ink again as their own text colour, so defining the palette turns
+   their headings navy-on-navy. Keep those few children light. Specificity is
+   raised with .se-site so these win wherever the original rules load from. */
+.se-site .net-banner .nb-left h3,
+.se-site .net-banner .nb-stat b,
+.se-site .perfect .pf-left h2{color:#ffffff}
