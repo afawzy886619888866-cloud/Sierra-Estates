@@ -233,9 +233,37 @@ export default function PipelineBoard() {
   // would otherwise never live-update. Poll every 20s while visible until
   // staff flows get real Supabase Auth sessions (then authenticated RLS
   // applies and CDC streams for real).
-  useEffect(() => pollWhileVisible(() => {
-    reloadLeadsRef.current();
-    reloadDealsRef.current();
+  // The board used to refetch both 500-row windows every 30 seconds while
+  // visible: /api/admin/leads?limit=500 (309,515 bytes measured) plus
+  // /api/admin/deals?limit=500, which also joins 2,000 lead rows and 5,000
+  // listing rows. Now the poll asks the two cheapest questions that can prove
+  // the board changed - the newest lead and the newest deal - and reloads the
+  // rows only when one of those stamps differs. Realtime CDC above is
+  // unchanged and still the fast path; this is the backstop.
+  const leadProbeRef = useRef<string | null>(null);
+  const dealProbeRef = useRef<string | null>(null);
+  useEffect(() => pollWhileVisible(async () => {
+    const [leadRes, dealRes] = await Promise.all([
+      fetch('/api/admin/leads?probe=1', { cache: 'no-store' }),
+      fetch('/api/admin/deals?probe=1', { cache: 'no-store' }),
+    ]);
+    let changed = false;
+    if (leadRes.ok) {
+      const body = (await leadRes.json()) as { newestId?: string | null; newestAt?: string | null };
+      const stamp = `${body.newestId ?? ''}|${body.newestAt ?? ''}`;
+      if (leadProbeRef.current !== null && leadProbeRef.current !== stamp) changed = true;
+      leadProbeRef.current = stamp;
+    }
+    if (dealRes.ok) {
+      const body = (await dealRes.json()) as { newestId?: string | null; newestAt?: string | null };
+      const stamp = `${body.newestId ?? ''}|${body.newestAt ?? ''}`;
+      if (dealProbeRef.current !== null && dealProbeRef.current !== stamp) changed = true;
+      dealProbeRef.current = stamp;
+    }
+    if (changed) {
+      reloadLeadsRef.current();
+      reloadDealsRef.current();
+    }
   }, POLL_FLOOR_MS), []);
 
   // ── Derived groupings ────────────────────────────────────────────────────

@@ -104,7 +104,29 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const parsedLimit = parseInt(new URL(req.url).searchParams.get('limit') || '500', 10);
+    const params = new URL(req.url).searchParams;
+
+    // ?probe=1 - the cheapest question that can prove the pipeline changed.
+    // The full answer below is expensive on purpose (it joins up to 500 deals
+    // against 2,000 lead rows and 5,000 listing rows), and the board used to
+    // ask for it every 30 seconds while the tab was visible. The probe is one
+    // deal, two columns; the board refetches the join only when the stamp
+    // changes. Same shape as /api/admin/leads?probe=1 (PR #412).
+    if (params.get('probe') === '1') {
+      const [newest] = await listRecords('deals', {
+        limit: 1,
+        orderBy: { column: 'updatedAt', ascending: false },
+        select: 'id,updated_at',
+      });
+      return NextResponse.json({
+        success: true,
+        probe: true,
+        newestId: newest ? String((newest as RecordData).id ?? '') : null,
+        newestAt: newest ? String((newest as RecordData).updatedAt ?? '') : null,
+      });
+    }
+
+    const parsedLimit = parseInt(params.get('limit') || '500', 10);
     const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 500) : 500;
 
     const [rows, leadRows, listingRows] = await Promise.all([
