@@ -23,7 +23,7 @@ import {
   unitPriceEgp,
   type SmartFilterValue,
 } from '@/lib/site/smart-search';
-import HomeIceHero from '@/components/site/HomeIceHero';
+import HomeHeroEditorial from '@/components/site/HomeHeroEditorial';
 import HomeIntelLab, { type IntelComp } from '@/components/site/HomeIntelLab';
 import { AI_ICONS } from '@/components/site/AiIcons';
 import { useSite } from '@/lib/site/SiteContext';
@@ -454,28 +454,29 @@ export default function HomePage({ initialListingCount = null }: { initialListin
   }
 
   return (
-    <SiteShell active="home" className="home-ice">
-      <HomeIceHero compoundCount={allCompounds.length} />
+    <SiteShell active="home">
+      <HomeHeroEditorial compoundCount={allCompounds.length} />
 
       {/* SEARCH CARD */}
-      <div className="wrap searchbar" id="home-filter">
+      <div className="wrap searchbar">
         <div
           className="search-card rv"
           style={{
-            padding: '0',
-            background: theme === 'light' ? '#ffffff' : 'rgba(255, 255, 255, 0.03)',
-            borderRadius: '6px',
-            border: theme === 'light' ? '1px solid #cfe0ec' : '1px solid rgba(255, 255, 255, 0.08)',
-            boxShadow: theme === 'light' ? '0 1px 2px rgba(15, 42, 67, 0.08)' : '0 24px 64px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)',
+            padding: '6px',
+            background: theme === 'light' ? 'rgba(255, 255, 255, 0.94)' : 'rgba(255, 255, 255, 0.03)',
+            borderRadius: '24px',
+            backdropFilter: 'blur(24px)',
+            border: theme === 'light' ? '1px solid rgba(0, 0, 0, 0.08)' : '1px solid rgba(255, 255, 255, 0.08)',
+            boxShadow: theme === 'light' ? '0 20px 48px rgba(0,0,0,0.05), 0 2px 6px rgba(0,0,0,0.02)' : '0 24px 64px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)',
           }}
         >
           <div
             className="search-card-inner"
             style={{
               background: theme === 'light' ? '#ffffff' : 'rgba(15, 23, 42, 0.72)',
-              borderRadius: '6px',
-              padding: '14px 16px',
-              border: theme === 'light' ? 'none' : 'none',
+              borderRadius: '18px',
+              padding: '18px',
+              border: theme === 'light' ? '1px solid rgba(0, 0, 0, 0.04)' : 'none',
               boxShadow: theme === 'light' ? 'none' : 'inset 0 1px 4px rgba(0,0,0,0.5)',
             }}
           >
