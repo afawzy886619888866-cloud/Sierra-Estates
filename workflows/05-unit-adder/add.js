@@ -19,7 +19,7 @@ const { computeUnitSyncHash } = require('../lib/unit-sync-hash');
 loadWorkflowEnv(path.join(__dirname, '..'));
 
 const SHEET_ID = resolveSpreadsheetId();
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || 'https://gaxfqcietzoonlmatiot.supabase.co';
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 const summary = { pending: 0, added: 0, alreadyAdded: 0, deduplicated: 0, errors: 0 };

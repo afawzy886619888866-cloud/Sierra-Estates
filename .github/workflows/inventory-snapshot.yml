@@ -86,10 +86,10 @@ jobs:
       - name: Build the snapshot
         env:
           # Both credential sets, in the deploy workflow's order of preference.
-          NEXT_PUBLIC_SUPABASE_URL: https://gaxfqcietzoonlmatiot.supabase.co
+          NEXT_PUBLIC_SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-          SUPABASE_URL: https://gaxfqcietzoonlmatiot.supabase.co
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: >-

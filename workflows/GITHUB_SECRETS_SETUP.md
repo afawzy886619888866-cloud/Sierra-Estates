@@ -134,7 +134,7 @@ noreply@sierra-estates.com
 **Type:** Supabase API URL  
 **Value:**
 ```
-https://gaxfqcietzoonlmatiot.supabase.co
+https://tyubilswpgmyjiaiyogh.supabase.co
 ```
 
 ---
