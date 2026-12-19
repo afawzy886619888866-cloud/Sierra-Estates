@@ -16,6 +16,20 @@ interface RecipientItem {
   name?: string;
 }
 
+/** Egyptian prefix normalization: never duplicate 00 or the country code. */
+function normalizeEgyptianDigits(cleanDigits: string): string {
+  let normalizedDigits = cleanDigits;
+  while (normalizedDigits.startsWith('00')) {
+    normalizedDigits = normalizedDigits.slice(2);
+  }
+  if (/^20201[0125]\d{8}$/.test(normalizedDigits)) return normalizedDigits.slice(2);
+  if (/^2201[0125]\d{8}$/.test(normalizedDigits)) return normalizedDigits.slice(1);
+  if (/^2001[0125]\d{8}$/.test(normalizedDigits)) return `20${normalizedDigits.slice(3)}`;
+  if (/^01[0125]\d{8}$/.test(normalizedDigits)) return `20${normalizedDigits.slice(1)}`;
+  if (/^1[0125]\d{8}$/.test(normalizedDigits)) return `20${normalizedDigits}`;
+  return normalizedDigits;
+}
+
 /**
  * POST /api/admin/whatsapp/direct-send
  *
@@ -69,12 +83,56 @@ export async function POST(req: NextRequest) {
     const MAX_DIRECT_BATCH = 20;
     const batch = recipients.slice(0, MAX_DIRECT_BATCH);
 
+<<<<<<< HEAD
     // Resolve safe owner-only pool lazily (only after group/opt-out guardrails pass)
     // so VIP (+201092048333 / line-2) and 011 client lines are NEVER picked by round-robin.
     let explicitPool: string[] | undefined =
       sessionId && sessionId !== 'auto' ? [String(sessionId)] : undefined;
     const resolveSafeOwnerPool = async (): Promise<{ pool?: string[]; status?: number; error?: string }> => {
       if (explicitPool) return { pool: explicitPool };
+=======
+    // Recipient checks that must answer before the gateway is consulted. A group
+    // recipient gets "Group messaging blocked" whether or not the gateway is up,
+    // and the gateway's session-role check below only governs sends that could
+    // actually leave. The group guardrail used to sit inside the send loop, which
+    // put it after the session-role fetch and turned it into a 503 whenever the
+    // gateway was unreachable.
+    const results: Array<{
+      phone: string;
+      ok: boolean;
+      messageId?: string;
+      session?: string;
+      error?: string;
+    }> = [];
+
+    const pending: Array<{ recipient: RecipientItem; normalizedDigits: string }> = [];
+    for (const recipient of batch) {
+      const cleanDigits = recipient.phone.replace(/\D/g, '');
+      if (cleanDigits.length < 8) {
+        results.push({ phone: recipient.phone, ok: false, error: 'Invalid phone number format' });
+        continue;
+      }
+
+      const normalizedDigits = normalizeEgyptianDigits(cleanDigits);
+      const chatId = `${normalizedDigits}@c.us`;
+
+      // Group safety guardrail
+      if (chatId.includes('@g.us') || chatId.startsWith('120363')) {
+        results.push({ phone: recipient.phone, ok: false, error: 'Group messaging blocked by safety guard' });
+        continue;
+      }
+
+      pending.push({ recipient, normalizedDigits });
+    }
+
+    // Resolve safe owner-only pool when sessionId === 'auto' so VIP (+201092048333 / line-2)
+    // and 011 client lines are NEVER picked by round-robin.
+    let explicitPool: string[] | undefined =
+      sessionId && sessionId !== 'auto' ? [String(sessionId)] : undefined;
+    // Nothing left to send (every recipient was refused above): the gateway's
+    // session roles are irrelevant, so do not turn a blocked batch into a 503.
+    if (pending.length > 0 && !explicitPool) {
+>>>>>>> ce8fd7f1886cd546db50582a823d8b2075fc6e07
       const gwBase = (
         process.env.WHATSAPP_API_URL ||
         process.env.WHATSAPP_GATEWAY_URL ||
@@ -118,47 +176,8 @@ export async function POST(req: NextRequest) {
       }
     };
 
-    const results: Array<{
-      phone: string;
-      ok: boolean;
-      messageId?: string;
-      session?: string;
-      error?: string;
-    }> = [];
-
-    for (const recipient of batch) {
-      const cleanDigits = recipient.phone.replace(/\D/g, '');
-      if (cleanDigits.length < 8) {
-        results.push({ phone: recipient.phone, ok: false, error: 'Invalid phone number format' });
-        continue;
-      }
-
-      // Format E.164 style or Egypt default if missing prefix (never duplicate 00 or country code)
-      let normalizedDigits = cleanDigits;
-      while (normalizedDigits.startsWith('00')) {
-        normalizedDigits = normalizedDigits.slice(2);
-      }
-
-      // Egyptian prefix normalizations (Excel, duplicate 20, local 01):
-      if (/^20201[0125]\d{8}$/.test(normalizedDigits)) {
-        normalizedDigits = normalizedDigits.slice(2);
-      } else if (/^2201[0125]\d{8}$/.test(normalizedDigits)) {
-        normalizedDigits = normalizedDigits.slice(1);
-      } else if (/^2001[0125]\d{8}$/.test(normalizedDigits)) {
-        normalizedDigits = `20${normalizedDigits.slice(3)}`;
-      } else if (/^01[0125]\d{8}$/.test(normalizedDigits)) {
-        normalizedDigits = `20${normalizedDigits.slice(1)}`;
-      } else if (/^1[0125]\d{8}$/.test(normalizedDigits)) {
-        normalizedDigits = `20${normalizedDigits}`;
-      }
-
+    for (const { recipient, normalizedDigits } of pending) {
       const chatId = `${normalizedDigits}@c.us`;
-
-      // Group safety guardrail
-      if (chatId.includes('@g.us') || chatId.startsWith('120363')) {
-        results.push({ phone: recipient.phone, ok: false, error: 'Group messaging blocked by safety guard' });
-        continue;
-      }
 
       // Strict opt-out guardrail
       const gate = await gateOutbound(normalizedDigits);
