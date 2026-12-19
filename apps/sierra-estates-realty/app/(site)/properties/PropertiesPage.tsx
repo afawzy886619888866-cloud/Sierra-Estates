@@ -696,8 +696,8 @@ export default function PropertiesPage() {
               </h1>
               <p className="props-hero-sub">
                 {isAr
-                  ? `تصفح المعروض الحقيقي من الملاك والوسطاء (أكثر من ${allUnits.length.toLocaleString()} وحدة محملة). خريطة تفاعلية بالأسعار وتواصل فوري — التحقق من كل وحدة يتم قبل نشرها.`
-                  : `Browse live listings from owners and brokers across New Cairo's top premier compounds (${allUnits.length.toLocaleString()} units). Interactive map and instant advisor contact — every unit is verified before publication.`}
+                  ? `تصفح المعروض الحقيقي من الملاك والوسطاء (${allUnits.length.toLocaleString()} وحدة محملة). خريطة تفاعلية بالأسعار وتواصل فوري.`
+                  : `Browse live listings from owners and brokers across New Cairo's top compounds (${allUnits.length.toLocaleString()} units). Interactive map and instant advisor contact.`}
               </p>
             </div>
 
