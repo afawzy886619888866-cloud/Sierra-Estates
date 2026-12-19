@@ -657,30 +657,100 @@ export default function HomePage({ initialListingCount = null }: { initialListin
         </div>
       </div>
 
-      {/* MARKET TICKER */}
-      <div className="ticker">
-        <div className="row" id="ticker-row">
-          {ticker.map((s, i) => <span key={i}>{s}</span>)}
-        </div>
-      </div>
-
-      {/* AI HUB */}
-      <section className="ai-hub" id="ai">
-        <div className="ai-gridlines" aria-hidden="true" />
-        <div className="ai-watermark" id="ai-watermark" aria-hidden="true" />
+      {/* FEATURED PROPERTIES */}
+      <section className="block" id="properties">
         <div className="wrap">
-          <div className="ai-eye rv"><span className="live" /> <span>{t('aiEye')}</span></div>
-          <h2 className="rv">Intelligence<sup>1</sup> Engine<sup>™</sup></h2>
-          <p className="ai-lead rv">{t('aiSub')}</p>
-          <div className="ai-scan" />
-          <div className="ai-grid" id="ai-grid">
-            {AI_TOOLS.map((tool, i) => (
-              <Link key={tool.k} href={tool.href} className={`ai-card rv d${(i % 4) + 1}`}>
-                <span className="ai-ic">{AI_ICONS[tool.k]}</span>
-                <h4>{t(tool.t)}</h4>
-                <p>{t(tool.s)}</p>
-                {tool.live && <span className="live-tag">{t('aiLive')}</span>}
-              </Link>
+          <div className="sec-head rv">
+            <div>
+              <div className="eyebrow">{t('eyeList')}</div>
+              <h2>{t('featTit')}</h2>
+              <p>{t('featSub')}</p>
+
+              {/* Inventory Filter & Card Style Variation Controls */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
+                {/* Inventory Category Filter Pills */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted, #94a3b8)', marginRight: 4 }}>
+                    {isAr ? 'تصفية العقارات:' : 'Filter Units:'}
+                  </span>
+                  {([
+                    { id: 'all', label: isAr ? 'جميع العقارات' : 'All Listings' },
+                    { id: 'owner', label: isAr ? 'مباشر من المالك' : 'Direct Owner' },
+                    { id: 'sale', label: isAr ? 'إعادة بيع' : 'Resale' },
+                    { id: 'rent', label: isAr ? 'إيجار شهري' : 'Rent' },
+                  ] as const).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setFeaturedFilter(opt.id)}
+                      aria-pressed={featuredFilter === opt.id}
+                      style={{
+                        minHeight: 44,
+                        padding: '8px 14px',
+                        borderRadius: 20,
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        border: `1px solid ${featuredFilter === opt.id ? 'var(--pri)' : 'var(--line)'}`,
+                        background: featuredFilter === opt.id ? 'var(--pri-soft)' : 'var(--surface)',
+                        color: featuredFilter === opt.id ? 'var(--pri-d)' : 'var(--ink)',
+                        transition: 'background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease',
+                      }}
+                    >
+                      {opt.id === 'owner' && <ShieldCheck className="i" aria-hidden="true" />}
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Card Style Variation Pills */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted, #94a3b8)', marginRight: 4 }}>
+                    {isAr ? 'نمط العرض:' : 'Card Style:'}
+                  </span>
+                  {[
+                    { id: 'showcase', label: isAr ? 'معرض الصور' : 'Showcase' },
+                    { id: 'bento', label: isAr ? 'تحليلات العائد' : 'Financial Bento' },
+                    { id: 'compact', label: isAr ? 'موجز تنفيذي' : 'Compact' },
+                    { id: 'editorial', label: isAr ? 'تصميم هادئ' : 'Editorial' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setCardVariant(opt.id as PropertyCardVariant)}
+                      aria-pressed={cardVariant === opt.id}
+                      style={{
+                        minHeight: 44,
+                        padding: '8px 14px',
+                        borderRadius: 20,
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        border: `1px solid ${cardVariant === opt.id ? 'var(--pri)' : 'var(--line)'}`,
+                        background: cardVariant === opt.id ? 'var(--pri-soft)' : 'var(--surface)',
+                        color: cardVariant === opt.id ? 'var(--pri-d)' : 'var(--ink)',
+                        transition: 'background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <Link href="/properties" className="sec-link">
+              <span>{t('viewAll')}</span> <ArrowRight className="i" />
+            </Link>
+          </div>
+          <div className={`grid-props${cardVariant === 'compact' ? ' grid-props-compact' : ''}`} id="prop-grid">
+            {displayedFeatured.map((p, i) => (
+              <PropertyCard
+                key={p.id}
+                p={p}
+                i={i}
+                variant={cardVariant}
+                onLocate={handleLocateOnMap}
+              />
             ))}
           </div>
         </div>
@@ -862,6 +932,35 @@ export default function HomePage({ initialListingCount = null }: { initialListin
         </div>
       </section>
 
+      {/* MARKET TICKER */}
+      <div className="ticker">
+        <div className="row" id="ticker-row">
+          {ticker.map((s, i) => <span key={i}>{s}</span>)}
+        </div>
+      </div>
+
+      {/* AI HUB */}
+      <section className="ai-hub" id="ai">
+        <div className="ai-gridlines" aria-hidden="true" />
+        <div className="ai-watermark" id="ai-watermark" aria-hidden="true" />
+        <div className="wrap">
+          <div className="ai-eye rv"><span className="live" /> <span>{t('aiEye')}</span></div>
+          <h2 className="rv">Intelligence<sup>1</sup> Engine<sup>™</sup></h2>
+          <p className="ai-lead rv">{t('aiSub')}</p>
+          <div className="ai-scan" />
+          <div className="ai-grid" id="ai-grid">
+            {AI_TOOLS.map((tool, i) => (
+              <Link key={tool.k} href={tool.href} className={`ai-card rv d${(i % 4) + 1}`}>
+                <span className="ai-ic">{AI_ICONS[tool.k]}</span>
+                <h4>{t(tool.t)}</h4>
+                <p>{t(tool.s)}</p>
+                {tool.live && <span className="live-tag">{t('aiLive')}</span>}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* PRICE & YIELD LAB (top of page: the differentiator) */}
       <HomeIntelLab comps={intelComps} status={inventoryStatus} />
 
@@ -899,105 +998,6 @@ export default function HomePage({ initialListingCount = null }: { initialListin
             <span className="cairo-project-feature__place">{isAr ? 'أمام محطة مترو المطرية' : 'In front of Al-Mataria Metro Station'}</span>
             <ArrowRight className="i" aria-hidden="true" />
           </Link>
-        </div>
-      </section>
-
-      {/* FEATURED PROPERTIES */}
-      <section className="block" id="properties">
-        <div className="wrap">
-          <div className="sec-head rv">
-            <div>
-              <div className="eyebrow">{t('eyeList')}</div>
-              <h2>{t('featTit')}</h2>
-              <p>{t('featSub')}</p>
-
-              {/* Inventory Filter & Card Style Variation Controls */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
-                {/* Inventory Category Filter Pills */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted, #94a3b8)', marginRight: 4 }}>
-                    {isAr ? 'تصفية العقارات:' : 'Filter Units:'}
-                  </span>
-                  {([
-                    { id: 'all', label: isAr ? 'جميع العقارات' : 'All Listings' },
-                    { id: 'owner', label: isAr ? 'مباشر من المالك' : 'Direct Owner' },
-                    { id: 'sale', label: isAr ? 'إعادة بيع' : 'Resale' },
-                    { id: 'rent', label: isAr ? 'إيجار شهري' : 'Rent' },
-                  ] as const).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setFeaturedFilter(opt.id)}
-                      aria-pressed={featuredFilter === opt.id}
-                      style={{
-                        minHeight: 44,
-                        padding: '8px 14px',
-                        borderRadius: 20,
-                        fontSize: 12,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        border: `1px solid ${featuredFilter === opt.id ? 'var(--pri)' : 'var(--line)'}`,
-                        background: featuredFilter === opt.id ? 'var(--pri-soft)' : 'var(--surface)',
-                        color: featuredFilter === opt.id ? 'var(--pri-d)' : 'var(--ink)',
-                        transition: 'background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease',
-                      }}
-                    >
-                      {opt.id === 'owner' && <ShieldCheck className="i" aria-hidden="true" />}
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Card Style Variation Pills */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted, #94a3b8)', marginRight: 4 }}>
-                    {isAr ? 'نمط العرض:' : 'Card Style:'}
-                  </span>
-                  {[
-                    { id: 'showcase', label: isAr ? 'معرض الصور' : 'Showcase' },
-                    { id: 'bento', label: isAr ? 'تحليلات العائد' : 'Financial Bento' },
-                    { id: 'compact', label: isAr ? 'موجز تنفيذي' : 'Compact' },
-                    { id: 'editorial', label: isAr ? 'تصميم هادئ' : 'Editorial' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setCardVariant(opt.id as PropertyCardVariant)}
-                      aria-pressed={cardVariant === opt.id}
-                      style={{
-                        minHeight: 44,
-                        padding: '8px 14px',
-                        borderRadius: 20,
-                        fontSize: 12,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        border: `1px solid ${cardVariant === opt.id ? 'var(--pri)' : 'var(--line)'}`,
-                        background: cardVariant === opt.id ? 'var(--pri-soft)' : 'var(--surface)',
-                        color: cardVariant === opt.id ? 'var(--pri-d)' : 'var(--ink)',
-                        transition: 'background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease',
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <Link href="/properties" className="sec-link">
-              <span>{t('viewAll')}</span> <ArrowRight className="i" />
-            </Link>
-          </div>
-          <div className={`grid-props${cardVariant === 'compact' ? ' grid-props-compact' : ''}`} id="prop-grid">
-            {displayedFeatured.map((p, i) => (
-              <PropertyCard
-                key={p.id}
-                p={p}
-                i={i}
-                variant={cardVariant}
-                onLocate={handleLocateOnMap}
-              />
-            ))}
-          </div>
         </div>
       </section>
 
