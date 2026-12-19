@@ -206,7 +206,7 @@ test('line guard: canSend refuses a reader, a capped line and the wrong hour', (
 });
 
 function serviceBlock(yamlText, name) {
-  const lines = yamlText.split('\n');
+  const lines = yamlText.replace(/\r\n/g, '\n').split('\n');
   const start = lines.findIndex((l) => l === `  ${name}:`);
   assert.ok(start > -1, `service ${name} exists`);
   let end = lines.length;
@@ -247,7 +247,7 @@ test('compose: the gateway has a real healthcheck and a restart policy', () => {
 });
 
 test('.env.example names every variable and writes no value', () => {
-  const envText = fs.readFileSync(path.join(stationDir, '.env.example'), 'utf8');
+  const envText = fs.readFileSync(path.join(stationDir, '.env.example'), 'utf8').replace(/\r\n/g, '\n');
   const assignments = envText.split('\n').filter((l) => /^[A-Z0-9_]+=/.test(l));
   assert.ok(assignments.length >= 25, `expected the full list, found ${assignments.length}`);
   for (const line of assignments) {
