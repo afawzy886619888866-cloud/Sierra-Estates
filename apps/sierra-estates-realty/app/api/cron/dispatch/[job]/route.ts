@@ -42,16 +42,76 @@ import {
 } from '@/lib/server/automation-jobs';
 import {
     hasRecentSuccess,
+    markRunStarted,
     recordAutomationRun,
     recordAutomationFailure,
     resolveAutomationFailures,
     summarizeResponse,
+    sweepKilledRuns,
 } from '@/lib/server/automation-run';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
+
+/**
+ * Dispatch bounds — the fix for one heavy job taking the whole invocation down.
+ *
+ * Observed live: llm-catalog-refresh and memory-consolidation answered 503 with
+ * Cloudflare error 1102 (worker killed) four times each on 2026-12-16, and
+ * client-matches killed the morning window the same way. A killed isolate runs
+ * nothing after the kill, so every later job in the window was skipped and the
+ * killed job itself recorded no run row at all.
+ *
+ * Two bounds, both overridable per environment:
+ *
+ *  • DISPATCH_BUDGET_MS — how much wall clock a whole dispatch may spend before
+ *    it stops starting new jobs. Remaining jobs are recorded as `skipped` with
+ *    reason `dispatch-budget-exhausted` instead of vanishing, and the next
+ *    trigger runs them (no success exists, so the dedupe guard lets them run).
+ *    Default 40s, inside the 60s route cap, leaving room to write the ledger.
+ *
+ *  • DISPATCH_JOB_DEADLINE_MS — how long a single job may hold the invocation.
+ *    On expiry the job is recorded `failed` with a deadline error and the
+ *    window continues, instead of the isolate dying mid-job. Default 45s.
+ *
+ * Neither bound can stop CPU-bound work inside a job from killing its own
+ * isolate; that needs the job's own work bounded. What they do guarantee is
+ * that the kill is recorded (markRunStarted + sweepKilledRuns) and that the
+ * rest of the window still gets its turn.
+ */
+function readBound(raw: string | undefined, fallback: number): number {
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value <= 0) return fallback;
+    return Math.min(Math.max(value, 1), maxDuration * 1_000);
+}
+
+function dispatchBudgetMs(): number {
+    return readBound(process.env.DISPATCH_BUDGET_MS, 40_000);
+}
+
+function dispatchJobDeadlineMs(): number {
+    return readBound(process.env.DISPATCH_JOB_DEADLINE_MS, 45_000);
+}
+
+/** Reject after `ms` so a hung job cannot eat the whole dispatch budget. */
+async function withDeadline<T>(work: Promise<T>, ms: number, label: string): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+        return await Promise.race([
+            work,
+            new Promise<never>((_, reject) => {
+                timer = setTimeout(
+                    () => reject(new Error(`${label} exceeded its dispatch deadline of ${ms}ms`)),
+                    ms,
+                );
+            }),
+        ]);
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
 
 /**
  * Lazy handler map — dynamic imports keep the dispatcher's cold start light
@@ -67,11 +127,15 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
     'ingest-from-sheets': () => import('../../ingest-from-sheets/route'),
     'sync-leads': () => import('../../sync-leads/route'),
     'whatsapp-dispatch': () => import('../../whatsapp-dispatch/route'),
+    'tasks-reminders': () => import('../../tasks-reminders/route'),
     'apply-migrations': () => import('../../apply-migrations/route'),
     'llm-catalog-refresh': () => import('../../llm-catalog-refresh/route'),
     'memory-consolidation': () => import('../../memory-consolidation/route'),
     'price-index': () => import('../../price-index/route'),
     'client-matches': () => import('../../client-matches/route'),
+    // 3-tier unit ingestion (migration 065): owner > property_finder >
+    // broker_top_50, deduped before anything reaches the master inventory.
+    'ingest-tiers': () => import('../../ingest-tiers/route'),
 };
 
 interface JobOutcome {
@@ -164,6 +228,10 @@ async function executeJob(
         return { job: job.name, status: 'skipped', reason: 'recent_success', durationMs };
     }
 
+    // Open the ledger row before the job runs, so a worker killed mid-job
+    // leaves a trace that sweepKilledRuns() can close as an honest failure.
+    const runId = await markRunStarted({ job: job.name, triggerSource, startedAt });
+
     try {
         const handler = JOB_HANDLERS[job.name];
         if (!handler) {
@@ -174,11 +242,21 @@ async function executeJob(
         // Clean per-job URL + propagated auth header, mirroring a scheduled call.
         const url = new URL(`/api/cron/${job.name}`, req.nextUrl.origin);
         const subRequest = new NextRequest(url, {
-            headers: { authorization: req.headers.get('authorization') ?? '' },
+            headers: {
+                authorization: req.headers.get('authorization') ?? '',
+                // Tells the job route that the ledger row for this run already
+                // exists (opened above, before the job ran). Without it a job
+                // that writes its own row doubles every run.
+                'x-automation-dispatch': job.name,
+            },
         });
 
         const module = await handler();
-        const response = await module.GET(subRequest);
+        const response = await withDeadline(
+            module.GET(subRequest),
+            dispatchJobDeadlineMs(),
+            `job "${job.name}"`,
+        );
 
         let body: unknown = null;
         try {
@@ -204,6 +282,7 @@ async function executeJob(
                 finishedAt,
                 durationMs,
                 summary,
+                runId,
             });
             // Self-healing: a fresh success closes the DLQ for this pipeline.
             await resolveAutomationFailures(job.name);
@@ -219,6 +298,7 @@ async function executeJob(
                 finishedAt,
                 durationMs,
                 summary,
+                runId,
             });
             return { job: job.name, status: 'skipped', reason: 'owner-mismatch', durationMs };
         }
@@ -236,6 +316,7 @@ async function executeJob(
             durationMs,
             summary,
             error,
+            runId,
         });
         await recordAutomationFailure(job.name, error, { httpStatus: response.status });
         return { job: job.name, status: 'failed', httpStatus: response.status, error, durationMs };
@@ -253,6 +334,7 @@ async function executeJob(
             finishedAt,
             durationMs,
             error,
+            runId,
         }));
         await safeRecord('failure-record', () => recordAutomationFailure(job.name, error, {}));
         return { job: job.name, status: 'failed', error, durationMs };
@@ -281,9 +363,33 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ job:
     const triggerSource = req.nextUrl.searchParams.get('source') ?? 'scheduled';
     const jobs = resolved.kind === 'window' ? resolved.jobs : [resolved.job];
 
+    // Close out any run a killed worker left open before we add more work.
+    const killedRuns = await sweepKilledRuns();
+
+    const budgetMs = dispatchBudgetMs();
     const startedMs = Date.now();
     const results: JobOutcome[] = [];
     for (const job of jobs) {
+        const spentMs = Date.now() - startedMs;
+        if (spentMs >= budgetMs) {
+            // Out of budget: record the job as skipped with the reason instead
+            // of starting work the invocation may not survive. No success is
+            // written, so the next trigger runs it.
+            const finishedAt = new Date();
+            await safeRecord('budget-skip', () => recordAutomationRun({
+                job: job.name,
+                triggerSource,
+                status: 'skipped',
+                startedAt: finishedAt,
+                finishedAt,
+                durationMs: 0,
+                summary: { reason: 'dispatch-budget-exhausted', budgetMs, spentMs },
+            }));
+            results.push({ job: job.name, status: 'skipped', reason: 'dispatch-budget-exhausted', durationMs: 0 });
+            logger.warn(`[dispatch] ${job.name}: skipped — dispatch budget spent (${spentMs}ms of ${budgetMs}ms)`);
+            continue;
+        }
+
         logger.info(`[dispatch] ${job.name}: starting (source=${triggerSource}${force ? ', force' : ''})`);
         const outcome = await executeJob(job, req, triggerSource, force);
         results.push(outcome);
@@ -297,11 +403,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ job:
         triggerSource,
         force,
         results,
+        killedRunsClosed: killedRuns,
         summary: {
             total: results.length,
             succeeded: results.filter((r) => r.status === 'success').length,
             skipped: results.filter((r) => r.status === 'skipped').length,
             failed,
+            budgetExhausted: results.some((r) => r.reason === 'dispatch-budget-exhausted'),
         },
         durationMs: Date.now() - startedMs,
         timestamp: new Date().toISOString(),

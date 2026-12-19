@@ -30,7 +30,7 @@ import {
 import { logger } from '@/lib/logger';
 
 export const SHEET_ID =
-  process.env.INVENTORY_SHEET_ID || '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+  process.env.INVENTORY_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 
 /**
  * Allow-list of columns that may reach normalization. Contact Name, Phone,

@@ -4,9 +4,11 @@ services:
   openwa:
     image: ghcr.io/rmyndharis/openwa:latest
     container_name: sierra-openwa
+    profiles: ["openwa"]
     restart: unless-stopped
+    mem_limit: 512m
     ports:
-      - "${OPENWA_PORT:-3000}:3000"
+      - "127.0.0.1:${OPENWA_PORT:-3000}:3000"
     environment:
       - PORT=3000
       - NODE_ENV=production
@@ -42,9 +44,11 @@ services:
   n8n:
     image: n8nio/n8n:latest
     container_name: sierra-n8n
+    profiles: ["openwa"]
     restart: unless-stopped
+    mem_limit: 512m
     ports:
-      - "${N8N_PORT:-5678}:5678"
+      - "127.0.0.1:${N8N_PORT:-5678}:5678"
     environment:
       - N8N_HOST=0.0.0.0
       - N8N_PORT=5678
@@ -52,7 +56,7 @@ services:
       - N8N_EDITOR_BASE_URL=${N8N_EDITOR_BASE_URL:-http://localhost:5678}
       - N8N_BASIC_AUTH_ACTIVE=true
       - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER:-admin}
-      - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD:-changeme}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD:?Set N8N_BASIC_AUTH_PASSWORD}
       - GENERIC_TIMEZONE=${TIMEZONE:-Africa/Cairo}
       - TZ=${TIMEZONE:-Africa/Cairo}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}

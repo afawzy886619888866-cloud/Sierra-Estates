@@ -1,4 +1,5 @@
 'use client';
+import NotAvailable from '@/components/admin/NotAvailable';
 /* cspell:disable */
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -255,15 +256,15 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
             id: 'obsidian',
             icon: '🗄️',
             title: isAr ? 'مستودع Obsidian' : 'Obsidian Vault',
-            badge: `${data?.obsidian?.totalNotes || 18} NOTES`,
+            badge: data?.obsidian?.totalNotes != null ? `${data.obsidian.totalNotes} NOTES` : 'غير متاح',
             desc: isAr ? 'أدلة المجمعات ونماذج التسعير' : 'Compound guides & policy docs',
-            accent: '#38bdf8',
+            accent: '#e3c37d',
           },
           {
             id: 'ecc',
             icon: '🧠',
             title: isAr ? 'سجل السياق اللحظي (ECC)' : 'ECC Memory Engine',
-            badge: `${data?.ecc?.totalEntities || 14} ENTITIES`,
+            badge: data?.ecc?.totalEntities != null ? `${data.ecc.totalEntities} ENTITIES` : 'غير متاح',
             desc: isAr ? 'رادار هبوط الأسعار وسجل العملاء' : 'Price drop radar & client episodes',
             accent: '#34d399',
           },
@@ -409,8 +410,8 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
                       <span
                         style={{
                           fontSize: 9.5,
-                          background: 'rgba(56, 189, 248, 0.12)',
-                          color: '#38bdf8',
+                          background: 'rgba(227, 195, 125, 0.12)',
+                          color: '#e3c37d',
                           padding: '2px 6px',
                           borderRadius: 6,
                           textTransform: 'uppercase',
@@ -566,7 +567,7 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
               </span>
             </div>
 
-            <div style={{ fontSize: 11, color: '#38bdf8' }}>
+            <div style={{ fontSize: 11, color: '#e3c37d' }}>
               📍 Local Path: <code style={{ color: '#c5a059' }}>docs/obsidian-vault/</code>
             </div>
           </div>
@@ -610,8 +611,8 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
                       key={i}
                       style={{
                         fontSize: 9.5,
-                        background: 'rgba(56, 189, 248, 0.1)',
-                        color: '#38bdf8',
+                        background: 'rgba(227, 195, 125, 0.1)',
+                        color: '#e3c37d',
                         padding: '2px 6px',
                         borderRadius: 4,
                       }}
@@ -654,13 +655,13 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
                   {isAr ? 'عقد الكيانات (المشترين والملاك)' : 'Active Entity Nodes'}
                 </div>
                 <div style={{ fontSize: 24, fontWeight: 700, color: '#f8fafc', fontFamily: 'JetBrains Mono, monospace', marginTop: 4 }}>
-                  {data?.ecc?.totalEntities || 18}
+                  {data?.ecc?.totalEntities != null ? data.ecc.totalEntities : <NotAvailable isAr={isAr} />}
                 </div>
               </div>
               <span
                 style={{
-                  background: 'rgba(56, 189, 248, 0.15)',
-                  color: '#38bdf8',
+                  background: 'rgba(227, 195, 125, 0.15)',
+                  color: '#e3c37d',
                   padding: '4px 8px',
                   borderRadius: 12,
                   fontSize: 10.5,
@@ -720,7 +721,7 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
                   {isAr ? 'جلسات الذاكرة اللحظية (TTL)' : 'Working Sessions (Hot)'}
                 </div>
                 <div style={{ fontSize: 24, fontWeight: 700, color: '#f8fafc', fontFamily: 'JetBrains Mono, monospace', marginTop: 4 }}>
-                  {data?.ecc?.workingSessions || 12}
+                  {data?.ecc?.workingSessions != null ? data.ecc.workingSessions : <NotAvailable isAr={isAr} />}
                 </div>
               </div>
               <span
@@ -753,7 +754,7 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
                   {isAr ? 'أحداث المفاوضات المسجلة' : 'Episodic Journal Events'}
                 </div>
                 <div style={{ fontSize: 24, fontWeight: 700, color: '#f8fafc', fontFamily: 'JetBrains Mono, monospace', marginTop: 4 }}>
-                  {data?.ecc?.totalEpisodes || 46}
+                  {data?.ecc?.totalEpisodes != null ? data.ecc.totalEpisodes : <NotAvailable isAr={isAr} />}
                 </div>
               </div>
               <span
@@ -982,13 +983,13 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
                                     fontWeight: 700,
                                     background:
                                       item.type === 'buyer'
-                                        ? 'rgba(56, 189, 248, 0.15)'
+                                        ? 'rgba(227, 195, 125, 0.15)'
                                         : item.type === 'owner'
                                         ? 'rgba(167, 139, 250, 0.15)'
                                         : 'rgba(52, 211, 153, 0.15)',
                                     color:
                                       item.type === 'buyer'
-                                        ? '#38bdf8'
+                                        ? '#e3c37d'
                                         : item.type === 'owner'
                                         ? '#a78bfa'
                                         : '#34d399',
@@ -1213,7 +1214,7 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
                   padding: '10px 20px',
                   borderRadius: 10,
                   border: 'none',
-                  background: 'linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%)',
+                  background: 'linear-gradient(135deg, #a78bfa 0%, #d6ae5c 100%)',
                   color: '#ffffff',
                   fontSize: 12,
                   fontWeight: 700,

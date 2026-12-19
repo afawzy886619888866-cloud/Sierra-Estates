@@ -134,9 +134,55 @@ else
 fi
 
 if [ -s "$INV" ]; then
-  # --- 7: inventory source is the live database ------------------------------
+  # --- 7: inventory source is the publish-gated listings table ---------------
+  # 2026-12-18: an UNFILTERED /api/inventory read now serves the daily snapshot
+  # from Workers KV (.github/workflows/inventory-snapshot.yml) instead of
+  # mapping every row inside the Worker, which was dying with Cloudflare 1102
+  # (free-plan CPU cap) on cold starts. The snapshot is built from the same
+  # predicate as the live read (status=eq.active&publish_status=eq.PUBLISHABLE)
+  # and is only uploaded when its row count equals the database's exact count
+  # for that predicate, so "snapshot" is a verified publish-gated read, not an
+  # unverified fallback. 'none'/'domain'/empty still fail: those mean the map
+  # is not backed by the verified listings table.
   src=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('source',''))" "$INV" 2>/dev/null)
-  [ "$src" = "supabase" ] && ok "inventory.source == 'supabase'" || bad "inventory.source == '$src' (want supabase)"
+  src_report=$(python3 - "$INV" <<'PY'
+import datetime, json, sys
+d = json.load(open(sys.argv[1]))
+src = str(d.get("source") or "")
+if src == "supabase":
+    print("ok|inventory.source == 'supabase' (live publish-gated read)")
+    sys.exit(0)
+if src != "snapshot":
+    print("bad|inventory.source == '%s' (want supabase or snapshot)" % src)
+    sys.exit(0)
+count = int(d.get("count") or 0)
+complete = d.get("complete") is not False
+try:
+    t = datetime.datetime.fromisoformat(str(d.get("generatedAt") or "").replace("Z", "+00:00"))
+    age_h = (datetime.datetime.now(datetime.timezone.utc) - t).total_seconds() / 3600.0
+except Exception:
+    age_h = None
+age = "age unknown" if age_h is None else "%.1fh old" % age_h
+if not complete or count <= 0:
+    print("bad|inventory snapshot incomplete or empty (complete=%s count=%s)" % (complete, count))
+elif age_h is not None and age_h > 48:
+    # Daily refresh is 03:40 UTC; two missed runs means the map is showing
+    # inventory that has drifted a full day or more.
+    print("bad|inventory snapshot %s (daily 03:40 UTC refresh missed twice - stale inventory)" % age)
+elif age_h is not None and age_h > 26:
+    print("note|inventory snapshot %s - today's 03:40 UTC refresh has not republished yet" % age)
+    print("ok|inventory.source == 'snapshot' (%s units, publish-gated, %s)" % (count, age))
+else:
+    print("ok|inventory.source == 'snapshot' (%s units, publish-gated, %s)" % (count, age))
+PY
+)
+  while IFS='|' read -r verdict msg; do
+    case "$verdict" in
+      ok)   ok "$msg" ;;
+      bad)  bad "$msg" ;;
+      note) note "$msg" ;;
+    esac
+  done <<< "$src_report"
 
   # --- 8: live pin count (calibrated post-quarantine & deduplication) --------
   cnt=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('count',0))" "$INV" 2>/dev/null)

@@ -44,8 +44,13 @@ export default async function AdminLayout({
     }
   }
 
+  // One identity, mounted once: theme, language and the two switches. Pages
+  // whose copy is English-only keep an LTR layout whatever the console language.
+  const englishOnlyPage = pathname === '/admin/leads' || pathname === '/admin/pipeline';
+
   return (
     <div style={{ position: 'relative', minHeight: '100vh' }}>
+      {!isLoginPage && <AdminThemeSync dir={englishOnlyPage ? 'ltr' : undefined} />}
       {/* Admin Console Map — architectural watermark */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img

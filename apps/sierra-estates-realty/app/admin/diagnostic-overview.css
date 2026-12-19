@@ -1,8 +1,7 @@
 /* ────────────────────────────────────────────────────────────────────────────
    SIERRA ESTATES — DIAGNOSTIC COMMAND THEME (/admin overview)
-   Inspired by the ITQANE PC-Diagnostic reference: deep navy cockpit,
-   neon cyan glow borders, gold active states, green OK telemetry,
-   progress bars, sparklines and a fixed instrument sidebar.
+   Deep navy cockpit, neon-cyan glow borders, gold active states and green
+   telemetry retain the established Admin visual identity.
 
    Scoped 100% under `.dg-*` classes — coexists with command-center.css
    (tailwind + cc-*) and never touches the client site's stylesheets.
@@ -14,8 +13,8 @@
   --dg-side: #071428;
   --dg-card: #061226;
   --dg-card-2: #0a1a33;
-  --dg-cyan: #00d2ff;
-  --dg-blue: #1e90ff;
+  --dg-cyan: #e3c37d;
+  --dg-blue: #c8961a;
   --dg-green: #2ecc71;
   --dg-gold: #f1c40f;
   --dg-red: #ff5252;
@@ -23,18 +22,18 @@
   --dg-tx: #eaf4ff;
   --dg-tx-m: #a0b0c0;
   --dg-tx-s: #6d7f96;
-  --dg-line: rgba(0, 210, 255, 0.18);
-  --dg-glow: 0 0 22px rgba(0, 210, 255, 0.10);
+  --dg-line: rgba(227, 195, 125, 0.18);
+  --dg-glow: 0 0 22px rgba(227, 195, 125, 0.10);
 
   display: grid;
   grid-template-columns: 242px 1fr;
   min-height: 100vh;
   background:
-    radial-gradient(1100px 500px at 85% -10%, rgba(30, 144, 255, 0.10), transparent 60%),
-    radial-gradient(700px 400px at -10% 110%, rgba(0, 210, 255, 0.07), transparent 60%),
+    radial-gradient(1100px 500px at 85% -10%, rgba(200, 150, 26, 0.10), transparent 60%),
+    radial-gradient(700px 400px at -10% 110%, rgba(227, 195, 125, 0.07), transparent 60%),
     var(--dg-bg);
   color: var(--dg-tx);
-  font-family: 'Inter', 'Cairo', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-public-sans, 'Public Sans'), 'Cairo', 'Segoe UI', system-ui, sans-serif;
   font-size: 14px;
 }
 
@@ -77,8 +76,8 @@
   display: grid;
   place-items: center;
   background: radial-gradient(circle at 35% 30%, #10305e, #061226 70%);
-  border: 2px solid rgba(0, 210, 255, 0.55);
-  box-shadow: 0 0 14px rgba(0, 210, 255, 0.35), inset 0 0 10px rgba(0, 210, 255, 0.15);
+  border: 2px solid rgba(227, 195, 125, 0.55);
+  box-shadow: 0 0 14px rgba(227, 195, 125, 0.35), inset 0 0 10px rgba(227, 195, 125, 0.15);
   flex: none;
 }
 
@@ -136,7 +135,7 @@
 }
 
 .dg-nav-item:hover {
-  background: rgba(0, 210, 255, 0.07);
+  background: rgba(227, 195, 125, 0.07);
   color: #fff;
 }
 
@@ -186,8 +185,8 @@
   background: #fff;
   border-radius: 12px;
   padding: 7px;
-  border: 1px solid rgba(0, 210, 255, 0.4);
-  box-shadow: 0 0 16px rgba(0, 210, 255, 0.25);
+  border: 1px solid rgba(227, 195, 125, 0.4);
+  box-shadow: 0 0 16px rgba(227, 195, 125, 0.25);
 }
 
 .dg-qr-box img {
@@ -338,7 +337,7 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(0, 210, 255, 0.22);
+  border: 1px solid rgba(227, 195, 125, 0.22);
   background: rgba(10, 26, 51, 0.6);
   color: var(--dg-tx-m);
   font-size: 11.5px;
@@ -353,7 +352,7 @@
 }
 
 .dg-lang-btn:hover {
-  border-color: rgba(0, 210, 255, 0.55);
+  border-color: rgba(227, 195, 125, 0.55);
   color: #fff;
 }
 
@@ -410,7 +409,7 @@
   width: 17px;
   height: 17px;
   color: var(--dg-cyan);
-  filter: drop-shadow(0 0 6px rgba(0, 210, 255, 0.5));
+  filter: drop-shadow(0 0 6px rgba(227, 195, 125, 0.5));
 }
 
 .dg-card-title {
@@ -459,7 +458,7 @@
   justify-content: space-between;
   gap: 10px;
   font-size: 12.5px;
-  border-bottom: 1px dashed rgba(0, 210, 255, 0.10);
+  border-bottom: 1px dashed rgba(227, 195, 125, 0.10);
   padding-bottom: 5px;
 }
 
@@ -485,7 +484,7 @@
   justify-content: center;
   gap: 8px;
   padding: 6px 22px;
-  border-inline-start: 1px dashed rgba(0, 210, 255, 0.16);
+  border-inline-start: 1px dashed rgba(227, 195, 125, 0.16);
   min-width: 190px;
 }
 
@@ -557,8 +556,8 @@
   display: grid;
   place-items: center;
   background: radial-gradient(circle at 35% 30%, #10305e, #061226 75%);
-  border: 1.5px solid rgba(0, 210, 255, 0.5);
-  box-shadow: 0 0 14px rgba(0, 210, 255, 0.30);
+  border: 1.5px solid rgba(227, 195, 125, 0.5);
+  box-shadow: 0 0 14px rgba(227, 195, 125, 0.30);
 }
 
 .dg-quick-icon svg {
@@ -620,8 +619,8 @@
 }
 
 .dg-bar-fill-cyan {
-  background: linear-gradient(90deg, rgba(0, 210, 255, 0.55), var(--dg-cyan));
-  box-shadow: 0 0 9px rgba(0, 210, 255, 0.55);
+  background: linear-gradient(90deg, rgba(227, 195, 125, 0.55), var(--dg-cyan));
+  box-shadow: 0 0 9px rgba(227, 195, 125, 0.55);
 }
 
 .dg-bar-fill-gold {
@@ -670,7 +669,7 @@
 .dg-chip-gold { background: linear-gradient(135deg, #aa8222, #d4af37); }
 .dg-chip-green { background: linear-gradient(135deg, #1d9e57, #2ecc71); }
 .dg-chip-red { background: linear-gradient(135deg, #c62828, #ef5350); }
-.dg-chip-cyan { background: linear-gradient(135deg, #0d6ebd, #00d2ff); }
+.dg-chip-cyan { background: linear-gradient(135deg, #a97b14, #c8961a); }
 
 .dg-badge {
   margin-inline-start: auto;
@@ -730,7 +729,7 @@
   justify-content: center;
   gap: 4px;
   padding: 4px 18px;
-  border-inline-start: 1px dashed rgba(0, 210, 255, 0.16);
+  border-inline-start: 1px dashed rgba(227, 195, 125, 0.16);
   min-width: 96px;
 }
 
@@ -738,14 +737,14 @@
   width: 18px;
   height: 18px;
   color: var(--dg-cyan);
-  filter: drop-shadow(0 0 6px rgba(0, 210, 255, 0.5));
+  filter: drop-shadow(0 0 6px rgba(227, 195, 125, 0.5));
 }
 
 .dg-temp-val {
   font-size: 25px;
   font-weight: 800;
   color: var(--dg-cyan);
-  text-shadow: 0 0 14px rgba(0, 210, 255, 0.45);
+  text-shadow: 0 0 14px rgba(227, 195, 125, 0.45);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -777,7 +776,7 @@
 /* sparkline */
 .dg-spark {
   margin-top: 13px;
-  border-top: 1px dashed rgba(0, 210, 255, 0.12);
+  border-top: 1px dashed rgba(227, 195, 125, 0.12);
   padding-top: 11px;
 }
 
@@ -799,7 +798,7 @@
 /* storage-style drive rows */
 .dg-drive {
   padding: 11px 12px;
-  border: 1px solid rgba(0, 210, 255, 0.12);
+  border: 1px solid rgba(227, 195, 125, 0.12);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.015);
 }
@@ -822,7 +821,7 @@
   display: grid;
   place-items: center;
   background: #10305e;
-  border: 1px solid rgba(0, 210, 255, 0.4);
+  border: 1px solid rgba(227, 195, 125, 0.4);
   flex: none;
 }
 
@@ -863,7 +862,7 @@
 .dg-batt-shell {
   height: 30px;
   border-radius: 9px;
-  border: 1.5px solid rgba(0, 210, 255, 0.45);
+  border: 1.5px solid rgba(227, 195, 125, 0.45);
   padding: 3.5px;
   display: flex;
   gap: 3px;
@@ -881,7 +880,7 @@
   width: 4px;
   height: 12px;
   border-radius: 0 3px 3px 0;
-  background: rgba(0, 210, 255, 0.45);
+  background: rgba(227, 195, 125, 0.45);
 }
 
 .dg-batt-fill {
@@ -928,7 +927,7 @@
   gap: 9px;
   font-size: 12px;
   color: var(--dg-tx-m);
-  border-bottom: 1px dashed rgba(0, 210, 255, 0.09);
+  border-bottom: 1px dashed rgba(227, 195, 125, 0.09);
   padding-bottom: 6px;
 }
 
@@ -1141,7 +1140,7 @@
   }
   .dg-main { padding: 14px; }
   .dg-row1, .dg-row2, .dg-row3, .dg-skel { grid-template-columns: 1fr; }
-  .dg-info-status { border-inline-start: none; border-top: 1px dashed rgba(0, 210, 255, 0.16); padding-top: 14px; }
+  .dg-info-status { border-inline-start: none; border-top: 1px dashed rgba(227, 195, 125, 0.16); padding-top: 14px; }
 }
 
 @media (max-width: 480px) {
@@ -1158,7 +1157,7 @@
 /* ── RTL (العربية) ───────────────────────────────────────────────────────── */
 
 [dir='rtl'] .dg-root {
-  font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+  font-family: 'Cairo', var(--font-public-sans, 'Public Sans'), system-ui, sans-serif;
 }
 
 [dir='rtl'] .dg-status-bar i {
@@ -1170,18 +1169,14 @@
   text-align: start;
 }
 
-/* Dark cockpit. Tokens mirror the console's dark palette in admin-portal.css
-   ([data-theme="dark"]: navy surfaces #05080E / #080D16 / #0D1422 / #121C2E,
-   gold #D4AF37, ink #F5F3EC) so the command center and the console read as one
-   product instead of two. The previous block here was a light "map-room"
-   override that made this page the only light admin surface. */
+/* Original dark cockpit palette retained for the Admin overview. */
 .dg-root {
   --dg-bg: #05080E;
   --dg-side: #080D16;
   --dg-card: #0D1422;
   --dg-card-2: #121C2E;
   --dg-cyan: #78C5E5;
-  --dg-blue: #287FB2;
+  --dg-blue: #c8961a;
   --dg-gold: #D4AF37;
   --dg-tx: #F5F3EC;
   --dg-tx-m: rgba(245, 243, 236, 0.74);
@@ -1190,10 +1185,9 @@
   --dg-glow: 0 20px 48px -10px rgba(0, 0, 0, 0.85), 0 0 20px rgba(212, 175, 55, 0.06);
   background:
     radial-gradient(1200px 700px at 85% -5%, rgba(212, 175, 55, 0.07), transparent 60%),
-    radial-gradient(1000px 600px at -5% 105%, rgba(30, 136, 217, 0.05), transparent 55%),
+    radial-gradient(1000px 600px at -5% 105%, rgba(200, 150, 26, 0.05), transparent 55%),
     var(--dg-bg);
   color: var(--dg-tx);
-  font-family: var(--font-jakarta, 'Plus Jakarta Sans'), 'Inter', 'Cairo', system-ui, sans-serif;
 }
 
 .dg-side {

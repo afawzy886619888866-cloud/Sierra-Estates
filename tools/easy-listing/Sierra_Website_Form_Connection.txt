@@ -15,7 +15,7 @@
 الخطوة ١: حدّث السكربت في الشيت (٥ دقايق)
 ───────────────────────────────────────────────────────────────────
   ١. افتح الشيت:
-     https://docs.google.com/spreadsheets/d/1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk/edit
+     https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/edit
   ٢. Extensions ← Apps Script
   ٣. افتح ملف apps-script-easy-listing.gs المرفق (v6.1)
      ← انسخ كل الكود ← اعمل Ctrl+A في المحرر ← الصق ← احفظ (Ctrl+S)

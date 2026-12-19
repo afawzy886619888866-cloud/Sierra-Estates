@@ -63,14 +63,38 @@ export interface BuyerDemandTopMatch {
   aiScore: number;
 }
 
+/** One attempt to write the request somewhere the business actually reads. */
+export interface PersistenceAttempt {
+  table: string;
+  ok: boolean;
+  error?: string;
+}
+
+/** Where a request ended up. `stored: false` means it went nowhere. */
+export interface PersistenceStatus {
+  stored: boolean;
+  table: string | null;
+  attempts: PersistenceAttempt[];
+}
+
+/** Everything the owner alerts need, handed to the route so it can defer them. */
+export type AlertPlan = Parameters<typeof deliverOwnerAlerts>[0];
+
 export interface BuyerDemandResult {
-  ok: true;
-  success: true;
+  /** True only when at least one row was actually written. */
+  ok: boolean;
+  success: boolean;
+  /** Where the request landed, and what failed trying. */
+  persistence: PersistenceStatus;
+  /** Present when the caller asked to send the owner alerts after responding. */
+  alertPlan?: AlertPlan;
   id: string;
   requestId: string;
   requestCode?: string;
   matchedUnitCodes: string[];
   topMatches: BuyerDemandTopMatch[];
+  /** The owner-inbox email alert; honest ok:false when nothing was sent. */
+  email: { ok: boolean; transport?: string; to?: string; error?: string };
   /** Per-channel delivery of the owner alert (telegram sent/skipped/failed). */
   notification?: {
     ok: boolean;
@@ -85,6 +109,10 @@ export interface BuyerDemandResult {
     matcherVersion?: string;
     unconfirmedBedrooms?: number;
     matchStage?: 'strict' | 'relaxed' | 'none';
+    /** True when every returned unit is in a compound the visitor picked. */
+    compoundExact?: boolean;
+    /** Set when a compound request was answered from the surrounding zone. */
+    compoundFallback?: { requested: string[]; zone: string } | null;
     candidates: number;
     rejectedByHardFilter: number;
     rejectedNoPhoto: number;
@@ -436,6 +464,13 @@ function buildTargetMatcher(raw: string) {
   };
 }
 
+/** True when the requested name is a city/district, not a single compound. */
+function isCityLevelTarget(target: { name: string; zone: string }): boolean {
+  if (!target.name) return false;
+  if (/\bcity\b/.test(target.name)) return true;
+  return Boolean(target.zone) && target.name.includes(target.zone);
+}
+
 function sameZone(left: string, right: string): boolean {
   if (!left || !right) return false;
   return left === right || left.includes(right) || right.includes(left);
@@ -453,44 +488,130 @@ function resolvesToOtherCompound(
 
 
 /**
- * Pull the inventory for the areas a pass asks for. The candidate pool is built
- * once for the original request, so a relaxed pass that widens to a zone would
- * otherwise search a pool that never contained that zone - which is why the
- * "same zone" stage kept returning nothing.
+ * The candidate pool is built ONCE, for the request and every relaxation stage
+ * it could reach.
+ *
+ * It used to be built per stage: the base window, then up to nine compound /
+ * title / city probes for the request, then the same again for each of the
+ * three relaxation stages. On a large compound that is two dozen listings
+ * queries before matching even starts, and a live /request for Mivida died at
+ * the Worker's subrequest limit with the lead unwritten. Matching must not
+ * scale its query count with the number of stages, so every needle any stage
+ * could ask for is collected up front and each one is asked exactly once.
  */
-async function expandCandidatesFor(
-  input: BuyerDemandInput,
-  rows: Record<string, unknown>[],
-): Promise<void> {
-  const seen = new Set(rows.map((row) => extractUnitCode(row)).filter(Boolean));
-  const wanted = wantedCompounds(input).slice(0, 2);
-  for (const raw of wanted) {
-    const resolved = resolveCompoundTarget(raw);
-    const needles = new Set<string>();
-    const name = cleanCompoundText(raw);
-    if (name.length >= 3) needles.add(name);
-    if (resolved?.zone && resolved.zone.length >= 3) needles.add(resolved.zone);
-    for (const alias of resolved?.aliases ?? []) if (alias.length >= 4) needles.add(alias);
-    for (const needle of [...needles].slice(0, 2)) {
-      for (const column of ['compound', 'title', 'city']) {
-        try {
-          const found = await listRecords<Record<string, unknown>>('listings', {
-            where: [{ column, op: 'ilike', value: `%${needle}%` }],
-            limit: 200,
-          });
-          if (!Array.isArray(found)) continue;
-          for (const row of found) {
-            const key = extractUnitCode(row);
-            if (!key || seen.has(key)) continue;
-            seen.add(key);
-            rows.push(row);
-          }
-        } catch {
-          // A single probe failing must not cost the whole request.
-        }
+/**
+ * Six probes, not twelve.
+ *
+ * The pool used to spend up to twelve database round trips before matching
+ * started — compound name, zone and aliases against the compound, title and
+ * city columns — and every one of them was paid before the request could
+ * answer, even when the answer was "nothing matches". Six covers the two most
+ * specific needles (the compound name, then its zone) across the same three
+ * columns, which is what actually finds units in this table.
+ *
+ * The trade: alias-only matches no longer reach the pool from a probe. Aliases
+ * still count inside the hard filter for whatever the pool did return, and the
+ * newest 500 rows are always in the pool regardless. A compound whose stock is
+ * old and whose units are filed under an alias rather than the name can come
+ * back with fewer candidates than before.
+ */
+const MAX_POOL_QUERIES = 6;
+
+/** Every (column, needle) pair any pass of this request could ask for. */
+export function poolNeedles(inputs: BuyerDemandInput[]): Array<{ column: string; needle: string }> {
+  const pairs: Array<{ column: string; needle: string }> = [];
+  const seen = new Set<string>();
+  const add = (column: string, needle: string) => {
+    const key = `${column}::${needle.trim().toLowerCase()}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    pairs.push({ column, needle: needle.trim() });
+  };
+  for (const input of inputs) {
+    for (const raw of wantedCompounds(input).slice(0, 2)) {
+      const resolved = resolveCompoundTarget(raw);
+      const needles = new Set<string>();
+      const name = cleanCompoundText(raw);
+      if (name.length >= 3) needles.add(name);
+      if (resolved?.zone && resolved.zone.length >= 3) needles.add(resolved.zone);
+      for (const alias of resolved?.aliases ?? []) if (alias.length >= 4) needles.add(alias);
+      for (const needle of [...needles].slice(0, 3)) {
+        add('compound', needle);
+        add('title', needle);
+        add('city', needle);
       }
     }
+    // A relaxation stage can widen to the request's zone with no compounds at all.
+    const zone = input.zone?.trim() ?? '';
+    if (zone.length >= 3 && (input.compounds ?? []).length === 0) {
+      add('compound', zone);
+      add('title', zone);
+      add('city', zone);
+    }
   }
+  return pairs.slice(0, MAX_POOL_QUERIES);
+}
+
+async function buildCandidatePool(input: BuyerDemandInput): Promise<Record<string, unknown>[]> {
+  const rows: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
+  const absorb = (found: unknown) => {
+    if (!Array.isArray(found)) return;
+    for (const row of found as Record<string, unknown>[]) {
+      const key = extractUnitCode(row);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      rows.push(row);
+    }
+  };
+
+  try {
+    let listed: Record<string, unknown>[] = [];
+    try {
+      listed = await listRecords<Record<string, unknown>>('listings', {
+        orderBy: { column: 'updatedAt', ascending: false },
+        limit: 500,
+      });
+    } catch {
+      listed = await listRecords<Record<string, unknown>>('listings', { limit: 500 });
+    }
+    absorb(listed);
+  } catch {
+    // A dead base window still leaves the targeted probes below.
+  }
+
+  // Newly harvested WhatsApp units always enter ranking when the window is full.
+  if (rows.length >= 500) {
+    try {
+      absorb(
+        await listRecords<Record<string, unknown>>('listings', {
+          where: [
+            { column: 'syncSource', op: 'eq', value: 'whatsapp-30d-harvest' },
+            { column: 'publishToClient', op: 'eq', value: true },
+          ],
+          orderBy: { column: 'updatedAt', ascending: false },
+          limit: 200,
+        }),
+      );
+    } catch {
+      // Best-effort secondary merge.
+    }
+  }
+
+  // The probes are independent, so they run together. Sequentially they were
+  // most of the request's wall time: each Supabase round trip costs roughly a
+  // second from the Worker, and six of them in a row is six seconds before
+  // matching starts.
+  const stages = relaxationStages(input).map((stage) => stage.input);
+  const probes = poolNeedles([input, ...stages]).map(({ column, needle }) =>
+    listRecords<Record<string, unknown>>('listings', {
+      where: [{ column, op: 'ilike', value: `%${needle}%` }],
+      limit: 200,
+    }).catch(() => [] as Record<string, unknown>[]),
+  );
+  for (const found of await Promise.all(probes)) absorb(found);
+
+  return rows;
 }
 
 /** One matching pass: hard filter, rank, then drop units without a clean photo. */
@@ -630,6 +751,11 @@ export function buildHardFilter(input: BuyerDemandInput) {
   const targetMatchers = targets.map(buildTargetMatcher);
   const budgetMax = typeof input.budgetMax === 'number' && input.budgetMax > 0 ? input.budgetMax : null;
   const wantedBeds = typeof input.bedrooms === 'number' && input.bedrooms > 0 ? input.bedrooms : null;
+  // A pass that names a compound is held to that compound; a pass that only
+  // names a zone (the ladder's zone stage) may match on the zone.
+  const compoundRequested =
+    (input.compounds ?? []).some((c) => c.trim().length > 0) ||
+    Boolean(input.customCompound?.trim());
 
   return (row: Record<string, unknown>): { ok: boolean; reason?: string } => {
     const listingMode = normalizeListingMode(row);
@@ -683,22 +809,42 @@ export function buildHardFilter(input: BuyerDemandInput) {
       );
       const listing = resolveCompoundTarget(compoundRaw);
 
+      // A COMPOUND REQUEST IS ABOUT A PLACE, NOT A POSTCODE.
+      //
+      // This used to accept any unit whose zone matched, so a request for
+      // Stone Residence was answered with a unit whose compound is
+      // "New Cairo (General)" — a city-level harvest bucket — and the strict
+      // pass then labelled it exact. A district or city bucket is never the
+      // compound the visitor picked. Only the compound itself, its registry
+      // aliases, or text that names the compound can satisfy a compound
+      // request; a widened search reaches the zone through the ladder's own
+      // zone stage, which is labelled as relaxed.
       const hit = targetMatchers.some((target) => {
+        if (listing && listing.name === target.name) return true;
         if (compoundRaw) {
           if (compoundRaw.includes(target.name) || target.name.includes(compoundRaw)) return true;
           if (target.aliases.some((alias) => compoundRaw.includes(alias))) return true;
         }
-        if (listing && listing.name === target.name) return true;
 
         // Fallbacks apply only to units whose compound value is junk or
         // generic, so a unit that names a DIFFERENT known compound can never
         // ride in on its area or its title.
         if (resolvesToOtherCompound(listing, target)) return false;
 
-        if (target.zone && zoneRaw && sameZone(zoneRaw, target.zone)) return true;
-        if (target.zone && listing?.zone && listing.zone === target.zone) return true;
+        // A zone-only pass (the ladder's own zone stage) may still match on the
+        // zone: that pass is labelled relaxed, and it is not a compound claim.
+        // A request that names a CITY rather than a compound ("El Shorouk
+        // City") is also answered by the zone, because the zone is the thing
+        // the visitor actually asked for.
+        if (!compoundRequested || isCityLevelTarget(target)) {
+          if (target.zone && zoneRaw && sameZone(zoneRaw, target.zone)) return true;
+          if (target.zone && listing?.zone && listing.zone === target.zone) return true;
+        }
+
+        // The compound may only be named in the listing text (the published
+        // El Shorouk units carry compound "New Cairo" and say "in El Shorouk"
+        // in the title). That is evidence about the compound; the zone is not.
         if (rowText) {
-          if (target.zone && rowText.includes(target.zone)) return true;
           if (rowText.includes(target.name)) return true;
           if (target.aliases.some((alias) => alias.length >= 4 && rowText.includes(alias))) return true;
         }
@@ -712,98 +858,11 @@ export function buildHardFilter(input: BuyerDemandInput) {
   };
 }
 
-export async function processBuyerDemandRequest(input: BuyerDemandInput): Promise<BuyerDemandResult> {
-  let candidateRows: Record<string, unknown>[] = [];
-  try {
-    let listed: Record<string, unknown>[] = [];
-    try {
-      listed = await listRecords<Record<string, unknown>>('listings', {
-        orderBy: { column: 'updatedAt', ascending: false },
-        limit: 500,
-      });
-    } catch {
-      listed = await listRecords<Record<string, unknown>>('listings', { limit: 500 });
-    }
-    if (Array.isArray(listed)) {
-      candidateRows = listed;
-    }
-
-    // Targeted compound queries: the window above is the newest 500 rows of a
-    // ~31,000-unit inventory, so a request for a compound whose stock is older
-    // than that window found nothing at all (560 candidates, 560 rejected for a
-    // real El Shorouk request). Ask the database for the requested area instead
-    // of hoping it is in the window. The compound column is unreliable, so the
-    // name, the registry zone and the title are all queried, and the merged
-    // rows go through the same hard filter as everything else.
-    const wanted = wantedCompounds(input).slice(0, 2);
-    if (wanted.length > 0 && candidateRows.length > 0) {
-      const seen = new Set(candidateRows.map((row) => extractUnitCode(row)).filter(Boolean));
-      for (const raw of wanted) {
-        const resolved = resolveCompoundTarget(raw);
-        const needles = new Set<string>();
-        const name = cleanCompoundText(raw);
-        if (name.length >= 3) needles.add(name);
-        if (resolved?.zone && resolved.zone.length >= 3) needles.add(resolved.zone);
-        for (const alias of resolved?.aliases ?? []) {
-          if (alias.length >= 4) needles.add(alias);
-        }
-
-        const queries: WhereClauseLike[] = [];
-        for (const needle of [...needles].slice(0, 3)) {
-          queries.push({ column: 'compound', op: 'ilike', value: `%${needle}%` });
-          queries.push({ column: 'title', op: 'ilike', value: `%${needle}%` });
-          queries.push({ column: 'city', op: 'ilike', value: `%${needle}%` });
-        }
-
-        for (const where of queries) {
-          try {
-            const rows = await listRecords<Record<string, unknown>>('listings', {
-              where: [where],
-              limit: 200,
-            });
-            if (!Array.isArray(rows)) continue;
-            for (const row of rows) {
-              const key = extractUnitCode(row);
-              if (!key || seen.has(key)) continue;
-              seen.add(key);
-              candidateRows.push(row);
-            }
-          } catch {
-            // A single probe failing must not cost the whole request.
-          }
-        }
-      }
-    }
-
-    // When the table is large (500 rows saturated), also pull freshly harvested
-    // WhatsApp units explicitly so newly captured inventory always enters ranking.
-    if (candidateRows.length >= 500) {
-      try {
-        const freshHarvested = await listRecords<Record<string, unknown>>('listings', {
-          where: [
-            { column: 'syncSource', op: 'eq', value: 'whatsapp-30d-harvest' },
-            { column: 'publishToClient', op: 'eq', value: true },
-          ],
-          orderBy: { column: 'updatedAt', ascending: false },
-          limit: 200,
-        });
-        if (Array.isArray(freshHarvested) && freshHarvested.length > 0) {
-          const seenKeys = new Set(candidateRows.map((r) => extractUnitCode(r)).filter(Boolean));
-          for (const hr of freshHarvested) {
-            const k = extractUnitCode(hr);
-            if (k && !seenKeys.has(k)) {
-              seenKeys.add(k);
-              candidateRows.push(hr);
-            }
-          }
-        }
-      } catch {
-        // Best-effort secondary merge
-      }
-    }
-  } catch {
-    candidateRows = [];
-  }
+export async function processBuyerDemandRequest(
+  input: BuyerDemandInput,
+  options: { deferAlerts?: boolean } = {},
+): Promise<BuyerDemandResult> {
+  const candidateRows = await buildCandidatePool(input);
 
   const maxMatches = Math.min(8, Math.max(1, input.limit ?? 3));
 
@@ -825,10 +884,8 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
   const appliedRelaxations: string[] = [];
   if (topMatches.length === 0) {
     for (const stage of relaxationStages(input)) {
-      // A stage that widens the area needs that area in the pool.
-      if (stage.input.zone || (stage.input.compounds ?? []).length !== (input.compounds ?? []).length) {
-        await expandCandidatesFor(stage.input, candidateRows);
-      }
+      // The pool already holds every area any stage can ask for
+      // (buildCandidatePool), so a widening stage costs no further queries.
       const attempt = runMatchPass(candidateRows, stage.input, maxMatches);
       if (attempt.top.length > 0) {
         appliedRelaxations.push(stage.label);
@@ -868,8 +925,16 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
 
   // 1. Canonical public.client_requests write (real schema columns only)
   let persistedRequestCode = requestId;
-  try {
-    const crInserted = await insertRecord<{ id?: string; requestCode?: string }>('client_requests', {
+  const whatsappOptIn = input.whatsappOptIn === true;
+  // The consent also rides in notes, so the record says what the visitor chose
+  // even on a database that has not had the opt-in migration applied yet.
+  const notesWithConsent = [
+    input.notes?.trim() || '',
+    `[WhatsApp opt-in: ${whatsappOptIn ? 'yes' : 'no'}]`,
+  ]
+    .filter(Boolean)
+    .join(' | ');
+  const requestRow = {
       requestCode: requestId,
       clientName: input.name.trim(),
       phoneNormalized: normalizedPhone,
@@ -886,16 +951,39 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
           : null,
       matchedUnitCodes,
       status: 'New',
-      notes: input.notes?.trim() || null,
+      notes: notesWithConsent,
       source: 'website_request',
       createdAt,
-    });
-    if (crInserted?.requestCode) {
-      persistedRequestCode = crInserted.requestCode;
+  };
+  // 1-3. THE REQUEST MUST LAND SOMEWHERE, AND THE CALLER MUST KNOW WHERE.
+  //
+  // These three writes used to sit in try/catch blocks that swallowed every
+  // error, so a live request could return 201 with "Request received" while
+  // nothing was written anywhere — the visitor believed they had asked and the
+  // business never heard. A 201 now means at least one row exists; otherwise
+  // the caller must not claim success.
+  const persistence: PersistenceStatus = { stored: false, table: null, attempts: [] };
+
+  const attemptInsert = async (
+    table: string,
+    payload: Record<string, unknown>,
+  ): Promise<boolean> => {
+    try {
+      const row = await insertRecord<{ id?: string; requestCode?: string }>(table, payload);
+      persistence.attempts.push({ table, ok: true });
+      if (!persistence.stored) {
+        persistence.stored = true;
+        persistence.table = table;
+      }
+      if (row?.requestCode) persistedRequestCode = row.requestCode;
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      persistence.attempts.push({ table, ok: false, error: message });
+      logger.error(`[buyer-demand] ${table} insert failed for ${requestId}: ${message}`);
+      return false;
     }
-  } catch {
-    // Non-fatal in mocked unit test environments
-  }
+  };
 
   // 2. Legacy public.inquiries projection (STRICTLY real columns on inquiries)
   try {
@@ -936,8 +1024,8 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
     // Best-effort persistence on the inquiries projection
   }
 
-  // 3. Admin CRM Leads board projection (public.leads)
-  try {
+  // Admin CRM Leads board projection (public.leads).
+  const leads = (async () => {
     const structuredSummary = [
       `[Intent: ${txType}]`,
       preferredZone ? `[Compound: ${preferredZone}]` : null,
@@ -951,7 +1039,7 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
       .filter(Boolean)
       .join(' | ');
 
-    await insertRecord('leads', {
+    await attemptInsert('leads', {
       fullName: input.name.trim(),
       phone: normalizedPhone,
       email: input.email?.trim() || null,
@@ -985,82 +1073,88 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
       createdAt,
       updatedAt: createdAt,
     });
-  } catch {
-    // Non-fatal Admin CRM mirror
-  }
+  })();
 
-  // 4. Google Sheets Client_Requests mirror
-  try {
-    await syncRequestToSheet({
-      id: persistedRequestCode,
-      type: 'buyer_demand',
-      clientName: input.name.trim(),
-      clientPhone: normalizedPhone,
-      clientEmail: input.email?.trim() || '',
-      mode: resolvedMode,
-      preferredZone,
-      unitType: resolvedUnitType,
-      bedrooms: input.bedrooms,
-      budget: resolvedBudget,
-      finishing: input.furnishing?.trim() || input.finishing?.trim() || 'Any',
-      campaign: input.campaign?.trim() || '',
-      voucherCode: input.voucherCode?.trim() || '',
-      targetDate: input.targetDate?.trim() || '',
-      matchedUnits: matchedUnitCodes,
-      status: 'new',
-      notes: input.notes?.trim() || '',
-      createdAt,
-      source: 'website_request',
-    });
-  } catch {
-    // Non-blocking mirror sync failure must not block user confirmation
-  }
+  await Promise.all([canonical, inquiries, leads]);
 
-  // 5. Owner alert: the client AND the units that genuinely fit, in one
-  //    message, so he can act without opening the admin. Telegram to his own
-  //    chat today; the WhatsApp lane is a switch that stays off until the
-  //    gateway answers. The result is returned, never swallowed, so a silent
-  //    failure is impossible.
-  let notification: import('@/lib/server/client-request-alert').AlertResult | null = null;
-  try {
-    const { sendClientRequestAlert } = await import('@/lib/server/client-request-alert');
-    notification = await sendClientRequestAlert(
-      {
-        requestCode: persistedRequestCode,
-        name: input.name.trim(),
-        phone: normalizedPhone,
-        mode: input.mode ?? (input.dealType === 'rent' ? 'rent' : 'sale'),
-        compound: preferredZone,
-        bedrooms: input.bedrooms ?? null,
-        budget: resolvedBudget,
-        source: 'website_request',
-        matchedUnitCodes,
-        relaxations: appliedRelaxations,
-      },
-      topMatches.map((match) => ({
-        unitCode: match.unitCode,
-        compound: match.compound,
-        price: match.price,
-        priceFormatted: match.priceFormatted,
-        bedrooms: match.bedrooms,
-        areaSqm: match.areaSqm,
-        mode: match.mode,
-        relaxation: match.relaxation,
-        bedroomsUnconfirmed: match.bedroomsUnconfirmed,
-      })),
+  if (!persistence.stored) {
+    logger.error(
+      `[buyer-demand] NOTHING STORED for ${requestId} (${persistence.attempts
+        .map((a) => `${a.table}:${a.ok ? 'ok' : a.error}`)
+        .join(' | ')})`,
     );
-  } catch (err) {
-    logger.warn('[buyer-demand] owner alert failed (non-fatal):', err);
+  }
+
+  // 4. Google Sheets mirror — deferred with the alerts, see deliverOwnerAlerts.
+  // It used to run here, before the response, and a Google Sheets round trip is
+  // one of the slower things this route does.
+
+  // 5-6. OWNER ALERTS RUN AFTER THE RESPONSE.
+  //
+  // They used to run before it, inside the request budget: matching 984
+  // candidates and then a Telegram call and an email in the same invocation is
+  // what pushed a live request over the Worker's limits. The route now hands
+  // these to ctx.waitUntil, so a slow alert cannot cost the visitor their
+  // confirmation and matching cannot starve the alert.
+  // Did the answer actually come from the compound the visitor picked?
+  const requestedCanonical = new Set(
+    [...wantedCompounds(input)]
+      .map((raw) => resolveCompoundTarget(raw)?.name ?? cleanCompoundText(raw))
+      .filter(Boolean),
+  );
+  const compoundExact =
+    requestedCanonical.size === 0 ||
+    (topMatches.length > 0 &&
+      topMatches.every((match) => {
+        const canonical = resolveCompoundTarget(String(match.compound ?? ''))?.name;
+        return Boolean(canonical && requestedCanonical.has(canonical));
+      }));
+  const zoneStage = appliedRelaxations.find((label) => label.startsWith('same zone:'));
+  const compoundFallback =
+    requestedCanonical.size > 0 && !compoundExact && zoneStage
+      ? {
+          requested: [...requestedCanonical],
+          zone: zoneStage.slice('same zone:'.length).trim(),
+        }
+      : null;
+
+  const alertPlan: AlertPlan = {
+    input,
+    requestCode: persistedRequestCode,
+    topMatches,
+    matchedUnitCodes,
+    relaxations: appliedRelaxations,
+    persistence,
+    resolvedBudget,
+    preferredZone,
+    normalizedPhone,
+    txType,
+    resolvedUnitType,
+  };
+  let notification: import('@/lib/server/client-request-alert').AlertResult | null = null;
+  let email: { ok: boolean; transport?: string; to?: string; error?: string } = {
+    ok: false,
+    error: options.deferAlerts ? 'deferred_to_waituntil' : 'not_attempted',
+  };
+  if (!options.deferAlerts) {
+    const delivered = await deliverOwnerAlerts(alertPlan);
+    notification = delivered.notification;
+    email = delivered.email;
   }
 
   return {
-    ok: true,
-    success: true,
+    // A 201 is only honest when something was actually written.
+    ok: persistence.stored,
+    success: persistence.stored,
+    persistence,
+    ...(options.deferAlerts ? { alertPlan } : {}),
     id: persistedRequestCode,
     requestId: persistedRequestCode,
     requestCode: persistedRequestCode,
     matchedUnitCodes,
     topMatches,
+    email,
+
     notification,
     matchFunnel: {
       candidates: candidateRows.length,
@@ -1075,14 +1169,157 @@ export async function processBuyerDemandRequest(input: BuyerDemandInput): Promis
           : appliedRelaxations.length > 0
             ? 'relaxed'
             : 'strict',
-      // "exact" means: these units came from the strict pass. A request that
-      // matched nothing at any stage is not an exact match of anything.
+      // "exact" means: these units came from the strict pass AND every one of
+      // them is in the compound the visitor picked. A unit from a district
+      // bucket is not an exact match of a compound request.
       exact:
         appliedRelaxations.length === 0 &&
         topMatches.length > 0 &&
-        !topMatches.some((match) => match.bedroomsUnconfirmed),
+        !topMatches.some((match) => match.bedroomsUnconfirmed) &&
+        compoundExact,
+      /** True when every returned unit resolves to a requested compound. */
+      compoundExact,
+      /**
+       * Set when a compound request could not be served in that compound and
+       * the answer came from the surrounding zone. The page says this in plain
+       * language next to the results rather than labelling a zone unit exact.
+       */
+      compoundFallback: compoundFallback,
       rejectedNoPhoto: skippedNoPhoto,
       matched: matchedUnitCodes.length,
     },
   };
+}
+
+/** The owner's two alerts, run after the visitor already has their answer. */
+export async function deliverOwnerAlerts(args: {
+  input: BuyerDemandInput;
+  requestCode: string;
+  topMatches: BuyerDemandTopMatch[];
+  matchedUnitCodes: string[];
+  relaxations: string[];
+  persistence: PersistenceStatus;
+  resolvedBudget: string;
+  preferredZone: string;
+  normalizedPhone: string;
+  txType: string;
+  resolvedUnitType: string;
+}): Promise<{
+  notification: import('@/lib/server/client-request-alert').AlertResult | null;
+  email: { ok: boolean; transport?: string; to?: string; error?: string };
+}> {
+  const {
+    input,
+    requestCode: persistedRequestCode,
+    topMatches,
+    matchedUnitCodes,
+    relaxations: appliedRelaxations,
+    persistence,
+    resolvedBudget,
+    preferredZone,
+    normalizedPhone,
+    txType,
+    resolvedUnitType,
+  } = args;
+
+    // Sheet mirror first: it is the record staff work from, and it is exactly as
+  // slow as the alerts it now travels with.
+  try {
+    await syncRequestToSheet({
+      id: persistedRequestCode,
+      type: 'buyer_demand',
+      clientName: input.name.trim(),
+      clientPhone: normalizedPhone,
+      clientEmail: input.email?.trim() || '',
+      mode: input.mode === 'rent' ? 'rent' : 'resale',
+      preferredZone,
+      unitType: resolvedUnitType,
+      bedrooms: input.bedrooms,
+      budget: resolvedBudget,
+      finishing: input.furnishing?.trim() || input.finishing?.trim() || 'Any',
+      campaign: input.campaign?.trim() || '',
+      voucherCode: input.voucherCode?.trim() || '',
+      targetDate: input.targetDate?.trim() || '',
+      matchedUnits: matchedUnitCodes,
+      status: 'new',
+      notes: input.notes?.trim() || '',
+      createdAt: new Date().toISOString(),
+      source: 'website_request',
+    });
+  } catch (err) {
+    logger.warn('[buyer-demand] sheet mirror failed after response:', err);
+  }
+
+  // Owner alert: the client AND the units that genuinely fit, in one
+    //    message, so he can act without opening the admin. Telegram to his own
+    //    chat today; the WhatsApp lane is a switch that stays off until the
+    //    gateway answers. The result is returned, never swallowed, so a silent
+    //    failure is impossible.
+    let notification: import('@/lib/server/client-request-alert').AlertResult | null = null;
+    try {
+      const { sendClientRequestAlert } = await import('@/lib/server/client-request-alert');
+      notification = await sendClientRequestAlert(
+        {
+          requestCode: persistedRequestCode,
+          name: input.name.trim(),
+          phone: normalizedPhone,
+          mode: input.mode ?? (input.dealType === 'rent' ? 'rent' : 'sale'),
+          compound: preferredZone,
+          bedrooms: input.bedrooms ?? null,
+          budget: resolvedBudget,
+          source: 'website_request',
+          matchedUnitCodes,
+          relaxations: appliedRelaxations,
+          // A lead that reached the site and was not saved is an emergency,
+          // not an arrival: the alert must never say a lead came in.
+          persistenceFailed: !persistence.stored,
+        },
+        topMatches.map((match) => ({
+          unitCode: match.unitCode,
+          compound: match.compound,
+          price: match.price,
+          priceFormatted: match.priceFormatted,
+          bedrooms: match.bedrooms,
+          areaSqm: match.areaSqm,
+          mode: match.mode,
+          relaxation: match.relaxation,
+          bedroomsUnconfirmed: match.bedroomsUnconfirmed,
+        })),
+      );
+    } catch (err) {
+      logger.warn('[buyer-demand] owner alert failed (non-fatal):', err);
+    }
+
+    // 6. Owner-inbox email alert (the same lane processClientRequest fires).
+    let email: { ok: boolean; transport?: string; to?: string; error?: string } = {
+      ok: false,
+      error: 'not_attempted',
+    };
+    try {
+      const { sendClientRequestEmail } = await import('@/lib/services/EmailNotifier');
+      email = await sendClientRequestEmail({
+        requestCode: persistedRequestCode,
+        clientName: input.name.trim(),
+        phone: normalizedPhone,
+        email: input.email?.trim() || null,
+        transactionType: txType,
+        propertyType: resolvedUnitType || null,
+        compoundZone: preferredZone || null,
+        budgetEgp: input.budgetMax ?? null,
+        bedrooms: input.bedrooms ?? null,
+        promoApplied: input.campaign
+          ? `${input.campaign}${input.discountPercent != null ? ` (${input.discountPercent}% off)` : ''}`
+          : input.voucherCode
+            ? `Voucher ${input.voucherCode}`
+            : null,
+        notes: input.notes?.trim() || null,
+        matchedUnitCodes,
+        source: 'website_request',
+      });
+    } catch (err) {
+      email = { ok: false, error: `email_notifier_threw: ${err instanceof Error ? err.message : String(err)}` };
+    }
+
+
+  return { notification, email };
 }

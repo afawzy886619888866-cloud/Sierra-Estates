@@ -42,7 +42,7 @@ def resolve_gsheets_exe():
 
 
 GSHEETS_EXE = resolve_gsheets_exe()
-SPREADSHEET_ID = "1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk"
+SPREADSHEET_ID = "1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY"
 ENV_PATH = r"H:\Sierra Estates\workflows\.env"
 STATE_OUT = r"H:\Sierra Estates\workflows\.state\stable-sheet-supabase-sync.json"
 BATCH_TMP = r"C:\Users\Sierr\.gemini\antigravity\scratch\tmp_sync_batch.json"

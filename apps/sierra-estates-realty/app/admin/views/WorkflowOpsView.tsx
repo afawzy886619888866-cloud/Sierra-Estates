@@ -19,6 +19,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { HyouzCard, HyouzCounter, HyouzBeacon, HyouzMagneticButton } from '@/components/admin/HyouzMotion';
+import WorkflowHealthPanel from '@/components/admin/WorkflowHealthPanel';
 
 type RunEntry = { at: string; exit: string; ms: number; trigger: string; summary: string };
 
@@ -313,7 +314,42 @@ export default function WorkflowOpsView({ lang = 'en' }: { lang?: string }) {
         });
         setWfs(merged);
       } else {
-        setWfs(DEFAULT_WORKFLOWS);
+        // Runner unreachable. The old code fell straight back to
+        // DEFAULT_WORKFLOWS, whose runs/success_rate are placeholders — so a job
+        // that had run 1,208 times showed "0 runs / 100% / never", and a dead
+        // control plane looked healthy. Read the real registry instead: the same
+        // public.workflows rows Workflow Studio edits, which carry the runner's
+        // own telemetry (runs, success rate, last run) even while it is down.
+        let real: Wf[] = [];
+        try {
+          const regRes = await fetch('/api/admin/workflow-studio', { cache: 'no-store' });
+          const reg = await regRes.json().catch(() => null);
+          const rows: Record<string, unknown>[] = Array.isArray(reg?.workflows) ? reg.workflows : [];
+          const bySlug = new Map(rows.map((row) => [String(row.slug ?? row.id ?? ''), row]));
+          real = DEFAULT_WORKFLOWS.map((def) => {
+            const row = bySlug.get(def.slug);
+            if (!row) return def;
+            return {
+              ...def,
+              runs: typeof row.runs === 'number' ? row.runs : def.runs,
+              success_rate:
+                typeof row.successRate === 'number'
+                  ? row.successRate
+                  : typeof row.success_rate === 'number'
+                    ? row.success_rate
+                    : null,
+              last_run_at:
+                (row.lastRunAt as string | undefined) ??
+                (row.last_run_at as string | undefined) ??
+                (row.last as string | undefined) ??
+                def.last_run_at,
+              status: (row.status as string | undefined) ?? def.status,
+            } as Wf;
+          });
+        } catch (_) {
+          real = [];
+        }
+        setWfs(real.length > 0 ? real : DEFAULT_WORKFLOWS);
       }
     } catch {
       setWfs((prev) => (prev.length > 0 ? prev : DEFAULT_WORKFLOWS));
@@ -443,6 +479,12 @@ export default function WorkflowOpsView({ lang = 'en' }: { lang?: string }) {
         fontFamily: isAr ? "'Cairo', system-ui, sans-serif" : 'inherit',
       }}
     >
+      {/* ── RUN HEALTH: what failed, and where the demand is stuck ──────
+          Owner instruction 2026-12-18: the control page has to show a
+          failure, not just start a job. The panel reads automation_runs,
+          webhook_logs and leads through /api/admin/workflow-health. */}
+      <WorkflowHealthPanel isAr={isAr} />
+
       {/* ── TOP CONTROL CARD ─────────────────────────────────────────── */}
       <div
         style={{
@@ -711,7 +753,7 @@ export default function WorkflowOpsView({ lang = 'en' }: { lang?: string }) {
             }}
           >
             <span style={{ fontSize: 11, color: '#94a3b8' }}>💬 {t.replies2h}</span>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#60a5fa' }}>
+            <div style={{ fontSize: 24, fontWeight: 900, color: '#e3c37d' }}>
               <HyouzCounter value={radar?.report?.replies_in_last_2h ?? 0} />
               <span style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginInlineStart: 4 }}>
                 {isAr ? 'رد وارد' : 'inbox'}
@@ -808,7 +850,7 @@ export default function WorkflowOpsView({ lang = 'en' }: { lang?: string }) {
                       <code style={{ fontSize: 10.5, color: '#d4af37', background: 'rgba(212, 175, 55, 0.1)', padding: '1px 6px', borderRadius: 4 }}>
                         {item.code || 'Unit Code'}
                       </code>
-                      <span style={{ fontSize: 10, color: '#60a5fa', background: 'rgba(96, 165, 250, 0.1)', padding: '1px 6px', borderRadius: 4 }}>
+                      <span style={{ fontSize: 10, color: '#e3c37d', background: 'rgba(227, 195, 125, 0.1)', padding: '1px 6px', borderRadius: 4 }}>
                         {item.session || 'line-1'}
                       </span>
                     </div>
@@ -926,7 +968,13 @@ export default function WorkflowOpsView({ lang = 'en' }: { lang?: string }) {
                   {t.runs}: <b style={{ color: '#f8fafc' }}><HyouzCounter value={w.runs ?? 0} /></b>
                 </div>
                 <div>
-                  {t.rate}: <b style={{ color: '#34d399' }}>{w.success_rate != null ? `${w.success_rate}%` : '100%'}</b>
+                  {t.rate}: <b style={{ color: '#34d399' }}>
+                    {/* A job that never ran has no success rate. Printing 100%
+                        here was the page lying about a dead pipeline. */}
+                    {w.success_rate != null && (w.runs ?? 0) > 0
+                      ? `${w.success_rate}%`
+                      : (isAr ? 'مش معروفة' : 'unknown')}
+                  </b>
                 </div>
                 <div>
                   {t.last}: <b style={{ color: '#d4af37' }}>{fmtAgo(loc?.lastRun || w.last_run_at, lang)}</b>

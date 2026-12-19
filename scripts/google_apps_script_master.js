@@ -14,7 +14,7 @@
  *   • Preserves 100% backward compatibility for webhook writes (doGet/doPost).
  *
  * Setup Instructions:
- * 1. Open the Google Sheet: https://docs.google.com/spreadsheets/d/1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk/edit?gid=1127958606
+ * 1. Open the Google Sheet: https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/edit?gid=1734301610
  * 2. Click "Extensions" > "Apps Script"
  * 3. Replace all existing text with this file and click Save (💾).
  * 4. Run `setupMasterInventory()` once to format table, apply styling, set frozen rows, and apply all dropdowns.

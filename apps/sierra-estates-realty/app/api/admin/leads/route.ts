@@ -4,6 +4,7 @@ import { verifyAdminRequest, verifyPortalRequest } from '@/lib/server/auth-guard
 import { listRecords, insertRecord, type RecordData } from '@sierra-estates/db';
 import { mapLeadToSpa, mapSpaToLeadPatch } from '@/lib/server/admin-spa-mappers';
 import { leadInScope } from '@/lib/server/partner-scope';
+import { isTestLead } from '@/lib/server/test-leads';
 import { logger } from '@/lib/logger';
 
 // Validates the SPA lead shape; passthrough keeps any extra fields the mapper reads.
@@ -62,6 +63,23 @@ export async function GET(req: NextRequest) {
     // the newest intake exactly when a deal is being opened for them.
     const orderRecent = params.get('order') === 'recent';
 
+    // ?probe=1 — the cheapest question that can prove the lead book changed:
+    // the newest row, one column of it. The console used to answer that question
+    // by re-reading 500 full rows every 20 seconds, which is most of the
+    // console's egress. One row is a few hundred bytes.
+    if (params.get('probe') === '1') {
+      const [newest] = await listRecords('leads', {
+        limit: 1,
+        orderBy: { column: 'createdAt', ascending: false },
+      });
+      return NextResponse.json({
+        success: true,
+        probe: true,
+        newestId: newest ? String(newest.id ?? '') : null,
+        newestAt: newest ? String((newest as Record<string, unknown>).createdAt ?? '') : null,
+      });
+    }
+
     // COLLECTIONS.stakeholders resolved to the Firestore collection 'leads',
     // which is now public.leads. This used to fetch the same collection twice
     // (once as 'stakeholders', once as 'leads') and merge the results: every
@@ -78,9 +96,19 @@ export async function GET(req: NextRequest) {
       rows = rows.filter((row) => leadInScope(row, auth.scope));
     }
 
-    const leads = rows.map((row) => mapLeadToSpa(String(row.id), rowToLeadDoc(row)));
+    // Test rows stay in the list — they are evidence that intake works — but
+    // they are flagged and never counted as customers.
+    const leads = rows.map((row) => ({
+      ...mapLeadToSpa(String(row.id), rowToLeadDoc(row)),
+      isTest: isTestLead(row),
+    }));
 
-    return NextResponse.json({ success: true, leads, count: leads.length });
+    return NextResponse.json({
+      success: true,
+      leads,
+      count: leads.filter((lead) => !lead.isTest).length,
+      testCount: leads.filter((lead) => lead.isTest).length,
+    });
   } catch (err) {
     logger.error('Error fetching leads:', err);
     return NextResponse.json(

@@ -4,7 +4,9 @@
  *
  * Every dispatcher execution writes exactly one `automation_runs` row per job
  * (status success | failed | skipped — "skipped" is the honest record that the
- * dedupe guard saw a fresh success and did no work). Failures are additionally
+ * dedupe guard saw a fresh success and did no work). The row is opened BEFORE
+ * the job runs and closed when it reports (see markRunStarted), so a worker
+ * killed mid-job leaves a row behind instead of vanishing. Failures are additionally
  * upserted into the `failed_orchestrations` dead letter queue under the
  * pipeline name `cron:<job>`; the next successful run of the same job marks
  * those rows `resolved_at`, closing the retry loop.
@@ -71,11 +73,37 @@ export interface AutomationRunRecord {
     /** Small JSON payload: the job's own response (truncated) or skip reason. */
     summary?: Record<string, unknown>;
     error?: string;
+    /**
+     * Row opened by markRunStarted for this same execution. When present the
+     * completion updates that row instead of inserting a second one, so the
+     * ledger keeps exactly one row per execution.
+     */
+    runId?: string | null;
 }
 
-/** Best-effort insert into the run ledger. Never throws. */
+/** `summary.reason` marker for a run that started and has not reported yet. */
+export const IN_FLIGHT_REASON = 'in_flight';
+
+/**
+ * How long an in-flight row may stay unclosed before it is treated as killed.
+ * No job in the registry legitimately runs this long (the dispatcher route caps
+ * an invocation at 60s), so anything older is a worker that died mid-job.
+ */
+export const KILLED_AFTER_MS = 10 * 60_000;
+
+/** Best-effort ledger write. Never throws. */
 export async function recordAutomationRun(run: AutomationRunRecord): Promise<void> {
     try {
+        if (run.runId) {
+            await updateRecord(RUNS_TABLE, run.runId, {
+                status: run.status,
+                finishedAt: run.finishedAt.toISOString(),
+                durationMs: run.durationMs,
+                summary: run.summary ?? {},
+                error: run.error ?? null,
+            });
+            return;
+        }
         await insertRecord(RUNS_TABLE, {
             job: run.job,
             triggerSource: run.triggerSource,
@@ -91,6 +119,125 @@ export async function recordAutomationRun(run: AutomationRunRecord): Promise<voi
         logger.warn(
             `[automation-run] could not record ${run.status} run for ${run.job}: ${err instanceof Error ? err.message : String(err)}`,
         );
+    }
+}
+
+/**
+ * Open a ledger row BEFORE the job is invoked, and return its id.
+ *
+ * Why: when the Cloudflare worker is killed mid-job (error 1102 — the class
+ * that took out client-matches and llm-catalog-refresh), nothing after the
+ * kill runs, so the completion write never happened and the killed job left no
+ * trace at all. The window looked like it simply never contained that job.
+ *
+ * The status CHECK on automation_runs allows success | failed | skipped only,
+ * and adding a status would mean DDL, so the in-flight row is written as
+ * `skipped` with summary.reason = 'in_flight'. Dedupe only reads 'success'
+ * rows, so an open row never suppresses a job. sweepKilledRuns() turns any row
+ * still open past KILLED_AFTER_MS into an honest `failed`.
+ *
+ * Returns null when the ledger write fails (fail-soft: the job still runs).
+ */
+export async function markRunStarted(start: {
+    job: string;
+    triggerSource: string;
+    startedAt: Date;
+    attempt?: number;
+}): Promise<string | null> {
+    try {
+        const row = await insertRecord<RunRow>(RUNS_TABLE, {
+            job: start.job,
+            triggerSource: start.triggerSource,
+            status: 'skipped',
+            startedAt: start.startedAt.toISOString(),
+            finishedAt: start.startedAt.toISOString(),
+            durationMs: 0,
+            attempt: start.attempt ?? 1,
+            summary: { reason: IN_FLIGHT_REASON },
+            error: null,
+        });
+        return row?.id ?? null;
+    } catch (err) {
+        logger.warn(
+            `[automation-run] could not open a run row for ${start.job}: ${err instanceof Error ? err.message : String(err)} — job runs anyway`,
+        );
+        return null;
+    }
+}
+
+/**
+ * Close out runs whose worker died before they could report.
+ *
+ * Called at the start of every dispatch: any row still marked in-flight and
+ * older than KILLED_AFTER_MS is flipped to `failed` with an explicit "killed"
+ * error and pushed to the DLQ, so the kill is visible where failures are read
+ * instead of showing up as a job that silently never ran.
+ *
+ * Returns the job names it closed (empty when nothing was killed). Never throws.
+ */
+export async function sweepKilledRuns(
+    now: Date = new Date(),
+    maxAgeMs: number = KILLED_AFTER_MS,
+): Promise<string[]> {
+    const cutoff = new Date(now.getTime() - maxAgeMs).toISOString();
+    const since = new Date(now.getTime() - 24 * 3_600_000).toISOString();
+    try {
+        const rows = await listRecords<{
+            id: string;
+            job: string;
+            startedAt: string;
+            summary?: Record<string, unknown>;
+        }>(RUNS_TABLE, {
+            where: [
+                { column: 'status', value: 'skipped' },
+                { column: 'startedAt', op: 'gte', value: since },
+                { column: 'startedAt', op: 'lt', value: cutoff },
+            ],
+            orderBy: { column: 'startedAt', ascending: false },
+            limit: 50,
+        });
+        // Belt and braces: the query already filters on age, but the age check
+        // is repeated here so a backend that ignores the date filter can never
+        // turn a live run into a "killed" one.
+        const cutoffMs = new Date(cutoff).getTime();
+        const killed = rows.filter((row) => {
+            if (row.summary?.reason !== IN_FLIGHT_REASON) return false;
+            const startedMs = new Date(row.startedAt).getTime();
+            return Number.isFinite(startedMs) && startedMs < cutoffMs;
+        });
+        if (killed.length === 0) return [];
+
+        const closed: string[] = [];
+        for (const row of killed) {
+            const startedMs = new Date(row.startedAt).getTime();
+            const error =
+                `worker killed before the job reported its outcome — no completion recorded within ` +
+                `${Math.round(maxAgeMs / 60_000)} min (Cloudflare 1102 class); re-dispatched on the next trigger`;
+            try {
+                await updateRecord(RUNS_TABLE, row.id, {
+                    status: 'failed',
+                    finishedAt: now.toISOString(),
+                    durationMs: Number.isFinite(startedMs) ? Math.max(0, now.getTime() - startedMs) : 0,
+                    summary: { ...(row.summary ?? {}), killed: true },
+                    error,
+                });
+                await recordAutomationFailure(row.job, error, { killed: true });
+                closed.push(row.job);
+            } catch (err) {
+                logger.warn(
+                    `[automation-run] could not close killed run for ${row.job}: ${err instanceof Error ? err.message : String(err)}`,
+                );
+            }
+        }
+        if (closed.length > 0) {
+            logger.warn(`[automation-run] closed ${closed.length} killed run(s): ${closed.join(', ')}`);
+        }
+        return closed;
+    } catch (err) {
+        logger.warn(
+            `[automation-run] killed-run sweep failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        return [];
     }
 }
 

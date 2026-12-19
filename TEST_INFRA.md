@@ -62,13 +62,13 @@ Verifies each feature independently against its functional contract:
   - Feature 22: Automated WhatsApp photo request sweep for active units with <8–10 photos.
   - Feature 23: Admin Unanswered Alert banner and dedicated filter tab for unhandled questions (>15 mins).
   - Feature 24: Photo watermarking with Sierra Blue Navy gradient (`#0A1628`) + Burnished Gold (`#C9A84C`).
-  - Feature 25: Property Finder Atlas v1 XML/API feed (`/api/feeds/property-finder`) with complete owner phone scrubbing to concierge (`+201092048333`).
+  - Feature 25: Property Finder Atlas v1 XML/API feed (`/api/feeds/property-finder`) with complete owner phone scrubbing to concierge (`<agency-whatsapp>`).
 - **Pillar 5 (R5 - Buyer Concierge, Scripts & Calendar Closing)**:
   - Feature 26: Admin Bot Script & Template Manager in Admin OS Settings.
   - Feature 27: Laila Buyer Concierge 7-step qualification flow with Top 3 units and adjacent compound fallback logic.
   - Feature 28: 25% commission discount voucher / $100 Elite Voucher request linking.
   - Feature 29: Top 3 matched units PDF tear-sheet generation and WhatsApp dispatch.
-  - Feature 30: 3-way Google Calendar viewing booking dispatch (CEO `a.fawzy8866@gmail.com`, Team Leader, Closer).
+  - Feature 30: 3-way Google Calendar viewing booking dispatch (CEO `<owner-email>`, Team Leader, Closer).
   - Feature 31: 60-minute golden hour follow-up timer and 4-hour post-viewing satisfaction survey.
 - **Pillar 6 (R6 - Commission Engine & Scaling Dashboard)**:
   - Feature 32: Full-cycle 25/25/25/25 commission split (Acquisition, Listing/Branding, Lead Qualification, Field Closing) across Bronze, Silver, Gold tiers.
@@ -107,11 +107,11 @@ Tests multi-system pipelines where output from one pillar feeds into another:
 1. **Supply to Commission Chain**:
    - Raw pasted text ingested via Easy Listing → BMM code & Sierra attribute code minted → Acquisition timestamp evaluated → Latency > 24 hours detected → 5% commission penalty indicator set → Full-cycle commission calculation applies 5% penalty deduction from gross payout.
 2. **DQE Ingestion to Feed & Public Catalog**:
-   - Ingested listing with missing fields populated with `"NULL"` → Phone number normalized to E.164 → Rent price >= 1,000,000 EGP reclassified to Resale → `sync_hash` computed → Duplicates routed to `public.duplicates` review queue → Verified available listing synced to `Real_Available_Units` sheet tab → Property Finder Atlas XML feed generated with owner phone scrubbed to `+201092048333`.
+   - Ingested listing with missing fields populated with `"NULL"` → Phone number normalized to E.164 → Rent price >= 1,000,000 EGP reclassified to Resale → `sync_hash` computed → Duplicates routed to `public.duplicates` review queue → Verified available listing synced to `Real_Available_Units` sheet tab → Property Finder Atlas XML feed generated with owner phone scrubbed to `<agency-whatsapp>`.
 3. **GIS Proximity to Live Unit Pins & Valuation**:
    - Target compound polygon defined → Centroid computed → Landmark drive times calculated to AUC, Golden Square, 90th St, New Capital → Live listings queried from Supabase → Price per m² compared against compound benchmark (`avgPriceSqmEgp`) → Listing price >15% below benchmark triggers glowing GEM badge on map pin and PropertyCard.
 4. **Buyer Concierge to Closing Schedule Chain**:
-   - Inbound WhatsApp inquiry enters Laila 7-step qualification → Client preferences captured (Compound, Budget, Bedrooms) → Matching engine scans inventory → Primary compound empty triggers adjacent compound fallback → Top 3 units selected → 25% discount voucher minted → 3-way Google Calendar invite created with CEO (`a.fawzy8866@gmail.com`), Team Leader, and Closer → 60-min golden hour timer and 4-hour post-viewing survey scheduled.
+   - Inbound WhatsApp inquiry enters Laila 7-step qualification → Client preferences captured (Compound, Budget, Bedrooms) → Matching engine scans inventory → Primary compound empty triggers adjacent compound fallback → Top 3 units selected → 25% discount voucher minted → 3-way Google Calendar invite created with CEO (`<owner-email>`), Team Leader, and Closer → 60-min golden hour timer and 4-hour post-viewing survey scheduled.
 
 ---
 
@@ -125,11 +125,11 @@ Simulates authentic operational scale under production conditions:
    - Simulates a 24-hour day in Africa/Cairo timezone across 2 outreach bots (Active Renting & Massive Owners).
    - Verifies 4 active 2-hour slots (12:00, 14:00, 16:00, 18:00) with 30 messages dispatched per slot per bot = 240 msgs/day total.
    - Verifies zero sends during closed window (20:00 to 12:00 next day).
-   - Verifies hard exclusion of `line-2` (`201092048333`) across all batches.
+   - Verifies hard exclusion of `line-2` (`<agency-whatsapp>`) across all batches.
 3. **Catalog Syndication & Data Privacy Audit**:
    - Generates full Property Finder Atlas v1 XML payload for 50+ diverse listings.
    - Scans every XML node to assert 100% absence of private owner phone numbers.
-   - Verifies every `<agent><phone>` strictly equals `+201092048333`.
+   - Verifies every `<agent><phone>` strictly equals `<agency-whatsapp>`.
    - Confirms watermarked media standards adhere to `#0A1628` and `#C9A84C`.
 
 ---

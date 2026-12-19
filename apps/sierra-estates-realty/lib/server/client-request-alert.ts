@@ -47,6 +47,8 @@ export interface AlertRequest {
   matchedUnitCodes?: string[];
   /** Stages applied, in order. Empty means the matches are exact. */
   relaxations?: string[];
+  /** True when the request could not be written anywhere: say so, loudly. */
+  persistenceFailed?: boolean;
 }
 
 export interface AlertChannelResult {
@@ -100,6 +102,13 @@ export function buildClientRequestAlert(
   const top = matches.slice(0, maxMatches);
   const lines: string[] = [];
 
+  if (request.persistenceFailed) {
+    // The visitor was told to call instead. This alert exists so the owner
+    // knows a lead reached the site and was NOT saved — never that it arrived.
+    lines.push('🚨 <b>طلب لم يُحفظ — العميل لم يُخزَّن في قاعدة البيانات</b>');
+    lines.push('اتصل بالعميل من الرقم أدناه قبل أن يضيع.');
+    lines.push('');
+  }
   lines.push(`🔔 <b>طلب جديد ${esc(request.requestCode)}</b>`);
   lines.push(`العميل: ${esc(request.name)}`);
   lines.push(`الموبايل: <code>${esc(request.phone)}</code>`);

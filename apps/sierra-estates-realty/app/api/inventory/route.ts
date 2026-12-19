@@ -38,8 +38,10 @@ import { scrubOwnerContactText } from "@/lib/server/owner-privacy";
 import { comparePriority, priorityTier } from "@/lib/inventory/priority";
 import { getCompoundGisData } from "@/lib/gis/compound-polygons";
 import type { InventoryResponse, InventoryUnit } from "@/lib/inventory/types";
+import { classifyParty } from "@/lib/inventory/party";
 import { verifyRequest, verifyInventoryAgentOrAdmin, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { safeEqual } from '@/lib/auth';
+import { serveSnapshot } from '@/lib/server/inventory-snapshot';
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,25 +52,21 @@ const INVENTORY_JSON_HEADERS = {
 };
 
 /** Evidence-based segment attribution (Direct vs Broker) for the map's
- * 5-way segment bar. Only EXPLICIT evidence is used — anything ambiguous
- * stays unattributed (undefined → counted as 'unknown') rather than guessed,
- * mirroring the anti-fabrication stance of this endpoint. Evidence source:
- *   - source_channel containing 'owner'          → Direct (owners_*)
- *   - source_channel broker/agent/portal channels → Broker (broker_*)
- *     ('property_finder' and 'dubizzle' postings are broker-published inventory)
- *   - 'direct' / 'website' / 'whatsapp_group' / '' → ambiguous, no attribution.
- * The map's own filter falls back to unit.mode for unattributed units, so
- * those remain visible in both rent tabs — the honest overlap we documented. */
+ * 5-way segment bar. Owner instruction 2026-12-18 settled the owner test:
+ * anything whose source says owner, or مالك / المالك in Arabic, is an owner
+ * unit — case-insensitive text, not a channel whitelist. The vocabulary lives
+ * in lib/inventory/party.ts so the public segments and the admin units studio
+ * cannot drift apart. Ambiguous rows stay unattributed (undefined → counted as
+ * 'unknown') rather than guessed, mirroring the anti-fabrication stance of this
+ * endpoint. */
 function deriveSegment(
   sourceChannel: unknown,
   mode: string,
 ): InventoryUnit["segment"] | undefined {
-  const src = String(sourceChannel || "").toLowerCase();
   const isRent = mode === "rent";
-  if (src.includes("owner")) return isRent ? "owners_rent" : "owners_buy";
-  if (/(broker|agent|property_finder|dubizzle)/.test(src)) {
-    return isRent ? "broker_rent" : "broker_buy";
-  }
+  const party = classifyParty(sourceChannel);
+  if (party === "owner") return isRent ? "owners_rent" : "owners_buy";
+  if (party === "broker") return isRent ? "broker_rent" : "broker_buy";
   return undefined;
 }
 
@@ -485,6 +483,25 @@ export async function GET(request: Request) {
   const filterLimit = searchParams.get("limit")
     ? parseInt(searchParams.get("limit")!, 10)
     : 0;
+
+  // DAILY SNAPSHOT (2026-12-18, free-tier CPU/egress fix).
+  // This route used to map up to 5,000 rows on every cold isolate and was
+  // dying with Cloudflare error 1102 (measured 2026-12-17 23:24 EET: 5 of 5
+  // attempts returned 503 "error code: 1102"). An unfiltered read is now the
+  // daily snapshot — one edge-cache lookup and a streamed KV body, no rows
+  // mapped, no JSON parsed. Filtered reads keep the live path below, because
+  // filtering the whole catalogue per request would recreate the same CPU
+  // cost in a new place; no browser code calls this endpoint with a filter
+  // any more (fetchInventory() routes through fetchInventoryResponse, which
+  // prefers the snapshot or the paged feed).
+  const hasFilter = Boolean(
+    filterCompound || filterSegment || filterMode || filterStatus ||
+    filterSheetOnly || filterWithPhotoOnly || filterLimit,
+  );
+  if (!hasFilter) {
+    const snapshot = await serveSnapshot({ 'X-Inventory-Served-By': 'snapshot' });
+    if (snapshot) return snapshot;
+  }
 
   // Canonical tiered retrieval: Supabase direct (with compound filter) -> Domain query
   const sourceResponse =

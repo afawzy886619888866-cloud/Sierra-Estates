@@ -19,7 +19,7 @@ export const LANG: Record<string, Record<string, string>> = {
     closer:'Stage-9 Closer', reports:'Reports', intelligence:'Fleet Intelligence', settings:'System Config',
     commission_report:'Commission & Owners',
     main:'Main', operations:'Operations', analytics:'Analytics', system:'System',
-    collapse:'Collapse', livesite:'Live Site', theme:'Theme', lang:'Language',
+    collapse:'Collapse', livesite:'Live Site', theme:'Theme', lang:'Language', more:'More', less:'Less',
     addLead:'+ Add Lead', exportCSV:'Export CSV', importCSV:'Import CSV',
     search:'Search…', totalListings:'Total Listings', activeLeads:'Active Leads',
     avgDeal:'Avg Deal Value', dealsClosed:'Deals Closed', avgResponse:'Weighted Forecast',
@@ -60,7 +60,7 @@ export const LANG: Record<string, Record<string, string>> = {
     commission_report:'تقرير العمولات والملاك',
     memory_brain:'الذاكرة المركزية وDeepSeek',
     main:'رئيسي', operations:'العمليات', analytics:'التحليلات', system:'النظام',
-    collapse:'طي القائمة', livesite:'الموقع المباشر', theme:'المظهر', lang:'اللغة',
+    collapse:'طي القائمة', livesite:'الموقع المباشر', theme:'المظهر', lang:'اللغة', more:'المزيد', less:'أقل',
     addLead:'+ إضافة عميل', exportCSV:'تصدير CSV', importCSV:'استيراد CSV',
     search:'بحث…', totalListings:'إجمالي الوحدات', activeLeads:'العملاء المهتمين',
     avgDeal:'متوسط قيمة الصفقة', dealsClosed:'الصفقات المغلقة', avgResponse:'التوقع المرجّح',
@@ -92,9 +92,9 @@ export const KPI_DATA = (T: TranslationFn) => [
   // ANTI-FABRICATION: placeholder values are honest "no data" markers. Real
   // values are merged in by OverviewPage from /api/admin/dashboard when live.
   {val:'—',lbl:T('totalListings'),delta:'Awaiting dashboard sync',up:null,color:'#C8961A',spark:[0,0,0,0,0,0,0]},
-  {val:'—',lbl:T('activeLeads'),delta:'Awaiting dashboard sync',up:null,color:'#1E88D9',spark:[0,0,0,0,0,0,0]},
+  {val:'—',lbl:T('activeLeads'),delta:'Awaiting dashboard sync',up:null,color:'#c8961a',spark:[0,0,0,0,0,0,0]},
   {val:'—',lbl:T('avgDeal'),delta:'Awaiting dashboard sync',up:null,color:'#34D399',spark:[0,0,0,0,0,0,0]},
-  {val:'—',lbl:T('dealsClosed'),delta:'Awaiting dashboard sync',up:null,color:'#7C3AED',spark:[0,0,0,0,0,0,0]},
+  {val:'—',lbl:T('dealsClosed'),delta:'Awaiting dashboard sync',up:null,color:'#c8961a',spark:[0,0,0,0,0,0,0]},
   {val:'—',lbl:T('avgResponse'),delta:'Awaiting dashboard sync',up:null,color:'#C8961A',spark:[0,0,0,0,0,0,0]},
   {val:'—',lbl:T('aiMatch'),delta:'Awaiting dashboard sync',up:null,color:'#34D399',spark:[0,0,0,0,0,0,0]},
   {val:'—',lbl:T('pending'),delta:'Awaiting dashboard sync',up:null,color:'#E63946',spark:[0,0,0,0,0,0,0]},
@@ -108,11 +108,11 @@ export const KPI_DATA = (T: TranslationFn) => [
 
 export const AGENTS_DATA = (T: TranslationFn) => [
   {name:'Sierra Bot',desc:T('lang')==='ar'?'الوكيل الرئيسي للذكاء الاصطناعي — يتعامل مع استفسارات العملاء':'Primary AI concierge — handles client queries & property recommendations.',emoji:'🤖',color:'#C8961A',status:'Online',load:94,tasks:1203},
-  {name:'Leila / Lola',desc:T('lang')==='ar'?'متخصصة عربية ثنائية اللغة — ترجمة وتفاوض':'Bilingual Arabic specialist — translates listings & handles Gulf negotiations.',emoji:'🐪',color:'#1E88D9',status:'Online',load:87,tasks:889},
+  {name:'Leila / Lola',desc:T('lang')==='ar'?'متخصصة عربية ثنائية اللغة — ترجمة وتفاوض':'Bilingual Arabic specialist — translates listings & handles Gulf negotiations.',emoji:'🐪',color:'#c8961a',status:'Online',load:87,tasks:889},
   {name:'Stage-9 Closer',desc:T('lang')==='ar'?'محرك الصفقات الآلي — عقود ومدفوعات':'Automated deal engine — drafts contracts, DocuSign, Stripe deposits.',emoji:'💼',color:'#34D399',status:'Online',load:71,tasks:421},
   {name:'Vertex Omni',desc:T('lang')==='ar'?'فحص جودة وتصنيف الصور بالذكاء الاصطناعي':'Computer vision radar — analyzes room tags, photos and image resolution.',emoji:'📷',color:'#EC4899',status:'Online',load:72,tasks:2450},
-  {name:'PF Syndicator',desc:T('lang')==='ar'?'مزامنة قنوات بروبرتي فايندر واستقبال العملاء':'Portal feed sync engine — rapid lead ingestion & Property Finder sync in <45s.',emoji:'🏢',color:'#8B5CF6',status:'Online',load:82,tasks:5200},
-  {name:'WhatsApp Scraper',desc:T('lang')==='ar'?'يرصد مجموعات واتساب وبروبيرتي فايندر':'Monitors Property Finder, OLX & WhatsApp groups.',emoji:'🕵️',color:'#7C3AED',status:'Running',load:55,tasks:2847},
+  {name:'PF Syndicator',desc:T('lang')==='ar'?'مزامنة قنوات بروبرتي فايندر واستقبال العملاء':'Portal feed sync engine — rapid lead ingestion & Property Finder sync in <45s.',emoji:'🏢',color:'#d6ae5c',status:'Online',load:82,tasks:5200},
+  {name:'WhatsApp Scraper',desc:T('lang')==='ar'?'يرصد مجموعات واتساب وبروبيرتي فايندر':'Monitors Property Finder, OLX & WhatsApp groups.',emoji:'🕵️',color:'#c8961a',status:'Running',load:55,tasks:2847},
   {name:'The Curator',desc:T('lang')==='ar'?'إدارة المخزون S3-S5 — تسعير وتقييم':'S3-S5 inventory management — deduplication, quality scoring & AVM pricing.',emoji:'🎨',color:'#E9C176',status:'Online',load:68,tasks:3102},
   {name:'The Scribe',desc:T('lang')==='ar'?'خط استيعاب S1-S2 — يحلل بيانات القوائم الخام':'S1-S2 ingestion — parses raw listing data & normalizes to Sierra schema.',emoji:'✍️',color:'#E63946',status:'Idle',load:45,tasks:4821},
   {name:'Market Insights',desc:T('lang')==='ar'?'تحليلات سيولة السوق وعوائد الاستثمار':'DeepSeek AVM market liquidity, investor briefs and compound rental yields.',emoji:'📈',color:'#10B981',status:'Online',load:58,tasks:1850},
@@ -124,7 +124,7 @@ export const WORKFLOWS_DATA = [
   {name:'WhatsApp Scraper Cron (30m)',status:'active',runs:6420,last:'28 min ago',color:'#34D399'},
   {name:'Listing Price AVM Sync',status:'active',runs:3210,last:'1 hr ago',color:'#34D399'},
   {name:'Stage-9 Contract Generator',status:'active',runs:421,last:'15 min ago',color:'#34D399'},
-  {name:'Broker KPI Report (Daily)',status:'active',runs:186,last:'6 hrs ago',color:'#1E88D9'},
+  {name:'Broker KPI Report (Daily)',status:'active',runs:186,last:'6 hrs ago',color:'#c8961a'},
   {name:'Stale Listing Monitor',status:'warning',runs:890,last:'2 hrs ago',color:'#f59e0b'},
   {name:'Email Follow-Up Sequence',status:'paused',runs:1240,last:'1 day ago',color:'#E63946'},
   {name:'Telegram Alert Dispatcher',status:'active',runs:5640,last:'4 min ago',color:'#34D399'},
@@ -137,13 +137,13 @@ export const LEADS_DATA: any[] = [];
 
 export const COMPOUNDS_DATA: Record<string, {units:number; avgM:string; growth:string; zone:string; ai:number; color:string}> = {
   'Mountain View iCity':{units:1820,avgM:'EGP 11.2M',growth:'+24%',zone:'5th Settlement',ai:9.6,color:'#C8961A'},
-  'Hyde Park':{units:2100,avgM:'EGP 18.5M',growth:'+22%',zone:'5th Settlement',ai:9.8,color:'#1E88D9'},
+  'Hyde Park':{units:2100,avgM:'EGP 18.5M',growth:'+22%',zone:'5th Settlement',ai:9.8,color:'#c8961a'},
   'Mivida':{units:2400,avgM:'EGP 5.8M',growth:'+18%',zone:'5th Settlement',ai:9.1,color:'#34D399'},
-  'Uptown Cairo':{units:3200,avgM:'EGP 9.4M',growth:'+31%',zone:'Uptown',ai:9.4,color:'#7C3AED'},
+  'Uptown Cairo':{units:3200,avgM:'EGP 9.4M',growth:'+31%',zone:'Uptown',ai:9.4,color:'#c8961a'},
   'Madinaty':{units:8500,avgM:'EGP 4.5M',growth:'+15%',zone:'Madinaty',ai:8.8,color:'#E63946'},
   'Eastown':{units:1600,avgM:'EGP 8.2M',growth:'+19%',zone:'5th Settlement',ai:9.0,color:'#E9C176'},
   'Villette':{units:880,avgM:'EGP 9.8M',growth:'+20%',zone:'5th Settlement',ai:9.3,color:'#C8961A'},
-  'Palm Hills NC':{units:1200,avgM:'EGP 12.4M',growth:'+21%',zone:'5th Settlement',ai:9.2,color:'#1E88D9'},
+  'Palm Hills NC':{units:1200,avgM:'EGP 12.4M',growth:'+21%',zone:'5th Settlement',ai:9.2,color:'#c8961a'},
 };
 
 export interface NavItem {
@@ -155,7 +155,22 @@ export interface NavItem {
   badgeCls?: string;
   /** When set, the entry is a real page: the sidebar links to it instead of switching tabs. */
   href?: string;
+  /**
+   * Owner instruction 2026-12-18: the admin is too much to scan, so the
+   * sidebar leads with the four screens he actually uses and everything else
+   * folds under one "More" group. Nothing is deleted; a secondary entry is
+   * one click away and still permission-filtered exactly as before.
+   */
+  secondary?: boolean;
 }
+
+/** The four screens the owner opens: tasks, dashboard, workflow, WhatsApp. */
+export const PRIMARY_NAV_IDS: readonly string[] = [
+  'tasks',
+  'dashboard',
+  'workflow_ops',
+  'whatsapp',
+];
 
 export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
   const isPartner = typeof role === 'string' && role.trim().toLowerCase() === 'partner';
@@ -170,6 +185,28 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
   }
 
   return [
+    // 0. Operating dashboard + tasks. Both are first on purpose: the dashboard
+    //    leads with the tasks that have to happen today, and the task board is
+    //    the one screen every employee needs. Gated by dashboard:read /
+    //    tasks:read:* in lib/admin-nav-access.ts (default-deny).
+    {
+      id: 'dashboard',
+      href: '/admin/dashboard',
+      label: isAr ? 'لوحة المتابعة' : 'Dashboard',
+      icon: '📊',
+      section: isAr ? 'القيادة التنفيذية' : 'Executive Command',
+      badge: 'New',
+      badgeCls: 'nb-gold',
+    },
+    {
+      id: 'tasks',
+      href: '/admin/tasks',
+      label: isAr ? 'المهام' : 'Tasks',
+      icon: '✅',
+      section: isAr ? 'القيادة التنفيذية' : 'Executive Command',
+      badge: 'New',
+      badgeCls: 'nb-green',
+    },
     // 1. Executive Suite (Main command KPIs, revenue pipeline, deals closed, performance)
     {
       id: 'overview',
@@ -191,6 +228,33 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       badge: '—',
       badgeCls: 'nb-green',
     },
+    // 2b. Units Studio — available units split by where they came from
+    //     (owner-direct / broker / pending third section). Owner instruction
+    //     2026-12-18. Reads public.listings through /api/admin/units-studio.
+    {
+      id: 'units_studio',
+      href: '/admin/units_studio',
+      label: isAr ? 'استوديو الوحدات' : 'Units Studio',
+      icon: '🗂️',
+      section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
+      badge: 'New',
+      badgeCls: 'nb-gold',
+    },
+    // 2c. The working grid — the sheet stops being where the work happens.
+    //     Owner instruction 2026-12-18 (Telegram anchor 170206259): a sheet-like
+    //     surface over public.listings that he and the agents edit, with every
+    //     change recorded and shown as it happens. Writes go through
+    //     /api/admin/units-grid/edit only. Permission-gated by
+    //     NAV_REQUIRED_PERMISSIONS.units_grid = ['inventory:write'].
+    {
+      id: 'units_grid',
+      href: '/admin/units_grid',
+      label: isAr ? 'شبكة العمل' : 'Working grid',
+      icon: '🧮',
+      section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
+      badge: 'New',
+      badgeCls: 'nb-gold',
+    },
     // 3. Sales, CRM & Viewing Ops (Leads, Pipeline S1-S10, Tasks, Viewings & Feedback, Stage-9 Closer, Contracts)
     {
       id: 'leads',
@@ -200,6 +264,32 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
       badge: 'Pipeline',
       badgeCls: 'nb-blue',
+    },
+    // 3a. Property Finder leads — the PF intake book: how many arrived, when
+    //     the last one did, who has been contacted and who has not, with the
+    //     not-contacted list first. Owner instruction 2026-12-18: the leads
+    //     arrive and nothing recorded or showed whether anyone contacted them.
+    //     Reads /api/admin/pf-leads (migration 073).
+    {
+      id: 'pf_leads',
+      href: '/admin/pf-leads',
+      label: isAr ? 'ليدز Property Finder' : 'Property Finder Leads',
+      icon: '🎯',
+      section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
+      badge: 'New',
+      badgeCls: 'nb-gold',
+    },
+    // 3a-bis. Owner & broker replies — who answered our outreach and who never
+    //     did (owner request 2026-12-18 3:42pm). Read-only by construction:
+    //     GET /api/admin/owner-outreach has no write handler.
+    {
+      id: 'owners_outreach',
+      href: '/admin/owners_outreach',
+      label: isAr ? 'ردود الملاك والبروكرز' : 'Owner & broker replies',
+      icon: '📇',
+      section: isAr ? 'العمليات العقارية' : 'Core Real Estate',
+      badge: 'New',
+      badgeCls: 'nb-gold',
     },
     // 3b. Deals Pipeline — the live kanban on public.deals (GET/PATCH
     // /api/admin/deals). Previously this board hid inside the app-switcher
@@ -295,7 +385,19 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       badge: 'RBAC',
       badgeCls: 'nb-green',
     },
-    // 7. Access Approvals Queue (Superadmin-only gated queue for elevated role and access requests)
+    // 7. System map — what each page edits and where that edit lands. Read-only
+    //    by construction (no fetch, no write path), so every staff role can open
+    //    it. Content: lib/admin/system-map.ts.
+    {
+      id: 'system_map',
+      href: '/admin/system-map',
+      label: isAr ? 'خريطة النظام' : 'System Map',
+      icon: '🗺️',
+      section: isAr ? 'الحوكمة والإدارة' : 'Platform Governance',
+      badge: 'New',
+      badgeCls: 'nb-gold',
+    },
+    // 8. Access Approvals Queue (Superadmin-only gated queue for elevated role and access requests)
     {
       id: 'access_approvals',
       href: '/admin/access_approvals',
@@ -305,7 +407,10 @@ export const NAV_ITEMS = (T: TranslationFn, role?: unknown): NavItem[] => {
       badge: 'P7',
       badgeCls: 'nb-red',
     },
-  ];
+  ].map((item) => ({
+    ...item,
+    secondary: !PRIMARY_NAV_IDS.includes(item.id),
+  }));
 };
 
 export const OPENCLAW_LOGS = [

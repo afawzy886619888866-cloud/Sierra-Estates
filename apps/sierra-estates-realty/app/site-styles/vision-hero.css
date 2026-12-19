@@ -5,14 +5,14 @@
    not load base44-theme.css).
    ========================================================================== */
 .vision-hero{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;max-width:1180px;margin:0 auto;padding:72px 24px 80px}
-.vision-eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#c68b58;margin:0 0 20px}
+.vision-eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#D4AF37;margin:0 0 20px}
 .vision-copy h1{font-size:clamp(2.4rem,4.6vw,4rem);line-height:1.04;color:#1b2f4b;margin:0}
-.vision-copy h1 em{display:block;color:#c68b58;font-style:italic}
+.vision-copy h1 em{display:block;color:#D4AF37;font-style:italic}
 .vision-rule{display:block;width:176px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#20d3ee,transparent);background-size:200% 100%;box-shadow:0 0 12px rgba(32,211,238,.55);animation:vision-laser 3.2s linear infinite;margin:28px 0}
 .vision-copy p{color:#5c6b7f;line-height:1.7;max-width:520px}
 .vision-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
-.vision-btn{border:1px solid #dce1ea;border-radius:999px;padding:14px 24px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#1b2f4b;background:#fff}
-.vision-btn-pri{background:#c68b58;border-color:#c68b58;color:#fff}
+.vision-btn{border:1px solid #E2E8F0;border-radius:999px;padding:14px 24px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#1b2f4b;background:#fff}
+.vision-btn-pri{background:#D4AF37;border-color:#D4AF37;color:#fff}
 .vision-visual-wrap{position:relative}
 .vision-visual{position:relative;border-radius:28px;overflow:hidden;aspect-ratio:1/1;box-shadow:0 24px 60px -34px rgba(8,21,38,.35);animation:vision-in .9s ease both}
 .vision-visual::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(8,21,38,.55),transparent 55%)}
@@ -36,8 +36,8 @@
   .vision-chips span{overflow-wrap:anywhere}
 }
 
-.vision-other{max-width:520px;border:1px solid #dce1ea;background:#fff;border-radius:18px;padding:14px 16px;margin:16px 0;box-shadow:0 10px 30px -22px rgba(8,21,38,.25)}
-.vision-other-label{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#c68b58}
+.vision-other{max-width:520px;border:1px solid #E2E8F0;background:#fff;border-radius:18px;padding:14px 16px;margin:16px 0;box-shadow:0 10px 30px -22px rgba(8,21,38,.25)}
+.vision-other-label{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#D4AF37}
 .vision-other p{margin:8px 0 0;font-size:13px;line-height:1.9}
 
 /* ── Home placement ──────────────────────────────────────────────────────── */

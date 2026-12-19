@@ -107,7 +107,7 @@ export default function RealEstateProcessorView({ lang = 'en', onNavigate }: Rea
       <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))' }}>
         <div className="kpi-card"><div className="kpi-val" style={{ color: '#C8961A' }}>3</div><div className="kpi-lbl">{isAr ? 'أنواع المدخلات' : 'Input formats'}</div></div>
         <div className="kpi-card"><div className="kpi-val" style={{ color: '#34D399' }}>2</div><div className="kpi-lbl">{isAr ? 'اللغات المدعومة' : 'Languages supported'}</div></div>
-        <div className="kpi-card"><div className="kpi-val" style={{ color: '#7C3AED' }}>6</div><div className="kpi-lbl">{isAr ? 'أوراق Excel' : 'Workbook sheets'}</div></div>
+        <div className="kpi-card"><div className="kpi-val" style={{ color: '#c8961a' }}>6</div><div className="kpi-lbl">{isAr ? 'أوراق Excel' : 'Workbook sheets'}</div></div>
         <div className="kpi-card"><div className="kpi-val" style={{ color: '#f59e0b' }}>48.0</div><div className="kpi-lbl">{isAr ? 'معدل USD/EGP' : 'USD/EGP rate'}</div></div>
       </div>
 

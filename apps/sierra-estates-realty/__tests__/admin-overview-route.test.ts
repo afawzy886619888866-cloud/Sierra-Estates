@@ -10,10 +10,16 @@
  *     pretending to be data that was read.
  */
 const listRecordsMock = jest.fn();
+const countRecordsMock = jest.fn();
 const verifyAdminRequestMock = jest.fn();
 
 jest.mock('@sierra-estates/db', () => ({
   listRecords: (...args: unknown[]) => listRecordsMock(...args),
+  // The route pages whole tables now, so the totals and buckets cover every
+  // row instead of one PostgREST page. Against this fixture the paged read
+  // resolves to the same rows, which is what the assertions below check.
+  listAllRecords: (...args: unknown[]) => listRecordsMock(...args),
+  countRecords: (...args: unknown[]) => countRecordsMock(...args),
 }));
 
 jest.mock('@/lib/server/auth-guard', () => ({
@@ -22,7 +28,7 @@ jest.mock('@/lib/server/auth-guard', () => ({
     new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 }),
 }));
 
-import { GET } from '@/app/api/admin/overview/route';
+import { GET, resetOverviewCache } from '@/app/api/admin/overview/route';
 import { NextRequest } from 'next/server';
 
 const makeReq = () => new NextRequest('http://localhost:3000/api/admin/overview');
@@ -31,18 +37,65 @@ function daysAgo(n: number): string {
   return new Date(Date.now() - n * 86_400_000).toISOString();
 }
 
+type Clause = { column: string; op: string; value: unknown };
+
+/** Count the fixture rows that satisfy the route's where clauses, so the
+ *  counts the endpoint asks the database for come from the same real rows. */
+function countRows(rows: Record<string, unknown>[], where: Clause[]): number {
+  return rows.filter((row) =>
+    where.every(({ column, op, value }) => {
+      const actual = row[column];
+      if (op === 'eq') return actual === value;
+      if (op === 'gte') {
+        if (actual === null || actual === undefined) return false;
+        return typeof actual === 'number' && typeof value === 'number'
+          ? actual >= value
+          : String(actual) >= String(value);
+      }
+      throw new Error(`unsupported operator in fixture: ${op}`);
+    }),
+  ).length;
+}
+
 /** Route-shaped fixture: resolve the table name from the mocked calls. */
 function mockTables(tables: Record<string, Record<string, unknown>[]>): void {
   listRecordsMock.mockImplementation((table: string) =>
     Promise.resolve(tables[table] ?? []),
+  );
+  countRecordsMock.mockImplementation((table: string, where: Clause[] = []) =>
+    Promise.resolve(countRows(tables[table] ?? [], where)),
   );
 }
 
 describe('GET /api/admin/overview', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // The route caches its response for fifteen seconds; each case below calls
+    // it against a different fixture, so the cache must not carry over.
+    resetOverviewCache();
     verifyAdminRequestMock.mockResolvedValue({ authenticated: true, uid: 'admin-1' });
     mockTables({});
+  });
+
+  test('a nocache request is answered fresh, not from the cache', async () => {
+    // The cache is a module variable keyed by nothing, so this is the only way
+    // a caller can force a real read. A check that believes it busted the cache
+    // and did not is how a deployed field got reported as missing on 12-18.
+    mockTables({ leads: [{ id: 'l1', status: 'new', archived: false, leadScore: 85, createdAt: daysAgo(1) }] });
+
+    const first = await GET(makeReq());
+    expect(first.headers.get('x-overview-cache')).toBe('miss');
+
+    const cached = await GET(makeReq());
+    expect(cached.headers.get('x-overview-cache')).toBe('hit');
+
+    const fresh = await GET(
+      new NextRequest('http://localhost:3000/api/admin/overview?nocache=1'),
+    );
+    expect(fresh.headers.get('x-overview-cache')).toBe('bypass');
+
+    const again = await GET(makeReq());
+    expect(again.headers.get('x-overview-cache')).toBe('hit');
   });
 
   test('rejects unauthenticated requests', async () => {
@@ -83,6 +136,30 @@ describe('GET /api/admin/overview', () => {
       ],
       activities: [],
       webhook_logs: [],
+      // The inventory KPIs come from the canonical numbers view: one row,
+      // computed by the database over the whole table, which is the point of
+      // migration 071. This row is what the fixture's listings imply.
+      v_admin_canonical_numbers: [
+        {
+          listingsTotal: 5,
+          listingsActive: 4,
+          unitsDistinct: 5,
+          unitsPublished: 3,
+          unitsOwnerDirect: 5,
+          unitsBroker: 0,
+          unitsWithPhotos: 5,
+          unitsOnPropertyFinder: 0,
+          fresh: 4,
+          aging: 0,
+          stale: 1,
+          never: 0,
+          publishStatusCounts: { PUBLISHABLE: 3, STALE: 1, REVIEW_REQUIRED: 1 },
+          needsVerification: 1,
+          unfingerprinted: 0,
+          freshnessPercent: 80,
+          generatedAt: daysAgo(0),
+        },
+      ],
     });
 
     const res = await GET(makeReq());
@@ -104,7 +181,10 @@ describe('GET /api/admin/overview', () => {
     expect(body.kpis.verifiedProperties).toBe(3);
     // KPI 4 — average over scored rows only (95 + 85 + 40 + 100) / 4 = 80.
     expect(body.kpis.inventoryFreshnessScore).toBe(80);
-    expect(body.kpis.freshOver90).toBe(2);
+    // No >=90 bucket exists in the canonical numbers, so this one is reported
+    // as unknown rather than derived from a row window that would disagree
+    // with the view.
+    expect(body.kpis.freshOver90).toBeNull();
     // KPI 5 — disabled bots are excluded from the active count.
     expect(body.kpis.bots).toEqual({ total: 3, enabled: 2, active: 1, erroring: 0 });
     // Pipeline strip values.
@@ -129,17 +209,24 @@ describe('GET /api/admin/overview', () => {
 
     expect(res.status).toBe(200);
     expect(body.kpis.totalDealsValue).toBe(750_000);
-    // The unreadable sections degrade to honest zeros, the endpoint survives.
+    // The endpoint survives. These two still come from getCanonicalNumbers()'s
+    // exact-count fallback when the view is missing, so an empty table answers
+    // a real 0 rather than an invented one - which is honest, and the reason
+    // the assertions below stay at 0 rather than null.
     expect(body.kpis.verifiedProperties).toBe(0);
     expect(body.kpis.inventoryFreshnessScore).toBe(0);
     expect(body.webhookStats.last24h.total).toBe(0);
   });
 
-  test('renders honest zeros on an empty deployment', async () => {
+  test('answers zeros from real counts, not from the view, when the view has no row', async () => {
     const res = await GET(makeReq());
     const body = await res.json();
 
     expect(res.status).toBe(200);
+    // With no canonical row, getCanonicalNumbers() falls back to exact count
+    // queries. Those counts are real answers about an empty table, so 0 is the
+    // honest figure here; the figures that cannot be counted without a GROUP BY
+    // stay null instead of being guessed.
     expect(body.kpis).toMatchObject({
       totalDealsValue: 0,
       activeLeads: 0,

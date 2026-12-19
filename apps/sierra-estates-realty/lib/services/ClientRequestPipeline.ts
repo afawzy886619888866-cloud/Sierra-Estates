@@ -14,7 +14,8 @@
  *      Google Sheets `Client_Requests` tab via Sheets API v4 (auto-creating
  *      the tab + header row when missing);
  *   4. fire the formatted Telegram notification (client details + matched
- *      unit codes) to the sales lane.
+ *      unit codes) to the sales lane, and email the same request to the
+ *      owner's inbox (lib/services/EmailNotifier.ts).
  *
  * Used by BOTH the legacy /api/inquiries route (kept for the public form)
  * and the new Server Action so there is exactly one pipeline.
@@ -37,6 +38,7 @@ import {
   formatClientRequestMessage,
   type TelegramSendResult,
 } from '@/lib/services/TelegramNotifier';
+import { sendClientRequestEmail, type EmailSendResult } from '@/lib/services/EmailNotifier';
 import { logger } from '@/lib/logger';
 
 export { normalizeEgyptianPhone };
@@ -78,6 +80,7 @@ export interface ClientRequestPipelineResult {
   matchedUnits: MatchedUnitSummary[];
   sheetSync: { ok: boolean; tab: string; error?: string };
   telegram: TelegramSendResult;
+  email: EmailSendResult;
   error?: string;
 }
 
@@ -180,19 +183,23 @@ function fillInTierOrder(
  * rows the public map serves), Real_Available_Units sheet fallback when the
  * database returns fewer than 3 candidates. Returns the top-N unit codes.
  */
-export async function matchInventoryForRequest(input: ClientRequestInput, limit = 5): Promise<MatchedUnitSummary[]> {
-  const answers = {
-    budget: (input.budgetEgp ?? 0) / EGP_PER_USD,
-    beds: input.bedrooms ?? 0,
-    // §21 no-fabrication: an unstated property type is NO preference — never
-    // an invented 'Apartment' default (match-scoring skips the 15-pt type
-    // bonus when answers.type is null/undefined).
-    type: (input.propertyType ?? null) as Listing['type'] | null,
-    mode: (input.transactionType === 'Rent' ? 'rent' : 'sale') as ListingMode,
-    preferredZone: input.compoundZone as Listing['zone'],
-  };
+/**
+ * The candidate pool a matching pass runs against.
+ *
+ * Loaded ONCE per pass and handed to every client in that pass. Before
+ * 2026-12-18 the matcher loaded it inside `matchInventoryForRequest`, so a
+ * 50-client pass issued ~100 listing queries and pulled ~35,000 rows — the
+ * fan-out that got `client-matches` killed on every run for a week.
+ */
+export interface MatchPool {
+  /** Raw listing rows, in tier order for the cascade. */
+  rows: Record<string, unknown>[];
+  /** The same rows typed for the scorer. */
+  candidates: Listing[];
+}
 
-  let candidates: Listing[] = [];
+/** Load the candidate pool once: publishable listings + harvested owner units. */
+export async function loadMatchPool(): Promise<MatchPool> {
   const rawRows: Record<string, unknown>[] = [];
   try {
     const [publishableRows, harvestedRows] = await Promise.all([
@@ -226,10 +233,36 @@ export async function matchInventoryForRequest(input: ClientRequestInput, limit 
         rawRows.push(r);
       }
     }
-    candidates = rawRows.map(toListingRecord) as unknown as Listing[];
   } catch (err) {
     logger.warn(`[ClientRequestPipeline] Supabase listing read failed: ${err instanceof Error ? err.message : err}`);
   }
+  return { rows: rawRows, candidates: rawRows.map(toListingRecord) as unknown as Listing[] };
+}
+
+/**
+ * Automated inventory matcher against an already-loaded pool.
+ *
+ * Same scoring, same tier cascade, same sheet fallback as before — it just
+ * does not fetch the pool itself. Callers that match many clients in one pass
+ * must use this one.
+ */
+export async function matchInventoryForRequestFromPool(
+  input: ClientRequestInput,
+  pool: MatchPool,
+  limit = 5,
+): Promise<MatchedUnitSummary[]> {
+  const answers = {
+    budget: (input.budgetEgp ?? 0) / EGP_PER_USD,
+    beds: input.bedrooms ?? 0,
+    // §21 no-fabrication: an unstated property type is NO preference — never
+    // an invented 'Apartment' default (match-scoring skips the 15-pt type
+    // bonus when answers.type is null/undefined).
+    type: (input.propertyType ?? null) as Listing['type'] | null,
+    mode: (input.transactionType === 'Rent' ? 'rent' : 'sale') as ListingMode,
+    preferredZone: input.compoundZone as Listing['zone'],
+  };
+  const rawRows = pool.rows;
+  const candidates = pool.candidates;
 
   // Rank a WIDER set than the quota (mirrors the engine patch): if the
   // best-scoring rows are all tier-3 (broker), lower-scoring tier-1
@@ -282,6 +315,19 @@ export async function matchInventoryForRequest(input: ClientRequestInput, limit 
   }
 
   return summaries.slice(0, limit);
+}
+
+/**
+ * Automated inventory matcher — one client, pool loaded for it.
+ *
+ * Kept for single-client callers (webhooks, admin, tests). A batch caller must
+ * load the pool once with `loadMatchPool` and use
+ * `matchInventoryForRequestFromPool`, or it re-creates the fan-out that broke
+ * the daily pass.
+ */
+export async function matchInventoryForRequest(input: ClientRequestInput, limit = 5): Promise<MatchedUnitSummary[]> {
+  const pool = await loadMatchPool();
+  return matchInventoryForRequestFromPool(input, pool, limit);
 }
 
 /** Read the Real_Available_Units tab (Sheets v4) and match heuristically. */
@@ -384,6 +430,8 @@ function buildSheetRow(request: {
 export interface ProcessClientRequestOptions {
   /** Skip the Telegram send (e.g. admin re-sync path). */
   skipTelegram?: boolean;
+  /** Skip the email alert (e.g. admin re-sync path). */
+  skipEmail?: boolean;
   assignedAgent?: string | null;
 }
 
@@ -406,6 +454,7 @@ export async function processClientRequest(
       matchedUnits: [],
       sheetSync: { ok: false, tab: SHEET_TABS.clientRequests, error: 'not_attempted' },
       telegram: { ok: false, error: 'not_attempted' },
+      email: { ok: false, error: 'not_attempted' },
       error: 'invalid_phone',
     };
   }
@@ -449,6 +498,7 @@ export async function processClientRequest(
       matchedUnits,
       sheetSync: { ok: false, tab: SHEET_TABS.clientRequests, error: 'not_attempted' },
       telegram: { ok: false, error: 'not_attempted' },
+      email: { ok: false, error: 'not_attempted' },
       error: `supabase_write_failed: ${message}`,
     };
   }
@@ -499,6 +549,27 @@ export async function processClientRequest(
     );
   }
 
+  // 5. Email — the owner's inbox, on every new request.
+  let email: EmailSendResult = { ok: false, error: 'skipped' };
+  if (!options.skipEmail) {
+    email = await sendClientRequestEmail({
+      requestCode,
+      clientName: input.clientName,
+      phone: phoneNormalized,
+      email: input.email ?? null,
+      transactionType: input.transactionType,
+      propertyType: input.propertyType ?? null,
+      compoundZone: input.compoundZone ?? null,
+      budgetEgp: input.budgetEgp ?? null,
+      areaSqm: input.areaSqm ?? null,
+      bedrooms: input.bedrooms ?? null,
+      promoApplied: input.promoApplied ?? null,
+      notes: input.notes ?? null,
+      matchedUnitCodes: matchedUnits.map((m) => m.code),
+      source: input.source ?? 'website',
+    });
+  }
+
   return {
     ok: true,
     requestCode,
@@ -507,6 +578,7 @@ export async function processClientRequest(
     matchedUnits,
     sheetSync,
     telegram,
+    email,
   };
 }
 

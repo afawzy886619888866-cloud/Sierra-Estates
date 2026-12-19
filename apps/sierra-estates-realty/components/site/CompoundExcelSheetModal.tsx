@@ -14,6 +14,7 @@ import {
   resolveCompoundFromInventoryName,
 } from "@/components/MasterRegistryMap/registryData";
 import { FileText, FileSpreadsheet, Moon, Sun, X } from "lucide-react";
+import CompoundRequestSheet from "./CompoundRequestSheet";
 
 export { SIERRA_CONTACT_PHONE, SIERRA_WHATSAPP_PHONE };
 
@@ -33,7 +34,9 @@ export default function CompoundExcelSheetModal({
   initialUnits = [],
   isAr = false,
 }: CompoundExcelSheetModalProps) {
-  const [sheetMode, setSheetMode] = useState<"cadastral" | "crm">("cadastral");
+  // 'requests' is the sheet surface the owner asked for on 2026-12-18: the
+  // compound's units from the database, with the three ask-actions per row.
+  const [sheetMode, setSheetMode] = useState<"cadastral" | "crm" | "requests">("cadastral");
   const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
   const [selectedCompound, setSelectedCompound] = useState<Compound>(() =>
     resolveCompoundFromInventoryName(compoundName)
@@ -104,9 +107,41 @@ export default function CompoundExcelSheetModal({
                 {isAr ? "جدول المبيعات المباشر (CRM)" : "Direct CRM Sheet"}
               </span>
             </button>
+            <button
+              type="button"
+              onClick={() => setSheetMode("requests")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                sheetMode === "requests"
+                  ? "bg-emerald-500 text-stone-950 shadow-sm"
+                  : "text-stone-300 hover:text-white bg-white/5"
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>
+                {isAr ? "الوحدات والطلبات (صور · معاينة · تواصل)" : "Units & Requests (photos · viewing · contact)"}
+              </span>
+            </button>
           </div>
 
           <div className="flex items-center gap-2">
+            {/* The sheet in the browser is the photographed, available set the
+                site carries. The file is the compound's full publish-gated
+                inventory from the database, including the units with no photo
+                yet — that is the path the owner asked for on 2026-12-18: pick a
+                compound, take its sheet, then request the photos. */}
+            <a
+              href={`/api/inventory/sheets/compound?name=${encodeURIComponent(compoundName)}`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border border-amber-500/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+              download
+              title={
+                isAr
+                  ? 'كل وحدات الكومباوند من الداتابيز كملف إكسل، وعمود الصور بيقول كل وحدة عندها كام صورة'
+                  : "This compound's full inventory from the database as Excel, with a Photos column per unit"
+              }
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>{isAr ? 'تحميل إكسل الكومباوند' : 'Download compound Excel'}</span>
+            </a>
             {sheetMode === "cadastral" && (
               <button
                 type="button"
@@ -139,7 +174,9 @@ export default function CompoundExcelSheetModal({
 
         {/* Sheet Body */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-4">
-          {sheetMode === "cadastral" ? (
+          {sheetMode === "requests" ? (
+            <CompoundRequestSheet compoundName={compoundName} isAr={isAr} />
+          ) : sheetMode === "cadastral" ? (
             <CadastralExcelSheet
               selectedCompound={selectedCompound}
               onSelectCompound={(c) => setSelectedCompound(c)}
@@ -169,7 +206,7 @@ export default function CompoundExcelSheetModal({
             const msg = encodeURIComponent(
               `Hello Sierra Estates, I would like to book a viewing / inquire about unit ${u.unitCode} in ${u.compoundNameEn}.`
             );
-            window.open(`https://wa.me/201092048333?text=${msg}`, "_blank", "noopener,noreferrer");
+            window.open(`https://wa.me/201133892192?text=${msg}`, "_blank", "noopener,noreferrer");
           }}
         />
       )}

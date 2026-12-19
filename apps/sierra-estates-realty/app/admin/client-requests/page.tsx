@@ -1,4 +1,7 @@
 import '../command-center.css';
+import '../design/tokens.css';
+import '../design/clay.css';
+import '../command-center-clay.css';
 import ClientRequestsConsole from '@/components/admin/command-center/ClientRequestsConsole';
 
 export const metadata = {
@@ -15,5 +18,9 @@ export const dynamic = 'force-dynamic';
  * Client_Requests sheet as fallback.
  */
 export default function ClientRequestsPage() {
-  return <ClientRequestsConsole />;
+  return (
+    <>
+      <ClientRequestsConsole />
+    </>
+  );
 }

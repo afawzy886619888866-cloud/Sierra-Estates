@@ -6,9 +6,9 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import CompoundExcelSheetModal from '@/components/site/CompoundExcelSheetModal';
 
-// STRICT SIERRA ESTATES CONTACT RULE: 01092048333 IS THE SOLE AUTHORIZED NUMBER
-export const SIERRA_CONTACT_PHONE = '01092048333';
-export const SIERRA_WHATSAPP_PHONE = '201092048333';
+// STRICT SIERRA ESTATES CONTACT RULE: 01133892192 IS THE SOLE AUTHORIZED NUMBER
+export const SIERRA_CONTACT_PHONE = '01133892192';
+export const SIERRA_WHATSAPP_PHONE = '201133892192';
 
 export interface SubFeature {
   id: string;
@@ -1155,7 +1155,7 @@ export default function SpatialMasterplanMap({
         }}
       />
 
-      {/* FLOATING UNIT PREVIEW CARD + DIRECT WHATSAPP VIP (01092048333) */}
+      {/* FLOATING UNIT PREVIEW CARD + DIRECT WHATSAPP VIP (01133892192) */}
       {selectedUnit && (
         <div
           style={{ background: 'rgba(6, 17, 34, 0.95)', backdropFilter: 'blur(24px)' }}

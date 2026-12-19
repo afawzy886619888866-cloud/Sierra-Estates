@@ -38,7 +38,13 @@
 
 import crypto from 'node:crypto';
 
-export const DEFAULT_SHEET_ID = '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+/**
+ * Master workbook, as of 16 Dec 2026. The previous default
+ * (1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk) is the older copy of the same
+ * workbook; this one is the converted native Google Sheet that the bound Apps
+ * Script (apps-script/master-sheet-sync.gs) also reads.
+ */
+export const DEFAULT_SHEET_ID = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 export const MASTER_TAB = 'Master_Inventory';
 export const SYNC_SOURCE = 'master-owner-sheet';
 
@@ -254,6 +260,22 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
   const cols = columnIndex(header);
   const rows = [];
   let skippedNoCode = 0;
+  // The owner's header row is his own; never require him to rename a column for
+  // this script. If the "Unit Code" header is absent (it was blanked on the
+  // 16-11-2026 master sheet), fall back to column A -- the column every row's
+  // unit code has always lived in -- and record that we did.
+  let codeColumnFallback = false;
+  if (cols.code < 0 && values.length > 1) {
+    const firstColFilled = values.slice(1).filter((r) => String((r || [])[0] ?? '').trim()).length;
+    if (firstColFilled > 0) {
+      cols.code = 0;
+      codeColumnFallback = true;
+      process.stderr.write(
+        'WARN: no "Unit Code" header found in row 1; falling back to column A ' +
+        `(${firstColFilled} non-empty values). Ask the owner to restore the header.\n`,
+      );
+    }
+  }
 
   for (let i = 1; i < values.length; i++) {
     const raw = values[i] || [];
@@ -314,7 +336,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
     };
     rows.push(row);
   }
-  return { rows, stats: { read: values.length - 1, skippedNoCode } };
+  return { rows, stats: { read: values.length - 1, skippedNoCode, codeColumnFallback } };
 }
 
 // ── Google Sheets ───────────────────────────────────────────────────────────
@@ -531,9 +553,10 @@ export async function sync(options = {}) {
     const fs = await import('node:fs');
     values = JSON.parse(fs.readFileSync(options.fromFile, 'utf8'));
   } else {
-    const sa = loadServiceAccount(env);
-    const token = await googleAccessToken(sa);
+    const token = env.GOOGLE_OAUTH_ACCESS_TOKEN || (await googleAccessToken(loadServiceAccount(env)));
+    console.log(`reading sheet ${sheetId} ...`);
     values = await readSheet(token, sheetId);
+    console.log(`sheet rows read (incl. header): ${values.length}`);
   }
   if (!values.length) throw new Error('Master_Inventory is empty');
 
@@ -565,6 +588,7 @@ export async function sync(options = {}) {
     mode: apply ? 'apply' : 'dry-run',
     sheetRows: stats.read,
     skippedNoCode: stats.skippedNoCode,
+    codeColumnFallback: Boolean(stats.codeColumnFallback),
     parsed: rows.length,
     withCoordinates: rows.filter((r) => r.latitude != null).length,
     withoutCoordinates: rows.filter((r) => r.latitude == null).length,
@@ -670,7 +694,10 @@ if (isMain) {
       }
     })
     .catch((err) => {
-      console.error(`sync failed: ${err.message}`);
+      // 'fetch failed' alone says nothing about which hop broke; print the cause chain.
+      const causes = [];
+      for (let c = err.cause; c; c = c.cause) causes.push(c.code || c.message || String(c));
+      console.error(`sync failed: ${err.message}${causes.length ? ` (cause: ${causes.join(' <- ')})` : ''}`);
       process.exit(1);
     });
 }

@@ -255,7 +255,7 @@ FINANCIAL & TRANSACTION TERMS
 
 PRIVATE VIEWINGS & CONCIERGE SCHEDULING
 To arrange an exclusive on-site property tour or request the comprehensive architectural dossier, please contact Sierra Estates Private Advisory:
-Direct / WhatsApp: +20 109 204 8333
+Direct / WhatsApp: +20 113 389 2192
 Corporate Portal: info@sierra-estates.net | https://sierra-estates.net
 Reference ID: ${unit.ref}`;
 
@@ -542,7 +542,7 @@ function generateFeeds(units) {
     xml += `    <agent>\n`;
     xml += `      <name>Sierra Estates Advisory</name>\n`;
     xml += `      <email>info@sierra-estates.net</email>\n`;
-    xml += `      <phone>+201092048333</phone>\n`;
+    xml += `      <phone>+201133892192</phone>\n`;
     xml += `    </agent>\n`;
 
     if (unit.photos && unit.photos.length > 0) {
@@ -638,7 +638,7 @@ function updateAirtableCsv(units) {
       `"${u.furnishing || 'Semi-Finished'}"`,
       `"🟢 Direct Owner"`,
       `"Master Sheet & PF Scraped"`,
-      `"${u.phone || '+201092048333'}"`,
+      `"${u.phone || '+201133892192'}"`,
       `"✅ Verified Compound Coordinates"`,
       `"30.0125"`,
       `"31.5312"`,

@@ -2,8 +2,8 @@ const fs = require('fs');
 const path = require('path');
 
 const STATIC_DIR = path.resolve('apps/sierra-estates-realty/.next/static');
-const CONCIERGE = '201092048333';
-const CONCIERGE_LOCAL = '01092048333';
+const CONCIERGE = '201133892192';
+const CONCIERGE_LOCAL = '01133892192';
 
 function walk(dir) {
   let files = [];

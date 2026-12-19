@@ -100,8 +100,8 @@ export default function SiteFooter() {
             <div className="contact-line"><MapPin className="i" /><span>{t('fAddr')}</span></div>
             <div className="contact-line">
               <Phone className="i" style={{ color: '#10b981' }} />
-              <a href="https://wa.me/201092048333" target="_blank" rel="noopener noreferrer" style={{ color: '#10b981', fontWeight: 600 }}>
-                +2 01092048333 (WhatsApp Business)
+              <a href="https://wa.me/201133892192" target="_blank" rel="noopener noreferrer" style={{ color: '#10b981', fontWeight: 600 }}>
+                +2 01133892192 (WhatsApp Business)
               </a>
             </div>
             <div className="contact-line">

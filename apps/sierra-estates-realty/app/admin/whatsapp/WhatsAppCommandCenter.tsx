@@ -1,4 +1,5 @@
 'use client';
+import NotAvailable from '@/components/admin/NotAvailable';
 /* cspell:disable */
 
 /**
@@ -19,7 +20,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../itqane-console.css';
 import { CONSOLE_NAV } from '../../../components/admin/console-nav';
-import { DEFAULT_OPENWA_SESSIONS } from '../../../lib/openwa-config';
+import { DEFAULT_OPENWA_SESSIONS, getLineRole, type WhatsAppLineRole } from '../../../lib/openwa-config';
 
 type Lang = 'en' | 'fr' | 'ar';
 
@@ -98,6 +99,12 @@ const DICT = {
     engineOff: 'engine off',
     btnPair: 'Pair',
     btnRestart: 'Restart',
+    btnLogout: 'Logout',
+    roleVip: 'VIP',
+    roleClients: 'CLIENTS 011',
+    roleOwners: 'OWNERS / SCRAPE',
+    logoutConfirm: (l: string) => `Log out ${l}? You will need to scan a new QR code to reconnect.`,
+    tLoggedOut: (l: string) => `${l} signed out`,
     // pairing panel
     pairTitle: 'QR Pairing',
     pairSelectLine: 'Select a line to pair',
@@ -111,7 +118,7 @@ const DICT = {
     compInstant: 'Instant',
     compScheduled: 'Scheduled',
     compLine: 'Dispatch line',
-    compAuto: 'Auto (round-robin)',
+    compAuto: 'Auto (010 owners only)',
     compRecipients: 'Recipients',
     compRecHint: 'One phone per line — commas or newlines. Names optional: 201092048333, Ahmed',
     compBody: 'Message',
@@ -241,6 +248,12 @@ const DICT = {
     engineOff: 'moteur inactif',
     btnPair: 'Appairer',
     btnRestart: 'Redémarrer',
+    btnLogout: 'Déconnecter',
+    roleVip: 'VIP',
+    roleClients: 'CLIENTS 011',
+    roleOwners: 'PROPRIOS / SCRAPE',
+    logoutConfirm: (l: string) => `Déconnecter ${l} ? Un nouveau QR sera requis pour reconnecter.`,
+    tLoggedOut: (l: string) => `${l} déconnectée`,
     pairTitle: 'Appairage QR',
     pairSelectLine: 'Choisissez une ligne à appairer',
     pairHint: 'Sur le téléphone : WhatsApp › Appareils connectés › Connecter un appareil, puis scannez ce code. Le QR se renouvelle automatiquement.',
@@ -252,7 +265,7 @@ const DICT = {
     compInstant: 'Immédiat',
     compScheduled: 'Programmé',
     compLine: 'Ligne d’envoi',
-    compAuto: 'Auto (tourniquet)',
+    compAuto: 'Auto (lignes 010 propriétaires)',
     compRecipients: 'Destinataires',
     compRecHint: 'Un numéro par ligne — virgules ou retours. Nom optionnel : 201092048333, Ahmed',
     compBody: 'Message',
@@ -363,6 +376,12 @@ const DICT = {
     engineOff: 'المحرك متوقف',
     btnPair: 'ربط',
     btnRestart: 'إعادة تشغيل',
+    btnLogout: 'خروج',
+    roleVip: 'مميز VIP',
+    roleClients: 'عملاء 011',
+    roleOwners: 'ملاك / سكراب',
+    logoutConfirm: (l: string) => `متأكد من تسجيل خروج الخط ${l}؟ ستحتاج لمسح كود QR جديد لإعادة الربط.`,
+    tLoggedOut: (l: string) => `تم تسجيل خروج ${l}`,
     pairTitle: 'ربط QR',
     pairSelectLine: 'اختر خطًا للربط',
     pairHint: 'على الهاتف: واتساب › الأجهزة المرتبطة › ربط جهاز، ثم امسح هذا الكود. يتجدد الكود تلقائيًا كل ثوانٍ.',
@@ -374,7 +393,7 @@ const DICT = {
     compInstant: 'فوري',
     compScheduled: 'مجدول',
     compLine: 'خط الإرسال',
-    compAuto: 'تلقائي (توزيع دائري)',
+    compAuto: 'تلقائي (خطوط 010 للملاك فقط)',
     compRecipients: 'المستلمون',
     compRecHint: 'رقم واحد في كل سطر — فواصل أو أسطر. الاسم اختياري: 201092048333, أحمد',
     compBody: 'نص الرسالة',
@@ -434,6 +453,7 @@ interface GatewaySession {
   totalSent?: number;
   hasQr?: boolean;
   error?: string | null;
+  role?: WhatsAppLineRole;
 }
 
 interface GatewayInfo {
@@ -522,8 +542,8 @@ function LineHealthGauge({ pct, center, label }: { pct: number; center: string; 
         direction: 'ltr',
         padding: '4px 10px',
         borderRadius: 10,
-        background: 'rgba(56, 189, 248, 0.06)',
-        border: '1px solid rgba(56, 189, 248, 0.2)',
+        background: 'rgba(227, 195, 125, 0.06)',
+        border: '1px solid rgba(227, 195, 125, 0.2)',
       }}
       title={label}
     >
@@ -752,8 +772,8 @@ export default function WhatsAppCommandCenter() {
 
     // soft fill under the line
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
-    grad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
+    grad.addColorStop(0, 'rgba(227, 195, 125, 0.28)');
+    grad.addColorStop(1, 'rgba(227, 195, 125, 0.02)');
     ctx.beginPath();
     ctx.moveTo(pts[0][0], h);
     pts.forEach(([x, y]) => ctx.lineTo(x, y));
@@ -768,7 +788,7 @@ export default function WhatsAppCommandCenter() {
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+    ctx.strokeStyle = 'rgba(227, 195, 125, 0.9)';
     ctx.lineWidth = 1.6;
     ctx.stroke();
   }, [activity]);
@@ -868,6 +888,26 @@ export default function WhatsAppCommandCenter() {
       const json = await res.json().catch(() => null);
       if (json && json.success) showToast(t.tRestarted(id), 'ok');
       else showToast(t.tError, 'bad');
+    } catch {
+      showToast(t.tError, 'bad');
+    }
+  };
+
+  const logoutLine = async (id: string) => {
+    if (!window.confirm(t.logoutConfirm(id))) return;
+    try {
+      const res = await fetch('/api/admin/whatsapp/outbox', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'logout_session', sessionId: id, confirm: true, reinit: false }),
+      });
+      const json = await res.json().catch(() => null);
+      if (json && json.success) {
+        showToast(t.tLoggedOut(id), 'ok');
+        void pollOutbox(true);
+      } else {
+        showToast(String((json && json.error) || t.tError), 'bad');
+      }
     } catch {
       showToast(t.tError, 'bad');
     }
@@ -1167,7 +1207,7 @@ export default function WhatsAppCommandCenter() {
                       <div className="iq-osbox">
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 3, width: 34 }}>
                           {Array.from({ length: 4 }).map((_, i) => (
-                            <div key={i} style={{ height: 15, borderRadius: 2, background: 'rgba(56,189,248,.55)' }} />
+                            <div key={i} style={{ height: 15, borderRadius: 2, background: 'rgba(227,195,125,.55)' }} />
                           ))}
                         </div>
                         <div className="iq-os-name">{t.osName(lineIds.length)}</div>
@@ -1268,7 +1308,12 @@ export default function WhatsAppCommandCenter() {
                           >
                             <div className="iq-line-hd">
                               <span className="iq-line-name">SIM #{idx}</span>
-                              <span className="iq-chip gold">line-{idx}</span>
+                              {(() => {
+                                const role = s.role || getLineRole(s.id, s.phone);
+                                const roleLabel = role === 'vip' ? t.roleVip : role === 'clients' ? t.roleClients : t.roleOwners;
+                                const roleCls = role === 'vip' ? 'gold' : role === 'clients' ? 'ok' : 'idle';
+                                return <span className={`iq-chip ${roleCls}`}>{roleLabel}</span>;
+                              })()}
                               <span className="iq-line-num">{s.id}</span>
                             </div>
                             <div className={`iq-line-phone ${s.phone ? '' : 'is-none'}`}>
@@ -1293,6 +1338,9 @@ export default function WhatsAppCommandCenter() {
                               </button>
                               <button className="iq-btn iq-btn-ghost iq-btn-sm" onClick={(e) => { e.stopPropagation(); restartLine(s.id); }}>
                                 ↻ {t.btnRestart}
+                              </button>
+                              <button className="iq-btn iq-btn-ghost iq-btn-sm" onClick={(e) => { e.stopPropagation(); logoutLine(s.id); }} title={t.btnLogout}>
+                                ⏻ {t.btnLogout}
                               </button>
                             </div>
                           </div>
@@ -1370,9 +1418,11 @@ export default function WhatsAppCommandCenter() {
                         {lineIds.map((id) => {
                           const s = byId.get(id);
                           const ready = statusKeyOf(s?.status) === 'ready';
+                          const role = s?.role || getLineRole(id, s?.phone);
+                          const roleTag = role === 'vip' ? t.roleVip : role === 'clients' ? t.roleClients : t.roleOwners;
                           return (
                             <option key={id} value={id} disabled={Boolean(s) && !ready}>
-                              {id}{s?.phone ? ` · ${fmtPhone(s.phone)}` : ''}{ready ? '' : s ? ' — offline' : ''}
+                              {id} [{roleTag}]{s?.phone ? ` · ${fmtPhone(s.phone)}` : ''}{ready ? '' : s ? ' — offline' : ''}
                             </option>
                           );
                         })}
@@ -1561,10 +1611,16 @@ export default function WhatsAppCommandCenter() {
                           {isAr ? 'المرسل اليوم / الهدف' : 'Sent Today / Target'}
                         </div>
                         <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--iq-text)', marginTop: 4 }}>
-                          {dailyReport?.totalSentToday || dailyReport?.totalSent || 0} <span style={{ fontSize: 14, color: 'var(--iq-dim)', fontWeight: 400 }}>/ {dailyReport?.targetDaily || 400}</span>
+                          {dailyReport?.totalSentToday ?? dailyReport?.totalSent ?? 0}{' '}
+                          <span style={{ fontSize: 14, color: 'var(--iq-dim)', fontWeight: 400 }}>
+                            / {dailyReport?.targetDaily != null ? dailyReport.targetDaily : <NotAvailable isAr={isAr} />}
+                          </span>
                         </div>
                         <div style={{ fontSize: 10, color: 'var(--iq-gold)', marginTop: 4 }}>
-                          {dailyReport?.totalHistorical || 527} {isAr ? 'إجمالي الملاك المتواصل معهم تاريخياً' : 'historical owners contacted'}
+                          {dailyReport?.totalHistorical != null
+                            ? dailyReport.totalHistorical
+                            : <NotAvailable isAr={isAr} note={isAr ? 'الرقم ده مش راجع من التقرير' : 'The report returned no figure'} />}{' '}
+                          {isAr ? 'إجمالي الملاك المتواصل معهم تاريخياً' : 'historical owners contacted'}
                         </div>
                       </div>
 

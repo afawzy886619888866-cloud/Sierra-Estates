@@ -16,6 +16,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { listRecords } from '@sierra-estates/db';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { roleHasPermission } from '@/lib/types';
+import { EMPLOYEE_ROLES } from '@/lib/morning/owner-match';
 import {
   CLIENT_REQUEST_STATUSES,
   syncClientRequestStatus,
@@ -36,6 +38,12 @@ const patchSchema = z.object({
 export async function GET(req: NextRequest) {
   const auth = await verifyAdminRequest(req);
   if (!auth.authenticated) return unauthorizedResponse();
+
+  // Assignment is offered only to a role the PATCH below would actually accept:
+  // `leads:write:all`. Everyone else still sees the console, with the owner
+  // shown as text instead of a picker.
+  const canAssign = roleHasPermission(auth.role, 'leads:write:all');
+  const assignees = canAssign ? await listAssignees() : [];
 
   try {
     const params = new URL(req.url).searchParams;
@@ -76,6 +84,8 @@ export async function GET(req: NextRequest) {
         stats: computeStats(filtered),
         sheetTab: SHEET_TABS.clientRequests,
         updatedAt: new Date().toISOString(),
+        canAssign,
+        assignees,
       });
     }
 
@@ -93,6 +103,8 @@ export async function GET(req: NextRequest) {
       stats: computeStats(filtered),
       sheetTab: SHEET_TABS.clientRequests,
       updatedAt: new Date().toISOString(),
+      canAssign,
+      assignees,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -137,6 +149,40 @@ export async function PATCH(req: NextRequest) {
     const message = error instanceof Error ? error.message : String(error);
     logger.error(`[admin/client-requests] PATCH failed: ${message}`);
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
+  }
+}
+
+/**
+ * The people a request can be assigned to: the real staff rows from
+ * public.profiles (the same list the morning screen switcher uses), never a
+ * hardcoded roster. Suspended and deleted accounts are left out.
+ */
+async function listAssignees(): Promise<
+  { id: string; name: string | null; email: string | null; role: string | null }[]
+> {
+  try {
+    const rows = (await listRecords<Record<string, unknown>>('profiles', {
+      select: 'id, email, full_name, role, status',
+      where: [{ column: 'role', op: 'in', value: [...EMPLOYEE_ROLES] }],
+      orderBy: { column: 'full_name', ascending: true },
+      limit: 300,
+    })) as unknown as Record<string, unknown>[];
+    return rows
+      .filter((row) => {
+        const status = typeof row.status === 'string' ? row.status.trim().toLowerCase() : '';
+        return status !== 'suspended' && status !== 'deleted';
+      })
+      .map((row) => ({
+        id: String(row.id ?? ''),
+        name: (row.fullName as string | null) ?? null,
+        email: (row.email as string | null) ?? null,
+        role: (row.role as string | null) ?? null,
+      }));
+  } catch (err) {
+    logger.warn(
+      `[admin/client-requests] assignee list failed: ${err instanceof Error ? err.message : err}`,
+    );
+    return [];
   }
 }
 

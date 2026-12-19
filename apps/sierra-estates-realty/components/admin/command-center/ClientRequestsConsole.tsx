@@ -30,6 +30,7 @@ import {
   CcSpinner,
   CcUnauthorized,
   formatCurrency,
+  mutateApi,
   timeAgo,
   useAdminApi,
 } from '@/components/admin/command-center/ui';
@@ -55,8 +56,19 @@ interface ClientRequestRow {
   createdAt?: string | null;
 }
 
+interface Assignee {
+  id: string;
+  name: string | null;
+  email: string | null;
+  role: string | null;
+}
+
 interface ClientRequestsResponse {
   ok: boolean;
+  /** True only for a role the PATCH accepts (leads:write:all). */
+  canAssign?: boolean;
+  /** Real staff rows from public.profiles — never a hardcoded roster. */
+  assignees?: Assignee[];
   /** 'supabase' is the system of record; 'sheet' means the table read failed
    *  or was empty and the tab answered instead. */
   source: 'supabase' | 'sheet';
@@ -99,6 +111,32 @@ export default function ClientRequestsConsole() {
   const { data, loading, error, unauthorized, reload } = useAdminApi<ClientRequestsResponse>(
     '/api/admin/client-requests?limit=500',
   );
+  // Assignment writes through the PATCH this console already had; the sheet
+  // mirror inside it is untouched. One row saves at a time.
+  const [savingCode, setSavingCode] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedCode, setSavedCode] = useState<string | null>(null);
+
+  const assign = async (row: ClientRequestRow, value: string) => {
+    if (!row.requestCode) return;
+    setSavingCode(row.requestCode);
+    setSaveError(null);
+    setSavedCode(null);
+    const res = await mutateApi('/api/admin/client-requests', 'PATCH', {
+      requestCode: row.requestCode,
+      // The API requires the status alongside the owner; sending the row's own
+      // status keeps it unchanged while the sheet mirror re-stamps the row.
+      status: row.status ?? 'New',
+      assignedAgent: value,
+    });
+    setSavingCode(null);
+    if (!res.ok) {
+      setSaveError(typeof res.body?.error === 'string' ? res.body.error : 'Could not save the owner.');
+      return;
+    }
+    setSavedCode(row.requestCode);
+    reload();
+  };
 
   const rows = useMemo(() => {
     const all = data?.rows ?? [];
@@ -223,6 +261,15 @@ export default function ClientRequestsConsole() {
             </div>
           </CcCard>
 
+          {saveError ? (
+            <div
+              className="mt-4 rounded-xl border border-red-400/30 bg-red-400/[0.07] px-4 py-2.5 text-xs text-red-200"
+              role="alert"
+            >
+              {saveError}
+            </div>
+          ) : null}
+
           <CcCard className="mt-4 overflow-hidden">
             {rows.length === 0 ? (
               <div className="p-6">
@@ -245,6 +292,7 @@ export default function ClientRequestsConsole() {
                       <th className="px-4 py-3 font-semibold">Looking for</th>
                       <th className="px-4 py-3 font-semibold">Budget</th>
                       <th className="px-4 py-3 font-semibold">Matches</th>
+                      <th className="px-4 py-3 font-semibold">Owner</th>
                       <th className="px-4 py-3 font-semibold">Promo</th>
                       <th className="px-4 py-3 font-semibold">Status</th>
                       <th className="px-4 py-3 font-semibold">Received</th>
@@ -297,6 +345,35 @@ export default function ClientRequestsConsole() {
                               </span>
                             ) : (
                               <span className="text-[0.66rem] text-[#f5f3ec]/30">none</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            {data?.canAssign && row.requestCode ? (
+                              <div className="flex min-w-[190px] flex-col gap-1">
+                                <select
+                                  className="cc-input py-1 text-[0.72rem]"
+                                  aria-label={`Owner of ${row.requestCode}`}
+                                  value={row.assignedAgent ?? ''}
+                                  disabled={savingCode === row.requestCode}
+                                  onChange={(event) => assign(row, event.target.value)}
+                                >
+                                  <option value="">— unassigned —</option>
+                                  {(data.assignees ?? []).map((person) => (
+                                    <option key={person.id} value={person.email ?? person.name ?? ''}>
+                                      {person.name ?? person.email}
+                                    </option>
+                                  ))}
+                                </select>
+                                {savingCode === row.requestCode ? (
+                                  <span className="text-[0.62rem] text-[#f5f3ec]/40">saving…</span>
+                                ) : savedCode === row.requestCode ? (
+                                  <span className="text-[0.62rem] text-emerald-300">saved</span>
+                                ) : null}
+                              </div>
+                            ) : (
+                              <span className="text-[0.72rem] text-[#f5f3ec]/70">
+                                {row.assignedAgent || <span className="text-[#f5f3ec]/30">unassigned</span>}
+                              </span>
                             )}
                           </td>
                           <td className="px-4 py-3">

@@ -1,4 +1,7 @@
 import '../command-center.css';
+import '../design/tokens.css';
+import '../design/clay.css';
+import '../command-center-clay.css';
 import ApplicantsConsole from '@/components/admin/command-center/ApplicantsConsole';
 
 export const metadata = {
@@ -14,5 +17,9 @@ export const dynamic = 'force-dynamic';
  * with WhatsApp dispatch. See /api/admin/applicants/*.
  */
 export default function ApplicantsPage() {
-  return <ApplicantsConsole />;
+  return (
+    <>
+      <ApplicantsConsole />
+    </>
+  );
 }

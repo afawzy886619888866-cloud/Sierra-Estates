@@ -64,16 +64,22 @@ async function withBackoff(fn, label, attempts = 4) {
 async function pulse(botId, name, { status = 'active', stats = {}, config = {} } = {}) {
   const sb = supabase();
   if (!sb) return;
+  // public.system_status has NO `name` column (supabase/schema.sql:2489 — id,
+  // status, last_pulse, last_error, last_command*, enabled, logs, config,
+  // stats, created_at, updated_at). Writing one made every pulse a 400: 77 in
+  // one hour on 2026-12-18. supabase-js returns { error } instead of throwing,
+  // so the old try/catch never saw it and the fleet cards stayed empty. The
+  // name is not lost — it rides in stats.displayName.
   try {
-    await sb.from('system_status').upsert({
+    const { error } = await sb.from('system_status').upsert({
       id: botId,
-      name,
       status,
       last_pulse: new Date().toISOString(),
-      stats,
+      stats: { ...stats, displayName: name },
       config,
       enabled: true,
     }, { onConflict: 'id' });
+    if (error) log('guardian-kit', `pulse ${botId} rejected: ${error.message}`);
   } catch (e) { log('guardian-kit', `pulse ${botId} failed: ${e.message}`); }
 }
 
@@ -81,15 +87,20 @@ async function pulse(botId, name, { status = 'active', stats = {}, config = {} }
 async function ledgerRun(botId, { action, outcome, details = {}, startedAt }) {
   const sb = supabase();
   if (!sb) return;
+  // public.bot_runs is (id, created_at, bot_name, status, task_type, metrics,
+  // last_run_at, rate_limit_counter) — supabase/schema.sql:2856. The previous
+  // payload used bot_id/action/outcome/details/started_at/finished_at, none of
+  // which exist, so every ledger write was a 400 and the ledger stayed empty.
   try {
-    await sb.from('bot_runs').insert({
-      bot_id: botId,
-      action,
-      outcome,
-      details,
-      started_at: startedAt || new Date().toISOString(),
-      finished_at: new Date().toISOString(),
+    const finishedAt = new Date().toISOString();
+    const { error } = await sb.from('bot_runs').insert({
+      bot_name: botId,
+      status: outcome,
+      task_type: action,
+      metrics: { ...details, startedAt: startedAt || finishedAt, finishedAt },
+      last_run_at: finishedAt,
     });
+    if (error) log('guardian-kit', `ledger ${botId} rejected: ${error.message}`);
   } catch (e) { log('guardian-kit', `ledger ${botId} failed: ${e.message}`); }
 }
 
@@ -97,13 +108,19 @@ async function ledgerRun(botId, { action, outcome, details = {}, startedAt }) {
 async function activity(botId, message, meta = {}) {
   const sb = supabase();
   if (!sb) return;
+  // public.activities has description/text/metadata, not message/meta
+  // (supabase/schema.sql:2593). Another silent 400.
   try {
-    await sb.from('activities').insert({
+    const { error } = await sb.from('activities').insert({
       type: `guardian:${botId}`,
-      message,
-      meta,
+      actor_id: botId,
+      actor_name: botId,
+      description: message,
+      text: message,
+      metadata: meta,
       created_at: new Date().toISOString(),
     });
+    if (error) log('guardian-kit', `activity ${botId} rejected: ${error.message}`);
   } catch (e) { log('guardian-kit', `activity ${botId} failed: ${e.message}`); }
 }
 

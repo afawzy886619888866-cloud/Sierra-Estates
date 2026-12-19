@@ -8,6 +8,18 @@ import { isAdminPortalRole } from '@/lib/types';
 import { sanitizeAdminRedirect } from '@/lib/utils/admin-redirect';
 import styles from './LoginForm.module.css';
 import '../admin-portal.css';
+import '../design/tokens.css';
+import '../design/clay.css';
+
+/**
+ * The email hint under the login field, from the build environment.
+ * It used to be the owner's personal address written into source, which
+ * advertised his inbox on a public login page. NEXT_PUBLIC_ values are inlined
+ * at build time, so this is set in the deploy workflow, not on the Worker.
+ * Unset means a neutral hint, never an address.
+ */
+const LOGIN_EMAIL_HINT =
+  process.env.NEXT_PUBLIC_ADMIN_LOGIN_HINT?.trim() || 'you@company.com';
 
 interface LoginTranslations {
   brand: string;
@@ -62,16 +74,16 @@ const T_EN: LoginTranslations = {
   instantLocalBtn: 'Local 1-Click',
   selectedBadge: 'Selected',
   botDrawerTitle: 'Bots & AI Agents Sign-In (API)',
-  botDrawerDesc: 'Automated bots sign in strictly under sierraestatesrealty@gmail.com (add listings + availability updates only).',
+  botDrawerDesc: 'Automated bots sign in with the credentials provisioned for them in the Worker environment (add listings + availability updates only).',
   googleBtn: 'Sign In with Google',
   googleAsBtn: 'Continue with Google as',
   divider: 'OR CONTINUE WITH CREDENTIALS',
   tabCredentialsTitle: 'Password Sign-In',
   tabMagic: 'Magic Link OTP',
   emailLabel: 'Executive or Agent Email',
-  emailPlaceholder: 'a.fawzy8866@gmail.com or sierraestatesrealty@gmail.com',
+  emailPlaceholder: LOGIN_EMAIL_HINT,
   passLabel: 'Password',
-  passPlaceholder: '••••••••••••',
+  passPlaceholder: 'Type your password',
   showPass: 'Show',
   hidePass: 'Hide',
   rememberMe: 'Remember this workstation',
@@ -101,16 +113,16 @@ const T_AR: LoginTranslations = {
   instantLocalBtn: 'دخول فوري محلي',
   selectedBadge: 'محدد',
   botDrawerTitle: 'دخول الروبوتات ووكلاء الذكاء الاصطناعي (API)',
-  botDrawerDesc: 'تسجّل الروبوتات دخولها حصريًا بحساب sierraestatesrealty@gmail.com (إضافة وحدات وتحديث الإتاحة فقط).',
+  botDrawerDesc: 'تسجّل الروبوتات دخولها بالبيانات المُهيّأة لها في بيئة العامل (إضافة وحدات وتحديث الإتاحة فقط).',
   googleBtn: 'تسجيل الدخول عبر Google',
   googleAsBtn: 'المتابعة عبر Google بحساب',
   divider: 'أو المتابعة ببيانات الدخول المعتمدة',
   tabCredentialsTitle: 'كلمة المرور',
   tabMagic: 'رابط الدخول السريع',
   emailLabel: 'البريد التنفيذي أو بريد الوكيل',
-  emailPlaceholder: 'a.fawzy8866@gmail.com أو sierraestatesrealty@gmail.com',
+  emailPlaceholder: LOGIN_EMAIL_HINT,
   passLabel: 'كلمة المرور',
-  passPlaceholder: '••••••••••••',
+  passPlaceholder: 'اكتب كلمة المرور',
   showPass: 'إظهار',
   hidePass: 'إخفاء',
   rememberMe: 'تذكّر مساحة العمل هذه',
@@ -146,9 +158,29 @@ async function createAdminSession(session: { access_token: string; user: { email
   }
 }
 
+// The login page carries the same identity as the console: it reads the theme
+// the console switch stored (dark by default) and paints itself with the clay
+// tokens, so signing in never jumps from one design into another.
+function useClayTheme() {
+  React.useEffect(() => {
+    let theme = 'dark';
+    try {
+      const stored = window.localStorage.getItem('admin_theme');
+      if (stored === 'light' || stored === 'dark') theme = stored;
+    } catch {
+      /* storage blocked: keep the default */
+    }
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.clay = 'on';
+  }, []);
+}
+
 export default function LoginForm() {
+  useClayTheme();
   const [lang, setLang] = useState<'en' | 'ar'>('en');
-  const [email, setEmail] = useState('a.fawzy8866@gmail.com');
+  // Deliberately empty: this field used to default to the owner's personal
+  // address, which published it to every visitor. See the neutral hint below.
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [linkPaste, setLinkPaste] = useState('');
   const [pasting, setPasting] = useState(false);
@@ -156,42 +188,52 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isMagicLink, setIsMagicLink] = useState(false);
   const [showBotGuide, setShowBotGuide] = useState(false);
-  const [isLocalhost, setIsLocalhost] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
   const passwordInputRef = useRef<HTMLInputElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordSubmitInFlightRef = useRef(false);
   const sessionExchangeInFlightRef = useRef(false);
 
   const t = lang === 'ar' ? T_AR : T_EN;
   const isAr = lang === 'ar';
 
+  // Where a plain sign-in lands: the unified overview (/admin), which shows the
+  // portfolio and the funnel at a glance. It used to be /admin/today, the
+  // per-employee morning screen — a client-assignment list — so every forced
+  // re-login dropped the owner onto a list of clients instead of the console.
+  // A deep link (?redirect=...) still wins, so links into a specific console
+  // keep working, and the morning screen is one click away in the nav.
+  const ADMIN_HOME = '/admin';
+
   const getDestination = () => {
-    if (typeof window === 'undefined') return '/admin';
-    return sanitizeAdminRedirect(new URLSearchParams(window.location.search).get('redirect'));
+    if (typeof window === 'undefined') return ADMIN_HOME;
+    const requested = new URLSearchParams(window.location.search).get('redirect');
+    if (!requested) return ADMIN_HOME;
+    return sanitizeAdminRedirect(requested);
   };
 
   const buildCallbackUrl = () => {
     if (typeof window === 'undefined') return undefined;
     const safeRedirect = getDestination();
     const base = `${window.location.origin}/admin/login`;
-    return safeRedirect !== '/admin' ? `${base}?redirect=${encodeURIComponent(safeRedirect)}` : base;
-  };
-
-  const selectRoleEmail = (target: string) => {
-    setEmail(target);
-    if (!isMagicLink) {
-      setTimeout(() => passwordInputRef.current?.focus(), 0);
-    }
+    return safeRedirect !== ADMIN_HOME ? `${base}?redirect=${encodeURIComponent(safeRedirect)}` : base;
   };
 
   // ── 1. Hydrate saved language, remember-me & workstation host on mount ──
   useEffect(() => {
     try {
-      const savedLang = localStorage.getItem('sierra_admin_login_lang') as 'en' | 'ar' | null;
+      // One language choice for the whole admin: the console stores it as
+      // admin_lang, so the login reads that first and only falls back to its own
+      // older key for browsers that still carry one.
+      const consoleLang = localStorage.getItem('admin_lang');
+      const savedLang =
+        consoleLang === 'ar' || consoleLang === 'en'
+          ? consoleLang
+          : (localStorage.getItem('sierra_admin_login_lang') as 'en' | 'ar' | null);
       if (savedLang === 'ar' || savedLang === 'en') {
         setLang(savedLang);
       }
@@ -201,16 +243,15 @@ export default function LoginForm() {
       }
     } catch (_storageErr) {}
 
-    if (typeof window !== 'undefined') {
-      const host = window.location.hostname;
-      setIsLocalhost(host === 'localhost' || host === '127.0.0.1' || host === '::1');
-    }
   }, []);
 
   const handleLangToggle = (nextLang: 'en' | 'ar') => {
     setLang(nextLang);
     try {
       localStorage.setItem('sierra_admin_login_lang', nextLang);
+      // Keep the console's key in step so signing in lands on the same language
+      // the user just picked here.
+      localStorage.setItem('admin_lang', nextLang);
     } catch (_storageErr) {}
   };
 
@@ -355,49 +396,6 @@ export default function LoginForm() {
   }, []);
 
   // ── 2b. Instant Sovereign 1-Click Sign-In (localhost only) ────────────────
-  const handleQuickSignIn = async (targetEmail: string) => {
-    setError('');
-    setSuccessMsg('');
-    setLoading(true);
-
-    try {
-      const res = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          action: 'quick_signin',
-          email: targetEmail,
-        }),
-      });
-
-      const result = await res.json().catch(() => ({}));
-
-      if (res.ok && result.ok) {
-        try {
-          sessionStorage.setItem('sierra_admin_auth_checked', '1');
-        } catch (_e) {}
-        window.location.href = getDestination();
-        return;
-      }
-
-      throw new Error(
-        result?.error ||
-          (isAr
-            ? 'فشل تسجيل الدخول السريع. يرجى استخدام كلمة المرور.'
-            : 'Instant sign-in failed. Please use email & password.')
-      );
-    } catch (err: any) {
-      setError(
-        err?.message ||
-          (isAr
-            ? 'فشل تسجيل الدخول السريع. يرجى التحقق من الخادم.'
-            : 'Instant sign-in failed. Please try again.')
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // ── 3. Password Login via Server Session & Supabase ──────────────────────
   const handlePasswordSubmit = async (e: React.FormEvent) => {
@@ -407,7 +405,39 @@ export default function LoginForm() {
     setLoading(true);
     passwordSubmitInFlightRef.current = true;
 
-    const cleanEmail = email.trim();
+    // Credentials filled by the browser's password manager land in the DOM
+    // without firing React's onChange, and the next render resets these
+    // controlled inputs to their empty state: the password box shows dots while
+    // the value the form submits is empty, so the browser blocks the submit with
+    // its own "Please fill out this field" bubble and nothing reaches the server.
+    // Read both fields from the DOM at submit time and treat that as the truth;
+    // typed values arrive through state exactly as before.
+    const domEmail = emailInputRef.current?.value;
+    const domPassword = passwordInputRef.current?.value;
+    const submittedEmail = (domEmail ?? email).trim();
+    const submittedPassword = domPassword ?? password;
+
+    // Say it in the page. A `required` field with an empty value is blocked by
+    // the browser before this handler runs, and on a phone its "Please fill out
+    // this field" bubble is easy to miss — the button looks dead.
+    if (!submittedEmail) {
+      setError(isAr ? 'اكتب بريدك الأول.' : 'Type your email first.');
+      setLoading(false);
+      passwordSubmitInFlightRef.current = false;
+      emailInputRef.current?.focus();
+      return;
+    }
+    if (!submittedPassword) {
+      setError(isAr ? 'اكتب كلمة المرور الأول.' : 'Type your password first.');
+      setLoading(false);
+      passwordSubmitInFlightRef.current = false;
+      passwordInputRef.current?.focus();
+      return;
+    }
+    if (domPassword !== undefined && domPassword !== password) setPassword(domPassword);
+    if (domEmail !== undefined && domEmail !== email) setEmail(domEmail);
+
+    const cleanEmail = submittedEmail;
     const supaEmail = cleanEmail.includes('@') ? cleanEmail : `${cleanEmail}@sierra-estates.net`;
 
     try {
@@ -427,7 +457,7 @@ export default function LoginForm() {
       try {
         const res = await supabase.auth.signInWithPassword({
           email: supaEmail,
-          password,
+          password: submittedPassword,
         });
         if (res.data?.session?.access_token) {
           supaToken = res.data.session.access_token;
@@ -446,7 +476,7 @@ export default function LoginForm() {
         body: JSON.stringify({
           action: 'signin',
           email: supaEmail,
-          password,
+          password: submittedPassword,
           token: supaToken,
         }),
       });
@@ -611,7 +641,7 @@ export default function LoginForm() {
             style={{
               fontSize: 11,
               fontWeight: 600,
-              color: 'rgba(240,237,229,0.55)',
+              color: 'var(--li-muted)',
               textDecoration: 'none',
               transition: 'color .2s ease',
               display: 'inline-flex',
@@ -627,10 +657,10 @@ export default function LoginForm() {
           <div
             style={{
               display: 'flex',
-              background: 'rgba(0,0,0,0.35)',
+              background: 'var(--li-inset)',
               padding: 2,
               borderRadius: 14,
-              border: '1px solid rgba(234,179,8,0.16)',
+              border: '1px solid rgba(184,145,43,0.18)',
             }}
           >
             <button
@@ -640,8 +670,8 @@ export default function LoginForm() {
                 padding: '3px 10px',
                 borderRadius: 10,
                 border: 'none',
-                background: lang === 'en' ? 'rgba(212,175,55,0.2)' : 'transparent',
-                color: lang === 'en' ? '#D4AF37' : 'rgba(240,237,229,0.55)',
+                background: lang === 'en' ? 'rgba(184,145,43,0.2)' : 'transparent',
+                color: lang === 'en' ? 'var(--li-ink)' : 'var(--li-muted)',
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -657,8 +687,8 @@ export default function LoginForm() {
                 padding: '3px 10px',
                 borderRadius: 10,
                 border: 'none',
-                background: lang === 'ar' ? 'rgba(212,175,55,0.2)' : 'transparent',
-                color: lang === 'ar' ? '#D4AF37' : 'rgba(240,237,229,0.55)',
+                background: lang === 'ar' ? 'rgba(184,145,43,0.2)' : 'transparent',
+                color: lang === 'ar' ? 'var(--li-ink)' : 'var(--li-muted)',
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -671,13 +701,13 @@ export default function LoginForm() {
         </div>
 
         {/* ── Official Brand Logo with Gold Glow ───────────────────────── */}
-        <div style={{ textAlign: 'center', marginBottom: 18 }}>
+        <div className={styles.brandMark} style={{ textAlign: 'center', marginBottom: 18 }}>
           <div className={styles.logoFrame}>
             <Image
-              src="/assets/sierra-estates-official-logo.png"
+              src="/assets/brand/sierra-mark-128.png"
               alt="Sierra Estates Official Emblem"
-              width={70}
-              height={70}
+              width={82}
+              height={82}
               priority
               style={{
                 borderRadius: 16,
@@ -689,7 +719,7 @@ export default function LoginForm() {
         </div>
 
         {/* ── Brand & Supabase Header ─────────────────────────── */}
-        <div style={{ textAlign: 'center', marginBottom: 22 }}>
+        <div className={styles.brandHeader} style={{ textAlign: 'center', marginBottom: 22 }}>
           <div
             style={{
               display: 'inline-flex',
@@ -697,8 +727,8 @@ export default function LoginForm() {
               gap: 8,
               padding: '4px 12px',
               borderRadius: 20,
-              background: 'rgba(212,175,55,0.08)',
-              border: '1px solid rgba(212,175,55,0.22)',
+              background: 'rgba(184,145,43,0.08)',
+              border: '1px solid rgba(184,145,43,0.22)',
               marginBottom: 12,
             }}
           >
@@ -720,7 +750,7 @@ export default function LoginForm() {
                 fontSize: 10,
                 fontWeight: 600,
                 letterSpacing: '.14em',
-                color: '#D4AF37',
+                color: 'var(--li-ink)',
                 textTransform: 'uppercase',
               }}
             >
@@ -736,22 +766,39 @@ export default function LoginForm() {
               fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
               fontSize: 11,
               letterSpacing: isAr ? 'normal' : '.12em',
-              color: 'rgba(240,237,229,.50)',
+              color: 'var(--li-muted)',
               marginTop: 4,
             }}
           >
             {t.subhead}
           </div>
+          {/* The tagline, directly under the wordmark: small, letterspaced,
+              copper in light and lifted copper in dark, so it reads without
+              crowding the form (owner direction 2026-12-18). */}
+          <div
+            style={{
+              marginTop: 10,
+              fontSize: 10.5,
+              fontWeight: 800,
+              letterSpacing: '0.16em',
+              textTransform: 'uppercase',
+              color: 'var(--li-tagline, #a9724c)',
+              fontFamily: "'Inter', system-ui, sans-serif",
+            }}
+          >
+            THE BEST DECISIONS, AI-DRIVEN
+          </div>
         </div>
 
         {/* ── Executive & Scoped Inventory Agent Role Cards ────── */}
         <div
+          className={styles.roleCards}
           style={{
             marginBottom: 20,
             padding: '14px',
             borderRadius: 16,
-            background: '#0F1E36',
-            border: '1px solid rgba(212,175,55,0.28)',
+            background: 'var(--li-bg)',
+            border: '1px solid rgba(184,145,43,0.28)',
           }}
         >
           <div
@@ -760,7 +807,7 @@ export default function LoginForm() {
               fontWeight: 700,
               letterSpacing: isAr ? 'normal' : '.12em',
               textTransform: 'uppercase',
-              color: '#d4af37',
+              color: 'var(--li-ink)',
               marginBottom: 10,
               display: 'flex',
               alignItems: 'center',
@@ -772,9 +819,9 @@ export default function LoginForm() {
               style={{
                 fontSize: 9,
                 fontWeight: 700,
-                color: '#D4AF37',
-                background: 'rgba(212,175,55,0.1)',
-                border: '1px solid rgba(212,175,55,0.2)',
+                color: 'var(--li-ink)',
+                background: 'rgba(184,145,43,0.1)',
+                border: '1px solid rgba(184,145,43,0.2)',
                 padding: '2px 7px',
                 borderRadius: 6,
               }}
@@ -786,129 +833,50 @@ export default function LoginForm() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
             {/* Card 1: Owner & CEO */}
             <div
-              onClick={() => selectRoleEmail('a.fawzy8866@gmail.com')}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') selectRoleEmail('a.fawzy8866@gmail.com'); }}
               style={{
                 padding: '10px 12px',
                 borderRadius: 12,
-                border: email.trim().toLowerCase() === 'a.fawzy8866@gmail.com'
-                  ? '1.5px solid rgba(212,175,55,0.85)'
-                  : '1px solid rgba(212,175,55,0.32)',
-                background: email.trim().toLowerCase() === 'a.fawzy8866@gmail.com'
-                  ? 'linear-gradient(135deg, rgba(212,175,55,0.26) 0%, rgba(200,150,26,0.14) 100%)'
-                  : 'rgba(212,175,55,0.08)',
-                cursor: 'pointer',
-                transition: 'all .18s ease',
+                border: '1px solid rgba(184,145,43,0.32)',
+                background: 'rgba(184,145,43,0.08)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#FFF8E7', fontSize: 12.5, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--li-ink)', fontSize: 12.5, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
                   <span>{t.quickSignInOwner}</span>
                 </span>
-                <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(212,175,55,0.25)', color: '#F5D76E', letterSpacing: '.06em' }}>
+                <span style={{ fontSize: 8.5, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(184,145,43,0.25)', color: 'var(--li-ink)', letterSpacing: '.06em', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   {t.quickSignInOwnerRole}
                 </span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, gap: 8 }}>
-                <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', fontFamily: 'monospace' }}>
-                  a.fawzy8866@gmail.com
-                </span>
-                {isLocalhost ? (
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); selectRoleEmail('a.fawzy8866@gmail.com'); handleQuickSignIn('a.fawzy8866@gmail.com'); }}
-                    disabled={loading}
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      padding: '3px 8px',
-                      borderRadius: 7,
-                      border: '1px solid rgba(212,175,55,0.45)',
-                      background: 'rgba(0,0,0,0.3)',
-                      color: '#F5D76E',
-                      cursor: loading ? 'wait' : 'pointer',
-                    }}
-                  >
-                    {t.instantLocalBtn}
-                  </button>
-                ) : (
-                  email.trim().toLowerCase() === 'a.fawzy8866@gmail.com' && (
-                    <span style={{ fontSize: 10, fontWeight: 700, color: '#F5D76E' }}>
-                      {t.selectedBadge}
-                    </span>
-                  )
-                )}
               </div>
             </div>
 
             {/* Card 2: Scoped Inventory Agent & AI Bots */}
             <div
-              onClick={() => selectRoleEmail('sierraestatesrealty@gmail.com')}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') selectRoleEmail('sierraestatesrealty@gmail.com'); }}
               style={{
                 padding: '10px 12px',
                 borderRadius: 12,
-                border: email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com'
-                  ? '1.5px solid rgba(45,212,191,0.75)'
-                  : '1px solid rgba(45,212,191,0.28)',
-                background: email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com'
-                  ? 'rgba(45,212,191,0.12)'
-                  : 'rgba(45,212,191,0.04)',
-                cursor: 'pointer',
-                transition: 'all .18s ease',
+                border: '1px solid var(--li-line)',
+                borderLeft: '3px solid #D4AF37',
+                background: 'var(--li-bg)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#E0F8EE', fontSize: 12, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--li-ink)', fontSize: 12, fontWeight: 700, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
                   <span>{t.quickSignInAgent}</span>
                 </span>
-                <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(45,212,191,0.12)', color: '#2DD4BF', letterSpacing: '.04em' }}>
+                <span style={{ fontSize: 8.5, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'rgba(184,145,43,0.14)', color: 'var(--li-ink)', letterSpacing: '.04em', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   {t.quickSignInAgentRole}
                 </span>
               </div>
-              <div style={{ fontSize: 10, color: 'rgba(240,237,229,0.62)', marginTop: 4, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
+              <div style={{ fontSize: 10, color: 'var(--li-ink-soft)', marginTop: 4, fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit' }}>
                 {t.quickSignInAgentScope}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, gap: 8 }}>
-                <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', fontFamily: 'monospace' }}>
-                  sierraestatesrealty@gmail.com
-                </span>
-                {isLocalhost ? (
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); selectRoleEmail('sierraestatesrealty@gmail.com'); handleQuickSignIn('sierraestatesrealty@gmail.com'); }}
-                    disabled={loading}
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      padding: '3px 8px',
-                      borderRadius: 7,
-                      border: '1px solid rgba(45,212,191,0.32)',
-                      background: 'rgba(0,0,0,0.3)',
-                      color: '#2DD4BF',
-                      cursor: loading ? 'wait' : 'pointer',
-                    }}
-                  >
-                    {t.instantLocalBtn}
-                  </button>
-                ) : (
-                  email.trim().toLowerCase() === 'sierraestatesrealty@gmail.com' && (
-                    <span style={{ fontSize: 10, fontWeight: 700, color: '#2DD4BF' }}>
-                      {t.selectedBadge}
-                    </span>
-                  )
-                )}
               </div>
             </div>
           </div>
         </div>
 
         {googleEnabled && (
-          <>
+          <div className={styles.googleBlock}>
             {/* ── Google OAuth Button ──────────────────────────────── */}
             <button
               type="button"
@@ -918,9 +886,9 @@ export default function LoginForm() {
                 width: '100%',
                 padding: '11px 16px',
                 borderRadius: 12,
-                border: '1px solid rgba(255,255,255,0.14)',
-                background: 'rgba(255,255,255,0.06)',
-                color: '#F0EDE5',
+                border: '1px solid var(--li-line)',
+                background: 'var(--li-line)',
+                color: 'var(--li-ink)',
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: loading ? 'wait' : 'pointer',
@@ -965,28 +933,32 @@ export default function LoginForm() {
                 alignItems: 'center',
                 gap: 12,
                 marginBottom: 18,
-                color: 'rgba(240,237,229,0.35)',
+                color: 'var(--li-muted)',
                 fontSize: 10,
                 fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
                 letterSpacing: isAr ? 'normal' : '.12em',
               }}
             >
-              <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
+              <div style={{ flex: 1, height: 1, background: 'var(--li-line)' }} />
               <span>{t.divider}</span>
-              <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
+              <div style={{ flex: 1, height: 1, background: 'var(--li-line)' }} />
             </div>
-          </>
+          </div>
         )}
 
+        {/* ── Credentials (owner direction 2026-12-18: on a phone the
+            credentials come first; the Google button and the role cards
+            follow, so nothing is lost, it is only reordered). ── */}
+        <div className={styles.credentials}>
         {/* ── Mode Switcher (Password vs Magic Link) ──────────── */}
         <div
           style={{
             display: 'flex',
             borderRadius: 12,
-            background: 'rgba(0,0,0,0.35)',
+            background: 'var(--li-inset)',
             padding: 3,
             marginBottom: 18,
-            border: '1px solid rgba(255,255,255,0.06)',
+            border: '1px solid var(--li-line)',
           }}
         >
           <button
@@ -998,8 +970,8 @@ export default function LoginForm() {
               padding: '8px 0',
               borderRadius: 9,
               border: 'none',
-              background: !isMagicLink ? 'rgba(212,175,55,0.18)' : 'transparent',
-              color: !isMagicLink ? '#D4AF37' : 'rgba(240,237,229,0.58)',
+              background: !isMagicLink ? 'rgba(184,145,43,0.18)' : 'transparent',
+              color: !isMagicLink ? 'var(--li-ink)' : 'var(--li-muted)',
               fontSize: 12,
               fontWeight: 600,
               cursor: 'pointer',
@@ -1018,8 +990,8 @@ export default function LoginForm() {
               padding: '8px 0',
               borderRadius: 9,
               border: 'none',
-              background: isMagicLink ? 'rgba(212,175,55,0.18)' : 'transparent',
-              color: isMagicLink ? '#D4AF37' : 'rgba(240,237,229,0.58)',
+              background: isMagicLink ? 'rgba(184,145,43,0.18)' : 'transparent',
+              color: isMagicLink ? 'var(--li-ink)' : 'var(--li-muted)',
               fontSize: 12,
               fontWeight: 600,
               cursor: 'pointer',
@@ -1041,7 +1013,7 @@ export default function LoginForm() {
               fontWeight: 600,
               letterSpacing: isAr ? 'normal' : '.15em',
               textTransform: 'uppercase',
-              color: 'rgba(240,237,229,.65)',
+              color: 'var(--li-muted)',
               marginBottom: 6,
               fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit',
             }}
@@ -1050,6 +1022,7 @@ export default function LoginForm() {
           </label>
           <input
             id="admin-login-email"
+            ref={emailInputRef}
             className="f-in"
             type="text"
             inputMode="email"
@@ -1057,15 +1030,18 @@ export default function LoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={t.emailPlaceholder}
-            required
             style={{
               marginBottom: isMagicLink ? 18 : 14,
-              color: '#F0EDE5',
-              border: '1px solid rgba(212,175,55,0.24)',
-              background: 'rgba(0,0,0,0.3)',
-              borderRadius: 10,
+              marginInline: 'auto',
+              display: 'block',
+              color: 'var(--li-ink)',
+              border: '1px solid var(--li-sky-line)',
+              background: 'var(--li-sky-bg)',
+              boxShadow: 'var(--li-sky-glow)',
+              borderRadius: 12,
               padding: '10px 14px',
               width: '100%',
+              maxWidth: 360,
               boxSizing: 'border-box',
               fontSize: 13,
             }}
@@ -1081,7 +1057,7 @@ export default function LoginForm() {
                   fontWeight: 600,
                   letterSpacing: isAr ? 'normal' : '.15em',
                   textTransform: 'uppercase',
-                  color: 'rgba(240,237,229,.65)',
+                  color: 'var(--li-muted)',
                   marginBottom: 6,
                   fontFamily: isAr ? "'Cairo', sans-serif" : 'inherit',
                 }}
@@ -1089,7 +1065,7 @@ export default function LoginForm() {
                 {t.passLabel}
               </label>
 
-              <div style={{ position: 'relative', marginBottom: 12 }}>
+              <div style={{ position: 'relative', marginBottom: 12, maxWidth: 360, marginInline: 'auto' }}>
                 <input
                   id="admin-login-password"
                   ref={passwordInputRef}
@@ -1099,16 +1075,17 @@ export default function LoginForm() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t.passPlaceholder}
-                  required
                   style={{
                     marginBottom: 0,
                     paddingInlineEnd: 42,
-                    color: '#F0EDE5',
-                    border: '1px solid rgba(212,175,55,0.24)',
-                    background: 'rgba(0,0,0,0.3)',
+                    color: 'var(--li-ink)',
+                    border: '1px solid var(--li-sky-line)',
+                    background: 'var(--li-sky-bg)',
+                    boxShadow: 'var(--li-sky-glow)',
                     width: '100%',
+                    maxWidth: 360,
                     boxSizing: 'border-box',
-                    borderRadius: 10,
+                    borderRadius: 12,
                     padding: '10px 14px',
                     fontSize: 13,
                   }}
@@ -1126,7 +1103,7 @@ export default function LoginForm() {
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: showPassword ? '#D4AF37' : 'rgba(240,237,229,0.55)',
+                    color: showPassword ? 'var(--li-ink)' : 'var(--li-muted)',
                     padding: 6,
                     display: 'flex',
                     alignItems: 'center',
@@ -1154,7 +1131,7 @@ export default function LoginForm() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   fontSize: 11,
-                  color: 'rgba(240,237,229,0.5)',
+                  color: 'var(--li-muted)',
                   marginBottom: 16,
                   padding: '2px 0',
                 }}
@@ -1172,12 +1149,12 @@ export default function LoginForm() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    style={{ accentColor: '#D4AF37', cursor: 'pointer' }}
+                    style={{ accentColor: '#B8912B', cursor: 'pointer' }}
                   />
                   <span>{t.rememberMe}</span>
                 </label>
 
-                <span style={{ color: '#D4AF37', fontFamily: 'monospace', fontSize: 10 }}>
+                <span style={{ color: 'var(--li-ink)', fontFamily: 'monospace', fontSize: 10 }}>
                   {t.constantTimeVerified}
                 </span>
               </div>
@@ -1190,8 +1167,8 @@ export default function LoginForm() {
                 marginBottom: 16,
                 padding: '12px 14px',
                 borderRadius: 12,
-                border: '1px dashed rgba(212,175,55,0.28)',
-                background: 'rgba(0,0,0,0.22)',
+                border: '1px dashed rgba(184,145,43,0.28)',
+                background: 'var(--li-inset)',
               }}
             >
               <label
@@ -1201,7 +1178,7 @@ export default function LoginForm() {
                   fontWeight: 600,
                   letterSpacing: isAr ? 'normal' : '.12em',
                   textTransform: 'uppercase',
-                  color: 'rgba(240,237,229,.6)',
+                  color: 'var(--li-muted)',
                   marginBottom: 6,
                 }}
               >
@@ -1216,9 +1193,9 @@ export default function LoginForm() {
                 style={{
                   width: '100%',
                   boxSizing: 'border-box',
-                  color: '#F0EDE5',
-                  border: '1px solid rgba(212,175,55,0.24)',
-                  background: 'rgba(0,0,0,0.3)',
+                  color: 'var(--li-ink)',
+                  border: '1px solid rgba(184,145,43,0.24)',
+                  background: 'var(--li-inset)',
                   borderRadius: 10,
                   padding: '9px 12px',
                   fontSize: 12,
@@ -1233,9 +1210,9 @@ export default function LoginForm() {
                   width: '100%',
                   padding: '9px 12px',
                   borderRadius: 10,
-                  border: '1px solid rgba(212,175,55,0.4)',
-                  background: pasting ? 'rgba(212,175,55,0.16)' : 'rgba(212,175,55,0.1)',
-                  color: '#D4AF37',
+                  border: '1px solid rgba(184,145,43,0.4)',
+                  background: pasting ? 'rgba(184,145,43,0.16)' : 'rgba(184,145,43,0.1)',
+                  color: 'var(--li-ink)',
                   fontSize: 12,
                   fontWeight: 700,
                   cursor: pasting ? 'wait' : 'pointer',
@@ -1289,16 +1266,18 @@ export default function LoginForm() {
             disabled={loading}
             style={{
               width: '100%',
-              padding: '13px 0',
+              maxWidth: 360,
+              marginInline: 'auto',
+              padding: '12px 0',
               borderRadius: 12,
-              border: 'none',
-              background: '#D4AF37',
-              color: '#061122',
+              border: '1px solid var(--li-sky-line)',
+              background: 'linear-gradient(160deg, #d6ae5c, #bd9951)',
+              color: '#2a2007',
               fontWeight: 800,
               fontSize: 13,
               cursor: loading ? 'wait' : 'pointer',
               fontFamily: 'inherit',
-              boxShadow: '0 8px 18px rgba(0,0,0,0.24)',
+              boxShadow: 'var(--li-sky-glow)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1336,11 +1315,11 @@ export default function LoginForm() {
               onClick={() => setShowBotGuide((v) => !v)}
               style={{
                 width: '100%',
-                background: 'rgba(212,175,55,0.06)',
-                border: '1px solid rgba(212,175,55,0.2)',
+                background: 'rgba(184,145,43,0.06)',
+                border: '1px solid rgba(184,145,43,0.2)',
                 borderRadius: 10,
                 padding: '8px 12px',
-                color: '#D4AF37',
+                color: 'var(--li-ink)',
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -1360,10 +1339,10 @@ export default function LoginForm() {
                   marginTop: 8,
                   padding: '10px 12px',
                   borderRadius: 10,
-                  background: 'rgba(0,0,0,0.42)',
-                  border: '1px solid rgba(45,212,191,0.18)',
+                  background: 'var(--li-inset)',
+                  border: '1px solid var(--li-line)',
                   fontSize: 10.5,
-                  color: 'rgba(240,237,229,0.78)',
+                  color: 'var(--li-ink-soft)',
                   lineHeight: 1.5,
                 }}
               >
@@ -1373,15 +1352,15 @@ export default function LoginForm() {
                     margin: 0,
                     padding: 8,
                     borderRadius: 8,
-                    background: 'rgba(5,14,24,0.85)',
-                    color: '#2DD4BF',
+                    background: 'var(--li-surface)',
+                    color: 'var(--li-ink)',
                     fontFamily: "'JetBrains Mono', monospace",
                     fontSize: 9.5,
                     overflowX: 'auto',
                   }}
                 >{`POST /api/auth
 Authorization: Bearer <SBR_SECRET_KEY>
-{"action":"bot_signin","email":"sierraestatesrealty@gmail.com","botName":"openclaw-inventory"}`}</pre>
+{"action":"bot_signin","email":"<bot-email-from-env>","botName":"openclaw-inventory"}`}</pre>
               </div>
             )}
           </div>
@@ -1391,14 +1370,14 @@ Authorization: Bearer <SBR_SECRET_KEY>
             style={{
               marginTop: 20,
               paddingTop: 16,
-              borderTop: '1px solid rgba(255,255,255,0.06)',
+              borderTop: '1px solid var(--li-line)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: 12,
               flexWrap: 'wrap',
               fontSize: 9.5,
-              color: 'rgba(240,237,229,0.38)',
+              color: 'var(--li-muted)',
               fontFamily: isAr ? "'Cairo', sans-serif" : "'JetBrains Mono', monospace",
             }}
           >
@@ -1407,6 +1386,7 @@ Authorization: Bearer <SBR_SECRET_KEY>
             <span className={styles.securityBadge}>{t.secBadgeEdge}</span>
           </div>
         </form>
+        </div>
       </div>
 
     </div>

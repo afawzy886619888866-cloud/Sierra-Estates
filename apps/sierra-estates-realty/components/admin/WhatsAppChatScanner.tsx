@@ -221,7 +221,7 @@ export default function WhatsAppChatScanner({
       <div className="station-bento p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="p-2.5 rounded-2xl bg-sky-50 text-sky-600 border border-sky-200 shadow-xs">
+            <span className="p-2.5 rounded-2xl bg-gold-50 text-gold-600 border border-gold-200 shadow-xs">
               <Database className="w-5 h-5" />
             </span>
             <div>
@@ -285,7 +285,7 @@ export default function WhatsAppChatScanner({
             <div className="text-[10px] font-mono uppercase text-[var(--tx-f)]">
               {isAr ? 'سماسرة/ملاك نشطون' : 'Active Senders'}
             </div>
-            <div className="text-xl font-bold font-mono text-sky-600 mt-1">
+            <div className="text-xl font-bold font-mono text-gold-600 mt-1">
               {harvesterStats?.activeBrokersCount ?? 0}
             </div>
             <div className="text-[10px] text-[var(--tx-m)] mt-1">
@@ -461,8 +461,8 @@ export default function WhatsAppChatScanner({
               gap: 8,
               padding: '8px 12px',
               borderRadius: 8,
-              background: groupType === 'owner' ? 'rgba(37, 211, 102, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-              border: `1px solid ${groupType === 'owner' ? 'rgba(37, 211, 102, 0.4)' : 'rgba(59, 130, 246, 0.4)'}`,
+              background: groupType === 'owner' ? 'rgba(37, 211, 102, 0.15)' : 'rgba(200, 150, 26, 0.15)',
+              border: `1px solid ${groupType === 'owner' ? 'rgba(37, 211, 102, 0.4)' : 'rgba(200, 150, 26, 0.4)'}`,
               fontSize: 12,
             }}
           >
@@ -597,7 +597,7 @@ export default function WhatsAppChatScanner({
               {isScanning ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
               ) : (
-                <Search className="w-4 h-4 text-blue-400" />
+                <Search className="w-4 h-4 text-gold-400" />
               )}
               <span>{isAr ? 'معاينة وتحليل السجلات' : 'Scan & Analyze Chat'}</span>
             </button>
@@ -854,7 +854,7 @@ export default function WhatsAppChatScanner({
                             borderRadius: 12,
                             fontSize: 10,
                             fontWeight: 700,
-                            background: u.isOwner ? 'rgba(37, 211, 102, 0.2)' : 'rgba(59, 130, 246, 0.2)',
+                            background: u.isOwner ? 'rgba(37, 211, 102, 0.2)' : 'rgba(200, 150, 26, 0.2)',
                             color: u.isOwner ? '#25D366' : 'var(--blue)',
                           }}
                         >

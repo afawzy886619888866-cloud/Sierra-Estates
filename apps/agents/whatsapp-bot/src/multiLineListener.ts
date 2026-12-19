@@ -39,7 +39,22 @@ const INGEST_WEBHOOK_URL =
 const WEBHOOK_SECRET =
   process.env.N8N_WEBHOOK_SECRET ||
   process.env.N8N_WEBHOOK_KEY ||
-  "a7f29b4e18d63c5092e1f4a7c8b3d0e5";
+  "";
+
+if (!WEBHOOK_SECRET) {
+  console.warn("[whatsapp-bot] WARNING: N8N_WEBHOOK_SECRET is not set — outbound webhooks will fail closed.");
+}
+
+const HEARTBEAT_FILE = process.env.WA_HEARTBEAT_FILE || "/tmp/whatsapp-bot-heartbeat.json";
+const writeHeartbeat = (status = "running") => {
+  try {
+    fs.writeFileSync(HEARTBEAT_FILE, JSON.stringify({ at: new Date().toISOString(), status, lines: LINES }));
+  } catch {
+    // Non-fatal in read-only test contexts
+  }
+};
+writeHeartbeat("starting");
+setInterval(() => writeHeartbeat("running"), 30000).unref();
 
 const logger = pino({ level: process.env.LOG_LEVEL || "warn" });
 

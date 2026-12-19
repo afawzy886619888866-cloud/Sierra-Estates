@@ -22,8 +22,10 @@
  *   Two runner hosts can therefore work the SAME sheet in parallel: host A
  *   (top) + host B (bottom) converge in the middle from opposite ends.
  *
- * Data flow (zero-credential, same as 08-units-sync):
- *   Google Sheet (public gviz CSV, owner inventory tab gid 1127958606 —
+ * Data flow (service-account read, same credential path as the inventory sync):
+ *   Google Sheet (owner inventory tab gid 1127958606, read through the Sheets
+ *   API as the Google service account — the sheet stays private; the old
+ *   public gviz CSV is only a no-credentials fallback —
  *   the gid 341562911 default was WRONG: that tab is the broker inbox
  *   and has no Mobile column, so outreach exited UNCONFIGURED with zero
  *   sends; fixed 2026-10-17)
@@ -69,6 +71,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadWorkflowEnv } = require('../lib/google-sheets');
+const { readSheetRows } = require('../lib/sheet-read');
 loadWorkflowEnv(path.join(__dirname, '..'));
 const { GatewayClient } = require('../lib/gateway-client');
 const { normalizePhone, toWesternDigits, toLocalPhone } = require('../lib/phone-utils');
@@ -216,7 +219,7 @@ function appendOutreachSpreadsheet(cand, session, dateStr) {
   }
 }
 
-const SHEET_ID = process.env.UNITS_SHEET_ID || '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+const SHEET_ID = process.env.UNITS_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 const SHEET_GID = process.env.UNITS_SHEET_GID || '1127958606';
 
 // ── Supabase audit trail (G2 queue item 4, 2026-10-19) ─────────────────────
@@ -778,11 +781,14 @@ async function main() {
     await partitionOwnerContacts().catch((err) => console.warn(`[outreach] partitioner notice: ${err.message}`));
   } catch (_) {}
 
-  // Fetch sheet
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(25000) });
-  if (!res.ok) throw new Error(`sheet fetch HTTP ${res.status}`);
-  const parsed = parseCsv(await res.text());
+  // Fetch sheet — service account first, because the master sheet is private.
+  // The public gviz CSV is only used on a host with no credentials; a 401 there
+  // now says so instead of failing with a bare HTTP code (2026-12-14).
+  const parsed = await readSheetRows({ spreadsheetId: SHEET_ID, gid: SHEET_GID, parseCsv });
+  if (!Array.isArray(parsed) || parsed.length === 0 || !Array.isArray(parsed[0])) {
+    console.log(`UNCONFIGURED: inventory tab gid ${SHEET_GID} returned no rows — check the gid, and that the service account can see the tab`);
+    process.exit(2);
+  }
   const headers = parsed[0].map((h) => String(h).trim());
   const col = (names) => headers.findIndex((h) => {
     const clean = h.trim().toLowerCase();

@@ -150,11 +150,32 @@ export async function GET() {
         ? 'healthy'
         : 'degraded';
 
-  const overallStatus =
-    supabaseReady && omnichannelStatus === 'healthy' ? 'healthy' : 'degraded';
+  // Top-level status is CORE health: the site serving, the database answering,
+  // the API responding. A gateway running on the owner's own machine being
+  // unreachable is a down integration, not a sick site, and folding it into this
+  // field made every uptime monitor and the dashboard read "degraded" for days
+  // over something no deploy could fix. The lane keeps its own status and its
+  // reason in components.omnichannel, and is listed in subsystemsDown below so a
+  // down integration is still visible, just not wearing the site's status.
+  const overallStatus = supabaseReady ? 'healthy' : 'degraded';
+
+  const subsystemsDown =
+    omnichannelStatus === 'healthy'
+      ? []
+      : [
+          {
+            name: 'omnichannel',
+            status: omnichannelStatus,
+            reason: whatsapp.configured
+              ? `whatsapp gateway ${whatsapp.gateway}${whatsapp.error ? ` (${whatsapp.error})` : ''}`
+              : 'no channel configured',
+          },
+        ];
 
   const healthData = {
     status: overallStatus,
+    // Integrations that are down, with their own reason. Not part of `status`.
+    subsystemsDown,
     // Serving traffic is a narrower claim than "everything works": keep it
     // separate so monitors can tell "up" from "healthy".
     ready: supabaseReady,

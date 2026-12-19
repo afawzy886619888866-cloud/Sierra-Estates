@@ -1,0 +1,114 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Sierra Estates admin — the one token file
+   ───────────────────────────────────────────────────────────────────────────
+   Owner direction 2026-12-18: one design system, two themes, same components,
+   same spacing, same radii. Light clay (the look he approved on the dashboard
+   and the tasks page) and the dark theme the ops pages already use.
+
+   THERE IS ALREADY A CLAY PALETTE, AND IT IS THE CANONICAL ONE
+     app/admin/itqane-console.css defines the --iq-* set: porcelain canvas,
+     white clay panels, gold accent, and three clay shadow recipes
+     (--iq-clay-shadow, --iq-clay-inset, --iq-clay-well). The dashboard and the
+     tasks page are already built on it. Inventing a second palette would have
+     meant two sources of truth and pages that drift apart, which is exactly
+     what this work is meant to stop.
+
+     Owner direction 2026-12-18 (later the same morning): the clay mock he
+     praised is the target, so its values are now written here literally, and
+     app/admin/design/clay.css sets the same values on the --iq-* set inside
+     .iq-root. One palette, two entry points, no page left on the old porcelain.
+       · light theme → the mock's palette, sampled pixel by pixel;
+       · dark theme  → --clay-* carries the dark counterpart of the same role.
+     A component writes var(--clay-surface) once and is correct in both themes.
+     A page that has not been converted keeps its current styling, because
+     nothing here overrides a --iq-* value or a class it does not own.
+
+   THE GUARD
+     Dark is the admin default. Light values are reached only when the shell sets
+     data-theme="light" AND data-clay="on", so a half-converted page can never
+     end up dark text on a white background.
+
+   RADII     10 control · pill chip · 18 card · 24 panel · 30 hero
+   SPACING   4 / 8 / 12 / 16 / 24 / 32
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Light: the approved clay mock, sampled value for value ──────────────── */
+[data-theme='light'][data-clay='on'],
+:root {
+  --clay-bg: #eef2f8;
+  --clay-surface: #f4f7fc;
+  --clay-surface-2: #f4f7fc;
+  --clay-inset: #e8eef7;
+  --clay-line: rgba(26, 41, 68, 0.10);
+  --clay-hair: rgba(26, 41, 68, 0.07);
+
+  --clay-text: #1a2944;
+  --clay-text-muted: #7b89a4;
+  --clay-text-faint: #94a3b8;
+
+  --clay-gold: #c9a75e;
+  --clay-green: #2f8a70;
+  --clay-amber: #c98a2e;
+  --clay-red: #c0554f;
+  --clay-blue: #94a3b8;
+
+  --clay-shadow-raised: 0 18px 34px -22px rgba(26, 41, 68, 0.30), 0 2px 6px -3px rgba(26, 41, 68, 0.06);
+  --clay-shadow-pressed: inset 1px 1px 3px rgba(26, 41, 68, 0.07);
+  --clay-shadow-float: 0 18px 34px -22px rgba(26, 41, 68, 0.30);
+}
+
+/* ── Dark: navy, not warm ink ────────────────────────────────────────────────
+   The owner's reference is a dark NAVY interface with thin gold borders. The
+   dark palette used to sit on warm ink (#15120d) while the console's own
+   surfaces were navy, so a page read as two different darks stacked. Every dark
+   surface is now in the navy family, stepped so cards lift off the ground. */
+[data-theme='dark'] {
+  --clay-bg: #05080f;
+  --clay-surface: #0b1526;
+  --clay-surface-2: #101d33;
+  --clay-inset: #07101d;
+  --clay-line: rgba(201, 168, 76, 0.18);
+  --clay-hair: rgba(233, 240, 252, 0.07);
+
+  --clay-text: #f2f6fc;
+  --clay-text-muted: #9fb0c9;
+  --clay-text-faint: #6f819c;
+
+  /* the same hues as the light palette, lifted for a dark surface */
+  --clay-gold: #d3ae6b;
+  --clay-green: #74c4a9;
+  --clay-amber: #dda85e;
+  --clay-red: #d98a80;
+  --clay-blue: #9ab8cc;
+
+  --clay-shadow-raised: 0 20px 40px -24px rgba(0, 0, 0, 0.80);
+  --clay-shadow-pressed: inset 1px 1px 3px rgba(0, 0, 0, 0.55);
+  --clay-shadow-float: 0 20px 40px -24px rgba(0, 0, 0, 0.80);
+}
+
+
+/* Geometry is theme-independent: same radii, same spacing, both themes. */
+:root {
+  --clay-r-control: 10px;
+  --clay-r-chip: 999px;
+  --clay-r-card: 18px;
+  --clay-r-panel: 24px;
+  --clay-r-hero: 30px;
+
+  --clay-s-1: 4px;
+  --clay-s-2: 8px;
+  --clay-s-3: 12px;
+  --clay-s-4: 16px;
+  --clay-s-5: 24px;
+  --clay-s-6: 32px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   NO CLASSES IN THIS FILE, ON PURPOSE
+   admin-portal.css already owns the clay class system (.clay-card,
+   .clay-card-gold, .clay-btn-gold, .clay-btn-emerald, .clay-input, ...) and it
+   is used across the console. Defining .clay-card again here would have
+   overridden every existing card the moment this file loaded after it. So this
+   file carries tokens only: a page either uses the console's clay classes or
+   its own, and both read the same --clay-* / --iq-* values.
+   ═══════════════════════════════════════════════════════════════════════════ */

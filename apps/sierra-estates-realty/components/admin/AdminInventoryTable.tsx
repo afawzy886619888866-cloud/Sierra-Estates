@@ -1,4 +1,5 @@
 'use client';
+import NotAvailable from '@/components/admin/NotAvailable';
 import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 
 import React, { useState, useMemo, useCallback } from 'react';
@@ -45,7 +46,7 @@ export interface InventoryUnitRow {
   compound?: string;
   compoundCluster?: string;
   compoundClusterKey?: string;
-  price?: number | string;
+  price?: number | string | null;
   rooms?: number | string | null;
   beds?: number | string | null;
   bathrooms?: number | string | null;
@@ -69,10 +70,10 @@ export interface AdminInventoryTableProps {
 }
 
 export const MASTER_SHEET_URL =
-  'https://docs.google.com/spreadsheets/d/1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk/edit?gid=1127958606#gid=1127958606';
+  'https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/edit?gid=1734301610#gid=1734301610';
 
 export const CLEAN_PROCESSED_SHEET_URL =
-  'https://docs.google.com/spreadsheets/d/1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk/edit?gid=1127958606#gid=1127958606';
+  'https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/edit?gid=1734301610#gid=1734301610';
 
 // Canonical compound cluster dictionary with multilingual labels and all real-estate variations
 export const COMPOUND_CLUSTERS: Record<
@@ -217,7 +218,7 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
         compound: comp,
         compoundCluster: clusterObj ? clusterObj.labelEn : 'Other Enclaves',
         compoundClusterKey: clusterKey,
-        price: u.price != null && !isNaN(Number(u.price)) ? Number(u.price) : 0,
+        price: u.price != null && !isNaN(Number(u.price)) && Number(u.price) > 0 ? Number(u.price) : null,
         rooms: u.rooms ?? u.beds ?? null,
         bathrooms: u.bathrooms ?? (u as any).bath ?? null,
         space: u.space ?? (u as any).area ?? null,
@@ -422,7 +423,7 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
                 compound: comp,
                 compoundCluster: COMPOUND_CLUSTERS[clusterKey]?.labelEn || 'Other Enclaves',
                 compoundClusterKey: clusterKey,
-                price: u.price || 0,
+                price: u.price != null && !isNaN(Number(u.price)) && Number(u.price) > 0 ? Number(u.price) : null,
                 rooms: u.beds || null,
                 bathrooms: u.bath || null,
                 space: u.area ? `${u.area} m²` : null,
@@ -628,7 +629,7 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
           `"${r.compound || ''}"`,
           `"${r.propertyType || 'Apartment'}"`,
           `"${r.deal || ''}"`,
-          r.price || 0,
+          r.price ?? '',
           `"${r.rooms ?? '—'}"`,
           `"${r.bathrooms ?? '—'}"`,
           `"${r.space ?? '—'}"`,
@@ -754,11 +755,11 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-sky-950/20 border border-sky-500/20">
-            <div className="text-[11px] font-mono text-sky-400 uppercase font-bold tracking-wider">
+          <div className="p-3.5 rounded-xl bg-[#071422]/20 border border-gold-500/20">
+            <div className="text-[11px] font-mono text-gold-400 uppercase font-bold tracking-wider">
               وحدات البيع (Resale)
             </div>
-            <div className="text-xl sm:text-2xl font-extrabold text-sky-300 font-mono mt-1">
+            <div className="text-xl sm:text-2xl font-extrabold text-gold-300 font-mono mt-1">
               {data.filter((u) => u.deal === 'Sale').length.toLocaleString('en-US')}
             </div>
           </div>
@@ -812,8 +813,8 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
             onClick={() => handleQuickTab('sale')}
             className={`px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0 border flex items-center gap-1.5 ${
               activeQuickTab === 'sale'
-                ? 'bg-sky-400 text-slate-950 border-sky-400 font-bold shadow-md'
-                : 'bg-slate-900 text-sky-300 border-slate-800 hover:border-sky-500/40'
+                ? 'bg-gold-400 text-slate-950 border-gold-500 font-bold shadow-md'
+                : 'bg-slate-900 text-gold-300 border-slate-800 hover:border-gold-500/40'
             }`}
           >
             <span>🏡 بيع (Sale)</span>
@@ -1234,7 +1235,7 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
                           {row.price && Number(row.price) > 0 ? (
                             <div>
                               <span className="font-bold text-[#F5D78E] font-mono text-sm tabular-nums block">
-                                {Number(row.price).toLocaleString('en-US')} EGP
+                                {row.price == null ? <NotAvailable /> : `${Number(row.price).toLocaleString('en-US')} EGP`}
                               </span>
                               <span className="text-[10px] text-slate-400 font-mono">
                                 {row.deal === 'Rent' ? '/ شهرياً' : 'إجمالي السعر'}
@@ -1274,7 +1275,7 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
                               className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
                                 row.deal === 'Rent'
                                   ? 'bg-amber-500/10 text-amber-300 border-amber-500/20'
-                                  : 'bg-sky-500/10 text-sky-300 border-sky-500/20'
+                                  : 'bg-gold-500/10 text-gold-300 border-gold-500/20'
                               }`}
                             >
                               {row.deal === 'Rent' ? 'إيجار' : 'بيع'}
@@ -1300,7 +1301,7 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
                               row.availability === 'Sold'
                                 ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
                                 : row.availability === 'Rented'
-                                ? 'bg-purple-500/10 text-purple-300 border-purple-500/30'
+                                ? 'bg-gold-500/10 text-gold-300 border-gold-500/30'
                                 : row.availability === 'Under Offer'
                                 ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
                                 : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
@@ -1524,7 +1525,9 @@ export default function AdminInventoryTable({ units }: AdminInventoryTableProps)
                 <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
                   <span className="text-[10px] text-slate-400 block font-mono">السعر</span>
                   <span className="font-bold text-[#F5D78E] font-mono text-sm">
-                    {Number(previewUnit.price || 0).toLocaleString('en-US')} EGP
+                    {previewUnit.price == null || Number(previewUnit.price) <= 0
+                      ? <NotAvailable />
+                      : `${Number(previewUnit.price).toLocaleString('en-US')} EGP`}
                   </span>
                 </div>
 

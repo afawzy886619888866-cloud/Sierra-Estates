@@ -26,6 +26,10 @@ concurrency:
 
 permissions:
   contents: read
+  # Keyless Google auth: the job mints a short-lived OIDC token that Google
+  # Workload Identity Federation exchanges for Sheets access. No service
+  # account key exists anywhere (no JSON, no repo secret, no Script Property).
+  id-token: write
 
 jobs:
   sync:
@@ -42,12 +46,30 @@ jobs:
       - name: Unit tests (mapping rules)
         run: node --test scripts/inventory/sync-master-sheet.test.mjs
 
+      - name: Authenticate to Google Cloud (Workload Identity Federation)
+        id: gcp-auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/941030513456/locations/global/workloadIdentityPools/github-pool/providers/github-oidc
+          service_account: sierra-sheets-writer@sierra-blu.iam.gserviceaccount.com
+          token_format: access_token
+          # Default is cloud-platform, which Sheets rejects with
+          # ACCESS_TOKEN_SCOPE_INSUFFICIENT. The sync only ever reads.
+          access_token_scopes: https://www.googleapis.com/auth/spreadsheets.readonly
+
       - name: Sync
         env:
           MASTER_SHEET_ID: ${{ secrets.MASTER_SHEET_ID }}
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON || secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
+          # Literal, not the secret: NEXT_PUBLIC_SUPABASE_URL resolves to a
+          # hostname that does not exist (fetch ENOTFOUND). This URL is public
+          # front-end config, not a credential.
+          SUPABASE_URL: https://gaxfqcietzoonlmatiot.supabase.co
+          # SUPABASE_SERVICE_ROLE_KEY holds a 30-char placeholder (not a JWT) and
+          # answers 401. SUPABASE_SECRET_KEY is the real, working key - verified
+          # 200 against /rest/v1/listings by the supabase-secrets-check probe.
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           DRY_RUN: ${{ inputs.dry_run }}
           LIMIT: ${{ inputs.limit }}
         run: |

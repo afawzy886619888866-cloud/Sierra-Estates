@@ -75,6 +75,9 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             <Link href="/compounds" className={act('cpds')}>{t('navCpds')}</Link>
             <Link href="/properties" className={act('properties')}>{isAr ? 'العقارات' : 'Residences'}</Link>
             <Link href="/roi">{isAr ? 'استثمر' : 'Invest'}</Link>
+            <Link href={isAr ? '/ar/careers' : '/careers'} className={act('career')}>
+              {isAr ? 'الوظائف' : 'Careers'}
+            </Link>
           </div>
 
           <div className="nav-right">
@@ -128,11 +131,11 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
 
             {/* Official WhatsApp Business Platform Quick Pill */}
             <a
-              href="https://wa.me/201092048333?text=Hello%20Sierra%20Estates"
+              href="https://wa.me/201133892192?text=Hello%20Sierra%20Estates"
               target="_blank"
               rel="noopener noreferrer"
               className="nav-control-pill nav-wa-pill"
-              title={isAr ? 'منصة واتساب للأعمال الرسمية (+20 109 204 8333)' : 'Official WhatsApp Business Platform (+20 109 204 8333)'}
+              title={isAr ? 'منصة واتساب للأعمال الرسمية (+20 113 389 2192)' : 'Official WhatsApp Business Platform (+20 113 389 2192)'}
               aria-label="WhatsApp Business Platform"
               style={{
                 borderColor: 'rgba(16, 185, 129, 0.45)',
@@ -267,7 +270,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
               </button>
 
               <a 
-                href="https://wa.me/201092048333?text=Hello%20Sierra%20Estates" 
+                href="https://wa.me/201133892192?text=Hello%20Sierra%20Estates" 
                 target="_blank" 
                 rel="noopener noreferrer" 
                 className="mobile-drawer-link" 
@@ -275,7 +278,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <Phone className="i" style={{ width: 18, height: 18, color: '#10b981' }} />
-                <span>{isAr ? 'واتساب بزنس (+20 109 204 8333)' : 'WhatsApp Business (+20 109 204 8333)'}</span>
+                <span>{isAr ? 'واتساب بزنس (+20 113 389 2192)' : 'WhatsApp Business (+20 113 389 2192)'}</span>
               </a>
               <Link href="/request" className={`mobile-drawer-link${active === 'contact' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Phone className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />

@@ -33,6 +33,25 @@ const MASTER_INVENTORY_HEADERS = [
 ] as const;
 import { logger } from '@/lib/logger';
 
+/**
+ * Set once when public.harvested_demand does not exist yet (migration 068 not
+ * applied). The harvester must keep working in that window: the message is
+ * still recorded in the Harvested_Demand sheet, and only the first failure is
+ * logged so a missing side table cannot flood the logs.
+ */
+let harvestedDemandTableMissing = false;
+
+/** True when the insert failed because the table itself is absent. */
+function isMissingTableError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err ?? '');
+  return (
+    /42P01/.test(message) ||
+    /does not exist/i.test(message) ||
+    /schema cache/i.test(message) ||
+    /relation .* not found/i.test(message)
+  );
+}
+
 export interface ChatMessageInput {
   rawMessage: string;
   senderPhone?: string | null;
@@ -140,51 +159,67 @@ export class ChatListingRouter {
       const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
       const requestCode = `REQ-${dateStr}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-      // Save to Supabase client_requests
+      // Save to Supabase harvested_demand.
+      //
+      // This used to write a client_requests row, which made a scraped group
+      // message indistinguishable from someone filling the public form: it
+      // counted as a client request on the console and the careers page, and it
+      // took a slot in the daily matching batch. It is a demand signal, not a
+      // request, so it goes in its own table. The phone is left NULL when no
+      // number was extracted - never a placeholder.
       let createdId = '';
       try {
-        const created = await insertRecord<{ id: string }>('client_requests', {
+        const created = await insertRecord<{ id: string }>('harvested_demand', {
           requestCode,
-          clientName: input.senderName || 'WhatsApp Client',
-          phoneNormalized: phone || '+201000000000',
-          transactionType,
-          propertyType: 'Apartment',
-          compoundZone: 'New Cairo',
-          budgetEgp: budget > 0 ? budget : null,
-          status: 'New',
-          notes: raw,
           source: input.sourceGroup ? `whatsapp_group:${input.sourceGroup}` : 'whatsapp_dm',
+          sourceGroup: input.sourceGroup || null,
+          rawText: raw,
+          extractedName: input.senderName || null,
+          extractedPhone: phone || null,
+          extractedBudgetEgp: budget > 0 ? budget : null,
+          extractedTransactionType: transactionType,
+          extractedCompound: 'New Cairo',
+          extractedAt: now.toISOString(),
         });
         createdId = created.id;
       } catch (err) {
-        logger.warn(`[ChatListingRouter] Supabase client_request write: ${err}`);
+        if (isMissingTableError(err)) {
+          // Migration 068 has not landed yet. Say it once, keep routing: the
+          // message still reaches the sheet and the rest of the pipeline.
+          if (!harvestedDemandTableMissing) {
+            harvestedDemandTableMissing = true;
+            logger.warn(
+              '[ChatListingRouter] public.harvested_demand does not exist yet (migration 068 not applied). Harvested messages are being written to the sheet only until it does.',
+            );
+          }
+        } else {
+          logger.warn(`[ChatListingRouter] Supabase harvested_demand write: ${err}`);
+        }
       }
 
-      // Mirror to Google Sheets Client_Requests tab
+      // Mirror to the Harvested_Demand tab, never to Client_Requests: a sheet
+      // that keeps filling with chatter while the database is clean would be
+      // worse than leaving both dirty, because it would look fixed.
       try {
         await appendToManagedTab({
-          tab: SHEET_TABS.clientRequests,
-          headers: SHEET_HEADERS.clientRequests,
+          tab: SHEET_TABS.harvestedDemand,
+          headers: SHEET_HEADERS.harvestedDemand,
           values: [
             requestCode,
             now.toISOString(),
-            input.senderName || 'WhatsApp Client',
+            input.sourceGroup ? `whatsapp_group:${input.sourceGroup}` : 'whatsapp_dm',
+            input.sourceGroup || '',
+            input.senderName || '',
             phone,
             transactionType,
-            'Apartment',
             'New Cairo',
             budget,
-            '',
-            '',
-            '',
-            '',
-            '',
-            'New',
+            requestCode,
             raw,
           ],
         });
       } catch (sheetErr) {
-        logger.warn(`[ChatListingRouter] Sheets Client_Requests sync: ${sheetErr}`);
+        logger.warn(`[ChatListingRouter] Sheets Harvested_Demand sync: ${sheetErr}`);
       }
 
       return {
@@ -195,7 +230,7 @@ export class ChatListingRouter {
         compound: 'New Cairo',
         priceEgp: budget,
         advertiserType: 'Client',
-        targetSheets: ['Client_Requests'],
+        targetSheets: ['Harvested_Demand'],
         supabaseId: createdId,
         details: { rawMessage: raw, budget, phone },
       };

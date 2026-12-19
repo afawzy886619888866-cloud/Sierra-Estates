@@ -108,11 +108,28 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
     it('automatic Cloudflare deploys skip SHAs already successfully deployed', () => {
       const deploy = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf-8');
       expect(deploy).toContain('deployments: read');
-      expect(deploy).toContain('if [ "$EVENT_NAME" = "workflow_run" ]; then');
-      expect(deploy).toContain('environment=Cloudflare%20Production&sha=${CI_HEAD_SHA}');
+      // 2026-12-18: the gate deploys MAIN'S HEAD once its CI is green, rather
+      // than requiring the CI run that fired the event to still be the head.
+      // The old shape lost that race on every merge and exited 0, so runs went
+      // green with no deploy. The CI-success, main-branch and duplicate-deploy
+      // checks all stay; only the "is the trigger still the head" test is gone.
+      expect(deploy).toContain('commits/main');
+      expect(deploy).toContain('environment=Cloudflare%20Production&sha=${HEAD_SHA}');
       expect(deploy).toContain('any(.[]; .state == "success")');
       expect(deploy).toContain('already has a successful Cloudflare Production deployment');
       expect(deploy).toContain('  workflow_dispatch:');
+    });
+
+    it('a production deploy that does not run must not read as a successful run', () => {
+      const deploy = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf-8');
+      expect(deploy).toContain('name: Deploy outcome');
+      expect(deploy).toContain('needs: [gate, deploy]');
+      expect(deploy).toContain('if: always()');
+      expect(deploy).toContain('No production deploy happened');
+      // A duplicate deploy is not a failure: red has to stay meaningful, so
+      // only the already-deployed skip reads green, with its own message.
+      expect(deploy).toContain('skip_reason=already-deployed');
+      expect(deploy).toContain('Skipped as a duplicate');
     });
 
     it('CI and deployment workflows must declare concurrency groups to cancel obsolete runs', () => {

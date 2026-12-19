@@ -63,9 +63,9 @@ def main():
     merged_units = []
     seen_keys = set()
 
-    # 1. Fetch Online Sheet rows (gid=1127958606)
-    print("1. Fetching current online Google Sheet (gid=1127958606)...")
-    sheet_id = '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk'
+    # 1. Fetch Online Sheet rows (gid=1734301610)
+    print("1. Fetching current online Google Sheet (gid=1734301610)...")
+    sheet_id = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY'
     gid = '1127958606'
     url = f'https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&gid={gid}'
     try:
@@ -118,7 +118,7 @@ def main():
                     "sender": name,
                     "deal": deal,
                     "advertiserType": "Owner",
-                    "source": "Google Sheet (gid=1127958606)",
+                    "source": "Google Sheet (gid=1734301610)",
                     "comment": comment
                 })
     except Exception as e:

@@ -1,4 +1,5 @@
 'use client';
+import NotAvailable from '@/components/admin/NotAvailable';
 
 /**
  * Executive Agent Intelligence OS · Fleet Operations
@@ -307,8 +308,8 @@ export default function AgentIntelligence({ lang = 'en' }: { lang?: string }) {
             title: isAr ? 'وحدات الملاك الموثقة' : 'Verified Owner Units',
             value: '585',
             subtext: isAr ? '302 إيجار + 283 إعادة بيع' : '302 Rent · 283 Re-sale',
-            icon: <Layers className="w-5 h-5 text-blue-400" />,
-            rail: 'from-blue-600 to-sky-400',
+            icon: <Layers className="w-5 h-5 text-gold-400" />,
+            rail: 'from-gold-600 to-gold-400',
             badge: '100% Direct',
           },
           {
@@ -323,8 +324,8 @@ export default function AgentIntelligence({ lang = 'en' }: { lang?: string }) {
             title: isAr ? 'المهام المنفذة للأسطول' : 'Total Fleet Actions',
             value: data?.summary?.totalRuns ? data.summary.totalRuns.toLocaleString() : '1,909',
             subtext: isAr ? 'استقبال، تقييم، وتفاوض' : 'Ingest, Value & Closing',
-            icon: <Activity className="w-5 h-5 text-purple-400" />,
-            rail: 'from-purple-600 to-fuchsia-400',
+            icon: <Activity className="w-5 h-5 text-gold-400" />,
+            rail: 'from-gold-600 to-gold-400',
             badge: '4 Workflows',
           },
         ].map((kpi, idx) => (
@@ -606,7 +607,7 @@ export default function AgentIntelligence({ lang = 'en' }: { lang?: string }) {
             <div className="p-4 rounded-lg bg-slate-950/60 border border-slate-800">
               <div className="text-xs text-slate-400 uppercase font-semibold">Pattern Count</div>
               <div className="text-base font-bold text-white mt-1 font-mono">
-                {data?.patterns?.length || 4} Active Clusters
+                {Array.isArray(data?.patterns) ? `${data.patterns.length} Active Clusters` : <NotAvailable isAr={isAr} />}
               </div>
               <div className="text-xs text-slate-400 mt-1">
                 Continuously learning

@@ -5,7 +5,24 @@
   //   - www.sierra-estates.net   (Client Portal)
   //   - admin.sierra-estates.net (Admin OS -> /admin, protected by Zero Trust Access)
   "$schema": "node_modules/wrangler/config-schema.json",
-  "main": ".open-next/worker.js",
+  // Custom entry (2026-12-18): re-uses the generated OpenNext fetch handler and
+  // adds the scheduled handler the Cron Triggers below call. See
+  // custom-worker.ts and lib/server/cron-dispatch.ts.
+  "main": "custom-worker.ts",
+  // Cron Triggers (2026-12-18). GitHub's scheduler was delivering ~4% of the
+  // 15-minute reminders cron and had never fired the daily snapshot cron, so
+  // the three jobs whose failure the owner would notice are scheduled here,
+  // next to the Worker, instead. Times are UTC. Free plan allows 5 triggers.
+  // Each fire calls the existing dispatcher, which keeps its own dedupe guard
+  // and writes the automation_runs ledger row, so a deploy-triggered run and a
+  // cron run landing together still collapse to one.
+  "triggers": {
+    "crons": [
+      "*/15 * * * *",      // tasks-reminders, every 15 minutes
+      "10 10-17 * * *",    // whatsapp-dispatch, hourly 12:10-19:10 Cairo (inside the send window)
+      "40 3 * * *"         // inventory snapshot: dispatches the GitHub workflow
+    ]
+  },
   "name": "sierra-estates",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -18,6 +35,11 @@
     // through getCloudflareContext().env.AI (lib/server/cloudflare-ai.ts).
     "binding": "AI"
   },
+  // Email sending (Cloudflare Email Service): free, keyless. A domain with
+  // Email Routing configured may send to the account's VERIFIED destination
+  // addresses, and those sends do not count against the daily quota. Used by
+  // lib/services/EmailNotifier.ts for the "new client request" alert.
+  "send_email": [{ "name": "EMAIL" }],
   "upload_source_maps": false,
   "assets": {
     "directory": ".open-next/assets",
@@ -25,5 +47,25 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  // Workers Cache (2026-12-18): a per-Worker cache consulted BEFORE the Worker
+  // runs, tiered by default and collapsing concurrent misses. This is the
+  // mechanism that lets the storefront answer without executing the Worker at
+  // all, which is what a cold isolate needs (the kills are `exceededCpu`
+  // during cold start, before the request is handled). Zone Cache Rules and
+  // Page Rules do not apply to a Worker's own responses; this does.
+  // https://developers.cloudflare.com/workers/cache/
+  "cache": {
+    "enabled": true
+  },
+  // Daily inventory snapshot (lib/server/inventory-snapshot.ts, written by
+  // .github/workflows/inventory-snapshot.yml). Serving the map from this
+  // object removes the per-visit full-table read: one drained traversal
+  // measured 14,779 rows / 13.1 MB of Supabase egress on 2026-12-17, and that
+  // is the whole 5 GB free allowance at ~34 visits a day.
+  // Create it once with `wrangler kv namespace create INVENTORY_SNAPSHOT` and
+  // paste the id it prints below — the placeholder will fail a deploy.
+  "kv_namespaces": [
+    { "binding": "INVENTORY_SNAPSHOT", "id": "701b41990e8d41d1a1d26bec94f8618f" }
+  ]
 }

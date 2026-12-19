@@ -1,5 +1,7 @@
 'use client';
 
+import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
+
 /**
  * SIERRA ESTATES — LEADS & AI MATCHMAKER HUB (/admin/leads)
  *
@@ -10,7 +12,7 @@
  * matches into a luxury WhatsApp portfolio and queues it through the
  * production dispatch pipeline. Leads link straight into the pipeline board.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -31,7 +33,7 @@ import {
   CcModal,
   CcPageShell,
   CcPill,
-  CcRealtimeBadge,
+  CcAutoRefreshBadge,
   CcScorePill,
   CcSpinner,
   CcUnauthorized,
@@ -77,12 +79,63 @@ function stageLabel(stage: string): string {
   return CRM_STAGE_META.find((m) => m.id === stage)?.label ?? stage;
 }
 
+/**
+ * How many units this lead has already been matched to.
+ *
+ * The tile and the row used to read ONLY aiProfiling.topMatches, which the
+ * matchmaker fills when someone presses Match — so a lead that arrived with
+ * matches already attached read "0 matches" and the WITH MATCHES tile read 0.
+ * Matches are written in more than one shape across this repo
+ * (aiProfiling.topMatches, aiProfiling.matchedUnitCodes, metadata.matchedUnits,
+ * metadata.matchedUnitCodes, and the "[Matches: ...]" marker the buyer-demand
+ * pipeline appends to the interest text), so every one of them counts here.
+ */
+function matchedUnitCount(lead: LeadRow): number {
+  const profiling = (lead.aiProfiling ?? {}) as Record<string, unknown>;
+  const metadata = ((lead as unknown as { metadata?: Record<string, unknown> }).metadata ?? {}) as Record<string, unknown>;
+  const candidates = [
+    profiling.topMatches,
+    profiling.matchedUnitCodes,
+    metadata.topMatches,
+    metadata.matchedUnits,
+    metadata.matchedUnitCodes,
+  ];
+  let count = 0;
+  for (const value of candidates) {
+    if (Array.isArray(value) && value.length > count) count = value.length;
+  }
+  if (count === 0) {
+    const marker = /\[Matches:\s*([^\]]+)\]/i.exec(`${lead.interest ?? ''} ${lead.notes ?? ''}`);
+    if (marker) count = marker[1].split(',').filter((code) => code.trim().length > 0).length;
+  }
+  return count;
+}
+
+/** "What this lead actually wants" when the structured columns are empty. */
+function wantsSummary(lead: LeadRow): string {
+  const parts: string[] = [];
+  if (lead.targetCompound) parts.push(lead.targetCompound);
+  if (lead.budgetMax && lead.budgetMax > 0) parts.push(`${Math.round(lead.budgetMax).toLocaleString('en-US')} EGP`);
+  if (parts.length > 0) return parts.join(' · ');
+  const interest = (lead.interest ?? '').trim();
+  if (interest) {
+    const clean = interest.replace(/\[Matches:[^\]]*\]/gi, '').trim();
+    if (clean) return clean.length > 64 ? `${clean.slice(0, 64)}…` : clean;
+  }
+  return '';
+}
+
 export default function LeadsConsole() {
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   const [source, setSource] = useState('all');
   const [openLead, setOpenLead] = useState<LeadRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Owner requirement 2026-12-18: "screens must not feel crowded". The API
+  // returns a 500-row window and the table used to render every row of it, so a
+  // person scrolled a wall of leads to find one. Fifty at a time, with the true
+  // total on the pager, is the same data without the wall.
+  const [page, setPage] = useState(0);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
@@ -91,8 +144,39 @@ export default function LeadsConsole() {
   }, [q]);
 
   const { data, loading, error, unauthorized, reload, setData } = useAdminApi<LeadsResponse>(
-    '/api/admin/leads?limit=500',
+    '/api/admin/leads?limit=500&order=recent',
   );
+
+  // Refresh without re-reading the whole book. There is no Supabase realtime
+  // channel for leads on this page, so a new intake used to be invisible until
+  // someone reloaded by hand — while the header claimed "LIVE · CDC". The old
+  // fix polled all 500 rows every 20 seconds: about 53 MB an hour per open tab,
+  // for a screen that renders fifty. Now the poll asks the cheapest question
+  // that can prove something changed — the newest lead — and fetches the rows
+  // only when the answer differs. It also stops entirely while the tab is
+  // hidden. A deletion is not visible until the next real reload; nothing here
+  // deletes a lead.
+  const [lastSync, setLastSync] = useState<string | null>(null);
+  const probeRef = useRef<string | null>(null);
+  useEffect(() => pollWhileVisible(async () => {
+    const res = await fetch('/api/admin/leads?probe=1', { cache: 'no-store' });
+    if (!res.ok) return;
+    const body = (await res.json()) as { newestId?: string | null; newestAt?: string | null };
+    const stamp = `${body.newestId ?? ''}|${body.newestAt ?? ''}`;
+    if (probeRef.current === null) {
+      probeRef.current = stamp;
+      return;
+    }
+    if (probeRef.current !== stamp) {
+      probeRef.current = stamp;
+      reload();
+    }
+  }, POLL_FLOOR_MS), [reload]);
+  useEffect(() => {
+    if (!loading && data) {
+      setLastSync(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+    }
+  }, [data, loading]);
 
   const leads = useMemo(() => {
     const all = data?.leads ?? [];
@@ -106,6 +190,17 @@ export default function LeadsConsole() {
     });
   }, [data, search, source]);
 
+  const PAGE_SIZE = 50;
+  const pageCount = Math.max(1, Math.ceil(leads.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const pageLeads = leads.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE);
+
+  // A filter change is a new list: go back to its first page rather than leave
+  // the reader on page 4 of a result set that now has one page.
+  useEffect(() => {
+    setPage(0);
+  }, [search, source]);
+
   const stats = useMemo(() => {
     const all = data?.leads ?? [];
     const active = all.filter((l) => !l.archived);
@@ -113,7 +208,7 @@ export default function LeadsConsole() {
       total: all.length,
       active: active.length,
       hot: active.filter((l) => l.hot || l.score >= 80).length,
-      matched: active.filter((l) => (l.aiProfiling?.topMatches?.length ?? 0) > 0).length,
+      matched: active.filter((l) => matchedUnitCount(l) > 0).length,
     };
   }, [data]);
 
@@ -185,7 +280,7 @@ export default function LeadsConsole() {
       subtitle="The demand book — lead scoring, semantic property matching and curated recommendation dispatch, one hub for the whole funnel."
       actions={
         <>
-          <CcRealtimeBadge connected={!error && !loading} />
+          <CcAutoRefreshBadge seconds={20} lastSync={lastSync} />
           <Link href="/admin/pipeline" className="cc-btn cc-btn-gold no-underline">
             <KanbanSquare className="h-4 w-4" aria-hidden /> Pipeline Board
           </Link>
@@ -266,8 +361,8 @@ export default function LeadsConsole() {
                   </tr>
                 </thead>
                 <tbody>
-                  {leads.map((lead) => {
-                    const matchCount = lead.aiProfiling?.topMatches?.length ?? 0;
+                  {pageLeads.map((lead) => {
+                    const matchCount = matchedUnitCount(lead);
                     return (
                       <tr
                         key={lead.id}
@@ -283,7 +378,7 @@ export default function LeadsConsole() {
                           </p>
                           <p className="mt-0.5 text-[0.66rem] text-[#f5f3ec]/40">
                             {lead.phone || lead.email || '—'}
-                            {lead.targetCompound ? ` · ${lead.targetCompound}` : ''}
+                            {wantsSummary(lead) ? ` · ${wantsSummary(lead)}` : ''}
                           </p>
                         </td>
                         <td className="px-4 py-3">
@@ -343,6 +438,43 @@ export default function LeadsConsole() {
                 </tbody>
               </table>
             </div>
+            {leads.length > PAGE_SIZE && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  padding: '10px 4px 2px',
+                  fontSize: 12,
+                }}
+              >
+                <span style={{ opacity: 0.75 }}>
+                  {currentPage * PAGE_SIZE + 1}–{Math.min(leads.length, (currentPage + 1) * PAGE_SIZE)} of {leads.length}
+                </span>
+                <span style={{ display: 'inline-flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => setPage(Math.max(0, currentPage - 1))}
+                    disabled={currentPage === 0}
+                    style={{ padding: '5px 11px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.18)', background: 'transparent', color: 'inherit', cursor: currentPage === 0 ? 'default' : 'pointer', opacity: currentPage === 0 ? 0.4 : 1 }}
+                  >
+                    ‹ Prev
+                  </button>
+                  <span style={{ alignSelf: 'center', opacity: 0.75 }}>
+                    {currentPage + 1} / {pageCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPage(Math.min(pageCount - 1, currentPage + 1))}
+                    disabled={currentPage >= pageCount - 1}
+                    style={{ padding: '5px 11px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.18)', background: 'transparent', color: 'inherit', cursor: currentPage >= pageCount - 1 ? 'default' : 'pointer', opacity: currentPage >= pageCount - 1 ? 0.4 : 1 }}
+                  >
+                    Next ›
+                  </button>
+                </span>
+              </div>
+            )}
           </CcCard>
         </>
       )}

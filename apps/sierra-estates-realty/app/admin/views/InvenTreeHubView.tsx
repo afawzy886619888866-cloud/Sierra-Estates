@@ -1,4 +1,5 @@
 "use client";
+import { formatMoney } from '../../../lib/format/money';
 
 import React, { useState, useEffect, useCallback } from "react";
 import {
@@ -220,7 +221,7 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
             activeTab === "rag" ? "bg-slate-800 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"
           }`}
         >
-          <Brain className="w-3.5 h-3.5 text-cyan-400" />
+          <Brain className="w-3.5 h-3.5 text-gold-400" />
           {isAr ? "استعلام محرك RAG" : "Memory Engine RAG"}
         </button>
 
@@ -335,7 +336,7 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
           {/* Category Tree */}
           <div className="p-5 bg-slate-900/50 border border-slate-800/80 rounded-2xl backdrop-blur-sm">
             <h2 className="text-sm font-semibold text-white mb-4 flex items-center gap-2">
-              <Layers3 className="w-4 h-4 text-cyan-400" />
+              <Layers3 className="w-4 h-4 text-gold-400" />
               {isAr ? "شجرة التصنيفات والأنواع (InvenTree Categories)" : "Property Category Taxonomy (InvenTree)"}
             </h2>
 
@@ -345,7 +346,7 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
                   <div key={branch.id} className="p-3 bg-slate-800/30 border border-slate-700/50 rounded-xl space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-slate-200">{branch.name}</span>
-                      <span className="px-2 py-0.5 bg-cyan-500/10 text-cyan-400 font-mono text-[11px] rounded-full">
+                      <span className="px-2 py-0.5 bg-gold-500/10 text-gold-400 font-mono text-[11px] rounded-full">
                         {branch.unitCount} {isAr ? "وحدة" : "units"}
                       </span>
                     </div>
@@ -357,7 +358,7 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
                           className="flex items-center justify-between p-2 bg-slate-900/60 border border-slate-800/60 rounded-lg"
                         >
                           <span className="text-slate-300 text-[11px]">{cat.name}</span>
-                          <span className="text-cyan-400 font-mono text-[10px]">{cat.unitCount}</span>
+                          <span className="text-gold-400 font-mono text-[10px]">{cat.unitCount}</span>
                         </div>
                       ))}
                     </div>
@@ -376,7 +377,7 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
         <div className="space-y-6">
           <div className="p-6 bg-slate-900/60 border border-slate-800/80 rounded-2xl backdrop-blur-sm">
             <h2 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-cyan-400" />
+              <Sparkles className="w-4 h-4 text-gold-400" />
               {isAr ? "استعلام الذكاء الاصطناعي للمخزون (RAG Assistant)" : "Grounded Inventory RAG Assistant"}
             </h2>
             <p className="text-xs text-slate-400 mb-4">
@@ -397,13 +398,13 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
                       ? "مثال: شقة 3 غرف في جولدن سكوير أو ميفيدا بعائد إيجاري فوق 8% بسعر أقل من 15 مليون"
                       : "e.g. 3 bedroom apartment in Mivida or Golden Square under 15M with high rental yield"
                   }
-                  className="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500/80"
+                  className="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-gold-500/80"
                 />
               </div>
               <button
                 type="submit"
                 disabled={ragSearching}
-                className="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-medium text-xs rounded-xl shadow-lg shadow-cyan-950/40 transition-all cursor-pointer flex items-center gap-2"
+                className="px-5 py-2.5 bg-gold-600 hover:bg-gold-500 disabled:opacity-50 text-white font-medium text-xs rounded-xl shadow-lg shadow-black/40 transition-all cursor-pointer flex items-center gap-2"
               >
                 {ragSearching ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Bot className="w-3.5 h-3.5" />}
                 {isAr ? "استعلام" : "Query RAG"}
@@ -421,7 +422,7 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
                 >
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="font-mono text-xs font-bold text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800/40">
+                      <span className="font-mono text-xs font-bold text-gold-400 bg-[#071422]/60 px-2 py-0.5 rounded border border-gold-800/40">
                         {item.code}
                       </span>
                       <span className="text-[10px] text-slate-400 font-mono">Score: {score}</span>
@@ -429,7 +430,7 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
                     <h3 className="font-semibold text-slate-100 text-xs leading-snug">{item.title}</h3>
                     <p className="text-[11px] text-slate-400 mt-1">{item.compound} • {item.district}</p>
                     <p className="text-[11px] text-emerald-400 font-semibold mt-2">
-                      {item.parameters.totalPriceEgp.toLocaleString()} EGP
+                      {formatMoney(item.parameters.totalPriceEgp)}
                     </p>
                     <p className="text-[10px] text-slate-400 mt-1 italic">{explanation}</p>
                   </div>
@@ -448,7 +449,7 @@ export default function InvenTreeHubView({ lang = "en" }: { lang?: string }) {
                           district: item.district,
                           lat: 0,
                           lng: 0,
-                          priceFormatted: `${item.parameters.totalPriceEgp.toLocaleString()} EGP`,
+                          priceFormatted: formatMoney(item.parameters.totalPriceEgp),
                           priceEgp: item.parameters.totalPriceEgp,
                           mode: "sale",
                           status: "available",

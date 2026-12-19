@@ -2,8 +2,8 @@
 
 
 > [!IMPORTANT]
-> **RESERVED FLAGSHIP LINE RULE (line-2 / 201092048333):**
-> The primary business line `201092048333` (`line-2`) is strictly reserved for:
+> **RESERVED FLAGSHIP LINE RULE (line-2 / <agency-whatsapp>):**
+> The primary business line `<agency-whatsapp>` (`line-2`) is strictly reserved for:
 > 1. Inbound client conversations & concierge
 > 2. The 03:00 Cairo daily morning briefing
 > 

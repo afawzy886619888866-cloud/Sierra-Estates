@@ -8,9 +8,11 @@ services:
   n8n:
     image: n8nio/n8n:latest
     container_name: sierra-estates-n8n
+    profiles: ["legacy-n8n"]
     restart: always
+    mem_limit: 512m
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"
     environment:
       - N8N_PORT=5678
       - N8N_SECURE_COOKIE=false

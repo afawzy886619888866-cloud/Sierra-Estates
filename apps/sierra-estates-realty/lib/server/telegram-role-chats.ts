@@ -49,7 +49,7 @@ export const DISPATCH_ROLES: ReadonlyArray<{
   envVar: string;
   email: string;
 }> = [
-  { role: 'ceo', label: 'CEO (Ahmed Fawzy)', envVar: 'TELEGRAM_CEO_CHAT_ID', email: 'a.fawzy8866@gmail.com' },
+  { role: 'ceo', label: 'CEO (Ahmed Fawzy)', envVar: 'TELEGRAM_CEO_CHAT_ID', email: (process.env.OWNER_EMAIL ?? '').trim() },
   { role: 'team_leader', label: 'Team Leader', envVar: 'TELEGRAM_TEAM_LEADER_CHAT_ID', email: 'teamleader@sierra-estates.net' },
   { role: 'sales_advisor', label: 'Sales Advisor', envVar: 'TELEGRAM_SALES_ADVISOR_CHAT_ID', email: 'advisory@sierra-estates.net' },
 ];

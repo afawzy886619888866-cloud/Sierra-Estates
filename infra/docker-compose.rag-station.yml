@@ -28,6 +28,7 @@ services:
       context: ../apps/agents/whatsapp-multi-session
       dockerfile: Dockerfile
     container_name: sierra-whatsapp-rag-station
+    profiles: ["rag-station"]
     restart: unless-stopped
     # infra/.secrets.env (MASTER secrets, 2026-11-01 hardening) — optional.
     env_file:
@@ -36,7 +37,7 @@ services:
     # Soft memory floor for the 8-line budget (see header) - not a hard cap.
     mem_reservation: 10g
     ports:
-      - "2785:2785"
+      - "127.0.0.1:2785:2785"
     environment:
       - PORT=2785
       - NODE_ENV=production
@@ -60,6 +61,7 @@ services:
   cloudflared-tunnel:
     image: cloudflare/cloudflared:latest
     container_name: sierra-cloudflared-tunnel
+    profiles: ["rag-station"]
     restart: unless-stopped
     command: tunnel --url http://whatsapp-rag-station:2785
     networks:

@@ -557,7 +557,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .is-inline-190 { display:inline-flex;align-items:center;gap:6px;background:var(--pri);color:#fff;font-family:var(--font);font-size:12px;font-weight:700;padding:5px 10px 5px 12px;border-radius:999px;gap:6px; }
 .is-inline-191 { border:none;background:rgba(255,255,255,.25);color:#fff;width:16px;height:16px;border-radius:50%;cursor:pointer;font-size:14px;line-height:1;display:grid;place-items:center;padding:0; }
 .is-inline-192 { background:#c99436; }
-.is-inline-193 { background:#c8961a; }
+.is-inline-193 { background:#D4AF37; }
 .is-inline-194 { background:#34d399; }
 .is-inline-195 { background:#e63946; }
 .is-inline-196 { background:#a78bfa; }

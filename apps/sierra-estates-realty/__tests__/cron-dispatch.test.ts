@@ -1,0 +1,162 @@
+/**
+ * Tests: the Cloudflare Cron Trigger bridge (lib/server/cron-dispatch.ts).
+ *
+ * Context: GitHub delivered 4 of 96 fires of the 15-minute reminders cron and
+ * none of the daily snapshot cron on 2026-12-18. The fix moves the scheduling
+ * to Cloudflare Cron Triggers, which call the existing dispatcher. What must
+ * hold: the cron expressions in wrangler.jsonc match the mapping here, each
+ * fire calls the dispatcher with the CRON_SECRET the jobs already expect, a
+ * dispatcher failure is reported rather than swallowed, and the snapshot cron
+ * skips honestly when its GitHub token is not configured instead of failing.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  CRON_DISPATCH_BASE,
+  JOBS_BY_CRON,
+  SNAPSHOT_CRON,
+  dispatchCronJob,
+  dispatchSnapshotWorkflow,
+  jobForCron,
+  runScheduledCron,
+} from '../lib/server/cron-dispatch';
+
+const ENV = { CRON_SECRET: 'cron-s3cret' };
+
+function okResponse(status = 200) {
+  return { ok: true, status, text: async () => '' } as unknown as Response;
+}
+
+function badResponse(status: number, body = 'boom') {
+  return { ok: false, status, text: async () => body } as unknown as Response;
+}
+
+describe('cron → job mapping', () => {
+  it('maps the 15-minute cron to tasks-reminders', () => {
+    expect(jobForCron('*/15 * * * *')).toMatchObject({ job: 'tasks-reminders' });
+  });
+
+  it('maps the hourly window cron to whatsapp-dispatch', () => {
+    expect(jobForCron('10 10-17 * * *')).toMatchObject({ job: 'whatsapp-dispatch' });
+  });
+
+  it('returns null for an expression it does not own', () => {
+    expect(jobForCron('0 0 * * *')).toBeNull();
+  });
+
+  it('matches the cron expressions declared in wrangler.jsonc', () => {
+    // The config and this mapping are the same contract; drift here means a
+    // trigger that fires and dispatches nothing.
+    const raw = readFileSync(join(__dirname, '..', 'wrangler.jsonc'), 'utf8');
+    const crons = [...raw.matchAll(/"([0-9*/,\-\s]+)"/g)]
+      .map((m) => m[1].trim())
+      .filter((s) => s.split(' ').length === 5);
+    const declared = new Set(crons);
+    for (const expression of Object.keys(JOBS_BY_CRON)) {
+      expect(declared.has(expression)).toBe(true);
+    }
+    expect(declared.has(SNAPSHOT_CRON)).toBe(true);
+  });
+});
+
+describe('dispatching a cron fire', () => {
+  it('calls the dispatcher with the bearer the jobs already expect', async () => {
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const fakeFetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return okResponse(200);
+    }) as unknown as typeof fetch;
+
+    const result = await dispatchCronJob('*/15 * * * *', ENV, fakeFetch);
+
+    expect(result).toMatchObject({ ok: true, job: 'tasks-reminders', status: 200 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe(`${CRON_DISPATCH_BASE}/api/cron/dispatch/tasks-reminders`);
+    expect((calls[0].init.headers as Record<string, string>).authorization).toBe('Bearer cron-s3cret');
+    expect((calls[0].init.headers as Record<string, string>)['x-cron-source']).toBe('cloudflare-cron');
+  });
+
+  it('reports a dispatcher failure instead of swallowing it', async () => {
+    const fakeFetch = (async () => badResponse(500, 'job exploded')) as unknown as typeof fetch;
+    const result = await dispatchCronJob('10 10-17 * * *', ENV, fakeFetch);
+    expect(result.ok).toBe(false);
+    expect(result.job).toBe('whatsapp-dispatch');
+    expect(result.status).toBe(500);
+    expect(result.error).toContain('job exploded');
+  });
+
+  it('refuses to call anything when the secret is missing', async () => {
+    let called = false;
+    const fakeFetch = (async () => {
+      called = true;
+      return okResponse();
+    }) as unknown as typeof fetch;
+    const result = await dispatchCronJob('*/15 * * * *', {}, fakeFetch);
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('CRON_SECRET');
+    expect(called).toBe(false);
+  });
+
+  it('reports a network failure rather than throwing out of the handler', async () => {
+    const fakeFetch = (async () => {
+      throw new Error('connection reset');
+    }) as unknown as typeof fetch;
+    const result = await dispatchCronJob('*/15 * * * *', ENV, fakeFetch);
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('connection reset');
+  });
+});
+
+describe('the snapshot cron', () => {
+  it('skips honestly when no GitHub token is configured', async () => {
+    let called = false;
+    const fakeFetch = (async () => {
+      called = true;
+      return okResponse(204);
+    }) as unknown as typeof fetch;
+    const result = await dispatchSnapshotWorkflow({}, fakeFetch);
+    expect(result.ok).toBe(true);
+    expect(result.skipped).toContain('GITHUB_DISPATCH_TOKEN');
+    expect(called).toBe(false);
+  });
+
+  it('dispatches the workflow on main when the token is present', async () => {
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const fakeFetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return okResponse(204);
+    }) as unknown as typeof fetch;
+
+    const result = await dispatchSnapshotWorkflow({ GITHUB_DISPATCH_TOKEN: 'gh-token' }, fakeFetch);
+
+    expect(result.ok).toBe(true);
+    expect(calls[0].url).toContain('/actions/workflows/inventory-snapshot.yml/dispatches');
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ ref: 'main' });
+  });
+});
+
+describe('routing a scheduled event', () => {
+  it('sends the snapshot expression to the workflow, not the dispatcher', async () => {
+    const calls: string[] = [];
+    const fakeFetch = (async (url: string) => {
+      calls.push(url);
+      return okResponse(204);
+    }) as unknown as typeof fetch;
+
+    const result = await runScheduledCron(SNAPSHOT_CRON, { GITHUB_DISPATCH_TOKEN: 'gh' }, fakeFetch);
+    expect(result.ok).toBe(true);
+    expect(calls[0]).toContain('api.github.com');
+  });
+
+  it('sends a job expression to the dispatcher', async () => {
+    const calls: string[] = [];
+    const fakeFetch = (async (url: string) => {
+      calls.push(url);
+      return okResponse(200);
+    }) as unknown as typeof fetch;
+
+    const result = await runScheduledCron('*/15 * * * *', ENV, fakeFetch);
+    expect(result.ok).toBe(true);
+    expect(calls[0]).toContain('/api/cron/dispatch/tasks-reminders');
+  });
+});

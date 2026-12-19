@@ -1,3 +1,5 @@
+import { formatMoney } from './format/money';
+
 /**
  * Formatting helpers — EGP/USD currency, area, AI score, relative time.
  */
@@ -10,11 +12,9 @@ export function fmtUSD(n: number): string {
 }
 
 export function fmtEGP(n: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "EGP",
-    maximumFractionDigits: 0,
-  }).format(n);
+  // One rule for money in this repo: lib/format/money.ts. Western digits, one
+  // separator, and a dash when there is no price at all.
+  return formatMoney(n);
 }
 
 export function fmtEGPM(n: number): string {
@@ -27,7 +27,8 @@ export function fmtArea(n: number): string {
 }
 
 export function fmtScore(n: number | null | undefined): string {
-  if (n == null) return "0.0";
+  // A score nobody computed is not 0.0 — that reads as a real, terrible score.
+  if (n == null || !Number.isFinite(n)) return "—";
   return n.toFixed(1);
 }
 
@@ -60,7 +61,7 @@ export function fmtDateTime(iso: string): string {
 }
 
 export function fmtPercent(n: number | null | undefined, digits = 1): string {
-  if (n == null) return "0%";
+  if (n == null || !Number.isFinite(n)) return "—";
   return `${n.toFixed(digits)}%`;
 }
 

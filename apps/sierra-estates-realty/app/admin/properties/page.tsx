@@ -1,4 +1,7 @@
 import '../command-center.css';
+import '../design/tokens.css';
+import '../design/clay.css';
+import '../command-center-clay.css';
 import PropertiesConsole from '@/components/admin/command-center/PropertiesConsole';
 
 export const metadata = {
@@ -15,5 +18,9 @@ export const dynamic = 'force-dynamic';
  * /api/admin/properties/* for the write contracts.
  */
 export default function PropertiesPage() {
-  return <PropertiesConsole />;
+  return (
+    <>
+      <PropertiesConsole />
+    </>
+  );
 }

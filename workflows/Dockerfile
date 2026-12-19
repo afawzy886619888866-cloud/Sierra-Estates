@@ -27,7 +27,9 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY runner.js ./
 COPY lib ./lib
 COPY 01-whatsapp-scraper ./01-whatsapp-scraper
+COPY 02-gemini-property-classifier ./02-gemini-property-classifier
 COPY 02-owner-search ./02-owner-search
+COPY 03-media-harvester ./03-media-harvester
 COPY 03-owner-contact ./03-owner-contact
 COPY 04-email-sender ./04-email-sender
 COPY 05-unit-adder ./05-unit-adder
@@ -47,6 +49,9 @@ COPY 18-antigravity-closer-guardian ./18-antigravity-closer-guardian
 COPY 19-ops-watchdog ./19-ops-watchdog
 COPY 20-broker-sync ./20-broker-sync
 COPY 21-usb-phone-harvester ./21-usb-phone-harvester
+COPY 22-whatsapp-station ./22-whatsapp-station
+COPY 23-layla-academy ./23-layla-academy
+COPY 24-propertyfinder-ad-push ./24-propertyfinder-ad-push
 
 # Run-state (overlap locks, last-run summaries) survives restarts via the
 # compose volume mount at /app/.state.

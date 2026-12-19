@@ -5,10 +5,36 @@ import { Globe, Moon, Sun, Sparkles, Table2, Map, Box, FileText, ShieldCheck, Se
 import { Compound, UnitListing, COMPOUNDS, UNIT_LISTINGS } from './registryData';
 import SierraBrandLogo from '../brand/SierraBrandLogo';
 
+const REGISTRY_TABS = ['map', 'excel', 'yield', 'threed', 'compounds', 'radar', 'dossier', 'add-listing'] as const;
+
+export type RegistryTab = (typeof REGISTRY_TABS)[number];
+
+const REGISTRY_TAB_LABELS: Record<RegistryTab, { en: string; ar: string }> = {
+  map: { en: 'Master Plan', ar: 'الخريطة التفاعلية' },
+  excel: { en: 'Units Excel', ar: 'جدول الإكسيل' },
+  yield: { en: 'Yield Heatmap', ar: 'عوائد الإيجار' },
+  threed: { en: '3D Scene', ar: 'مجسم 3D' },
+  compounds: { en: 'Compounds', ar: 'المشروعات' },
+  radar: { en: 'AUC Matrix', ar: 'مسافات AUC' },
+  dossier: { en: 'Dossier', ar: 'الملف' },
+  'add-listing': { en: '+ Add Listing', ar: '+ أضف عقارك' },
+};
+
+const REGISTRY_TAB_ICONS: Record<RegistryTab, React.ReactNode> = {
+  map: <Map className="h-3.5 w-3.5" />,
+  excel: <Table2 className="h-3.5 w-3.5" />,
+  yield: <Sparkles className="h-3.5 w-3.5" />,
+  threed: <Box className="h-3.5 w-3.5" />,
+  compounds: <Building2 className="h-3.5 w-3.5" />,
+  radar: <Globe className="h-3.5 w-3.5" />,
+  dossier: <FileText className="h-3.5 w-3.5" />,
+  'add-listing': <Sparkles className="h-3.5 w-3.5" />,
+};
+
 interface MasterHeaderProps {
-  currentTab: 'map' | 'excel' | 'add-listing' | 'threed' | 'yield' | 'compounds' | 'radar' | 'dossier';
-  onSelectTab?: (tab: 'map' | 'excel' | 'add-listing' | 'threed' | 'yield' | 'compounds' | 'radar' | 'dossier') => void;
-  setCurrentTab?: (tab: any) => void;
+  currentTab: RegistryTab;
+  onSelectTab?: (tab: RegistryTab) => void;
+  setCurrentTab?: (tab: RegistryTab) => void;
   lang: 'en' | 'ar';
   onToggleLang?: () => void;
   toggleLang?: () => void;
@@ -38,7 +64,7 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
   onSelectCompound,
   onSelectUnit,
 }) => {
-  const handleSelectTab = (tab: 'map' | 'excel' | 'add-listing' | 'threed' | 'yield' | 'compounds' | 'radar' | 'dossier') => {
+  const handleSelectTab = (tab: RegistryTab) => {
     if (onSelectTab) onSelectTab(tab);
     else if (setCurrentTab) setCurrentTab(tab);
   };
@@ -171,7 +197,7 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
             }`}
           >
             <Map className="w-3.5 h-3.5 text-[#00aeff]" />
-            <span>{isAr ? 'الخريطة التفاعلية' : 'Master Plan'}</span>
+            <span>{REGISTRY_TAB_LABELS.map[lang]}</span>
           </button>
 
           <button
@@ -183,7 +209,7 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
             }`}
           >
             <Table2 className="w-3.5 h-3.5 text-[#16a34a]" />
-            <span>{isAr ? 'جدول الإكسيل' : 'Units Excel'}</span>
+            <span>{REGISTRY_TAB_LABELS.excel[lang]}</span>
           </button>
 
           <button
@@ -195,7 +221,7 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
             }`}
           >
             <Sparkles className="w-3.5 h-3.5 text-[#00aeff]" />
-            <span>{isAr ? 'عوائد الإيجار' : 'Yield Heatmap'}</span>
+            <span>{REGISTRY_TAB_LABELS.yield[lang]}</span>
           </button>
 
           <button
@@ -207,7 +233,7 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
             }`}
           >
             <Box className="w-3.5 h-3.5 text-sky-400" />
-            <span>{isAr ? 'مجسم 3D' : '3D Scene'}</span>
+            <span>{REGISTRY_TAB_LABELS.threed[lang]}</span>
           </button>
 
           <button
@@ -218,7 +244,7 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
                 : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
             }`}
           >
-            {isAr ? 'المشروعات' : 'Compounds'}
+            {REGISTRY_TAB_LABELS.compounds[lang]}
           </button>
 
           <button
@@ -229,7 +255,7 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
                 : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
             }`}
           >
-            {isAr ? 'مسافات AUC' : 'AUC Matrix'}
+            {REGISTRY_TAB_LABELS.radar[lang]}
           </button>
 
           <button
@@ -241,7 +267,7 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
             }`}
           >
             <FileText className="w-3.5 h-3.5 text-[#00aeff]" />
-            <span>{isAr ? 'الملف' : 'Dossier'}</span>
+            <span>{REGISTRY_TAB_LABELS.dossier[lang]}</span>
           </button>
 
           <button
@@ -253,7 +279,7 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{isAr ? '+ أضف عقارك' : '+ Add Listing'}</span>
+            <span>{REGISTRY_TAB_LABELS['add-listing'][lang]}</span>
           </button>
         </nav>
 
@@ -462,16 +488,7 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
         aria-label={isAr ? 'أدوات العقارات' : 'Client tools'}
         className="xl:hidden mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-4 pb-3 sm:px-6 lg:px-8"
       >
-        {[
-          { tab: 'map' as const, label: isAr ? 'الخريطة' : 'Map', icon: <Map className="h-3.5 w-3.5" /> },
-          { tab: 'excel' as const, label: isAr ? 'الوحدات' : 'Units', icon: <Table2 className="h-3.5 w-3.5" /> },
-          { tab: 'yield' as const, label: isAr ? 'العائد' : 'Yield', icon: <Sparkles className="h-3.5 w-3.5" /> },
-          { tab: 'threed' as const, label: isAr ? 'عرض 3D' : '3D View', icon: <Box className="h-3.5 w-3.5" /> },
-          { tab: 'compounds' as const, label: isAr ? 'المشروعات' : 'Compounds', icon: <Building2 className="h-3.5 w-3.5" /> },
-          { tab: 'radar' as const, label: isAr ? 'المسافات' : 'Distances', icon: <Globe className="h-3.5 w-3.5" /> },
-          { tab: 'dossier' as const, label: isAr ? 'الملف' : 'Dossier', icon: <FileText className="h-3.5 w-3.5" /> },
-          { tab: 'add-listing' as const, label: isAr ? 'أضف عقارك' : 'Add listing', icon: <Sparkles className="h-3.5 w-3.5" /> },
-        ].map(({ tab, label, icon }) => {
+        {REGISTRY_TABS.map((tab) => {
           const isActive = currentTab === tab;
           return (
             <button
@@ -490,8 +507,8 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
                     : 'border-stone-300 bg-white/80 text-stone-600 hover:border-stone-400'
               }`}
             >
-              {icon}
-              {label}
+              {REGISTRY_TAB_ICONS[tab]}
+              {REGISTRY_TAB_LABELS[tab][lang]}
             </button>
           );
         })}

@@ -1,13 +1,13 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
+import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
+
 /**
  * SIERRA ESTATES — DIAGNOSTIC COMMAND OVERVIEW (/admin)
  *
- * Visual language ported from the owner's ITQANE PC-Diagnostic reference
- * (deep navy cockpit, neon-cyan glow borders, gold active states, green OK
- * telemetry): fixed instrument sidebar + breadcrumb status bar + a card
- * wall that reads like a diagnostic bay — portfolio information, four
+ * Deep navy diagnostic cockpit: a compact navigation rail, clear status
+ * hierarchy and telemetry surfaces for portfolio information, four
  * vertical quick-stat gauges, pipeline/leads/inventory detail cards with
  * progress bars and sparklines, AI fleet + webhook battery telemetry and
  * the concierge contact card.
@@ -36,6 +36,8 @@ import {
   Phone,
   RefreshCw,
   Sparkles,
+  AlertTriangle,
+  Sun,
   TrendingUp,
   Users,
   Webhook,
@@ -59,11 +61,15 @@ interface OverviewKpis {
   activeLeads: number;
   newLeads7d: number;
   hotLeads: number;
-  verifiedProperties: number;
-  totalListings: number;
-  staleListings: number;
-  inventoryFreshnessScore: number;
-  freshOver90: number;
+  // These four come from the canonical numbers. null means the database could
+  // not answer, which is not zero and must not be printed as one.
+  verifiedProperties: number | null;
+  totalListings: number | null;
+  staleListings: number | null;
+  inventoryFreshnessScore: number | null;
+  freshOver90: number | null;
+  /** The four freshness buckets, together, or null when the database could not answer. */
+  freshness?: { fresh: number; aging: number; stale: number; never: number; percent: number } | null;
   bots: { total: number; enabled: number; active: number; erroring: number };
 }
 
@@ -100,9 +106,9 @@ const STR = {
     scan: 'Scan Estate',
     lastScan: 'Last sync',
     systemOk: 'System <span>OK</span>',
-    systemWarn: 'Fleet <span class="warn">needs attention</span>',
+    systemWarn: 'System <span class="warn">needs attention</span>',
     okSub: 'All estate pipelines are running normally',
-    warnSub: 'Agent fleet errors detected — open the bots desk',
+    warnSub: 'Errors detected in agents or communication channels — review Bots and Channels.',
     infoTitle: 'Portfolio Information',
     company: 'Company',
     platform: 'Platform',
@@ -122,6 +128,7 @@ const STR = {
     ok: 'OK',
     watch: 'WATCH',
     alert: 'ALERT',
+    na: 'Not available',
     pipelineTitle: 'Pipeline',
     pipelineHw: 'CRM 10-Stage Deal Flow',
     activeDealsK: 'Active Deals',
@@ -144,6 +151,14 @@ const STR = {
     driveFreshCap: 'listings verified fresh',
     driveStaleName: 'Stale Backlog — listings needing refresh',
     driveStaleCap: 'listings pending re-verification',
+    freshBucket: 'Fresh',
+    freshBucketCap: 'verified at the source in the last 30 days',
+    agingBucket: 'Aging',
+    agingBucketCap: '30 to 90 days since the source last confirmed it',
+    staleBucket: 'Stale',
+    staleBucketCap: 'not verified in 90+ days',
+    neverBucket: 'Never verified',
+    neverBucketCap: 'no source verification has ever been recorded',
     good: 'Good',
     needsAction: 'Needs action',
     fleetTitle: 'AI Fleet',
@@ -187,9 +202,9 @@ const STR = {
     scan: 'فحص المحفظة',
     lastScan: 'آخر مزامنة',
     systemOk: 'النظام <span>سليم</span>',
-    systemWarn: 'الأسطول <span class="warn">يحتاج انتباهًا</span>',
+    systemWarn: 'النظام <span class="warn">يحتاج انتباهًا</span>',
     okSub: 'جميع خطوط العقارات تعمل بشكل طبيعي',
-    warnSub: 'اكتُشفت أخطاء في أسطول الوكلاء — افتح لوحة الروبوتات',
+    warnSub: 'اكتُشفت أخطاء في الوكلاء أو قنوات الاتصال — راجع قسمي الروبوتات والقنوات.',
     infoTitle: 'معلومات المحفظة',
     company: 'الشركة',
     platform: 'المنصة',
@@ -205,10 +220,11 @@ const STR = {
     qDeals: 'قيمة الصفقات',
     qLeads: 'عملاء نشطون',
     qVerified: 'موثّقة',
-    qFresh: 'الانتعاش',
+    qFresh: 'حداثة التحقق',
     ok: 'سليم',
     watch: 'مراقبة',
     alert: 'تنبيه',
+    na: 'غير متاح',
     pipelineTitle: 'الصفقات',
     pipelineHw: 'تدفق الصفقات — 10 مراحل',
     activeDealsK: 'صفقات نشطة',
@@ -227,10 +243,18 @@ const STR = {
     matchIdxK: 'جاهز للمطابقة',
     leadLoad: 'حِمل العملاء',
     inventoryTitle: 'المخزون',
-    driveFreshName: 'المخزون المنتعش — وحدات بانتعاش ≥ ٩٠٪',
-    driveFreshCap: 'وحدة موثّقة منتعة',
-    driveStaleName: 'التأخير المتراكم — وحدات تحتاج تحديثًا',
-    driveStaleCap: 'وحدة بانتظار إعادة التوثيق',
+    driveFreshName: 'مخزون موثّق حديثًا — وحدات بدرجة حداثة ≥ ٩٠٪',
+    driveFreshCap: 'وحدات جرى التحقق منها حديثًا',
+    driveStaleName: 'تراكم الوحدات التي تحتاج إلى إعادة التحقق',
+    driveStaleCap: 'وحدات بانتظار إعادة التحقق من المصدر',
+    freshBucket: 'تم التحقق حديثًا',
+    freshBucketCap: 'تم التحقق من المصدر خلال آخر ٣٠ يومًا',
+    agingBucket: 'مضى على التحقق ٣٠–٩٠ يومًا',
+    agingBucketCap: 'آخر تأكيد من المصدر كان منذ ٣٠ إلى ٩٠ يومًا',
+    staleBucket: 'لم يُتحقَّق منها منذ أكثر من ٩٠ يومًا',
+    staleBucketCap: 'لم يُتحقَّق منها منذ ٩٠ يومًا أو أكثر',
+    neverBucket: 'لم يسبق التحقق منها',
+    neverBucketCap: 'لم يُسجَّل أي تحقق من المصدر من قبل',
     good: 'جيد',
     needsAction: 'يحتاج إجراء',
     fleetTitle: 'أسطول الذكاء',
@@ -277,7 +301,7 @@ function pctOf(part: number, whole: number): number {
 }
 
 /** Inline SVG sparkline (polyline + soft area) — deterministic, no deps. */
-function Sparkline({ values, stroke = '#00d2ff', id }: { values: number[]; stroke?: string; id: string }) {
+function Sparkline({ values, stroke = '#e3c37d', id }: { values: number[]; stroke?: string; id: string }) {
   const w = 240;
   const h = 46;
   const n = Math.max(values.length, 2);
@@ -318,6 +342,13 @@ function Sparkline({ values, stroke = '#00d2ff', id }: { values: number[]; strok
 
 /* ── component ───────────────────────────────────────────────────────────── */
 
+/** A figure the API could not answer prints as words, never as 0. */
+const fmtMaybe = (
+  v: number | null | undefined,
+  fmt: (n: number) => string = formatNumber,
+  lang: 'ar' | 'en' = 'en',
+): string => (v == null ? (lang === 'ar' ? 'غير متاح' : 'Not available') : fmt(v));
+
 export default function CommandCenterOverview() {
 
   const { data, loading, error, unauthorized, reload } = useAdminApi<OverviewData>(
@@ -325,12 +356,32 @@ export default function CommandCenterOverview() {
   );
 
   // Wallboard sweep — every 30s (the animated pill bar is this clock).
-  useEffect(() => {
-    const id = setInterval(reload, 30_000);
-    return () => clearInterval(id);
-  }, [reload]);
+  useEffect(() => pollWhileVisible(reload, POLL_FLOOR_MS), [reload]);
 
-  const [lang, setLang] = useState<Lang>('en');
+  // Language and theme come from the same keys the rest of the console writes
+  // (admin_lang / admin_theme), so a choice made here holds on the next page and
+  // the next page's choice holds here. Two pages disagreeing about which
+  // language the admin is in was a real bug on the grid and the tasks page.
+  // Seed from storage on the first render, not in an effect: the effect below
+  // mirrors the state onto <html> AND persists it, so a default state that
+  // started as 'light' wrote 'light' over the user's stored choice on mount —
+  // which is why this page kept opening light inside a dark console.
+  const [lang, setLang] = useState<Lang>(() => {
+    if (typeof window === 'undefined') return 'en';
+    return window.localStorage.getItem('admin_lang') === 'ar' ? 'ar' : 'en';
+  });
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'dark';
+    return window.localStorage.getItem('admin_theme') === 'light' ? 'light' : 'dark';
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-clay', 'on');
+    document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    window.localStorage.setItem('admin_theme', theme);
+    window.localStorage.setItem('admin_lang', lang);
+  }, [theme, lang]);
 
   const t = (key: StrKey): string => STR[lang][key];
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -338,22 +389,25 @@ export default function CommandCenterOverview() {
   const k = data?.kpis;
 
   const derived = useMemo(() => {
-    const totalListings = k?.totalListings ?? 0;
+    const totalListings = k?.totalListings ?? null;
     const bots = k?.bots ?? { total: 0, enabled: 0, active: 0, erroring: 0 };
     const wh = data?.webhookStats.last24h ?? { total: 0, whatsapp: 0, telegram: 0, errors: 0 };
     return {
       bots,
       wh,
-      verifiedPct: pctOf(k?.verifiedProperties ?? 0, totalListings),
-      freshPct: Math.max(0, Math.min(100, Math.round(k?.inventoryFreshnessScore ?? 0))),
-      stalePct: pctOf(k?.staleListings ?? 0, totalListings),
+      verifiedPct: totalListings && k?.verifiedProperties != null ? pctOf(k.verifiedProperties, totalListings) : null,
+      freshPct:
+        k?.inventoryFreshnessScore == null
+          ? null
+          : Math.max(0, Math.min(100, Math.round(k.inventoryFreshnessScore))),
+      stalePct: totalListings && k?.staleListings != null ? pctOf(k.staleListings, totalListings) : null,
       hotPct: pctOf(k?.hotLeads ?? 0, Math.max(k?.activeLeads ?? 0, 1)),
       fleetLoadPct: pctOf(bots.active, Math.max(bots.total, 1)),
       dealLoadPct: pctOf(k?.activeDealsCount ?? 0, Math.max((k?.activeDealsCount ?? 0) + 6, 10)),
       healthPct: wh.total > 0 ? 100 - pctOf(wh.errors, wh.total) : 100,
       stageValues: (data?.pipelineByStage ?? []).map((s) => s.value),
       botPulses: (data?.botStatuses ?? []).map((b) => (b.status === 'active' ? 1 : b.status === 'error' ? 0.25 : 0.6)),
-      systemWarn: !!(k && k.bots.erroring > 0),
+      systemWarn: hasSystemWarnings(k?.bots.erroring ?? 0, wh.errors),
     };
   }, [k, data]);
 
@@ -442,6 +496,26 @@ export default function CommandCenterOverview() {
             >
               <Globe />
               العربية
+            </button>
+            <button
+              type="button"
+              className="dg-lang-btn"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              title={lang === 'ar' ? 'تبديل المظهر' : 'Switch theme'}
+              aria-label={lang === 'ar' ? 'تبديل المظهر' : 'Switch theme'}
+            >
+              {theme === 'dark' ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4.2" fill="currentColor" />
+                  <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                    <path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" />
+                  </g>
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z" fill="currentColor" />
+                </svg>
+              )}
             </button>
           </div>
         </header>
@@ -555,7 +629,7 @@ export default function CommandCenterOverview() {
                     <div className="dg-info-visual">
                       <img
                         className="dg-info-img"
-                        src="/assets/sierra-estates-official-logo.png"
+                        src="/assets/brand/sierra-mark-128.png"
                         alt="Sierra Estates"
                       />
                       <div className="dg-kv">
@@ -573,11 +647,11 @@ export default function CommandCenterOverview() {
                         </div>
                         <div className="dg-kv-row">
                           <span className="dg-kv-k">{t('totalListings')}</span>
-                          <span className="dg-kv-v">{formatNumber(k.totalListings)}</span>
+                          <span className="dg-kv-v">{fmtMaybe(k.totalListings, undefined, lang)}</span>
                         </div>
                         <div className="dg-kv-row">
                           <span className="dg-kv-k">{t('verified')}</span>
-                          <span className="dg-kv-v">{formatNumber(k.verifiedProperties)}</span>
+                          <span className="dg-kv-v">{fmtMaybe(k.verifiedProperties, undefined, lang)}</span>
                         </div>
                         <div className="dg-kv-row">
                           <span className="dg-kv-k">{t('activeDeals')}</span>
@@ -595,7 +669,7 @@ export default function CommandCenterOverview() {
                     </div>
                   </div>
                   <div className="dg-info-status">
-                    <img className="dg-os-logo" src="/assets/logo-mark-96.png" alt="" />
+                    <img className="dg-os-logo" src="/assets/brand/sierra-mark-128.png" alt="" />
                     <div className={`dg-ok-badge${derived.systemWarn ? ' warn' : ''}`}>
                       {derived.systemWarn ? <Zap /> : <Activity />}
                     </div>
@@ -608,8 +682,13 @@ export default function CommandCenterOverview() {
               </div>
             </section>
 
-            {/* ── SYSTEM PULSE · the local bridge (PC heartbeat) ───────── */}
-            <SystemPulseCard lang={lang} />
+            {/* ── SYSTEM PULSE · retired 2026-12-18 ────────────────────────
+                It reported on a heartbeat that only his office PC writes, so it
+                could only ever say "never" in production. Owner decision: take
+                it off the surface until there is an always-on machine to report
+                on, rather than paint a card that cannot be true. The component
+                and /api/admin/system-state stay in place for when that box
+                exists; this line is the only thing that has to come back. */}
 
             {/* ── ROW 2 · pipeline / leads / inventory detail cards ────── */}
             <section className="dg-row2">
@@ -669,7 +748,7 @@ export default function CommandCenterOverview() {
                       {(data?.pipelineByStage ?? []).length} {t('stages')}
                     </span>
                   </div>
-                  <Sparkline id="pipeline" values={derived.stageValues} stroke="#00d2ff" />
+                  <Sparkline id="pipeline" values={derived.stageValues} stroke="#e3c37d" />
                 </div>
               </div>
 
@@ -740,51 +819,44 @@ export default function CommandCenterOverview() {
                   <Database />
                   <span className="dg-card-title">{t('inventoryTitle')}</span>
                 </div>
-                <div className="dg-drive">
-                  <div className="dg-drive-head">
-                    <span className="dg-drive-icon">
-                      <Sparkles />
-                    </span>
-                    <div>
-                      <div className="dg-drive-name">{t('driveFreshName')}</div>
-                      <div className="dg-drive-cap">
-                        {formatNumber(k.freshOver90)} / {formatNumber(k.totalListings)} {t('driveFreshCap')}
+                {(() => {
+                  const total = k.totalListings ?? 0;
+                  const f = k.freshness ?? null;
+                  const buckets = [
+                    { key: 'fresh', label: t('freshBucket'), cap: t('freshBucketCap'), value: f?.fresh ?? null, fill: 'green' },
+                    { key: 'aging', label: t('agingBucket'), cap: t('agingBucketCap'), value: f?.aging ?? null, fill: 'gold' },
+                    { key: 'stale', label: t('staleBucket'), cap: t('staleBucketCap'), value: f?.stale ?? null, fill: 'gold' },
+                    { key: 'never', label: t('neverBucket'), cap: t('neverBucketCap'), value: f?.never ?? null, fill: 'red' },
+                  ];
+                  return buckets.map((b) => {
+                    const pct = b.value !== null && total > 0 ? Math.round((b.value / total) * 100) : null;
+                    const alarm = b.key === 'never' && pct !== null && pct >= 25;
+                    return (
+                      <div className="dg-drive" key={b.key}>
+                        <div className="dg-drive-head">
+                          <span className="dg-drive-icon">
+                            {b.key === 'never' ? <AlertTriangle size={14} /> : <Sparkles size={14} />}
+                          </span>
+                          <div>
+                            <div className="dg-drive-name">{b.label}</div>
+                            <div className="dg-drive-cap">
+                              {fmtMaybe(b.value, undefined, lang)} / {fmtMaybe(k.totalListings, undefined, lang)} · {b.cap}
+                            </div>
+                          </div>
+                          <div className="dg-drive-meta">
+                            <b className={alarm ? 'alert' : ''}>{pct === null ? '—' : `${pct}%`}</b>
+                          </div>
+                        </div>
+                        <div className="dg-bar">
+                          <i
+                            className={`dg-bar-fill-${b.fill}`}
+                            style={{ width: `${pct ?? 0}%` }}
+                          />
+                        </div>
                       </div>
-                    </div>
-                    <div className="dg-drive-meta">
-                      <b>{t('good')}</b>
-                      <br />
-                      {derived.freshPct}%
-                    </div>
-                  </div>
-                  <div className="dg-bar">
-                    <i className="dg-bar-fill-cyan" style={{ width: `${derived.freshPct}%` }} />
-                  </div>
-                </div>
-                <div className="dg-drive">
-                  <div className="dg-drive-head">
-                    <span className="dg-drive-icon">
-                      <RefreshCw />
-                    </span>
-                    <div>
-                      <div className="dg-drive-name">{t('driveStaleName')}</div>
-                      <div className="dg-drive-cap">
-                        {formatNumber(k.staleListings)} / {formatNumber(k.totalListings)} {t('driveStaleCap')}
-                      </div>
-                    </div>
-                    <div className="dg-drive-meta">
-                      <b className={derived.stalePct > 30 ? 'alert' : 'warn'}>{t('needsAction')}</b>
-                      <br />
-                      {derived.stalePct}%
-                    </div>
-                  </div>
-                  <div className="dg-bar">
-                    <i
-                      className={`dg-bar-fill-${derived.stalePct > 30 ? 'red' : 'gold'}`}
-                      style={{ width: `${derived.stalePct}%` }}
-                    />
-                  </div>
-                </div>
+                    );
+                  });
+                })()}
                 <div className="dg-note">
                   <Phone />
                   <span>{t('protectedNote')}</span>
@@ -911,7 +983,7 @@ export default function CommandCenterOverview() {
                   <span className="dg-card-title">{t('contactTitle')}</span>
                 </div>
                 <div className="dg-contact-avatar">
-                  <img src="/assets/logo-mark-96.png" alt="" />
+                  <img src="/assets/brand/sierra-mark-128.png" alt="" />
                 </div>
                 <div className="dg-contact-name">{t('contactName')}</div>
                 <div className="dg-contact-sub">{t('contactSub')}</div>

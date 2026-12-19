@@ -290,7 +290,7 @@
           '<a href="compounds.html" data-i18n="z3">' + t('z3') + '</a><a href="compounds.html" data-i18n="z4">' + t('z4') + '</a></div>' +
         '<div class="fcol"><h5 data-i18n="fTouch">' + t('fTouch') + '</h5>' +
           '<div class="contact-line"><i data-lucide="map-pin" class="i"></i><span data-i18n="fAddr">' + t('fAddr') + '</span></div>' +
-          '<div class="contact-line"><i data-lucide="phone" class="i"></i><span>+2 01092048333</span></div>' +
+          '<div class="contact-line"><i data-lucide="phone" class="i"></i><span>+2 01133892192</span></div>' +
           '<div class="contact-line"><i data-lucide="mail" class="i"></i><span>Info@sierra-estates.net</span></div>' +
         '</div>' +
       '</div>' +

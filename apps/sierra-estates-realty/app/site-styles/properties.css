@@ -201,12 +201,12 @@
 }
 
 [data-theme="dark"] .props-mode-btn.active {
-  background: linear-gradient(135deg, #e9c176, #c8961a);
+  background: linear-gradient(135deg, #e9c176, #D4AF37);
   color: #09090f;
 }
 
 .props-mode-btn.active.rent {
-  background: #8a6a2c;
+  background: #B8912B;
   color: #ffffff;
 }
 

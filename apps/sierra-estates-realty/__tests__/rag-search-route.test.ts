@@ -32,6 +32,17 @@ function post(body: unknown): Request {
   });
 }
 
+/**
+ * The fixture ages against `Date.now()`, and freshness decay is 0.5^(age/14)
+ * floored at 0.25, so absolute dates turn this test into a time bomb: with the
+ * fresh row pinned to 2026-11-21 and the stale one at 2026-06-01, the fresh
+ * row's 0.80 x decay fell below the stale row's floored 0.81 x 0.25 at exactly
+ * 27.75 days of age - 2026-12-18 18:00 UTC - and the suite went red on its own
+ * four minutes later. Relative dates keep the same 0.80 vs 0.81 gap and the
+ * same assertion, and cannot expire.
+ */
+const daysAgo = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString();
+
 beforeEach(() => {
   rpcMock.mockReset();
 });
@@ -40,8 +51,8 @@ describe('POST /api/internal/rag-search — freshness + gazetteer integration', 
   it('re-ranks stale inventory below fresh rows at near-equal similarity', async () => {
     rpcMock.mockResolvedValue({
       data: [
-        { id: 'u-stale', ref_id: 'ST-1', title: 'Old villa', compound: 'Mivida', price: 9e6, bedrooms: 4, area_sqm: 300, deal_type: 'sale', similarity: 0.81, updated_at: '2026-06-01T00:00:00Z' },
-        { id: 'u-fresh', ref_id: 'ST-2', title: 'New villa', compound: 'Mivida', price: 9.2e6, bedrooms: 4, area_sqm: 310, deal_type: 'sale', similarity: 0.80, updated_at: '2026-11-21T00:00:00Z' },
+        { id: 'u-stale', ref_id: 'ST-1', title: 'Old villa', compound: 'Mivida', price: 9e6, bedrooms: 4, area_sqm: 300, deal_type: 'sale', similarity: 0.81, updated_at: daysAgo(200) },
+        { id: 'u-fresh', ref_id: 'ST-2', title: 'New villa', compound: 'Mivida', price: 9.2e6, bedrooms: 4, area_sqm: 310, deal_type: 'sale', similarity: 0.80, updated_at: daysAgo(1) },
       ],
       error: null,
     });

@@ -1,0 +1,309 @@
+#!/usr/bin/env tsx
+/**
+ * Database → Workers KV inventory snapshot (2026-12-18, v3).
+ *
+ * WHY THIS EXISTS
+ *   One visitor visit drains /api/inventory/v2 in pages of 50: 296 PostgREST
+ *   reads, 14,779 rows, 13,107,661 bytes out of Supabase (measured 2026-12-17
+ *   23:18 EET). 5 GB / 13.1 MB is ~381 full traversals for the whole free
+ *   allowance, and mapping those rows inside the Worker is what produces
+ *   Cloudflare error 1102. This job performs that read ONCE a day, off the
+ *   request path and off the Worker's CPU budget.
+ *
+ * WHAT IT DOES NOT DEPEND ON
+ *   Not the Worker (it reads PostgREST directly), not inventory-sync (that is
+ *   sheet → database), and not the service-role secret. It uses the public
+ *   anon/publishable key, chosen with the same validation the deploy workflow
+ *   applies, and it sends that key the way PostgREST actually accepts it.
+ *
+ * COMPLETENESS IS A HARD GATE
+ *   The job asks PostgREST for an exact count of the same predicate, reads by
+ *   keyset on id, and writes only when the rows it read equal that count
+ *   exactly and exceed a floor. A short page, a failed page, a runaway loop or
+ *   a count mismatch fails the run and leaves the previous KV value untouched.
+ *
+ * USAGE (run from apps/sierra-estates-realty so tsconfig paths resolve)
+ *   npx --yes tsx@4 --tsconfig tsconfig.json ../../scripts/inventory/snapshot-to-kv.mts --out /tmp/snapshot.json.gz
+ *
+ *   Writes <out> (gzipped payload) and <out>.meta.json (the metadata that goes
+ *   on the same KV key). It does not talk to Cloudflare at all: the workflow
+ *   uploads both with `wrangler kv key put --path --metadata`, which is the
+ *   documented binary-safe write with metadata attached. Keeping the upload in
+ *   the workflow means the only network writes this script performs are reads.
+ *
+ * ENV
+ *   Credentials, in the deploy workflow's order of preference:
+ *     NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY
+ *       (or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+ *     SUPABASE_URL + SUPABASE_ANON_KEY
+ */
+import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
+import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
+import { buildAtlasLiveData } from '@/lib/atlas/aggregate';
+
+/** Identical to app/api/inventory/v2/route.ts — the public column set. */
+const COLUMNS =
+  'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,updated_at';
+
+/** The publish gate in PostgREST syntax: the same two predicates the public
+ *  endpoints serve from. */
+const PREDICATE = 'status=eq.active&publish_status=eq.PUBLISHABLE';
+const PAGE = 1000;
+/** 15,000 rows today; 60 pages is 60,000 — a runaway loop fails, never loops. */
+const MAX_PAGES = 60;
+/** Below this the catalogue is not plausible. Refuse to overwrite a good one. */
+const MIN_UNITS = 1000;
+
+const SNAPSHOT_KV_KEY = 'inventory/snapshot.json.gz';
+
+function log(msg: string) {
+  console.log(`[snapshot] ${msg}`);
+}
+
+/* ── credential selection ──────────────────────────────────────────────────
+ * Mirrors .github/workflows/deploy-cloudflare.yml: a real https://<ref>.supabase.co
+ * URL and a key of at least 40 characters that is not a placeholder. The
+ * NEXT_PUBLIC_* set wins when valid, the legacy SUPABASE_* set is the fallback.
+ * Picking one set blindly is how a stale key silently becomes a 401.
+ */
+interface Credentials { name: string; url: string; key: string }
+
+function validUrl(v: string | undefined): boolean {
+  if (!v) return false;
+  const clean = v.replace(/\/$/, '');
+  if (/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(clean)) return true;
+  // Loopback only, so the job can be exercised against a local PostgREST stub.
+  // Never matches anything a CI secret would contain.
+  return /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(clean);
+}
+
+function validKey(v: string | undefined): boolean {
+  if (!v) return false;
+  if (v.length < 40) return false;
+  if (v.startsWith('sb_publishable_')) return true;
+  try { return JSON.parse(Buffer.from(v.split('.')[1], 'base64url').toString('utf8')).role === 'anon'; } catch { return false; }
+}
+
+function candidates(): Credentials[] {
+  const out: Credentials[] = [];
+  const pairs = [
+    ['primary-publishable', process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY],
+    ['primary-anon', process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY],
+    ['legacy-publishable', process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY],
+    ['legacy-anon', process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY],
+  ] as const;
+  for (const [name, url, key] of pairs) {
+    if (validUrl(url) && validKey(key)) out.push({ name, url: url!.replace(/\/$/, ''), key: key! });
+  }
+  return out;
+}
+
+/** PostgREST takes the key in `apikey` always, and in `Authorization` only
+ *  when it is a JWT. New-format sb_publishable_ keys are not JWTs, and sending
+ *  one as a Bearer token makes PostgREST answer 401 even though the key is
+ *  valid — the same failure the deploy preflight already documents. */
+function headersFor(creds: Credentials, extra: Record<string, string> = {}): Record<string, string> {
+  const h: Record<string, string> = { apikey: creds.key, accept: 'application/json', ...extra };
+  if (creds.key.startsWith('eyJ')) h.authorization = `Bearer ${creds.key}`;
+  return h;
+}
+
+async function pickCredentials(): Promise<Credentials> {
+  const list = candidates();
+  if (list.length === 0) {
+    throw new Error('no usable Supabase credential set: need a https://<ref>.supabase.co URL and a non-placeholder key of >=40 chars in either NEXT_PUBLIC_* or SUPABASE_*');
+  }
+  const failures: string[] = [];
+  for (const creds of list) {
+    try {
+      const res = await fetch(`${creds.url}/rest/v1/listings?select=id&${PREDICATE}&limit=1`, {
+        headers: headersFor(creds, { Prefer: 'count=exact', 'Range-Unit': 'items', Range: '0-0' }),
+      });
+      if (res.ok && /\/\d+$/.test(res.headers.get('content-range') ?? '')) {
+        log(`using ${creds.name} credentials (host=${new URL(creds.url).host}, key_len=${creds.key.length})`);
+        return creds;
+      }
+      failures.push(`${creds.name}: HTTP ${res.status}`);
+    } catch (err) {
+      failures.push(`${creds.name}: ${(err as Error).message}`);
+    }
+  }
+  throw new Error(`no credential set passed the REST probe (${failures.join('; ')})`);
+}
+
+async function retry<T>(label: string, fn: () => Promise<T>, attempts = 4): Promise<T> {
+  let lastErr: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      log(`${label} failed (attempt ${i + 1}/${attempts}): ${(err as Error).message}`);
+      if (i < attempts - 1) await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(`${label} failed`);
+}
+
+/** Exact row count for the publish-gated predicate. */
+async function exactCount(creds: Credentials): Promise<number> {
+  const res = await fetch(`${creds.url}/rest/v1/listings?select=id&${PREDICATE}&limit=1`, {
+    headers: headersFor(creds, { Prefer: 'count=exact', 'Range-Unit': 'items', Range: '0-0' }),
+  });
+  if (!res.ok) throw new Error(`count query ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const range = res.headers.get('content-range') || '';
+  const total = Number(range.split('/')[1]);
+  if (!Number.isFinite(total) || total < 0) throw new Error(`count query returned no usable content-range (${range || 'empty'})`);
+  return total;
+}
+
+/** Keyset pagination on id — deterministic, no offset drift, terminates on a
+ *  short page, and fails loudly rather than looping. */
+async function readAllRows(creds: Credentials, expected: number): Promise<Record<string, unknown>[]> {
+  const rows: Record<string, unknown>[] = [];
+  const ids = new Set<string>();
+  let after: string | null = null;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const url = new URL(`${creds.url}/rest/v1/listings`);
+    url.searchParams.set('select', COLUMNS);
+    for (const pair of PREDICATE.split('&')) {
+      const [k, v] = pair.split('=');
+      url.searchParams.set(k, v);
+    }
+    if (after) url.searchParams.set('id', `gt.${after}`);
+    url.searchParams.set('order', 'id.asc');
+    url.searchParams.set('limit', String(PAGE));
+
+    const batch = await retry(`page ${page}`, async () => {
+      const res = await fetch(url.toString(), { headers: headersFor(creds) });
+      if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error('non-array page');
+      return data as Record<string, unknown>[];
+    });
+
+    for (const row of batch) if (typeof row.id === 'string') ids.add(row.id);
+    rows.push(...batch);
+    log(`page ${page}: ${batch.length} rows (${rows.length}/${expected}, ${ids.size} distinct ids)`);
+    if (batch.length < PAGE) break;
+    const last = batch[batch.length - 1]?.id;
+    if (typeof last !== 'string' || !last) throw new Error('page full but last row has no id — cannot page safely');
+    after = last;
+    if (page === MAX_PAGES - 1) throw new Error(`hit the ${MAX_PAGES}-page cap without a short page`);
+  }
+  return rows;
+}
+
+async function readCompounds(creds: Credentials): Promise<Record<string, unknown>[]> {
+  return retry('compounds', async () => {
+    const res = await fetch(`${creds.url}/rest/v1/compounds?select=name,lat,lng,zone&limit=1000`, { headers: headersFor(creds) });
+    if (!res.ok) throw new Error(`${res.status}`);
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  });
+}
+
+function buildPayload(rows: Record<string, unknown>[], compounds: Record<string, unknown>[]) {
+  const mapped = mapPublicInventoryPage(rows, compounds);
+  // Same dedup the live route applies (code, case-insensitive). The counts
+  // before and after this step are logged: a big drop means the source has
+  // duplicate unit codes, which is a data question, not a silent subtraction.
+  const seen = new Set<string>();
+  const units = mapped.filter((u) => {
+    const key = String(u.code || u.id || '').trim().toUpperCase();
+    if (!key) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  // Keep the pager's display order for homepage and other limited consumers.
+  units.sort((a, b) => Number(Boolean(b.hasPhoto)) - Number(Boolean(a.hasPhoto)) || (b.price || 0) - (a.price || 0));
+  const segments: Record<string, number> = { total: units.length, owners_rent: 0, owners_buy: 0, broker_rent: 0, broker_buy: 0, unknown: 0 };
+  const compoundCounts: Record<string, number> = {};
+  const compoundSheetCounts: Record<string, number> = {};
+  for (const u of units) {
+    const segment = u.segment && u.segment in segments ? u.segment : 'unknown';
+    segments[segment]++;
+    const key = u.compound || u.location || 'Unknown';
+    compoundCounts[key] = (compoundCounts[key] || 0) + 1;
+    if (!u.hasPhoto) compoundSheetCounts[key] = (compoundSheetCounts[key] || 0) + 1;
+  }
+
+  return { mappedCount: mapped.length, payload: {
+    generatedAt: new Date().toISOString(),
+    source: 'snapshot',
+    count: units.length,
+    complete: true,
+    segments,
+    compoundCounts,
+    compoundSheetCounts,
+    observedUniqueTotal: units.length,
+    subset: false,
+    units,
+  } };
+}
+
+async function main() {
+  const started = Date.now();
+  const creds = await pickCredentials();
+
+  const expected = await exactCount(creds);
+  log(`database says ${expected} publish-gated rows`);
+  if (expected < MIN_UNITS) throw new Error(`only ${expected} rows (< ${MIN_UNITS}) — refusing to write a snapshot`);
+
+  const [rows, compounds] = await Promise.all([readAllRows(creds, expected), readCompounds(creds)]);
+
+  // HARD GATE: the rows actually read must equal the count the database gave
+  // for the same predicate. A partial traversal cannot pass this.
+  if (rows.length !== expected) {
+    throw new Error(`read ${rows.length} rows but the database says ${expected} match — partial read, keeping the previous snapshot`);
+  }
+  const distinctIds = new Set(rows.map((r) => String(r.id))).size;
+  if (distinctIds !== rows.length) throw new Error(`read ${rows.length} rows but only ${distinctIds} distinct ids — paging overlapped`);
+
+  const { mappedCount, payload } = buildPayload(rows, compounds);
+  if (payload.units.length < MIN_UNITS) throw new Error(`mapped only ${payload.units.length} units — keeping the previous snapshot`);
+
+  const json = JSON.stringify(payload);
+  const plain = Buffer.from(json, 'utf8');
+  const gz = gzipSync(plain, { level: 9 });
+  const sha256 = createHash('sha256').update(plain).digest('hex');
+
+  log(`rows=${rows.length}/${expected} distinct_ids=${distinctIds} mapped=${mappedCount} units_after_code_dedup=${payload.units.length} (dropped ${mappedCount - payload.units.length} duplicate codes)`);
+  log(`json=${plain.length}B gzip=${gz.length}B (${(100 * gz.length / plain.length).toFixed(1)}%) in ${Math.round((Date.now() - started) / 1000)}s`);
+
+  const metadata = {
+    generatedAt: payload.generatedAt,
+    count: payload.units.length,
+    rowsRead: rows.length,
+    rowsExpected: expected,
+    bytes: plain.length,
+    gzipBytes: gz.length,
+    sha256,
+    keySet: creds.name,
+    source: 'postgrest',
+  };
+
+  // ATLAS MODEL. /atlas used to page the whole table on every render (14,779
+  // rows x 20 columns, 15 requests, 5-6.7 s measured 2026-12-18) because
+  // revalidate = 900 does not hold on this deployment. The page needs one row
+  // per compound, so the reduction happens here, once a day, from the same
+  // units — and the page then reads a few kilobytes instead of the table.
+  const atlas = buildAtlasLiveData(payload.units, payload.generatedAt);
+  if (!atlas) throw new Error('atlas reduction produced no compounds — refusing to publish an empty atlas');
+
+  const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : '/tmp/inventory-snapshot.json.gz';
+  await writeFile(out, gz);
+  await writeFile(`${out}.meta.json`, JSON.stringify(metadata, null, 2));
+  await writeFile(`${out}.atlas.json`, JSON.stringify(atlas));
+  log(`wrote ${out} (${gz.length}B), ${out}.meta.json and ${out}.atlas.json (${atlas.compounds.length} compounds, ${atlas.totalUnits} units)`);
+  log(`KV keys: ${SNAPSHOT_KV_KEY} and inventory/atlas.json`);
+}
+
+main().catch((err) => {
+  console.error(`[snapshot] FAILED: ${err instanceof Error ? err.message : String(err)}`);
+  process.exit(1);
+});

@@ -62,8 +62,8 @@ export interface DealCard {
 
 /** Column set = the stage CHECK on public.deals (mirrors lib/server/deal-stages). */
 const STAGES: Array<{ id: string; en: string; ar: string; c: string; icon: string }> = [
-  { id: 'proposal', en: 'Proposal', ar: 'عرض سعر', c: '#1E88D9', icon: '📄' },
-  { id: 'viewing', en: 'Viewing', ar: 'معاينة', c: '#7C3AED', icon: '🏠' },
+  { id: 'proposal', en: 'Proposal', ar: 'عرض سعر', c: '#c8961a', icon: '📄' },
+  { id: 'viewing', en: 'Viewing', ar: 'معاينة', c: '#c8961a', icon: '🏠' },
   { id: 'offer_made', en: 'Offer Made', ar: 'تم التقديم', c: '#C8961A', icon: '🤝' },
   { id: 'under_contract', en: 'Under Contract', ar: 'تحت التعاقد', c: '#f59e0b', icon: '📜' },
   { id: 'closing', en: 'Closing', ar: 'الإغلاق', c: '#E9C176', icon: '🔑' },
@@ -201,8 +201,8 @@ export default function DealsKanban({ T }: { T: any }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 10, marginBottom: 16 }}>
         {[
           { l: ar ? 'قيمة الخط النشطة' : 'Active Pipeline Value', v: fmtEGP(stats.pipelineValue), c: 'var(--gold)' },
-          { l: ar ? 'التوقع المرجّح' : 'Weighted Forecast', v: fmtEGP(stats.weighted), c: '#1E88D9' },
-          { l: ar ? 'عمولات تحت الانتظار' : 'Commission Pipeline', v: fmtEGP(stats.commissionPipeline), c: '#7C3AED' },
+          { l: ar ? 'التوقع المرجّح' : 'Weighted Forecast', v: fmtEGP(stats.weighted), c: '#c8961a' },
+          { l: ar ? 'عمولات تحت الانتظار' : 'Commission Pipeline', v: fmtEGP(stats.commissionPipeline), c: '#c8961a' },
           { l: ar ? 'عمولات مُحقّقة (مكتملة)' : 'Commission Earned (Won)', v: fmtEGP(stats.commissionEarned), c: '#34D399' },
           {
             l: ar ? 'الصفقات' : 'Deals',

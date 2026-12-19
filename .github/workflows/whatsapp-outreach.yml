@@ -26,17 +26,21 @@ on:
           - split
           - top
           - bottom
-  schedule:
-    # Hourly, off the hour, across the Cairo business window (08:00-18:00 UTC).
-    #
-    # This declared `*/30 8-18` (21 runs a day) until 2026-12-12. GitHub ran it
-    # about 1.3 times a day instead, at hours like 23:06 and 01:11: dense crons
-    # are the ones GitHub delays and drops first, and a dropped run never shows
-    # up as a failure. A single off-minute hourly entry is the cadence GitHub
-    # actually honours, and the Cloudflare Worker already dispatches
-    # `whatsapp-dispatch` from the Automations workflow with a 0.5h dedupe
-    # guard, so the two schedulers do not double-send.
-    - cron: "23 8-18 * * *"
+  # SCHEDULE MOVED TO CLOUDFLARE (2026-12-18): GitHub delivered 2 of 11
+  # fires in 24 hours, so the hourly in-window run now comes from a Cloudflare
+  # Cron Trigger (wrangler.jsonc triggers.crons). Left here, disabled, as the
+  # way back.
+  # schedule:
+  #   # Hourly, off the hour, across the Cairo business window (08:00-18:00 UTC).
+  #   #
+  #   # This declared `*/30 8-18` (21 runs a day) until 2026-12-12. GitHub ran it
+  #   # about 1.3 times a day instead, at hours like 23:06 and 01:11: dense crons
+  #   # are the ones GitHub delays and drops first, and a dropped run never shows
+  #   # up as a failure. A single off-minute hourly entry is the cadence GitHub
+  #   # actually honours, and the Cloudflare Worker already dispatches
+  #   # `whatsapp-dispatch` from the Automations workflow with a 0.5h dedupe
+  #   # guard, so the two schedulers do not double-send.
+  #   - cron: "23 8-18 * * *"
 
 permissions:
   contents: read
@@ -88,11 +92,11 @@ jobs:
           WF_OUTREACH_ACTIVE_HOURS: "10-20"
 
           # Target Sheet & Writeback
-          UNITS_SHEET_ID: ${{ vars.UNITS_SHEET_ID || '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk' }}
+          UNITS_SHEET_ID: ${{ vars.UNITS_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY' }}
           UNITS_SHEET_GID: ${{ vars.UNITS_SHEET_GID || '1127958606' }}
           WF_SHEET_WRITE_URL: ${{ secrets.WF_SHEET_WRITE_URL || vars.WF_SHEET_WRITE_URL }}
           WF_SHEET_WRITE_SECRET: ${{ secrets.WF_SHEET_WRITE_SECRET }}
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON || secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
 
           # Supabase Dedupe & Audit Ledger
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL || 'https://gaxfqcietzoonlmatiot.supabase.co' }}

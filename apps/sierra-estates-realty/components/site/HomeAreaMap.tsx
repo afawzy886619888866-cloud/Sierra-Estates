@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import '@/app/site-styles/map-pins.css';
 
 export interface HomeMapArea {
   n: string;
@@ -14,61 +15,142 @@ interface Props {
   areas: HomeMapArea[];
   selected: string | null;
   onSelect: (name: string) => void;
+  /** Fires as the cursor enters and leaves a compound pin, so the page can preview it. */
+  onHover?: (name: string | null) => void;
   height?: number;
 }
 
+/** Two pins closer than this on screen are drawn as one cluster. */
+const CLUSTER_PX = 44;
+
+function pinIcon(count: number, on: boolean) {
+  const size = count > 1 ? Math.min(46, 28 + Math.log2(count) * 7) : 22;
+  const cls = `hz-pin${count > 1 ? ' hz-pin-cluster' : ''}${on ? ' hz-pin-on' : ''}`;
+  const body =
+    count > 1
+      ? `<span class="${cls}" style="--hz-size:${size}px"><span class="hz-pin-halo"></span><span class="hz-pin-count">${count}</span></span>`
+      : `<span class="${cls}" style="--hz-size:${size}px"><span class="hz-pin-halo"></span><span class="hz-pin-core"></span></span>`;
+  return L.divIcon({ className: 'hz-pin-wrap', html: body, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+}
+
 /**
- * Homepage map: plain OpenStreetMap raster tiles (no API key) with one gold
- * marker per source-checked compound. Marker positions are approximate area
- * positions, not unit addresses. Clicking a marker selects that compound and
- * the page filters its inventory deck to it.
+ * Compound map: OpenStreetMap raster tiles (no API key) with one designed pin
+ * per source-checked compound. Pins that fall within ~44px of each other at the
+ * current zoom are drawn as one cluster with a count, so a dense run of
+ * compounds reads as a single object rather than a pile.
+ *
+ * Marker positions are approximate area positions, not unit addresses.
  */
-export default function HomeAreaMap({ areas, selected, onSelect, height = 520 }: Props) {
+export default function HomeAreaMap({ areas, selected, onSelect, onHover, height = 520 }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
-  const markers = useRef<Map<string, L.CircleMarker>>(new Map());
+  const layer = useRef<L.LayerGroup | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const onHoverRef = useRef(onHover);
+  onHoverRef.current = onHover;
+
+  const draw = () => {
+    const m = map.current;
+    const g = layer.current;
+    if (!m || !g) return;
+    g.clearLayers();
+    const valid = areas.filter((a) => Array.isArray(a.c) && a.c.length === 2);
+    if (!valid.length) return;
+
+    const zoom = m.getZoom();
+    const projected = valid.map((a) => ({ a, p: m.project(L.latLng(a.c[0], a.c[1]), zoom) }));
+    const taken = new Array(projected.length).fill(false);
+    const groups: { lat: number; lng: number; items: typeof projected }[] = [];
+
+    for (let i = 0; i < projected.length; i++) {
+      if (taken[i]) continue;
+      taken[i] = true;
+      const items = [projected[i]];
+      for (let j = i + 1; j < projected.length; j++) {
+        if (taken[j]) continue;
+        if (projected[i].p.distanceTo(projected[j].p) <= CLUSTER_PX) {
+          items.push(projected[j]);
+          taken[j] = true;
+        }
+      }
+      groups.push({
+        lat: items.reduce((s, it) => s + it.a.c[0], 0) / items.length,
+        lng: items.reduce((s, it) => s + it.a.c[1], 0) / items.length,
+        items,
+      });
+    }
+
+    groups.forEach((group) => {
+      const names = group.items.map((it) => it.a.n);
+      const on = names.length === 1 && names[0] === selected;
+      const mk = L.marker(L.latLng(group.lat, group.lng), {
+        icon: pinIcon(names.length, on),
+        title: names.length > 1 ? `${names.length} compounds` : names[0],
+        keyboard: true,
+        riseOnHover: true,
+      }).addTo(g);
+      mk.bindTooltip(names.length > 1 ? `${names.length} compounds` : names[0], { direction: 'top', offset: [0, -10], className: 'hz-tip' });
+      mk.on('click', () => {
+        if (names.length === 1) onSelectRef.current(names[0]);
+        else m.setView(L.latLng(group.lat, group.lng), Math.min(16, m.getZoom() + 2), { animate: true });
+      });
+      // Hover answers immediately: no click, and no need to run the smart
+      // filter first.
+      mk.on('mouseover', () => {
+        const node = mk.getElement();
+        if (node) node.querySelector('.hz-pin')?.classList.add('hz-pin-hov');
+        if (names.length === 1) onHoverRef.current?.(names[0]);
+      });
+      mk.on('mouseout', () => {
+        const node = mk.getElement();
+        if (node) node.querySelector('.hz-pin')?.classList.remove('hz-pin-hov');
+        if (names.length === 1) onHoverRef.current?.(null);
+      });
+    });
+  };
+
+  const drawRef = useRef(draw);
+  drawRef.current = draw;
 
   useEffect(() => {
     if (!el.current || map.current) return;
-    const m = L.map(el.current, { scrollWheelZoom: false, zoomControl: true, attributionControl: true })
-      .setView([30.03, 31.5], 11);
+    const m = L.map(el.current, { scrollWheelZoom: false, zoomControl: true, attributionControl: true }).setView([30.03, 31.5], 11);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(m);
+    layer.current = L.layerGroup().addTo(m);
     map.current = m;
-    const pts: L.LatLngExpression[] = [];
-    areas.forEach((a) => {
-      if (!a.c || a.c.length !== 2) return;
-      const mk = L.circleMarker(a.c, {
-        radius: 8, color: '#0d0d0d', weight: 2, fillColor: '#d1c292', fillOpacity: 0.95,
-      }).addTo(m);
-      mk.bindTooltip(a.n, { direction: 'top', offset: [0, -6] });
-      mk.on('click', () => onSelectRef.current(a.n));
-      markers.current.set(a.n, mk);
-      pts.push(a.c);
-    });
-    if (pts.length > 1) m.fitBounds(L.latLngBounds(pts as L.LatLngTuple[]), { padding: [30, 30] });
+    m.on('zoomend', () => drawRef.current());
     setTimeout(() => m.invalidateSize(), 200);
     return () => {
       m.remove();
       map.current = null;
-      markers.current.clear();
+      layer.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Redraw when the filtered set or the selection changes; open on the result.
   useEffect(() => {
-    markers.current.forEach((mk, name) => {
-      const on = name === selected;
-      mk.setStyle({ radius: on ? 12 : 8, fillColor: on ? '#ffffff' : '#d1c292', color: on ? '#9c8243' : '#0d0d0d', weight: on ? 4 : 2 });
-      if (on) {
-        mk.bringToFront();
-        map.current?.panTo(mk.getLatLng(), { animate: true });
-      }
-    });
+    const m = map.current;
+    if (!m) return;
+    draw();
+    const valid = areas.filter((a) => Array.isArray(a.c) && a.c.length === 2);
+    if (valid.length > 1) {
+      const bounds = L.latLngBounds(L.latLng(valid[0].c[0], valid[0].c[1]), L.latLng(valid[0].c[0], valid[0].c[1]));
+      valid.forEach((a) => bounds.extend(L.latLng(a.c[0], a.c[1])));
+      m.fitBounds(bounds, { padding: [34, 34], maxZoom: 14 });
+    } else if (valid.length === 1) m.setView(L.latLng(valid[0].c[0], valid[0].c[1]), 14);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areas]);
+
+  useEffect(() => {
+    draw();
+    const hit = areas.find((a) => a.n === selected);
+    if (hit && map.current) map.current.panTo(L.latLng(hit.c[0], hit.c[1]), { animate: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 
   return <div ref={el} className="home-area-map" style={{ height, width: '100%' }} role="application" aria-label="Map of Fifth Settlement compounds" />;

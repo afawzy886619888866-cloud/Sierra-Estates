@@ -49,6 +49,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadWorkflowEnv } = require('../lib/google-sheets');
+const { readSheetRows } = require('../lib/sheet-read');
 
 loadWorkflowEnv(path.join(__dirname, '..'));
 
@@ -238,7 +239,7 @@ function supabase() {
   } catch (e) { log(`supabase init failed: ${e.message}`); return null; }
 }
 
-const DEFAULT_OWNERS_SHEET_ID = process.env.UNITS_SHEET_ID || process.env.GOOGLE_SHEET_ID || '1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk';
+const DEFAULT_OWNERS_SHEET_ID = process.env.UNITS_SHEET_ID || process.env.GOOGLE_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 const DEFAULT_OWNERS_SHEET_GID = process.env.OWNERS_SHEET_GID || process.env.UNITS_SHEET_GID || '1127958606';
 
 function parseCsv(text) {
@@ -277,15 +278,9 @@ function parseCsv(text) {
 async function fetchSheetCandidates(sheetId = DEFAULT_OWNERS_SHEET_ID, gid = DEFAULT_OWNERS_SHEET_GID) {
   if (!sheetId || !gid) return [];
   try {
-    const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&gid=${gid}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
-    if (!res.ok) {
-      log(`sheet fetch HTTP ${res.status}`);
-      return [];
-    }
-    const csv = await res.text();
-    if (!csv || csv.length < 20) return [];
-    const parsed = parseCsv(csv);
+    // Service account first: the owner sheet is private, so the anonymous gviz
+    // CSV read returns HTTP 401 (2026-12-14). See workflows/lib/sheet-read.js.
+    const parsed = await readSheetRows({ spreadsheetId: sheetId, gid, parseCsv, log });
     if (parsed.length <= 1) return [];
     const headers = parsed[0].map((h) => String(h || '').trim());
     return parsed.slice(1).map((r) => {
@@ -420,7 +415,7 @@ async function pulseSystemStatus(stats) {
   try {
     await client.from('system_status').upsert({
       id: 'paced-outreach-bot',
-      name: 'Paced Owner Outreach',
+      // No `name` column on public.system_status — it made every pulse a 400.
       status: stats.status || 'active',
       last_pulse: new Date().toISOString(),
       stats,

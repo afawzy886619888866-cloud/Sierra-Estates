@@ -752,7 +752,7 @@ firebase deploy --only functions
 **Rollback Time**: <15 minutes (any phase)  
 **Post-Deployment Monitoring**: 24 hours (continuous)
 
-**Questions?** Contact @Ahmed (<a.fawzy8866@gmail.com>)
+**Questions?** Contact @Ahmed (<<owner-email>>)
 
 ---
 

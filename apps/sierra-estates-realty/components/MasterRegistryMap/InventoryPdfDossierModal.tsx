@@ -240,7 +240,7 @@ export const InventoryPdfDossierModal: React.FC<InventoryPdfDossierModalProps> =
         <div class="brand-sub">SIERRA ESTATES · OFFICIAL VERIFIED INVENTORY DOSSIER (VECTOR 600-DPI)</div>
         <h1 class="brand-title">${activeCompoundTitleEn} · ${activeCompoundTitleAr}</h1>
         <div style="font-size:12px;color:#57534e;margin-top:4px;">
-          Filter Mode: <strong>${activePurpose}</strong> · Verified Units: <strong>${filteredUnits.length}</strong> · Portal: <strong>www.sierra-estates.net</strong> · Direct Desk: <strong>+20 109 204 8333</strong>
+          Filter Mode: <strong>${activePurpose}</strong> · Verified Units: <strong>${filteredUnits.length}</strong> · Portal: <strong>www.sierra-estates.net</strong> · Direct Desk: <strong>+20 113 389 2192</strong>
         </div>
       </div>
       <div style="text-align:right;font-family:monospace;font-size:11px;color:#57534e;">
@@ -343,7 +343,7 @@ export const InventoryPdfDossierModal: React.FC<InventoryPdfDossierModalProps> =
 
     <div style="margin-top:20px;padding-top:12px;border-top:1px solid #d6d3d1;display:flex;justify-content:space-between;font-size:10px;font-family:monospace;color:#78716c;">
       <span>CERTIFIED BY SIERRA ESTATES NEW CAIRO ADVISORY · WWW.SIERRA-ESTATES.NET</span>
-      <span>PRIVATE CLIENT DESK: +20 109 204 8333 · INFO@SIERRA-ESTATES.NET</span>
+      <span>PRIVATE CLIENT DESK: +20 113 389 2192 · INFO@SIERRA-ESTATES.NET</span>
     </div>
   </div>
 </body>
@@ -528,7 +528,7 @@ export const InventoryPdfDossierModal: React.FC<InventoryPdfDossierModalProps> =
 
               <div className="text-left sm:text-right font-mono text-xs text-stone-500 dark:text-stone-400 space-y-0.5 shrink-0">
                 <div className="font-bold text-stone-800 dark:text-stone-200">sierra-estates.net</div>
-                <div>Direct Advisory: +20 109 204 8333</div>
+                <div>Direct Advisory: +20 113 389 2192</div>
                 <div className="text-amber-600 dark:text-amber-400 font-bold">4K CAD + VECTOR 600-DPI</div>
               </div>
             </div>
@@ -942,7 +942,7 @@ export const InventoryPdfDossierModal: React.FC<InventoryPdfDossierModalProps> =
                     <span>SIERRA ESTATES · OFFICIAL NEW CAIRO REGISTRY SEAL</span>
                   </div>
                   <div className="font-mono text-[10px]">
-                    Authorized Brokerage &amp; Advisory · Direct WhatsApp/Desk: +20 109 204 8333
+                    Authorized Brokerage &amp; Advisory · Direct WhatsApp/Desk: +20 113 389 2192
                   </div>
                 </div>
               </div>

@@ -7,15 +7,15 @@ XLSX workbooks are zip archives; owner phones live in xl/sharedStrings.xml
 wa.me links inside <t>…</t> text nodes ONLY — numeric cells (prices) and
 the rest of the archive stay byte-identical in structure.
 
-Concierge: +201092048333. Idempotent: concierge (by last-10 digits) stays.
+Concierge: +201133892192. Idempotent: concierge (by last-10 digits) stays.
 Verification included; exit 1 on leftovers.
 """
 import re
 import sys
 import zipfile
 
-CONCIERGE = "+201092048333"
-CONCIERGE_LAST10 = "1092048333"
+CONCIERGE = "+201133892192"
+CONCIERGE_LAST10 = "1133892192"
 
 SEP = r"[\s\-().\u00a0\u202f]?"
 PHONE_RE = re.compile(
@@ -47,7 +47,7 @@ def scrub_text(s: str):
         digits = re.sub(r"\D", "", m.group(0))
         return m.group(0) if digits[-10:] == CONCIERGE_LAST10 else CONCIERGE
 
-    s = WA_RE.sub("https://wa.me/201092048333", s)
+    s = WA_RE.sub("https://wa.me/201133892192", s)
     return PHONE_RE.sub(repl_phone, s)
 
 

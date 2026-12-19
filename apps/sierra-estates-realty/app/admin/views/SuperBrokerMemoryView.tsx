@@ -1,4 +1,5 @@
 'use client';
+import { fmtDateTime, fmtDate } from '@/lib/format/datetime';
 
 /**
  * Admin → AI Intelligence → Super Broker Memory (the Soul) — 2026-11-20.
@@ -258,7 +259,7 @@ export default function SuperBrokerMemoryView({ lang = 'en' }: Props) {
                 <td style={cell}>{e.subject || '—'}</td>
                 <td style={{ ...cell, maxWidth: 420 }}>{e.content}</td>
                 <td style={cell}>{'★'.repeat(e.importance)}</td>
-                <td style={cell}>{new Date(e.createdAt).toLocaleString(isAr ? 'ar-EG' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                <td style={cell}>{fmtDateTime(e.createdAt, isAr ? 'ar' : 'en')}</td>
                 <td style={cell}>
                   <div style={{ display: 'flex', gap: 4 }}>
                     <button style={btn} title={t('Archive', 'أرشفة')} onClick={() => post({ action: 'archive', id: e.id }, `archive-${e.id}`)} disabled={busy === `archive-${e.id}`}>
@@ -286,7 +287,7 @@ export default function SuperBrokerMemoryView({ lang = 'en' }: Props) {
                 <span style={{ fontSize: 11, color: 'var(--tx-f)' }}>
                   {d.period} · {d.periodStart} · {d.entryCount} {t('entries', 'مدخل')} · {d.provider}/{d.model}
                 </span>
-                <span style={{ fontSize: 11, color: 'var(--tx-f)' }}>{new Date(d.createdAt).toLocaleString(isAr ? 'ar-EG' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                <span style={{ fontSize: 11, color: 'var(--tx-f)' }}>{fmtDateTime(d.createdAt, isAr ? 'ar' : 'en')}</span>
               </div>
               <div style={{ fontSize: 12.5, whiteSpace: 'pre-wrap' }}>{d.digest}</div>
               {(d.insights?.length ?? 0) > 0 && (

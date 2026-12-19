@@ -92,6 +92,8 @@ interface Submitted {
   mode: Mode;
   beds: string;
   band: string;
+  /** Set when the compound the visitor picked had nothing and the zone answered. */
+  compoundFallback?: { requested: string[]; zone: string } | null;
 }
 
 export default function RequestFilterFlow() {
@@ -117,6 +119,8 @@ export default function RequestFilterFlow() {
   const [rentBand, setRentBand] = useState<string>(DEFAULT_RENT_BAND);
   const [name, setName] = useState('');
   const [wish, setWish] = useState('');
+  // Optional WhatsApp consent. Unticked by default and never required.
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [phone, setPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -234,9 +238,18 @@ export default function RequestFilterFlow() {
         }),
       });
 
-      const data = (await res.json().catch(() => ({}))) as { requestCode?: string; id?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        requestCode?: string;
+        id?: string;
+        error?: string;
+        /** The server's own words when it could not store the request. */
+        message?: string;
+        matchFunnel?: { compoundFallback?: { requested: string[]; zone: string } | null };
+      };
       if (!res.ok) {
-        throw new Error(data.error || (isAr ? 'تعذر إرسال الطلب.' : 'Could not send the request.'));
+        // A request that was not stored must never read as received: the server
+        // sends a sentence telling the visitor to call, and that is what shows.
+        throw new Error(data.message || data.error || (isAr ? 'تعذر إرسال الطلب.' : 'Could not send the request.'));
       }
 
       setDone({
@@ -246,6 +259,7 @@ export default function RequestFilterFlow() {
         mode,
         beds,
         band: band.en,
+        compoundFallback: data.matchFunnel?.compoundFallback ?? null,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : isAr ? 'تعذر إرسال الطلب.' : 'Could not send the request.');
@@ -279,6 +293,13 @@ export default function RequestFilterFlow() {
             ? 'مستشار سييرا هيبعتلك ترشيحات مطابقة على نفس الرقم.'
             : 'A Sierra advisor will send matching units to the same number.'}
         </p>
+        {done.compoundFallback && (
+          <p className="srf-done-sub srf-done-note" role="status">
+            {isAr
+              ? `مفيش متاح في ${done.compoundFallback.requested.join(' أو ')} دلوقتي، ودي أقرب اختيارات في ${done.compoundFallback.zone}. مستشارنا هيكلمك يظبطها معاك.`
+              : `Nothing available in ${done.compoundFallback.requested.join(' or ')} right now, so these are the closest options in ${done.compoundFallback.zone}. An advisor will call you to narrow it down.`}
+          </p>
+        )}
         <div className="srf-code">
           <span>{isAr ? 'رقم الطلب' : 'Request'}</span>
           <strong>{done.code}</strong>
@@ -296,7 +317,7 @@ export default function RequestFilterFlow() {
         <div className="srf-done-actions">
           <a
             className="srf-wa"
-            href={`https://wa.me/201092048333?text=${encodeURIComponent(
+            href={`https://wa.me/201133892192?text=${encodeURIComponent(
               isAr ? `مرحبا، بعت طلب رقم ${done.code}` : `Hello, I just sent request ${done.code}`
             )}`}
             target="_blank"
@@ -352,6 +373,8 @@ export default function RequestFilterFlow() {
         .srf-field input{flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:14px;height:100%;min-width:0}
         .srf-field input::placeholder,.srf-field textarea::placeholder{color:rgba(232,238,246,.5)}
         .srf-field-wide{grid-column:1/-1}
+        .srf-consent{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:12px;line-height:1.5;color:rgba(232,238,246,.72);cursor:pointer}
+        .srf-consent input{width:16px;height:16px;flex:0 0 auto;margin-top:1px;accent-color:#c9a84c;cursor:pointer}
         .srf-field textarea{width:100%;background:transparent;border:0;outline:0;color:#fff;font-size:13.5px;line-height:1.5;resize:vertical;min-height:52px;font-family:inherit}
         .srf-submit{margin-top:18px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:52px;border:0;border-radius:14px;background:linear-gradient(135deg,#c9a84c,#dfad3a);color:#061122;font-size:15px;font-weight:900;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
         .srf-submit:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(201,168,76,.28)}
@@ -610,6 +633,20 @@ export default function RequestFilterFlow() {
           />
         </div>
       </div>
+
+      <label className="srf-consent">
+        <input
+          type="checkbox"
+          checked={whatsappOptIn}
+          onChange={(e) => setWhatsappOptIn(e.target.checked)}
+          aria-label={isAr ? 'أوافق على التواصل على واتساب' : 'Agree to be contacted on WhatsApp'}
+        />
+        <span>
+          {isAr
+            ? 'موافق تتواصلوا معايا على واتساب بوحدات مناسبة وبخصوص الإيجار. اختياري.'
+            : 'I agree to be contacted on WhatsApp about matching units and about renting. Optional.'}
+        </span>
+      </label>
 
       <button type="submit" className="srf-submit" disabled={submitting}>
         {submitting ? <Loader2 style={{ width: 17, height: 17 }} /> : <ArrowRight style={{ width: 17, height: 17 }} />}

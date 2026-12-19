@@ -32,17 +32,42 @@ function Test-Pm2Installed {
     return [bool](Get-Command pm2 -ErrorAction SilentlyContinue)
 }
 
+function Ensure-DockerStack {
+    $dockerCmd = Get-Command docker -ErrorAction SilentlyContinue
+    if (-not $dockerCmd) { return }
+    try {
+        docker info *> $null
+        if ($LASTEXITCODE -ne 0) { return }
+        docker network inspect sierra-rag-network *> $null
+        if ($LASTEXITCODE -ne 0) {
+            docker network create sierra-rag-network *> $null
+        }
+        Push-Location $RepoRoot
+        try {
+            docker compose -f infra/docker-compose.runner.yml up -d *> $null
+            docker compose -f infra/docker-compose.yml up -d n8n *> $null
+            docker network connect sierra-rag-network sierra-n8n *> $null
+        } finally {
+            Pop-Location
+        }
+    } catch {}
+}
+
 # Fast-path check: If all required background daemons are already active and listening,
 # exit immediately without triggering PM2 reloads or console window flashing.
 if ($Service -eq "all") {
+    Ensure-DockerStack
     $p2785 = Test-PortListening 2785
     $p2786 = Test-PortListening 2786
     $p2790 = Test-PortListening 2790
     $p8000 = Test-PortListening 8000
-    if ($p2785 -and $p2786 -and $p2790 -and $p8000) {
-        Write-Output "All background daemons (:2785, :2786, :2790, :8000) are healthy and active. No reload needed."
+    $p5678 = Test-PortListening 5678
+    if ($p2785 -and $p2786 -and $p2790 -and $p8000 -and $p5678) {
+        Write-Output "All background daemons (:2785, :2786, :2790, :5678, :8000) are healthy and active. No reload needed."
         exit 0
     }
+} elseif ($Service -eq "runner") {
+    Ensure-DockerStack
 }
 
 if (Test-Pm2Installed -and ($Service -eq "all" -or $Service -eq "runner")) {

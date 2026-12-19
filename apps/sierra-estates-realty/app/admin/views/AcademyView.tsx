@@ -1,4 +1,5 @@
 'use client';
+import { fmtDateTime, fmtDate } from '@/lib/format/datetime';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -59,7 +60,7 @@ interface Summary {
 const STATUS_STYLES: Record<string, string> = {
   active: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
   paused: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  completed: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+  completed: 'bg-gold-500/15 text-gold-300 border-gold-500/30',
   opted_out: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
   cancelled: 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30',
 };
@@ -271,7 +272,7 @@ export default function AcademyView({ lang = 'en' }: { lang?: string }) {
                         <td className="py-2 pr-3 text-xs text-zinc-400" dir="ltr">
                           {enr.status === 'completed'
                             ? t('done', 'مكتمل')
-                            : new Date(enr.next_send_at).toLocaleString(isAr ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })}
+                            : fmtDateTime(enr.next_send_at, isAr ? 'ar' : 'en')}
                         </td>
                         <td className="py-2 pr-3">
                           <div className="flex gap-2">

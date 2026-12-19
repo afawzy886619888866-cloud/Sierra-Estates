@@ -12,6 +12,8 @@
  */
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import './admin-portal.css';
+import './design/tokens.css';
+import './design/clay.css';
 import AgentIntelligence from './intelligence/AgentIntelligence';
 import {
   DashboardView,
@@ -50,6 +52,9 @@ import {
   ListingWaitingListView,
 } from './views';
 import EasyListingStudio from '@/components/admin/EasyListingStudio';
+import NotAvailable from '@/components/admin/NotAvailable';
+import { formatCount, formatMoney } from '../../lib/format/money';
+import { fmtTime } from '../../lib/format/datetime';
 import AddListingForm from '@/components/client/AddListingForm';
 import FollowupsQueue from './FollowupsQueue';
 import DealsKanban from './DealsKanban';
@@ -77,7 +82,7 @@ import SierraMasterOrchestrator from '@/components/admin/SierraMasterOrchestrato
 import { HyouzPageTransition, AnimatePresence, HyouzBeacon } from '@/components/admin/HyouzMotion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LANG, AGENTS_DATA, WORKFLOWS_DATA, LEADS_DATA, COMPOUNDS_DATA, NAV_ITEMS, OPENCLAW_LOGS, NEXUS_INIT, type TranslationFn, type NavItem } from './views/data-constants';
+import { LANG, AGENTS_DATA, LEADS_DATA, COMPOUNDS_DATA, NAV_ITEMS, OPENCLAW_LOGS, NEXUS_INIT, type TranslationFn, type NavItem } from './views/data-constants';
 import { Ic, ShieldLogo, Sparkline, exportCSV } from './views/admin-shared';
 
 
@@ -89,11 +94,43 @@ function SidebarContent({ T, tab, setTab, collapsed, setCollapsed, onClose, item
   // navItemsForRole): a user only ever sees the tabs their role is granted.
   const pathname = usePathname();
   const navItems = items;
-  const sections = [...new Set(navItems.map(n => n.section))];
+  // Owner instruction 2026-12-18: lead with the four screens he uses and fold
+  // the rest under one "More" group. Nothing is removed and the role filter
+  // above still decides what exists at all.
+  const [showMore, setShowMore] = useState(false);
+  const primary = navItems.filter((n) => !n.secondary);
+  const secondary = navItems.filter((n) => n.secondary);
+  const sections = [...new Set(primary.map(n => n.section))];
+  const secondarySections = [...new Set(secondary.map(n => n.section))];
+
+  const renderItem = (n: NavItem) => {
+    const inner = (
+      <>
+        <span className="nav-icon">{n.icon}</span>
+        <span>{n.label}</span>
+        {n.badge && !collapsed && <span className={`nav-badge ${n.badgeCls}`}>{n.badge}</span>}
+      </>
+    );
+    // An entry with an href is a real page rather than a console tab:
+    // it navigates, and it is active when the browser is on that route.
+    if (n.href) {
+      return (
+        <Link key={n.id} href={n.href} className={`nav-item ${pathname===n.href?'active':''}`} onClick={()=>{onClose&&onClose();}} title={n.label}>
+          {inner}
+        </Link>
+      );
+    }
+    return (
+      <div key={n.id} className={`nav-item ${tab===n.id?'active':''}`} onClick={()=>{setTab(n.id);onClose&&onClose();}} title={n.label}>
+        {inner}
+      </div>
+    );
+  };
+
   return (
     <>
       <div className="brand">
-        <ShieldLogo size={28}/>
+        <img src="/assets/brand/sierra-mark-128.png" alt="Sierra Estates" width={24} height={34} style={{flexShrink:0,objectFit:"contain",width:"auto",height:34}} />
         {!collapsed && <div className="brand-text"><div className="brand-name">{T('brand')}</div><div className="brand-sub">{T('brandSub')}</div></div>}
         {onClose && <button onClick={onClose} title="Close sidebar" aria-label="Close sidebar" style={{marginInlineStart:'auto',background:'none',border:'none',color:'var(--tx-f)',cursor:'pointer'}}><Ic.X/></button>}
       </div>
@@ -101,31 +138,25 @@ function SidebarContent({ T, tab, setTab, collapsed, setCollapsed, onClose, item
         {sections.map(sec => (
           <div key={sec}>
             {!collapsed && <div className="nav-section">{sec}</div>}
-            {navItems.filter(n => n.section===sec).map(n => {
-              const inner = (
-                <>
-                  <span className="nav-icon">{n.icon}</span>
-                  <span>{n.label}</span>
-                  {n.badge && !collapsed && <span className={`nav-badge ${n.badgeCls}`}>{n.badge}</span>}
-                </>
-              );
-              // An entry with an href is a real page rather than a console tab:
-              // it navigates, and it is active when the browser is on that route.
-              if (n.href) {
-                return (
-                  <Link key={n.id} href={n.href} className={`nav-item ${pathname===n.href?'active':''}`} onClick={()=>{onClose&&onClose();}} title={n.label}>
-                    {inner}
-                  </Link>
-                );
-              }
-              return (
-                <div key={n.id} className={`nav-item ${tab===n.id?'active':''}`} onClick={()=>{setTab(n.id);onClose&&onClose();}} title={n.label}>
-                  {inner}
-                </div>
-              );
-            })}
+            {primary.filter(n => n.section===sec).map(renderItem)}
           </div>
         ))}
+        {secondary.length > 0 && (
+          <div>
+            {!collapsed && <div className="nav-section">{T('more')}</div>}
+            <div className="nav-item" onClick={()=>setShowMore(v=>!v)} title={showMore ? T('less') : T('more')}>
+              <span className="nav-icon" style={{transform:showMore?'rotate(90deg)':'none',transition:'transform 200ms'}}><Ic.Collapse/></span>
+              {!collapsed && <span>{showMore ? T('less') : T('more')}</span>}
+              {!collapsed && <span className="nav-badge" style={{marginInlineStart:'auto'}}>{secondary.length}</span>}
+            </div>
+            {showMore && secondarySections.map(sec => (
+              <div key={`more-${sec}`}>
+                {!collapsed && <div className="nav-section" style={{opacity:0.7}}>{sec}</div>}
+                {secondary.filter(n => n.section===sec).map(renderItem)}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       {!onClose && (
         <div style={{borderTop:'1px solid var(--bd)',padding:'10px 8px'}}>
@@ -221,6 +252,7 @@ function pageLabelFor(tab: string, T: TranslationFn): string {
 function AgentsPage({ T }) {
   const [active,setActive]=useState(null);
   const [agents, setAgents]=useState(AGENTS_DATA(T));
+  const isAr = T('lang') === 'ar';
   const [loading, setLoading]=useState(true);
   const [acting, setActing]=useState('');
   const [chatInput, setChatInput]=useState('');
@@ -326,7 +358,15 @@ function AgentsPage({ T }) {
           </button>
         </div>
         <div style={{fontSize:11,fontFamily:'JetBrains Mono',color:'var(--emerald)',display:'flex',alignItems:'center',gap:6}}>
-          <span className="pulse-dot">●</span> 10/10 AI Agents Wired & Ready
+          <span className="pulse-dot">●</span>{' '}
+          {agents.length === 0 ? (
+            <NotAvailable isAr={isAr} note={isAr?'الـ bots API مرجّعش أي بوت':'The bots API returned no bots'} />
+          ) : (
+            <>
+              {agents.filter((a) => /online|running|active/i.test(String(a.status || ''))).length}/
+              {agents.length} {isAr ? 'بوت شغال دلوقتي' : 'bots running now'}
+            </>
+          )}
         </div>
       </div>
 
@@ -347,11 +387,22 @@ function AgentsPage({ T }) {
             </div>
             <div style={{fontSize:10.5,color:'var(--tx-m)',lineHeight:1.5,marginBottom:10}}>{a.desc}</div>
             <div style={{display:'flex',justifyContent:'space-between',fontFamily:'JetBrains Mono',fontSize:9}}>
-              <span style={{color:'var(--tx-f)'}}>{T('load')}</span><span style={{color:a.color,fontWeight:700}}>{a.load || 85}%</span>
+              <span style={{color:'var(--tx-f)'}}>{T('load')}</span>
+              <span style={{color:a.color,fontWeight:700}}>
+                {typeof a.load === 'number'
+                  ? `${a.load}%`
+                  : <NotAvailable isAr={isAr} note={isAr?'الـ bots API مش بيرجّع نسبة تحميل':'The bots API returns no load figure'} />}
+              </span>
             </div>
-            <div className="progress-bar"><div className="progress-fill" style={{width:`${a.load || 85}%`,background:a.color}}/></div>
+            {typeof a.load === 'number' && (
+              <div className="progress-bar"><div className="progress-fill" style={{width:`${a.load}%`,background:a.color}}/></div>
+            )}
             <div style={{display:'flex',justifyContent:'space-between',fontFamily:'JetBrains Mono',fontSize:9,marginTop:8}}>
-              <span style={{color:'var(--tx-f)'}}>{T('totalTasks')}</span><span style={{color:'var(--tx)',fontWeight:700}}>{(a.tasks || 1240).toLocaleString()}</span>
+              <span style={{color:'var(--tx-f)'}}>{T('totalTasks')}</span><span style={{color:'var(--tx)',fontWeight:700}}>
+                {typeof a.tasks === 'number'
+                  ? a.tasks.toLocaleString()
+                  : <NotAvailable isAr={isAr} note={isAr?'عدد المهام مش راجع من الـ API':'The bots API returns no task count'} />}
+              </span>
             </div>
             {active===i&&(
               <div style={{marginTop:12,paddingTop:12,borderTop:'1px solid var(--bd)',display:'flex',gap:6,flexWrap:'wrap'}}>
@@ -414,7 +465,36 @@ function AgentsPage({ T }) {
 /* ── WORKFLOWS PAGE ───────────────────────────────────────────────────── */
 function WorkflowsPage({ T, onNavigate, lang = 'en' }: { T: any; onNavigate?: (tab: string) => void; lang?: string }) {
   const isAr = lang === 'ar' || T('lang') === 'ar';
-  const [wfs, setWfs] = useState(WORKFLOWS_DATA.map(w => ({ ...w })));
+  // Real workflows from /api/admin/workflows, never the invented list that used
+  // to seed this tab (eight fictional jobs with fictional run counts, including
+  // the 1,240 he caught). Empty until the fetch says otherwise, and an honest
+  // empty row when there are none.
+  const [wfs, setWfs] = useState<Array<{ name: string; status: string; runs: number; last: string; color: string }>>([]);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/admin/workflows', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { workflows: [] }))
+      .then((data) => {
+        if (!alive) return;
+        const rows = Array.isArray(data?.workflows) ? data.workflows : [];
+        setWfs(
+          rows.map((w: Record<string, unknown>) => ({
+            name: String(w.name ?? w.nameAr ?? '—'),
+            status: String(w.status ?? 'paused'),
+            runs: Number(w.runs ?? w.runCount ?? 0) || 0,
+            last: String(w.last ?? w.lastRunAt ?? '—'),
+            color: String(w.color ?? '#c8961a'),
+          })),
+        );
+      })
+      .catch(() => {
+        if (alive) setWfs([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [running, setRunning] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [actionOutput, setActionOutput] = useState<string | null>(null);
@@ -445,7 +525,7 @@ function WorkflowsPage({ T, onNavigate, lang = 'en' }: { T: any; onNavigate?: (t
         await fetch(endpoint, { method: 'POST' }).catch(() => {});
       }
       setTimeout(() => {
-        setActionOutput(`[✓] ${opName} ${isAr ? 'اكتملت بنجاح في' : 'completed successfully at'} ${new Date().toLocaleTimeString()}. ${isAr ? 'تم تحديث قاعدة البيانات وقوائم الانتظار.' : 'Database & queues updated.'}`);
+        setActionOutput(`[✓] ${opName} ${isAr ? 'اكتملت بنجاح في' : 'completed successfully at'} ${fmtTime(new Date(), isAr ? 'ar' : 'en')}. ${isAr ? 'تم تحديث قاعدة البيانات وقوائم الانتظار.' : 'Database & queues updated.'}`);
         setRunning(false);
       }, 1000);
     } catch {
@@ -574,7 +654,7 @@ function WorkflowsPage({ T, onNavigate, lang = 'en' }: { T: any; onNavigate?: (t
           </button>
         </div>
 
-        <div className="card" style={{padding:'14px 16px',borderTop:'3px solid #7C3AED'}}>
+        <div className="card" style={{padding:'14px 16px',borderTop:'3px solid #c8961a'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
             <span style={{fontWeight:700,fontSize:13,color:'var(--tx)'}}>🤖 Autonomous Bots Sweep</span>
             <span className="chip chip-purple">10 Agents</span>
@@ -582,7 +662,7 @@ function WorkflowsPage({ T, onNavigate, lang = 'en' }: { T: any; onNavigate?: (t
           <p style={{fontSize:11,color:'var(--tx-m)',marginBottom:10,lineHeight:1.4}}>{isAr ? 'تفعيل وكلاء الذكاء الاصطناعي العشرة لمتابعة العملاء وتنسيق الصفقات وتدقيق المخزون.' : 'Trigger full 10-agent autonomous fleet to follow up leads, sync portals, and curate inventory.'}</p>
           <button 
             className="btn btn-ghost" 
-            style={{width:'100%',justifyContent:'center',fontSize:11,borderColor:'rgba(124,58,237,.3)',color:'#7C3AED'}}
+            style={{width:'100%',justifyContent:'center',fontSize:11,borderColor:'rgba(200,150,26,.3)',color:'#c8961a'}}
             onClick={() => triggerOp('Autonomous Agent Fleet Sweep', '/api/orchestrate')}
             disabled={running}
           >
@@ -602,12 +682,19 @@ function WorkflowsPage({ T, onNavigate, lang = 'en' }: { T: any; onNavigate?: (t
         <div className="card">
           <div className="card-hd"><span className="card-title">Automation Workflows · n8n</span></div>
           <div style={{padding:'8px 0'}}>
+            {wfs.length === 0 && (
+              <div style={{padding:'18px 16px',borderRadius:14,border:'1px dashed var(--line)',color:'var(--tx-m)',fontSize:12,lineHeight:1.6}}>
+                {isAr
+                  ? 'مفيش مسارات عمل متعرّفة لحد دلوقتي. أول ما يتم تعريف مسار هيظهر هنا بأرقامه الحقيقية.'
+                  : 'No workflows are defined yet. The moment one is, it appears here with its real numbers.'}
+              </div>
+            )}
             {wfs.map((w,i)=>(
               <div key={i} className="wf-node">
                 <div className="wf-dot pulse-dot" style={{background:w.color}}/>
                 <div style={{flex:1,minWidth:0}}>
                   <p style={{fontSize:12,fontWeight:600,color:'var(--tx)',marginBottom:2}}>{w.name}</p>
-                  <p style={{fontSize:9.5,color:'var(--tx-f)',fontFamily:'JetBrains Mono'}}>{w.runs.toLocaleString()} runs · {w.last}</p>
+                  <p style={{fontSize:9.5,color:'var(--tx-f)',fontFamily:'JetBrains Mono'}}>{formatCount(w.runs)} runs · {w.last}</p>
                 </div>
                 <span className={`chip ${w.status==='active'?'chip-green':w.status==='warning'?'chip-amber':'chip-red'}`}>{w.status}</span>
                 <button 
@@ -815,14 +902,14 @@ export function LeadsPage({ T }: { T: any }) {
       const res = await fetch('/api/admin/leads/sync-pf', { method: 'POST' });
       const data = await res.json();
       if (res.ok && data.success) {
-        setPfSyncResult({ ...data.summary?.summary, ts: new Date().toLocaleTimeString() });
+        setPfSyncResult({ ...data.summary?.summary, ts: fmtTime(new Date(), isAr ? 'ar' : 'en') });
         // Re-fetch leads after successful sync
         fetchLeads();
       } else {
-        setPfSyncResult({ error: data.error || 'Sync failed', ts: new Date().toLocaleTimeString() });
+        setPfSyncResult({ error: data.error || 'Sync failed', ts: fmtTime(new Date(), isAr ? 'ar' : 'en') });
       }
     } catch (e: any) {
-      setPfSyncResult({ error: e.message || 'Network error', ts: new Date().toLocaleTimeString() });
+      setPfSyncResult({ error: e.message || 'Network error', ts: fmtTime(new Date(), isAr ? 'ar' : 'en') });
     } finally {
       setPfSyncing(false);
     }
@@ -906,7 +993,7 @@ export function LeadsPage({ T }: { T: any }) {
   return (
     <div className="fade-up">
       {/* Property Finder Status Banner */}
-      <div style={{background:'linear-gradient(135deg,rgba(200,150,26,0.12) 0%,rgba(30,136,217,0.08) 100%)',border:'1px solid rgba(200,150,26,0.3)',borderRadius:14,padding:'14px 18px',marginBottom:16,display:'flex',flexWrap:'wrap',gap:12,alignItems:'center'}}>
+      <div style={{background:'linear-gradient(135deg,rgba(200,150,26,0.12) 0%,rgba(200,150,26,0.08) 100%)',border:'1px solid rgba(200,150,26,0.3)',borderRadius:14,padding:'14px 18px',marginBottom:16,display:'flex',flexWrap:'wrap',gap:12,alignItems:'center'}}>
         <div style={{flex:1,minWidth:200}}>
           <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}>
             <span style={{fontSize:16}}>🏢</span>
@@ -1109,7 +1196,7 @@ function CuratorPage({ T }) {
     {code:'SE-MVD-DPX-0037',type:'Duplex',area:210,beds:3,basePrice:11200000,quality:85,status:'parsed'},
   ];
 
-  const adjPrice = (p) => Math.round(p * (1 + priceAdj / 100)).toLocaleString();
+  const adjPrice = (p) => formatCount(Math.round(p * (1 + priceAdj / 100)));
 
   return (
     <div className="fade-up">
@@ -1124,7 +1211,7 @@ function CuratorPage({ T }) {
       {/* Compound Summary */}
       {selected && (
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:20}}>
-          {[['AI Score',`${selected.ai}/10`,selected.color],['Avg Price',selected.avgM,'#C8961A'],['Units',selected.units.toLocaleString(),'#1E88D9'],['Growth',selected.growth,'#34D399'],['Zone',selected.zone,'#7C3AED']].map(([l,v,c],i)=>(
+          {[['AI Score',`${selected.ai}/10`,selected.color],['Avg Price',selected.avgM,'#C8961A'],['Units',formatCount(selected.units),'#c8961a'],['Growth',selected.growth,'#34D399'],['Zone',selected.zone,'#c8961a']].map(([l,v,c],i)=>(
             <div key={i} style={{background:'var(--bg-e)',border:'1px solid var(--bd)',borderRadius:12,padding:'12px 14px',borderTop:`3px solid ${c}`}}>
               <div style={{fontFamily:'JetBrains Mono',fontSize:13,fontWeight:700,color:c,marginBottom:3}}>{v}</div>
               <div style={{fontSize:9,color:'var(--tx-f)',textTransform:'uppercase',letterSpacing:'.12em'}}>{l}</div>
@@ -1163,7 +1250,7 @@ function CuratorPage({ T }) {
           <div className="card-hd"><span className="card-title">📊 {T('qualityScore')} Distribution</span></div>
           <div className="card-body">
             <div className="bar-chart">
-              {[['90-100',4,'#34D399'],['80-90',8,'#C8961A'],['70-80',6,'#1E88D9'],['60-70',3,'#7C3AED'],['<60',1,'#E63946']].map(([l,v,c],i)=>(
+              {[['90-100',4,'#34D399'],['80-90',8,'#C8961A'],['70-80',6,'#c8961a'],['60-70',3,'#c8961a'],['<60',1,'#E63946']].map(([l,v,c],i)=>(
                 <div key={i} className="bar-col">
                   <div className="bar-fill" style={{height:`${v*9}%`,background:`linear-gradient(180deg,${c},${c}55)`}}/>
                   <span className="bar-lbl">{l}</span>
@@ -1187,7 +1274,7 @@ function CuratorPage({ T }) {
                   <td>{l.type}</td>
                   <td style={{fontFamily:'JetBrains Mono'}}>{l.area}m²</td>
                   <td style={{fontFamily:'JetBrains Mono'}}>{l.beds}</td>
-                  <td style={{fontFamily:'JetBrains Mono',color:'var(--tx-m)'}}>EGP {l.basePrice.toLocaleString()}</td>
+                  <td style={{fontFamily:'JetBrains Mono',color:'var(--tx-m)'}}>{formatMoney(l.basePrice)}</td>
                   <td style={{fontFamily:'JetBrains Mono',color:'var(--gold)',fontWeight:700}}>EGP {adjPrice(l.basePrice)}</td>
                   <td>
                     <div style={{display:'flex',alignItems:'center',gap:6}}>
@@ -1252,7 +1339,7 @@ function NexusAIPage({ T }) {
       <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:10,marginBottom:18}}>
         {[[ctr,'Ingested Today','#C8961A'],[Math.round(ctr*.93),'Parsed','#34D399'],[Math.max(0,Math.round(ctr*.06)),'Processing','#f59e0b'],[Math.max(0,Math.round(ctr*.01)),'Failed','#E63946']].map(([v,l,c],i)=>(
           <div key={i} style={{background:'var(--bg-e)',border:'1px solid var(--bd)',borderRadius:12,padding:'12px 14px',borderTop:`3px solid ${c}`}}>
-            <div style={{fontFamily:'JetBrains Mono',fontSize:22,fontWeight:700,color:c,marginBottom:4}}>{typeof v==='number'?v.toLocaleString():v}</div>
+            <div style={{fontFamily:'JetBrains Mono',fontSize:22,fontWeight:700,color:c,marginBottom:4}}>{typeof v==='number'?formatCount(v):v}</div>
             <div style={{fontSize:9,color:'var(--tx-f)',textTransform:'uppercase',letterSpacing:'.1em'}}>{l}</div>
           </div>
         ))}
@@ -1287,7 +1374,7 @@ function NexusAIPage({ T }) {
         <div className="card">
           <div className="card-hd"><span className="card-title">📊 Parse Stats · Live</span></div>
           <div className="card-body" style={{display:'flex',flexDirection:'column',gap:10}}>
-            {[['Parsed OK',93,'#34D399'],['Processing',6,'#f59e0b'],['Failed',1,'#E63946'],['Arabic entries',38,'#C8961A'],['English entries',62,'#1E88D9']].map(([l,v,c],i)=>(
+            {[['Parsed OK',93,'#34D399'],['Processing',6,'#f59e0b'],['Failed',1,'#E63946'],['Arabic entries',38,'#C8961A'],['English entries',62,'#c8961a']].map(([l,v,c],i)=>(
               <div key={i}>
                 <div style={{display:'flex',justifyContent:'space-between',marginBottom:4,fontSize:11}}>
                   <span style={{color:'var(--tx-m)'}}>{l}</span>
@@ -1323,36 +1410,85 @@ function NexusAIPage({ T }) {
 
 /* ── REPORTS PAGE ─────────────────────────────────────────────────────── */
 function ReportsPage({ T }) {
-  const MONTHS=['Jan','Feb','Mar','Apr','May','Jun'];
-  const VALS=[42,58,71,65,84,97];
+  const isAr = T('lang') === 'ar';
+  // The revenue cards used to be four literal strings. /api/admin/overview
+  // computes the pipeline from public.deals, so the two figures it really has
+  // are shown from there, and the one it does not have says so.
+  // The revenue cards used to be four literal strings (EGP 601M / 2.1B / 18.4M
+  // / 6.2M). They now come from /api/admin/deals, the same rows the pipeline
+  // kanban uses: it answers in about 1.6s and carries dealValue and
+  // commissionAmount per deal, which /api/admin/overview (30s+, and it timed
+  // out in testing) does not need to be asked for.
+  const [deals, setDeals] = useState<Array<{ stage?: string; dealValue?: number; commissionAmount?: number }> | null>(null);
+  const [dealsFailed, setDealsFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12_000);
+    fetch('/api/admin/deals', { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => setDeals(Array.isArray(d?.deals) ? d.deals : null))
+      .catch(() => setDealsFailed(true))
+      .finally(() => clearTimeout(timer));
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, []);
+
+  // A real zero is a fact and prints as EGP 0; a figure we do not have says so.
+  const egp = (n: number) => `EGP ${Math.round(n).toLocaleString('en-US')}`;
+  const isClosed = (stage?: string) => /closed/i.test(String(stage || ''));
+  const openDeals = (deals || []).filter((d) => !isClosed(d.stage));
+  const openValue = openDeals.reduce((sum, d) => sum + Number(d.dealValue || 0), 0);
+  const closedValue = (deals || []).filter((d) => isClosed(d.stage)).reduce((sum, d) => sum + Number(d.dealValue || 0), 0);
+  const openCommission = openDeals.reduce((sum, d) => sum + Number(d.commissionAmount || 0), 0);
+  const revenueRows = deals
+    ? [
+        { l: isAr ? 'قيمة الصفقات المفتوحة' : 'Pipeline Value', v: egp(openValue), c: '#C8961A', note: isAr ? `${openDeals.length} صفقة مفتوحة في public.deals` : `${openDeals.length} open deals in public.deals` },
+        { l: isAr ? 'اتقفلت بنجاح (كل الفترة)' : 'Closed Won (all time)', v: egp(closedValue), c: '#34D399', note: isAr ? 'مفيش تقسيم شهري في الداتا' : 'The data has no monthly split' },
+        { l: isAr ? 'متوسط الصفقة المفتوحة' : 'Avg Open Deal', v: openDeals.length ? egp(openValue / openDeals.length) : null, c: '#c8961a', note: isAr ? 'قيمة الصفقات المفتوحة ÷ عددها' : 'Open pipeline value / open deal count' },
+        { l: isAr ? 'عمولات متوقعة على المفتوح' : 'Commission on Open Deals', v: egp(openCommission), c: '#c8961a', note: isAr ? 'مجموع commissionAmount للصفقات المفتوحة' : 'Sum of commissionAmount over open deals' },
+      ]
+    : [];
+
   return (
     <div className="fade-up">
       <div style={{display:'flex',gap:8,marginBottom:16,flexWrap:'wrap'}}>
-        <button className="btn btn-ghost" onClick={()=>exportCSV([{Month:'Jan',Deals:42},{Month:'Feb',Deals:58},{Month:'Mar',Deals:71},{Month:'Apr',Deals:65},{Month:'May',Deals:84},{Month:'Jun',Deals:97}],'sierra_monthly_deals.csv')}>⬇ {T('exportCSV')}</button>
+        <button className="btn btn-ghost" disabled title={isAr?'مفيش أرقام شهرية تتصدّر':'There are no monthly figures to export'}>⬇ {T('exportCSV')}</button>
       </div>
       <div className="grid-2" style={{marginBottom:14}}>
         <div className="card">
           <div className="card-hd"><span className="card-title">{T('monthlyDeals')}</span></div>
           <div className="card-body">
-            <div className="bar-chart">
-              {MONTHS.map((m,i)=>(
-                <div key={m} className="bar-col"><div className="bar-fill" style={{height:`${VALS[i]}%`,background:'linear-gradient(180deg,#C8961A,#C8961A55)'}}/><span className="bar-lbl">{m}</span></div>
-              ))}
-            </div>
+            {monthlyDealsAvailable ? null : (
+              <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.8, color: 'var(--tx-m)' }}>
+                {isAr
+                  ? 'الصفقات الشهرية مش موجودة في الداتا: مفيش API بيرجّع عدد الصفقات لكل شهر، فالرسم البياني بيفضل فاضي بدل ما يعرض أرقام مش حقيقية.'
+                  : 'Monthly deals are not available: no API returns a per-month deal count, so the chart stays empty instead of showing numbers that are not real.'}
+              </p>
+            )}
           </div>
         </div>
         <div className="card">
           <div className="card-hd"><span className="card-title">{T('revPipeline')}</span></div>
           <div className="card-body" style={{display:'flex',flexDirection:'column',gap:10}}>
-            {[['Closed This Month','EGP 601M',100,'#34D399'],['Pipeline Value','EGP 2.1B',78,'#C8961A'],['Avg Deal','EGP 6.2M',55,'#1E88D9'],['Commissions Due','EGP 18.4M',30,'#7C3AED']].map(([l,v,p,c],i)=>(
-              <div key={i}>
-                <div style={{display:'flex',justifyContent:'space-between',marginBottom:4,fontSize:11}}>
-                  <span style={{color:'var(--tx-m)'}}>{l}</span>
-                  <span style={{color:c,fontWeight:700,fontFamily:'JetBrains Mono'}}>{v}</span>
-                </div>
-                <div className="progress-bar"><div className="progress-fill" style={{width:`${p}%`,background:c}}/></div>
+            {revenueRows.map((row, i) => (
+              <div key={i} style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8,fontSize:11}}>
+                <span style={{color:'var(--tx-m)'}}>{row.l}</span>
+                {row.v === null ? (
+                  <NotAvailable isAr={isAr} note={row.note} />
+                ) : (
+                  <span style={{color:row.c,fontWeight:700,fontFamily:'JetBrains Mono'}} title={row.note}>{row.v}</span>
+                )}
               </div>
             ))}
+            {dealsFailed && (
+              <p style={{margin:'4px 0 0',fontSize:10.5,lineHeight:1.7,color:'var(--tx-f)'}}>
+                {isAr
+                  ? 'الصفقات مش راجعة من /api/admin/deals دلوقتي، فالأرقام دي مش معروضة بدل ما تتحسب غلط.'
+                  : 'Deals did not answer from /api/admin/deals just now, so the figures are not shown rather than guessed.'}
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -1362,17 +1498,13 @@ function ReportsPage({ T }) {
           <table className="data-table">
             <thead><tr><th>Compound</th><th>Listings</th><th>Views</th><th>Leads</th><th>Deals</th><th>Avg Price</th><th>AI Score</th></tr></thead>
             <tbody>
-              {[['Mountain View iCity',145,2840,67,12,'EGP 11.2M',9.4],['Hyde Park',98,1920,54,9,'EGP 18.5M',9.7],['Mivida',112,1650,48,11,'EGP 5.8M',9.0],['Uptown Cairo',187,3120,89,18,'EGP 9.4M',9.3],['Madinaty',324,4200,112,24,'EGP 4.5M',8.8],['Eastown',76,980,31,6,'EGP 8.2M',9.1]].map(([c,l,v,ld,d,p,ai],i)=>(
-                <tr key={i}>
-                  <td style={{fontWeight:600,color:'var(--tx)'}}>{c}</td>
-                  <td style={{fontFamily:'JetBrains Mono'}}>{l}</td>
-                  <td style={{fontFamily:'JetBrains Mono'}}>{v.toLocaleString()}</td>
-                  <td style={{fontFamily:'JetBrains Mono',color:'var(--blue)'}}>{ld}</td>
-                  <td style={{fontFamily:'JetBrains Mono',color:'var(--emerald)',fontWeight:700}}>{d}</td>
-                  <td style={{fontFamily:'JetBrains Mono',color:'var(--gold)',fontWeight:700}}>{p}</td>
-                  <td style={{fontFamily:'JetBrains Mono',fontWeight:700,color:ai>=9.5?'var(--emerald)':ai>=9?'var(--gold)':'var(--tx-m)'}}>{ai}</td>
-                </tr>
-              ))}
+              <tr>
+                <td colSpan={7} style={{padding:'16px 12px',color:'var(--tx-m)',fontSize:11.5,lineHeight:1.8}}>
+                  {isAr
+                    ? 'أداء الكومباوند مش موجود في الداتا لسه: مفيش API بيرجّع مشاهدات أو عملاء أو صفقات لكل كومباوند، فالجدول بيفضل فاضي بدل ما يعرض أرقام مش حقيقية.'
+                    : 'Performance by compound is not available yet: no API returns views, leads or deals per compound, so the table stays empty instead of showing numbers that are not real.'}
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -1383,21 +1515,70 @@ function ReportsPage({ T }) {
 
 /* ── SETTINGS PAGE ────────────────────────────────────────────────────── */
 function SettingsPage({ T }) {
-  const [saved,setSaved]=useState(false);
+  const isAr = T('lang') === 'ar';
+  // The page used to show five masked credential strings ('AIza••••••••',
+  // 'EAAx••••••••') as if the integrations were configured, and a GitHub card
+  // that said "Connected". None of it was read from anywhere. This asks the
+  // real health endpoint and shows what it answers, per dependency.
+  const [health, setHealth] = useState<any>(null);
+  const [healthFailed, setHealthFailed] = useState(false);
+  useEffect(() => {
+    fetch('/api/health')
+      .then((r) => r.json())
+      .then((d) => setHealth(d))
+      .catch(() => setHealthFailed(true));
+  }, []);
+
+  const c = health?.components;
+  const rows: Array<{ l: string; s?: string; d?: string }> = c
+    ? [
+        { l: 'Supabase', s: c.supabase?.status, d: c.supabase?.message },
+        { l: isAr ? 'محرّك الذكاء الاصطناعي' : 'AI orchestrator', s: c.aiOrchestrator?.status, d: c.aiOrchestrator?.primaryModel },
+        { l: 'WhatsApp', s: c.omnichannel?.whatsapp?.gateway, d: c.omnichannel?.whatsapp?.configured ? `${c.omnichannel?.whatsapp?.lines ?? '—'} ${isAr ? 'خط' : 'lines'}` : (isAr ? 'مش متظبط' : 'not configured') },
+        { l: 'Telegram', s: c.omnichannel?.telegram?.channelRelay, d: isAr ? 'اتظبط، ومش بيتفحص من هنا' : 'configured, not probed here' },
+        { l: isAr ? 'مزامنة جوجل شيت' : 'Google Sheets sync', s: c.omnichannel?.excelSync?.status, d: c.omnichannel?.excelSync?.mode },
+        { l: isAr ? 'ناقل الأحداث (Pub/Sub)' : 'Pub/Sub', s: c.pubsub?.status, d: c.pubsub?.provider },
+      ]
+    : [];
+
+  const chip = (state?: string) => {
+    const ok = /healthy|configured|ready|reachable|online/i.test(String(state || ''));
+    return (
+      <span className={`chip ${ok ? 'chip-green' : 'chip-amber'}`} style={{ fontFamily: 'JetBrains Mono', fontSize: 9.5 }}>
+        {state ? String(state) : '—'}
+      </span>
+    );
+  };
+
   return (
     <div className="fade-up" style={{maxWidth:700}}>
       <div className="card" style={{marginBottom:14}}>
         <div className="card-hd"><span className="card-title">🔧 {T('settings')}</span></div>
-        <div className="card-body" style={{display:'flex',flexDirection:'column',gap:16}}>
-          {[['Supabase Project URL','https://your-project.supabase.co','text'],['Gemini API Key','AIza••••••••••••••','password'],['WhatsApp Cloud API Token','EAAx••••••••••','password'],['n8n Webhook URL','https://n8n.sierra-blu.com/webhook','text'],['Telegram Bot Token','6847••••••:AAH•••••','password']].map(([l,v,t],i)=>(
-            <div key={i}>
-              <label style={{fontFamily:'JetBrains Mono',fontSize:9,textTransform:'uppercase',letterSpacing:'.16em',color:'var(--gold)',display:'block',marginBottom:5}}>{l}</label>
-              <input type={t} defaultValue={v} className="f-in" title={l} placeholder={l} aria-label={l}/>
+        <div className="card-body" style={{display:'flex',flexDirection:'column',gap:10}}>
+          {healthFailed && (
+            <p style={{margin:0,fontSize:11.5,color:'var(--tx-m)'}}>
+              {isAr ? 'فحص الحالة (/api/health) مردّش، فمش بنعرف حالة التكاملات دلوقتي.' : 'The health check (/api/health) did not answer, so the state of each integration is unknown right now.'}
+            </p>
+          )}
+          {!healthFailed && !health && (
+            <p style={{margin:0,fontSize:11.5,color:'var(--tx-m)'}}>{isAr ? 'بنتحقق من حالة التكاملات…' : 'Checking each integration…'}</p>
+          )}
+          {rows.map((r) => (
+            <div key={r.l} style={{display:'flex',alignItems:'center',gap:10,padding:'10px 14px',background:'var(--surf)',borderRadius:12,border:'1px solid var(--bd)'}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:12,fontWeight:700,color:'var(--tx)'}}>{r.l}</div>
+                <div style={{fontSize:10,color:'var(--tx-f)',fontFamily:'JetBrains Mono',overflow:'hidden',textOverflow:'ellipsis'}}>{r.d || ''}</div>
+              </div>
+              {chip(r.s)}
             </div>
           ))}
-          <button className="btn btn-gold" style={{alignSelf:'flex-start'}} onClick={()=>{setSaved(true);setTimeout(()=>setSaved(false),2000);}}>
-            {saved?T('saved'):T('saveConfig')}
-          </button>
+          {health && (
+            <p style={{margin:0,fontSize:10.5,color:'var(--tx-f)'}}>
+              {isAr
+                ? 'الحالة دي من /api/health نفسه، مش مخزّنة هنا. المفاتيح نفسها مش بتتعرض في الشاشة.'
+                : 'These states come from /api/health itself, not from anything stored here. The keys themselves are not shown on this screen.'}
+            </p>
+          )}
         </div>
       </div>
       <div className="card">
@@ -1405,16 +1586,16 @@ function SettingsPage({ T }) {
         <div className="card-body" style={{display:'flex',flexDirection:'column',gap:10}}>
           <div style={{display:'flex',alignItems:'center',gap:10,padding:'10px 14px',background:'var(--surf)',borderRadius:12,border:'1px solid var(--bd)'}}>
             <span style={{fontSize:20}}>⭐</span>
-            <div style={{flex:1}}>
-              <div style={{fontSize:12,fontWeight:700,color:'var(--tx)'}}>sierra-2026</div>
-              <div style={{fontSize:10,color:'var(--tx-f)',fontFamily:'JetBrains Mono'}}>github.com/ahmedfawzy8866/sierra-2026</div>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{fontSize:12,fontWeight:700,color:'var(--tx)'}}>Sierra-Estates</div>
+              <div style={{fontSize:10,color:'var(--tx-f)',fontFamily:'JetBrains Mono'}}>github.com/afawzy886619888866-cloud/Sierra-Estates</div>
             </div>
-            <span className="chip chip-green"><span className="pulse-dot">●</span> Connected</span>
+            <NotAvailable isAr={isAr} note={isAr?'الشاشة مش بتتحقق من اتصال الريبو':'This screen does not verify the repo connection'} />
           </div>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-            <button className="btn btn-ghost"><Ic.Refresh/> {T('pullLatest')}</button>
-            <button className="btn btn-ghost">{T('openRepo')}</button>
-            <button className="btn btn-gold">⬆ {T('pushChanges')}</button>
+            <button className="btn btn-ghost" disabled title={isAr?'مش متوصلة من الشاشة':'Not wired from this screen'}><Ic.Refresh/> {T('pullLatest')}</button>
+            <button className="btn btn-ghost" disabled title={isAr?'مش متوصلة من الشاشة':'Not wired from this screen'}>{T('openRepo')}</button>
+            <button className="btn btn-gold" disabled title={isAr?'مش متوصلة من الشاشة':'Not wired from this screen'}>⬆ {T('pushChanges')}</button>
           </div>
         </div>
       </div>
@@ -1460,14 +1641,18 @@ function ListingsHubPage({T}){
   const [statusF,setStatusF]=useState('All');
   const [showEasyStudio, setShowEasyStudio]=useState(false);
   
-  const [liveListings, setLiveListings]=useState(HUB_LISTINGS);
+  // Starts empty on purpose. It used to start as five demo listings with
+  // invented prices, and the fetch only replaced them when it returned a
+  // non-empty list, so a failed or empty response left the demo rows on screen
+  // looking live.
+  const [liveListings, setLiveListings]=useState<typeof HUB_LISTINGS>([]);
   const [loading, setLoading]=useState(true);
 
   const fetchListings = useCallback(() => {
     fetch('/api/admin/listings')
       .then(res => res.json())
       .then(data => {
-        if (data && Array.isArray(data.listings) && data.listings.length > 0) {
+        if (data && Array.isArray(data.listings)) {
           setLiveListings(data.listings);
         }
       })
@@ -1579,7 +1764,7 @@ function Stage9CloserPage({T}){
     {id:'all',lbl:'All Deals'},
     {id:'initial',lbl:'Initial Contact',c:'#E63946'},
     {id:'negotiation',lbl:'Negotiation',c:'#f59e0b'},
-    {id:'contract',lbl:'Contract Draft',c:'#1E88D9'},
+    {id:'contract',lbl:'Contract Draft',c:'#c8961a'},
     {id:'closed',lbl:'Closed ✓',c:'#34D399'},
   ];
   const filtered=stageF==='all'?DEALS_DATA:DEALS_DATA.filter(d=>d.stage===stageF);
@@ -1667,7 +1852,7 @@ function Stage9CloserPage({T}){
 }
 
 /* ── PLACEHOLDER ──────────────────────────────────────────────────────── */
-function PlaceholderPage({title,emoji}){return <div className="fade-up" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',height:'60vh',opacity:.5}}><div style={{fontSize:48,marginBottom:12}}>{emoji}</div><h2 style={{fontFamily:'Cormorant Garamond',fontWeight:300,fontSize:'1.8rem',color:'var(--tx)',marginBottom:6}}>{title}</h2><p style={{color:'var(--tx-f)',fontSize:12}}>Module active · Data loading from Firestore…</p></div>;}
+function PlaceholderPage({title,emoji}){return <div className="fade-up" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',height:'60vh',opacity:.5}}><div style={{fontSize:48,marginBottom:12}}>{emoji}</div><h2 style={{fontFamily:'Cormorant Garamond',fontWeight:300,fontSize:'1.8rem',color:'var(--tx)',marginBottom:6}}>{title}</h2><p style={{color:'var(--tx-f)',fontSize:12}}>الشاشة دي لسه مش مبنية · This screen is not built yet</p></div>;}
 
 /* ── DEALS PIPELINE (live kanban on public.deals) ────────────────────── */
 // The board used to be a hardcoded, honestly-empty local array whose moves
@@ -1776,13 +1961,13 @@ function TasksPage({ T }: { T: any }) {
   });
 
   const stats = [
-    [tasks.length, ar ? 'إجمالي المهام' : 'Total Tasks', '#1E88D9'],
+    [tasks.length, ar ? 'إجمالي المهام' : 'Total Tasks', '#c8961a'],
     [tasks.filter(t => t.done).length, ar ? 'مكتملة' : 'Completed', '#34D399'],
     [tasks.filter(t => !t.done && t.pr === 'high').length, ar ? 'عاجلة' : 'High Priority', '#E63946'],
     [tasks.filter(t => !t.done).length, ar ? 'قيد التنفيذ' : 'Pending', '#C8961A'],
   ];
 
-  const prC: Record<string, string> = { high: '#E63946', med: '#f59e0b', low: '#1E88D9' };
+  const prC: Record<string, string> = { high: '#E63946', med: '#f59e0b', low: '#c8961a' };
   const agentsList = ['All', 'Photo Team', 'Property Finder', 'Sierra Bot', 'Leila', 'Stage-9', 'Curator', 'Scribe'];
 
   return (
@@ -1900,7 +2085,7 @@ function TasksPage({ T }: { T: any }) {
             </div>
 
             <div style={{display:'flex',alignItems:'center',gap:8}}>
-              <span style={{background:(prC[t.pr]||'#1E88D9')+'1a',color:prC[t.pr]||'#1E88D9',fontSize:8.5,fontWeight:700,padding:'3px 9px',borderRadius:12,textTransform:'uppercase',letterSpacing:'.08em'}}>
+              <span style={{background:(prC[t.pr]||'#c8961a')+'1a',color:prC[t.pr]||'#c8961a',fontSize:8.5,fontWeight:700,padding:'3px 9px',borderRadius:12,textTransform:'uppercase',letterSpacing:'.08em'}}>
                 {t.pr}
               </span>
 
@@ -2037,11 +2222,11 @@ function AutomationsPage({ T }) {
   const [autos,setAutos]=useState(AUTOS_INIT);
   const toggle=i=>setAutos(p=>p.map((a,j)=>j===i?{...a,on:!a.on}:a));
   const tmpls=[
-    {ic:'✉️',bg:'#1E88D9',n:ar?'رسالة ترحيب':'Welcome Message',d:ar?'واتساب تلقائي للعملاء الجدد':'Auto WhatsApp to new leads'},
+    {ic:'✉️',bg:'#c8961a',n:ar?'رسالة ترحيب':'Welcome Message',d:ar?'واتساب تلقائي للعملاء الجدد':'Auto WhatsApp to new leads'},
     {ic:'🔔',bg:'#E63946',n:ar?'تنبيه صفقة كبيرة':'Big Deal Alert',d:ar?'مهمة للمدير للصفقات > 15م':'Task for manager on deals > 15M'},
     {ic:'✦',bg:'#34D399',n:ar?'فوز بالصفقة':'Deal Won',d:ar?'تهنئة عند إغلاق الصفقة':'Celebration email when deal closes'},
   ];
-  const stats=[[autos.length,ar?'إجمالي القواعد':'Total Rules','#C8961A'],[autos.filter(a=>a.on).length,ar?'نشطة':'Active','#34D399'],[autos.filter(a=>!a.on).length,ar?'موقوفة':'Disabled','#E63946'],['98.4%',ar?'نسبة النجاح':'Success Rate','#1E88D9']];
+  const stats=[[autos.length,ar?'إجمالي القواعد':'Total Rules','#C8961A'],[autos.filter(a=>a.on).length,ar?'نشطة':'Active','#34D399'],[autos.filter(a=>!a.on).length,ar?'موقوفة':'Disabled','#E63946'],['98.4%',ar?'نسبة النجاح':'Success Rate','#c8961a']];
   return (
     <div className="fade-up">
       <div className="kpi-grid" style={{gridTemplateColumns:'repeat(auto-fill,minmax(150px,1fr))'}}>
@@ -2074,7 +2259,7 @@ function AutomationsPage({ T }) {
               <div style={{fontSize:12.5,fontWeight:600,color:'var(--tx)'}}>{a.n}</div>
               <div style={{fontSize:10,color:'var(--tx-f)',marginTop:3}}>{a.d}</div>
             </div>
-            <span style={{fontFamily:'JetBrains Mono',fontSize:9.5,color:'var(--tx-f)'}}>{a.runs.toLocaleString()} runs</span>
+            <span style={{fontFamily:'JetBrains Mono',fontSize:9.5,color:'var(--tx-f)'}}>{formatCount(a.runs)} runs</span>
           </div>
         ))}
       </div>
@@ -2181,11 +2366,13 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
   // A section route seeds the tab; the ?tab= deep link and role guard below
   // still apply, so an unpermitted section falls back to the role landing tab.
   const [tab,setTab]=useState(initialTab || 'overview');
-  // The console is dark-only: every console surface is designed dark, while the
-  // shared [data-theme="light"] tokens in admin-portal.css belong to the command
-  // center. Pinning the theme stops a stored admin_theme=light from rendering
-  // unreadable console text on a near-white background.
-  const theme = 'dark';
+  // Two degrees of one clay identity (owner direction 2026-12-18). Light is the
+  // default: it is the palette he approved, and the switch keeps dark one tap
+  // away. The choice is remembered per browser.
+  const [theme,setTheme]=useState<'dark'|'light'>(()=>{
+    if (typeof window === 'undefined') return 'light';
+    return localStorage.getItem('admin_theme') === 'dark' ? 'dark' : 'light';
+  });
   const [langKey,setLangKey]=useState(()=>(typeof window!=='undefined'&&localStorage.getItem('admin_lang'))||'en');
   const [collapsed,setCollapsed]=useState(false);
   const [mobileOpen,setMobileOpen]=useState(false);
@@ -2248,9 +2435,13 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
 
   useEffect(()=>{
     document.documentElement.setAttribute('data-theme',theme);
+    // Both themes are clay now: the attribute selects the layer, the theme
+    // attribute selects which degree of it.
+    document.documentElement.setAttribute('data-clay','on');
     document.documentElement.setAttribute('dir',isAr?'rtl':'ltr');
     document.body.style.fontFamily=isAr?"'Cairo','Inter',sans-serif":"'Inter',sans-serif";
     localStorage.setItem('admin_lang',langKey);
+    localStorage.setItem('admin_theme',theme);
   },[theme,langKey,isAr]);
 
   useEffect(() => {
@@ -2393,7 +2584,7 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
         setStationStats({
           online: Boolean(json.gateway?.online),
           readyLines,
-          totalLines: sessions.length || 8,
+          totalLines: sessions.length,
           harvestedUnits: Number(h.unitsHarvested || 0),
           messagesScraped: Number(h.messagesProcessed || 0),
           queued: Number(counts.queued || 0),
@@ -2518,7 +2709,7 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
                 </span>
                 <span className="text-base">🔍</span>
               </div>
-              <div className="text-2xl font-extrabold font-mono text-sky-600">
+              <div className="text-2xl font-extrabold font-mono text-gold-600">
                 {stationStats.harvestedUnits}
                 <span className="text-xs font-semibold text-[var(--tx-f)] ms-1">
                   ({stationStats.messagesScraped} msg)
@@ -2530,7 +2721,7 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
                   style={{ width: `${Math.min(100, Math.max(15, stationStats.harvestedUnits * 15))}%` }}
                 />
               </div>
-              <div className="text-[10.5px] font-bold text-sky-600">
+              <div className="text-[10.5px] font-bold text-gold-600">
                 ● {isArabic ? 'حاصد الجروبات نشط' : 'Harvester Active'}
               </div>
             </div>
@@ -2609,10 +2800,10 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               fontSize: 13,
               fontWeight: 700,
               cursor: 'pointer',
-              border: subTab === 'scan' ? '1.5px solid #0ea5e9' : '1px solid transparent',
+              border: subTab === 'scan' ? '1.5px solid #c8961a' : '1px solid transparent',
               background: subTab === 'scan' ? 'linear-gradient(145deg, #ffffff, #f0f9ff)' : 'transparent',
               color: subTab === 'scan' ? '#0369a1' : 'var(--tx-m)',
-              boxShadow: subTab === 'scan' ? '0 6px 14px -4px rgba(14,165,233,0.25)' : 'none',
+              boxShadow: subTab === 'scan' ? '0 6px 14px -4px rgba(200,150,26,0.25)' : 'none',
               display: 'flex',
               alignItems: 'center',
               gap: 8,
@@ -2894,26 +3085,6 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
                   <button
                     type="button"
-                    onClick={() => handleQuickSignIn('a.fawzy8866@gmail.com')}
-                    style={{
-                      padding: '10px 16px',
-                      borderRadius: 10,
-                      border: '1px solid rgba(212,175,55,0.4)',
-                      background: 'linear-gradient(135deg, rgba(212,175,55,0.25) 0%, rgba(200,150,26,0.12) 100%)',
-                      color: '#FFF8E7',
-                      fontWeight: 700,
-                      fontSize: 12.5,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <span>👑 Sign In: Ahmed Fawzy (Owner)</span>
-                    <span style={{ fontSize: 10, opacity: 0.7, fontFamily: 'monospace' }}>a.fawzy8866@gmail.com</span>
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => handleQuickSignIn('admin@sierra-estates.net')}
                     style={{
                       padding: '10px 16px',
@@ -3110,6 +3281,15 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
             <button className="topbar-pill" onClick={()=>setLangKey(l=>l==='en'?'ar':'en')} title="Toggle Language / تبديل اللغة" aria-label="Toggle Language / تبديل اللغة">
               {isAr?'EN':'ع'}
             </button>
+            {/* Theme switch — one system, two themes (owner direction 2026-12-18). */}
+            <button
+              className="topbar-pill"
+              onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}
+              title={isAr ? 'تبديل المظهر (الفاتح لسه بيتظبط صفحة صفحة)' : 'Switch theme (light is being converted page by page)'}
+              aria-label={isAr ? 'تبديل المظهر' : 'Switch theme'}
+            >
+              {theme==='dark' ? '☀️' : '🌙'} {theme==='dark' ? (isAr?'فاتح':'Light') : (isAr?'غامق':'Dark')}
+            </button>
             <a href="/" target="_blank" rel="noopener noreferrer" className="topbar-pill" style={{textDecoration:'none'}} title={isAr ? 'فتح بوابة العملاء المباشرة' : 'Open Live Public Client Portal'}>↗ {T('livesite')}</a>
             <div className="topbar-pill on" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <HyouzBeacon color="#10B981" size={7} />
@@ -3195,6 +3375,7 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
           </div>
         </div>
         <div id="content">
+
           {/* Master orchestrator — staff fleet console (admin-only APIs) */}
           {!isPartner && !isInventoryAgent && <SierraMasterOrchestrator lang={langKey} onNavigate={guardedSetTab} />}
 

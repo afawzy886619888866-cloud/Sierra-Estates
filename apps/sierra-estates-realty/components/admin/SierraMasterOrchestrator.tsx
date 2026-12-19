@@ -295,7 +295,7 @@ export default function SierraMasterOrchestrator({
           actionLabel: isAr ? 'عرض العملاء المحتملين' : 'Open CRM Leads & Inquiries',
           actionTab: 'leads',
           badges: [
-            { label: 'Active Leads', val: '284 Total', color: '#1E88D9' },
+            { label: 'Active Leads', val: '284 Total', color: '#c8961a' },
             { label: 'Hot Priority', val: '23 Inquiries', color: '#E63946' },
           ],
         });
@@ -421,7 +421,7 @@ export default function SierraMasterOrchestrator({
           actionTab: 'agents',
           badges: [
             { label: 'Active Fleet', val: '6/6 Running', color: '#34D399' },
-            { label: 'Model', val: 'Gemini 2.5 + DeepSeek', color: '#7C3AED' },
+            { label: 'Model', val: 'Gemini 2.5 + DeepSeek', color: '#c8961a' },
           ],
         });
         if (onNavigate) onNavigate('agents');
@@ -592,7 +592,7 @@ export default function SierraMasterOrchestrator({
         {[
           { id: 'workflow_studio', icon: '⚡', labelEn: 'Workflow Studio', labelAr: 'استوديو سير العمل', color: '#34D399' },
           { id: 'agents', icon: '🤖', labelEn: 'Agents & Bots', labelAr: 'الوكلاء والبوتات', color: '#A78BFA' },
-          { id: 'automations', icon: '🪄', labelEn: 'Automations', labelAr: 'الأتمتة والكرون', color: '#38BDF8' },
+          { id: 'automations', icon: '🪄', labelEn: 'Automations', labelAr: 'الأتمتة والكرون', color: '#e3c37d' },
           { id: 'leads', icon: '👥', labelEn: 'CRM Leads', labelAr: 'إدارة العملاء CRM', color: '#F87171' },
           { id: 'inventory_os', icon: '🏛️', labelEn: 'Listings OS', labelAr: 'المخزون والقوائم', color: '#FBBF24' },
           { id: 'whatsapp_outreach', icon: '💬', labelEn: 'WhatsApp Sender', labelAr: 'مرسل الواتساب', color: '#25D366' },
@@ -723,7 +723,7 @@ export default function SierraMasterOrchestrator({
                 borderRadius: 12,
                 background: 'var(--surf)',
                 border: '1px solid var(--bd)',
-                borderTop: '3px solid #38BDF8',
+                borderTop: '3px solid #e3c37d',
                 cursor: 'pointer',
                 transition: 'transform 0.2s',
               }}
@@ -1081,7 +1081,7 @@ export default function SierraMasterOrchestrator({
                           ? '#C8961A20'
                           : l.category === 'leads'
                           ? '#34D39920'
-                          : '#7C3AED20',
+                          : '#c8961a20',
                       color:
                         l.category === 'photos'
                           ? '#f59e0b'
@@ -1089,7 +1089,7 @@ export default function SierraMasterOrchestrator({
                           ? '#C8961A'
                           : l.category === 'leads'
                           ? '#34D399'
-                          : '#7C3AED',
+                          : '#c8961a',
                     }}
                   >
                     {l.category.toUpperCase()}

@@ -1,0 +1,121 @@
+name: Inventory Snapshot (database → Workers KV)
+
+# Free-tier egress/CPU fix (2026-12-18).
+#
+# One visitor visit drains the public inventory feed: 296 requests, 14,779
+# rows, 13,107,661 bytes out of Supabase (measured 2026-12-17 23:18 EET).
+# 5 GB / 13.1 MB is ~381 full traversals for the whole free allowance — the
+# budget, not the burn — and mapping those rows inside the Worker is what
+# produces Cloudflare error 1102 (exceededCpu at cold start).
+#
+# This job performs the read ONCE a day, off the request path and off the
+# Worker's CPU budget, and stores the result as JSON in Workers KV with its
+# metadata attached to the same key, where serving it costs no Worker
+# execution at all once Workers Cache holds it.
+#
+# It reads PostgREST directly with the public key. It does not call the Worker,
+# does not call /api/inventory/v2, and does not depend on inventory-sync or the
+# service-role secret. Credentials are chosen the way the deploy workflow
+# chooses them: the NEXT_PUBLIC_* set when it validates, the legacy SUPABASE_*
+# set otherwise, both probed before use.
+#
+# It writes only when the rows read equal the database's exact count for the
+# same predicate (scripts/inventory/snapshot-to-kv.mts), so a failed or partial
+# run exits non-zero and the previous good snapshot keeps serving.
+#
+# The upload is a separate step on purpose: `wrangler kv key put --path
+# --metadata` is the documented binary-safe write with metadata attached to the
+# same key, so the generator never has to hand-roll a Cloudflare API call.
+#
+# The scheduled/manual workflow is registered on the default branch. Seed
+# the namespace separately and verify it before the first serving cutover.
+#
+# Needs: secrets CLOUDFLARE_API_TOKEN (Workers KV edit), NEXT_PUBLIC_SUPABASE_URL
+# and NEXT_PUBLIC_SUPABASE_ANON_KEY (already present for the deploy); vars
+# CLOUDFLARE_ACCOUNT_ID and INVENTORY_KV_NAMESPACE_ID (from
+# `wrangler kv namespace create INVENTORY_SNAPSHOT`).
+
+on:
+  # SCHEDULE MOVED TO CLOUDFLARE (2026-12-18): this cron produced no run at all
+  # on 18 Dec. A Cloudflare Cron Trigger (wrangler.jsonc triggers.crons) now
+  # dispatches this workflow at 03:40 UTC, and a successful deploy still
+  # refreshes the snapshot. The GitHub schedule is left here, disabled, as the
+  # way back.
+  # schedule:
+  #   # 03:40 UTC = 05:40 Cairo, 20 minutes after the sheet sync (03:20 UTC).
+  #   - cron: '40 3 * * *'
+  workflow_dispatch:
+  # RELIABILITY (2026-12-18). GitHub's scheduler delivered none of this
+  # repository's daily crons on 18 Dec: this one never fired at 03:40 UTC, the
+  # 03:20 UTC sheet sync (inventory-sync) never fired either, and the */15
+  # tasks-reminders cron ran 4 times in 24 hours instead of 96. A daily job that
+  # silently does not run leaves the storefront serving a day-old snapshot, so a
+  # successful production deploy also refreshes it. The cron stays as the
+  # quiet-day fallback; both paths write the same KV key, so a double refresh is
+  # harmless.
+  workflow_run:
+    workflows: ["Deploy Cloudflare (Unified · sierra-estates)"]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: inventory-snapshot
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    name: Snapshot inventory to KV
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # A deploy only refreshes the snapshot when it succeeded; cron and manual
+    # runs carry no workflow_run payload and always proceed.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    defaults:
+      run:
+        working-directory: apps/sierra-estates-realty
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Build the snapshot
+        env:
+          # Both credential sets, in the deploy workflow's order of preference.
+          NEXT_PUBLIC_SUPABASE_URL: https://gaxfqcietzoonlmatiot.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_URL: https://gaxfqcietzoonlmatiot.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: >-
+          npx --yes tsx@4 --tsconfig tsconfig.json
+          ../../scripts/inventory/snapshot-to-kv.mts
+          --out /tmp/inventory-snapshot.json.gz
+
+      - name: Upload to KV
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          INVENTORY_KV_NAMESPACE_ID: ${{ vars.INVENTORY_KV_NAMESPACE_ID }}
+        run: |
+          set -euo pipefail
+          test -s /tmp/inventory-snapshot.json.gz
+          test -s /tmp/inventory-snapshot.json.gz.meta.json
+          gzip -dc /tmp/inventory-snapshot.json.gz > /tmp/inventory-snapshot.json
+          npx --yes wrangler@4 kv key put "inventory/snapshot.json" \
+            --path /tmp/inventory-snapshot.json \
+            --metadata "$(cat /tmp/inventory-snapshot.json.gz.meta.json)" \
+            --namespace-id "$INVENTORY_KV_NAMESPACE_ID" \
+            --remote
+          # /atlas reads this pre-reduced model instead of paging the listings
+          # table on every render.
+          test -s /tmp/inventory-snapshot.json.gz.atlas.json
+          npx --yes wrangler@4 kv key put "inventory/atlas.json" \
+            --path /tmp/inventory-snapshot.json.gz.atlas.json \
+            --namespace-id "$INVENTORY_KV_NAMESPACE_ID" \
+            --remote

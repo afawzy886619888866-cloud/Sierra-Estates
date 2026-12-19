@@ -63,41 +63,50 @@ export const ROLE_PERMISSIONS: Record<Role, readonly string[]> = {
     "publish:gate:override-proof", "leads:read:all", "leads:write:all",
     "campaigns:read", "campaigns:write", "audit:read", "settings:write",
     "automation:read", "automation:retry", "partners:read", "partners:write",
+    // Tasks module + dashboard (migration 065, /admin/tasks, /admin/dashboard).
+    "dashboard:read", "tasks:read:all", "tasks:write", "tasks:assign",
+    // The WhatsApp centre pairs SIM lines and can message real clients.
+    "whatsapp:manage",
   ],
   admin: [
     "users:read", "users:write", "inventory:read", "inventory:write",
     "verification:perform", "leads:read:all", "leads:write:all",
     "campaigns:read", "campaigns:write", "audit:read", "settings:write",
     "automation:read", "automation:retry", "partners:read", "partners:write",
+    "dashboard:read", "tasks:read:all", "tasks:write", "tasks:assign",
+    "whatsapp:manage",
   ],
   operations_manager: [
     "users:read", "inventory:read", "inventory:write", "verification:perform",
     "leads:read:all", "leads:write:all", "campaigns:read", "audit:read",
     "automation:read", "automation:retry", "partners:read",
+    "dashboard:read", "tasks:read:all", "tasks:write", "tasks:assign",
   ],
   inventory_manager: [
     "inventory:read", "inventory:write", "verification:perform",
     "campaigns:read", "audit:read", "automation:read",
+    "dashboard:read", "tasks:read:all", "tasks:write", "tasks:assign",
   ],
   marketing_manager: [
     "campaigns:read", "campaigns:write", "inventory:read", "leads:read:all",
-    "audit:read",
+    "audit:read", "dashboard:read", "tasks:read:all", "tasks:write", "tasks:assign",
   ],
   sales_manager: [
     "leads:read:all", "leads:write:all", "inventory:read", "campaigns:read",
-    "audit:read",
+    "audit:read", "dashboard:read", "tasks:read:all", "tasks:write", "tasks:assign",
   ],
-  sales_agent: ["leads:read:assigned", "leads:write:assigned", "inventory:read"],
-  auditor: ["audit:read", "inventory:read", "leads:read:all", "automation:read"],
+  sales_agent: ["leads:read:assigned", "leads:write:assigned", "inventory:read", "tasks:read:own", "tasks:write"],
+  auditor: ["audit:read", "inventory:read", "leads:read:all", "automation:read", "dashboard:read", "tasks:read:all"],
   partner: ["inventory:read:scoped", "leads:read:scoped"],
   manager: [
     "users:read", "inventory:read", "inventory:write", "leads:read:all",
     "leads:write:all", "campaigns:read", "audit:read", "automation:read",
+    "dashboard:read", "tasks:read:all", "tasks:write", "tasks:assign",
   ],
-  agent: ["leads:read:assigned", "leads:write:assigned", "inventory:read"],
-  broker: ["leads:read:assigned", "inventory:read"],
+  agent: ["leads:read:assigned", "leads:write:assigned", "inventory:read", "tasks:read:own", "tasks:write"],
+  broker: ["leads:read:assigned", "inventory:read", "tasks:read:own", "tasks:write"],
   owner: ["inventory:read", "leads:read:assigned"],
-  viewer: ["inventory:read"],
+  viewer: ["inventory:read", "dashboard:read"],
   client: [],
 };
 
@@ -373,6 +382,12 @@ export interface Session {
   name: string;
   role: Role;
   exp: number;
+  /**
+   * When the session was minted (ms). Optional: cookies signed before this
+   * claim existed are dated from their expiry instead — see
+   * sessionIssuedAt() in lib/auth.ts. Used only to decide sliding renewal.
+   */
+  iat?: number;
   /**
    * Partner portfolio scope (developers + compounds). Only meaningful when
    * role === 'partner' — the merged-in property accounts that see only their

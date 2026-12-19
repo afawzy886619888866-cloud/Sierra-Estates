@@ -12,7 +12,7 @@
 | **Database, Vector & Storage** | Supabase Postgres (`https://gaxfqcietzoonlmatiot.supabase.co`) | Sole source of record (`listings`, `leads`, `profiles`, `client_requests`, `agent_llm_providers`, `broker_memory_entries`, `broker_memory_digests`, `pgvector`). |
 | **AI & Free LLM Router** | `agent_llm_providers` (`/api/admin/llm-router`) + Gemini / Free APIs | Store env var **names** only in DB rows (`GEMINI_API_KEY`, etc.), never raw keys. |
 | **Broker Soul & OpenClaw Gateway** | `/api/agents/openclaw/v1/chat/completions` (`model: "soul-auto"`) | Bearer `SBR_SECRET_KEY`. Injects consolidated Super Broker Memory (`broker_memory_entries` + `broker_memory_digests`). |
-| **WhatsApp Multi-Session & Workflows** | Local PM2 / Windows daemons + `workflows/` (`:2785` gateway, `:2786` runner, `:2790` local bridge) | Session `.vault`/`.bak` protection; strict phone privacy lock (public/group replies never expose owner/broker phones; helpline `01092048333`). |
+| **WhatsApp Multi-Session & Workflows** | Local PM2 / Windows daemons + `workflows/` (`:2785` gateway, `:2786` runner, `:2790` local bridge) | Session `.vault`/`.bak` protection; strict phone privacy lock (public/group replies never expose owner/broker phones; helpline `<agency-whatsapp>`). |
 
 ---
 
@@ -41,9 +41,9 @@
 
 | Principal | Email | Role / Scope | Capabilities |
 |---|---|---|---|
-| **Owner & CEO** | `a.fawzy8866@gmail.com` | `superadmin` | Full Admin OS governance, approvals, LLM Router, Super Broker Memory, Settings, Pricing & Deletions. |
-| **Scoped Inventory Agent** | `sierraestatesrealty@gmail.com` | `agent` (`scopeMode: "inventory_agent"`) | Restricted strictly to Inventory Command, Inventory OS (availability/status transitions only), Easy Listing, Listings (`GET`/`POST`, status/availability `PATCH` only), and Owner CRM (`owner_feedback`). Blocked from deletes, price edits, LLM Router, Settings, and CEO endpoints. |
-| **Bots & AI Agents** | `sierraestatesrealty@gmail.com` | Programmatic `POST /api/auth` (`action: "bot_signin"`, header `x-sbr-secret-key`) | Receives signed `sierra_sess` Bearer token scoped exclusively to `inventory_agent` (`403` on non-inventory emails). |
+| **Owner & CEO** | `<owner-email>` | `superadmin` | Full Admin OS governance, approvals, LLM Router, Super Broker Memory, Settings, Pricing & Deletions. |
+| **Scoped Inventory Agent** | `<gmail-address>` | `agent` (`scopeMode: "inventory_agent"`) | Restricted strictly to Inventory Command, Inventory OS (availability/status transitions only), Easy Listing, Listings (`GET`/`POST`, status/availability `PATCH` only), and Owner CRM (`owner_feedback`). Blocked from deletes, price edits, LLM Router, Settings, and CEO endpoints. |
+| **Bots & AI Agents** | `<gmail-address>` | Programmatic `POST /api/auth` (`action: "bot_signin"`, header `x-sbr-secret-key`) | Receives signed `sierra_sess` Bearer token scoped exclusively to `inventory_agent` (`403` on non-inventory emails). |
 
 ---
 

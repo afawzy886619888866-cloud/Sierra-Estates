@@ -1,5 +1,7 @@
 'use client';
 
+import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
+
 /**
  * SIERRA ESTATES — CRM 10-STAGE PIPELINE BOARD (/admin/pipeline)
  *
@@ -129,6 +131,12 @@ export default function PipelineBoard() {
   const [realtimeOn, setRealtimeOn] = useState(false);
   const [busyLeadId, setBusyLeadId] = useState<string | null>(null);
   const [dragError, setDragError] = useState<string | null>(null);
+  // Owner requirement 2026-12-18: "screens must not feel crowded". A column of
+  // 45 cards is a wall you scroll, not a board you read. Each column renders its
+  // first 15 and offers the rest on demand; the count badge still shows the
+  // true total, so nothing is hidden from the reader, only folded.
+  const [expandedStages, setExpandedStages] = useState<Record<string, boolean>>({});
+  const STAGE_PAGE = 15;
 
   // Lead modal state
   const [openLead, setOpenLead] = useState<BoardLead | null>(null);
@@ -225,17 +233,10 @@ export default function PipelineBoard() {
   // would otherwise never live-update. Poll every 20s while visible until
   // staff flows get real Supabase Auth sessions (then authenticated RLS
   // applies and CDC streams for real).
-  useEffect(() => {
-    const POLL_MS = 20_000;
-    const id = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        reloadLeadsRef.current();
-        reloadDealsRef.current();
-      }
-    }, POLL_MS);
-    return () => window.clearInterval(id);
-
-  }, []);
+  useEffect(() => pollWhileVisible(() => {
+    reloadLeadsRef.current();
+    reloadDealsRef.current();
+  }, POLL_FLOOR_MS), []);
 
   // ── Derived groupings ────────────────────────────────────────────────────
   const dealsByLead = useMemo(() => {
@@ -388,8 +389,20 @@ export default function PipelineBoard() {
                         </p>
                         <h2 className="text-sm font-semibold text-[#f5f3ec]">{meta.label}</h2>
                       </div>
-                      <span className="cc-num rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[0.68rem] text-[#f5f3ec]/70">
-                        {stageLeads.length}
+                      {/* A bare total next to a column that renders only the
+                          first page reads as a lie: 493 in the header, fifteen
+                          cards in the body. Say both numbers when they differ. */}
+                      <span
+                        className="cc-num rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[0.68rem] text-[#f5f3ec]/70"
+                        title={
+                          stageLeads.length > STAGE_PAGE && !expandedStages[meta.id]
+                            ? `Showing ${STAGE_PAGE} of ${stageLeads.length} — scroll the column or press Show more`
+                            : `${stageLeads.length} leads`
+                        }
+                      >
+                        {stageLeads.length > STAGE_PAGE && !expandedStages[meta.id]
+                          ? `${STAGE_PAGE} / ${stageLeads.length}`
+                          : stageLeads.length}
                       </span>
                     </header>
                     <p className="px-3.5 pb-2 text-[0.62rem] leading-relaxed text-[#f5f3ec]/35" title={meta.blurb}>
@@ -406,7 +419,7 @@ export default function PipelineBoard() {
                           style={{ maxHeight: 'calc(100vh - 340px)' }}
                         >
                           {provided.placeholder}
-                          {stageLeads.map((lead, index) => {
+                          {(expandedStages[meta.id] ? stageLeads : stageLeads.slice(0, STAGE_PAGE)).map((lead, index) => {
                             const leadDeals = dealsByLead.get(lead.id) ?? [];
                             return (
                               <Draggable
@@ -421,7 +434,7 @@ export default function PipelineBoard() {
                                     {...dragProvided.draggableProps}
                                     {...dragProvided.dragHandleProps}
                                     onClick={() => setOpenLead(lead)}
-                                    className={`w-full rounded-xl border border-white/[0.08] bg-[#0a192f]/85 p-3 text-left transition-colors hover:border-gold-500/40 focus:outline-none focus-visible:ring-1 focus-visible:ring-gold-500/60 ${
+                                    className={`cc-lead-card w-full rounded-xl border p-3 text-left transition-colors hover:border-gold-500/40 focus:outline-none focus-visible:ring-1 focus-visible:ring-gold-500/60 ${
                                       dragSnapshot.isDragging ? 'cc-card-dragging' : ''
                                     } ${busyLeadId === lead.id ? 'opacity-50' : ''}`}
                                     style={dragProvided.draggableProps.style}
@@ -465,6 +478,15 @@ export default function PipelineBoard() {
                             <p className="py-6 text-center text-[0.66rem] text-[#f5f3ec]/25">
                               Drop a lead here
                             </p>
+                          )}
+                          {stageLeads.length > STAGE_PAGE && !expandedStages[meta.id] && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedStages((prev) => ({ ...prev, [meta.id]: true }))}
+                              className="mt-1 w-full rounded-lg border border-white/[0.08] bg-white/[0.03] py-1.5 text-[0.66rem] text-[#f5f3ec]/70 transition-colors hover:border-gold-500/40"
+                            >
+                              Show {stageLeads.length - STAGE_PAGE} more · عرض {stageLeads.length - STAGE_PAGE} كمان
+                            </button>
                           )}
                         </div>
                       )}

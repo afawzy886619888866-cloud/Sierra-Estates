@@ -28,7 +28,7 @@
 // the fallback so already-deployed copies keep authenticating until the
 // property is added.
 const CONFIG = {
-  SPREADSHEET_ID: "1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk",
+  SPREADSHEET_ID: "1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY",
   OUTREACH_SECRET:
     PropertiesService.getScriptProperties().getProperty("SIERRA_SECRET_KEY") ||
     "SE_OUTREACH_SECRET_2026_CAIRO",

@@ -27,6 +27,7 @@ import HomeHeroEditorial from '@/components/site/HomeHeroEditorial';
 import HomeIntelLab, { type IntelComp } from '@/components/site/HomeIntelLab';
 import { AI_ICONS } from '@/components/site/AiIcons';
 import { useSite } from '@/lib/site/SiteContext';
+import { readBaths } from '@/lib/site/unit-fields';
 import { HZDATA } from '@/lib/site/data';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import type { MapCompound } from '@/components/site/CompoundsMap';
@@ -82,15 +83,17 @@ const SMART_POPULAR_COMPOUNDS = new Set([
   'Eastown', 'Villette', 'Al Rehab', 'Madinaty',
 ]);
 
-export default function HomePage() {
+export default function HomePage({ initialListingCount = null }: { initialListingCount?: number | null } = {}) {
   const { t, isAr, theme } = useSite();
   const [listings, setListings] = useState<CardListing[]>([]);
   const [cardVariant, setCardVariant] = useState<PropertyCardVariant>('showcase');
   const [intelComps, setIntelComps] = useState<IntelComp[]>([]);
   const [inventoryStatus, setInventoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [liveTotalCount, setLiveTotalCount] = useState<number | null>(null);
+  // Seeded from the server count (app/(site)/page.tsx) so the tile has a
+  // number on first paint; the inventory walk only fills it in when the
+  // server could not.
+  const [liveTotalCount, setLiveTotalCount] = useState<number | null>(initialListingCount);
   const allCompounds = HZDATA.compounds as MapCompound[];
-  const compoundCount = allCompounds.length || 38;
 
   // Fetch real inventory from /api/inventory (Supabase + master Excel inventory) on mount
   useEffect(() => {
@@ -116,7 +119,7 @@ export default function HomePage() {
           segmentsTotal,
           Number(data.totalCount ?? data.total ?? data.count ?? data.units.length)
         );
-        if (Number.isFinite(reportedTotal) && reportedTotal > 0) {
+        if (initialListingCount === null && Number.isFinite(reportedTotal) && reportedTotal > 0) {
           setLiveTotalCount(reportedTotal);
         }
         if (data.units.length === 0) { setListings([]); return; }
@@ -140,7 +143,7 @@ export default function HomePage() {
             zone: u.zone || '',
             type: u.propertyType || u.type || '',
             beds: u.beds || 0,
-            bath: u.bath || 0,
+            bath: readBaths(u),
             area: u.area || 0,
             price,
             egpM: egpM > 0 ? egpM : 0,
@@ -151,7 +154,7 @@ export default function HomePage() {
             agent: isDirectOwner ? (isAr ? 'مالك مباشر موثق' : 'Verified Direct Owner') : 'Sierra Advisor Desk',
             img: (u.img && !isStockPhotoUrl(u.img)) ? u.img : '',
             imgCurated: !u.img || isStockPhotoUrl(u.img) || u.img.includes('placeholder'),
-            whatsapp: 'https://wa.me/201092048333',
+            whatsapp: 'https://wa.me/201133892192',
             segment: u.segment || (u.mode === 'rent' ? (isDirectOwner ? 'owners_rent' : 'broker_rent') : (isDirectOwner ? 'owners_buy' : 'broker_buy')),
             finishing: u.finishing || u.finishingQuality || u.furnishing || (u.furnished ? 'furnished' : ''),
             tags: Array.isArray(u.tags) ? u.tags : [],
@@ -235,7 +238,7 @@ export default function HomePage() {
             zone: u.zone || '',
             type: u.propertyType || u.type || '',
             beds: u.beds || 0,
-            bath: u.bath || 0,
+            bath: readBaths(u),
             area: u.area || 0,
             price,
             egpM: egpM > 0 ? egpM : 0,
@@ -246,7 +249,7 @@ export default function HomePage() {
             agent: isDirectOwner ? (isAr ? 'مالك مباشر موثق' : 'Verified Direct Owner') : 'Sierra Advisor Desk',
             img: (u.img && !isStockPhotoUrl(u.img)) ? u.img : '',
             imgCurated: !u.img || isStockPhotoUrl(u.img) || u.img.includes('placeholder'),
-            whatsapp: 'https://wa.me/201092048333',
+            whatsapp: 'https://wa.me/201133892192',
             segment: u.segment || (u.mode === 'rent' ? (isDirectOwner ? 'owners_rent' : 'broker_rent') : (isDirectOwner ? 'owners_buy' : 'broker_buy')),
             finishing: u.finishing || u.finishingQuality || u.furnishing || (u.furnished ? 'furnished' : ''),
             isDirectOwner,
@@ -345,12 +348,19 @@ export default function HomePage() {
   );
 
   const compoundOptions = useMemo(
-    () =>
-      (HZDATA.compounds as MapCompound[]).map((c) => ({
+    () => {
+      const list = (HZDATA.compounds as MapCompound[]).map((c) => ({
         name: c.n,
         zone: c.z,
         popular: SMART_POPULAR_COMPOUNDS.has(c.n),
-      })),
+      }));
+      // Cairo Plaza is the featured project, so it sits at the end of the list
+      // instead of at the top (same convention as the compounds map list).
+      return [
+        ...list.filter((c) => c.name !== 'Cairo Plaza'),
+        ...list.filter((c) => c.name === 'Cairo Plaza'),
+      ];
+    },
     []
   );
 
@@ -382,6 +392,23 @@ export default function HomePage() {
   }, [listings, searchMode, search]);
 
   const hasActiveFilters = Boolean(search.compound || search.type || search.beds !== '0' || search.price || search.condition);
+
+  // The map answers the filter: it plots only the compounds that match what the
+  // visitor picked, and it does not render at all until they pick something.
+  const mapAreas = useMemo(() => {
+    const q = search.compound.trim().toLowerCase();
+    const list = q ? allCompounds.filter((c) => c.n.toLowerCase().includes(q)) : allCompounds;
+    return list.map((c) => ({ n: c.n, c: c.c, z: c.z }));
+  }, [allCompounds, search.compound]);
+
+  useEffect(() => {
+    if (!hasActiveFilters) return;
+    const t = window.setTimeout(() => {
+      document.getElementById('interactive-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasActiveFilters]);
   const handleResetFilters = () => {
     setSearch({ compound: '', type: '', beds: '0', price: '', condition: '' });
     setSearchMode('buy');
@@ -427,7 +454,7 @@ export default function HomePage() {
 
   return (
     <SiteShell active="home">
-      <HomeHeroEditorial />
+      <HomeHeroEditorial compoundCount={allCompounds.length} />
 
       {/* SEARCH CARD */}
       <div className="wrap searchbar">
@@ -636,6 +663,28 @@ export default function HomePage() {
         </div>
       </div>
 
+      {/* AI HUB */}
+      <section className="ai-hub" id="ai">
+        <div className="ai-gridlines" aria-hidden="true" />
+        <div className="ai-watermark" id="ai-watermark" aria-hidden="true" />
+        <div className="wrap">
+          <div className="ai-eye rv"><span className="live" /> <span>{t('aiEye')}</span></div>
+          <h2 className="rv">Intelligence<sup>1</sup> Engine<sup>™</sup></h2>
+          <p className="ai-lead rv">{t('aiSub')}</p>
+          <div className="ai-scan" />
+          <div className="ai-grid" id="ai-grid">
+            {AI_TOOLS.map((tool, i) => (
+              <Link key={tool.k} href={tool.href} className={`ai-card rv d${(i % 4) + 1}`}>
+                <span className="ai-ic">{AI_ICONS[tool.k]}</span>
+                <h4>{t(tool.t)}</h4>
+                <p>{t(tool.s)}</p>
+                {tool.live && <span className="live-tag">{t('aiLive')}</span>}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* INTERACTIVE MASTERPLAN MAP SECTION (CANONICAL 4K & GIS ENGINE) */}
       <section className="block well" id="interactive-map">
         <div className="wrap">
@@ -655,17 +704,28 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Interactive Master Cartographic Map Canvas */}
+          {/* Interactive Master Cartographic Map Canvas - always on: it answers
+              to the cursor and to the smart filter, and the filter is no longer
+              a precondition for seeing it. */}
+          <>
           <div className="map-workspace rv" style={{ borderRadius: 20, overflow: 'hidden', border: theme === 'light' ? '1px solid rgba(0, 0, 0, 0.08)' : '1px solid rgba(200, 150, 26, 0.25)', boxShadow: theme === 'light' ? '0 16px 40px rgba(0, 0, 0, 0.05)' : '0 25px 60px rgba(0, 0, 0, 0.85)', background: theme === 'light' ? '#ffffff' : '#061122' }}>
             <HomeAreaMap
-              areas={allCompounds.map((c) => ({ n: c.n, c: c.c, z: c.z }))}
+              areas={mapAreas}
               selected={selectedMapCompound}
               onSelect={(name) => setSelectedMapCompound(name)}
+              onHover={setHoveredMapCompound}
               height={520}
             />
           
           </div>
           <div className="map-status" role="status" aria-live="polite">
+            {hoveredMapCompound && !selectedMapCompound && (
+              <span className="map-hover-hint">
+                {isAr
+                  ? `${hoveredMapCompound} · اضغط لعرض وحداتها`
+                  : `${hoveredMapCompound} · click to see its units`}
+              </span>
+            )}
             {inventoryStatus === 'loading' && (isAr ? 'جاري مزامنة المخزون الحي…' : 'Syncing live inventory…')}
             {inventoryStatus === 'error' && (isAr ? 'تعذر تحميل المخزون. لا نعرض بيانات بديلة.' : 'Inventory could not be loaded. No substitute inventory is shown.')}
             {inventoryStatus === 'ready' && (
@@ -724,7 +784,11 @@ export default function HomePage() {
                     <span>{isAr ? 'فتح كشف الإكسل للوحدات' : 'Open Excel Units Sheet'}</span>
                   </button>
                   <a
-                    href="/api/inventory/sheets/all"
+                    href={
+                      selectedMapCompound
+                        ? `/api/inventory/sheets/compound?name=${encodeURIComponent(selectedMapCompound)}`
+                        : '/api/inventory/sheets/all'
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn"
@@ -740,9 +804,13 @@ export default function HomePage() {
                       color: 'var(--ink, #0f172a)',
                       textDecoration: 'none',
                     }}
-                    title={isAr ? 'تصدير جدول الوحدات المتصل بقاعدة البيانات مباشرة (CSV)' : 'Live Supabase-backed CSV sheet feed'}
+                    title={
+                      isAr
+                        ? 'كل وحدات الكومباوند المختار من الداتابيز كملف إكسل (مش بس اللي عليها صور)'
+                        : 'The selected compound\'s full inventory from the database as Excel (not only the photographed units)'
+                    }
                   >
-                    <span>{isAr ? 'الشيت الحي CSV' : 'Live CSV Sheet'}</span>
+                    <span>{isAr ? 'إكسل الكومباوند' : 'Compound Excel'}</span>
                   </a>
                   <button
                     type="button"
@@ -775,7 +843,7 @@ export default function HomePage() {
                         : `Live units in ${selectedMapCompound} are being synchronized with the advisory desk. Browse our master directory or request an instant portfolio match.`}
                     </p>
                     <a
-                      href={`https://wa.me/201092048333?text=${encodeURIComponent(`Hello Sierra Estates, I am inquiring about available resale & rental units in ${selectedMapCompound}.`)}`}
+                      href={`https://wa.me/201133892192?text=${encodeURIComponent(`Hello Sierra Estates, I am inquiring about available resale & rental units in ${selectedMapCompound}.`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-pri"
@@ -789,11 +857,27 @@ export default function HomePage() {
               </div>
             </div>
           )}
+          </>
         </div>
       </section>
 
       {/* PRICE & YIELD LAB (top of page: the differentiator) */}
       <HomeIntelLab comps={intelComps} status={inventoryStatus} />
+
+      {/* STATS — Phase 8.1: every figure here is DERIVED, not asserted:
+          live public-inventory count, real curated compound total, and two
+          100% process/positioning statements (review pipeline + market focus).
+          The removed hardcoded claims (1900+ listings, 53 compounds, 68 licensed
+          agents, EGP 4.2B closed) had no data source. */}
+      <section className="stats">
+        <div className="wrap">
+          <div className="stat rv"><b>{liveTotalCount === null ? '…' : liveTotalCount.toLocaleString()}</b><span>{t('stat1')}</span></div>
+          <div className="stat rv d1"><b data-count={allCompounds.length}>{allCompounds.length}</b><span>{t('stat2')}</span></div>
+          <div className="stat rv d2"><b data-count="100" data-suffix="%">100%</b><span>{t('stat3')}</span></div>
+          <div className="stat rv d3"><b data-count="100" data-suffix="%">100%</b><span>{t('stat4')}</span></div>
+        </div>
+      </section>
+
 
       {/* IMPORTANT PROJECTS */}
       <section className="block cairo-project-feature" id="important-projects" aria-labelledby="important-projects-title">
@@ -835,7 +919,7 @@ export default function HomePage() {
                   </span>
                   {([
                     { id: 'all', label: isAr ? 'جميع العقارات' : 'All Listings' },
-                    { id: 'owner', label: isAr ? '🛡️ مباشر من المالك' : '🛡️ Direct Owner' },
+                    { id: 'owner', label: isAr ? 'مباشر من المالك' : 'Direct Owner' },
                     { id: 'sale', label: isAr ? 'إعادة بيع' : 'Resale' },
                     { id: 'rent', label: isAr ? 'إيجار شهري' : 'Rent' },
                   ] as const).map((opt) => (
@@ -843,18 +927,21 @@ export default function HomePage() {
                       key={opt.id}
                       type="button"
                       onClick={() => setFeaturedFilter(opt.id)}
+                      aria-pressed={featuredFilter === opt.id}
                       style={{
-                        padding: '5px 13px',
+                        minHeight: 44,
+                        padding: '8px 14px',
                         borderRadius: 20,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 700,
                         cursor: 'pointer',
-                        border: featuredFilter === opt.id ? '1px solid #10B981' : '1px solid rgba(255,255,255,0.12)',
-                        background: featuredFilter === opt.id ? 'rgba(16, 185, 129, 0.22)' : 'rgba(255,255,255,0.03)',
-                        color: featuredFilter === opt.id ? '#34D399' : 'var(--ink, #fff)',
-                        transition: 'all 0.2s',
+                        border: `1px solid ${featuredFilter === opt.id ? 'var(--pri)' : 'var(--line)'}`,
+                        background: featuredFilter === opt.id ? 'var(--pri-soft)' : 'var(--surface)',
+                        color: featuredFilter === opt.id ? 'var(--pri-d)' : 'var(--ink)',
+                        transition: 'background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease',
                       }}
                     >
+                      {opt.id === 'owner' && <ShieldCheck className="i" aria-hidden="true" />}
                       {opt.label}
                     </button>
                   ))}
@@ -875,16 +962,18 @@ export default function HomePage() {
                       key={opt.id}
                       type="button"
                       onClick={() => setCardVariant(opt.id as PropertyCardVariant)}
+                      aria-pressed={cardVariant === opt.id}
                       style={{
-                        padding: '5px 12px',
+                        minHeight: 44,
+                        padding: '8px 14px',
                         borderRadius: 20,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 700,
                         cursor: 'pointer',
-                        border: cardVariant === opt.id ? '1px solid #C8961A' : '1px solid rgba(255,255,255,0.12)',
-                        background: cardVariant === opt.id ? 'rgba(200, 150, 26, 0.18)' : 'rgba(255,255,255,0.03)',
-                        color: cardVariant === opt.id ? '#E9C176' : 'var(--ink, #fff)',
-                        transition: 'all 0.2s',
+                        border: `1px solid ${cardVariant === opt.id ? 'var(--pri)' : 'var(--line)'}`,
+                        background: cardVariant === opt.id ? 'var(--pri-soft)' : 'var(--surface)',
+                        color: cardVariant === opt.id ? 'var(--pri-d)' : 'var(--ink)',
+                        transition: 'background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease',
                       }}
                     >
                       {opt.label}
@@ -1025,20 +1114,6 @@ export default function HomePage() {
               </div>
             )}
           </div>
-        </div>
-      </section>
-
-      {/* STATS — Phase 8.1: every figure here is DERIVED, not asserted:
-          live public-inventory count, real curated compound total, and two
-          100% process/positioning statements (review pipeline + market focus).
-          The removed hardcoded claims (1900+ listings, 53 compounds, 68 licensed
-          agents, EGP 4.2B closed) had no data source. */}
-      <section className="stats">
-        <div className="wrap">
-          <div className="stat rv"><b>{liveTotalCount === null ? '…' : liveTotalCount.toLocaleString()}</b><span>{t('stat1')}</span></div>
-          <div className="stat rv d1"><b data-count="38">{compoundCount || 38}</b><span>{t('stat2')}</span></div>
-          <div className="stat rv d2"><b data-count="100" data-suffix="%">100%</b><span>{t('stat3')}</span></div>
-          <div className="stat rv d3"><b data-count="100" data-suffix="%">100%</b><span>{t('stat4')}</span></div>
         </div>
       </section>
 
@@ -1205,28 +1280,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* AI HUB */}
-      <section className="ai-hub" id="ai">
-        <div className="ai-gridlines" aria-hidden="true" />
-        <div className="ai-watermark" id="ai-watermark" aria-hidden="true" />
-        <div className="wrap">
-          <div className="ai-eye rv"><span className="live" /> <span>{t('aiEye')}</span></div>
-          <h2 className="rv">Intelligence<sup>1</sup> Engine<sup>™</sup></h2>
-          <p className="ai-lead rv">{t('aiSub')}</p>
-          <div className="ai-scan" />
-          <div className="ai-grid" id="ai-grid">
-            {AI_TOOLS.map((tool, i) => (
-              <Link key={tool.k} href={tool.href} className={`ai-card rv d${(i % 4) + 1}`}>
-                <span className="ai-ic">{AI_ICONS[tool.k]}</span>
-                <h4>{t(tool.t)}</h4>
-                <p>{t(tool.s)}</p>
-                {tool.live && <span className="live-tag">{t('aiLive')}</span>}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* CTA */}
       <section className="block" id="contact">
         <div className="wrap">
@@ -1242,8 +1295,8 @@ export default function HomePage() {
               <Link href="/easy-listing" className="btn btn-white" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }}>
                 <Plus className="i" /> <span>{t('ctaBtn1')}</span>
               </Link>
-              <a href="https://wa.me/201092048333" target="_blank" rel="noopener noreferrer" className="btn btn-out" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }} onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.95)'} onMouseUp={(e) => e.currentTarget.style.transform = 'scale(1)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-                <Phone className="i" /> <span>+2 01092048333</span>
+              <a href="https://wa.me/201133892192" target="_blank" rel="noopener noreferrer" className="btn btn-out" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }} onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.95)'} onMouseUp={(e) => e.currentTarget.style.transform = 'scale(1)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
+                <Phone className="i" /> <span>+2 01133892192</span>
               </a>
             </div>
             <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
@@ -1284,7 +1337,7 @@ export default function HomePage() {
             const msg = encodeURIComponent(
               `Hello Sierra Estates, I would like to book a viewing / inquire about unit ${u.unitCode} in ${u.compoundNameEn}.`
             );
-            window.open(`https://wa.me/201092048333?text=${msg}`, '_blank', 'noopener,noreferrer');
+            window.open(`https://wa.me/201133892192?text=${msg}`, '_blank', 'noopener,noreferrer');
           }}
         />
       )}

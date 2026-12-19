@@ -4,7 +4,7 @@
  * Enforces strict owner privacy across all public-facing assets:
  * 1. Purges all raw, unauthenticated inventory dumps from apps/sierra-estates-realty/public/downloads.
  * 2. Replaces all phone numbers, mobile numbers, WhatsApp links, and contact columns in public
- *    spreadsheets with the authoritative Sierra Estates concierge number: +201092048333.
+ *    spreadsheets with the authoritative Sierra Estates concierge number: +201133892192.
  * 3. Sanitizes all descriptions and notes to scrub any direct owner contact details.
  */
 
@@ -12,8 +12,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import xlsx from 'xlsx';
 
-const USER_PHONE = '+201092048333';
-const USER_WA_LINK = 'https://wa.me/201092048333';
+const USER_PHONE = '+201133892192';
+const USER_WA_LINK = 'https://wa.me/201133892192';
 const PUBLIC_DOWNLOADS_DIR = path.resolve(process.cwd(), 'apps/sierra-estates-realty/public/downloads');
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 
@@ -53,7 +53,7 @@ const workbooksToSanitize = [
   },
 ];
 
-console.log('\n2. Generating sanitized public downloads with phone +201092048333...');
+console.log('\n2. Generating sanitized public downloads with phone +201133892192...');
 
 for (const { source, target } of workbooksToSanitize) {
   if (!fs.existsSync(source)) {
@@ -139,4 +139,4 @@ for (const file of sanitizedFiles) {
   console.log(`   - ${file}`);
 }
 
-console.log('\n✨ Public downloads sanitization completed with phone +201092048333.\n');
+console.log('\n✨ Public downloads sanitization completed with phone +201133892192.\n');

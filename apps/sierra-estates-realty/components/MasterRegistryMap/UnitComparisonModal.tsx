@@ -17,8 +17,8 @@ import {
   Eye
 } from 'lucide-react';
 
-export const SIERRA_WHATSAPP_NUMBER = '201092048333';
-export const SIERRA_DISPLAY_PHONE = '01092048333';
+export const SIERRA_WHATSAPP_NUMBER = '201133892192';
+export const SIERRA_DISPLAY_PHONE = '01133892192';
 
 interface UnitComparisonModalProps {
   units: UnitListing[];

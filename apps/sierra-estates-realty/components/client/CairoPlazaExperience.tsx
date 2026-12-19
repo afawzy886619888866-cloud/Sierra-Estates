@@ -208,7 +208,7 @@ const officialAdCampaigns: AdCampaign[] = [
     badgeAr: 'بانر عربي فاخر · سييرا',
     titleEn: 'Cairo Plaza Executive Suites · Official Arabic Ad',
     titleAr: 'صرح كايرو بلازا — مقرات إدارية وتنفيذية فاخرة',
-    descEn: 'Authentic site photo with official Sierra Estates gold logo, Cairo Arabic typography, and WhatsApp 01092048333.',
+    descEn: 'Authentic site photo with official Sierra Estates gold logo, Cairo Arabic typography, and WhatsApp 01133892192.',
     descAr: 'تصوير حقيقي من الموقع مع لوجو سييرا الذهبي الرسمي وخطوط عربية فاخرة والواتساب المباشر.',
     ref: 'REF: SE-CP-AR-OFFICE',
   },
@@ -894,7 +894,7 @@ export default function CairoPlazaExperience({ lang: initialLang = 'en', section
     const msg = isAr
       ? `مرحبًا سييرا استيتس، أود الاستفسار وحجز الوحدة (${unit.code} - ${unit.typeAr}) بمساحة ${unit.area} بقيمة تقديرية ${priceTxt} في مشروع كايرو بلازا.`
       : `Hello Sierra Estates, I am inquiring about unit ${unit.code} (${unit.typeEn}), size ${unit.area}, estimated price ${priceTxt} at Cairo Plaza.`;
-    window.open(`https://wa.me/201092048333?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(`https://wa.me/201133892192?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
   return (
@@ -1360,16 +1360,16 @@ export default function CairoPlazaExperience({ lang: initialLang = 'en', section
                 type="button"
                 onClick={() => {
                   const msg = isAr ? 'أود طلب الملف الاستثماري الرسمي لمشروع كايرو بلازا.' : 'I would like to request the official Cairo Plaza Investor Pack.';
-                  window.open(`https://wa.me/201092048333?text=${encodeURIComponent(msg)}`, '_blank');
+                  window.open(`https://wa.me/201133892192?text=${encodeURIComponent(msg)}`, '_blank');
                 }}
                 className="cp-btn cp-btn-secondary"
               >
                 <MessageSquare className="i" style={{ width: 16, height: 16, display: 'inline', marginInlineEnd: 6 }} />
                 {isAr ? 'طلب الملف عبر واتساب' : 'Request via WhatsApp'}
               </button>
-              <a href="tel:+201092048333" className="cp-btn cp-btn-secondary">
+              <a href="tel:+201133892192" className="cp-btn cp-btn-secondary">
                 <Phone className="i" style={{ width: 16, height: 16, display: 'inline', marginInlineEnd: 6 }} />
-                +2 01092048333
+                +2 01133892192
               </a>
             </div>
           </div>
@@ -1396,7 +1396,7 @@ export default function CairoPlazaExperience({ lang: initialLang = 'en', section
                 type="button"
                 onClick={() => {
                   const msg = isAr ? 'استفسار مستثمر: أود حجز موعد لمناقشة فرصة استثمارية في كايرو بلازا.' : 'Investor Mandate: I would like to schedule a private briefing for Cairo Plaza.';
-                  window.open(`https://wa.me/201092048333?text=${encodeURIComponent(msg)}`, '_blank');
+                  window.open(`https://wa.me/201133892192?text=${encodeURIComponent(msg)}`, '_blank');
                 }}
                 className="cp-btn cp-btn-primary"
               >
@@ -1412,7 +1412,7 @@ export default function CairoPlazaExperience({ lang: initialLang = 'en', section
                 type="button"
                 onClick={() => {
                   const msg = isAr ? 'استفسار مشغل تجاري: أود مناقشة استئجار مساحة تجارية في كايرو بلازا.' : 'Commercial Operator: I would like to discuss leasing commercial space at Cairo Plaza.';
-                  window.open(`https://wa.me/201092048333?text=${encodeURIComponent(msg)}`, '_blank');
+                  window.open(`https://wa.me/201133892192?text=${encodeURIComponent(msg)}`, '_blank');
                 }}
                 className="cp-btn cp-btn-secondary"
               >
@@ -1428,7 +1428,7 @@ export default function CairoPlazaExperience({ lang: initialLang = 'en', section
                 type="button"
                 onClick={() => {
                   const msg = isAr ? 'تسجيل وسيط: أود الاطلاع على خطة تسويق وعمولات كايرو بلازا.' : 'Broker Partnership: Inquiring about Cairo Plaza co-broking terms and assets.';
-                  window.open(`https://wa.me/201092048333?text=${encodeURIComponent(msg)}`, '_blank');
+                  window.open(`https://wa.me/201133892192?text=${encodeURIComponent(msg)}`, '_blank');
                 }}
                 className="cp-btn cp-btn-secondary"
               >

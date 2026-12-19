@@ -49,6 +49,21 @@ module.exports = {
           900: 'var(--color-accent-dark)',
           950: 'var(--color-accent-dark)',
         },
+        // Sierra Estates — light identity (owner-approved palette, Dec 2026).
+        // Page #FFFFFF, cards #F8FAFC, navy type #0A192F, gold #D4AF37 with
+        // #F4D03F as its light step, borders #E2E8F0. The same values live as
+        // CSS custom properties in app/site-styles/sierra-light-tokens.css, so
+        // Tailwind classes and the site's own semantic vars stay in step.
+        sierra: {
+          bg: '#FFFFFF',
+          surface: '#F8FAFC',
+          navy: '#0A192F',
+          ink: '#1E293B',
+          muted: '#64748B',
+          gold: '#D4AF37',
+          goldLight: '#F4D03F',
+          border: '#E2E8F0',
+        },
         // Sierra Estates Official Palette V3.0 — Dark Theme + Blue Accents
         // For Egyptian Luxury Real Estate Market
         slate: {
@@ -111,16 +126,21 @@ module.exports = {
           900: '#365314',
           DEFAULT: '#84cc16',
         },
-        // Global alias to convert existing gold accents to lime
+        // The owner's gold. This scale used to be aliased to lime green, which
+        // meant every `gold-*` class in the console painted lime while the CSS
+        // tokens painted gold — two golds, one of them wrong.
         gold: {
-          50: '#f7fee7',
-          100: '#ecfccb',
-          200: '#d9f99d',
-          300: '#bef264',
-          400: '#a3e635',
-          500: '#84cc16',
-          600: '#65a30d',
-          DEFAULT: '#84cc16',
+          50: '#fbf6e9',
+          100: '#f6ecd2',
+          200: '#eed9a8',
+          300: '#e3c37d',
+          400: '#d6ae5c',
+          500: '#c8961a',
+          600: '#a97b14',
+          700: '#855f10',
+          800: '#5f440c',
+          900: '#3d2c08',
+          DEFAULT: '#c8961a',
         },
         // Deep Slate (Backgrounds & Text)
         navy: {

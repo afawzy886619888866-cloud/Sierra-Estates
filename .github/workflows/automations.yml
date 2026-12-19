@@ -28,6 +28,7 @@ on:
           - sync-leads
           - whatsapp-dispatch
           - apply-migrations
+          - tasks-reminders
           # The schedules run these; the manual list did not, so an operator
           # could not re-run a failed job by hand without the CRON_SECRET.
           - llm-catalog-refresh
@@ -57,6 +58,18 @@ on:
       CRON_SECRET:
         description: Bearer token for /api/cron/dispatch authentication
         required: false
+  # RELIABILITY (2026-12-18). GitHub's scheduler delivered almost none of this
+  # repository's crons on 18 Dec: the hourly slot ran 4 times in 24 hours, the
+  # 3-hourly lead-timers slot never fired at all, and the snapshot cron missed
+  # its 03:40 run. A successful production deploy therefore also runs the lead
+  # timers, so a deploy is a second chance for work the scheduler drops. The
+  # cron stays as the quiet-day fallback and the server-side dedupe guard makes
+  # a double run harmless. A failure in this run cannot fail the deploy:
+  # workflow_run runs are independent of the run that triggered them.
+  workflow_run:
+    workflows: ["Deploy Cloudflare (Unified · sierra-estates)"]
+    types: [completed]
+    branches: [main]
 
 concurrency:
   group: automations
@@ -71,6 +84,9 @@ env:
 jobs:
   dispatch:
     name: Trigger automation dispatch
+    # A deploy only dispatches when the deploy itself succeeded. Cron, manual and
+    # workflow_call runs carry no workflow_run payload and always proceed.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -81,6 +97,13 @@ jobs:
         run: |
           # Read schedule dynamically from event payload if triggered by cron; otherwise use input
           SCHEDULE=$(jq -r '.schedule // empty' "$GITHUB_EVENT_PATH" 2>/dev/null || true)
+          # A deploy-triggered run carries no schedule string, and the empty case
+          # below means the night window. Name the target explicitly instead: the
+          # lead timers are the work the scheduler drops most often.
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_run" ]; then
+            echo "targets=lead-timers" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           case "${SCHEDULE}" in
             '10 * * * *')    TARGET='whatsapp-dispatch' ;;
             # 2026-12-04: whatsapp-dispatch rides the 3-hourly slot too. GitHub's

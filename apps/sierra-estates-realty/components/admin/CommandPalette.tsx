@@ -217,7 +217,7 @@ export default function CommandPalette({
                     cursor: 'pointer',
                     transition: 'all 120ms ease',
                     background: isSelected
-                      ? 'linear-gradient(90deg, rgba(0, 174, 255, 0.18) 0%, rgba(30, 136, 217, 0.08) 100%)'
+                      ? 'linear-gradient(90deg, rgba(0, 174, 255, 0.18) 0%, rgba(200, 150, 26, 0.08) 100%)'
                       : 'transparent',
                     border: isSelected
                       ? '1px solid rgba(0, 174, 255, 0.35)'

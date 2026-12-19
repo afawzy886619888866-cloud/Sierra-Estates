@@ -85,12 +85,22 @@ describe('Action Routing & Deployment Dispatch Test Suite', () => {
             checkAdminRoutes(fullPath);
           } else if (entry.name === 'route.ts') {
             const content = fs.readFileSync(fullPath, 'utf-8');
+            // requireTaskCaller is the staff-task guard: it admits every
+            // authenticated staff profile and then splits by role, because the
+            // tasks board is for all employees, not only console roles. It is
+            // built on verifyRequest from the same auth-guard module.
             const hasAuthCheck =
               content.includes('verifyAdminRequest') ||
               content.includes('auth-guard') ||
               content.includes('session') ||
               content.includes('requireAdmin') ||
-              content.includes('requireRole');
+              content.includes('requireRole') ||
+              content.includes('requireTaskCaller') ||
+              // verifyGridAccess is the working grid's guard: it wraps
+              // verifyAdminRequest and the scoped inventory-agent guard in
+              // lib/server/units-grid/access.ts, and returns null for anyone
+              // else. A route using it is guarded by the same auth-guard module.
+              content.includes('verifyGridAccess');
             expect(
               hasAuthCheck,
               `Admin route ${fullPath} must guard requests with authentication`

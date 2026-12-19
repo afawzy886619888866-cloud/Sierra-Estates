@@ -59,6 +59,9 @@ const fleet = require('./lib/fleet-dispatch');
 const { GatewayClient } = require('./lib/gateway-client');
 
 const WF_DIR = __dirname;
+const REPO_ROOT = fs.existsSync(path.join(WF_DIR, 'scripts'))
+  ? WF_DIR
+  : path.resolve(WF_DIR, '..');
 const POLL_MS = parseInt(process.env.RUNNER_POLL_MS || '60000', 10);
 const CHILD_TIMEOUT_MS = parseInt(process.env.RUNNER_CHILD_TIMEOUT_MS || '600000', 10);
 // Per-workflow timeout budget. owner-outreach slots send up to WF_SLOT_BATCH
@@ -107,6 +110,7 @@ const SLUGS = [
   'daily-outreach-report',
   'broker-sync',
   'usb-phone-harvester',
+  'whatsapp-station',
   'outreach-2h-digest',
   'gemini-property-classifier',
   'media-harvester',
@@ -122,6 +126,7 @@ const SLUGS = [
   'rag-zero-hit-harvest',
   'rag-accuracy-gate',
   'layla-academy',
+  'propertyfinder-ad-push',
   'cron-night',
   'cron-morning',
   'cron-lead-timers',
@@ -400,10 +405,10 @@ async function runWorkflow(slug, trigger = 'cron') {
         exit = { code: 1, signal: null, out: '', err: oErr.message };
       }
     } else if (scriptRel === '__builtin_github_daily_radar__') {
-      const radarScript = path.resolve(WF_DIR, '..', 'scripts', 'ops', 'github-daily-radar.mjs');
+      const radarScript = path.join(REPO_ROOT, 'scripts', 'ops', 'github-daily-radar.mjs');
       exit = await new Promise((resolve) => {
         const child = spawn('node', [radarScript], {
-          cwd: path.resolve(WF_DIR, '..'),
+          cwd: REPO_ROOT,
           env: process.env,
           stdio: ['ignore', 'pipe', 'pipe'],
         });
@@ -461,31 +466,39 @@ async function runWorkflow(slug, trigger = 'cron') {
         '__builtin_cron_sync_leads__': 'sync-leads',
         '__builtin_cron_price_index__': 'price-index',
       };
-      const target = targetMap[scriptRel];
+      const targets = String(targetMap[scriptRel] || '').split(',').map((t) => t.trim()).filter(Boolean);
       const cronSecret = process.env.CRON_SECRET || '';
       const baseUrl = (process.env.SIERRA_API_URL || process.env.SITE_URL || 'https://sierra-estates.net').replace(/\/+$/, '');
       if (!cronSecret) {
-        log(`cron dispatch [${target}] skipped: CRON_SECRET is unset`);
-        exit = { code: 0, signal: null, out: `SUMMARY {"skipped":true,"target":"${target}","reason":"CRON_SECRET_unset"}`, err: '' };
+        log(`cron dispatch [${targets.join(',')}] skipped: CRON_SECRET is unset`);
+        exit = { code: 0, signal: null, out: `SUMMARY {"skipped":true,"target":"${targets.join(',')}","reason":"CRON_SECRET_unset"}`, err: '' };
       } else {
         try {
-          const resp = await fetch(`${baseUrl}/api/cron/dispatch/${target}?source=docker-runner`, {
-            method: 'GET',
-            headers: {
-              Authorization: `Bearer ${cronSecret}`,
-            },
-            signal: AbortSignal.timeout(120000),
-          });
-          const txt = await resp.text();
-          exit = resp.ok
-            ? { code: 0, signal: null, out: `SUMMARY ${txt.slice(0, 3500)}`, err: '' }
-            : { code: 1, signal: null, out: txt.slice(0, 1000), err: `HTTP ${resp.status}: ${txt.slice(0, 200)}` };
+          const results = [];
+          let firstFailure = null;
+          for (const subTarget of targets) {
+            const resp = await fetch(`${baseUrl}/api/cron/dispatch/${encodeURIComponent(subTarget)}?source=${encodeURIComponent(RUNNER_LABEL)}`, {
+              method: 'GET',
+              headers: {
+                Authorization: `Bearer ${cronSecret}`,
+              },
+              signal: AbortSignal.timeout(120000),
+            });
+            const txt = await resp.text();
+            results.push({ target: subTarget, status: resp.status, ok: resp.ok, body: txt.slice(0, 1000) });
+            if (!resp.ok && !firstFailure) {
+              firstFailure = { status: resp.status, txt };
+            }
+          }
+          exit = !firstFailure
+            ? { code: 0, signal: null, out: `SUMMARY ${JSON.stringify(results).slice(0, 3500)}`, err: '' }
+            : { code: 1, signal: null, out: JSON.stringify(results).slice(0, 1000), err: `HTTP ${firstFailure.status}: ${firstFailure.txt.slice(0, 200)}` };
         } catch (cErr) {
           exit = { code: 1, signal: null, out: '', err: cErr.message };
         }
       }
     } else if (scriptRel === '__builtin_rag_zero_hit_harvest__') {
-      const repoRoot = path.resolve(WF_DIR, '..');
+      const repoRoot = REPO_ROOT;
       const tsxCli = path.join(repoRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
       const harvestScript = path.join(repoRoot, 'scripts', 'harvest-zero-hit-signals.ts');
       exit = await new Promise((resolve) => {
@@ -514,7 +527,7 @@ async function runWorkflow(slug, trigger = 'cron') {
       // Daily 05:30 Cairo: fetch the live /api/internal/run-harness report,
       // write the RAG gate report file, then run rag:check against it —
       // an accuracy breach fails this workflow instead of logging into the void.
-      const repoRoot = path.resolve(WF_DIR, '..');
+      const repoRoot = REPO_ROOT;
       const gateScript = path.join(repoRoot, 'scripts', 'rag-accuracy-gate.mjs');
       exit = await new Promise((resolve) => {
         const child = spawn(process.execPath, [gateScript], {

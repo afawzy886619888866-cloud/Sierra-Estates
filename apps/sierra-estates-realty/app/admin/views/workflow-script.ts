@@ -54,7 +54,7 @@ export const NODE_TYPE_META: Record<
   agent:     { label: 'AI Agent',   labelAr: 'وكيل ذكي',  color: '#a78bfa', bg: 'rgba(124,58,237,0.14)',  icon: '🤖', description: 'LLM reasoning step (Leila, Scribe, Curator…)' },
   condition: { label: 'Condition',  labelAr: 'شرط',       color: '#fbbf24', bg: 'rgba(245,158,11,0.14)',  icon: '◈', description: 'Branch the flow on a rule' },
   action:    { label: 'Action',     labelAr: 'إجراء',     color: '#34d399', bg: 'rgba(52,211,153,0.14)',  icon: '▶', description: 'Execute a unit of work' },
-  notify:    { label: 'Notify',     labelAr: 'تنبيه',     color: '#38bdf8', bg: 'rgba(56,189,248,0.14)',  icon: '🔔', description: 'WhatsApp / Telegram / e-mail dispatch' },
+  notify:    { label: 'Notify',     labelAr: 'تنبيه',     color: '#e3c37d', bg: 'rgba(227,195,125,0.14)',  icon: '🔔', description: 'WhatsApp / Telegram / e-mail dispatch' },
   delay:     { label: 'Delay',      labelAr: 'تأجيل',     color: '#94a3b8', bg: 'rgba(148,163,184,0.14)', icon: '⏱', description: 'Wait before the next step' },
   webhook:   { label: 'Webhook',    labelAr: 'خط ربط',    color: '#fb7185', bg: 'rgba(251,113,133,0.14)', icon: '🌐', description: 'Call an external HTTP endpoint' },
   database:  { label: 'DB / Sheet', labelAr: 'قاعدة بيانات', color: '#2dd4bf', bg: 'rgba(45,212,191,0.14)', icon: '🗄', description: 'Read/write Supabase or Google Sheets' },

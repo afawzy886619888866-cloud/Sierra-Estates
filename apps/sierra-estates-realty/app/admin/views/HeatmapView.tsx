@@ -1,4 +1,5 @@
 'use client';
+import NotAvailable from '@/components/admin/NotAvailable';
 
 import React, { useState } from 'react';
 import { 
@@ -17,7 +18,13 @@ export function HeatmapView() {
   const [sortBy, setSortBy] = useState<'capRate' | 'priceSqm' | 'appreciation' | 'inventory'>('capRate');
   const [selectedCompound, setSelectedCompound] = useState<CompoundHeatmapMetric | null>(COMPOUNDS_HEATMAP_DATA[0]);
   const [_loading, setLoading] = useState<boolean>(false);
-  const [marketStats, setMarketStats] = useState({ avgCapRate: 12.5, avgPricePerSqm: 75850 });
+  // No fallback numbers. The panel used to open on 12.5% and 75,850 EGP/m²
+  // before any data arrived, and kept 75,850 whenever the API omitted the
+  // figure, which is an invented price on a pricing screen.
+  const [marketStats, setMarketStats] = useState<{ avgCapRate: number | null; avgPricePerSqm: number | null }>({
+    avgCapRate: null,
+    avgPricePerSqm: null,
+  });
 
   const zones = ['all', 'Golden Square', 'South 90th St', 'Suez Road', '1st Settlement', 'Northern Extension'];
 
@@ -30,12 +37,10 @@ export function HeatmapView() {
         const data = await res.json();
         if (data.success && Array.isArray(data.compounds)) {
           setCompounds(data.compounds);
-          if (data.averageMarketCapRate) {
-            setMarketStats({
-              avgCapRate: data.averageMarketCapRate,
-              avgPricePerSqm: data.averagePricePerSqm || 75850,
-            });
-          }
+          setMarketStats({
+            avgCapRate: typeof data.averageMarketCapRate === 'number' ? data.averageMarketCapRate : null,
+            avgPricePerSqm: typeof data.averagePricePerSqm === 'number' && data.averagePricePerSqm > 0 ? data.averagePricePerSqm : null,
+          });
           if (data.compounds.length > 0) {
             setSelectedCompound((prev) => prev || data.compounds[0]);
           }
@@ -83,11 +88,15 @@ export function HeatmapView() {
         <div className="flex items-center gap-3">
           <div className="px-4 py-2 bg-slate-950/60 rounded-xl border border-slate-800 text-right">
             <div className="text-[11px] text-slate-400">Average Cap Rate</div>
-            <div className="text-lg font-bold text-emerald-400">{marketStats.avgCapRate}% p.a.</div>
+            <div className="text-lg font-bold text-emerald-400">
+              {marketStats.avgCapRate === null ? <NotAvailable /> : `${marketStats.avgCapRate}% p.a.`}
+            </div>
           </div>
           <div className="px-4 py-2 bg-slate-950/60 rounded-xl border border-slate-800 text-right">
             <div className="text-[11px] text-slate-400">Market Avg / m²</div>
-            <div className="text-lg font-bold text-amber-400">{marketStats.avgPricePerSqm.toLocaleString()} EGP</div>
+            <div className="text-lg font-bold text-amber-400">
+              {marketStats.avgPricePerSqm === null ? <NotAvailable /> : `${marketStats.avgPricePerSqm.toLocaleString('en-US')} EGP`}
+            </div>
           </div>
         </div>
       </div>

@@ -1,0 +1,128 @@
+/**
+ * Tests: the price-sanity gate (workflows/lib/price-sanity.js).
+ *
+ * Context: REH-S-2120 (650,000,000 EGP / 127 sqm) and REH-S-2227
+ * (870,300,170 EGP / 103 sqm) were live on the public grid. The digits are
+ * what the Master_Inventory sheet carries; nothing tested a price against its
+ * area. This gate is that test, and it must stay narrow in the three ways
+ * pinned below: it fires on impossible price-per-sqm, it never gates a row it
+ * cannot judge (no area, or a currency that is not EGP), and every gated row
+ * carries the same status_history entry the two live rows were quarantined
+ * with.
+ */
+import { describe, it, expect } from 'vitest';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const {
+  MAX_PRICE_PER_SQM_EGP,
+  MARKET_MEDIAN_PRICE_PER_SQM_EGP,
+  evaluatePriceSanity,
+  buildGateHistoryEntry,
+  priceGateAction,
+} = require('../lib/price-sanity.js');
+
+describe('price-sanity gate — verdicts', () => {
+  it('gates the two rows that reached the public grid', () => {
+    const a = evaluatePriceSanity({ price: 650_000_000, areaSqm: 127, currency: 'EGP' });
+    const b = evaluatePriceSanity({ price: 870_300_170, areaSqm: 103, currency: 'EGP' });
+    expect(a.verdict).toBe('gate');
+    expect(b.verdict).toBe('gate');
+    expect(a.pricePerSqm).toBe(5_118_110);
+    expect(b.pricePerSqm).toBe(8_449_516);
+    expect(a.reason).toContain('EGP/sqm');
+    expect(a.reason).toContain('market median');
+  });
+
+  it('passes ordinary inventory, including genuinely expensive units', () => {
+    // 6,000,000 EGP for 120 sqm = 50,000/sqm, at the market median.
+    expect(evaluatePriceSanity({ price: 6_000_000, areaSqm: 120, currency: 'EGP' }).verdict).toBe('ok');
+    // 90,000,000 EGP for 300 sqm = 300,000/sqm: expensive, still under the ceiling.
+    expect(evaluatePriceSanity({ price: 90_000_000, areaSqm: 300, currency: 'EGP' }).verdict).toBe('ok');
+  });
+
+  it('fires just above the ceiling and not at it', () => {
+    const at = evaluatePriceSanity({ price: MAX_PRICE_PER_SQM_EGP * 100, areaSqm: 100, currency: 'EGP' });
+    const above = evaluatePriceSanity({ price: MAX_PRICE_PER_SQM_EGP * 100 + 1, areaSqm: 100, currency: 'EGP' });
+    expect(at.verdict).toBe('ok');
+    expect(above.verdict).toBe('gate');
+  });
+
+  it('sets the ceiling well above the measured market, not at it', () => {
+    // A ceiling near the median would quarantine ordinary listings; this one
+    // has to sit far enough out that it only catches impossible data.
+    expect(MAX_PRICE_PER_SQM_EGP).toBeGreaterThan(MARKET_MEDIAN_PRICE_PER_SQM_EGP * 5);
+  });
+});
+
+describe('price-sanity gate — rows it must NOT gate', () => {
+  it('never gates a row with no area (that is a different defect)', () => {
+    const v = evaluatePriceSanity({ price: 260_000_000, areaSqm: null, currency: 'EGP' });
+    expect(v.verdict).toBe('unknown');
+    expect(v.pricePerSqm).toBeNull();
+    expect(v.reason).toContain('no usable area');
+    expect(evaluatePriceSanity({ price: 260_000_000, areaSqm: 0, currency: 'EGP' }).verdict).toBe('unknown');
+  });
+
+  it('never gates a row whose currency is not EGP, or unlabeled', () => {
+    expect(evaluatePriceSanity({ price: 40_000_000, areaSqm: 100, currency: 'USD' }).verdict).toBe('unknown');
+    expect(evaluatePriceSanity({ price: 40_000_000, areaSqm: 100, currency: null }).verdict).toBe('unknown');
+    expect(evaluatePriceSanity({ price: 40_000_000, areaSqm: 100, currency: 'USD' }).reason).toContain('not EGP');
+  });
+
+  it('never gates a row with no usable price', () => {
+    expect(evaluatePriceSanity({ price: 0, areaSqm: 100, currency: 'EGP' }).verdict).toBe('unknown');
+    expect(evaluatePriceSanity({ price: null, areaSqm: 100, currency: 'EGP' }).verdict).toBe('unknown');
+  });
+});
+
+describe('price-sanity gate — the log entry', () => {
+  it('records what changed, the price and area at the time, and why', () => {
+    const entry = buildGateHistoryEntry({
+      price: 650_000_000,
+      areaSqm: 127,
+      pricePerSqm: 5_118_110,
+      at: '2026-12-18T07:22:54.210Z',
+    });
+    expect(entry).toMatchObject({
+      at: '2026-12-18T07:22:54.210Z',
+      from: 'PUBLISHABLE',
+      to: 'REVIEW_REQUIRED',
+      price_at_gate: 650_000_000,
+      area_sqm: 127,
+      price_per_sqm: 5_118_110,
+    });
+    expect(entry.by).toContain('price-sanity');
+    expect(entry.note).toContain('650,000,000 EGP for 127 sqm');
+  });
+
+  it('omits the from-state for a row that was never published', () => {
+    const entry = buildGateHistoryEntry({ price: 900_000_000, areaSqm: 100, from: null });
+    expect(entry.from).toBeUndefined();
+    expect(entry.to).toBe('REVIEW_REQUIRED');
+  });
+});
+
+describe('price-sanity gate — what the import does with a hit', () => {
+  it('demotes a live row whose price just changed to an impossible one', () => {
+    // This is how the two Al Rehab rows stayed on the map: the sheet kept
+    // re-asserting a bad price and the sync never touched publish_status.
+    expect(priceGateAction({ verdict: 'gate', isLive: true, priceChanged: true })).toBe('demote');
+  });
+
+  it('only lists a live row whose impossible price did not change in this run', () => {
+    // The existing backlog (172 rows today) is one decision for the owner,
+    // not a side effect of a nightly sync.
+    expect(priceGateAction({ verdict: 'gate', isLive: true, priceChanged: false })).toBe('list');
+  });
+
+  it('demotes the backlog only when the sweep is explicitly switched on', () => {
+    expect(priceGateAction({ verdict: 'gate', isLive: true, priceChanged: false, sweepExisting: true })).toBe('demote');
+  });
+
+  it('never touches a row that passes the gate or is not live', () => {
+    expect(priceGateAction({ verdict: 'ok', isLive: true, priceChanged: true })).toBe('none');
+    expect(priceGateAction({ verdict: 'unknown', isLive: true, priceChanged: true })).toBe('none');
+    expect(priceGateAction({ verdict: 'gate', isLive: false, priceChanged: true })).toBe('none');
+  });
+});

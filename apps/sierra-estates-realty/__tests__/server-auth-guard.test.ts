@@ -182,6 +182,7 @@ describe('verifyAdminRequest', () => {
       authenticated: true,
       uid: 'admin-1',
       email: 'admin@b.com',
+      role: 'admin',
       method: 'supabase',
     });
   });

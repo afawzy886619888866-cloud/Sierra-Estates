@@ -1,4 +1,7 @@
 import '../command-center.css';
+import '../design/tokens.css';
+import '../design/clay.css';
+import '../command-center-clay.css';
 import BotsDesk from '@/components/admin/command-center/BotsDesk';
 
 export const metadata = {
@@ -15,5 +18,9 @@ export const dynamic = 'force-dynamic';
  * Closer / Matchmaker execution (/api/admin/bots/run).
  */
 export default function BotsPage() {
-  return <BotsDesk />;
+  return (
+    <>
+      <BotsDesk />
+    </>
+  );
 }

@@ -4,7 +4,7 @@
 **Git Tag**: [`checkpoint-whatsapp-automation`](https://github.com/afawzy886619888866-cloud/Sierra-Estates/tree/checkpoint-whatsapp-automation)  
 **Commit**: `92afb7a361397ce42245e2ff262e194b070a0e24`  
 **Authoritative Backend**: Supabase PostgreSQL (`gaxfqcietzoonlmatiot.supabase.co`)  
-**Public Contact**: `+201092048333` (`https://wa.me/201092048333`)
+**Public Contact**: `<agency-whatsapp>` (`https://wa.me/<agency-whatsapp>`)
 
 ---
 
@@ -31,7 +31,7 @@
 
 - **Zero Owner Numbers in Public**: 41/41 public files audited with 0 violations.
 - **Master Data**: Real owner numbers kept strictly in `data/` and Supabase tables.
-- **Client Facing**: All public downloads, contact links, and headers set strictly to `+201092048333`.
+- **Client Facing**: All public downloads, contact links, and headers set strictly to `<agency-whatsapp>`.
 
 ### D. Dual Authentication / Pairing Options
 
@@ -62,6 +62,6 @@ npx.cmd tsx scripts/test-e2e-owner-outreach.ts
 # Execute a dry-run batch (previews next 40 recipients without sending):
 npx.cmd tsx scripts/run-owner-outreach-scheduler.ts --dry-run --once
 
-# Request fresh phone pairing code for +201092048333:
+# Request fresh phone pairing code for <agency-whatsapp>:
 curl -s http://localhost:3000/api/whatsapp/pairing-code
 ```

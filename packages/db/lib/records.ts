@@ -69,7 +69,7 @@ export function toRecord<T = RecordData>(value: unknown): T {
 export interface WhereClause {
     column: string;
     /** Defaults to equality, matching the Firestore `where(x, '==', y)` usage. */
-    op?: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'like' | 'ilike' | 'in';
+    op?: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'like' | 'ilike' | 'in' | 'notIn' | 'notLike';
     value: unknown;
 }
 
@@ -123,6 +123,11 @@ function applyWhere<Q extends PostgrestFilter<Q>>(query: Q, clause: WhereClause)
             return query.ilike(column, String(value));
         case 'in':
             return query.in(column, value as readonly unknown[]);
+        case 'notIn':
+            // PostgREST has no "not in" column operator; it is not(column, 'in', ...).
+            return query.not(column, 'in', value as readonly unknown[]);
+        case 'notLike':
+            return query.not(column, 'like', String(value));
         case 'eq':
         default:
             return query.eq(column, value);
@@ -140,6 +145,7 @@ interface PostgrestFilter<Q> {
     like(column: string, value: string): Q;
     ilike(column: string, value: string): Q;
     in(column: string, values: readonly unknown[]): Q;
+    not(column: string, operator: string, value: unknown): Q;
 }
 
 export async function listRecords<T = RecordData>(
@@ -168,6 +174,58 @@ export async function listRecords<T = RecordData>(
     const { data, error } = await query;
     raise(`list ${table}`, error);
     return toRecord<T[]>(data ?? []);
+}
+
+/** The default page size for a paged read.
+ *
+ * PostgREST answers at most `db-max-rows` rows per request (1000 on Supabase),
+ * whatever `limit` or `Range` the caller asks for. A single `listRecords` call
+ * therefore never sees past the first page, which is why counting rows from one
+ * is wrong on any table bigger than that ceiling.
+ */
+export const POSTGREST_PAGE_SIZE = 1000;
+
+export interface ListAllOptions extends ListOptions {
+    /** Rows per request. Never above POSTGREST_PAGE_SIZE - asking for more is
+     *  silently truncated by the server, not honoured. */
+    pageSize?: number;
+    /** Safety stop so a runaway table cannot page forever. Exceeding it throws
+     *  instead of returning a partial table dressed up as the whole thing. */
+    maxRows?: number;
+}
+
+/**
+ * Every row matching `options`, across as many requests as it takes.
+ *
+ * Use this - not `listRecords` - whenever the caller counts, sums or buckets the
+ * result: a total computed from one page is the page's size, not the table's.
+ * `countRecords` remains the right call when only the number is needed.
+ *
+ * The loop stops on an EMPTY page rather than a short one, so it stays correct
+ * even when the server's ceiling is lower than the requested page size.
+ */
+export async function listAllRecords<T = RecordData>(
+    table: string,
+    options: ListAllOptions = {}
+): Promise<T[]> {
+    const { pageSize: requested = POSTGREST_PAGE_SIZE, maxRows = 100_000, ...list } = options;
+    const pageSize = Math.min(Math.max(requested, 1), POSTGREST_PAGE_SIZE);
+    const out: T[] = [];
+    let offset = 0;
+    for (;;) {
+        if (offset >= maxRows) {
+            throw new Error(
+                `[supabase:list-all ${table}] still returning rows past ${maxRows} - refusing to hand back a partial table as a total`
+            );
+        }
+        const page = await listRecords<T>(table, { ...list, limit: pageSize, offset });
+        if (page.length === 0) return out;
+        out.push(...page);
+        // Advance by what came back, not by what was asked for: when the server
+        // ceiling is below the page size, a fixed stride would skip the rows in
+        // between and report the remainder as the whole table.
+        offset += page.length;
+    }
 }
 
 export async function getRecord<T = RecordData>(
@@ -214,6 +272,36 @@ export async function updateRecord<T = RecordData>(
 
     raise(`update ${table}`, error);
     return data ? toRecord<T>(data) : null;
+}
+
+/**
+ * Update every row matching `where` in ONE statement.
+ *
+ * Why this exists (2026-12-18): /api/cron/lead-timers used to flip
+ * pending → overdue one row per round trip (`updateRecord` in a loop). With a
+ * real backlog that loop ran to hundreds of sequential PostgREST calls, blew
+ * the dispatcher's 45 s deadline, and every run died with a 500 while nothing
+ * was flipped. The same decision expressed as one statement costs one round
+ * trip regardless of backlog size.
+ *
+ * An empty `where` is refused: a filterless bulk update would rewrite the
+ * whole table, which is never what a caller means.
+ */
+export async function updateRecordsWhere(
+    table: string,
+    where: WhereClause[],
+    values: RecordData
+): Promise<number> {
+    if (!where.length) {
+        throw new Error(`[supabase:update ${table}] refusing a bulk update with no filter`);
+    }
+    let query = writeClient().from(table).update(toColumns(values));
+    for (const clause of where) {
+        query = applyWhere(query, clause);
+    }
+    const { data, error } = await query.select('id');
+    raise(`update ${table} (bulk)`, error);
+    return (data ?? []).length;
 }
 
 /** Insert or update on conflict — the Firestore `set(..., { merge: true })` shape. */
