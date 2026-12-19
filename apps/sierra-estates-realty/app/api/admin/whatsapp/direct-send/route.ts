@@ -14,6 +14,8 @@ export const dynamic = 'force-dynamic';
 interface RecipientItem {
   phone: string;
   name?: string;
+  compound?: string;
+  code?: string;
 }
 
 /** Egyptian prefix normalization: never duplicate 00 or the country code. */
@@ -48,7 +50,23 @@ export async function POST(req: NextRequest) {
 
   try {
     const json = await req.json().catch(() => ({}));
-    const { recipients: rawRecipients, body: rawBody, sessionId = 'auto' } = json;
+    const {
+      recipients: rawRecipients,
+      body: rawBody,
+      sessionId = 'auto',
+      sessionIds: rawSessionIds,
+      limit: rawLimit,
+    } = json;
+
+    const requestedSessionIds: string[] = Array.isArray(rawSessionIds)
+      ? Array.from(
+          new Set(
+            rawSessionIds
+              .map((s) => String(s || '').trim())
+              .filter((s) => Boolean(s) && s !== 'auto'),
+          ),
+        )
+      : [];
 
     if (!rawBody || typeof rawBody !== 'string' || !rawBody.trim()) {
       return NextResponse.json({ success: false, error: 'Message body is required' }, { status: 400 });
@@ -65,7 +83,12 @@ export async function POST(req: NextRequest) {
         if (typeof item === 'string' && item.trim()) {
           recipients.push({ phone: item.trim() });
         } else if (item && typeof item === 'object' && item.phone) {
-          recipients.push({ phone: String(item.phone).trim(), name: item.name ? String(item.name).trim() : undefined });
+          recipients.push({
+            phone: String(item.phone).trim(),
+            name: item.name ? String(item.name).trim() : undefined,
+            compound: item.compound ? String(item.compound).trim() : undefined,
+            code: item.code ? String(item.code).trim() : undefined,
+          });
         }
       }
     } else if (typeof rawRecipients === 'string') {
@@ -79,9 +102,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'No valid recipient phone numbers provided' }, { status: 400 });
     }
 
-    // Max batch limit for direct instant dispatch to prevent accidental mass blast
-    const MAX_DIRECT_BATCH = 20;
-    const batch = recipients.slice(0, MAX_DIRECT_BATCH);
+    // Max batch limit for direct instant dispatch to prevent accidental mass blast.
+    // Callers may pass `limit` (e.g., "send first 40") capped cleanly at 60.
+    const MAX_DIRECT_BATCH = 60;
+    const requestedCap =
+      typeof rawLimit === 'number' && Number.isFinite(rawLimit) && rawLimit > 0
+        ? Math.min(Math.floor(rawLimit), MAX_DIRECT_BATCH)
+        : MAX_DIRECT_BATCH;
+    const batch = recipients.slice(0, requestedCap);
+    const truncated = recipients.length > batch.length;
 
     // Recipient checks that must answer before the gateway is consulted. A group
     // recipient gets "Group messaging blocked" whether or not the gateway is up,
@@ -118,7 +147,11 @@ export async function POST(req: NextRequest) {
     // Resolve safe owner-only pool lazily (only after group/opt-out guardrails pass)
     // so VIP (+201092048333 / line-4) and 011 client lines are NEVER picked by round-robin.
     let explicitPool: string[] | undefined =
-      sessionId && sessionId !== 'auto' ? [String(sessionId)] : undefined;
+      requestedSessionIds.length > 0
+        ? requestedSessionIds
+        : sessionId && sessionId !== 'auto'
+          ? [String(sessionId)]
+          : undefined;
     const resolveSafeOwnerPool = async (): Promise<{ pool?: string[]; error?: string }> => {
       if (explicitPool) return { pool: explicitPool };
       const gwBase = (
@@ -161,6 +194,9 @@ export async function POST(req: NextRequest) {
       }
     };
 
+    const bySession: Record<string, { sent: number; failed: number }> = {};
+    let rrIdx = 0;
+
     for (const { recipient, normalizedDigits } of pending) {
       const chatId = `${normalizedDigits}@c.us`;
 
@@ -176,15 +212,18 @@ export async function POST(req: NextRequest) {
       if (recipient.name) {
         personalizedText = personalizedText.replace(/\{\{name\}\}/gi, recipient.name);
       }
+      if (recipient.compound) {
+        personalizedText = personalizedText.replace(/\{\{compound\}\}/gi, recipient.compound);
+      }
+      if (recipient.code) {
+        personalizedText = personalizedText.replace(/\{\{code\}\}/gi, recipient.code);
+      }
 
-      // Send through the shared OpenWA gateway helper. The previous inline fetch
-      // sent NO gateway API key, so the gateway answered 403 for every recipient
-      // (and it could not resolve a session). The helper attaches X-API-Key,
-      // resolves the session id and honours the 4-line pool. `chatId` is passed
-      // through verbatim because it is already a normalized `<digits>@c.us` id.
+      // Send through the shared OpenWA gateway helper. When multiple lines are
+      // chosen explicitly, distribute recipients evenly round-robin.
       try {
         const resolved = await resolveSafeOwnerPool();
-        if (!resolved.pool) {
+        if (!resolved.pool || resolved.pool.length === 0) {
           results.push({
             phone: recipient.phone,
             ok: false,
@@ -192,23 +231,35 @@ export async function POST(req: NextRequest) {
           });
           continue;
         }
+        const targetPool =
+          resolved.pool.length > 1
+            ? [resolved.pool[rrIdx++ % resolved.pool.length]]
+            : resolved.pool;
         const gw = await sendViaOpenwaGateway(
           chatId,
           personalizedText,
-          resolved.pool,
+          targetPool,
         );
 
+        const attemptedSession = gw.session || targetPool[0] || sessionId;
+        if (!bySession[attemptedSession]) {
+          bySession[attemptedSession] = { sent: 0, failed: 0 };
+        }
+
         if (!gw.ok) {
+          bySession[attemptedSession].failed += 1;
           results.push({
             phone: recipient.phone,
             ok: false,
+            session: attemptedSession,
             error: gw.error || 'gateway send failed',
           });
           continue;
         }
 
         const msgId = gw.sid || `msg_${Date.now()}`;
-        const usedSession = gw.session || sessionId;
+        const usedSession = attemptedSession;
+        bySession[usedSession].sent += 1;
 
         results.push({
           phone: recipient.phone,
@@ -251,6 +302,9 @@ export async function POST(req: NextRequest) {
       sentCount,
       failedCount,
       totalRequested: batch.length,
+      totalInput: recipients.length,
+      truncated,
+      bySession,
       results,
       message: `Direct dispatch completed: ${sentCount} sent, ${failedCount} failed`,
     });

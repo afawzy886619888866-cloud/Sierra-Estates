@@ -15,12 +15,16 @@ const scheduleMessageSchema = z.object({
     z.object({
       phone: z.string().min(6, 'Valid phone number required'),
       name: z.string().optional(),
+      compound: z.string().optional(),
+      code: z.string().optional(),
       leadId: z.string().optional(),
       unitId: z.string().optional(),
       ownerNegotiationId: z.string().optional(),
     })
   ).min(1, 'At least one recipient is required'),
   body: z.string().min(1, 'Message body is required').max(4000),
+  sessionIds: z.array(z.string().min(1)).optional(),
+  limit: z.number().int().positive().max(500).optional(),
   scheduledFor: z.string().datetime({ offset: true }).or(z.string().datetime()).optional().nullable(),
   purpose: z.enum([
     'lead-qualification',
@@ -63,7 +67,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { recipients, body: msgBody, scheduledFor, purpose, templateName, templateParams, campaignName } = parseResult.data;
+    const {
+      recipients: rawRecipients,
+      body: msgBody,
+      scheduledFor,
+      purpose,
+      templateName,
+      templateParams,
+      campaignName,
+      sessionIds: rawSessionIds,
+      limit,
+    } = parseResult.data;
+
+    const recipients = typeof limit === 'number' ? rawRecipients.slice(0, limit) : rawRecipients;
+    const targetLines = Array.isArray(rawSessionIds)
+      ? Array.from(new Set(rawSessionIds.map((s) => s.trim()).filter((s) => s && s !== 'auto')))
+      : [];
 
     let targetDate: Date | null = null;
     if (scheduledFor) {
@@ -91,11 +110,25 @@ export async function POST(req: NextRequest) {
       eligibleRecipients.push(recipient);
     }
 
-    for (const recipient of eligibleRecipients) {
-      // Personalize message body if recipient name is provided and placeholder exists
+    const bySession: Record<string, number> = {};
+    for (let i = 0; i < eligibleRecipients.length; i++) {
+      const recipient = eligibleRecipients[i];
+      // Personalize message body if recipient fields are provided and placeholders exist
       let personalizedBody = msgBody;
       if (recipient.name) {
         personalizedBody = personalizedBody.replace(/\{\{name\}\}/gi, recipient.name);
+      }
+      if (recipient.compound) {
+        personalizedBody = personalizedBody.replace(/\{\{compound\}\}/gi, recipient.compound);
+      }
+      if (recipient.code) {
+        personalizedBody = personalizedBody.replace(/\{\{code\}\}/gi, recipient.code);
+      }
+
+      const preferredSession =
+        targetLines.length > 0 ? targetLines[i % targetLines.length] : undefined;
+      if (preferredSession) {
+        bySession[preferredSession] = (bySession[preferredSession] || 0) + 1;
       }
 
       let jobId: string;
@@ -112,6 +145,7 @@ export async function POST(req: NextRequest) {
         jobId = await enqueueWhatsAppJob({
           purpose: purpose as WhatsAppMessagePurpose,
           toPhone: recipient.phone,
+          toName: recipient.name,
           body: personalizedBody,
           leadId: recipient.leadId,
           unitId: recipient.unitId,
@@ -120,6 +154,7 @@ export async function POST(req: NextRequest) {
           templateParams: {
             ...templateParams,
             ...(campaignName ? { campaignName } : {}),
+            ...(preferredSession ? { preferredSession } : {}),
           },
           scheduledFor: targetDate,
         });
@@ -135,6 +170,7 @@ export async function POST(req: NextRequest) {
       count: jobIds.length,
       skippedOptOut,
       jobIds,
+      bySession,
       scheduledFor: targetDate ? targetDate.toISOString() : null,
       message: targetDate
         ? `Successfully scheduled ${jobIds.length} WhatsApp message(s) for ${targetDate.toLocaleString()}`
