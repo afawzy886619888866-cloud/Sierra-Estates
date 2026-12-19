@@ -29,6 +29,7 @@ import { AI_ICONS } from '@/components/site/AiIcons';
 import { useSite } from '@/lib/site/SiteContext';
 import { readBaths } from '@/lib/site/unit-fields';
 import { HZDATA } from '@/lib/site/data';
+import { COMPOUND_CATALOG } from '@/lib/site/compound-catalog';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import type { MapCompound } from '@/components/site/CompoundsMap';
 
@@ -94,6 +95,29 @@ export default function HomePage({ initialListingCount = null }: { initialListin
   // server could not.
   const [liveTotalCount, setLiveTotalCount] = useState<number | null>(initialListingCount);
   const allCompounds = HZDATA.compounds as MapCompound[];
+
+  /**
+   * Compounds we actually hold units in.
+   *
+   * The map used to plot every compound in HZDATA - all 62 - whether or not we
+   * had a single unit in it, so a pin could open onto nothing. The owner's rule
+   * is that the map shows the compounds we have units for and nothing else.
+   *
+   * The authority is the generated catalogue (lib/site/compound-catalog.ts),
+   * which is built from public.compounds plus live inventory and is the same
+   * list the /request form offers, so it stays true when inventory changes
+   * without anyone editing the site. Aliases are folded in so a catalogue name
+   * that differs from the HZDATA label still matches.
+   */
+  const compoundsWithUnits = useMemo(() => {
+    const names = new Set<string>();
+    for (const entry of COMPOUND_CATALOG) {
+      if (!(entry.c > 0)) continue;
+      names.add(entry.n.trim().toLowerCase());
+      for (const alias of entry.a ?? []) names.add(alias.trim().toLowerCase());
+    }
+    return names;
+  }, []);
 
   // Fetch real inventory from /api/inventory (Supabase + master Excel inventory) on mount
   useEffect(() => {
@@ -398,9 +422,11 @@ export default function HomePage({ initialListingCount = null }: { initialListin
   // visitor picked, and it does not render at all until they pick something.
   const mapAreas = useMemo(() => {
     const q = search.compound.trim().toLowerCase();
-    const list = q ? allCompounds.filter((c) => c.n.toLowerCase().includes(q)) : allCompounds;
+    // Only compounds we hold units in reach the map.
+    const mapped = allCompounds.filter((c) => compoundsWithUnits.has(c.n.trim().toLowerCase()));
+    const list = q ? mapped.filter((c) => c.n.toLowerCase().includes(q)) : mapped;
     return list.map((c) => ({ n: c.n, c: c.c, z: c.z }));
-  }, [allCompounds, search.compound]);
+  }, [allCompounds, compoundsWithUnits, search.compound]);
 
   useEffect(() => {
     if (!hasActiveFilters) return;
