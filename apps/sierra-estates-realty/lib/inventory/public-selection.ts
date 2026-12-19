@@ -1,4 +1,5 @@
 import type { InventoryUnit } from '@/lib/inventory/types';
+import { compoundMedians, scoreUnit, type ScoreDemand } from '@/lib/inventory/unit-score';
 
 /**
  * WHAT THE INTERFACE SHOWS (owner decision, 2026-12-18 4:35pm)
@@ -78,34 +79,49 @@ export interface PublicSelection {
   poolCount: number;
   /** Photographed units left out by the best-100 cut (served as a sheet instead). */
   leftOut: number;
+  /** The score and its breakdown for every scored unit, so the caller can put
+   *  the evaluation on the sheet and the admin can argue with the number. */
+  scores?: Map<string, ReturnType<typeof scoreUnit>>;
 }
 
 /**
  * Applies the owner's ranking to a pool of units. Units without a photo are
  * never selected: they are not what the interface shows, whatever their rank.
  */
-export function selectPublicUnits(units: InventoryUnit[], bestOfTheRest = BEST_OF_THE_REST): PublicSelection {
+export function selectPublicUnits(
+  units: InventoryUnit[],
+  bestOfTheRest = BEST_OF_THE_REST,
+  demandByUnit?: Map<string, ScoreDemand>,
+): PublicSelection {
   const pool = units.filter((unit) => Boolean(unit.hasPhoto));
-  const owner = pool.filter(isOwnerDirect);
-  const rest = pool
-    .filter((unit) => !isOwnerDirect(unit))
-    .sort((a, b) => {
-      const byCompleteness = completeness(b) - completeness(a);
-      if (byCompleteness !== 0) return byCompleteness;
-      const byPhotos = photoCount(b) - photoCount(a);
-      if (byPhotos !== 0) return byPhotos;
-      const byFreshness = updatedMs(b) - updatedMs(a);
-      if (byFreshness !== 0) return byFreshness;
-      return String(a.id).localeCompare(String(b.id));
-    });
+  // Medians come from the WHOLE set, not the photographed pool: a compound's
+  // benchmark should not move because its units happen to lack photos.
+  const medians = compoundMedians(units);
+  const scored = pool.map((unit) => ({
+    unit,
+    score: scoreUnit(unit, { medians, demand: demandByUnit?.get(String(unit.id)) }),
+  }));
 
-  // Owner units keep the console's own display priority order, then the rest.
+  // The ranking is the score (owner decision 2026-12-19). Two rules sit on top
+  // of it: a unit we know neither the price nor the area of can never outrank a
+  // unit whose value we know, and ties break on id so the same hundred are
+  // chosen on every rebuild.
+  const order = (a: { unit: InventoryUnit; score: ReturnType<typeof scoreUnit> }, b: typeof a): number => {
+    if (a.score.unrankable !== b.score.unrankable) return a.score.unrankable ? 1 : -1;
+    if (b.score.score !== a.score.score) return b.score.score - a.score.score;
+    return String(a.unit.id).localeCompare(String(b.unit.id));
+  };
+
+  const owner = scored.filter((x) => isOwnerDirect(x.unit)).sort(order);
+  const rest = scored.filter((x) => !isOwnerDirect(x.unit)).sort(order);
+
   const chosenRest = rest.slice(0, bestOfTheRest);
   return {
-    units: [...owner, ...chosenRest],
+    units: [...owner.map((x) => x.unit), ...chosenRest.map((x) => x.unit)],
     ownerCount: owner.length,
     bestCount: chosenRest.length,
     poolCount: pool.length,
     leftOut: rest.length - chosenRest.length,
+    scores: new Map(scored.map((x) => [String(x.unit.id), x.score])),
   };
 }
