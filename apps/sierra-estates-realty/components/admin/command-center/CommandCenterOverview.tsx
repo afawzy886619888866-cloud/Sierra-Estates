@@ -34,7 +34,6 @@ import {
   ClipboardList,
   Database,
   Flame,
-  Gem,
   Grid2x2,
   Home,
   KanbanSquare,
@@ -46,7 +45,6 @@ import {
   Sparkles,
   AlertTriangle,
   Sun,
-  TrendingUp,
   UserPlus,
   Users,
   Webhook,
@@ -129,6 +127,15 @@ const STR = {
     allOperational: 'ALL SYSTEMS OPERATIONAL',
     attentionRequired: 'ATTENTION REQUIRED',
     allOperationalSub: 'Live from Supabase — honest zeros on empty deployments',
+    liveNow: 'Live figures',
+    subDeals: 'active deals',
+    subClosed: 'of pipeline value',
+    subLeads: 'new in 7 days',
+    subHot: 'of the lead base',
+    subVerified: 'of total listings',
+    bannerNote: 'Last read from the database',
+    bannerAuto: 'auto-refresh every 30s',
+    bannerNever: 'listings have never been read for freshness',
     qDeals: 'Deals Value',
     qLeads: 'Active Leads',
     qVerified: 'Verified',
@@ -225,6 +232,15 @@ const STR = {
     allOperational: 'كل الأنظمة تعمل',
     attentionRequired: 'يلزم الانتباه',
     allOperationalSub: 'بيانات حيّة من Supabase — أصفار صادقة عند الفراغ',
+    liveNow: 'الأرقام الآن',
+    subDeals: 'صفقة نشطة',
+    subClosed: 'من قيمة المسار',
+    subLeads: 'جديد في ٧ أيام',
+    subHot: 'من قاعدة العملاء',
+    subVerified: 'من إجمالي الوحدات',
+    bannerNote: 'آخر قراءة من قاعدة البيانات',
+    bannerAuto: 'تحديث تلقائي كل ٣٠ ثانية',
+    bannerNever: 'وحدة لم يُقرأ مصدرها للتحقق من حداثتها',
     qDeals: 'قيمة الصفقات',
     qLeads: 'عملاء نشطون',
     qVerified: 'موثّقة',
@@ -406,7 +422,8 @@ export default function CommandCenterOverview() {
   }, [theme, lang]);
 
   const t = (key: StrKey): string => STR[lang][key];
-  const dir = lang === 'ar' ? 'rtl' : 'ltr';
+  const isAr = lang === 'ar';
+  const dir = isAr ? 'rtl' : 'ltr';
 
   const k = data?.kpis;
 
@@ -426,6 +443,8 @@ export default function CommandCenterOverview() {
       hotPct: pctOf(k?.hotLeads ?? 0, Math.max(k?.activeLeads ?? 0, 1)),
       fleetLoadPct: pctOf(bots.active, Math.max(bots.total, 1)),
       dealLoadPct: pctOf(k?.activeDealsCount ?? 0, Math.max((k?.activeDealsCount ?? 0) + 6, 10)),
+      closedPct: pctOf(k?.closedWonValue ?? 0, Math.max(k?.totalDealsValue ?? 0, 1)),
+      newSharePct: pctOf(k?.newLeads7d ?? 0, Math.max(k?.activeLeads ?? 0, 1)),
       healthPct: wh.total > 0 ? 100 - pctOf(wh.errors, wh.total) : 100,
       stageValues: (data?.pipelineByStage ?? []).map((s) => s.value),
       botPulses: (data?.botStatuses ?? []).map((b) => (b.status === 'active' ? 1 : b.status === 'error' ? 0.25 : 0.6)),
@@ -577,7 +596,43 @@ export default function CommandCenterOverview() {
           </>
         ) : !k ? null : (
           <>
-            {/* ── ROW 1 · portfolio information + four quick gauges ─────── */}
+            {/* ── THE HONEST LINE ───────────────────────────────
+                What this page counts, in one sentence, with the time it was
+                read — the same shape as the owner-replies banner. Every number
+                here is one the API already returned. */}
+            <section className="dg-banner" aria-live="polite">
+              <div className="dg-banner-main">
+                <p className="dg-banner-head">
+                  <b className="num-ltr">{fmtMaybe(k.totalListings, undefined, lang)}</b> {isAr ? 'وحدة في السجل' : 'units on record'}
+                  <span className="dg-banner-dot" aria-hidden="true">·</span>
+                  <b className="num-ltr">{fmtMaybe(k.verifiedProperties, undefined, lang)}</b> {isAr ? 'موثّقة' : 'verified'}
+                  <span className="dg-banner-dot" aria-hidden="true">·</span>
+                  <b className="num-ltr">{formatNumber(k.activeLeads)}</b> {isAr ? 'عميل محتمل' : 'leads'}
+                  <span className="dg-banner-dot" aria-hidden="true">·</span>
+                  <b className="num-ltr">{formatNumber(k.activeDealsCount)}</b> {isAr ? 'صفقة نشطة' : 'active deals'}
+                </p>
+                <p className="dg-banner-note">
+                  {t('bannerNote')} <b className="num-ltr">{lastScan}</b> · {t('bannerAuto')}
+                  {k.freshness && k.freshness.never > 0 ? (
+                    <>
+                      {' · '}
+                      <b className="num-ltr">{formatNumber(k.freshness.never)}</b> {t('bannerNever')}
+                    </>
+                  ) : null}
+                </p>
+              </div>
+              <div className="dg-banner-gauge">
+                <ConsoleGauge
+                  value={derived.freshPct ?? null}
+                  tone={
+                    derived.freshPct == null ? 'none' : derived.freshPct >= 90 ? 'ok' : derived.freshPct >= 60 ? 'watch' : 'alert'
+                  }
+                  caption={t('qFresh')}
+                />
+              </div>
+            </section>
+
+            {/* ── ROW 1 · portfolio information + the live figures strip ── */}
             <section className="dg-row1">
               <div className="dg-card dg-info-card">
                 <div className="dg-card-h">
@@ -628,92 +683,81 @@ export default function CommandCenterOverview() {
                       </div>
                     </div>
                   </div>
-                  <div className="dg-info-status">
-                    <img className="dg-os-logo" src="/assets/brand/sierra-mark-128.png" alt="" />
-                    <div className={`dg-ok-badge${derived.systemWarn ? ' warn' : ''}`}>
-                      {derived.systemWarn ? <Zap /> : <Activity />}
-                    </div>
-                    <div className={`dg-ok-text${derived.systemWarn ? ' warn' : ''}`}>
-                      {derived.systemWarn ? t('attentionRequired') : t('allOperational')}
-                    </div>
-                    <div className="dg-ok-sub">{derived.systemWarn ? t('warnSub') : t('okSub')}</div>
-                  </div>
                 </div>
               </div>
 
-              {/* four vertical quick gauges */}
-              <Link href="/admin/pipeline" className="dg-card dg-quick">
-                <span className="dg-quick-icon">
-                  <TrendingUp />
-                </span>
-                <span className="dg-quick-label">{t('qDeals')}</span>
-                <span className="dg-quick-value">{compactEgp(k.totalDealsValue)}</span>
-                <span className="dg-quick-status">{t('ok')}</span>
-                <span className="dg-bar">
-                  <i className="dg-bar-fill-gold" style={{ width: `${derived.dealLoadPct}%` }} />
-                </span>
-              </Link>
+              {/* The figures, six to a row, each with the sub-count that gives
+                  it meaning. Replaces four half-empty vertical cards: the owner
+                  asked for them shortened and filled with something real, and
+                  every sub-count below is a number the API already returns. */}
+              <div className="dg-card dg-strip-card">
+                <div className="dg-card-h">
+                  <Activity />
+                  <span className="dg-card-title">{t('liveNow')}</span>
+                </div>
+                <div className="dg-strip">
+                  <Link href="/admin/pipeline" className="dg-tile">
+                    <span className="dg-tile-label">{t('qDeals')}</span>
+                    <span className="dg-tile-value">{compactEgp(k.totalDealsValue)}</span>
+                    <span className="dg-tile-sub"><b className="num-ltr">{formatNumber(k.activeDealsCount)}</b> {t('subDeals')}</span>
+                    <span className="dg-bar">
+                      <i className="dg-bar-fill-gold" style={{ width: `${derived.dealLoadPct}%` }} />
+                    </span>
+                  </Link>
 
-              <Link href="/admin/leads" className="dg-card dg-quick">
-                <span className="dg-quick-icon">
-                  <Users />
-                </span>
-                <span className="dg-quick-label">{t('qLeads')}</span>
-                <span className="dg-quick-value">{formatNumber(k.activeLeads)}</span>
-                <span className={`dg-quick-status${k.activeLeads > 0 ? '' : ' warn'}`}>
-                  {k.activeLeads > 0 ? t('ok') : t('watch')}
-                </span>
-                <span className="dg-bar">
-                  <i
-                    className={`dg-bar-fill-${k.activeLeads > 0 ? 'cyan' : 'gold'}`}
-                    style={{ width: `${Math.max(pctOf(k.activeLeads, Math.max(k.activeLeads + 20, 25)), 4)}%` }}
-                  />
-                </span>
-              </Link>
+                  <Link href="/admin/pipeline" className="dg-tile">
+                    <span className="dg-tile-label">{t('closedWonK')}</span>
+                    <span className="dg-tile-value">{compactEgp(k.closedWonValue)}</span>
+                    <span className="dg-tile-sub"><b className="num-ltr">{derived.closedPct}%</b> {t('subClosed')}</span>
+                    <span className="dg-bar">
+                      <i className="dg-bar-fill-gold" style={{ width: `${Math.max(derived.closedPct, 2)}%` }} />
+                    </span>
+                  </Link>
 
-              <Link href="/admin/properties" className="dg-card dg-quick">
-                <span className="dg-quick-icon">
-                  <Gem />
-                </span>
-                <span className="dg-quick-label">{t('qVerified')}</span>
-                <span className="dg-quick-value">
-                  {fmtMaybe(k.verifiedProperties, undefined, lang)}
-                  <small> / {fmtMaybe(k.totalListings, undefined, lang)}</small>
-                </span>
-                <span className={`dg-quick-status${(derived.verifiedPct ?? -1) >= 60 ? '' : ' warn'}`}>
-                  {(derived.verifiedPct ?? -1) >= 60 ? t('ok') : t('watch')}
-                </span>
-                <span className="dg-bar">
-                  <i className="dg-bar-fill-green" style={{ width: `${derived.verifiedPct ?? '—'}%` }} />
-                </span>
-              </Link>
+                  <Link href="/admin/leads" className="dg-tile">
+                    <span className="dg-tile-label">{t('qLeads')}</span>
+                    <span className="dg-tile-value">{formatNumber(k.activeLeads)}</span>
+                    <span className="dg-tile-sub"><b className="num-ltr">+{formatNumber(k.newLeads7d)}</b> {t('subLeads')}</span>
+                    <span className="dg-bar">
+                      <i className="dg-bar-fill-green" style={{ width: `${Math.max(derived.newSharePct, 2)}%` }} />
+                    </span>
+                  </Link>
 
-              <Link href="/admin/properties" className="dg-card dg-quick">
-                <span className="dg-quick-icon">
-                  <Sparkles />
-                </span>
-                <span className="dg-quick-label">{t('qFresh')}</span>
-                <span className="dg-quick-value">
-                  {derived.freshPct ?? '—'}
-                  <small>%</small>
-                </span>
-                <span
-                  className={`dg-quick-status${
-                    derived.freshPct == null ? ' warn' : derived.freshPct >= 90 ? '' : derived.freshPct >= 60 ? ' warn' : ' alert'
-                  }`}
-                >
-                  {derived.freshPct == null ? t('na') : derived.freshPct >= 90 ? t('ok') : derived.freshPct >= 60 ? t('watch') : t('alert')}
-                </span>
-                <span style={{ display: 'grid', placeItems: 'center', marginTop: 10 }}>
-                  <ConsoleGauge
-                    value={derived.freshPct ?? null}
-                    tone={
-                      derived.freshPct == null ? 'none' : derived.freshPct >= 90 ? 'ok' : derived.freshPct >= 60 ? 'watch' : 'alert'
-                    }
-                    caption={t('qFresh')}
-                  />
-                </span>
-              </Link>
+                  <Link href="/admin/leads" className="dg-tile">
+                    <span className="dg-tile-label">{t('hotLeadsK')}</span>
+                    <span className="dg-tile-value">{formatNumber(k.hotLeads)}</span>
+                    <span className="dg-tile-sub"><b className="num-ltr">{derived.hotPct}%</b> {t('subHot')}</span>
+                    <span className="dg-bar">
+                      <i className="dg-bar-fill-amber" style={{ width: `${Math.max(derived.hotPct, 2)}%` }} />
+                    </span>
+                  </Link>
+
+                  <Link href="/admin/properties" className="dg-tile">
+                    <span className="dg-tile-label">{t('qVerified')}</span>
+                    <span className="dg-tile-value">{fmtMaybe(k.verifiedProperties, undefined, lang)}</span>
+                    <span className="dg-tile-sub"><b className="num-ltr">{fmtMaybe(k.totalListings, undefined, lang)}</b> {t('subVerified')}</span>
+                    <span className="dg-bar">
+                      <i className="dg-bar-fill-green" style={{ width: `${derived.verifiedPct ?? 0}%` }} />
+                    </span>
+                  </Link>
+
+                  <Link href="/admin/properties" className="dg-tile">
+                    <span className="dg-tile-label">{t('qFresh')}</span>
+                    <span className="dg-tile-value">{derived.freshPct ?? '—'}<small>%</small></span>
+                    <span className="dg-tile-sub">
+                      <b className="num-ltr">{k.freshness ? formatNumber(k.freshness.fresh) : '—'}</b> {isAr ? 'طازج' : 'fresh'}
+                      {' · '}
+                      <b className="num-ltr">{k.freshness ? formatNumber(k.freshness.never) : '—'}</b> {isAr ? 'لم يُقرأ' : 'never read'}
+                    </span>
+                    <span className="dg-bar">
+                      <i
+                        className={`dg-bar-fill-${derived.freshPct == null ? 'gold' : derived.freshPct >= 90 ? 'green' : derived.freshPct >= 60 ? 'amber' : 'red'}`}
+                        style={{ width: `${derived.freshPct ?? 0}%` }}
+                      />
+                    </span>
+                  </Link>
+                </div>
+              </div>
             </section>
 
             {/* ── SYSTEM PULSE · retired 2026-12-18 ────────────────────────
