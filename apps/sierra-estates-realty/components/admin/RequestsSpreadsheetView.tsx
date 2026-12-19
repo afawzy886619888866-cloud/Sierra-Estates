@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { RequestSheetRow } from '@/lib/services/RequestSheetSyncService';
 import type { CareerSheetRow } from '@/lib/services/CareerSheetSyncService';
+import { pollWhileVisible } from './command-center/useVisiblePoll';
 
 interface RequestsStats {
   total: number;
@@ -141,10 +142,13 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
     }
   }, [activeTab]);
 
+  // EGRESS (2026-12-18): this polled /api/admin/requests/sheet every 30
+  // seconds whether or not anybody was looking. Same rule as the console's
+  // pollers (PR #412): nothing while the tab is hidden, and a 60s floor,
+  // because a requests sheet does not change faster than that.
   useEffect(() => {
     fetchSpreadsheetData();
-    const interval = setInterval(fetchSpreadsheetData, 30000);
-    return () => clearInterval(interval);
+    return pollWhileVisible(fetchSpreadsheetData, 30_000, 60_000);
   }, [fetchSpreadsheetData]);
 
   const handleSyncToGoogle = async () => {
