@@ -1156,7 +1156,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
             <div className="pf-left">
               <h2>{t('perfTit')}</h2>
               <p>{t('perfSub')}</p>
-              <div className="pf-item"><span className="num">01</span><div><h4>{t('pc1t')}</h4><p>{t('pc1s').replace('{u} ', liveTotalCount === null ? '' : `${liveTotalCount.toLocaleString('en-US')} `).replace('{c}', String(allCompounds.length))}</p></div></div>
+              <div className="pf-item"><span className="num">01</span><div><h4>{t('pc1t')}</h4><p>{t('pc1s').replace('{u}', liveTotalCount === null ? '' : `${liveTotalCount.toLocaleString('en-US')} `).replace('{c}', String(allCompounds.length))}</p></div></div>
               <div className="pf-item"><span className="num">02</span><div><h4>{t('pc2t')}</h4><p>{t('pc2s')}</p></div></div>
               <div className="pf-item"><span className="num">03</span><div><h4>{t('pc3t')}</h4><p>{t('pc3s')}</p></div></div>
             </div>
