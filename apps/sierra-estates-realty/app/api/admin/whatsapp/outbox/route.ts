@@ -42,6 +42,7 @@ interface GatewaySession {
   lastActive?: string | null;
   engineLoaded?: boolean;
   totalSent?: number;
+  sentCountToday?: number;
   hasQr?: boolean;
   qrDataUrl?: string | null;
   error?: string | null;
@@ -166,6 +167,7 @@ async function fetchGatewayStatus(): Promise<GatewayInfo> {
         lastActive: s.lastActive ? String(s.lastActive) : null,
         engineLoaded: Boolean(s.engineLoaded),
         totalSent: Number(s.totalSent || 0),
+        sentCountToday: Number(s.sentCountToday || 0),
         hasQr: Boolean(s.hasQr),
         qrDataUrl: s.qrDataUrl ? String(s.qrDataUrl) : null,
         error: s.error ? String(s.error) : null,

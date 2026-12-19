@@ -5,11 +5,22 @@
     "key": "whatsapp.lines.active_roles",
     "value": {
       "active_count": 5,
+      "paired_snapshot_2026_12_19": {
+        "line-1": { "status": "ready", "phone": "+201061399688", "role": "owners_or_scraping" },
+        "line-2": { "status": "ready", "phone": "+201032206443", "role": "duplicate_of_line_6" },
+        "line-3": { "status": "ready", "phone": "+201133892192", "role": "clients_011_only" },
+        "line-4": { "status": "ready", "phone": "+201092048333", "role": "vip_flagship" },
+        "line-6": { "status": "ready", "phone": "+201032206443", "role": "owners_or_scraping" }
+      },
+      "safe_owner_outreach_pool": ["line-1", "line-6"],
       "breakdown": {
         "vip_count": 1,
         "vip_number": "+201092048333",
+        "vip_line_id": "line-4",
         "vip_role": "vip_flagship",
         "clients_011_count": 1,
+        "clients_011_line_id": "line-3",
+        "clients_011_number": "+201133892192",
         "clients_011_role": "clients_only",
         "owners_or_scrape_010_count": 3,
         "owners_or_scrape_010_role": "normal_owners_and_scraping"
@@ -18,7 +29,7 @@
         "011": "clients",
         "010": "normal_owners_or_scraping"
       },
-      "notes": "All 5 lines are active per owner: 1 VIP (+201092048333, line-2 in infra/docker-compose.runner.yml), 1 011 line for clients only, and 3 010 lines for normal owners outreach or group scraping. VIP and 011 client lines must never join owner outreach/scraping pools. Exact line-X ID mapping for the 011 and 3 010 lines to be confirmed on pairing."
+      "notes": "Verified live pairing on 2026-12-19 03:04 Cairo: all 5 slots ready. line-4 holds VIP +201092048333; line-3 holds 011 clients +201133892192; line-1 (+201061399688) and line-6 (+201032206443) are unique 010 owner/scraping lines; line-2 is currently a duplicate of +201032206443. Automated outreach pool restricted to line-1,line-6 until line-2 is re-paired with a distinct 010 SIM."
     },
     "source": "Owner messages in Antigravity chat, 2026-12-18 ('كلهم شغالين 011 عملاء 010 كلهم ملاك عادي 01092048333 مميز' and '1 عملاء 011 الباقي كله ملاك او سكراب'). Owner-stated operational facts."
   },

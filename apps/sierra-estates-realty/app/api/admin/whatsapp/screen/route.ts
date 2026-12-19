@@ -37,8 +37,10 @@ export async function GET(req: NextRequest) {
     const targetUrl = `${gatewayUrl}/api/pair/screenshot/${encodeURIComponent(line)}.png`;
     const res = await fetch(targetUrl, {
       cache: 'no-store',
+      signal: AbortSignal.timeout(12000),
       headers: {
         'x-admin-key': adminKey,
+        'x-api-key': adminKey,
       },
     });
 

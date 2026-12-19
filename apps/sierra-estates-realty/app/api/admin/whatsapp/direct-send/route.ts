@@ -69,11 +69,12 @@ export async function POST(req: NextRequest) {
     const MAX_DIRECT_BATCH = 20;
     const batch = recipients.slice(0, MAX_DIRECT_BATCH);
 
-    // Resolve safe owner-only pool when sessionId === 'auto' so VIP (+201092048333 / line-2)
-    // and 011 client lines are NEVER picked by round-robin.
+    // Resolve safe owner-only pool lazily (only after group/opt-out guardrails pass)
+    // so VIP (+201092048333 / line-2) and 011 client lines are NEVER picked by round-robin.
     let explicitPool: string[] | undefined =
       sessionId && sessionId !== 'auto' ? [String(sessionId)] : undefined;
-    if (!explicitPool) {
+    const resolveSafeOwnerPool = async (): Promise<{ pool?: string[]; status?: number; error?: string }> => {
+      if (explicitPool) return { pool: explicitPool };
       const gwBase = (
         process.env.WHATSAPP_API_URL ||
         process.env.WHATSAPP_GATEWAY_URL ||
@@ -87,35 +88,35 @@ export async function POST(req: NextRequest) {
           cache: 'no-store',
         });
         if (!sRes.ok) {
-          return NextResponse.json(
-            { success: false, error: 'Cannot verify line roles on gateway for auto dispatch — select a specific line or restore gateway connectivity' },
-            { status: 503 },
-          );
+          return {
+            status: 503,
+            error: 'Cannot verify line roles on gateway for auto dispatch — select a specific line or restore gateway connectivity',
+          };
         }
         const list = (await sRes.json().catch(() => null)) as Array<{ id?: string; phone?: string | null; status?: string }> | null;
         if (!Array.isArray(list)) {
-          return NextResponse.json(
-            { success: false, error: 'Malformed gateway sessions list — refusing auto dispatch to protect VIP/client lines' },
-            { status: 502 },
-          );
+          return {
+            status: 502,
+            error: 'Malformed gateway sessions list — refusing auto dispatch to protect VIP/client lines',
+          };
         }
         const safeOwners = list
           .filter((s) => s?.id && String(s.status || '').toLowerCase() === 'ready' && isLineAllowedForOwnerAuto(String(s.id), s.phone))
           .map((s) => String(s.id));
         if (safeOwners.length === 0) {
-          return NextResponse.json(
-            { success: false, error: 'No ready 010 owner/scraping line available for auto dispatch (VIP line-2 and 011 client lines are protected)' },
-            { status: 503 },
-          );
+          return {
+            error: 'No ready 010 owner/scraping line available for auto dispatch (VIP +201092048333 and 011 client lines are protected)',
+          };
         }
         explicitPool = safeOwners;
+        return { pool: explicitPool };
       } catch (err) {
-        return NextResponse.json(
-          { success: false, error: `Gateway unreachable for role verification: ${(err as Error)?.message || 'timeout'}` },
-          { status: 503 },
-        );
+        return {
+          status: 503,
+          error: `Gateway unreachable for role verification: ${(err as Error)?.message || 'timeout'}`,
+        };
       }
-    }
+    };
 
     const results: Array<{
       phone: string;
@@ -178,10 +179,19 @@ export async function POST(req: NextRequest) {
       // resolves the session id and honours the 4-line pool. `chatId` is passed
       // through verbatim because it is already a normalized `<digits>@c.us` id.
       try {
+        const resolved = await resolveSafeOwnerPool();
+        if (!resolved.pool) {
+          results.push({
+            phone: recipient.phone,
+            ok: false,
+            error: resolved.error || 'Cannot verify safe owner line pool',
+          });
+          continue;
+        }
         const gw = await sendViaOpenwaGateway(
           chatId,
           personalizedText,
-          explicitPool,
+          resolved.pool,
         );
 
         if (!gw.ok) {

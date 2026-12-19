@@ -3,9 +3,9 @@
  *
  * The gateway itself runs on the owner's PC (local worker, port 2785) and
  * reaches the deployed cloud admin through a cloudflared tunnel whose URL is
- * stored in WHATSAPP_API_URL. Active 5-line pool: line-2 is VIP
- * (+201092048333), one 011 line is clients-only, and three 010 lines are
- * owners/scraping.
+ * stored in WHATSAPP_API_URL. Active 5-line pool: line-4 currently holds VIP
+ * (+201092048333, paired 2026-12-18), one 011 line is clients-only, and three
+ * 010 lines are owners/scraping.
  */
 export const OPENWA_PORT = 2785;
 
@@ -13,7 +13,7 @@ export const DEFAULT_OPENWA_SESSIONS = ['line-1', 'line-2', 'line-3', 'line-4', 
 
 export type WhatsAppLineRole = 'vip' | 'clients' | 'owners';
 
-export const VIP_LINE_ID = 'line-2';
+export const VIP_LINE_ID = 'line-4';
 export const VIP_PHONE_DIGITS = '201092048333';
 
 /** Classify a line strictly from its session ID and live paired phone (never guesses). */

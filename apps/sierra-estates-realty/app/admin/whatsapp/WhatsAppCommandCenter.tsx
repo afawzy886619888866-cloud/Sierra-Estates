@@ -21,6 +21,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import '../itqane-console.css';
 import { CONSOLE_NAV } from '../../../components/admin/console-nav';
 import { DEFAULT_OPENWA_SESSIONS, getLineRole, type WhatsAppLineRole } from '../../../lib/openwa-config';
+import WhatsAppOpsDeck from './WhatsAppOpsDeck';
 
 type Lang = 'en' | 'fr' | 'ar';
 
@@ -153,7 +154,7 @@ const DICT = {
     coldApproveBtn: '1-Click Approve Next 30 Messages',
     coldApproving: 'Releasing 30 Messages…',
     coldApprovedToast: 'Batch approved! 30 messages released to paced outreach queue.',
-    coldDoctrine: '240 msgs/day · 30 msgs/2h (12:00–20:00 Cairo) · 45–55s typing delay · line-2 excluded',
+    coldDoctrine: '240 msgs/day · 30 msgs/2h (12:00–20:00 Cairo) · 45–55s typing delay · VIP (01092048333) & 011 clients excluded',
     coldTo: 'Recipient',
     coldCompound: 'Compound',
     coldDeal: 'Deal',
@@ -451,6 +452,7 @@ interface GatewaySession {
   lastActive?: string | null;
   engineLoaded?: boolean;
   totalSent?: number;
+  sentCountToday?: number;
   hasQr?: boolean;
   error?: string | null;
   role?: WhatsAppLineRole;
@@ -468,6 +470,13 @@ interface GatewayInfo {
   sessions?: GatewaySession[];
   activeSessions?: number;
   totalSessions?: number;
+  harvester?: {
+    messagesProcessed?: number;
+    unitsHarvested?: number;
+    activeBrokersCount?: number;
+    compoundsTrackedCount?: number;
+    lastHarvestTime?: string | null;
+  } | null;
   error?: string;
 }
 
@@ -632,7 +641,7 @@ export default function WhatsAppCommandCenter() {
 
   const [dailyReport, setDailyReport] = useState<any | null>(null);
   const [loadingReport, setLoadingReport] = useState(false);
-  const [activeLiveScreenLine, setActiveLiveScreenLine] = useState('line-2');
+  const [activeLiveScreenLine, setActiveLiveScreenLine] = useState('line-4');
   const [liveScreenAutoRefresh, setLiveScreenAutoRefresh] = useState(true);
   const [liveScreenTs, setLiveScreenTs] = useState<number>(Date.now());
 
@@ -1279,6 +1288,18 @@ export default function WhatsAppCommandCenter() {
               </div>
             </section>
 
+            {/* ══ End-to-End Ops Deck (Pipeline Health · Compact Employee Screens · Scripts · Feedback) ══ */}
+            <WhatsAppOpsDeck
+              lines={lines}
+              reachable={reachable}
+              harvester={gateway?.harvester || null}
+              isAr={isAr}
+              onPair={selectPairLine}
+              onRestart={restartLine}
+              onLogout={logoutLine}
+              onNotify={showToast}
+            />
+
             {/* ══ ROW 2 — 8-line wall ══ */}
             <section id="iq-sec-lines">
               <div className="iq-panel">
@@ -1717,7 +1738,7 @@ export default function WhatsAppCommandCenter() {
                     <span className="iq-panel-ic">📺</span>
                     <span className="iq-panel-title">{isAr ? 'شاشة الواتساب الحية — متابعة الإرسال المباشر' : 'Live Screen Monitor — Real-Time Visual Stream'}</span>
                     <span className="iq-panel-meta">
-                      {lineIds.slice(0, 4).map((lid) => {
+                      {lineIds.map((lid) => {
                         const ls = byId.get(lid);
                         const isReady = statusKeyOf(ls?.status) === 'ready';
                         return (
