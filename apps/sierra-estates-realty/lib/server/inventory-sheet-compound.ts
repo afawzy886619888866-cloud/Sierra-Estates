@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
 import { getSupabase } from '@sierra-estates/db';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
+import { mediansFromRows, scoreOf } from '@/lib/inventory/score-listing';
 import {
   CONCIERGE_CONTACT_NAME,
   CONCIERGE_PHONE,
