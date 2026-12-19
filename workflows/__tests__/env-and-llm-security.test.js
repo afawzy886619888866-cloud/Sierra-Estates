@@ -113,3 +113,54 @@ test('workflows/Dockerfile copies all non-builtin scripts referenced by runner.j
     assert.ok(dockerfile.includes(`COPY ${dir} ./${dir}`), `Dockerfile missing COPY for ${slug} (${dir})`);
   }
 });
+
+test('supabase-sync opens circuit breaker on HTTP 402 and skips repeat requests', async () => {
+  const gwPath = require.resolve('../lib/gateway-client');
+  const sbPath = require.resolve('../lib/supabase-sync');
+  const origGw = require.cache[gwPath];
+  const origUrl = process.env.SUPABASE_URL;
+  const origKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const origCooldown = process.env.SUPABASE_402_COOLDOWN_MS;
+  let calls = 0;
+
+  try {
+    process.env.SUPABASE_URL = 'https://example.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'fake-service-role-key-for-test';
+    process.env.SUPABASE_402_COOLDOWN_MS = '60000';
+    require.cache[gwPath] = {
+      id: gwPath,
+      filename: gwPath,
+      loaded: true,
+      exports: {
+        requestJson: async () => {
+          calls++;
+          return { ok: false, status: 402, data: { message: 'exceed_egress_quota' } };
+        },
+      },
+    };
+    delete require.cache[sbPath];
+    const sb = require('../lib/supabase-sync');
+    sb.resetCircuitBreaker();
+
+    await assert.rejects(() => sb.getWorkflows(['gateway-sentinel']), /HTTP 402/);
+    assert.equal(calls, 1);
+    assert.equal(sb.getCircuitState().open, true);
+
+    // Second call must fail fast from circuit breaker without hitting network.
+    await assert.rejects(() => sb.getWorkflows(['gateway-sentinel']), (err) => {
+      assert.equal(err.circuitOpen, true);
+      assert.equal(err.httpStatus, 402);
+      return true;
+    });
+    assert.equal(calls, 1);
+    assert.equal(await sb.patchTelemetry('gateway-sentinel', { lastRunMs: 100 }), false);
+    assert.equal(calls, 1);
+  } finally {
+    if (origGw) require.cache[gwPath] = origGw;
+    else delete require.cache[gwPath];
+    delete require.cache[sbPath];
+    if (origUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = origUrl;
+    if (origKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = origKey;
+    if (origCooldown === undefined) delete process.env.SUPABASE_402_COOLDOWN_MS; else process.env.SUPABASE_402_COOLDOWN_MS = origCooldown;
+  }
+});
