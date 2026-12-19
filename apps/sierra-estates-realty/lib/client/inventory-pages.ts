@@ -152,6 +152,11 @@ export async function loadInventoryPages(query = '', options: { onProgress?: (pr
  */
 const SNAPSHOT_URL = '/api/inventory/snapshot';
 const SNAPSHOT_CLIENT_TTL_MS = 60 * 1000;
+/** A snapshot that has not arrived by now is not going to be a better answer
+ *  than the paged feed. The body is 13 MB and streamed with no Content-Length,
+ *  so a connection that stalls mid-transfer never rejects: without this the
+ *  page sat at "0 results · still loading" indefinitely (reported 2026-12-19). */
+const SNAPSHOT_TIMEOUT_MS = 20 * 1000;
 let snapshotCache: { result: InventoryProgress; expiresAt: number } | null = null;
 let snapshotInFlight: Promise<InventoryProgress | null> | null = null;
 
@@ -159,8 +164,15 @@ async function loadInventorySnapshot(signal?: AbortSignal, forceRefresh = false)
   if (!forceRefresh && snapshotCache && snapshotCache.expiresAt > Date.now()) return snapshotCache.result;
   if (!forceRefresh && snapshotInFlight) return snapshotInFlight;
   const run = (async (): Promise<InventoryProgress | null> => {
+  // Own controller so the timeout and the caller's unmount both end the read,
+  // and the catch below can tell a timeout (fall back to the pager) from an
+  // unmount (also just falls through).
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SNAPSHOT_TIMEOUT_MS);
+  const forwardAbort = () => controller.abort();
+  signal?.addEventListener('abort', forwardAbort, { once: true });
   try {
-    const response = await fetch(SNAPSHOT_URL, { signal });
+    const response = await fetch(SNAPSHOT_URL, { signal: controller.signal });
     if (!response.ok) return null;
     const payload = await response.json() as { units?: InventoryUnit[]; generatedAt?: string; count?: number; complete?: boolean; source?: string };
     if (payload.source !== 'snapshot' || payload.complete !== true || !Array.isArray(payload.units) || payload.units.length === 0 ||
@@ -177,8 +189,11 @@ async function loadInventorySnapshot(signal?: AbortSignal, forceRefresh = false)
     snapshotCache = { result, expiresAt: Date.now() + SNAPSHOT_CLIENT_TTL_MS };
     return result;
   } catch {
-    // No snapshot, offline, or aborted: the live pager is the fallback.
+    // No snapshot, offline, timed out or aborted: the live pager is the fallback.
     return null;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', forwardAbort);
   }
   })();
   if (!forceRefresh) {
