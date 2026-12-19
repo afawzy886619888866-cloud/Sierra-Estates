@@ -1,0 +1,134 @@
+[
+  {
+    "id": "lst_fixture_001",
+    "code": "SE-SALE-0001",
+    "compound": "Mivida",
+    "location_area": "Mivida",
+    "property_type": "Apartment",
+    "deal_type": "sale",
+    "price": 12000000,
+    "area_sqm": 180,
+    "bedrooms": 3,
+    "owner_name": "Owner One",
+    "owner_phone": "+201012345678",
+    "raw_data": {
+      "sourceGroup": "New Cairo Owners",
+      "capturedByLine": "line-1",
+      "rawMessage": "ميفيدا شقة 180 متر 3 غرف بسعر 12 مليون جنيه"
+    },
+    "sync_source": "whatsapp-station",
+    "price_currency": "EGP",
+    "description": "ميفيدا شقة 180 متر 3 غرف بسعر 12 مليون جنيه",
+    "created_at": "2026-12-18T10:00:00.000Z"
+  },
+  {
+    "id": "lst_fixture_002",
+    "code": "SE-SALE-0002",
+    "compound": "Unknown Compound XYZ",
+    "location_area": "Unknown Compound XYZ",
+    "property_type": "Apartment",
+    "deal_type": "sale",
+    "price": 8000000,
+    "area_sqm": 160,
+    "bedrooms": 3,
+    "owner_name": "Owner Two",
+    "owner_phone": "+201012345679",
+    "raw_data": {
+      "sourceGroup": "New Cairo Owners",
+      "capturedByLine": "line-1",
+      "rawMessage": "ميفيدا شقة 180 متر 3 غرف بسعر 12 مليون جنيه"
+    },
+    "sync_source": "whatsapp-station",
+    "price_currency": "EGP",
+    "description": "شقة في كمبوند غير معروف 160 متر",
+    "created_at": "2026-12-18T10:05:00.000Z"
+  },
+  {
+    "id": "lst_fixture_003",
+    "code": "SE-SALE-0003",
+    "compound": "Mivida",
+    "location_area": "Mivida",
+    "property_type": "Apartment",
+    "deal_type": "sale",
+    "price": 0,
+    "area_sqm": 180,
+    "bedrooms": 3,
+    "owner_name": "Owner Three",
+    "owner_phone": "+201012345680",
+    "raw_data": {
+      "sourceGroup": "New Cairo Owners",
+      "capturedByLine": "line-1",
+      "rawMessage": "ميفيدا شقة 180 متر 3 غرف بسعر 12 مليون جنيه"
+    },
+    "sync_source": "whatsapp-station",
+    "price_currency": "EGP",
+    "description": "ميفيدا بدون سعر 180 متر",
+    "created_at": "2026-12-18T10:10:00.000Z"
+  },
+  {
+    "id": "lst_fixture_004",
+    "code": "SE-SALE-0004",
+    "compound": "Mivida",
+    "location_area": "Mivida",
+    "property_type": "Apartment",
+    "deal_type": "sale",
+    "price": 9000000,
+    "area_sqm": 0,
+    "bedrooms": 3,
+    "owner_name": "Owner Four",
+    "owner_phone": "+201012345681",
+    "raw_data": {
+      "sourceGroup": "New Cairo Owners",
+      "capturedByLine": "line-1",
+      "rawMessage": "ميفيدا شقة 180 متر 3 غرف بسعر 12 مليون جنيه"
+    },
+    "sync_source": "whatsapp-station",
+    "price_currency": "EGP",
+    "description": "ميفيدا بدون مساحة",
+    "created_at": "2026-12-18T10:15:00.000Z"
+  },
+  {
+    "id": "lst_fixture_005",
+    "code": "SE-SALE-0005",
+    "compound": "Mivida",
+    "location_area": "Mivida",
+    "property_type": "Apartment",
+    "deal_type": "sale",
+    "price": 10000000,
+    "area_sqm": 190,
+    "bedrooms": 3,
+    "owner_name": "Owner Five",
+    "owner_phone": "12345",
+    "raw_data": {
+      "sourceGroup": "New Cairo Owners",
+      "capturedByLine": "line-1",
+      "rawMessage": "ميفيدا شقة 180 متر 3 غرف بسعر 12 مليون جنيه"
+    },
+    "sync_source": "whatsapp-station",
+    "price_currency": "EGP",
+    "description": "ميفيدا برقم هاتف غير صالح",
+    "created_at": "2026-12-18T10:20:00.000Z"
+  },
+  {
+    "id": "lst_fixture_006",
+    "code": "SE-SALE-0006",
+    "compound": "ميفيدا",
+    "location_area": "ميفيدا",
+    "property_type": "Apartment",
+    "deal_type": "sale",
+    "price": 12000000,
+    "area_sqm": 180,
+    "bedrooms": 3,
+    "owner_name": "Owner One",
+    "owner_phone": "01012345678",
+    "raw_data": {
+      "sourceGroup": "New Cairo Owners",
+      "capturedByLine": "line-1",
+      "rawMessage": "ميفيدا شقة 180 متر 3 غرف بسعر 12 مليون جنيه"
+    },
+    "sync_source": "whatsapp-station",
+    "price_currency": "EGP",
+    "description": "ميفيدا شقة 180 متر مكررة بالعربي",
+    "created_at": "2026-12-18T10:25:00.000Z"
+  }
+]
