@@ -324,7 +324,7 @@ html[data-clay='on'][data-theme='dark'] .tk-textarea {
   box-shadow: var(--iq-clay-well);
 }
 html[data-clay='on'][data-theme='dark'] .tk-task {
-  background: linear-gradient(160deg, #101d33 0%, #0b1526 100%);
+  background: linear-gradient(160deg, #0a1a4c 0%, #061340 100%);
   border-color: var(--iq-hair);
   box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.8);
 }

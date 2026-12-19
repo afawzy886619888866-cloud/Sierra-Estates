@@ -1171,27 +1171,30 @@
 
 /* Original dark cockpit palette retained for the Admin overview. */
 .dg-root {
-  --dg-bg: #05080E;
-  --dg-side: #080D16;
-  --dg-card: #0D1422;
-  --dg-card-2: #121C2E;
-  --dg-cyan: #78C5E5;
-  --dg-blue: #c8961a;
-  --dg-gold: #D4AF37;
-  --dg-tx: #F5F3EC;
-  --dg-tx-m: rgba(245, 243, 236, 0.74);
-  --dg-tx-s: rgba(245, 243, 236, 0.40);
-  --dg-line: rgba(212, 175, 55, 0.14);
-  --dg-glow: 0 20px 48px -10px rgba(0, 0, 0, 0.85), 0 0 20px rgba(212, 175, 55, 0.06);
+  /* The owner's own instrument panel, measured off his screenshot: navy ground,
+     panels lifted off it, a bright periwinkle edge with a soft halo, gold kept
+     for instrument readings only. */
+  --dg-bg: #05133e;
+  --dg-side: #030f30;
+  --dg-card: #061340;
+  --dg-card-2: #0a1a4c;
+  --dg-cyan: #638dd7;
+  --dg-blue: #638dd7;
+  --dg-gold: #f8b028;
+  --dg-tx: #f8f8f8;
+  --dg-tx-m: rgba(168, 176, 200, 0.92);
+  --dg-tx-s: rgba(168, 176, 200, 0.55);
+  --dg-line: rgba(99, 141, 215, 0.55);
+  --dg-glow: 0 0 0 1px rgba(99, 141, 215, 0.10), 0 0 26px -6px rgba(99, 141, 215, 0.45);
   background:
-    radial-gradient(1200px 700px at 85% -5%, rgba(212, 175, 55, 0.07), transparent 60%),
-    radial-gradient(1000px 600px at -5% 105%, rgba(200, 150, 26, 0.05), transparent 55%),
+    radial-gradient(1200px 700px at 85% -5%, rgba(99, 141, 215, 0.10), transparent 60%),
+    radial-gradient(1000px 600px at -5% 105%, rgba(99, 141, 215, 0.07), transparent 55%),
     var(--dg-bg);
   color: var(--dg-tx);
 }
 
 .dg-side {
-  background: linear-gradient(180deg, #0D1422 0%, #080D16 60%, #05080E 100%);
+  background: linear-gradient(180deg, #061340 0%, #030f30 60%, #05133e 100%);
   border-inline-end: 1px solid var(--dg-line);
   box-shadow: 4px 0 24px rgba(0, 0, 0, 0.55);
 }

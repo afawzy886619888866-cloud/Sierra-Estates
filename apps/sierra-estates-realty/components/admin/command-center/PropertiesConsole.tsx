@@ -431,7 +431,7 @@ export default function PropertiesConsole() {
       {/* ── se_code editor ────────────────────────────────────────────────── */}
       {editRow && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#05080f]/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#05133e]/80 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Edit SE code"

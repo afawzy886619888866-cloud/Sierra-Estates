@@ -265,7 +265,16 @@ export default function LeadsConsole() {
 
   if (unauthorized) {
     return (
-      <CcPageShell eyebrow="Sierra Estates · Command Center" title="Leads & AI Matchmaker">
+      <CcPageShell
+        eyebrow="Analyse · Match · Close"
+        title="Leads & AI Matchmaker"
+        status={{
+          label: loading ? 'Reading the book' : 'System OK',
+          detail: lastSync ? `Last sync: ${lastSync}` : 'Waiting for the first read',
+          onRefresh: () => reload(),
+          busy: loading,
+        }}
+      >
         <CcUnauthorized />
       </CcPageShell>
     );
@@ -275,8 +284,15 @@ export default function LeadsConsole() {
 
   return (
     <CcPageShell
-      eyebrow="Sierra Estates · Unified Admin Command Center"
+      eyebrow="Analyse · Match · Close"
       title="Leads & AI Matchmaker"
+      status={{
+        label: loading ? 'Reading the book' : error ? 'Read failed' : 'System OK',
+        detail: error ? 'The lead book did not answer' : lastSync ? `Last sync: ${lastSync}` : 'Waiting for the first read',
+        tone: error ? 'warn' : 'ok',
+        onRefresh: () => reload(),
+        busy: loading,
+      }}
       subtitle="The demand book — lead scoring, semantic property matching and curated recommendation dispatch, one hub for the whole funnel."
       actions={
         <>

@@ -62,24 +62,29 @@
    dark palette used to sit on warm ink (#15120d) while the console's own
    surfaces were navy, so a page read as two different darks stacked. Every dark
    surface is now in the navy family, stepped so cards lift off the ground. */
+/* Dark is taken from the owner's own ITQANE instrument panel (2026-12-18):
+   deep navy ground, panels that sit on it as lit cards, a bright periwinkle
+   edge with a soft halo, gold only as an instrument reading. Values are medians
+   measured off his screenshot, not approximations. Light is untouched. */
 [data-theme='dark'] {
-  --clay-bg: #05080f;
-  --clay-surface: #0b1526;
-  --clay-surface-2: #101d33;
-  --clay-inset: #07101d;
-  --clay-line: rgba(201, 168, 76, 0.18);
-  --clay-hair: rgba(233, 240, 252, 0.07);
+  --clay-bg: #05133e;
+  --clay-surface: #061340;
+  --clay-surface-2: #0a1a4c;
+  --clay-inset: #030f30;
+  --clay-line: rgba(99, 141, 215, 0.55);
+  --clay-hair: rgba(99, 141, 215, 0.18);
+  --clay-glow: 0 0 0 1px rgba(99, 141, 215, 0.12), 0 0 26px -6px rgba(99, 141, 215, 0.45);
 
-  --clay-text: #f2f6fc;
-  --clay-text-muted: #9fb0c9;
-  --clay-text-faint: #6f819c;
+  --clay-text: #f8f8f8;
+  --clay-text-muted: #a8b0c8;
+  --clay-text-faint: #6f7f9e;
 
   /* the same hues as the light palette, lifted for a dark surface */
-  --clay-gold: #d3ae6b;
-  --clay-green: #74c4a9;
-  --clay-amber: #dda85e;
-  --clay-red: #d98a80;
-  --clay-blue: #9ab8cc;
+  --clay-gold: #f8b028;
+  --clay-green: #20d060;
+  --clay-amber: #f8b028;
+  --clay-red: #e0675f;
+  --clay-blue: #638dd7;
 
   --clay-shadow-raised: 0 20px 40px -24px rgba(0, 0, 0, 0.80);
   --clay-shadow-pressed: inset 1px 1px 3px rgba(0, 0, 0, 0.55);

@@ -401,7 +401,9 @@ table, th, td {
   align-items: center;
   padding: 0 24px;
   gap: 12px;
-  background: var(--bg-s);
+  /* The header band in his panel is a near-neutral dark, deliberately not the
+     navy of the body: the band is hardware, the body is the instrument. */
+  background: #201f22;
   backdrop-filter: blur(12px);
   z-index: 50;
 }

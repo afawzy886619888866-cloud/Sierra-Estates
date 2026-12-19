@@ -581,7 +581,7 @@ export default function BotsDesk() {
       {/* ── Webhook payload modal ─────────────────────────────────────────── */}
       {openLog && (
         <div
-          className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#05080f]/80 p-4 backdrop-blur-sm sm:p-8"
+          className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#05133e]/80 p-4 backdrop-blur-sm sm:p-8"
           role="dialog"
           aria-modal="true"
           aria-label="Webhook payload"

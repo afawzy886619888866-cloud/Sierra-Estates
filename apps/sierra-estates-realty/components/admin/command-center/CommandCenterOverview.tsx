@@ -23,6 +23,8 @@ import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
  * that wa.me link.
  */
 import React, { useEffect, useMemo, useState } from 'react';
+import ConsoleHeader from '@/components/admin/console/ConsoleHeader';
+import ConsoleGauge from '@/components/admin/console/ConsoleGauge';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CONSOLE_NAV } from '../console-nav';
@@ -33,7 +35,6 @@ import {
   Database,
   Flame,
   Gem,
-  Globe,
   Grid2x2,
   Home,
   KanbanSquare,
@@ -451,18 +452,15 @@ export default function CommandCenterOverview() {
   }
 
   return (
+    <>
+    <ConsoleHeader
+      tagline={lang === 'ar' ? 'تحليل · مطابقة · إتمام' : 'Analyse · Match · Close'}
+      lang={lang}
+      onLang={setLang}
+    />
     <div className="dg-root" dir={dir}>
       {/* ══ SIDEBAR ═══════════════════════════════════════════════════════ */}
       <aside className="dg-side">
-        <div className="dg-brand">
-          <div className="dg-brand-ring">
-            <img src="/assets/brand/sierra-mark-128.png" alt="Sierra Estates" />
-          </div>
-          <div className="dg-brand-text">
-            <div className="dg-brand-name">SIERRA ESTATES</div>
-            <div className="dg-brand-sub">{t('brandSub')}</div>
-          </div>
-        </div>
 
         <nav className="dg-nav" aria-label={t('navSection')}>
           <div className="dg-nav-label">{t('navSection')}</div>
@@ -542,22 +540,6 @@ export default function CommandCenterOverview() {
           </div>
 
           <div className="dg-langs">
-            <button
-              type="button"
-              className={`dg-lang-btn${lang === 'en' ? ' active' : ''}`}
-              onClick={() => setLang('en')}
-            >
-              <Globe />
-              English
-            </button>
-            <button
-              type="button"
-              className={`dg-lang-btn${lang === 'ar' ? ' active' : ''}`}
-              onClick={() => setLang('ar')}
-            >
-              <Globe />
-              العربية
-            </button>
             <button
               type="button"
               className="dg-lang-btn"
@@ -722,12 +704,13 @@ export default function CommandCenterOverview() {
                 >
                   {derived.freshPct == null ? t('na') : derived.freshPct >= 90 ? t('ok') : derived.freshPct >= 60 ? t('watch') : t('alert')}
                 </span>
-                <span className="dg-bar">
-                  <i
-                    className={`dg-bar-fill-${
-                      derived.freshPct == null ? 'gold' : derived.freshPct >= 90 ? 'green' : derived.freshPct >= 60 ? 'gold' : 'red'
-                    }`}
-                    style={{ width: `${derived.freshPct ?? '—'}%` }}
+                <span style={{ display: 'grid', placeItems: 'center', marginTop: 10 }}>
+                  <ConsoleGauge
+                    value={derived.freshPct ?? null}
+                    tone={
+                      derived.freshPct == null ? 'none' : derived.freshPct >= 90 ? 'ok' : derived.freshPct >= 60 ? 'watch' : 'alert'
+                    }
+                    caption={t('qFresh')}
                   />
                 </span>
               </Link>
@@ -1059,5 +1042,6 @@ export default function CommandCenterOverview() {
         )}
       </main>
     </div>
+    </>
   );
 }
