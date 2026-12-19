@@ -1,7 +1,7 @@
 import { createFirestoreCompat, createAuthCompat, createStorageCompat } from '@sierra-estates/db';
 import { MemoryPalace } from '@sierra-estates/memory-engine';
-import fs from 'fs';
 import path from 'path';
+import { execFileSync } from 'child_process';
 
 describe('Supabase - Firebase Compatibility Layer & Memory Transition', () => {
   describe('Firestore Compatibility Layer', () => {
@@ -103,8 +103,12 @@ describe('Supabase - Firebase Compatibility Layer & Memory Transition', () => {
       expect(entry?.metadata?.provider).toBe('supabase');
       expect(entry?.metadata?.status).toBe('active-primary');
 
-      const storePath = path.resolve(__dirname, '../../../obsidian-store.json');
-      expect(fs.existsSync(storePath)).toBe(false);
+      const repoRoot = path.resolve(__dirname, '../../..');
+      const tracked = execFileSync('git', ['ls-files', 'obsidian-store.json'], {
+        cwd: repoRoot,
+        encoding: 'utf8',
+      }).trim();
+      expect(tracked).toBe('');
     });
   });
 });

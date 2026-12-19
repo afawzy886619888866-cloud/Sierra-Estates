@@ -63,9 +63,8 @@ services:
       - WHATSAPP_API_URL=${WHATSAPP_API_URL:-http://host.docker.internal:2785}
       - WHATSAPP_API_TOKEN=${OPENWA_ADMIN_API_KEY:?Set OPENWA_ADMIN_API_KEY in infra/.env — the runner cannot drive the gateway without a key}
       - OPENWA_ADMIN_API_KEY=${OPENWA_ADMIN_API_KEY}
-      # ⚠ NEVER add line-2 (201092048333, the flagship concierge) to this pool.
-      # line-2 is reserved EXCLUSIVELY for inbound client convos & the 03:00 morning briefing.
-      - OPENWA_SESSION_IDS=${OPENWA_SESSION_IDS:-line-1,line-3,line-4,line-5,line-6,line-7,line-8}
+      # ⚠ NEVER add line-4 (VIP 201092048333) or line-3 (011 clients 201133892192) to this pool.
+      - OPENWA_SESSION_IDS=${OPENWA_SESSION_IDS:-line-1,line-6}
       # ── 7-line outreach era (line-2 deliberately excluded) (matches start-sierra.bat & outreach.js env contract) ──
       # Lane opens 09:00 Cairo (owner requirement: WhatsApp lane open at least
       # 9am-9pm; PR #37). Keep this default in sync with outreach.js ACTIVE_HOURS.
@@ -180,7 +179,7 @@ services:
       - WHATSAPP_API_URL=${WHATSAPP_API_URL:-http://host.docker.internal:2785}
       - WHATSAPP_API_TOKEN=${OPENWA_ADMIN_API_KEY:-}
       - OPENWA_ADMIN_API_KEY=${OPENWA_ADMIN_API_KEY:-}
-      - OPENWA_SESSION_IDS=${OPENWA_SESSION_IDS:-line-1,line-3,line-4,line-5,line-6,line-7,line-8}
+      - OPENWA_SESSION_IDS=${OPENWA_SESSION_IDS:-line-1,line-6}
       # ── Pacing contract (Mission 2 defaults; override in infra/.secrets.env) ──
       - PACE_WINDOW=${PACE_WINDOW:-12-20}
       - PACE_SLOT_BUDGET=${PACE_SLOT_BUDGET:-30}
