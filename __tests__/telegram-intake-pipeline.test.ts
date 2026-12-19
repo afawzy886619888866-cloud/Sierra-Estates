@@ -383,7 +383,20 @@ describe('Telegram intake pipeline — deployment wiring', () => {
     expect(botSvc).not.toContain('OPENWA_SESSION_IDS');
     // …and the flagship line-2 stays excluded from the WhatsApp pool it
     // does belong to (guard against accidental rotation creep).
-    expect(COMPOSE).toContain('line-1,line-3,line-4,line-5,line-6,line-7,line-8');
+    //
+    // This assertion used to pin the exact pool
+    // ('line-1,line-3,line-4,line-5,line-6,line-7,line-8'). The pool is
+    // configuration that changes on purpose: 48dc030a narrowed the default to
+    // line-1,line-6 and named its exclusions in the comment above it (line-4
+    // VIP, line-3 the client line). Pinning the literal made that deliberate
+    // change read as a regression and kept main red. What this test must
+    // protect is the rule that does not change: line-2, the flagship
+    // concierge, is never in the outreach pool.
+    const pools = [...COMPOSE.matchAll(/OPENWA_SESSION_IDS=\$\{OPENWA_SESSION_IDS:-([^}]*)\}/g)].map((m) => m[1]);
+    expect(pools.length).toBeGreaterThan(0);
+    for (const pool of pools) {
+      expect(pool).not.toContain('line-2');
+    }
   });
 
   it('the Dockerfile ships the 12-telegram-intake sources', () => {
