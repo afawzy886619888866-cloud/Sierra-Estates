@@ -224,6 +224,13 @@ export default function RequestFilterFlow() {
           budgetMax: band.max || undefined,
           dealType: mode === 'rent' ? 'rent' : 'resale',
           notes,
+          // The consent checkbox has always had state and never sent it: the
+          // POST body omitted this key, so the API's zod schema defaulted it to
+          // undefined, the server wrote "[WhatsApp opt-in: no]" into notes and
+          // whatsapp_optin stayed false on every request ever submitted, ticked
+          // or not. The server side (schema field + full-body handoff to
+          // processBuyerDemandRequest) already carries it.
+          whatsappOptIn,
           // Free text the picker does not offer: it is recorded with the request
           // and, when no compound was picked, used as the compound hint so a
           // requirement typed by the client still reaches the matching.
