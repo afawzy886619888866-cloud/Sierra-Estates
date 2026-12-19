@@ -70,7 +70,7 @@ describe('privacy invariant', () => {
     expect(Object.keys(result).sort()).toEqual(
       [
         'approxLocation', 'area', 'beds', 'code', 'comment', 'furnished', 'garden',
-        'id', 'lat', 'lng', 'location', 'mode', 'pool', 'price', 'priceLabel',
+        'hasPhoto', 'id', 'images', 'img', 'lat', 'lng', 'location', 'mode', 'pool', 'price', 'priceLabel',
         'propertyType', 'rawLocation', 'status', 'statusLabel', 'updatedAt', 'zone',
       ].sort(),
     );

@@ -177,7 +177,7 @@ describe('GET /api/listings/spatial Endpoint', () => {
           longitude: 31.6,
           status: 'available',
           publish_status: 'PUBLISHABLE',
-          images: [],
+          images: ['https://static.shared.propertyfinder.eg/media/images/listing/x/rpc-publishable.jpg'],
         },
         {
           id: 'rpc-unverified',
