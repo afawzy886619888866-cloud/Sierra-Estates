@@ -71,6 +71,16 @@ interface OutreachRow {
 }
 
 export async function POST(req: NextRequest) {
+  // INERT BY DEFAULT (2026-12-19). This route was written as a one-off backfill
+  // and its header says it is removed in a follow-up commit the same evening; it
+  // merged without that follow-up. Until it is deleted, the flag keeps it from
+  // being invocable at all: OWNER_OUTREACH_BACKFILL_ENABLED is set nowhere, so
+  // every call answers 404, admin session or not. Set it to 'true' for the
+  // single run it exists for, then unset it.
+  if (process.env.OWNER_OUTREACH_BACKFILL_ENABLED !== 'true') {
+    return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 });
+  }
+
   const auth = await verifyAdminRequest(req);
   if (!auth.authenticated) {
     return NextResponse.json({ ok: false, error: 'Authorized personnel only' }, { status: 401 });
