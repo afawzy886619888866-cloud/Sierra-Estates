@@ -52,6 +52,9 @@ export default function HomeHeroEditorial({ compoundCount }: { compoundCount: nu
 
   return (
     <header className="hx" data-testid="home-hero-editorial">
+      {/* One thin gold line travels down the hero on load and is gone. Transform only:
+          no layout, no repaint of the artwork, and nothing else on the hero moves. */}
+      <div className="hx-sweep" aria-hidden="true"><i /></div>
       <div className="hx-bg" aria-hidden="true" />
       {/* Wide latitude / longitude lines across the whole hero: a map graticule,
           not a fine grid. Lines only — no invented coordinates are printed. */}
