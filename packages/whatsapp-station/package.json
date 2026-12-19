@@ -9,7 +9,9 @@
   "exports": { ".": "./src/index.mjs" },
   "scripts": {
     "station": "node src/index.mjs",
-    "usb": "node src/index.mjs --usb"
+    "usb": "node src/index.mjs --usb",
+    "parse-export": "node src/parse-export.mjs",
+    "test:export": "node --test src/__tests__/export-parser.node.mjs"
   },
   "engines": { "node": ">=18" }
 }
