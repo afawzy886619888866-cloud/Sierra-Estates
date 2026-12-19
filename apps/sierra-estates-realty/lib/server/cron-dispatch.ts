@@ -35,6 +35,11 @@ export const CRON_DISPATCH_BASE = 'https://sierra-estates.net';
 export interface CronJob {
     /** Dispatcher job name — must exist in lib/server/automation-jobs.ts. */
     job: string;
+    /**
+     * Every dispatcher job this fire runs, in order. `job` stays the primary
+     * (the first one) so logs and tests keep a single name to point at.
+     */
+    jobs?: string[];
     /** Plain-English schedule, for logs and docs. */
     description: string;
 }
@@ -51,6 +56,16 @@ export const JOBS_BY_CRON: Record<string, CronJob> = {
     '*/15 * * * *': { job: 'tasks-reminders', description: 'every 15 minutes' },
     // Hourly inside the WhatsApp send window: 12:00-20:00 Cairo is 10:00-18:00 UTC.
     '10 10-17 * * *': { job: 'whatsapp-dispatch', description: 'hourly 12:10-19:10 Cairo, inside the 12:00-20:00 send window' },
+    // 2026-12-19: the two jobs that were still stranded on GitHub's schedule.
+    // Lead timers are the ones the owner notices - 951 open, 7 overdue while
+    // GitHub dropped the 3-hourly fire. Same slot the GitHub cron used, same
+    // jobs it dispatched, now fired next to the Worker. The dispatcher's own
+    // dedupe guard still collapses a cron fire that lands beside a deploy.
+    '25 */3 * * *': {
+        job: 'lead-timers',
+        jobs: ['lead-timers', 'check-availability-sla'],
+        description: '3-hourly lead timers + availability SLA, as the GitHub cron did',
+    },
 };
 
 /** The daily snapshot cron: dispatches the GitHub workflow rather than doing the work. */
@@ -92,23 +107,32 @@ export async function dispatchCronJob(
     if (!target) return { cron, ok: false, error: `no job mapped for cron "${cron}"` };
     if (!env.CRON_SECRET) return { cron, ok: false, job: target.job, error: 'CRON_SECRET is not configured' };
 
-    const url = `${CRON_DISPATCH_BASE}/api/cron/dispatch/${encodeURIComponent(target.job)}`;
-    try {
-        const res = await fetchImpl(url, {
-            method: 'GET',
-            headers: {
-                authorization: `Bearer ${env.CRON_SECRET}`,
-                'x-cron-source': 'cloudflare-cron',
-            },
-        });
-        if (!res.ok) {
-            const detail = await res.text().catch(() => '');
-            return { cron, ok: false, job: target.job, status: res.status, error: detail.slice(0, 300) };
+    // One fire can own more than one job (the 3-hourly slot runs the timers and
+    // the availability SLA together, as the GitHub cron did). Each is a plain
+    // dispatcher call; the first failure stops the rest and is reported, so a
+    // broken job cannot hide behind a later success.
+    const jobs = target.jobs ?? [target.job];
+    let last: CronResult = { cron, ok: true, job: target.job };
+    for (const job of jobs) {
+        const url = `${CRON_DISPATCH_BASE}/api/cron/dispatch/${encodeURIComponent(job)}`;
+        try {
+            const res = await fetchImpl(url, {
+                method: 'GET',
+                headers: {
+                    authorization: `Bearer ${env.CRON_SECRET}`,
+                    'x-cron-source': 'cloudflare-cron',
+                },
+            });
+            if (!res.ok) {
+                const detail = await res.text().catch(() => '');
+                return { cron, ok: false, job, status: res.status, error: detail.slice(0, 300) };
+            }
+            last = { cron, ok: true, job, status: res.status };
+        } catch (err) {
+            return { cron, ok: false, job, error: err instanceof Error ? err.message : String(err) };
         }
-        return { cron, ok: true, job: target.job, status: res.status };
-    } catch (err) {
-        return { cron, ok: false, job: target.job, error: err instanceof Error ? err.message : String(err) };
     }
+    return last;
 }
 
 /**
