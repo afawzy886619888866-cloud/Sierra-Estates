@@ -213,6 +213,14 @@ rule = str(sel.get("rule") or "")
 problems = []
 if pool <= 0:
     problems.append("photographedPool=%d" % pool)
+# The arithmetic above can be internally consistent over a catalogue that has
+# collapsed, so it needs one absolute floor as well. 100 is the snapshot
+# builder's own published floor (MIN_VISIBLE_UNITS in
+# scripts/inventory/snapshot-to-kv.mts): below it the builder refuses to
+# overwrite a good snapshot. A payload under it therefore means the site is
+# serving nothing, or serving a snapshot older than the failure that emptied it.
+if served < 100:
+    problems.append("served=%d is below the builder's published floor of 100" % served)
 if count != served:
     problems.append("count=%d but units=%d" % (count, served))
 if owner + best != served:
