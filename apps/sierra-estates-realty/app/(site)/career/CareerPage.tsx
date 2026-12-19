@@ -3,29 +3,31 @@
 /**
  * SIERRA ESTATES — CAREERS (/careers and /ar/careers).
  *
- * Editorial redesign: who we are, what the work actually is, how pay and
- * commission are structured, the training a new hire gets, why join, and the
- * application form. Every factual claim comes from the company's own documents
- * (unified operations reference, company papers pack, work plan) or from the
- * roles list in lib/site/career-roles.ts. Pay is explained structurally and no
- * commission or salary figure is printed: the papers pack (10 Dec 2026) marks
- * that policy unapproved and says no job ad carries numbers until it is settled.
+ * Short by design. Ahmed's instruction of 18 Dec: the long copy goes, the
+ * video does the explaining, the form stays, and a WhatsApp-group button sits
+ * next to apply. So the page keeps five things and nothing else: the hero line,
+ * the three live numbers, who we are in two sentences, the four roles with
+ * their daily numbers, and the application form. Training, the first 90 days
+ * and the hiring path are one line each; the video carries the rest.
  *
- * The section order is fixed and the page renders every section on first paint;
- * nothing here waits on a scroll trigger.
+ * Every factual claim still comes from the company's own documents (the hiring
+ * pack, the unified operations reference, the roles list in
+ * lib/site/career-roles.ts). No commission or salary figure is printed: the pay
+ * scheme is his to publish, and the page says the numbers are in the offer.
+ *
+ * The video and the WhatsApp-group button come from lib/site/career-media.ts
+ * and render nothing at all while their values are null. The page must look
+ * finished with both missing, which is how it ships.
  */
 
 import React from 'react';
 import type { CareerStats } from '@/lib/site/career-stats';
-import {
-  ArrowLeft, ArrowRight, Check, Clock, MapPin, MessageSquare, Wallet,
-  GraduationCap, Sparkles, Building2, Users, FileText, ShieldCheck, Target,
-  UserCheck, Bot, Video,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, MapPin, MessageSquare, Wallet, Building2, Sparkles, ShieldCheck } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
 import { useSite } from '@/lib/site/SiteContext';
 import CareerApplicationForm from '@/components/client/CareerApplicationForm';
 import { CAREER_ROLES } from '@/lib/site/career-roles';
+import { CAREERS_VIDEO_URL, CAREERS_VIDEO_POSTER_URL, CAREERS_WHATSAPP_GROUP_URL } from '@/lib/site/career-media';
 
 const WHATSAPP = 'https://wa.me/201133892192';
 
@@ -42,10 +44,11 @@ const COPY = {
     titleA: 'مش لازم تبدأ من الصفر.',
     titleB: 'لازم تبدأ صح.',
     sub:
-      'سييرا إستيتس شركة تقنية عقارية في التجمع الخامس. بنحوّل بيانات الملاك الخام لوحدات موثّقة ومنشورة، وبنوصّل كل عميل طالب لوحدة بالظبط. الاستشاري هنا بيدير صفقة، مش بيدوّر على ليد.',
+      'سيرا إستيتس شركة تقنية عقارية في التجمع الخامس. كل وحدة بكود، وكل عميل بييجي وطلبه مكتوب.',
     ctaPrimary: 'شوف الأدوار المتاحة',
     ctaSecondary: 'قدّم في دقيقتين',
     ctaWhats: 'كلّم التوظيف',
+    ctaGroup: 'انضم لجروب الواتساب',
     stats: [
       { num: '—', label: 'وحدة منشورة في المخزون' },
       { num: '—', label: 'طلب عميل في آخر ٩٠ يوم' },
@@ -54,12 +57,7 @@ const COPY = {
     whoLabel: '٠١ · مين إحنا',
     whoTitle: 'شركة تقنية عقارية، مش مكتب وساطة.',
     whoBody:
-      'بنستقبل بيانات الوحدة من المالك — نصوص وصور. النظام بيقراها ويطلّع الكمبوند والمساحة والغرف والسعر، ويدّي الوحدة كود داخلي، ويتأكد إنها مش مكررة، وبعدين بتنشر على بروبرتي فيندر وقنوات الشركة. لما عميل يسأل، النظام بيرشّح له أقرب ٥ وحدات من مخزون حقيقي، والاستشاري بيكلّمه، بيعاين معاه، وبيقفل.',
-    whoPoints: [
-      'كل وحدة بكود — مفيش إعلان مكرر ولا وحدة اتباعت ولسه معروضة.',
-      'العميل بيوصلك وطلبه مكتوب: كمبوند، إيجار ولا شرا، غرف، وميزانية.',
-      'الشغل على أدوات الشركة: CRM، شيتات، وخط واتساب باسمك.',
-    ],
+      'بيانات الوحدة بتوصلنا من المالك، نص وصور. النظام بيقراها، ويدّيها كود، ويتأكد إنها مش مكررة، وينشرها، وبيرشّح لكل عميل أقرب ٥ وحدات حقيقية. والاستشاري بيكلّمه، بيعاين معاه، وبيقفل.',
     rolesLabel: '٠٢ · الشغل نفسه',
     rolesTitle: 'أربع أدوار. كل واحد ليه يوم واضح.',
     rolesSub: 'دي الأرقام اليومية المكتوبة في المرجع التشغيلي بتاعنا، مش كلام تحفيزي.',
@@ -67,64 +65,28 @@ const COPY = {
     roleFitTitle: 'مناسب لمين',
     roleApply: 'قدّم للدور ده',
     moneyLabel: '٠٣ · الفلوس',
-    moneyTitle: 'بنية بسيطة، من غير لف.',
-    moneyLead: 'الشغل في العقارات بيتقاس بالصفقات اللي بتتقفل. الفلوس عندنا بتيجي من تلات مصادر:',
+    moneyTitle: 'تلات مصادر، من غير لف.',
     money: [
       {
         title: 'عمولة على كل صفقة',
-        body:
-          'بتتحسب من أتعاب الشركة في الصفقة، وبتتوزع على أدوار الصفقة: اللي جاب الوحدة، اللي كلّم العميل، واللي عاين وقفل. مفيش سقف.',
+        body: 'من أتعاب الشركة، وبتتقسم على أدوار الصفقة: اللي جاب الوحدة، واللي كلّم العميل، واللي عاين وقفل. مفيش سقف.',
       },
-      {
-        title: 'مرتب أساسي',
-        body: 'للمكتب أو عن بُعد، وبيتصرف كامل لما تحقق المستهدف الشهري.',
-      },
-      {
-        title: 'بونص',
-        body: 'التزام التواصل اليومي من خطوط الشركة، وبونص معاينات لمختص المعاينات.',
-      },
+      { title: 'مرتب أساسي', body: 'بيتصرف كامل لما تحقق المستهدف الشهري.' },
+      { title: 'بونص', body: 'التزام التواصل اليومي، وبونص معاينات لمختص المعاينات.' },
     ],
-    moneyNote:
-      'الأرقام والنسب النهائية بنكتبها في عرض العمل قبل التوقيع — مش في إعلان. وبتتحسب على صفقات مقفولة فعلاً، مش على وعود.',
-    trainLabel: '٠٤ · التدريب',
-    trainTitle: 'التدريب مش كلام على الورق.',
-    trainLead: 'قبل أول مكالمة لعميل، بتعدّي على برنامج تأهيل مكتوب، وبتتختبر عليه.',
-    train: [
-      { t: 'الوحدات التدريبية ١–٨ و١٢', d: 'بتقراها قبل أي تواصل مع عميل — مش بعد ما تبدأ.' },
-      { t: 'مكتبة السكريبتات', d: 'مكالمة المالك، الرد على الليد، معالجة الاعتراضات، ورسالة الواتساب الصبح.' },
-      { t: 'إجراءات مكتوبة', d: 'استلام الوحدة وتكويدها، الرد الأول، المعاينة والإغلاق — خطوة بخطوة.' },
-      { t: 'اختبار عملي قبل أول عميل', d: 'تسجيل ٣ وحدات كاملة، أو مطابقة ٥ طلبات عملاء بوحدات موجودة.' },
-      { t: 'متابعة يومية وأسبوعية', d: 'استاند أب ٩ الصبح، ومراجعة أرقام كل يوم اثنين.' },
-      { t: 'أدوات الشركة', d: 'خط واتساب باسمك، CRM، شيتات، ونظام التكويد — مش شغل على رقمك الشخصي.' },
+    moneyNote: 'النسب والأرقام النهائية بتتكتب في عرض العمل قبل التوقيع.',
+    linesLabel: '٠٤ · الباقي في تلات سطور',
+    lines: [
+      { t: 'التدريب', d: '١٤ وحدة مكتوبة، واختبار عملي قبل أول مكالمة عميل.' },
+      { t: 'أول ٩٠ يوم', d: '٥ معاينات حقيقية في اليوم في الميدان، وصفقتين مقفولين في الشهر على التليفون.' },
+      { t: 'الطريق', d: 'قدّم، مقابلة قصيرة، عرض مكتوب، حسابك، وبعدها أول عميل ومديرك معاك.' },
     ],
-    whyLabel: '٠٥ · ليه تنضم',
-    whyTitle: 'اللي بيفرق فعلاً في أول ٩٠ يوم.',
-    why: [
-      { t: 'بتكلم ناس طلبت فعلاً', d: 'كل طلب داخل متطابق مع وحدات موجودة قبل ما يوصلك، ومكتوب فيه طلبه وميزانيته.' },
-      { t: 'مش هتخترع الطريقة', d: 'إجراءات وسكريبتات مكتوبة، ومدير مباشر بيراجع معاك أول صفقاتك.' },
-      { t: 'أدواتك جاهزة', d: 'خط الشركة والـCRM والشيتات ونظام التكويد — بتوصل وتشتغل.' },
-      { t: 'قواعد واضحة', d: 'رد على العميل خلال ساعة، متابعة بعد ٣ أيام، وتحديث CRM في ٢٤ ساعة. الوضوح ده في صالحك.' },
-      { t: 'قائد الفريق بيسلّمك الداتا', d: 'مش بتبدأ لوحدك: قائد الفريق بيسلّمك بيانات الشغل ويمشي معاك خطوة بخطوة في البداية.' },
-      { t: 'وكيل AI شخصي بعد التدريب', d: 'كل واحد بيعدّي التدريب بياخد وكيل ذكاء اصطناعي شخصي يساعده في شغله اليومي.' },
-      { t: 'المالك بياخد فيديو احترافي ببلاش', d: 'بنصوّر للمالك فيديو احترافي لوحدته وبنبعتهوله من غير أي تكلفة — وده بيفتحلك الباب.' },
-    ],
-    ruleLabel: 'القاعدة الأهم',
-    ruleBody: 'مفيش ليد بيعدّي من غير ما يتلمس. لو خدت ٥٠ رقم، الخمسين بيتكلموا كلهم في يوم أو اتنين. ولو حاجة وقفت في طريقك، بتقولها وبتتكتب — مش بتسيبها.',
-    ruleFoot: 'الرقم اللي معاك أمانة، والعميل اللي طلب مش هيستنى.',
-    stepLabel: '٠٦ · الطريق',
-    stepTitle: 'من التقديم لأول صفقة.',
-    steps: [
-      { t: 'قدّم النموذج', d: 'دقيقتين، من غير CV لو مش معاك.' },
-      { t: 'مقابلة قصيرة', d: 'خبرتك، وأسلوبك، وإيه اللي أنت شاطر فيه بجد.' },
-      { t: 'عرض مكتوب وأوراق', d: 'عرض العمل، اتفاقية السرية، وإقرار استلام السياسات.' },
-      { t: 'تجهيز الحسابات', d: 'إيميل الشركة، خط واتساب، وبوت تليجرام الموظفين.' },
-      { t: 'تدريب واختبار', d: 'الوحدات التدريبية، وبعدها ٣ وحدات أو ٥ مطابقات.' },
-      { t: 'أول عميل', d: 'بتدخل الطابور ومعاك مديرك المباشر.' },
-    ],
-    formLabel: '٠٧ · التقديم',
+    videoTitle: 'فيديو التوظيف',
+    formLabel: '٠٥ · التقديم',
     formTitle: 'قدّم دلوقتي. دقيقتين.',
     formLead: 'الأسئلة دي بتوصل لفريق التوظيف على طول. بنقراها كلها، وبنرد على اللي مناسب.',
-    contact: 'أو كلّمنا على واتساب: ٠١٠٩٢٠٤٨٣٣٣',
+    groupNote: 'انضم لجروب الواتساب: فيه فيديوهات التدريب ومستجدات الدفعة.',
+    contact: 'أو كلّمنا على واتساب: ٠١١٣٣٨٩٢١٩٢',
     quoteAr: 'شغل بشغف… أو متعملهوش.',
     quoteEn: 'Do it with passion or not at all.',
   },
@@ -133,10 +95,11 @@ const COPY = {
     titleA: 'You do not have to start from zero.',
     titleB: 'You do have to start right.',
     sub:
-      'Sierra Estates is a property technology company in Fifth Settlement. We turn raw owner data into verified, published units and put each client in front of the unit they actually asked for. Our consultants run deals; they do not chase leads.',
+      'Sierra Estates is a property technology company in Fifth Settlement. Every unit carries a code, and every client arrives with the request already written down.',
     ctaPrimary: 'See the open roles',
     ctaSecondary: 'Apply in two minutes',
     ctaWhats: 'Talk to hiring',
+    ctaGroup: 'Join the WhatsApp group',
     stats: [
       { num: '—', label: 'units published in live inventory' },
       { num: '—', label: 'client requests in the last 90 days' },
@@ -145,12 +108,7 @@ const COPY = {
     whoLabel: '01 · Who we are',
     whoTitle: 'A property technology company, not a brokerage desk.',
     whoBody:
-      'A unit arrives from its owner as text and photos. The system reads it, extracts compound, area, rooms and price, assigns an internal code, checks it is not a duplicate, and publishes it to Property Finder and our channels. When a client asks, the system shortlists the five closest real units; the consultant calls, walks the viewing, and closes.',
-    whoPoints: [
-      'Every unit carries a code, so nothing is duplicated and nothing already let stays listed.',
-      'The client reaches you with the request written down: compound, rent or sale, rooms, budget.',
-      'You work on company tools: CRM, sheets, and a WhatsApp line in your own name.',
-    ],
+      'A unit arrives from its owner as text and photos. The system reads it, codes it, checks it is not a duplicate, publishes it, and shortlists the five closest real units for each client. The consultant calls, walks the viewing, and closes.',
     rolesLabel: '02 · The work',
     rolesTitle: 'Four roles. Each with a clear day.',
     rolesSub: 'These daily numbers come from our operations reference, not from a pitch deck.',
@@ -158,57 +116,27 @@ const COPY = {
     roleFitTitle: 'Best fit',
     roleApply: 'Apply for this role',
     moneyLabel: '03 · Pay',
-    moneyTitle: 'A simple structure, no fog.',
-    moneyLead: 'Real estate work is measured in closed deals. Our pay comes from three places:',
+    moneyTitle: 'Three sources. No fog.',
     money: [
       {
         title: 'Commission per deal',
-        body:
-          'Calculated from the company fee on the deal and shared across the roles in it: the person who sourced the unit, the one who worked the client, the one who viewed and closed. No cap.',
+        body: 'From the company fee, shared across the roles in the deal: the one who sourced the unit, the one who worked the client, the one who viewed and closed. No cap.',
       },
-      { title: 'Base salary', body: 'In-office or remote, paid in full when the monthly target is met.' },
-      { title: 'Bonuses', body: 'Daily outreach commitment, plus a viewings bonus for the closing specialist.' },
+      { title: 'Base salary', body: 'Paid in full when the monthly target is met.' },
+      { title: 'Bonuses', body: 'Daily outreach, plus a viewings bonus for the closing specialist.' },
     ],
-    moneyNote:
-      'The final numbers and percentages are written into the offer before you sign, not into an advert. They are paid on deals that actually close.',
-    trainLabel: '04 · Training',
-    trainTitle: 'Training that is not a slide deck.',
-    trainLead: 'Before your first client call you go through a written onboarding programme, and you are tested on it.',
-    train: [
-      { t: 'Training modules 1–8 and 12', d: 'Read before any client contact, not after you start.' },
-      { t: 'The scripts library', d: 'Owner call, inbound lead reply, objection handling, the morning WhatsApp.' },
-      { t: 'Written procedures', d: 'Unit intake and coding, first response, viewing and closing, step by step.' },
-      { t: 'A practical test', d: 'Register three complete units, or match five client requests to real units.' },
-      { t: 'Daily and weekly review', d: '9am stand-up, and a numbers review every Monday.' },
-      { t: 'Company tools', d: 'Your own WhatsApp line, the CRM, the sheets and the coding system.' },
+    moneyNote: 'The numbers and percentages are written into your offer before you sign.',
+    linesLabel: '04 · The rest, in three lines',
+    lines: [
+      { t: 'Training', d: 'Fourteen written modules and a practical test before your first client call.' },
+      { t: 'First 90 days', d: 'Five real viewings a day in the field, two closed deals a month on the phone.' },
+      { t: 'The path', d: 'Apply, a short interview, a written offer, your accounts, then your first client with your manager beside you.' },
     ],
-    whyLabel: '05 · Why join',
-    whyTitle: 'What actually matters in your first 90 days.',
-    why: [
-      { t: 'The people you call already asked', d: 'Every request arrives matched to real units, with the requirement and budget written down.' },
-      { t: 'You will not invent the method', d: 'Written procedures and scripts, and a direct manager who reviews your first deals with you.' },
-      { t: 'Your tools are ready', d: 'Company line, CRM, sheets and the coding system, from day one.' },
-      { t: 'Clear rules', d: 'Reply within an hour, follow up after three days, update the CRM within 24. Clarity works in your favour.' },
-      { t: 'A team leader hands you the data', d: 'You do not start alone: your team leader hands you the working data and guides you step by step at the start.' },
-      { t: 'A personal AI agent after training', d: 'Everyone who passes the training gets a personal AI agent to help with the daily work.' },
-      { t: 'A free professional video for the owner', d: 'We shoot a professional video of the owner\'s unit and send it to them at no cost, which opens the door for you.' },
-    ],
-    ruleLabel: 'The rule that matters most',
-    ruleBody: 'No lead is left untouched. If you take fifty numbers, all fifty are contacted within a day or two. If something gets in the way, you say so and it is recorded, not dropped.',
-    ruleFoot: 'The number in your hand is a trust, and the client who asked is not going to wait.',
-    stepLabel: '06 · The path',
-    stepTitle: 'From application to first deal.',
-    steps: [
-      { t: 'Apply', d: 'Two minutes, no CV needed if you do not have one.' },
-      { t: 'Short interview', d: 'Your experience, how you work, and what you are genuinely good at.' },
-      { t: 'Written offer and papers', d: 'Offer letter, confidentiality agreement, policy acknowledgement.' },
-      { t: 'Accounts set up', d: 'Company email, WhatsApp line, staff Telegram bot.' },
-      { t: 'Training and test', d: 'The training modules, then three units or five matches.' },
-      { t: 'First client', d: 'You join the queue with your manager beside you.' },
-    ],
-    formLabel: '07 · Apply',
+    videoTitle: 'Recruitment video',
+    formLabel: '05 · Apply',
     formTitle: 'Apply now. Two minutes.',
     formLead: 'These answers go straight to the hiring desk. We read all of them and reply to the ones that fit.',
+    groupNote: 'Join the WhatsApp group: the training videos and the batch updates live there.',
     contact: 'Or message us on WhatsApp: +20 113 389 2192',
     quoteAr: 'شغل بشغف… أو متعملهوش.',
     quoteEn: 'Do it with passion or not at all.',
@@ -221,6 +149,46 @@ function formatCount(n: number | null | undefined): string {
   return n == null ? '—' : n.toLocaleString('en-US');
 }
 
+/**
+ * Renders nothing at all when there is no approved cut. No wrapper, no empty
+ * box: the section is absent from the page until the video exists.
+ */
+function CareerVideoSlot({ title }: { title: string }) {
+  if (!CAREERS_VIDEO_URL) return null;
+  return (
+    <section className="cr-section cr-video-section" aria-label={title}>
+      <div className="cr-wrap">
+        <div className="cr-video">
+          <video
+            className="cr-video-el"
+            controls
+            playsInline
+            preload="metadata"
+            poster={CAREERS_VIDEO_POSTER_URL ?? undefined}
+          >
+            <source src={CAREERS_VIDEO_URL} type="video/mp4" />
+          </video>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Renders nothing at all until the real invite link exists. */
+function GroupButton({ label, className }: { label: string; className: string }) {
+  if (!CAREERS_WHATSAPP_GROUP_URL) return null;
+  return (
+    <a
+      href={CAREERS_WHATSAPP_GROUP_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+    >
+      <MessageSquare className="cr-btn-icon" /> {label}
+    </a>
+  );
+}
+
 export default function CareerPage({ stats }: { stats?: CareerStats } = {}) {
   const { isAr } = useSite();
   const c = isAr ? COPY.ar : COPY.en;
@@ -231,7 +199,7 @@ export default function CareerPage({ stats }: { stats?: CareerStats } = {}) {
 
   const applyWhatsApp = (roleTitle?: string) => {
     const text = isAr
-      ? `مساء الخير، أنا عايز أقدّم على وظيفة${roleTitle ? ` (${roleTitle})` : ''} في سييرا إستيتس.`
+      ? `مساء الخير، أنا عايز أقدّم على وظيفة${roleTitle ? ` (${roleTitle})` : ''} في سيرا إستيتس.`
       : `Hello, I would like to apply for${roleTitle ? ` the ${roleTitle} role` : ' a role'} at Sierra Estates.`;
     window.open(`${WHATSAPP}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   };
@@ -258,6 +226,7 @@ export default function CareerPage({ stats }: { stats?: CareerStats } = {}) {
                 <button type="button" onClick={() => applyWhatsApp()} className="cr-btn cr-btn--wa">
                   <MessageSquare className="cr-btn-icon" /> {c.ctaWhats}
                 </button>
+                <GroupButton label={c.ctaGroup} className="cr-btn cr-btn--wa" />
               </div>
             </div>
 
@@ -281,14 +250,12 @@ export default function CareerPage({ stats }: { stats?: CareerStats } = {}) {
             </div>
             <div className="cr-prose">
               <p>{c.whoBody}</p>
-              <ul className="cr-check-list">
-                {c.whoPoints.map((p) => (
-                  <li key={p}><Check className="cr-check" /> <span>{p}</span></li>
-                ))}
-              </ul>
             </div>
           </div>
         </section>
+
+        {/* ── VIDEO (absent until there is an approved cut) ───────── */}
+        <CareerVideoSlot title={c.videoTitle} />
 
         {/* ── ROLES ──────────────────────────────────────────────── */}
         <section className="cr-section cr-section--tint" id="roles">
@@ -341,7 +308,6 @@ export default function CareerPage({ stats }: { stats?: CareerStats } = {}) {
           <div className="cr-wrap">
             <span className="cr-label">{c.moneyLabel}</span>
             <h2 className="cr-title">{c.moneyTitle}</h2>
-            <p className="cr-lead">{c.moneyLead}</p>
 
             <div className="cr-pay-grid">
               {c.money.map((m, i) => (
@@ -363,69 +329,20 @@ export default function CareerPage({ stats }: { stats?: CareerStats } = {}) {
           </div>
         </section>
 
-        {/* ── TRAINING ───────────────────────────────────────────── */}
-        <section className="cr-section cr-section--tint" id="training">
-          <div className="cr-wrap">
-            <span className="cr-label">{c.trainLabel}</span>
-            <h2 className="cr-title">{c.trainTitle}</h2>
-            <p className="cr-lead">{c.trainLead}</p>
-
-            <div className="cr-train-list">
-              {c.train.map((t, i) => (
-                <div className="cr-train-item" key={t.t}>
-                  <span className="cr-train-num">{String(i + 1).padStart(2, '0')}</span>
-                  <div>
-                    <h4><GraduationCap className="cr-inline-icon" /> {t.t}</h4>
-                    <p>{t.d}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ── WHY JOIN ───────────────────────────────────────────── */}
-        <section className="cr-section">
-          <div className="cr-wrap">
-            <span className="cr-label">{c.whyLabel}</span>
-            <h2 className="cr-title">{c.whyTitle}</h2>
-            <div className="cr-why-grid">
-              {c.why.map((w, i) => (
-                <div className="cr-why-card" key={w.t}>
-                  <div className="cr-why-icon">
-                    {i === 0 ? <Target /> : i === 1 ? <FileText /> : i === 2 ? <Users /> : i === 3 ? <ShieldCheck /> : i === 4 ? <UserCheck /> : i === 5 ? <Bot /> : <Video />}
-                  </div>
-                  <h4>{w.t}</h4>
-                  <p>{w.d}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ── THE RULE ───────────────────────────────────────────── */}
-        <section className="cr-rule">
-          <div className="cr-wrap cr-rule-inner">
-            <span className="cr-rule-label">{c.ruleLabel}</span>
-            <p className="cr-rule-body">{c.ruleBody}</p>
-            <p className="cr-rule-foot">{c.ruleFoot}</p>
-          </div>
-        </section>
-
-        {/* ── PROCESS ────────────────────────────────────────────── */}
+        {/* ── THE REST, THREE LINES ──────────────────────────────── */}
         <section className="cr-section cr-section--tint">
           <div className="cr-wrap">
-            <span className="cr-label">{c.stepLabel}</span>
-            <h2 className="cr-title">{c.stepTitle}</h2>
-            <ol className="cr-process">
-              {c.steps.map((s, i) => (
-                <li className="cr-process-step" key={s.t}>
-                  <span className="cr-process-num">{String(i + 1).padStart(2, '0')}</span>
-                  <h4>{s.t}</h4>
-                  <p>{s.d}</p>
+            <span className="cr-label">{c.linesLabel}</span>
+            <ul className="cr-lines">
+              {c.lines.map((l, i) => (
+                <li className="cr-line" key={l.t}>
+                  <span className="cr-line-num">{String(i + 1).padStart(2, '0')}</span>
+                  <p>
+                    <strong>{l.t}.</strong> {l.d}
+                  </p>
                 </li>
               ))}
-            </ol>
+            </ul>
           </div>
         </section>
 
@@ -437,6 +354,13 @@ export default function CareerPage({ stats }: { stats?: CareerStats } = {}) {
             <p className="cr-lead">{c.formLead}</p>
 
             <CareerApplicationForm isAr={isAr} />
+
+            {CAREERS_WHATSAPP_GROUP_URL ? (
+              <div className="cr-group-bar">
+                <p className="cr-group-note">{c.groupNote}</p>
+                <GroupButton label={c.ctaGroup} className="cr-btn cr-btn--wa" />
+              </div>
+            ) : null}
 
             <div className="cr-contact-bar">
               <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="cr-contact-item">

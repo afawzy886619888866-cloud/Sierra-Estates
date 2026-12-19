@@ -7,19 +7,29 @@
    ================================================================== */
 
 .cr-page{
-  --cr-ink:var(--ink);
-  --cr-body:var(--text);
-  --cr-soft:var(--muted);
-  --cr-line:var(--line);
+  /* Literal values, not var(--ink)/var(--text). Inside .se-site those tokens
+     resolve through --sierra-navy, which is not defined on this page, so the
+     whole chain went invalid at computed-value time: the primary CTA rendered
+     as transparent background with near-white text, i.e. an invisible button.
+     These are the same values shared.css publishes, so nothing changes
+     visually when the chain is healthy, and the page survives it when it is not. */
+  --cr-ink:#0d2136;
+  --cr-body:#5f7183;
+  --cr-soft:#616d79;
+  --cr-line:#e7ebee;
   --cr-gold:#B8912B;
   --cr-gold-soft:rgba(184,145,43,.12);
-  --cr-surface:var(--surface);
+  --cr-surface:#ffffff;
   --cr-bg:#fbfaf7;
   --cr-tint:#f5f4ef;
   background:var(--cr-bg);
   color:var(--cr-body);
 }
 [data-theme="dark"] .cr-page{
+  --cr-ink:#F8F9FA;
+  --cr-surface:#0A1628;
+  --cr-body:#E2E8F0;
+  --cr-soft:#94A3B8;
   --cr-gold:#E0BF65;
   --cr-gold-soft:rgba(224,191,101,.14);
   --cr-bg:#07101E;
@@ -53,7 +63,7 @@
   transition:transform .2s var(--silk),background .2s var(--silk),box-shadow .2s var(--silk),color .2s var(--silk);
 }
 .cr-btn-icon{width:16px;height:16px;}
-.cr-btn--primary{background:var(--cr-ink);color:var(--cr-bg);box-shadow:0 10px 24px rgba(13,33,54,.16);}
+.cr-btn--primary{background:var(--cr-ink,#0d2136);color:var(--cr-bg,#fbfaf7);box-shadow:0 10px 24px rgba(13,33,54,.16);}
 .cr-btn--primary:hover{transform:translateY(-2px);color:var(--cr-bg);box-shadow:0 14px 30px rgba(13,33,54,.22);}
 [data-theme="dark"] .cr-btn--primary{background:var(--cr-gold);color:#07101E;}
 .cr-btn--ghost{background:transparent;color:var(--cr-ink);border-color:var(--cr-line);}
@@ -272,6 +282,34 @@
 }
 .cr-quote-ar{font-size:clamp(18px,2.4vw,26px);line-height:1.5;font-weight:700;color:var(--cr-gold);margin:0 0 18px;}
 .cr-quote-attr{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:rgba(246,242,232,.55);}
+
+
+/* ── video slot ──────────────────────────────────────────────────────
+   Only exists in the DOM when lib/site/career-media.ts has a URL. When it
+   does, it is the first thing after the hero copy, 16:9, capped and centred. */
+.cr-video-section{padding:0 0 88px;}
+.cr-video{
+  width:100%;max-width:980px;margin:0 auto;overflow:hidden;border-radius:16px;
+  border:1px solid var(--cr-line);background:#000;
+  box-shadow:0 18px 44px rgba(13,33,54,.14);
+}
+.cr-video-el{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#000;}
+@media(max-width:640px){.cr-video{border-radius:12px;}}
+
+/* ── the rest, three lines ───────────────────────────────────────── */
+.cr-lines{list-style:none;margin:0;padding:0;display:grid;gap:18px;max-width:78ch;}
+.cr-line{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:baseline;}
+.cr-line-num{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--cr-gold);}
+.cr-line p{font-size:15.5px;line-height:1.85;color:var(--cr-body);margin:0;}
+.cr-line strong{color:var(--cr-ink);font-weight:800;}
+[dir="rtl"] .cr-line p{line-height:1.95;}
+
+/* ── WhatsApp group (absent until the invite link exists) ────────── */
+.cr-group-bar{
+  display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;
+  margin-top:26px;padding:18px 22px;border:1px dashed var(--cr-line);border-radius:14px;
+}
+.cr-group-note{margin:0;font-size:14px;line-height:1.7;color:var(--cr-soft);}
 
 /* ── RTL polish ──────────────────────────────────────────────────── */
 [dir="rtl"] .cr-role-cta svg,[dir="rtl"] .cr-btn-icon{transform:scaleX(-1);}
