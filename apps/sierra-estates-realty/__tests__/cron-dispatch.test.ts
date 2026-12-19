@@ -40,6 +40,27 @@ describe('cron → job mapping', () => {
     expect(jobForCron('10 10-17 * * *')).toMatchObject({ job: 'whatsapp-dispatch' });
   });
 
+  it('maps the 3-hourly slot to the timers and the availability SLA', () => {
+    expect(jobForCron('25 */3 * * *')).toMatchObject({
+      job: 'lead-timers',
+      jobs: ['lead-timers', 'check-availability-sla'],
+    });
+  });
+
+  it('calls the dispatcher once per job a fire owns, in order', async () => {
+    const calls: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      calls.push(String(url));
+      return okResponse();
+    }) as unknown as typeof fetch;
+    const result = await dispatchCronJob('25 */3 * * *', ENV, fetchImpl);
+    expect(result.ok).toBe(true);
+    expect(calls).toEqual([
+      `${CRON_DISPATCH_BASE}/api/cron/dispatch/lead-timers`,
+      `${CRON_DISPATCH_BASE}/api/cron/dispatch/check-availability-sla`,
+    ]);
+  });
+
   it('returns null for an expression it does not own', () => {
     expect(jobForCron('0 0 * * *')).toBeNull();
   });
