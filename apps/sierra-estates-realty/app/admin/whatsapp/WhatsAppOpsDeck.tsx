@@ -17,6 +17,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { getLineRole, type WhatsAppLineRole } from '../../../lib/openwa-config';
+import MultiLineSenderCenter from './MultiLineSenderCenter';
 
 export interface OpsLine {
   id: string;
@@ -104,6 +105,7 @@ interface Props {
   onRestart: (lineId: string) => void;
   onLogout: (lineId: string) => void;
   onNotify: (msg: string, kind?: 'ok' | 'bad' | 'info') => void;
+  onDispatched?: () => void;
 }
 
 const fmtPhone = (p?: string | null) => {
@@ -129,9 +131,11 @@ export default function WhatsAppOpsDeck({
   onRestart,
   onLogout,
   onNotify,
+  onDispatched,
 }: Props) {
   const [tab, setTab] = useState<DeskTab>('all');
   const [expandedLine, setExpandedLine] = useState<string | null>(null);
+  const [isMaximized, setIsMaximized] = useState<boolean>(false);
   const [thumbTs, setThumbTs] = useState<number>(() => Date.now());
   const [modalTs, setModalTs] = useState<number>(() => Date.now());
   const [loadingOps, setLoadingOps] = useState(false);
@@ -557,6 +561,19 @@ export default function WhatsAppOpsDeck({
         </div>
       </div>
 
+      {/* ── 2b. Multi-Line Sender Center (CSV / Excel Paste + Command Bar + QR) ── */}
+      <MultiLineSenderCenter
+        lines={lines}
+        scripts={allScripts}
+        isAr={isAr}
+        onPair={onPair}
+        onNotify={onNotify}
+        onDispatched={() => {
+          void loadOpsData();
+          onDispatched?.();
+        }}
+      />
+
       {/* ── 3. Scripts Control & Reply Feedback Performance ── */}
       <div className="iq-row r-2b">
         <div className="iq-panel">
@@ -650,59 +667,85 @@ export default function WhatsAppOpsDeck({
         </div>
       </div>
 
-      {/* ── 4. Expanded Fullscreen Modal for Any Compact Line Card ── */}
+      {/* ── 4. Compact Dockable / Expandable Live Screen Window ── */}
       {expanded && (
         <div
           role="dialog"
-          aria-modal="true"
-          onClick={() => setExpandedLine(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(3, 6, 18, 0.86)',
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 20,
-          }}
+          aria-modal={isMaximized ? 'true' : 'false'}
+          onClick={isMaximized ? () => setExpandedLine(null) : undefined}
+          style={
+            isMaximized
+              ? {
+                  position: 'fixed',
+                  inset: 0,
+                  background: 'rgba(3, 6, 18, 0.86)',
+                  zIndex: 1000,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: 20,
+                }
+              : {
+                  position: 'fixed',
+                  right: 18,
+                  bottom: 18,
+                  zIndex: 990,
+                  width: 'min(390px, 92vw)',
+                }
+          }
         >
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: 'min(1080px, 96vw)',
-              maxHeight: '92vh',
+              width: isMaximized ? 'min(1120px, 96vw)' : '100%',
+              maxHeight: isMaximized ? '92vh' : '62vh',
               background: '#0b1120',
-              border: '1px solid rgba(240,192,64,0.35)',
+              border: '1px solid rgba(240,192,64,0.45)',
+              boxShadow: '0 16px 48px rgba(0,0,0,0.65)',
               borderRadius: 12,
-              padding: 14,
+              padding: isMaximized ? 14 : 10,
               display: 'flex',
               flexDirection: 'column',
-              gap: 10,
+              gap: 8,
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <strong>{expanded.id}</strong>
-                <span className="iq-mono" style={{ fontSize: 11, color: 'var(--iq-dim)' }}>{fmtPhone(expanded.phone)}</span>
-                <span className="iq-chip gold">{expanded.resolvedRole.toUpperCase()}</span>
-                <span className={`iq-chip ${normStatus(expanded.status) === 'ready' ? 'ok' : 'warn'}`}>{expanded.status}</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <strong style={{ fontSize: isMaximized ? 13 : 11.5 }}>{expanded.id}</strong>
+                <span className="iq-mono" style={{ fontSize: 10, color: 'var(--iq-dim)' }}>{fmtPhone(expanded.phone)}</span>
+                <span className="iq-chip gold" style={{ fontSize: 9 }}>{expanded.resolvedRole.toUpperCase()}</span>
+                <span className={`iq-chip ${normStatus(expanded.status) === 'ready' ? 'ok' : 'warn'}`} style={{ fontSize: 9 }}>{expanded.status}</span>
               </div>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button className="iq-btn iq-btn-ghost iq-btn-sm" onClick={() => setModalTs(Date.now())}>📸 Refresh</button>
+              <div style={{ display: 'flex', gap: 5 }}>
+                <button className="iq-btn iq-btn-ghost iq-btn-sm" onClick={() => setModalTs(Date.now())} title="Refresh">📸</button>
                 <button className="iq-btn iq-btn-ghost iq-btn-sm" onClick={() => onPair(expanded.id)}>QR</button>
-                <button className="iq-btn iq-btn-ghost iq-btn-sm" onClick={() => onRestart(expanded.id)}>↻ Restart</button>
-                <button className="iq-btn iq-btn-ghost iq-btn-sm" onClick={() => onLogout(expanded.id)}>⏻ Logout</button>
-                <button className="iq-btn iq-btn-gold iq-btn-sm" onClick={() => setExpandedLine(null)}>✕ Close</button>
+                <button className="iq-btn iq-btn-ghost iq-btn-sm" onClick={() => onRestart(expanded.id)} title="Restart">↻</button>
+                <button className="iq-btn iq-btn-ghost iq-btn-sm" onClick={() => setIsMaximized((v) => !v)}>
+                  {isMaximized ? '⤡ Mini' : '⤢ Max'}
+                </button>
+                <button className="iq-btn iq-btn-gold iq-btn-sm" onClick={() => { setIsMaximized(false); setExpandedLine(null); }}>✕</button>
               </div>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               key={`${expanded.id}-${modalTs}`}
               src={`/api/admin/whatsapp/screen?line=${encodeURIComponent(expanded.id)}&ts=${modalTs}`}
-              alt={`${expanded.id} expanded screen`}
-              style={{ width: '100%', maxHeight: '76vh', objectFit: 'contain', borderRadius: 8, background: '#050814' }}
+              alt={`${expanded.id} live screen`}
+              style={{
+                width: '100%',
+                height: isMaximized ? undefined : 220,
+                maxHeight: isMaximized ? '76vh' : 240,
+                objectFit: 'contain',
+                borderRadius: 8,
+                background: '#050814',
+              }}
             />
+            {!isMaximized && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, color: 'var(--iq-faint)', fontFamily: 'var(--iq-font-mono)' }}>
+                <span>Today: {expanded.sentCountToday ?? 0} · Total: {expanded.totalSent ?? 0}</span>
+                <button className="iq-btn iq-btn-ghost iq-btn-sm" style={{ padding: '1px 6px', fontSize: 9 }} onClick={() => onLogout(expanded.id)}>⏻ Logout</button>
+              </div>
+            )}
           </div>
         </div>
       )}

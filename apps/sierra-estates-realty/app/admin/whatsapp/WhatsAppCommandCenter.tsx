@@ -1298,6 +1298,7 @@ export default function WhatsAppCommandCenter() {
               onRestart={restartLine}
               onLogout={logoutLine}
               onNotify={showToast}
+              onDispatched={() => pollOutbox(true)}
             />
 
             {/* ══ ROW 2 — 8-line wall ══ */}

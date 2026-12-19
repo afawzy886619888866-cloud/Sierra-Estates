@@ -73,26 +73,6 @@ Response (200):
 }
 ```
 
-### Upload Media Assets
-
-```http
-POST /api/admin/media/upload
-Authorization: Bearer {admin_token}
-Content-Type: multipart/form-data
-
-FormData:
-  file: <binary>
-  fileName: "property-photo.jpg"
-  propertyId: "mvd-3f-85k"
-
-Response (200):
-{
-  "success": true,
-  "url": "https://firebase-bucket.firebasestorage.app/property-photo.jpg",
-  "fileName": "property-photo.jpg"
-}
-```
-
 ---
 
 ## Property Endpoints

@@ -5,12 +5,11 @@ import * as crypto from 'crypto';
 /**
  * Supabase Storage bucket for property media.
  *
- * Deliberately NOT the same bucket as `SUPABASE_MEDIA_BUCKET` (see
- * app/api/admin/media/upload), which is private and handed out as short-lived
- * signed URLs. The URLs produced here are written onto listing rows and
- * rendered on the public site for the life of the listing, so a signed URL
- * would go dead — this bucket must be PUBLIC, matching the `public: true`
- * upload the Firebase Storage version used.
+ * Deliberately NOT the private `media` bucket, which the retired admin upload
+ * route handed out as short-lived signed URLs. The URLs produced here are
+ * written onto listing rows and rendered on the public site for the life of
+ * the listing, so a signed URL would go dead — this bucket must be PUBLIC,
+ * matching the `public: true` upload the Firebase Storage version used.
  */
 const PROPERTY_MEDIA_BUCKET =
   process.env.SUPABASE_PROPERTY_MEDIA_BUCKET || 'property-media';

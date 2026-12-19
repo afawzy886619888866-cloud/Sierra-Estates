@@ -184,10 +184,66 @@ PY
     esac
   done <<< "$src_report"
 
-  # --- 8: live pin count (calibrated post-quarantine & deduplication) --------
-  cnt=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('count',0))" "$INV" 2>/dev/null)
-  PIN_FLOOR=2500
-  if [ "${cnt:-0}" -ge "$PIN_FLOOR" ] 2>/dev/null; then ok "live pins on map: $cnt (>= $PIN_FLOOR)"; else bad "live pins: $cnt (< $PIN_FLOOR)"; fi
+  # --- 8: the public selection rule is the rule actually applied ------------
+  # 2026-12-19: this used to require 2,500 live pins. That floor described the
+  # old catalogue, which served every publish-gated row. Since #396 the public
+  # site serves the owner's rule of 2026-12-18 16:35 - available units with a
+  # real photo, owner-direct first, then the best 100 of the rest - which came
+  # to 108 units from a 302-unit photographed pool, measured on production. No
+  # count floor can be right for a rule whose total is decided by how many rows
+  # carry a photo, so this reads the payload's own `selection` block and checks
+  # the arithmetic of the rule instead of a number.
+  sel_report=$(python3 - "$INV" <<'PY'
+import json, sys
+
+d = json.load(open(sys.argv[1]))
+units = d.get("units") or []
+sel = d.get("selection")
+count = int(d.get("count") or 0)
+served = len(units)
+if not isinstance(sel, dict):
+    print("bad|selection block missing: cannot tell which rule produced this payload")
+    sys.exit(0)
+pool = int(sel.get("photographedPool") or 0)
+owner = int(sel.get("ownerDirect") or 0)
+best = int(sel.get("bestOfTheRest") or 0)
+left = int(sel.get("leftOutToSheet") or 0)
+hidden = int(d.get("hiddenWithoutPhoto") or 0)
+rule = str(sel.get("rule") or "")
+problems = []
+if pool <= 0:
+    problems.append("photographedPool=%d" % pool)
+# The arithmetic above can be internally consistent over a catalogue that has
+# collapsed, so it needs one absolute floor as well. 100 is the snapshot
+# builder's own published floor (MIN_VISIBLE_UNITS in
+# scripts/inventory/snapshot-to-kv.mts): below it the builder refuses to
+# overwrite a good snapshot. A payload under it therefore means the site is
+# serving nothing, or serving a snapshot older than the failure that emptied it.
+if served < 100:
+    problems.append("served=%d is below the builder's published floor of 100" % served)
+if count != served:
+    problems.append("count=%d but units=%d" % (count, served))
+if owner + best != served:
+    problems.append("ownerDirect+bestOfTheRest=%d but served=%d" % (owner + best, served))
+if owner > pool or best > pool:
+    problems.append("owner or best exceeds the photographed pool")
+if left != pool - (owner + best):
+    problems.append("leftOutToSheet=%d but pool-served=%d" % (left, pool - (owner + best)))
+if best > 100:
+    problems.append("bestOfTheRest=%d exceeds the 100 cap" % best)
+if problems:
+    print("bad|selection rule broken: " + "; ".join(problems))
+    sys.exit(0)
+print("ok|selection rule applied (%s): served %d = %d owner-direct + %d best-of-rest, from a %d-unit photographed pool, %d left to sheets, %d publish-gated units hidden for having no photo"
+      % (rule or "rule text missing", served, owner, best, pool, left, hidden))
+PY
+)
+  while IFS='|' read -r verdict msg; do
+    case "$verdict" in
+      ok)  ok "$msg" ;;
+      bad) bad "$msg" ;;
+    esac
+  done <<< "$sel_report"
 
   # --- 9-11: data-quality gates (P1: items under units[], coords lat/lng) -----
   dq=$(python3 - "$INV" <<'PY'
