@@ -59,6 +59,11 @@ jobs:
 
       - name: Consolidate
         env:
+          # server-only refuses to load outside a React Server Component context.
+          # The react-server condition is what makes it resolve to its empty
+          # module, which is exactly what this script needs: it runs the app's own
+          # server code in Node, not in a browser.
+          NODE_OPTIONS: --conditions=react-server
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
           CONSOLIDATE_PERIOD: day
