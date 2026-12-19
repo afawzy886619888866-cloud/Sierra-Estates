@@ -160,6 +160,9 @@ function runDispatch(): Promise<{ code: number | null; stdout: string; stderr: s
                 SUPABASE_URL: baseUrl,
                 SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
                 // Inside the window, so the run reaches the queue loop.
+                // Forced as well: a window built from the current hour cannot
+                // wrap past midnight ("23-0" is never inside), so this test
+                // used to fail for the whole 23:00-23:59 Cairo hour.
                 WF_OUTREACH_ACTIVE_HOURS: `${cairoHour}-${(cairoHour + 1) % 24}`,
                 // A configured session id keeps the run from exiting early on an
                 // empty gateway pool — the gateway itself is never contacted for
@@ -168,7 +171,9 @@ function runDispatch(): Promise<{ code: number | null; stdout: string; stderr: s
                 OPENWA_HOST: '127.0.0.1',
                 OPENWA_PORT: '1',
                 WHATSAPP_QUEUE_EXPIRE_DAYS: '365',
-                FORCE_DISPATCH: '',
+                // Bypass the hours gate outright, so this test never depends
+                // on what time the clock says. The gate itself is unchanged.
+                FORCE_DISPATCH: '1',
             },
             stdio: ['ignore', 'pipe', 'pipe'],
         });
