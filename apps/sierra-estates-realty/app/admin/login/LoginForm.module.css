@@ -28,11 +28,12 @@
   padding: clamp(16px, 3vw, 32px);
   overflow-x: hidden;
   position: relative;
-  color: var(--li-ink);
-  color-scheme: light dark;
-  /* Plain white. No warm wash: the palette's page is #FFFFFF and nothing here
-     tints it. */
-  background: var(--li-bg);
+  color: #f4f0e8;
+  color-scheme: dark;
+  background:
+    radial-gradient(900px 480px at 50% -8%, rgba(212, 175, 55, 0.09), transparent 72%),
+    radial-gradient(600px 320px at 100% 100%, rgba(15, 30, 54, 0.8), transparent 70%),
+    #061122;
 }
 
 .card {
@@ -41,11 +42,33 @@
   box-sizing: border-box;
   position: relative;
   z-index: 1;
-  padding: 32px 28px;
-  border: 1px solid var(--li-line);
-  border-radius: 16px;
-  background: var(--li-surface);
-  box-shadow: 0 20px 48px rgba(10, 25, 47, 0.10);
+  padding: 36px 30px 32px;
+  border: 1px solid rgba(234, 179, 8, 0.24);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #0d1930 0%, #0b1526 58%);
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.45),
+    0 8px 24px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+}
+
+/* Gold crown hairline — the card's signature edge. */
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(212, 175, 55, 0.55) 30%,
+    rgba(233, 193, 118, 0.9) 50%,
+    rgba(212, 175, 55, 0.55) 70%,
+    transparent
+  );
 }
 
 .logoFrame {

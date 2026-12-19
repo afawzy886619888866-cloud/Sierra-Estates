@@ -5,7 +5,7 @@ import '../site-styles/quiet-system.css';
 import '../site-styles/base44-theme.css';
 import '../site-styles/smart-filter-theme.css';
 import '../site-styles/arabic-typography.css';
-import '../site-styles/sierra-light-tokens.css';
+import '../site-styles/premium.css';
 import { SiteProvider } from '@/lib/site/SiteContext';
 
 const SITE_URL = process.env.NEXT_PUBLIC_CLIENT_URL || 'https://sierra-estates.net';

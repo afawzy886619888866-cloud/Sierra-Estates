@@ -3,7 +3,13 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { isAdminPortalRole } from '@/lib/types';
-import AdminThemeSync from '@/components/admin/AdminThemeSync';
+// Command-center chrome (`.dg-*` diagnostic layout: dg-root grid, sidebar,
+// topbar). Lives at the layout level so EVERY admin route that renders the
+// shared CcPageShell / ConsoleSidebar has the instrument styles, not just
+// the /admin overview page. admin-premium.css imports AFTER it so the
+// premium refinements win the cascade where both style the same selectors.
+import './diagnostic-overview.css';
+import './admin-premium.css';
 
 /**
  * Admin Layout — Server-Gated (Defense-in-Depth)
