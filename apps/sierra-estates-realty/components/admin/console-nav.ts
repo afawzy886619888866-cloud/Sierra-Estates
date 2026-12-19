@@ -36,11 +36,14 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   // could not find it anywhere on 2026-12-18 — half of that was the nav.
   { href: '/admin/pf-leads', key: 'pf_leads', emoji: '🎯', labels: { en: 'Property Finder Leads', fr: 'Leads Property Finder', ar: 'ليدز Property Finder' } },
   { href: '/admin/bots', key: 'bots', emoji: '🤖', labels: { en: 'AI Agents Workflow', fr: 'Workflow des agents IA', ar: 'سير عمل وكلاء الذكاء' } },
-  // RETIRED FROM THE NAV 2026-12-18 (owner decision). Nothing in this system
-  // ever writes the applicants table — there is no application form and no
-  // intake route — so the page could only ever show an empty table, which reads
-  // as broken even when it is honest. The page, its API and the table are all
-  // still there; this line comes back the day a writer exists.
+  // /admin/applicants is NOT in this list (owner decision, 2026-12-18): it is
+  // reached by URL and from the console portal. The reason first written here —
+  // "nothing ever writes the applicants table" — was wrong, and the system map
+  // already says so: the /career form writes career_applications through the
+  // submitCareerApplication server action, and the applicants page reads that
+  // table through the `applicants` view. The page is live and can show real
+  // applications; it is out of the sidebar because the owner asked for it, not
+  // because it is empty.
   { href: '/admin/whatsapp', key: 'whatsapp', emoji: '💬', labels: { en: 'WhatsApp Station', fr: 'Station WhatsApp', ar: 'محطة واتساب' } },
   { href: '/admin/apps', key: 'apps', emoji: '🧩', labels: { en: 'Applications', fr: 'Applications', ar: 'التطبيقات' } },
   { href: '/admin/console', key: 'console', emoji: '🎛️', labels: { en: 'Console', fr: 'Console', ar: 'وحدة التحكم' } },
@@ -55,10 +58,12 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   // who answered and who never did. Read-only; it sends nothing.
   { href: '/admin/owners_outreach', key: 'owners_outreach', emoji: '📇', labels: { en: 'Owner & broker replies', fr: 'Réponses propriétaires', ar: 'ردود الملاك والبروكرز' } },
   { href: '/admin/owner_feedback', key: 'owner_feedback', emoji: '💬', labels: { en: 'Owner Feedback', fr: 'Retour des propriétaires', ar: 'ملاحظات الملاك' } },
-  // RETIRED FROM THE NAV 2026-12-18 (owner decision), same reason as
-  // applicants: no writer anywhere, so the list is empty forever. The page,
-  // /api/admin/waiting-list and listing_waiting_list all stay; this line comes
-  // back with the form that fills it.
+  // /admin/listing_waiting_list is NOT in this list (owner decision, 2026-12-18);
+  // it is reached from the console portal. The reason first written here — "no
+  // writer anywhere, empty forever" — was wrong: POST /api/admin/waiting-list
+  // (actions approve, reject, similar) writes listing_waiting_list, and an
+  // approval creates a row in listings. That is why the system map documents it
+  // as a writing page.
   { href: '/admin/workflow_ops', key: 'workflow_ops', emoji: '⚙️', labels: { en: 'Workflow Operations', fr: 'Opérations de workflow', ar: 'تشغيل سير العمل' } },
   { href: '/admin/settings', key: 'settings', emoji: '🔧', labels: { en: 'Platform Settings', fr: 'Paramètres', ar: 'إعدادات النظام' } },
   { href: '/admin/access_approvals', key: 'access_approvals', emoji: '✅', labels: { en: 'Access Approvals', fr: "Approbations d'accès", ar: 'طلبات الوصول' } },
