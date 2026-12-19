@@ -1,0 +1,303 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   /request — guided request flow (RequestFilterFlow.tsx)
+
+   These rules used to live in an inline <style> tag INSIDE the form's render
+   branch. The moment a submission succeeded the form unmounted, the <style>
+   went with it, and the confirmation card — the one screen a client actually
+   reads, because it carries their reference number — rendered as unstyled
+   browser defaults on the page ground: dark text on a dark band, and a default
+   white <button> sitting on top of the WhatsApp link.
+
+   The stylesheet is a real file now, imported by the route, so it outlives the
+   form. Everything below is scoped to .srf-* and driven by two palettes
+   (light + dark), because this page inherits whichever theme the visitor is
+   on. No new colours: the gold is the site's own #c8961a / #e9c176 pair.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── palette: light (default) ───────────────────────────────────────────── */
+.srf-card{
+  --srf-bg:#ffffff;
+  --srf-bd:rgba(10,25,47,.12);
+  --srf-ink:#0a192f;
+  --srf-ink-soft:#475569;
+  --srf-ink-faint:#64748b;
+  --srf-field:rgba(10,25,47,.04);
+  --srf-field-bd:rgba(10,25,47,.14);
+  --srf-list:#ffffff;
+  --srf-zone:#f1f6fa;
+  --srf-line:rgba(10,25,47,.08);
+  --srf-gold:#b8860b;
+  --srf-gold-strong:#8f6708;
+  --srf-gold-soft:rgba(200,150,26,.14);
+  --srf-shadow:0 18px 44px -28px rgba(10,25,47,.42);
+  --srf-on-gold:#1a1206;
+
+  position:relative;
+  background:var(--srf-bg);
+  border:1px solid var(--srf-bd);
+  border-radius:18px;
+  padding:22px;
+  color:var(--srf-ink);
+  box-shadow:var(--srf-shadow);
+}
+
+/* ─── palette: dark ──────────────────────────────────────────────────────── */
+[data-theme="dark"] .srf-card{
+  --srf-bg:rgba(18,34,49,.92);
+  --srf-bd:rgba(233,193,118,.26);
+  --srf-ink:#eef4fa;
+  --srf-ink-soft:rgba(232,238,246,.74);
+  --srf-ink-faint:rgba(232,238,246,.5);
+  --srf-field:rgba(255,255,255,.06);
+  --srf-field-bd:rgba(255,255,255,.14);
+  --srf-list:rgba(6,17,34,.55);
+  --srf-zone:rgba(9,24,40,.96);
+  --srf-line:rgba(255,255,255,.08);
+  --srf-gold:#e9c176;
+  --srf-gold-strong:#f5d78e;
+  --srf-gold-soft:rgba(201,168,76,.16);
+  --srf-shadow:0 22px 60px -30px rgba(0,0,0,.85);
+}
+
+.srf-card *,
+.srf-card *::before,
+.srf-card *::after{box-sizing:border-box;}
+
+/* ─── form rows ──────────────────────────────────────────────────────────── */
+.srf-row + .srf-row{margin-top:14px;}
+
+.srf-lbl{
+  display:flex;align-items:center;gap:7px;
+  font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--srf-gold);margin-bottom:9px;
+}
+.srf-lbl svg{flex:0 0 auto;}
+.srf-lbl .n{color:var(--srf-ink-faint);font-weight:700;}
+.srf-count{margin-inline-start:auto;font-size:10.5px;letter-spacing:.04em;text-transform:none;color:var(--srf-gold);}
+
+/* ─── compound search ────────────────────────────────────────────────────── */
+.srf-search{
+  display:flex;align-items:center;gap:9px;
+  background:var(--srf-field);border:1px solid var(--srf-field-bd);
+  border-radius:12px;padding:0 12px;height:46px;
+}
+.srf-search input{
+  flex:1;min-width:0;background:transparent;border:0;outline:0;
+  color:var(--srf-ink);font-size:14px;height:100%;font-family:inherit;
+}
+.srf-search input::placeholder{color:var(--srf-ink-faint);}
+.srf-browse{
+  background:transparent;border:0;color:var(--srf-gold);
+  font-size:12px;font-weight:800;cursor:pointer;padding:6px 2px;white-space:nowrap;
+}
+.srf-browse:hover{color:var(--srf-gold-strong);}
+
+.srf-picked{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--srf-gold);font-weight:700;}
+
+.srf-picked-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+.srf-picked-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 10px;border-radius:999px;
+  background:var(--srf-gold-soft);border:1px solid rgba(200,150,26,.42);
+  color:var(--srf-gold-strong);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+[data-theme="dark"] .srf-picked-chip{color:#f3e3b8;border-color:rgba(233,193,118,.45);}
+.srf-picked-chip span{opacity:.75;font-size:13px;line-height:1;}
+.srf-picked-clear{
+  background:transparent;border:0;color:var(--srf-ink-faint);
+  font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;padding:6px 2px;font-family:inherit;
+}
+
+/* ─── compound list ──────────────────────────────────────────────────────── */
+.srf-list{
+  margin-top:8px;max-height:min(58vh,460px);overflow:auto;
+  border:1px solid var(--srf-field-bd);border-radius:12px;background:var(--srf-list);
+}
+.srf-zone{
+  position:sticky;top:0;z-index:1;padding:7px 12px;
+  background:var(--srf-zone);color:var(--srf-gold);
+  font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  border-bottom:1px solid var(--srf-line);
+}
+.srf-list .srf-summary{
+  padding:9px 12px;font-size:11.5px;color:var(--srf-ink-faint);
+  border-bottom:1px solid var(--srf-line);
+}
+.srf-opt{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+  padding:10px 12px;background:transparent;border:0;border-bottom:1px solid var(--srf-line);
+  color:var(--srf-ink);font-size:13.5px;text-align:start;cursor:pointer;font-family:inherit;
+}
+.srf-opt:last-child{border-bottom:0;}
+.srf-opt:hover,.srf-opt.on{background:var(--srf-gold-soft);}
+.srf-opt.empty{opacity:.62;}
+.srf-opt small{color:var(--srf-ink-faint);font-size:11px;text-align:end;}
+.srf-opt-name{display:inline-flex;align-items:center;gap:8px;min-width:0;}
+.srf-box{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:15px;height:15px;border-radius:4px;border:1px solid var(--srf-field-bd);flex:0 0 auto;
+}
+.srf-box.on{background:var(--srf-gold);border-color:var(--srf-gold);color:var(--srf-on-gold);}
+
+/* ─── chips ──────────────────────────────────────────────────────────────── */
+.srf-chips{display:flex;flex-wrap:wrap;gap:8px;}
+.srf-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:9px 14px;border-radius:999px;
+  border:1px solid var(--srf-field-bd);background:var(--srf-field);
+  color:var(--srf-ink);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;
+  transition:border-color .18s ease,background .18s ease,color .18s ease;
+}
+.srf-chip:hover{border-color:rgba(200,150,26,.6);}
+.srf-chip.on{
+  background:linear-gradient(135deg,#c9a84c,#dfad3a);border-color:transparent;
+  color:#1a1206;box-shadow:0 0 14px rgba(201,168,76,.4);
+}
+.srf-chip.wide{padding:11px 20px;font-size:13.5px;}
+
+/* ─── fields ─────────────────────────────────────────────────────────────── */
+.srf-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.srf-field{
+  display:flex;align-items:center;gap:9px;
+  background:var(--srf-field);border:1px solid var(--srf-field-bd);
+  border-radius:12px;padding:0 12px;height:48px;
+}
+.srf-field input{
+  flex:1;background:transparent;border:0;outline:0;
+  color:var(--srf-ink);font-size:14px;height:100%;min-width:0;font-family:inherit;
+}
+.srf-field textarea{
+  width:100%;background:transparent;border:0;outline:0;
+  color:var(--srf-ink);font-size:13.5px;line-height:1.5;resize:vertical;min-height:52px;
+  font-family:inherit;padding:12px 0;
+}
+.srf-field input::placeholder,.srf-field textarea::placeholder{color:var(--srf-ink-faint);}
+.srf-field-wide{grid-column:1/-1;height:auto;min-height:48px;align-items:stretch;}
+
+.srf-consent{
+  display:flex;align-items:flex-start;gap:9px;margin-top:14px;
+  font-size:12px;line-height:1.5;color:var(--srf-ink-soft);cursor:pointer;
+}
+.srf-consent input{width:16px;height:16px;flex:0 0 auto;margin-top:1px;accent-color:#c9a84c;cursor:pointer;}
+
+.srf-submit{
+  margin-top:18px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  height:52px;border:0;border-radius:14px;
+  background:linear-gradient(135deg,#c9a84c,#dfad3a);color:#1a1206;
+  font-size:15px;font-weight:900;cursor:pointer;font-family:inherit;
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.srf-submit:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(201,168,76,.28);}
+.srf-submit:disabled{opacity:.65;cursor:default;transform:none;}
+
+.srf-note{margin:10px 0 0;font-size:11.5px;color:var(--srf-ink-faint);text-align:center;}
+.srf-err{margin:10px 0 0;font-size:12.5px;color:#b91c1c;text-align:center;font-weight:600;}
+[data-theme="dark"] .srf-err{color:#fca5a5;}
+
+/* ═══ confirmation card ══════════════════════════════════════════════════════
+   The reference number is the point of this screen: a client is about to quote
+   it back to us on WhatsApp, so it gets the largest type on the card, a
+   monospace face (no ambiguous characters), a bordered plate, and
+   user-select:all so one tap selects the whole code for copying. */
+.srf-done{text-align:center;max-width:560px;margin:0 auto;}
+
+.srf-done-ic{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:48px;height:48px;border-radius:50%;
+  background:rgba(16,185,129,.16);color:#0f9d63;margin-bottom:12px;
+}
+[data-theme="dark"] .srf-done-ic{color:#34d399;}
+
+.srf-done h2{margin:0 0 6px;font-size:22px;line-height:1.25;color:var(--srf-ink);}
+.srf-done-sub{margin:0 auto 16px;max-width:420px;font-size:13px;line-height:1.55;color:var(--srf-ink-soft);}
+.srf-done-note{
+  max-width:460px;padding:10px 14px;border-radius:10px;
+  background:var(--srf-gold-soft);border:1px solid rgba(200,150,26,.32);
+  color:var(--srf-ink-soft);font-size:12.5px;
+}
+
+.srf-code{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  width:100%;max-width:340px;margin:0 auto;padding:12px 18px;
+  border-radius:14px;background:var(--srf-field);border:1px solid var(--srf-field-bd);
+}
+.srf-code span{
+  font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--srf-ink-faint);font-weight:700;
+}
+.srf-code strong{
+  font-family:var(--font-mono,'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace);
+  color:var(--srf-gold-strong);
+  -webkit-user-select:all;user-select:all;
+  word-break:break-all;
+}
+
+/* the request reference — the hero of this card */
+.srf-code-ref{
+  max-width:400px;padding:14px 20px;
+  background:var(--srf-gold-soft);
+  border:1.5px solid rgba(200,150,26,.55);
+  box-shadow:0 0 0 4px rgba(200,150,26,.08);
+}
+.srf-code-ref span{font-size:11px;color:var(--srf-gold);}
+.srf-code-ref strong{
+  font-size:clamp(24px,6.2vw,32px);
+  font-weight:800;letter-spacing:.06em;line-height:1.15;
+}
+
+/* the discount pass — readable and copyable, but clearly secondary */
+.srf-code-pass{margin-top:10px;max-width:340px;padding:10px 16px;}
+.srf-code-pass strong{font-size:17px;font-weight:700;letter-spacing:.05em;}
+
+.srf-done .srf-summary{
+  list-style:none;padding:0;margin:16px auto 0;
+  display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;
+  font-size:12.5px;color:var(--srf-ink-soft);
+}
+.srf-done .srf-summary li{display:inline-flex;align-items:center;gap:6px;}
+
+/* two actions, never on top of each other */
+.srf-done-actions{
+  display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;
+  margin-top:20px;
+}
+.srf-wa{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:12px 20px;border-radius:999px;
+  background:#10b981;color:#04211a;font-weight:800;font-size:13px;text-decoration:none;
+  border:1px solid transparent;
+}
+.srf-wa:hover{background:#0ea371;color:#04211a;}
+.srf-again{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:12px 20px;border-radius:999px;
+  background:var(--srf-field);border:1px solid var(--srf-field-bd);
+  color:var(--srf-ink);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;
+}
+.srf-again:hover{border-color:rgba(200,150,26,.55);}
+
+/* ─── focus ──────────────────────────────────────────────────────────────── */
+.srf-card button:focus-visible,
+.srf-card a:focus-visible,
+.srf-card input:focus-visible,
+.srf-card textarea:focus-visible{outline:2px solid var(--srf-gold);outline-offset:2px;}
+
+/* ─── narrow screens ─────────────────────────────────────────────────────── */
+@media (max-width:640px){
+  .srf-card{padding:16px;border-radius:16px;margin-bottom:88px;}
+  .srf-fields{grid-template-columns:1fr;}
+  .srf-chip{padding:8px 12px;font-size:12.5px;}
+}
+
+/* At phone width the two actions stack full-width so they cannot overlap,
+   and the reference stays the biggest thing on the screen. */
+@media (max-width:520px){
+  .srf-done-actions{flex-direction:column;align-items:stretch;gap:10px;}
+  .srf-wa,.srf-again{width:100%;}
+  .srf-code-ref{padding:12px 14px;}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .srf-chip,.srf-submit,.srf-wa,.srf-again{transition:none;}
+  .srf-submit:hover{transform:none;}
+}
