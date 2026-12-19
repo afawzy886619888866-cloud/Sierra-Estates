@@ -2,7 +2,13 @@ import { createServerClient } from '@supabase/ssr'
 import { type NextRequest, NextResponse } from 'next/server'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+// The deploy provides NEXT_PUBLIC_SUPABASE_ANON_KEY (it is the publishable key).
+// This read NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY alone, which is set nowhere, so the
+// value was undefined at runtime and createBrowserClient() threw "supabaseKey is
+// required" on the client - which is why /todos rendered an error boundary for every
+// visitor while the server render was fine.
+const supabaseKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
 /**
  * Supabase SSR session refresh for the proxy boundary (Next.js 16 proxy.ts).
