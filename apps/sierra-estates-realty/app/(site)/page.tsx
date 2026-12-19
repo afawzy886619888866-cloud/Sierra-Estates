@@ -3,7 +3,6 @@ import '../site-styles/site-refinements.css';
 import '../site-styles/home-gold.css';
 import '../site-styles/home-light.css';
 import '../site-styles/home-intel.css';
-import '../site-styles/home-ice.css';
 import HomePage from './HomePage';
 import { countPublicListings } from '@/lib/server/public-listing-count';
 
