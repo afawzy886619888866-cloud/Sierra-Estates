@@ -106,7 +106,7 @@ const COPY = {
     en: `We'd love to market your property! 🏠\n\nPlease share:\n• Compound name\n• Area & bedrooms\n• Asking price\n• Finishing level\n• Photos if available\n\nSend us the details and we'll respond immediately 🎯`,
   },
   browse_ack: {
-    ar: `مشكلة مش عندك! 😄 أنا هنا لما تحتاجني.\n\nلو حابب تشوف أفضل عروضنا في نيو كايرو اكتب "*عروض*" وهبعتلك حالاً.`,
+    ar: `مفيش مشكلة! 😄 أنا هنا لما تحتاجني.\n\nلو حابب تشوف أفضل عروضنا في نيو كايرو اكتب "*عروض*" وهبعتلك حالاً.`,
     en: `No problem! 😄 I'm here whenever you need me.\n\nType "*listings*" anytime to see our latest New Cairo showcase.`,
   },
 };

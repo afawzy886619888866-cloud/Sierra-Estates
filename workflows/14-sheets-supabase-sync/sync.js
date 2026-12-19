@@ -279,6 +279,10 @@ async function readPublicSheetCsv(opts = {}) {
   }
 }
 
+const LISTINGS_CACHE_FILE = path.join(STATE_DIR, 'sheets-supabase-listings-cache.json');
+const FULL_REFRESH_HOURS = parseFloat(process.env.SYNC_FULL_REFRESH_HOURS || '6');
+const FORCE_FULL_REFRESH = /^(1|true|yes)$/i.test(process.env.SYNC_FULL_REFRESH || '0') || process.argv.includes('--full');
+
 async function loadDbListings(overrideClient) {
   const client = overrideClient || supabase();
   if (!client) return [];
@@ -293,27 +297,81 @@ async function loadDbListings(overrideClient) {
     'verified_by_employee', 'verified_available_date',
     'version_id', 'score_tier', 'source_channel',
   ];
-  const rows = [];
-  let page = 0;
-  for (;;) {
-    const from = page * 1000;
-    let data = null;
-    let error = null;
-    for (let attempt = 0; attempt < 6; attempt++) {
-      ({ data, error } = await client.from('listings').select(activeCols.join(',')).range(from, from + 999));
-      if (!error) break;
-      const missingMatch = String(error.message || '').match(/column\s+(?:listings\.)?([a-z0-9_]+)\s+does\s+not\s+exist/i);
-      if (!missingMatch) break;
-      const badCol = missingMatch[1];
-      if (!activeCols.includes(badCol)) break;
-      activeCols = activeCols.filter((c) => c !== badCol);
-      if (!activeCols.length) break;
+
+  // Try incremental sync via updated_at when cache is fresh (saves ~95% Supabase egress).
+  let cached = null;
+  if (!overrideClient && !FORCE_FULL_REFRESH) {
+    try {
+      if (fs.existsSync(LISTINGS_CACHE_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(LISTINGS_CACHE_FILE, 'utf8'));
+        const ageHours = (Date.now() - Date.parse(parsed.fullRefreshAt || 0)) / 3600000;
+        if (parsed && Array.isArray(parsed.rows) && parsed.lastSyncedAt && ageHours < FULL_REFRESH_HOURS) {
+          cached = parsed;
+        }
+      }
+    } catch (_) {
+      cached = null;
     }
-    if (error) throw new Error(`listings read: ${error.message}`);
-    rows.push(...(data || []));
-    if (!data || data.length < 1000) break;
-    page++;
-    if (page > 20) break; // 20k rows safety cap
+  }
+
+  const fetchPages = async (sinceIso) => {
+    const rows = [];
+    let page = 0;
+    for (;;) {
+      const from = page * 1000;
+      let data = null;
+      let error = null;
+      for (let attempt = 0; attempt < 6; attempt++) {
+        let q = client.from('listings').select(activeCols.join(','));
+        if (sinceIso && typeof q.gte === 'function') q = q.gte('updated_at', sinceIso);
+        ({ data, error } = await q.range(from, from + 999));
+        if (!error) break;
+        const missingMatch = String(error.message || '').match(/column\s+(?:listings\.)?([a-z0-9_]+)\s+does\s+not\s+exist/i);
+        if (!missingMatch) break;
+        const badCol = missingMatch[1];
+        if (!activeCols.includes(badCol)) break;
+        activeCols = activeCols.filter((c) => c !== badCol);
+        if (!activeCols.length) break;
+      }
+      if (error) throw new Error(`listings read: ${error.message}`);
+      rows.push(...(data || []));
+      if (!data || data.length < 1000) break;
+      page++;
+      if (page > 20) break; // 20k rows safety cap
+    }
+    return rows;
+  };
+
+  if (cached) {
+    // 5-minute overlap prevents missing concurrent writes around the sync boundary.
+    const sinceIso = new Date(Math.max(0, Date.parse(cached.lastSyncedAt) - 300000)).toISOString();
+    const delta = await fetchPages(sinceIso);
+    const byId = new Map(cached.rows.map((r) => [String(r.id), r]));
+    for (const r of delta) byId.set(String(r.id), r);
+    const merged = [...byId.values()];
+    try {
+      fs.mkdirSync(STATE_DIR, { recursive: true });
+      fs.writeFileSync(LISTINGS_CACHE_FILE, JSON.stringify({
+        fullRefreshAt: cached.fullRefreshAt,
+        lastSyncedAt: new Date().toISOString(),
+        rows: merged,
+      }));
+    } catch (_) {}
+    log(`incremental listings read: ${delta.length} updated since ${sinceIso} (cache total=${merged.length})`);
+    return merged;
+  }
+
+  const rows = await fetchPages(null);
+  if (!overrideClient) {
+    const nowIso = new Date().toISOString();
+    try {
+      fs.mkdirSync(STATE_DIR, { recursive: true });
+      fs.writeFileSync(LISTINGS_CACHE_FILE, JSON.stringify({
+        fullRefreshAt: nowIso,
+        lastSyncedAt: nowIso,
+        rows,
+      }));
+    } catch (_) {}
   }
   return rows;
 }
