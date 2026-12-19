@@ -84,6 +84,56 @@ export const SCORE_WEIGHTS = {
 /** Minimum priced rows in a compound before its median means anything. */
 export const MIN_COMPOUND_SAMPLE = 5;
 
+/**
+ * WHERE A UNIT CAME FROM — one definition, three callers.
+ *
+ * The studio, the compound sheet and the ranking all have to agree on this or
+ * the same unit scores differently in two places. The labels are the owner's
+ * own words: an owner, a broker, WhatsApp (its own category because he asked to
+ * see those units as WhatsApp), Property Finder named rather than folded into
+ * broker so nobody calls a portal row our own sourcing, a sheet import, and the
+ * honest remainder.
+ *
+ * Moved here 2026-12-19 from the studio route, which held the only copy.
+ */
+export type SourceKey = 'owner' | 'broker' | 'whatsapp' | 'portal' | 'sheet' | 'other';
+
+const PORTAL_CHANNEL = /property[-_ ]?finder|dubizzle/;
+
+export function sourceOf(channel: unknown): { key: SourceKey; labelAr: string; labelEn: string } {
+  const c = String(channel ?? '').trim().toLowerCase();
+  if (!c) return { key: 'other', labelAr: 'غير مسجّل', labelEn: 'unrecorded' };
+  if (c.includes('whatsapp')) {
+    if (c.includes('owner') || c.includes('مالك')) {
+      return { key: 'owner', labelAr: 'واتساب · مالك', labelEn: 'WhatsApp · owner' };
+    }
+    return { key: 'whatsapp', labelAr: 'واتساب', labelEn: 'WhatsApp' };
+  }
+  if (/(^|[^a-z])owners?([^a-z]|$)/.test(c) || c.includes('مالك')) {
+    return { key: 'owner', labelAr: 'مالك', labelEn: 'owner' };
+  }
+  if (PORTAL_CHANNEL.test(c)) return { key: 'portal', labelAr: 'Property Finder', labelEn: 'Property Finder' };
+  if (/(^|[^a-z])brokers?([^a-z]|$)/.test(c) || /(^|[^a-z])agents?([^a-z]|$)/.test(c) || c.includes('internal team')) {
+    return { key: 'broker', labelAr: 'بروكر', labelEn: 'broker' };
+  }
+  if (c.includes('sheet') || c.includes('xlsx')) return { key: 'sheet', labelAr: 'شيت', labelEn: 'sheet import' };
+  return { key: 'other', labelAr: String(channel ?? ''), labelEn: String(channel ?? '') };
+}
+
+/**
+ * The segment the scorer reads its source points from, derived from the same
+ * taxonomy. The public ranking already carries a real segment from the snapshot;
+ * the studio and the sheet only have the channel, so they derive it here rather
+ * than inventing a second rule. A portal row is given the broker segment on
+ * purpose: `sourcePoints` then reads its channel and awards the portal's 1
+ * point, which is exactly what the ranking does with the same row.
+ */
+export function segmentForSource(key: SourceKey): string {
+  if (key === 'owner') return 'owners_buy';
+  if (key === 'broker' || key === 'portal') return 'broker_buy';
+  return 'unknown';
+}
+
 const photoCount = (unit: InventoryUnit): number =>
   Math.max(unit.images?.length ?? 0, unit.img ? 1 : 0);
 
