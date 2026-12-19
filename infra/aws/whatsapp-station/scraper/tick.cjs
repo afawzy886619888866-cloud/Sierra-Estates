@@ -48,7 +48,7 @@ async function runOnce({ dryRun = false } = {}) {
   const pageSize = envInt('SCRAPER_PAGE_SIZE', 200);
   const promoteMode = String(process.env.SHEET_PROMOTE_MODE || 'off').toLowerCase();
   const inboxTab = process.env.SHEET_INBOX_TAB || 'WhatsApp_Inbox';
-  const masterTab = process.env.SHEET_MASTER_TAB || 'Units';
+  const masterTab = process.env.SHEET_MASTER_TAB || 'Master_Inventory';
   const sourceFilter = process.env.LISTINGS_SYNC_SOURCE_FILTER || 'like.whatsapp*';
 
   const since = current.sheetSyncedThrough || new Date(Date.now() - lookbackDays * 86400000).toISOString();
@@ -184,7 +184,7 @@ function explain() {
     sheetReady: Boolean(spreadsheetId) && !reason,
     sheetBlockedReason: reason,
     inboxTab: process.env.SHEET_INBOX_TAB || 'WhatsApp_Inbox',
-    masterTab: process.env.SHEET_MASTER_TAB || 'Units',
+    masterTab: process.env.SHEET_MASTER_TAB || 'Master_Inventory',
     promoteMode: String(process.env.SHEET_PROMOTE_MODE || 'off').toLowerCase(),
     intervalSeconds: envInt('SCRAPER_INTERVAL_SECONDS', 300),
   });
