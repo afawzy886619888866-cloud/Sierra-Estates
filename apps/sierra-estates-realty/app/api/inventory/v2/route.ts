@@ -104,8 +104,12 @@ export async function GET(request: Request) {
     units = units.filter(u => (!filters.segment || filters.segment === 'all' || u.segment === filters.segment)
       && (!filters.mode || filters.mode === 'all' || u.mode === filters.mode)
       && (!filters.status || filters.status === 'all' || u.status === filters.status)
-      && (filters.sheetOnly !== 'true' || !u.hasPhoto)
-      && (filters.withPhotoOnly !== 'true' || Boolean(u.hasPhoto)));
+      // PUBLIC VISIBILITY (owner instruction 2026-12-18, 3:41pm): the paged feed
+      // carries only units that are available now and have a real photo. A page
+      // can therefore come back shorter, or empty, before the feed is finished —
+      // which is exactly the semantics already documented below: the cursor
+      // derives from raw rows, never from what survived the filter.
+      && Boolean(u.hasPhoto));
     const nextCursor = more && raw.length ? Buffer.from(JSON.stringify({ signature, after: raw[raw.length - 1].id })).toString('base64url') : null;
     const body = JSON.stringify({ schemaVersion: 2, source: 'supabase', generatedAt: new Date().toISOString(), units, pageCount: units.length, scannedRows: raw.length, nextCursor, traversalComplete: !more, snapshotConsistent: false, endOfPage: 'inventory-v2-complete' });
     const bytes = new TextEncoder().encode(body).byteLength;

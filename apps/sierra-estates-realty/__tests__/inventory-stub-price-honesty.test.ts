@@ -64,6 +64,10 @@ function row(overrides: Record<string, unknown> = {}) {
     bedrooms: 2,
     bathrooms: 2,
     area_sqm: 150,
+    // Public inventory now means available AND photographed (2026-12-18), so
+    // the fixture carries a real photo URL. The stub-price rule is what these
+    // tests pin; the photo is the price of being on the public map at all.
+    img: 'https://cdn.example.com/hyde-park.jpg',
     updated_at: '2026-10-20T00:00:00Z',
     ...overrides,
   };

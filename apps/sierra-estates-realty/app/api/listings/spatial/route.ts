@@ -11,6 +11,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { applyRateLimit, publicEndpointLimiter } from '@/lib/server/rate-limit';
+import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { logger } from '@/lib/logger';
 import {
   calculateHaversineDistanceKm,
@@ -175,6 +176,16 @@ export async function GET(request: Request) {
       const itemLng = Number(item.longitude);
 
       if (isNaN(itemLat) || isNaN(itemLng)) continue;
+
+      // PUBLIC VISIBILITY (owner instruction 2026-12-18, 3:41pm): a pin on the
+      // map is an offer, so it follows the same rule as the list — available
+      // now and carrying a real photo. Rows with no photo fields at all are
+      // only dropped when the source shape says it carries them (the live-table
+      // read always selects img and images; the RPC, which is not deployed on
+      // the live project, may not), so an unknown shape can never silently
+      // empty the map.
+      const carriesPhotoFields = 'img' in item || 'images' in item;
+      if (carriesPhotoFields && listingPhotoLinks((item as any).img, (item as any).images).length === 0) continue;
 
       const distanceKm = calculateHaversineDistanceKm(lat, lng, itemLat, itemLng);
 

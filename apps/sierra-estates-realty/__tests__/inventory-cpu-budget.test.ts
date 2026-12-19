@@ -67,13 +67,20 @@ describe('formatPriceEn', () => {
 });
 
 describe('GET /api/inventory full feed', () => {
-  it('serves the whole 5000-row feed honestly (no silent shrink) with PII stripped', async () => {
+  it('serves the ranked selection (owner-direct first, then the best 100) with PII stripped', async () => {
     rows = makeRows(5000);
     const res = await call();
     const body = await res.json();
     expect(res.headers.get('content-type')).toContain('application/json');
-    expect(body.count).toBe(5000);
-    expect(body.units).toHaveLength(5000);
+    // PUBLIC VISIBILITY (owner decision 2026-12-18 4:35pm): the feed is a
+    // ranking, not the whole table. Owner-direct units with a photo all appear;
+    // of the rest, only the best 100 do. The cut is deliberate and stated, not
+    // a silent shrink, and every unit shown has a real photo.
+    const owner = body.units.filter((u: any) => ['owners_rent', 'owners_buy'].includes(u.segment)).length;
+    expect(owner).toBeGreaterThan(0);
+    expect(body.units).toHaveLength(owner + 100);
+    expect(body.count).toBe(owner + 100);
+    expect(body.units.every((u: any) => u.hasPhoto)).toBe(true);
     expect(body.complete).toBe(true);
     expect(body.source).toBe('supabase');
     const json = JSON.stringify(body);
