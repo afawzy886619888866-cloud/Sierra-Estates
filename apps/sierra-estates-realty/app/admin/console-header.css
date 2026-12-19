@@ -246,6 +246,8 @@ html[data-theme='light'] .ch-gauge-text i { color: var(--clay-text-muted, #5c6b8
 .oo-tile-label,
 .dg-stat-v,
 .dg-quick-value,
+.dg-tile-value,
+.dg-tile-sub,
 .dg-drive-meta b,
 .dg-kv-v,
 .cc-num {
@@ -256,6 +258,7 @@ html[data-theme='light'] .ch-gauge-text i { color: var(--clay-text-muted, #5c6b8
 /* Inside an RTL tile the value stays centred under its Arabic label. */
 [dir='rtl'] .oo-tile-value,
 [dir='rtl'] .dg-stat-v,
-[dir='rtl'] .dg-quick-value {
+[dir='rtl'] .dg-quick-value,
+[dir='rtl'] .dg-tile-value {
   text-align: center;
 }
