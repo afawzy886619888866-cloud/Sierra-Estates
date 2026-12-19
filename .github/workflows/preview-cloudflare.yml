@@ -124,6 +124,7 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=6144
           NEXT_PUBLIC_SITE_URL: https://sierra-estates.net
+          NEXT_PUBLIC_CAREERS_VIDEO_URL: https://sierra-estates.net/careers/sierra-recruitment-ar-72s.mp4
           NEXT_PUBLIC_CLIENT_URL: ${{ vars.NEXT_PUBLIC_CLIENT_URL }}
           NEXT_PUBLIC_ADMIN_URL: ${{ vars.NEXT_PUBLIC_ADMIN_URL }}
           # Public Supabase config comes from the resolve step above via GITHUB_ENV.
