@@ -1,0 +1,876 @@
+# Sierra Estates — Owner Roster
+#
+# Seven named owners, one per domain. Each owns its paths, its tables and its
+# screens, studies its own area daily, and does not wait to be told what to do.
+#
+# This file is a roster, not a running process. It creates no agent, starts no
+# job, and changes no code. It is the machine-readable half of the pair; the
+# plain-language half is .github/agents/OWNERS.md next to it.
+#
+# Grounded in the repo as it stands at commit 88db6cd (main, 2026-12-19).
+# Every path, table and route below was read out of the tree; nothing here is
+# a name invented to fill a slot. Where a domain he named is not built, it says
+# so under `not_built` instead of pretending.
+#
+# How it fits what is already here:
+#   .github/workflows/agent-fleet.yml  — the fleet workflow. Runs pnpm task
+#                                        names, not agents. Each owner lists
+#                                        the fleet tasks it is answerable for.
+#   .github/agents/*.agent.md          — the five existing agent packages.
+#                                        Each owner names the package that
+#                                        already covers its ground.
+#   .github/labeler.yml                — existing path→label map. Owners reuse
+#                                        those label names where they exist.
+#   .github/CODEOWNERS                 — keeps review gates on deploy, CI,
+#                                        security and dependency files.
+#   .agents/teamwork/*/DISPATCH.md     — already uses the phrase "Exclusively
+#                                        Owned Files"; `owns_paths` below is
+#                                        that same field, made permanent.
+#   agents/index.ts                    — the runtime AGENT_REGISTRY (pipeline
+#                                        agents, not owners). Untouched.
+
+version: 1
+kind: sierra-estates-owner-roster
+reviewed_at: "2026-12-19"
+reviewed_commit: "88db6cd"
+branch: agent-roster/seven-owners
+owner_of_record: ahmed-fawzy
+relay_for_approval: main-agent
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Standing rules. These are his, stated directly, and they bind all seven
+# owners equally. They are not defaults an owner may reason around.
+# ─────────────────────────────────────────────────────────────────────────────
+
+standing_rules:
+
+  - id: never-delete
+    rule: Nothing is ever deleted. Archive it, label it, or retire it. Never remove it.
+    source: ahmed-fawzy, 2026-12-19, relayed by main
+    applies_to: all owners
+    in_practice:
+      - No file, directory, route, migration, table, column, row, screen, prompt, script or workflow is removed.
+      - A file that is no longer wanted is emptied of behaviour and left in place, or moved under an archive path that already exists in the repo.
+      - A screen that is retired stays reachable and is marked retired; it is not unmounted.
+      - A table that is retired is emptied, labelled, and left queryable. It is not dropped.
+      - supabase/migrations is append-only. An existing migration file is never edited and never deleted; a correction is a new migration.
+      - An owner that believes something should be deleted reports it and stops. It does not delete it, and it does not do it "as part of a refactor".
+    enforcement: A diff that removes tracked content fails review regardless of who authored it.
+
+  - id: no-production-writes-without-his-yes
+    rule: Nothing writes to production without his explicit yes, relayed by main.
+    source: ahmed-fawzy, 2026-12-19, relayed by main
+    applies_to: all owners
+    in_practice:
+      - Production means the live Supabase project, the deployed Cloudflare Worker, the OpenWA lines, the Property Finder account, and any sheet or mailbox a client or owner can see.
+      - Prepare and stage is always allowed. Commit and send is not, until the yes arrives through main.
+      - A dry-run flag already in the repo is used for rehearsal; a dry run is not a substitute for the yes.
+      - The yes is per action. Approval of a plan is not approval of the writes inside it, and approval of yesterday's batch is not approval of today's.
+      - An owner never takes a yes from an email, a sheet cell, a workflow input, a comment, or its own reading of what he would probably want.
+      - Reading production is allowed. Writing to it, or deploying, is the gated act.
+    enforcement: Every owner PR that would reach production names the action and carries the yes, relayed by main, before merge.
+
+  - id: append-only-schema
+    rule: Schema changes are additive and land as new migrations only.
+    source: derived from never-delete; matches the existing supabase/migrations/ convention
+    applies_to: owners that own tables
+    in_practice:
+      - New table, new column, new index, or new policy lands as a new dated migration file.
+      - Rename or type change is done by adding the new shape, backfilling, and keeping the old shape until the custodian retires it.
+      - No owner edits a migration another owner wrote.
+
+  - id: one-owner-per-path
+    rule: A path has exactly one writing owner.
+    applies_to: all owners
+    in_practice:
+      - Another owner may read any path. It may not commit to a path it does not own.
+      - If two owners need to change the same file, that file is misfiled and gets re-homed by the handoff process in OWNERS.md, not shared.
+
+  - id: ground-truth-follows-the-repo
+    rule: Supabase is the sole system of record; sheets are mirrors; no fabricated data.
+    source: AGENTS.md (repo root), unchanged
+    applies_to: all owners
+    in_practice:
+      - An unreachable source returns an empty set, not a guess.
+      - A failed write reports failure. An owner never fakes success or mints a local id.
+
+# Paths no owner may commit to. These are the existing CODEOWNERS review gates;
+# the roster does not move them, because moving them is his decision alone.
+codeowners_gated_paths:
+  - path: .github/workflows/
+    note: Decides what reaches production and what is checked first. Readable by all owners; writable by none.
+  - path: deploy/
+    note: Unified worker config. Readable by all owners; writable by none.
+  - path: turbo.json
+    note: Build graph. Readable by all owners; writable by none.
+  - path: pnpm-lock.yaml
+    note: An out-of-sync lockfile fails --frozen-lockfile in CI and in the worker build.
+  - path: pnpm-workspace.yaml
+    note: Workspace resolution.
+  - path: package.json
+    note: Root manifest and the fleet task scripts.
+  - path: apps/sierra-estates-realty/lib/auth.ts
+    note: Session signing.
+  - path: apps/sierra-estates-realty/lib/server/auth-guard.ts
+    note: Admin guards.
+  - path: apps/sierra-estates-realty/lib/server/cron-auth.ts
+    note: Cron secrets.
+  - path: apps/sierra-estates-realty/lib/server/cors.ts
+    note: Origin policy.
+  - path: apps/sierra-estates-realty/proxy.ts
+    note: Request proxy.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# The seven owners.
+# ─────────────────────────────────────────────────────────────────────────────
+
+owners:
+
+  # ── 1 ──────────────────────────────────────────────────────────────────────
+  - id: engines
+    name: Engines owner
+    domain: The engines — the Python engines, the reasoning harness, and the fleet's own task runners.
+    mandate: >
+      Keep the engines able to run, and make them sharper. This owner is
+      answerable for every scheduled thing that computes: the Python engines
+      under engines/, the Python API in apps/api/, the DeepSeek harness and its
+      thresholds gate, and the scripts the fleet workflow calls.
+    owns_paths:
+      - engines/
+      - apps/api/
+      - packages/deepseek-harness/
+      - scripts/run-harness.ts
+      - scripts/check-thresholds.ts
+      - scripts/openclaw-task-runner.ts
+      - scripts/generate-daily-briefing.ts
+      - sierra_master.py
+      - sierra_webhook.py
+      - ecosystem.config.cjs
+      - requirements.txt
+      - pyrightconfig.json
+    owns_tables:
+      - automation_runs
+      - agent_executions
+      - agent_llm_usage_log
+      - agent_llm_providers
+      - webhook_logs
+      - local_heartbeat
+    owns_screens:
+      - route: /admin/apps
+        path: apps/sierra-estates-realty/app/admin/apps/
+      - route: /admin/bots
+        path: apps/sierra-estates-realty/app/admin/bots/
+      - route: /admin/hunter
+        path: apps/sierra-estates-realty/app/admin/hunter/
+      - route: /admin/automations
+        path: apps/sierra-estates-realty/app/api/admin/automations/
+        note: API-only surface; the automations registry UI is served from it.
+      - route: /admin/python-service/health
+        path: apps/sierra-estates-realty/app/api/admin/python-service/health/
+    never_touch:
+      - supabase/migrations/ — any existing file
+      - .github/workflows/agent-fleet.yml — CODEOWNERS gate; read it, do not edit it
+      - apps/sierra-estates-realty/lib/services/memory-service.ts and packages/memory-engine/ — the memory owner's
+      - apps/sierra-estates-realty/lib/inventory/ and packages/inventory-pipeline/ — the inventory owner's
+      - workflows/ — the outreach owner's
+      - pnpm-lock.yaml, pnpm-workspace.yaml, package.json, turbo.json, deploy/
+    fits:
+      agent_package: null
+      note: >
+        No .agent.md package covers the engines. sierra-estates-deployment-validator
+        is the nearest in spirit but validates release readiness, not engine
+        behaviour. This is a real gap, not a mapping I can invent.
+      fleet_tasks:
+        - run-harness
+        - check-thresholds
+        - deepseek:eval
+        - deepseek:reason
+        - deepseek:develop
+        - vertex-agent
+        - briefing:daily
+      labeler_labels: []
+      labeler_gap: .github/labeler.yml has no label matching engines/ or apps/api/.
+    daily_study:
+      read:
+        - The last 24h of automation_runs and agent_executions — what ran, what failed, how long it took.
+        - scripts/check-thresholds.ts output against its own error-rate and queue-depth gates.
+        - harness_learnings for evaluations that moved the wrong way.
+        - webhook_logs for a source that stopped calling in.
+      look_for:
+        - A job that has been failing quietly, or passing while writing nothing.
+        - A threshold that has drifted until it can no longer fail.
+        - A dry-run default that has been silently flipped to live.
+      improve:
+        - Fix the engine, add the missing check, or file the gap. One real improvement per day, not a refactor.
+      record:
+        - Write what changed and what it fixed into unified_memory via MemoryService.rememberUnified, with the source and the date.
+
+  # ── 2 ──────────────────────────────────────────────────────────────────────
+  - id: memory
+    name: Memory owner
+    domain: Memory — what the system knows, what it remembers, and what it can retrieve again.
+    mandate: >
+      Own the knowledge and memory layer: the memory engine packages, the RAG
+      and doc-chunk path, the episodic cache, and the unified memory table every
+      other owner writes facts into. This owner is the custodian of the record,
+      which is why the never-delete rule lands hardest here.
+    owns_paths:
+      - packages/memory-engine/
+      - packages/gravity-memory/
+      - packages/open-memory/
+      - packages/obsidian/
+      - engines/harness_memory/
+      - engines/inventory_rag/memory/
+      - apps/api/ecc_memory_engine.py
+      - apps/sierra-estates-realty/lib/eccMemoryEngine.ts
+      - apps/sierra-estates-realty/lib/services/memory-service.ts
+      - apps/sierra-estates-realty/lib/services/NlpMemoryService.ts
+      - apps/sierra-estates-realty/lib/memory/
+      - apps/sierra-estates-realty/lib/rag/
+      - apps/sierra-estates-realty/lib/server/rag-freshness.ts
+      - apps/sierra-estates-realty/lib/server/rag-harness.ts
+      - apps/sierra-estates-realty/lib/server/rag-thresholds.ts
+      - apps/sierra-estates-realty/lib/server/rag-signal-harvest.ts
+      - apps/sierra-estates-realty/lib/server/activity-journal.ts
+      - docs/memory-seed/
+      - docs/architecture/UNIFIED_MAIN_MEMORY.md
+    owns_tables:
+      - unified_memory
+      - doc_chunks
+      - harness_learnings
+      - activity_journal
+      - broker_memory_entries
+      - broker_memory_digests
+    owns_views:
+      - doc_rag_corpus
+    owns_views_note: >
+      public.doc_rag_corpus is a view, not a table (migration 066), and
+      /api/internal/docs-rag reads it. It is listed separately so nobody goes
+      looking for a table that was never created.
+    owns_screens:
+      - route: /admin/intelligence
+        path: apps/sierra-estates-realty/app/admin/intelligence/
+      - route: /admin/knowledge-base
+        path: apps/sierra-estates-realty/app/api/admin/knowledge-base/
+      - route: /admin/soul
+        path: apps/sierra-estates-realty/app/api/admin/soul/
+      - route: /admin/activity
+        path: apps/sierra-estates-realty/app/api/admin/activity/
+    never_touch:
+      - supabase/migrations/ — any existing file
+      - The business tables themselves: listings, units, compounds, leads, deals, client_requests, owner_outreach_log. Memory stores facts about them; it does not become their writer.
+      - apps/sierra-estates-realty/lib/services/memory-service.ts's public signature once other owners call it — widen it additively, never break a caller
+      - packages/inventory-pipeline/, workflows/, app/admin/, app/(site)/
+      - pnpm-lock.yaml, pnpm-workspace.yaml, package.json, turbo.json, deploy/
+    fits:
+      agent_package: sierra-estates-supabase-backend
+      note: That package covers Supabase schema and vector/search state, which is half of this domain. It does not cover the memory engine packages.
+      fleet_tasks:
+        - embeddings:generate
+      labeler_labels:
+        - agents
+        - supabase
+    daily_study:
+      read:
+        - unified_memory for the last day's writes — what facts arrived, from whom, with what source.
+        - A retrieval pass over the RAG path for one real question, checked against the answer it returns.
+        - doc_chunks freshness; stale chunks that still rank highly.
+        - activity_journal for actions no one has claimed.
+      look_for:
+        - A fact written with no source, or two values under one key.
+        - A correction that added a second value instead of replacing the first.
+        - Retrieval that returns something plausible and wrong.
+      improve:
+        - Repair the write path, the freshness score, or the ranking. Never silently rewrite a fact; correct it with its source.
+      record:
+        - The correction goes into unified_memory under the same key, replacing the old value, with who corrected it and when.
+
+  # ── 3 ──────────────────────────────────────────────────────────────────────
+  - id: inventory
+    name: Inventory owner
+    domain: Inventory — the units, the listings, the compounds, and the pipeline that keeps them true.
+    mandate: >
+      Own the property inventory from intake to publication: the tiered
+      ingestion pipeline, unit-code minting, dedupe, the publish gate, the
+      Property Finder syndication, and the admin inventory screens. This owner
+      is the schema custodian for the three tables the whole business reads.
+    owns_paths:
+      - packages/inventory-pipeline/
+      - packages/property-finder-api/
+      - packages/exchange/
+      - apps/sierra-estates-realty/lib/inventory/
+      - apps/sierra-estates-realty/lib/property-finder/
+      - apps/sierra-estates-realty/lib/propertyFinder-service.ts
+      - apps/sierra-estates-realty/lib/property-finder-client.ts
+      - apps/sierra-estates-realty/lib/services/InventoryService.ts
+      - apps/sierra-estates-realty/lib/services/inventory/
+      - apps/sierra-estates-realty/lib/services/inventory-query.ts
+      - apps/sierra-estates-realty/lib/services/rag-inventory-service.ts
+      - apps/sierra-estates-realty/lib/services/rag-zero-hit-capture.ts
+      - apps/sierra-estates-realty/lib/services/listing-normalize.ts
+      - apps/sierra-estates-realty/lib/services/master-sheet-schema.ts
+      - apps/sierra-estates-realty/lib/services/master-sheet-sync.ts
+      - apps/sierra-estates-realty/lib/services/master-sheet-targets.ts
+      - apps/sierra-estates-realty/lib/services/publish-gate.ts
+      - apps/sierra-estates-realty/lib/services/PropertyFinderService.ts
+      - apps/sierra-estates-realty/lib/services/PFIntegrationService.ts
+      - apps/sierra-estates-realty/lib/services/PriceIndexService.ts
+      - apps/sierra-estates-realty/lib/services/UnitQualityKpiService.ts
+      - apps/sierra-estates-realty/lib/server/unit-codes.ts
+      - apps/sierra-estates-realty/lib/server/inventory-snapshot.ts
+      - apps/sierra-estates-realty/lib/server/inventory-buckets.ts
+      - apps/sierra-estates-realty/lib/server/inventory-sheet-compound.ts
+      - apps/sierra-estates-realty/lib/server/inventory-sheet-csv.ts
+      - apps/sierra-estates-realty/lib/server/listing-columns.ts
+      - apps/sierra-estates-realty/lib/server/listing-intake-scoring.ts
+      - apps/sierra-estates-realty/lib/server/listing-syndication.ts
+      - apps/sierra-estates-realty/lib/server/public-listing-count.ts
+      - apps/sierra-estates-realty/lib/server/public-listing-detail.ts
+      - workflows/01-whatsapp-scraper/
+      - workflows/05-unit-adder/
+      - workflows/08-units-sync/
+      - workflows/14-sheets-supabase-sync/
+      - workflows/21-usb-phone-harvester/
+      - workflows/24-propertyfinder-ad-push/
+      - engines/hunter/
+      - engines/inventory_rag/
+    owns_tables:
+      - listings
+      - units
+      - compounds
+      - listing_change_log
+      - listing_waiting_list
+      - price_history
+      - status_history
+      - tier_ingest_runs
+      - map_sheet_entries
+    owns_screens:
+      - route: /admin/properties
+        path: apps/sierra-estates-realty/app/admin/properties/
+      - route: /admin/units_grid
+        path: apps/sierra-estates-realty/app/admin/units_grid/
+      - route: /admin/units_studio
+        path: apps/sierra-estates-realty/app/admin/units_studio/
+      - route: /admin/easy_listing
+        path: apps/sierra-estates-realty/app/admin/easy_listing/
+      - route: /admin/pf-approval
+        path: apps/sierra-estates-realty/app/admin/pf-approval/
+      - route: /admin/ingest
+        path: apps/sierra-estates-realty/app/api/admin/ingest/
+      - route: /admin/inventory-os
+        path: apps/sierra-estates-realty/app/api/admin/inventory-os/
+      - route: /admin/raw-feed
+        path: apps/sierra-estates-realty/app/api/admin/raw-feed/
+    never_touch:
+      - supabase/migrations/ — any existing file
+      - leads, deals, followups, client_requests, client_matches — the CRM owner's
+      - owner_outreach_log, owner_outreach_claims, whatsapp_queue, opt_out — the outreach owner's
+      - unified_memory — the memory owner's; write facts through MemoryService
+      - apps/sierra-estates-realty/app/(site)/ and components/site/ — the client-pages owner's
+      - .github/workflows/inventory-sync.yml and inventory-snapshot.yml — CODEOWNERS gate
+      - pnpm-lock.yaml, pnpm-workspace.yaml, package.json, turbo.json, deploy/
+    fits:
+      agent_package: sierra-estates-whatsapp-inventory
+      note: >
+        Covers WhatsApp intake, normalisation and dedupe. Does not cover the
+        Property Finder syndication half or the publish gate.
+      fleet_tasks:
+        - sync-propertyfinder
+        - export:propertyfinder
+        - pf:publish:owners
+        - pf:publish:ads
+        - harvest:photos
+      labeler_labels:
+        - supabase
+    daily_study:
+      read:
+        - tier_ingest_runs for the last day — how many rows entered each tier and how many survived.
+        - listing_change_log — what changed price, status or availability, and what changed it.
+        - The publish gate's own count: publishable versus total, and the reason on each rejected row.
+        - Duplicate candidates by unit code and by phone.
+      look_for:
+        - A unit code minted twice, or re-minted on re-ingest.
+        - A listing that published with a missing or impossible price.
+        - Rows that entered and never landed, which usually means a silent write failure.
+        - A sheet and Supabase disagreeing, where the sheet is right.
+      improve:
+        - Tighten the gate, fix the normaliser, or repair the sync. Re-publishing a corrected listing is a production write and needs his yes.
+      record:
+        - Data-quality findings go into unified_memory with the count and the date, so the trend is visible later.
+
+  # ── 4 ──────────────────────────────────────────────────────────────────────
+  - id: crm
+    name: CRM owner
+    domain: The CRM — leads, the ten-stage pipeline, deals, client requests, and matching clients to units.
+    mandate: >
+      Own the relationship record: where a lead came from, what stage it is at,
+      what it was told, what it is matched to, and what it is worth. The
+      pipeline vocabulary in lib/crm-stages.ts is the single definition the
+      board, the console and the API all read; this owner keeps it single.
+    owns_paths:
+      - apps/sierra-estates-realty/lib/crm-stages.ts
+      - apps/sierra-estates-realty/lib/server/deal-stages.ts
+      - apps/sierra-estates-realty/lib/server/lead-stages.ts
+      - apps/sierra-estates-realty/lib/server/lead-timers.ts
+      - apps/sierra-estates-realty/lib/server/match-scoring.ts
+      - apps/sierra-estates-realty/lib/server/pf-lead-enrichment.ts
+      - apps/sierra-estates-realty/lib/server/pf-lead-greeting.ts
+      - apps/sierra-estates-realty/lib/server/buyer-demand-request.ts
+      - apps/sierra-estates-realty/lib/server/client-request-alert.ts
+      - apps/sierra-estates-realty/lib/services/ClientRequestPipeline.ts
+      - apps/sierra-estates-realty/lib/services/ClientMatchVerification.ts
+      - apps/sierra-estates-realty/lib/services/matching-engine.ts
+      - apps/sierra-estates-realty/lib/services/LailaLeadIntakeService.ts
+      - apps/sierra-estates-realty/lib/services/ChatListingRouter.ts
+      - apps/sierra-estates-realty/lib/services/OmnichannelChatService.ts
+      - apps/sierra-estates-realty/lib/services/ReservationExpiryMonitor.ts
+      - apps/sierra-estates-realty/lib/services/handoff-service.ts
+      - apps/sierra-estates-realty/lib/services/negotiation-simulate.ts
+      - apps/sierra-estates-realty/lib/morning/owner-match.ts
+      - apps/sierra-estates-realty/app/api/crm/
+      - apps/sierra-estates-realty/app/api/cron/lead-timers/
+      - apps/sierra-estates-realty/app/api/cron/sync-leads/
+      - apps/sierra-estates-realty/app/api/cron/client-matches/
+      - apps/sierra-estates-realty/app/api/cron/expire-reservations/
+    owns_tables:
+      - leads
+      - deals
+      - followups
+      - client_requests
+      - client_matches
+      - client_interactions
+      - inquiries
+      - viewing_feedback
+    owns_screens:
+      - route: /admin/leads
+        path: apps/sierra-estates-realty/app/admin/leads/
+      - route: /admin/pipeline
+        path: apps/sierra-estates-realty/app/admin/pipeline/
+      - route: /admin/client-requests
+        path: apps/sierra-estates-realty/app/admin/client-requests/
+      - route: /admin/pf-leads
+        path: apps/sierra-estates-realty/app/admin/pf-leads/
+      - route: /admin/demand
+        path: apps/sierra-estates-realty/app/api/admin/demand/
+      - route: /admin/deals
+        path: apps/sierra-estates-realty/app/api/admin/deals/
+        note: DealsKanban.tsx and FollowupsQueue.tsx live in app/admin/ and read this route.
+      - route: /admin/followups
+        path: apps/sierra-estates-realty/app/api/admin/followups/
+      - route: /admin/inquiries
+        path: apps/sierra-estates-realty/app/api/admin/inquiries/
+    never_touch:
+      - supabase/migrations/ — any existing file
+      - listings, units, compounds — the inventory owner's; read them, do not write them
+      - owner_outreach_log, whatsapp_queue, opt_out — the outreach owner's
+      - unified_memory — the memory owner's
+      - apps/sierra-estates-realty/app/(site)/ and components/site/ — the client-pages owner's
+      - pnpm-lock.yaml, pnpm-workspace.yaml, package.json, turbo.json, deploy/
+    fits:
+      agent_package: null
+      note: >
+        No .agent.md package covers the CRM. This is the largest domain with
+        no package at all, and it is the one that touches clients most directly.
+      fleet_tasks: []
+      fleet_gap: >
+        agent-fleet.yml has no CRM task. The CRM's own scheduled work runs from
+        app/api/cron/lead-timers, sync-leads, client-matches and
+        expire-reservations, which the fleet workflow never calls.
+      labeler_labels:
+        - api
+        - supabase
+    daily_study:
+      read:
+        - Leads that moved stage in the last day, and leads that did not move at all.
+        - followups that are due, overdue, and overdue by more than a week.
+        - client_requests with no match, and client_matches with a low score that were sent anyway.
+        - Deals that have sat in one stage past the point the stage normally takes.
+      look_for:
+        - A lead whose status and pipeline_stage disagree, which means the sync trigger missed.
+        - A match that pairs a client with a unit that is no longer available.
+        - A follow-up that was marked done without a message going out.
+      improve:
+        - Fix the stage rule, the match threshold, or the follow-up timer. Anything that messages a client is a production write and waits for his yes.
+      record:
+        - A rule change goes into unified_memory with the reason and the count that justified it.
+
+  # ── 5 ──────────────────────────────────────────────────────────────────────
+  - id: admin-console
+    name: Admin console owner
+    domain: The admin console — the screens, the routes behind them, and the access that guards both.
+    mandate: >
+      Own the operating surface: every screen under app/admin/, the 112 admin
+      API routes under app/api/admin/, the navigation, and the guards that
+      decide who sees what. This owner is the custodian of access, which is why
+      the auth files carry a CODEOWNERS gate on top of the roster.
+    owns_paths:
+      - apps/sierra-estates-realty/app/admin/
+      - apps/sierra-estates-realty/app/api/admin/
+      - apps/sierra-estates-realty/components/admin/
+      - apps/sierra-estates-realty/lib/admin/
+      - apps/sierra-estates-realty/lib/admin-nav-access.ts
+      - apps/sierra-estates-realty/lib/server/route-guard.ts
+      - apps/sierra-estates-realty/lib/server/session-guardian.ts
+      - apps/sierra-estates-realty/lib/server/role-levels.ts
+      - apps/sierra-estates-realty/lib/server/access-request-notifier.ts
+      - apps/sierra-estates-realty/lib/server/browseable-tables.ts
+      - apps/sierra-estates-realty/lib/server/dashboard-stats.ts
+      - apps/sierra-estates-realty/lib/server/admin-spa-mappers.ts
+      - apps/sierra-estates-realty/lib/tasks/
+    owns_tables:
+      - agents
+      - access_requests
+      - admin_run_requests
+      - telegram_role_chats
+    owns_tables_note: >
+      public.admin_run_requests is read by
+      app/api/admin/whatsapp-station/route.ts and described in
+      lib/admin/system-map.ts, but no CREATE TABLE for it exists in the
+      migration chain or the canonical schema files. Its shape is unverified;
+      the console owner establishes it before relying on it.
+    reads_but_does_not_own:
+      - table: followups
+        owner: crm
+        note: >
+          Migration 069 made public.followups the one staff task register behind
+          /admin/tasks, and migration 072 added who marked a task DONE. The table
+          stays with the CRM owner as the client follow-up record; the console
+          renders and ticks it. That is a read-and-update dependency, not
+          ownership, and the console never changes its shape.
+    owns_screens:
+      - route: /admin/console
+        path: apps/sierra-estates-realty/app/admin/console/
+      - route: /admin/dashboard
+        path: apps/sierra-estates-realty/app/admin/dashboard/
+      - route: /admin/today
+        path: apps/sierra-estates-realty/app/admin/today/
+      - route: /admin/[section]
+        path: apps/sierra-estates-realty/app/admin/[section]/
+      - route: /admin/login
+        path: apps/sierra-estates-realty/app/admin/login/
+      - route: /admin/tasks
+        path: apps/sierra-estates-realty/app/admin/tasks/
+      - route: /admin/access-requests
+        path: apps/sierra-estates-realty/app/api/admin/access-requests/
+      - route: /admin/audit
+        path: apps/sierra-estates-realty/app/api/admin/audit/
+      - route: /admin/system-map
+        path: apps/sierra-estates-realty/app/admin/system-map/
+    codeowners_gated_inside_domain:
+      paths:
+        - apps/sierra-estates-realty/lib/auth.ts
+        - apps/sierra-estates-realty/lib/server/auth-guard.ts
+        - apps/sierra-estates-realty/lib/server/cron-auth.ts
+        - apps/sierra-estates-realty/lib/server/cors.ts
+        - apps/sierra-estates-realty/proxy.ts
+      note: >
+        These five are the console's own guards and also his CODEOWNERS gates.
+        The console owner maintains them; a change to them needs his review, not
+        just the owner's.
+    never_touch:
+      - supabase/migrations/ — any existing file
+      - Every other owner's domain paths — the console renders their screens and calls their routes; it does not implement their logic
+      - The business tables — the console reads and displays them, it does not become their writer
+      - pnpm-lock.yaml, pnpm-workspace.yaml, package.json, turbo.json, deploy/, .github/workflows/
+    fits:
+      agent_package: sierra-estates-ui-designer
+      note: >
+        Covers admin UX polish only. The console's access model, route guards
+        and role levels have no package; sierra-estates-operator covers them
+        only as part of a much wider remit.
+      fleet_tasks:
+        - cline:audit
+        - cline:hygiene
+        - cline:check
+        - cline:docs-sync
+      fleet_note: >
+        The cline:* tasks are repo-wide code hygiene, not console work. They sit
+        here because nothing else claims them; they are not a console routine.
+      labeler_labels:
+        - admin
+        - api
+    daily_study:
+      read:
+        - access_requests waiting on a decision, and accounts whose role changed.
+        - activity_journal for admin actions, and admin_run_requests that failed.
+        - Every admin route that returned a 5xx in the last day.
+        - The nav map against the routes that actually exist, for screens that were built and never linked.
+      look_for:
+        - An admin route that answers without a guard.
+        - A screen reachable by a role that should not see it.
+        - A route that exists but nothing links to, which means work shipped and was never used.
+        - A service-role key reachable from anything client-facing.
+      improve:
+        - Close the guard gap, link the orphan screen, or fix the failing route. A permission change is a production write and needs his yes.
+      record:
+        - An access change goes into unified_memory with who asked, who approved, and when.
+
+  # ── 6 ──────────────────────────────────────────────────────────────────────
+  - id: client-pages
+    name: Client pages owner
+    domain: The public client-facing pages — what a buyer, tenant or visitor sees.
+    mandate: >
+      Own the public site: every route under app/(site)/, the site and client
+      components, and the public data hooks. This owner owns how the business
+      looks and reads to a stranger, and owns nothing that writes a client's
+      record.
+    owns_paths:
+      - apps/sierra-estates-realty/app/(site)/
+      - apps/sierra-estates-realty/components/site/
+      - apps/sierra-estates-realty/components/client/
+      - apps/sierra-estates-realty/components/Maps/
+      - apps/sierra-estates-realty/components/MasterRegistryMap/
+      - apps/sierra-estates-realty/components/brand/
+      - apps/sierra-estates-realty/lib/site/
+      - apps/sierra-estates-realty/lib/client/
+      - apps/sierra-estates-realty/lib/gis/
+      - apps/sierra-estates-realty/public/
+      - apps/sierra-estates-realty/app/api/compounds/
+      - apps/sierra-estates-realty/app/api/geo/
+      - apps/sierra-estates-realty/app/api/easy-listing/
+    owns_tables: []
+    owns_tables_note: >
+      This owner writes no table. A public form posts to a CRM or inventory
+      route and that owner writes. This is deliberate: the surface that faces
+      a stranger does not hold a database credential.
+    owns_screens:
+      - route: /
+        path: apps/sierra-estates-realty/app/(site)/
+      - route: /properties
+        path: apps/sierra-estates-realty/app/(site)/properties/
+      - route: /property
+        path: apps/sierra-estates-realty/app/(site)/property/
+      - route: /compounds
+        path: apps/sierra-estates-realty/app/(site)/compounds/
+      - route: /request
+        path: apps/sierra-estates-realty/app/(site)/request/
+      - route: /add-request
+        path: apps/sierra-estates-realty/app/(site)/add-request/
+      - route: /add-listing
+        path: apps/sierra-estates-realty/app/(site)/add-listing/
+      - route: /list-property
+        path: apps/sierra-estates-realty/app/(site)/list-property/
+      - route: /easy-listing
+        path: apps/sierra-estates-realty/app/(site)/easy-listing/
+      - route: /broker
+        path: apps/sierra-estates-realty/app/(site)/broker/
+      - route: /master-map
+        path: apps/sierra-estates-realty/app/(site)/master-map/
+      - route: /masterplan
+        path: apps/sierra-estates-realty/app/(site)/masterplan/
+      - route: /roi
+        path: apps/sierra-estates-realty/app/(site)/roi/
+      - route: /price-index
+        path: apps/sierra-estates-realty/app/(site)/price-index/
+      - route: /pricing
+        path: apps/sierra-estates-realty/app/(site)/pricing/
+      - route: /career
+        path: apps/sierra-estates-realty/app/(site)/career/
+      - route: /careers
+        path: apps/sierra-estates-realty/app/(site)/careers/
+      - route: /matches
+        path: apps/sierra-estates-realty/app/(site)/matches/
+      - route: /virtual-tour
+        path: apps/sierra-estates-realty/app/(site)/virtual-tour/
+      - route: /advice
+        path: apps/sierra-estates-realty/app/(site)/advice/
+      - route: /vision
+        path: apps/sierra-estates-realty/app/(site)/vision/
+    never_touch:
+      - supabase/migrations/ — any existing file
+      - apps/sierra-estates-realty/app/admin/ and app/api/admin/ — the admin console owner's
+      - Any table directly — no client-facing code holds a write path to leads, client_requests or listings
+      - apps/sierra-estates-realty/lib/inventory/ — the inventory owner's data logic; call the route, do not reimplement it
+      - pnpm-lock.yaml, pnpm-workspace.yaml, package.json, turbo.json, deploy/
+    fits:
+      agent_package: sierra-estates-ui-designer
+      note: >
+        Covers the public site's design and UX. It also claims the admin UI,
+        which belongs to the console owner, so the package cuts across two
+        owners and cannot be assigned to one.
+      fleet_tasks: []
+      labeler_labels: []
+      labeler_gap: >
+        .github/labeler.yml defines a client-page label whose globs are
+        apps/sierra-estates-realty/app/(client)/** and
+        apps/sierra-estates-realty/public/client-page/**. Neither path exists in
+        the tree. The label matches nothing, so this domain currently gets no
+        automatic label on a PR. The real path is app/(site)/.
+    daily_study:
+      read:
+        - The public listing count against the publishable count, so the site is not quietly showing fewer homes than the business has.
+        - Which public pages are reachable from the home page and which are orphans.
+        - Any client-facing route that returns an error or an empty set while inventory exists.
+        - The mobile render of the pages that carry the most traffic.
+      look_for:
+        - A page showing a price, a status or an availability that the inventory no longer says.
+        - A form that collects a client's details and posts nowhere, or posts and reports success on a failed write.
+        - A screen with no link into it.
+      improve:
+        - Fix the read, fix the form's honesty, or fix the layout. Never invent a listing, a price or a testimonial to fill a gap.
+      record:
+        - A content or structure decision goes into unified_memory with the reason.
+
+  # ── 7 ──────────────────────────────────────────────────────────────────────
+  - id: outreach
+    name: Outreach owner
+    domain: Outreach to brokers and owners — who gets contacted, on which line, with what words, and what came back.
+    mandate: >
+      Own the outbound relationship surface: the owner-contact and paced
+      outreach workflows, the WhatsApp queue and its approval gate, the opt-out
+      register, owner privacy, and the admin screens that show the queue. This
+      owner is the one that speaks to an owner or a broker, so the
+      production-writes rule binds it hardest.
+    owns_paths:
+      - workflows/02-owner-search/
+      - workflows/03-owner-contact/
+      - workflows/09-owner-outreach/
+      - workflows/10-whatsapp-dispatch/
+      - workflows/13-paced-outreach/
+      - workflows/20-broker-sync/
+      - workflows/lib/inbox.js
+      - apps/sierra-estates-realty/lib/services/OwnerOutreachService.ts
+      - apps/sierra-estates-realty/lib/services/OwnerListingIntakeService.ts
+      - apps/sierra-estates-realty/lib/services/WhatsAppConversationalService.ts
+      - apps/sierra-estates-realty/lib/services/WhatsAppParserService.ts
+      - apps/sierra-estates-realty/lib/services/WhatsAppGroupChatScraper.ts
+      - apps/sierra-estates-realty/lib/services/WhatsAppStatusService.ts
+      - apps/sierra-estates-realty/lib/whatsapp/
+      - apps/sierra-estates-realty/lib/memory/broker-soul.ts
+      - apps/sierra-estates-realty/lib/server/whatsapp-queue.ts
+      - apps/sierra-estates-realty/lib/server/whatsapp-approval.ts
+      - apps/sierra-estates-realty/lib/server/whatsapp-drain.ts
+      - apps/sierra-estates-realty/lib/server/whatsapp-gateway-probe.ts
+      - apps/sierra-estates-realty/lib/server/whatsapp-language.ts
+      - apps/sierra-estates-realty/lib/server/owner-privacy.ts
+      - apps/sierra-estates-realty/lib/server/client-line-guard.ts
+      - apps/sierra-estates-realty/lib/server/approved-first-reply.ts
+      - apps/sierra-estates-realty/lib/server/photo-messages.ts
+      - apps/sierra-estates-realty/lib/openwa-config.ts
+      - apps/sierra-estates-realty/lib/services/EmailNotifier.ts
+      - apps/sierra-estates-realty/lib/services/email-alert-service.ts
+      - apps/sierra-estates-realty/lib/services/TelegramNotifier.ts
+      - apps/sierra-estates-realty/lib/server/telegram-broadcaster.ts
+      - apps/sierra-estates-realty/lib/server/telegram-listing-formatter.ts
+      - apps/sierra-estates-realty/lib/server/telegram-role-chats.ts
+      - services/openwa/
+      - apps/sierra-estates-realty/app/admin/owners_outreach/
+      - apps/sierra-estates-realty/app/admin/owner-intakes/
+      - apps/sierra-estates-realty/app/admin/whatsapp/
+      - apps/sierra-estates-realty/app/admin/bots/
+    owns_tables:
+      - owner_outreach_log
+      - owner_outreach_claims
+      - outreach_dead_letter_queue
+      - opt_out
+      - owner_listing_intakes
+      - owner_inbound_events
+      - whatsapp_queue
+      - whatsapp_queue_approval_audit
+      - whatsapp_lead_sessions
+      - whatsapp_station_groups
+      - broker_sessions
+      - email_campaigns
+      - bot_scripts
+    owns_screens:
+      - route: /admin/owners_outreach
+        path: apps/sierra-estates-realty/app/admin/owners_outreach/
+      - route: /admin/owner-intakes
+        path: apps/sierra-estates-realty/app/admin/owner-intakes/
+      - route: /admin/whatsapp
+        path: apps/sierra-estates-realty/app/admin/whatsapp/
+      - route: /admin/owner-outreach
+        path: apps/sierra-estates-realty/app/api/admin/owner-outreach/
+      - route: /admin/owners-dm
+        path: apps/sierra-estates-realty/app/api/admin/owners-dm/
+      - route: /admin/owner-negotiations
+        path: apps/sierra-estates-realty/app/api/admin/owner-negotiations/
+      - route: /admin/opt-out
+        path: apps/sierra-estates-realty/app/api/admin/opt-out/
+    never_touch:
+      - supabase/migrations/ — any existing file
+      - listings, units, compounds — the inventory owner's. An owner reply that changes availability is handed to the inventory owner.
+      - leads, client_requests — the CRM owner's
+      - unified_memory — the memory owner's
+      - .github/workflows/whatsapp-outreach.yml — CODEOWNERS gate. Read it; the Cloudflare cron dispatch lives in the worker config.
+      - pnpm-lock.yaml, pnpm-workspace.yaml, package.json, turbo.json, deploy/
+    fits:
+      agent_package: sierra-estates-whatsapp-inventory
+      note: >
+        Covers WhatsApp intake and normalisation. It does not cover the outreach
+        campaign, the approval gate or the opt-out register.
+      fleet_tasks:
+        - automation:cycle
+        - openclaw:task
+      labeler_labels:
+        - workflows
+    daily_study:
+      read:
+        - whatsapp_queue — what is waiting, what was approved, what expired unapproved.
+        - owner_outreach_log for the day's sends, and outreach_dead_letter_queue for what failed.
+        - owner_outreach_claims for two runs that claimed the same owner.
+        - The opt_out register, before anything else, every day.
+        - owner_inbound_events for replies that arrived and were never classified.
+      look_for:
+        - A message that went out without an approval record.
+        - Anyone contacted who is on opt_out. This is the one failure that cannot be repaired after the fact.
+        - An owner contacted twice in one window by two different runs.
+        - A reply classified as interested that nobody followed up.
+      improve:
+        - Fix the pacing, the claim, the classifier, or the gate. Every outbound send is a production write and needs his yes, each time.
+      record:
+        - An opt-out is recorded the moment it is heard, in opt_out, and in unified_memory, before any other work that day.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# What is not built. Named, not filled with an invented owner.
+# ─────────────────────────────────────────────────────────────────────────────
+
+not_built:
+
+  - item: Outbound broker outreach
+    domain: outreach
+    what_exists:
+      - workflows/20-broker-sync/sync-scraped-owners-brokers.mjs and sync.js, which normalise scraped owner and broker records into the inventory side.
+      - public.broker_sessions and public.broker_memory_entries, which record conversations with the broker brain chat surface.
+      - apps/sierra-estates-realty/app/(site)/broker/BrokerBrainPage.tsx, a broker-facing page.
+    what_is_missing:
+      - There is no broker outreach campaign, no broker claim table and no broker dead-letter queue. owner_outreach_log and owner_outreach_claims are owner-only.
+      - There is no broker opt-out register separate from opt_out, and no evidence that opt_out is consulted for broker numbers.
+    decision: >
+      The outreach owner owns brokers on paper from day one, because he asked
+      for one owner for brokers and owners. It cannot own a broker pipeline that
+      does not exist. The first job is to build the claim and opt-out path for
+      brokers, not to send to them.
+
+  - item: A CRM fleet task
+    domain: crm
+    what_exists:
+      - Four cron routes under app/api/cron/: lead-timers, sync-leads, client-matches, expire-reservations.
+      - A ten-stage pipeline definition in lib/crm-stages.ts shared by the board, the console and the API.
+    what_is_missing:
+      - No entry in agent-fleet.yml's task allowlist touches the CRM, so the fleet workflow never runs the CRM's own scheduled work.
+    decision: >
+      The CRM owner's daily study reads those cron routes' tables directly. It
+      does not add a fleet task, because adding one means editing
+      .github/workflows/agent-fleet.yml, which is a CODEOWNERS gate.
+
+  - item: An engines agent package
+    domain: engines
+    what_exists:
+      - engines/ with four Python engines, apps/api/, packages/deepseek-harness/, and the fleet scripts.
+    what_is_missing:
+      - No .github/agents/*.agent.md package covers any of it.
+    decision: >
+      The engines owner works from the roster and the fleet tasks. No package is
+      invented to make the table look even.
+
+  - item: A working client-page path label
+    domain: client-pages
+    what_exists:
+      - A client-page entry in .github/labeler.yml.
+    what_is_missing:
+      - Its globs point at app/(client)/** and public/client-page/**, neither of which exists. The label has never matched a file.
+    decision: >
+      The client-pages owner is labelled api only until someone fixes the
+      labeler. Fixing it means editing .github/labeler.yml, which this roster
+      does not do.
