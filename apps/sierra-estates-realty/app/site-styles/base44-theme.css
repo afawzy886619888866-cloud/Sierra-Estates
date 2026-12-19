@@ -186,3 +186,53 @@
 [data-theme="light"] .se-site nav.bottom-nav a.active svg{color:#D4AF37!important}
 [data-theme="light"] .se-site nav.bottom-nav a[href="/easy-listing"] svg{color:#0f7a56!important}
 [data-theme="light"] .se-site nav.bottom-nav a[href="/request"] span[style]{background:#D4AF37!important;color:#fff!important;box-shadow:none!important}
+
+/* ── Header fit at 1440 (2026-12-19, reported: desktop nav wider than the
+   viewport, WhatsApp pill trimmed) ───────────────────────────────────────────
+   The nav row is a nowrap flex line inside `.wrap{max-width:1200px}`. Its three
+   children keep their min-content widths — measured on sierra-estates.net at a
+   1600px viewport: brand 224 + menu 704 + actions 601, plus 2x28 gap and 2x24
+   padding = 1633px against 1152px of wrap — so the line overflowed to the right
+   and the tail was cut: the WhatsApp pill sat at x1857-1993, entirely outside a
+   1600px viewport, and `body{overflow-x:hidden}` meant no scroll could reach it.
+   The older steps below only started at 1500px and did not shrink the row far
+   enough to fit 1440.
+
+   These steps shrink the row by width instead of overflowing it. Nothing leaves
+   the nav: every link and both CTAs stay, the two utility toggles drop to their
+   icon (title and aria-label still name them) and the brand tagline returns
+   above 1760px. Selectors carry #main-nav because the pill rules in
+   site-refinements.css are !important and out-specify plain `.se-site .nav`. */
+/* The 1200px content measure cannot hold this row at any desktop width: the
+   three children alone are ~1633px, so above 1500px the row still spilled out
+   of the wrap and got clipped (the header bar is full-width, so the wrap must
+   be too). Only the padding stays. */
+@media (min-width:1101px){
+  .se-site nav#main-nav .wrap{max-width:100%!important}
+}
+@media (min-width:1101px) and (max-width:1760px){
+  .se-site nav#main-nav .wrap{gap:14px!important;padding-inline:16px!important;max-width:100%!important}
+  .se-site nav#main-nav .brand small{display:none!important}
+  .se-site nav#main-nav .menu{gap:12px!important}
+  .se-site nav#main-nav .menu a{font-size:10.5px!important;letter-spacing:.06em!important;padding:7px 7px!important}
+  .se-site nav#main-nav .nav-right{gap:8px!important;flex-shrink:0}
+  .se-site nav#main-nav .add-listing-btn,
+  .se-site nav#main-nav .req-now-btn,
+  .se-site nav#main-nav .nav-control-pill{padding:8px 11px!important;letter-spacing:.06em!important;min-height:36px!important;white-space:nowrap!important}
+  .se-site nav#main-nav .nav-theme-pill .pill-text,
+  .se-site nav#main-nav .nav-lang-pill .pill-text{display:none!important}
+}
+
+@media (min-width:1101px) and (max-width:1400px){
+  .se-site nav#main-nav .wrap{gap:12px!important;padding-inline:14px!important}
+  .se-site nav#main-nav .brand b{font-size:15px!important;letter-spacing:.03em!important}
+  .se-site nav#main-nav .menu{gap:10px!important}
+  .se-site nav#main-nav .menu a{font-size:9.5px!important;letter-spacing:.04em!important;padding:7px 6px!important}
+  .se-site nav#main-nav .nav-right{gap:7px!important}
+  .se-site nav#main-nav .add-listing-btn,
+  .se-site nav#main-nav .req-now-btn,
+  .se-site nav#main-nav .nav-control-pill{padding:7px 10px!important;font-size:10px!important;min-height:34px!important}
+  .se-site nav#main-nav .nav-lang-pill .pill-badge{display:none!important}
+  .se-site nav#main-nav .nav-wa-pill{width:38px!important;min-width:38px!important;padding:8px!important;justify-content:center!important}
+  .se-site nav#main-nav .nav-wa-pill .pill-text{display:none!important}
+}
