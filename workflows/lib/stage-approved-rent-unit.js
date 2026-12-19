@@ -10,7 +10,7 @@ const { buildPropertyFinderRentPayload, validateRentListingForPropertyFinder } =
 
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://gaxfqcietzoonlmatiot.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!SUPABASE_KEY) {
