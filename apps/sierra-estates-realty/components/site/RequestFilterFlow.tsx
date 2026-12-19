@@ -300,11 +300,11 @@ export default function RequestFilterFlow() {
               : `Nothing available in ${done.compoundFallback.requested.join(' or ')} right now, so these are the closest options in ${done.compoundFallback.zone}. An advisor will call you to narrow it down.`}
           </p>
         )}
-        <div className="srf-code">
+        <div className="srf-code srf-code-ref">
           <span>{isAr ? 'رقم الطلب' : 'Request'}</span>
           <strong>{done.code}</strong>
         </div>
-        <div className="srf-code" style={{ marginTop: 8 }}>
+        <div className="srf-code srf-code-pass">
           <span>{isAr ? 'كود الخصم' : 'Discount pass'}</span>
           <strong>{done.passCode}</strong>
         </div>
@@ -337,69 +337,6 @@ export default function RequestFilterFlow() {
 
   return (
     <form className="srf-card" onSubmit={submit}>
-      <style>{`
-        .srf-card{background:rgba(13,33,54,.82);border:1px solid rgba(201,168,76,.28);border-radius:18px;padding:22px;backdrop-filter:blur(14px);color:#e8eef6}
-        .srf-row+.srf-row{margin-top:14px}
-        .srf-lbl{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:rgba(233,193,118,.92);margin-bottom:9px}
-        .srf-lbl span.n{color:rgba(232,238,246,.45);font-weight:700}
-        .srf-search{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:0 12px;height:46px}
-        .srf-search input{flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:14px;height:100%}
-        .srf-search input::placeholder{color:rgba(232,238,246,.5)}
-        .srf-browse{background:transparent;border:0;color:#e9c176;font-size:12px;font-weight:800;cursor:pointer;padding:6px 2px;white-space:nowrap}
-        .srf-picked{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#e9c176;font-weight:700}
-        .srf-list{margin-top:8px;max-height:min(58vh,460px);overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(6,17,34,.55)}
-        .srf-zone{position:sticky;top:0;z-index:1;padding:7px 12px;background:rgba(9,24,40,.96);color:#e9c176;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,.08)}
-        .srf-summary{padding:9px 12px;font-size:11.5px;color:rgba(232,238,246,.62);border-bottom:1px solid rgba(255,255,255,.08)}
-        .srf-opt.empty{opacity:.62}
-        .srf-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.06);color:#e8eef6;font-size:13.5px;text-align:start;cursor:pointer}
-        .srf-opt:last-child{border-bottom:0}
-        .srf-opt:hover,.srf-opt.on{background:rgba(201,168,76,.14);color:#fff}
-        .srf-opt small{color:rgba(232,238,246,.5);font-size:11px;text-align:end}
-        .srf-count{margin-inline-start:auto;font-size:10.5px;letter-spacing:.04em;text-transform:none;color:#e9c176}
-        .srf-opt-name{display:inline-flex;align-items:center;gap:8px;min-width:0}
-        .srf-box{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;border:1px solid rgba(255,255,255,.28);flex:0 0 auto}
-        .srf-box.on{background:#c9a84c;border-color:#c9a84c;color:#061122}
-        .srf-picked-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-        .srf-picked-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(201,168,76,.16);border:1px solid rgba(233,193,118,.45);color:#f3e3b8;font-size:12px;font-weight:700;cursor:pointer}
-        .srf-picked-chip span{opacity:.75;font-size:13px;line-height:1}
-        .srf-picked-clear{background:transparent;border:0;color:rgba(232,238,246,.6);font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;padding:6px 2px}
-        .srf-chips{display:flex;flex-wrap:wrap;gap:8px}
-        .srf-chip{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#dfe8f3;font-size:13px;font-weight:700;cursor:pointer;transition:all .18s ease}
-        .srf-chip:hover{border-color:rgba(233,193,118,.55);color:#fff}
-        .srf-chip.on{background:linear-gradient(135deg,#c9a84c,#dfad3a);border-color:transparent;color:#061122;box-shadow:0 0 14px rgba(201,168,76,.4)}
-        .srf-chip.wide{padding:11px 20px;font-size:13.5px}
-        .srf-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-        .srf-field{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:0 12px;height:48px}
-        .srf-field input{flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:14px;height:100%;min-width:0}
-        .srf-field input::placeholder,.srf-field textarea::placeholder{color:rgba(232,238,246,.5)}
-        .srf-field-wide{grid-column:1/-1}
-        .srf-consent{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:12px;line-height:1.5;color:rgba(232,238,246,.72);cursor:pointer}
-        .srf-consent input{width:16px;height:16px;flex:0 0 auto;margin-top:1px;accent-color:#c9a84c;cursor:pointer}
-        .srf-field textarea{width:100%;background:transparent;border:0;outline:0;color:#fff;font-size:13.5px;line-height:1.5;resize:vertical;min-height:52px;font-family:inherit}
-        .srf-submit{margin-top:18px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:52px;border:0;border-radius:14px;background:linear-gradient(135deg,#c9a84c,#dfad3a);color:#061122;font-size:15px;font-weight:900;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
-        .srf-submit:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(201,168,76,.28)}
-        .srf-submit:disabled{opacity:.65;cursor:default;transform:none}
-        .srf-note{margin:10px 0 0;font-size:11.5px;color:rgba(232,238,246,.55);text-align:center}
-        .srf-err{margin:10px 0 0;font-size:12.5px;color:#fca5a5;text-align:center}
-        .srf-done{text-align:center}
-        .srf-done-ic{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:rgba(16,185,129,.16);color:#34d399;margin-bottom:12px}
-        .srf-done h2{margin:0 0 6px;font-size:22px;color:#fff}
-        .srf-done-sub{margin:0 auto 16px;max-width:420px;font-size:13px;color:rgba(232,238,246,.72)}
-        .srf-code{display:inline-flex;flex-direction:column;gap:2px;padding:10px 18px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(233,193,118,.3)}
-        .srf-code span{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:rgba(232,238,246,.55)}
-        .srf-code strong{font-size:16px;color:#e9c176;letter-spacing:.04em}
-        .srf-summary{list-style:none;padding:0;margin:16px auto 0;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;font-size:12.5px;color:rgba(232,238,246,.8)}
-        .srf-summary li{display:inline-flex;align-items:center;gap:6px}
-        .srf-done-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
-        .srf-wa{display:inline-flex;align-items:center;gap:7px;padding:11px 18px;border-radius:999px;background:#10b981;color:#04211a;font-weight:800;font-size:13px;text-decoration:none}
-        .srf-again{display:inline-flex;align-items:center;gap:7px;padding:11px 18px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#dfe8f3;font-weight:700;font-size:13px;cursor:pointer}
-        @media (max-width:640px){
-          .srf-card{padding:16px;border-radius:16px}
-          .srf-fields{grid-template-columns:1fr}
-          .srf-chip{padding:8px 12px;font-size:12.5px}
-          .srf-card{margin-bottom:88px}
-        }
-      `}</style>
 
       <div className="srf-row">
         <div className="srf-lbl">
