@@ -20,6 +20,14 @@ name: Memory Consolidation
 
 on:
   workflow_dispatch:
+    inputs:
+      period:
+        description: 'day or week - a second run in the same period is refused by the one-digest-per-period constraint'
+        type: choice
+        default: day
+        options:
+          - day
+          - week
   schedule:
     # Daily, a quiet hour after the night window has finished writing.
     - cron: '35 3 * * *'
@@ -69,5 +77,5 @@ jobs:
           # it every write is refused with 'Missing Supabase URL or anon key'.
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          CONSOLIDATE_PERIOD: day
+          CONSOLIDATE_PERIOD: ${{ inputs.period || 'day' }}
         run: npx --yes tsx@4 --tsconfig tsconfig.json ../../scripts/memory/consolidate.mts
