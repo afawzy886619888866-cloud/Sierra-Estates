@@ -217,7 +217,7 @@ describe('Track A: /request AI matching against fresh harvested units & isolatio
     // Consent: the body above never sent the box, so the request is accepted
     // (201, above) and stored as NOT opted in. Unticked must never block a
     // submission and must never be read as a yes.
-    expect(crInsert?.[1]).toMatchObject({ whatsappOptIn: false, whatsappOptInAt: null });
+    expect(crInsert?.[1]).toMatchObject({ whatsapp_optin: false, whatsapp_optin_at: null });
     expect(String(crInsert?.[1].notes)).toContain('[WhatsApp opt-in: no]');
 
     const inqInsert = mockInsertRecord.mock.calls.find((c) => c[0] === 'inquiries');
@@ -254,8 +254,8 @@ describe('Track A: /request AI matching against fresh harvested units & isolatio
     const res = await viewingRequestPost(req);
     expect(res.status).toBe(201);
     const crInsert = mockInsertRecord.mock.calls.find((c) => c[0] === 'client_requests');
-    expect(crInsert?.[1]).toMatchObject({ whatsappOptIn: true });
-    expect(typeof crInsert?.[1].whatsappOptInAt).toBe('string');
+    expect(crInsert?.[1]).toMatchObject({ whatsapp_optin: true });
+    expect(typeof crInsert?.[1].whatsapp_optin_at).toBe('string');
     expect(String(crInsert?.[1].notes)).toContain('[WhatsApp opt-in: yes]');
   });
 });

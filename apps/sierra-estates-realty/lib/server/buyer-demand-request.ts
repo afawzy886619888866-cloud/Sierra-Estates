@@ -992,8 +992,14 @@ export async function processBuyerDemandRequest(
   const canonical = (async () => {
     const storedWithOptIn = await attemptInsert('client_requests', {
       ...requestRow,
-      whatsappOptIn,
-      whatsappOptInAt: whatsappOptIn ? createdAt : null,
+      // Explicit snake_case column names. insertRecord() runs toColumns(),
+      // which snake-cases every key: whatsappOptIn became whatsapp_opt_in, a
+      // column that has never existed, so this insert failed with PGRST204
+      // ("Could not find the 'whatsapp_opt_in' column of 'client_requests' in
+      // the schema cache") on every request and only the fallback row landed.
+      // Migration 067 created whatsapp_optin / whatsapp_optin_at.
+      whatsapp_optin: whatsappOptIn,
+      whatsapp_optin_at: whatsappOptIn ? createdAt : null,
     });
     if (!storedWithOptIn) await attemptInsert('client_requests', requestRow);
   })();
