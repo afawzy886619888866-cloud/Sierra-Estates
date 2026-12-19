@@ -31,6 +31,22 @@ export function normalizeCountry(value: unknown): string | null {
   return c;
 }
 
+/**
+ * The language a URL names explicitly. On this site only the /ar prefix does:
+ * `/ar`, `/ar/careers`, `/ar/vision` are Arabic by address, and every other
+ * path is the default (English) route, which keeps the location-based rule
+ * below. Returns null when the URL does not name a language.
+ *
+ * This is what makes a link sent to an applicant reliable: /ar/careers opens in
+ * Arabic whatever the visitor's stored preference, country or browser says.
+ */
+export function pathLocale(pathname: string | null | undefined): Lang | null {
+  if (typeof pathname !== 'string' || pathname.length === 0) return null;
+  const path = pathname.split('?')[0].split('#')[0];
+  if (path === '/ar' || path.startsWith('/ar/')) return 'ar';
+  return null;
+}
+
 export function browserPrefersArabic(languages: ReadonlyArray<string> | undefined | null): boolean {
   if (!languages) return false;
   return languages.some((l) => typeof l === 'string' && l.toLowerCase().startsWith('ar'));

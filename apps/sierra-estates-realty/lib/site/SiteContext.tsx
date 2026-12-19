@@ -10,6 +10,7 @@ import {
   getCountry,
   LANG_EVENT,
   normalizeStoredLang,
+  pathLocale,
   readStoredLang,
   resolveInitialLang,
   writeStoredLang,
@@ -47,7 +48,15 @@ export function SiteProvider({
     let cleanupGeo: (() => void) | undefined;
     const storedLang = readStoredLang();
     const storedTheme = window.localStorage.getItem('hzp-theme');
-    if (storedLang) {
+    // The URL wins when it names a language: /ar/* is Arabic by address, full
+    // stop. Without this the layout's Arabic was overwritten by a stored or
+    // IP-derived preference, so a link sent to an applicant could open in
+    // English. Stored choice, country and browser language still decide every
+    // route that does not name a language, and the toggle still works.
+    const urlLang = pathLocale(window.location.pathname);
+    if (urlLang) {
+      setLang(urlLang);
+    } else if (storedLang) {
       setLang(storedLang);
     } else {
       // First visit, no manual choice yet: browser language right away, then

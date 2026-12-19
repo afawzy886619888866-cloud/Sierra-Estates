@@ -1,5 +1,5 @@
 import {
-  resolveInitialLang, normalizeCountry, readGeoCache, browserPrefersArabic, GEO_CACHE_TTL_MS,
+  resolveInitialLang, normalizeCountry, readGeoCache, browserPrefersArabic, pathLocale, GEO_CACHE_TTL_MS,
 } from '@/lib/site/locale-resolution';
 import { buildEasyListingRequest } from '@/lib/site/easy-listing-client';
 import { GET as geoGET } from '@/app/api/geo/route';
@@ -36,6 +36,21 @@ describe('resolveInitialLang', () => {
     expect(readGeoCache(JSON.stringify({ country: 'EG', at: now - GEO_CACHE_TTL_MS - 1 }), now)).toBeNull();
     expect(readGeoCache('not json', now)).toBeNull();
     expect(readGeoCache(null, now)).toBeNull();
+  });
+});
+
+describe('pathLocale', () => {
+  it('the /ar prefix is Arabic by address', () => {
+    expect(pathLocale('/ar')).toBe('ar');
+    expect(pathLocale('/ar/')).toBe('ar');
+    expect(pathLocale('/ar/careers')).toBe('ar');
+    expect(pathLocale('/ar/careers?x=1')).toBe('ar');
+    expect(pathLocale('/ar/vision#top')).toBe('ar');
+  });
+  it('every other path names no language, so the location rule still applies', () => {
+    for (const p of ['/', '/careers', '/career', '/en/careers', '/article/ar-something', '/army', null, undefined, '']) {
+      expect(pathLocale(p as string)).toBeNull();
+    }
   });
 });
 
