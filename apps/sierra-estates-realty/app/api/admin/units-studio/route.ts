@@ -198,14 +198,19 @@ export async function GET(req: NextRequest) {
     // ONE filter chain, used by the count and by the rows. If these two ever
     // diverge, a tab badge disagrees with the list under it and the page count
     // is a lie.
-    interface Chain {
-      or: (value: string) => Chain;
-      eq: (column: string, value: string) => Chain;
-      ilike: (column: string, value: string) => Chain;
-      like: (column: string, value: string) => Chain;
+    //
+    // The builder is handled as this narrow shape rather than as the generic
+    // PostgREST type on purpose: threading the real builder type through a
+    // generic helper makes tsc instantiate it recursively and it gives up with
+    // TS2589. The casts are contained to this one helper and its two call sites.
+    interface Builder {
+      or: (value: string) => Builder;
+      eq: (column: string, value: string) => Builder;
+      ilike: (column: string, value: string) => Builder;
+      like: (column: string, value: string) => Builder;
     }
-    const withFilters = <T extends Chain>(query: T, list: Filter[]): T => {
-      let next: Chain = query;
+    const withFilters = (query: Builder, list: Filter[]): Builder => {
+      let next = query;
       for (const f of list) {
         if (f.kind === 'or') next = next.or(f.value);
         else if (f.kind === 'ilike') next = next.ilike('source_channel', f.value);
@@ -218,15 +223,16 @@ export async function GET(req: NextRequest) {
         );
       }
       if (safeCompound) next = next.ilike('compound', `%${safeCompound}%`);
-      return next as T;
+      return next;
     };
 
     // Head-only: the count travels, never a row.
     const countFor = async (list: Filter[]): Promise<number> => {
-      const { count, error } = await withFilters(
-        sb.from('listings').select('id', { count: 'exact', head: true }),
+      const query = withFilters(
+        sb.from('listings').select('id', { count: 'exact', head: true }) as unknown as Builder,
         list,
       );
+      const { count, error } = (await query) as { count: number | null; error: { message: string } | null };
       if (error) throw new Error(error.message);
       return count ?? 0;
     };
@@ -256,10 +262,10 @@ export async function GET(req: NextRequest) {
         .from('listings')
         .select(COLS)
         .order('updated_at', { ascending: false })
-        .range(start, start + limit - 1),
+        .range(start, start + limit - 1) as unknown as Builder,
       tabFilters(tab),
     );
-    const { data, error } = await rowsQuery;
+    const { data, error } = (await rowsQuery) as { data: Row[] | null; error: { message: string } | null };
     if (error) throw new Error(error.message);
 
     let units = (Array.isArray(data) ? data : []).map((r) => toUnit(r as Row));
