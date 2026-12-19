@@ -1,0 +1,201 @@
+# The daily brief (`ops/brain`)
+
+One job, every morning, one brief: owner outreach, client demand, inventory
+against demand by area, and adverts — with the source of every number printed
+next to it.
+
+```bash
+node ops/brain/daily-brief.mjs            # or: pnpm brain:brief
+node ops/brain/daily-brief.mjs --json     # machine-readable
+node ops/brain/daily-brief.mjs --trace    # every read it performed, in order
+node ops/brain/daily-brief.mjs --date 2026-12-20 --out /tmp/brief.txt
+```
+
+**It never writes to a production table.** The only write is its own snapshot
+file (`ops/brain/snapshots/<date>.json`). `lib/sources.mjs` can only issue GET
+requests — `assertReadOnly` throws if any other method is ever introduced.
+
+## Data modes
+
+| Environment | Mode | What it reads |
+| --- | --- | --- |
+| `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` set | `supabase` | The canonical tables, through the Supabase REST API. This is the nightly job's mode. |
+| neither set | `public` | Only the public read-only endpoints: `/api/inventory`, `/api/compounds`, `/api/health`. Every table read returns "needs a key", so those sections say *not computed* instead of printing a number. |
+
+The header of every brief states which mode produced it. A `public`-mode run is
+a real report over the publish-gated inventory feed, not a simulation — but its
+owner, lead and advert sections will be empty by design.
+
+Exit codes match `scripts/generate-daily-briefing.ts`: `0` OK (every section
+complete), `2` DEGRADED (some sections computed, some named as missing),
+`1` BLOCKED (no section produced a number). A runner should gate on this, not on
+the process merely exiting.
+
+## Where every number comes from
+
+Each printed number carries its `table.column` and filter in `[brackets]` on the
+same line. This is the full list.
+
+### 1. Owner outreach — `sections/owner-outreach.mjs`
+
+| Number | Source |
+| --- | --- |
+| Owners contacted, last 24h | `owner_outreach_log` count, `dry_run=false`, `sent_at >= 24h` |
+| Owners contacted, all time | `owner_outreach_claims` count (one row per phone ever contacted) |
+| Distinct owners contacted, 7d | `owner_outreach_log` distinct `phone`, `dry_run=false`, 7d |
+| Owners who wrote back, 7d | `owner_inbound_events` distinct `sender` (`source=whatsapp`, 7d) ∩ `owner_outreach_claims.phone` |
+| Reply rate, 7d | the two numbers above, divided |
+| Units offered by owners, 24h | `owner_listing_intakes` count, `created_at >= 24h` |
+| Owner units that went live, 7d | `owner_listing_intakes`, `state='PUBLISHED'`, `updated_at >= 7d` |
+| Owner units still open, 7d | `owner_listing_intakes`, `state in (NEEDS_INFORMATION, NEEDS_CODE, REVIEW_REQUIRED)` |
+
+`owner_outreach_log` is written only for a real dispatch (migration 033), so the
+send count is sends-only by construction. A "reply" is any inbound WhatsApp
+message from a number we had contacted — nothing classifies an owner reply's
+intent, and the brief does not pretend otherwise. No phone numbers are printed.
+
+### 2. Client demand — `sections/client-demand.mjs`
+
+| Number | Source |
+| --- | --- |
+| Leads in, last 24h | `leads` count, `created_at >= 24h` |
+| Leads answered, 24h | `leads`, `status <> 'new'` |
+| Leads still on "new", 24h | `leads`, `status = 'new'` |
+| Unanswered lead backlog | `leads`, `status = 'new'`, any age |
+| Requests in, 24h | `client_requests`, `created_at >= 24h` |
+| Requests still on "New" | `client_requests`, `status = 'New'` |
+| Legacy inquiries, 24h | `inquiries`, `created_at >= 24h` |
+
+`leads`, `client_requests` and `inquiries` are three separate intake tables and
+are **never added together** — the same client can appear in more than one, so a
+combined total would be a number nobody could check. "Answered" is the row's own
+status column, not an inference.
+
+### 3. Inventory against demand — `sections/inventory.mjs`
+
+| Number | Source |
+| --- | --- |
+| Sellable units on the book | `supabase`: `listings` grouped by `compound`, `status in (available, active)`. `public`: `/api/inventory` `compoundSheetCounts` (publish-gated feed). |
+| Active listings, all statuses | `public` mode only: `/api/health` `telemetry.activeProperties` — so the publishable subset is never mistaken for the whole book |
+| Units matching no area | same rows, `compound` resolved to nothing in `compounds` |
+| Client asks placed in an area, 30d | `leads.target_compound` (falling back to `leads.zone`) + `client_requests.compound_zone`, `created_at >= 30d`, resolved to an area |
+| Shortage | asks − units per area, only where asks exceed units |
+
+**Areas come from the `compounds` table** (`name`, `zone`) — the one compound and
+area list the public map, the inventory feed and the CRM already share. This job
+does not define a second list. Free-text compound strings in listings are resolved
+against it with the repo's existing alias gazetteer
+(`workflows/lib/compound-canonical.js`), plus slug and containment fallbacks.
+Anything that resolves to nothing lands in an explicit *unresolved* line and is
+never folded into a nearby area. Fifth Settlement and New Cairo are ordered first
+because those are the areas the owner named; they are matched against the zone
+values already in the table, so no new vocabulary is introduced.
+
+### 4. Adverts — `sections/adverts.mjs`
+
+Empty on purpose. Nothing in this system records advert performance: no table in
+`supabase/schema.sql` or the migrations carries impressions, clicks, spend, reach
+or cost-per-lead, and no lead row carries a campaign or creative id. What exists
+(`announcement/ad-copies/*.md`, `docs/marketing-reports/*.md`) has no results in
+it — the weekly report labels per-listing lead volume "campaign performance",
+which cannot answer *which advert did well in which area*.
+
+To make this section exist, four things have to be instrumented:
+
+1. `ad_campaigns(id, platform, area_zone, creative_key, started_at, ended_at, daily_budget_egp)` — the area has to sit on the advert, not be inferred later.
+2. `ad_metrics_daily(campaign_id, metric_date, impressions, clicks, spend_egp)` — pulled daily from the ad platform, one row per campaign per day.
+3. `leads.ad_campaign_id` and `client_requests.ad_campaign_id` — written at intake from the click id or the adset, so a lead can be traced to the advert that produced it.
+4. Then the score is derived, not stored: `leads_attributed ÷ spend_egp` per campaign per area, against that area's baseline cost per lead.
+
+When those exist, the section is a `GROUP BY area_zone, creative_key` — about
+twenty lines, no other change to the job.
+
+## What changed since yesterday
+
+The brief compares itself with the most recent earlier snapshot.
+
+**Where yesterday's numbers live:** `ops/brain/snapshots/<YYYY-MM-DD>.json`
+(override with `BRAIN_SNAPSHOT_DIR`). One file per run, committed with the work,
+so the history is in git and a run needs no credentials to read it back.
+
+```json
+{
+  "version": 1,
+  "date": "2026-12-19",
+  "generated_at": "2026-12-18T22:26:49.000Z",
+  "source_mode": "public",
+  "metrics": { "inventory.sellable_units": 4270, "inventory.active_listings": 31179 }
+}
+```
+
+Only numbers the run actually computed are stored. A metric that could not be
+computed is **absent**, never `0` — so a missing key means "was not computed",
+which is a different thing from "was zero", and the diff skips it rather than
+inventing a comparison.
+
+To keep the history in the database instead, apply `ops/brain/sql/brain_brief_snapshots.sql`
+(it is deliberately outside `supabase/migrations/`, so no migration runner picks
+it up) and write to it from `lib/snapshot.mjs`. The record shape is identical.
+
+## Adding a section
+
+1. Create `ops/brain/sections/<name>.mjs`:
+
+```js
+export default {
+  id: 'my-section',
+  title: 'My section',
+  needs: ['some_table'],            // documentation, and what the trace reports
+  async run(ctx) {
+    const { reader, areas, now, date } = ctx;
+    const res = await reader.count('some_table', { filter: 'created_at=gte.2026-12-18' });
+    if (!res.ok) {
+      // Say why, print no number. This is the rule that matters.
+      return { status: 'unavailable', metrics: [], tables: [], notes: [`NOT COMPUTED — ${res.error}`] };
+    }
+    return {
+      status: 'ok',
+      metrics: [{
+        key: 'my.some_number',       // stable key: this is what the snapshot stores
+        label: 'Something that happened',
+        value: res.count,
+        prov: 'some_table count, created_at >= ...',   // printed in [brackets]
+      }],
+      tables: [],                    // or: [{ title, columns: [{key,label,align}], rows, note }]
+      notes: [],                     // plain lines, no invented numbers
+    };
+  },
+};
+```
+
+2. Add it to `SECTIONS` in `ops/brain/sections/index.mjs`. Nothing else changes:
+   the runner renders the metrics, prints the tables, stores every numeric metric
+   in the snapshot, and diffs it against yesterday automatically.
+
+The contract a section must keep:
+
+- **A number is printed only with its source.** No `prov`, no metric.
+- **Unknown is not zero.** A failed read returns `status: 'unavailable'` and a
+  one-line note; it never returns `0`. A successful query that finds nothing is a
+  real `0` and the source line proves it.
+- **Never write.** Use `reader` only (`rows`, `count`, `publicJson` — all GET).
+- **Never invent an area.** Resolve through `ctx.areas.resolve()`; unresolved is
+  a real answer.
+
+## Files
+
+```
+ops/brain/
+  daily-brief.mjs            the job: load areas → run sections → render → snapshot → diff
+  lib/sources.mjs            read-only Supabase REST + public-endpoint reader, GET only
+  lib/areas.mjs              compounds table + repo gazetteer → area resolution
+  lib/snapshot.mjs           yesterday's numbers: write, read back, diff
+  sections/index.mjs         the registry
+  sections/owner-outreach.mjs
+  sections/client-demand.mjs
+  sections/inventory.mjs
+  sections/adverts.mjs
+  snapshots/                 one JSON per run — the memory
+  sql/                       optional snapshot table (not applied)
+  samples/                   committed sample briefs
+```
