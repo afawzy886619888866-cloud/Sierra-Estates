@@ -873,9 +873,9 @@ export default function HomePage({ initialListingCount = null }: { initialListin
       <section className="stats">
         <div className="wrap">
           <div className="stat rv"><b>{liveTotalCount === null ? '…' : liveTotalCount.toLocaleString()}</b><span>{t('stat1')}</span></div>
-          <div className="stat rv d1"><b data-count={allCompounds.length}>{allCompounds.length}</b><span>{t('stat2')}</span></div>
-          <div className="stat rv d2"><b data-count="100" data-suffix="%">100%</b><span>{t('stat3')}</span></div>
-          <div className="stat rv d3"><b data-count="100" data-suffix="%">100%</b><span>{t('stat4')}</span></div>
+          <div className="stat rv d1"><b>{allCompounds.length}</b><span>{t('stat2')}</span></div>
+          <div className="stat rv d2"><b>100%</b><span>{t('stat3')}</span></div>
+          <div className="stat rv d3"><b>100%</b><span>{t('stat4')}</span></div>
         </div>
       </section>
 
@@ -1020,7 +1020,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                   are removed — qualitative, truthful capability statements only. */}
               <div className="nb-stat"><b>Market-Wide</b><span>{t('netS1L')}</span></div>
               <div className="nb-stat"><b>AI-Benchmarked</b><span>{t('netS2L')}</span></div>
-              <div className="nb-stat"><b data-count="100" data-suffix="%">100%</b><span>{t('netS3L')}</span></div>
+              <div className="nb-stat"><b>100%</b><span>{t('netS3L')}</span></div>
             </div>
           </div>
           <div className="grid-feat">
