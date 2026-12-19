@@ -65,6 +65,9 @@ jobs:
           # server code in Node, not in a browser.
           NODE_OPTIONS: --conditions=react-server
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          # The backend policy wants the anon key as well as the service key; without
+          # it every write is refused with 'Missing Supabase URL or anon key'.
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
           CONSOLIDATE_PERIOD: day
         run: npx --yes tsx@4 --tsconfig tsconfig.json ../../scripts/memory/consolidate.mts
