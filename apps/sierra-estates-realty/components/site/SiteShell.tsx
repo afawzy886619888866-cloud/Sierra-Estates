@@ -9,16 +9,18 @@ import { useReveal, useCounters } from '@/lib/site/useReveal';
 
 export default function SiteShell({
   active = null,
+  className,
   children,
 }: {
   active?: ActiveNav;
+  className?: string;
   children: React.ReactNode;
 }) {
   useReveal([]);
   useCounters([]);
 
   return (
-    <div className="se-site">
+    <div className={className ? `se-site ${className}` : 'se-site'}>
       <SiteChrome active={active} />
       {children}
       <WhatsAppConciergeFloating />
