@@ -52,6 +52,7 @@ const buyerDemandSchema = z.object({
   furnishing: z.string().max(100).optional(),
   customCompound: z.string().max(160).optional(),
   limit: z.number().int().min(1).max(8).optional(),
+  whatsappOptIn: z.boolean().optional(),
   notes: z.string().max(2000).optional(),
   campaign: z.string().max(120).optional(),
   discountPercent: z.number().min(0).max(100).optional(),

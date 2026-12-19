@@ -3,6 +3,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { isAdminPortalRole } from '@/lib/types';
+import AdminThemeSync from '@/components/admin/AdminThemeSync';
 // Command-center chrome (`.dg-*` diagnostic layout: dg-root grid, sidebar,
 // topbar). Lives at the layout level so EVERY admin route that renders the
 // shared CcPageShell / ConsoleSidebar has the instrument styles, not just

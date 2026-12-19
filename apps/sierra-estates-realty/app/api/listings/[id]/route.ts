@@ -14,17 +14,24 @@ import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const PUBLIC_CACHE_HEADERS = {
+  "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+};
+
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   try {
     const row = await readPublicListing(id);
-    if (row) return NextResponse.json(row);
+    if (row) return NextResponse.json(row, { headers: PUBLIC_CACHE_HEADERS });
   } catch (err) {
     console.warn("[listings/[id]] Supabase read failed:", err);
-    return NextResponse.json({ error: "Listing lookup unavailable" }, { status: 503 });
+    return NextResponse.json(
+      { error: "Listing lookup unavailable" },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
   }
   // ANTI-FABRICATION: no hardcoded fallback — unknown id is a real 404.
-  return NextResponse.json({ error: "Not found" }, { status: 404 });
+  return NextResponse.json({ error: "Not found" }, { status: 404, headers: PUBLIC_CACHE_HEADERS });
 }
 
 export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }) {

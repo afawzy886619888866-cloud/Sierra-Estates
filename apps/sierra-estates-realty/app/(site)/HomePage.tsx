@@ -10,7 +10,7 @@ import {
   Sun,
   Moon,
   ArrowRight, Radar, TrendingUp, HeartHandshake, BadgeCheck, Search, Map as MapIcon,
-  Star, Send, CheckCircle, Plus, Phone, Mail, RotateCcw, Sparkles, Video,
+  Star, Send, CheckCircle, Plus, Phone, Mail, RotateCcw, Sparkles, Video, ShieldCheck,
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
 import PropertyCard, { type CardListing, type PropertyCardVariant } from '@/components/site/PropertyCard';
@@ -177,6 +177,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
   const [searchMode, setSearchMode] = useState<'buy' | 'rent' | 'new'>('buy');
   const [search, setSearch] = useState({ compound: '', type: '', beds: '0', price: '', condition: '' });
   const [selectedMapCompound, setSelectedMapCompound] = useState<string | null>('Mivida');
+  const [hoveredMapCompound, setHoveredMapCompound] = useState<string | null>(null);
   const [xpTab, setXpTab] = useState<'showcase' | 'tour'>('showcase');
   const [sheetModalOpen, setSheetModalOpen] = useState(false);
   const [inspectedMapUnit, setInspectedMapUnit] = useState<CadastralUnitListing | null>(null);
