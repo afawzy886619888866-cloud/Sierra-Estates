@@ -4,157 +4,198 @@ import { useCallback, useEffect, useState } from 'react';
 import '../design/tokens.css';
 import '../design/clay.css';
 import './units-studio.css';
-import { MONEY_UNKNOWN, formatMoney, moneyTitle } from '../../../lib/format/money';
-import {
-  buildFacebookShareUrl,
-  buildUnitPublicUrl,
-  buildWhatsAppShareUrl,
-} from '../../../lib/units-studio/share';
 
 /**
- * Units Studio — ALL available published units (with or without photos),
- * with full specs and 1-click client sharing (WhatsApp, Facebook, Copy Link,
- * and direct link to the public unit page on sierra-estates.net).
+ * Units Studio — the units we collected, by where they came from.
+ *
+ * Owner instruction 2026-12-19, after a night of being told the wrong thing:
+ * he wants the available units we collected from owners and from brokers,
+ * including the WhatsApp ones, in one studio, with the source on every row.
+ *
+ * So this page reads the TABLE (through /api/admin/units-studio), not the
+ * site's payload. The site shows what has photos; the studio shows what we
+ * have, and marks the difference instead of hiding it.
+ *
+ * Four rules it must never break:
+ *   1. Every row shows its source: owner, broker, WhatsApp, Property Finder,
+ *      sheet import, or unrecorded.
+ *   2. A unit with no photo stays visible and says "بدون صور".
+ *   3. A unit that is not publish-gated stays visible and says so.
+ *   4. Nothing here deletes or moves anything. It reads.
  */
 
-type Party = 'owner' | 'broker' | 'unknown';
-type Group = 'all' | Party;
-type View = 'snapshot' | 'raw';
-type PhotoFilter = 'all' | 'with' | 'without';
-type ModeFilter = 'all' | 'rent' | 'sale';
-type LayoutMode = 'cards' | 'table';
+type Tab = 'owner' | 'broker' | 'whatsapp' | 'portal' | 'sheet' | 'other';
 
 interface Unit {
   id: string;
   reference: string | null;
   title: string | null;
-  titleAr: string | null;
   compound: string | null;
   area: string | null;
-  zone: string | null;
   type: string | null;
+  dealType: string | null;
+  price: number | null;
+  currency: string | null;
   bedrooms: number | null;
   bathrooms: number | null;
   sqm: number | null;
-  price: number | null;
-  currency: string;
-  mode: string | null;
-  segment: string | null;
-  segmentLabel: string | null;
-  party: string | null;
-  status: string | null;
   finishing: string | null;
-  furnishing: string | null;
-  description: string | null;
-  descriptionAr: string | null;
-  img: string | null;
-  images: string[];
-  photoCount: number;
+  status: string | null;
+  publishStatus: string | null;
+  available: boolean;
+  source: Tab;
+  sourceLabel: string;
+  sourceLabelAr: string;
+  channel: string | null;
+  photos: number;
   hasPhoto: boolean;
   updatedAt: string | null;
 }
 
 interface Counts {
-  total: number;
   owner: number;
   broker: number;
-  unknown: number;
-}
-
-interface PhotoCounts {
-  all: number;
-  withPhotos: number;
-  withoutPhotos: number;
+  whatsapp: number;
+  portal: number;
+  sheet: number;
+  other: number;
+  total: number;
+  withPhoto: number;
+  available: number;
+  availableWithPhoto: number;
 }
 
 interface Payload {
   ok: boolean;
-  view: View;
-  group?: Group;
-  photos?: PhotoFilter;
-  mode?: ModeFilter;
-  page?: number;
-  limit?: number;
-  totalMatched?: number;
-  totalPages?: number;
-  photoCounts?: PhotoCounts;
-  setLabel: 'published' | 'raw_table';
-  source: string;
-  generatedAt: string;
-  complete: boolean;
+  tab: Tab;
+  availableOnly: boolean;
+  photoFilter: string;
   counts: Counts | null;
   shown: number;
+  page: number;
+  totalPages: number;
+  total: number;
+  limit: number;
   units: Unit[];
-  /** Units left out because they came from Property Finder (owner decision
-   *  2026-12-18: this studio is for the units we brought in ourselves). */
-  excludedPortal?: number;
-  portalExclusionAvailable?: boolean;
   notAvailable: string[];
   error?: string;
+  detail?: string;
 }
-
-const PAGE_LIMIT = 48;
 
 const fmt = (n: number | null | undefined, isAr: boolean): string =>
   n === null || n === undefined ? '—' : new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-GB', { maximumFractionDigits: 0 }).format(n);
 
-async function copyTextSafe(text: string): Promise<boolean> {
-  try {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fallback below
-  }
-  try {
-    const el = document.createElement('textarea');
-    el.value = text;
-    el.setAttribute('readonly', '');
-    el.style.position = 'fixed';
-    el.style.opacity = '0';
-    document.body.appendChild(el);
-    el.select();
-    const ok = document.execCommand('copy');
-    document.body.removeChild(el);
-    return ok;
-  } catch {
-    return false;
-  }
-}
+const T = {
+  ar: {
+    title: 'استوديو الوحدات',
+    sub: 'الوحدات اللي جمعناها، بمصدر كل واحدة',
+    owner: 'من المالك',
+    broker: 'من البروكر',
+    whatsapp: 'من واتساب',
+    portal: 'Property Finder',
+    sheet: 'من الشيتات',
+    other: 'غير مسجّل المصدر',
+    search: 'دور بالكود أو الكومباوند',
+    compound: 'فلتر كومباوند',
+    availableOnly: 'المتاح للنشر بس',
+    photoAny: 'كل الصور',
+    photoOnly: 'اللي عليه صور',
+    photoNone: 'اللي من غير صور',
+    shown: 'معروض',
+    prevPage: 'السابق',
+    nextPage: 'التالي',
+    page: 'صفحة',
+    inTab: 'في التاب',
+    source: 'المصدر',
+    code: 'الكود',
+    compoundCol: 'الكومباوند',
+    type: 'النوع',
+    deal: 'العرض',
+    price: 'السعر',
+    area: 'المساحة',
+    beds: 'غرف',
+    photos: 'الصور',
+    state: 'الحالة',
+    noPhoto: 'بدون صور',
+    notPublished: 'غير متاح للنشر',
+    published: 'متاح',
+    total: 'إجمالي الجدول',
+    withPhoto: 'فيهم صور',
+    available: 'متاح للنشر',
+    availableWithPhoto: 'متاح وعليه صور',
+    loading: 'جاري التحميل…',
+    failed: 'مش قادر أقرا الجدول دلوقتي.',
+    notes: 'ملاحظات',
+    empty: 'مفيش وحدات مطابقة للفلتر ده.',
+  },
+  en: {
+    title: 'Units Studio',
+    sub: 'The units we collected, with each one’s source',
+    owner: 'From owners',
+    broker: 'From brokers',
+    whatsapp: 'From WhatsApp',
+    portal: 'Property Finder',
+    sheet: 'From sheets',
+    other: 'Unrecorded source',
+    search: 'Search code or compound',
+    compound: 'Compound filter',
+    availableOnly: 'Publishable only',
+    photoAny: 'All photos',
+    photoOnly: 'With photos',
+    photoNone: 'Without photos',
+    shown: 'shown',
+    prevPage: 'Previous',
+    nextPage: 'Next',
+    page: 'page',
+    inTab: 'in this tab',
+    source: 'Source',
+    code: 'Code',
+    compoundCol: 'Compound',
+    type: 'Type',
+    deal: 'Deal',
+    price: 'Price',
+    area: 'Area',
+    beds: 'Beds',
+    photos: 'Photos',
+    state: 'State',
+    noPhoto: 'no photos',
+    notPublished: 'not publishable',
+    published: 'available',
+    total: 'Table total',
+    withPhoto: 'with photos',
+    available: 'publishable',
+    availableWithPhoto: 'publishable + photo',
+    loading: 'Loading…',
+    failed: 'Could not read the table right now.',
+    notes: 'Notes',
+    empty: 'No units match this filter.',
+  },
+} as const;
 
 export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
-  const isAr = lang === 'ar';
-  const [view, setView] = useState<View>('snapshot');
-  const [group, setGroup] = useState<Group>('all');
-  const [photos, setPhotos] = useState<PhotoFilter>('all');
-  const [mode, setMode] = useState<ModeFilter>('all');
-  const [layout, setLayout] = useState<LayoutMode>('cards');
-  const [includePortal, setIncludePortal] = useState(false);
-  const [page, setPage] = useState(1);
+  const [isAr, setIsAr] = useState(lang === 'ar');
+  const t = isAr ? T.ar : T.en;
+  const [tab, setTab] = useState<Tab>('owner');
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [photoFilter, setPhotoFilter] = useState<'any' | 'only' | 'none'>('any');
   const [q, setQ] = useState('');
   const [compound, setCompound] = useState('');
   const [data, setData] = useState<Payload | null>(null);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [selectedUnit, setSelectedUnit] = useState<Unit | null>(null);
 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem('admin_theme');
-    const next = storedTheme === 'light' ? 'light' : 'dark';
+    const next = storedTheme === 'dark' ? 'dark' : 'light';
     setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
     document.documentElement.setAttribute('data-clay', 'on');
     const storedLang = window.localStorage.getItem('admin_lang');
-    document.documentElement.setAttribute('dir', storedLang === 'ar' ? 'rtl' : 'ltr');
+    setIsAr(storedLang !== 'en');
+    document.documentElement.setAttribute('dir', storedLang === 'en' ? 'ltr' : 'rtl');
   }, []);
-
-  // Reset pagination whenever filters change.
-  useEffect(() => {
-    setPage(1);
-  }, [group, photos, mode, includePortal, q, compound, view]);
 
   const switchLang = (next: 'ar' | 'en') => {
     window.localStorage.setItem('admin_lang', next);
@@ -173,510 +214,181 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({
-        group,
-        view,
-        photos,
-        mode,
-        page: String(page),
-        limit: String(PAGE_LIMIT),
-      });
-      if (includePortal) params.set('includePortal', '1');
+      const params = new URLSearchParams({ tab, photos: photoFilter, page: String(page) });
+      if (availableOnly) params.set('available', '1');
       if (q.trim()) params.set('q', q.trim());
       if (compound.trim()) params.set('compound', compound.trim());
       const res = await fetch(`/api/admin/units-studio?${params.toString()}`, { cache: 'no-store' });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.ok) {
-        setError(json?.detail || json?.error || (isAr ? 'مش قادر أقرا الوحدات' : 'Could not load units'));
+        setError(json?.detail || json?.error || t.failed);
         setData(null);
       } else {
         setData(json as Payload);
         setError(null);
       }
     } catch {
-      setError(isAr ? 'القراءة فشلت' : 'Load failed');
+      setError(t.failed);
       setData(null);
     } finally {
       setLoading(false);
     }
-  }, [group, view, photos, mode, includePortal, page, q, compound, isAr]);
+  }, [tab, availableOnly, photoFilter, q, compound, page, t.failed]);
+
+  // Any change of tab or filter starts again at page 1, so a page number from
+  // the previous population can never point at nothing.
+  useEffect(() => {
+    setPage(1);
+  }, [tab, availableOnly, photoFilter, q, compound]);
 
   useEffect(() => {
-    const handle = setTimeout(() => { void load(); }, q || compound ? 300 : 0);
-    return () => clearTimeout(handle);
-  }, [load, q, compound]);
+    void load();
+  }, [load]);
 
-  const handleCopy = async (unit: Unit) => {
-    const url = buildUnitPublicUrl(unit);
-    const ok = await copyTextSafe(url);
-    if (ok) {
-      setCopiedId(unit.id);
-      window.setTimeout(() => {
-        setCopiedId((prev) => (prev === unit.id ? null : prev));
-      }, 2000);
-    }
-  };
-
-  const T = {
-    title: isAr ? 'استوديو الوحدات المتاحة والمشاركة' : 'Available Units & Client Share Studio',
-    sub: isAr
-      ? 'جميع الوحدات المتاحة والمنشورة على الموقع (بصور أو بدون صور) مع تفاصيلها الكاملة وأزرار إرسال فورية للعميل عبر واتساب وفيسبوك ورابط صفحة الوحدة.'
-      : 'All available published units (with or without photos), complete unit specs, and 1-click sharing to clients via WhatsApp, Facebook, or direct website link.',
-    all: isAr ? 'كل الوحدات المتاحة' : 'All available',
-    owner: isAr ? 'من المالك مباشرة' : 'From owners',
-    broker: isAr ? 'من البروكر' : 'From brokers',
-    unknown: isAr ? 'مصدر غير معروف' : 'Unknown source',
-    published: isAr ? 'المنشور على الموقع' : 'Published on the site',
-    raw: isAr ? 'الجدول الخام (رقم مختلف)' : 'Raw table (a different number)',
-    rawNote: isAr
-      ? 'ده جدول public.listings الخام: 31 ألف صف، أغلبها مش منشور. أرقامه مش أرقام الموقع ومش بتنزل تحت خالص. بيتعرض للعدّ بس.'
-      : 'This is public.listings itself: about 31k rows, most of them not published. Its numbers are not the site numbers and are never shown beneath them. Counts only.',
-    complete: isAr ? 'قراءة كاملة' : 'complete read',
-    incomplete: isAr ? 'قراءة ناقصة' : 'incomplete read',
-    generated: isAr ? 'اتولّد' : 'generated',
-    photosAll: isAr ? 'الكل (بصور وبدون)' : 'All (with & without)',
-    photosWith: isAr ? 'بصور فقط' : 'With pics',
-    photosWithout: isAr ? 'بدون صور' : 'Without pics',
-    modeAll: isAr ? 'بيع وإيجار' : 'All modes',
-    modeRent: isAr ? 'إيجار' : 'Rent',
-    modeSale: isAr ? 'بيع' : 'Sale',
-    layoutCards: isAr ? 'كروت بالصور' : 'Cards',
-    layoutTable: isAr ? 'جدول' : 'Table',
-    ref: isAr ? 'الكود' : 'Code',
-    compound: isAr ? 'الكومباوند / المنطقة' : 'Compound / area',
-    type: isAr ? 'النوع' : 'Type',
-    beds: isAr ? 'غرف' : 'Beds',
-    baths: isAr ? 'حمام' : 'Baths',
-    sqm: isAr ? 'م²' : 'm²',
-    price: isAr ? 'السعر' : 'Price',
-    mode: isAr ? 'العرض' : 'Mode',
-    actions: isAr ? 'مشاركة للعميل' : 'Share to client',
-    search: isAr ? 'بحث بالكود أو الكومباوند أو النوع أو الوصف' : 'Search code, compound, type or description',
-    compoundFilter: isAr ? 'فلتر كومباوند' : 'Filter compound',
-    empty: isAr ? 'مفيش وحدات مطابقة.' : 'No units match.',
-    matched: isAr ? 'مطابق' : 'matched',
-    shown: isAr ? 'في الصفحة' : 'on page',
-    noPhotos: isAr ? 'بدون صور حالياً' : 'No photos yet',
-    photosCount: isAr ? 'صور' : 'pics',
-    wa: isAr ? 'واتساب' : 'WhatsApp',
-    fb: isAr ? 'فيسبوك' : 'Facebook',
-    copy: isAr ? 'نسخ الرابط' : 'Copy Link',
-    copied: isAr ? 'تم النسخ ✓' : 'Copied ✓',
-    viewPage: isAr ? 'صفحة الوحدة' : 'Unit Page',
-    details: isAr ? 'التفاصيل' : 'Details',
-    priceOnRequest: isAr ? 'السعر عند الطلب' : 'Price on request',
-    rentUnit: isAr ? 'إيجار' : 'Rent',
-    saleUnit: isAr ? 'بيع' : 'Sale',
-    prev: isAr ? 'السابق' : 'Previous',
-    next: isAr ? 'التالي' : 'Next',
-    pageOf: (p: number, tot: number) => (isAr ? `صفحة ${fmt(p, true)} من ${fmt(tot, true)}` : `Page ${p} of ${tot}`),
-    close: isAr ? 'إغلاق' : 'Close',
-    notAvailable: isAr ? 'ملاحظات الداتا' : 'Data notes',
-  };
-
-  const tabs: Array<{ key: Group; label: string; count?: number }> = [
-    { key: 'all', label: T.all, count: data?.counts?.total },
-    { key: 'owner', label: T.owner, count: data?.counts?.owner },
-    { key: 'broker', label: T.broker, count: data?.counts?.broker },
-    { key: 'unknown', label: T.unknown, count: data?.counts?.unknown },
+  const counts = data?.counts ?? null;
+  const tabs: Array<{ key: Tab; label: string; count: number | undefined }> = [
+    { key: 'owner', label: t.owner, count: counts?.owner },
+    { key: 'broker', label: t.broker, count: counts?.broker },
+    { key: 'whatsapp', label: t.whatsapp, count: counts?.whatsapp },
+    { key: 'portal', label: t.portal, count: counts?.portal },
+    { key: 'sheet', label: t.sheet, count: counts?.sheet },
+    { key: 'other', label: t.other, count: counts?.other },
   ];
 
-  const totalPages = data?.totalPages ?? 1;
-  const currentPage = data?.page ?? page;
-  const photoCounts = data?.photoCounts;
-
-  const formatUnitPrice = (u: Unit) => {
-    const m = formatMoney(u.price, u.currency || 'EGP');
-    return m === MONEY_UNKNOWN ? T.priceOnRequest : m;
-  };
-
-  const renderShareButtons = (unit: Unit, compact = false) => {
-    const publicUrl = buildUnitPublicUrl(unit);
-    const waUrl = buildWhatsAppShareUrl(unit, lang);
-    const fbUrl = buildFacebookShareUrl(unit);
-    const isCopied = copiedId === unit.id;
-
-    return (
-      <div className={`us-actions ${compact ? 'is-compact' : ''}`}>
-        <a
-          href={waUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="us-btn us-btn-wa"
-          title={T.wa}
-        >
-          {T.wa}
-        </a>
-        <a
-          href={fbUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="us-btn us-btn-fb"
-          title={T.fb}
-        >
-          {T.fb}
-        </a>
-        <button
-          type="button"
-          className={`us-btn us-btn-copy ${isCopied ? 'is-copied' : ''}`}
-          onClick={() => void handleCopy(unit)}
-          title={publicUrl}
-        >
-          {isCopied ? T.copied : T.copy}
-        </button>
-        <a
-          href={publicUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="us-btn us-btn-open"
-          title={publicUrl}
-        >
-          {T.viewPage} ↗
-        </a>
-      </div>
-    );
-  };
+  const cell: React.CSSProperties = { padding: '6px 8px', fontSize: 12, borderBottom: '1px solid rgba(255,255,255,0.08)', whiteSpace: 'nowrap' };
 
   return (
     <div className="us-root" dir={isAr ? 'rtl' : 'ltr'}>
       <header className="us-head">
         <div>
-          <h1>{T.title}</h1>
-          <p>{T.sub}</p>
+          <h1 className="us-title">{t.title}</h1>
+          <p className="us-sub">{t.sub}</p>
         </div>
-        <div className="us-controls">
-          <button type="button" className="us-seg" onClick={() => switchLang(isAr ? 'en' : 'ar')}>
-            {isAr ? 'EN' : 'ع'}
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button type="button" className="us-chip" onClick={() => switchLang(isAr ? 'en' : 'ar')}>
+            {isAr ? 'EN' : 'عربي'}
           </button>
-          <button
-            type="button"
-            className="us-seg"
-            onClick={switchTheme}
-            title={isAr ? 'تبديل المظهر' : 'Switch theme'}
-            aria-label={isAr ? 'تبديل المظهر' : 'Switch theme'}
-          >
-            {theme === 'light' ? (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z" fill="currentColor" />
-              </svg>
-            ) : (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="12" cy="12" r="4.2" fill="currentColor" />
-                <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                  <path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" />
-                </g>
-              </svg>
-            )}
+          <button type="button" className="us-chip" onClick={switchTheme}>
+            {theme === 'dark' ? '☀' : '☾'}
           </button>
-          {data?.counts && (
-            <div className="us-total">
-              <span className="us-total-value">{fmt(data.counts.total, isAr)}</span>
-              <span className="us-total-label">
-                {data.setLabel === 'published'
-                  ? (data.excludedPortal
-                      ? (isAr ? 'وحدة من مالك أو بروكر' : 'owner & broker units')
-                      : (isAr ? 'وحدة منشورة' : 'published units'))
-                  : (isAr ? 'صف خام' : 'raw rows')}
-              </span>
-            </div>
-          )}
         </div>
       </header>
 
-      <div className="us-setbar">
-        <div className="us-segmented">
-          <button
-            type="button"
-            className={`us-seg ${view === 'snapshot' ? 'is-on' : ''}`}
-            onClick={() => setView('snapshot')}
-          >
-            {T.published}
-          </button>
-          <button
-            type="button"
-            className={`us-seg ${view === 'raw' ? 'is-on' : ''}`}
-            onClick={() => setView('raw')}
-          >
-            {T.raw}
-          </button>
+      {counts && (
+        <div className="us-setbar" style={{ flexWrap: 'wrap', gap: 10 }}>
+          <span className="us-meta">
+            {t.total} <b>{fmt(counts.total, isAr)}</b>
+          </span>
+          <span className="us-meta">
+            {t.available} <b>{fmt(counts.available, isAr)}</b>
+          </span>
+          <span className="us-meta">
+            {t.withPhoto} <b>{fmt(counts.withPhoto, isAr)}</b>
+          </span>
+          <span className="us-meta">
+            {t.availableWithPhoto} <b>{fmt(counts.availableWithPhoto, isAr)}</b>
+          </span>
         </div>
-        {data && (
-          <span className="us-meta">
-            {data.source} · {T.generated}{' '}
-            {new Date(data.generatedAt).toLocaleString(isAr ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })} ·{' '}
-            {data.complete ? T.complete : T.incomplete}
-          </span>
-        )}
-        {view === 'snapshot' && data && typeof data.excludedPortal === 'number' && data.excludedPortal > 0 && (
-          <span className="us-meta">
-            {isAr
-              ? `مستبعد: ${fmt(data.excludedPortal, true)} وحدة Property Finder`
-              : `excluded: ${fmt(data.excludedPortal, false)} Property Finder units`}
-          </span>
-        )}
-        {view === 'snapshot' && (
-          <button
-            type="button"
-            className={`us-seg ${includePortal ? 'is-on' : ''}`}
-            onClick={() => setIncludePortal((prev) => !prev)}
-          >
-            {includePortal
-              ? (isAr ? 'إخفاء وحدات Property Finder' : 'Hide Property Finder')
-              : (isAr ? 'تضمين Property Finder' : 'Include Property Finder')}
-          </button>
-        )}
-      </div>
+      )}
 
-      {view === 'raw' && <p className="us-note">{T.rawNote}</p>}
-
-      <nav className="us-tabs">
-        {tabs.map((tab) => (
+      <nav className="us-tabs" style={{ flexWrap: 'wrap' }}>
+        {tabs.map((x) => (
           <button
-            key={tab.key}
+            key={x.key}
             type="button"
-            className={`us-tab ${tab.key === group ? 'is-on' : ''}`}
-            onClick={() => setGroup(tab.key)}
+            className={`us-tab ${x.key === tab ? 'is-on' : ''}`}
+            onClick={() => setTab(x.key)}
           >
-            <span>{tab.label}</span>
-            {typeof tab.count === 'number' && <span className="us-tab-count">{fmt(tab.count, isAr)}</span>}
+            <span>{x.label}</span>
+            {typeof x.count === 'number' && <span className="us-tab-count">{fmt(x.count, isAr)}</span>}
           </button>
         ))}
       </nav>
 
-      {view === 'snapshot' && (
-        <>
-          <div className="us-filters">
-            <input
-              className="us-input"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={T.search}
-              aria-label={T.search}
-            />
-            <input
-              className="us-input"
-              value={compound}
-              onChange={(e) => setCompound(e.target.value)}
-              placeholder={T.compoundFilter}
-              aria-label={T.compoundFilter}
-            />
-          </div>
+      <div className="us-filters" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <input className="us-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} />        <input className="us-input" value={compound} onChange={(e) => setCompound(e.target.value)} placeholder={t.compound} aria-label={t.compound} />
+        <label className="us-meta" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+          <input type="checkbox" checked={availableOnly} onChange={(e) => setAvailableOnly(e.target.checked)} />
+          {t.availableOnly}
+        </label>
+        <select className="us-input" value={photoFilter} onChange={(e) => setPhotoFilter(e.target.value as 'any' | 'only' | 'none')} aria-label={t.photos}>
+          <option value="any">{t.photoAny}</option>
+          <option value="only">{t.photoOnly}</option>
+          <option value="none">{t.photoNone}</option>
+        </select>
+        {data && (
+          <span className="us-meta">
+            {fmt(data.shown, isAr)} {t.shown}
+          </span>
+        )}
+      </div>
 
-          <div className="us-toolbar">
-            <div className="us-segmented" role="group" aria-label="Photos filter">
-              <button
-                type="button"
-                className={`us-seg ${photos === 'all' ? 'is-on' : ''}`}
-                onClick={() => setPhotos('all')}
-              >
-                {T.photosAll}
-                {photoCounts ? ` (${fmt(photoCounts.all, isAr)})` : ''}
-              </button>
-              <button
-                type="button"
-                className={`us-seg ${photos === 'with' ? 'is-on' : ''}`}
-                onClick={() => setPhotos('with')}
-              >
-                {T.photosWith}
-                {photoCounts ? ` (${fmt(photoCounts.withPhotos, isAr)})` : ''}
-              </button>
-              <button
-                type="button"
-                className={`us-seg ${photos === 'without' ? 'is-on' : ''}`}
-                onClick={() => setPhotos('without')}
-              >
-                {T.photosWithout}
-                {photoCounts ? ` (${fmt(photoCounts.withoutPhotos, isAr)})` : ''}
-              </button>
-            </div>
-
-            <div className="us-segmented" role="group" aria-label="Mode filter">
-              <button
-                type="button"
-                className={`us-seg ${mode === 'all' ? 'is-on' : ''}`}
-                onClick={() => setMode('all')}
-              >
-                {T.modeAll}
-              </button>
-              <button
-                type="button"
-                className={`us-seg ${mode === 'rent' ? 'is-on' : ''}`}
-                onClick={() => setMode('rent')}
-              >
-                {T.modeRent}
-              </button>
-              <button
-                type="button"
-                className={`us-seg ${mode === 'sale' ? 'is-on' : ''}`}
-                onClick={() => setMode('sale')}
-              >
-                {T.modeSale}
-              </button>
-            </div>
-
-            <div className="us-segmented" role="group" aria-label="Layout toggle">
-              <button
-                type="button"
-                className={`us-seg ${layout === 'cards' ? 'is-on' : ''}`}
-                onClick={() => setLayout('cards')}
-              >
-                {T.layoutCards}
-              </button>
-              <button
-                type="button"
-                className={`us-seg ${layout === 'table' ? 'is-on' : ''}`}
-                onClick={() => setLayout('table')}
-              >
-                {T.layoutTable}
-              </button>
-            </div>
-
-            {data && (
-              <span className="us-meta">
-                {fmt(data.totalMatched ?? data.shown, isAr)} {T.matched} · {fmt(data.shown, isAr)} {T.shown}
-              </span>
-            )}
-          </div>
-        </>
+      {data && data.totalPages > 1 && (
+        <div className="us-filters" style={{ flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <button
+            type="button"
+            className="us-input"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page <= 1 || loading}
+            aria-label={t.prevPage}
+          >
+            ‹ {t.prevPage}
+          </button>
+          <span className="us-meta">
+            {t.page} <b>{fmt(page, isAr)}</b> / <b>{fmt(data.totalPages, isAr)}</b>
+            {' · '}
+            {fmt(data.total, isAr)} {t.inTab}
+          </span>
+          <button
+            type="button"
+            className="us-input"
+            onClick={() => setPage((p) => Math.min(data.totalPages, p + 1))}
+            disabled={page >= data.totalPages || loading}
+            aria-label={t.nextPage}
+          >
+            {t.nextPage} ›
+          </button>
+        </div>
       )}
 
       {error && <div className="us-error">{error}</div>}
-      {loading && !data && <div className="us-empty">…</div>}
+      {loading && !data && <div className="us-empty">{t.loading}</div>}
 
-      {view === 'raw' && (
-        <div className="us-empty">
-          {isAr
-            ? 'الجدول الخام بيتعرض كأرقام بس. اختار «المنشور على الموقع» فوق عشان تشوف الوحدات نفسها وتشاركها.'
-            : 'The raw table is shown as counts only. Switch to Published above to view and share units.'}
-        </div>
-      )}
+      {data && data.units.length === 0 && !loading && <div className="us-empty">{t.empty}</div>}
 
-      {view === 'snapshot' && data && data.units.length === 0 && <div className="us-empty">{T.empty}</div>}
-
-      {view === 'snapshot' && data && data.units.length > 0 && layout === 'cards' && (
-        <div className="us-grid">
-          {data.units.map((unit) => {
-            const isRent = String(unit.mode || '').toLowerCase() === 'rent';
-            const displayCompound = unit.compound || unit.area || unit.zone || '—';
-            const displayTitle =
-              (isAr ? unit.titleAr || unit.title : unit.title || unit.titleAr) ||
-              `${unit.type || (isAr ? 'وحدة عقارية' : 'Unit')} — ${displayCompound}`;
-
-            return (
-              <article key={unit.id} className="us-card">
-                <div className="us-card-media">
-                  {unit.img ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={unit.img} alt={displayTitle} loading="lazy" />
-                  ) : (
-                    <div className="us-card-nophoto">
-                      <span>🖼️</span>
-                      <span>{T.noPhotos}</span>
-                    </div>
-                  )}
-                  <div className="us-card-badges">
-                    <span className={`us-badge ${isRent ? 'is-rent' : 'is-sale'}`}>
-                      {isRent ? T.rentUnit : T.saleUnit}
-                    </span>
-                    <span className="us-badge is-photo">
-                      📷 {fmt(unit.photoCount, isAr)} {unit.hasPhoto ? T.photosCount : ''}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="us-card-body">
-                  <div className="us-card-top">
-                    <span className="us-mono">{unit.reference ?? unit.id}</span>
-                    <button
-                      type="button"
-                      className="us-linkbtn"
-                      onClick={() => setSelectedUnit(unit)}
-                    >
-                      {T.details}
-                    </button>
-                  </div>
-
-                  <h3 className="us-card-title" title={displayTitle}>
-                    {displayTitle}
-                  </h3>
-                  <div className="us-card-loc">
-                    {displayCompound}
-                    {unit.zone && unit.zone !== displayCompound ? ` · ${unit.zone}` : ''}
-                  </div>
-
-                  <div className="us-card-price" title={moneyTitle(unit.price)}>
-                    {formatUnitPrice(unit)}
-                  </div>
-
-                  <div className="us-specs">
-                    <span>{unit.type ?? '—'}</span>
-                    <span>•</span>
-                    <span>{unit.bedrooms !== null ? `${fmt(unit.bedrooms, isAr)} ${T.beds}` : '—'}</span>
-                    <span>•</span>
-                    <span>{unit.bathrooms !== null ? `${fmt(unit.bathrooms, isAr)} ${T.baths}` : '—'}</span>
-                    <span>•</span>
-                    <span>{unit.sqm !== null ? `${fmt(unit.sqm, isAr)} ${T.sqm}` : '—'}</span>
-                  </div>
-
-                  {(unit.finishing || unit.furnishing || unit.segmentLabel) && (
-                    <div className="us-chips">
-                      {unit.finishing && <span className="us-chip">{unit.finishing}</span>}
-                      {unit.furnishing && <span className="us-chip">{unit.furnishing}</span>}
-                      {unit.segmentLabel && <span className="us-chip is-muted">{unit.segmentLabel}</span>}
-                    </div>
-                  )}
-
-                  {renderShareButtons(unit)}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-
-      {view === 'snapshot' && data && data.units.length > 0 && layout === 'table' && (
-        <div className="us-tablewrap">
-          <table className="us-table">
+      {data && data.units.length > 0 && (
+        <div style={{ overflow: 'auto', maxHeight: '62vh', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
-              <tr>
-                <th>{isAr ? 'الصورة' : 'Pic'}</th>
-                <th>{T.ref}</th>
-                <th>{T.compound}</th>
-                <th>{T.type}</th>
-                <th className="us-num">{T.beds}</th>
-                <th className="us-num">{T.sqm}</th>
-                <th className="us-num">{T.price}</th>
-                <th>{T.mode}</th>
-                <th>{T.actions}</th>
+              <tr style={{ background: 'rgba(255,255,255,0.05)', textAlign: isAr ? 'right' : 'left' }}>
+                {[t.source, t.code, t.compoundCol, t.type, t.deal, t.price, t.area, t.beds, t.photos, t.state].map((h) => (
+                  <th key={h} style={{ ...cell, color: 'var(--muted, #94a3b8)', fontWeight: 700, position: 'sticky', top: 0, background: 'var(--panel, #0b1626)' }}>
+                    {h}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {data.units.map((unit) => (
-                <tr key={unit.id}>
-                  <td>
-                    <div className="us-thumb">
-                      {unit.img ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={unit.img} alt={unit.reference ?? unit.id} loading="lazy" />
-                      ) : (
-                        <span className="us-thumb-empty">—</span>
-                      )}
-                    </div>
+              {data.units.map((u) => (
+                <tr key={u.id}>
+                  <td style={{ ...cell, color: 'var(--accent, #e9c176)', fontWeight: 700 }}>
+                    {isAr ? u.sourceLabelAr : u.sourceLabel}
                   </td>
-                  <td className="us-mono">
-                    <button type="button" className="us-linkbtn" onClick={() => setSelectedUnit(unit)}>
-                      {unit.reference ?? unit.id}
-                    </button>
+                  <td style={cell}>{u.reference ?? '—'}</td>
+                  <td style={cell}>{u.compound ?? '—'}</td>
+                  <td style={cell}>{u.type ?? '—'}</td>
+                  <td style={cell}>{u.dealType ?? '—'}</td>
+                  <td style={cell}>
+                    {u.price && u.price > 0 ? `${u.currency ?? ''} ${fmt(u.price, isAr)}` : isAr ? 'سعر عند الطلب' : 'on request'}
                   </td>
-                  <td>{unit.compound ?? unit.area ?? '—'}</td>
-                  <td>{unit.type ?? '—'}</td>
-                  <td className="us-num">{unit.bedrooms ?? '—'}</td>
-                  <td className="us-num">{fmt(unit.sqm, isAr)}</td>
-                  <td className="us-num" title={moneyTitle(unit.price)}>
-                    {formatUnitPrice(unit)}
+                  <td style={cell}>{u.sqm ? `${u.sqm} m²` : '—'}</td>
+                  <td style={cell}>{u.bedrooms ?? '—'}</td>
+                  <td style={{ ...cell, color: u.hasPhoto ? 'inherit' : '#fca5a5', fontWeight: u.hasPhoto ? 400 : 700 }}>
+                    {u.hasPhoto ? u.photos : t.noPhoto}
                   </td>
-                  <td className="us-src">{unit.segmentLabel ?? unit.mode ?? '—'}</td>
-                  <td>{renderShareButtons(unit, true)}</td>
+                  <td style={{ ...cell, color: u.available ? '#6ee7b7' : '#fca5a5' }}>
+                    {u.available ? t.published : `${t.notPublished} · ${u.status ?? '—'}`}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -684,125 +396,8 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
         </div>
       )}
 
-      {view === 'snapshot' && data && totalPages > 1 && (
-        <div className="us-pager">
-          <button
-            type="button"
-            className="us-seg"
-            disabled={currentPage <= 1 || loading}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            {T.prev}
-          </button>
-          <span className="us-meta">{T.pageOf(currentPage, totalPages)}</span>
-          <button
-            type="button"
-            className="us-seg"
-            disabled={currentPage >= totalPages || loading}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-          >
-            {T.next}
-          </button>
-        </div>
-      )}
-
-      {group === 'unknown' && (
-        <p className="us-note">
-          {isAr
-            ? 'الوحدات دي مصدرها مش مسجّل في البيندنج. العدد حقيقي، والسبب إن حقل المصدر فاضي مش إن الوحدة مالهاش مصدر.'
-            : 'These units do not record their source in the payload. The count is real; the source field is empty, the unit is not ownerless.'}
-        </p>
-      )}
-
-      {selectedUnit && (
-        <div className="us-modal-backdrop" onClick={() => setSelectedUnit(null)}>
-          <div
-            className="us-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={selectedUnit.reference ?? selectedUnit.id}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="us-modal-head">
-              <div>
-                <span className="us-mono">{selectedUnit.reference ?? selectedUnit.id}</span>
-                <h2>
-                  {(isAr
-                    ? selectedUnit.titleAr || selectedUnit.title
-                    : selectedUnit.title || selectedUnit.titleAr) ||
-                    `${selectedUnit.type || (isAr ? 'وحدة عقارية' : 'Unit')} — ${
-                      selectedUnit.compound || selectedUnit.area || '—'
-                    }`}
-                </h2>
-              </div>
-              <button type="button" className="us-seg" onClick={() => setSelectedUnit(null)}>
-                ✕ {T.close}
-              </button>
-            </div>
-
-            {selectedUnit.images.length > 0 ? (
-              <div className="us-modal-gallery">
-                {selectedUnit.images.map((src, idx) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={`${src}-${idx}`} src={src} alt={`Photo ${idx + 1}`} loading="lazy" />
-                ))}
-              </div>
-            ) : (
-              <div className="us-empty">{T.noPhotos}</div>
-            )}
-
-            <div className="us-modal-info">
-              <div className="us-card-price">{formatUnitPrice(selectedUnit)}</div>
-              <div className="us-specs">
-                <span>{selectedUnit.compound ?? selectedUnit.area ?? '—'}</span>
-                {selectedUnit.zone && (
-                  <>
-                    <span>•</span>
-                    <span>{selectedUnit.zone}</span>
-                  </>
-                )}
-                <span>•</span>
-                <span>{selectedUnit.type ?? '—'}</span>
-                <span>•</span>
-                <span>{selectedUnit.bedrooms !== null ? `${fmt(selectedUnit.bedrooms, isAr)} ${T.beds}` : '—'}</span>
-                <span>•</span>
-                <span>{selectedUnit.bathrooms !== null ? `${fmt(selectedUnit.bathrooms, isAr)} ${T.baths}` : '—'}</span>
-                <span>•</span>
-                <span>{selectedUnit.sqm !== null ? `${fmt(selectedUnit.sqm, isAr)} ${T.sqm}` : '—'}</span>
-                {selectedUnit.finishing && (
-                  <>
-                    <span>•</span>
-                    <span>{selectedUnit.finishing}</span>
-                  </>
-                )}
-                {selectedUnit.furnishing && (
-                  <>
-                    <span>•</span>
-                    <span>{selectedUnit.furnishing}</span>
-                  </>
-                )}
-              </div>
-
-              {(isAr ? selectedUnit.descriptionAr || selectedUnit.description : selectedUnit.description || selectedUnit.descriptionAr) && (
-                <p className="us-modal-desc">
-                  {isAr
-                    ? selectedUnit.descriptionAr || selectedUnit.description
-                    : selectedUnit.description || selectedUnit.descriptionAr}
-                </p>
-              )}
-
-              <div className="us-modal-url">
-                <code>{buildUnitPublicUrl(selectedUnit)}</code>
-              </div>
-
-              {renderShareButtons(selectedUnit)}
-            </div>
-          </div>
-        </div>
-      )}
-
-      <details className="us-na">
-        <summary>ℹ️ {T.notAvailable}</summary>
+      <details className="us-notes" open={false}>
+        <summary>ℹ️ {t.notes}</summary>
         <ul>
           {(data?.notAvailable ?? []).map((note) => (
             <li key={note}>{note}</li>
