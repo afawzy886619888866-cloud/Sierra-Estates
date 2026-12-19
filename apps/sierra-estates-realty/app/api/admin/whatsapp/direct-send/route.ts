@@ -83,20 +83,10 @@ export async function POST(req: NextRequest) {
     const MAX_DIRECT_BATCH = 20;
     const batch = recipients.slice(0, MAX_DIRECT_BATCH);
 
-<<<<<<< HEAD
-    // Resolve safe owner-only pool lazily (only after group/opt-out guardrails pass)
-    // so VIP (+201092048333 / line-2) and 011 client lines are NEVER picked by round-robin.
-    let explicitPool: string[] | undefined =
-      sessionId && sessionId !== 'auto' ? [String(sessionId)] : undefined;
-    const resolveSafeOwnerPool = async (): Promise<{ pool?: string[]; status?: number; error?: string }> => {
-      if (explicitPool) return { pool: explicitPool };
-=======
     // Recipient checks that must answer before the gateway is consulted. A group
     // recipient gets "Group messaging blocked" whether or not the gateway is up,
     // and the gateway's session-role check below only governs sends that could
-    // actually leave. The group guardrail used to sit inside the send loop, which
-    // put it after the session-role fetch and turned it into a 503 whenever the
-    // gateway was unreachable.
+    // actually leave.
     const results: Array<{
       phone: string;
       ok: boolean;
@@ -125,14 +115,12 @@ export async function POST(req: NextRequest) {
       pending.push({ recipient, normalizedDigits });
     }
 
-    // Resolve safe owner-only pool when sessionId === 'auto' so VIP (+201092048333 / line-2)
-    // and 011 client lines are NEVER picked by round-robin.
+    // Resolve safe owner-only pool lazily (only after group/opt-out guardrails pass)
+    // so VIP (+201092048333 / line-4) and 011 client lines are NEVER picked by round-robin.
     let explicitPool: string[] | undefined =
       sessionId && sessionId !== 'auto' ? [String(sessionId)] : undefined;
-    // Nothing left to send (every recipient was refused above): the gateway's
-    // session roles are irrelevant, so do not turn a blocked batch into a 503.
-    if (pending.length > 0 && !explicitPool) {
->>>>>>> ce8fd7f1886cd546db50582a823d8b2075fc6e07
+    const resolveSafeOwnerPool = async (): Promise<{ pool?: string[]; error?: string }> => {
+      if (explicitPool) return { pool: explicitPool };
       const gwBase = (
         process.env.WHATSAPP_API_URL ||
         process.env.WHATSAPP_GATEWAY_URL ||
@@ -147,14 +135,12 @@ export async function POST(req: NextRequest) {
         });
         if (!sRes.ok) {
           return {
-            status: 503,
             error: 'Cannot verify line roles on gateway for auto dispatch — select a specific line or restore gateway connectivity',
           };
         }
         const list = (await sRes.json().catch(() => null)) as Array<{ id?: string; phone?: string | null; status?: string }> | null;
         if (!Array.isArray(list)) {
           return {
-            status: 502,
             error: 'Malformed gateway sessions list — refusing auto dispatch to protect VIP/client lines',
           };
         }
@@ -170,7 +156,6 @@ export async function POST(req: NextRequest) {
         return { pool: explicitPool };
       } catch (err) {
         return {
-          status: 503,
           error: `Gateway unreachable for role verification: ${(err as Error)?.message || 'timeout'}`,
         };
       }
