@@ -232,7 +232,7 @@ export async function GET(req: NextRequest) {
         sb.from('listings').select('id', { count: 'exact', head: true }) as unknown as Builder,
         list,
       );
-      const { count, error } = (await query) as { count: number | null; error: { message: string } | null };
+      const { count, error } = (await query) as unknown as { count: number | null; error: { message: string } | null };
       if (error) throw new Error(error.message);
       return count ?? 0;
     };
@@ -265,7 +265,7 @@ export async function GET(req: NextRequest) {
         .range(start, start + limit - 1) as unknown as Builder,
       tabFilters(tab),
     );
-    const { data, error } = (await rowsQuery) as { data: Row[] | null; error: { message: string } | null };
+    const { data, error } = (await rowsQuery) as unknown as { data: Row[] | null; error: { message: string } | null };
     if (error) throw new Error(error.message);
 
     let units = (Array.isArray(data) ? data : []).map((r) => toUnit(r as Row));
