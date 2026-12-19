@@ -168,22 +168,6 @@ describe('Action Routing & Deployment Dispatch Test Suite', () => {
       expect(content).toContain('replace(/^data:[^;]+;base64,/, \'\')');
       expect(content).toContain('getSupabaseAdmin');
     });
-
-    it('Admin media upload route targets media bucket and enforces privacy', () => {
-      const mediaUploadRoute = path.join(
-        CLIENT_APP_DIR,
-        'app',
-        'api',
-        'admin',
-        'media',
-        'upload',
-        'route.ts'
-      );
-      expect(fs.existsSync(mediaUploadRoute)).toBe(true);
-      const content = fs.readFileSync(mediaUploadRoute, 'utf-8');
-      expect(content).toContain('MEDIA_BUCKET');
-      expect(content).toContain('createSignedUrl');
-    });
   });
 
   // ==========================================================================

@@ -23,6 +23,7 @@ on:
           - lead-timers
           - check-availability-sla
           - sync-listings
+          - ingest-tiers
           - sync-master-sheet
           - ingest-from-sheets
           - sync-leads
@@ -45,6 +46,9 @@ on:
     - cron: '10 * * * *'
     # 3-hourly lead timers & SLA checks
     - cron: '25 */3 * * *'
+    # 3-tier unit ingestion — owner > Property Finder > broker top 50.
+    # Runs BEFORE the night window so the other syncs see a deduped inventory.
+    - cron: '5 2 * * *'
     # Night window (02:10 UTC = 04:10 Cairo)
     - cron: '10 2 * * *'
     # Morning window (06:10 UTC = 08:10 Cairo)
@@ -115,6 +119,7 @@ jobs:
             # (0.5h window on whatsapp-dispatch) makes the double coverage
             # harmless.
             '25 */3 * * *')  TARGET='lead-timers,check-availability-sla,llm-catalog-refresh,memory-consolidation,whatsapp-dispatch' ;;
+            '5 2 * * *')     TARGET='ingest-tiers' ;;
             '10 2 * * *')    TARGET='night' ;;
             '10 6 * * *')    TARGET='morning' ;;
             '10 10 * * *')   TARGET='sync-leads' ;;
