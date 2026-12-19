@@ -420,6 +420,12 @@ export default function HomePage({ initialListingCount = null }: { initialListin
 
   // The map answers the filter: it plots only the compounds that match what the
   // visitor picked, and it does not render at all until they pick something.
+  /** How many compounds the map actually draws. Derived, never written down. */
+  const unitsCompoundCount = useMemo(
+    () => allCompounds.filter((c) => compoundsWithUnits.has(c.n.trim().toLowerCase())).length,
+    [allCompounds, compoundsWithUnits]
+  );
+
   const mapAreas = useMemo(() => {
     const q = search.compound.trim().toLowerCase();
     // Only compounds we hold units in reach the map.
@@ -721,12 +727,19 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                 {t('mapTit')}
               </h2>
               <p style={{ color: 'var(--muted, #64748b)', fontSize: 15, margin: 0, maxWidth: 640 }}>
-                {t('mapSub')}
+                {isAr
+                  ? 'استكشف الكمبوندات اللي عندنا فيها وحدات. اضغط أي علامة للتفاصيل.'
+                  : 'Explore the compounds we hold units in. Click any marker for details.'}
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <Link href="/compounds" className="sec-link" style={{ color: '#8a6a2c', fontWeight: 700, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span>{t('allCpds')}</span> <ArrowRight className="i" style={{ width: 16, height: 16 }} />
+                <span>
+                  {isAr
+                    ? `${unitsCompoundCount} كمبوند فيه وحدات`
+                    : `${unitsCompoundCount} compounds with units`}
+                </span>{' '}
+                <ArrowRight className="i" style={{ width: 16, height: 16 }} />
               </Link>
             </div>
           </div>
