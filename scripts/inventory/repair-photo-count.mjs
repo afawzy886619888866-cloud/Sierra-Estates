@@ -47,19 +47,23 @@ async function count(filter) {
   return Number(total);
 }
 
-async function rows(pageSize = 1000) {
-  const out = [];
-  for (let from = 0; ; from += pageSize) {
-    const res = await fetch(
-      `${URL_BASE}/rest/v1/listings?select=id,code,img,images,photo_count&photo_count=gt.0`,
-      { headers: { ...HEADERS, 'Range-Unit': 'items', Range: `${from}-${from + pageSize - 1}` } },
-    );
-    if (!res.ok) throw new Error(`rows failed: HTTP ${res.status} ${await res.text()}`);
-    const page = await res.json();
-    out.push(...page);
-    if (page.length < pageSize) break;
-  }
-  return out;
+/**
+ * One page of rows that still claim photos.
+ *
+ * 2026-12-20: the first version paged through `photo_count=gt.0` with Range
+ * offsets while writing to that same filter - every PATCH shrank the set under
+ * the cursor, so rows were re-read and rows were skipped. It reported 753
+ * zeroed rows against 333 in the dry run, which is how the bug showed. This
+ * takes one page at a time and re-queries after each pass, so what it reads is
+ * what is actually there.
+ */
+async function page(pageSize = 500) {
+  const res = await fetch(
+    `${URL_BASE}/rest/v1/listings?select=id,code,img,images,photo_count&photo_count=gt.0&order=id.asc`,
+    { headers: { ...HEADERS, 'Range-Unit': 'items', Range: `0-${pageSize - 1}` } },
+  );
+  if (!res.ok) throw new Error(`rows failed: HTTP ${res.status} ${await res.text()}`);
+  return res.json();
 }
 
 function validUrls(row) {
@@ -103,21 +107,30 @@ async function main() {
   console.log(`photo_count > 0 in the feed = ${before.photo_count_positive_in_feed}`);
   console.log(DRY_RUN ? 'mode = dry-run (nothing is written)' : 'mode = apply');
 
-  const all = await rows();
-  console.log(`rows read = ${all.length}`);
-
   const zeroed = [];
   const corrected = [];
-  for (const row of all) {
-    const valid = validUrls(row);
-    if (valid.length === 0) {
-      zeroed.push({ code: row.code || row.id, was: row.photo_count });
-      if (!DRY_RUN) await patch(row.id, 0);
-    } else if (valid.length !== Number(row.photo_count)) {
-      corrected.push({ code: row.code || row.id, was: row.photo_count, now: valid.length });
-      if (!DRY_RUN) await patch(row.id, valid.length);
+  let seen = 0;
+  for (let pass = 0; pass < 50; pass++) {
+    const batch = await page();
+    if (batch.length === 0) break;
+    seen += batch.length;
+    let fixedThisPass = 0;
+    for (const row of batch) {
+      const valid = validUrls(row);
+      if (valid.length === 0) {
+        zeroed.push({ code: row.code || row.id, was: row.photo_count });
+        if (!DRY_RUN) await patch(row.id, 0);
+        fixedThisPass++;
+      } else if (valid.length !== Number(row.photo_count)) {
+        corrected.push({ code: row.code || row.id, was: row.photo_count, now: valid.length });
+        if (!DRY_RUN) await patch(row.id, valid.length);
+        fixedThisPass++;
+      }
     }
+    if (DRY_RUN) break; // one page is enough to report the shape
+    if (fixedThisPass === 0) break; // nothing left to fix in this page
   }
+  console.log(`rows examined = ${seen}`);
 
   const after = {
     feed_total: await count(FEED),
