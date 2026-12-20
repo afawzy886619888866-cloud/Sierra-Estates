@@ -116,6 +116,10 @@ export const NAV_REQUIRED_PERMISSIONS: Readonly<Record<string, readonly string[]
   llm_router: ['settings:write'],
   super_broker_memory: ['automation:read'],
   settings: ['settings:write'],
+  // The key drawer: a superadmin capability of its own, not settings:write.
+  // Admins hold settings:write in this map, so reusing it would have opened the
+  // screen to them; keys:read is held by the owner role only (lib/types.ts).
+  keys: ['keys:read'],
 
   // Analytics
   deep_insights: ['campaigns:read'],

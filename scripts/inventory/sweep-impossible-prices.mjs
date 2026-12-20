@@ -50,6 +50,16 @@ const RULES = [
     what: 'monthly rent above 1,000,000 EGP',
     filter: 'deal_type=eq.rent&price=gt.1000000',
   },
+  {
+    // 2026-12-20, second owner decision: a row with no area, no type and no
+    // photo is not a unit - the card shows nothing at all. 163 rows in the
+    // feed. His words: "these are not units, they are empty rows." Recorded in
+    // the report as "صفوف فاضية استُبعدت". Withheld, never deleted, never edited.
+    id: 'empty_row',
+    what: 'no area, no type and no photo',
+    filter:
+      'and=(or(area_sqm.is.null,area_sqm.lte.0),or(property_type.is.null,property_type.eq.),or(photo_count.is.null,photo_count.eq.0))',
+  },
 ];
 
 async function count(filter) {
