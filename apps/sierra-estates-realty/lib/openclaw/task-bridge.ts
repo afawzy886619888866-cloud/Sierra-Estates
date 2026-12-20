@@ -32,24 +32,16 @@ export const OPENCLAW_WRITABLE_STATUSES = ['pending', 'in_progress', 'waiting', 
 export type OpenClawWritableStatus = (typeof OPENCLAW_WRITABLE_STATUSES)[number];
 
 /**
- * Columns this bridge is allowed to read. linked_type / linked_id point at
- * units, leads and client requests, and capture_text holds the raw note the
- * parser saw — none of that is the task's own instruction, so none of it is
- * returned.
+ * What the bridge reads, and what it hands over.
+ *
+ * The SELECT is `*` on purpose: naming columns here made the route depend on
+ * the migration history of one table (a column the live database does not have
+ * answers 500, which is what happened with waiting_on on 2026-12-20). The
+ * whitelist that matters is shapeTask below — it decides what leaves the
+ * process, and it drops linked_type / linked_id (units, leads, client requests)
+ * and capture_text (the raw note the parser saw) before anything is serialised.
  */
-export const OPENCLAW_TASK_SELECT = [
-  'id',
-  'title',
-  'notes',
-  'type',
-  'priority',
-  'status',
-  'due_at',
-  'waiting_on',
-  'promised_by',
-  'created_at',
-  'updated_at',
-].join(',');
+export const OPENCLAW_TASK_SELECT = '*';
 
 export interface OpenClawTaskRow {
   id?: unknown;
