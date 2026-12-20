@@ -11,6 +11,11 @@ node ops/brain/daily-brief.mjs --trace    # every read it performed, in order
 node ops/brain/daily-brief.mjs --date 2026-12-20 --out /tmp/brief.txt
 ```
 
+Every run ends with an **audit block**: each GET and COUNT the run issued, with
+its filter and what it returned, and the record-link templates. `--trace` prints
+the same list again in a terser form; the audit is always on, because a report
+whose numbers cannot be re-run is a report nobody can check.
+
 **It never writes to a production table.** The only write is its own snapshot
 file (`ops/brain/snapshots/<date>.json`). `lib/sources.mjs` can only issue GET
 requests — `assertReadOnly` throws if any other method is ever introduced.
@@ -35,6 +40,63 @@ the process merely exiting.
 
 Each printed number carries its `table.column` and filter in `[brackets]` on the
 same line. This is the full list.
+
+### 0. The ledger — every person we contacted, every unit that arrived — `sections/ledger.mjs`
+
+The owner asked for this one directly (2026-12-20, 9:02am): not a summary of
+numbers, but a report where every claim can be opened and checked — one row per
+person contacted, one row per unit that arrived, a link that opens the record
+behind each row, four totals that are each a count of the rows printed below
+them, and the queries and tables at the bottom so a bot can produce it and a
+human can audit it.
+
+| Number | Source |
+| --- | --- |
+| People contacted (a message left the building), 24h | `owner_outreach_log` (`dry_run=false`) **plus** `whatsapp_queue` outbound rows carrying `sent_at` or `status='sent'` |
+| Of those, who have replied | `owner_outreach_status.reply_state='replied'` for the same phone |
+| Units received into the book, 24h | `listings`, `created_at >= 24h` |
+| Of those, with no person recorded as the source | the same rows: `owner_phone` and `owner_name` empty, and no `owner_listing_intakes` row pointing at the unit |
+
+Three more lines are printed but are not contacts and not units, so they are
+counted on their own: `ledger.queued_not_sent_24h` (`whatsapp_queue` rows with no
+`sent_at` — queued, not sent), `ledger.offers_24h` (`broker_listings` messages:
+group messages, not units yet), and `ledger.contacted_all_time`
+(`owner_outreach_claims`, one row per phone ever claimed for outreach).
+
+**The rows.** Table 1 is one row per message — a person contacted twice is two
+rows, so the fact is not lost. Table 2 is one row per unit. Each row carries the
+identifier needed to find it again (the phone, the unit code) and its record link
+on the next line:
+
+- a person: `https://admin.sierra-estates.net/api/admin/owner-outreach?q=<phone>`
+- a unit: `https://admin.sierra-estates.net/api/admin/properties?q=<code>&limit=1000`
+
+Both are admin API routes on the console host, so the caller has to be signed in;
+they answer with the one record. The screens behind them are
+`/admin/owners_outreach` and `/admin/properties`, where the same phone or code can
+be typed into the search box — those screens do not take a filter in the URL
+today, which is why the link points at the route that does.
+
+**Numbers in a committed file.** `BRAIN_REDACT_PHONES=1` masks the phone and the
+phone inside the record link, for a run whose output is committed as a sample.
+A live run prints both in full. The sample in `samples/` was made this way and
+says so in its own notes.
+
+**What it cannot say, and says instead.**
+
+- A reply is only known where `owner_outreach_status` says so. `owner_inbound_events`,
+  the ledger the WhatsApp gateway writes on every inbound message, holds no rows
+  at all, so a reply that arrived after the status table was imported cannot
+  appear. The report prints that sentence rather than "nobody replied".
+- A unit that arrived through the WhatsApp group harvest has no person on it.
+  `listings.owner_phone` is empty on 55 of the 56 listings created in the week to
+  2026-12-20 and the one value present is the placeholder `01012345678`;
+  `broker_listings.sender_info` is the group JID (`...@g.us`), not the sender, and
+  `extracted_data` carries no sender field. Nothing anywhere records who posted
+  the message, so `source not recorded` is the answer, not a lookup that failed.
+- The `whatsapp_numbers` rows that name the lines carry placeholder numbers
+  (`+201000000001`…`+201000000004`), so a line is identified by its label, not by
+  a number that could be called.
 
 ### 1. Owner outreach — `sections/owner-outreach.mjs`
 
@@ -162,6 +224,7 @@ export default {
         prov: 'some_table count, created_at >= ...',   // printed in [brackets]
       }],
       tables: [],                    // or: [{ title, columns: [{key,label,align}], rows, note }]
+      blocks: [],                    // or: [{ title, lines: [...], note }] — preformatted rows
       notes: [],                     // plain lines, no invented numbers
     };
   },
@@ -181,6 +244,10 @@ The contract a section must keep:
 - **Never write.** Use `reader` only (`rows`, `count`, `publicJson` — all GET).
 - **Never invent an area.** Resolve through `ctx.areas.resolve()`; unresolved is
   a real answer.
+- **A row a human must check carries what it takes to check it.** In `blocks`,
+  every record row prints its own identifiers, and the next line prints the link
+  that opens that record. A row without either is a claim the reader cannot
+  verify, which is the thing this report exists to avoid.
 
 ## Files
 
@@ -191,6 +258,7 @@ ops/brain/
   lib/areas.mjs              compounds table + repo gazetteer → area resolution
   lib/snapshot.mjs           yesterday's numbers: write, read back, diff
   sections/index.mjs         the registry
+  sections/ledger.mjs        every person contacted, every unit arrived, with links
   sections/owner-outreach.mjs
   sections/client-demand.mjs
   sections/inventory.mjs

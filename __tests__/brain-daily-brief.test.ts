@@ -21,6 +21,7 @@ import {
 } from '../ops/brain/lib/snapshot.mjs';
 import { SECTIONS } from '../ops/brain/sections/index.mjs';
 import adverts, { INSTRUMENTATION } from '../ops/brain/sections/adverts.mjs';
+import ledger from '../ops/brain/sections/ledger.mjs';
 import { createSupabaseStub, briefFixtures } from './helpers/brain-supabase-stub.mjs';
 import { renderBrief } from '../ops/brain/daily-brief.mjs';
 
@@ -316,5 +317,124 @@ describe('rendering', () => {
     });
     expect(text).toContain('Nobody replied: 0');
     expect(text).toContain('[owner_inbound_events count, 7d]');
+  });
+});
+
+/**
+ * The ledger: the owner asked for a report where every claim can be opened and
+ * checked (2026-12-20). These tests pin the parts that make it checkable — one
+ * row per contact and per unit, a record link on each row, four totals that are
+ * counts of those rows, and the audit footer that names every read.
+ */
+describe('the ledger section', () => {
+  const recent = (hoursAgo: number) => new Date(Date.now() - hoursAgo * 3600 * 1000).toISOString();
+
+  const tables = {
+    owner_outreach_log: [
+      { id: 1, phone: '201012345678', dry_run: false, sent_at: recent(20), session_name: 'line-2', message_text: 'x'.repeat(480), listing_code: 'SE-WA-1' },
+      { id: 2, phone: '201099999999', dry_run: false, sent_at: recent(3), session_name: 'line-3', message_text: 'y'.repeat(200), listing_code: 'SE-WA-2' },
+      // A dry run is not a contact and must never reach the ledger.
+      { id: 3, phone: '201000000000', dry_run: true, sent_at: recent(2), session_name: 'line-9', message_text: 'dry' },
+    ],
+    whatsapp_queue: [
+      { id: 'q1', recipient_phone: '01098765432', recipient_name: 'Eslam Abood', direction: 'outbound', purpose: 'general-outreach', status: 'pending', sent_at: null, created_at: recent(5), assigned_number_id: 'n1', message_body: 'hello' },
+      { id: 'q2', recipient_phone: '201011112222', recipient_name: null, direction: 'outbound', purpose: 'owner-negotiation', status: 'sent', sent_at: recent(1), created_at: recent(2), assigned_number_id: null, message_body: 'hello' },
+    ],
+    whatsapp_numbers: [{ id: 'n1', label: 'WABA Line 1 (Primary Concierge)' }],
+    owner_outreach_status: [
+      { phone: '01012345678', contact_name: 'Mohamed Adel', party_type: 'owner', reply_state: 'replied', reply_last_at: '2026-12-19T00:00:00Z', last_contact_date: '2026-11-30' },
+      { phone: '1099999999', contact_name: 'Marwa Mostafa', party_type: 'broker', reply_state: 'no_reply', reply_last_at: null, last_contact_date: '2026-11-30' },
+    ],
+    owner_outreach_claims: [{ phone: '201012345678' }, { phone: '201099999999' }],
+    // The live table is empty; the ledger says so instead of implying no replies.
+    owner_inbound_events: [],
+    listings: [
+      { id: 'u1', code: 'SE-SL-ALN-50161E', compound: 'Al Narges', property_type: 'standalone villa', price: 70000000, price_currency: 'EGP', deal_type: 'sale', created_at: recent(2), owner_name: null, owner_phone: null, sync_source: 'whatsapp-30d-harvest', source_channel: 'whatsapp_broker', status: 'pending_verification', publish_status: 'REVIEW_REQUIRED' },
+      { id: 'u2', code: 'SE-RNT-MIV-CAC20D', compound: 'Mivida', property_type: 'apartment', price: 70000, price_currency: 'EGP', deal_type: 'rent', created_at: recent(1), owner_name: 'Hassan Ali', owner_phone: '201555666777', sync_source: 'whatsapp-dm', source_channel: 'owner', status: 'pending', publish_status: 'PUBLISHABLE' },
+      { id: 'u3', code: 'SE-RNT-NEW-2F07BE', compound: null, property_type: 'commercial', price: null, deal_type: 'rent', created_at: recent(6), owner_name: null, owner_phone: null, sync_source: null, source_channel: null, status: 'pending', publish_status: 'REVIEW_REQUIRED' },
+    ],
+    owner_listing_intakes: [{ intake_code: 'OI-7', sender_phone: '201234567890', unit_id: 'u3', state: 'PUBLISHED', created_at: recent(6) }],
+    broker_listings: Array.from({ length: 5 }, (_, i) => ({ id: `b${i}`, source_group: 'Rent only', status: 'parsed', created_at: recent(3) })),
+  };
+
+  const stub = createSupabaseStub(tables);
+  const reader = createReader(
+    { SUPABASE_URL: 'https://stub.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'test-key' },
+    { fetchImpl: stub.fetchImpl },
+  );
+  const ctx = { reader, areas: buildAreaIndex([]), now: new Date(), date: '2026-12-20', tz: 'Africa/Cairo' };
+
+  it('counts a contact only when a message actually left, never a queued one', async () => {
+    const result = await ledger.run(ctx);
+    const byKey = new Map((result.metrics || []).map((m: { key: string; value: number }) => [m.key, m.value]));
+    // two real sends in the log + one queue row with status=sent; the dry run
+    // and the queued row are not contacts.
+    expect(byKey.get('ledger.people_contacted_24h')).toBe(3);
+    expect(byKey.get('ledger.queued_not_sent_24h')).toBe(1);
+  });
+
+  it('prints one row per contact and one per unit, each with a record link', async () => {
+    const result = await ledger.run(ctx);
+    const [contacts, units] = result.blocks;
+    expect(contacts.lines.filter((l: string) => l.trim().startsWith('http'))).toHaveLength(4);
+    expect(units.lines.filter((l: string) => l.trim().startsWith('http'))).toHaveLength(3);
+    expect(contacts.lines.join('\n')).toContain('/api/admin/owner-outreach?q=201012345678');
+    expect(units.lines.join('\n')).toContain('/api/admin/properties?q=SE-RNT-MIV-CAC20D&limit=1000');
+  });
+
+  it('says source not recorded instead of leaving a unit blank or guessing one', async () => {
+    const result = await ledger.run(ctx);
+    const units = result.blocks[1].lines.join('\n');
+    // u1 has no owner and no intake: named as unknown, with the channel it came in on.
+    expect(units).toContain('source not recorded');
+    // u3 has no owner either, but an owner intake points at it, so it is traceable.
+    expect(units).toContain('owner intake OI-7');
+    const byKey = new Map((result.metrics || []).map((m: { key: string; value: number }) => [m.key, m.value]));
+    expect(byKey.get('ledger.units_source_unknown_24h')).toBe(1);
+  });
+
+  it('states how the totals are counted from the rows it printed', async () => {
+    const result = await ledger.run(ctx);
+    expect((result.notes || []).join(' ')).toMatch(/people contacted = table 1 rows marked SENT/);
+  });
+
+  it('prints no row and no number when the tables cannot be read', async () => {
+    const keyless = createReader(
+      { SUPABASE_URL: '', SUPABASE_SERVICE_ROLE_KEY: '' },
+      { fetchImpl: () => { throw new Error('network should not be touched'); } },
+    );
+    const result = await ledger.run({ ...ctx, reader: keyless });
+    expect(result.status).toBe('unavailable');
+    expect(result.metrics).toHaveLength(0);
+    expect(result.blocks).toHaveLength(0);
+    expect(result.notes.join(' ')).toMatch(/NOT COMPUTED/);
+  });
+});
+
+describe('the audit footer', () => {
+  it('prints every read the report performed, once, with its filter', async () => {
+    const stub = createSupabaseStub({
+      listings: [{ id: 'u1', compound: 'Mivida', status: 'available' }],
+      owner_outreach_claims: [{ phone: '201000000001' }],
+    });
+    const reader = createReader(
+      { SUPABASE_URL: 'https://stub.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' },
+      { fetchImpl: stub.fetchImpl },
+    );
+    await reader.rows('listings', { select: 'id', filter: 'status=eq.available', limit: 10 });
+    await reader.count('owner_outreach_claims', {});
+    const text = renderBrief({
+      date: '2026-12-20',
+      generatedAt: new Date('2026-12-20T05:00:00Z'),
+      reader,
+      sections: [],
+      previous: null,
+      deltas: [],
+      areas: { ok: true, compoundCount: 1, orderedZones: () => [] },
+    });
+    expect(text).toContain('AUDIT');
+    expect(text).toContain('GET /rest/v1/listings?select=id&status=eq.available&limit=10 → 1 row');
+    expect(text).toContain('COUNT /rest/v1/owner_outreach_claims → count 1');
+    expect(text).toContain('tables read: listings, owner_outreach_claims');
   });
 });

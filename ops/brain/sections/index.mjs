@@ -9,11 +9,13 @@
  * the one rule a section must obey: a number is printed only with its source.
  */
 
+import ledger from './ledger.mjs';
 import ownerOutreach from './owner-outreach.mjs';
 import clientDemand from './client-demand.mjs';
 import inventory from './inventory.mjs';
 import adverts from './adverts.mjs';
 
-export const SECTIONS = [ownerOutreach, clientDemand, inventory, adverts];
+// The ledger is first: the owner reads the rows before the aggregates.
+export const SECTIONS = [ledger, ownerOutreach, clientDemand, inventory, adverts];
 
 export default SECTIONS;

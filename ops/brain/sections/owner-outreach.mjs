@@ -61,7 +61,7 @@ export default {
     } else failed.push(`owner_outreach_log — ${sends.error}`);
 
     // ── total owners contacted (all time) ────────────────────────────────────
-    const claims = await reader.count('owner_outreach_claims', {});
+    const claims = await reader.count('owner_outreach_claims', { select: 'phone' });
     if (claims.ok) {
       metrics.push({
         key: 'owner.contacted_total',
