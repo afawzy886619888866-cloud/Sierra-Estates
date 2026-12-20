@@ -54,7 +54,12 @@ permissions:
   deployments: read # avoid repeating a successful automatic deployment for the same SHA
 
 concurrency:
-  group: deploy-cloudflare-production
+  # 2026-12-20: one group for every deploy run meant GitHub kept only one PENDING
+  # run per group, so each new CI completion cancelled the deploy that was
+  # waiting to start. Keying the run by commit gives each its own slot; the
+  # deploy job below keeps ONE fixed group so actual deploys still never overlap
+  # and the newest one wins.
+  group: deploy-${{ github.event.workflow_run.head_sha || github.sha }}
   cancel-in-progress: false
 
 env:
@@ -207,6 +212,11 @@ jobs:
     name: OpenNext deploy · sierra-estates
     needs: gate
     if: ${{ needs.gate.outputs.proceed == 'true' }}
+    # One deploy at a time, across every commit. A queued deploy waits; it is
+    # never cut off, and the newest queued one ships the newest commit.
+    concurrency:
+      group: deploy-cloudflare-production
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment:
