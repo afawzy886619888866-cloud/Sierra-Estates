@@ -41,6 +41,9 @@ const GITHUB_API = 'https://api.github.com';
 // .test.ts parses the workflow file and fails CI if the two ever drift.
 const FLEET_TASKS = [
   'briefing:daily',
+  // The inventory owner's read-only job. It runs alone in the workflow's
+  // 05:00 UTC (07:00 Africa/Cairo) slot; the local bridge may dispatch it too.
+  'owners:inventory',
   'sync-propertyfinder',
   'export:propertyfinder',
   'pf:publish:owners',
