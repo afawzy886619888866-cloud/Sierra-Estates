@@ -76,6 +76,18 @@ for (const p of envPaths) {
 const { harvesterInstance } = require('./harvester');
 const appBridge = require('./app-bridge');
 const { runBrowserPreflight, formatFailure } = require('./browser-preflight');
+const {
+  resolveSessionDir,
+  assertSafeSessionDir,
+  migrateLegacySessions,
+  sessionState,
+  appendJournal,
+  readJournal,
+  shouldRestore,
+  backupLine,
+  restoreLine
+} = require('./session-store');
+const { storageFromEnv } = require('./session-backup');
 
 const PORT = parseInt(process.env.WHATSAPP_GATEWAY_PORT || process.env.PORT || '2785', 10);
 // Fail-closed: no hardcoded admin key literals. OPENWA_ADMIN_API_KEY (or
@@ -91,13 +103,27 @@ const SESSION_IDS = rawSessionIds
 
 const WORKER_TMP_DIR = path.resolve(__dirname, '.tmp');
 if (!fs.existsSync(WORKER_TMP_DIR)) fs.mkdirSync(WORKER_TMP_DIR, { recursive: true });
-process.env.TEMP = WORKER_TMP_DIR;
-process.env.TMP = WORKER_TMP_DIR;
-process.env.TMPDIR = WORKER_TMP_DIR;
-const AUTH_BASE_DIR = path.resolve(__dirname, 'whatsapp-auth');
-if (!fs.existsSync(AUTH_BASE_DIR)) {
-  fs.mkdirSync(AUTH_BASE_DIR, { recursive: true });
+// TEMP is deliberately NOT redirected into the package any more. The session
+// folder used to sit next to a folder that scripts clear, and anything a restart
+// wipes reads as "WhatsApp logged us out". The browser's scratch stays in the
+// operating system's own temp; the session lives where session-store.js says.
+
+// Where the lines' sessions live: an explicit folder, outside the repo and
+// outside temp. WHATSAPP_SESSION_DIR wins; otherwise the per-user app data.
+const SESSION_DIR = resolveSessionDir();
+const AUTH_BASE_DIR = SESSION_DIR.dir;
+const LEGACY_AUTH_DIR = path.resolve(__dirname, 'whatsapp-auth');
+const SESSION_DIR_CHECK = assertSafeSessionDir(AUTH_BASE_DIR);
+if (SESSION_DIR_CHECK.ok) {
+  if (!fs.existsSync(AUTH_BASE_DIR)) fs.mkdirSync(AUTH_BASE_DIR, { recursive: true });
 }
+
+// Session backups: one private object per line, after a connection is confirmed.
+const sessionStorage = storageFromEnv(process.env, { log: (m) => console.log(m) });
+
+// Profile sizes are expensive to walk, so they are measured at start and after a
+// connection, not on every health request.
+const profileBytesCache = new Map();
 
 // The browser the station will drive, proved at startup by browser-preflight.js.
 // Every line launches on this path, and /api/health reports it, so the engine a
@@ -307,6 +333,31 @@ async function initSession(sessionId) {
   s.status = 'STARTING';
   s.error = null;
 
+  // What is on disk for this line, recorded before anything touches it. The
+  // journal is the answer to "why did this line ask for a QR again": it holds
+  // every start, restore, connect and logout, with the sizes involved.
+  const before = sessionState(AUTH_BASE_DIR, sessionId);
+  appendJournal(AUTH_BASE_DIR, sessionId, 'start', {
+    dataBytes: before.dataBytes,
+    profileExists: before.profileExists,
+    logoutMarker: before.logoutMarker,
+    browser: browserRuntime.name || null
+  });
+  profileBytesCache.set(sessionId, before.profileBytes);
+
+  // A session that WhatsApp invalidated is never put back. That restore loop is
+  // what used to turn one logout into a QR scan every morning.
+  const decision = shouldRestore(AUTH_BASE_DIR, sessionId);
+  if (decision.restore && sessionStorage.enabled) {
+    console.log(`[${sessionId}] No local session (${decision.reason}) — trying the stored backup`);
+    await restoreLine({ dir: AUTH_BASE_DIR, line: sessionId, storage: sessionStorage, log: (m) => console.log(m) });
+    const afterRestore = sessionState(AUTH_BASE_DIR, sessionId);
+    profileBytesCache.set(sessionId, afterRestore.profileBytes);
+  } else if (!decision.restore) {
+    console.log(`[${sessionId}] Not restoring a session: ${decision.reason}`);
+  }
+
+
   console.log(`[${sessionId}] Starting WhatsApp client instance...`);
 
   // Forcefully terminate any lingering browser process locking this profile
@@ -339,45 +390,6 @@ async function initSession(sessionId) {
     }
   } catch (_) {}
 
-  // Session Vault Protection: prevent transient QR boots from wiping valid .data.json files,
-  // but NEVER resurrect a session that WhatsApp explicitly logged out or rejected (prevents infinite restore loops).
-  try {
-    const dataFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json`);
-    const vaultFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json.vault`);
-    const bakFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json.bak`);
-    const rejectedFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json.rejected`);
-    const dataSize = fs.existsSync(dataFile) ? fs.statSync(dataFile).size : 0;
-    const isExplicitlyLoggedOut =
-      dataSize > 0 &&
-      dataSize < 64 &&
-      /LOGGED OUT/i.test(fs.readFileSync(dataFile, 'utf8').trim());
-    const rejectedSize = fs.existsSync(rejectedFile) ? fs.statSync(rejectedFile).size : 0;
-
-    if (dataSize > 1000) {
-      const prevVaultSize = fs.existsSync(vaultFile) ? fs.statSync(vaultFile).size : 0;
-      if (dataSize >= prevVaultSize * 0.5 || prevVaultSize <= 1000) {
-        fs.copyFileSync(dataFile, vaultFile);
-      }
-      fs.copyFileSync(dataFile, bakFile);
-    } else if (isExplicitlyLoggedOut) {
-      console.log(`[${sessionId}] Session is LOGGED OUT — skipping stale vault restore so fresh QR can pair`);
-    } else {
-      const vaultSize = fs.existsSync(vaultFile) ? fs.statSync(vaultFile).size : 0;
-      const bakSize = fs.existsSync(bakFile) ? fs.statSync(bakFile).size : 0;
-      if (vaultSize > 1000 && vaultSize !== rejectedSize) {
-        fs.copyFileSync(vaultFile, dataFile);
-        console.log(`[${sessionId}] 🛡️ Restored session credentials from vault (${vaultSize} bytes)`);
-      } else if (bakSize > 1000 && bakSize !== rejectedSize) {
-        fs.copyFileSync(bakFile, dataFile);
-        console.log(`[${sessionId}] 🛡️ Restored session credentials from backup (${bakSize} bytes)`);
-      } else if (rejectedSize > 1000) {
-        console.log(`[${sessionId}] Skipping previously rejected vault (${rejectedSize} bytes) — awaiting fresh QR`);
-      }
-    }
-  } catch (vErr) {
-    console.warn(`[${sessionId}] Session vault check warning:`, vErr.message);
-  }
-
   // The browser is decided once, by the preflight, and every line uses it.
   // There is no silent fall back to Puppeteer's bundled Chromium: that copy is
   // frozen at the version that shipped with the package, and WhatsApp Web
@@ -400,6 +412,11 @@ async function initSession(sessionId) {
       headless: process.env.HEADLESS === 'true',
       sessionDataPath: AUTH_BASE_DIR,
       userDataDir: path.join(AUTH_BASE_DIR, `profile-${sessionId}`),
+      // Pinned off on purpose. On logout the engine can unlink the data file and
+      // rm -rf the browser profile; the station decides that, not the library,
+      // and a deleted profile is a QR scan on the next start.
+      deleteSessionDataOnLogout: false,
+      killClientOnLogout: false,
       // Built from the browser's real major version by the preflight, because
       // WhatsApp judges the engine partly by this header: a pinned old version
       // reads as an old browser even when the engine is current.
@@ -419,7 +436,10 @@ async function initSession(sessionId) {
         const st = String(statusSession).toLowerCase();
         if (st.includes('qr')) s.status = 'AWAITING_QR';
         else if (st.includes('authenticated') || st.includes('successchat')) s.status = 'AUTHENTICATING';
-        else if (st.includes('desconnected') || st.includes('disconnected') || st.includes('browserclose')) s.status = 'DISCONNECTED';
+        else if (st.includes('desconnected') || st.includes('disconnected') || st.includes('browserclose')) {
+          s.status = 'DISCONNECTED';
+          appendJournal(AUTH_BASE_DIR, sessionId, 'disconnected', { status: st });
+        }
       },
       // Pinned to @open-wa/wa-automate ^4.76.0 so qrCallback, statusFind, and
       // ev.on('qr.**') all fire reliably; ensureCliSink() remains guarded.
@@ -467,13 +487,19 @@ async function initSession(sessionId) {
     s.qrDataUrl = null;
     s.qrAscii = null;
     s.lastActive = new Date().toISOString();
-    try {
-      const dataFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json`);
-      const vaultFile = path.join(AUTH_BASE_DIR, `${sessionId}.data.json.vault`);
-      if (fs.existsSync(dataFile) && fs.statSync(dataFile).size > 1000) {
-        fs.copyFileSync(dataFile, vaultFile);
-      }
-    } catch (_) {}
+    // A connection is the only moment a session is worth keeping: record it,
+    // measure it, and copy it to storage. Everything before this point is a
+    // guess; this is proof.
+    const connected = sessionState(AUTH_BASE_DIR, sessionId);
+    profileBytesCache.set(sessionId, connected.profileBytes);
+    appendJournal(AUTH_BASE_DIR, sessionId, 'connect', {
+      phone: s.phone ? `***${String(s.phone).slice(-4)}` : null,
+      dataBytes: connected.dataBytes,
+      profileBytes: connected.profileBytes
+    });
+    backupLine({ dir: AUTH_BASE_DIR, line: sessionId, storage: sessionStorage, log: (m) => console.log(m) }).catch(
+      () => {}
+    );
     console.log(`[${sessionId}] Connected successfully! Phone: +${s.phone || 'unknown'}`);
 
     // Listen for state changes with resilient auto-recovery for mobile sleep / timeout
@@ -991,7 +1017,34 @@ app.get('/api/health', (req, res) => {
     // The engine the station is actually driving, and what it was when it last
     // checked it could reach WhatsApp. Read this from anywhere to answer "which
     // browser is the station on, and how old is it".
-    browser: browserHealth()
+    browser: browserHealth(),
+    // Where the sessions live, whether each line has one, and whether a backup
+    // is configured. This is the honest answer to "will this line ask for a QR
+    // again", readable from anywhere without opening the machine.
+    sessions: {
+      dir: AUTH_BASE_DIR,
+      dirSource: SESSION_DIR.source,
+      dirSafe: SESSION_DIR_CHECK.ok,
+      lines: SESSION_IDS.map((id) => {
+        const state = sessionState(AUTH_BASE_DIR, id);
+        const journal = readJournal(AUTH_BASE_DIR, id, 1);
+        const last = journal.length ? journal[journal.length - 1] : null;
+        return {
+          id,
+          status: (sessions.get(id) || {}).status || 'UNKNOWN',
+          hasSession: state.hasSession,
+          dataBytes: state.dataBytes,
+          dataMtime: state.dataMtime,
+          profileExists: state.profileExists,
+          profileBytes: profileBytesCache.get(id) ?? null,
+          logoutMarker: state.logoutMarker,
+          lastEvent: last ? { event: last.event, at: last.at } : null
+        };
+      })
+    },
+    backup: sessionStorage.enabled
+      ? { enabled: true, bucket: sessionStorage.bucket }
+      : { enabled: false, reason: sessionStorage.reason }
   });
 });
 
@@ -1177,6 +1230,33 @@ app.get('/api/sessions/:sessionId', (req, res) => {
     headless: process.env.HEADLESS === 'true',
     persistent: process.env.WA_PERSIST_SESSIONS !== 'false',
     error: s.error
+  });
+});
+
+/**
+ * GET /api/sessions/:sessionId/qr — the pairing QR for one line, as a data URL.
+ *
+ * This is the one thing the admin console needs to show a QR instead of making
+ * somebody read the console: the line's state, whether it is connected, and the
+ * current QR image. It never waits for a scan and never touches a session; a QR
+ * is ephemeral and is replaced on the next refresh.
+ */
+app.get('/api/sessions/:sessionId/qr', (req, res) => {
+  const s = sessions.get(req.params.sessionId);
+  if (!s) return res.status(404).json({ ok: false, error: 'Session not found' });
+
+  const connected = s.status === 'READY' && Boolean(s.phone);
+  res.json({
+    ok: true,
+    line: s.id,
+    status: s.status,
+    connected,
+    // A connected line has nothing to scan, so the image is withheld on purpose.
+    hasQr: !connected && Boolean(s.qrDataUrl),
+    qrDataUrl: connected ? null : s.qrDataUrl || null,
+    phone: s.phone ? `***${String(s.phone).slice(-4)}` : null,
+    updatedAt: s.lastActive || null,
+    refreshAfterMs: 20000
   });
 });
 
@@ -3300,6 +3380,7 @@ app.post('/api/sessions/:sessionId/logout', async (req, res) => {
   s.engineLoaded = false;
   s.status = 'SIGNED_OUT';
   s.error = null;
+  appendJournal(AUTH_BASE_DIR, s.id, 'logout', { manual: true });
 
   const filesToDelete = [
     path.join(AUTH_BASE_DIR, `${s.id}.data.json`),
@@ -3881,6 +3962,38 @@ let server = null;
  * sitting there with an engine WhatsApp will refuse.
  */
 async function boot() {
+  // 1. Where the sessions live. A temp folder is refused before anything else:
+  //    everything in temp is deleted by something, and a deleted session is a
+  //    QR scan on the next start.
+  if (!SESSION_DIR_CHECK.ok) {
+    console.error('');
+    console.error('════════════════════════════════════════════════════════════════');
+    console.error('  WhatsApp station stopped: the session folder is not safe');
+    console.error('════════════════════════════════════════════════════════════════');
+    console.error(`  ${SESSION_DIR_CHECK.message}`);
+    console.error('');
+    console.error('  Nothing was started and nothing was sent.');
+    console.error('════════════════════════════════════════════════════════════════');
+    console.error('');
+    process.exit(1);
+  }
+  console.log(`[session] Sessions live in ${AUTH_BASE_DIR} (${SESSION_DIR.source})`);
+
+  // 2. Move anything still in the old in-repo folder, so a working line does not
+  //    ask for a QR just because the folder moved.
+  const migration = migrateLegacySessions({ legacyDir: LEGACY_AUTH_DIR, dir: AUTH_BASE_DIR });
+  if (migration.migrated) {
+    console.log(`[session] moved ${migration.moved} entries from ${migration.from} to ${migration.to}`);
+  }
+
+  // 3. Backups: said out loud when they are off, because a silent backup that
+  //    does not exist is worse than no backup at all.
+  if (sessionStorage.enabled) {
+    console.log(`[session] backups go to Supabase Storage bucket "${sessionStorage.bucket}"`);
+  } else {
+    console.log(`[session] backups are OFF (${sessionStorage.reason}) — a wiped folder means a QR scan`);
+  }
+
   console.log('[station] Checking the browser WhatsApp Web will run on...');
   let preflight;
   try {
