@@ -483,6 +483,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
     // Half the name badge, half the chip, and a hair: a chip centred closer
     // than this still puts its edge over the letters.
     const nameClearPct = (24 / h) * 100;
+    const nameHalfWidthPct = ((narrow ? 62 : 48) / w) * 100; // half a name badge
     const maxPins = narrow ? 5 : 45;
     let hidden = 0;
     rawLiveUnits.slice(0, 45).forEach((u, idx) => {
@@ -505,7 +506,13 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
       const clash = pins.some(
         (p) => Math.abs(p.x - x) < minDxPct && Math.abs(p.y - y) < minDyPct,
       );
-      if (clash || pins.length >= maxPins) {
+      // A chip belongs to one compound but can land next to another one's name:
+      // on a phone the ring is 30-55px wide and the badges are close together.
+      // So every name badge is protected, not only the chip's own.
+      const onSomeName = COMPOUNDS.some(
+        (c) => Math.abs(c.yPct - y) < nameClearPct && Math.abs(c.xPct - x) < nameHalfWidthPct,
+      );
+      if (clash || onSomeName || pins.length >= maxPins) {
         hidden += 1;
         return;
       }
