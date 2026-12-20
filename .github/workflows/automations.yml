@@ -24,8 +24,6 @@ on:
           - check-availability-sla
           - sync-listings
           - ingest-tiers
-          - sync-master-sheet
-          - ingest-from-sheets
           - sync-leads
           - whatsapp-dispatch
           - apply-migrations

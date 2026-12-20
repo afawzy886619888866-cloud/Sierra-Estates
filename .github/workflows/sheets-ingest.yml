@@ -1,0 +1,114 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Sheets Ingest (raw_messages buffer → pipeline)
+
+# 2026-12-20. The buffer ingest used to be a Cloudflare cron job that asked the
+# Worker for a private Google service-account key. No such key exists anywhere
+# in this repository — inventory-sync.yml says so in its own header, and the
+# secret list has neither GOOGLE_SERVICE_ACCOUNT_KEY nor
+# GOOGLE_SERVICE_ACCOUNT_JSON — so the job answered "not configured" on every
+# fire. The sync never drained.
+#
+# The fix is not a key: GitHub Actions mints a short-lived Google access token
+# through Workload Identity Federation, exactly as inventory-sync.yml does, and
+# hands it to the Worker in X-Google-Access-Token. The parsing and the writes
+# stay in the app, where they already live; only the credential moves.
+#
+# A FAILED AUTH IS A RED RUN. If Google refuses the token, or the Worker answers
+# non-2xx, this job fails and the run is red. It never reports success for work
+# it did not do.
+on:
+  schedule:
+    # Same morning slot the Worker window used: 06:10 UTC = 08:10 Cairo.
+    - cron: '10 6 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Bypass the dispatcher dedupe guard (?force=1)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: sheets-ingest
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # Keyless Google auth: the job mints a short-lived OIDC token that Google
+  # Workload Identity Federation exchanges for Sheets access.
+  id-token: write
+
+env:
+  SITE_URL: https://sierra-estates.net
+
+jobs:
+  ingest:
+    name: Read the buffer and drain it
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Authenticate to Google Cloud (Workload Identity Federation)
+        id: gcp-auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/941030513456/locations/global/workloadIdentityPools/github-pool/providers/github-oidc
+          service_account: sierra-sheets-writer@sierra-blu.iam.gserviceaccount.com
+          token_format: access_token
+          # Read the PENDING rows and write PROCESSED/FAILED/SKIPPED back, so
+          # this one needs the read-write scope, not readonly.
+          access_token_scopes: https://www.googleapis.com/auth/spreadsheets
+
+      - name: Drain the buffer through the Worker
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          GOOGLE_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
+          FORCE_INPUT: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET}" ]; then
+            echo "::error::CRON_SECRET is not configured in repository secrets — the Worker cannot authenticate."
+            exit 1
+          fi
+          if [ -z "${GOOGLE_ACCESS_TOKEN}" ]; then
+            echo "::error::Workload Identity Federation returned no access token — Google Sheets cannot be read."
+            exit 1
+          fi
+
+          FORCE="0"
+          if [ "${FORCE_INPUT:-false}" = "true" ]; then FORCE="1"; fi
+
+          RESP_FILE=/tmp/ingest-from-sheets.json
+          echo "── Draining the raw_messages buffer ─────────────────────────"
+          # --fail-with-body: a non-2xx from the Worker fails this step, which is
+          # the whole point. No retry: a retried ingest re-reads rows it has
+          # already marked PROCESSED, and a half-drained buffer is worse than a
+          # red run somebody looks at.
+          if curl -sS --fail-with-body --show-error --max-time 240 \
+               -o "$RESP_FILE" \
+               -w 'HTTP %{http_code} in %{time_total}s\n' \
+               -H "Authorization: Bearer ${CRON_SECRET}" \
+               -H "X-Google-Access-Token: ${GOOGLE_ACCESS_TOKEN}" \
+               "${SITE_URL}/api/cron/ingest-from-sheets?source=github-actions&force=${FORCE}"; then
+            cat "$RESP_FILE"
+          else
+            status=$?
+            echo "::error::ingest-from-sheets failed (curl exit ${status}) — the buffer was not drained."
+            cat "$RESP_FILE" 2>/dev/null || true
+            exit "${status}"
+          fi
+
+      - name: Report the result
+        if: always()
+        run: |
+          {
+            echo "### Sheets ingest"
+            echo ""
+            if [ -s /tmp/ingest-from-sheets.json ]; then
+              echo '```json'
+              head -c 4000 /tmp/ingest-from-sheets.json
+              echo '```'
+            else
+              echo "_no response body was written_"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -30,7 +30,18 @@ const SHEET_TAB = 'raw_messages';
 const STATUS_COL_INDEX = 5; // F column (0-based index)
 const HEADER_ROWS = 1;       // Row 1 is header
 
-function getSheetsClient() {
+function getSheetsClient(accessToken?: string | null) {
+  // 2026-12-20: a caller may hand us a short-lived Google access token instead
+  // of a key. GitHub Actions mints it through Workload Identity Federation
+  // (the same provider and service account inventory-sync.yml uses) and calls
+  // this route with it, so the Worker never needs a service-account key.
+  if (accessToken) {
+    return createSheets({
+      client_email: 'workload-identity-federation',
+      private_key: '',
+      access_token: accessToken,
+    });
+  }
   // Env key (raw/base64) first, then the local-dev keyFile fallback — same
   // order as the previous google.auth.GoogleAuth(keyFile) wiring. Returns
   // null when nothing is configured; the caller degrades honestly.
@@ -40,6 +51,9 @@ function getSheetsClient() {
   });
   return credentials ? createSheets(credentials) : null;
 }
+
+/** Header GitHub Actions uses to pass the WIF-minted access token. */
+const WIF_TOKEN_HEADER = 'x-google-access-token';
 
 function buildListingDocument(rawMessage: string, sender: string, group: string, parsed: any) {
   const isListing = parsed?.isListing === true;
@@ -115,7 +129,9 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  if (!process.env.GOOGLE_SERVICE_ACCOUNT_KEY && !fs.existsSync('./config/service_account.json')) {
+  const wifToken = req.headers.get(WIF_TOKEN_HEADER);
+
+  if (!wifToken && !process.env.GOOGLE_SERVICE_ACCOUNT_KEY && !fs.existsSync('./config/service_account.json')) {
     // 2026-12-20: this used to answer 200 {skipped:true}. A missing credential
     // is not a quiet morning: the buffer never drains, and a 200 meant the
     // dispatcher recorded a skip and the Automations workflow went green.
@@ -137,7 +153,7 @@ export async function GET(req: NextRequest) {
 
   try {
     logger.info('[CRON:ingest-from-sheets] Starting — reading Sheets buffer...');
-    const sheets = getSheetsClient();
+    const sheets = getSheetsClient(wifToken);
     if (!sheets) {
       // Same rule as above: unreadable credentials are a failure, not a skip.
       logger.error('[CRON:ingest-from-sheets] Google Sheets credentials not configured — cannot read the sheets buffer.');
@@ -266,11 +282,14 @@ export async function GET(req: NextRequest) {
 
     logger.info(`[CRON:ingest-from-sheets] Done — processed: ${results.processed}, skipped: ${results.skipped}, failed: ${results.failed}`);
 
+    // A row that could not be ingested is a failed run, not a successful one
+    // with a number in it: the caller (the Sheets Ingest workflow) treats a
+    // non-2xx as red, and a buffer that half-drained needs somebody to look.
     return NextResponse.json({
-      success: true,
+      success: results.failed === 0,
       results,
       timestamp: new Date().toISOString(),
-    });
+    }, { status: results.failed === 0 ? 200 : 500 });
   } catch (error: any) {
     logger.error('[CRON:ingest-from-sheets] Fatal error:', error);
     return NextResponse.json(
