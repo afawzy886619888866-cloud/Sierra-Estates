@@ -29,6 +29,7 @@ on:
           - triggers
           - feed_count
           - page_count
+          - price_rules
 
 permissions:
   contents: read
@@ -80,6 +81,20 @@ jobs:
               count publishable_with_pin "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
               count publishable_with_photo "publish_status=eq.PUBLISHABLE&photo_count=gt.0"
               count publishable_with_pin_and_photo "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            price_rules)
+              # 2026-12-20 owner decision: three rules withhold a unit whose
+              # price cannot be true - sale under 100,000 EGP, monthly rent
+              # above 1,000,000 EGP, price zero or empty. These counts say how
+              # many rows each rule catches, in the table at all and in the
+              # public feed right now. Read-only.
+              count rule_sale_below_floor_total "or=(deal_type.neq.rent,deal_type.is.null)&price=gt.0&price=lt.100000"
+              count rule_sale_below_floor_publishable "publish_status=eq.PUBLISHABLE&or=(deal_type.neq.rent,deal_type.is.null)&price=gt.0&price=lt.100000"
+              count rule_rent_above_ceiling_total "deal_type=eq.rent&price=gt.1000000"
+              count rule_rent_above_ceiling_publishable "publish_status=eq.PUBLISHABLE&deal_type=eq.rent&price=gt.1000000"
+              count rule_price_zero_or_empty_total "or=(price.is.null,price.lte.0)"
+              count rule_price_zero_or_empty_publishable "publish_status=eq.PUBLISHABLE&or=(price.is.null,price.lte.0)"
+              count publishable_now "status=in.(active,available)&publish_status=eq.PUBLISHABLE"
               ;;
             page_count)
               # The predicate app/api/listings actually uses (readListings):
