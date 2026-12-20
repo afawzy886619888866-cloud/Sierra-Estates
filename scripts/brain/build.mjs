@@ -305,7 +305,12 @@ async function sectionAgents() {
   }
   const regByName = new Map((registry.rows ?? []).map((r) => [r.name, r]));
 
-  const items = dirs.map((dir) => {
+  // The tree says which agents exist as directories. The registry says which
+  // agents are allowed to run, and a fleet agent is a row rather than a
+  // directory. The table is the union of the two: without it, seven registered
+  // agents are invisible in the one file that is supposed to list them.
+  const registryOnly = [...regByName.keys()].filter((name) => !dirs.includes(name)).sort();
+  const items = [...dirs, ...registryOnly].map((dir) => {
     const reg = regByName.get(dir) ?? null;
     const last = lastBy.get(dir) ?? null;
     return {
@@ -327,7 +332,7 @@ async function sectionAgents() {
       ? `apps/agents (read) · agents_registry + agent_executions (read ${READ_AT})`
       : `apps/agents (read) · ${!registry.ok ? `agents_registry UNREADABLE: ${registry.error}` : ''}${!executions.ok ? ` agent_executions UNREADABLE: ${executions.error}` : ''}`.trim(),
     error: ok ? null : registry.error || executions.error,
-    note: `${dirs.length} agent directories on disk; ${ok ? `${regByName.size} registered, ${lastBy.size} with at least one execution` : 'runtime tables unreadable'}`,
+    note: `${dirs.length} agent directories on disk, ${registryOnly.length} agents that are registry rows only; ${ok ? `${regByName.size} registered, ${lastBy.size} with at least one execution` : 'runtime tables unreadable'}`,
     tablesRead: ok,
     items,
   };

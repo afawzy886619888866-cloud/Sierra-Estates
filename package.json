@@ -30,6 +30,7 @@
     "brain:brief": "node ops/brain/daily-brief.mjs",
     "agents:register": "node agents/register-fleet.mjs --apply",
     "agents:check": "node agents/register-fleet.mjs --check",
+    "agents:run": "node agents/run-agent.mjs",
     "owners:run": "node ops/owners/run.mjs",
     "owners:inventory": "node ops/owners/run.mjs inventory catalogue-by-source",
     "deploy:schema": "node scripts/apply-supabase-schema.mjs",
