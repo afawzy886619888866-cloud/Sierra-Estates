@@ -2616,7 +2616,15 @@ CREATE TABLE IF NOT EXISTS public.broker_listings (
     raw_message TEXT NOT NULL,
     source_group TEXT,
     source_platform TEXT DEFAULT 'whatsapp',
+    -- Who sent it (2026-12-20): sender_info is a person for a human to read
+    -- ("Name · +201012345678"); sender_phone is E.164 or NULL, sender_name is
+    -- exactly what the payload stated. A group JID belongs in source_group and
+    -- is never a sender. See migration 076 and lib/services/whatsapp-sender.ts.
     sender_info TEXT,
+    sender_phone TEXT,
+    sender_name TEXT,
+    source_message_id TEXT,
+    canonical_listing_id TEXT,
     extracted_data JSONB DEFAULT '{}'::jsonb,
     intelligence JSONB DEFAULT '{}'::jsonb,
     orchestration_state JSONB DEFAULT '{}'::jsonb,
