@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "kind": "sierra-estates-lanes",
+  "ordered_at": "2026-12-20",
+  "order": "He does not want two workers on the same work. Ahmed, 2026-12-20, relayed by main.",
+  "lanes": [
+    {
+      "id": "fleet",
+      "who": "the seven domain agents in agents/fleet.json",
+      "writes": "code, inside the paths their own agent claims and nowhere else",
+      "never": "writes a path another agent claims, unless the pull request names that agent on a Cross-lane line and says why",
+      "pr_must_state": [
+        "Lane: fleet",
+        "Owner: <agent id>"
+      ]
+    },
+    {
+      "id": "copilot",
+      "who": "GitHub Copilot",
+      "writes": "nothing in a domain path. It reviews, writes tests for behaviour that already exists, and runs them",
+      "never": "touches any path in agents/fleet.json, or edits product code to make a test pass",
+      "pr_must_state": [
+        "Lane: copilot"
+      ]
+    },
+    {
+      "id": "anti-gravity",
+      "who": "Anti-Gravity",
+      "writes": "one specific order at a time, on its own branch, and inside a domain path only by naming the agent whose path it is working in",
+      "never": "touches a domain path without naming its owner, touches two owners' paths in one branch, or takes a second order in the same branch",
+      "pr_must_state": [
+        "Lane: anti-gravity",
+        "Order: <the one order>",
+        "Owner: <the agent whose path this order works in>"
+      ],
+      "note": "The strict reading of his rule is that anti-gravity touches no fleet path at all. Its current order, the five false-success jobs, lives inside automation's paths, so the rule is enforced as: never inside a domain path without naming that domain's agent. Written down here so the difference is visible rather than assumed."
+    }
+  ],
+  "enforcement": {
+    "ci": ".github/workflows/lane-guard.yml runs agents/check-lane.mjs on every pull request and fails it when the lane line is missing, the lane does not match the files, or two lanes touch one domain path.",
+    "codeowners": "CODEOWNERS makes a human review every domain path. It cannot name an agent as an owner, because the agents are not GitHub accounts, so the lane rule itself is enforced in CI, not there.",
+    "conflict": "His rule says anti-gravity never touches a fleet-owned path; its current order is inside automation's paths. Enforced as delegation: the pull request names the owner it is working under, and it may not touch a second owner's paths.",
+    "cross_lane": "A change that cannot be split, such as a task registry that must stay in lockstep with a workflow allowlist, declares Cross-lane: <agent> (<why>) and the guard allows that agent's paths. The path still has one owner."
+  }
+}

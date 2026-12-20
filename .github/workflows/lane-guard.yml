@@ -1,0 +1,48 @@
+name: Lane guard
+
+# Four workers, one repo, and no two of them on the same file. This job is the
+# enforcement for the lane rules in OWNERS.md: every pull request states its
+# lane, a fleet pull request names the agent whose paths it touches, and a
+# review or anti-gravity pull request touches no domain path at all.
+#
+# Why here and not in CODEOWNERS: code owners must be GitHub accounts, and the
+# seven agents are not accounts. CODEOWNERS gets a human in front of every
+# domain path; this gets the rule itself enforced.
+#
+# The check reads only the pull request (body and file list) and the two files
+# in agents/. It writes nothing and needs no secret.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: lane-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lane:
+    name: One lane, one owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Collect the body and the changed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr view "${{ github.event.pull_request.number }}" --json body -q .body > /tmp/pr-body.md
+          gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" \
+            --paginate -q '.[].filename' > /tmp/changed-files.txt
+          echo "changed files: $(wc -l < /tmp/changed-files.txt)"
+
+      - name: Check the lane
+        run: node agents/check-lane.mjs --body /tmp/pr-body.md --files /tmp/changed-files.txt

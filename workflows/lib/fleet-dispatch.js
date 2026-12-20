@@ -44,6 +44,9 @@ const FLEET_TASKS = [
   // The inventory owner's read-only job. It runs alone in the workflow's
   // 05:00 UTC (07:00 Africa/Cairo) slot; the local bridge may dispatch it too.
   'owners:inventory',
+  // Registers the seven domain agents from agents/fleet.json. Idempotent, and
+  // the only writer to agents_registry.
+  'agents:register',
   'sync-propertyfinder',
   'export:propertyfinder',
   'pf:publish:owners',

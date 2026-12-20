@@ -1,0 +1,182 @@
+#!/usr/bin/env node
+/**
+ * Sierra Estates: the lane guard.
+ *
+ * Four workers, one repo, and no two of them on the same file. This is the
+ * check that makes that a rule instead of a wish:
+ *
+ *   - the seven fleet agents write code, each inside its own claimed paths;
+ *   - Copilot reviews and writes tests, and touches no domain path;
+ *   - Anti-Gravity takes one order at a time on its own branch, and touches no
+ *     fleet-owned path;
+ *   - every pull request states which lane it came from, and a fleet pull
+ *     request states which agent's paths it touches.
+ *
+ *   node agents/check-lane.mjs --body pr-body.md --files changed-files.txt
+ *
+ * Exits 1 with a named reason when a pull request breaks a lane. A pull request
+ * that touches no domain path still has to name its lane, because "which lane"
+ * is the question that stops two workers starting the same file.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+
+export const LANES = ['fleet', 'copilot', 'anti-gravity'];
+
+/** Read `Lane:` and `Owner:` out of a pull request body, however it is written. */
+export function parseDeclaration(body) {
+  const text = String(body || '');
+  const pick = (label) => {
+    const match = new RegExp(`^\\s*(?:[-*]\\s*)?(?:\\*\\*)?${label}(?:\\*\\*)?\\s*:\\s*(?:\\*\\*)?([^\\n*]+)`, 'im').exec(text);
+    return match ? match[1].trim() : null;
+  };
+  return {
+    lane: pick('Lane'),
+    owner: pick('Owner'),
+    order: pick('Order'),
+    crossLane: pick('Cross-lane'),
+  };
+}
+
+const inside = (outer, file) => file === outer || file.startsWith(`${outer}/`);
+
+/**
+ * @param {{files: string[], body: string, fleet: object, lanes: object}} input
+ * @returns {{problems: string[], lane: string|null, owner: string|null, touched: object[]}}
+ */
+export function checkLane({ files, body, fleet, lanes }) {
+  const problems = [];
+  const declared = parseDeclaration(body);
+  const lane = declared.lane ? declared.lane.toLowerCase() : null;
+  const owner = declared.owner ? declared.owner.trim().toLowerCase() : null;
+
+  if (!lane) {
+    problems.push('no "Lane:" line in the pull request body. One of: fleet, copilot, anti-gravity.');
+  } else if (!LANES.includes(lane)) {
+    problems.push(`"Lane: ${declared.lane}" is not a lane. One of: ${LANES.join(', ')}.`);
+  }
+  if (!Array.isArray(files) || files.length === 0) {
+    problems.push('no changed files were given, so the lane cannot be checked.');
+  }
+
+  const agents = fleet?.agents ?? [];
+  const agentFor = (file) => agents.find((agent) => (agent.owned_paths || []).some((p) => inside(p, file)));
+
+  const touched = [];
+  for (const file of files ?? []) {
+    const agent = agentFor(file);
+    if (agent) touched.push({ file, agent: agent.id });
+  }
+
+  if (lane === 'fleet') {
+    if (!owner) {
+      problems.push('a fleet pull request must say "Owner: <agent id>".');
+    } else if (!agents.some((agent) => agent.id === owner)) {
+      problems.push(`"Owner: ${declared.owner}" is not one of the seven agents.`);
+    } else {
+      // A change that cannot be split, like a task registry that must stay in
+      // lockstep with a workflow, may name a second owner and say why. The path
+      // still has one owner; the pull request is the thing that spans two.
+      const cross = new Set(
+        String(declared.crossLane || '')
+          .split(',')
+          .map((entry) => entry.trim().split(/[\s(]/)[0].toLowerCase())
+          .filter(Boolean),
+      );
+      const foreign = touched.filter((entry) => entry.agent !== owner && !cross.has(entry.agent));
+      for (const entry of foreign) {
+        problems.push(
+          `${entry.file} belongs to ${entry.agent}, not to ${owner}. One file, one owner, unless "Cross-lane:" names it and says why.`,
+        );
+      }
+    }
+  }
+
+  if (lane === 'copilot') {
+    for (const entry of touched) {
+      problems.push(`${entry.file} is a domain path owned by ${entry.agent}; the copilot lane does not write there.`);
+    }
+  }
+
+  if (lane === 'anti-gravity') {
+    if (!declared.order) {
+      problems.push('an anti-gravity pull request must name its one order: "Order: <the order>".');
+    }
+    // Its order may live inside a domain path, but only by naming that
+    // domain's agent: one owner per path, even when the worker is not the owner.
+    if (touched.length > 0) {
+      if (!owner) {
+        problems.push(
+          'this pull request edits a domain path, so it must say "Owner: <agent id>": anti-gravity works inside a domain only by naming whose it is.',
+        );
+      } else {
+        const foreign = touched.filter((entry) => entry.agent !== owner);
+        for (const entry of foreign) {
+          problems.push(`${entry.file} belongs to ${entry.agent}, not to ${owner}. One owner per path.`);
+        }
+      }
+    }
+  }
+
+  const laneSpec = (lanes?.lanes ?? []).find((entry) => entry.id === lane);
+  if (lane && laneSpec) {
+    for (const required of laneSpec.pr_must_state ?? []) {
+      const label = required.split(':')[0].trim();
+      if (label.toLowerCase() !== 'lane' && !declared[label.toLowerCase()]) {
+        problems.push(`this lane must state "${required}".`);
+      }
+    }
+  }
+
+  return { problems, lane, owner, touched };
+}
+
+function main(argv) {
+  const arg = (name) => {
+    const index = argv.indexOf(name);
+    return index >= 0 ? argv[index + 1] : null;
+  };
+  const bodyPath = arg('--body');
+  const filesPath = arg('--files');
+  if (!bodyPath || !filesPath) {
+    console.error('usage: node agents/check-lane.mjs --body pr-body.md --files changed-files.txt');
+    return 2;
+  }
+
+  const body = fs.readFileSync(bodyPath, 'utf8');
+  const files = fs
+    .readFileSync(filesPath, 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const fleet = JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'fleet.json'), 'utf8'));
+  const lanes = JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'lanes.json'), 'utf8'));
+
+  const result = checkLane({ files, body, fleet, lanes });
+
+  console.log(`lane: ${result.lane ?? '(not stated)'}  owner: ${result.owner ?? '(not stated)'}  files: ${files.length}`);
+  if (result.touched.length) {
+    console.log('domain paths touched:');
+    for (const entry of result.touched) console.log(`  ${entry.file}  ->  ${entry.agent}`);
+  } else {
+    console.log('domain paths touched: none');
+  }
+
+  if (result.problems.length) {
+    console.log('\nThis pull request breaks a lane:');
+    for (const problem of result.problems) console.log(`  - ${problem}`);
+    return 1;
+  }
+
+  console.log('\nLane check passed.');
+  return 0;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+  process.exitCode = main(process.argv.slice(2));
+}
