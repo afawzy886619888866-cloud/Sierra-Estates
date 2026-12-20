@@ -320,6 +320,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
   const outOfRangeDetail = [];
   const quarantined = [];
   const impossiblePrice = [];
+  const emptyRows = [];
   // The owner's header row is his own; never require him to rename a column for
   // this script. If the "Unit Code" header is absent (it was blanked on the
   // 16-11-2026 master sheet), fall back to column A -- the column every row's
@@ -382,6 +383,10 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
         reason: quarantinedRow.reason,
       });
     }
+    // An empty row - no area, no type, no photo - is not a unit the card can
+    // show. Owner decision, 2026-12-20: withhold it, never delete it.
+    const emptyRow = !(area > 0) && !at('type') && photos.length === 0;
+    if (emptyRow) emptyRows.push({ code, reason: 'صفوف فاضية استُبعدت' });
     const priceRule = impossiblePriceRule({ deal_type: dealType, price });
     if (priceRule) {
       impossiblePrice.push({
@@ -392,7 +397,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
         rule: priceRule,
       });
     }
-    const publishable = status === 'active' && !quarantinedRow && !priceRule;
+    const publishable = status === 'active' && !quarantinedRow && !priceRule && !emptyRow;
 
     const row = {
       id: listingIdFor(code),
@@ -447,6 +452,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
       outOfRangeDetail,
       quarantined,
       impossiblePrice,
+      emptyRows,
     },
   };
 }
@@ -790,6 +796,9 @@ export async function sync(options = {}) {
     // because their sheet cells are broken, not because the sync failed. Reported
     // on every run so the withheld count never drifts silently.
     quarantinedRows: stats.quarantined || [],
+    // "صفوف فاضية استُبعدت" - rows with no area, no type and no photo. Withheld
+    // from the feed; the sheet and every cell in it are untouched.
+    emptyRows: stats.emptyRows || [],
     // 2026-12-20, owner decision: rows whose price cannot be true are withheld
     // from the feed, never corrected. No price is rewritten anywhere in this
     // script; the number in the sheet stays exactly as the owner typed it.
