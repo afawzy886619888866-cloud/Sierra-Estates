@@ -37,6 +37,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+import { checkLane } from './check-lane.mjs';
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const FLEET_FILE = path.join(ROOT, 'agents', 'fleet.json');
@@ -117,7 +119,7 @@ export function reportBody({ agent, job, jobId, registryId, command, startedAt, 
     `Agent: \`${agent.id}\` (registry row \`${registryId}\`)`,
     `Task: \`${jobId}\``,
     `Ran: ${startedAt}`,
-    `Command: \`node ${command.join(' ')}\``,
+    `Command: \`${command.join(' ')}\``,
     `Exit: ${exitCode}`,
     '',
     `Why this number matters: ${job.why}`,
@@ -229,6 +231,24 @@ async function main(argv) {
 
   const stamp = stampOf();
   const outFile = job.file(stamp);
+
+  // The lane guard runs here, before the job runs and before anything is
+  // written: a report that would land outside this agent's paths is refused
+  // here rather than discovered after it is committed.
+  const lanes = JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'lanes.json'), 'utf8'));
+  const lane = checkLane({
+    files: [outFile],
+    body: `Lane: fleet\nOwner: ${agent.id}`,
+    fleet,
+    lanes,
+  });
+  if (lane.problems.length) {
+    console.log('The lane guard refused this write:');
+    for (const problem of lane.problems) console.log(`  - ${problem}`);
+    console.log('Nothing ran, nothing was written.');
+    return 4;
+  }
+  console.log(`lane guard: ${outFile} is ${agent.id}'s path, cleared to write`);
   const command = ['node', ...job.command];
   console.log(`${agent.id}/${jobId}: node ${job.command.join(' ')} → ${outFile}`);
 
