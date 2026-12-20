@@ -150,6 +150,75 @@ URL to build. They are safe to leave, and safe to move.
 | File | Occurrences | Lines | Note |
 |---|---|---|---|
 
+## What each group does, and the order to flip it in
+
+Forty-six files is not a decision anyone wants to make by opening them. They
+fall into six groups. Flip them in this order, and do not start a group until
+the one above it has been run against the live project and looked at.
+
+**1. Read-only probes — safe first.**
+`scripts/check-supabase-db.mjs`, `scripts/test-production.cjs`,
+`scripts/test-production.ts`, `scripts/data-audit/audit-publish-provenance-live.mjs`,
+`scripts/verify-action-routing.mjs`.
+They only read. Flip these first because they tell you whether the live
+project actually holds the tables and columns everything below expects. If one
+of these fails after the flip, stop: the rest will fail worse.
+
+**2. Schema and DDL appliers.**
+`scripts/apply-supabase-schema.mjs`, `scripts/apply-postgis-and-rawfeed.mjs`,
+`scripts/apply-migration-020.mjs`, `supabase/tests/run-rls-tests.sh`,
+`supabase/migrations/012_workflow_studio.sql` (a SQL function body with the URL
+baked in, so it matters the moment it is applied).
+They change structure. Flipping one before group 1 has confirmed the live
+schema means creating or altering tables in a project whose current shape
+nobody has checked — the fastest way to a second silent divergence.
+
+**3. Scripts that WRITE inventory.**
+`scripts/wire-and-seed-supabase.mjs`, `scripts/promote-master-inventory-to-publishable.mjs`,
+`scripts/sync-giant-inventory.mjs`, `scripts/backfill-postgis-coords.mjs`,
+`scripts/generate-supabase-embeddings.ts`, `scripts/migrate-data-to-supabase.ts`,
+`scripts/sync-merged-memory-to-supabase.ts`, `scripts/sync-compound-gazetteer.ts`,
+`scripts/build-compound-catalog.mjs`, `scripts/vertex-real-data-activator.mjs`,
+`scripts/bootstrap-vector-memory.js`, `scripts/clean-stock-photos-from-supabase.mjs`,
+`scripts/generate-real-photos-map.mjs`, `scripts/generate-daily-briefing.ts`,
+`scripts/promote-…`/`scripts/unit-kpi-quality-workflow.cjs`,
+`scripts/ops/supabase/triage-quarantined-listings.mjs`,
+`scripts/additive_merge_supabase_projects.py`.
+These put rows into `listings`, `compounds`, embeddings and photos. They must
+come after the schema is confirmed, because they write columns that only exist
+if group 2's tables are there. Flipping a writer early does not error loudly —
+it writes a partial row into a table with the wrong shape, which is the failure
+that already happened once on 2026-12-19.
+
+**4. The Apps Script engines.**
+`tools/sierra-estate-scripts/GoogleAppsScript_SierraEstates_Engine.gs`,
+`tools/easy-listing/apps-script-easy-listing.gs`,
+`scripts/GoogleAppsScript_SierraEstates_Unified_Engine.gs`,
+`scripts/google_apps_script_master_v6.1.gs`,
+`scripts/google-apps-script/GoogleAppsScript_SierraEstates_OS.gs`,
+`scripts/google-apps-script/apps-script-easy-listing.gs`.
+They run inside Google, write the master sheet and push to Supabase. They go
+after the writers because they are the hardest to watch: a redeploy is a manual
+paste into the Apps Script editor, and there is no log the way there is for a
+script. One at a time, and check the sheet after each.
+
+**5. The Python senders.**
+`scripts/python/whatsapp-broadcast.py`, `scripts/python/property-sync.py`,
+`scripts/python/lead-scorer.py`, `scripts/python/analytics-report.py`.
+These message real people. They go last because a wrong target here is not a
+bad row, it is a WhatsApp message to an owner about a unit from the wrong
+database. Flip one, send to a test number, then the rest.
+
+**6. Host-side runners and config.**
+`scripts/deploy-production.sh`, `scripts/activate-agents.js`,
+`scripts/activate-production-agents.mjs`, `scripts/sync-sierra-cloudflare-and-memory.ps1`,
+`scripts/windows-autostart/start-sierra-automation.ps1`,
+`.agents/mcp_config.json`.
+Wrapper scripts, an autostart entry and the MCP server's `project_ref`. They
+carry the ref forward to whatever they launch, so they are flipped once groups
+1–5 are done, not before — otherwise every new process they start inherits the
+old target again.
+
 ## The decision this file is waiting on
 
 Pointing the operator scripts and the Apps Script engines at
