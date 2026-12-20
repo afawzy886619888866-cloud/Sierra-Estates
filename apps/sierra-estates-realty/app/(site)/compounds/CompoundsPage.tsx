@@ -828,8 +828,14 @@ export default function CompoundsPage() {
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
                                 <span style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 800, color: '#dfad3a' }}>
                                   {u.mode === 'rent'
-                                    ? `EGP ${u.price ? u.price.toLocaleString() : '—'}/mo`
-                                    : (u.egpM ? `EGP ${u.egpM}M` : `EGP ${u.price ? u.price.toLocaleString() : '—'}`)}
+                                    ? (u.price
+                                        ? `EGP ${u.price.toLocaleString()}/mo`
+                                        : (isAr ? 'السعر عند الطلب' : 'Price on request'))
+                                    : (u.egpM
+                                        ? `EGP ${u.egpM}M`
+                                        : (u.price
+                                            ? `EGP ${u.price.toLocaleString()}`
+                                            : (isAr ? 'السعر عند الطلب' : 'Price on request')))}
                                 </span>
 
                                 <a

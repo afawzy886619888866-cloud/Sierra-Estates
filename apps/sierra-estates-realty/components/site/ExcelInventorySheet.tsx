@@ -227,7 +227,15 @@ export default function ExcelInventorySheet({
   const handleDirectWhatsApp = (unit: InventoryUnit) => {
     const code = unit.code || unit.id;
     const cmp = unit.compound || compoundName || "New Cairo";
-    const price = unit.priceLabel || `${(unit.price || 0).toLocaleString()} EGP`;
+    // 2026-12-20: a unit with no price is 'on request', not '0 EGP'. The owner's
+    // rule: fix the display, never the record, and never show a zero price.
+    const price =
+      unit.priceLabel ||
+      (unit.price && unit.price > 0
+        ? `${unit.price.toLocaleString()} EGP`
+        : isAr
+          ? 'السعر عند الطلب'
+          : 'price on request');
     const type = unit.propertyType || unit.type || "Unit";
     const msg = isAr
       ? `مرحباً سييرا العقارية، أود الاستفسار عن الوحدة كود (${code}) في ${cmp} (${type} - ${price}).`
@@ -299,7 +307,13 @@ export default function ExcelInventorySheet({
 
     const code = selectedUnitForPhotos.code || selectedUnitForPhotos.id;
     const cmp = selectedUnitForPhotos.compound || compoundName || "New Cairo";
-    const price = selectedUnitForPhotos.priceLabel || `${selectedUnitForPhotos.price} EGP`;
+    const price =
+      selectedUnitForPhotos.priceLabel ||
+      (selectedUnitForPhotos.price && selectedUnitForPhotos.price > 0
+        ? `${selectedUnitForPhotos.price.toLocaleString()} EGP`
+        : isAr
+          ? 'السعر عند الطلب'
+          : 'price on request');
 
     try {
       const payload = {
@@ -340,9 +354,12 @@ export default function ExcelInventorySheet({
 
   const comparisonMetrics = useMemo(() => {
     const items = activeComparisonList.map((u, idx) => {
-      const area = u.area && u.area > 0 ? u.area : 180;
-      const price = u.price && u.price > 0 ? u.price : 15000000;
-      const ppm = Math.round(price / area);
+      // 2026-12-20: this used to stand in 180 m² and 15,000,000 EGP for a unit
+      // that has neither, and then print a price/m² derived from them. A
+      // comparison row now shows the gap instead of an invented number.
+      const area = u.area && u.area > 0 ? u.area : 0;
+      const price = u.price && u.price > 0 ? u.price : 0;
+      const ppm = area > 0 && price > 0 ? Math.round(price / area) : 0;
       return {
         unit: u,
         key: getUnitKey(u),
@@ -1052,10 +1069,19 @@ export default function ExcelInventorySheet({
                             {isAr ? "سعر المتر المربع" : "Price / m²"}
                           </span>
                           <div className="text-base font-extrabold text-cyan-300">
-                            EGP {ppm.toLocaleString()} /m²
+                            {ppm > 0
+                              ? `EGP ${ppm.toLocaleString()} /m²`
+                              : isAr
+                                ? 'غير معروف'
+                                : 'Unknown'}
                           </div>
                           <div className="text-[11px] text-amber-400 font-bold mt-0.5">
-                            {unit.priceLabel || `EGP ${price.toLocaleString()}`}
+                            {unit.priceLabel ||
+                              (price > 0
+                                ? `EGP ${price.toLocaleString()}`
+                                : isAr
+                                  ? 'السعر عند الطلب'
+                                  : 'Price on request')}
                           </div>
                         </div>
 
@@ -1143,17 +1169,22 @@ export default function ExcelInventorySheet({
                     {
                       label: isAr ? "المساحة المبنية (m²)" : "Built-Up Area (m²)",
                       render: (item: (typeof comparisonMetrics.items)[number]) =>
-                        `${item.area} m²`,
+                        item.area > 0 ? `${item.area} m²` : '—',
                     },
                     {
                       label: isAr ? "سعر المتر المربع" : "Price per m² (EGP)",
                       render: (item: (typeof comparisonMetrics.items)[number]) =>
-                        `EGP ${item.ppm.toLocaleString()} / m²`,
+                        item.ppm > 0 ? `EGP ${item.ppm.toLocaleString()} / m²` : '—',
                     },
                     {
                       label: isAr ? "السعر الإجمالي (EGP)" : "Total Price (EGP)",
                       render: (item: (typeof comparisonMetrics.items)[number]) =>
-                        item.unit.priceLabel || `EGP ${item.price.toLocaleString()}`,
+                        item.unit.priceLabel ||
+                        (item.price > 0
+                          ? `EGP ${item.price.toLocaleString()}`
+                          : isAr
+                            ? 'السعر عند الطلب'
+                            : 'Price on request'),
                     },
                     {
                       label: isAr ? "الغرف والحمامات" : "Bedrooms & Bathrooms",
