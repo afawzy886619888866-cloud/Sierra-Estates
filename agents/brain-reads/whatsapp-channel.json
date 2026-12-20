@@ -1,0 +1,22 @@
+{
+  "agent": "whatsapp-channel",
+  "brain_file": "BRAIN.md",
+  "brain_sha": "95763e45f9a4d9ffacc74bb6ae167340c742c13c57658af6737b5b2590ff685d",
+  "brain_rebuilt": "2026-12-20T18:28:36Z",
+  "brain_commit": "`27fe55a9f39db28a2ee4c976b7a359580003f21e` — fix(station): a browser gate, sessions that survive a restart, and the QR in the admin (#536)",
+  "sections": [
+    "What this system is",
+    "Dispatcher jobs",
+    "GitHub workflows",
+    "Agents",
+    "Routes that touch production data",
+    "Schema and migrations",
+    "Decisions and orders",
+    "Known defects",
+    "Blocked"
+  ],
+  "section_count": 9,
+  "read_at": "2026-12-20T18:48:56.953Z",
+  "by": "Sierr",
+  "host": "Ahmed-Fawzy"
+}
