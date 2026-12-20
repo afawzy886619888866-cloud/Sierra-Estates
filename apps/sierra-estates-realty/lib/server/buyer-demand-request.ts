@@ -29,6 +29,8 @@ export interface BuyerDemandInput {
   voucherCode?: string;
   dealType?: string;
   targetDate?: string;
+  /** Rental term in months. Absent for a purchase, which has no term. */
+  durationMonths?: number;
   /** Whether the visitor opted in to WhatsApp follow-up messages. */
   whatsappOptIn?: boolean;
   /** The unit the request was made from, when the flow started on a listing
@@ -1037,6 +1039,8 @@ export async function processBuyerDemandRequest(
       resolvedUnitType ? `[Unit: ${resolvedUnitType}]` : null,
       input.bedrooms != null ? `[Beds: ${input.bedrooms}]` : null,
       input.furnishing ? `[Furnishing: ${input.furnishing}]` : null,
+      input.targetDate ? `[Start: ${input.targetDate}]` : null,
+      input.durationMonths != null ? `[Duration: ${input.durationMonths} months]` : null,
       `[Budget: ${resolvedBudget}]`,
       matchedUnitCodes.length > 0 ? `[Matches: ${matchedUnitCodes.join(', ')}]` : null,
       input.notes?.trim() ? `[Notes: ${input.notes.trim()}]` : null,
@@ -1070,6 +1074,7 @@ export async function processBuyerDemandRequest(
         furnishing: input.furnishing ?? null,
         finishing: input.finishing ?? null,
         targetDate: input.targetDate ?? null,
+        durationMonths: input.durationMonths ?? null,
         compounds: compoundList,
         unitType: resolvedUnitType || null,
         bedrooms: input.bedrooms ?? null,

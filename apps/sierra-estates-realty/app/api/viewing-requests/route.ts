@@ -59,6 +59,8 @@ const buyerDemandSchema = z.object({
   voucherCode: z.string().max(80).optional(),
   dealType: z.string().max(50).optional(),
   targetDate: z.string().max(50).optional(),
+  // How long the visitor wants it for. Rent only; a purchase has no term.
+  durationMonths: z.number().int().min(1).max(120).optional(),
   // The unit the request was made from, when the flow started on a listing
   // page (migration 20261211_063 → inquiries.listing_id). Optional: general
   // /request submissions omit it and keep their current shape.
