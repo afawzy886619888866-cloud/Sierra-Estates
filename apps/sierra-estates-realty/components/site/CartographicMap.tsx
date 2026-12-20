@@ -39,6 +39,7 @@ import {
   Minus,
   RotateCcw,
   Layers,
+  SlidersHorizontal,
   ArrowRight,
   Table2,
   Navigation,
@@ -107,6 +108,36 @@ function unitPriceText(u: any, isAr: boolean): string {
   return price.toLocaleString("en-US");
 }
 
+/** The zone filters the smart-filter panel offers. One list, so the button and
+ *  the panel can never disagree about a zone. */
+const ZONE_FILTERS = [
+  { id: "all", en: "All 18 Master Enclaves", ar: "جميع المشروعات (18)" },
+  { id: "golden-square", en: "Golden Square", ar: "المربع الذهبي" },
+  { id: "near-auc", en: "Near AUC", ar: "قريب من الجامعة الأمريكية" },
+  { id: "near-capital", en: "Near New Capital", ar: "قريب من العاصمة الإدارية" },
+  { id: "suez-axis", en: "Suez Road Axis", ar: "محور طريق السويس" },
+  { id: "southern", en: "South 90th & Sokhna", ar: "التسعين الجنوبي والسخنة" },
+] as const;
+
+/**
+ * What the pin itself carries: a number and nothing else.
+ *
+ * The chip used to read "RENT EGP 65,000" / "RESALE EGP 2,875,000", which at 45
+ * pins turned the map into a wall of text. The compound name is already on the
+ * map, so the pin only has to answer "how much". A price we do not know prints
+ * "?" and keeps "Price on request" in its tooltip: the pin never invents one.
+ */
+function unitChipText(u: any): string {
+  const price = Number(u?.price);
+  if (!Number.isFinite(price) || price <= 0) return "?";
+  if (price >= 1_000_000) {
+    const millions = price / 1_000_000;
+    return `${millions >= 10 ? Math.round(millions) : Number(millions.toFixed(1))}M`;
+  }
+  if (price >= 1_000) return `${Math.round(price / 1_000)}K`;
+  return String(Math.round(price));
+}
+
 interface CartographicMapProps {
   lang: "en" | "ar";
   isDarkMode: boolean;
@@ -127,6 +158,9 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
   const isAr = lang === "ar";
 
   const [activeZoneFilter, setActiveZoneFilter] = useState<string>("all");
+  /** Closed on first load: the map opens with compound names only. */
+  const [filterPanelOpen, setFilterPanelOpen] = useState<boolean>(false);
+  const hasFilterSelection = activeZoneFilter !== "all";
   const [viewEngine, setViewEngine] = useState<"4k-masterplan" | "live-gis">(
     "4k-masterplan",
   );
@@ -416,57 +450,66 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
       <div
         className={`${styles.toolbar} ${activeDarkMode ? styles.toolbarDark : styles.toolbarLight}`}
       >
-        {/* Zone Filters */}
-        <div className={styles.zoneFilters}>
-          <span className={styles.zoneLabel}>
-            {isAr ? "تصفية المناطق:" : "Filter Zones:"}
-          </span>
-          {[
-            {
-              id: "all",
-              en: "All 18 Master Enclaves",
-              ar: "جميع المشروعات (18)",
-            },
-            {
-              id: "golden-square",
-              en: "Golden Square",
-              ar: "المربع الذهبي",
-            },
-            {
-              id: "near-auc",
-              en: "Near AUC (قريب من الجامعة الأمريكية)",
-              ar: "قريب من الجامعة الأمريكية",
-            },
-            {
-              id: "near-capital",
-              en: "Near New Capital (قريب من العاصمة)",
-              ar: "قريب من العاصمة الإدارية",
-            },
-            { id: "suez-axis", en: "Suez Road Axis", ar: "محور طريق السويس" },
-            {
-              id: "southern",
-              en: "South 90th & Sokhna",
-              ar: "التسعين الجنوبي والسخنة",
-            },
-          ].map((z) => {
-            const isActive = activeZoneFilter === z.id;
-            const btnClass = isActive
-              ? styles.zoneBtnActive
-              : activeDarkMode
-                ? styles.zoneBtnInactiveDark
-                : styles.zoneBtnInactiveLight;
-
-            return (
-              <button
-                key={z.id}
-                type="button"
-                onClick={() => setActiveZoneFilter(z.id)}
-                className={`${styles.zoneBtn} ${btnClass}`}
-              >
-                {isAr ? z.ar : z.en}
-              </button>
-            );
-          })}
+        {/* Smart filter: a button, not a row of pills sitting open on the map.
+            Nothing beyond the compound names is drawn until a zone is chosen. */}
+        <div className={styles.filterWrap}>
+          <button
+            type="button"
+            onClick={() => setFilterPanelOpen((prev) => !prev)}
+            className={`${styles.filterButton} ${hasFilterSelection ? styles.filterButtonActive : ""}`}
+            aria-expanded={filterPanelOpen}
+            aria-haspopup="true"
+          >
+            <SlidersHorizontal style={{ width: 13, height: 13 }} />
+            <span>{isAr ? "فلتر ذكي" : "Smart filter"}</span>
+            {hasFilterSelection && (
+              <span className={styles.filterButtonValue}>
+                {isAr
+                  ? ZONE_FILTERS.find((z) => z.id === activeZoneFilter)?.ar
+                  : ZONE_FILTERS.find((z) => z.id === activeZoneFilter)?.en}
+              </span>
+            )}
+          </button>
+          {filterPanelOpen && (
+            <div
+              className={`${styles.filterPanel} ${activeDarkMode ? styles.filterPanelDark : styles.filterPanelLight}`}
+            >
+              <div className={styles.filterPanelHead}>
+                <span>{isAr ? "المنطقة" : "Zone"}</span>
+                <button
+                  type="button"
+                  className={styles.filterPanelClose}
+                  onClick={() => setFilterPanelOpen(false)}
+                  aria-label={isAr ? "إغلاق الفلتر" : "Close filter"}
+                >
+                  <X style={{ width: 12, height: 12 }} />
+                </button>
+              </div>
+              <div className={styles.filterOptions}>
+                {ZONE_FILTERS.map((z) => {
+                  const isActive = activeZoneFilter === z.id;
+                  const btnClass = isActive
+                    ? styles.zoneBtnActive
+                    : activeDarkMode
+                      ? styles.zoneBtnInactiveDark
+                      : styles.zoneBtnInactiveLight;
+                  return (
+                    <button
+                      key={z.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveZoneFilter(z.id);
+                        setFilterPanelOpen(false);
+                      }}
+                      className={`${styles.zoneBtn} ${btnClass}`}
+                    >
+                      {isAr ? z.ar : z.en}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* View Toggles, Theme Toggle & Zoom Controls */}
@@ -1103,7 +1146,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                       >
                         <span className={styles.badgeGlowDot} />
                         <span>{isAr ? compound.nameAr : compound.nameEn}</span>
-                        {compound.unitsCount > 0 && (
+                        {hasFilterSelection && compound.unitsCount > 0 && (
                           <span className={styles.badgeUnitsCount}>
                             {compound.unitsCount}
                           </span>
@@ -1266,7 +1309,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                 })}
 
                 {/* Live Verified Inventory Pins (Supabase / Real_Available_Units) */}
-                {rawLiveUnits.slice(0, 45).map((u, idx) => {
+                {(hasFilterSelection ? rawLiveUnits.slice(0, 45) : []).map((u, idx) => {
                   const matchedCompound = COMPOUNDS.find(
                     (c) =>
                       u.compound &&
@@ -1299,12 +1342,9 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                         e.stopPropagation();
                         onSelectUnit?.(u);
                       }}
-                      title={`${u.compound} · ${u.propertyType || "Unit"} · ${priceText}`}
+                      title={`${u.compound} · ${isRent ? (isAr ? "إيجار" : "Rent") : isAr ? "إعادة بيع" : "Resale"} · ${priceText}`}
                     >
-                      <span className={isRent ? styles.pinModeChipRent : styles.pinModeChipSale}>
-                        {isRent ? "Rent" : "Resale"}
-                      </span>
-                      <span>{priceText}</span>
+                      <span className={styles.pinPrice}>{unitChipText(u)}</span>
                       {Number(u.aiScore) > 0 && (
                         <span style={{ fontSize: 9, opacity: 0.9, color: "#FDE047" }}>
                           ★{Number(u.aiScore).toFixed(1)}
