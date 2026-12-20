@@ -151,10 +151,25 @@ interface JobOutcome {
 function extractErrorMessage(body: unknown, fallback: string): string {
     if (body && typeof body === 'object') {
         const record = body as Record<string, unknown>;
+        let base: string | null = null;
         for (const key of ['error', 'message', 'detail']) {
             const value = record[key];
-            if (typeof value === 'string' && value.length > 0) return value;
+            if (typeof value === 'string' && value.length > 0) {
+                base = value;
+                break;
+            }
         }
+        // A route that wraps its cause in a fixed sentence keeps the cause in
+        // `details` (lead-timers answers {error: 'Lead timers run failed',
+        // details: '<the driver error>'}). Reading only `error` threw that
+        // away: the run at 2026-12-19T00:45:25Z was recorded, in the ledger and
+        // in the dispatch log, as "Lead timers run failed" and nothing else,
+        // so the one failure that mattered had no diagnosable reason.
+        const details = record.details;
+        if (base && typeof details === 'string' && details.length > 0 && details !== base) {
+            return `${base} — ${details}`.slice(0, 900);
+        }
+        if (base) return base;
         if (typeof record.failed === 'number' && record.failed > 0) {
             return `${record.failed} downstream operation(s) failed`;
         }
@@ -273,6 +288,27 @@ async function executeJob(
             typeof body === 'object' &&
             (body as Record<string, unknown>).skipped === true;
 
+        // The route's own reason, passed through. This used to be the fixed
+        // string 'owner-mismatch' for every {skipped:true} body, so
+        // ingest-from-sheets reported "owner-mismatch" in automation_runs and
+        // in the dispatch log on 2026-12-20T12:02:55Z when what it had actually
+        // said was that the Google service account is not configured.
+        const skipReason =
+            body !== null && typeof body === 'object' && typeof (body as Record<string, unknown>).reason === 'string'
+                ? String((body as Record<string, unknown>).reason)
+                : 'skipped-by-job';
+
+        // A job that cannot do its work because it is not configured is not
+        // "skipped": nothing will change on the next fire, so it has to read
+        // as a failure until someone configures it. Before this, a missing
+        // credential produced an honest-looking green dispatch forever.
+        const unconfigured =
+            body !== null && typeof body === 'object'
+                ? /not configured|unconfigured|not set/i.test(
+                      `${skipReason} ${String((body as Record<string, unknown>).message ?? '')}`,
+                  )
+                : false;
+
         if (isRealSuccess(response.status, body)) {
             await recordAutomationRun({
                 job: job.name,
@@ -289,7 +325,7 @@ async function executeJob(
             return { job: job.name, status: 'success', httpStatus: response.status, durationMs };
         }
 
-        if (skippedByOwner) {
+        if (skippedByOwner && !unconfigured) {
             await recordAutomationRun({
                 job: job.name,
                 triggerSource,
@@ -297,10 +333,10 @@ async function executeJob(
                 startedAt,
                 finishedAt,
                 durationMs,
-                summary,
+                summary: { ...summary, reason: skipReason },
                 runId,
             });
-            return { job: job.name, status: 'skipped', reason: 'owner-mismatch', durationMs };
+            return { job: job.name, status: 'skipped', reason: skipReason, durationMs };
         }
 
         const error = extractErrorMessage(

@@ -98,6 +98,17 @@ const LISTING_COLUMNS = new Set([
     // 'legacy', so the pipeline's tier precedence, the duplicate probe and
     // the broker-pool filter all treat an owner unit as unranked.
     'sourceTier',
+    // The rank that belongs with the tier. ck_listings_source_tier_rank
+    // (migration 070) requires the pair to agree — property_finder must arrive
+    // with rank 2 — and the column default is 4, so a write that carried only
+    // the tier was rejected on every attempt. That is the real error in the
+    // 2026-12-20 morning dispatch log:
+    //   [supabase:insert listings] new row for relation "listings" violates
+    //   check constraint "ck_listings_source_tier_rank"
+    // The BEFORE INSERT trigger derives the rank when it is present, so
+    // sending it explicitly is idempotent where the trigger runs and correct
+    // where it does not.
+    'sourceTierRank',
 ]);
 
 /**

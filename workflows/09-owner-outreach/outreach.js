@@ -41,7 +41,8 @@
  *   • Daily cap (WF_OWNER_CONTACT_DAILY_CAP, default 40 PER LINE) counted per
  *     CAIRO day; with a pool the cap becomes per-line × pool size unless set
  *     explicitly (then it is a TOTAL, honored as-is)
- *   • Active hours 10:00–20:00 Cairo only; outside the window the run exits 0
+ *   • Active hours 12:00–20:00 Cairo only (2026-12-20; was 09:00–22:00);
+ *     outside the window the run exits 0
  *   • Slot batch cap WF_SLOT_BATCH (default 30) — exact even with parallel
  *     lanes (synchronous ticket reservation; a claimed-but-unsent row is
  *     rewound so no candidate is ever lost)
@@ -65,7 +66,7 @@
  *      WF_PARALLEL_LINES (2 default; 8 in start-sierra.bat), WF_SLOT_BATCH (30), WF_SLOT_DEADLINE_MS
  *      (1380000 = 23 min),
  *      WF_OWNER_CONTACT_DAILY_CAP (40 per line), WF_DRY_RUN,
- *      WF_OUTREACH_AVAILABILITIES, WF_OUTREACH_ACTIVE_HOURS (9-22)
+ *      WF_OUTREACH_AVAILABILITIES, WF_OUTREACH_ACTIVE_HOURS (12-20)
  * Exit: 0 ok · 2 unconfigured · 1 error
  */
 const fs = require('fs');
@@ -75,7 +76,8 @@ const { readSheetRows } = require('../lib/sheet-read');
 loadWorkflowEnv(path.join(__dirname, '..'));
 const { GatewayClient } = require('../lib/gateway-client');
 const { normalizePhone, toWesternDigits, toLocalPhone } = require('../lib/phone-utils');
-const { getMergedOptOutDigits } = require('../lib/opt-out-guard');
+const { getMergedOptOutDigits, isOptedOutDigits } = require('../lib/opt-out-guard');
+const { alertFailure } = require('../lib/alert');
 const { loadFeedbackExcludeSet } = require('../lib/owner-feedback-registry');
 const { loadAllClaimedPhones, readLocalLedgers, claimOutreachPhone, releaseOutreachClaim } = require('../lib/outreach-dedupe');
 
@@ -305,13 +307,13 @@ const SLOT_DEADLINE_MS = parseInt(process.env.WF_SLOT_DEADLINE_MS || '1380000', 
 const DRY_RUN = /^(1|true|yes)$/i.test(process.env.WF_DRY_RUN || '');
 const AVAIL_OK = String(process.env.WF_OUTREACH_AVAILABILITIES || 'available,follow up,no answer,not available,متاح,غير متاح')
   .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-const AH_ENV = String(process.env.WF_OUTREACH_ACTIVE_HOURS || '9-22').split('-');
+const AH_ENV = String(process.env.WF_OUTREACH_ACTIVE_HOURS || '12-20').split('-');
 const ACTIVE_HOURS = [parseInt(AH_ENV[0], 10) || 0, AH_ENV[1] === undefined || AH_ENV[1] === '' || parseInt(AH_ENV[1], 10) > 23 ? 24 : parseInt(AH_ENV[1], 10)];
 // ── Rotating / Parallel sender configuration ───────────────────────
 // Default (`WF_ROTATE_SINGLE_LINE=1`): 1 active WhatsApp line per 30-min slot,
-// rotating to the next ready number every 30 minutes across 09:00-22:00 Cairo
-// (owner requirement 2026-10-31: lane open at least 09:00–21:00 Cairo;
-// 25 msgs per number per slot, ~30-40s spacing). Set `WF_ROTATE_SINGLE_LINE=0`
+// rotating to the next ready number every 30 minutes across 12:00-20:00 Cairo
+// (owner send window, set 2026-12-20; was 09:00-22:00).
+// 25 msgs per number per slot, ~30-40s spacing. Set `WF_ROTATE_SINGLE_LINE=0`
 // only if simultaneous multi-lane sending is explicitly desired.
 const ROTATE_SINGLE_LINE = !/^(0|false|no)$/i.test(process.env.WF_ROTATE_SINGLE_LINE ?? '1');
 const PACE_MIN_MS = Math.max(5000, parseInt(process.env.WF_PACE_MIN_MS || '30000', 10));
@@ -727,7 +729,9 @@ async function main() {
   }
   if (!process.env.OPENWA_SESSION_ID && !process.env.OPENWA_SESSION_IDS) { console.log('UNCONFIGURED: OPENWA_SESSION_ID / OPENWA_SESSION_IDS missing'); process.exit(2); }
 
-  // Active-hours gate (Cairo) — strictly 09:00 AM up to 10:00 PM (9..21:59 when window is 9-22)
+  // Active-hours gate (Cairo) — 12:00 up to 20:00 (12..19:59). The window is
+  // the owner's 12-20 send window; the old default was 9-22, which put the
+  // lane outside the hours he set.
   const hr = cairoNow().getHours();
   if (hr < ACTIVE_HOURS[0] || hr >= ACTIVE_HOURS[1]) {
     summary.skippedHours = true;
@@ -1070,7 +1074,10 @@ async function main() {
         // Later duplicate row for an owner already carried by an earlier row —
         // the first-occurrence row (wherever the walkers reach it) does the send.
         summary.skippedDupRow++;
-      } else if (optedOut.has(phone)) {
+      } else if (isOptedOutDigits(phone, optedOut)) {
+        // Checked through the guard's own matcher, not a raw Set.has: the
+        // registry is keyed on canonical digits, so a number that reached the
+        // sheet in another shape (0-prefixed, +20, spaced) still matches.
         summary.skippedOptOut++;
       } else if (feedbackExcluded.has(phone)) {
         summary.skippedFeedbackExcluded = (summary.skippedFeedbackExcluded || 0) + 1;
@@ -1264,6 +1271,20 @@ async function main() {
   console.log(`[outreach] Completed slot: ${summary.sent} sent, ${summary.failed} failed, ${summary.skippedDup} skipped-dup | byDirection: top ${summary.byDirection.top} / bottom ${summary.byDirection.bottom}`);
   console.log(`SUMMARY ${JSON.stringify(summary)}`);
   if (!DRY_RUN && summary.failed > 0 && summary.sent === 0) {
+    // 2026-12-20: this used to be a console line plus exit 1. On a cron host
+    // nobody reads the console, so a slot where every send failed looked the
+    // same as a quiet one. The failure now reaches the owner on Telegram.
+    await alertFailure({
+      workflow: '09-owner-outreach',
+      subject: 'every send in this slot failed',
+      detail: `All ${summary.failed} attempted send(s) failed and none succeeded. The lane is stalled until this clears.`,
+      extra: {
+        sent: summary.sent,
+        failed: summary.failed,
+        window: `${ACTIVE_HOURS[0]}:00-${ACTIVE_HOURS[1]}:00 Cairo`,
+        side: HOST_SIDE,
+      },
+    });
     console.error(`owner-outreach FAILED: all ${summary.failed} attempted sends failed in this slot (0 sent)`);
     process.exit(1);
   }
@@ -1272,7 +1293,13 @@ async function main() {
 }
 
 if (require.main === module) {
-  main().catch((err) => {
+  main().catch(async (err) => {
+    await alertFailure({
+      workflow: '09-owner-outreach',
+      subject: 'the run crashed',
+      detail: err && err.message ? err.message : String(err),
+      extra: { window: `${ACTIVE_HOURS[0]}:00-${ACTIVE_HOURS[1]}:00 Cairo`, side: HOST_SIDE },
+    });
     console.error(`owner-outreach FAILED: ${err.message}`);
     process.exit(1);
   });

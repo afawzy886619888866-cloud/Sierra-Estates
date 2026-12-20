@@ -15,7 +15,8 @@
  *   · API latency — public site /api/health + admin /api/health
  *   · Auto-restart of stalled workers — via the runner control plane
  *     POST /api/workflows/:slug/run (loopback, RUNNER_API_KEY)
- *   · Daily 03:00 Cairo executive briefing to Telegram (gate: hour == 3)
+ *   · Daily executive briefing to Telegram inside the 12:00-20:00 Cairo send
+ *     window (gate: hour == WF_BRIEFING_HOUR, default 12, once per Cairo day)
  *
  * Self-improvement: every incident + recovery is written to unified_memory
  * (MemoryBrainEngine consumption) so the fleet learns its own failure
@@ -24,6 +25,9 @@
  */
 
 const { supabase, withBackoff, runGuardian, telegramAlert } = require('../lib/guardian-kit');
+const { insideCairoWindow, whatsappAllowed } = require('../lib/alert');
+const fs = require('fs');
+const path = require('path');
 
 const RUNNER_URL = process.env.WATCHDOG_RUNNER_URL || 'http://127.0.0.1:2786';
 const RUNNER_API_KEY = process.env.RUNNER_API_KEY || process.env.OPENWA_ADMIN_API_KEY || '';
@@ -33,6 +37,33 @@ const ADMIN_API = process.env.WATCHDOG_ADMIN_API || 'https://admin.sierra-estate
 
 const LATENCY_MAX_MS = 15000;
 const QUEUE_BACKLOG_MAX = 250;
+/**
+ * The daily executive briefing is owner-facing, so it goes out inside the
+ * 12:00-20:00 Africa/Cairo send window (2026-12-20) instead of at 03:00, and
+ * at most once per Cairo day — the old `hour === 3` test fired on all four
+ * 15-minute runs inside that hour, so the owner got the same briefing four
+ * times every morning.
+ */
+const BRIEFING_HOUR = (() => {
+  const raw = parseInt(process.env.WF_BRIEFING_HOUR || '', 10);
+  return Number.isFinite(raw) && raw >= 0 && raw <= 23 ? raw : 12;
+})();
+const BRIEFING_STATE = path.join(__dirname, '..', '.state', 'watchdog-briefing.json');
+
+function readBriefingState() {
+  try { return JSON.parse(fs.readFileSync(BRIEFING_STATE, 'utf8')); } catch (_) { return {}; }
+}
+function writeBriefingState(state) {
+  try {
+    fs.mkdirSync(path.dirname(BRIEFING_STATE), { recursive: true });
+    fs.writeFileSync(BRIEFING_STATE, JSON.stringify(state, null, 1));
+  } catch (_) { /* best effort: a lost marker costs a duplicate, not a miss */ }
+}
+function cairoDay(now = new Date()) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  } catch (_) { return now.toISOString().slice(0, 10); }
+}
 const DOCKER_SERVICES = ['sierra-workflow-runner', 'sierra-telegram-intake', 'sierra-paced-outreach', 'sierra-whatsapp-rag-station'];
 const AUTO_RESTART_SLUGS = ['whatsapp-dispatch', 'units-sync', 'sheets-supabase-sync'];
 
@@ -195,20 +226,37 @@ async function opsWatchdog(ctx) {
       `\nAuto-restarts this pass: ${stats.restarted}`);
   }
 
-  // ── 7. Daily 03:00 Cairo executive briefing (Telegram) ───────────────────
-  if (cairoHour() === 3) {
-    const briefing = [
-      `🌅 <b>Sierra Estates — 03:00 Executive Briefing</b>`,
-      ``,
-      `🛰️ System: ${stats.failures === 0 ? 'ALL HEALTHY ✅' : `${stats.failures} issue(s) ⚠️`}`,
-      `📱 OpenWA lines: ${stats.openwaReady}/${stats.openwaTotal} ready`,
-      `⚡ Supabase latency: ${stats.latencyMs ?? '—'} ms`,
-      `📬 WhatsApp queue backlog: ${stats.queueBacklog ?? '—'}`,
-      `🔁 Auto-restarts (24h lane): ${stats.restarted}`,
-      incidents.length ? `\n⚠️ Open incidents:\n${incidents.map((i) => `• ${i}`).join('\n')}` : '\nNo open incidents.',
-    ].join('\n');
-    const sent = await telegramAlert(briefing);
-    stats.briefingSent = sent;
+  // ── 7. Daily executive briefing (Telegram, inside the Cairo send window) ──
+  // Gated three ways: the briefing hour (default 12:00 Cairo), once per Cairo
+  // day, and — because the briefing is a message to a person — the send window
+  // and the opt-out registry are both consulted first.
+  if (cairoHour() === BRIEFING_HOUR) {
+    const state = readBriefingState();
+    const today = cairoDay();
+    const window = insideCairoWindow();
+    const alertNumber = process.env.WF_ALERT_TO || '';
+    const gate = alertNumber ? await whatsappAllowed(alertNumber) : { allowed: true, reason: 'no WhatsApp alert number configured' };
+    if (state.lastBriefingDay === today) {
+      ctx.log(`briefing already sent for ${today} — not repeating`);
+    } else if (!window.inside) {
+      ctx.log(`briefing hour ${BRIEFING_HOUR}:00 is outside the ${window.start}:00-${window.end}:00 Cairo window — holding`);
+    } else if (!gate.allowed) {
+      ctx.log(`briefing held: the alert number ${gate.reason}`);
+    } else {
+      const briefing = [
+        `🌅 <b>Sierra Estates — ${BRIEFING_HOUR}:00 Executive Briefing</b>`,
+        ``,
+        `🛰️ System: ${stats.failures === 0 ? 'ALL HEALTHY ✅' : `${stats.failures} issue(s) ⚠️`}`,
+        `📱 OpenWA lines: ${stats.openwaReady}/${stats.openwaTotal} ready`,
+        `⚡ Supabase latency: ${stats.latencyMs ?? '—'} ms`,
+        `📬 WhatsApp queue backlog: ${stats.queueBacklog ?? '—'}`,
+        `🔁 Auto-restarts (24h lane): ${stats.restarted}`,
+        incidents.length ? `\n⚠️ Open incidents:\n${incidents.map((i) => `• ${i}`).join('\n')}` : '\nNo open incidents.',
+      ].join('\n');
+      const sent = await telegramAlert(briefing);
+      stats.briefingSent = sent;
+      if (sent) writeBriefingState({ ...state, lastBriefingDay: today, lastBriefingAt: new Date().toISOString() });
+    }
   }
 
   return stats;

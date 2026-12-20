@@ -740,7 +740,7 @@ async function schedulerTick() {
   }
   const rowBySlug = new Map(rows.map((r) => [r.slug, r]));
 
-  // Hourly window check (09:00-22:00 Cairo time) — Owner Outreach Continuous / 30m Slot Scheduler
+  // Hourly window check (12:00-20:00 Cairo time) — Owner Outreach Continuous / 30m Slot Scheduler
   try {
     const cairoFmt = new Intl.DateTimeFormat('en-US', {
       timeZone: 'Africa/Cairo',
@@ -759,7 +759,7 @@ async function schedulerTick() {
 
     // Read config
     const defaultDailyCap = parseInt(process.env.WF_OWNER_CONTACT_DAILY_CAP || '240', 10);
-    let outreachConfig = { continuous: true, cooldownSec: 90, dailyCap: defaultDailyCap, activeHours: [9, 22] };
+    let outreachConfig = { continuous: true, cooldownSec: 90, dailyCap: defaultDailyCap, activeHours: [12, 20] };
     try {
       const cfgPath = path.join(state.STATE_DIR, 'owner-outreach-config.json');
       if (fs.existsSync(cfgPath)) {
@@ -779,11 +779,13 @@ async function schedulerTick() {
 
     const outreachRow = rowBySlug.get('owner-outreach');
     const isOutreachActive = outreachRow && String(outreachRow.status || '').toLowerCase() === 'active';
-    const customStart = outreachConfig.activeHours?.[0] ?? 9;
-    const customEnd = outreachConfig.activeHours?.[1] ?? 22;
-    const inActiveHours = (customStart === 9 && customEnd === 22)
-      ? (cairoHour >= 9 && cairoHour < 22)
-      : (cairoHour >= customStart && cairoHour < customEnd);
+    // Send window, 12:00-20:00 Africa/Cairo by default (2026-12-20; was 9-22).
+    // The runner must not queue a slot the outreach script will refuse: before
+    // this, 09:00-12:00 queued batches that exited immediately with "outside
+    // active hours", which reads as a working lane that sends nothing.
+    const customStart = outreachConfig.activeHours?.[0] ?? 12;
+    const customEnd = outreachConfig.activeHours?.[1] ?? 20;
+    const inActiveHours = cairoHour >= customStart && cairoHour < customEnd;
     const underCap = dailySent < (outreachConfig.dailyCap || defaultDailyCap);
 
     if (inActiveHours && isOutreachActive && !running.has('owner-outreach') && !manualQueue.has('owner-outreach')) {
@@ -826,7 +828,7 @@ async function schedulerTick() {
 
     if (
       DISPATCH_SLUGS.includes('outreach-2h-digest') &&
-      cairoHour >= 9 && cairoHour <= 22 &&
+      cairoHour >= 12 && cairoHour < 20 &&
       (cairoHour % 2 === 0 || reportStale) &&
       isDigestActive &&
       !running.has('outreach-2h-digest') &&
@@ -1223,7 +1225,7 @@ setInterval(tick,5000);
           continuous: true,
           cooldownSec: 90,
           dailyCap: parseInt(process.env.WF_OWNER_CONTACT_DAILY_CAP || '150', 10),
-          activeHours: [9, 22],
+          activeHours: [12, 20],
         };
         if (fs.existsSync(cfgFile)) {
           try { config = { ...config, ...JSON.parse(fs.readFileSync(cfgFile, 'utf8')) }; } catch (_) {}
@@ -1238,7 +1240,7 @@ setInterval(tick,5000);
           continuous: true,
           cooldownSec: 90,
           dailyCap: parseInt(process.env.WF_OWNER_CONTACT_DAILY_CAP || '150', 10),
-          activeHours: [9, 22],
+          activeHours: [12, 20],
         };
         if (fs.existsSync(cfgFile)) {
           try { config = { ...config, ...JSON.parse(fs.readFileSync(cfgFile, 'utf8')) }; } catch (_) {}
@@ -1528,8 +1530,8 @@ async function main() {
     const outreachRow = bySlug.get('owner-outreach');
     if (outreachRow && String(outreachRow.schedule || '').trim() === '*/30 10-21 * * *') {
       const ok = await sb.patchWorkflowRow('owner-outreach', {
-        schedule: '*/30 9-21 * * *',
-        description: 'Daily 09:00–22:00 Cairo WhatsApp introductions to property owners every 30 minutes (25 msgs/slot, rotating sending number every 30 min, ledger + sheet dedupe).',
+        schedule: '*/30 12-19 * * *',
+        description: 'Daily 12:00–20:00 Cairo WhatsApp introductions to property owners every 30 minutes (25 msgs/slot, rotating sending number every 30 min, ledger + sheet dedupe).',
       });
       if (ok) log('owner-outreach registry schedule migrated 10:00 -> 09:00 Cairo lane opening');
     }
@@ -1561,9 +1563,9 @@ async function main() {
       slug: 'owner-outreach',
       name: 'Owner Outreach',
       name_ar: 'التواصل مع الملاك',
-      description: 'Daily 09:00–22:00 Cairo WhatsApp introductions to property owners every 30 minutes (25 msgs/slot, rotating sending number every 30 min, ledger + sheet dedupe).',
+      description: 'Daily 12:00–20:00 Cairo WhatsApp introductions to property owners every 30 minutes (25 msgs/slot, rotating sending number every 30 min, ledger + sheet dedupe).',
       status: 'active',
-      schedule: '*/30 9-21 * * *',
+      schedule: '*/30 12-19 * * *',
       category: 'outreach',
       trigger_type: 'cron',
       source_path: 'workflows/09-owner-outreach/outreach.js',

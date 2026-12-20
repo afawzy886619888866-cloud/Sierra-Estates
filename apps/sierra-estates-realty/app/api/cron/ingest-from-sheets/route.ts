@@ -116,10 +116,20 @@ export async function GET(req: NextRequest) {
   }
 
   if (!process.env.GOOGLE_SERVICE_ACCOUNT_KEY && !fs.existsSync('./config/service_account.json')) {
-    logger.warn('[CRON:ingest-from-sheets] GOOGLE_SERVICE_ACCOUNT_KEY is not configured — skipping sheets ingest.');
+    // 2026-12-20: this used to answer 200 {skipped:true}. A missing credential
+    // is not a quiet morning: the buffer never drains, and a 200 meant the
+    // dispatcher recorded a skip and the Automations workflow went green.
+    // Measured in the real dispatch log (2026-12-20T12:02:55Z), the morning
+    // window reported this job as skipped/"owner-mismatch" while the sheet
+    // stayed unread. It is a configuration failure and it now says so.
+    logger.error('[CRON:ingest-from-sheets] GOOGLE_SERVICE_ACCOUNT_KEY is not configured — cannot read the sheets buffer.');
     return NextResponse.json(
-      { skipped: true, reason: 'unconfigured', message: 'GOOGLE_SERVICE_ACCOUNT_KEY is not configured' },
-      { status: 200 }
+      {
+        success: false,
+        error: 'GOOGLE_SERVICE_ACCOUNT_KEY is not configured',
+        details: 'The raw_messages buffer cannot be read until a Google service account key is set for the Worker.',
+      },
+      { status: 503 }
     );
   }
 
@@ -129,10 +139,15 @@ export async function GET(req: NextRequest) {
     logger.info('[CRON:ingest-from-sheets] Starting — reading Sheets buffer...');
     const sheets = getSheetsClient();
     if (!sheets) {
-      logger.warn('[CRON:ingest-from-sheets] Google Sheets credentials not configured — skipping sheets ingest.');
+      // Same rule as above: unreadable credentials are a failure, not a skip.
+      logger.error('[CRON:ingest-from-sheets] Google Sheets credentials not configured — cannot read the sheets buffer.');
       return NextResponse.json(
-        { skipped: true, reason: 'unconfigured', message: 'Google Sheets credentials not configured' },
-        { status: 200 },
+        {
+          success: false,
+          error: 'Google Sheets credentials not configured',
+          details: 'getSheetsClient() could not build a client from the configured service account.',
+        },
+        { status: 503 },
       );
     }
 
