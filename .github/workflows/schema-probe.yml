@@ -31,6 +31,7 @@ on:
           - page_count
           - price_rules
           - thin_rows
+          - photo_gap
 
 permissions:
   contents: read
@@ -82,6 +83,16 @@ jobs:
               count publishable_with_pin "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
               count publishable_with_photo "publish_status=eq.PUBLISHABLE&photo_count=gt.0"
               count publishable_with_pin_and_photo "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            photo_gap)
+              # 2026-12-20: the photo audit found 375 units whose card says it
+              # has photos while the row carries no image URL at all. These
+              # counts say how wide that gap is in the feed. Read-only.
+              F="status=in.(active,available)&publish_status=eq.PUBLISHABLE"
+              count feed_total "$F"
+              count photo_count_positive "$F&photo_count=gt.0"
+              count photo_count_positive_no_img "$F&photo_count=gt.0&img=is.null"
+              count img_set "$F&img=not.is.null"
               ;;
             thin_rows)
               # How thin are the units that have no price? The owner asked for
