@@ -1426,16 +1426,32 @@
   font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.02em;
-  color: #e2e8f0;
-  background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(212, 175, 55, 0.35);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   white-space: nowrap;
 }
 
-.filterButton:hover {
+/* The map toolbar is light by default, so one set of colours cannot serve both
+   themes: pale text on the light toolbar left the button almost invisible. */
+.filterButtonDark {
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.filterButtonLight {
+  color: #071523;
+  background: rgba(7, 21, 35, 0.06);
+  border-color: rgba(200, 150, 26, 0.5);
+}
+
+.filterButtonDark:hover {
   border-color: #dfad3a;
   color: #f6d88b;
+}
+
+.filterButtonLight:hover {
+  border-color: #c8961a;
+  background: rgba(223, 173, 58, 0.18);
 }
 
 .filterButtonActive {

@@ -456,7 +456,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
           <button
             type="button"
             onClick={() => setFilterPanelOpen((prev) => !prev)}
-            className={`${styles.filterButton} ${hasFilterSelection ? styles.filterButtonActive : ""}`}
+            className={`${styles.filterButton} ${activeDarkMode ? styles.filterButtonDark : styles.filterButtonLight} ${hasFilterSelection ? styles.filterButtonActive : ""}`}
             aria-expanded={filterPanelOpen}
             aria-haspopup="true"
           >
