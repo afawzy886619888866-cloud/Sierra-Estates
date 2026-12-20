@@ -283,6 +283,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
   const cols = columnIndex(header);
   const rows = [];
   let skippedNoCode = 0;
+  const outOfRangeDetail = [];
   // The owner's header row is his own; never require him to rename a column for
   // this script. If the "Unit Code" header is absent (it was blanked on the
   // 16-11-2026 master sheet), fall back to column A -- the column every row's
@@ -318,6 +319,19 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
     // lost, but the count has to be visible in the report rather than only in
     // a 400 from PostgREST.
     const outOfRangeNumeric = exceedsNumeric15_2(at('price')) || exceedsNumeric15_2(at('area'));
+    if (outOfRangeNumeric) {
+      // 2026-12-20: the owner asked to see the literal sheet cells for the
+      // rows whose digits a numeric(15,2) column cannot hold. These are the
+      // raw strings as stored in the sheet, unparsed and unrounded — what the
+      // row says, not what this script would make of it.
+      outOfRangeDetail.push({
+        code,
+        compound: at('compound'),
+        type: at('type'),
+        area: at('area'),
+        price: at('price'),
+      });
+    }
     const photos = parsePhotos(at('photos'));
     const pin = pinFor(compound);
     const publishable = status === 'active';
@@ -366,7 +380,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
     };
     rows.push(row);
   }
-  return { rows, stats: { read: values.length - 1, skippedNoCode, codeColumnFallback } };
+  return { rows, stats: { read: values.length - 1, skippedNoCode, codeColumnFallback, outOfRangeDetail } };
 }
 
 // ── Google Sheets ───────────────────────────────────────────────────────────
@@ -701,6 +715,9 @@ export async function sync(options = {}) {
     // Codes only — never the value, because a wrong price is his call, not a
     // script's.
     rowsRejectedByRangeCodes: rows.filter((r) => r.outOfRangeNumeric).map((r) => r.code).slice(0, 50),
+    // The cells themselves, for the rows named above. Codes say which row;
+    // this says what is in it. Read-only — nothing here is written anywhere.
+    rowsRejectedByRangeDetail: (stats.outOfRangeDetail || []).slice(0, 50),
     newRows: 0,
     updatedRows: 0,
     deferredStatus: [],
