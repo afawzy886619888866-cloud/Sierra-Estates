@@ -621,7 +621,7 @@ export default function MultiLineSenderCenter({
                   style={{ minHeight: 110, fontFamily: 'var(--iq-font-mono)', fontSize: 11 }}
                   value={rawText}
                   onChange={(e) => setRawText(e.target.value)}
-                  placeholder={'phone,name,compound,code\n01012345678,Ahmed,Mivida,SE-101\n01098765432,Karim,Palm Hills,SE-204'}
+                  placeholder={'phone,name,compound,code\n01xxxxxxxxx,Ahmed,Mivida,SE-101\n01xxxxxxxxx,Karim,Palm Hills,SE-204'}
                 />
               )}
 

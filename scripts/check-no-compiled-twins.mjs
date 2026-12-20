@@ -27,7 +27,6 @@ const ALLOWED = new Set([
   // real-provider-only. Never re-add compiled twins here.
   'apps/sierra-estates-realty/config/views.js',
   'apps/sierra-estates-realty/data/houyez-properties.js',
-  'apps/sierra-estates-realty/data/mock-properties.js',
   'apps/sierra-estates-realty/mcp-servers/docusign-signing.mcp.js',
   'apps/sierra-estates-realty/mcp-servers/sierra-deals.mcp.js',
   'apps/sierra-estates-realty/mcp-servers/stripe-payments.mcp.js',

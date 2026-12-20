@@ -649,7 +649,7 @@ export default function EasyListingStudio({
                 <input
                   type="text"
                   dir="ltr"
-                  placeholder="01012345678"
+                  placeholder="01xxxxxxxxx"
                   value={formData.mobile ?? ""}
                   onChange={(e) =>
                     setFormData({ ...formData, mobile: e.target.value || null })

@@ -499,14 +499,6 @@ export default function WhatsAppScheduledSender({ lang = 'en' }: { lang?: string
                 </button>
                 <button
                   type="button"
-                  onClick={() => setRecipientInput('+201092048333, +201032206443, +201061399688')}
-                  className="clay-stat-badge bg-gold-50 hover:bg-gold-100 border border-gold-200 text-gold-700 text-[10px] py-1 px-2.5 cursor-pointer"
-                >
-                  <span>👥</span>
-                  <span>{isAr ? 'ملاك موثوقون (3 أرقام)' : 'Verified Owners (3)'}</span>
-                </button>
-                <button
-                  type="button"
                   onClick={() => setRecipientInput('')}
                   className="clay-stat-badge bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[10px] py-1 px-2 cursor-pointer"
                 >
@@ -520,7 +512,7 @@ export default function WhatsAppScheduledSender({ lang = 'en' }: { lang?: string
                   value={recipientInput}
                   onChange={(e) => setRecipientInput(e.target.value)}
                   rows={2}
-                  placeholder={isAr ? "أدخل رقماً واحداً مثل 01092048333 أو الصق عدة أرقام...\n01032206443\n01061399688, أحمد" : "Enter a single phone number or paste multiple...\n01092048333\n01032206443\n01061399688, Ahmed"}
+                  placeholder={isAr ? "أدخل رقماً واحداً مثل 01092048333 أو الصق عدة أرقام...\n01xxxxxxxxx, أحمد" : "Enter a single phone number or paste multiple...\n01092048333\n01xxxxxxxxx, Ahmed"}
                   className="w-full bg-transparent border-0 text-[var(--tx-s)] font-mono text-xs focus:outline-none resize-none"
                   required
                 />

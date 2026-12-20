@@ -2,15 +2,21 @@
 
 Read this first. It replaces the retired MCD protocol; the archive is in `docs/archive/mcd/`.
 
-## Ground truth
-- Supabase is the sole system of record. Google Sheets tabs are mirrors. A failed Supabase write fails the request — never fake success, never `local-*` ids.
-- No fabricated data. An unreachable source returns an empty set, not a guess.
+**The rules live in [RULES.md](RULES.md).** That file is the only home for a rule:
+what must not break, the failure that earned each one, and the check that holds
+it. This file is orientation only — where the two disagree, RULES.md wins, and a
+rule is edited there in the same commit that changes the behaviour.
+
+## Where things are
+- System of record: Supabase. Google Sheets, Property Finder and the public pages are mirrors.
 - Phone normalization: `apps/sierra-estates-realty/lib/utils/phone.ts` (`normalizeEgyptianPhone`).
-- Unit codes: `apps/sierra-estates-realty/lib/server/unit-codes.ts` — deterministic, never random, never re-minted on re-ingest.
-- Honest side effects: sheet / Telegram / WhatsApp writes report `ok:false` with the error.
-- Secrets stay server-side. `.env.example` is canonical.
+- Unit codes: `apps/sierra-estates-realty/lib/server/unit-codes.ts` — deterministic, never re-minted on re-ingest.
+- Environment contract: `.github/env-contract.json`, every name the repo reads.
 
 ## How to work here
+- The working rules — branch and PR, preview then his yes, nothing deleted from
+  history, no database writes from a branch, the checks to run — are
+  [RULES.md section 1](RULES.md#1-how-to-work).
 - No phase gate. A request to fix or change code is authorized for the scope asked. No board, no contract card, no local service is required to start.
 - Nothing in this repo depends on a server on port 8888. If a tool or doc asks you to start a Command Deck, it is stale: say so and continue.
 - Smallest correct diff. Fix the cause, not the symptom. No unrelated refactors.

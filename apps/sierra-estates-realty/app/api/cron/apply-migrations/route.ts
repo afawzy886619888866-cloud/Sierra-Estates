@@ -154,7 +154,14 @@ async function applyPending(client: Client, dir: string, files: string[]): Promi
     const applied = new Map(rows.map((r: { name: string; checksum: string }) => [r.name, r.checksum]));
 
     for (const file of files) {
-      const sql = fs.readFileSync(path.join(dir, file), 'utf8');
+      const filePath = path.join(dir, file);
+      // 2026-12-20: probe each file. A directory that exists is not a file that
+      // exists, and a missing file must be named, not skipped (RULES.md R7).
+      if (!fs.existsSync(filePath)) {
+        results.push({ file, status: 'missing' });
+        continue;
+      }
+      const sql = fs.readFileSync(filePath, 'utf8');
       // EOL-normalize before hashing: CI or Windows checkouts may produce
       // CRLF for *.sql while the repo stores LF — same SQL semantics, must ledger identically.
       const checksum = crypto.createHash('sha256').update(sql.replace(/\r\n/g, '\n')).digest('hex').slice(0, 16);

@@ -34,7 +34,7 @@ const applicationSchema = z.object({
     .min(7)
     .max(40)
     .refine((v) => normalizeEgyptianPhone(v) !== null, {
-      message: 'Enter a valid Egyptian mobile (e.g. 01012345678).',
+      message: 'Enter a valid Egyptian mobile number (11 digits starting 01).',
     }),
   email: z.string().trim().email().max(200),
   role: z.string().trim().min(2).max(160),

@@ -446,11 +446,11 @@ export async function POST(request: Request) {
       const created = await insertRecord<{ id: string }>('listings', columns);
       return NextResponse.json({ id: created.id }, { status: 201 });
     } catch (writeError) {
-      if (process.env.NODE_ENV === 'production') throw writeError;
-      // Sandbox mode (no Supabase credentials): acknowledge with a demo id so
-      // the UI flow completes; data is not persisted.
-      logger.warn('[LISTINGS_CREATE] Supabase write failed, returning sandbox id:', writeError);
-      return NextResponse.json({ id: `demo-${Date.now()}`, sandbox: true }, { status: 201 });
+      // 2026-12-20: outside production this answered 201 with `id: demo-<clock>`
+      // and `sandbox: true`. A caller then had a listing id for a row that was
+      // never stored. A failed write fails, wherever it runs.
+      logger.error('[LISTINGS_CREATE] Supabase write failed:', writeError);
+      return NextResponse.json({ ok: false, error: 'listing_not_stored' }, { status: 503 });
     }
   } catch (error: any) {
     logger.error('[LISTINGS_CREATE_ERROR]', error?.message || error);

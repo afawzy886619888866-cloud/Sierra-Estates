@@ -93,7 +93,7 @@ export default function QuickAddListingDrawer({ onCreated }: { onCreated?: () =>
     setError(null);
     if (contactName.trim().length < 2) return setError('Contact name is required.');
     if (!/^(\+?20)?0?1[0125]\d{8}$/.test(phone.replace(/\s/g, ''))) {
-      return setError('Enter a valid Egyptian mobile (e.g. 01012345678).');
+      return setError('Enter a valid Egyptian mobile (e.g. 01xxxxxxxxx).');
     }
     if (!Number(areaSqm) || Number(areaSqm) < 20) return setError('Enter a valid BUA (sqm).');
     if (!Number(priceEgp) || Number(priceEgp) < 1000) return setError('Enter a valid price (EGP).');
@@ -180,7 +180,7 @@ export default function QuickAddListingDrawer({ onCreated }: { onCreated?: () =>
               <input value={contactName} onChange={(e) => setContactName(e.target.value)} className={inputCls} maxLength={120} />
             </Field>
             <Field label="Phone (+20) *">
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} inputMode="tel" placeholder="01012345678" />
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} inputMode="tel" placeholder="01xxxxxxxxx" />
             </Field>
             <Field label="Transaction">
               <div className="flex gap-2">

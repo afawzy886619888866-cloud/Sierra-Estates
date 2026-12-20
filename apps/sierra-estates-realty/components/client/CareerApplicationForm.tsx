@@ -90,7 +90,7 @@ export default function CareerApplicationForm({ isAr = false }: { isAr?: boolean
           <div className="cr-form-group">
             <label htmlFor="ca-phone">{L('الموبايل *', 'Mobile *')}</label>
             <input id="ca-phone" name="phone" type="tel" required inputMode="tel" maxLength={20}
-              placeholder="01012345678" aria-invalid={Boolean(err('phone'))} />
+              placeholder="01xxxxxxxxx" aria-invalid={Boolean(err('phone'))} />
             {err('phone') && <FieldError>{err('phone')}</FieldError>}
           </div>
           <div className="cr-form-group">
