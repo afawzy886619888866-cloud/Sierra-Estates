@@ -22,6 +22,7 @@
  * rather than print a confident zero.
  */
 
+import { existsSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
@@ -244,7 +245,7 @@ export async function GET(req: NextRequest) {
     if (preview && previewFile) {
       // 2026-12-20: probe first. A file that is not on this host is a state to
       // report, not an exception to swallow (RULES.md R7).
-      if (!fs.existsSync(path.resolve(previewFile))) {
+      if (!existsSync(path.resolve(previewFile))) {
         throw new Error(`OWNER_OUTREACH_PREVIEW_FILE is set but does not exist on this host: ${previewFile}`);
       }
       const parsed = JSON.parse(await fs.readFile(path.resolve(previewFile), 'utf8'));

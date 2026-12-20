@@ -168,8 +168,15 @@ async function applyPending(client: Client, dir: string, files: string[]): Promi
       // 2026-12-20: probe each file. A directory that exists is not a file that
       // exists, and a missing file must be named, not skipped (RULES.md R7).
       if (!fs.existsSync(filePath)) {
-        results.push({ file, status: 'missing' });
-        continue;
+        logger.error(`[apply-migrations] ${file} is listed in supabase/migrations but is not a file on this host - refusing to report success`);
+        return NextResponse.json(
+          {
+            success: false,
+            error: `${file} is listed in supabase/migrations but is not a file on this host`,
+            applied: appliedNow,
+          },
+          { status: 500 }
+        );
       }
       const sql = fs.readFileSync(filePath, 'utf8');
       // EOL-normalize before hashing: CI or Windows checkouts may produce
