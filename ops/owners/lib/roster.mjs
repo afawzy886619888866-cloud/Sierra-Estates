@@ -302,6 +302,81 @@ export function loadRoster(root = process.cwd()) {
   return { path: file, owners, order };
 }
 
+/**
+ * Read one flat list block (`owns_paths:`, `owns_tables:`) for one owner.
+ *
+ * Same narrow contract as apiAccessLinesFor: indentation decides, `[]` means an
+ * empty list, and anything else throws rather than being half-read.
+ */
+function ownerListBlock(text, ownerId, key) {
+  const lines = text.split('\n');
+  const { start, end } = ownerSection(lines);
+  const head = new RegExp(`^ {4}${key}:`);
+  let inOwner = false;
+
+  for (let i = start + 1; i < end; i += 1) {
+    const line = lines[i];
+    const ownerMatch = OWNER_LINE.exec(line);
+    if (ownerMatch) {
+      inOwner = ownerMatch[1] === ownerId;
+      continue;
+    }
+    if (!inOwner || !head.test(line)) continue;
+
+    const inline = line.slice(line.indexOf(':') + 1).trim();
+    if (inline === '[]') return [];
+    if (inline !== '') throw new Error(`roster.yml:${i + 1}: ${key} must be a block list`);
+
+    const items = [];
+    for (let j = i + 1; j < end; j += 1) {
+      const next = lines[j];
+      if (next.trim() === '' || next.trim().startsWith('#')) continue;
+      if (indentOf(next) <= 4) break;
+      const item = /^- (.+)$/.exec(next.trim());
+      if (!item) throw new Error(`roster.yml:${j + 1}: ${key} holds a non-list line`);
+      items.push(stripQuotes(item[1]));
+    }
+    return items;
+  }
+
+  throw new Error(`roster.yml: owner "${ownerId}" has no ${key} block`);
+}
+
+/**
+ * Load what each owner declares it owns: the paths it may commit to and the
+ * tables it custodies.
+ *
+ * `loadRoster` answers "what may this owner read" (api_access). This answers
+ * "what may this owner write", which is what a path guard needs. Both read the
+ * same file, so the roster stays the single list.
+ *
+ * @param {string} root repository root
+ * @returns {{path:string, owners:Map<string, {id:string, ownsPaths:string[], ownsTables:string[]}>, order:string[]}}
+ */
+export function loadOwnership(root = process.cwd()) {
+  const file = path.join(root, ROSTER_PATH);
+  const text = fs.readFileSync(file, 'utf8');
+  const lines = text.split('\n');
+  const { start, end } = ownerSection(lines);
+
+  const order = [];
+  for (let i = start + 1; i < end; i += 1) {
+    const match = OWNER_LINE.exec(lines[i]);
+    if (match) order.push(match[1]);
+  }
+
+  const owners = new Map();
+  for (const id of order) {
+    owners.set(id, {
+      id,
+      ownsPaths: ownerListBlock(text, id, 'owns_paths'),
+      ownsTables: ownerListBlock(text, id, 'owns_tables'),
+    });
+  }
+
+  return { path: file, owners, order };
+}
+
 /** Which env var an endpoint of a given auth class needs, if any. */
 export function keyEnvFor(owner, auth) {
   if (auth === 'public') return null;

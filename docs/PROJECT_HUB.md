@@ -51,9 +51,9 @@
 
 - [README.md](../README.md) — Monorepo overview & quickstart
 - [AGENTS.md](../AGENTS.md) — Agent guide: ground-truth rules, how to work, and done-checks
-- [ARCHITECTURE.md](../ARCHITECTURE.md) — Runtime topology & boundaries
-- [DEPLOYMENT.md](../DEPLOYMENT.md) — Cloudflare Workers, Supabase & CI/CD gates
-- [SECURITY.md](../SECURITY.md) — Privacy lock, secret handling & auth guardrails
+- [ARCHITECTURE.md](architecture/ARCHITECTURE.md) — Runtime topology & boundaries
+- [DEPLOYMENT.md](DEPLOYMENT.md) — Cloudflare Workers, Supabase & CI/CD gates
+- [SECURITY.md](../.github/SECURITY.md) — Privacy lock, secret handling & auth guardrails
 - [docs/MANAGER_AGENT_BRIEF.md](./MANAGER_AGENT_BRIEF.md) — Onboarding packet & copy-paste prompt for the Chief Delivery & Zero-Cost RAG Manager Agent
 - [docs/IDEAS_AND_ROADMAP.md](./IDEAS_AND_ROADMAP.md) — Consolidated milestones, backlog, growth ideas & design specs
 - [.agents/skills/sierra-delivery-manager/SKILL.md](../.agents/skills/sierra-delivery-manager/SKILL.md) — Operational playbook for task delegation & self-improving RAG
