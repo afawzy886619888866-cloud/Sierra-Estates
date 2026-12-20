@@ -240,6 +240,11 @@ const nextConfig: NextConfig = {
     }
   },
   webpack(config, { isServer }) {
+    // BRAIN.md is generated at the repo root and imported as raw text by
+    // lib/brain/index.ts. asset/source is built into webpack, so this needs no
+    // loader dependency, and the test is pinned to that one filename so no
+    // other markdown in the tree changes how it is bundled.
+    config.module.rules.push({ test: /BRAIN\.md$/, type: 'asset/source' });
     if (!isServer) {
       // Stub all server-only packages to empty modules in the browser bundle
       SERVER_ONLY_PACKAGES.forEach(pkg => {

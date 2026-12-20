@@ -1,0 +1,150 @@
+name: Brain
+
+# The brain is one file, always generated. This workflow rebuilds BRAIN.md from
+# the system itself and commits it. There is no second artefact: the app imports
+# BRAIN.md as raw text at build time and derives its own structure in memory.
+#
+# TRIGGERS, DELIBERATELY LIMITED IN THIS COMMIT. Only workflow_dispatch is
+# enabled, so the first runs happen when a person asks for them and main cannot
+# move on its own. The automatic triggers land in a second commit once a manual
+# run has been read:
+#
+#   push:         branches: [main]        # every merge
+#   workflow_run:                          # every deploy
+#     workflows: ["Deploy Cloudflare (Unified · sierra-estates)"]
+#     types: [completed]
+#   schedule:     - cron: '17 * * * *'     # hourly, catches drift the pushes miss
+#
+# THREE GUARDS, because this job has write access to main:
+#   1. PATH GUARD - the commit may touch only BRAIN.md. Anything else in the
+#      diff fails the job before the commit. brain/decisions.jsonl and
+#      brain/known-defects.jsonl are hand-appended data and must never appear in
+#      a rebuild diff.
+#   2. NO-OP GUARD - identical output commits nothing, so a scheduled run
+#      leaves no trace in history.
+#   3. HONEST RED - a source that cannot be read is rendered as UNREADABLE in
+#      the file, the file is still committed so the artefact tells the truth,
+#      and the job exits non-zero so the run is red.
+#
+# This is the opposite of .github/workflows/sierra.yml, which deliberately does
+# NOT commit its output: that is a growing binary ledger, this is a small
+# deterministic text file whose diff is the point. Do not "fix" one to match
+# the other.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and upload BRAIN.md without committing it'
+        type: boolean
+        default: false
+      open_pr:
+        description: 'Open a pull request instead of committing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: brain-rebuild
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Rebuild the brain
+        id: build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set +e
+          node scripts/brain/build.mjs
+          echo "brain_exit=$?" >> "$GITHUB_OUTPUT"
+          # The build writes the file even when a source is unreadable; its exit
+          # code is carried to the last step so the run is red without losing
+          # the honest artefact.
+
+      - name: Path guard - only the generated files may change
+        id: guard
+        run: |
+          set -euo pipefail
+          changed=$(git status --porcelain | awk '{print $2}' | sort)
+          echo "changed:"; echo "$changed"
+          if echo "$changed" | grep -q 'brain/decisions.jsonl'; then
+            echo "::error::the rebuild modified brain/decisions.jsonl - that file is append-only and hand-written"
+            exit 1
+          fi
+          allowed=$(printf '%s\n' "BRAIN.md")
+          stray=$(comm -23 <(echo "$changed") <(echo "$allowed") | sed '/^$/d')
+          if [ -n "$stray" ]; then
+            echo "::error::the rebuild touched files it must not touch:"
+            echo "$stray"
+            exit 1
+          fi
+          if [ -z "$changed" ]; then echo "noop=true" >> "$GITHUB_OUTPUT"; else echo "noop=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Upload the built file
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: brain
+          path: BRAIN.md
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Commit
+        if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true && inputs.open_pr != true
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add BRAIN.md
+          git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
+          # Push to the ref this run was dispatched from: a rebuild on main
+          # updates main, a rebuild dispatched on a branch updates that branch.
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Open a pull request instead
+        if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true && inputs.open_pr == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          branch="brain/rebuild-$(date -u +%Y%m%d-%H%M%S)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add BRAIN.md
+          git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "brain: rebuild from ${GITHUB_SHA:0:8}" \
+            --body "Areas: docs. Generated rebuild of BRAIN.md at ${GITHUB_SHA:0:8}. Nobody typed this: it is what the system says about itself at this commit. Review the diff, not the prose."
+
+      - name: Fail the run if a source was unreadable
+        if: always()
+        run: |
+          code="${{ steps.build.outputs.brain_exit }}"
+          echo "build exit: ${code:-unknown}"
+          if [ "${code:-1}" != "0" ]; then
+            echo "::error::at least one brain source could not be read - see the UNREADABLE sections in BRAIN.md"
+            exit 1
+          fi
