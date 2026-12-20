@@ -93,4 +93,4 @@ jobs:
           # Production project ref — same default as the outreach workflow's
           # NEXT_PUBLIC_SUPABASE_URL; override via the SUPABASE_PROJECT_REF
           # repository variable if the project ever moves.
-          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'gaxfqcietzoonlmatiot' }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'tyubilswpgmyjiaiyogh' }}

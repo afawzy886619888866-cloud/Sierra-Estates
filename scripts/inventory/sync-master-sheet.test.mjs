@@ -10,6 +10,7 @@ import {
   canTransition,
   makePinResolver,
   listingIdFor,
+  groupByKeySignature,
 } from './sync-master-sheet.mjs';
 
 const HEADER = [
@@ -129,4 +130,20 @@ test('pin resolver matches punctuation and spacing variants only', () => {
 test('ids are stable and code-derived', () => {
   assert.equal(listingIdFor('MT-B14-3U-8.34M'), 'mt-b14-3u-8_34m');
   assert.equal(listingIdFor('MT-B14-3U-8.34M'), listingIdFor('mt-b14-3u-8.34m'));
+});
+
+test('groupByKeySignature prevents mixed-key PostgREST PGRST102 batches', () => {
+  const groups = groupByKeySignature([
+    { id: '1', code: 'A', status: 'active' },
+    { code: 'B', status: 'active' },
+    { id: '2', code: 'C' },
+    { id: '3', status: 'active', code: 'D' },
+  ]);
+  assert.equal(groups.length, 3);
+  for (const group of groups) {
+    const sig = Object.keys(group[0]).sort().join('|');
+    for (const row of group) {
+      assert.equal(Object.keys(row).sort().join('|'), sig);
+    }
+  }
 });

@@ -515,13 +515,34 @@ export function canTransition(from, to) {
   return (allowed[a] || []).includes(b);
 }
 
-async function upsert(url, key, rows) {
-  const res = await fetch(`${url}/rest/v1/listings?on_conflict=id`, {
+async function upsert(url, key, rows, hasId = true) {
+  const endpoint = hasId
+    ? `${url}/rest/v1/listings?on_conflict=id`
+    : `${url}/rest/v1/listings`;
+  const prefer = hasId
+    ? 'resolution=merge-duplicates,return=minimal'
+    : 'return=minimal';
+  const res = await fetch(endpoint, {
     method: 'POST',
-    headers: headers(key, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+    headers: headers(key, { Prefer: prefer }),
     body: JSON.stringify(rows),
   });
   if (!res.ok) throw new Error(`upsert failed: ${res.status} ${(await res.text()).slice(0, 500)}`);
+}
+
+/**
+ * Group rows by identical sorted key signature so PostgREST never rejects a
+ * mixed batch with PGRST102 ("All object keys must match").
+ */
+export function groupByKeySignature(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    const sig = Object.keys(row).sort().join('|');
+    const bucket = groups.get(sig);
+    if (bucket) bucket.push(row);
+    else groups.set(sig, [row]);
+  }
+  return [...groups.values()];
 }
 
 /** Exact key, then a punctuation-insensitive key. No fuzzy guessing. */
@@ -641,9 +662,15 @@ export async function sync(options = {}) {
 
   if (apply) {
     const BATCH = 100;
-    for (let i = 0; i < payload.length; i += BATCH) {
-      await upsert(url, key, payload.slice(i, i + BATCH));
-      process.stderr.write(`\r  written ${Math.min(i + BATCH, payload.length)}/${payload.length}`);
+    let written = 0;
+    for (const group of groupByKeySignature(payload)) {
+      const hasId = group.length > 0 && Object.prototype.hasOwnProperty.call(group[0], 'id');
+      for (let i = 0; i < group.length; i += BATCH) {
+        const chunk = group.slice(i, i + BATCH);
+        await upsert(url, key, chunk, hasId);
+        written += chunk.length;
+        process.stderr.write(`\r  written ${written}/${payload.length}`);
+      }
     }
     process.stderr.write('\n');
   }

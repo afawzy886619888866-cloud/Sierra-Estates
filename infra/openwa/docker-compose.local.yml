@@ -26,7 +26,7 @@ services:
       - RATE_LIMIT_MAX_MESSAGES=40
       - STORAGE_BACKEND=local
       - STORAGE_LOCAL_PATH=/data/media
-      - SUPABASE_URL=https://gaxfqcietzoonlmatiot.supabase.co
+      - SUPABASE_URL=https://tyubilswpgmyjiaiyogh.supabase.co
       - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
     volumes:
       - ./openwa-data:/data

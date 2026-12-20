@@ -7,7 +7,7 @@ compatibility_date = "2024-04-01"
 crons = ["*/30 8-18 * * *"]
 
 [vars]
-SUPABASE_URL = "https://gaxfqcietzoonlmatiot.supabase.co"
+SUPABASE_URL = "https://tyubilswpgmyjiaiyogh.supabase.co"
 SHEET_ID = "1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY"
 SHEET_GID = "1127958606"
 ACTIVE_HOURS_START = "10"

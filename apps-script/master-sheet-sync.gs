@@ -36,7 +36,7 @@
 
 // ---- Config ----------------------------------------------------------------
 
-var DEFAULT_SUPABASE_URL = 'https://gaxfqcietzoonlmatiot.supabase.co';
+var DEFAULT_SUPABASE_URL = 'https://tyubilswpgmyjiaiyogh.supabase.co';
 var TAB_NAME = 'Master_Inventory';
 var SYNC_SOURCE_DEFAULT = 'master-owner-sheet';
 

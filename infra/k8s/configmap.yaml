@@ -10,5 +10,5 @@ data:
   NODE_ENV: "production"
   PORT: "3000"
   NEXT_PUBLIC_APP_URL: "https://sierra-estates.net"
-  NEXT_PUBLIC_SUPABASE_URL: "https://gaxfqcietzoonlmatiot.supabase.co"
+  NEXT_PUBLIC_SUPABASE_URL: "https://tyubilswpgmyjiaiyogh.supabase.co"
   DEFAULT_LOCALE: "ar"
