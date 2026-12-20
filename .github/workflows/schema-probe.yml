@@ -95,6 +95,10 @@ jobs:
               count rule_price_zero_or_empty_total "or=(price.is.null,price.lte.0)"
               count rule_price_zero_or_empty_publishable "publish_status=eq.PUBLISHABLE&or=(price.is.null,price.lte.0)"
               count publishable_now "status=in.(active,available)&publish_status=eq.PUBLISHABLE"
+              count rule_sale_below_floor_feed "status=in.(active,available)&publish_status=eq.PUBLISHABLE&or=(deal_type.neq.rent,deal_type.is.null)&price=gt.0&price=lt.100000"
+              count rule_rent_above_ceiling_feed "status=in.(active,available)&publish_status=eq.PUBLISHABLE&deal_type=eq.rent&price=gt.1000000"
+              count rule_price_zero_or_empty_feed "status=in.(active,available)&publish_status=eq.PUBLISHABLE&or=(price.is.null,price.lte.0)"
+              count price_under_1000_feed "status=in.(active,available)&publish_status=eq.PUBLISHABLE&price=gt.0&price=lt.1000"
               ;;
             page_count)
               # The predicate app/api/listings actually uses (readListings):
