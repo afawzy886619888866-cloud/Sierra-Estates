@@ -12,6 +12,7 @@ rule is edited there in the same commit that changes the behaviour.
 - Phone normalization: `apps/sierra-estates-realty/lib/utils/phone.ts` (`normalizeEgyptianPhone`).
 - Unit codes: `apps/sierra-estates-realty/lib/server/unit-codes.ts` — deterministic, never re-minted on re-ingest.
 - Environment contract: `.github/env-contract.json`, every name the repo reads.
+- Secrets stay server-side. `.env.example` is canonical; the contract lists every name and no values.
 
 ## How to work here
 - The working rules — branch and PR, preview then his yes, nothing deleted from

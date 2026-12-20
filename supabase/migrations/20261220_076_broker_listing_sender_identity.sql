@@ -14,7 +14,6 @@
 -- NOT APPLIED. Reviewed and applied by a human, from main, with the rest of
 -- the queue.
 
-BEGIN;
 
 ALTER TABLE public.broker_listings
     ADD COLUMN IF NOT EXISTS sender_phone TEXT,
@@ -49,4 +48,3 @@ CREATE INDEX IF NOT EXISTS idx_broker_listings_canonical_listing
 -- their raw messages stay readable in raw_message. Re-reading the provider's
 -- history is a separate job, not a guess made here.
 
-COMMIT;

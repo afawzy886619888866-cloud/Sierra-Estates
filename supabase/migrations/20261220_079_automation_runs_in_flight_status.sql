@@ -12,7 +12,6 @@
 --
 -- NOT APPLIED. DDL on production is Ahmed's call.
 
-BEGIN;
 
 -- The original table created the CHECK inline, so Postgres named it
 -- automation_runs_status_check. Dropping by name first, then by lookup, so a
@@ -46,4 +45,3 @@ COMMENT ON COLUMN public.automation_runs.status IS
 -- the time, and rewriting it would change the record. The sweep reads both
 -- shapes (see sweepKilledRuns), so nothing is stranded.
 
-COMMIT;
