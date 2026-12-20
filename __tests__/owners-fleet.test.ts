@@ -231,6 +231,67 @@ describe('the catalogue job', () => {
     expect(text).not.toMatch(/Units the public feed serves: \d/);
   });
 
+  it('groups the whole table by sync_source when the key is present', async () => {
+    const rows = [
+      { id: '1', sync_source: 'manual', publish_status: 'PUBLISHABLE', status: 'available', source_tier: 'owner' },
+      { id: '2', sync_source: 'manual', publish_status: 'REVIEW_REQUIRED', status: 'active', source_tier: 'broker' },
+      { id: '3', sync_source: 'property-finder', publish_status: 'PUBLISHABLE', status: 'available', source_tier: 'legacy' },
+    ];
+    const fetchImpl = (async (url: string) => {
+      expect(url).toContain('/rest/v1/listings?');
+      expect(url).toContain('select=id,sync_source,source_channel,status,publish_status,source_tier');
+      return { ok: true, json: async () => rows } as any;
+    }) as any;
+
+    const result = await runCatalogueJob({
+      owner: inventory,
+      env: { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' },
+      fetchImpl,
+    });
+
+    expect(result.status).toBe('ok');
+    const listings = result.metrics.find((m) => m.key === 'catalogue.listings');
+    const publishable = result.metrics.find((m) => m.key === 'catalogue.publishable');
+    expect(listings.value).toBe(3);
+    expect(publishable.value).toBe(2);
+    expect(result.tables[0].rows).toEqual([
+      ['manual', '2', '1', '50%'],
+      ['property-finder', '1', '1', '100%'],
+    ]);
+  });
+
+  it('drops a column the table no longer has, says which one, and reads again', async () => {
+    let call = 0;
+    const fetchImpl = (async () => {
+      call += 1;
+      if (call === 1) {
+        return {
+          ok: false,
+          status: 400,
+          text: async () => JSON.stringify({ code: '42703', message: 'column listings.publish_status does not exist' }),
+        } as any;
+      }
+      return {
+        ok: true,
+        json: async () => [
+          { id: '1', sync_source: 'manual', status: 'available', source_tier: 'owner' },
+        ],
+      } as any;
+    }) as any;
+
+    const result = await runCatalogueJob({
+      owner: inventory,
+      env: { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' },
+      fetchImpl,
+    });
+
+    expect(result.status).toBe('partial');
+    expect(result.metrics.find((m) => m.key === 'catalogue.listings').value).toBe(1);
+    const note = result.notes.find((n) => n.text.includes('publish_status'));
+    expect(note).toBeTruthy();
+    expect(note.text).toMatch(/has no column/);
+  });
+
   it('reports a failed whole-table read instead of a zero', async () => {
     const result = await runCatalogueJob({
       owner: inventory,
