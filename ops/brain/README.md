@@ -77,10 +77,14 @@ they answer with the one record. The screens behind them are
 be typed into the search box — those screens do not take a filter in the URL
 today, which is why the link points at the route that does.
 
-**Numbers in a committed file.** `BRAIN_REDACT_PHONES=1` masks the phone and the
-phone inside the record link, for a run whose output is committed as a sample.
-A live run prints both in full. The sample in `samples/` was made this way and
-says so in its own notes.
+**Numbers in a committed file.** A run whose output is committed carries no real
+number at all: `BRAIN_FIXTURE_PHONES=1` replaces every number with one from the
+reserved placeholder range `0100 000 00NN`, varied per distinct number, and the
+record link is built from the same placeholder. That range is not an assigned
+line, so a number in the file cannot reach a person, and it is the form the rules
+guard (`scripts/guards/r02-contact-literals.mjs`) accepts as a reserved
+placeholder without a declaration. The sample in `samples/` was made this way and
+says so in its own notes; a live run prints the real numbers.
 
 **What it cannot say, and says instead.**
 
@@ -90,13 +94,16 @@ says so in its own notes.
   appear. The report prints that sentence rather than "nobody replied".
 - A unit that arrived through the WhatsApp group harvest has no person on it.
   `listings.owner_phone` is empty on 55 of the 56 listings created in the week to
-  2026-12-20 and the one value present is the placeholder `01012345678`;
-  `broker_listings.sender_info` is the group JID (`...@g.us`), not the sender, and
-  `extracted_data` carries no sender field. Nothing anywhere records who posted
-  the message, so `source not recorded` is the answer, not a lookup that failed.
-- The `whatsapp_numbers` rows that name the lines carry placeholder numbers
-  (`+201000000001`…`+201000000004`), so a line is identified by its label, not by
-  a number that could be called.
+  2026-12-20, and the one value present is a placeholder rather than a real
+  owner's line; `broker_listings.sender_info` is the group JID (`...@g.us`), not
+  the sender, and `extracted_data` carries no sender field. Nothing anywhere
+  records who posted the message, so `source not recorded` is the answer, not a
+  lookup that failed. The ingest change that starts recording it (sender phone and
+  name on the raw row, and the raw row linked to the unit it became) makes this
+  column fill itself; until then the section prints what the data can prove.
+- The `whatsapp_numbers` rows that name the lines carry placeholder numbers from
+  the reserved range, so a line is identified by its label, not by a number that
+  could be called.
 
 ### 1. Owner outreach — `sections/owner-outreach.mjs`
 

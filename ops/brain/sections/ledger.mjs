@@ -34,8 +34,27 @@
 const PAGE = 1000;
 const MAX_PAGES = 4;
 
-/** Phone numbers in a report that gets committed: mask them on request. */
-const REDACT = String(process.env.BRAIN_REDACT_PHONES || '') === '1';
+/**
+ * A run whose output is committed carries no real number. `BRAIN_FIXTURE_PHONES=1`
+ * replaces every number with one from the reserved placeholder range
+ * 0100 000 00NN, varied per distinct number so rows stay distinguishable and
+ * cannot be confused with each other. That range is not an assigned line, so a
+ * number in the file can never reach a person, and the same value is what the
+ * rules guard (`scripts/guards/r02-contact-literals.mjs`) accepts as a reserved
+ * placeholder without a declaration.
+ */
+const FIXTURE = String(process.env.BRAIN_FIXTURE_PHONES || '') === '1';
+const fixtureNumbers = new Map();
+
+/** The reserved number that stands in for one real number, in this run. */
+export function fixtureNumber(raw) {
+  const key = String(phoneKey(raw) || raw || 'unknown');
+  if (!fixtureNumbers.has(key)) {
+    const n = String(fixtureNumbers.size + 1).padStart(2, '0');
+    fixtureNumbers.set(key, `010000000${n}`);
+  }
+  return fixtureNumbers.get(key);
+}
 
 /** Where a row's record lives, so one click opens it. */
 export const ADMIN_BASE = 'https://admin.sierra-estates.net';
@@ -60,31 +79,28 @@ export function phoneKey(raw) {
 
 /** +20 100 123 4567, or the raw value when it is not an Egyptian mobile. */
 export function phoneDisplay(raw) {
+  if (FIXTURE) return fixtureNumber(raw);
   const key = phoneKey(raw);
   if (!key) return String(raw == null ? '' : raw) || '(no number)';
   const n = key.slice(2);
-  const shown = `+20 ${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`;
-  if (!REDACT) return shown;
-  return `+20 ${n.slice(0, 1)}${'•'.repeat(6)}${n.slice(-2)}`;
+  return `+20 ${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`;
 }
 
 /**
  * A WhatsApp contact whose display name is its own number is common in this
- * data, so the name goes through the same masking as the number.
+ * data, so a fixture run replaces the number inside the name too.
  */
 export function maskName(name) {
   const s = String(name == null ? '' : name);
-  if (!REDACT) return s;
-  return s.replace(/\+?\d[\d\s\-()]{6,}\d/g, (m) => phoneDisplay(m));
+  if (!FIXTURE) return s;
+  return s.replace(/\+?\d[\d\s\-()]{6,}\d/g, (m) => fixtureNumber(m));
 }
 
-/** The number to put in a record link: masked numbers must not leak in a URL. */
+/** The number to put in a record link: a fixture run links a fixture number. */
 function phoneForLink(raw) {
+  if (FIXTURE) return fixtureNumber(raw);
   const key = phoneKey(raw);
-  if (!key) return String(raw == null ? '' : raw);
-  if (!REDACT) return key;
-  const n = key.slice(2);
-  return `${key.slice(0, 3)}${'0'.repeat(6)}${n.slice(-2)}`;
+  return key || String(raw == null ? '' : raw);
 }
 
 function fmtWhen(iso, tz) {
@@ -528,9 +544,11 @@ export default {
           'a person contacted after that has a row in table 1 with "reply: not recorded", which means nobody has looked, not that they stayed silent.',
       );
     }
-    if (REDACT) {
+    if (FIXTURE) {
       notes.push(
-        'PHONE NUMBERS ARE MASKED IN THIS FILE (BRAIN_REDACT_PHONES=1) and so are the record links; a live run prints both in full.',
+        'EVERY NUMBER IN THIS FILE IS A FIXTURE (BRAIN_FIXTURE_PHONES=1): each one is a reserved placeholder in the ' +
+          '0100 000 00NN range, which is not an assigned line, so no number here can reach a person and the record ' +
+          'links point at those placeholders. The rows themselves are a live run.',
       );
     }
     if (cutFlag.cut) {

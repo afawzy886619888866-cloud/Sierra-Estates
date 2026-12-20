@@ -7,10 +7,12 @@ Africa/Cairo **against production, in `supabase` mode** (the header says
 `canonical tables (service-role read)`), run by the repository's own workflow on
 a GitHub runner where the project key exists. Nothing in it is a fixture.
 
-- **Phone numbers and the phone inside each record link are masked**
-  (`BRAIN_REDACT_PHONES=1`), because this file is committed. A live run prints
-  them in full and says nothing about masking. The brief states the masking in
-  its own notes, so nobody reads a masked number as a broken one.
+- **Every number is a fixture** (`BRAIN_FIXTURE_PHONES=1`), because this file is
+  committed: each one is a reserved placeholder in the `0100 000 00NN` range,
+  which is not an assigned line, and each record link is built from the same
+  placeholder. No real number is in this file, in any form. A live run prints the
+  real numbers and says nothing about fixtures; this file says so in its own
+  notes, so nobody reads a placeholder as a broken number.
 - **Every read it performed is printed at the bottom** with its filter and what
   it returned, so a number in this file can be re-run against the same project.
 - **The ledger is section 1**: 0 people contacted (no message left the building
@@ -39,4 +41,4 @@ SUPABASE_SERVICE_ROLE_KEY=<service-role-key> \
 node ops/brain/daily-brief.mjs --out /tmp/brief-today.txt
 ```
 
-Add `BRAIN_REDACT_PHONES=1` when the output is going into git.
+Add `BRAIN_FIXTURE_PHONES=1` when the output is going into git.

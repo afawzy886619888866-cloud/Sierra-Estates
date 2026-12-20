@@ -1,7 +1,7 @@
 ══════════════════════════════════════════════════════════════════════════════
  SIERRA ESTATES — DAILY BRIEF — Sunday, 20 December 2026
 ══════════════════════════════════════════════════════════════════════════════
- generated 20/12/2026 09:14 Africa/Cairo · data: canonical tables (service-role read)
+ generated 20/12/2026 09:23 Africa/Cairo · data: canonical tables (service-role read)
  areas: 5th Settlement and New Cairo first, then the rest of the 38-compound list in the compounds table
  every number carries its source in [brackets]; a section that cannot
  be computed says so in one line and prints no number. Every read this
@@ -17,135 +17,135 @@
    [same rows: owner_phone and owner_name empty on listings, and no owner_listing_intakes row pointing at the unit]
    Queued in the last 24h and not sent (not a contact): 52
    [whatsapp_queue rows, created_at >= 24h ago, outbound, no sent_at and status<>sent]
-   Raw group offers received (messages, not units yet): 357
+   Raw group offers received (messages, not units yet): 296
    [broker_listings count, created_at >= 24h ago]
    Numbers contacted, all time: 3,303
    [owner_outreach_claims count (one row per phone ever claimed for outreach)]
 
    EVERY PERSON WE CONTACTED, last 24h — one row per message (52 rows: 0 sent, 52 queued)
-     1  REH-S-2120 · +20 1••••••88 · line not recorded · general-outreach (444 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000088
-     2  kmehesen hr · +20 1••••••14 · line not recorded · general-outreach (457 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000014
-     3  Heba ahmad · +20 1••••••12 · line not recorded · general-outreach (457 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000012
-     4  فيلات مدينتي المميزه [ بيع … · +20 1••••••60 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000060
-     5  فيلات مدينتي المميزه [ بيع … · +20 1••••••99 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000099
-     6  فيلات مدينتي المميزه [ بيع … · +20 1••••••25 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000025
-     7  فيلات مدينتي المميزه [ بيع … · +20 1••••••04 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000004
-     8  فيلات مدينتي المميزه [ بيع … · +20 1••••••84 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000084
-     9  فيلات مدينتي المميزه [ بيع … · +20 1••••••97 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000097
-    10  فيلات مدينتي المميزه [ بيع … · +20 1••••••35 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000035
-    11  فيلات مدينتي المميزه [ بيع … · +20 1••••••90 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000090
-    12  فيلات مدينتي المميزه [ بيع … · +20 1••••••49 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000049
-    13  فيلات مدينتي المميزه [ بيع … · +20 1••••••42 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000042
-    14  +20 1••••••47 · +20 1••••••47 · line not recorded · general-outreach (473 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000047
-    15  فيلات مدينتي المميزه [ بيع … · +20 1••••••33 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000033
-    16  فيلات مدينتي المميزه [ بيع … · +20 1••••••49 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000049
-    17  فيلات مدينتي المميزه [ بيع … · +20 1••••••80 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000080
-    18  فيلات مدينتي المميزه [ بيع … · +20 1••••••96 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000096
-    19  فيلات مدينتي المميزه [ بيع … · +20 1••••••01 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000001
-    20  ~ 🖤💔❤ · +20 1••••••36 · line not recorded · general-outreach (464 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: number unusable
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000036
-    21  ~ Ahmed Taki · +20 1••••••44 · line not recorded · general-outreach (469 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000044
-    22  فيلات مدينتي المميزه [ بيع … · +20 1••••••06 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000006
-    23  فيلات مدينتي المميزه [ بيع … · +20 1••••••56 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000056
-    24  Eslam Abood · +20 1••••••78 · line not recorded · general-outreach (457 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: yes (22/11/2026)
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000078
-    25  ꧁༺ ابہٰن الہٰبہٰشہٰواتہٰ꧁ · +20 1••••••77 · line not recorded · general-outreach (482 ch) · 19/12 12:57 · QUEUED · reply to an earlier message: yes (22/11/2026)
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000077
-    26  فيلات مدينتي المميزه [ بيع … · +20 1••••••45 · line not recorded · general-outreach (505 ch) · 19/12 12:57 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000045
-    27  منال · +20 1••••••18 · line not recorded · general-outreach (453 ch) · 19/12 12:57 · QUEUED · reply to an earlier message: yes (22/11/2026)
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000018
-    28  REH-S-2120 · +20 1••••••88 · line not recorded · general-outreach (444 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000088
-    29  kmehesen hr · +20 1••••••14 · line not recorded · general-outreach (457 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000014
-    30  Heba ahmad · +20 1••••••12 · line not recorded · general-outreach (457 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000012
-    31  فيلات مدينتي المميزه [ بيع … · +20 1••••••60 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000060
-    32  فيلات مدينتي المميزه [ بيع … · +20 1••••••99 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000099
-    33  فيلات مدينتي المميزه [ بيع … · +20 1••••••25 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000025
-    34  فيلات مدينتي المميزه [ بيع … · +20 1••••••04 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000004
-    35  فيلات مدينتي المميزه [ بيع … · +20 1••••••84 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000084
-    36  فيلات مدينتي المميزه [ بيع … · +20 1••••••97 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000097
-    37  فيلات مدينتي المميزه [ بيع … · +20 1••••••35 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000035
-    38  فيلات مدينتي المميزه [ بيع … · +20 1••••••90 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000090
-    39  فيلات مدينتي المميزه [ بيع … · +20 1••••••49 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000049
-    40  فيلات مدينتي المميزه [ بيع … · +20 1••••••42 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000042
-    41  +20 1••••••47 · +20 1••••••47 · line not recorded · general-outreach (473 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: not recorded
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000047
-    42  فيلات مدينتي المميزه [ بيع … · +20 1••••••33 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000033
-    43  فيلات مدينتي المميزه [ بيع … · +20 1••••••49 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000049
-    44  فيلات مدينتي المميزه [ بيع … · +20 1••••••80 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000080
-    45  فيلات مدينتي المميزه [ بيع … · +20 1••••••96 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000096
-    46  فيلات مدينتي المميزه [ بيع … · +20 1••••••01 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000001
-    47  ~ 🖤💔❤ · +20 1••••••36 · line not recorded · general-outreach (464 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: number unusable
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000036
-    48  ~ Ahmed Taki · +20 1••••••44 · line not recorded · general-outreach (469 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000044
-    49  فيلات مدينتي المميزه [ بيع … · +20 1••••••06 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000006
-    50  فيلات مدينتي المميزه [ بيع … · +20 1••••••56 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000056
-    51  Eslam Abood · +20 1••••••78 · line not recorded · general-outreach (457 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: yes (22/11/2026)
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000078
-    52  ꧁༺ ابہٰن الہٰبہٰشہٰواتہٰ꧁ · +20 1••••••77 · line not recorded · general-outreach (482 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: yes (22/11/2026)
-        https://admin.sierra-estates.net/api/admin/owner-outreach?q=20100000077
+     1  REH-S-2120 · 01000000002 · line not recorded · general-outreach (444 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000002
+     2  kmehesen hr · 01000000003 · line not recorded · general-outreach (457 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000003
+     3  Heba ahmad · 01000000004 · line not recorded · general-outreach (457 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000004
+     4  فيلات مدينتي المميزه [ بيع … · 01000000005 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000005
+     5  فيلات مدينتي المميزه [ بيع … · 01000000006 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000006
+     6  فيلات مدينتي المميزه [ بيع … · 01000000007 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000007
+     7  فيلات مدينتي المميزه [ بيع … · 01000000008 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000008
+     8  فيلات مدينتي المميزه [ بيع … · 01000000009 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000009
+     9  فيلات مدينتي المميزه [ بيع … · 01000000010 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000010
+    10  فيلات مدينتي المميزه [ بيع … · 01000000011 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000011
+    11  فيلات مدينتي المميزه [ بيع … · 01000000012 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000012
+    12  فيلات مدينتي المميزه [ بيع … · 01000000013 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000013
+    13  فيلات مدينتي المميزه [ بيع … · 01000000014 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000014
+    14  01000000001 · 01000000001 · line not recorded · general-outreach (473 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000001
+    15  فيلات مدينتي المميزه [ بيع … · 01000000015 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000015
+    16  فيلات مدينتي المميزه [ بيع … · 01000000016 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000016
+    17  فيلات مدينتي المميزه [ بيع … · 01000000017 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000017
+    18  فيلات مدينتي المميزه [ بيع … · 01000000018 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000018
+    19  فيلات مدينتي المميزه [ بيع … · 01000000019 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000019
+    20  ~ 🖤💔❤ · 01000000020 · line not recorded · general-outreach (464 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: number unusable
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000020
+    21  ~ Ahmed Taki · 01000000021 · line not recorded · general-outreach (469 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000021
+    22  فيلات مدينتي المميزه [ بيع … · 01000000022 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000022
+    23  فيلات مدينتي المميزه [ بيع … · 01000000023 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000023
+    24  Eslam Abood · 01000000024 · line not recorded · general-outreach (457 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: yes (22/11/2026)
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000024
+    25  ꧁༺ ابہٰن الہٰبہٰشہٰواتہٰ꧁ · 01000000025 · line not recorded · general-outreach (482 ch) · 19/12 12:57 · QUEUED · reply to an earlier message: yes (22/11/2026)
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000025
+    26  فيلات مدينتي المميزه [ بيع … · 01000000026 · line not recorded · general-outreach (505 ch) · 19/12 12:57 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000026
+    27  منال · 01000000027 · line not recorded · general-outreach (453 ch) · 19/12 12:57 · QUEUED · reply to an earlier message: yes (22/11/2026)
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000027
+    28  REH-S-2120 · 01000000002 · line not recorded · general-outreach (444 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000002
+    29  kmehesen hr · 01000000003 · line not recorded · general-outreach (457 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000003
+    30  Heba ahmad · 01000000004 · line not recorded · general-outreach (457 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000004
+    31  فيلات مدينتي المميزه [ بيع … · 01000000005 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000005
+    32  فيلات مدينتي المميزه [ بيع … · 01000000006 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000006
+    33  فيلات مدينتي المميزه [ بيع … · 01000000007 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000007
+    34  فيلات مدينتي المميزه [ بيع … · 01000000008 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000008
+    35  فيلات مدينتي المميزه [ بيع … · 01000000009 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000009
+    36  فيلات مدينتي المميزه [ بيع … · 01000000010 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000010
+    37  فيلات مدينتي المميزه [ بيع … · 01000000011 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000011
+    38  فيلات مدينتي المميزه [ بيع … · 01000000012 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000012
+    39  فيلات مدينتي المميزه [ بيع … · 01000000013 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000013
+    40  فيلات مدينتي المميزه [ بيع … · 01000000014 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000014
+    41  01000000001 · 01000000001 · line not recorded · general-outreach (473 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000001
+    42  فيلات مدينتي المميزه [ بيع … · 01000000015 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000015
+    43  فيلات مدينتي المميزه [ بيع … · 01000000016 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000016
+    44  فيلات مدينتي المميزه [ بيع … · 01000000017 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000017
+    45  فيلات مدينتي المميزه [ بيع … · 01000000018 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000018
+    46  فيلات مدينتي المميزه [ بيع … · 01000000019 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000019
+    47  ~ 🖤💔❤ · 01000000020 · line not recorded · general-outreach (464 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: number unusable
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000020
+    48  ~ Ahmed Taki · 01000000021 · line not recorded · general-outreach (469 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000021
+    49  فيلات مدينتي المميزه [ بيع … · 01000000022 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000022
+    50  فيلات مدينتي المميزه [ بيع … · 01000000023 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000023
+    51  Eslam Abood · 01000000024 · line not recorded · general-outreach (457 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: yes (22/11/2026)
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000024
+    52  ꧁༺ ابہٰن الہٰبہٰشہٰواتہٰ꧁ · 01000000025 · line not recorded · general-outreach (482 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: yes (22/11/2026)
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000025
    [name from owner_outreach_status.contact_name (else the WhatsApp display name on the queue row); reply from owner_outreach_status.reply_state]
 
    EVERY UNIT THAT ARRIVED, last 24h — one row per unit (0)
-   No unit entered the book in this window (19/12 09:14 → now, Africa/Cairo). The last unit entered at 19/12 00:30.
+   No unit entered the book in this window (19/12 09:23 → now, Africa/Cairo). The last unit entered at 19/12 00:30.
 
-   OFFERS RECEIVED AND NOT YET UNITS — broker_listings, last 24h (357 messages from 22 groups)
-    130  Dubai Deal Exchange | NAHY Circle  parsed 130
-    106  Dubai Realtors 360° 🪐 🐾  parsed 106
-     28  🏨 H. HOUSE ( اعلانات و ريكوستات ) 🏨  parsed 28
-     22  Urgent ‼️ Request 🚨🚨  parsed 22
-     17  Property Bank (Dubai)  parsed 17
+   OFFERS RECEIVED AND NOT YET UNITS — broker_listings, last 24h (296 messages from 21 groups)
+    126  Dubai Deal Exchange | NAHY Circle  parsed 126
+     62  Dubai Realtors 360° 🪐 🐾  parsed 62
+     27  🏨 H. HOUSE ( اعلانات و ريكوستات ) 🏨  parsed 27
+     17  Urgent ‼️ Request 🚨🚨  parsed 17
+     16  Property Bank (Dubai)  parsed 16
      15  Rent and sale of villas and apartments  parsed 15
      10  شركه ال كيوان العقاريه مفروش وقانون جديد  parsed 10
-      7  Eastown&Mivida&rent&sale  parsed 7
       5  RENT New Cairo - WHITE RE  parsed 5
       3  Urgent Request  parsed 3
       3  KW OVAK HOT DEALS 1🔥🔥  parsed 3
-      1  Urgent Request 0  parsed 1
-         … 10 more groups, each listed by the broker_listings query in the audit
+      2  Eastown&Mivida&rent&sale  parsed 2
+      1  Active broker💪⚡️  parsed 1
+         … 9 more groups, each listed by the broker_listings query in the audit
    [these are WhatsApp group messages, not units: they carry no code, no price of record and no sender. One row per message in broker_listings, filter printed in the audit below]
 
    How the four totals above are counted: people contacted = table 1 rows marked SENT; replies = table
@@ -158,8 +158,9 @@
    The status table covers contact up to 30/11/2026 and replies up to 22/11/2026; a person contacted
    after that has a row in table 1 with "reply: not recorded", which means nobody has looked, not that
    they stayed silent.
-   PHONE NUMBERS ARE MASKED IN THIS FILE (BRAIN_REDACT_PHONES=1) and so are the record links; a live
-   run prints both in full.
+   EVERY NUMBER IN THIS FILE IS A FIXTURE (BRAIN_FIXTURE_PHONES=1): each one is a reserved placeholder
+   in the 0100 000 00NN range, which is not an assigned line, so no number here can reach a person and
+   the record links point at those placeholders. The rows themselves are a live run.
    A value in this section was cut to fit the line; the longest cut value was 47 characters.
 
 ── 2. OWNER OUTREACH ─────────────────────────────────────────────────────────
@@ -196,7 +197,7 @@
 ── 4. INVENTORY BY AREA, AGAINST DEMAND ──────────────────────────────────────
    Sellable units on the book: 18,710   (+14,440 vs 2026-12-19)
    [listings count grouped by compound, status in (available,active)]
-   Units whose compound matches no known area: 915   (+871 vs 2026-12-19)
+   Units whose compound matches no known area: 1,231   (+1,187 vs 2026-12-19)
    [same rows, compound string resolved to no compounds.name / zone]
    Client asks placed in an area, last 30d: 125
    [leads.target_compound/zone + client_requests.compound_zone, created_at >= 30d, resolved to an area]
@@ -204,21 +205,21 @@
    Supply by area against 30-day demand
    Area                   Units  Asks 30d  Biggest compound / area
    ---------------------------------------------------------------
-   5th Settlement         5,994         8  Mivida
-   New Cairo              8,405       107  New Cairo
-   6th of October            29         0  6th of October
-   Katameya                 113         0  Katameya Heights
-   Madinaty               1,344        10  Madinaty
-   Mokattam                 332         0  Uptown Cairo
-   New Heliopolis           204         0  SODIC East
-   North 90th                95         0  90 Avenue
-   North Coast               22         0  Marassi
-   Rehab                  1,223         0  Al Rehab
-   Suez Road / Mostakbal     34         0  Sarai
+   5th Settlement         6,489         8  Mivida
+   New Cairo              7,858       107  New Cairo
+   6th of October            18         0  6th of October
+   Katameya                 124         0  Katameya Heights
+   Madinaty               1,082        10  Madinaty
+   Mokattam                 408         0  Uptown Cairo
+   New Heliopolis           162         0  SODIC East
+   North 90th                98         0  90 Avenue
+   North Coast               21         0  North Coast
+   Rehab                  1,170         0  Al Rehab
+   Suez Road / Mostakbal     49         0  Sarai
    [listings count grouped by compound, status in (available,active)]
 
    No area has more 30-day asks than sellable units.
-   915 units carry a compound string that matches no entry in the compounds table; they are counted in
+   1231 units carry a compound string that matches no entry in the compounds table; they are counted in
    their own line above, not assigned to an area.
 
 ── 5. ADVERTS BY AREA ────────────────────────────────────────────────────────
@@ -238,7 +239,7 @@
 ── CHANGES SINCE YESTERDAY ──────────────────────────────────────────────────────
    Compared with 2026-12-19 (/home/runner/work/Sierra-Estates/Sierra-Estates/ops/brain/snapshots/2026-12-19.json):
    inventory.sellable_units: 4,270 → 18,710  (+14,440)
-   inventory.unresolved_units: 44 → 915  (+871)
+   inventory.unresolved_units: 44 → 1,231  (+1,187)
 
 ── AUDIT — EVERY READ THIS REPORT PERFORMED ────────────────────────────────────
    Re-run any line against the same project with the same credential. A row
@@ -247,32 +248,32 @@
    on listings, intake_code=eq.<code> on owner_listing_intakes.
 
     1. GET /rest/v1/compounds?select=name,zone&limit=2000 → 38 rows
-    2. GET /rest/v1/owner_outreach_log?select=id,phone,listing_code,session_name,message_text,sent_at&dry_run=is.false&sent_at=gte.2026-12-19T07:14:06.952Z&order=sent_at.asc&limit=2000 → 0 rows
-    3. GET /rest/v1/whatsapp_queue?select=id,recipient_phone,recipient_name,direction,purpose,status,sent_at,created_at,assigned_number_id,message_body&created_at=gte.2026-12-19T07:14:06.952Z&direction=eq.outbound&order=created_at.asc&limit=2000 → 52 rows
+    2. GET /rest/v1/owner_outreach_log?select=id,phone,listing_code,session_name,message_text,sent_at&dry_run=is.false&sent_at=gte.2026-12-19T07:23:41.323Z&order=sent_at.asc&limit=2000 → 0 rows
+    3. GET /rest/v1/whatsapp_queue?select=id,recipient_phone,recipient_name,direction,purpose,status,sent_at,created_at,assigned_number_id,message_body&created_at=gte.2026-12-19T07:23:41.323Z&direction=eq.outbound&order=created_at.asc&limit=2000 → 52 rows
     4. GET /rest/v1/owner_outreach_status?select=phone,contact_name,party_type,reply_state,reply_last_at,last_contact_date&order=phone.asc&limit=1000&offset=0 → 1000 rows
     5. GET /rest/v1/owner_outreach_status?select=phone,contact_name,party_type,reply_state,reply_last_at,last_contact_date&order=phone.asc&limit=1000&offset=1000 → 453 rows
     6. GET /rest/v1/whatsapp_numbers?select=id,label&limit=100 → 4 rows
-    7. GET /rest/v1/listings?select=id,code,compound,property_type,price,price_currency,deal_type,created_at,owner_name,owner_phone,sync_source,source_channel,status,publish_status&created_at=gte.2026-12-19T07:14:06.952Z&order=created_at.asc&limit=2000 → 0 rows
-    8. COUNT /rest/v1/broker_listings?created_at=gte.2026-12-19T07:14:06.952Z → count 357
-    9. GET /rest/v1/broker_listings?select=source_group,status&created_at=gte.2026-12-19T07:14:06.952Z&limit=5000 → 357 rows
+    7. GET /rest/v1/listings?select=id,code,compound,property_type,price,price_currency,deal_type,created_at,owner_name,owner_phone,sync_source,source_channel,status,publish_status&created_at=gte.2026-12-19T07:23:41.323Z&order=created_at.asc&limit=2000 → 0 rows
+    8. COUNT /rest/v1/broker_listings?created_at=gte.2026-12-19T07:23:41.323Z → count 296
+    9. GET /rest/v1/broker_listings?select=source_group,status&created_at=gte.2026-12-19T07:23:41.323Z&limit=5000 → 296 rows
    10. COUNT /rest/v1/owner_outreach_claims → count 3303
    11. COUNT /rest/v1/owner_inbound_events → count 0
    12. GET /rest/v1/listings?select=created_at&order=created_at.desc&limit=1 → 1 row
-   13. COUNT /rest/v1/owner_outreach_log?dry_run=is.false&sent_at=gte.2026-12-19T07:14:06.952Z → count 0
+   13. COUNT /rest/v1/owner_outreach_log?dry_run=is.false&sent_at=gte.2026-12-19T07:23:41.323Z → count 0
    14. COUNT /rest/v1/owner_outreach_claims → count 3303
-   15. GET /rest/v1/owner_outreach_log?select=phone&dry_run=is.false&sent_at=gte.2026-12-13T07:14:06.952Z&limit=5000 → 0 rows
-   16. GET /rest/v1/owner_inbound_events?select=sender&source=eq.whatsapp&received_at=gte.2026-12-13T07:14:06.952Z&limit=5000 → 0 rows
-   17. COUNT /rest/v1/owner_listing_intakes?created_at=gte.2026-12-19T07:14:06.952Z → count 0
-   18. COUNT /rest/v1/owner_listing_intakes?state=eq.PUBLISHED&updated_at=gte.2026-12-13T07:14:06.952Z → count 0
-   19. COUNT /rest/v1/owner_listing_intakes?state=in.(NEEDS_INFORMATION,NEEDS_CODE,REVIEW_REQUIRED)&updated_at=gte.2026-12-13T07:14:06.952Z → count 0
-   20. COUNT /rest/v1/leads?created_at=gte.2026-12-19T07:14:06.952Z → count 9
-   21. COUNT /rest/v1/leads?created_at=gte.2026-12-19T07:14:06.952Z&status=neq.new → count 0
-   22. COUNT /rest/v1/leads?created_at=gte.2026-12-19T07:14:06.952Z&status=eq.new → count 9
+   15. GET /rest/v1/owner_outreach_log?select=phone&dry_run=is.false&sent_at=gte.2026-12-13T07:23:41.323Z&limit=5000 → 0 rows
+   16. GET /rest/v1/owner_inbound_events?select=sender&source=eq.whatsapp&received_at=gte.2026-12-13T07:23:41.323Z&limit=5000 → 0 rows
+   17. COUNT /rest/v1/owner_listing_intakes?created_at=gte.2026-12-19T07:23:41.323Z → count 0
+   18. COUNT /rest/v1/owner_listing_intakes?state=eq.PUBLISHED&updated_at=gte.2026-12-13T07:23:41.323Z → count 0
+   19. COUNT /rest/v1/owner_listing_intakes?state=in.(NEEDS_INFORMATION,NEEDS_CODE,REVIEW_REQUIRED)&updated_at=gte.2026-12-13T07:23:41.323Z → count 0
+   20. COUNT /rest/v1/leads?created_at=gte.2026-12-19T07:23:41.323Z → count 9
+   21. COUNT /rest/v1/leads?created_at=gte.2026-12-19T07:23:41.323Z&status=neq.new → count 0
+   22. COUNT /rest/v1/leads?created_at=gte.2026-12-19T07:23:41.323Z&status=eq.new → count 9
    23. COUNT /rest/v1/leads?status=eq.new → count 1039
-   24. COUNT /rest/v1/client_requests?created_at=gte.2026-12-19T07:14:06.952Z → count 4
-   25. COUNT /rest/v1/client_requests?created_at=gte.2026-12-19T07:14:06.952Z&status=eq.New → count 4
+   24. COUNT /rest/v1/client_requests?created_at=gte.2026-12-19T07:23:41.323Z → count 4
+   25. COUNT /rest/v1/client_requests?created_at=gte.2026-12-19T07:23:41.323Z&status=eq.New → count 4
    26. COUNT /rest/v1/client_requests?status=eq.New → count 1615
-   27. COUNT /rest/v1/inquiries?created_at=gte.2026-12-19T07:14:06.952Z → count 4
+   27. COUNT /rest/v1/inquiries?created_at=gte.2026-12-19T07:23:41.323Z → count 4
    28. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=0 → 1000 rows
    29. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=1000 → 1000 rows
    30. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=2000 → 1000 rows
@@ -292,8 +293,8 @@
    44. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=16000 → 1000 rows
    45. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=17000 → 1000 rows
    46. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=18000 → 710 rows
-   47. GET /rest/v1/leads?select=target_compound,zone,mode&created_at=gte.2026-11-20T07:14:06.952Z&limit=5000 → 195 rows
-   48. GET /rest/v1/client_requests?select=compound_zone,transaction_type&created_at=gte.2026-11-20T07:14:06.952Z&limit=5000 → 39 rows
+   47. GET /rest/v1/leads?select=target_compound,zone,mode&created_at=gte.2026-11-20T07:23:41.323Z&limit=5000 → 195 rows
+   48. GET /rest/v1/client_requests?select=compound_zone,transaction_type&created_at=gte.2026-11-20T07:23:41.323Z&limit=5000 → 39 rows
 
    tables read: compounds, owner_outreach_log, whatsapp_queue, owner_outreach_status, whatsapp_numbers, listings, broker_listings, owner_outreach_claims, owner_inbound_events, owner_listing_intakes, leads, client_requests, inquiries
    record links: /api/admin/owner-outreach?q=<phone> (person),
