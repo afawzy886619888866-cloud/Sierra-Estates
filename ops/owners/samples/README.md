@@ -1,0 +1,21 @@
+# Captured owner runs
+
+One file per real run, kept so a number in a report can be checked against what
+the job actually printed that morning, including the request each number came
+from. The job itself is `ops/owners/jobs/`, and the roster is
+`.github/agents/roster.yml`.
+
+Rules for what lands here:
+
+- A capture is a real run against production, never a hand-written example. The
+  date in the filename is the date it ran, in Africa/Cairo.
+- If a run could not read something, the capture keeps the line that says so.
+  A capture with a section removed is worse than no capture.
+- No credential, header or token is ever part of a capture. The job prints
+  requests, not auth.
+
+Re-run and compare:
+
+```
+node ops/owners/run.mjs inventory catalogue-by-source
+```

@@ -1,0 +1,56 @@
+══════════════════════════════════════════════════════════════════════════════
+ SIERRA ESTATES · INVENTORY OWNER · CATALOGUE BY SOURCE
+ 20/12/2026, 04:48:36 Africa/Cairo · mode: public
+══════════════════════════════════════════════════════════════════════════════
+ every number carries the request it came from in [brackets]; a value
+ that could not be read is named and printed as no number at all.
+
+── 1. THE HEADLINE
+   Units the public feed serves: 108
+   [GET /api/inventory?limit=100000 → count]
+   Listings in the book, all statuses: 31,187
+   [GET /api/health → telemetry.activeProperties]
+   Share of the book the publish gate lets through: 0.35%
+   [108 / 31187, both lines above]
+
+── 2. THE SERVED CATALOGUE BY SOURCE
+   source: GET /api/inventory?limit=100000 → units[].segment, units[].mode
+   Source        Units  Sale  Rent
+   ------------  -----  ----  ----
+   owner             8     8     0
+   broker           76     9    67
+   unattributed     24    17     7
+   total           108
+
+── 3. BY INGEST TIER
+   source: GET /api/inventory?limit=100000 → units[].tier
+   Tier    Units
+   ------  -----
+   tier 1      8
+   tier 2     37
+   tier 3     63
+
+── 4. BIGGEST COMPOUNDS IN THE SERVED CATALOGUE
+   source: GET /api/inventory?limit=100000 → units[].compound
+   Compound              Units
+   --------------------  -----
+   New Cairo                43
+   Madinaty                 11
+   new-cairo                10
+   New Cairo (General)       7
+   Al Rehab                  7
+   Lake View Residence       4
+   Galleria Moon Valley      3
+   Cairo Festival City       3
+
+── 5. WHAT THE NUMBERS MEAN
+   This run reads the publish-gated feed, so it cannot group by sync_source
+   (manual, property-finder, whatsapp). That grouping reads public.listings
+   directly and needs SUPABASE_SERVICE_ROLE_KEY (this run has no
+   SUPABASE_SERVICE_ROLE_KEY, so the read did not happen).
+   The gap between 31,187 in the book and 108 served is the publish gate, not
+   missing data. Closing it is a production write and needs his yes.
+
+── HOW TO CHECK ANY LINE ABOVE
+   Re-run the request in brackets. It is a GET with no body and no write.
+   The same numbers come back until the catalogue changes.
