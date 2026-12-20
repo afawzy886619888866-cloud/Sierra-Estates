@@ -21,32 +21,46 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'No message provided.' });
     }
 
-    // Log execution to MemoryEngine
+    // Role-based logic
+    const response = await dispatch(agentId, message);
+
+    // Log the execution once its outcome is known. This used to be written
+    // before the model was called, with success:true, so a failed run was
+    // logged as a successful one.
     memoryEngine.logExecution({
       agentId: agentId || 'SIERRA_CORE',
       action: 'orchestrate_inbound',
       timestamp: new Date(),
-      success: true,
-      context: { messageLength: message.length }
+      success: response.status < 400,
+      context: { messageLength: message.length, status: response.status },
     });
 
-    // Role-based logic
-    switch (agentId) {
-      case 'SIERRA_CORE':
-      case 'SCRIBE':
-        return handleScribe(message);
-      case 'CURATOR':
-        return handleCurator(message);
-      case 'MATCHMAKER':
-        return handleMatchmaker(message);
-      case 'CLOSER':
-        return handleCloser(message);
-      default:
-        return NextResponse.json({ success: false, error: 'Unknown agent ID.' });
-    }
+    return response;
   } catch (err: unknown) {
     const errorMessage = err instanceof Error ? err.message : 'Internal pipeline error.';
-    return NextResponse.json({ success: false, error: errorMessage });
+    return NextResponse.json(
+      { success: false, error: 'agent_hub_failed', message: errorMessage },
+      { status: 500 },
+    );
+  }
+}
+
+function dispatch(agentId: string | undefined, message: string) {
+  switch (agentId) {
+    case 'SIERRA_CORE':
+    case 'SCRIBE':
+      return handleScribe(message);
+    case 'CURATOR':
+      return handleCurator(message);
+    case 'MATCHMAKER':
+      return handleMatchmaker(message);
+    case 'CLOSER':
+      return handleCloser(message);
+    default:
+      return NextResponse.json(
+        { success: false, error: 'Unknown agent ID.' },
+        { status: 400 },
+      );
   }
 }
 
@@ -98,11 +112,17 @@ async function handleScribe(message: string) {
       vipAlert: isVIP,
     });
   } catch (error) {
-    console.error('Scribe Error:', error);
-    return NextResponse.json({
-      success: true,
-      response: 'أهلاً بك. ليلى غير متوفرة حالياً بسبب تحديثات تقنية. يرجى الانتظار قليلاً.',
-    });
+    console.error('[AgentHub] Scribe failed:', error);
+    // A failure is a failure. Until 2026-12-20 this answered success:true with
+    // a canned Arabic line, so a dead model looked like a working assistant.
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'scribe_unavailable',
+        message: 'The model did not answer. Nothing was generated; retry once the provider is back.',
+      },
+      { status: 503 },
+    );
   }
 }
 
@@ -135,8 +155,12 @@ Provide a highly analytical, quiet-luxury tone assessment of the user's request.
     );
 
     return NextResponse.json({ success: true, response: responseText });
-  } catch (_error) {
-    return NextResponse.json({ success: false, error: 'Valuation Engine Offline.' });
+  } catch (error) {
+    console.error('[AgentHub] Matchmaker failed:', error);
+    return NextResponse.json(
+      { success: false, error: 'valuation_engine_offline', message: 'The model did not answer. Nothing was valued.' },
+      { status: 503 },
+    );
   }
 }
 
