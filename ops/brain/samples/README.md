@@ -7,12 +7,13 @@ Africa/Cairo **against production, in `supabase` mode** (the header says
 `canonical tables (service-role read)`), run by the repository's own workflow on
 a GitHub runner where the project key exists. Nothing in it is a fixture.
 
-- **Every number is a fixture** (`BRAIN_FIXTURE_PHONES=1`), because this file is
-  committed: each one is a reserved placeholder in the `0100 000 00NN` range,
-  which is not an assigned line, and each record link is built from the same
-  placeholder. No real number is in this file, in any form. A live run prints the
-  real numbers and says nothing about fixtures; this file says so in its own
-  notes, so nobody reads a placeholder as a broken number.
+- **Every number and every name is a fixture** (`BRAIN_FIXTURE_PHONES=1`),
+  because this file is committed: a number is a reserved placeholder in the
+  `0100 000 00NN` range, which is not an assigned line, a name is `Person 01`,
+  `Person 02`, … in order of first appearance, and each record link is built from
+  the placeholder. No real contact is in this file, in any form: a name beside a
+  unit and a price identifies the person as surely as a number does. A live run
+  prints the real numbers and names; this file says so in its own notes.
 - **Every read it performed is printed at the bottom** with its filter and what
   it returned, so a number in this file can be re-run against the same project.
 - **The ledger is section 1**: 0 people contacted (no message left the building

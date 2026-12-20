@@ -77,14 +77,17 @@ they answer with the one record. The screens behind them are
 be typed into the search box — those screens do not take a filter in the URL
 today, which is why the link points at the route that does.
 
-**Numbers in a committed file.** A run whose output is committed carries no real
-number at all: `BRAIN_FIXTURE_PHONES=1` replaces every number with one from the
-reserved placeholder range `0100 000 00NN`, varied per distinct number, and the
-record link is built from the same placeholder. That range is not an assigned
+**Numbers and names in a committed file.** A run whose output is committed
+carries no real contact at all: `BRAIN_FIXTURE_PHONES=1` replaces every number
+with one from the reserved placeholder range `0100 000 00NN`, varied per distinct
+number, replaces every person's name with `Person 01`, `Person 02`, … in order of
+first appearance, and builds the record link from the same placeholder. That range is not an assigned
 line, so a number in the file cannot reach a person, and it is the form the rules
 guard (`scripts/guards/r02-contact-literals.mjs`) accepts as a reserved
-placeholder without a declaration. The sample in `samples/` was made this way and
-says so in its own notes; a live run prints the real numbers.
+placeholder without a declaration. A name goes too, because a name beside a unit
+and a price identifies the person as surely as a number does. The sample in
+`samples/` was made this way and says so in its own notes; a live run prints the
+real numbers and names.
 
 **What it cannot say, and says instead.**
 

@@ -45,6 +45,21 @@ const MAX_PAGES = 4;
  */
 const FIXTURE = String(process.env.BRAIN_FIXTURE_PHONES || '') === '1';
 const fixtureNumbers = new Map();
+const fixtureNames = new Map();
+
+/**
+ * A name next to a unit and a price identifies the person as surely as a number
+ * does, so a fixture run replaces names as well: Person 01, Person 02, ... in
+ * order of first appearance, stable for the run.
+ */
+export function fixtureName(name) {
+  const s = String(name == null ? '' : name).trim();
+  if (!s || s === 'name not recorded') return 'name not recorded';
+  if (!fixtureNames.has(s)) {
+    fixtureNames.set(s, `Person ${String(fixtureNames.size + 1).padStart(2, '0')}`);
+  }
+  return fixtureNames.get(s);
+}
 
 /** The reserved number that stands in for one real number, in this run. */
 export function fixtureNumber(raw) {
@@ -93,7 +108,10 @@ export function phoneDisplay(raw) {
 export function maskName(name) {
   const s = String(name == null ? '' : name);
   if (!FIXTURE) return s;
-  return s.replace(/\+?\d[\d\s\-()]{6,}\d/g, (m) => fixtureNumber(m));
+  // A contact whose display name is its own number keeps the number's fixture;
+  // a real name becomes a person fixture.
+  if (/^\+?\d[\d\s\-()]{6,}\d$/.test(s.trim())) return fixtureNumber(s);
+  return fixtureName(s);
 }
 
 /** The number to put in a record link: a fixture run links a fixture number. */
@@ -546,9 +564,10 @@ export default {
     }
     if (FIXTURE) {
       notes.push(
-        'EVERY NUMBER IN THIS FILE IS A FIXTURE (BRAIN_FIXTURE_PHONES=1): each one is a reserved placeholder in the ' +
-          '0100 000 00NN range, which is not an assigned line, so no number here can reach a person and the record ' +
-          'links point at those placeholders. The rows themselves are a live run.',
+        'EVERY NUMBER AND EVERY NAME IN THIS FILE IS A FIXTURE (BRAIN_FIXTURE_PHONES=1): a number is a reserved ' +
+          'placeholder in the 0100 000 00NN range, which is not an assigned line, and a name is Person 01, 02, … in ' +
+          'order of first appearance. Neither can reach a person, and the record links point at the placeholders. ' +
+          'The rows themselves are a live run.',
       );
     }
     if (cutFlag.cut) {
