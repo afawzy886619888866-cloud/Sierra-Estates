@@ -112,7 +112,7 @@ jobs:
               for task in "${task_list[@]}"; do
                 task=$(echo "$task" | xargs)
                 case "$task" in
-                  briefing:daily|owners:inventory|sync-propertyfinder|export:propertyfinder|pf:publish:owners|pf:publish:ads|harvest:photos|automation:cycle|vertex-agent|run-harness|deepseek:reason|deepseek:eval|deepseek:develop|check-thresholds|openclaw:task|embeddings:generate|cline:audit|cline:hygiene|cline:docs-sync|cline:check)
+                  briefing:daily|owners:inventory|agents:register|sync-propertyfinder|export:propertyfinder|pf:publish:owners|pf:publish:ads|harvest:photos|automation:cycle|vertex-agent|run-harness|deepseek:reason|deepseek:eval|deepseek:develop|check-thresholds|openclaw:task|embeddings:generate|cline:audit|cline:hygiene|cline:docs-sync|cline:check)
                     echo "→ pnpm $task"
                     if pnpm "$task"; then
                       echo "| \`${task}\` | ✅ PASS |" >> "$GITHUB_STEP_SUMMARY"

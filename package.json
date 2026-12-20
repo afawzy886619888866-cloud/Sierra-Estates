@@ -28,6 +28,8 @@
     "gazetteer:sync": "tsx scripts/sync-compound-gazetteer.ts",
     "live:status": "node scripts/check-live-services.mjs",
     "brain:brief": "node ops/brain/daily-brief.mjs",
+    "agents:register": "node agents/register-fleet.mjs --apply",
+    "agents:check": "node agents/register-fleet.mjs --check",
     "owners:run": "node ops/owners/run.mjs",
     "owners:inventory": "node ops/owners/run.mjs inventory catalogue-by-source",
     "deploy:schema": "node scripts/apply-supabase-schema.mjs",
