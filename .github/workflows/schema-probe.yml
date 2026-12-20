@@ -16,13 +16,14 @@ on:
   workflow_dispatch:
     inputs:
       query:
-        description: 'One of: triggers | migrations | tier_mismatch'
+        description: 'One of: triggers | migrations | tier_mismatch | feed_count'
         type: choice
         default: triggers
         options:
           - triggers
           - migrations
           - tier_mismatch
+          - feed_count
 
 permissions:
   contents: read
@@ -56,6 +57,13 @@ jobs:
               # A row whose tier and rank disagree can only exist if something
               # wrote it without the deriving trigger. Count, never contents.
               SQL="select count(*) filter (where (source_tier='owner' and source_tier_rank<>1) or (source_tier='property_finder' and source_tier_rank<>2) or (source_tier='broker_top_50' and source_tier_rank<>3) or (source_tier='legacy' and source_tier_rank<>4)) as mismatched, count(*) as total from public.listings"
+              ;;
+            feed_count)
+              # The number the public feed can actually defend: rows the API is
+              # allowed to serve, and how many of those have a pin and a photo.
+              # The site currently prints 6,111 from a hardcoded string in
+              # app/(site)/compounds/CompoundsPage.tsx, not from this table.
+              SQL="select count(*) as rows_total, count(*) filter (where publish_status='PUBLISHABLE') as publishable, count(*) filter (where publish_status='PUBLISHABLE' and latitude is not null and longitude is not null) as publishable_with_pin, count(*) filter (where publish_status='PUBLISHABLE' and jsonb_array_length(coalesce(images,'[]'::jsonb)) > 0) as publishable_with_photo, count(*) filter (where publish_status='PUBLISHABLE' and latitude is not null and longitude is not null and jsonb_array_length(coalesce(images,'[]'::jsonb)) > 0) as publishable_with_pin_and_photo from public.listings"
               ;;
             *)
               echo "::error::unknown query '${WHICH}'"

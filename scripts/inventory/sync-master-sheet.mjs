@@ -684,6 +684,12 @@ export async function sync(options = {}) {
     withoutCoordinates: rows.filter((r) => r.latitude == null).length,
     withPhotos: rows.filter((r) => r.images.length > 0).length,
     publishable: rows.filter((r) => r.publish_status === 'PUBLISHABLE').length,
+    // One number instead of five. A unit the public feed can defend is one the
+    // API is allowed to serve AND that has a pin AND a photo — the three
+    // conditions together, not each counted on its own.
+    publishableWithPinAndPhoto: rows.filter(
+      (r) => r.publish_status === 'PUBLISHABLE' && r.latitude != null && r.images.length > 0,
+    ).length,
     // 2026-12-20: a number, not a log line. A cell whose digits exceed what a
     // numeric(15,2) column can hold is clamped to 0 by parsePrice/toFloat, and
     // the run that died on 2026-12-20T09:33Z did so with no way to tell how
