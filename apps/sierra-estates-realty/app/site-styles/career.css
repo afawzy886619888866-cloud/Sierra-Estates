@@ -266,6 +266,8 @@
 .cr-success-icon{width:46px;height:46px;color:#1f9d55;margin:0 auto 14px;}
 .cr-form-success h3{font-size:22px;font-weight:800;color:var(--cr-ink);margin:0 0 10px;}
 .cr-form-success p{font-size:14.5px;line-height:1.8;color:var(--cr-body);margin:0 auto 16px;max-width:52ch;}
+.cr-form-success .cr-wa-note{margin-bottom:10px;}
+.cr-form-success .cr-wa-cta{margin:0 auto 18px;}
 .cr-app-code{display:inline-block;padding:10px 20px;border-radius:10px;border:1px solid var(--cr-gold);background:var(--cr-gold-soft);font-family:var(--mono);font-size:14px;font-weight:800;color:var(--cr-ink);letter-spacing:.04em;}
 
 .cr-contact-bar{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;margin-top:26px;}

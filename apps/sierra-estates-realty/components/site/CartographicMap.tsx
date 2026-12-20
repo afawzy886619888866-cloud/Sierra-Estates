@@ -34,6 +34,8 @@ import {
 import {
   ZoomIn,
   ZoomOut,
+  Plus,
+  Minus,
   RotateCcw,
   Layers,
   ArrowRight,
@@ -163,28 +165,98 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                   )
                 : COMPOUNDS;
 
-  // Zoom handlers with smooth clamping between 0.85x and 3.0x
-  const handleZoomIn = () =>
-    setZoomLevel((prev) => Math.min(+(prev + 0.25).toFixed(2), 3.0));
-  const handleZoomOut = () =>
-    setZoomLevel((prev) => Math.max(+(prev - 0.25).toFixed(2), 0.85));
+  // ---------------------------------------------------------------------
+  // Zoom & pan
+  // The map zooms from two places only: the on-map + and − buttons on a
+  // desktop, and a two-finger pinch on a touch screen. The mouse wheel is
+  // never used for zoom, so a wheel over the map is the page scrolling as
+  // usual and the artwork is never yanked into itself.
+  // ---------------------------------------------------------------------
+  const MIN_ZOOM = 0.85;
+
+  // The backdrop artwork is 1376px wide. Zooming past its native resolution
+  // is what made the map look pixelated, so the ceiling follows the artwork:
+  // on a wide screen it stops earlier, on a narrow phone it goes further.
+  const BACKDROP_NATIVE_WIDTH = 1376;
+  const [maxZoom, setMaxZoom] = useState<number>(2.4);
+  useEffect(() => {
+    const measure = () => {
+      const w = containerRef.current?.clientWidth || 0;
+      if (!w) return;
+      const ceiling = BACKDROP_NATIVE_WIDTH / w;
+      setMaxZoom(Math.max(1.6, Math.min(4, +ceiling.toFixed(2))));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [viewEngine]);
+
+  // Last known cursor position over the viewport: button zoom grows around
+  // the point the pointer is on, not the centre of the map.
+  const cursorRef = useRef<{ x: number; y: number } | null>(null);
+
+  const clampPan = (p: { x: number; y: number }, z: number) => {
+    const maxPan = 480 * z;
+    return {
+      x: Math.max(-maxPan, Math.min(maxPan, p.x)),
+      y: Math.max(-maxPan, Math.min(maxPan, p.y)),
+    };
+  };
+
+  /**
+   * Changes the zoom while holding one point of the map still. `anchor` is in
+   * client coordinates; without it the centre of the map holds still. `base`
+   * lets a pinch keep recomputing from where the gesture started instead of
+   * accumulating rounding drift.
+   */
+  const zoomTo = (
+    nextZoom: number,
+    anchor?: { x: number; y: number } | null,
+    base?: { zoom: number; pan: { x: number; y: number } },
+  ) => {
+    const z0 = base ? base.zoom : zoomLevel;
+    const t0 = base ? base.pan : panOffset;
+    const z1 = Math.max(MIN_ZOOM, Math.min(maxZoom, +nextZoom.toFixed(3)));
+    const el = containerRef.current;
+    if (!el) {
+      setZoomLevel(z1);
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    // The pointer is remembered from the last time it was over the map, so a
+    // press on the + button still grows the spot the visitor was looking at.
+    // A remembered point that is no longer inside the map falls back to the
+    // centre rather than yanking the artwork sideways.
+    const inside =
+      !!anchor &&
+      anchor.x >= rect.left &&
+      anchor.x <= rect.right &&
+      anchor.y >= rect.top &&
+      anchor.y <= rect.bottom;
+    const a = inside
+      ? {
+          x: anchor.x - rect.left - rect.width / 2,
+          y: anchor.y - rect.top - rect.height / 2,
+        }
+      : { x: 0, y: 0 };
+    const ratio = z1 / z0;
+    setZoomLevel(z1);
+    setPanOffset(
+      clampPan(
+        { x: a.x - ratio * (a.x - t0.x), y: a.y - ratio * (a.y - t0.y) },
+        z1,
+      ),
+    );
+  };
+
+  const handleZoomIn = () => zoomTo(zoomLevel + 0.25, cursorRef.current);
+  const handleZoomOut = () => zoomTo(zoomLevel - 0.25, cursorRef.current);
   const handleResetZoom = () => {
     setZoomLevel(1);
     setPanOffset({ x: 0, y: 0 });
   };
 
-  // Mouse wheel zoom
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.15 : -0.15;
-    const newZoom = Math.min(
-      Math.max(+(zoomLevel + delta).toFixed(2), 0.85),
-      3.0,
-    );
-    setZoomLevel(newZoom);
-  };
-
-  // Mouse pan handlers with smooth bounded clamping
+  // Mouse: drag to pan, and remember where the pointer is for button zoom.
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
     setIsDragging(true);
@@ -192,20 +264,43 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
+    cursorRef.current = { x: e.clientX, y: e.clientY };
     if (!isDragging) return;
-    const maxPan = 450 * zoomLevel;
     const nextX = e.clientX - dragStart.x;
     const nextY = e.clientY - dragStart.y;
-    setPanOffset({
-      x: Math.max(-maxPan, Math.min(maxPan, nextX)),
-      y: Math.max(-maxPan, Math.min(maxPan, nextY)),
-    });
+    setPanOffset(clampPan({ x: nextX, y: nextY }, zoomLevel));
   };
 
   const handleMouseUp = () => setIsDragging(false);
+  // Leaving the map stops a drag but keeps the last point the pointer was on:
+  // that point is what the + and − buttons zoom around.
+  const handleMouseLeave = () => setIsDragging(false);
 
-  // Mobile Touch pan handlers (Apple-style smooth single-finger drag)
+  // Touch: one finger pans, two fingers pinch-zoom around the fingers.
+  // There is no one-finger zoom.
+  const pinchRef = useRef<{
+    distance: number;
+    zoom: number;
+    pan: { x: number; y: number };
+  } | null>(null);
+
+  const touchDistance = (t: React.TouchList) =>
+    Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const touchMid = (t: React.TouchList) => ({
+    x: (t[0].clientX + t[1].clientX) / 2,
+    y: (t[0].clientY + t[1].clientY) / 2,
+  });
+
   const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length >= 2) {
+      setIsDragging(false);
+      pinchRef.current = {
+        distance: Math.max(1, touchDistance(e.touches)),
+        zoom: zoomLevel,
+        pan: panOffset,
+      };
+      return;
+    }
     if (e.touches.length === 1) {
       const touch = e.touches[0];
       setIsDragging(true);
@@ -214,18 +309,33 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length >= 2 && pinchRef.current) {
+      const p = pinchRef.current;
+      const d = Math.max(1, touchDistance(e.touches));
+      const mid = touchMid(e.touches);
+      zoomTo(p.zoom * (d / p.distance), mid, { zoom: p.zoom, pan: p.pan });
+      return;
+    }
     if (!isDragging || e.touches.length !== 1) return;
     const touch = e.touches[0];
-    const maxPan = 450 * zoomLevel;
-    const nextX = touch.clientX - dragStart.x;
-    const nextY = touch.clientY - dragStart.y;
-    setPanOffset({
-      x: Math.max(-maxPan, Math.min(maxPan, nextX)),
-      y: Math.max(-maxPan, Math.min(maxPan, nextY)),
-    });
+    setPanOffset(
+      clampPan(
+        { x: touch.clientX - dragStart.x, y: touch.clientY - dragStart.y },
+        zoomLevel,
+      ),
+    );
   };
 
-  const handleTouchEnd = () => setIsDragging(false);
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (e.touches.length < 2) pinchRef.current = null;
+    if (e.touches.length === 1) {
+      const touch = e.touches[0];
+      setIsDragging(true);
+      setDragStart({ x: touch.clientX - panOffset.x, y: touch.clientY - panOffset.y });
+    } else if (e.touches.length === 0) {
+      setIsDragging(false);
+    }
+  };
 
   // Toggle fullscreen
   const toggleFullscreen = () => {
@@ -556,18 +666,18 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
               />
             </div>
           ) : (
-            /* Interactive Map Viewport with Smooth Pan and Wheel Zoom */
+            /* Interactive map viewport: drag to pan, +/− or pinch to zoom.
+               No wheel handler on purpose - the wheel belongs to the page. */
             <div
               ref={containerRef}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
-              onMouseLeave={handleMouseUp}
+              onMouseLeave={handleMouseLeave}
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
               onTouchCancel={handleTouchEnd}
-              onWheel={handleWheel}
               className={`${styles.viewport} ${isDragging ? styles.viewportDragging : ""}`}
             >
               {/* GPU-Accelerated 4K Infinite Canvas Layer */}
@@ -797,7 +907,10 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                             (isHovered ? 3.0 : 2.5) / Math.sqrt(zoomLevel)
                           }
                           strokeDasharray={isHovered ? "none" : "4 2"}
-                          filter={isHovered ? "url(#goldDropGlow)" : "url(#goldNeonGlow)"}
+                          /* The glow is a hover cue, not a permanent overlay: one
+                             filtered shape under the cursor instead of eighteen. */
+                          filter={isHovered ? "url(#goldDropGlow)" : undefined}
+                          opacity={isHovered ? 1 : 0.6}
                         />
 
                         {/* Progressive Vector CAD Detail when zoomed in or hovered */}
@@ -1365,6 +1478,39 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                   </span>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* On-map zoom controls. On a desktop these two buttons are the
+              only way to zoom; each press holds the point under the pointer
+              still, so it grows where the visitor is looking. */}
+          {viewEngine === "4k-masterplan" && (
+            <div
+              className={`${styles.mapZoomCluster} ${activeDarkMode ? styles.mapZoomClusterDark : styles.mapZoomClusterLight}`}
+              role="group"
+              aria-label={isAr ? "تكبير وتصغير الخريطة" : "Map zoom controls"}
+            >
+              <button
+                type="button"
+                onClick={handleZoomIn}
+                className={`${styles.mapZoomBtn} ${activeDarkMode ? styles.mapZoomBtnDark : styles.mapZoomBtnLight}`}
+                aria-label={isAr ? "تكبير الخريطة" : "Zoom in"}
+                title={isAr ? "تكبير" : "Zoom in"}
+              >
+                <Plus style={{ width: 22, height: 22 }} strokeWidth={2.5} />
+              </button>
+              <span className={styles.mapZoomReadout}>
+                {Math.round(zoomLevel * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={handleZoomOut}
+                className={`${styles.mapZoomBtn} ${activeDarkMode ? styles.mapZoomBtnDark : styles.mapZoomBtnLight}`}
+                aria-label={isAr ? "تصغير الخريطة" : "Zoom out"}
+                title={isAr ? "تصغير" : "Zoom out"}
+              >
+                <Minus style={{ width: 22, height: 22 }} strokeWidth={2.5} />
+              </button>
             </div>
           )}
         </div>

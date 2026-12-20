@@ -16,10 +16,11 @@
  */
 
 import React, { useActionState, useState } from 'react';
-import { CheckCircle2, Loader2, Send, UploadCloud, AlertCircle, Car, Sparkles, Brain } from 'lucide-react';
+import { CheckCircle2, Loader2, Send, UploadCloud, AlertCircle, Car, Sparkles, Brain, MessageSquare } from 'lucide-react';
 import { submitCareerApplication } from '@/lib/actions/career-application';
 import { initialCareerFormState } from '@/lib/actions/career-form-state';
 import { CAREER_ROLES } from '@/lib/site/career-roles';
+import { CAREERS_APPLICANT_GROUP_URL } from '@/lib/site/career-media';
 
 const EXCEL_LEVELS = [
   { value: 'basics', ar: 'أساسيات — جداول وبيانات', en: 'Basics — tables and data entry' },
@@ -44,6 +45,18 @@ export default function CareerApplicationForm({ isAr = false }: { isAr?: boolean
         <h3>{L('وصلنا طلبك.', 'Your application is in.')}</h3>
         <p>{state.message}</p>
         <div className="cr-app-code">{state.appId}</div>
+        <p className="cr-fine cr-wa-note" dir="rtl">
+          بياناتك وصلتنا. الخطوة الجاية إنك تدخل جروب الواتساب، وهناك هتلاقي فيديوهات التدريب ومستجدات الدفعة.
+        </p>
+        <a
+          className="cr-btn cr-btn--wa cr-wa-cta"
+          href={CAREERS_APPLICANT_GROUP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          dir="rtl"
+        >
+          <MessageSquare className="cr-btn-icon" /> ادخل جروب الواتساب
+        </a>
         <p className="cr-fine">
           {state.delivery?.sheet && state.delivery?.telegram
             ? L(
