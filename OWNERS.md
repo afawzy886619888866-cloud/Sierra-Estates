@@ -43,7 +43,7 @@ Keep this to one screen. A claim log nobody maintains is worse than none.
 
 | Area | Claimed by | Since | Doing |
 | --- | --- | --- | --- |
-|  |  |  |  |
+| whatsapp-channel: apps/agents/whatsapp-multi-session/worker.js | Anti-Gravity (local PC) | 2026-12-20 | add pre-launch system browser version startup check |
 
 Empty is the normal state. One filled line looks like this:
 

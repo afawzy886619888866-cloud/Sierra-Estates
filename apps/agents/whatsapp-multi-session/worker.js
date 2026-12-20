@@ -347,14 +347,7 @@ async function initSession(sessionId) {
     console.warn(`[${sessionId}] Session vault check warning:`, vErr.message);
   }
 
-  const possibleChromePaths = [
-    process.env.CHROME_BIN,
-    process.env.PUPPETEER_EXECUTABLE_PATH,
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
-  ].filter(Boolean);
-  const resolvedChrome = possibleChromePaths.find(p => fs.existsSync(p));
+  const resolvedChrome = resolveConfiguredBrowserPath();
 
   try {
     const client = await waAutomate.create({
@@ -3856,6 +3849,70 @@ function renderDashboardHtml() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Server Boot & Shutdown
 // ─────────────────────────────────────────────────────────────────────────────
+function resolveConfiguredBrowserPath() {
+  const candidates = [
+    process.env.CHROME_BIN,
+    process.env.PUPPETEER_EXECUTABLE_PATH,
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/firefox',
+  ].filter(Boolean);
+  return candidates.find((p) => {
+    try {
+      const st = fs.statSync(p);
+      return st.isFile() && st.size > 0;
+    } catch (_) {
+      return false;
+    }
+  }) || null;
+}
+
+function verifyBrowserBeforeStart() {
+  const minMajor = parseInt(process.env.MIN_BROWSER_MAJOR || '159', 10);
+  const browserPath = resolveConfiguredBrowserPath();
+  if (!browserPath) {
+    console.error('[startup-check] ERROR: Browser executable is missing. Set CHROME_BIN or PUPPETEER_EXECUTABLE_PATH to a current system browser.');
+    process.exit(1);
+  }
+
+  let browserName = path.basename(browserPath);
+  let fullVersion = '';
+  try {
+    const { execFileSync } = require('child_process');
+    if (process.platform === 'win32') {
+      const raw = execFileSync(
+        'powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-Command', "$v=(Get-Item -LiteralPath $env:SE_BROWSER_PATH).VersionInfo; Write-Output (($v.ProductName -replace '\\|',' ') + '|' + $v.ProductVersion)"],
+        { encoding: 'utf8', timeout: 8000, windowsHide: true, env: { ...process.env, SE_BROWSER_PATH: browserPath } }
+      ).trim();
+      const parts = raw.split('|');
+      if (parts[0]) browserName = parts[0].trim();
+      if (parts[1]) fullVersion = parts[1].trim();
+    } else {
+      const out = execFileSync(browserPath, ['--version'], { encoding: 'utf8', timeout: 5000 }).trim();
+      const m = /(\d+\.\d+(?:\.\d+)*)/.exec(out);
+      fullVersion = m ? m[1] : out;
+      browserName = out.replace(fullVersion, '').trim() || browserName;
+    }
+  } catch (err) {
+    console.error(`[startup-check] ERROR: Could not read browser version for ${browserPath}: ${err.message}`);
+    process.exit(1);
+  }
+
+  const majorMatch = /^(\d+)/.exec(fullVersion);
+  const major = majorMatch ? parseInt(majorMatch[1], 10) : 0;
+  console.log(`[startup-check] Browser: ${browserName} ${fullVersion || 'unknown'} (${browserPath})`);
+
+  if (!major || major < minMajor) {
+    console.error(`[startup-check] ERROR: ${browserName} ${fullVersion || 'unknown'} is older than required major release ${minMajor}. Update the browser or configure CHROME_BIN.`);
+    process.exit(1);
+  }
+}
+
+verifyBrowserBeforeStart();
 const server = app.listen(PORT, () => {
   console.log(`\n═══════════════════════════════════════════════════════════════`);
   console.log(`  Sierra Estates — 8-Line WhatsApp Gateway Active`);
