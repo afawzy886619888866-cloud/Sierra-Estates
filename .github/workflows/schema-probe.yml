@@ -30,6 +30,7 @@ on:
           - feed_count
           - page_count
           - price_rules
+          - thin_rows
 
 permissions:
   contents: read
@@ -81,6 +82,19 @@ jobs:
               count publishable_with_pin "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
               count publishable_with_photo "publish_status=eq.PUBLISHABLE&photo_count=gt.0"
               count publishable_with_pin_and_photo "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            thin_rows)
+              # How thin are the units that have no price? The owner asked for
+              # this as a report, not a removal: 3,910 of the 14,781 in the feed
+              # carry no price. These counts say how many of those are also
+              # missing an area, a type, or a photo. Read-only.
+              NP="status=in.(active,available)&publish_status=eq.PUBLISHABLE&and=(or(price.is.null,price.lte.0)"
+              count noprice_total "${NP})"
+              count noprice_area_missing "${NP},or(area_sqm.is.null,area_sqm.lte.0))"
+              count noprice_type_missing "${NP},or(property_type.is.null,property_type.eq.))"
+              count noprice_no_photo "${NP},or(photo_count.is.null,photo_count.eq.0))"
+              count noprice_area_and_type_missing "${NP},or(area_sqm.is.null,area_sqm.lte.0),or(property_type.is.null,property_type.eq.))"
+              count noprice_nothing_but_code "${NP},or(area_sqm.is.null,area_sqm.lte.0),or(property_type.is.null,property_type.eq.),or(photo_count.is.null,photo_count.eq.0))"
               ;;
             price_rules)
               # 2026-12-20 owner decision: three rules withhold a unit whose
