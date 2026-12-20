@@ -501,56 +501,75 @@ async function runWorkflow(slug, trigger = 'cron') {
       const repoRoot = REPO_ROOT;
       const tsxCli = path.join(repoRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
       const harvestScript = path.join(repoRoot, 'scripts', 'harvest-zero-hit-signals.ts');
-      exit = await new Promise((resolve) => {
-        const child = spawn(process.execPath, [tsxCli, '--conditions', 'react-server', harvestScript, '--write'], {
-          cwd: repoRoot,
-          env: process.env,
-          stdio: ['ignore', 'pipe', 'pipe'],
+      if (!fs.existsSync(tsxCli)) {
+        exit = {
+          code: 2,
+          signal: null,
+          out: `SUMMARY ${JSON.stringify({ skipped: true, reason: 'tsx_not_installed', missing: tsxCli })}`,
+          err: 'tsx runtime is not installed in this runner environment — run `pnpm rag:harvest -- --write` on the host.',
+        };
+      } else {
+        exit = await new Promise((resolve) => {
+          const child = spawn(process.execPath, [tsxCli, '--conditions', 'react-server', harvestScript, '--write'], {
+            cwd: repoRoot,
+            env: process.env,
+            stdio: ['ignore', 'pipe', 'pipe'],
+          });
+          let out = '';
+          let errOut = '';
+          child.stdout.on('data', (d) => { out += d.toString(); });
+          child.stderr.on('data', (d) => { errOut += d.toString(); });
+          const killer = setTimeout(() => {
+            try { child.kill('SIGKILL'); } catch (_e) {}
+          }, 60000);
+          child.on('exit', (code, signal) => {
+            clearTimeout(killer);
+            resolve({ code, signal, out: out.slice(-4000), err: errOut.slice(-4000) });
+          });
+          child.on('error', (e) => {
+            clearTimeout(killer);
+            resolve({ code: -1, signal: null, out: '', err: e.message });
+          });
         });
-        let out = '';
-        let errOut = '';
-        child.stdout.on('data', (d) => { out += d.toString(); });
-        child.stderr.on('data', (d) => { errOut += d.toString(); });
-        const killer = setTimeout(() => {
-          try { child.kill('SIGKILL'); } catch (_e) {}
-        }, 60000);
-        child.on('exit', (code, signal) => {
-          clearTimeout(killer);
-          resolve({ code, signal, out: out.slice(-4000), err: errOut.slice(-4000) });
-        });
-        child.on('error', (e) => {
-          clearTimeout(killer);
-          resolve({ code: -1, signal: null, out: '', err: e.message });
-        });
-      });
+      }
     } else if (scriptRel === '__builtin_rag_accuracy_gate__') {
       // Daily 05:30 Cairo: fetch the live /api/internal/run-harness report,
       // write the RAG gate report file, then run rag:check against it —
       // an accuracy breach fails this workflow instead of logging into the void.
       const repoRoot = REPO_ROOT;
+      const tsxCli = path.join(repoRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
       const gateScript = path.join(repoRoot, 'scripts', 'rag-accuracy-gate.mjs');
-      exit = await new Promise((resolve) => {
-        const child = spawn(process.execPath, [gateScript], {
-          cwd: repoRoot,
-          env: process.env,
-          stdio: ['ignore', 'pipe', 'pipe'],
+      if (!fs.existsSync(tsxCli)) {
+        exit = {
+          code: 2,
+          signal: null,
+          out: `SUMMARY ${JSON.stringify({ skipped: true, reason: 'tsx_not_installed', missing: tsxCli })}`,
+          err: 'tsx runtime is not installed in this runner environment — run `node scripts/rag-accuracy-gate.mjs` on the host.',
+        };
+      } else {
+        exit = await new Promise((resolve) => {
+          const child = spawn(process.execPath, [gateScript], {
+            cwd: repoRoot,
+            env: process.env,
+            stdio: ['ignore', 'pipe', 'pipe'],
+          });
+          let out = '';
+          let errOut = '';
+          child.stdout.on('data', (d) => { out += d.toString(); });
+          child.stderr.on('data', (d) => { errOut += d.toString(); });
+          const killer = setTimeout(() => {
+            try { child.kill('SIGKILL'); } catch (_e) {}
+          }, 300000);
+          child.on('exit', (code, signal) => {
+            clearTimeout(killer);
+            resolve({ code, signal, out: out.slice(-4000), err: errOut.slice(-4000) });
+          });
+          child.on('error', (e) => {
+            clearTimeout(killer);
+            resolve({ code: -1, signal: null, out: '', err: e.message });
+          });
         });
-        let out = '';
-        let errOut = '';
-        child.stdout.on('data', (d) => { out += d.toString(); });
-        child.stderr.on('data', (d) => { errOut += d.toString(); });
-        const killer = setTimeout(() => {
-          try { child.kill('SIGKILL'); } catch (_e) {}
-        }, 300000);
-        child.on('exit', (code, signal) => {
-          clearTimeout(killer);
-          resolve({ code, signal, out: out.slice(-4000), err: errOut.slice(-4000) });
-        });
-        child.on('error', (e) => {
-          clearTimeout(killer);
-          resolve({ code: -1, signal: null, out: '', err: e.message });
-        });
-      });
+      }
     } else {
       exit = await new Promise((resolve) => {
         const childArgs = (slug === 'paced-outreach' || slug === '13-paced-outreach')

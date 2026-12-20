@@ -265,6 +265,10 @@ async function main() {
   }
 
   console.log(`SUMMARY ${JSON.stringify(summary)}`);
+  if (summary.errors > 0 && summary.appended === 0 && summary.supabaseInserted === 0 && summary.skipped === 0) {
+    console.error(`owner-search FAILED: all ${summary.errors} eligible row write(s) failed`);
+    process.exit(1);
+  }
   console.log('owner-search: done');
   process.exit(0);
 }
