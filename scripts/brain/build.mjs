@@ -437,7 +437,44 @@ function sectionDecisions() {
   };
 }
 
-/** 8. Blocked — the same file, filtered to what is waiting on someone. */
+/** 8. Known defects — a data file, append-only, rendered like the decisions. */
+function sectionDefects() {
+  const raw = read('brain/known-defects.jsonl');
+  if (raw === null) {
+    return {
+      id: 'defects',
+      title: 'Known defects',
+      kind: 'measured',
+      status: 'ok',
+      source: 'brain/known-defects.jsonl (not present)',
+      items: [],
+    };
+  }
+  const items = [];
+  const bad = [];
+  raw.split('\n').forEach((line, index) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    try {
+      const row = JSON.parse(trimmed);
+      if (!row.defect || !row.where) throw new Error('missing defect/where');
+      items.push(row);
+    } catch (err) {
+      bad.push(`line ${index + 1}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  });
+  return {
+    id: 'defects',
+    title: 'Known defects',
+    kind: 'measured',
+    status: bad.length ? 'unreadable' : 'ok',
+    source: `brain/known-defects.jsonl · ${items.length} lines`,
+    error: bad.length ? bad.join('; ') : null,
+    items,
+  };
+}
+
+/** 9. Blocked — the same file, filtered to what is waiting on someone. */
 function sectionBlocked(decisions) {
   const blocked = (decisions.items ?? []).filter((d) => d.blocked_on);
   return {
@@ -552,6 +589,13 @@ function renderItems(section) {
             d.ref ? ` (${d.ref})` : ''
           }`,
       );
+    case 'defects':
+      return items.map(
+        (d) =>
+          `- **${d.defect}** - in \`${d.where}\`${d.impact ? `. ${d.impact}` : ''}${
+            d.proposed_fix ? ` _Proposed fix: ${d.proposed_fix}_` : ''
+          }`,
+      );
     case 'blocked':
       return items.map((b) => `- ${b.order} — **waiting on ${b.blocked_on}**${b.ref ? ` (${b.ref})` : ''}`);
     default:
@@ -576,6 +620,7 @@ async function main() {
     routes,
     schema,
     decisions,
+    sectionDefects(),
     sectionBlocked(decisions),
   ];
 
@@ -592,27 +637,24 @@ async function main() {
   };
 
   const markdown = renderMarkdown(sections, meta);
-  const json = { ...meta, sections };
-
   const mdPath = path.join(ROOT, 'BRAIN.md');
-  const jsonPath = path.join(APP, 'lib', 'brain', 'brain.generated.json');
 
   if (CHECK_ONLY) {
     const currentMd = existsSync(mdPath) ? readFileSync(mdPath, 'utf8') : '';
-    const currentJson = existsSync(jsonPath) ? readFileSync(jsonPath, 'utf8') : '';
-    const same = currentMd === markdown && currentJson === JSON.stringify(json, null, 2) + '\n';
+    const same = currentMd === markdown;
     console.log(same ? 'brain: up to date' : 'brain: would change');
     process.exit(same ? 0 : 3);
   }
 
+  // ONE ARTEFACT. BRAIN.md is the only file this writes; the app imports it as
+  // raw text at build time and derives its own structure in memory. A second
+  // committed copy would be a second thing to drift.
   writeFileSync(mdPath, markdown);
-  mkdirSync(path.dirname(jsonPath), { recursive: true });
-  writeFileSync(jsonPath, JSON.stringify(json, null, 2) + '\n');
 
   const unreadable = sections.filter((s) => s.status !== 'ok');
   console.log(`brain: ${sourcesOk}/${sourcesTotal} sources read`);
   for (const s of unreadable) console.log(`  UNREADABLE ${s.id}: ${s.error ?? 'unknown'}`);
-  console.log(`brain: wrote BRAIN.md (${markdown.split('\n').length} lines) and brain.generated.json`);
+  console.log(`brain: wrote BRAIN.md (${markdown.split('\n').length} lines)`);
 
   // Rule 1: a file that tells the truth is still a failed run when a source is missing.
   process.exit(unreadable.length ? 1 : 0);

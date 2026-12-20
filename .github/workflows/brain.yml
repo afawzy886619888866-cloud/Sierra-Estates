@@ -1,8 +1,8 @@
 name: Brain
 
-# The brain is one file, always generated. This workflow rebuilds BRAIN.md and
-# apps/sierra-estates-realty/lib/brain/brain.generated.json from the system
-# itself and commits them.
+# The brain is one file, always generated. This workflow rebuilds BRAIN.md from
+# the system itself and commits it. There is no second artefact: the app imports
+# BRAIN.md as raw text at build time and derives its own structure in memory.
 #
 # TRIGGERS, DELIBERATELY LIMITED IN THIS COMMIT. Only workflow_dispatch is
 # enabled, so the first runs happen when a person asks for them and main cannot
@@ -16,9 +16,10 @@ name: Brain
 #   schedule:     - cron: '17 * * * *'     # hourly, catches drift the pushes miss
 #
 # THREE GUARDS, because this job has write access to main:
-#   1. PATH GUARD - the commit may touch only the two generated files. Anything
-#      else in the diff fails the job before the commit. brain/decisions.jsonl
-#      is hand-appended by agents and must never appear in a rebuild diff.
+#   1. PATH GUARD - the commit may touch only BRAIN.md. Anything else in the
+#      diff fails the job before the commit. brain/decisions.jsonl and
+#      brain/known-defects.jsonl are hand-appended data and must never appear in
+#      a rebuild diff.
 #   2. NO-OP GUARD - identical output commits nothing, so a scheduled run
 #      leaves no trace in history.
 #   3. HONEST RED - a source that cannot be read is rendered as UNREADABLE in
@@ -57,12 +58,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '22'
 
@@ -91,7 +92,7 @@ jobs:
             echo "::error::the rebuild modified brain/decisions.jsonl - that file is append-only and hand-written"
             exit 1
           fi
-          allowed=$(printf '%s\n' "BRAIN.md" "apps/sierra-estates-realty/lib/brain/brain.generated.json")
+          allowed=$(printf '%s\n' "BRAIN.md")
           stray=$(comm -23 <(echo "$changed") <(echo "$allowed") | sed '/^$/d')
           if [ -n "$stray" ]; then
             echo "::error::the rebuild touched files it must not touch:"
@@ -102,12 +103,10 @@ jobs:
 
       - name: Upload the built file
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: brain
-          path: |
-            BRAIN.md
-            apps/sierra-estates-realty/lib/brain/brain.generated.json
+          path: BRAIN.md
           if-no-files-found: warn
           retention-days: 14
 
@@ -117,7 +116,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add BRAIN.md apps/sierra-estates-realty/lib/brain/brain.generated.json
+          git add BRAIN.md
           git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
           # Push to the ref this run was dispatched from: a rebuild on main
           # updates main, a rebuild dispatched on a branch updates that branch.
@@ -133,12 +132,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add BRAIN.md apps/sierra-estates-realty/lib/brain/brain.generated.json
+          git add BRAIN.md
           git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
           git push origin "$branch"
           gh pr create --base main --head "$branch" \
             --title "brain: rebuild from ${GITHUB_SHA:0:8}" \
-            --body "Areas: docs. Generated rebuild of BRAIN.md and brain.generated.json at ${GITHUB_SHA:0:8}. Nobody typed this: it is what the system says about itself at this commit. Review the diff, not the prose."
+            --body "Areas: docs. Generated rebuild of BRAIN.md at ${GITHUB_SHA:0:8}. Nobody typed this: it is what the system says about itself at this commit. Review the diff, not the prose."
 
       - name: Fail the run if a source was unreadable
         if: always()
