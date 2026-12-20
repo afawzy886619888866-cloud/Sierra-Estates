@@ -1076,8 +1076,11 @@ CREATE TABLE IF NOT EXISTS public.automation_runs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     job TEXT NOT NULL,
     trigger_source TEXT NOT NULL DEFAULT 'scheduled',
+    -- in_flight (migration 079): the row is opened before the job runs and
+    -- closed when it reports, so a killed worker leaves a trace instead of
+    -- vanishing. skipped now means only "the dedupe guard saw a fresh success".
     status TEXT NOT NULL
-        CHECK (status IN ('success', 'failed', 'skipped')),
+        CHECK (status IN ('in_flight', 'success', 'failed', 'skipped')),
     started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     finished_at TIMESTAMPTZ,
     duration_ms INT,
