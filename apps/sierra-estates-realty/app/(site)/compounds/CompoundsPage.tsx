@@ -221,6 +221,46 @@ export default function CompoundsPage() {
           {/* Map + Right-Screen Compound Units Deck */}
           <div className="map-shell rv">
             <div id="cpd-map" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {/* The inventory line. One number, the whole book: rent and resale
+                  units across the Fifth Settlement. No comparison, no claim about
+                  photos or availability — the figure and the place, nothing else. */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  padding: '7px 12px',
+                  borderRadius: 10,
+                  background: 'linear-gradient(90deg, #071523 0%, #0b2034 100%)',
+                  border: '1px solid rgba(223, 173, 58, 0.4)',
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: 999,
+                    background: '#dfad3a',
+                    boxShadow: '0 0 8px rgba(223, 173, 58, 0.9)',
+                    flexShrink: 0,
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: 12,
+                    lineHeight: 1.35,
+                    fontWeight: 700,
+                    color: '#f6d88b',
+                    textAlign: 'center',
+                  }}
+                >
+                  {isAr
+                    ? '6,111 وحدة إيجار وريسيل في التجمع الخامس'
+                    : '6,111 rent and resale units across the Fifth Settlement'}
+                </span>
+              </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 12px', borderRadius: 12, background: 'rgba(7, 21, 35, 0.9)', border: '1px solid rgba(223, 173, 58, 0.35)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <button
@@ -273,7 +313,10 @@ export default function CompoundsPage() {
                   </button>
                 </div>
                 <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: '#34d399', fontWeight: 700 }}>
-                  {isAr ? `متصل بالمخزون الحي (${liveUnits.length || 148} وحدة)` : `LIVE INVENTORY WIRED (${liveUnits.length || 148} UNITS)`}
+                  {/* No count here: the page carries one number, the inventory
+                      line above the map. Two figures on one screen make the
+                      client ask which one is true. */}
+                  {isAr ? 'إنفنتوري حي مربوط بالوحدات المتاحة' : 'LIVE INVENTORY, WIRED TO THE AVAILABLE UNITS'}
                 </span>
               </div>
 
