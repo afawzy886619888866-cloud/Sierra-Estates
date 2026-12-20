@@ -13,6 +13,11 @@ jest.mock('@/lib/server/rate-limit', () => ({
   publicEndpointLimiter: jest.fn().mockResolvedValue(null),
 }));
 
+// The owner photo-request cooldown is read from public.photo_request_log, not
+// from process memory, so the test keeps that table in a variable the mocks can
+// write to and read back.
+const mockPhotoLog: Array<{ unitCode: string; phoneKey: string }> = [];
+
 const mockSupabaseQuery = {
   select: jest.fn().mockReturnThis(),
   eq: jest.fn().mockReturnThis(),
@@ -42,7 +47,13 @@ jest.mock('@sierra-estates/db', () => ({
   getSupabase: jest.fn(() => ({
     from: jest.fn(() => mockSupabaseQuery),
   })),
-  listRecords: jest.fn().mockResolvedValue([]),
+  listRecords: jest.fn(async (table: string) => (table === 'photo_request_log' ? [...mockPhotoLog] : [])),
+  insertRecord: jest.fn(async (table: string, data: Record<string, unknown>) => {
+    if (table === 'photo_request_log') {
+      mockPhotoLog.push({ unitCode: String(data.unitCode), phoneKey: String(data.phoneKey) });
+    }
+    return { id: 'log-1' };
+  }),
 }));
 
 import { POST } from '../app/api/inventory/request-photos/route';
@@ -136,6 +147,35 @@ describe('POST /api/inventory/request-photos', () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.success).toBe(true);
+    expect(json.alreadyRequested).toBe(true);
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it('holds a second unit for the same owner, because the cooldown is per owner', async () => {
+    // Same owner phone as the first test, a different unit code.
+    mockSupabaseQuery.or = jest.fn().mockResolvedValue({
+      data: [
+        {
+          id: 'list-2',
+          code: 'SBR-VILLA-02',
+          compound: 'Mivida',
+          owner_name: 'Eng. Ahmed',
+          owner_phone: '+201001234567',
+          status: 'active',
+        },
+      ],
+      error: null,
+    });
+
+    const res = await POST(
+      createReq({
+        unitCode: 'SBR-VILLA-02',
+        compound: 'Mivida',
+      })
+    );
+
+    expect(res.status).toBe(200);
+    const json = await res.json();
     expect(json.alreadyRequested).toBe(true);
     expect(enqueueMock).not.toHaveBeenCalled();
   });
