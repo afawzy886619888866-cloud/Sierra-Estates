@@ -71,7 +71,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly string[]> = {
   admin: [
     "users:read", "users:write", "inventory:read", "inventory:write",
     "verification:perform", "leads:read:all", "leads:write:all",
-    "campaigns:read", "campaigns:write", "audit:read", "settings:write",
+    "campaigns:read", "campaigns:write", "audit:read",
+    // No settings:write. The database enforces it (public.is_admin_level() does
+    // not reach system_config, payment_plans, price_history, vouchers, exchange —
+    // those are superadmin-only), and the UI must not offer what the DB refuses.
     "automation:read", "automation:retry", "partners:read", "partners:write",
     "dashboard:read", "tasks:read:all", "tasks:write", "tasks:assign",
     "whatsapp:manage",
