@@ -123,6 +123,23 @@ function padStart(text, width) {
   return value.length >= width ? value : ' '.repeat(width - value.length) + value;
 }
 
+/** Longest cell a table will print before it is cut, so one bad value cannot wreck the page. */
+const MAX_CELL = 44;
+
+function cap(value) {
+  const text = String(value ?? '');
+  return text.length > MAX_CELL ? `${text.slice(0, MAX_CELL - 1)}…` : text;
+}
+
+/**
+ * The request a number came from, shortened for the page: the id cursor of a
+ * paged read is noise to a reader and enormous to print. The full request is
+ * still what ran; this is the part that identifies it.
+ */
+function shortRequest(request) {
+  return String(request).replace(/&?id=gt\.[^&]*/, '').replace(/\?&/, '?');
+}
+
 /**
  * Run the job.
  * @param {{root?:string, env?:object, fetchImpl?:Function, now?:Date, owner?:object}} ctx
@@ -353,13 +370,13 @@ async function runWholeTable({ client, metrics, tables, notes }) {
     key: 'catalogue.listings',
     label: 'Listings read from public.listings',
     value: rows.length,
-    source: `${request} (paged, ${INVENTORY_PAGE_LIMIT} rows a page)`,
+    source: `${shortRequest(request)} (paged, ${INVENTORY_PAGE_LIMIT} rows a page)`,
   });
   metrics.push({
     key: 'catalogue.publishable',
     label: 'Of those, publishable',
     value: publishable,
-    source: `${request} → listings[].publish_status = PUBLISHABLE`,
+    source: `${shortRequest(request)} → listings[].publish_status = PUBLISHABLE`,
   });
   metrics.push({
     key: 'catalogue.publish_gate_share',
@@ -371,7 +388,7 @@ async function runWholeTable({ client, metrics, tables, notes }) {
 
   tables.push({
     title: 'The catalogue by source',
-    source: `${request} → listings[].sync_source, listings[].publish_status`,
+    source: `${shortRequest(request)} → listings[].sync_source, listings[].publish_status`,
     columns: ['sync_source', 'Listings', 'Publishable', 'Share'],
     align: ['left', 'right', 'right', 'right'],
     rows: bySource.map((row) => [
@@ -394,7 +411,7 @@ async function runWholeTable({ client, metrics, tables, notes }) {
 
   tables.push({
     title: 'By status',
-    source: `${request} → listings[].status`,
+    source: `${shortRequest(request)} → listings[].status`,
     columns: ['status', 'Listings'],
     align: ['left', 'right'],
     rows: [...byStatus.entries()].sort((a, b) => b[1] - a[1]).map(([status, count]) => [status, fmt(count)]),
@@ -402,7 +419,7 @@ async function runWholeTable({ client, metrics, tables, notes }) {
 
   tables.push({
     title: 'By ingest tier',
-    source: `${request} → listings[].source_tier`,
+    source: `${shortRequest(request)} → listings[].source_tier`,
     columns: ['source_tier', 'Listings'],
     align: ['left', 'right'],
     rows: [...byTier.entries()].sort((a, b) => b[1] - a[1]).map(([tier, count]) => [tier, fmt(count)]),
@@ -443,20 +460,34 @@ export function render(result, { date = new Date() } = {}) {
     section += 1;
     out.push(`── ${section}. ${table.title.toUpperCase()}`);
     out.push(`   source: ${table.source}`);
+    const allRows = table.footer ? [...table.rows, table.footer] : table.rows;
     const widths = table.columns.map((column, index) =>
-      Math.max(
-        column.length,
-        ...table.rows.map((row) => String(row[index] ?? '').length),
-        ...(table.footer ? [String(table.footer[index] ?? '').length] : [0]),
+      Math.min(
+        MAX_CELL,
+        Math.max(
+          column.length,
+          ...allRows.map((row) => String(row[index] ?? '').length),
+        ),
       ),
     );
-    const renderRow = (row, formatter) =>
+    const cut = table.rows.some((row) =>
+      row.some((cell, index) => String(cell ?? '').length > widths[index]),
+    );
+    if (cut) {
+      const longest = Math.max(...table.rows.flatMap((row) => row.map((cell) => String(cell ?? '').length)));
+      out.push(
+        `   (a value in this table was cut to ${MAX_CELL} characters; the longest was ${longest}. ` +
+          'That is a data problem, not a display one.)',
+      );
+    }
+    const renderRow = (row) =>
       row
-        .map((cell, index) =>
-          table.align?.[index] === 'right'
-            ? padStart(cell ?? '', widths[index])
-            : pad(cell ?? '', widths[index]),
-        )
+        .map((cell, index) => {
+          const value = cap(cell);
+          return table.align?.[index] === 'right'
+            ? padStart(value, widths[index])
+            : pad(value, widths[index]);
+        })
         .join('  ')
         .trimEnd();
     out.push(`   ${renderRow(table.columns)}`);

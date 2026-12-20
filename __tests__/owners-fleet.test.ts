@@ -218,6 +218,36 @@ describe('the catalogue job', () => {
     expect(share.value).toBe(1);
   });
 
+  it('keeps the page readable when one value is enormous, and says so', () => {
+    const text = renderCatalogueJob({
+      job: 'catalogue-by-source',
+      owner: 'inventory',
+      status: 'ok',
+      mode: 'postgrest',
+      generatedAt: new Date().toISOString(),
+      metrics: [{ key: 'catalogue.listings', label: 'Listings read', value: 2, source: 'GET listings?order=id.asc' }],
+      tables: [
+        {
+          title: 'The catalogue by source',
+          source: 'GET listings (paged)',
+          columns: ['sync_source', 'Listings'],
+          align: ['left', 'right'],
+          rows: [
+            ['A'.repeat(300), '2'],
+            ['manual', '1'],
+          ],
+          footer: ['total', '2'],
+        },
+      ],
+      notes: [],
+      trace: [],
+    });
+    for (const line of text.split('\n')) {
+      expect(line.length).toBeLessThan(140);
+    }
+    expect(text).toContain('a value in this table was cut to 44 characters');
+  });
+
   it('says NOT COMPUTED and prints no number when the feed cannot be read', async () => {
     const result = await runCatalogueJob({
       owner: inventory,
