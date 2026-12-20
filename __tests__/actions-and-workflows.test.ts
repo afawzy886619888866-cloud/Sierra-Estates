@@ -115,7 +115,15 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
       // main-branch condition and the CI-success condition all stay; what
       // changed is which SHA they are asked about.
       expect(deploy).toContain('workflow_run.head_sha');
-      expect(deploy).toContain('github.event.workflow_run.conclusion == \'success\'');
+      // 2026-12-20: the gate no longer asks the conclusion in a workflow-level
+      // expression. It reads ci.yml's own conclusion for the commit it is about
+      // to ship, and follows main when main moves while it waits, so a CI run
+      // cancelled by a later merge is not a dead end. The guarantee is the same
+      // one this test exists for: no success on that commit, no deploy.
+      expect(deploy).toContain('EVENT_CONCLUSION: ${{ github.event.workflow_run.conclusion }}');
+      expect(deploy).toContain('--workflow=ci.yml');
+      expect(deploy).toContain('--commit "$DEPLOY_TARGET"');
+      expect(deploy).toContain('if [ "$RESULT" != "success" ]');
       expect(deploy).toContain('commits/main');
       expect(deploy).toContain('environment=Cloudflare%20Production&sha=${DEPLOY_TARGET}');
       expect(deploy).toContain('any(.[]; .state == "success")');
