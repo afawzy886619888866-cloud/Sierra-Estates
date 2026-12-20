@@ -13,7 +13,7 @@ export const DEFAULT_OPENWA_SESSIONS = ['line-1', 'line-2', 'line-3', 'line-4', 
 
 export type WhatsAppLineRole = 'vip' | 'clients' | 'owners';
 
-export const VIP_LINE_ID = 'line-4';
+export const VIP_LINE_ID = 'line-6';
 export const VIP_PHONE_DIGITS = '201092048333';
 
 /** Classify a line strictly from its session ID and live paired phone (never guesses). */

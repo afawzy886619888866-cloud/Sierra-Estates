@@ -48,6 +48,24 @@ STATE_OUT = r"H:\Sierra Estates\workflows\.state\stable-sheet-supabase-sync.json
 BATCH_TMP = r"C:\Users\Sierr\.gemini\antigravity\scratch\tmp_sync_batch.json"
 
 STUB_PRICES = {999, 5000000}
+# Keep in step with workflows/lib/price-sanity.js and 20261218_071_publish_price_sanity_gate.sql.
+MAX_PRICE_PER_SQM_EGP = 500_000
+
+
+def evaluate_price_sanity(price, area_sqm, currency):
+    """Return (gated: bool, price_per_sqm: int | None, reason: str)."""
+    cur = (currency or "").strip().upper()
+    if price <= 0 or area_sqm <= 0 or cur != "EGP":
+        return False, None, ""
+    ppm = price / area_sqm
+    if ppm > MAX_PRICE_PER_SQM_EGP:
+        return (
+            True,
+            round(ppm),
+            f"price-sanity gate: {price:,.0f} EGP for {area_sqm} sqm = {ppm:,.0f} EGP/sqm "
+            f"(above {MAX_PRICE_PER_SQM_EGP:,.0f} EGP/sqm ceiling)",
+        )
+    return False, round(ppm), ""
 
 
 def load_env(path):
@@ -198,7 +216,7 @@ def main():
             reqs.append({
                 "updateCells": {
                     "range": {
-                        "sheetId": 586486576,
+                        "sheetId": 1734301610,
                         "startRowIndex": row_num - 1,
                         "endRowIndex": row_num,
                         "startColumnIndex": 16,
@@ -222,6 +240,7 @@ def main():
 
     to_insert = []
     promoted_ids = []
+    gated_rows = []
     skipped = 0
 
     for r in master_raw[1:]:
@@ -245,11 +264,20 @@ def main():
 
         dupe_hash = hashlib.sha256(f"sierra-units|{code}".encode("utf-8")).hexdigest()
         is_verified_avail = (code in avail_by_code) and bool(compound) and price > 0
+        is_gated, ppm, gate_reason = evaluate_price_sanity(price, area, currency)
+        if is_verified_avail and is_gated:
+            gated_rows.append({
+                "code": code,
+                "price": price,
+                "areaSqm": area,
+                "pricePerSqm": ppm,
+                "reason": gate_reason,
+            })
 
         existing_row = existing.get(dupe_hash) or existing.get(f"code:{code}")
         if existing_row:
-            if is_verified_avail and existing_row.get("publish_status") != "PUBLISHABLE":
-                promoted_ids.append((existing_row["id"], photo))
+            if is_verified_avail and not is_gated and existing_row.get("publish_status") != "PUBLISHABLE":
+                promoted_ids.append((existing_row["id"], code, photo))
             else:
                 skipped += 1
             continue
@@ -277,7 +305,7 @@ def main():
             "description": desc[:1000] if desc else None,
             "images": images,
             "status": parse_status(avail_txt),
-            "publish_status": "PUBLISHABLE" if is_verified_avail else "REVIEW_REQUIRED",
+            "publish_status": "PUBLISHABLE" if (is_verified_avail and not is_gated) else "REVIEW_REQUIRED",
             "sync_source": "sheets-units",
             "source_channel": source_channel,
             "dupe_check_hash": dupe_hash,
@@ -316,12 +344,17 @@ def main():
                 raise
 
     promoted = 0
-    for lid, photo in promoted_ids:
+    promotion_errors = []
+    for lid, code, photo in promoted_ids:
         patch = {"publish_status": "PUBLISHABLE", "status": "active"}
         if photo.startswith("http"):
             patch["images"] = [photo]
-        sb_request(sb_url, sb_key, f"/rest/v1/listings?id=eq.{lid}", method="PATCH", body=patch)
-        promoted += 1
+        try:
+            sb_request(sb_url, sb_key, f"/rest/v1/listings?id=eq.{lid}", method="PATCH", body=patch)
+            promoted += 1
+        except RuntimeError as e:
+            print(f"   Warning: promotion failed for {code} ({lid}): {e}")
+            promotion_errors.append({"id": lid, "code": code, "error": str(e)})
 
     report = {
         "at": datetime.now(timezone.utc).isoformat(),
@@ -331,7 +364,9 @@ def main():
         "insertedToSupabase": inserted,
         "promotedToMap": promoted,
         "skippedExisting": skipped,
-        "ok": True,
+        "gatedRows": gated_rows,
+        "promotionErrors": promotion_errors,
+        "ok": len(promotion_errors) == 0,
     }
     os.makedirs(os.path.dirname(STATE_OUT), exist_ok=True)
     with open(STATE_OUT, "w", encoding="utf-8") as f:
@@ -339,6 +374,8 @@ def main():
 
     print("\n=== Stable Sync Complete ===")
     print(json.dumps(report, indent=2))
+    if promotion_errors:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

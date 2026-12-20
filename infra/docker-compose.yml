@@ -60,6 +60,8 @@ services:
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       # ── Property Finder webhook secret ──
       - PROPERTY_FINDER_WEBHOOK_SECRET=${PROPERTY_FINDER_WEBHOOK_SECRET:-}
+      # ── Shared n8n webhook secret ──
+      - N8N_WEBHOOK_SECRET=${N8N_WEBHOOK_SECRET:?Set N8N_WEBHOOK_SECRET in infra/.env}
     volumes:
       - ./n8n-data:/home/node/.n8n
     networks:

@@ -18,6 +18,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { getLineRole, type WhatsAppLineRole } from '../../../lib/openwa-config';
 import MultiLineSenderCenter from './MultiLineSenderCenter';
+import WhatsAppChatFeed from './WhatsAppChatFeed';
 
 export interface OpsLine {
   id: string;
@@ -560,6 +561,17 @@ export default function WhatsAppOpsDeck({
           </div>
         </div>
       </div>
+
+      {/* ── 2a. Unified Live WhatsApp Messages Chat (compact / expandable + inline reply) ── */}
+      <WhatsAppChatFeed
+        lines={lines}
+        isAr={isAr}
+        onNotify={onNotify}
+        onExpandLineScreen={(lineId) => {
+          setExpandedLine(lineId);
+          setIsMaximized(false);
+        }}
+      />
 
       {/* ── 2b. Multi-Line Sender Center (CSV / Excel Paste + Command Bar + QR) ── */}
       <MultiLineSenderCenter
