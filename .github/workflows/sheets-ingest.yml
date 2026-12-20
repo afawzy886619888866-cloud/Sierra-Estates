@@ -98,6 +98,18 @@ jobs:
             exit "${status}"
           fi
 
+          # A 2xx is not proof of work. The first run of this workflow, on
+          # 2026-12-20, went green on
+          #   {"skipped":true,"reason":"unconfigured","message":
+          #    "GOOGLE_SERVICE_ACCOUNT_KEY is not configured"}
+          # because the Worker was still serving the pre-merge build that
+          # answered 200 for a missing credential. The body is the evidence, so
+          # the body is what this checks.
+          if grep -qE '"skipped"[[:space:]]*:[[:space:]]*true|"success"[[:space:]]*:[[:space:]]*false' "$RESP_FILE"; then
+            echo "::error::ingest-from-sheets answered 2xx but did no work — the body says it skipped or failed."
+            exit 1
+          fi
+
       - name: Report the result
         if: always()
         run: |
