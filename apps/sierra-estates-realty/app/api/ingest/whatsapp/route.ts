@@ -195,8 +195,8 @@ export async function POST(req: NextRequest) {
     if (ChatListingRouter.isClientRequest(rawMessage)) {
       const chatResult = await ChatListingRouter.processChatMessage({
         rawMessage,
-        senderPhone: sender,
-        senderName: sender,
+        senderPhone: sender.phone,
+        senderName: sender.name,
         sourceGroup: group,
         mediaUrls: body.mediaUrls || (body.media?.url ? [body.media.url] : []),
       });
@@ -267,7 +267,7 @@ export async function POST(req: NextRequest) {
     let leilaReply = null;
     if (parsed && !parsed.isListing) {
       try {
-        const conversationalResponse = await WhatsAppConversationalService.processDirectMessage(rawMessage, sender);
+        const conversationalResponse = await WhatsAppConversationalService.processDirectMessage(rawMessage, sender.phone ?? '');
         leilaReply = {
           text: conversationalResponse.trim(),
           isVIP: conversationalResponse.includes('VIP') || conversationalResponse.includes('Portfolio Manager')
