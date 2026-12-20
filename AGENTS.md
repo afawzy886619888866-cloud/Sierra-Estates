@@ -1,6 +1,35 @@
 # Sierra Estates ΓÇö Agent Guide
 
-Read this first. It replaces the retired MCD protocol; the archive is in `docs/archive/mcd/`.
+## The Brain comes first
+
+`BRAIN.md` at the repo root is the map of this project: what exists, what is live,
+what is broken, who owns what, and the rules. Read it in full before you change
+anything. If it is not at the root, stop and say so instead of guessing.
+
+Reading it is a gate, not advice. `agents/run-agent.mjs` refuses to run any agent
+that has not read the Brain at this commit, and `.github/workflows/agent-run.yml`
+fails the run before it starts. To read it and leave the record:
+
+```bash
+node agents/read-brain.mjs --agent <agent id from agents/fleet.json>
+```
+
+The record names the sections that were on screen and when. If the Brain gains or
+loses a section, or the record is more than a week old, it is stale and every agent
+reads it again. A half read is refused.
+
+## The rules that are not negotiable
+
+- Read `BRAIN.md` in full before your first edit.
+- Report what you read before you report what you changed.
+- One owner per path. The seven lanes below; `OWNERS.md` says what is claimed now.
+- Never DELETE on production. Archive, label or retire a row. We have already lost
+  one and could not bring it back.
+- Never invent a number. If a fact is unknown, write "غير متاح" and stop. A guessed
+  figure is worse than an empty cell, because people trust it.
+- No direct pushes to `main`. Branch, pull request, green CI.
+
+This file replaces the retired MCD protocol; the archive is in `docs/archive/mcd/`.
 
 ## Two agents, one repository
 

@@ -13,6 +13,9 @@
  *   - an agent that is not in agents/fleet.json;
  *   - an agent with no row in agents_registry, because "no agent runs without a
  *     registry row" is the order, and a check in prose is not a check;
+ *   - an agent with no Brain read on record, because the Brain is the first thing
+ *     anyone opens here and a document nothing enforces is paper:
+ *     `agents/brain-guard.mjs` holds the record, the age and the reason;
  *   - a task the agent has not declared here, so nothing can run an arbitrary
  *     command under an agent's name.
  *
@@ -36,6 +39,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+
+import { checkLane } from './check-lane.mjs';
+import { checkBrain, BRAIN_FILE } from './brain-guard.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -117,7 +123,7 @@ export function reportBody({ agent, job, jobId, registryId, command, startedAt, 
     `Agent: \`${agent.id}\` (registry row \`${registryId}\`)`,
     `Task: \`${jobId}\``,
     `Ran: ${startedAt}`,
-    `Command: \`node ${command.join(' ')}\``,
+    `Command: \`${command.join(' ')}\``,
     `Exit: ${exitCode}`,
     '',
     `Why this number matters: ${job.why}`,
@@ -211,6 +217,20 @@ async function main(argv) {
   }
   const { agent, job, jobId } = resolved;
 
+  // The Brain before the registry row: the map is what an agent reads first,
+  // and a run that never opened it is the run that does the wrong thing well.
+  // No record at this commit, no run. Same shape as the row check below.
+  const brain = checkBrain({ agentId: agent.id });
+  if (!brain.ok) {
+    console.log(`brain guard: ${agent.id} has no Brain read on record.`);
+    for (const problem of brain.problems) console.log(`  - ${problem}`);
+    console.log('Nothing ran, nothing was written.');
+    return 5;
+  }
+  console.log(
+    `brain: ${agent.id} has a Brain read on record - ${brain.sections.length} sections, read ${brain.ack.read_at} by ${brain.ack.by ?? 'unknown'}`,
+  );
+
   const conn = supabase(process.env);
   if (!conn) {
     console.log('Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the environment.');
@@ -229,6 +249,24 @@ async function main(argv) {
 
   const stamp = stampOf();
   const outFile = job.file(stamp);
+
+  // The lane guard runs here, before the job runs and before anything is
+  // written: a report that would land outside this agent's paths is refused
+  // here rather than discovered after it is committed.
+  const lanes = JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'lanes.json'), 'utf8'));
+  const lane = checkLane({
+    files: [outFile],
+    body: `Lane: fleet\nOwner: ${agent.id}`,
+    fleet,
+    lanes,
+  });
+  if (lane.problems.length) {
+    console.log('The lane guard refused this write:');
+    for (const problem of lane.problems) console.log(`  - ${problem}`);
+    console.log('Nothing ran, nothing was written.');
+    return 4;
+  }
+  console.log(`lane guard: ${outFile} is ${agent.id}'s path, cleared to write`);
   const command = ['node', ...job.command];
   console.log(`${agent.id}/${jobId}: node ${job.command.join(' ')} → ${outFile}`);
 

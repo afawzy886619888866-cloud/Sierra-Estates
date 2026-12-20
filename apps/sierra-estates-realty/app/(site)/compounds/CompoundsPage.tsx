@@ -61,6 +61,28 @@ export default function CompoundsPage() {
   const [inspectedMapUnit, setInspectedMapUnit] = useState<CadastralUnitListing | null>(null);
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryError, setInventoryError] = useState(false);
+  // 2026-12-20: this page printed a hardcoded "6,111" with no query behind it.
+  // The number now comes from /api/listings/count, which counts with exactly
+  // the predicate the public feed uses (status active/available AND
+  // publish_status PUBLISHABLE, no limit). null means "no number": the badge
+  // then prints the sentence alone rather than a figure nobody can source.
+  const [unitCount, setUnitCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/listings/count')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d) return;
+        if (typeof d.count === 'number' && Number.isFinite(d.count)) setUnitCount(d.count);
+      })
+      .catch(() => {
+        /* no count, no number: the badge falls back to the sentence alone */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Fetch the live inventory once (same source as /properties and the map):
   useEffect(() => {
@@ -256,9 +278,13 @@ export default function CompoundsPage() {
                     textAlign: 'center',
                   }}
                 >
-                  {isAr
-                    ? '6,111 وحدة إيجار وريسيل في التجمع الخامس'
-                    : '6,111 rent and resale units across the Fifth Settlement'}
+                  {unitCount != null
+                    ? isAr
+                      ? `${unitCount.toLocaleString('en-US')} وحدة إيجار وريسيل في التجمع الخامس`
+                      : `${unitCount.toLocaleString('en-US')} rent and resale units across the Fifth Settlement`
+                    : isAr
+                      ? 'وحدات إيجار وريسيل في التجمع الخامس'
+                      : 'Rent and resale units across the Fifth Settlement'}
                 </span>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 12px', borderRadius: 12, background: 'rgba(7, 21, 35, 0.9)', border: '1px solid rgba(223, 173, 58, 0.35)' }}>
@@ -802,8 +828,14 @@ export default function CompoundsPage() {
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
                                 <span style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 800, color: '#dfad3a' }}>
                                   {u.mode === 'rent'
-                                    ? `EGP ${u.price ? u.price.toLocaleString() : '—'}/mo`
-                                    : (u.egpM ? `EGP ${u.egpM}M` : `EGP ${u.price ? u.price.toLocaleString() : '—'}`)}
+                                    ? (u.price
+                                        ? `EGP ${u.price.toLocaleString()}/mo`
+                                        : (isAr ? 'السعر عند الطلب' : 'Price on request'))
+                                    : (u.egpM
+                                        ? `EGP ${u.egpM}M`
+                                        : (u.price
+                                            ? `EGP ${u.price.toLocaleString()}`
+                                            : (isAr ? 'السعر عند الطلب' : 'Price on request')))}
                                 </span>
 
                                 <a

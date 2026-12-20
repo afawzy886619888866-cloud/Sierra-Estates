@@ -8,8 +8,10 @@ name: Run one fleet agent
 # runs the agent's declared read-only job against production, writes the report
 # into the agent's own paths, and appends one row to agent_executions.
 #
-# The report is then offered as a pull request, not pushed to main: the same
-# branch / pull request / green CI rule every other change follows.
+# The report is then committed to main directly. Reports are markdown in
+# docs/kpi-reports, not code, and they need no CI: the safety comes from the
+# lane guard running inside the runner before the job starts, and from the path
+# guard that refuses any change outside the agent's own paths.
 #
 # Dispatch only, deliberately. Nothing here is on a schedule, so no agent acts
 # without a person asking for that run.
@@ -34,7 +36,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: agent-run
@@ -55,6 +56,14 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: 22
+
+      - name: Brain guard - the agent must have read BRAIN.md at this commit
+        run: |
+          set -euo pipefail
+          # The runner checks this too, and it is the check that counts. This
+          # step exists so a refused run is red here, in the Actions list,
+          # instead of looking like a job that failed for an unrelated reason.
+          node agents/brain-guard.mjs --agent "${{ inputs.agent }}"
 
       - name: Run the agent
         env:
@@ -91,29 +100,22 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Open a pull request with the report
-        if: steps.guard.outputs.noop == 'false' && inputs.open_pr == true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit the report to main
+        if: steps.guard.outputs.noop == 'false'
         run: |
           set -euo pipefail
-          branch="agent-run/${{ inputs.agent }}-$(date -u +%Y%m%d-%H%M%S)"
+          # Reports are markdown in docs/kpi-reports, not code, and they carry no
+          # build: they land on main directly, as Ahmed ordered on 2026-12-20.
+          # What keeps that safe is the guard, not a pull request: the runner
+          # runs the lane guard before the job starts, and the step above refuses
+          # any change outside the agent's own paths. A report opened as a pull
+          # request could never go green anyway - a pull request created with
+          # GITHUB_TOKEN does not trigger CI.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
           git add docs/kpi-reports
           git commit -m "report(${{ inputs.agent }}): ${{ inputs.task }} from ${GITHUB_SHA:0:8}"
-          git push origin "$branch"
-          {
-            echo "Lane: fleet"
-            echo "Owner: ${{ inputs.agent }}"
-            echo ""
-            echo "The ${{ inputs.agent }} agent ran its declared task \`${{ inputs.task }}\` at ${GITHUB_SHA:0:8}, and this is what came back."
-            echo "Nobody typed these numbers: the report is the job's own output, with the request printed next to every count."
-            echo ""
-            echo "The execution is recorded in agent_executions (agent_name=${{ inputs.agent }}, task_name=${{ inputs.task }})."
-            echo "The run that produced it: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          } > /tmp/pr-body.md
-          gh pr create --base main --head "$branch" \
-            --title "report(${{ inputs.agent }}): ${{ inputs.task }} from ${GITHUB_SHA:0:8}" \
-            --body-file /tmp/pr-body.md
+          git push origin HEAD:main
+          echo "committed to main: $(git rev-parse HEAD)"
+          echo "### Report committed to main" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$(git rev-parse HEAD)\` — docs/kpi-reports" >> "$GITHUB_STEP_SUMMARY"

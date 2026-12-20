@@ -1,0 +1,50 @@
+name: Impossible-price sweep
+
+# 2026-12-20. Two rules the owner approved, and one he rejected after seeing the
+# counts. Approved: a sale under 100,000 EGP, a monthly rent above 1,000,000
+# EGP. Rejected: price zero or empty - that would have removed 3,910 of 14,781
+# units, a quarter of the feed; a unit with no price is "on request", and the
+# card says so. This workflow never touches a row without a price.
+#
+# It sets publish_status = 'REVIEW_REQUIRED' on the rows the two rules match.
+# No DELETE, no price rewritten. The listing_change_log trigger records every
+# changed row. Re-running is safe: it only ever matches rows still PUBLISHABLE.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Write the change (off = dry run, counts only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    name: Withhold impossible prices
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Sweep
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_SECRET_KEY}" ]; then
+            echo "::error::Neither SUPABASE_SECRET_KEY nor SUPABASE_SERVICE_ROLE_KEY is configured."
+            exit 1
+          fi
+          if [ "${APPLY}" = "true" ]; then
+            node scripts/inventory/sweep-impossible-prices.mjs --apply
+          else
+            node scripts/inventory/sweep-impossible-prices.mjs --dry-run
+          fi

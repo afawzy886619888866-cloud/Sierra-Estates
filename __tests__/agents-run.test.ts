@@ -198,11 +198,23 @@ describe('the workflow that calls the runner', () => {
     expect(WORKFLOW).toContain('permissions:');
   });
 
-  it('offers the report as a pull request that states its lane', () => {
-    expect(WORKFLOW).toContain('gh pr create');
-    expect(WORKFLOW).toContain('Lane: fleet');
-    expect(WORKFLOW).toContain('Owner:');
-    expect(WORKFLOW).not.toContain('git push origin main');
+  it('commits the report to main, and opens no pull request', () => {
+    // Ahmed's order of 2026-12-20: reports are markdown in docs/kpi-reports and
+    // go straight to main. A pull request opened with GITHUB_TOKEN would never
+    // trigger CI, so a pull request was never the right shape for this.
+    expect(WORKFLOW).toContain('git push origin HEAD:main');
+    expect(WORKFLOW).not.toContain('gh pr create');
+    expect(WORKFLOW).not.toContain('pull-requests: write');
+  });
+
+  it('runs the lane guard inside the runner, before the job starts', () => {
+    const runner = fs.readFileSync(path.join(ROOT, 'agents', 'run-agent.mjs'), 'utf8');
+    expect(runner).toContain("from './check-lane.mjs'");
+    expect(runner).toContain('checkLane({');
+    const guardAt = runner.indexOf('checkLane({');
+    const runAt = runner.indexOf('spawnSync(');
+    expect(guardAt).toBeGreaterThan(0);
+    expect(runAt).toBeGreaterThan(guardAt);
   });
 });
 

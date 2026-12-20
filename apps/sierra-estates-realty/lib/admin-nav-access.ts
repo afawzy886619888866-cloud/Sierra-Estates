@@ -69,6 +69,9 @@ export const NAV_REQUIRED_PERMISSIONS: Readonly<Record<string, readonly string[]
   // Anyone who can open the console can read it, which is what inventory:read
   // already means for every staff role (same grant as the overview).
   system_map: ['inventory:read'],
+  // The Brain (/admin/brain) is BRAIN.md rendered as shipped: read-only, no
+  // data of its own, same audience as the system map beside it.
+  brain: ['inventory:read'],
   owner_feedback: ['inventory:write'],
   // Operator-only: pairing lines and sending real messages is not a page for
   // every employee. campaigns:write used to open it to marketing + inventory

@@ -2,8 +2,8 @@
 
 Agent: `analytics` (registry row `agent-analytics`)
 Task: `catalogue-by-source`
-Ran: 2026-12-20T16:27:59.247Z
-Command: `node node ops/owners/run.mjs inventory catalogue-by-source`
+Ran: 2026-12-20T16:48:29.668Z
+Command: `node ops/owners/run.mjs inventory catalogue-by-source`
 Exit: 0
 
 Why this number matters: The brief needs one honest count per source before it can say anything else about the book.
@@ -14,7 +14,7 @@ only, against production, and writes nothing back.
 ```
 ══════════════════════════════════════════════════════════════════════════════
  SIERRA ESTATES · INVENTORY OWNER · CATALOGUE BY SOURCE
- 20/12/2026, 18:28:15 Africa/Cairo · mode: postgrest
+ 20/12/2026, 18:48:48 Africa/Cairo · mode: postgrest
 ══════════════════════════════════════════════════════════════════════════════
  every number carries the request it came from in [brackets]; a value
  that could not be read is named and printed as no number at all.

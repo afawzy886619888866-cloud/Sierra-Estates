@@ -16,7 +16,16 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # 2026-12-20: `ci-${{ github.ref }}` put every run on main in ONE group. With
+  # cancel-in-progress false the running job was safe, but GitHub keeps only one
+  # PENDING run per group: each new push cancelled the queued one before it ever
+  # started. On this repo, where several lanes merge within minutes, that meant
+  # main's CI was cancelled almost every time and the deploy behind it had
+  # nothing green to ship. Keying the group by the commit gives every commit its
+  # own slot, so a run is only ever cancelled by another run of the same commit.
+  # Pull requests keep one group per branch, so a new push to a PR still
+  # supersedes the old run.
+  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 env:

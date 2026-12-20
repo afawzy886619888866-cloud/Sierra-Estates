@@ -53,6 +53,9 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   { href: '/admin/inventory_command', key: 'inventory_command', emoji: '🏢', labels: { en: 'Unified Inventory OS', fr: 'Inventaire unifié', ar: 'منظومة المخزون الموحد' } },
   { href: '/admin/reports/commission', key: 'commission_report', emoji: '📊', labels: { en: 'Commission Report', fr: 'Rapport de commission', ar: 'تقرير العمولات' } },
   { href: '/admin/system-map', key: 'system_map', emoji: '🗺️', labels: { en: 'System Map', fr: 'Carte du système', ar: 'خريطة النظام' } },
+  // The Brain, next to the map it belongs with. Owner order 2026-12-20: he
+  // wanted to open it and see it without going to GitHub.
+  { href: '/admin/brain', key: 'brain', emoji: '🧠', labels: { en: 'The Brain', fr: 'Le cerveau', ar: 'البرين' } },
   { href: '/admin/whatsapp_outreach', key: 'whatsapp_outreach', emoji: '📤', labels: { en: 'WhatsApp Outreach', fr: 'Campagnes WhatsApp', ar: 'حملات واتساب' } },
   // The owners area: who we reached, what came back, and — new 2026-12-18 —
   // who answered and who never did. Read-only; it sends nothing.

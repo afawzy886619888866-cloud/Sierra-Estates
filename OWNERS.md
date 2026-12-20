@@ -43,8 +43,7 @@ Keep this to one screen. A claim log nobody maintains is worse than none.
 
 | Area | Claimed by | Since | Doing |
 | --- | --- | --- | --- |
-| whatsapp-channel: workflows/10-whatsapp-dispatch, apps/agents/whatsapp-multi-session, apps/agents/whatsapp-bot | Anti-Gravity (local PC) | 2026-12-20 | dispatch 12-20 Cairo guard, Telegram failure alerts, group-reply privacy, OpenWA v4 audit |
-| keys: apps/sierra-estates-realty/app/admin/keys, apps/sierra-estates-realty/app/api/admin/keys, apps/sierra-estates-realty/lib/server/keys-* | Instinct (cloud) | 2026-12-20 | the Keys screen: vault-backed, superadmin-only, audited reveals |
+|  |  |  |  |
 
 Empty is the normal state. One filled line looks like this:
 
