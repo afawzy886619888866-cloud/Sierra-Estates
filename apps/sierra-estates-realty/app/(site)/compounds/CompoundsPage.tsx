@@ -313,7 +313,10 @@ export default function CompoundsPage() {
                   </button>
                 </div>
                 <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: '#34d399', fontWeight: 700 }}>
-                  {isAr ? `متصل بالمخزون الحي (${liveUnits.length || 148} وحدة)` : `LIVE INVENTORY WIRED (${liveUnits.length || 148} UNITS)`}
+                  {/* No count here: the page carries one number, the inventory
+                      line above the map. Two figures on one screen make the
+                      client ask which one is true. */}
+                  {isAr ? 'إنفنتوري حي مربوط بالوحدات المتاحة' : 'LIVE INVENTORY, WIRED TO THE AVAILABLE UNITS'}
                 </span>
               </div>
 
