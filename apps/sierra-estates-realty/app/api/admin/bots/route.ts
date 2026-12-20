@@ -234,20 +234,18 @@ export async function GET(req: NextRequest) {
       return {
         id: botId,
         ...docData,
-        // If no status row exists, mark as active or idle
-        status: docData ? (docData.status ?? 'active') : (botId === 'whatsapp-agent' ? 'active' : 'idle'),
-        enabled: docData?.enabled ?? true,
-        lastPulse: docData?.lastPulse ?? new Date().toISOString(),
+        // Honest telemetry: never fabricate active status, heartbeat timestamps,
+        // or healthy logs when no persisted system_status row exists.
+        status: docData ? (docData.status ?? 'offline') : 'offline',
+        enabled: docData?.enabled ?? false,
+        lastPulse: docData?.lastPulse ?? null,
         config: mergedConfig,
         stats: docData?.stats ?? {
           processedToday: 0,
           successRate: '0%',
           avgLatencyMs: 0,
         },
-        logs: docData?.logs ?? [
-          `[${new Date().toLocaleTimeString()}] System heartbeat: healthy`,
-          `[${new Date().toLocaleTimeString()}] Ready for dispatch & message stream`,
-        ],
+        logs: docData?.logs ?? [],
       };
     });
 

@@ -14,25 +14,25 @@ from ..core.constants import SECTOR_CONFIGS, SEC_WTS
 from ..utils.text import canonical_tokens_from_text, synonyms_for, canonicalize_token
 from ..utils.vectors import vec_to_buf, buf_to_vec
 
-from ..ai.openai import OpenAIAdapter
-from ..ai.ollama import OllamaAdapter
-from ..ai.gemini import GeminiAdapter
-from ..ai.aws import AwsAdapter
 from ..ai.synthetic import SyntheticAdapter
-from ..ai.minimax import MiniMaxAdapter
 
 async def emb_dispatch(provider: str, t: str, s: str) -> List[float]:
     if provider == "synthetic":
         return await SyntheticAdapter(env.vec_dim or 768).embed(t, model=s)
     if provider == "openai":
+        from ..ai.openai import OpenAIAdapter
         return await OpenAIAdapter().embed(t, model=env.openai_model)
     if provider == "ollama":
+        from ..ai.ollama import OllamaAdapter
         return await OllamaAdapter().embed(t, model=env.ollama_embedding_model)
     if provider == "gemini":
+        from ..ai.gemini import GeminiAdapter
         return await GeminiAdapter().embed(t, model=env.gemini_embedding_model)
     if provider == "aws":
+        from ..ai.aws import AwsAdapter
         return await AwsAdapter().embed(t, model=env.aws_embedding_model)
     if provider == "minimax":
+        from ..ai.minimax import MiniMaxAdapter
         return await MiniMaxAdapter().embed(t, model=env.minimax_embedding_model)
 
     return await SyntheticAdapter(env.vec_dim or 768).embed(t, model=s)

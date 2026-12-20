@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from pydantic import BaseModel, Field
 else:
     try:
-        from fastapi import FastAPI
+        from fastapi import FastAPI, Depends, Request, HTTPException
         from fastapi.middleware.cors import CORSMiddleware
         from pydantic import BaseModel, Field
     except ImportError:
@@ -36,6 +36,18 @@ else:
                 return lambda fn: fn
             def post(self, *args: Any, **kwargs: Any) -> Any:
                 return lambda fn: fn
+
+        def Depends(fn: Any) -> Any:
+            return fn
+
+        class Request:
+            pass
+
+        class HTTPException(Exception):
+            def __init__(self, status_code: int = 500, detail: str = "") -> None:
+                super().__init__(detail)
+                self.status_code = status_code
+                self.detail = detail
 
         class CORSMiddleware:
             pass
