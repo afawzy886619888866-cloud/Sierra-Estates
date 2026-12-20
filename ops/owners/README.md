@@ -54,8 +54,9 @@ Credentials, all from the environment, never from the repo:
 ## How this fits the rest of the fleet
 
 - `.github/workflows/agent-fleet.yml` runs named `pnpm` tasks, not agents. The
-  one owner task, `owners:inventory`, is in its explicit allowlist and is not on
-  its cron. Nothing else here is scheduled.
+  one owner task, `owners:inventory`, is in its explicit allowlist and runs
+  daily at 07:00 Africa/Cairo from the workflow's `0 5 * * *` slot. That slot
+  runs nothing else, and no other owner is scheduled.
 - `ops/brain/daily-brief.mjs` is the morning read across all seven domains. It
   answers "what happened"; an owner job answers one owner's question in depth
   and can be run any time.

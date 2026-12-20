@@ -244,6 +244,35 @@ describe('the catalogue job', () => {
   });
 });
 
+describe('the schedule', () => {
+  const workflow = fs.readFileSync(
+    path.join(ROOT, '.github', 'workflows', 'agent-fleet.yml'),
+    'utf8',
+  );
+
+  it('runs the inventory owner at 07:00 Africa/Cairo', () => {
+    // 05:00 UTC is 07:00 in Cairo in winter, which is what the slot is for.
+    expect(workflow).toContain("- cron: '0 5 * * *'");
+    expect(workflow).toContain('07:00 Africa/Cairo');
+  });
+
+  it('runs that job and nothing else in that slot', () => {
+    expect(workflow).toMatch(/github\.event\.schedule \}\}" = "0 5 \* \* \*" \]; then\s+TASKS="owners:inventory"/);
+  });
+
+  it('keeps owners:inventory in the explicit task allowlist', () => {
+    expect(workflow).toContain('owners:inventory');
+    expect(workflow).toMatch(/briefing:daily\|owners:inventory\|/);
+  });
+
+  it('leaves the other six owners off every cron', () => {
+    const scheduledTasks = workflow.match(/TASKS="([^"]+)"/g) || [];
+    for (const task of scheduledTasks) {
+      expect(task).not.toMatch(/owners:(engines|memory|crm|admin-console|client-pages|outreach)/);
+    }
+  });
+});
+
 describe('the job registry', () => {
   it('has exactly one owner with a job today', () => {
     expect(Object.keys(JOBS)).toEqual(['inventory']);
