@@ -55,7 +55,14 @@ export const JOBS_BY_CRON: Record<string, CronJob> = {
     // Every 15 minutes, exactly as the GitHub cron did.
     '*/15 * * * *': { job: 'tasks-reminders', description: 'every 15 minutes' },
     // Hourly inside the WhatsApp send window: 12:00-20:00 Cairo is 10:00-18:00 UTC.
-    '10 10-17 * * *': { job: 'whatsapp-dispatch', description: 'hourly 12:10-19:10 Cairo, inside the 12:00-20:00 send window' },
+    // 2026-12-20: the daily client follow-up plan rides the first fire of the day
+    // (dedupeHours 20 in automation-jobs.ts), so a new trigger slot is not
+    // spent on it. The plan is proposals only — nothing sends from here.
+    '10 10-17 * * *': {
+        job: 'whatsapp-dispatch',
+        jobs: ['whatsapp-dispatch', 'client-followup'],
+        description: 'hourly 12:10-19:10 Cairo, inside the 12:00-20:00 send window, plus the once-a-day client follow-up plan',
+    },
     // 2026-12-19: the two jobs that were still stranded on GitHub's schedule.
     // Lead timers are the ones the owner notices - 951 open, 7 overdue while
     // GitHub dropped the 3-hourly fire. Same slot the GitHub cron used, same

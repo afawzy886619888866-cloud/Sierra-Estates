@@ -148,6 +148,14 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         dedupeHours: 12,
         description: 'Super Broker Memory growth pass: distills the period\'s entries into a digest + durable insights (LLM-routed via the free-provider router when enabled, stats-only otherwise). Dispatched via the 25 */3 automations window or Admin → Super Broker Memory.',
     },
+    {
+        name: 'client-followup',
+        window: null,
+        // Once a day is the point. The hourly WhatsApp fire carries it, and the
+        // dedupe guard collapses every later fire that day into an honest skip.
+        dedupeHours: 20,
+        description: 'Daily client follow-up plan (owner order 2026-12-20): reads the leads and /request clients, matches each to a published unit with a real photo and price, drafts the one message, and leaves every row in /admin/client-followup waiting for approval. Plans only — it never sends, and Hermes is served approved rows only.',
+    },
 ];
 
 export function getAutomationJob(name: string): AutomationJob | undefined {
