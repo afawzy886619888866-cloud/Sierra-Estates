@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { runOpenClawDailyScan } from '../../../../../../scripts/openclaw-daily-scanner';
 import { WHATSAPP_GROUP_REGISTRY } from '../../../../../../packages/agents/tools/whatsappGroupRegistry';
 import { verifyAdminRequest, verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { hostFileUnavailable } from '@/lib/server/host-files';
 import fs from 'fs';
 import path from 'path';
 
@@ -16,14 +17,13 @@ async function requireAdminOrSecret(req: NextRequest) {
   return unauthorizedResponse();
 }
 
-const REPORT_PATH = path.resolve(
-  process.cwd(),
-  '..',
-  '..',
-  'packages',
-  'whatsapp-shared',
-  'daily_scan_report.json'
-);
+/**
+ * Everything this route reads and writes lives in packages/whatsapp-shared on
+ * the operator's disk: the scan report, the extracted units, the outreach
+ * queue. The Worker has no such directory.
+ */
+const SHARED_DIR = path.resolve(process.cwd(), '..', '..', 'packages', 'whatsapp-shared');
+const REPORT_PATH = path.join(SHARED_DIR, 'daily_scan_report.json');
 
 export async function POST(req: NextRequest) {
   const denied = await requireAdminOrSecret(req);
@@ -46,6 +46,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (!fs.existsSync(SHARED_DIR)) {
+      return hostFileUnavailable({
+        route: '/api/openclaw/scan-whatsapp-groups',
+        reads: 'the OpenClaw scan state in packages/whatsapp-shared',
+        path: SHARED_DIR,
+        realFix:
+          'keep the scan state in the database (or KV) and run the scan from a service that has the WhatsApp session, not from the Worker',
+      });
+    }
+
     const summary = await runOpenClawDailyScan(targetGroup);
 
     return NextResponse.json({
@@ -65,6 +75,18 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET() {
+  if (!fs.existsSync(SHARED_DIR)) {
+    // Without the directory this answered `status: online` with three zeroes —
+    // a scan that has never run and a scan that cannot run look identical.
+    return hostFileUnavailable({
+      route: '/api/openclaw/scan-whatsapp-groups',
+      reads: 'the last scan report and the extracted-unit files in packages/whatsapp-shared',
+      path: SHARED_DIR,
+      realFix:
+        'keep the scan report and the extracted units in the database (or KV) so any runtime can read them',
+    });
+  }
+
   let lastReport = null;
   if (fs.existsSync(REPORT_PATH)) {
     try {

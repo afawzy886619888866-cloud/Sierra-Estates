@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import { requireStaffOrServiceKey } from '@/lib/server/route-guard';
 import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { hostFileUnavailable } from '@/lib/server/host-files';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // 5 min timeout for heavy inventory processing
@@ -36,13 +37,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const scriptPath = path.resolve(rootDir, 'scripts', 'scan-and-merge-inventory.py');
 
     if (!fs.existsSync(scriptPath)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: `Scanner script not found at ${scriptPath}`,
-        },
-        { status: 500 }
-      );
+      // The scanner is a Python script on the operator's disk, and the route
+      // spawns `python` to run it. Neither exists on the deployed Worker.
+      return hostFileUnavailable({
+        route: '/api/inventory/scan-and-merge',
+        reads: 'the inventory scanner script and runs it with a local python',
+        path: scriptPath,
+        realFix:
+          'move the merge into a server route that reads the workbooks from storage (Supabase Storage or KV) and does the merge in TypeScript; spawning a local script cannot work on the Worker',
+      });
     }
 
     const startTime = Date.now();
@@ -152,6 +155,19 @@ export async function GET(req: Request): Promise<NextResponse> {
   const exists = fs.existsSync(targetDir);
   const excelExists = fs.existsSync(masterExcel);
   const csvExists = fs.existsSync(airtableCsv);
+
+  if (!exists) {
+    // A probe that answers `pathAccessible: false` reads as "the folder is
+    // empty". On the Worker there is no such folder at all, and no local
+    // Python either, so the scanner cannot run here.
+    return hostFileUnavailable({
+      route: '/api/inventory/scan-and-merge',
+      reads: `the workbook folder ${targetDir}`,
+      path: targetDir,
+      realFix:
+        'upload the workbooks to storage (Supabase Storage or KV) and merge them in TypeScript in a server route; a Windows folder path and a local python cannot exist on the Worker',
+    });
+  }
 
   let excelStat = null;
   if (excelExists) {
