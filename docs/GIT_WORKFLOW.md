@@ -1,27 +1,12 @@
-# GIT WORKFLOW & BRANCHING STRATEGY
+# Git workflow
 
-This project follows a simplified environment-based branching strategy to ensure safe, reliable deployments.
+The rules are in [`../AGENTS.md`](../AGENTS.md), section "Two agents, one repository". This file does not add to them.
 
-## 🌿 Core Branches
+- `main` is production. A green CI run on `main` deploys the Cloudflare Worker automatically (`.github/workflows/deploy-cloudflare.yml`). There is no separate release step.
+- Nobody pushes to `main`. Branch off current `main`, open a pull request against `main`, wait for CI.
+- There is no `staging` branch and Vercel is not a deploy target. Both were retired with the Cloudflare cutover; an earlier version of this file still described them.
+- Claim the area in [`../OWNERS.md`](../OWNERS.md) before the first edit.
+- Open pull requests against `main`. Nothing else.
+- Delete a branch once it merges: `scripts/maintenance/clean-branches.sh`.
 
-- `main`: The **Production** branch. Merging into this branch automatically triggers a Vercel deployment to the live domain (`sierra-estates.net`).
-- `staging`: The **Pre-production** branch. Used for final QA. Merging into this branch deploys to a stable Vercel Preview URL.
-
-## 🛠️ Feature Branches
-
-All development work should happen in short-lived feature or fix branches:
-
-- `feat/feature-name`
-- `fix/bug-name`
-
-**Workflow:**
-
-1. Checkout a new branch from `main`: `git checkout -b feat/my-new-feature`
-2. Develop and test locally.
-3. Push the branch and create a Pull Request against `staging`.
-4. Verify the Vercel Preview deployment for `staging`.
-5. Once approved in staging, open a Pull Request from `staging` to `main`.
-
-## 🧹 Maintenance
-
-Do not allow stale branches (like old `copilot/*` or `claude/*` branches) to accumulate. Run `scripts/maintenance/clean-branches.sh` periodically to remove merged branches.
+Branch names, from [`CONTRIBUTING.md`](CONTRIBUTING.md): `feature/...`, `fix/...`, `refactor/...`, `docs/...`, `chore/...`.

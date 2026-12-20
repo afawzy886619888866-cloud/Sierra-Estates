@@ -6,7 +6,8 @@
 > morning briefing with campaign results + 09:00 lane opening; lockfile fix).
 >
 > Repo: `github.com/afawzy886619888866-cloud/Sierra-Estates` (local clone on
-> this PC). Work ONLY on `main`; do not open feature branches for these ops.
+> this PC). Do not commit or push to `main`: if a task changes a tracked file,
+> put it on a branch and open a pull request against `main`. See `AGENTS.md`.
 
 ---
 

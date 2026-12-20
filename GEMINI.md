@@ -1,5 +1,14 @@
 # Antigravity Project Guidelines · Sierra Estates (`Sierra-Estates`)
 
+## Working with the cloud agent
+
+A second agent writes to this repository: Instinct, in the cloud. It does not see this machine, and it does not share a chat with you. [`AGENTS.md`](AGENTS.md) is the contract both sides follow. Read it before your first edit.
+
+- No direct pushes to `main`. Branch, pull request, CI. `main` deploys production on a green CI run.
+- Claim your area in [`OWNERS.md`](OWNERS.md) before the first edit. Remove the line when the pull request merges.
+- Migrations take the next free number, read from `main` at the moment you write the file. Never from memory, never from your last branch.
+- Name the areas your pull request touches in its body.
+
 ## 1. Authoritative Backend, Hosting & Architecture
 
 - **Supabase is the Sole Authoritative Backend**: All database tables, Auth, pgvector embeddings, real-time queues, and media storage live in Supabase Postgres (`https://gaxfqcietzoonlmatiot.supabase.co`).

@@ -2,6 +2,82 @@
 
 Read this first. It replaces the retired MCD protocol; the archive is in `docs/archive/mcd/`.
 
+## Two agents, one repository
+
+More than one agent writes here. Today that is the cloud agent (Instinct) and the local agent (Anti-Gravity, on Ahmed's PC). They do not share a chat window. The repository is the coordination surface: a decision that is not written in a file here did not happen, and a plan that lives in one agent's head is not a plan.
+
+### No direct pushes to `main`
+
+Nobody pushes to `main`. Not the cloud agent, not Anti-Gravity, not Ahmed. Every change lands on a branch and through a pull request: code, docs, migrations, one-line fixes, all of it.
+
+`main` is wired to production. `ci.yml` runs on pushes to `main` and on every pull request, and `deploy-cloudflare.yml` deploys `main` once CI is green on it. A push straight to `main` is a deploy with no review in front of it, and a red `main` holds the deploy for both of us until it is green again.
+
+- Branch off current `main`. Open the pull request against `main`.
+- Do not merge a pull request that touches an area someone else has claimed in `OWNERS.md`.
+- If `main` goes red, fixing or reverting it comes before anything else you were doing.
+- Never delete, skip, or loosen a test to get green. If a test is red and it is not yours, say so in the pull request and leave it as it is.
+- `git-push-all.bat` stages everything, commits, and pushes to `main`. It is a local convenience, not a way around this rule.
+
+### Where the two of us talk
+
+The open issue titled `Coordination` (#483) in this repository is the one place both sides announce work before it starts. Read it at the start of a session. Post your line there before your first edit, and again when your pull request merges.
+
+What goes in it is one line, not a conversation: the area, who you are, what you are doing, and the branch. Discussion of a change belongs in that change's pull request.
+
+A pull request that lands without a line in that issue is a pull request nobody knew was coming. Same for `OWNERS.md`: a line in either place means the area is taken. If you can only write in one, write the file, because it is the one both sides can always read.
+
+### Claim the area before you touch it
+
+Write your line in [`OWNERS.md`](OWNERS.md) before the first edit. Remove it when the pull request merges. While a line is there, that area belongs to whoever claimed it: the other side asks in the pull request and waits for the answer there.
+
+### Areas and who works in them
+
+| Area | Paths | Who works here | Say so first |
+| --- | --- | --- | --- |
+| App | `apps/`, `packages/` | both | `lib/auth.ts`, `lib/server/auth-guard.ts`, `lib/server/cron-auth.ts`, `lib/server/cors.ts`, `proxy.ts` under `apps/sierra-estates-realty/` |
+| Migrations | `supabase/migrations/` | both, one number each | nothing extra: the number rule below is absolute |
+| Ops scripts | `scripts/`, `ops/` | both | `ops/ANTIGRAVITY-LOCAL-TASKS.md`, and anything that only runs on the PC |
+| Local stack | `infra/`, `docker-compose*.yml`, `*.bat`, `ecosystem.config.cjs` | Anti-Gravity | the cloud agent cannot see that machine, so it does not change these files |
+| Docs | `docs/`, root `*.md` | both | nothing |
+| Runner workflows | `workflows/` | both | a schedule that runs in production: `0 3 * * *`, `*/30 9-21 * * *` |
+| CI and deploy | `.github/workflows/`, `deploy/`, `turbo.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, root `package.json` | both | the other side says yes in the pull request before it merges |
+
+`.github/CODEOWNERS` lists the same paths. It is advisory until branch protection on `main` requires a code owner review.
+
+### Migrations are one sequence
+
+`supabase/migrations/` is one numbered sequence shared by both agents: `YYYYMMDD_NNN_slug.sql`. `NNN` is the next free number in the whole folder. Not the next number of the day, not the number you used last time, not the one in your notes.
+
+Read it from `main` at the moment you write the file:
+
+```bash
+git fetch origin
+git ls-tree -r --name-only origin/main supabase/migrations \
+  | sed -n 's#.*/[0-9]\{8\}_\([0-9]\{3\}\).*#\1#p' | sort -n | tail -1
+```
+
+Add one. Then check the open pull requests and branches, not only `main`: a number that is free on `main` and already taken by an unmerged branch is taken. Two branches took `076` that way on 2026-12-20, and one of them had to be renumbered before it could land.
+
+Five numbers are already used twice on `main`, by two different files each. Never reuse a number:
+
+- `026`: `20261005_026_leads_archived_column.sql`, `20261007_026_units_sync_provenance_repair.sql`
+- `059`: `20261204_059_whatsapp_queue_approval.sql`, `20261204_059_whatsapp_queue_expired_status.sql`
+- `063`: `20261211_063_inquiry_listing_reference.sql`, `20261211_063_local_heartbeat.sql`
+- `071`: `20261218_071_canonical_numbers_and_lead_stage.sql`, `20261218_071_publish_price_sanity_gate.sql`
+- `075`: `20261218_075_canonical_numbers_without_dedupe.sql`, `20261218_075_pf_listing_reference_index.sql`
+
+Two files with one number sort against each other in an arbitrary order, and whichever applies second wins silently. Do not add a sixth. Never renumber a migration that has merged.
+
+### Every pull request names its areas
+
+The first line of the pull request body is the areas it touched:
+
+```text
+Areas: app, migrations
+```
+
+That is what the other side reads before starting work, so the collision shows up before it happens rather than at merge. A pull request with no area line is not ready for review.
+
 ## Ground truth
 - Supabase is the sole system of record. Google Sheets tabs are mirrors. A failed Supabase write fails the request ΓÇö never fake success, never `local-*` ids.
 - No fabricated data. An unreachable source returns an empty set, not a guess.
