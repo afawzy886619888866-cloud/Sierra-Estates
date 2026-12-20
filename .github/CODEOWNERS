@@ -36,3 +36,47 @@
 /pnpm-lock.yaml                 @afawzy886619888866-cloud
 /pnpm-workspace.yaml            @afawzy886619888866-cloud
 /package.json                   @afawzy886619888866-cloud
+
+# -- The seven domain agents -------------------------------------------------
+# One agent per domain, defined in agents/fleet.json and registered in
+# agents_registry. CODEOWNERS can only name GitHub accounts, and the agents are
+# not accounts, so these lines put a human in front of every domain path rather
+# than an agent: the review requirement is real, the lane itself is enforced by
+# .github/workflows/lane-guard.yml, which checks the `Lane:` and `Owner:` lines
+# on every pull request.
+#
+# site-frontend
+/apps/sierra-estates-realty/app/(site)/          @afawzy886619888866-cloud
+/apps/sierra-estates-realty/app/ar/              @afawzy886619888866-cloud
+/apps/sierra-estates-realty/components/site/     @afawzy886619888866-cloud
+/apps/sierra-estates-realty/components/client/   @afawzy886619888866-cloud
+/apps/sierra-estates-realty/public/              @afawzy886619888866-cloud
+# data-core
+/supabase/                                       @afawzy886619888866-cloud
+/apps/sierra-estates-realty/supabase/            @afawzy886619888866-cloud
+/packages/db/                                    @afawzy886619888866-cloud
+/agents/                                         @afawzy886619888866-cloud
+# admin-console
+/apps/sierra-estates-realty/app/admin/           @afawzy886619888866-cloud
+/apps/sierra-estates-realty/components/admin/    @afawzy886619888866-cloud
+/apps/sierra-estates-realty/app/api/admin/       @afawzy886619888866-cloud
+/apps/sierra-estates-realty/lib/admin/           @afawzy886619888866-cloud
+# automation
+/automations/                                    @afawzy886619888866-cloud
+/workflows/                                      @afawzy886619888866-cloud
+/infra/n8n-workflows/                            @afawzy886619888866-cloud
+# whatsapp-channel
+/apps/agents/whatsapp-bot/                       @afawzy886619888866-cloud
+/apps/agents/whatsapp-multi-session/             @afawzy886619888866-cloud
+/apps/agents/whatsapp-scraper/                   @afawzy886619888866-cloud
+/packages/whatsapp-shared/                       @afawzy886619888866-cloud
+/packages/whatsapp-station/                      @afawzy886619888866-cloud
+# listings-growth
+/announcement/                                   @afawzy886619888866-cloud
+/packages/exchange/                              @afawzy886619888866-cloud
+/packages/inventory-pipeline/                    @afawzy886619888866-cloud
+/packages/property-finder-api/                   @afawzy886619888866-cloud
+/apps/sierra-estates-realty/lib/property-finder/ @afawzy886619888866-cloud
+# analytics
+/ops/                                            @afawzy886619888866-cloud
+/docs/kpi-reports/                               @afawzy886619888866-cloud

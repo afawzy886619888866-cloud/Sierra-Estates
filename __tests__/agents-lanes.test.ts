@@ -1,0 +1,145 @@
+/**
+ * The lanes: four workers, one repo, no two of them on the same file.
+ *
+ * These tests pin the rules in OWNERS.md, so the enforcement in
+ * .github/workflows/lane-guard.yml cannot quietly stop enforcing them.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { describe, it, expect } from 'vitest';
+
+import { checkLane, parseDeclaration, LANES } from '../agents/check-lane.mjs';
+
+const ROOT = path.resolve(__dirname, '..');
+const FLEET = JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'fleet.json'), 'utf8'));
+const LANE_FILE = JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'lanes.json'), 'utf8'));
+
+const check = (body: string, files: string[]) =>
+  checkLane({ files, body, fleet: FLEET, lanes: LANE_FILE });
+
+const SITE_FILE = 'apps/sierra-estates-realty/components/site/Hero.tsx';
+const ADMIN_FILE = 'apps/sierra-estates-realty/app/admin/page.tsx';
+const SHARED_FILE = 'docs/notes.md';
+
+describe('reading the declaration', () => {
+  it('reads a plain line, a bulleted line and a bolded line', () => {
+    expect(parseDeclaration('Lane: fleet\nOwner: site-frontend').lane).toBe('fleet');
+    expect(parseDeclaration('- **Lane:** fleet').lane).toBe('fleet');
+    expect(parseDeclaration('**Owner**: site-frontend').owner).toBe('site-frontend');
+  });
+
+  it('reads nothing out of a body that says nothing', () => {
+    expect(parseDeclaration('Just a description.').lane).toBeNull();
+  });
+});
+
+describe('the three lanes exist', () => {
+  it('is fleet, copilot and anti-gravity, and nothing else', () => {
+    expect(LANES).toEqual(['fleet', 'copilot', 'anti-gravity']);
+    expect(LANE_FILE.lanes.map((lane: { id: string }) => lane.id)).toEqual(LANES);
+  });
+});
+
+describe('a fleet pull request', () => {
+  it('passes when the files sit inside the agent it names', () => {
+    const result = check('Lane: fleet\nOwner: site-frontend', [SITE_FILE, SHARED_FILE]);
+    expect(result.problems).toEqual([]);
+    expect(result.touched).toEqual([{ file: SITE_FILE, agent: 'site-frontend' }]);
+  });
+
+  it('fails when it names one agent and edits another agent file', () => {
+    const result = check('Lane: fleet\nOwner: site-frontend', [SITE_FILE, ADMIN_FILE]);
+    expect(result.problems.join(' ')).toMatch(/belongs to admin-console, not to site-frontend/);
+  });
+
+  it('fails without an Owner line', () => {
+    expect(check('Lane: fleet', [SITE_FILE]).problems.join(' ')).toMatch(/must say "Owner/);
+  });
+
+  it('fails when the Owner is not one of the seven', () => {
+    expect(check('Lane: fleet\nOwner: nobody', [SITE_FILE]).problems.join(' ')).toMatch(/not one of the seven/);
+  });
+});
+
+describe('a change that cannot be split', () => {
+  it('allows a second owner only when the pull request names it and says why', () => {
+    const bare = check('Lane: fleet\nOwner: data-core', ['agents/fleet.json', 'workflows/lib/fleet-dispatch.js']);
+    expect(bare.problems.join(' ')).toMatch(/belongs to automation/);
+
+    const declared = check(
+      'Lane: fleet\nOwner: data-core\nCross-lane: automation (the task registry must stay in lockstep with the workflow allowlist)',
+      ['agents/fleet.json', 'workflows/lib/fleet-dispatch.js'],
+    );
+    expect(declared.problems).toEqual([]);
+  });
+
+  it('still refuses a third owner that nobody named', () => {
+    const result = check(
+      'Lane: fleet\nOwner: data-core\nCross-lane: automation (lockstep)',
+      ['agents/fleet.json', 'workflows/lib/fleet-dispatch.js', ADMIN_FILE],
+    );
+    expect(result.problems.join(' ')).toMatch(/belongs to admin-console/);
+  });
+});
+
+describe('the review and anti-gravity lanes', () => {
+  it('copilot fails the moment it touches a domain path', () => {
+    const result = check('Lane: copilot', [SITE_FILE]);
+    expect(result.problems.join(' ')).toMatch(/owned by site-frontend; the copilot lane does not write there/);
+  });
+
+  it('copilot passes on tests and docs', () => {
+    expect(check('Lane: copilot', ['__tests__/x.test.ts', SHARED_FILE]).problems).toEqual([]);
+  });
+
+  it('anti-gravity must name its one order', () => {
+    expect(check('Lane: anti-gravity', ['docs/notes.md']).problems.join(' ')).toMatch(/must name its one order/);
+  });
+
+  it('anti-gravity may work inside a domain only by naming that domain', () => {
+    const bare = check('Lane: anti-gravity\nOrder: the five false-success jobs', ['workflows/07-daily-digest/digest.js']);
+    expect(bare.problems.join(' ')).toMatch(/must say "Owner/);
+
+    const delegated = check(
+      'Lane: anti-gravity\nOrder: the five false-success jobs\nOwner: automation',
+      ['workflows/07-daily-digest/digest.js'],
+    );
+    expect(delegated.problems).toEqual([]);
+    expect(delegated.touched).toEqual([{ file: 'workflows/07-daily-digest/digest.js', agent: 'automation' }]);
+  });
+
+  it('anti-gravity cannot reach into a second owner path', () => {
+    const result = check(
+      'Lane: anti-gravity\nOrder: the five false-success jobs\nOwner: automation',
+      ['workflows/07-daily-digest/digest.js', ADMIN_FILE],
+    );
+    expect(result.problems.join(' ')).toMatch(/belongs to admin-console, not to automation/);
+  });
+});
+
+describe('a pull request with no lane', () => {
+  it('fails, even when it touches no domain path', () => {
+    const result = check('A change with no lane line.', [SHARED_FILE]);
+    expect(result.problems.join(' ')).toMatch(/no "Lane:" line/);
+  });
+
+  it('fails on a lane that does not exist', () => {
+    expect(check('Lane: mine', [SHARED_FILE]).problems.join(' ')).toMatch(/is not a lane/);
+  });
+});
+
+describe('the workflow that runs it', () => {
+  const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'lane-guard.yml'), 'utf8');
+
+  it('runs on every pull request and runs the checker', () => {
+    expect(workflow).toContain('pull_request:');
+    expect(workflow).toContain('node agents/check-lane.mjs');
+  });
+
+  it('needs no write permission and no secret', () => {
+    expect(workflow).toContain('contents: read');
+    expect(workflow).not.toContain('secrets.');
+  });
+});
