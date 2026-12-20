@@ -1,28 +1,32 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
-name: Schema probe
+name: Data probe
 
-# 2026-12-20. A question the repository cannot answer by reading code: is the
-# migration-070 trigger `listings_source_tier_rank_sync` actually present on
-# production? Migration 070 creates the rank columns, the CHECK that requires
-# tier and rank to agree, and the trigger that derives the rank — and a write
-# that carried only the tier was rejected by the CHECK on every Property Finder
-# sync, which is what a missing trigger looks like from the outside.
+# 2026-12-20. Questions the repository cannot answer by reading code:
 #
-# This workflow answers it with a read-only query. It uses the Supabase
-# Management API token that is already a repository secret, so it needs no new
-# credential, and it prints only trigger names and counts — never a key, a row
-# or a price.
+#   1. Is migration 070's `listings_source_tier_rank_sync` trigger actually on
+#      production? Migration 070 creates the rank columns, the CHECK that
+#      requires tier and rank to agree, and the trigger that derives the rank.
+#      A write carrying only the tier was rejected by that CHECK on every
+#      Property Finder sync — which is what a missing trigger looks like from
+#      the outside, and nothing in the repository can tell the two apart.
+#
+#   2. What number can the public page defend? `app/api/listings` serves only
+#      publish_status='PUBLISHABLE' rows, while
+#      `app/(site)/compounds/CompoundsPage.tsx` prints a hardcoded "6,111".
+#
+# The first version of this workflow used the Supabase Management API and found
+# no SUPABASE_ACCESS_TOKEN configured. It now uses PostgREST with
+# SUPABASE_SECRET_KEY — the key inventory-sync.yml documents as the working one
+# — and asks with counts only. No row, no price, no key is ever printed.
 on:
   workflow_dispatch:
     inputs:
-      query:
-        description: 'One of: triggers | migrations | tier_mismatch | feed_count'
+      probe:
+        description: 'One of: triggers | feed_count'
         type: choice
-        default: triggers
+        default: feed_count
         options:
           - triggers
-          - migrations
-          - tier_mismatch
           - feed_count
 
 permissions:
@@ -30,64 +34,64 @@ permissions:
 
 jobs:
   probe:
-    name: Read-only schema probe
+    name: Read-only data probe
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Query
+      - name: Probe
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          PROJECT_REF: tyubilswpgmyjiaiyogh
-          WHICH: ${{ inputs.query }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          WHICH: ${{ inputs.probe }}
         run: |
           set -euo pipefail
-          if [ -z "${SUPABASE_ACCESS_TOKEN}" ]; then
-            echo "::error::SUPABASE_ACCESS_TOKEN is not configured — the schema cannot be probed."
+          if [ -z "${SUPABASE_SECRET_KEY}" ]; then
+            echo "::error::Neither SUPABASE_SECRET_KEY nor SUPABASE_SERVICE_ROLE_KEY is configured — nothing can be probed."
             exit 1
           fi
 
+          # Exact count for one filter set. PostgREST returns it in
+          # Content-Range as "0-0/<total>"; we read only the total.
+          count() {
+            local label="$1"; shift
+            local qs="$1"
+            local range
+            range=$(curl -sS --max-time 45 -o /dev/null -D - \
+              "${SUPABASE_URL}/rest/v1/listings?select=id&${qs}" \
+              -H "apikey: ${SUPABASE_SECRET_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+              -H "Prefer: count=exact" \
+              -H "Range-Unit: items" -H "Range: 0-0" 2>/dev/null \
+              | tr -d '\r' | awk -F': ' 'tolower($1)=="content-range"{print $2}')
+            local total="${range##*/}"
+            if ! [[ "${total}" =~ ^[0-9]+$ ]]; then
+              echo "::error::${label}: no count came back (Content-Range was '${range:-empty}')"
+              return 1
+            fi
+            echo "${label}=${total}"
+          }
+
+          echo "── ${WHICH} ─────────────────────────────────────────────"
           case "${WHICH}" in
-            triggers)
-              SQL="select tgname, tgenabled, pg_get_triggerdef(oid) as definition from pg_trigger where tgrelid = 'public.listings'::regclass and not tgisinternal order by tgname"
-              ;;
-            migrations)
-              SQL="select version, applied_at from supabase_migrations.schema_migrations where version like '202612%' order by version desc limit 20"
-              ;;
-            tier_mismatch)
-              # A row whose tier and rank disagree can only exist if something
-              # wrote it without the deriving trigger. Count, never contents.
-              SQL="select count(*) filter (where (source_tier='owner' and source_tier_rank<>1) or (source_tier='property_finder' and source_tier_rank<>2) or (source_tier='broker_top_50' and source_tier_rank<>3) or (source_tier='legacy' and source_tier_rank<>4)) as mismatched, count(*) as total from public.listings"
-              ;;
             feed_count)
-              # The number the public feed can actually defend: rows the API is
-              # allowed to serve, and how many of those have a pin and a photo.
-              # The site currently prints 6,111 from a hardcoded string in
-              # app/(site)/compounds/CompoundsPage.tsx, not from this table.
-              SQL="select count(*) as rows_total, count(*) filter (where publish_status='PUBLISHABLE') as publishable, count(*) filter (where publish_status='PUBLISHABLE' and latitude is not null and longitude is not null) as publishable_with_pin, count(*) filter (where publish_status='PUBLISHABLE' and jsonb_array_length(coalesce(images,'[]'::jsonb)) > 0) as publishable_with_photo, count(*) filter (where publish_status='PUBLISHABLE' and latitude is not null and longitude is not null and jsonb_array_length(coalesce(images,'[]'::jsonb)) > 0) as publishable_with_pin_and_photo from public.listings"
+              count rows_total ""
+              count publishable "publish_status=eq.PUBLISHABLE"
+              count publishable_with_pin "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
+              count publishable_with_photo "publish_status=eq.PUBLISHABLE&images=not.is.null&images=neq.[]"
+              count publishable_with_pin_and_photo "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&images=not.is.null&images=neq.[]"
+              ;;
+            triggers)
+              # PostgREST cannot read pg_trigger. This asks the same question the
+              # other way round: a row whose tier and rank disagree could only
+              # exist if something wrote it without the deriving trigger. Zero
+              # mismatches is consistent with the trigger being present; it does
+              # not prove it, and this says so rather than guessing.
+              count tier_mismatch "or=(and(source_tier.eq.owner,source_tier_rank.neq.1),and(source_tier.eq.property_finder,source_tier_rank.neq.2),and(source_tier.eq.broker_top_50,source_tier_rank.neq.3),and(source_tier.eq.legacy,source_tier_rank.neq.4))"
+              count rows_with_a_tier "source_tier=not.is.null"
+              echo "NOTE: a direct pg_trigger read needs a Management API token, which is not configured."
               ;;
             *)
-              echo "::error::unknown query '${WHICH}'"
+              echo "::error::unknown probe '${WHICH}'"
               exit 1
               ;;
           esac
-
-          BODY=$(python3 -c 'import json,os; print(json.dumps({"query": os.environ["SQL"]}))')
-          echo "── ${WHICH} ─────────────────────────────────────────────"
-          HTTP=$(curl -sS --max-time 60 -o /tmp/probe.json -w '%{http_code}' \
-            -X POST "https://api.supabase.com/v1/projects/${PROJECT_REF}/database/query" \
-            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
-            -H "Content-Type: application/json" \
-            --data "$BODY" 2>/dev/null || true)
-          echo "HTTP ${HTTP}"
-          cat /tmp/probe.json 2>/dev/null || true
-          echo
-          if [ "${HTTP}" != "200" ] && [ "${HTTP}" != "201" ]; then
-            echo "::error::the schema probe failed (HTTP ${HTTP}) — no conclusion can be drawn from this run."
-            exit 1
-          fi
-          {
-            echo "### Schema probe — ${WHICH}"
-            echo '```json'
-            head -c 6000 /tmp/probe.json
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
