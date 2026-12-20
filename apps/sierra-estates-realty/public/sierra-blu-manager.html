@@ -63,6 +63,7 @@
     /* Top Brand Navigation */
     .navbar {
       background: rgba(10, 26, 58, 0.95);
+      -webkit-backdrop-filter: blur(12px);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--navy-border);
       padding: 1rem 2rem;
@@ -771,22 +772,22 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Raw Property Description (Arabic or English)</label>
+            <label class="form-label" for="raw-description">Raw Property Description (Arabic or English)</label>
             <textarea id="raw-description" class="form-control" placeholder="Paste WhatsApp message, broker chat, or listing specs here...&#10;e.g. فيلا مستقلة للبيع في ميفيدا إعمار مساحة 350 متر 4 غرف نوم و 4 حمامات تشطيب الترا سوبر لوكس مفروشة بالكامل السعر 25 مليون للتواصل 01092048333"></textarea>
           </div>
 
           <div class="form-grid-2">
             <div class="form-group">
-              <label class="form-label">Owner / Agent Phone</label>
+              <label class="form-label" for="input-phone">Owner / Agent Phone</label>
               <input type="text" id="input-phone" class="form-control" placeholder="010XXXXXXXX">
             </div>
             <div class="form-group">
-              <label class="form-label">Property Photo (Banner / Hero)</label>
+              <label class="form-label" for="file-upload">Property Photo (Banner / Hero)</label>
               <div class="dropzone" onclick="document.getElementById('file-upload').click()">
                 <i class="fa-regular fa-image dropzone-icon"></i>
                 <div class="dropzone-text" id="dropzone-label">Click or drag image here</div>
                 <input type="file" id="file-upload" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
-                <img id="image-preview" class="image-preview-thumb" style="display:none">
+                <img id="image-preview" class="image-preview-thumb" alt="Uploaded property preview" style="display:none">
               </div>
             </div>
           </div>
@@ -807,7 +808,7 @@
 
           <div class="form-grid-3">
             <div class="form-group">
-              <label class="form-label">Compound</label>
+              <label class="form-label" for="field-compound">Compound</label>
               <select id="field-compound" class="form-control" onchange="recalculateCode()">
                 <option value="ميفيدا">ميفيدا (MI)</option>
                 <option value="ماونتن فيو">ماونتن فيو (MV)</option>
@@ -829,7 +830,7 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label">Property Type</label>
+              <label class="form-label" for="field-type">Property Type</label>
               <select id="field-type" class="form-control">
                 <option value="Standalone Villa">Standalone Villa (فيلا مستقلة)</option>
                 <option value="Twin House">Twin House (توين هاوس)</option>
@@ -842,7 +843,7 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label">Deal Type</label>
+              <label class="form-label" for="field-deal">Deal Type</label>
               <select id="field-deal" class="form-control" onchange="recalculateCode()">
                 <option value="Sale">For Sale (للبيع)</option>
                 <option value="Rent">For Rent (للإيجار)</option>
@@ -852,26 +853,26 @@
 
           <div class="form-grid-3">
             <div class="form-group">
-              <label class="form-label">Bedrooms</label>
+              <label class="form-label" for="field-bedrooms">Bedrooms</label>
               <input type="number" id="field-bedrooms" class="form-control" value="3" min="1" max="12" onchange="recalculateCode()">
             </div>
             <div class="form-group">
-              <label class="form-label">Bathrooms</label>
+              <label class="form-label" for="field-bathrooms">Bathrooms</label>
               <input type="number" id="field-bathrooms" class="form-control" value="3" min="1" max="12">
             </div>
             <div class="form-group">
-              <label class="form-label">Area (SQM / م²)</label>
+              <label class="form-label" for="field-area">Area (SQM / م²)</label>
               <input type="number" id="field-area" class="form-control" value="250" placeholder="e.g. 250">
             </div>
           </div>
 
           <div class="form-grid-2">
             <div class="form-group">
-              <label class="form-label">Price (EGP)</label>
+              <label class="form-label" for="field-price">Price (EGP)</label>
               <input type="number" id="field-price" class="form-control" value="10000000" placeholder="e.g. 10000000" onchange="recalculateCode()">
             </div>
             <div class="form-group">
-              <label class="form-label">Furnishing Status</label>
+              <label class="form-label" for="field-furnished">Furnishing Status</label>
               <select id="field-furnished" class="form-control" onchange="recalculateCode()">
                 <option value="furnished">Furnished (مفروش - F)</option>
                 <option value="unfurnished">Unfurnished (غير مفروش - U)</option>
@@ -881,7 +882,7 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Finishing State</label>
+            <label class="form-label" for="field-finishing">Finishing State</label>
             <input type="text" id="field-finishing" class="form-control" value="Ultra Super Lux">
           </div>
 
@@ -1070,12 +1071,12 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Customize Brochure Badge Headline</label>
+            <label class="form-label" for="pdf-custom-headline">Customize Brochure Badge Headline</label>
             <input type="text" id="pdf-custom-headline" class="form-control" value="EXCLUSIVE PRIVATE LISTING • READY TO MOVE IN" oninput="updateVisualCard()">
           </div>
 
           <div class="form-group">
-            <label class="form-label">Brochure Executive Note / Amenities</label>
+            <label class="form-label" for="pdf-custom-notes">Brochure Executive Note / Amenities</label>
             <textarea id="pdf-custom-notes" class="form-control" style="min-height: 90px;">Located in the most sought-after prime sector of New Cairo. Features expansive private landscaped garden, floor-to-ceiling panoramic glass, imported Spanish marble flooring, and smart home automation.</textarea>
           </div>
 
@@ -1216,12 +1217,12 @@
           </p>
 
           <div class="form-group">
-            <label class="form-label">Supabase Project URL</label>
+            <label class="form-label" for="cfg-supabase-url">Supabase Project URL</label>
             <input type="text" id="cfg-supabase-url" class="form-control" value="https://tyubilswpgmyjiaiyogh.supabase.co" readonly>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Supabase Anon Key</label>
+            <label class="form-label" for="cfg-supabase-key">Supabase Anon Key</label>
             <input type="password" id="cfg-supabase-key" class="form-control" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
           </div>
 
@@ -1246,12 +1247,12 @@
           </p>
 
           <div class="form-group">
-            <label class="form-label">Firestore Collection Name</label>
+            <label class="form-label" for="cfg-firestore-col">Firestore Collection Name</label>
             <input type="text" id="cfg-firestore-col" class="form-control" value="sierra_blu_listings">
           </div>
 
           <div class="form-group">
-            <label class="form-label">Firebase API Key (Optional)</label>
+            <label class="form-label" for="cfg-firebase-key">Firebase API Key (Optional)</label>
             <input type="text" id="cfg-firebase-key" class="form-control" placeholder="AIzaSy...">
           </div>
 
