@@ -207,7 +207,14 @@ function isUnitGem(u: InventoryUnit): { isGem: boolean; discountPct: number } {
   const discountPct = Math.round(
     ((comp.avgPriceSqmEgp - unitPriceSqm) / comp.avgPriceSqmEgp) * 100,
   );
-  return { isGem: discountPct >= 15, discountPct };
+  // Same public-claim rule as the masterplan pins: a discount is published only
+  // between 15% and 50% below the compound benchmark. A larger gap means the
+  // row's own data is likelier wrong (rent filed as sale, area in other units)
+  // than the market, and a public page does not make that claim.
+  if (discountPct < 15 || discountPct > 50) {
+    return { isGem: false, discountPct: 0 };
+  }
+  return { isGem: true, discountPct };
 }
 
 function createUnitMarkerIcon(u: InventoryUnit, isSelected: boolean) {
@@ -217,11 +224,14 @@ function createUnitMarkerIcon(u: InventoryUnit, isSelected: boolean) {
   const glow = isSelected
     ? "0 0 16px rgba(0,174,255,0.9), 0 4px 12px rgba(0,0,0,0.45)"
     : "0 2px 8px rgba(0,0,0,0.3)";
-  const priceDisplay = u.priceLabel
-    ? u.priceLabel.split(" ")[0]
-    : isSale
-      ? "S"
-      : "R";
+  // Real price or "price on request" — never a bare currency code, never a 0
+  // shown as a price.
+  const price = Number(u.price);
+  const hasRealPrice = Number.isFinite(price) && price > 0;
+  const realLabel = u.priceLabel && /\d/.test(u.priceLabel) ? u.priceLabel : "";
+  const priceDisplay = hasRealPrice
+    ? realLabel || price.toLocaleString("en-US")
+    : "Price on request";
   const aiScore = u.aiScore ? u.aiScore.toFixed(1) : undefined;
   const { isGem, discountPct } = isUnitGem(u);
 
