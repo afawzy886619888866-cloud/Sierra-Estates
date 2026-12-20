@@ -26,6 +26,7 @@ import { ArrowLeft, ArrowRight, Clock, MapPin, MessageSquare, Wallet, Building2,
 import SiteShell from '@/components/site/SiteShell';
 import { useSite } from '@/lib/site/SiteContext';
 import CareerApplicationForm from '@/components/client/CareerApplicationForm';
+import CareersVideo from '@/components/CareersVideo';
 import { CAREER_ROLES } from '@/lib/site/career-roles';
 import { CAREERS_VIDEO_URL, CAREERS_VIDEO_POSTER_URL, CAREERS_WHATSAPP_GROUP_URL } from '@/lib/site/career-media';
 
@@ -345,6 +346,9 @@ export default function CareerPage({ stats }: { stats?: CareerStats } = {}) {
             </ul>
           </div>
         </section>
+
+        {/* ── THE FILM ───────────────────────────────────────────── */}
+        <CareersVideo />
 
         {/* ── APPLICATION ────────────────────────────────────────── */}
         <section className="cr-section cr-form-section" id="apply">
