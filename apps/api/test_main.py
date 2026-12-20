@@ -22,15 +22,18 @@ from fastapi.testclient import TestClient  # type: ignore
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import main as api_main  # noqa: E402
 from main import PortfolioAsset, app  # noqa: E402
 from property_finder_sync import PropertyFinderSyncHub  # noqa: E402
 from ecc_memory_engine import EpisodicContextCache  # noqa: E402
 
 
 @pytest.fixture
-def api_client() -> TestClient:
-    """Return a TestClient instance for the FastAPI app."""
-    return TestClient(app)
+def api_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    """Return an authenticated TestClient instance for the FastAPI app."""
+    test_key = "test-runner-key"
+    monkeypatch.setattr(api_main, "_SERVICE_KEYS", [test_key])
+    return TestClient(app, headers={"x-runner-key": test_key})
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -38,6 +41,13 @@ def api_client() -> TestClient:
 # ──────────────────────────────────────────────────────────────────────────────
 class TestHealth:
     """Test suite for the health check endpoint."""
+
+    def test_protected_route_rejects_unauthenticated(self, monkeypatch: pytest.MonkeyPatch):
+        """Non-health routes must reject requests missing a valid service key."""
+        monkeypatch.setattr(api_main, "_SERVICE_KEYS", ["test-runner-key"])
+        client = TestClient(app)
+        resp = client.post("/property-finder/format", json={"id": "a1"})
+        assert resp.status_code == 401
 
     def test_health_returns_ok(self, api_client: TestClient):
         """Ensure /health returns 200 OK and expected structure."""
