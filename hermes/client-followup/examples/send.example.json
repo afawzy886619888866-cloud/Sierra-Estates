@@ -1,0 +1,67 @@
+{
+  "$comment": "Shape of GET /api/hermes/client-followup?mode=send. Generated from the real template in lib/server/client-followup/plan.ts so it cannot drift; the client, unit and fingerprint are illustrative.",
+  "agent": "hermes-client-followup",
+  "generated_at": "2026-12-20T18:10:03.114Z",
+  "mode": "send",
+  "sendable": true,
+  "rules": {
+    "version": 1,
+    "agent": "hermes-client-followup",
+    "timezone": "Africa/Cairo",
+    "batchSize": 10,
+    "maxPerDay": 30,
+    "gapMinutesMin": 4,
+    "gapMinutesMax": 11,
+    "windowStartHour": 11,
+    "windowEndHour": 20,
+    "unitsPerClient": 1,
+    "lookbackDays": 21,
+    "onePerClientPerWeek": true,
+    "requireApproval": true,
+    "placeholderPrices": [
+      999,
+      5000000
+    ],
+    "origin": "https://sierra-estates.net"
+  },
+  "send_rules": {
+    "batch_size": 10,
+    "gap_minutes": [
+      4,
+      11
+    ],
+    "window": "11:00–20:00 Africa/Cairo",
+    "one_per_client_per_week": true,
+    "on_fingerprint_mismatch": "stop_this_message_and_report",
+    "on_gateway_down": "stop_the_whole_run_and_report"
+  },
+  "messages": [
+    {
+      "plan_id": "8c1f0d2e-4b6a-4f0e-9a51-2f0b7c9d1e34",
+      "client_ref": "request:REQ-EXAMPLE1",
+      "client_name": "Mona Hassan",
+      "phone": "201000000111",
+      "language": "ar",
+      "unit": {
+        "code": "SE-SL-NEW-EXAMPLE",
+        "url": "https://sierra-estates.net/property/SE-SL-NEW-EXAMPLE",
+        "photo": "https://cdn.example/unit-1.jpg",
+        "price_text": "6,500,000 جنيه"
+      },
+      "body": "أهلاً Mona Hassan، معاك Sierra Estates.\n\nفي وحدة منشورة ومتاحة تناسب طلبك:\nApartment · 120 م · 3 غرف · Hyde Park\n6,500,000 جنيه\nالصور والتفاصيل: https://sierra-estates.net/property/SE-SL-NEW-EXAMPLE\n\nسجّل طلبك على https://sierra-estates.net/request وأي حد من فريقنا يرد عليك خلال ٢٤ ساعة.\nولعملائنا من خارج مصر: خصم ٢٥٪ على أي خدمة من خدماتنا.\n\nلو مش عايز رسائل، اكتب: توقف.",
+      "fingerprint": "6778338604661bc5324c3d1123c124689060cb1b846f2720043338096df79f7a",
+      "scheduled_for": "2026-12-20T18:15:00.000Z"
+    },
+    {
+      "plan_id": "1d2e3f40-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+      "client_ref": "lead:EXAMPLE-2",
+      "client_name": "Sarah Collins",
+      "phone": "447700900123",
+      "language": "en",
+      "unit": null,
+      "body": "Hello Sarah Collins, this is Sierra Estates.\n\nTell me the type, area and budget you have in mind and I'll find the exact match.\n\nRegister your request at https://sierra-estates.net/request and someone from our team replies within 24 hours.\nFor clients outside Egypt: 25% off any of our services.\n\nIf you would rather not hear from us, reply: stop.",
+      "fingerprint": "e60b1fc69272c735689d4bf1896d16b5d9b3b9c5a4077d66d8afadd4b184fe20",
+      "scheduled_for": "2026-12-20T18:24:00.000Z"
+    }
+  ]
+}

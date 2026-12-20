@@ -136,6 +136,9 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
     // 3-tier unit ingestion (migration 065): owner > property_finder >
     // broker_top_50, deduped before anything reaches the master inventory.
     'ingest-tiers': () => import('../../ingest-tiers/route'),
+    // Daily client follow-up plan (owner order 2026-12-20). Plans only: the
+    // rows wait in /admin/client-followup for approval before Hermes sees them.
+    'client-followup': () => import('../../client-followup/route'),
 };
 
 interface JobOutcome {
