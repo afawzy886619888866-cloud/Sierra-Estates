@@ -57,6 +57,22 @@ Credentials, all from the environment, never from the repo:
   one owner task, `owners:inventory`, is in its explicit allowlist and runs
   daily at 07:00 Africa/Cairo from the workflow's `0 5 * * *` slot. That slot
   runs nothing else, and no other owner is scheduled.
+
+### The slot is GitHub's, and GitHub is late
+
+Written down because it looks like a bug and is not one. This workflow's
+scheduled runs have started 6h02m, 6h40m and 7h04m after their nominal time on
+the last three days before 2026-12-20 (cron `45 6 * * *`, unchanged since
+2026-11-16). A 07:00 brief therefore lands early afternoon. The job is right;
+the trigger is late, and no code in this directory can fix a scheduler.
+
+The known-good alternative, deliberately not built: the project's Cloudflare
+Worker cron fires on time. Its 03:25Z trigger on 2026-12-20 landed within four
+seconds of its declared schedule and ran both of its jobs, and the Worker
+already dispatches workflow jobs. A Worker cron calling `workflow_dispatch` for
+`owners:inventory` is the route to a seven o'clock brief. It is a change to the
+Worker, so it needs Ahmed's word, and until he gives it the GitHub cron stays
+as the only trigger.
 - `ops/brain/daily-brief.mjs` is the morning read across all seven domains. It
   answers "what happened"; an owner job answers one owner's question in depth
   and can be run any time.
