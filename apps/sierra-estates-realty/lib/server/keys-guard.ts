@@ -14,7 +14,7 @@ import { verifyRequest } from '@/lib/server/auth-guard';
 import {
   REAUTH_COOKIE,
   verifyReauth,
-  isSuperadminRole,
+  canOpenKeys,
   type KeysCaller,
   type ReauthClaims,
 } from '@/lib/server/keys-vault';
@@ -60,7 +60,7 @@ export async function requireKeysSuperadmin(req: NextRequest): Promise<GuardResu
     }
   }
 
-  if (!isSuperadminRole(role)) {
+  if (!canOpenKeys(role, auth.email)) {
     // admin / manager / staff / partner / viewer all stop here.
     return { ok: false, response: keysJson({ error: 'Forbidden' }, 403) };
   }

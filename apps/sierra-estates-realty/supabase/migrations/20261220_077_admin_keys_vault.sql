@@ -81,6 +81,27 @@ create index if not exists admin_secret_audit_created_idx
 comment on table public.admin_secret_audit is
   'One row per reveal/store of a key. Written only by the SECURITY DEFINER functions.';
 
+-- ── who counts as the owner ────────────────────────────────────────
+-- The console has always treated one address as the owner (OWNER_CEO_EMAIL in
+-- lib/inventory-agent-access.ts). Its profiles row is 'admin', not 'superadmin',
+-- so a policy that only asked is_superadmin() would lock the owner out of his
+-- own key drawer. This helper states the same rule in the database, without
+-- touching any other table's policies.
+create or replace function public.is_owner_account()
+returns boolean
+language sql
+stable
+security definer
+set search_path to 'public', 'pg_temp'
+as $$
+  select exists (
+    select 1 from public.profiles p
+     where p.id = (select auth.uid())
+       and lower(p.email) = 'a.fawzy8866@gmail.com'
+       and coalesce(lower(p.status), 'active') not in ('suspended', 'deleted', 'pending')
+  )
+$$;
+
 -- ── RLS: superadmin reads, nobody writes through the API ────────────────────
 alter table public.admin_secrets enable row level security;
 alter table public.admin_secrets force row level security;
@@ -90,12 +111,12 @@ alter table public.admin_secret_audit force row level security;
 drop policy if exists admin_secrets_superadmin_read on public.admin_secrets;
 create policy admin_secrets_superadmin_read on public.admin_secrets
   for select to authenticated
-  using (public.is_superadmin());
+  using (public.is_superadmin() or public.is_owner_account());
 
 drop policy if exists admin_secret_audit_superadmin_read on public.admin_secret_audit;
 create policy admin_secret_audit_superadmin_read on public.admin_secret_audit
   for select to authenticated
-  using (public.is_superadmin());
+  using (public.is_superadmin() or public.is_owner_account());
 
 revoke all on table public.admin_secrets from anon, authenticated;
 grant select on table public.admin_secrets to authenticated;
@@ -122,7 +143,7 @@ begin
   select * into v_actor
     from public.profiles
    where lower(email) = lower(btrim(p_actor_email))
-     and lower(role) = 'superadmin'
+     and (lower(role) = 'superadmin' or lower(email) = 'a.fawzy8866@gmail.com')
      and coalesce(lower(status), 'active') not in ('suspended', 'deleted', 'pending')
    limit 1;
 
@@ -195,7 +216,7 @@ begin
   select * into v_actor
     from public.profiles
    where lower(email) = lower(btrim(p_actor_email))
-     and lower(role) = 'superadmin'
+     and (lower(role) = 'superadmin' or lower(email) = 'a.fawzy8866@gmail.com')
      and coalesce(lower(status), 'active') not in ('suspended', 'deleted', 'pending')
    limit 1;
 

@@ -24,6 +24,7 @@
  */
 import { createHmac } from 'node:crypto';
 import { signingKey, safeEqual, isAdminEmail } from '@/lib/auth';
+import { isOwnerCeoEmail } from '@/lib/inventory-agent-access';
 
 export const REAUTH_COOKIE = 'keys_reauth';
 /** Five minutes. Long enough to read three keys, short enough to be worthless on a stolen laptop. */
@@ -95,6 +96,20 @@ export function verifyReauth(
 /** The console's canonical superadmin role string. */
 export function isSuperadminRole(role: unknown): boolean {
   return typeof role === 'string' && role.trim().toLowerCase() === 'superadmin';
+}
+
+/**
+ * May this identity open the key drawer?
+ *
+ * Two answers, and they are the same two the database uses (is_superadmin()
+ * or is_owner_account()): a superadmin profile, or the owner's own address.
+ * The owner's profiles row is 'admin', and the console has treated that
+ * address as the top level since it was written (OWNER_CEO_EMAIL), so this is
+ * the console's existing rule, not a new one.
+ */
+export function canOpenKeys(role: unknown, email: unknown): boolean {
+  if (isSuperadminRole(role)) return true;
+  return typeof email === 'string' && isOwnerCeoEmail(email);
 }
 
 /**

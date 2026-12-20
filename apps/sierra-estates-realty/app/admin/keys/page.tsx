@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
-import { isSuperadminRole } from '@/lib/server/keys-vault';
+import { canOpenKeys } from '@/lib/server/keys-vault';
 import KeysShell from './KeysShell';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +25,7 @@ export default async function KeysPage() {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const session = token ? await verifySession(token) : null;
 
-  if (!session || !isSuperadminRole(session.role)) {
+  if (!session || !canOpenKeys(session.role, session.email)) {
     return (
       <div className="mx-auto max-w-xl px-6 py-16">
         <div className="rounded-2xl border border-white/10 bg-[#0a1a33] p-8 text-[#f5f3ec]">

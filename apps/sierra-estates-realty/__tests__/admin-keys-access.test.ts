@@ -19,6 +19,7 @@ import { CONSOLE_NAV } from '@/components/admin/console-nav';
 import {
   KEYS_CAPABILITY,
   REAUTH_TTL_MS,
+  canOpenKeys,
   isSuperadminRole,
   signReauth,
   verifyReauth,
@@ -53,6 +54,21 @@ describe('keys:read capability', () => {
     expect(isSuperadminRole('admin')).toBe(false);
     expect(isSuperadminRole('partner')).toBe(false);
     expect(isSuperadminRole(undefined)).toBe(false);
+  });
+});
+
+describe('who may open the drawer', () => {
+  it('opens for a superadmin profile and for the owner address', () => {
+    expect(canOpenKeys('superadmin', 'admin@sierra-estates.net')).toBe(true);
+    expect(canOpenKeys('admin', 'a.fawzy8866@gmail.com')).toBe(true);
+  });
+
+  it('stays shut for every other admin, staff and partner', () => {
+    expect(canOpenKeys('admin', 'farida@sierra-estates.net')).toBe(false);
+    expect(canOpenKeys('manager', 'ahmed.fawzy@sierra-estates.net')).toBe(false);
+    expect(canOpenKeys('agent', 'karim@sierra-estates.net')).toBe(false);
+    expect(canOpenKeys('partner', 'admin1@sierra-estates.net')).toBe(false);
+    expect(canOpenKeys(undefined, undefined)).toBe(false);
   });
 });
 
