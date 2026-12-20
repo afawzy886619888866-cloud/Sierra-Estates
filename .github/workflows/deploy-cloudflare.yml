@@ -81,7 +81,7 @@ jobs:
     # The only thing this line must do is let that logic run.
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     outputs:
       proceed: ${{ steps.decide.outputs.proceed }}
       deploy_sha: ${{ steps.decide.outputs.deploy_sha }}
