@@ -28,6 +28,8 @@
     "gazetteer:sync": "tsx scripts/sync-compound-gazetteer.ts",
     "live:status": "node scripts/check-live-services.mjs",
     "brain:brief": "node ops/brain/daily-brief.mjs",
+    "owners:run": "node ops/owners/run.mjs",
+    "owners:inventory": "node ops/owners/run.mjs inventory catalogue-by-source",
     "deploy:schema": "node scripts/apply-supabase-schema.mjs",
     "migrate:supabase": "tsx scripts/migrate-data-to-supabase.ts",
     "vertex-agent": "tsx scripts/vertex-agent-runner.ts",

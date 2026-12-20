@@ -199,3 +199,9 @@ ops/brain/
   sql/                       optional snapshot table (not applied)
   samples/                   committed sample briefs
 ```
+
+This brief is the fleet-wide read. The per-owner half lives in `ops/owners/`:
+the same read-only client discipline, one owner's question in depth, and the
+roster in `.github/agents/roster.yml` as its permission. A section here that
+needs a number this brief cannot compute is the signal to give that owner a job
+there rather than to widen this file.
