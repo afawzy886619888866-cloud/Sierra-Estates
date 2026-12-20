@@ -13,6 +13,7 @@
  */
 
 import { insertRecord, listRecords, updateRecord } from '@sierra-estates/db';
+import { requestCode as mintRequestCode } from '@/lib/reference-code';
 import { normalizeEgyptianPhone } from '@/lib/utils/phone';
 import { resolveLocation } from '@/lib/inventory/gazetteer';
 import { resolveUnitCode } from '@/lib/server/unit-codes';
@@ -154,10 +155,11 @@ export class ChatListingRouter {
         budget = num;
       }
 
-      // Generate request code
+      // The code names this request: the same message from the same number
+      // twice gets the same code, so a provider retry cannot mint a second
+      // identity for one request. It used to end in four random digits.
       const now = new Date();
-      const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
-      const requestCode = `REQ-${dateStr}-${Math.floor(1000 + Math.random() * 9000)}`;
+      const requestCode = mintRequestCode(now, [phone || input.senderPhone || '', raw]);
 
       // Save to Supabase harvested_demand.
       //

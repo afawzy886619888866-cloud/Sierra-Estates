@@ -108,9 +108,8 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 ### R4 — An identifier that names a stored row comes from the row
 - **Rule.** Ids are derived from content or issued by the database; never from the clock or from randomness. Randomness may mint a new reference once, never re-derive an id on read.
 - **Failure.** 2026-12-20 · `…/owner-intakes/route.ts:164,211` · `id: String(r.id ?? r.code ?? Math.random())` and `hw-${Math.random()…}` gave the same row a different id on every load; `:265` minted `SE-BOT-${Date.now().slice(-4)}` as a code that collides against a unique constraint. Also live: `app/api/admin/workflows/[id]/route.ts:92` wrote `durationMs: Math.floor(Math.random()*400)+250` as a measured duration.
-- **Fix.** `0afa11621` (content-derived ids), `a85fde979` (code unique by construction); the invented duration replaced with a real measurement in this branch.
+- **Fix.** `0afa11621` (content-derived ids), `a85fde979` (code unique by construction); the invented duration replaced with a real measurement in this branch; the four client-side mints moved to a content hash in `lib/reference-code.ts` (2026-12-20) — the VIP pass follows the visitor's own submission, `REQ-` follows the request, and a unit's technical id follows the unit, so none of them changes on a re-render.
 - **Check.** `scripts/guards/r04-derived-identifier.mjs`. Red: `FAIL r04 — owner-privacy.ts:18 identifier built from Math.random() while reading a stored row`.
-- **OPEN:** client-side reference mints still use `Math.random()` (`components/site/RequestFilterFlow.tsx:73`, `components/client/InquiryForm.tsx:231`, `lib/services/ChatListingRouter.ts:160`, `lib/services/coding-algorithm.ts:157`). None re-derives an id on read, but they should move to the server or to a content hash.
 
 ### R5 — A bounded read is not a filter
 - **Rule.** A `limit` is a page. A predicate about the whole population is asked of the database, not of the newest N rows in memory.
