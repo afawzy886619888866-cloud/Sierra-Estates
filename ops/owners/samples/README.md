@@ -25,7 +25,8 @@ node ops/owners/run.mjs inventory catalogue-by-source
 | File | Mode | Where it ran |
 | :--- | :--- | :--- |
 | `catalogue-by-source-2026-12-20.txt` | public (no service key) | local run from a clean clone of main |
-| `catalogue-by-source-2026-12-20-postgrest.txt` | postgrest (service key present) | fleet workflow run 50573269533, the same job the 07:00 slot runs |
+| `catalogue-by-source-2026-12-20-postgrest.txt` | postgrest (service key present) | fleet workflow run 50573269533, a manual dispatch |
+| `catalogue-by-source-2026-12-20-scheduled.txt` | postgrest (service key present) | fleet workflow run 50614393574, the first scheduled run: 07:00 slot, fired 12:38 Cairo |
 
 The postgrest capture is the whole book: 31,187 listings read through
 `public.listings`, grouped by `sync_source`.
