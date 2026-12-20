@@ -480,7 +480,9 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
     const narrow = w < 640;
     const minDxPct = (54 / w) * 100; // one chip wide, plus a hair
     const minDyPct = (24 / h) * 100; // one chip tall, plus a hair
-    const nameClearPct = (13 / h) * 100; // half a name badge, plus a margin
+    // Half the name badge, half the chip, and a hair: a chip centred closer
+    // than this still puts its edge over the letters.
+    const nameClearPct = (24 / h) * 100;
     const maxPins = narrow ? 5 : 45;
     let hidden = 0;
     rawLiveUnits.slice(0, 45).forEach((u, idx) => {
