@@ -65,8 +65,21 @@ env:
 jobs:
   gate:
     name: CI gate (production) · audit + block
-    # Automatic path: only a successful CI run on main; other CI runs skip quietly.
-    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    # THE GATE RUNS ON EVERY MAIN EVENT AND DECIDES FOR ITSELF.
+    #
+    # 2026-12-20: this job used to be skipped unless the CI run that TRIGGERED it
+    # had concluded success on a push. That reads the wrong run. The deploy ships
+    # main's head (see the checkout ref below), and main moves while CI is still
+    # running, so the run that fires the deploy is often not the green run for the
+    # commit that will actually ship. The result was four `gate=skipped` deploys in
+    # a row on 2026-12-20 while a merged WhatsApp feature sat undeployed, and
+    # nothing red anywhere except the deploy run itself.
+    #
+    # The decide step below already does the right thing: it reads main's head,
+    # waits up to 25 minutes for ci.yml on THAT sha, blocks with ci-not-green if
+    # that CI fails, and refuses to repeat a deployment that already succeeded.
+    # The only thing this line must do is let that logic run.
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
