@@ -218,6 +218,12 @@ export class PFIntegrationService {
           title: (columnPayload.title as string) || payload.title || 'Property Finder Listing',
           publishStatus: 'REVIEW_REQUIRED',
           sourceTier: 'property_finder',
+          // ck_listings_source_tier_rank (migration 070) requires tier 2 to
+          // arrive with rank 2, and the column default is 4, so a payload that
+          // carried only the tier was rejected on every run. The BEFORE INSERT
+          // trigger sets the same value when it is present, so this is safe
+          // either way — see the note in lib/server/listing-columns.ts.
+          sourceTierRank: 2,
         };
         const newUnit = await insertRecord<{ id: string }>(COLLECTIONS.units, insertPayload);
         imported++;

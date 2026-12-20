@@ -46,6 +46,7 @@ const mockJobHandlers: Record<string, jest.Mock> = {
     'lead-timers': jest.fn(),
     'check-availability-sla': jest.fn(),
     'whatsapp-dispatch': jest.fn(),
+    'ingest-from-sheets': jest.fn(),
 };
 
 jest.mock('@/app/api/cron/maintenance/route', () => ({
@@ -62,6 +63,9 @@ jest.mock('@/app/api/cron/check-availability-sla/route', () => ({
 }));
 jest.mock('@/app/api/cron/whatsapp-dispatch/route', () => ({
     GET: (req: unknown) => mockJobHandlers['whatsapp-dispatch'](req),
+}));
+jest.mock('@/app/api/cron/ingest-from-sheets/route', () => ({
+    GET: (req: unknown) => mockJobHandlers['ingest-from-sheets'](req),
 }));
 
 import { GET as dispatch } from '../app/api/cron/dispatch/[job]/route';
@@ -276,7 +280,7 @@ describe('/api/cron/dispatch/[job]', () => {
         expect(mockRecordRun.mock.calls[0][0]).toMatchObject({ status: 'success' });
     });
 
-    it('records a handler {skipped:true} response as skipped, not failed', async () => {
+    it('records a handler {skipped:true} response as skipped, with the reason the handler gave', async () => {
         mockJobHandlers['whatsapp-dispatch'].mockResolvedValue(
             NextResponse.json({ skipped: true, reason: 'cron-owner-mismatch' }),
         );
@@ -284,8 +288,24 @@ describe('/api/cron/dispatch/[job]', () => {
         const res = await callDispatch('whatsapp-dispatch');
         expect(res.status).toBe(200);
         const body = await res.json();
-        expect(body.results[0]).toMatchObject({ status: 'skipped', reason: 'owner-mismatch' });
+        // The reason is passed through, not replaced by a fixed string: the
+        // dispatcher used to answer 'owner-mismatch' for every skip, whatever
+        // the job had actually said.
+        expect(body.results[0]).toMatchObject({ status: 'skipped', reason: 'cron-owner-mismatch' });
         expect(mockRecordFailure).not.toHaveBeenCalled();
+    });
+
+    it('records a {skipped:true} body that says it is unconfigured as failed, not skipped', async () => {
+        mockJobHandlers['ingest-from-sheets'].mockResolvedValue(
+            NextResponse.json({ skipped: true, reason: 'unconfigured', message: 'GOOGLE_SERVICE_ACCOUNT_KEY is not configured' }),
+        );
+
+        const res = await callDispatch('ingest-from-sheets');
+        expect(res.status).toBe(500);
+        const body = await res.json();
+        expect(body.results[0]).toMatchObject({ status: 'failed' });
+        expect(String(body.results[0].error)).toContain('not configured');
+        expect(mockRecordFailure).toHaveBeenCalled();
     });
 
     it('records a 2xx {ok:false} response as failed and does not resolve its DLQ', async () => {

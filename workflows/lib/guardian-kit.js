@@ -179,6 +179,15 @@ function runGuardian({ botId, name, cron, fn }) {
       outcome = 'error';
       stats = { error: e.message };
       log(botId, `run failed: ${e.message}`);
+      // 2026-12-20: a crash in the guardian itself used to stop at the run
+      // ledger, so a bot that died every fire looked like a bot that had
+      // nothing to say. Every guardian now reports its own failure on
+      // Telegram, the same channel its incident alerts use.
+      await telegramAlert(
+        `🚨 <b>${name}</b> (${botId}) — the guardian run itself failed\n` +
+        `${String(e.message || e).slice(0, 900)}\n` +
+        `<i>${new Date().toISOString()}</i>`,
+      );
     }
     await pulse(botId, name, { status: outcome === 'ok' ? 'active' : 'error', stats: { ...stats, cron } });
     await ledgerRun(botId, { action: 'cron-run', outcome, details: stats, startedAt });
