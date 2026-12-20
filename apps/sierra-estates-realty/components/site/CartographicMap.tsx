@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
 import styles from "./CartographicMap.module.css";
 import { fetchInventory } from "@/lib/client/inventory-fetch";
+import { getCompoundGisData } from "@/lib/gis/compound-polygons";
 
 const InventoryMap = dynamic(() => import("@/components/client/InventoryMap"), {
   ssr: false,
@@ -53,13 +54,57 @@ import {
   X,
 } from "lucide-react";
 
-function isUnitGem(u: any, avgPriceSqm: number = 78000): { isGem: boolean; discountPct: number } {
-  if (!u.price || u.price <= 0 || !u.area || u.area <= 0 || u.mode !== "sale") {
-    return { isGem: false, discountPct: 0 };
+/**
+ * "Below the compound benchmark" badge for a live pin.
+ *
+ * PUBLIC CLAIM RULE (2026-12-20): a discount percentage is published only when
+ * every number behind it is real — the unit's own price and area, and the
+ * compound's benchmark price per m² from the GIS catalogue. No benchmark for
+ * that compound, no percentage.
+ *
+ * The flat 78,000 EGP/m² this used to apply to every pin was one number for
+ * Madinaty and for Hyde Park, which is how "-53%" and "-48%" reached a public
+ * page. Above 50% below the benchmark the row's own data is likelier wrong than
+ * the market (a rent row filed as a sale, or an area recorded in different
+ * units), so that comparison is not published either.
+ */
+const GEM_MIN_DISCOUNT_PCT = 15;
+const GEM_MAX_DISCOUNT_PCT = 50;
+
+function unitGemBadge(
+  u: any,
+  benchmarkPriceSqm: number,
+): { isGem: boolean; discountPct: number } {
+  const none = { isGem: false, discountPct: 0 };
+  const price = Number(u?.price);
+  const area = Number(u?.area);
+  if (!Number.isFinite(price) || price <= 0) return none;
+  if (!Number.isFinite(area) || area <= 0) return none;
+  if (u?.mode !== "sale") return none;
+  if (!Number.isFinite(benchmarkPriceSqm) || benchmarkPriceSqm <= 0) return none;
+  const unitPriceSqm = Math.round(price / area);
+  if (unitPriceSqm <= 0) return none;
+  const discountPct = Math.round(
+    ((benchmarkPriceSqm - unitPriceSqm) / benchmarkPriceSqm) * 100,
+  );
+  if (discountPct < GEM_MIN_DISCOUNT_PCT || discountPct > GEM_MAX_DISCOUNT_PCT) {
+    return none;
   }
-  const unitPriceSqm = Math.round(u.price / u.area);
-  const discountPct = Math.round(((avgPriceSqm - unitPriceSqm) / avgPriceSqm) * 100);
-  return { isGem: discountPct >= 15, discountPct };
+  return { isGem: true, discountPct };
+}
+
+/**
+ * The price shown on a live pin: the unit's real price, or "price on request".
+ * Never a bare currency code, never a 0 displayed as a price.
+ */
+function unitPriceText(u: any, isAr: boolean): string {
+  const onRequest = isAr ? "السعر عند الطلب" : "Price on request";
+  const price = Number(u?.price);
+  if (!Number.isFinite(price) || price <= 0) return onRequest;
+  const label = typeof u?.priceLabel === "string" ? u.priceLabel.trim() : "";
+  // A label with no digits carries no price ("Price on request", "—").
+  if (label && /\d/.test(label)) return label;
+  return price.toLocaleString("en-US");
 }
 
 interface CartographicMapProps {
@@ -1236,8 +1281,10 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                   const posY = matchedCompound.yPct + Math.sin(angle) * (radius * 0.7);
 
                   const isRent = u.mode === "rent";
-                  const { isGem, discountPct } = isUnitGem(u, 78000);
-                  const priceText = u.priceLabel ? u.priceLabel.split(" ")[0] : isRent ? "Rent" : "Resale";
+                  const benchmarkPriceSqm =
+                    getCompoundGisData(matchedCompound.nameEn)?.avgPriceSqmEgp ?? 0;
+                  const { isGem, discountPct } = unitGemBadge(u, benchmarkPriceSqm);
+                  const priceText = unitPriceText(u, isAr);
 
                   return (
                     <div
@@ -1252,13 +1299,13 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                         e.stopPropagation();
                         onSelectUnit?.(u);
                       }}
-                      title={`${u.compound} · ${u.propertyType || "Unit"} · ${u.priceLabel || ""}`}
+                      title={`${u.compound} · ${u.propertyType || "Unit"} · ${priceText}`}
                     >
                       <span className={isRent ? styles.pinModeChipRent : styles.pinModeChipSale}>
                         {isRent ? "Rent" : "Resale"}
                       </span>
                       <span>{priceText}</span>
-                      {u.aiScore && (
+                      {Number(u.aiScore) > 0 && (
                         <span style={{ fontSize: 9, opacity: 0.9, color: "#FDE047" }}>
                           ★{Number(u.aiScore).toFixed(1)}
                         </span>
