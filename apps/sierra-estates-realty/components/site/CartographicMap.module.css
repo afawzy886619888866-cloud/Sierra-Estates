@@ -1471,6 +1471,19 @@
   font-weight: 800;
 }
 
+/* How many priced pins the map could not show without covering another one. */
+.filterHiddenCount {
+  margin-left: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c8961a, #dfad3a);
+  color: #071523;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .filterPanel {
   position: absolute;
   top: calc(100% + 8px);
