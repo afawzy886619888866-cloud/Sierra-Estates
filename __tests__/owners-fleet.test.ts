@@ -245,7 +245,7 @@ describe('the catalogue job', () => {
     for (const line of text.split('\n')) {
       expect(line.length).toBeLessThan(140);
     }
-    expect(text).toContain('a value in this table was cut to 44 characters');
+    expect(text).toContain('this table cut a value to 44 characters');
   });
 
   it('says NOT COMPUTED and prints no number when the feed cannot be read', async () => {
