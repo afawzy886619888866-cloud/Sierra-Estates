@@ -1,0 +1,114 @@
+name: Run one fleet agent
+
+# One agent, one declared job, and a row that proves it ran.
+#
+# The seven agents in agents/fleet.json are rows in agents_registry until
+# something runs them. This workflow is that something: it calls
+# agents/run-agent.mjs, which refuses to run an agent with no registry row,
+# runs the agent's declared read-only job against production, writes the report
+# into the agent's own paths, and appends one row to agent_executions.
+#
+# The report is then offered as a pull request, not pushed to main: the same
+# branch / pull request / green CI rule every other change follows.
+#
+# Dispatch only, deliberately. Nothing here is on a schedule, so no agent acts
+# without a person asking for that run.
+
+on:
+  workflow_dispatch:
+    inputs:
+      agent:
+        description: 'Agent id from agents/fleet.json'
+        required: true
+        default: 'analytics'
+        type: string
+      task:
+        description: 'Declared task for that agent (node agents/run-agent.mjs --list)'
+        required: true
+        default: 'catalogue-by-source'
+        type: string
+      open_pr:
+        description: 'Open a pull request with the report instead of only uploading it'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: agent-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Run the agent and record the execution
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Run the agent
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          node agents/run-agent.mjs --agent "${{ inputs.agent }}" --task "${{ inputs.task }}" | tee /tmp/agent-run.log
+
+      - name: Path guard - an agent writes only inside its own paths
+        id: guard
+        run: |
+          set -euo pipefail
+          changed=$(git status --porcelain | awk '{print $2}' | sort)
+          echo "changed:"; echo "${changed:-none}"
+          stray=$(echo "$changed" | grep -v '^docs/kpi-reports/' | sed '/^$/d' || true)
+          if [ -n "$stray" ]; then
+            echo "::error::the run touched files outside the agent's declared paths:"
+            echo "$stray"
+            exit 1
+          fi
+          if [ -z "$changed" ]; then echo "noop=true" >> "$GITHUB_OUTPUT"; else echo "noop=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: agent-run-${{ inputs.agent }}-${{ inputs.task }}
+          path: |
+            docs/kpi-reports/*.md
+            /tmp/agent-run.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Open a pull request with the report
+        if: steps.guard.outputs.noop == 'false' && inputs.open_pr == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          branch="agent-run/${{ inputs.agent }}-$(date -u +%Y%m%d-%H%M%S)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add docs/kpi-reports
+          git commit -m "report(${{ inputs.agent }}): ${{ inputs.task }} from ${GITHUB_SHA:0:8}"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "report(${{ inputs.agent }}): ${{ inputs.task }} from ${GITHUB_SHA:0:8}" \
+            --body "Lane: fleet
+Owner: ${{ inputs.agent }}
+
+The \`${{ inputs.agent }}\` agent ran its declared task \`${{ inputs.task }}\` at ${GITHUB_SHA:0:8} and this is what came back. Nobody typed these numbers: the report is the job's own output, with the request printed next to every count.
+
+The execution is recorded in \`agent_executions\` (agent_name=\`${{ inputs.agent }}\`, task_name=\`${{ inputs.task }}\`); the run that produced it is ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
