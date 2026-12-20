@@ -152,6 +152,8 @@ export function normalizeKey(str) {
  * ("$250k", "2M دولار"). USD is converted at the rate the FX module uses so a
  * USD row never lands in the EGP column at 1:1.
  */
+const MAX_NUMERIC_15_2 = 9_999_999_999_999;
+
 export function parsePrice(raw, usdEgpRate) {
   const text = convertArabicNumerals(raw).trim();
   if (!text) return { amount: 0, currency: 'EGP' };
@@ -164,15 +166,19 @@ export function parsePrice(raw, usdEgpRate) {
   else if (/thousand|الف|ألف/.test(lower)) multiplier = 1_000;
   else if (/(?<=\d)k(?![a-z])/.test(lower)) multiplier = 1_000;
 
-  const digits = lower.replace(/[^0-9.]/g, '');
-  const base = parseFloat(digits) || 0;
+  const m = lower.match(/\d[\d,]*(?:\.\d+)?/);
+  const base = m ? parseFloat(m[0].replace(/,/g, '')) || 0 : 0;
   let amount = base * multiplier;
   let currency = 'EGP';
   if (isUsd) {
     currency = 'USD';
     amount = amount * usdEgpRate;
   }
-  return { amount: Math.round(amount), currency };
+  amount = Math.round(amount);
+  if (!Number.isFinite(amount) || amount < 0 || amount > MAX_NUMERIC_15_2) {
+    return { amount: 0, currency };
+  }
+  return { amount, currency };
 }
 
 /** Sheet availability → listings.status (the value the public feed filters on). */
@@ -215,14 +221,15 @@ export function normalizePhone(raw) {
 }
 
 function toInt(raw) {
-  const digits = convertArabicNumerals(raw).replace(/[^0-9]/g, '');
-  return digits ? parseInt(digits, 10) : 0;
+  const m = convertArabicNumerals(raw).match(/\d+/);
+  const n = m ? parseInt(m[0], 10) : 0;
+  return Number.isFinite(n) && n >= 0 && n <= 1000 ? n : 0;
 }
 
 function toFloat(raw) {
-  const digits = convertArabicNumerals(raw).replace(/[^0-9.]/g, '');
-  const n = parseFloat(digits);
-  return Number.isFinite(n) ? n : 0;
+  const m = convertArabicNumerals(raw).match(/\d[\d,]*(?:\.\d+)?/);
+  const n = m ? parseFloat(m[0].replace(/,/g, '')) : 0;
+  return Number.isFinite(n) && n >= 0 && n <= MAX_NUMERIC_15_2 ? n : 0;
 }
 
 /** Deterministic row id, so a re-run updates instead of duplicating. */

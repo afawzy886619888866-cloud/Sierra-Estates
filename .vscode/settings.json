@@ -23,10 +23,29 @@
     "**/.git": true,
     "**/.svn": true,
     "**/.hg": true,
-    "**/CVS": true,
     "**/.DS_Store": true,
     "**/Thumbs.db": true,
-    "**/.turbo": true
+    "**/flutter/ephemeral": true,
+    "**/Flutter/ephemeral": true,
+    "**/.symlinks": true,
+    "**/.plugin_symlinks": true,
+    "**/.widget_preview": true,
+    "**/CVS": true,
+    "**/.ruby-lsp": true,
+    "**/.turbo": true,
+    "**/.savyre": true,
+    "**/.cursor/hooks": true,
+    "**/.cursor/hooks.json": true,
+    "**/.cursor/commands": true,
+    "**/.cursor/skills": true,
+    "**/.cursor/rules": true,
+    "**/.claude/commands/savyre-*.md": true,
+    "**/.codex/savyre-chat.md": true,
+    "**/.codex/config.toml": true,
+    "**/savyre/prompts": true,
+    "**/SAVYRE_INSTRUCTIONS.md": true,
+    "**/.github/copilot-instructions.md": true,
+    "**/CLAUDE.md": true
   },
   "markdown.validate.enabled": true,
   "markdown.validate.referenceLinks.enabled": "ignore",
@@ -137,6 +156,6 @@
   "markdown.validate.ignoredLinks": [
     "#license--maintainers",
     "#scheduling-topology"
-],
-"python.terminal.useEnvFile": true
+  ],
+  "python.terminal.useEnvFile": true
 }

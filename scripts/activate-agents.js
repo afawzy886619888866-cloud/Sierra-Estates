@@ -25,7 +25,7 @@ dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
   process.env.SUPABASE_URL ||
-  "https://gaxfqcietzoonlmatiot.supabase.co";
+  "https://tyubilswpgmyjiaiyogh.supabase.co";
 
 const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||

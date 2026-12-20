@@ -147,3 +147,16 @@ test('groupByKeySignature prevents mixed-key PostgREST PGRST102 batches', () => 
     }
   }
 });
+
+test('price and area parsing avoid multi-number concatenation and NUMERIC(15,2) overflow', () => {
+  assert.equal(parsePrice('8,500,000 - 9,000,000', 48).amount, 8_500_000);
+  assert.equal(parsePrice('999999999999999', 48).amount, 0);
+  const values = [
+    HEADER,
+    ['OVF-1', 'Direct Owner', 'Resale', 'Mivida', '8,500,000 - 9,000,000', '150 - 200 sqm', '3 - 4', '2', '', '', '', '', '', '', 'Available', '', '', '', '', '', '', '', '', 'Egypt', ''],
+  ];
+  const { rows } = buildRows(values, { pinFor: () => pin });
+  assert.equal(rows[0].price, 8_500_000);
+  assert.equal(rows[0].area_sqm, 150);
+  assert.equal(rows[0].bedrooms, 3);
+});

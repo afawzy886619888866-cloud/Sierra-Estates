@@ -345,3 +345,26 @@ engines/**/state/*
 **/embed_cache.json
 __pycache__/
 .env.bridge
+
+# Savyre chat tools (machine-specific; managed by the Savyre extension)
+.cursor/hooks.json
+.cursor/hooks/savyre-*.mjs
+.cursor/hooks/tokenCostRates.mjs
+.cursor/commands/savyre-*.md
+.cursor/skills/savyre-*/
+.cursor/mcp.json
+.claude/commands/savyre-*.md
+.claude/settings.json
+.codex/savyre-chat.md
+.codex/config.toml
+.savyre/
+savyre/
+node_modules/
+dist/
+build/
+.next/
+coverage/
+# Env & secrets (do not commit)
+.env
+.env.*
+!.env.example
