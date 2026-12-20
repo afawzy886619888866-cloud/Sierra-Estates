@@ -1,7 +1,7 @@
 {
   "_comment": "The names this repo reads. Home: RULES.md section 4. Generated from the workflow files and the code on 2026-12-20; a name is added here in the same commit that adds the read. No values, ever.",
   "generated": "2026-12-20",
-  "canonicalSupabaseRef": "gaxfqcietzoonlmatiot",
+  "canonicalSupabaseRef": "tyubilswpgmyjiaiyogh",
   "secrets": [
     {
       "name": "ADMIN_API_KEY",

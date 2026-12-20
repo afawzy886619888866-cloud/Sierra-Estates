@@ -3,7 +3,7 @@
 This document is the **single source of truth** for all deployment, operations, and infrastructure policies across Sierra Estates. The repository operates under a strict, unified architectural contract:
 
 - **Web Surfaces:** Hosted on a **single unified Cloudflare Worker** `sierra-estates` (2026-11-19, Lane A architecture) built with `@opennextjs/cloudflare` from `apps/sierra-estates-realty` — it serves all hostnames via Next.js host-based rewrites: `sierra-estates.net` (client portal), `www.sierra-estates.net` (edge 301 redirect), `admin.sierra-estates.net` (admin OS behind Cloudflare Access). Worker creation is strictly locked (`ALLOW_CREATE_NEW_WORKER` gate).
-- **Authoritative Datastore:** **Supabase PostgreSQL** (`https://gaxfqcietzoonlmatiot.supabase.co`) with `pgvector`, Auth, Storage, and RLS.
+- **Authoritative Datastore:** **Supabase PostgreSQL** (`https://tyubilswpgmyjiaiyogh.supabase.co`) with `pgvector`, Auth, Storage, and RLS.
 - **Worker & Outreach Control Plane:** Local / Docker Workflow Runner (`:2786`) and OpenWA 8-Line Pool (`:2785`) connected via **Cloudflare Tunnel**.
 - **Heavy / Background Processing:** Executes strictly in workers (`workflows/`, GitHub Actions, n8n), never inside user-facing Next.js request handlers.
 - **Retired Infrastructure:** Legacy Firebase deployments and the legacy AWS EC2 host (`54.89.162.250`) are permanently deactivated.
@@ -18,7 +18,7 @@ This document is the **single source of truth** for all deployment, operations, 
 | **Admin Intelligence OS** | `https://admin.sierra-estates.net` | `sierra-estates` (unified, host rewrite to `/admin` + Zero Trust Access) | Next.js 16.4 (App Router) via OpenNext | Same workflow — single worker, no separate deploy |
 | **Projects Agent (imported, not production-ready)** | `apps/projects-agent` — no production URL | Not configured; no additional worker | Next.js + Eve; auth/runtime still expects Vercel environment values | No deployment until adapted to the unified Cloudflare Worker |
 | **Static Portal (Fallback)** | `deploy/` directory — **hosting pending a Lane A decision** (config prepared: `deploy/wrangler.jsonc` + `deploy/_headers`; unified worker creation is locked by design) | not yet deployed | Workers Static Assets (prepared) | Manual / future Lane A wiring |
-| **Authoritative Database** | Supabase Postgres | `gaxfqcietzoonlmatiot.supabase.co` | PostgreSQL 15 + pgvector | Supabase CLI & `scripts/apply-supabase-schema.mjs` (27 migrations) |
+| **Authoritative Database** | Supabase Postgres | `tyubilswpgmyjiaiyogh.supabase.co` | PostgreSQL 15 + pgvector | Supabase CLI & `scripts/apply-supabase-schema.mjs` (27 migrations) |
 | **WhatsApp RAG Gateway** | OpenWA 8-Line Pool (`:2785`) | Container / Cloudflare Tunnel | Node.js OpenWA | `infra/docker-compose.rag-station.yml` |
 | **Automation Workflow Runner** | Sierra Runner (`:2786`) | Container / Local Worker | Node.js Runner | `infra/docker-compose.runner.yml` (`workflows/runner.js`) |
 | **Syndication & Scraping** | Property Finder Atlas v1 | Cloud Worker / GitHub Actions | Node / Python | `scripts/sync-propertyfinder.ts` & `.github/workflows/agent-fleet.yml` |
@@ -59,7 +59,7 @@ flowchart TD
 |---|:---:|---|
 | `CLOUDFLARE_API_TOKEN` | Secret | Cloudflare API token — `Workers Scripts:Edit` (account) + `Zone DNS:Edit` (zone `sierra-estates.net`). |
 | `CLOUDFLARE_ACCOUNT_ID` | Variable | Cloudflare account identifier for wrangler + domain attach. |
-| `NEXT_PUBLIC_SUPABASE_URL` | Public Env | Canonical Supabase project URL (`https://gaxfqcietzoonlmatiot.supabase.co`). |
+| `NEXT_PUBLIC_SUPABASE_URL` | Public Env | Canonical Supabase project URL (`https://tyubilswpgmyjiaiyogh.supabase.co`). |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public Env | Anonymous public Supabase API key for client-side reads (also build-time for both Next workers). |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret | Server-only admin key for elevated mutations and RLS bypasses (synced to worker runtime). |
 | `SESSION_SECRET` | Secret | HMAC-SHA256 signing secret for session cookies (synced to worker runtime). |
@@ -83,7 +83,7 @@ All persistent state (listings, leads, admin users, embeddings, media) resides i
 * **PostgreSQL Engine:** 27 consolidated SQL migrations in `supabase/migrations/`.
 * **Spatial GIS:** Coordinates and polygon boundaries stored as GeoJSON geometry objects.
 * **Vector Embeddings:** 768-dimensional `vector` columns for semantic listing matchmaker.
-* **Media Storage:** Assets reside in `property-media` public storage bucket (`https://gaxfqcietzoonlmatiot.supabase.co/storage/v1/object/public/property-media/`).
+* **Media Storage:** Assets reside in `property-media` public storage bucket (`https://tyubilswpgmyjiaiyogh.supabase.co/storage/v1/object/public/property-media/`).
 * **Migrations Command:**
   ```bash
   # Apply schema and verify connection

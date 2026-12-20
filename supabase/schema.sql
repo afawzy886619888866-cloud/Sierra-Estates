@@ -3598,7 +3598,8 @@ CREATE POLICY "service_role_all" ON public.inbound_telegram_audit_log FOR ALL TO
 
 -- ============================================================================
 -- APPENDIX — Live reconciliation delta (2026-11-16, idempotent)
--- Applied live to Supabase project gaxfqcietzoonlmatiot via migrations
+-- Applied live to the canonical Supabase project (see RULES.md R9 and
+-- docs/SUPABASE_PROJECT_REFS.md) via migrations
 -- 20261115046000..20261115049000 (see supabase/migrations/). Reproduced here
 -- so a database bootstrapped from this file converges to the live state.
 -- ============================================================================
