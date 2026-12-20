@@ -101,10 +101,10 @@ describe('Action Routing & Deployment Dispatch Test Suite', () => {
               // lib/server/units-grid/access.ts, and returns null for anyone
               // else. A route using it is guarded by the same auth-guard module.
               content.includes('verifyGridAccess') ||
-              // requireKeysSuperadmin is the Keys screen's guard: it calls
-              // verifyRequest from lib/server/auth-guard and then narrows to the
-              // superadmin role in lib/server/keys-guard.ts. A route using it is
-              // guarded by the same module, through one more door.
+              // requireKeysSuperadmin is the Keys screen's guard: it resolves
+              // the caller's Supabase session and admits only a superadmin
+              // before anything else runs (lib/server/keys-guard.ts). Without
+              // it here the guard check reads a guarded route as unguarded.
               content.includes('requireKeysSuperadmin');
             expect(
               hasAuthCheck,

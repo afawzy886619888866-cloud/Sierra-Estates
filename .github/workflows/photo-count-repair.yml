@@ -1,0 +1,49 @@
+name: Photo-count repair
+
+# 2026-12-20. photo_count stopped describing the images: 375 of the 656 feed
+# rows that claim photos carry no image URL at all, so their card promises a
+# photo and shows none. The owner's rule: the count is the length of the real
+# image array, and a row with not one valid URL gets 0.
+#
+# It writes photo_count only. images[] and img are never rewritten, nothing is
+# deleted, and a row whose count was already right is not touched. Dry run by
+# default; re-running is safe.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Write the correction (off = dry run, counts only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  repair:
+    name: Make photo_count true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Repair
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_SECRET_KEY}" ]; then
+            echo "::error::Neither SUPABASE_SECRET_KEY nor SUPABASE_SERVICE_ROLE_KEY is configured."
+            exit 1
+          fi
+          if [ "${APPLY}" = "true" ]; then
+            node scripts/inventory/repair-photo-count.mjs --apply
+          else
+            node scripts/inventory/repair-photo-count.mjs --dry-run
+          fi
