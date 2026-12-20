@@ -28,6 +28,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
+import { passCode as mintPassCode, requestCode } from '@/lib/reference-code';
 
 export interface InquiryFormProps {
   initialService?: 'Rent' | 'Resale' | 'Primary' | 'Advisory';
@@ -227,10 +228,25 @@ export default function InquiryForm({
     );
   };
 
-  const generatePassCode = () => {
-    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-    return `SE-VIP25-${rand}`;
-  };
+  /**
+   * Derived from this visitor's submission (their number and what they asked
+   * for), so the card cannot change under them on a re-render.
+   */
+  const generatePassCode = (input: {
+    phone: string;
+    compounds: string[];
+    mode: string;
+    beds: string;
+    band: string;
+  }) =>
+    mintPassCode({
+      campaign: campaignKey,
+      phone: input.phone,
+      compounds: input.compounds,
+      mode: input.mode,
+      beds: input.beds,
+      band: input.band,
+    });
 
   const handleCopyPass = () => {
     if (!submittedPass) return;
@@ -261,11 +277,17 @@ export default function InquiryForm({
     }
 
     setIsSubmitting(true);
-    const passCode = generatePassCode();
     const mergedCompounds = [
       ...selectedCompounds,
       ...(customCompound.trim() ? [customCompound.trim()] : []),
     ];
+    const passCode = generatePassCode({
+      phone: phoneDigits,
+      compounds: mergedCompounds,
+      mode: serviceType,
+      beds: bedrooms,
+      band: String(budget),
+    });
 
     const structuredNotes = [
       `[Campaign: ${campaignKey}]`,
@@ -319,7 +341,9 @@ export default function InquiryForm({
       }
 
       setSubmittedPass({
-        id: data.requestCode || data.id || `REQ-${Date.now().toString(36).toUpperCase()}`,
+        // The row's own reference, from the server. When the server sends
+        // none, a code derived from this submission — never the clock.
+        id: data.requestCode || data.id || requestCode(new Date(), [phoneDigits, trimmedName]),
         code: passCode,
         discount: discountPercent,
         timestamp: new Date().toLocaleDateString(isAr ? 'ar-EG' : 'en-US', {

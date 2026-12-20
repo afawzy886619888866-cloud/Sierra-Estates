@@ -13,6 +13,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSite } from '@/lib/site/SiteContext';
+import { passCode as mintPassCode } from '@/lib/reference-code';
 import { COMPOUND_CATALOG, type CompoundCatalogEntry } from '@/lib/site/compound-catalog';
 import {
   ArrowRight,
@@ -69,9 +70,28 @@ const RENT_BANDS: Band[] = [
 const CAMPAIGN_KEY = 'SIERRA_CLIENT_25_OFF';
 const DISCOUNT_PERCENT = 25;
 
-function generatePassCode(): string {
-  const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-  return `SE-VIP25-${rand}`;
+/**
+ * The pass card is derived from this visitor's own submission, not from
+ * randomness: the same person submitting the same filter sees the same code
+ * instead of a new one on every render.
+ */
+function generatePassCode(input: {
+  phone: string;
+  compounds: string[];
+  mode: string;
+  beds: string;
+  band: string;
+  unitRef?: string;
+}): string {
+  return mintPassCode({
+    campaign: CAMPAIGN_KEY,
+    phone: input.phone,
+    compounds: input.compounds,
+    mode: input.mode,
+    beds: input.beds,
+    band: input.band,
+    unitRef: input.unitRef,
+  });
 }
 
 const DEFAULT_SALE_BAND = 's-6-10';
@@ -196,7 +216,14 @@ export default function RequestFilterFlow() {
 
     setSubmitting(true);
     try {
-      const passCode = generatePassCode();
+      const passCode = generatePassCode({
+        phone: digits,
+        compounds: picked,
+        mode,
+        beds,
+        band: band.key,
+        unitRef: listingId ?? undefined,
+      });
       const notes = [
         '[Flow: smart filter]',
         `[Campaign: ${CAMPAIGN_KEY}]`,
