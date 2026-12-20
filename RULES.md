@@ -58,7 +58,7 @@ canonical entry point; the mirrors read afterwards and never write back.
 
 | In | Lands in | Read by |
 |---|---|---|
-| WhatsApp group or DM → `/api/ingest/whatsapp` | `listings` via the bridge; raw message in `broker_listings` | `/api/listings`, `/admin/properties` |
+| WhatsApp group or DM → `/api/ingest/whatsapp` | `listings` via the bridge, with the sender's name and E.164 phone as `owner_name` / `owner_phone`; raw message in `broker_listings` with `sender_phone`, `sender_name` and `canonical_listing_id` | `/api/listings`, `/admin/properties` |
 | Owner reply → `/api/webhooks/whatsapp` | `owner_inbound_events`, then `owner_listing_intakes` | `/admin/owner-intakes` |
 | Telegram → `/api/webhooks/telegram` | `broker_listings`, then the canonical write | `/admin/raw-feed` |
 | Website form → `/api/inquiries`, `/api/easy-listing` | `inquiries` → `leads`, `client_requests`, `listings` | `/admin/leads`, `/admin/client-requests` |
@@ -66,6 +66,12 @@ canonical entry point; the mirrors read afterwards and never write back.
 | Property Finder → `/api/properties/sync`, `/api/webhooks/property-finder` | `listings`, `pf_leads` | `/admin/pf-approval`, `/admin/pf-leads` |
 
 Identity is `dupe_check_hash`. The unit code is minted once and never re-minted.
+The sender of a message is recorded at the door: `broker_listings.sender_phone` /
+`sender_name` (E.164, and the name the payload stated) and, at promotion,
+`listings.owner_phone` / `owner_name`. A group JID is a conversation, never a
+sender — it belongs in `source_group`. The raw message and the unit it became
+are linked both ways: `broker_listings.canonical_listing_id` and
+`listings.sources.whatsapp.ref`.
 A missing mandatory field keeps the row in staging for a human; nothing is
 invented to fill it. Public reads never carry an owner's phone: the contact on a
 public surface is the agency's own line.
@@ -93,6 +99,7 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 - **Failure.** 2026-12-20 · `…/owner-intakes/route.ts:286-290` · the insert's `catch {}` swallowed the error and the handler answered `{ ok: true, code }` for a row that was never stored.
 - **Fix.** `a85fde979` — `ok:false` with a short reason code, detail logged.
 - **Check.** `scripts/guards/r03-ok-true-from-catch.mjs`. Red: `FAIL r03 — app/api/admin/bots/route.ts:222 a catch around a write answers with a success payload`.
+- **Also fixed here (same family, 2026-12-20):** the placeholder `01012345678` reached one live `listings.owner_phone`; migration `077` empties it (and its E.164 spelling) from `listings` and `broker_listings` without deleting a row, and it is gone from the station fixtures. A placeholder in a contact column is worse than an empty one: a person cannot tell it from a real number.
 - **Also fixed here (same family):** `api/integrations/jira` answered `ok:true` with an invented `SE-MOCK-####` ticket key when unconfigured (now 503); `api/listings` answered `201 {id: demo-<clock>, sandbox:true}` when the write failed outside production (now 503); `api/telegram/webhook` answered `{ok:true}` from its top-level catch (now 200 with `ok:false`).
 
 ### R4 — An identifier that names a stored row comes from the row

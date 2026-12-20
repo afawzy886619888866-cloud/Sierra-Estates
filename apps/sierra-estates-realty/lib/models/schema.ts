@@ -454,7 +454,11 @@ export interface InboundAssetSignal extends BaseDocument {
   rawMessage: string;
   sourceGroup?: string;
   sourcePlatform: 'whatsapp' | 'telegram' | 'other';
-  senderInfo?: string; // Phone or Name
+  senderInfo?: string; // Who sent it, for a person to read: "Name · +201012345678"
+  senderPhone?: string | null; // E.164 (+201012345678) or null — never a placeholder
+  senderName?: string | null; // Exactly what the payload stated, or null
+  sourceMessageId?: string | null; // Provider message id: the handle on the raw message
+  canonicalListingId?: string | null; // The listings row this message became
   coordinates?: { lat: number; lng: number };
 
   // NLP Extracted Data
