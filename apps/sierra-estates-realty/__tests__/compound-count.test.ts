@@ -39,6 +39,10 @@ describe('hero compound badge', () => {
     // The stats strip carried its own hardcoded 38 in the text and in the
     // counter attribute. It reads the same list now.
     expect(page).not.toMatch(/data-count="38"/);
-    expect(page).toContain('<b data-count={allCompounds.length}>{allCompounds.length}</b>');
+    // The figure still reads the same list; it is no longer animated from zero,
+    // because a count-up showed 44 compounds and 70% reviewed for the first
+    // second and a half on screen. The invariant is the source, not the attribute.
+    expect(page).toContain('<b>{allCompounds.length}</b>');
+    expect(page).not.toMatch(/<b data-count=\{allCompounds\.length\}>/);
   });
 });

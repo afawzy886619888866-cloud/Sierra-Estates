@@ -29,6 +29,7 @@ import { AI_ICONS } from '@/components/site/AiIcons';
 import { useSite } from '@/lib/site/SiteContext';
 import { readBaths } from '@/lib/site/unit-fields';
 import { HZDATA } from '@/lib/site/data';
+import { COMPOUND_CATALOG } from '@/lib/site/compound-catalog';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import type { MapCompound } from '@/components/site/CompoundsMap';
 
@@ -94,6 +95,29 @@ export default function HomePage({ initialListingCount = null }: { initialListin
   // server could not.
   const [liveTotalCount, setLiveTotalCount] = useState<number | null>(initialListingCount);
   const allCompounds = HZDATA.compounds as MapCompound[];
+
+  /**
+   * Compounds we actually hold units in.
+   *
+   * The map used to plot every compound in HZDATA - all 62 - whether or not we
+   * had a single unit in it, so a pin could open onto nothing. The owner's rule
+   * is that the map shows the compounds we have units for and nothing else.
+   *
+   * The authority is the generated catalogue (lib/site/compound-catalog.ts),
+   * which is built from public.compounds plus live inventory and is the same
+   * list the /request form offers, so it stays true when inventory changes
+   * without anyone editing the site. Aliases are folded in so a catalogue name
+   * that differs from the HZDATA label still matches.
+   */
+  const compoundsWithUnits = useMemo(() => {
+    const names = new Set<string>();
+    for (const entry of COMPOUND_CATALOG) {
+      if (!(entry.c > 0)) continue;
+      names.add(entry.n.trim().toLowerCase());
+      for (const alias of entry.a ?? []) names.add(alias.trim().toLowerCase());
+    }
+    return names;
+  }, []);
 
   // Fetch real inventory from /api/inventory (Supabase + master Excel inventory) on mount
   useEffect(() => {
@@ -396,11 +420,19 @@ export default function HomePage({ initialListingCount = null }: { initialListin
 
   // The map answers the filter: it plots only the compounds that match what the
   // visitor picked, and it does not render at all until they pick something.
+  /** How many compounds the map actually draws. Derived, never written down. */
+  const unitsCompoundCount = useMemo(
+    () => allCompounds.filter((c) => compoundsWithUnits.has(c.n.trim().toLowerCase())).length,
+    [allCompounds, compoundsWithUnits]
+  );
+
   const mapAreas = useMemo(() => {
     const q = search.compound.trim().toLowerCase();
-    const list = q ? allCompounds.filter((c) => c.n.toLowerCase().includes(q)) : allCompounds;
+    // Only compounds we hold units in reach the map.
+    const mapped = allCompounds.filter((c) => compoundsWithUnits.has(c.n.trim().toLowerCase()));
+    const list = q ? mapped.filter((c) => c.n.toLowerCase().includes(q)) : mapped;
     return list.map((c) => ({ n: c.n, c: c.c, z: c.z }));
-  }, [allCompounds, search.compound]);
+  }, [allCompounds, compoundsWithUnits, search.compound]);
 
   useEffect(() => {
     if (!hasActiveFilters) return;
@@ -695,12 +727,19 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                 {t('mapTit')}
               </h2>
               <p style={{ color: 'var(--muted, #64748b)', fontSize: 15, margin: 0, maxWidth: 640 }}>
-                {t('mapSub')}
+                {isAr
+                  ? 'استكشف الكمبوندات اللي عندنا فيها وحدات. اضغط أي علامة للتفاصيل.'
+                  : 'Explore the compounds we hold units in. Click any marker for details.'}
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <Link href="/compounds" className="sec-link" style={{ color: '#8a6a2c', fontWeight: 700, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span>{t('allCpds')}</span> <ArrowRight className="i" style={{ width: 16, height: 16 }} />
+                <span>
+                  {isAr
+                    ? `${unitsCompoundCount} كمبوند فيه وحدات`
+                    : `${unitsCompoundCount} compounds with units`}
+                </span>{' '}
+                <ArrowRight className="i" style={{ width: 16, height: 16 }} />
               </Link>
             </div>
           </div>
@@ -873,9 +912,9 @@ export default function HomePage({ initialListingCount = null }: { initialListin
       <section className="stats">
         <div className="wrap">
           <div className="stat rv"><b>{liveTotalCount === null ? '…' : liveTotalCount.toLocaleString()}</b><span>{t('stat1')}</span></div>
-          <div className="stat rv d1"><b data-count={allCompounds.length}>{allCompounds.length}</b><span>{t('stat2')}</span></div>
-          <div className="stat rv d2"><b data-count="100" data-suffix="%">100%</b><span>{t('stat3')}</span></div>
-          <div className="stat rv d3"><b data-count="100" data-suffix="%">100%</b><span>{t('stat4')}</span></div>
+          <div className="stat rv d1"><b>{allCompounds.length}</b><span>{t('stat2')}</span></div>
+          <div className="stat rv d2"><b>100%</b><span>{t('stat3')}</span></div>
+          <div className="stat rv d3"><b>100%</b><span>{t('stat4')}</span></div>
         </div>
       </section>
 
@@ -1020,7 +1059,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                   are removed — qualitative, truthful capability statements only. */}
               <div className="nb-stat"><b>Market-Wide</b><span>{t('netS1L')}</span></div>
               <div className="nb-stat"><b>AI-Benchmarked</b><span>{t('netS2L')}</span></div>
-              <div className="nb-stat"><b data-count="100" data-suffix="%">100%</b><span>{t('netS3L')}</span></div>
+              <div className="nb-stat"><b>100%</b><span>{t('netS3L')}</span></div>
             </div>
           </div>
           <div className="grid-feat">
@@ -1156,7 +1195,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
             <div className="pf-left">
               <h2>{t('perfTit')}</h2>
               <p>{t('perfSub')}</p>
-              <div className="pf-item"><span className="num">01</span><div><h4>{t('pc1t')}</h4><p>{t('pc1s')}</p></div></div>
+              <div className="pf-item"><span className="num">01</span><div><h4>{t('pc1t')}</h4><p>{t('pc1s').replace('{u}', liveTotalCount === null ? '' : `${liveTotalCount.toLocaleString('en-US')} `).replace('{c}', String(allCompounds.length))}</p></div></div>
               <div className="pf-item"><span className="num">02</span><div><h4>{t('pc2t')}</h4><p>{t('pc2s')}</p></div></div>
               <div className="pf-item"><span className="num">03</span><div><h4>{t('pc3t')}</h4><p>{t('pc3s')}</p></div></div>
             </div>

@@ -3303,3 +3303,48 @@ textarea:focus-visible {
     transform: scale(0.975) !important;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Arabic header — 19 December 2026.
+
+   Every /ar page rendered its header white-on-white: the bar painted the white
+   glass background from shared.css and kept the white link colour, so the
+   navigation and the brand name were invisible and the primary "أضف طلبك"
+   button sat off the left edge of the screen (measured at 1265px: the header
+   laid out 1582px of content in a 1200px row, .nav-right began at x=-350 and
+   that button at x=-26).
+
+   The cause is a missing stylesheet, not a colour choice. app/(site)/layout.tsx
+   loads seven site stylesheets; app/ar/layout.tsx loads two. The dark gradient
+   behind the header comes from base44-theme.css, one of the five the Arabic
+   tree never loads. This block brings over that single rule, scoped to RTL.
+
+   Why not import base44-theme.css instead: it also repaints the page hero from
+   the navy to a light gradient. That is a change of look, not a repair, and it
+   is not made here. The hero stays exactly as it is today.
+
+   The header also needed to fit. At 1265px the RTL row is about 117px too wide
+   for its container once the header is visible. Below, the gaps tighten and the
+   control pills drop their words and keep their icons. Every link and every
+   control is still on the page and still clickable; nothing is removed.
+   ──────────────────────────────────────────────────────────────────────────── */
+html[dir='rtl'] .se-site nav.nav,
+html[dir='rtl'] .se-site nav.nav.scrolled{
+  background:radial-gradient(650px 110px at 78% -10%,rgba(99,154,202,.28),transparent 62%),linear-gradient(135deg,#183650 0%,#10293f 58%,#091b30 100%)!important;
+  border-bottom:1px solid rgba(180,210,236,.18)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.18)!important;
+  backdrop-filter:blur(18px) saturate(1.18)!important;
+  box-shadow:0 16px 42px -24px rgba(5,20,38,.78),inset 0 1px 0 rgba(255,255,255,.06)!important;
+}
+
+html[dir='rtl'] .se-site .nav .wrap{gap:16px;}
+html[dir='rtl'] .se-site .nav .menu{gap:2px;}
+html[dir='rtl'] .se-site .nav .menu a{padding:0 6px;}
+html[dir='rtl'] .se-site .nav .add-listing-btn .al-note{display:none;}
+html[dir='rtl'] .se-site .nav .nav-control-pill .pill-text{display:none;}
+html[dir='rtl'] .se-site .nav .nav-right{gap:6px;}
+html[dir='rtl'] .se-site .nav .brand{gap:8px;}
+@media (max-width:1240px){
+  html[dir='rtl'] .se-site .nav .menu a{font-size:13px;padding:0 5px;}
+  html[dir='rtl'] .se-site .nav .brand b{font-size:13.5px;}
+}

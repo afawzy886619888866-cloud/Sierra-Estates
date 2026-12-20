@@ -20,7 +20,8 @@
     "crons": [
       "*/15 * * * *",      // tasks-reminders, every 15 minutes
       "10 10-17 * * *",    // whatsapp-dispatch, hourly 12:10-19:10 Cairo (inside the send window)
-      "40 3 * * *"         // inventory snapshot: dispatches the GitHub workflow
+      "40 3 * * *",        // inventory snapshot: dispatches the GitHub workflow
+      "25 */3 * * *"       // lead-timers + check-availability-sla (2026-12-19: moved off GitHub's schedule)
     ]
   },
   "name": "sierra-estates",

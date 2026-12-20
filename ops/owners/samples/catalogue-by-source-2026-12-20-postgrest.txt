@@ -1,0 +1,70 @@
+SIERRA ESTATES · INVENTORY OWNER · CATALOGUE BY SOURCE
+ 20/12/2026, 05:01:51 Africa/Cairo · mode: postgrest
+══════════════════════════════════════════════════════════════════════════════
+ every number carries the request it came from in [brackets]; a value
+ that could not be read is named and printed as no number at all.
+
+── 1. THE HEADLINE
+   Listings read from public.listings: 31,187
+   [GET listings?select=id,sync_source,source_channel,status,publish_status,source_tier&order=id.asc&limit=1000 (paged, 1000 rows a page)]
+   Of those, publishable: 14,779
+   [GET listings?select=id,sync_source,source_channel,status,publish_status,source_tier&order=id.asc&limit=1000 → listings[].publish_status = PUBLISHABLE]
+   Share of the book the publish gate lets through: 47.39%
+   [14779 / 31187, both lines above]
+
+── 2. THE CATALOGUE BY SOURCE
+   source: GET listings?select=id,sync_source,source_channel,status,publish_status,source_tier&order=id.asc&limit=1000 → listings[].sync_source, listings[].publish_status
+   (this table cut a value to 44 characters; the longest printed value was 80.)
+   sync_source                                   Listings  Publishable   Share
+   --------------------------------------------  --------  -----------  ------
+   Master Workbook                                 12,276       10,790   87.9%
+   master-owner-sheet                               5,824          487   8.36%
+   (null)                                           4,984        2,847  57.12%
+   Direct Intake                                    2,665            0      0%
+   excel_import                                     2,343            7    0.3%
+   whatsapp-30d-harvest                               954            0      0%
+   whatsapp-scraper-sync                              416          406   97.6%
+   sheets-units                                       293            1   0.34%
+   20-7-2026 Team Units                               204            0      0%
+   Master Sales Sheet (master_xlsx)                   169            0      0%
+   property-finder                                    157           93  59.24%
+   20-7-2026 Sheet                                    104            6   5.77%
+   Master Direct Owners Rent + Rent Master Cle…        81           34  41.98%
+   Apps Master Owners_Sale_Resale                      70            1   1.43%
+   WhatsApp Chat with Eastown&Mivida&rent&sale         69            0      0%
+   20-7-2026 Owners-Resale                             40            0      0%
+   Master Sales Sheet (master_xlsx) + Master S…        37            0      0%
+   Downloads Owners Resale CSV                         35            8  22.86%
+   Resale Master Direct_Owners                         35           23  65.71%
+   Master Sales Sheet (property-finder)                28           18  64.29%
+   total                                           31,187       14,779  47.39%
+
+── 3. BY STATUS
+   source: GET listings?select=id,sync_source,source_channel,status,publish_status,source_tier&order=id.asc&limit=1000 → listings[].status
+   status                Listings
+   --------------------  --------
+   active                  18,413
+   archived                 6,108
+   pending                  4,778
+   pending_verification       887
+   off-market                 686
+   available                  297
+   draft                       17
+   sold                         1
+
+── 4. BY INGEST TIER
+   source: GET listings?select=id,sync_source,source_channel,status,publish_status,source_tier&order=id.asc&limit=1000 → listings[].source_tier
+   source_tier  Listings
+   -----------  --------
+   legacy         31,187
+
+── 5. WHAT THE NUMBERS MEAN
+   The longest sync_source value is 3357 characters. A source column should
+   hold a name, not a paragraph, so this is a data problem in public.listings
+   rather than a display one.
+   Showing the 20 largest of 89 sync_source values. The other 69 are smaller,
+   and the total row counts every listing.
+
+── HOW TO CHECK ANY LINE ABOVE
+   Re-run the request in brackets. It is a GET with no body and no write.
+   The same numbers come back until the catalogue changes.

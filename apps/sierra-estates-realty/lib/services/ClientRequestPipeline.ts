@@ -22,6 +22,7 @@
  */
 
 import 'server-only';
+import { randomUUID } from 'node:crypto';
 import { listRecords, insertRecord, updateRecord } from '@sierra-estates/db';
 import { rankMatches } from '@/lib/server/match-scoring';
 import { toListingRecord } from '@/lib/server/listing-columns';
@@ -464,10 +465,16 @@ export async function processClientRequest(
 
   // 3a. Supabase — system of record.
   const createdAt = new Date();
-  let requestCode = '';
+  // Mint the reference here rather than trusting the client_requests trigger:
+  // there is no evidence the trigger has ever fired in production (every
+  // REQ-YYYYMMDD code in the table lacks the leading zero its LPAD produces),
+  // so rows written through /api/inquiries arrived with a null request_code.
+  // Same shape /request already mints in buyer-demand-request.ts.
+  let requestCode = `REQ-${randomUUID().slice(0, 8).toUpperCase()}`;
   let supabaseId = '';
   try {
     const inserted = await insertRecord<{ id: string; requestCode: string }>('client_requests', {
+      requestCode,
       clientName: input.clientName,
       phoneNormalized,
       email: input.email ?? null,
@@ -486,7 +493,7 @@ export async function processClientRequest(
       createdAt: createdAt.toISOString(),
     });
     supabaseId = inserted.id;
-    requestCode = inserted.requestCode;
+    requestCode = inserted.requestCode || requestCode;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     logger.error(`[ClientRequestPipeline] Supabase insert failed: ${message}`);

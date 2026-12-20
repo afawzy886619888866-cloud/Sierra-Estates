@@ -232,8 +232,18 @@ jobs:
           # New-format Supabase keys (sb_publishable_/sb_secret_) are not JWTs, so they go in the
           # apikey header only. Passing one as a Bearer token makes PostgREST answer 401 even
           # though the key is valid, which is what blocked the first run of this preflight.
+          #
+          # THE PATH MATTERS (2026-12-19). This probed the bare /rest/v1/ root, which answers only
+          # a secret key: every publishable key gets 401 "Secret API key required" there, so the
+          # anon line read 401 with a perfectly good key and had been warning on every deploy since
+          # the key moved to the publishable format. A check that cannot pass is worse than no
+          # check, because it teaches everyone to ignore the line. It now asks a real table, which
+          # is what the application actually does, and treats 200 as the pass - including 200 with
+          # an empty array, which is the normal answer where RLS hides every row. A key that is
+          # genuinely wrong reads "Invalid API key" and is unambiguous.
+          PROBE_PATH='/rest/v1/client_requests?select=id&limit=1'
           probe() {
-            curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$1/rest/v1/" -H "apikey: $2" || echo 000
+            curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$1$PROBE_PATH" -H "apikey: $2" || echo 000
           }
           SVC_CODE=$(probe "$URL_V" "$SRK_V")
           if [ "$SVC_CODE" != "200" ]; then
@@ -242,7 +252,8 @@ jobs:
           fi
           ANON_CODE=$(probe "$URL_V" "$ANON_V")
           if [ "$ANON_CODE" != "200" ]; then
-            echo "::warning::Supabase REST probe with the anon key returned HTTP $ANON_CODE on $HOST; deploying anyway because the service-key probe passed."
+            echo "::error::Supabase REST probe with the anon key returned HTTP $ANON_CODE on $HOST for $PROBE_PATH. A publishable key must answer 200 there (an empty array is a pass); 401 means the key does not belong to this project. Refusing to deploy a build whose browser client cannot read."
+            exit 1
           fi
           echo "Supabase REST probe OK on $HOST (service=$SVC_CODE, anon=$ANON_CODE)."
 
@@ -297,6 +308,7 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=6144
           NEXT_PUBLIC_SITE_URL: https://sierra-estates.net
+          NEXT_PUBLIC_CAREERS_VIDEO_URL: https://sierra-estates.net/careers/sierra-recruitment-ar-72s.mp4
           NEXT_PUBLIC_CLIENT_URL: ${{ vars.NEXT_PUBLIC_CLIENT_URL }}
           NEXT_PUBLIC_ADMIN_URL: ${{ vars.NEXT_PUBLIC_ADMIN_URL }}
           NEXT_PUBLIC_ADMIN_LOGIN_HINT: ${{ vars.NEXT_PUBLIC_ADMIN_LOGIN_HINT }}

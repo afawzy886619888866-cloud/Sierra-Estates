@@ -1,0 +1,81 @@
+name: Memory Consolidation
+
+# The Super Broker Memory growth pass, moved off the Worker (2026-12-19).
+#
+# It used to be one target of the 3-hourly Automations window, dispatched
+# through the Worker. On the Cloudflare free plan the request answered 503
+# before the route could run - four retries, every fire - and because the
+# dispatch step exits non-zero it failed the whole Automations workflow while
+# four of its five targets had succeeded. A red run that means "the fifth job
+# cannot run" is indistinguishable from a red run that means "something broke",
+# which is how a real failure would hide.
+#
+# So the job runs here instead: a table read plus an optional LLM call, with a
+# real time budget and a cost of nothing. Same shape as the inventory snapshot.
+# The route (/api/cron/memory-consolidation) stays for manual use from
+# Admin -> Super Broker Memory; it is simply no longer scheduled.
+#
+# It exits non-zero only when the consolidation itself fails, so green means a
+# digest was written or there was genuinely nothing to distill.
+
+on:
+  workflow_dispatch:
+    inputs:
+      period:
+        description: 'day or week - a second run in the same period is refused by the one-digest-per-period constraint'
+        type: choice
+        default: day
+        options:
+          - day
+          - week
+  schedule:
+    # Daily, a quiet hour after the night window has finished writing.
+    - cron: '35 3 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: memory-consolidation
+  cancel-in-progress: false
+
+jobs:
+  consolidate:
+    name: Consolidate broker memory
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/sierra-estates-realty
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 9.15.4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        working-directory: .
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Consolidate
+        env:
+          # server-only refuses to load outside a React Server Component context.
+          # The react-server condition is what makes it resolve to its empty
+          # module, which is exactly what this script needs: it runs the app's own
+          # server code in Node, not in a browser.
+          NODE_OPTIONS: --conditions=react-server
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          # The backend policy wants the anon key as well as the service key; without
+          # it every write is refused with 'Missing Supabase URL or anon key'.
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CONSOLIDATE_PERIOD: ${{ inputs.period || 'day' }}
+        run: npx --yes tsx@4 --tsconfig tsconfig.json ../../scripts/memory/consolidate.mts

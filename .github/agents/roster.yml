@@ -7,7 +7,9 @@
 # job, and changes no code. It is the machine-readable half of the pair; the
 # plain-language half is .github/agents/OWNERS.md next to it.
 #
-# Grounded in the repo as it stands at commit 88db6cd (main, 2026-12-19).
+# Grounded in the repo as it stands at commit 88db6cd (main, 2026-12-19),
+# re-read and extended on main at 6710252 (2026-12-20): api_access per owner,
+# and the wiring to ops/owners.
 # Every path, table and route below was read out of the tree; nothing here is
 # a name invented to fill a slot. Where a domain he named is not built, it says
 # so under `not_built` instead of pretending.
@@ -31,11 +33,43 @@
 
 version: 1
 kind: sierra-estates-owner-roster
-reviewed_at: "2026-12-19"
-reviewed_commit: "88db6cd"
-branch: agent-roster/seven-owners
+reviewed_at: "2026-12-20"
+reviewed_commit: "6710252"
+branch: main
 owner_of_record: ahmed-fawzy
 relay_for_approval: main-agent
+
+# ─────────────────────────────────────────────────────────────────────────────
+# How the roster is wired to code. The roster says who owns what; these files
+# are the only things that act on it. Nothing here is scheduled.
+# ─────────────────────────────────────────────────────────────────────────────
+
+fleet_wiring:
+  runner: ops/owners/run.mjs
+  roster_reader: ops/owners/lib/roster.mjs
+  api_client: ops/owners/lib/api.mjs
+  job_registry: ops/owners/jobs/index.mjs
+  daily_brief: ops/brain/daily-brief.mjs
+  brief_task: "pnpm brain:brief"
+  proven_owner: inventory
+  proven_job: ops/owners/jobs/catalogue-by-source.mjs
+  proven_command: "node ops/owners/run.mjs inventory catalogue-by-source"
+  scheduled: true
+  schedule: "0 5 * * * (07:00 Africa/Cairo) in .github/workflows/agent-fleet.yml"
+  scheduled_tasks: owners:inventory
+  rule: >
+    One owner runs on a schedule: inventory, read-only, at 07:00 Africa/Cairo,
+    as the owners:inventory task in the fleet workflow's 05:00 UTC slot. That
+    slot runs nothing else. The other six are rostered and bounded and are not
+    wired to a schedule until their first job is proven the same way. A
+    schedule is a decision, not a default, and this one is written down here so
+    it can be found and stopped in one place.
+  access_rule: >
+    An owner reads production through ops/owners/lib/api.mjs, which issues GET
+    only and refuses any endpoint or table its api_access block does not list.
+    Keys come from the environment (SUPABASE_SERVICE_ROLE_KEY, SBR_SECRET_KEY,
+    CRON_SECRET, SIERRA_SESSION_COOKIE) and are never committed, logged or
+    printed. A missing key prints NOT COMPUTED, never a number.
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Standing rules. These are his, stated directly, and they bind all seven
@@ -190,6 +224,42 @@ owners:
         - briefing:daily
       labeler_labels: []
       labeler_gap: .github/labeler.yml has no label matching engines/ or apps/api/.
+    api_access:
+      read_only: true
+      postgrest:
+        url_env: SUPABASE_URL
+        key_env: SUPABASE_SERVICE_ROLE_KEY
+        tables:
+          - automation_runs
+          - agent_executions
+          - agent_llm_usage_log
+          - agent_llm_providers
+          - webhook_logs
+          - local_heartbeat
+      public:
+        endpoints:
+          - GET /api/health
+          - GET /api/health/deep
+      internal:
+        key_env: SBR_SECRET_KEY
+        endpoints:
+          - GET /api/internal/health
+          - GET /api/internal/agents/status
+          - GET /api/internal/run-harness
+      admin:
+        session_env: SIERRA_SESSION_COOKIE
+        endpoints:
+          - GET /api/admin/automations
+          - GET /api/admin/automations/[id]/executions
+          - GET /api/admin/bots
+          - GET /api/admin/webhook-logs
+          - GET /api/admin/system-state
+          - GET /api/admin/workflow-health
+          - GET /api/admin/python-service/health
+      not_available:
+        - "No endpoint reports per-engine latency or queue depth. Both are rows in automation_runs, read through PostgREST."
+        - "No /api/cron/* route is read-only: every one of them starts work, so none is listed here."
+
     daily_study:
       read:
         - The last 24h of automation_runs and agent_executions — what ran, what failed, how long it took.
@@ -270,6 +340,35 @@ owners:
       labeler_labels:
         - agents
         - supabase
+    api_access:
+      read_only: true
+      postgrest:
+        url_env: SUPABASE_URL
+        key_env: SUPABASE_SERVICE_ROLE_KEY
+        tables:
+          - unified_memory
+          - doc_chunks
+          - doc_rag_corpus
+          - harness_learnings
+          - activity_journal
+          - broker_memory_entries
+          - broker_memory_digests
+      internal:
+        key_env: SBR_SECRET_KEY
+        endpoints:
+          - GET /api/internal/memory
+          - GET /api/internal/rag-search
+          - GET /api/internal/embeddings/generate
+      admin:
+        session_env: SIERRA_SESSION_COOKIE
+        endpoints:
+          - GET /api/admin/knowledge-base
+          - GET /api/admin/soul
+          - GET /api/admin/activity
+          - GET /api/admin/search-insights
+      not_available:
+        - "Semantic search is POST /api/internal/rag-search (a query, not a write). The read-only client issues GET only, so it can check that search is configured but cannot run a query."
+
     daily_study:
       read:
         - unified_memory for the last day's writes — what facts arrived, from whom, with what source.
@@ -344,6 +443,11 @@ owners:
       - status_history
       - tier_ingest_runs
       - map_sheet_entries
+    owns_tables_note: >
+      `units` is listed above as the concept this owner custodies, but it is not
+      a table: unit rows live in public.listings, and public.real_available_units
+      (migration 20261101_040) is the view over them. Verified 2026-12-20 against
+      supabase/schema.sql and the migration chain.
     owns_screens:
       - route: /admin/properties
         path: apps/sierra-estates-realty/app/admin/properties/
@@ -382,6 +486,60 @@ owners:
         - harvest:photos
       labeler_labels:
         - supabase
+    daily_job:
+      command: "node ops/owners/run.mjs inventory catalogue-by-source"
+      file: ops/owners/jobs/catalogue-by-source.mjs
+      schedule: "0 5 * * * (07:00 Africa/Cairo), .github/workflows/agent-fleet.yml"
+      note: >
+        The one job proven end to end. It runs daily at 07:00 Africa/Cairo from
+        the fleet workflow's 05:00 UTC slot, and that slot runs nothing else. It
+        also runs on demand through workflow_dispatch with tasks=owners:inventory.
+        Read-only either way: the client issues GET only.
+
+    api_access:
+      read_only: true
+      postgrest:
+        url_env: SUPABASE_URL
+        key_env: SUPABASE_SERVICE_ROLE_KEY
+        tables:
+          - listings
+          - compounds
+          - listing_change_log
+          - listing_waiting_list
+          - price_history
+          - status_history
+          - tier_ingest_runs
+          - map_sheet_entries
+          - real_available_units
+      public:
+        endpoints:
+          - GET /api/health
+          - GET /api/inventory
+          - GET /api/inventory/v2
+          - GET /api/inventory/snapshot
+          - GET /api/inventory/sheets/all
+          - GET /api/compounds
+          - GET /api/listings
+          - GET /api/listings/[id]
+          - GET /api/price-index
+          - GET /api/analytics/compounds-heatmap
+      admin:
+        session_env: SIERRA_SESSION_COOKIE
+        endpoints:
+          - GET /api/admin/listings
+          - GET /api/admin/properties
+          - GET /api/admin/units-grid
+          - GET /api/admin/units-studio
+          - GET /api/admin/inventory-os
+          - GET /api/admin/raw-feed
+          - GET /api/admin/pf-approval
+          - GET /api/admin/inventory-ai
+          - GET /api/admin/hunter-status
+      not_available:
+        - "No unauthenticated endpoint returns the whole listings table. /api/inventory and /api/listings are publish-gated, so they serve a subset of the book; the whole table is reachable only through PostgREST with a service key or an admin session."
+        - "No endpoint reports counts by sync_source. The by-source breakdown is computed by this owner's job, ops/owners/jobs/catalogue-by-source.mjs, from the rows it reads."
+        - "GET /api/admin/ingest-tiers does not exist. That route is POST only: it starts an ingest run, which is a write."
+
     daily_study:
       read:
         - tier_ingest_runs for the last day — how many rows entered each tier and how many survived.
@@ -479,6 +637,35 @@ owners:
       labeler_labels:
         - api
         - supabase
+    api_access:
+      read_only: true
+      postgrest:
+        url_env: SUPABASE_URL
+        key_env: SUPABASE_SERVICE_ROLE_KEY
+        tables:
+          - leads
+          - deals
+          - followups
+          - client_requests
+          - client_matches
+          - viewings
+          - inquiries
+      admin:
+        session_env: SIERRA_SESSION_COOKIE
+        endpoints:
+          - GET /api/admin/leads
+          - GET /api/admin/deals
+          - GET /api/admin/followups
+          - GET /api/admin/viewings
+          - GET /api/admin/inquiries
+          - GET /api/admin/client-requests
+          - GET /api/admin/demand
+          - GET /api/admin/today
+          - GET /api/admin/pf-leads
+      not_available:
+        - "GET /api/crm/leads does not exist. That route is POST only: it creates a lead."
+        - "No fleet task touches the CRM, so nothing in .github/workflows/agent-fleet.yml runs this domain's scheduled work."
+
     daily_study:
       read:
         - Leads that moved stage in the last day, and leads that did not move at all.
@@ -589,6 +776,32 @@ owners:
       labeler_labels:
         - admin
         - api
+    api_access:
+      read_only: true
+      postgrest:
+        url_env: SUPABASE_URL
+        key_env: SUPABASE_SERVICE_ROLE_KEY
+        tables:
+          - profiles
+          - access_requests
+          - system_config
+          - followups
+      admin:
+        session_env: SIERRA_SESSION_COOKIE
+        endpoints:
+          - GET /api/admin/overview
+          - GET /api/admin/dashboard
+          - GET /api/admin/users
+          - GET /api/admin/team
+          - GET /api/admin/access-requests
+          - GET /api/admin/audit
+          - GET /api/admin/tasks
+          - GET /api/admin/system-state
+          - GET /api/admin/workflow-ops
+      not_available:
+        - "There is no read-only way to mint a session: POST /api/admin/auth is the login, and the cookie it returns is the credential this owner's SIERRA_SESSION_COOKIE holds."
+        - "The admin tasks page reads public.followups, which the CRM owner owns. This owner reads that table and never writes it; a task write goes through the CRM owner."
+
     daily_study:
       read:
         - access_requests waiting on a decision, and accounts whose role changed.
@@ -696,6 +909,28 @@ owners:
         apps/sierra-estates-realty/public/client-page/**. Neither path exists in
         the tree. The label matches nothing, so this domain currently gets no
         automatic label on a PR. The real path is app/(site)/.
+    api_access:
+      read_only: true
+      postgrest:
+        url_env: SUPABASE_URL
+        key_env: SUPABASE_SERVICE_ROLE_KEY
+        tables:
+          - pages
+      public:
+        endpoints:
+          - GET /api/pages
+          - GET /api/pages/[slug]
+          - GET /api/compounds
+          - GET /api/listings
+          - GET /api/inventory
+          - GET /api/geo
+      admin:
+        session_env: SIERRA_SESSION_COOKIE
+        endpoints:
+          - GET /api/admin/pages
+      not_available:
+        - "No endpoint reports page views in aggregate. /api/views records a view (a write), and there is no table behind it to read."
+
     daily_study:
       read:
         - The public listing count against the publishable count, so the site is not quietly showing fewer homes than the business has.
@@ -804,6 +1039,39 @@ owners:
         - openclaw:task
       labeler_labels:
         - workflows
+    api_access:
+      read_only: true
+      postgrest:
+        url_env: SUPABASE_URL
+        key_env: SUPABASE_SERVICE_ROLE_KEY
+        tables:
+          - owner_outreach_log
+          - owner_outreach_claims
+          - owner_inbound_events
+          - owner_listing_intakes
+          - whatsapp_queue
+          - opt_out
+          - communications
+          - lead_messages
+      public:
+        endpoints:
+          - GET /api/whatsapp/health
+      admin:
+        session_env: SIERRA_SESSION_COOKIE
+        endpoints:
+          - GET /api/admin/owner-outreach
+          - GET /api/admin/owner-feedback
+          - GET /api/admin/owner-negotiations
+          - GET /api/admin/owners-dm
+          - GET /api/admin/whatsapp/outbox
+          - GET /api/admin/whatsapp/owner-outreach
+          - GET /api/admin/whatsapp/schedule
+          - GET /api/admin/whatsapp-station
+          - GET /api/admin/opt-out
+      not_available:
+        - "Every send is a production write and needs his yes, so no send endpoint appears here. The WhatsApp gateway and the bot on his PC are his, not this fleet's."
+        - "No endpoint exists for broker outreach: there is no broker claim table and no broker dead-letter queue. See not_built."
+
     daily_study:
       read:
         - whatsapp_queue — what is waiting, what was approved, what expired unapproved.

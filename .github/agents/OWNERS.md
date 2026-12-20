@@ -171,6 +171,71 @@ which is the one failure that cannot be repaired afterwards.
 
 ---
 
+## What each owner may call
+
+The roster's `api_access` block is the permission, not a suggestion. Every
+owner reads production through `ops/owners/lib/api.mjs`, which refuses any
+endpoint or table its owner does not list and only ever issues `GET`. A key is
+read from the environment at call time. No key is committed, logged or printed,
+and a missing key prints `NOT COMPUTED` where a number would have gone.
+
+Five surfaces exist in this repo. Each owner's list says which of them it may
+use.
+
+| Surface | Credential (env var) | What it reaches | Where it is checked |
+| :--- | :--- | :--- | :--- |
+| `public` | none | the site's unauthenticated read endpoints | the route itself |
+| `internal` | `SBR_SECRET_KEY` | `/api/internal/*` | `proxy.ts`, `X-SBR-SECRET-KEY` |
+| `admin` | `SIERRA_SESSION_COOKIE` | `/api/admin/*` | `lib/server/auth-guard.ts`, the `sierra_sess` cookie |
+| `cron` | `CRON_SECRET` | `/api/cron/*` | `lib/server/cron-auth.ts`, `Authorization: Bearer` |
+| `postgrest` | `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` | the tables, through Supabase REST | Postgres row level security |
+
+What each owner has today. Endpoint counts are the number of distinct routes
+its `api_access` lists, and every one of them was checked against a real
+`route.ts` that exports `GET`.
+
+| Owner | public | internal | admin | cron | tables | gaps named in the roster |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| engines | 2 | 3 | 7 | 0 | 6 | 2 |
+| memory | 0 | 3 | 4 | 0 | 7 | 1 |
+| inventory | 10 | 0 | 9 | 0 | 9 | 3 |
+| crm | 0 | 0 | 9 | 0 | 7 | 2 |
+| admin-console | 0 | 0 | 9 | 0 | 4 | 2 |
+| client-pages | 6 | 0 | 1 | 0 | 1 | 1 |
+| outreach | 1 | 0 | 9 | 0 | 8 | 2 |
+
+No owner holds `cron`. Every `/api/cron/*` route starts work, and starting work
+is a production write. When an owner needs a scheduled job it asks for one, and
+the job runs as a fleet task under his yes.
+
+Where an owner needed something that does not exist, the roster says so in its
+`not_available` list instead of inventing a route. Two examples: there is no
+unauthenticated endpoint that returns the whole listings table, and
+`GET /api/admin/ingest-tiers` does not exist because that route is POST only.
+
+## The one owner that runs today
+
+Inventory. Read only, one job:
+
+```
+node ops/owners/run.mjs inventory catalogue-by-source
+```
+
+It reads the live catalogue and prints its state by source, and every number
+carries the request it came from. A captured run is in `ops/owners/samples/`.
+
+It also runs daily at **07:00 Africa/Cairo**. That is the `0 5 * * *` entry in
+`.github/workflows/agent-fleet.yml`, and that slot runs `owners:inventory` and
+nothing else. To stop it, remove that cron line (or the `owners:inventory`
+entry from the task allowlist); nothing else depends on it. Read-only is not a
+setting here: `ops/owners/lib/api.mjs` has no method that issues anything but
+`GET`, and it refuses any endpoint its roster entry does not grant.
+
+The other six owners are rostered, bounded and readable, and they are not wired
+to a schedule. One working owner is worth more than six that only look
+installed, so the next one gets wired only after its first job is proven the
+same way.
+
 ## How two owners hand work to each other
 
 A path has exactly one writing owner. Another owner may read anything. It may
@@ -269,6 +334,12 @@ beside it as a second system.
   `codeowners_gated_paths`, which no owner may commit to.
 - **`.agents/teamwork/*/DISPATCH.md`** already uses the phrase "Exclusively Owned
   Files" for a run. `owns_paths` is that same idea, made permanent.
+- **`ops/brain/`** is the daily brief: one morning job that reads every domain
+  and prints one page, with the rule that every number must be able to say where
+  it came from. It is the fleet-wide read.
+- **`ops/owners/`** is this roster made runnable: the roster reader, the
+  read-only API client, and the one owner job that has been proven. It is the
+  per-owner read.
 
 ### What the existing structure cannot express
 
@@ -294,11 +365,26 @@ Saying this plainly, because it is the honest answer to "does it fit":
    review enforcement stays with him whatever the roster says. Making the roster
    enforceable would mean editing `CODEOWNERS`, which is his file and his call.
 
-The gap that matters most: an owner can be named and can study its area, but
-today the fleet workflow has no way to invoke it, and no package describes its
-boundaries. The roster is the description. Making it runnable is the next job,
-and it is a change to `agent-fleet.yml` and to `CODEOWNERS`, which needs Ahmed's
-yes.
+The gap that matters most was that an owner could be named and could study its
+area, but nothing could invoke it. That gap is closed for one owner, not for
+seven.
+
+- **`ops/owners/run.mjs`** runs an owner's job and takes its permissions from
+  this roster. `ops/owners/lib/api.mjs` issues only `GET` and refuses any
+  endpoint or table the owner's `api_access` block does not list, so an owner
+  cannot read more than it is granted and cannot write at all.
+- **The inventory owner has one job, proven against production**:
+  `node ops/owners/run.mjs inventory catalogue-by-source`. It prints the state
+  of the catalogue by source, and every number carries the request it came from.
+  A captured run is in `ops/owners/samples/`.
+- **`owners:inventory` is in `agent-fleet.yml`'s explicit task allowlist and is
+  not on its cron.** A task in the allowlist runs only when someone dispatches
+  the workflow and names it. Scheduling it, or any of the other six, is a
+  decision for Ahmed and not a default.
+- **`ops/brain/daily-brief.mjs`** is the fleet-wide morning read across all
+  seven domains. It answers what happened; an owner job answers one owner's
+  question in depth. Both read production the same way: GET only, and a failed
+  read says so instead of printing a zero.
 
 ---
 
@@ -331,3 +417,9 @@ Named here so nobody looks for it and assumes it was missed.
   `lib/admin/system-map.ts`, but it does not exist in the migration chain or the
   canonical schema files. The console owner establishes its shape before relying
   on it.
+- **A service role key for the whole-table reads.** The inventory owner's job
+  runs today against the publish-gated public feed, which is a subset of the
+  book. Grouping the whole table by `sync_source` needs
+  `SUPABASE_SERVICE_ROLE_KEY` in the environment (a GitHub Actions secret, or
+  the vault), not in the repo. Until it is there, that grouping prints
+  `NOT COMPUTED` rather than a guess.
