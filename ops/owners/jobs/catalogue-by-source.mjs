@@ -388,6 +388,18 @@ async function runWholeTable({ client, metrics, tables, notes }) {
     source: `${publishable} / ${rows.length}, both lines above`,
   });
 
+  // Checked over every source, not only the ones the page prints: a 3,000
+  // character sync_source is a data problem whether or not it is in the top 20.
+  const longestSource = bySource.reduce((max, row) => Math.max(max, row.source.length), 0);
+  if (longestSource > MAX_CELL) {
+    notes.push({
+      blocked: false,
+      text:
+        `The longest sync_source value is ${longestSource} characters. A source column should hold a name, ` +
+        'not a paragraph, so this is a data problem in public.listings rather than a display one.',
+    });
+  }
+
   const shownSources = bySource.slice(0, TOP_SOURCES);
   if (bySource.length > shownSources.length) {
     notes.push({
@@ -488,8 +500,7 @@ export function render(result, { date = new Date() } = {}) {
     if (cut) {
       const longest = Math.max(...table.rows.flatMap((row) => row.map((cell) => String(cell ?? '').length)));
       out.push(
-        `   (a value in this table was cut to ${MAX_CELL} characters; the longest was ${longest}. ` +
-          'That is a data problem, not a display one.)',
+        `   (this table cut a value to ${MAX_CELL} characters; the longest printed value was ${longest}.)`,
       );
     }
     const renderRow = (row) =>
