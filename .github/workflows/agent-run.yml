@@ -115,7 +115,23 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/kpi-reports
           git commit -m "report(${{ inputs.agent }}): ${{ inputs.task }} from ${GITHUB_SHA:0:8}"
-          git push origin HEAD:main
-          echo "committed to main: $(git rev-parse HEAD)"
-          echo "### Report committed to main" >> "$GITHUB_STEP_SUMMARY"
-          echo "\`$(git rev-parse HEAD)\` — docs/kpi-reports" >> "$GITHUB_STEP_SUMMARY"
+          # main moves under this run: another agent merges while the job is
+          # finishing, and a bare push then fails non-fast-forward. The report is
+          # written, the execution row exists, and the run goes red for a reason
+          # that has nothing to do with the agent - run 50654070533 lost its
+          # report that way on 2026-12-20. Rebase onto whatever main is now and
+          # try again, three times, before saying it did not land.
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "committed to main: $(git rev-parse HEAD)"
+              echo "### Report committed to main" >> "$GITHUB_STEP_SUMMARY"
+              echo "\`$(git rev-parse HEAD)\` — docs/kpi-reports" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "::warning::push attempt ${attempt} was rejected; rebasing onto origin/main and retrying"
+            git fetch origin main
+            git rebase origin/main
+            sleep $((attempt * 5))
+          done
+          echo "::error::the report could not be pushed to main after 3 attempts. It is in the run artifact, and agent_executions has the row; nothing was lost, but it is not on main."
+          exit 1
