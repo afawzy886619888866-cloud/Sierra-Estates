@@ -13,15 +13,23 @@
  *  3. Harvested rows keep a stable id across loads (they used Math.random()).
  *  4. A source that cannot be read says so instead of returning an empty list.
  *  5. The queue is ordered newest intake first, at the database and in the merge.
+ *
+ * And on the POST side, the handler must not report an intake it did not store:
+ *
+ *  6. A failed insert answers non-200 with ok:false and a reason code, never a
+ *     code the caller would read back to an owner.
+ *  7. Intake codes come from randomness, not the clock, so two intakes in the
+ *     same second cannot share one.
  */
 
 const listRecordsMock = jest.fn();
+const insertRecordMock = jest.fn();
 const existsSyncMock = jest.fn();
 const readFileSyncMock = jest.fn();
 
 jest.mock('@sierra-estates/db', () => ({
   listRecords: (...args: unknown[]) => listRecordsMock(...args),
-  insertRecord: jest.fn(),
+  insertRecord: (...args: unknown[]) => insertRecordMock(...args),
 }));
 
 jest.mock('@/lib/server/route-guard', () => ({
@@ -48,7 +56,7 @@ jest.mock('node:fs', () => {
   };
 });
 
-import { GET } from '@/app/api/listings/owner-intakes/route';
+import { GET, POST } from '@/app/api/listings/owner-intakes/route';
 
 /** Sierra's own admin line. It must never stand in for an owner's number. */
 const ADMIN_NUMBER = '01092048333';
@@ -64,6 +72,19 @@ function getResponse(): Promise<Response> {
 async function getBody(): Promise<any> {
   const res = await getResponse();
   return res.json();
+}
+
+/** A code a person could read back over the phone: Crockford base32, no I, L, O, U. */
+const INTAKE_CODE = /^SE-BOT-[0-9A-HJKMNP-TV-Z]{3}-[0-9A-HJKMNP-TV-Z]{3}$/;
+
+function postIntake(extra: Record<string, unknown> = {}): Promise<Response> {
+  return POST(
+    new Request('http://localhost:3000/api/listings/owner-intakes', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ownerPhone: '01000000001', ...extra }),
+    }),
+  );
 }
 
 beforeEach(() => {
@@ -200,5 +221,84 @@ describe('GET /api/listings/owner-intakes', () => {
     expect(body.count).toBe(2);
     expect(body.sources.database.available).toBe(true);
     expect(body.sources.harvest.available).toBe(true);
+  });
+});
+
+describe('POST /api/listings/owner-intakes', () => {
+  it('never reports an intake it did not store', async () => {
+    insertRecordMock.mockRejectedValue(
+      new Error('[supabase:insert owner_listing_intakes] connection refused'),
+    );
+
+    const res = await postIntake({ rawText: 'شقة في ميفيدا 195 متر' });
+    const body = await res.json();
+
+    expect(res.status).toBe(503);
+    expect(body.ok).toBe(false);
+    expect(body.reason).toBe('intake_not_recorded');
+    // No code at all: the caller used to read one back to the owner.
+    expect(body.code).toBeUndefined();
+    // And no internal detail leaks to the caller.
+    expect(JSON.stringify(body)).not.toContain('connection refused');
+  });
+
+  it('gives two intakes in the same second different codes', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-20T09:00:00.000Z'));
+    insertRecordMock.mockResolvedValue({ id: 'intake-1' });
+
+    const first = await (await postIntake()).json();
+    const second = await (await postIntake()).json();
+    now.mockRestore();
+
+    expect(first.ok).toBe(true);
+    expect(first.code).toMatch(INTAKE_CODE);
+    expect(second.code).toMatch(INTAKE_CODE);
+    expect(first.code).not.toBe(second.code);
+    // The clock no longer decides the code.
+    expect(first.code).not.toContain('0000');
+  });
+
+  it('retries with a fresh code when a generated one collides', async () => {
+    insertRecordMock
+      .mockRejectedValueOnce(
+        new Error('duplicate key value violates unique constraint "uq_owner_listing_intakes_code"'),
+      )
+      .mockResolvedValueOnce({ id: 'intake-2' });
+
+    const res = await postIntake();
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(insertRecordMock).toHaveBeenCalledTimes(2);
+    const [firstTry, secondTry] = insertRecordMock.mock.calls;
+    expect(secondTry[1].intakeCode).not.toBe(firstTry[1].intakeCode);
+    expect(secondTry[1].intakeCode).toMatch(INTAKE_CODE);
+  });
+
+  it('reports a taken caller-supplied code instead of swapping it', async () => {
+    insertRecordMock.mockRejectedValue(
+      new Error('duplicate key value violates unique constraint "uq_owner_listing_intakes_code"'),
+    );
+
+    const res = await postIntake({ code: 'SE-BOT-ABC-DEF' });
+    const body = await res.json();
+
+    expect(res.status).toBe(409);
+    expect(body.ok).toBe(false);
+    expect(body.reason).toBe('duplicate_code');
+  });
+
+  it('logs the failure with the code and the sender phone, never the message body', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    insertRecordMock.mockRejectedValue(new Error('[supabase:insert owner_listing_intakes] boom'));
+
+    await postIntake({ ownerPhone: '01000000009', rawText: 'شقة في ميفيدا 195 متر' });
+    const logged = errorSpy.mock.calls.map((call) => call.join(' ')).join('\n');
+    errorSpy.mockRestore();
+
+    expect(logged).toContain('01000000009');
+    expect(logged).toMatch(/code=SE-BOT-[0-9A-HJKMNP-TV-Z]{3}-[0-9A-HJKMNP-TV-Z]{3}/);
+    expect(logged).not.toContain('ميفيدا');
   });
 });

@@ -291,6 +291,32 @@ export async function GET(req: Request) {
   }
 }
 
+/** Crockford base32: no I, L, O or U, so a code survives being read out loud. */
+const INTAKE_CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+/** One generated code, two replacements. A collision costs an attempt, never an intake. */
+const INTAKE_CODE_ATTEMPTS = 3;
+
+/**
+ * Intake code, `SE-BOT-XXX-XXX`: six Crockford base32 characters (30 random
+ * bits) in two groups a person can read over the phone. It replaces the last
+ * four digits of the clock, which repeated every ten seconds and collided on
+ * `uq_owner_listing_intakes_code`.
+ */
+function generateIntakeCode(): string {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  let suffix = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    suffix += INTAKE_CODE_ALPHABET[bytes[i] & 31];
+  }
+  return `SE-BOT-${suffix.slice(0, 3)}-${suffix.slice(3)}`;
+}
+
+/** PostgREST reports a unique violation as "duplicate key value violates ...". */
+function isDuplicateCodeError(err: unknown): boolean {
+  return /duplicate key value|uq_owner_listing_intakes_code/i.test(messageOf(err));
+}
+
 export async function POST(request: Request) {
   const __auth = await verifyRequest(request as import('next/server').NextRequest);
   if (!__auth.authenticated) return unauthorizedResponse();
@@ -299,36 +325,64 @@ export async function POST(request: Request) {
   const rateLimitResponse = await applyRateLimit(request, publicEndpointLimiter);
   if (rateLimitResponse) return rateLimitResponse;
     const body = await request.json().catch(() => ({}));
-    const code = String(body.code || `SE-BOT-${Date.now().toString().slice(-4)}`);
+    const requestedCode = String(body.code ?? '').trim();
+    let code = requestedCode || generateIntakeCode();
     const compound = String(body.compound || '');
     const phone = String(body.ownerPhone || body.phone || '');
 
-    try {
-      await insertRecord('owner_listing_intakes', {
-        intakeCode: code,
-        state: 'REVIEW_REQUIRED',
-        source: body.source || 'whatsapp-bot-yes-reply',
-        senderPhone: phone,
-        listingCode: code,
-        rawText: String(body.rawText || ''),
-        extracted: {
-          compound,
-          area: Number(body.area || 0),
-          price: Number(body.price || 0),
-          bedrooms: Number(body.beds || 0),
-          bathrooms: Number(body.baths || 0),
-          unitType: String(body.propertyType || 'Unit'),
-        },
-      });
-    } catch {
-      // Best-effort insert into owner_listing_intakes
+    for (let attempt = 1; attempt <= INTAKE_CODE_ATTEMPTS; attempt += 1) {
+      try {
+        await insertRecord('owner_listing_intakes', {
+          intakeCode: code,
+          state: 'REVIEW_REQUIRED',
+          source: body.source || 'whatsapp-bot-yes-reply',
+          senderPhone: phone,
+          listingCode: code,
+          rawText: String(body.rawText || ''),
+          extracted: {
+            compound,
+            area: Number(body.area || 0),
+            price: Number(body.price || 0),
+            bedrooms: Number(body.beds || 0),
+            bathrooms: Number(body.baths || 0),
+            unitType: String(body.propertyType || 'Unit'),
+          },
+        });
+        return NextResponse.json({ ok: true, code });
+      } catch (err) {
+        const duplicate = isDuplicateCodeError(err);
+        if (duplicate && requestedCode) {
+          // The caller chose this code and it is taken. Say so; never swap in a
+          // different code behind their back, because that code is what the
+          // owner will read back.
+          console.error(
+            `[owner-intakes] insert rejected: reason=duplicate_code code=${code} phone=${phone}`,
+          );
+          return NextResponse.json({ ok: false, reason: 'duplicate_code' }, { status: 409 });
+        }
+        if (duplicate && attempt < INTAKE_CODE_ATTEMPTS) {
+          const replacement = generateIntakeCode();
+          console.error(
+            `[owner-intakes] intake code collision, retrying: code=${code} next=${replacement} phone=${phone}`,
+          );
+          code = replacement;
+          continue;
+        }
+        // The intake is not stored, so the caller must not be told it was. The
+        // code and the sender phone are enough to trace it; the message body
+        // never goes to a log.
+        console.error(
+          `[owner-intakes] insert failed: reason=insert_failed code=${code} phone=${phone} error=${messageOf(err)}`,
+        );
+        return NextResponse.json({ ok: false, reason: 'intake_not_recorded' }, { status: 503 });
+      }
     }
 
-    return NextResponse.json({ ok: true, code });
+    // Unreachable: the loop returns on its last attempt. Kept for the type checker.
+    return NextResponse.json({ ok: false, reason: 'intake_not_recorded' }, { status: 503 });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : 'Failed to record intake' },
-      { status: 500 },
-    );
+    // Nothing about the failure goes to the caller; it goes to the log.
+    console.error(`[owner-intakes] request failed: ${messageOf(err)}`);
+    return NextResponse.json({ ok: false, reason: 'intake_failed' }, { status: 500 });
   }
 }
