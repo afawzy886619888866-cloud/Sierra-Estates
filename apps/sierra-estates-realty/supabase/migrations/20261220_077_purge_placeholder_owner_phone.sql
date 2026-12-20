@@ -13,7 +13,6 @@
 -- NOT APPLIED. Reviewed and applied by a human, from main, with the rest of
 -- the queue.
 
-BEGIN;
 
 -- Listings: the contact columns.
 UPDATE public.listings
@@ -48,4 +47,3 @@ WHERE regexp_replace(COALESCE(sender_info, ''), '[^0-9]', '', 'g')
 -- carries it is a form submission, not an ingest artefact; deleting the row
 -- would delete a person's request. Left alone deliberately.
 
-COMMIT;

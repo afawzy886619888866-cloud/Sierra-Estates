@@ -17,7 +17,6 @@
 --
 -- NOT APPLIED. DDL/DML on production is Ahmed's call.
 
-BEGIN;
 
 UPDATE public.client_requests
 SET phone_normalized = '+00000000000',
@@ -35,4 +34,3 @@ BEGIN
     RAISE NOTICE 'placeholder client_requests neutralised: % row(s) now +00000000000', changed;
 END $$;
 
-COMMIT;
