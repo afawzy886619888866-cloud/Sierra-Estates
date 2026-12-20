@@ -134,13 +134,13 @@ export default function InquiryForm({
   const formId = useId();
   const resolvedPromoTitle = promoTitle || (
     isAr
-      ? 'عرض سييرا إستيتس الاستشاري · خصم 25% على العمولة ورسوم الخدمة'
-      : 'SIERRA ESTATES ADVISORY OFFER · 25% OFF COMMISSION & SERVICE FEE'
+      ? 'سييرا إستيتس · خصم 25% على أي خدمة نقدمها'
+      : 'SIERRA ESTATES · 25% OFF ANY SERVICE WE PROVIDE'
   );
   const resolvedPromoSubtitle = promoSubtitle || (
     isAr
       ? 'الذكاء الاصطناعي يكتشف، إحنا ننصح، وحضرتك بتقرر. سجل مواصفات وحدتك الآن واحصل فوراً على أقوى الوحدات المطابقة من مخزوننا المحدّث مع كود خصم 25%.'
-      : 'AI Discovers. We Advise. You Decide. Share your exact criteria to receive instant AI-matched listings from our freshly harvested inventory plus a 25% commission discount pass.'
+      : 'AI Discovers. We Advise. You Decide. Share your exact criteria to receive instant AI-matched listings from our freshly harvested inventory plus a 25% discount pass.'
   );
 
   // Core filter states
@@ -514,7 +514,7 @@ export default function InquiryForm({
           <p style={{ color: '#94a3b8', fontSize: 14, maxWidth: 640, margin: '0 auto 28px' }}>
             {isAr
               ? 'تم تسجيل كافة مواصفات طلبك في قاعدة البيانات وشيت الطلبات، وتفعيل كود خصم 25% على العمولة مع ترشيح الوحدات المطابقة فوراً.'
-              : 'All your property criteria are registered in our live database and request sheet with your 25% commission discount locked in.'}
+              : 'All your property criteria are registered in our live database and request sheet with your 25% discount locked in.'}
           </p>
 
           {/* Luxury Metallic Pass Container */}
