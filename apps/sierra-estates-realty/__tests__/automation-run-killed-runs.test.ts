@@ -43,20 +43,47 @@ beforeEach(() => {
 });
 
 describe('markRunStarted', () => {
-    it('opens a skipped row marked in-flight and returns its id', async () => {
+    it('opens an in-flight row and returns its id', async () => {
         const startedAt = new Date('2026-12-16T06:10:00.000Z');
 
         const id = await markRunStarted({ job: 'client-matches', triggerSource: 'github-actions', startedAt });
 
         expect(id).toBe('row-1');
+        expect(mockInsertRecord).toHaveBeenCalledTimes(1);
         expect(mockInsertRecord).toHaveBeenCalledWith('automation_runs', expect.objectContaining({
             job: 'client-matches',
             triggerSource: 'github-actions',
-            status: 'skipped',
+            status: 'in_flight',
             startedAt: startedAt.toISOString(),
-            summary: { reason: IN_FLIGHT_REASON },
+            summary: {},
             error: null,
         }));
+    });
+
+    it('falls back to skipped + summary.reason when the CHECK rejects in_flight (migration 079 unapplied)', async () => {
+        const startedAt = new Date('2026-12-16T06:10:00.000Z');
+        mockInsertRecord
+            .mockRejectedValueOnce(new Error('new row for relation "automation_runs" violates check constraint "automation_runs_status_check"'))
+            .mockResolvedValueOnce({ id: 'row-legacy' });
+
+        const id = await markRunStarted({ job: 'client-matches', triggerSource: 'github-actions', startedAt });
+
+        expect(id).toBe('row-legacy');
+        expect(mockInsertRecord).toHaveBeenCalledTimes(2);
+        expect(mockInsertRecord).toHaveBeenLastCalledWith('automation_runs', expect.objectContaining({
+            status: 'skipped',
+            summary: { reason: IN_FLIGHT_REASON },
+        }));
+    });
+
+    it('returns null when both the in-flight and the fallback write fail', async () => {
+        mockInsertRecord
+            .mockRejectedValueOnce(new Error('violates check constraint "automation_runs_status_check"'))
+            .mockRejectedValueOnce(new Error('supabase down'));
+
+        await expect(
+            markRunStarted({ job: 'sync-leads', triggerSource: 'scheduled', startedAt: new Date() }),
+        ).resolves.toBeNull();
     });
 
     it('returns null instead of throwing when the ledger write fails', async () => {
@@ -108,19 +135,22 @@ describe('recordAutomationRun with a runId', () => {
 
 describe('sweepKilledRuns', () => {
     const now = new Date('2026-12-16T06:20:00.000Z');
+    const killedRow = {
+        id: 'row-killed',
+        job: 'client-matches',
+        startedAt: new Date(now.getTime() - KILLED_AFTER_MS - 60_000).toISOString(),
+        summary: { reason: IN_FLIGHT_REASON },
+    };
+    /** Answer each query by the status it filters on, the way the real table would. */
+    const byStatus = (rowsFor: Record<string, unknown[]>) =>
+        mockListRecords.mockImplementation(async (table: string, options?: { where?: Array<{ column: string; value?: unknown }> }) => {
+            if (table !== 'automation_runs') return [];
+            const status = options?.where?.find((w) => w.column === 'status')?.value as string;
+            return rowsFor[status] ?? [];
+        });
 
     it('closes a row left in-flight past the threshold as failed and queues it in the DLQ', async () => {
-        mockListRecords.mockImplementation(async (table: string) => {
-            if (table === 'automation_runs') {
-                return [{
-                    id: 'row-killed',
-                    job: 'client-matches',
-                    startedAt: new Date(now.getTime() - KILLED_AFTER_MS - 60_000).toISOString(),
-                    summary: { reason: IN_FLIGHT_REASON },
-                }];
-            }
-            return []; // DLQ lookup: no open entry, so a fresh one is inserted
-        });
+        byStatus({ in_flight: [killedRow], skipped: [] });
 
         const closed = await sweepKilledRuns(now);
 
@@ -137,24 +167,38 @@ describe('sweepKilledRuns', () => {
         }));
     });
 
+    it('closes a legacy skipped row marked in-flight past the threshold, so 079 does not strand old rows', async () => {
+        byStatus({ in_flight: [], skipped: [killedRow] });
+
+        await expect(sweepKilledRuns(now)).resolves.toEqual(['client-matches']);
+        expect(mockUpdateRecord).toHaveBeenCalledWith('automation_runs', 'row-killed', expect.objectContaining({
+            status: 'failed',
+        }));
+    });
+
     it('leaves completed runs and freshly opened rows alone', async () => {
-        mockListRecords.mockResolvedValue([
-            { id: 'done', job: 'maintenance', startedAt: now.toISOString(), summary: { reason: 'recent_success' } },
-            { id: 'live', job: 'sync-leads', startedAt: now.toISOString(), summary: { reason: IN_FLIGHT_REASON } },
-        ]);
+        byStatus({
+            in_flight: [{ id: 'live', job: 'sync-leads', startedAt: now.toISOString(), summary: {} }],
+            skipped: [{ id: 'done', job: 'maintenance', startedAt: now.toISOString(), summary: { reason: 'recent_success' } }],
+        });
 
         await expect(sweepKilledRuns(now)).resolves.toEqual([]);
         expect(mockUpdateRecord).not.toHaveBeenCalled();
     });
 
-    it('queries only skipped rows from the last day that started before the cutoff', async () => {
+    it('queries in-flight rows and legacy skipped rows from the last day, before the cutoff', async () => {
+        byStatus({ in_flight: [], skipped: [] });
+
         await sweepKilledRuns(now);
 
-        const [table, options] = mockListRecords.mock.calls[0] as [string, { where: { column: string; value?: unknown; op?: string }[] }];
-        expect(table).toBe('automation_runs');
-        expect(options.where).toEqual(expect.arrayContaining([
-            { column: 'status', value: 'skipped' },
-            { column: 'startedAt', op: 'lt', value: new Date(now.getTime() - KILLED_AFTER_MS).toISOString() },
-        ]));
+        const calls = mockListRecords.mock.calls as Array<[string, { where: Array<{ column: string; value?: unknown; op?: string }> }]>;
+        expect(calls).toHaveLength(2);
+        expect(calls.every(([table]) => table === 'automation_runs')).toBe(true);
+        expect(calls.map(([, o]) => o.where.find((w) => w.column === 'status')?.value)).toEqual(['in_flight', 'skipped']);
+        for (const [, options] of calls) {
+            expect(options.where).toEqual(expect.arrayContaining([
+                { column: 'startedAt', op: 'lt', value: new Date(now.getTime() - KILLED_AFTER_MS).toISOString() },
+            ]));
+        }
     });
 });

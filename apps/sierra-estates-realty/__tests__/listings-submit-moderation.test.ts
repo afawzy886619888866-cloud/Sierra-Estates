@@ -143,7 +143,7 @@ describe('/api/listings/submit — publication & persistence', () => {
       id: 'generated-doc-id',
       isMerged: false,
       targetTab: 'owners resale',
-      listing: { id: 'generated-doc-id', mobile: '+201092048333' },
+      listing: { id: 'generated-doc-id', mobile: '+201001112233' },
     });
   });
 
