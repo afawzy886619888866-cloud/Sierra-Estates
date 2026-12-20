@@ -174,7 +174,7 @@ async function generateAndSendTwoHourDigest(options = {}) {
     } catch (_) {}
   }
 
-  let config = { continuous: true, cooldownSec: 90, dailyCap: parseInt(process.env.WF_OWNER_CONTACT_DAILY_CAP || '150', 10), activeHours: [9, 22] };
+  let config = { continuous: true, cooldownSec: 90, dailyCap: parseInt(process.env.WF_OWNER_CONTACT_DAILY_CAP || '150', 10), activeHours: [12, 20] };
   if (fs.existsSync(CONFIG_FILE)) {
     try {
       config = { ...config, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) };

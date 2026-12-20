@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
         } catch (_) {}
       }
 
-      let config = { continuous: true, cooldownSec: 90, dailyCap: 150, activeHours: [9, 22] };
+      let config = { continuous: true, cooldownSec: 90, dailyCap: 150, activeHours: [12, 20] };
       if (fs.existsSync(configFile)) {
         try {
           config = { ...config, ...JSON.parse(fs.readFileSync(configFile, 'utf8')) };
@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
     if (action === 'toggle-continuous') {
       const stateDir = getWorkflowsStateDir();
       const configFile = path.join(stateDir, 'owner-outreach-config.json');
-      let config = { continuous: true, cooldownSec: 90, dailyCap: 150, activeHours: [9, 22] };
+      let config = { continuous: true, cooldownSec: 90, dailyCap: 150, activeHours: [12, 20] };
       if (fs.existsSync(configFile)) {
         try {
           config = { ...config, ...JSON.parse(fs.readFileSync(configFile, 'utf8')) };

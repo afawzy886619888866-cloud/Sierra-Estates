@@ -62,7 +62,7 @@ const DEFAULT_CONFIGS: Record<string, Record<string, any>> = {
     engine: 'Engine 1: Memory & Learning',
     role: 'Contact Partitioning & Episodic Ledger Coordinator',
     dailyQuotaPerLine: 100,
-    activeHours: '09:00-22:00 Africa/Cairo',
+    activeHours: '12:00-20:00 Africa/Cairo',
     dedupeSources: ['owner-outreach-ledger.jsonl', 'public.owner_outreach_log', 'sheet_contact_date'],
     systemPrompt: `Autonomous Memory & Ledger Bot for Sierra Estates. Dynamically divides eligible uncontacted owners across active WhatsApp numbers (up to 100/line/day), eliminates duplicate outreach, and handles live failover if a line disconnects.`,
   },
