@@ -57,6 +57,14 @@ jobs:
         with:
           node-version: 22
 
+      - name: Brain guard - the agent must have read BRAIN.md at this commit
+        run: |
+          set -euo pipefail
+          # The runner checks this too, and it is the check that counts. This
+          # step exists so a refused run is red here, in the Actions list,
+          # instead of looking like a job that failed for an unrelated reason.
+          node agents/brain-guard.mjs --agent "${{ inputs.agent }}"
+
       - name: Run the agent
         env:
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co' }}

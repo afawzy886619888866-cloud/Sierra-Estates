@@ -13,6 +13,9 @@
  *   - an agent that is not in agents/fleet.json;
  *   - an agent with no row in agents_registry, because "no agent runs without a
  *     registry row" is the order, and a check in prose is not a check;
+ *   - an agent with no Brain read on record, because the Brain is the first thing
+ *     anyone opens here and a document nothing enforces is paper:
+ *     `agents/brain-guard.mjs` holds the record, the age and the reason;
  *   - a task the agent has not declared here, so nothing can run an arbitrary
  *     command under an agent's name.
  *
@@ -38,6 +41,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { checkLane } from './check-lane.mjs';
+import { checkBrain, BRAIN_FILE } from './brain-guard.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -212,6 +216,20 @@ async function main(argv) {
     return 2;
   }
   const { agent, job, jobId } = resolved;
+
+  // The Brain before the registry row: the map is what an agent reads first,
+  // and a run that never opened it is the run that does the wrong thing well.
+  // No record at this commit, no run. Same shape as the row check below.
+  const brain = checkBrain({ agentId: agent.id });
+  if (!brain.ok) {
+    console.log(`brain guard: ${agent.id} has no Brain read on record.`);
+    for (const problem of brain.problems) console.log(`  - ${problem}`);
+    console.log('Nothing ran, nothing was written.');
+    return 5;
+  }
+  console.log(
+    `brain: ${agent.id} has a Brain read on record - ${brain.sections.length} sections, read ${brain.ack.read_at} by ${brain.ack.by ?? 'unknown'}`,
+  );
 
   const conn = supabase(process.env);
   if (!conn) {
