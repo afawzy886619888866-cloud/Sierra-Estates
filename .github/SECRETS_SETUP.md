@@ -33,7 +33,7 @@ The provisioner (`pnpm env:push` / `scripts/setup-github-secrets.js`) also keeps
 standard cross-app and Vite names in sync alongside Next.js names (auto-aliasing
 from local `.env` / `.env.local` keys when present):
 
-- `SUPABASE_URL` & `VITE_SUPABASE_URL` — **Supabase Dashboard → Project Settings → API → Project URL** (`https://gaxfqcietzoonlmatiot.supabase.co`, auto-mapped from `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_URL`)
+- `SUPABASE_URL` & `VITE_SUPABASE_URL` — **Supabase Dashboard → Project Settings → API → Project URL** (`https://tyubilswpgmyjiaiyogh.supabase.co`, auto-mapped from `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_URL`)
 - `VITE_SUPABASE_ANON_KEY` — **Supabase Dashboard → Project Settings → API → `anon` / `public` key** (auto-mapped from `SUPABASE_ANON_KEY` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
 - `SUPABASE_SERVICE_ROLE_KEY` — **Supabase Dashboard → Project Settings → API → `service_role` secret** (server-only, never `VITE_*` / `NEXT_PUBLIC_*`)
 - `ADMIN_PASSCODE` — Admin portal passcode (auto-mapped from `ADMIN_PASSWORD` / `ADMIN_BOOTSTRAP_PASSWORD` if `ADMIN_PASSCODE` is not set separately)

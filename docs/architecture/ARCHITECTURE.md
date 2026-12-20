@@ -207,7 +207,7 @@ sequenceDiagram
     actor Dev as Developer / Agent
     participant GH as GitHub Repository (main)
     participant CI as GitHub Actions (CI & Security)
-    participant Supa as Supabase (gaxfqcietzoonlmatiot)
+    participant Supa as Supabase (tyubilswpgmyjiaiyogh)
     participant CF as Cloudflare (Pages & DNS)
 
     Dev->>GH: git push origin main

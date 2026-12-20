@@ -11,11 +11,20 @@ import { lineOf, main, matches, readText, trackedFiles, isEntrypoint } from './l
 export const id = 'r09-single-backend';
 export const title = 'one Supabase project ref, or a declared exception';
 
-const CANONICAL = 'gaxfqcietzoonlmatiot';
+/**
+ * The live project, established 2026-12-20: this is the one taking writes.
+ * The guard's job is to stop a THIRD ref appearing, and to keep every
+ * remaining mention of the old one in the declared list below.
+ */
+const CANONICAL = 'tyubilswpgmyjiaiyogh';
 
 /** Refs that may appear elsewhere, and why. */
 const EXCEPTIONS = new Map([
-  ['tyubilswpgmyjiaiyogh', 'scheduled jobs read this project (PR #432) — OPEN, see RULES.md R9'],
+  [
+    'gaxfqcietzoonlmatiot',
+    'the old project: operator scripts, Apps Script engines and historical documents still name it — ' +
+      'every occurrence is listed in docs/SUPABASE_PROJECT_REFS.md; retargeting the live ones is OPEN, see RULES.md R9',
+  ],
   ['example', 'the placeholder CI uses so a build can run without credentials'],
 ]);
 

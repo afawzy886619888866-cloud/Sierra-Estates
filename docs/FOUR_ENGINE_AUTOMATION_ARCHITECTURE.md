@@ -1,6 +1,6 @@
 # Sierra Estates — 4-Engine Revenue & Automation Architecture
 
-This document defines the unified **4-Engine Revenue System** operating inside [`Sierra-Estates`](https://github.com/afawzy886619888866-cloud/Sierra-Estates.git), connecting **Supabase** (`https://gaxfqcietzoonlmatiot.supabase.co`), the **Docker / Local Workflow Control Plane** (`:2786`), the **8-Line OpenWA Gateway Pool** (`:2785`), **Property Finder Enterprise Atlas v1** (`https://atlas.propertyfinder.com/v1`), **OpenClaw**, and **DeepSeek Harness**.
+This document defines the unified **4-Engine Revenue System** operating inside [`Sierra-Estates`](https://github.com/afawzy886619888866-cloud/Sierra-Estates.git), connecting **Supabase** (`https://tyubilswpgmyjiaiyogh.supabase.co`), the **Docker / Local Workflow Control Plane** (`:2786`), the **8-Line OpenWA Gateway Pool** (`:2785`), **Property Finder Enterprise Atlas v1** (`https://atlas.propertyfinder.com/v1`), **OpenClaw**, and **DeepSeek Harness**.
 
 ---
 

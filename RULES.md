@@ -139,9 +139,9 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 ### R9 — One canonical backend, named in one place
 - **Rule.** One Supabase project ref. A second ref is a declared exception with a reason, or it does not exist.
 - **Failure.** 2026-12-19 · scheduled jobs pointed at `tyubilswpgmyjiaiyogh` while the app and `.env.example` named `gaxfqcietzoonlmatiot`, so work landed in a project nobody was reading (`cf6b3aba7`, PR #432).
-- **Fix.** partial: the jobs were pointed deliberately and the divergence is now declared in the guard.
+- **Fix.** 2026-12-20: **`tyubilswpgmyjiaiyogh` is the live project taking writes** (established by Ahmed). The guard's canonical ref is now that one, `.env.example` already named it, `.github/env-contract.json` declares it, and every mention of `gaxfqcietzoonlmatiot` is a declared exception with a reason. Every occurrence in the repo is classified in `docs/SUPABASE_PROJECT_REFS.md`: 17 stale documents corrected, 4 measured-state documents noted and kept as records, historical records untouched.
 - **Check.** `scripts/guards/r09-single-backend.mjs`. Red: `FAIL r09 — owner-privacy.ts:17 undeclared Supabase project abcdefghijklmnopqrst`.
-- **OPEN:** the two refs still both exist. Which one is live is a fact only Ahmed has; the guard stops a third from appearing.
+- **OPEN:** the live code paths still defaulting to the old ref — operator scripts under `scripts/`, the Apps Script engines under `tools/` and `scripts/google-apps-script/`, `packages/memory-engine`'s seeded memory fact, the SQL function body in migration `012_workflow_studio.sql`, `supabase/tests/run-rls-tests.sh` and `.agents/mcp_config.json`. Each is listed with its lines in `docs/SUPABASE_PROJECT_REFS.md`. Retargeting them is deploy-affecting and needs Ahmed's word, so none was changed.
 
 ### R10 — Every name the code reads is declared, and no value is ever written down
 - **Rule.** A setting has one spelling. Every name the workflows or the code read is in `.github/env-contract.json`, classified secret or variable.
