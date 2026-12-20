@@ -63,6 +63,8 @@ interface OwnerBotIntakeItem {
   role: 'OWNER' | 'BROKER' | 'AGENT' | 'EMPLOYEE' | 'BOT';
   contactName: string;
   ownerPhone: string;
+  /** The route sets this when the source row carries no phone; the screen says so instead of leaving a gap. */
+  phoneMissing?: boolean;
   brokerPhone?: string;
   employeeName?: string;
   rawText: string;
@@ -275,6 +277,7 @@ export default function AddListingForm({ defaultLang, isAdmin = false }: AddList
   // Owners & Bot Intakes Resume State
   const [intakeItems, setIntakeItems] = useState<OwnerBotIntakeItem[]>([]);
   const [intakesLoading, setIntakesLoading] = useState(false);
+  const [intakeNotice, setIntakeNotice] = useState<string | null>(null);
   const [intakeFilter, setIntakeFilter] = useState<'ALL' | 'BOT' | 'OWNER' | 'EMPLOYEE' | 'BROKER'>('ALL');
 
   const DRAFT_STORAGE_KEY = 'sierra_easy_listing_draft_v2';
@@ -288,13 +291,32 @@ export default function AddListingForm({ defaultLang, isAdmin = false }: AddList
       const data = await res.json();
       if (data.ok && Array.isArray(data.items)) {
         setIntakeItems(data.items);
+        // A source that could not be read is said out loud, never shown as "no units".
+        const notices: string[] = [];
+        if (data.sources?.database?.available === false) {
+          notices.push(
+            isAr
+              ? 'قاعدة البيانات غير متاحة الآن، القائمة أدناه ناقصة.'
+              : 'The database could not be read, so this queue is incomplete.',
+          );
+        }
+        if (data.sources?.harvest?.available === false) {
+          notices.push(
+            isAr
+              ? 'ملف الحصاد (harvested_units.jsonl) غير موجود على هذا السيرفر، وحدات الواتساب المحصودة مش هتظهر هنا.'
+              : 'The harvest file (harvested_units.jsonl) is not on this host, so harvested WhatsApp units cannot appear here.',
+          );
+        }
+        setIntakeNotice(notices.length > 0 ? notices.join(' ') : null);
+      } else {
+        setIntakeNotice(isAr ? 'تعذر تحميل قائمة الاستلام.' : 'The intake queue could not be loaded.');
       }
     } catch {
-      // Non-fatal
+      setIntakeNotice(isAr ? 'تعذر تحميل قائمة الاستلام.' : 'The intake queue could not be loaded.');
     } finally {
       setIntakesLoading(false);
     }
-  }, [isAdmin]);
+  }, [isAdmin, isAr]);
 
   useEffect(() => {
     if (isAdmin) {
@@ -1764,6 +1786,38 @@ export default function AddListingForm({ defaultLang, isAdmin = false }: AddList
               </div>
             ) : (
               <div className={styles.intakeGrid}>
+                {intakeNotice ? (
+                  <div
+                    role="status"
+                    style={{
+                      gridColumn: '1 / -1',
+                      padding: '10px 14px',
+                      borderRadius: 10,
+                      border: '1px solid var(--gold)',
+                      background: 'rgba(201, 162, 74, 0.08)',
+                      color: 'var(--ink)',
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {intakeNotice}
+                  </div>
+                ) : null}
+                {filteredIntakes.length === 0 ? (
+                  <div
+                    style={{
+                      gridColumn: '1 / -1',
+                      padding: 28,
+                      textAlign: 'center',
+                      color: 'var(--muted)',
+                      fontSize: 13,
+                    }}
+                  >
+                    {isAr
+                      ? 'لا توجد وحدات مستلمة في هذه القائمة حتى الآن.'
+                      : 'No intakes in this queue yet.'}
+                  </div>
+                ) : null}
                 {filteredIntakes.map((item) => (
                   <div key={item.id} className={styles.intakeCard}>
                     <div>
@@ -1812,7 +1866,13 @@ export default function AddListingForm({ defaultLang, isAdmin = false }: AddList
                     <div className={styles.intakeFooter}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700 }}>
                         <Phone style={{ width: 13, height: 13, color: 'var(--gold)' }} />
-                        <span dir="ltr">{item.ownerPhone}</span>
+                        {item.phoneMissing || !item.ownerPhone ? (
+                          <span style={{ color: '#b45309', fontWeight: 700 }}>
+                            {isAr ? '⚠️ رقم الهاتف غير موجود' : '⚠️ No phone on record'}
+                          </span>
+                        ) : (
+                          <span dir="ltr">{item.ownerPhone}</span>
+                        )}
                         <span style={{ color: 'var(--muted)', fontWeight: 400 }}>
                           ({item.contactName})
                         </span>
