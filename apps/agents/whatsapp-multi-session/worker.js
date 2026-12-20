@@ -348,6 +348,7 @@ async function initSession(sessionId) {
   }
 
   const resolvedChrome = resolveConfiguredBrowserPath();
+  const uaMajor = detectedBrowserMajor || parseInt(process.env.MIN_BROWSER_MAJOR || '159', 10);
 
   try {
     const client = await waAutomate.create({
@@ -359,6 +360,7 @@ async function initSession(sessionId) {
       headless: process.env.HEADLESS === 'true',
       sessionDataPath: AUTH_BASE_DIR,
       userDataDir: path.join(AUTH_BASE_DIR, `profile-${sessionId}`),
+      customUserAgent: `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${uaMajor}.0.0.0 Safari/537.36`,
       ...(resolvedChrome ? { executablePath: resolvedChrome, useChrome: true } : { useChrome: true }),
       killProcessOnBrowserClose: false,
       popup: false,
@@ -3844,6 +3846,8 @@ function resolveConfiguredBrowserPath() {
   }) || null;
 }
 
+let detectedBrowserMajor = 0;
+
 function verifyBrowserBeforeStart() {
   const minMajor = parseInt(process.env.MIN_BROWSER_MAJOR || '159', 10);
   const browserPath = resolveConfiguredBrowserPath();
@@ -3878,6 +3882,7 @@ function verifyBrowserBeforeStart() {
 
   const majorMatch = /^(\d+)/.exec(fullVersion);
   const major = majorMatch ? parseInt(majorMatch[1], 10) : 0;
+  detectedBrowserMajor = major;
   console.log(`[startup-check] Browser: ${browserName} ${fullVersion || 'unknown'} (${browserPath})`);
 
   if (!major || major < minMajor) {
