@@ -696,6 +696,11 @@ export async function sync(options = {}) {
     // many rows were affected. This counter is that answer, and it is expected
     // to be 0 — a non-zero value names a real row to go and look at.
     rowsRejectedByRange: rows.filter((r) => r.outOfRangeNumeric).length,
+    // Which rows, not just how many. A count alone sends somebody hunting; five
+    // unit codes are something a person can open in the sheet and decide about.
+    // Codes only — never the value, because a wrong price is his call, not a
+    // script's.
+    rowsRejectedByRangeCodes: rows.filter((r) => r.outOfRangeNumeric).map((r) => r.code).slice(0, 50),
     newRows: 0,
     updatedRows: 0,
     deferredStatus: [],
