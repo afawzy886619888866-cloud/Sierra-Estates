@@ -77,8 +77,8 @@ jobs:
               count rows_total ""
               count publishable "publish_status=eq.PUBLISHABLE"
               count publishable_with_pin "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
-              count publishable_with_photo "publish_status=eq.PUBLISHABLE&images=not.is.null&images=neq.[]"
-              count publishable_with_pin_and_photo "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&images=not.is.null&images=neq.[]"
+              count publishable_with_photo "publish_status=eq.PUBLISHABLE&photo_count=gt.0"
+              count publishable_with_pin_and_photo "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
               ;;
             triggers)
               # PostgREST cannot read pg_trigger. This asks the same question the
