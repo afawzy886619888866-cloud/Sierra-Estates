@@ -232,6 +232,22 @@ function toFloat(raw) {
   return Number.isFinite(n) && n >= 0 && n <= MAX_NUMERIC_15_2 ? n : 0;
 }
 
+/**
+ * Does this sheet cell hold a number a numeric(15,2) column cannot store?
+ * Reads the first number in the cell the same way parsePrice/toFloat do, so the
+ * counter agrees with the clamp that actually happened.
+ */
+function exceedsNumeric15_2(raw) {
+  const m = convertArabicNumerals(String(raw ?? '')).match(/\d[\d,]*(?:\.\d+)?/);
+  if (!m) return false;
+  const n = parseFloat(m[0].replace(/,/g, ''));
+  if (!Number.isFinite(n)) return false;
+  // A multiplier in the cell ("12 million") makes the stored value larger.
+  const lower = String(raw ?? '').toLowerCase();
+  const multiplier = /million|مليون/.test(lower) ? 1_000_000 : /thousand|الف|ألف/.test(lower) ? 1_000 : 1;
+  return n * multiplier > MAX_NUMERIC_15_2;
+}
+
 /** Deterministic row id, so a re-run updates instead of duplicating. */
 export function listingIdFor(code) {
   return String(code || '')
@@ -297,6 +313,11 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
     const status = parseStatus(at('availability'), at('deal'));
     const { amount: price } = parsePrice(at('price'), usdEgpRate);
     const area = toFloat(at('area'));
+    // Was either source cell a number too large for a numeric(15,2) column?
+    // parsePrice and toFloat both clamp to 0 in that case, so the row is not
+    // lost, but the count has to be visible in the report rather than only in
+    // a 400 from PostgREST.
+    const outOfRangeNumeric = exceedsNumeric15_2(at('price')) || exceedsNumeric15_2(at('area'));
     const photos = parsePhotos(at('photos'));
     const pin = pinFor(compound);
     const publishable = status === 'active';
@@ -340,6 +361,8 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
         sheet_market: at('market') || null,
         sheet_last_contact: at('lastContact') || null,
       },
+      // Report-only flag, stripped before the row is sent to PostgREST.
+      outOfRangeNumeric,
     };
     rows.push(row);
   }
@@ -661,6 +684,12 @@ export async function sync(options = {}) {
     withoutCoordinates: rows.filter((r) => r.latitude == null).length,
     withPhotos: rows.filter((r) => r.images.length > 0).length,
     publishable: rows.filter((r) => r.publish_status === 'PUBLISHABLE').length,
+    // 2026-12-20: a number, not a log line. A cell whose digits exceed what a
+    // numeric(15,2) column can hold is clamped to 0 by parsePrice/toFloat, and
+    // the run that died on 2026-12-20T09:33Z did so with no way to tell how
+    // many rows were affected. This counter is that answer, and it is expected
+    // to be 0 — a non-zero value names a real row to go and look at.
+    rowsRejectedByRange: rows.filter((r) => r.outOfRangeNumeric).length,
     newRows: 0,
     updatedRows: 0,
     deferredStatus: [],
@@ -687,6 +716,8 @@ export async function sync(options = {}) {
   for (const row of rows) {
     const match = existing.get(row.code.trim().toUpperCase());
     const body = { ...row };
+    // Report-only flag; it is not a column on public.listings.
+    delete body.outOfRangeNumeric;
     if (match) {
       body.id = match.id; // update the row that already holds this code
       if (!canTransition(match.status, row.status)) {

@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Schema probe
+
+# 2026-12-20. A question the repository cannot answer by reading code: is the
+# migration-070 trigger `listings_source_tier_rank_sync` actually present on
+# production? Migration 070 creates the rank columns, the CHECK that requires
+# tier and rank to agree, and the trigger that derives the rank — and a write
+# that carried only the tier was rejected by the CHECK on every Property Finder
+# sync, which is what a missing trigger looks like from the outside.
+#
+# This workflow answers it with a read-only query. It uses the Supabase
+# Management API token that is already a repository secret, so it needs no new
+# credential, and it prints only trigger names and counts — never a key, a row
+# or a price.
+on:
+  workflow_dispatch:
+    inputs:
+      query:
+        description: 'One of: triggers | migrations | tier_mismatch'
+        type: choice
+        default: triggers
+        options:
+          - triggers
+          - migrations
+          - tier_mismatch
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Read-only schema probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Query
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: tyubilswpgmyjiaiyogh
+          WHICH: ${{ inputs.query }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_ACCESS_TOKEN}" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN is not configured — the schema cannot be probed."
+            exit 1
+          fi
+
+          case "${WHICH}" in
+            triggers)
+              SQL="select tgname, tgenabled, pg_get_triggerdef(oid) as definition from pg_trigger where tgrelid = 'public.listings'::regclass and not tgisinternal order by tgname"
+              ;;
+            migrations)
+              SQL="select version, applied_at from supabase_migrations.schema_migrations where version like '202612%' order by version desc limit 20"
+              ;;
+            tier_mismatch)
+              # A row whose tier and rank disagree can only exist if something
+              # wrote it without the deriving trigger. Count, never contents.
+              SQL="select count(*) filter (where (source_tier='owner' and source_tier_rank<>1) or (source_tier='property_finder' and source_tier_rank<>2) or (source_tier='broker_top_50' and source_tier_rank<>3) or (source_tier='legacy' and source_tier_rank<>4)) as mismatched, count(*) as total from public.listings"
+              ;;
+            *)
+              echo "::error::unknown query '${WHICH}'"
+              exit 1
+              ;;
+          esac
+
+          BODY=$(python3 -c 'import json,os; print(json.dumps({"query": os.environ["SQL"]}))')
+          echo "── ${WHICH} ─────────────────────────────────────────────"
+          HTTP=$(curl -sS --max-time 60 -o /tmp/probe.json -w '%{http_code}' \
+            -X POST "https://api.supabase.com/v1/projects/${PROJECT_REF}/database/query" \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data "$BODY" 2>/dev/null || true)
+          echo "HTTP ${HTTP}"
+          cat /tmp/probe.json 2>/dev/null || true
+          echo
+          if [ "${HTTP}" != "200" ] && [ "${HTTP}" != "201" ]; then
+            echo "::error::the schema probe failed (HTTP ${HTTP}) — no conclusion can be drawn from this run."
+            exit 1
+          fi
+          {
+            echo "### Schema probe — ${WHICH}"
+            echo '```json'
+            head -c 6000 /tmp/probe.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
