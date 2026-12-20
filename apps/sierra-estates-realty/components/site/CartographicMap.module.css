@@ -439,6 +439,10 @@
   aspect-ratio: 16 / 9;
   min-height: 540px;
   overflow: hidden;
+  /* The map owns its gestures: a two-finger pinch zooms it, a one-finger
+     drag pans it, and the browser never zooms or scrolls the page from
+     inside it. */
+  touch-action: none;
   cursor: grab;
   -webkit-user-select: none;
   user-select: none;
@@ -455,7 +459,10 @@
   width: 100%;
   height: 100%;
   transform-origin: 50% 50%;
-  will-change: transform;
+  /* No will-change here on purpose: pinning the canvas to its own composited
+     layer made Chrome rasterise the artwork once at 100% and then stretch that
+     bitmap when zoomed, which is the blur/pixelation the zoom used to show.
+     Letting the browser re-rasterise keeps the 1376px artwork sharp. */
 }
 
 .backdropImage {
@@ -1467,7 +1474,7 @@
     min-height: 340px !important;
     max-height: 420px !important;
     aspect-ratio: 4 / 3 !important;
-    touch-action: pan-y pinch-zoom;
+    touch-action: none;
   }
 
   .mapFrameWrapper {
@@ -1582,5 +1589,105 @@
   .zoneFilters {
     flex: 1 1 auto;
     min-width: 0;
+  }
+}
+
+
+/* =============================================================================
+   On-map zoom controls (Dec 2026)
+
+   The map no longer zooms on the wheel, so these two buttons are the visible
+   way in on a desktop: large, high-contrast, and pinned to the corner of the
+   artwork where the thumb reaches on a phone.
+   ============================================================================= */
+.mapZoomCluster {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px;
+  border-radius: 14px;
+  box-shadow: 0 10px 26px rgba(2, 10, 20, 0.32);
+}
+
+.mapZoomClusterDark {
+  background: rgba(6, 17, 34, 0.88);
+  border: 1px solid rgba(201, 168, 76, 0.55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.mapZoomClusterLight {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(180, 83, 9, 0.35);
+}
+
+.mapZoomBtn {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.mapZoomBtn:hover {
+  transform: scale(1.06);
+}
+
+.mapZoomBtn:active {
+  transform: scale(0.96);
+}
+
+.mapZoomBtn:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.mapZoomBtnDark {
+  background: rgba(201, 168, 76, 0.18);
+  color: #fde047;
+}
+
+.mapZoomBtnDark:hover {
+  background: rgba(201, 168, 76, 0.3);
+}
+
+.mapZoomBtnLight {
+  background: rgba(180, 83, 9, 0.1);
+  color: #7c2d12;
+}
+
+.mapZoomBtnLight:hover {
+  background: rgba(180, 83, 9, 0.18);
+}
+
+.mapZoomReadout {
+  font-family: monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #94a3b8;
+  line-height: 1;
+}
+
+@media (max-width: 768px) {
+  .mapZoomCluster {
+    right: 10px;
+    bottom: 10px;
+    padding: 4px;
+    border-radius: 12px;
+  }
+
+  .mapZoomBtn {
+    width: 46px;
+    height: 46px;
+    border-radius: 9px;
   }
 }
