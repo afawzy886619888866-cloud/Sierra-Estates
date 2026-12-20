@@ -35,9 +35,11 @@ const DAEMONS = [
   { name: 'admin-bridge', url: 'http://127.0.0.1:2790' },
   { name: 'n8n', url: 'http://127.0.0.1:5678' },
   { name: 'sierra-webhook', url: 'http://127.0.0.1:8000' },
+  { name: 'sierra-python-api', url: 'http://127.0.0.1:8001/health' },
+  { name: 'openclaw-gateway', url: 'http://127.0.0.1:18789/' },
 ];
 
-function probeHttp(url, timeoutMs = 1500) {
+function probeHttp(url, timeoutMs = 4000) {
   return new Promise((resolve) => {
     const req = http.get(url, { timeout: timeoutMs }, (res) => {
       res.resume();
@@ -178,8 +180,10 @@ function evaluateHarness({ text = '', price, mode, isPublicGroup = true }) {
 
 async function checkWslPcManager() {
   try {
-    const { stdout } = await execFileAsync('wsl.exe', ['-l', '-v'], { timeout: 5000 });
-    const cleaned = stdout.replace(/\0/g, '');
+    const { stdout } = await execFileAsync('wsl.exe', ['-l', '-v'], { timeout: 12000, encoding: 'buffer' });
+    const cleaned = Buffer.isBuffer(stdout)
+      ? stdout.toString('utf16le').replace(/\0/g, '')
+      : String(stdout).replace(/\0/g, '');
     const match = cleaned.match(/PCMClawUbuntu\s+(\w+)\s+(\d)/);
     return {
       installed: Boolean(match),
