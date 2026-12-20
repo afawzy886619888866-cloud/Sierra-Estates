@@ -368,3 +368,6 @@ coverage/
 .env
 .env.*
 !.env.example
+
+.savyre/
+stages/
