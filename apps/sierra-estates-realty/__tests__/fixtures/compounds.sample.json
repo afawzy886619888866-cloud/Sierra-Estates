@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c01",
+    "name": "Katameya Heights",
+    "zone": "Katameya",
+    "lat": 29.99554,
+    "lng": 31.40553,
+    "growth": "+10%",
+    "aiScore": 9.0,
+    "priceM": 26,
+    "rent": 5000,
+    "featured": true
+  },
+  {
+    "id": "c99",
+    "name": "Test Compound (not in the GIS layer)",
+    "zone": "New Cairo",
+    "lat": 30.0,
+    "lng": 31.5,
+    "growth": "+0%",
+    "aiScore": 5.0,
+    "priceM": 10,
+    "rent": 1000,
+    "featured": false
+  }
+]
