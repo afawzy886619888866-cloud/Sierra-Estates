@@ -98,10 +98,10 @@ pnpm deploy:check
 
 ## 9. Where to Read Next
 
-- `ARCHITECTURE.md` — runtime boundaries
+- `architecture/ARCHITECTURE.md` — runtime boundaries
 - `DEPLOYMENT.md` — how production is shipped
 - `packages/memory-engine/MEMORY-ENGINE.md` — full memory architecture
-- `SECURITY.md` — current security posture
+- `../.github/SECURITY.md` — current security posture
 - `CONTRIBUTING.md` — PR & commit conventions
 
 Welcome aboard.

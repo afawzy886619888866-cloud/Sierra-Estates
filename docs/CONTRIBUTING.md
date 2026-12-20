@@ -89,5 +89,5 @@ Then open a pull request with a concise summary of what changed and what was val
 
 - `DEPLOYMENT.md` — authoritative architecture and deployment contract
 - `CLAUDE.md` — AI/session operating brief
-- `SECURITY.md` — current security posture and guardrails
+- `../.github/SECURITY.md` — current security posture and guardrails
 - `README.md` — repo-level overview
