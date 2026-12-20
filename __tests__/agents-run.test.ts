@@ -12,6 +12,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { parse as parseYaml } from 'yaml';
+
 import { describe, it, expect } from 'vitest';
 
 import {
@@ -179,6 +181,13 @@ describe('the registry row is the permission', () => {
 });
 
 describe('the workflow that calls the runner', () => {
+  // A workflow that does not parse never runs, and GitHub reports it as a failed
+  // run with no jobs rather than as a syntax error you would notice in review.
+  it('is valid YAML, so the runner can actually be called', () => {
+    const parsed = parseYaml(WORKFLOW) as { jobs?: Record<string, unknown> };
+    expect(Object.keys(parsed.jobs ?? {})).toContain('run');
+  });
+
   it('runs only when dispatched, never on a schedule', () => {
     expect(WORKFLOW).toContain('workflow_dispatch:');
     expect(WORKFLOW).not.toContain('schedule:');

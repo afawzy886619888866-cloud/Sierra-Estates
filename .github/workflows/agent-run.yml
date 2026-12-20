@@ -104,11 +104,16 @@ jobs:
           git add docs/kpi-reports
           git commit -m "report(${{ inputs.agent }}): ${{ inputs.task }} from ${GITHUB_SHA:0:8}"
           git push origin "$branch"
+          {
+            echo "Lane: fleet"
+            echo "Owner: ${{ inputs.agent }}"
+            echo ""
+            echo "The ${{ inputs.agent }} agent ran its declared task \`${{ inputs.task }}\` at ${GITHUB_SHA:0:8}, and this is what came back."
+            echo "Nobody typed these numbers: the report is the job's own output, with the request printed next to every count."
+            echo ""
+            echo "The execution is recorded in agent_executions (agent_name=${{ inputs.agent }}, task_name=${{ inputs.task }})."
+            echo "The run that produced it: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } > /tmp/pr-body.md
           gh pr create --base main --head "$branch" \
             --title "report(${{ inputs.agent }}): ${{ inputs.task }} from ${GITHUB_SHA:0:8}" \
-            --body "Lane: fleet
-Owner: ${{ inputs.agent }}
-
-The \`${{ inputs.agent }}\` agent ran its declared task \`${{ inputs.task }}\` at ${GITHUB_SHA:0:8} and this is what came back. Nobody typed these numbers: the report is the job's own output, with the request printed next to every count.
-
-The execution is recorded in \`agent_executions\` (agent_name=\`${{ inputs.agent }}\`, task_name=\`${{ inputs.task }}\`); the run that produced it is ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
+            --body-file /tmp/pr-body.md
