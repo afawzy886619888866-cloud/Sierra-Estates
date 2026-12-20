@@ -83,7 +83,7 @@ jobs:
     # main, and it ships the commit that run tested. A commit with no CI at all (a
     # bot push made with GITHUB_TOKEN, or a .md-only push that paths-ignore skips)
     # never opens a deploy, so nothing waits 25 minutes for a run that will not come.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_branch == 'main' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -102,56 +102,72 @@ jobs:
           set -u
           REPO="${{ github.repository }}"
 
-          # WHAT WE SHIP: MAIN'S HEAD, READ WHEN THIS RUN STARTS.
-          # Two deploys never overlap (the concurrency group is fixed and
-          # cancel-in-progress is false), so when one is queued behind another
-          # it deploys the newer head rather than the commit that opened it.
-          # A CI run that was cancelled because main moved is therefore not a
-          # dead end: this run ships whatever main is now, once that CI is green.
-          DEPLOY_TARGET=$(gh api "repos/${REPO}/commits/main" --jq .sha) || {
-            echo "::error::Could not read main's head from the API."
-            exit 1
-          }
-
-          WAITED=0
-          RESULT="timeout"
-          while :; do
-            LINE=$(gh run list --workflow=ci.yml --repo "$REPO" --branch main --commit "$DEPLOY_TARGET" --limit 1 \
-              --json status,conclusion,headSha --jq '.[0] | "\(.status) \(.conclusion) \(.headSha)"' \
-              2>/dev/null || echo "unknown unknown unknown")
-            STATUS=$(echo "$LINE" | cut -d' ' -f1)
-            CONCLUSION=$(echo "$LINE" | cut -d' ' -f2)
-            RUN_SHA=$(echo "$LINE" | cut -d' ' -f3)
-            echo "ci.yml for ${DEPLOY_TARGET}: ${STATUS}/${CONCLUSION}/${RUN_SHA}"
-            if [ "$STATUS" = "completed" ] && [ "$RUN_SHA" = "$DEPLOY_TARGET" ]; then
-              RESULT="$CONCLUSION"
-              break
+          # WHAT WE SHIP
+          # -------------
+          # Automatic run: the commit that ci.yml just finished on. That is the
+          # only commit whose green result this run actually holds, and shipping
+          # it means a deploy never waits on a moving target. If main has moved
+          # past it, this run ships it anyway (it is a real, tested commit) and
+          # the next green run ships the newer one.
+          # Manual dispatch: main's head, waiting for its CI, because a human
+          # asked for "deploy whatever is current" and there is no run to inherit.
+          if [ "${EVENT_NAME}" = "workflow_run" ]; then
+            DEPLOY_TARGET="${EVENT_SHA}"
+            RESULT="${EVENT_CONCLUSION}"
+            echo "ci.yml finished for ${DEPLOY_TARGET}: ${RESULT}"
+            if [ -z "${DEPLOY_TARGET}" ] || [ "${RESULT}" != "success" ]; then
+              echo "::error::CI for '${DEPLOY_TARGET:-<none>}' concluded '${RESULT:-<none>}'. Production deploy BLOCKED - nothing was deployed."
+              echo "proceed=false" >> "$GITHUB_OUTPUT"
+              echo "skip_reason=ci-not-green" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
-            # main moves fast here: if it moved while we waited, follow it
-            # instead of deploying a commit that is already behind.
-            CURRENT=$(gh api "repos/${REPO}/commits/main" --jq .sha 2>/dev/null || echo "")
-            if [ -n "$CURRENT" ] && [ "$CURRENT" != "$DEPLOY_TARGET" ]; then
-              echo "main moved to ${CURRENT} while waiting; following it."
-              DEPLOY_TARGET="$CURRENT"
-              WAITED=$((WAITED + 20))
+            MAIN_SHA=$(gh api "repos/${REPO}/commits/main" --jq .sha) || {
+              echo "::error::Could not read main's head from the API."
+              exit 1
+            }
+            COMPARE=$(gh api "repos/${REPO}/compare/${DEPLOY_TARGET}...${MAIN_SHA}" --jq .status 2>/dev/null || echo unknown)
+            echo "compare ${DEPLOY_TARGET}...${MAIN_SHA}: ${COMPARE}"
+            case "${COMPARE}" in
+              ahead|identical) ;;
+              *)
+                echo "::notice::${DEPLOY_TARGET} is no longer on main (${COMPARE}); the next green run ships the newer commit."
+                echo "proceed=false" >> "$GITHUB_OUTPUT"
+                echo "skip_reason=stale-sha" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+            esac
+          else
+            DEPLOY_TARGET=$(gh api "repos/${REPO}/commits/main" --jq .sha) || {
+              echo "::error::Could not read main's head from the API."
+              exit 1
+            }
+            WAITED=0
+            RESULT="timeout"
+            while :; do
+              LINE=$(gh run list --workflow=ci.yml --repo "$REPO" --branch main --commit "$DEPLOY_TARGET" --limit 1 \
+                --json status,conclusion,headSha --jq '.[0] | "\(.status) \(.conclusion) \(.headSha)"' \
+                2>/dev/null || echo "unknown unknown unknown")
+              STATUS=$(echo "$LINE" | cut -d' ' -f1)
+              CONCLUSION=$(echo "$LINE" | cut -d' ' -f2)
+              RUN_SHA=$(echo "$LINE" | cut -d' ' -f3)
+              echo "ci.yml for ${DEPLOY_TARGET}: ${STATUS}/${CONCLUSION}/${RUN_SHA}"
+              if [ "$STATUS" = "completed" ] && [ "$RUN_SHA" = "$DEPLOY_TARGET" ]; then
+                RESULT="$CONCLUSION"
+                break
+              fi
+              if [ "$WAITED" -ge 1500 ]; then
+                RESULT="timeout"
+                break
+              fi
               sleep 20
-              continue
+              WAITED=$((WAITED + 20))
+            done
+            if [ "$RESULT" != "success" ]; then
+              echo "::error::CI for main's head ${DEPLOY_TARGET} is '${RESULT}'. Production deploy BLOCKED - nothing was deployed."
+              echo "proceed=false" >> "$GITHUB_OUTPUT"
+              echo "skip_reason=ci-not-green" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
-            # This repo's ci.yml takes 12-15 minutes. Waiting only 10 would time
-            # out on a dispatch fired right after a merge, which is the normal
-            # case. 25 minutes covers a full CI run plus queueing.
-            if [ "$WAITED" -ge 1500 ]; then
-              RESULT="timeout"
-              break
-            fi
-            sleep 20
-            WAITED=$((WAITED + 20))
-          done
-          if [ "$RESULT" != "success" ]; then
-            echo "::error::CI for main's head ${DEPLOY_TARGET} is '${RESULT}'. Production deploy BLOCKED - nothing was deployed."
-            echo "proceed=false" >> "$GITHUB_OUTPUT"
-            echo "skip_reason=ci-not-green" >> "$GITHUB_OUTPUT"
-            exit 0
           fi
 
           echo "deploy_sha=${DEPLOY_TARGET}" >> "$GITHUB_OUTPUT"
@@ -679,6 +695,10 @@ jobs:
           # main, or main has moved on and already shipped a newer one.
           if [ "${SKIP_REASON}" = "stale-sha" ]; then
             echo "::notice::Skipped: ${DEPLOY_SHA} is no longer on main. Nothing was deployed and nothing needed to be."
+            exit 0
+          fi
+          if [ "${SKIP_REASON}" = "stale-sha" ]; then
+            echo "::notice::Skipped: ${DEPLOY_SHA:-<none>} is no longer on main. The next green run ships the newer commit."
             exit 0
           fi
           if [ "${SKIP_REASON}" = "newer-deployed" ]; then
