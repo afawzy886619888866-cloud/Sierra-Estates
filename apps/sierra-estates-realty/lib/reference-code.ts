@@ -16,6 +16,7 @@
  * Pure and dependency-free, so a client component and a server service can
  * both use it.
  */
+import { normalizeEgyptianPhone, toAsciiDigits } from './utils/phone';
 
 /** FNV-1a, 32-bit. Small, fast, and stable across platforms. */
 function fnv1a(input: string, seed: number): number {
@@ -49,6 +50,19 @@ export function contentCode(parts: Array<string | number | null | undefined>, le
     return length >= body.length ? body : body.slice(0, length);
 }
 
+/**
+ * One canonical spelling per number.
+ *
+ * The failure this replaces: two spellings of the same mobile (`01012345678`
+ * and `+20 101 234 5678`) produced two different pass codes, so one guest
+ * holding one number could mint two passes. Egyptian numbers go through the
+ * same normalizer every intake surface uses (`+20XXXXXXXXXX`); anything else
+ * falls back to its digits, which is still independent of spacing and dashes.
+ */
+function canonicalPhone(raw: string): string {
+    return normalizeEgyptianPhone(raw) ?? toAsciiDigits(normalizePart(raw)).replace(/[^0-9]/g, '');
+}
+
 export interface PassCodeInput {
     campaign: string;
     /** The visitor's own number, in any spelling — it is part of their identity. */
@@ -73,7 +87,7 @@ export function passCode(input: PassCodeInput): string {
     return `SE-VIP25-${contentCode(
         [
             input.campaign,
-            normalizePart(input.phone).replace(/[^0-9]/g, ''),
+            canonicalPhone(input.phone),
             (input.compounds ?? []).map((compound) => compound.trim().toLowerCase()).sort().join(','),
             input.mode,
             input.beds,
