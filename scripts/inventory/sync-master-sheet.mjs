@@ -204,6 +204,39 @@ export function parseDealType(raw) {
   return 'sale';
 }
 
+/**
+ * Prices that cannot be true, so the unit cannot be shown.
+ *
+ * 2026-12-20, owner decision: "we are not fixing a price - we do not know the
+ * right price, and guessing is worse than silence. We exclude the rows that
+ * cannot possibly be right." The rules, his words:
+ *
+ *   1. any sale unit under 100,000 EGP
+ *   2. any rent whose monthly rent is above 1,000,000 EGP
+ *
+ * A third rule - price zero or empty - he rejected once the counts came back:
+ * it would have removed 3,910 of 14,781 units. "A unit with no price is not a
+ * wrong unit - its price is 'on request'. What gets fixed is the display, not
+ * the record." So a row without a price is NOT withheld here; the card says
+ * "Price on request" instead.
+ *
+ * Nothing here rewrites a price. The row keeps the sheet's number; only
+ * publish_status is forced to REVIEW_REQUIRED, so the unit leaves the public
+ * feed and stays visible to a human in the review queue.
+ */
+export const PRICE_FLOOR_SALE = 100_000;
+export const PRICE_CEILING_RENT = 1_000_000;
+
+export function impossiblePriceRule({ deal_type, price }) {
+  const amount = Number(price) || 0;
+  // No price is not a wrong price: the card shows "Price on request".
+  if (amount <= 0) return null;
+  if (deal_type === 'rent') {
+    return amount > PRICE_CEILING_RENT ? 'rent_above_ceiling' : null;
+  }
+  return amount < PRICE_FLOOR_SALE ? 'sale_below_floor' : null;
+}
+
 export function parsePhotos(raw) {
   if (!raw) return [];
   return String(raw)
@@ -286,6 +319,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
   let skippedNoCode = 0;
   const outOfRangeDetail = [];
   const quarantined = [];
+  const impossiblePrice = [];
   // The owner's header row is his own; never require him to rename a column for
   // this script. If the "Unit Code" header is absent (it was blanked on the
   // 16-11-2026 master sheet), fall back to column A -- the column every row's
@@ -348,7 +382,17 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
         reason: quarantinedRow.reason,
       });
     }
-    const publishable = status === 'active' && !quarantinedRow;
+    const priceRule = impossiblePriceRule({ deal_type: dealType, price });
+    if (priceRule) {
+      impossiblePrice.push({
+        code,
+        deal_type: dealType,
+        price,
+        price_currency: 'EGP',
+        rule: priceRule,
+      });
+    }
+    const publishable = status === 'active' && !quarantinedRow && !priceRule;
 
     const row = {
       id: listingIdFor(code),
@@ -396,7 +440,14 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
   }
   return {
     rows,
-    stats: { read: values.length - 1, skippedNoCode, codeColumnFallback, outOfRangeDetail, quarantined },
+    stats: {
+      read: values.length - 1,
+      skippedNoCode,
+      codeColumnFallback,
+      outOfRangeDetail,
+      quarantined,
+      impossiblePrice,
+    },
   };
 }
 
@@ -739,6 +790,15 @@ export async function sync(options = {}) {
     // because their sheet cells are broken, not because the sync failed. Reported
     // on every run so the withheld count never drifts silently.
     quarantinedRows: stats.quarantined || [],
+    // 2026-12-20, owner decision: rows whose price cannot be true are withheld
+    // from the feed, never corrected. No price is rewritten anywhere in this
+    // script; the number in the sheet stays exactly as the owner typed it.
+    impossiblePrice: {
+      sale_below_floor: (stats.impossiblePrice || []).filter((r) => r.rule === 'sale_below_floor').length,
+      rent_above_ceiling: (stats.impossiblePrice || []).filter((r) => r.rule === 'rent_above_ceiling').length,
+      total: (stats.impossiblePrice || []).length,
+      rows: (stats.impossiblePrice || []).slice(0, 100),
+    },
     newRows: 0,
     updatedRows: 0,
     deferredStatus: [],
