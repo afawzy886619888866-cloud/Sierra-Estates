@@ -108,13 +108,16 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
     it('automatic Cloudflare deploys skip SHAs already successfully deployed', () => {
       const deploy = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf-8');
       expect(deploy).toContain('deployments: read');
-      // 2026-12-20: the gate ships main's head, read when the run starts, and
-      // follows main if it moves while it waits. Shipping the SHA that opened
-      // the run meant every cancelled ci.yml opened a deploy with nothing to
-      // ship. The duplicate-deploy check, the main-branch condition and the
-      // red-on-skip outcome all stay; what changed is which SHA they ask about.
-      expect(deploy).toContain('commits/main');
-      expect(deploy).toContain('DEPLOY_TARGET=$(gh api "repos/${REPO}/commits/main"');
+      // 2026-12-20: the gate ships the commit its own green ci.yml run tested
+      // (`workflow_run.head_sha`), not main's head. Chasing the head meant every
+      // deploy waited on a target that kept moving and none of them finished.
+      // A commit that has since left main is skipped immediately as `stale-sha`
+      // and the next green run ships the newer one. The duplicate-deploy check,
+      // the main-branch condition and the red-on-skip outcome all stay; what
+      // changed is which SHA they ask about.
+      expect(deploy).toContain('workflow_run.head_sha');
+      expect(deploy).toContain("github.event.workflow_run.conclusion == 'success'");
+      expect(deploy).toContain('skip_reason=stale-sha');
       expect(deploy).toContain('environment=Cloudflare%20Production&sha=${DEPLOY_TARGET}');
       expect(deploy).toContain("github.event.workflow_run.head_branch == 'main'");
       expect(deploy).toContain('any(.[]; .state == "success")');
