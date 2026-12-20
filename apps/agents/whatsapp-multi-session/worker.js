@@ -63,7 +63,13 @@ const envPaths = [
   path.join(__dirname, '.env'),
   path.join(__dirname, '..', '..', '..', '.env.local'),
   path.join(__dirname, '..', '..', '..', '.env'),
-  path.join(__dirname, '..', '..', '..', 'workflows', '.env')
+  path.join(__dirname, '..', '..', '..', 'workflows', '.env'),
+  // infra/.env is where this machine keeps the stack's keys (docker-compose
+  // requires SUPABASE_SERVICE_ROLE_KEY from it, and the .bat starters load it by
+  // hand). Read it last, so nothing here overrides a more specific file. This is
+  // what lets the session backups find SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
+  // without anybody exporting them, including when PM2 starts the station.
+  path.join(__dirname, '..', '..', '..', 'infra', '.env')
 ];
 for (const p of envPaths) {
   if (fs.existsSync(p)) {

@@ -90,6 +90,12 @@ Storage, configured from `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`; with no k
 the station says backups are off in the log and in `/api/health` instead of
 pretending. The bucket is private on purpose: an archive is a credential.
 
+The keys come from the same env files the worker already reads, and `infra/.env`
+is now one of them (it is where this machine keeps the stack's keys, and the
+docker compose requires `SUPABASE_SERVICE_ROLE_KEY` from it). So a machine whose
+`infra/.env` is filled in gets backups with no extra export, including when PM2
+starts the station rather than a `.bat`.
+
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `WHATSAPP_SESSION_DIR` | per-user app data | Where the lines' sessions live |
