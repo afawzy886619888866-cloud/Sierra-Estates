@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import styles from "./CartographicMap.module.css";
 import { fetchInventory } from "@/lib/client/inventory-fetch";
@@ -161,6 +161,9 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
   /** Closed on first load: the map opens with compound names only. */
   const [filterPanelOpen, setFilterPanelOpen] = useState<boolean>(false);
   const hasFilterSelection = activeZoneFilter !== "all";
+  /** The map's own pixel box: the pin layout needs it to know when two chips
+   *  would land on top of each other. */
+  const [mapBox, setMapBox] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [viewEngine, setViewEngine] = useState<"4k-masterplan" | "live-gis">(
     "4k-masterplan",
   );
@@ -444,6 +447,71 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
     }
   };
 
+  // Measure the map so the pin layout can be computed in pixels, not guesses.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => setMapBox({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  /**
+   * Where the live pins may stand.
+   *
+   * On a 390px phone the map is about 340px wide, so a 45-pin spray put three
+   * chips on top of each other and covered the compound names. Two rules fix
+   * that without hiding a price that has room:
+   *   - a chip is drawn only if no drawn chip is within one chip-width and
+   *     one chip-height of it (so two chips can never overlap, at any zoom);
+   *   - a chip keeps clear of its compound's name badge, standing above or
+   *     below the name instead of on it;
+   *   - on a phone at most five are drawn, and the rest are counted.
+   * Positions are percentages of the map, and zoom scales the map, so a layout
+   * that is clean at 100% stays clean at every zoom level.
+   */
+  const livePinLayout = useMemo(() => {
+    const pins: { u: any; x: number; y: number; compoundNameEn: string }[] = [];
+    if (!hasFilterSelection) return { pins, hidden: 0 };
+    const w = mapBox.w || 900;
+    const h = mapBox.h || 520;
+    const narrow = w < 640;
+    const minDxPct = (54 / w) * 100; // one chip wide, plus a hair
+    const minDyPct = (24 / h) * 100; // one chip tall, plus a hair
+    const nameClearPct = (13 / h) * 100; // half a name badge, plus a margin
+    const maxPins = narrow ? 5 : 45;
+    let hidden = 0;
+    rawLiveUnits.slice(0, 45).forEach((u, idx) => {
+      const matchedCompound = COMPOUNDS.find(
+        (c) =>
+          u.compound &&
+          (c.nameEn.toLowerCase().includes(String(u.compound).toLowerCase()) ||
+            String(u.compound).toLowerCase().includes(c.nameEn.toLowerCase())),
+      );
+      if (!matchedCompound) return;
+      const angle = (idx * 137.5 * Math.PI) / 180;
+      const ring = narrow ? 9 + (idx % 3) * 3.5 : 2.4 + (idx % 3) * 1.5;
+      let x = matchedCompound.xPct + Math.cos(angle) * ring;
+      let y = matchedCompound.yPct + Math.sin(angle) * ring * 0.7;
+      if (Math.abs(y - matchedCompound.yPct) < nameClearPct) {
+        y = matchedCompound.yPct + (Math.sin(angle) >= 0 ? nameClearPct : -nameClearPct);
+      }
+      x = Math.min(97, Math.max(3, x));
+      y = Math.min(97, Math.max(3, y));
+      const clash = pins.some(
+        (p) => Math.abs(p.x - x) < minDxPct && Math.abs(p.y - y) < minDyPct,
+      );
+      if (clash || pins.length >= maxPins) {
+        hidden += 1;
+        return;
+      }
+      pins.push({ u, x, y, compoundNameEn: matchedCompound.nameEn });
+    });
+    return { pins, hidden };
+  }, [hasFilterSelection, rawLiveUnits, mapBox.w, mapBox.h]);
+
   return (
     <div className={styles.mapRoot}>
       {/* Top Map Action Toolbar */}
@@ -470,6 +538,18 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
               </span>
             )}
           </button>
+          {hasFilterSelection && livePinLayout.hidden > 0 && (
+            <span
+              className={styles.filterHiddenCount}
+              title={
+                isAr
+                  ? `${livePinLayout.hidden} وحدة كمان في المنطقة — قلّل الزوم أو اختار كومباوند`
+                  : `${livePinLayout.hidden} more units in this zone — zoom in or pick a compound`
+              }
+            >
+              +{livePinLayout.hidden}
+            </span>
+          )}
           {filterPanelOpen && (
             <div
               className={`${styles.filterPanel} ${activeDarkMode ? styles.filterPanelDark : styles.filterPanelLight}`}
@@ -1308,24 +1388,14 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                   );
                 })}
 
-                {/* Live Verified Inventory Pins (Supabase / Real_Available_Units) */}
-                {(hasFilterSelection ? rawLiveUnits.slice(0, 45) : []).map((u, idx) => {
-                  const matchedCompound = COMPOUNDS.find(
-                    (c) =>
-                      u.compound &&
-                      (c.nameEn.toLowerCase().includes(u.compound.toLowerCase()) ||
-                        u.compound.toLowerCase().includes(c.nameEn.toLowerCase()))
-                  );
-                  if (!matchedCompound) return null;
-
-                  const angle = (idx * 137.5 * Math.PI) / 180;
-                  const radius = 2.4 + (idx % 3) * 1.5;
-                  const posX = matchedCompound.xPct + Math.cos(angle) * radius;
-                  const posY = matchedCompound.yPct + Math.sin(angle) * (radius * 0.7);
-
+                {/* Live Verified Inventory Pins (Supabase / Real_Available_Units).
+                    livePinLayout decides which ones fit without covering each
+                    other or a compound name; the rest are counted on the filter
+                    button. */}
+                {livePinLayout.pins.map(({ u, x: posX, y: posY, compoundNameEn }, idx) => {
                   const isRent = u.mode === "rent";
                   const benchmarkPriceSqm =
-                    getCompoundGisData(matchedCompound.nameEn)?.avgPriceSqmEgp ?? 0;
+                    getCompoundGisData(compoundNameEn)?.avgPriceSqmEgp ?? 0;
                   const { isGem, discountPct } = unitGemBadge(u, benchmarkPriceSqm);
                   const priceText = unitPriceText(u, isAr);
 
