@@ -255,10 +255,20 @@ export async function GET(req: NextRequest) {
     const statusFilter = url.searchParams.get('status') || undefined;
     const purposeFilter = url.searchParams.get('purpose') || undefined;
     const limit = Math.min(Number(url.searchParams.get('limit') || 100), 200);
+    /* Age slice for the approver: only jobs created at or after this instant.
+       The console sends it when an age filter is selected, so a slice can be
+       approved whole instead of the newest page of the queue. */
+    const sinceFilter = url.searchParams.get('since') || undefined;
 
     const where: WhereClause[] = [];
     if (statusFilter && statusFilter !== 'all') where.push({ column: 'status', value: statusFilter });
     if (purposeFilter && purposeFilter !== 'all') where.push({ column: 'purpose', value: purposeFilter });
+    if (sinceFilter) {
+      const sinceMs = Date.parse(sinceFilter);
+      if (Number.isFinite(sinceMs)) {
+        where.push({ column: 'createdAt', value: new Date(sinceMs).toISOString(), op: 'gte' });
+      }
+    }
 
     const [jobs, gateway] = await Promise.all([
       listRecords<Record<string, any>>('whatsapp_queue', {
