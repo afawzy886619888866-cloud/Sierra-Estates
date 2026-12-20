@@ -410,31 +410,6 @@ async function initSession(sessionId) {
       logConsole: false,
       authTimeout: 0,
       qrTimeout: 0,
-      chromiumArgs: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-gpu',
-        '--no-first-run',
-        '--no-default-browser-check',
-        '--disable-blink-features=AutomationControlled',
-        '--window-size=1366,768',
-        '--disable-extensions',
-        '--disable-component-update',
-        '--disable-default-apps',
-        '--disable-sync',
-        '--mute-audio',
-        '--js-flags=--max-old-space-size=1024',
-        '--enable-local-storage',
-        '--unlimited-storage',
-        '--disable-background-timer-throttling',
-        '--disable-backgrounding-occluded-windows',
-        '--disable-renderer-backgrounding',
-        '--disable-features=CalculateNativeWinOcclusion,IsolateOrigins,site-per-process,TranslateUI',
-        '--disable-site-isolation-trials',
-        '--allow-running-insecure-content',
-        '--keep-alive-for-test'
-      ],
       qrCallback: async (qrCode, asciiQr, attempt, urlCode) => {
         if (asciiQr) s.qrAscii = asciiQr;
         await saveSessionQr(sessionId, urlCode || qrCode);

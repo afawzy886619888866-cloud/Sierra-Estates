@@ -124,6 +124,17 @@ export async function verifySession(token: string | null | undefined): Promise<S
 export const SESSION_COOKIE = COOKIE_NAME;
 
 /**
+ * The key that signs admin sessions, exposed so a sibling guard (the Keys
+ * screen re-authentication) can derive its own, separate key material instead
+ * of reading process.env itself. Same chain, same fail-closed behaviour in
+ * production: no secret configured means the function throws rather than
+ * falling back to a public string.
+ */
+export function signingKey(): string {
+  return getKey();
+}
+
+/**
  * When the session was minted. Tokens signed before `iat` existed are dated by
  * subtracting the current window from their expiry, which makes them look
  * exactly as old as they are.

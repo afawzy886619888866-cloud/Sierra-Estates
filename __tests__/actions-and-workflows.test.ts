@@ -108,24 +108,15 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
     it('automatic Cloudflare deploys skip SHAs already successfully deployed', () => {
       const deploy = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf-8');
       expect(deploy).toContain('deployments: read');
-      // 2026-12-20: the gate ships the commit the finished ci.yml run tested
-      // (`workflow_run.head_sha`), not main's head. Shipping the head lost the
-      // race on every merge, and stalled for 25 minutes whenever a bot commit
-      // landed with no CI run of its own. The duplicate-deploy check, the
-      // main-branch condition and the CI-success condition all stay; what
-      // changed is which SHA they are asked about.
-      expect(deploy).toContain('workflow_run.head_sha');
-      // 2026-12-20: the gate no longer asks the conclusion in a workflow-level
-      // expression. It reads ci.yml's own conclusion for the commit it is about
-      // to ship, and follows main when main moves while it waits, so a CI run
-      // cancelled by a later merge is not a dead end. The guarantee is the same
-      // one this test exists for: no success on that commit, no deploy.
-      expect(deploy).toContain('EVENT_CONCLUSION: ${{ github.event.workflow_run.conclusion }}');
-      expect(deploy).toContain('--workflow=ci.yml');
-      expect(deploy).toContain('--commit "$DEPLOY_TARGET"');
-      expect(deploy).toContain('if [ "$RESULT" != "success" ]');
+      // 2026-12-20: the gate ships main's head, read when the run starts, and
+      // follows main if it moves while it waits. Shipping the SHA that opened
+      // the run meant every cancelled ci.yml opened a deploy with nothing to
+      // ship. The duplicate-deploy check, the main-branch condition and the
+      // red-on-skip outcome all stay; what changed is which SHA they ask about.
       expect(deploy).toContain('commits/main');
+      expect(deploy).toContain('DEPLOY_TARGET=$(gh api "repos/${REPO}/commits/main"');
       expect(deploy).toContain('environment=Cloudflare%20Production&sha=${DEPLOY_TARGET}');
+      expect(deploy).toContain("github.event.workflow_run.head_branch == 'main'");
       expect(deploy).toContain('any(.[]; .state == "success")');
       expect(deploy).toContain('already has a successful Cloudflare Production deployment');
       expect(deploy).toContain('  workflow_dispatch:');

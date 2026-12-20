@@ -69,5 +69,8 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   // as a writing page.
   { href: '/admin/workflow_ops', key: 'workflow_ops', emoji: '⚙️', labels: { en: 'Workflow Operations', fr: 'Opérations de workflow', ar: 'تشغيل سير العمل' } },
   { href: '/admin/settings', key: 'settings', emoji: '🔧', labels: { en: 'Platform Settings', fr: 'Paramètres', ar: 'إعدادات النظام' } },
+  // The owner's key drawer. Its guard is the API and the database (RLS), not
+  // this list: the link is visible to console users, the values are not.
+  { href: '/admin/keys', key: 'keys', emoji: '🔑', labels: { en: 'Keys', fr: 'Clés', ar: 'المفاتيح' } },
   { href: '/admin/access_approvals', key: 'access_approvals', emoji: '✅', labels: { en: 'Access Approvals', fr: "Approbations d'accès", ar: 'طلبات الوصول' } },
 ];

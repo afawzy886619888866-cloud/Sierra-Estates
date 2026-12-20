@@ -31,6 +31,7 @@ import {
   MessageSquareText,
   Send,
   Settings,
+  KeyRound,
   ShieldCheck,
   UserPlus,
   Users,
@@ -58,6 +59,7 @@ const NAV_ICONS: Record<string, React.ReactNode> = {
   listing_waiting_list: <ListOrdered />,
   workflow_ops: <Workflow />,
   settings: <Settings />,
+  keys: <KeyRound />,
   access_approvals: <BadgeCheck />,
 };
 
@@ -102,7 +104,7 @@ const NAV_GROUPS: { key: string; labels: Record<ConsoleSidebarLang, string>; ite
   {
     key: 'platform',
     labels: { en: 'Platform', ar: 'المنصة' },
-    items: ['apps', 'console', 'settings'],
+    items: ['apps', 'console', 'settings', 'keys'],
   },
 ];
 
