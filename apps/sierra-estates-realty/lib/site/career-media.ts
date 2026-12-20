@@ -31,3 +31,14 @@ export const CAREERS_VIDEO_URL: string | null = readUrl(process.env.NEXT_PUBLIC_
 export const CAREERS_VIDEO_POSTER_URL: string | null = readUrl(process.env.NEXT_PUBLIC_CAREERS_VIDEO_POSTER_URL);
 
 export const CAREERS_WHATSAPP_GROUP_URL: string | null = readUrl(process.env.NEXT_PUBLIC_CAREERS_WHATSAPP_GROUP_URL);
+
+/**
+ * The candidates' WhatsApp group, shown on the careers page ONLY after an
+ * application is submitted successfully (the success card in
+ * components/client/CareerApplicationForm.tsx). Hardcoded because the link is
+ * the owner's own invite and NEXT_PUBLIC_CAREERS_WHATSAPP_GROUP_URL above is
+ * not wired into the build environment; that variable, when set, still drives
+ * the page-level group bars on its own.
+ */
+export const CAREERS_APPLICANT_GROUP_URL =
+  'https://chat.whatsapp.com/D6AExC2APpoArzhYkmns5i?s=sh&p=a&iam=2';
