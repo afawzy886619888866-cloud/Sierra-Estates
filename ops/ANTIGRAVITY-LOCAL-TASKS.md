@@ -33,9 +33,10 @@ never commit `infra/.env` or any secret, never force-push.
 - `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` — required for telemetry;
   without them the scheduler stays idle (fail-closed by design)
 - `WF_DIGEST_TO=<agency-whatsapp>` — the 03:00 briefing lands on the owner's phone
-- **Check `WF_OUTREACH_ACTIVE_HOURS`**: it must be `9-22` or absent.
-  A stale `10-20` / `10-22` pin here would silently re-close the 9 AM lane
-  even though every code default now says 9-22. Delete the line if unsure.
+- **Check `WF_OUTREACH_ACTIVE_HOURS`**: it must be `12-20` or absent.
+  A stale `9-22` / `10-20` / `10-22` pin here would silently re-open the lane
+  before noon even though every code default now says 12-20 (the owner's send
+  window, set 2026-12-20). Delete the line if unsure.
 
 Generate keys with:
 ```
