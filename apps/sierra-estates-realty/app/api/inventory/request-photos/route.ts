@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { publicEndpointLimiter } from '@/lib/server/rate-limit';
-import { getSupabaseAdmin, listRecords } from '@sierra-estates/db';
+import { getSupabaseAdmin, insertRecord, listRecords } from '@sierra-estates/db';
 import { enqueueWhatsAppJob } from '@/lib/server/whatsapp-queue';
 import { logger } from '@/lib/logger';
 import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
@@ -21,24 +21,103 @@ const bodySchema = z.object({
 });
 
 /**
- * 24-hour in-memory cooldown per unitCode to prevent spamming owners
- * with duplicate photo requests.
+ * The owner photo-request cooldown lives in the database, not in process memory.
+ *
+ * A module-level Map reset on every Worker cold start and was invisible to every
+ * other isolate, so the same owner was asked again minutes later: the 20 Dec
+ * sweep produced 77 messages for 27 owners, about 50 of them repeats. Each
+ * request is now written to public.photo_request_log and the check reads the
+ * last 24 hours back from it, so the cooldown survives a restart, another
+ * isolate and a second Worker.
  */
-const unitCooldowns = new Map<string, number>();
-const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+const COOLDOWN_HOURS = 24;
+const COOLDOWN_MS = COOLDOWN_HOURS * 60 * 60 * 1000;
 
-function isUnitOnCooldown(unitCode: string): boolean {
-  const lastRequested = unitCooldowns.get(unitCode.toUpperCase());
-  if (!lastRequested) return false;
-  if (Date.now() - lastRequested > COOLDOWN_MS) {
-    unitCooldowns.delete(unitCode.toUpperCase());
-    return false;
-  }
-  return true;
+/** Last 9 digits: stable across 01…, +201… and 00201… formatting. */
+function phoneKey(raw: unknown): string {
+  const digits = String(raw ?? '').replace(/[^0-9]/g, '');
+  return digits.length > 9 ? digits.slice(-9) : digits;
 }
 
-function markUnitRequested(unitCode: string) {
-  unitCooldowns.set(unitCode.toUpperCase(), Date.now());
+interface PhotoRequestLogRow {
+  unitCode?: string;
+  phoneKey?: string;
+}
+
+/** Phones and units already asked inside the cooldown window. */
+async function loadRecentRequests(): Promise<{ phones: Set<string>; units: Set<string> }> {
+  const since = new Date(Date.now() - COOLDOWN_MS).toISOString();
+  const rows = await listRecords<PhotoRequestLogRow>('photo_request_log', {
+    where: [{ column: 'requestedAt', value: since, op: 'gte' }],
+    limit: 5000,
+    select: 'unit_code,phone_key',
+  });
+  const phones = new Set<string>();
+  const units = new Set<string>();
+  for (const row of rows) {
+    if (row.phoneKey) phones.add(row.phoneKey);
+    if (row.unitCode) units.add(row.unitCode.toUpperCase());
+  }
+  return { phones, units };
+}
+
+async function recordPhotoRequest(
+  entries: Array<{ unitCode: string; phone: string; jobId?: string; source: string }>,
+): Promise<void> {
+  const requestedAt = new Date().toISOString();
+  for (const entry of entries) {
+    try {
+      await insertRecord('photo_request_log', {
+        unitCode: entry.unitCode.toUpperCase(),
+        phoneKey: phoneKey(entry.phone),
+        phoneRaw: entry.phone,
+        requestedAt,
+        jobId: entry.jobId,
+        source: entry.source,
+      });
+    } catch (err) {
+      logger.warn('[request-photos] failed to record the cooldown row:', err);
+    }
+  }
+}
+
+interface SweepUnit {
+  unitCode: string;
+  compound: string;
+  photosCount: number;
+}
+
+/** One unit, one message: the wording owners already know. */
+function singleUnitSweepMessage(unit: SweepUnit, contactName: string): string {
+  const uploadUrl = `https://sierra-estates.net/upload-photos?code=${encodeURIComponent(unit.unitCode)}`;
+  return [
+    `مرحباً ${contactName ? contactName : 'يا فندم'} 👋`,
+    `معاك المساعد الذكي لشركة Sierra Estates بخصوص وحدتكم [${unit.unitCode}]${unit.compound ? ` في ${unit.compound}` : ''}.`,
+    '',
+    `حرصاً على تسويق وحدتكم بأعلى معايير الجودة على منصاتنا وبروبرتي فايندر وخريطة المستثمرين، نلاحظ أن الوحدة تحتوي على (${unit.photosCount}) صور فقط (الحد الأدنى المطلوب 8-10 صور عالية الجودة).`,
+    '',
+    `📷 نرجو التكرم بإرسال الصور هنا عبر الواتساب، أو رفعها مباشرة من خلال الرابط المخصص:`,
+    uploadUrl,
+    '',
+    `شاكرين حسن تعاونكم معنا 🙏`,
+  ].join('\n');
+}
+
+/** Several units for the same owner: one message that lists them all. */
+function groupedSweepMessage(contactName: string, units: SweepUnit[]): string {
+  return [
+    `مرحباً ${contactName ? contactName : 'يا فندم'} 👋`,
+    `معاك المساعد الذكي لشركة Sierra Estates. عندنا ${units.length} وحدات مسجّلة بحضرتك محتاجة صور إضافية قبل ما نعرضها على منصاتنا وبروبرتي فايندر وخريطة المستثمرين:`,
+    '',
+    ...units.map((unit) => `• [${unit.unitCode}]${unit.compound ? ` في ${unit.compound}` : ''} — صور: ${unit.photosCount}`),
+    '',
+    `الحد الأدنى المطلوب 8-10 صور عالية الجودة لكل وحدة.`,
+    `📷 تقدروا ترفعوا الصور مباشرة من الروابط دي:`,
+    ...units.map((unit) => `${unit.unitCode}: https://sierra-estates.net/upload-photos?code=${encodeURIComponent(unit.unitCode)}`),
+    '',
+    `أو تبعتوها هنا على الواتساب ونحن نتولى رفعها.`,
+    `شاكرين حسن تعاونكم معنا 🙏`,
+  ].join('\n');
 }
 
 /** Resolve listing safely from Supabase or fallback record store. */
@@ -139,12 +218,18 @@ async function runBatchPhotoSweep(options?: {
     }
   }
 
+  // Phase 1 — collect the eligible units and group them by owner.
+  //
+  // One message per owner, not one per unit. The 20 Dec sweep produced 77
+  // messages for 27 owners because every unit was queued separately, so an
+  // owner with several units received several near-identical requests.
+  const groups = new Map<
+    string,
+    { phone: string; contactName: string; units: Array<{ unitCode: string; compound: string; photosCount: number }> }
+  >();
   const results: SweepResultItem[] = [];
-  let dispatchedCount = 0;
 
   for (const item of candidates) {
-    if (dispatchedCount >= limit) break;
-
     const unitCode = String(item.code || item.ref_id || item.sbr_code || item.id || '').trim();
     if (!unitCode) continue;
 
@@ -153,21 +238,8 @@ async function runBatchPhotoSweep(options?: {
       : (typeof item.images === 'string' && item.images ? [item.images] : []);
     const photosCount = imagesArr.length;
 
-    // Filter units with fewer than minPhotos (< 8-10 photos)
-    if (photosCount >= minPhotos) {
-      continue;
-    }
-
-    if (isUnitOnCooldown(unitCode)) {
-      results.push({
-        unitCode,
-        compound: String(item.compound || item.location_area || ''),
-        photosCount,
-        contactName: String(item.owner_name || item.broker_name || ''),
-        status: 'cooldown',
-      });
-      continue;
-    }
+    // Only units below the photo floor need a request.
+    if (photosCount >= minPhotos) continue;
 
     const phone =
       (typeof item.owner_phone === 'string' && item.owner_phone) ||
@@ -184,73 +256,108 @@ async function runBatchPhotoSweep(options?: {
       '';
 
     const compoundName = String(item.compound || item.location_area || '');
+    const key = phoneKey(phone);
 
-    if (!phone) {
-      results.push({
-        unitCode,
-        compound: compoundName,
-        photosCount,
-        contactName,
-        status: 'no_phone',
-      });
+    if (!key) {
+      results.push({ unitCode, compound: compoundName, photosCount, contactName, status: 'no_phone' });
       continue;
     }
 
-    const uploadUrl = `https://sierra-estates.net/upload-photos?code=${encodeURIComponent(unitCode)}`;
-    const messageBody = [
-      `مرحباً ${contactName ? contactName : 'يا فندم'} 👋`,
-      `معاك المساعد الذكي لشركة Sierra Estates بخصوص وحدتكم [${unitCode}]${compoundName ? ` في ${compoundName}` : ''}.`,
-      '',
-      `حرصاً على تسويق وحدتكم بأعلى معايير الجودة على منصاتنا وبروبرتي فايندر وخريطة المستثمرين، نلاحظ أن الوحدة تحتوي على (${photosCount}) صور فقط (الحد الأدنى المطلوب 8-10 صور عالية الجودة).`,
-      '',
-      `📷 نرجو التكرم بإرسال الصور هنا عبر الواتساب، أو رفعها مباشرة من خلال الرابط المخصص:`,
-      uploadUrl,
-      '',
-      `شاكرين حسن تعاونكم معنا 🙏`,
-    ].join('\n');
+    const group = groups.get(key) ?? { phone: String(phone), contactName, units: [] };
+    if (!group.contactName && contactName) group.contactName = contactName;
+    group.units.push({ unitCode, compound: compoundName, photosCount });
+    groups.set(key, group);
+  }
+
+  // Phase 2 — the cooldown, read from the database rather than process memory.
+  let recent: { phones: Set<string>; units: Set<string> };
+  try {
+    recent = await loadRecentRequests();
+  } catch {
+    return {
+      success: false,
+      mode: 'batch-sweep',
+      error: 'cooldown_log_unavailable',
+      scannedTotal: candidates.length,
+      dispatchedCount: 0,
+      minPhotosThreshold: minPhotos,
+      items: results,
+      message: 'تعذّر فحص سجل طلبات الصور، فلم يُرسل أي طلب. أعد المحاولة بعد قليل.',
+    };
+  }
+
+  // Phase 3 — one queued message per owner, only outside the 24h window.
+  let dispatchedCount = 0;
+  for (const [key, group] of groups) {
+    if (dispatchedCount >= limit) break;
+
+    const fresh = group.units.filter((unit) => !recent.units.has(unit.unitCode.toUpperCase()));
+    if (recent.phones.has(key) || fresh.length === 0) {
+      for (const unit of group.units) {
+        results.push({
+          unitCode: unit.unitCode,
+          compound: unit.compound,
+          photosCount: unit.photosCount,
+          contactName: group.contactName,
+          status: 'cooldown',
+        });
+      }
+      continue;
+    }
+
+    const body = fresh.length === 1
+      ? singleUnitSweepMessage(fresh[0], group.contactName)
+      : groupedSweepMessage(group.contactName, fresh);
 
     let jobId: string | undefined;
     try {
       jobId = await enqueueWhatsAppJob({
         purpose: 'general-outreach',
-        toPhone: phone,
-        toName: contactName || 'المالك المحترم',
-        body: messageBody,
-        unitId: typeof item.id === 'string' ? item.id : undefined,
+        toPhone: group.phone,
+        toName: group.contactName || 'المالك المحترم',
+        body,
         metadata: {
-          kind: 'auto-photo-sweep',
-          unitCode,
-          compound: compoundName,
-          photosCount,
+          kind: fresh.length === 1 ? 'auto-photo-sweep' : 'auto-photo-sweep-grouped',
+          unitCodes: fresh.map((unit) => unit.unitCode),
+          units: fresh,
           minPhotosThreshold: minPhotos,
-          uploadUrl,
         },
       });
     } catch (queueErr) {
       logger.warn('[request-photos] Failed to enqueue sweep WhatsApp job:', queueErr);
     }
 
-    markUnitRequested(unitCode);
-    dispatchedCount++;
+    await recordPhotoRequest(
+      fresh.map((unit) => ({
+        unitCode: unit.unitCode,
+        phone: group.phone,
+        jobId,
+        source: 'auto-photo-sweep',
+      })),
+    );
 
-    results.push({
-      unitCode,
-      compound: compoundName,
-      photosCount,
-      contactName,
-      jobId,
-      status: 'dispatched',
-    });
+    dispatchedCount++;
+    for (const unit of fresh) {
+      results.push({
+        unitCode: unit.unitCode,
+        compound: unit.compound,
+        photosCount: unit.photosCount,
+        contactName: group.contactName,
+        jobId,
+        status: 'dispatched',
+      });
+    }
   }
 
   return {
     success: true,
     mode: 'batch-sweep',
     scannedTotal: candidates.length,
+    ownersScanned: groups.size,
     dispatchedCount,
     minPhotosThreshold: minPhotos,
     items: results,
-    message: `تم فحص الوحدات وإرسال طلبات تحديث الصور لـ ${dispatchedCount} وحدة بنجاح.`,
+    message: `تم فحص الوحدات وإرسال ${dispatchedCount} رسالة إلى ${dispatchedCount} مالك بنجاح.`,
   };
 }
 
@@ -299,15 +406,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Cooldown check
-    if (isUnitOnCooldown(unitCode)) {
-      return NextResponse.json({
-        success: true,
-        alreadyRequested: true,
-        unitCode,
-        message: 'تم استلام طلب الصور لهذه الوحدة مسبقاً وهو قيد المتابعة من المالك والفريق.',
-      });
-    }
+    // 2. Cooldown check — run after the contact resolves, because it is
+    //    keyed on the owner's phone as well as the unit (see below).
 
     // 3. Resolve unit details & contact info server-side
     const listing = await resolveListing(unitCode, unitId);
@@ -334,6 +434,33 @@ export async function POST(req: NextRequest) {
       (typeof listing?.location_area === 'string' && listing.location_area) ||
       '';
 
+    // 2b. Cooldown, read from public.photo_request_log. One message per owner
+    //     per 24h and per unit per 24h, across every Worker and restart.
+    let recentRequests: { phones: Set<string>; units: Set<string> };
+    try {
+      recentRequests = await loadRecentRequests();
+    } catch {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'cooldown_log_unavailable',
+          message: 'تعذّر فحص سجل طلبات الصور الآن، فلم يُرسل أي طلب. أعد المحاولة بعد قليل.',
+        },
+        { status: 503 },
+      );
+    }
+    if (
+      recentRequests.units.has(unitCode.toUpperCase()) ||
+      (phone && recentRequests.phones.has(phoneKey(phone)))
+    ) {
+      return NextResponse.json({
+        success: true,
+        alreadyRequested: true,
+        unitCode,
+        message: 'تم استلام طلب الصور لهذه الوحدة مسبقاً وهو قيد المتابعة من المالك والفريق.',
+      });
+    }
+
     const messageBody = [
       `أهلاً وسهلاً بحضرتك ${contactName ? contactName : 'يا فندم'} 🌸`,
       `أنا ليلى من Sierra Estates بخصوص الوحدة [${unitCode}]${compoundName ? ` في ${compoundName}` : ''}.`,
@@ -344,10 +471,11 @@ export async function POST(req: NextRequest) {
       `شكراً جزيلاً لتعاونكم معنا 🙏`,
     ].join('\n');
 
+    let jobId: string | undefined;
     if (phone) {
       // Dispatches via WhatsApp queue
       try {
-        await enqueueWhatsAppJob({
+        jobId = await enqueueWhatsAppJob({
           purpose: 'general-outreach',
           toPhone: phone,
           toName: contactName || 'العميل',
@@ -368,7 +496,9 @@ export async function POST(req: NextRequest) {
       logger.info(`[request-photos] No phone found for unit ${unitCode}. Logged for manual concierge follow-up.`);
     }
 
-    markUnitRequested(unitCode);
+    if (phone) {
+      await recordPhotoRequest([{ unitCode, phone, jobId, source: 'client-map-photo-request' }]);
+    }
 
     // Auto-alert Admin OS and Ops channel for high-priority GEM units missing photos
     const isGem = Boolean(listing?.is_featured_gem || listing?.isGem);
