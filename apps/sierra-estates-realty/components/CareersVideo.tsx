@@ -103,7 +103,7 @@ export default function CareersVideo() {
               poster={wide ? "/careers/careers-poster-wide.jpg" : "/careers/careers-poster.jpg"}
               style={{ width: "100%", borderRadius: 16, background: "#000", display: "block" }}
             >
-              <source src={wide ? "/careers/careers-h.mp4" : "/careers/careers-v.mp4"} type="video/mp4" />
+              <source src={wide ? "/careers-media/careers-h.mp4" : "/careers-media/careers-v.mp4"} type="video/mp4" />
             </video>
             {/* Credits, under the film as the licences require. */}
             <div
