@@ -1,0 +1,5 @@
+{"at":"2026-12-20","by":"ahmed","order":"The nine-section structure is the one to use across the three departments","area":"site structure"}
+{"at":"2026-12-20","by":"ahmed","order":"The map shows only listings that are publishable and have a photo","area":"map"}
+{"at":"2026-12-20","by":"ahmed","order":"No invented coordinates - a unit without a real location gets no pin","area":"map","why":"a pin in the wrong place is worse than no pin"}
+{"at":"2026-12-20","by":"ahmed","order":"Take the Leopard shape without copying it","area":"design"}
+{"at":"2026-12-20","by":"ahmed","order":"Migrations are applied before the code that needs them deploys","area":"migrations","why":"the ingest insert writes sender_phone; without 076 every WhatsApp listing that arrives fails at the insert","ref":"#482","blocked_on":"migration 076 applied on production"}
