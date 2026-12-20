@@ -408,6 +408,22 @@ async function initSession(sessionId) {
     return;
   }
 
+<<<<<<< HEAD
+=======
+  const browserSelection = resolveConfiguredBrowser();
+  const resolvedBrowser = browserSelection.path;
+  const uaMajor = detectedBrowserMajor ||
+    parseInt(
+      browserSelection.type === 'firefox'
+        ? (process.env.MIN_FIREFOX_MAJOR || '145')
+        : (process.env.MIN_BROWSER_MAJOR || '159'),
+      10,
+    );
+  const customUserAgent = browserSelection.type === 'firefox'
+    ? `Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:${uaMajor}.0) Gecko/20100101 Firefox/${uaMajor}.0`
+    : `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${uaMajor}.0.0.0 Safari/537.36`;
+
+>>>>>>> 8c5ffe75b (fix(openwa): prefer Firefox browser startup)
   try {
     const client = await waAutomate.create({
       sessionId,
@@ -418,6 +434,7 @@ async function initSession(sessionId) {
       headless: process.env.HEADLESS === 'true',
       sessionDataPath: AUTH_BASE_DIR,
       userDataDir: path.join(AUTH_BASE_DIR, `profile-${sessionId}`),
+<<<<<<< HEAD
       // Pinned off on purpose. On logout the engine can unlink the data file and
       // rm -rf the browser profile; the station decides that, not the library,
       // and a deleted profile is a QR scan on the next start.
@@ -428,6 +445,13 @@ async function initSession(sessionId) {
       // reads as an old browser even when the engine is current.
       customUserAgent: process.env.WHATSAPP_USER_AGENT || browserRuntime.userAgent,
       executablePath: resolvedChrome,
+=======
+      customUserAgent,
+      browser: browserSelection.type,
+      ...(resolvedBrowser
+        ? { executablePath: resolvedBrowser, useChrome: browserSelection.type === 'chrome' }
+        : { useChrome: browserSelection.type === 'chrome' }),
+>>>>>>> 8c5ffe75b (fix(openwa): prefer Firefox browser startup)
       killProcessOnBrowserClose: false,
       popup: false,
       logConsole: false,
@@ -3959,6 +3983,7 @@ function renderDashboardHtml() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Server Boot & Shutdown
 // ─────────────────────────────────────────────────────────────────────────────
+<<<<<<< HEAD
 let server = null;
 
 /**
@@ -3981,6 +4006,58 @@ async function boot() {
     console.error('  Nothing was started and nothing was sent.');
     console.error('════════════════════════════════════════════════════════════════');
     console.error('');
+=======
+function resolveConfiguredBrowser() {
+  const rawType = String(process.env.OPENWA_BROWSER || 'firefox').trim().toLowerCase();
+  const type = rawType === 'chrome' || rawType === 'chromium' ? 'chrome' : 'firefox';
+  const candidates = type === 'firefox'
+    ? [
+        process.env.FIREFOX_BIN,
+        'C:\\Program Files\\Mozilla Firefox\\firefox.exe',
+        'C:\\Program Files (x86)\\Mozilla Firefox\\firefox.exe',
+        '/usr/bin/firefox',
+      ]
+    : [
+        process.env.CHROME_BIN,
+        process.env.PUPPETEER_EXECUTABLE_PATH,
+        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+        'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+        'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+        '/usr/bin/google-chrome',
+        '/usr/bin/chromium',
+      ];
+  const pathFound = candidates.filter(Boolean).find((p) => {
+    try {
+      const st = fs.statSync(p);
+      return st.isFile() && st.size > 0;
+    } catch (_) {
+      return false;
+    }
+  }) || null;
+  return { type, path: pathFound };
+}
+
+function resolveConfiguredBrowserPath() {
+  return resolveConfiguredBrowser().path;
+}
+
+let detectedBrowserMajor = 0;
+
+function verifyBrowserBeforeStart() {
+  const browserSelection = resolveConfiguredBrowser();
+  const browserPath = browserSelection.path;
+  const minMajor = parseInt(
+    browserSelection.type === 'firefox'
+      ? (process.env.MIN_FIREFOX_MAJOR || '145')
+      : (process.env.MIN_BROWSER_MAJOR || '159'),
+    10,
+  );
+  if (!browserPath) {
+    const envHint = browserSelection.type === 'firefox'
+      ? 'Install Firefox or set FIREFOX_BIN to firefox.exe.'
+      : 'Set CHROME_BIN or PUPPETEER_EXECUTABLE_PATH to a current system browser.';
+    console.error(`[startup-check] ERROR: ${browserSelection.type === 'firefox' ? 'Firefox' : 'Chrome'} executable is missing. ${envHint}`);
+>>>>>>> 8c5ffe75b (fix(openwa): prefer Firefox browser startup)
     process.exit(1);
   }
   console.log(`[session] Sessions live in ${AUTH_BASE_DIR} (${SESSION_DIR.source})`);
