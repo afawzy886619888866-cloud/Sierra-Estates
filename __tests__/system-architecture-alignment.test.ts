@@ -280,7 +280,7 @@ describe('Sierra Estates 5-Phase System Architecture Alignment', () => {
       expect(gasUnified).toContain('Client_Requests');
       expect(gasUnified).toContain('Career_Applications');
 
-      const archDoc = fs.readFileSync(path.join(rootDir, 'ARCHITECTURE.md'), 'utf-8');
+      const archDoc = fs.readFileSync(path.join(rootDir, 'docs', 'architecture', 'ARCHITECTURE.md'), 'utf-8');
       expect(archDoc).toContain('Stage 1');
       expect(archDoc).toContain('Stage 4');
       expect(archDoc).toContain('<agency-whatsapp>');

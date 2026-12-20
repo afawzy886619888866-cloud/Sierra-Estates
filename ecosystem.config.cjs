@@ -19,7 +19,7 @@ module.exports = {
         RUNNER_BIND: '127.0.0.1',
         RUNNER_LABEL: 'pm2-runner',
         HEALTHCHECK_URL: 'http://127.0.0.1:2786/api/health',
-        OPENWA_SESSION_IDS: 'line-1,line-2,line-4',
+        OPENWA_SESSION_IDS: 'line-1,line-6',
         WF_PARALLEL_LINES: '4',
         WF_ASK_STRUCTURED_DETAILS: '1',
         GOOGLE_SHEET_ID: '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY',
