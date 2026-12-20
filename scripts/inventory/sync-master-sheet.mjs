@@ -37,6 +37,7 @@
  */
 
 import crypto from 'node:crypto';
+import { QUARANTINE_BY_CODE } from './quarantine.mjs';
 
 /**
  * Master workbook, as of 16 Dec 2026. The previous default
@@ -284,6 +285,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
   const rows = [];
   let skippedNoCode = 0;
   const outOfRangeDetail = [];
+  const quarantined = [];
   // The owner's header row is his own; never require him to rename a column for
   // this script. If the "Unit Code" header is absent (it was blanked on the
   // 16-11-2026 master sheet), fall back to column A -- the column every row's
@@ -334,7 +336,19 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
     }
     const photos = parsePhotos(at('photos'));
     const pin = pinFor(compound);
-    const publishable = status === 'active';
+    // A row on the quarantine list is not publishable no matter what the sheet
+    // says. The sheet itself is never edited: this is the override, and taking
+    // the code off the list restores the unit on the next sync.
+    const quarantinedRow = QUARANTINE_BY_CODE.get(code);
+    if (quarantinedRow) {
+      quarantined.push({
+        code,
+        sheet_status: status,
+        publish_status: 'REVIEW_REQUIRED',
+        reason: quarantinedRow.reason,
+      });
+    }
+    const publishable = status === 'active' && !quarantinedRow;
 
     const row = {
       id: listingIdFor(code),
@@ -380,7 +394,10 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
     };
     rows.push(row);
   }
-  return { rows, stats: { read: values.length - 1, skippedNoCode, codeColumnFallback, outOfRangeDetail } };
+  return {
+    rows,
+    stats: { read: values.length - 1, skippedNoCode, codeColumnFallback, outOfRangeDetail, quarantined },
+  };
 }
 
 // ── Google Sheets ───────────────────────────────────────────────────────────
@@ -718,6 +735,10 @@ export async function sync(options = {}) {
     // The cells themselves, for the rows named above. Codes say which row;
     // this says what is in it. Read-only — nothing here is written anywhere.
     rowsRejectedByRangeDetail: (stats.outOfRangeDetail || []).slice(0, 50),
+    // 2026-12-20, owner decision: these units are withheld from the public feed
+    // because their sheet cells are broken, not because the sync failed. Reported
+    // on every run so the withheld count never drifts silently.
+    quarantinedRows: stats.quarantined || [],
     newRows: 0,
     updatedRows: 0,
     deferredStatus: [],
