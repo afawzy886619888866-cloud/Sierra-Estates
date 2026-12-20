@@ -174,7 +174,8 @@ export function renderBrief({ date, generatedAt, reader, sections, previous, del
     out.push(` areas: NOT LOADED — ${areas.error}`);
   }
   out.push(' every number carries its source in [brackets]; a section that cannot');
-  out.push(' be computed says so in one line and prints no number.');
+  out.push(' be computed says so in one line and prints no number. Every read this');
+  out.push(' report performed is printed once at the bottom, so it can be re-run.');
   out.push('');
 
   sections.forEach((section, i) => {
@@ -201,6 +202,17 @@ export function renderBrief({ date, generatedAt, reader, sections, previous, del
       const [first, second] = wrapProv(`   ${label}${deltaText}`, metric.prov);
       out.push(first);
       if (second) out.push(second);
+    }
+
+    // Blocks are preformatted rows: one line per record, with its identifiers
+    // and its record link on the next line. The section owns the layout so a
+    // ledger row never gets re-flowed into something a human cannot read or a
+    // bot cannot parse.
+    for (const block of section.blocks || []) {
+      out.push('');
+      out.push(`   ${block.title}`);
+      for (const line of block.lines || []) out.push(`   ${line}`);
+      if (block.note) out.push(`   [${block.note}]`);
     }
 
     for (const table of section.tables || []) {
@@ -245,6 +257,7 @@ export function renderBrief({ date, generatedAt, reader, sections, previous, del
     if (deltas.every((d) => d.delta === 0)) out.push('   every comparable metric is unchanged.');
   }
   out.push('');
+  out.push(...renderAudit(reader));
   out.push(thin);
   const fullCount = sections.filter((s) => s.status === 'ok').length;
   const partialCount = sections.filter((s) => s.status === 'partial').length;
@@ -253,6 +266,52 @@ export function renderBrief({ date, generatedAt, reader, sections, previous, del
       (partialCount ? ` · ${partialCount} partial (some numbers computed, some named as missing)` : ''),
   );
   return out.join('\n');
+}
+
+/**
+ * The audit footer: every read this run performed, once, at the bottom.
+ *
+ * The owner's test for this report is that he can check a line with his own
+ * eyes, and a bot can produce it again: so the exact request behind every
+ * number and every row is printed here, with what it returned. Nothing is
+ * summarised away — a failed read is printed as a failure, not skipped.
+ */
+export function renderAudit(reader) {
+  const out = ['── AUDIT — EVERY READ THIS REPORT PERFORMED ' + '─'.repeat(36)];
+  out.push('   Re-run any line against the same project with the same credential. A row');
+  out.push('   in a ledger is found again by its own key: phone=eq.<phone> on');
+  out.push('   owner_outreach_status / owner_outreach_log / whatsapp_queue, code=eq.<code>');
+  out.push('   on listings, intake_code=eq.<code> on owner_listing_intakes.');
+  out.push('');
+  const tables = new Set();
+  const log = reader.log || [];
+  if (!log.length) out.push('   (no read was performed)');
+  log.forEach((entry, i) => {
+    const n = String(i + 1).padStart(2);
+    if (entry.kind === 'rows') {
+      tables.add(entry.table);
+      const query = entry.query ? `?${entry.query}` : '';
+      const outcome = entry.ok ? `${entry.rows} row${entry.rows === 1 ? '' : 's'}` : `FAILED: ${entry.error}`;
+      out.push(`   ${n}. GET /rest/v1/${entry.table}${query} → ${outcome}`);
+    } else if (entry.kind === 'count') {
+      tables.add(entry.table);
+      const filter = entry.filter ? `?${entry.filter}` : '';
+      const outcome = entry.ok ? `count ${entry.count}` : `FAILED: ${entry.error}`;
+      out.push(`   ${n}. COUNT /rest/v1/${entry.table}${filter} → ${outcome}`);
+    } else if (entry.kind === 'public') {
+      const outcome = entry.ok ? 'ok' : `FAILED: ${entry.error}`;
+      out.push(`   ${n}. GET ${entry.path} → ${outcome}`);
+    }
+  });
+  out.push('');
+  out.push(`   tables read: ${tables.size ? [...tables].join(', ') : 'none'}`);
+  out.push('   record links: /api/admin/owner-outreach?q=<phone> (person),');
+  out.push('                 /api/admin/properties?q=<code>&limit=1000 (unit). Both are');
+  out.push('                 admin API routes on the console host, so the caller must be');
+  out.push('                 signed in; the console screens themselves are');
+  out.push('                 /admin/owners_outreach and /admin/properties, where the same');
+  out.push('                 phone or code can be typed into the search box.');
+  return out;
 }
 
 /** Wrap a note/instruction line to the report width, keeping its own indent. */

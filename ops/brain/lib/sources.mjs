@@ -100,13 +100,18 @@ export function createReader(env = process.env, { fetchImpl = globalThis.fetch }
   /**
    * Exact row count for one table + filter, without downloading the rows.
    * PostgREST answers with a Content-Range header when Prefer: count=exact.
+   *
+   * `select` is the column the count selects, and it exists only to keep
+   * PostgREST happy: it defaults to `id`, but a table keyed on something else
+   * (owner_outreach_claims is keyed on `phone` and has no `id`) answers
+   * "column does not exist" instead of a count. Pass the table's own key.
    * @returns {Promise<{ok:true, count:number}|{ok:false, error:string}>}
    */
-  async function count(table, { filter = '' } = {}) {
+  async function count(table, { filter = '', select = 'id' } = {}) {
     if (mode !== 'supabase') {
       return record({ kind: 'count', table, ok: false, error: NEEDS_KEY });
     }
-    const qs = buildQuery({ select: 'id', filter, limit: 1 });
+    const qs = buildQuery({ select, filter, limit: 1 });
     const url = `${supabaseUrl}/rest/v1/${table}?${qs}`;
     try {
       const res = await get(url, {

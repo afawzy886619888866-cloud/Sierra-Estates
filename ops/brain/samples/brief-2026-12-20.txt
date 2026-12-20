@@ -1,0 +1,307 @@
+══════════════════════════════════════════════════════════════════════════════
+ SIERRA ESTATES — DAILY BRIEF — Sunday, 20 December 2026
+══════════════════════════════════════════════════════════════════════════════
+ generated 20/12/2026 09:29 Africa/Cairo · data: canonical tables (service-role read)
+ areas: 5th Settlement and New Cairo first, then the rest of the 38-compound list in the compounds table
+ every number carries its source in [brackets]; a section that cannot
+ be computed says so in one line and prints no number. Every read this
+ report performed is printed once at the bottom, so it can be re-run.
+
+── 1. THE LEDGER — WHO WE CONTACTED, AND WHAT ARRIVED ────────────────────────
+   People contacted (a message left the building), last 24h: 0
+   [owner_outreach_log rows (dry_run=false) + whatsapp_queue outbound rows carrying sent_at or status=sent, both sent in the last 24h]
+   Of those, who have replied: 0
+   [owner_outreach_status.reply_state='replied' for the same phone (the only table a reply is recorded in)]
+   Units received into the book, last 24h: 0   [listings count, created_at >= 24h ago]
+   Of those, with no person recorded as the source: 0
+   [same rows: owner_phone and owner_name empty on listings, and no owner_listing_intakes row pointing at the unit]
+   Queued in the last 24h and not sent (not a contact): 52
+   [whatsapp_queue rows, created_at >= 24h ago, outbound, no sent_at and status<>sent]
+   Raw group offers received (messages, not units yet): 254
+   [broker_listings count, created_at >= 24h ago]
+   Numbers contacted, all time: 3,303
+   [owner_outreach_claims count (one row per phone ever claimed for outreach)]
+
+   EVERY PERSON WE CONTACTED, last 24h — one row per message (52 rows: 0 sent, 52 queued)
+     1  Person 01 · 01000000002 · line not recorded · general-outreach (444 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000002
+     2  Person 02 · 01000000003 · line not recorded · general-outreach (457 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000003
+     3  Person 03 · 01000000004 · line not recorded · general-outreach (457 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000004
+     4  Person 04 · 01000000005 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000005
+     5  Person 04 · 01000000006 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000006
+     6  Person 04 · 01000000007 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000007
+     7  Person 04 · 01000000008 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000008
+     8  Person 04 · 01000000009 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000009
+     9  Person 04 · 01000000010 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000010
+    10  Person 04 · 01000000011 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000011
+    11  Person 04 · 01000000012 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000012
+    12  Person 04 · 01000000013 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000013
+    13  Person 04 · 01000000014 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000014
+    14  01000000001 · 01000000001 · line not recorded · general-outreach (473 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000001
+    15  Person 04 · 01000000015 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000015
+    16  Person 04 · 01000000016 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000016
+    17  Person 04 · 01000000017 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000017
+    18  Person 04 · 01000000018 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000018
+    19  Person 04 · 01000000019 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000019
+    20  Person 05 · 01000000020 · line not recorded · general-outreach (464 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: number unusable
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000020
+    21  Person 06 · 01000000021 · line not recorded · general-outreach (469 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000021
+    22  Person 04 · 01000000022 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000022
+    23  Person 04 · 01000000023 · line not recorded · general-outreach (505 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000023
+    24  Person 07 · 01000000024 · line not recorded · general-outreach (457 ch) · 19/12 12:56 · QUEUED · reply to an earlier message: yes (22/11/2026)
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000024
+    25  Person 08 · 01000000025 · line not recorded · general-outreach (482 ch) · 19/12 12:57 · QUEUED · reply to an earlier message: yes (22/11/2026)
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000025
+    26  Person 04 · 01000000026 · line not recorded · general-outreach (505 ch) · 19/12 12:57 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000026
+    27  Person 09 · 01000000027 · line not recorded · general-outreach (453 ch) · 19/12 12:57 · QUEUED · reply to an earlier message: yes (22/11/2026)
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000027
+    28  Person 01 · 01000000002 · line not recorded · general-outreach (444 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000002
+    29  Person 02 · 01000000003 · line not recorded · general-outreach (457 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000003
+    30  Person 03 · 01000000004 · line not recorded · general-outreach (457 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000004
+    31  Person 04 · 01000000005 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000005
+    32  Person 04 · 01000000006 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000006
+    33  Person 04 · 01000000007 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000007
+    34  Person 04 · 01000000008 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000008
+    35  Person 04 · 01000000009 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000009
+    36  Person 04 · 01000000010 · line not recorded · general-outreach (505 ch) · 19/12 13:01 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000010
+    37  Person 04 · 01000000011 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000011
+    38  Person 04 · 01000000012 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000012
+    39  Person 04 · 01000000013 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000013
+    40  Person 04 · 01000000014 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000014
+    41  01000000001 · 01000000001 · line not recorded · general-outreach (473 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: not recorded
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000001
+    42  Person 04 · 01000000015 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000015
+    43  Person 04 · 01000000016 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000016
+    44  Person 04 · 01000000017 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000017
+    45  Person 04 · 01000000018 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000018
+    46  Person 04 · 01000000019 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000019
+    47  Person 05 · 01000000020 · line not recorded · general-outreach (464 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: number unusable
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000020
+    48  Person 06 · 01000000021 · line not recorded · general-outreach (469 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000021
+    49  Person 04 · 01000000022 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000022
+    50  Person 04 · 01000000023 · line not recorded · general-outreach (505 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: no
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000023
+    51  Person 07 · 01000000024 · line not recorded · general-outreach (457 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: yes (22/11/2026)
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000024
+    52  Person 08 · 01000000025 · line not recorded · general-outreach (482 ch) · 19/12 13:02 · QUEUED · reply to an earlier message: yes (22/11/2026)
+        https://admin.sierra-estates.net/api/admin/owner-outreach?q=01000000025
+   [name from owner_outreach_status.contact_name (else the WhatsApp display name on the queue row); reply from owner_outreach_status.reply_state]
+
+   EVERY UNIT THAT ARRIVED, last 24h — one row per unit (0)
+   No unit entered the book in this window (19/12 09:29 → now, Africa/Cairo). The last unit entered at 19/12 00:30.
+
+   OFFERS RECEIVED AND NOT YET UNITS — broker_listings, last 24h (254 messages from 19 groups)
+    110  Dubai Deal Exchange | NAHY Circle  parsed 110
+     44  Dubai Realtors 360° 🪐 🐾  parsed 44
+     27  🏨 H. HOUSE ( اعلانات و ريكوستات ) 🏨  parsed 27
+     17  Urgent ‼️ Request 🚨🚨  parsed 17
+     15  Rent and sale of villas and apartments  parsed 15
+     10  Property Bank (Dubai)  parsed 10
+     10  شركه ال كيوان العقاريه مفروش وقانون جديد  parsed 10
+      5  RENT New Cairo - WHITE RE  parsed 5
+      3  Urgent Request  parsed 3
+      3  KW OVAK HOT DEALS 1🔥🔥  parsed 3
+      2  Eastown&Mivida&rent&sale  parsed 2
+      1  CRAFT INVESTMENTS HOT DEALS  parsed 1
+         … 7 more groups, each listed by the broker_listings query in the audit
+   [these are WhatsApp group messages, not units: they carry no code, no price of record and no sender. One row per message in broker_listings, filter printed in the audit below]
+
+   How the four totals above are counted: people contacted = table 1 rows marked SENT; replies = table
+   1 rows marked "reply: yes"; units received = table 2 rows; no source = table 2 rows whose "from"
+   says source not recorded. Rows marked QUEUED are printed in table 1 and are not contacts; they have
+   their own line above.
+   A reply is only known if owner_outreach_status says so. owner_inbound_events — the ledger the
+   WhatsApp gateway writes on every inbound message — holds no rows at all; replies here come from the
+   status table, so a reply that arrived after that table was imported cannot appear in this report.
+   The status table covers contact up to 30/11/2026 and replies up to 22/11/2026; a person contacted
+   after that has a row in table 1 with "reply: not recorded", which means nobody has looked, not that
+   they stayed silent.
+   EVERY NUMBER AND EVERY NAME IN THIS FILE IS A FIXTURE (BRAIN_FIXTURE_PHONES=1): a number is a
+   reserved placeholder in the 0100 000 00NN range, which is not an assigned line, and a name is Person
+   01, 02, … in order of first appearance. Neither can reach a person, and the record links point at
+   the placeholders. The rows themselves are a live run.
+
+── 2. OWNER OUTREACH ─────────────────────────────────────────────────────────
+   Owners contacted, last 24h: 0   [owner_outreach_log count, dry_run=false, sent_at >= 24h ago]
+   Owners contacted, all time: 3,303
+   [owner_outreach_claims count (one row per phone ever contacted)]
+   Distinct owners contacted, last 7d: 0
+   [owner_outreach_log distinct phone, dry_run=false, sent_at >= 7d ago]
+   Owners who wrote back, last 7d: 0
+   [owner_inbound_events distinct sender (source=whatsapp, 7d) ∩ owner_outreach_claims.phone]
+   Units offered by owners, last 24h: 0   [owner_listing_intakes count, created_at >= 24h ago]
+   Owner units that went live, last 7d: 0
+   [owner_listing_intakes count, state='PUBLISHED', updated_at >= 7d ago]
+   Owner units still open (missing info or review), 7d: 0
+   [owner_listing_intakes count, state in (NEEDS_INFORMATION, NEEDS_CODE, REVIEW_REQUIRED), updated_at >= 7d ago]
+
+   A "reply" is any inbound WhatsApp message from a number we had contacted. Nothing classifies an
+   owner reply as interested or not.
+
+── 3. CLIENT DEMAND ──────────────────────────────────────────────────────────
+   Leads in, last 24h: 9   [leads count, created_at >= 24h ago]
+   Leads answered, last 24h: 0   [leads count, created_at >= 24h, status <> 'new']
+   Leads from the last 24h still on "new": 9   [leads count, created_at >= 24h, status = 'new']
+   Unanswered lead backlog, any age: 1,039   [leads count, status = 'new']
+   Requests in, last 24h: 4   [client_requests count, created_at >= 24h ago]
+   Requests from the last 24h still on "New": 4
+   [client_requests count, created_at >= 24h, status = 'New']
+   Request backlog still on "New", any age: 1,615   [client_requests count, status = 'New']
+   Legacy contact-form inquiries, last 24h: 4   [inquiries count, created_at >= 24h ago]
+
+   leads, client_requests and inquiries are three separate intake tables and are never added together:
+   the same client can appear in more than one.
+
+── 4. INVENTORY BY AREA, AGAINST DEMAND ──────────────────────────────────────
+   Sellable units on the book: 18,710   (+14,440 vs 2026-12-19)
+   [listings count grouped by compound, status in (available,active)]
+   Units whose compound matches no known area: 1,134   (+1,090 vs 2026-12-19)
+   [same rows, compound string resolved to no compounds.name / zone]
+   Client asks placed in an area, last 30d: 125
+   [leads.target_compound/zone + client_requests.compound_zone, created_at >= 30d, resolved to an area]
+
+   Supply by area against 30-day demand
+   Area                   Units  Asks 30d  Biggest compound / area
+   ---------------------------------------------------------------
+   5th Settlement         6,330         8  Mivida
+   New Cairo              7,981       107  New Cairo
+   6th of October            24         0  6th of October
+   Katameya                 131         0  Katameya Heights
+   Madinaty               1,222        10  Madinaty
+   Mokattam                 346         0  Uptown Cairo
+   New Heliopolis           190         0  SODIC East
+   North 90th                85         0  90 Avenue
+   North Coast               27         0  Hacienda Bay
+   Rehab                  1,214         0  Al Rehab
+   Suez Road / Mostakbal     26         0  Sarai
+   [listings count grouped by compound, status in (available,active)]
+
+   No area has more 30-day asks than sellable units.
+   1134 units carry a compound string that matches no entry in the compounds table; they are counted in
+   their own line above, not assigned to an area.
+
+── 5. ADVERTS BY AREA ────────────────────────────────────────────────────────
+   NOT COMPUTED — nothing in the system records advert performance: no table carries impressions,
+   clicks, spend or cost-per-lead, and no lead row carries a campaign id.
+
+   What would have to be instrumented before this section can exist:
+     1. An ad record with an area: ad_campaigns(id, platform, area_zone, creative_key, started_at,
+     ended_at, daily_budget_egp). The area has to be on the advert, not inferred later.
+     2. A daily metrics table: ad_metrics_daily(campaign_id, metric_date, impressions, clicks,
+     spend_egp) pulled from the ad platform, one row per campaign per day.
+     3. Attribution on the lead: leads.ad_campaign_id and client_requests.ad_campaign_id written at
+     intake (from the click id or the adset), so a lead can be traced to the advert that produced it.
+     4. Then the only honest score is derived: leads_attributed ÷ spend_egp per campaign per area,
+     compared with the same area's baseline cost per lead.
+
+── CHANGES SINCE YESTERDAY ──────────────────────────────────────────────────────
+   Compared with 2026-12-19 (/home/runner/work/Sierra-Estates/Sierra-Estates/ops/brain/snapshots/2026-12-19.json):
+   inventory.sellable_units: 4,270 → 18,710  (+14,440)
+   inventory.unresolved_units: 44 → 1,134  (+1,090)
+
+── AUDIT — EVERY READ THIS REPORT PERFORMED ────────────────────────────────────
+   Re-run any line against the same project with the same credential. A row
+   in a ledger is found again by its own key: phone=eq.<phone> on
+   owner_outreach_status / owner_outreach_log / whatsapp_queue, code=eq.<code>
+   on listings, intake_code=eq.<code> on owner_listing_intakes.
+
+    1. GET /rest/v1/compounds?select=name,zone&limit=2000 → 38 rows
+    2. GET /rest/v1/owner_outreach_log?select=id,phone,listing_code,session_name,message_text,sent_at&dry_run=is.false&sent_at=gte.2026-12-19T07:29:29.805Z&order=sent_at.asc&limit=2000 → 0 rows
+    3. GET /rest/v1/whatsapp_queue?select=id,recipient_phone,recipient_name,direction,purpose,status,sent_at,created_at,assigned_number_id,message_body&created_at=gte.2026-12-19T07:29:29.805Z&direction=eq.outbound&order=created_at.asc&limit=2000 → 52 rows
+    4. GET /rest/v1/owner_outreach_status?select=phone,contact_name,party_type,reply_state,reply_last_at,last_contact_date&order=phone.asc&limit=1000&offset=0 → 1000 rows
+    5. GET /rest/v1/owner_outreach_status?select=phone,contact_name,party_type,reply_state,reply_last_at,last_contact_date&order=phone.asc&limit=1000&offset=1000 → 453 rows
+    6. GET /rest/v1/whatsapp_numbers?select=id,label&limit=100 → 4 rows
+    7. GET /rest/v1/listings?select=id,code,compound,property_type,price,price_currency,deal_type,created_at,owner_name,owner_phone,sync_source,source_channel,status,publish_status&created_at=gte.2026-12-19T07:29:29.805Z&order=created_at.asc&limit=2000 → 0 rows
+    8. COUNT /rest/v1/broker_listings?created_at=gte.2026-12-19T07:29:29.805Z → count 254
+    9. GET /rest/v1/broker_listings?select=source_group,status&created_at=gte.2026-12-19T07:29:29.805Z&limit=5000 → 254 rows
+   10. COUNT /rest/v1/owner_outreach_claims → count 3303
+   11. COUNT /rest/v1/owner_inbound_events → count 0
+   12. GET /rest/v1/listings?select=created_at&order=created_at.desc&limit=1 → 1 row
+   13. COUNT /rest/v1/owner_outreach_log?dry_run=is.false&sent_at=gte.2026-12-19T07:29:29.805Z → count 0
+   14. COUNT /rest/v1/owner_outreach_claims → count 3303
+   15. GET /rest/v1/owner_outreach_log?select=phone&dry_run=is.false&sent_at=gte.2026-12-13T07:29:29.805Z&limit=5000 → 0 rows
+   16. GET /rest/v1/owner_inbound_events?select=sender&source=eq.whatsapp&received_at=gte.2026-12-13T07:29:29.805Z&limit=5000 → 0 rows
+   17. COUNT /rest/v1/owner_listing_intakes?created_at=gte.2026-12-19T07:29:29.805Z → count 0
+   18. COUNT /rest/v1/owner_listing_intakes?state=eq.PUBLISHED&updated_at=gte.2026-12-13T07:29:29.805Z → count 0
+   19. COUNT /rest/v1/owner_listing_intakes?state=in.(NEEDS_INFORMATION,NEEDS_CODE,REVIEW_REQUIRED)&updated_at=gte.2026-12-13T07:29:29.805Z → count 0
+   20. COUNT /rest/v1/leads?created_at=gte.2026-12-19T07:29:29.805Z → count 9
+   21. COUNT /rest/v1/leads?created_at=gte.2026-12-19T07:29:29.805Z&status=neq.new → count 0
+   22. COUNT /rest/v1/leads?created_at=gte.2026-12-19T07:29:29.805Z&status=eq.new → count 9
+   23. COUNT /rest/v1/leads?status=eq.new → count 1039
+   24. COUNT /rest/v1/client_requests?created_at=gte.2026-12-19T07:29:29.805Z → count 4
+   25. COUNT /rest/v1/client_requests?created_at=gte.2026-12-19T07:29:29.805Z&status=eq.New → count 4
+   26. COUNT /rest/v1/client_requests?status=eq.New → count 1615
+   27. COUNT /rest/v1/inquiries?created_at=gte.2026-12-19T07:29:29.805Z → count 4
+   28. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=0 → 1000 rows
+   29. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=1000 → 1000 rows
+   30. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=2000 → 1000 rows
+   31. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=3000 → 1000 rows
+   32. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=4000 → 1000 rows
+   33. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=5000 → 1000 rows
+   34. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=6000 → 1000 rows
+   35. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=7000 → 1000 rows
+   36. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=8000 → 1000 rows
+   37. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=9000 → 1000 rows
+   38. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=10000 → 1000 rows
+   39. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=11000 → 1000 rows
+   40. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=12000 → 1000 rows
+   41. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=13000 → 1000 rows
+   42. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=14000 → 1000 rows
+   43. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=15000 → 1000 rows
+   44. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=16000 → 1000 rows
+   45. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=17000 → 1000 rows
+   46. GET /rest/v1/listings?select=compound&status=in.(available,active)&limit=1000&offset=18000 → 710 rows
+   47. GET /rest/v1/leads?select=target_compound,zone,mode&created_at=gte.2026-11-20T07:29:29.805Z&limit=5000 → 195 rows
+   48. GET /rest/v1/client_requests?select=compound_zone,transaction_type&created_at=gte.2026-11-20T07:29:29.805Z&limit=5000 → 39 rows
+
+   tables read: compounds, owner_outreach_log, whatsapp_queue, owner_outreach_status, whatsapp_numbers, listings, broker_listings, owner_outreach_claims, owner_inbound_events, owner_listing_intakes, leads, client_requests, inquiries
+   record links: /api/admin/owner-outreach?q=<phone> (person),
+                 /api/admin/properties?q=<code>&limit=1000 (unit). Both are
+                 admin API routes on the console host, so the caller must be
+                 signed in; the console screens themselves are
+                 /admin/owners_outreach and /admin/properties, where the same
+                 phone or code can be typed into the search box.
+──────────────────────────────────────────────────────────────────────────────
+ brief 2026-12-20 · 4/5 sections complete
