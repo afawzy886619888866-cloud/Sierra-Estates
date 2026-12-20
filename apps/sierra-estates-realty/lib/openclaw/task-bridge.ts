@@ -1,0 +1,165 @@
+/**
+ * OpenClaw ↔ Instinct task bridge — the narrow door.
+ *
+ * OpenClaw runs on the owner's PC and has no staff session, so the staff task
+ * API (/api/admin/tasks, gated by requireTaskCallerOrApi) is the wrong door:
+ * its token path grants a machine caller FULL manager rights over every task,
+ * and its other bearer secret is CRON_SECRET, which is the operator key for the
+ * whole mutating surface. Neither belongs on a desktop.
+ *
+ * This module is the alternative: one key, one assignee, one write.
+ *   · reads only tasks whose agent_id is the configured OpenClaw owner;
+ *   · writes only the status of one of those tasks;
+ *   · touches no other table and returns no linked entity or customer record.
+ *
+ * Everything here is pure so it can be unit-tested without a database. The
+ * routes in app/api/openclaw/tasks do the reads and writes.
+ */
+
+import { timingSafeEqual } from 'node:crypto';
+
+/** The bearer this door accepts. Unset means the door is shut (503), never open. */
+export const OPENCLAW_KEY_ENV = 'OPENCLAW_TASK_KEY';
+
+/**
+ * Who OpenClaw is on the task board: a profiles UUID, or the profile's email
+ * address. Tasks assigned to that profile are the tasks OpenClaw may see.
+ */
+export const OPENCLAW_OWNER_ENV = 'OPENCLAW_TASK_OWNER';
+
+/** The only statuses a machine caller may set. */
+export const OPENCLAW_WRITABLE_STATUSES = ['pending', 'in_progress', 'waiting', 'completed'] as const;
+export type OpenClawWritableStatus = (typeof OPENCLAW_WRITABLE_STATUSES)[number];
+
+/**
+ * Columns this bridge is allowed to read. linked_type / linked_id point at
+ * units, leads and client requests, and capture_text holds the raw note the
+ * parser saw — none of that is the task's own instruction, so none of it is
+ * returned.
+ */
+export const OPENCLAW_TASK_SELECT = [
+  'id',
+  'title',
+  'notes',
+  'type',
+  'priority',
+  'status',
+  'due_at',
+  'waiting_on',
+  'promised_by',
+  'created_at',
+  'updated_at',
+].join(',');
+
+export interface OpenClawTaskRow {
+  id?: unknown;
+  title?: unknown;
+  notes?: unknown;
+  type?: unknown;
+  priority?: unknown;
+  status?: unknown;
+  due_at?: unknown;
+  waiting_on?: unknown;
+  promised_by?: unknown;
+  created_at?: unknown;
+  updated_at?: unknown;
+}
+
+export interface OpenClawTask {
+  id: string;
+  title: string;
+  notes: string | null;
+  type: string | null;
+  priority: string | null;
+  status: string;
+  dueAt: string | null;
+  waitingOn: string | null;
+  promisedBy: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** True when the configured owner is already a profiles UUID. */
+export function isOwnerId(value: string): boolean {
+  return UUID_RE.test(value.trim());
+}
+
+/** Constant-time comparison, so a wrong key cannot be found one byte at a time. */
+export function keysMatch(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+export type OpenClawAuth =
+  | { ok: true }
+  | { ok: false; status: number; error: string };
+
+/**
+ * Authorize one request from the bridge.
+ *
+ * Fails closed: an unset key is a misconfiguration, not an invitation, so it
+ * answers 503 instead of letting the caller through.
+ */
+export function authorizeOpenClaw(
+  authorization: string | null | undefined,
+  env: Record<string, string | undefined> = process.env,
+): OpenClawAuth {
+  const expected = (env[OPENCLAW_KEY_ENV] ?? '').trim();
+  if (!expected) {
+    return { ok: false, status: 503, error: 'OpenClaw task bridge is not configured' };
+  }
+  const header = String(authorization ?? '');
+  if (!header.toLowerCase().startsWith('bearer ')) {
+    return { ok: false, status: 401, error: 'Unauthorized' };
+  }
+  const provided = header.slice(7).trim();
+  if (!provided || !keysMatch(provided, expected)) {
+    return { ok: false, status: 401, error: 'Unauthorized' };
+  }
+  return { ok: true };
+}
+
+/** The owner as configured, or null when the deployment has not set one. */
+export function configuredOwner(env: Record<string, string | undefined> = process.env): string | null {
+  const owner = (env[OPENCLAW_OWNER_ENV] ?? '').trim();
+  return owner.length > 0 ? owner : null;
+}
+
+export function isWritableStatus(value: unknown): value is OpenClawWritableStatus {
+  return typeof value === 'string' && (OPENCLAW_WRITABLE_STATUSES as readonly string[]).includes(value);
+}
+
+function asString(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+/** Whitelist one database row down to what the bridge is allowed to hand over. */
+export function shapeTask(row: OpenClawTaskRow): OpenClawTask | null {
+  const id = asString(row.id);
+  const title = asString(row.title);
+  const status = asString(row.status);
+  if (!id || !title || !status) return null;
+  return {
+    id,
+    title,
+    notes: asString(row.notes),
+    type: asString(row.type),
+    priority: asString(row.priority),
+    status,
+    dueAt: asString(row.due_at),
+    waitingOn: asString(row.waiting_on),
+    promisedBy: asString(row.promised_by),
+    createdAt: asString(row.created_at),
+    updatedAt: asString(row.updated_at),
+  };
+}
+
+/** True when this task row belongs to the configured OpenClaw owner. */
+export function taskBelongsTo(row: { agent_id?: unknown; agentId?: unknown }, ownerId: string): boolean {
+  const value = asString(row.agentId) ?? asString(row.agent_id);
+  return !!value && value.toLowerCase() === ownerId.trim().toLowerCase();
+}
