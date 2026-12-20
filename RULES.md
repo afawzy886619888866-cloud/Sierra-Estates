@@ -149,11 +149,11 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 - **Fix.** canonical names in the workflow, the app (`api/integrations/jira/route.ts:33`, `apps/agents/whatsapp-bot/jira-service.ts:47`) and `.env.example`; the old names retired.
 - **Check.** `scripts/guards/r10-env-contract.mjs`. Red: `FAIL r10 — owner-privacy.ts:1 code reads BRAND_NEW_API_TOKEN, which .github/env-contract.json does not declare`.
 
-### R11 — A status a person reads must say what happened — **OPEN**
+### R11 — A status a person reads must say what happened
 - **Rule.** A status says what happened; a reason a reader needs is not buried in a jsonb.
-- **Failure.** `apps/sierra-estates-realty/lib/server/automation-run.ts:133-137` · `automation_runs` allows only `success | failed | skipped`, so a run that is in flight is written as `skipped` with `summary.reason = 'in_flight'`; the board shows a skipped run for a job that is running now.
-- **Fix.** none. It needs a DDL change to add a status, so it is left open and the workaround is confined to one explained place.
-- **Check.** `scripts/guards/r11-status-honesty.mjs`. Red: `FAIL r11 — app/api/cron/dispatch/[job]/route.ts:1 writes status skipped to automation_runs outside automation-run.ts`.
+- **Failure.** `apps/sierra-estates-realty/lib/server/automation-run.ts:133-137` · `automation_runs` allowed only `success | failed | skipped`, so a run that was in flight was written as `skipped` with `summary.reason = 'in_flight'`; the board showed a skipped run for a job that was running now, and a worker killed mid-job was indistinguishable from a job that chose not to run.
+- **Fix.** 2026-12-20: migration `079` adds `in_flight` to the CHECK; `markRunStarted` opens the row as `in_flight`; `sweepKilledRuns` reads both shapes, so rows written the old way are not stranded and nothing is rewritten. Until the migration is applied the insert falls back to the old shape with one warning, because the code and the DDL deploy independently. **The migration is not applied** — DDL on production is Ahmed's call.
+- **Check.** `scripts/guards/r11-status-honesty.mjs` — it fails if the code stops opening the row as `in_flight`, if the fallback loses its explanation or its reference to migration 079, if any other product file writes `skipped` to `automation_runs`, or if no migration in the tree adds the status. Red: `FAIL r11 — app/api/cron/dispatch/[job]/route.ts:1 writes status skipped to automation_runs outside automation-run.ts`.
 
 ### R12 — A locale tree must not silently fall behind its sibling
 - **Rule.** The Arabic tree loads every stylesheet the English tree loads, or the gap is declared with a reason.
