@@ -113,6 +113,14 @@ export async function getAccessToken(
   creds: GoogleServiceAccountCredentials,
   scope: string,
 ): Promise<string> {
+  // A caller may supply a ready access token instead of a key: GitHub Actions
+  // mints one through Workload Identity Federation and hands it to the Worker
+  // (2026-12-20). No service-account key exists anywhere in this repository —
+  // inventory-sync.yml says so in its own header — so this is the only way a
+  // Worker-side route can reach Sheets without a key file.
+  const supplied = typeof creds.access_token === 'string' ? creds.access_token.trim() : '';
+  if (supplied) return supplied;
+
   const cached = tokenCache.get(scope);
   if (cached && cached.expiryMs > Date.now() + 60_000) return cached.token;
 

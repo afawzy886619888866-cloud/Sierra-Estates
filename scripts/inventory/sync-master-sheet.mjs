@@ -538,6 +538,45 @@ async function upsert(url, key, rows, hasId = true) {
 }
 
 /**
+ * Upsert a chunk, and when PostgREST rejects it, name the row that broke it.
+ *
+ * The scheduled run on 2026-12-20 died with
+ *   400 {"code":"22003","message":"numeric field overflow",
+ *        "details":"A field with precision 15, scale 2 must round to an
+ *        absolute value less than 10^13."}
+ * after writing 700 of 5,829 rows, and the error carried no unit code. A batch
+ * of 100 rows cannot say which one it was, so the operator gets a database code
+ * and a row count and has to go looking. On failure this narrows to the row and
+ * reports its code and any value that is too large for the column, which is the
+ * only part a person can act on.
+ */
+async function upsertOrName(url, key, chunk, hasId = true) {
+  try {
+    await upsert(url, key, chunk, hasId);
+    return;
+  } catch (err) {
+    if (chunk.length === 1) {
+      const row = chunk[0];
+      const tooLarge = Object.entries(row)
+        .filter(([, value]) => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) >= 1e13)
+        .map(([field, value]) => `${field}=${value}`);
+      throw new Error(
+        `upsert rejected unit ${row.code || row.unit_code || row.id || '(no code)'}` +
+        (tooLarge.length
+          ? ` — value too large for a numeric(15,2) column: ${tooLarge.join(', ')}`
+          : ' — no oversized numeric field in the row, so the overflow comes from a column this script does not set') +
+        ` — ${err.message}`,
+      );
+    }
+    // Narrow the failing chunk row by row; the first row to throw is the one.
+    for (const row of chunk) {
+      await upsert(url, key, [row], hasId);
+    }
+    throw err;
+  }
+}
+
+/**
  * Group rows by identical sorted key signature so PostgREST never rejects a
  * mixed batch with PGRST102 ("All object keys must match").
  */
@@ -674,7 +713,7 @@ export async function sync(options = {}) {
       const hasId = group.length > 0 && Object.prototype.hasOwnProperty.call(group[0], 'id');
       for (let i = 0; i < group.length; i += BATCH) {
         const chunk = group.slice(i, i + BATCH);
-        await upsert(url, key, chunk, hasId);
+        await upsertOrName(url, key, chunk, hasId);
         written += chunk.length;
         process.stderr.write(`\r  written ${written}/${payload.length}`);
       }

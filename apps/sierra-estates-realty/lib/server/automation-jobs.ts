@@ -73,15 +73,26 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'sync-master-sheet',
-        window: 'morning',
+        // 2026-12-20: moved out of the morning window. The canonical pipeline
+        // is .github/workflows/inventory-sync.yml (scripts/inventory/
+        // sync-master-sheet.mjs), which authenticates to Google with Workload
+        // Identity Federation and needs no key. This route asked the Worker for
+        // a private service-account key that does not exist anywhere in the
+        // repository, so it failed on every fire. It stays registered for a
+        // deliberate manual call, and no window runs it.
+        window: null,
         dedupeHours: 20,
-        description: 'Master spreadsheet sync (source-of-truth rows).',
+        description: 'Master spreadsheet sync — SUPERSEDED by the Inventory Sync workflow (Workload Identity Federation, no key). Kept for a manual call only.',
     },
     {
         name: 'ingest-from-sheets',
-        window: 'morning',
+        // 2026-12-20: out of the morning window for the same reason. The work
+        // now starts in .github/workflows/sheets-ingest.yml, which mints a
+        // Google access token with Workload Identity Federation and calls this
+        // route with it in X-Google-Access-Token. No window runs it.
+        window: null,
         dedupeHours: 20,
-        description: 'Google Sheets ingestion pipeline.',
+        description: 'Google Sheets ingestion pipeline — started by the Sheets Ingest workflow (Workload Identity Federation token in X-Google-Access-Token). No window runs it.',
     },
     {
         name: 'sync-leads',
