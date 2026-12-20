@@ -50,10 +50,16 @@ export interface OpenClawTaskRow {
   type?: unknown;
   priority?: unknown;
   status?: unknown;
+  /** The db layer hands rows back in camelCase; raw PostgREST rows are snake_case. */
+  dueAt?: unknown;
   due_at?: unknown;
+  waitingOn?: unknown;
   waiting_on?: unknown;
+  promisedBy?: unknown;
   promised_by?: unknown;
+  createdAt?: unknown;
   created_at?: unknown;
+  updatedAt?: unknown;
   updated_at?: unknown;
 }
 
@@ -135,6 +141,17 @@ export function shapeTask(row: OpenClawTaskRow): OpenClawTask | null {
   const title = asString(row.title);
   const status = asString(row.status);
   if (!id || !title || !status) return null;
+  // Both shapes are read because the db layer converts rows to camelCase while
+  // a raw PostgREST row stays snake_case: reading only one of them is how the
+  // first live response came back with every date null.
+  const pick = (...values: unknown[]): string | null => {
+    for (const value of values) {
+      const text = asString(value);
+      if (text) return text;
+    }
+    return null;
+  };
+
   return {
     id,
     title,
@@ -142,11 +159,11 @@ export function shapeTask(row: OpenClawTaskRow): OpenClawTask | null {
     type: asString(row.type),
     priority: asString(row.priority),
     status,
-    dueAt: asString(row.due_at),
-    waitingOn: asString(row.waiting_on),
-    promisedBy: asString(row.promised_by),
-    createdAt: asString(row.created_at),
-    updatedAt: asString(row.updated_at),
+    dueAt: pick(row.dueAt, row.due_at),
+    waitingOn: pick(row.waitingOn, row.waiting_on),
+    promisedBy: pick(row.promisedBy, row.promised_by),
+    createdAt: pick(row.createdAt, row.created_at),
+    updatedAt: pick(row.updatedAt, row.updated_at),
   };
 }
 
