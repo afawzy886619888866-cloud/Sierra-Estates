@@ -676,7 +676,19 @@ jobs:
   outcome:
     name: Deploy outcome · green only if something deployed
     needs: [gate, deploy]
-    if: always()
+    # ACCOUNTABLE RUNS ONLY.
+    #
+    # This job used to run on `always()` and answer green whenever the gate was
+    # skipped. On 2026-12-20 that is exactly what happened to a real merge: the
+    # deploy run opened on eb781878, the gate skipped because the triggering
+    # ci.yml run was not a green run on main, and the whole run read "success"
+    # while production stayed on the previous commit. A green run that shipped
+    # nothing is how a stale production hides, so:
+    #   · a run opened by a pull_request CI completion is SKIPPED here (it was
+    #     never a deploy and must not read as one);
+    #   · a run on main, or a manual dispatch, is always judged, and a skipped
+    #     gate there means nothing shipped -> red.
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_branch == 'main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -716,13 +728,15 @@ jobs:
             exit 0
           fi
 
-          # Skipped gate: this run was not triggered by a green ci.yml run on
-          # main (a workflow_run event can arrive while that CI is still
-          # pending). There was nothing to decide and nothing to deploy, so
-          # there is nothing wrong. Red here made a no-op look like an outage.
+          # Skipped gate ON A MAIN EVENT is not "nothing to do". This job only
+          # runs for main-branch CI completions and manual dispatches (see the
+          # job's `if`), and the gate's own condition is "ci.yml concluded
+          # success on main". So a skipped gate here means that CI did not
+          # conclude success for the commit this run inherited, and nothing was
+          # shipped. That is a failed deploy, not a no-op: say so in red.
           if [ "${GATE_RESULT}" = "skipped" ]; then
-            echo "::notice::Nothing to deploy: this run was not opened by a green ci.yml run on main."
-            exit 0
+            echo "::error::No production deploy: the gate was skipped, which on a main-branch run means ci.yml did not conclude success for ${DEPLOY_SHA:-<none>}. Nothing was shipped to production."
+            exit 1
           fi
 
           # Everything else that did not deploy is a failure, loudly.
