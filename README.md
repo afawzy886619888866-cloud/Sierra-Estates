@@ -8,7 +8,7 @@ Sierra Estates is a real-estate platform for New Cairo and the Fifth Settlement 
 
 Live: <https://sierra-estates.net>. Console: <https://admin.sierra-estates.net>. Supabase (Postgres) is the system of record. Google Sheets, Property Finder and the public pages are mirrors of it, never the other way round.
 
-This file is the brief. Read it once and you know where you are: what the pieces are, how a change reaches production, where each kind of data goes, and the rules that keep us out of trouble. Every claim below was read out of the code at the commit that added this file. Where the code and the intention disagree, the line says so.
+This file is the brief. Read it once and you know where you are: what the pieces are, how a change reaches production, and where each kind of data goes. **The rules that keep us out of trouble are in [RULES.md](RULES.md)** — that file is their only home, and this one points at it rather than restating it. Every claim below was read out of the code at the commit that added this file. Where the code and the intention disagree, the line says so.
 
 ## What the product does
 

@@ -211,7 +211,7 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
       return;
     }
     if (!normalizedPhone) {
-      setError(isAr ? 'يرجى إدخال رقم موبايل مصري صحيح (01012345678).' : 'Enter a valid Egyptian mobile (e.g. 01012345678).');
+      setError(isAr ? 'يرجى إدخال رقم موبايل مصري صحيح (01xxxxxxxxx).' : 'Enter a valid Egyptian mobile (e.g. 01xxxxxxxxx).');
       return;
     }
     if (!effectiveCompound) {
@@ -342,7 +342,7 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
           <input className={styles.input} value={contactName} onChange={(e) => setContactName(e.target.value)} required maxLength={120} />
         </FieldGroup>
         <FieldGroup label={isAr ? 'الموبايل (مصر) *' : 'Phone (Egypt) *'}>
-          <input className={styles.input} value={phone} onChange={(e) => setPhone(e.target.value)} required inputMode="tel" placeholder="01012345678" />
+          <input className={styles.input} value={phone} onChange={(e) => setPhone(e.target.value)} required inputMode="tel" placeholder="01xxxxxxxxx" />
           {phone.trim() !== '' && (
             <div style={{ marginTop: 6, fontSize: 11.5, color: normalizedPhone ? '#10b981' : '#ef4444', fontFamily: 'monospace' }}>
               {normalizedPhone ?? (isAr ? 'رقم غير صالح' : 'invalid number')}

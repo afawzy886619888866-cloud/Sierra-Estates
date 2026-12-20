@@ -1,0 +1,217 @@
+# Sierra Estates — the rules
+
+One file. Read it once and you know how this system must not break, why each
+rule exists, and what fails if it comes back. Everything else in the repo that
+states a rule points here.
+
+## Rule zero
+
+**A rule changes in this file, in the same commit that changes the behaviour.**
+Never afterwards. A rule updated later is a rule that was wrong in between, and
+nobody can tell which version a commit was written against.
+
+## What lives only in this file
+
+- The failure ledger: each rule carries the date, file and line of the real
+  failure that earned it, the commit that fixed it, and the check that holds it.
+- The enforcement map: which guard enforces which rule, and the red proof that
+  the guard can fail.
+- The working rules (branch, preview, history, production).
+- The name-and-kind list of every secret and variable the repo reads.
+- The rule that this file is the only home for a rule.
+
+The exhaustive machine-readable env list is `.github/env-contract.json`; the
+per-route data-path table is in `README.md`; the commands are in
+`docs/CONTRIBUTING.md`. This file states the invariants those three must satisfy
+and does not restate their contents.
+
+## Index
+
+1. [How to work](#1-how-to-work)
+2. [Data: in, stored, out](#2-data-in-stored-out)
+3. [The rules](#3-the-rules) — R1 to R12
+4. [Secrets and variables](#4-secrets-and-variables)
+5. [What this file replaced](#5-what-this-file-replaced)
+
+## 1. How to work
+
+- **Branch, never main.** One branch per change, one pull request, conventional
+  commit subject. `main` moves only through a merged PR.
+- **Preview, then his yes.** A pull request is the preview. Nothing reaches
+  production without Ahmed saying so; a green CI run is not that word.
+- **Nothing is deleted from history.** No force-push, no rewriting `main`, no
+  deleting a table row to make a report look right. A file removed from the tree
+  stays in git, which is where its record belongs.
+- **No database writes from a branch.** Read to prove a claim; write only when
+  the change itself is the work and it has been agreed.
+- **Run the checks before calling it done:** `pnpm lint`, `pnpm type-check`,
+  `pnpm check:rules`, `pnpm --filter sierra-estates-client-page test:ci`,
+  `pnpm test:root`, `pnpm build`.
+- **A fact about the business goes to `unified_memory` in the same session**, with
+  its source and whether it is an owner-stated figure or a measured one. Never a
+  secret. A correction replaces the old value under the same key.
+
+## 2. Data: in, stored, out
+
+Six doors, one shape. The door is a route; the write goes through the one
+canonical entry point; the mirrors read afterwards and never write back.
+
+| In | Lands in | Read by |
+|---|---|---|
+| WhatsApp group or DM → `/api/ingest/whatsapp` | `listings` via the bridge; raw message in `broker_listings` | `/api/listings`, `/admin/properties` |
+| Owner reply → `/api/webhooks/whatsapp` | `owner_inbound_events`, then `owner_listing_intakes` | `/admin/owner-intakes` |
+| Telegram → `/api/webhooks/telegram` | `broker_listings`, then the canonical write | `/admin/raw-feed` |
+| Website form → `/api/inquiries`, `/api/easy-listing` | `inquiries` → `leads`, `client_requests`, `listings` | `/admin/leads`, `/admin/client-requests` |
+| Sheets workbook → `/api/cron/ingest-from-sheets` | `listings`; raw row in `broker_listings` | `/api/listings`, `/admin/properties` |
+| Property Finder → `/api/properties/sync`, `/api/webhooks/property-finder` | `listings`, `pf_leads` | `/admin/pf-approval`, `/admin/pf-leads` |
+
+Identity is `dupe_check_hash`. The unit code is minted once and never re-minted.
+A missing mandatory field keeps the row in staging for a human; nothing is
+invented to fill it. Public reads never carry an owner's phone: the contact on a
+public surface is the agency's own line.
+
+## 3. The rules
+
+Each rule is four lines: what it is, the failure that earned it, the fix, and the
+check. "Red" is the guard's own output after the rule was broken on purpose.
+
+### R1 — No invented data on a product surface
+- **Rule.** A screen or an API response carries only rows that exist; an empty state says it is empty.
+- **Failure.** 2026-12-20 · `apps/sierra-estates-realty/app/api/listings/owner-intakes/route.ts:36-137` · four hardcoded demo intakes merged into every response, indistinguishable from real rows, and returned alone when the DB read threw.
+- **Fix.** `0afa11621` — the demo array is deleted, the response carries per-source state, the screen renders a real empty state.
+- **Check.** `scripts/guards/r01-invented-product-data.mjs`. Red: `FAIL r01 — owner-privacy.ts:17 invented-data array DEMO_ROWS can reach a product surface`.
+- **Also fixed here (same family):** `/api/internal/recommend` ranked four invented villas under `mockMode: true` and now reads `listings`; `/api/internal/report` served invented totals and is deleted (no caller); `data/mock-properties.js` deleted; `/api/openclaw/scan-multiplatform` returned three invented listings when the caller sent none; the admin Memory Brain table rendered six invented entities with invented phone numbers; a "Verified Owners (3)" button in the WhatsApp sender filled three hardcoded numbers.
+
+### R2 — A contact detail belongs to the row or the config, never to code
+- **Rule.** A phone number is read from the row it belongs to, or from the business's own declared lines. Never a literal fallback.
+- **Failure.** 2026-12-20 · `…/owner-intakes/route.ts:178,225` · `ownerPhone: String(r.ownerPhone ?? … ?? '01092048333')` showed the business's own line as the owner's number; also live in `lib/workflow/listing-submission-workflow.ts:187,426`, `lib/services/WhatsAppGroupChatScraper.ts:572`, `lib/server/easy-listing.ts:729`, `lib/services/voice-inventory-parser.ts:147`.
+- **Fix.** `0afa11621` for the route; the four other sites fixed in this branch (empty value, never a stand-in).
+- **Check.** `scripts/guards/r02-contact-literals.mjs` — a fallback or a phone field literal is always a violation; any other literal must be one of the declared business lines. Red: `FAIL r02 — owner-privacy.ts:17 phone literal used as a fallback (|| '01099988877')`.
+
+### R3 — A write that failed must answer as a failure
+- **Rule.** No `catch` around a write answers `ok:true` / `success:true`.
+- **Failure.** 2026-12-20 · `…/owner-intakes/route.ts:286-290` · the insert's `catch {}` swallowed the error and the handler answered `{ ok: true, code }` for a row that was never stored.
+- **Fix.** `a85fde979` — `ok:false` with a short reason code, detail logged.
+- **Check.** `scripts/guards/r03-ok-true-from-catch.mjs`. Red: `FAIL r03 — app/api/admin/bots/route.ts:222 a catch around a write answers with a success payload`.
+- **Also fixed here (same family):** `api/integrations/jira` answered `ok:true` with an invented `SE-MOCK-####` ticket key when unconfigured (now 503); `api/listings` answered `201 {id: demo-<clock>, sandbox:true}` when the write failed outside production (now 503); `api/telegram/webhook` answered `{ok:true}` from its top-level catch (now 200 with `ok:false`).
+
+### R4 — An identifier that names a stored row comes from the row
+- **Rule.** Ids are derived from content or issued by the database; never from the clock or from randomness. Randomness may mint a new reference once, never re-derive an id on read.
+- **Failure.** 2026-12-20 · `…/owner-intakes/route.ts:164,211` · `id: String(r.id ?? r.code ?? Math.random())` and `hw-${Math.random()…}` gave the same row a different id on every load; `:265` minted `SE-BOT-${Date.now().slice(-4)}` as a code that collides against a unique constraint. Also live: `app/api/admin/workflows/[id]/route.ts:92` wrote `durationMs: Math.floor(Math.random()*400)+250` as a measured duration.
+- **Fix.** `0afa11621` (content-derived ids), `a85fde979` (code unique by construction); the invented duration replaced with a real measurement in this branch.
+- **Check.** `scripts/guards/r04-derived-identifier.mjs`. Red: `FAIL r04 — owner-privacy.ts:18 identifier built from Math.random() while reading a stored row`.
+- **OPEN:** client-side reference mints still use `Math.random()` (`components/site/RequestFilterFlow.tsx:73`, `components/client/InquiryForm.tsx:231`, `lib/services/ChatListingRouter.ts:160`, `lib/services/coding-algorithm.ts:157`). None re-derives an id on read, but they should move to the server or to a content hash.
+
+### R5 — A bounded read is not a filter
+- **Rule.** A `limit` is a page. A predicate about the whole population is asked of the database, not of the newest N rows in memory.
+- **Failure.** 2026-12-18 · `apps/sierra-estates-realty/app/api/cron/lead-timers/route.ts:100` · the newest 500 leads were read and then tested for staleness, so an older stale lead could never be found; the dedupe at `:22` read the newest 500 followups and minted 38,303 duplicate "Auto-timer:" rows for 944 leads.
+- **Fix.** the route's scoped dedupe and single-statement overdue flip, 2026-12-18, plus `scripts/ops/supabase/cleanup-duplicate-lead-timer-followups.mjs`.
+- **Check.** `scripts/guards/r05-bounded-read-as-filter.mjs`. Red: `FAIL r05 — owner-privacy.ts:18 \`rows\` is read with a limit and then filtered for age/staleness`.
+
+### R6 — A run that did nothing must not report success, and the gate decides on the commit that ships
+- **Rule.** A skipped run says so and is not green; a deploy gate reads main's head, not the run that triggered it.
+- **Failure.** 2026-12-18 and 2026-12-20 · `.github/workflows/deploy-cloudflare.yml` · the gate skipped unless the triggering CI run was green on the triggering sha, so four runs in a row read green while a merged feature sat undeployed, and a skipped deploy reported success.
+- **Fix.** `493ff86fe`, `f012c6106` (2026-12-18), `9c27f019a`, `5cb7ea8ad` (2026-12-20): the gate reads `commits/main`, waits for that sha's CI, and every skip sets `proceed=false`.
+- **Check.** `scripts/guards/r06-green-skip.mjs`. Red: `FAIL r06 — deploy-cloudflare.yml:167 a skip_reason is written without proceed=false`.
+
+### R7 — A host-local file is not a data source
+- **Rule.** No request-path file read without an existence probe, and a missing file is a state the response reports.
+- **Failure.** 2026-12-20 · `…/owner-intakes/route.ts:195-197` · the handler read `harvested_units.jsonl` from a path that exists on the operator PC and not on the Worker, and returned an empty list that read as "no units".
+- **Fix.** `0afa11621` — `sources.harvest.available=false` with a reason, and the screen says the queue is incomplete.
+- **Check.** `scripts/guards/r07-host-local-read.mjs`. Red: `FAIL r07 — app/api/admin/bots/route.ts:219 file read with no existsSync probe nearby`.
+- **OPEN:** five more routes read files by `process.cwd()` (`api/memory/brain`, `api/inventory/download`, `api/inventory/scan-and-merge`, `api/openclaw/scan-whatsapp-groups`, `api/cron/apply-migrations`). Each is now probed, none can work on the Worker; moving them to the database or to KV is a real job.
+
+### R8 — Product copy states only what the data says
+- **Rule.** No written-down count and no unmeasured claim in copy; a number in copy is rendered from data.
+- **Failure.** 2026-12-19 · `app/(site)/HomePage.tsx` claimed "1,900 verified listings" the page itself contradicted (`2a64c11fc`); `app/(site)/properties/PropertiesPage.tsx` claimed every unit is verified before publication (`75bb5e612`); the home stat figures were literals (`fe97f72b3`); the hero billboard claimed "500+ partner agencies, 1,500+ certified brokers" with no source.
+- **Fix.** the three commits above; the billboard claim replaced with a location line in this branch.
+- **Check.** `scripts/guards/r08-copy-numbers.mjs`. Red: `FAIL r08 — SiteFooter.tsx:10 count written into copy: 1,234 verified units`.
+
+### R9 — One canonical backend, named in one place
+- **Rule.** One Supabase project ref. A second ref is a declared exception with a reason, or it does not exist.
+- **Failure.** 2026-12-19 · scheduled jobs pointed at `tyubilswpgmyjiaiyogh` while the app and `.env.example` named `gaxfqcietzoonlmatiot`, so work landed in a project nobody was reading (`cf6b3aba7`, PR #432).
+- **Fix.** partial: the jobs were pointed deliberately and the divergence is now declared in the guard.
+- **Check.** `scripts/guards/r09-single-backend.mjs`. Red: `FAIL r09 — owner-privacy.ts:17 undeclared Supabase project abcdefghijklmnopqrst`.
+- **OPEN:** the two refs still both exist. Which one is live is a fact only Ahmed has; the guard stops a third from appearing.
+
+### R10 — Every name the code reads is declared, and no value is ever written down
+- **Rule.** A setting has one spelling. Every name the workflows or the code read is in `.github/env-contract.json`, classified secret or variable.
+- **Failure.** 2026-12-20 · `.github/workflows/jira-sync.yml:61` and `.env.example:294` · the workflow read `JIRA_BASE_URL` / `JIRA_USER_EMAIL`, the env file declared `JIRA_HOST` / `JIRA_EMAIL`; the app read both spellings and neither was authoritative.
+- **Fix.** canonical names in the workflow, the app (`api/integrations/jira/route.ts:33`, `apps/agents/whatsapp-bot/jira-service.ts:47`) and `.env.example`; the old names retired.
+- **Check.** `scripts/guards/r10-env-contract.mjs`. Red: `FAIL r10 — owner-privacy.ts:1 code reads BRAND_NEW_API_TOKEN, which .github/env-contract.json does not declare`.
+
+### R11 — A status a person reads must say what happened — **OPEN**
+- **Rule.** A status says what happened; a reason a reader needs is not buried in a jsonb.
+- **Failure.** `apps/sierra-estates-realty/lib/server/automation-run.ts:133-137` · `automation_runs` allows only `success | failed | skipped`, so a run that is in flight is written as `skipped` with `summary.reason = 'in_flight'`; the board shows a skipped run for a job that is running now.
+- **Fix.** none. It needs a DDL change to add a status, so it is left open and the workaround is confined to one explained place.
+- **Check.** `scripts/guards/r11-status-honesty.mjs`. Red: `FAIL r11 — app/api/cron/dispatch/[job]/route.ts:1 writes status skipped to automation_runs outside automation-run.ts`.
+
+### R12 — A locale tree must not silently fall behind its sibling
+- **Rule.** The Arabic tree loads every stylesheet the English tree loads, or the gap is declared with a reason.
+- **Failure.** 2026-12-19 · `apps/sierra-estates-realty/app/ar/layout.tsx:1-2` · the Arabic tree loaded two stylesheets while `app/(site)/layout.tsx` loaded seven, so every `/ar` page rendered a white-on-white header and the nav was invisible.
+- **Fix.** `4575b2a8d` (PR #463) restored the header rule; this branch adds the Arabic typography sheet the tree never loaded and declares the four remaining gaps.
+- **Check.** `scripts/guards/r12-locale-stylesheets.mjs`. Red: `FAIL r12 — app/ar/layout.tsx:1 the site tree loads arabic-typography.css and the Arabic tree does not`.
+
+### Rules that are held by an existing check, not by a guard
+- **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.
+- **The canonical backend policy** — `pnpm check:backend` (`scripts/check-backend-policy.mjs`).
+- **Public env safety** — `pnpm check:public-env` (`scripts/check-public-env-safety.mjs`).
+- **No compiled twins, no legacy runtime** — `pnpm check:twins`, `pnpm check:legacy-runtime`.
+- **Unit codes deterministic** — `apps/sierra-estates-realty/lib/server/unit-codes.ts` and `__tests__/stable-listing-codes.test.ts`.
+
+## 4. Secrets and variables
+
+The complete list is `.github/env-contract.json` (146 secrets, 17 variables,
+generated from the workflow files and the code on 2026-12-20). This section says
+what each group is and which names it contains; the JSON says where each is set.
+
+- **Backend** — secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_URL`. Public: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Variable: `SUPABASE_PROJECT_REF`.
+- **Auth and session** — `SESSION_SECRET`, `SBR_SECRET_KEY`, `ADMIN_API_KEY`, `ADMIN_PASSWORD`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_PASSCODE`, `ADMIN_SECRET`, `ADMIN_SESSION_SECRET`, `NEXTAUTH_SECRET`, `INTERNAL_API_SECRET`, `RAG_SECRET`, `SIERRA_SECRET_KEY`, `APP_CHECK_SECRET`.
+- **Scheduled work** — `CRON_SECRET`, `LOCAL_HEARTBEAT_KEY`, `POLL_TOKEN`, `TASKS_API_TOKEN`, `RUNNER_API_KEY`, `ORCHESTRATOR_TOKEN`, `FLEET_GITHUB_TOKEN`.
+- **Hosting** — `CLOUDFLARE_API_TOKEN`, `GITHUB_TOKEN`; variables `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ENV`, `INVENTORY_KV_NAMESPACE_ID`, `ALLOW_CREATE_NEW_WORKER`.
+- **AI providers** — `GOOGLE_AI_API_KEY`, `GOOGLE_GENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_API_KEY`, `GEMINI_API_KEYS`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `DIFY_API_KEY`, `TAVILY_API_KEY`, `HF_TOKEN`, `HUGGINGFACE_API_KEY`, `ARIZE_API_KEY`, `ARIZE_SPACE_ID`, `OM_API_KEY`, `OPENMEMORY_API_KEY`, `CLINE_API_KEY`.
+- **Messaging** — `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CHAT_ID`, `TELEGRAM_ADMIN_CHAT_ID`, `TELEGRAM_GENERAL_CHAT_ID`, `TELEGRAM_HR_CHAT_ID`, `WHATSAPP_API_TOKEN`, `WHATSAPP_TOKEN`, `WHATSAPP_META_TOKEN`, `WHATSAPP_AGENT_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_GATEWAY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_API_KEY`, `WHATSAPP_ADMIN_NUMBER`, `WHATSAPP_TEAM_NUMBERS`, `OPENWA_API_KEY`, `OPENWA_ADMIN_API_KEY`, `OPENWA_OPERATOR_KEY`, `EVOLUTION_API_KEY`, `TWILIO_AUTH_TOKEN`, `ULTRAMSG_TOKEN`, `RESEND_API_KEY`, `SENDGRID_API_KEY`, `GMAIL_USER`, `GMAIL_PASS`.
+- **Property Finder** — `PROPERTY_FINDER_API_KEY`, `PROPERTY_FINDER_API_SECRET`, `PROPERTY_FINDER_CLIENT_SECRET`, `PROPERTY_FINDER_JWT_TOKEN`, `PROPERTY_FINDER_SANDBOX_API_KEY`, `PROPERTY_FINDER_SANDBOX_API_SECRET`, `PROPERTY_FINDER_SANDBOX_JWT_TOKEN`, `PF_API_TOKEN`, `PF_JWT_TOKEN`, `PF_WEBHOOK_SECRET`.
+- **Sheets and docs** — `GOOGLE_SERVICE_ACCOUNT_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SERVICE_ACCOUNT_CREDENTIALS`, `GOOGLE_APPLICATION_CREDENTIALS`, `SHEETS_WEBAPP_SECRET`, `SHEET_PUBLIC_TOKEN`, `WF_SHEET_WRITE_SECRET`, `SIERRA_SHEET_WRITE_SECRET`, `MASTER_SHEET_ID`, `INVENTORY_SHEET_ID`, `GOOGLE_SHEET_ID`, `DOCUSIGN_ACCESS_TOKEN`, `DOCUSIGN_ACCOUNT_ID`, `AIRTABLE_API_KEY`.
+- **Work tracking** — `JIRA_BASE_URL`, `JIRA_USER_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY` (the first three are the canonical spellings; `JIRA_HOST` / `JIRA_EMAIL` are retired).
+- **Data and cache** — `UPSTASH_REDIS_REST_TOKEN`, `UPSTASH_REDIS_REST_URL`, `N8N_API_KEY`, `N8N_WEBHOOK_KEY`, `N8N_WEBHOOK_SECRET`, `ANTIGRAVITY_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `OPENCLAW_API_KEY`, `OPENCLAW_TOKEN`.
+- **Migration-only passwords** — `MIGRATION_ADMIN_PASSWORD`, `MIGRATION_AHMED_PASSWORD`, `MIGRATION_AI_PASSWORD`, `MIGRATION_FARIDA_PASSWORD`, `MIGRATION_KARIM_PASSWORD`, `MIGRATION_LAYLA_PASSWORD`, `MIGRATION_NOUR_PASSWORD`, `MIGRATION_OMAR_PASSWORD`. These are for the one-off data move and should be deleted when it is done.
+
+**What CI can and cannot prove.** `pnpm check:rules` fails when a name the code
+reads is not declared, when a workflow reads a secret or variable the contract
+does not name, or when the contract names something nothing reads. It cannot see
+the secret store: GitHub does not let a workflow list repository secrets, so CI
+proves the names agree, not that a value exists. `node
+scripts/check-secrets-presence.mjs --repo <owner/repo>` is the operator check
+that lists which names are missing from the store. Neither ever prints a value.
+
+## 5. What this file replaced
+
+Merged here, and the old home now points at this file:
+
+- `AGENTS.md` "Ground truth" — the no-fabrication, phone-normalisation, unit-code,
+  honest-side-effect and secrets rules are R1, R2, R4, R10 here.
+- `AGENTS.md` "How to work here" and "Write new facts to unified memory" — the
+  working rules and the memory rule, section 1 here.
+- `docs/CONTRIBUTING.md` branching, validation and "fail loudly" conventions —
+  section 1 here; the file keeps the commands and points here for the rules.
+- `.github/SECRETS_SETUP.md` required values — section 4 here; the file keeps the
+  provisioning walkthrough and points here for the list.
+- `README.md` data paths — the invariants are section 2 here; the per-route table
+  stays in `README.md` because it is route inventory, not a rule.
+
+Found stated twice, and which version was kept:
+
+- "No fabricated data" appeared in `AGENTS.md`, `README.md` and three docs. Kept
+  the `AGENTS.md` wording, because it is the shortest and it was already the
+  file agents read first; the others now point here.
+- "Secrets stay server-side" appeared in `AGENTS.md`, `.github/SECRETS_SETUP.md`
+  and `docs/CONTRIBUTING.md`. Kept `AGENTS.md`'s sentence and made it R10, which
+  adds the part none of them said: one spelling per setting.
+- "Branch and PR, no deploy" appeared in `docs/CONTRIBUTING.md` and in the
+  `.github/pull_request_template.md`. Kept the `CONTRIBUTING` version, because it
+  names the branch prefixes, and added the preview and history rules that were
+  nowhere.
+- The data-path list appeared in `README.md` and, partially and differently, in
+  `docs/DATA_DICTIONARY.md`. Kept `README.md`, which was written from the code
+  most recently and is checked by `__tests__/data-paths.test.ts`.

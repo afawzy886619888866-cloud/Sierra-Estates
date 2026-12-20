@@ -1,5 +1,10 @@
 # GitHub Actions environment setup
 
+**The list of names, and whether each is a secret or a variable, lives in
+[RULES.md section 4](../RULES.md#4-secrets-and-variables) and in
+`.github/env-contract.json`.** This file is the walkthrough for setting them;
+it does not restate the list.
+
 The active deployment uses **Cloudflare Workers + Supabase** (unified worker
 via `.github/workflows/deploy-cloudflare.yml`). Do not add Firebase credentials
 or credentials for another hosting provider to the active workflow.

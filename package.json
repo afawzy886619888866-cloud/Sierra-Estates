@@ -86,7 +86,10 @@
     "cline:audit": "node scripts/run-cline-task.mjs --preset audit",
     "cline:hygiene": "node scripts/run-cline-task.mjs --preset hygiene",
     "cline:docs-sync": "node scripts/run-cline-task.mjs --preset docs-sync",
-    "fleet:run-all": "pnpm openclaw:task \"ingest:sample\" && pnpm sync-propertyfinder && pnpm vertex-agent && pnpm run-harness && pnpm check-thresholds"
+    "fleet:run-all": "pnpm openclaw:task \"ingest:sample\" && pnpm sync-propertyfinder && pnpm vertex-agent && pnpm run-harness && pnpm check-thresholds",
+    "check:rules": "node scripts/guards/run-all.mjs",
+    "check:env-contract": "node scripts/guards/r10-env-contract.mjs",
+    "check:secrets-presence": "node scripts/check-secrets-presence.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.19.0",

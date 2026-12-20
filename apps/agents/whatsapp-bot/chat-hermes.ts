@@ -20,7 +20,8 @@ const rl = readline.createInterface({
   output: process.stdout
 });
 
-const testPhone = '201012345678@c.us';
+// A reserved placeholder handle: 0100 000 0000 is not an assigned line.
+const testPhone = process.env.HERMES_TEST_PHONE || '201000000000@c.us';
 
 console.log('\n============================================================');
 console.log('💬 Welcome to Sierra Estates Hermes CLI Chat');

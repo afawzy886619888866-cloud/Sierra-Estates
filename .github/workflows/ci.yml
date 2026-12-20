@@ -95,6 +95,13 @@ jobs:
       - name: Legacy runtime boundary
         run: pnpm check:legacy-runtime
 
+      - name: Rules (RULES.md) — every rule's check
+        # RULES.md is the single home for how this system must not break. Each
+        # rule has a guard under scripts/guards; a broken rule names the file and
+        # the line. Also runs inside `pnpm test:root`, this step is here so a
+        # failure is legible without reading the vitest report.
+        run: pnpm check:rules
+
       - name: Lint monorepo and standalone workflows
         run: pnpm lint
 

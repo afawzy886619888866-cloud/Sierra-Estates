@@ -36,6 +36,9 @@ const EMPTY_FORM = {
 
 const FINISHING_OPTIONS = ['core_and_shell', 'semi_finished', 'fully_finished', 'ultra_lux'] as const;
 
+/** The agency's own line: a brochure is published under the business. */
+const CONCIERGE_PHONE = '+201133892192';
+
 export function PropertyTeaserBrochure({ initialData: _initialData, lang: _lang }: PropertyTeaserBrochureProps) {
   const [formData, setFormData] = useState({ ...EMPTY_FORM });
   const [loading, setLoading] = useState(false);
@@ -88,7 +91,7 @@ export function PropertyTeaserBrochure({ initialData: _initialData, lang: _lang 
         installmentTenureYears: '6',
         deliveryYear: '2026',
         brokerName: 'Ahmed Fawzy',
-        brokerPhone: '+201133892192',
+        brokerPhone: CONCIERGE_PHONE,
       });
     } else if (type === 'cairo-plaza') {
       setFormData({
@@ -106,7 +109,7 @@ export function PropertyTeaserBrochure({ initialData: _initialData, lang: _lang 
         installmentTenureYears: '5',
         deliveryYear: '2026',
         brokerName: 'Sierra Estates Desk',
-        brokerPhone: '+201133892192',
+        brokerPhone: CONCIERGE_PHONE,
       });
     }
     setErrorMsg('');

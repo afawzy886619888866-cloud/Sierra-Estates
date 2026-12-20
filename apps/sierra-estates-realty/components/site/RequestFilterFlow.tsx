@@ -178,8 +178,8 @@ export default function RequestFilterFlow() {
     if (!/^01[0125]\d{8}$/.test(digits)) {
       setError(
         isAr
-          ? 'رقم موبايل مصري غير صحيح (مثال: 01012345678).'
-          : 'Please enter a valid Egyptian mobile number (e.g. 01012345678).'
+          ? 'رقم موبايل مصري غير صحيح (١١ رقم يبدأ بـ 01).'
+          : 'Please enter a valid Egyptian mobile number (11 digits starting 01).'
       );
       return;
     }

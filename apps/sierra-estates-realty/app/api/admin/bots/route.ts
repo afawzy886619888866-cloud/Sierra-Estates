@@ -95,8 +95,10 @@ const DEFAULT_CONFIGS: Record<string, Record<string, any>> = {
     maxTokens: 512,
     replyInDMs: true,
     replyGroups: true,
-    adminNumber: '201099887766',
-    teamNumbers: '201099887766,201122334455',
+    // 2026-12-20: these were invented numbers, so a WhatsApp bot would have
+    // escalated to a line nobody owns. They come from the deployment now.
+    adminNumber: process.env.WHATSAPP_ADMIN_NUMBER || '',
+    teamNumbers: process.env.WHATSAPP_TEAM_NUMBERS || '',
     systemPrompt: SIERRA_BLUE_SYSTEM_PROMPT,
   },
   'liela-bot': {

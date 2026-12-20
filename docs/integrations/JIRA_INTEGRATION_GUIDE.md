@@ -30,8 +30,8 @@ The WhatsApp bot automatically converts high-intent client inquiries (`viewing_r
 Add to `apps/agents/whatsapp-bot/.env` or production secret manager:
 
 ```env
-JIRA_HOST=https://your-domain.atlassian.net
-JIRA_EMAIL=your-account@example.com
+JIRA_BASE_URL=https://your-domain.atlassian.net
+JIRA_USER_EMAIL=your-account@example.com
 JIRA_API_TOKEN=your-atlassian-api-token
 JIRA_PROJECT_KEY=SE
 JIRA_ISSUE_TYPE=Task

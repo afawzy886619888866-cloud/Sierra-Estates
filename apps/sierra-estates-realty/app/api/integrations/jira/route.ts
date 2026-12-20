@@ -30,8 +30,11 @@ export async function POST(req: Request) {
     }
 
     const payload = parseResult.data;
-    const host = (process.env.JIRA_HOST || process.env.JIRA_BASE_URL || '').replace(/\/+$/, '');
-    const email = process.env.JIRA_EMAIL || process.env.JIRA_USER_EMAIL || '';
+    // One name per setting (2026-12-20): the workflow and the app now read the
+    // same two names. JIRA_HOST / JIRA_EMAIL were the env file's older spelling
+    // and are retired - a second spelling is how a setting goes missing.
+    const host = (process.env.JIRA_BASE_URL || '').replace(/\/+$/, '');
+    const email = process.env.JIRA_USER_EMAIL || '';
     const apiToken = process.env.JIRA_API_TOKEN || '';
     const projectKey = process.env.JIRA_PROJECT_KEY || 'SE';
     const issueType = process.env.JIRA_ISSUE_TYPE || 'Task';
@@ -48,14 +51,13 @@ export async function POST(req: Request) {
 
     // Direct Jira REST API integration
     if (!host || !email || !apiToken) {
-      const mockKey = `${projectKey}-MOCK-${Date.now().toString().slice(-4)}`;
-      return NextResponse.json({
-        ok: true,
-        dryRun: true,
-        ticketKey: mockKey,
-        ticketUrl: `https://example.atlassian.net/browse/${mockKey}`,
-        message: 'Jira credentials not set in environment; dry-run response returned.',
-      });
+      // 2026-12-20: this answered ok:true with an invented `${projectKey}-MOCK-####`
+      // key, so a caller could quote a ticket that does not exist. Unconfigured
+      // is a failure the caller can act on.
+      return NextResponse.json(
+        { ok: false, error: 'jira_not_configured', message: 'JIRA_BASE_URL, JIRA_USER_EMAIL and JIRA_API_TOKEN must be set.' },
+        { status: 503 },
+      );
     }
 
     const priorityMap: Record<string, string> = {

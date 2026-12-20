@@ -254,8 +254,8 @@ export default function InquiryForm({
     if (!/^01[0125]\d{8}$/.test(phoneDigits)) {
       setErrorMsg(
         isAr
-          ? 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678 أو +2010...).'
-          : 'Please enter a valid Egyptian mobile number (e.g. 01012345678 or +2010...).'
+          ? 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01xxxxxxxxx أو +2010...).'
+          : 'Please enter a valid Egyptian mobile number (e.g. 01xxxxxxxxx or +2010...).'
       );
       return;
     }
