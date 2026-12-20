@@ -127,8 +127,15 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
       const deploy = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf-8');
       expect(deploy).toContain('name: Deploy outcome');
       expect(deploy).toContain('needs: [gate, deploy]');
-      expect(deploy).toContain('if: always()');
+      // Accountable runs only: a deploy run opened by a pull-request CI
+      // completion is SKIPPED, so it can never read as a deploy.
+      expect(deploy).toContain('always() &&');
+      expect(deploy).toContain("github.event.workflow_run.head_branch == 'main'");
       expect(deploy).toContain('No production deploy happened');
+      // A skipped gate on a main event is a failed deploy, not a no-op: on
+      // 2026-12-20 a real merge read green here while production stayed on the
+      // previous commit.
+      expect(deploy).toContain('the gate was skipped, which on a main-branch run means');
       // A duplicate deploy is not a failure: red has to stay meaningful, so
       // only the already-deployed skip reads green, with its own message.
       expect(deploy).toContain('skip_reason=already-deployed');
