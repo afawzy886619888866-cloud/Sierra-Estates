@@ -128,7 +128,7 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 - **Failure.** 2026-12-20 · `…/owner-intakes/route.ts:195-197` · the handler read `harvested_units.jsonl` from a path that exists on the operator PC and not on the Worker, and returned an empty list that read as "no units".
 - **Fix.** `0afa11621` — `sources.harvest.available=false` with a reason, and the screen says the queue is incomplete.
 - **Check.** `scripts/guards/r07-host-local-read.mjs`. Red: `FAIL r07 — app/api/admin/bots/route.ts:219 file read with no existsSync probe nearby`.
-- **OPEN:** five more routes read files by `process.cwd()` (`api/memory/brain`, `api/inventory/download`, `api/inventory/scan-and-merge`, `api/openclaw/scan-whatsapp-groups`, `api/cron/apply-migrations`). Each is now probed, none can work on the Worker; moving them to the database or to KV is a real job.
+- **The five remaining host-file routes (2026-12-20).** `api/memory/brain`, `api/inventory/download`, `api/inventory/scan-and-merge`, `api/openclaw/scan-whatsapp-groups` and `api/cron/apply-migrations` read files by `process.cwd()`. None of them can work on the Worker, and each now says so through `lib/server/host-files.ts`: a 503 that names the route, the path it looked in, and the change that would fix it — instead of an empty list, a zeroed status or `skipped: true`. `api/memory/brain` reports the vault as `unavailable` with the reason, because the rest of that dashboard is live. **Still open:** moving the data to the database or KV, which is the real fix and a bigger job.
 
 ### R8 — Product copy states only what the data says
 - **Rule.** No written-down count and no unmeasured claim in copy; a number in copy is rendered from data.

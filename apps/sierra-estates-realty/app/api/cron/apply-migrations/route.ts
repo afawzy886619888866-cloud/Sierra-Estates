@@ -77,8 +77,20 @@ export async function GET(req: NextRequest) {
     Boolean
   ) as string[];
 
+  // Every one of these used to answer `success: true, skipped: true`, which a
+  // scheduler reads as a healthy run. A cron that cannot do its job must say
+  // so in a way the scheduler can see.
   if (rawCandidates.length === 0) {
-    return NextResponse.json({ success: true, skipped: true, reason: 'no POSTGRES_URL at runtime' });
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'no_database_url',
+        message:
+          'Neither POSTGRES_URL_NON_POOLING nor POSTGRES_URL is set at runtime, so no migration can be applied. ' +
+          'Real fix: set the connection string for this environment.',
+      },
+      { status: 503 },
+    );
   }
 
   // A missing migration directory is NOT a success: it means the deploy that
@@ -87,16 +99,34 @@ export async function GET(req: NextRequest) {
   const dir = migrationsDir();
   if (!dir) {
     return NextResponse.json(
-      { success: false, error: 'supabase/migrations not found in the worker bundle' },
-      { status: 500 }
+      {
+        success: false,
+        error: 'migrations_directory_missing',
+        message:
+          'The bundled worker has no supabase/migrations directory, so there is nothing to apply from. ' +
+          'The prebuild is supposed to mirror the repo directory into the app before the build; if this is the ' +
+          'Worker, that step did not run. Real fix: make the prebuild part of the deploy, or read the migration ' +
+          'list from the database.',
+        lookedIn: [
+          'supabase/migrations',
+          '../supabase/migrations',
+          '../../supabase/migrations',
+          '../../../supabase/migrations',
+        ],
+      },
+      { status: 503 },
     );
   }
 
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
   if (files.length === 0) {
     return NextResponse.json(
-      { success: false, error: 'no migrations present in the worker bundle' },
-      { status: 500 }
+      {
+        success: false,
+        error: 'no_migrations_bundled',
+        message: `The migrations directory ${dir} exists but holds no .sql file, so a run would apply nothing.`,
+      },
+      { status: 503 },
     );
   }
 
