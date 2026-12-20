@@ -108,13 +108,16 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
     it('automatic Cloudflare deploys skip SHAs already successfully deployed', () => {
       const deploy = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf-8');
       expect(deploy).toContain('deployments: read');
-      // 2026-12-18: the gate deploys MAIN'S HEAD once its CI is green, rather
-      // than requiring the CI run that fired the event to still be the head.
-      // The old shape lost that race on every merge and exited 0, so runs went
-      // green with no deploy. The CI-success, main-branch and duplicate-deploy
-      // checks all stay; only the "is the trigger still the head" test is gone.
+      // 2026-12-20: the gate ships the commit the finished ci.yml run tested
+      // (`workflow_run.head_sha`), not main's head. Shipping the head lost the
+      // race on every merge, and stalled for 25 minutes whenever a bot commit
+      // landed with no CI run of its own. The duplicate-deploy check, the
+      // main-branch condition and the CI-success condition all stay; what
+      // changed is which SHA they are asked about.
+      expect(deploy).toContain('workflow_run.head_sha');
+      expect(deploy).toContain('github.event.workflow_run.conclusion == \'success\'');
       expect(deploy).toContain('commits/main');
-      expect(deploy).toContain('environment=Cloudflare%20Production&sha=${HEAD_SHA}');
+      expect(deploy).toContain('environment=Cloudflare%20Production&sha=${DEPLOY_TARGET}');
       expect(deploy).toContain('any(.[]; .state == "success")');
       expect(deploy).toContain('already has a successful Cloudflare Production deployment');
       expect(deploy).toContain('  workflow_dispatch:');
