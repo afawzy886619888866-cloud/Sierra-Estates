@@ -2,11 +2,14 @@ name: Production agent fleet
 
 # On-demand and daily scheduled execution of the 4-Engine production agent fleet
 # (daily briefing + 4-Engine orchestration cycle + Property Finder Atlas v1 sync +
-# DeepSeek harness eval + operational thresholds). Pinned by
+# DeepSeek harness eval + operational thresholds), plus one owner job:
+# owners:inventory, which runs alone at 07:00 Africa/Cairo and is read-only by
+# construction (ops/owners/lib/api.mjs issues GET only). Pinned by
 # __tests__/actions-and-workflows.test.ts:
 #   • must validate the canonical backend before any fleet task runs,
 #   • tasks are selected EXPLICITLY (no blanket "run everything"),
-#   • a fleet run is never cancelled mid-flight (cancel-in-progress: false).
+#   • a fleet run is never cancelled mid-flight (cancel-in-progress: false),
+#   • the 07:00 Cairo slot runs the owner job and nothing else.
 
 on:
   workflow_dispatch:
@@ -19,6 +22,9 @@ on:
   schedule:
     # 06:45 UTC = 08:45 Cairo — ahead of the 09:00 Cairo morning dispatch.
     - cron: '45 6 * * *'
+    # 05:00 UTC = 07:00 Africa/Cairo. The inventory owner's read-only job only;
+    # see the task selection in "Run explicitly selected fleet tasks".
+    - cron: '0 5 * * *'
 
 permissions:
   contents: read
@@ -77,7 +83,16 @@ jobs:
           CLINE_API_KEY: ${{ secrets.CLINE_API_KEY || secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          TASKS="${{ inputs.tasks || 'briefing:daily,automation:cycle,check-thresholds' }}"
+          # Which task list this run is for. The 07:00 Africa/Cairo slot (05:00
+          # UTC) runs the inventory owner's read-only job and nothing else; every
+          # other trigger keeps the fleet chain or the dispatched list. The owner
+          # job cannot write: ops/owners/lib/api.mjs issues GET only and refuses
+          # any endpoint its roster entry does not grant.
+          if [ "${{ github.event.schedule }}" = "0 5 * * *" ]; then
+            TASKS="owners:inventory"
+          else
+            TASKS="${{ inputs.tasks || 'briefing:daily,automation:cycle,check-thresholds' }}"
+          fi
           echo "Fleet tasks requested: $TASKS"
           {
             echo "### Production Agent Fleet Run"

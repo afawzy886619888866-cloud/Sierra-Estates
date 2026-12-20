@@ -215,18 +215,26 @@ unauthenticated endpoint that returns the whole listings table, and
 
 ## The one owner that runs today
 
-Inventory. Read only, on demand, one job:
+Inventory. Read only, one job:
 
 ```
 node ops/owners/run.mjs inventory catalogue-by-source
 ```
 
 It reads the live catalogue and prints its state by source, and every number
-carries the request it came from. A captured run is in
-`ops/owners/samples/`. The other six owners are rostered, bounded and readable,
-and they are not wired to a schedule. One working owner is worth more than six
-that only look installed, so the next one gets wired only after its first job
-is proven the same way.
+carries the request it came from. A captured run is in `ops/owners/samples/`.
+
+It also runs daily at **07:00 Africa/Cairo**. That is the `0 5 * * *` entry in
+`.github/workflows/agent-fleet.yml`, and that slot runs `owners:inventory` and
+nothing else. To stop it, remove that cron line (or the `owners:inventory`
+entry from the task allowlist); nothing else depends on it. Read-only is not a
+setting here: `ops/owners/lib/api.mjs` has no method that issues anything but
+`GET`, and it refuses any endpoint its roster entry does not grant.
+
+The other six owners are rostered, bounded and readable, and they are not wired
+to a schedule. One working owner is worth more than six that only look
+installed, so the next one gets wired only after its first job is proven the
+same way.
 
 ## How two owners hand work to each other
 

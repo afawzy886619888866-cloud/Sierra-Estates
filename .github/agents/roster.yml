@@ -54,11 +54,16 @@ fleet_wiring:
   proven_owner: inventory
   proven_job: ops/owners/jobs/catalogue-by-source.mjs
   proven_command: "node ops/owners/run.mjs inventory catalogue-by-source"
-  scheduled: false
+  scheduled: true
+  schedule: "0 5 * * * (07:00 Africa/Cairo) in .github/workflows/agent-fleet.yml"
+  scheduled_tasks: owners:inventory
   rule: >
-    One owner runs today: inventory, read-only, on demand. The other six are
-    rostered and bounded and are not wired to a schedule until their first job
-    is proven the same way. A schedule is a decision, not a default.
+    One owner runs on a schedule: inventory, read-only, at 07:00 Africa/Cairo,
+    as the owners:inventory task in the fleet workflow's 05:00 UTC slot. That
+    slot runs nothing else. The other six are rostered and bounded and are not
+    wired to a schedule until their first job is proven the same way. A
+    schedule is a decision, not a default, and this one is written down here so
+    it can be found and stopped in one place.
   access_rule: >
     An owner reads production through ops/owners/lib/api.mjs, which issues GET
     only and refuses any endpoint or table its api_access block does not list.
@@ -484,11 +489,12 @@ owners:
     daily_job:
       command: "node ops/owners/run.mjs inventory catalogue-by-source"
       file: ops/owners/jobs/catalogue-by-source.mjs
-      schedule: none
+      schedule: "0 5 * * * (07:00 Africa/Cairo), .github/workflows/agent-fleet.yml"
       note: >
-        The one job proven end to end. It runs on demand and is allowed in the
-        fleet's explicit task list as owners:inventory, and it is not on the
-        workflow's cron. Scheduling it is his decision.
+        The one job proven end to end. It runs daily at 07:00 Africa/Cairo from
+        the fleet workflow's 05:00 UTC slot, and that slot runs nothing else. It
+        also runs on demand through workflow_dispatch with tasks=owners:inventory.
+        Read-only either way: the client issues GET only.
 
     api_access:
       read_only: true
