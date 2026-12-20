@@ -37,6 +37,132 @@ pnpm openwa:8lines
 
 ---
 
+### The session: where it lives, why it dies, and how it comes back without a QR
+
+A line's session is two things in the session folder: `<line>.data.json` (the
+credential snapshot the engine loads at start) and `profile-<line>/` (the
+persistent Chromium profile). Both used to sit inside the repository
+(`apps/agents/whatsapp-multi-session/whatsapp-auth`), which is a folder that a
+`git clean`, a fresh clone or a rename takes with it.
+
+**Where it lives now.** `WHATSAPP_SESSION_DIR`, or by default:
+
+| Platform | Default |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\SierraEstates\whatsapp-sessions` |
+| macOS | `~/Library/Application Support/SierraEstates/whatsapp-sessions` |
+| Linux | `~/.sierra/whatsapp-sessions` |
+
+A path inside a temp directory, or one whose folder is named `tmp` / `temp` /
+`.tmp`, is refused at startup: everything in temp is deleted by something, and a
+deleted session reads as a logout. The old in-repo folder is migrated into the
+new one on the first start, so a working line does not re-scan.
+
+**Why a session used to die.** Four ways, and the journal now names the one that
+fired:
+
+1. the engine deletes the data file and `rm -rf`s the browser profile on logout
+   when `deleteSessionDataOnLogout` / `killClientOnLogout` are set. Both are now
+   pinned `false` here: the station decides what to delete, the library does not;
+2. the station used to restore `.vault` / `.bak` copies whenever the data file was
+   missing or short. If WhatsApp had invalidated the session, that put dead
+   credentials back, the next start was rejected, the engine logged out, the vault
+   restored again. That loop is what "the session never lives" looked like. A
+   session is now only restored when the journal does not say the last thing that
+   happened was a logout;
+3. two instances kill each other: every start force-kills whatever browser holds
+   `profile-<line>`. Run one station, not a PM2 one and a `.bat` one;
+4. a truncated data file. The engine says "session data json file is corrupted"
+   and asks for a QR. The journal records the size at every start, so a file that
+   shrank is visible instead of mysterious.
+
+**The journal.** `<line>.journal.jsonl` next to the session folder: every start
+(with data size, profile presence and the browser), every restore, every connect
+(with the last four digits of the number) and every logout. `GET /api/health`
+returns the last event per line, so the answer is readable from the admin.
+
+**Backups.** After a connection is confirmed, the line's session is packed
+(`session-archive.js`, a small ustar writer over zlib, no new dependency) and
+uploaded as one private object: `<bucket>/<line>/<line>-session.tar.gz`. At
+startup, a line with no local session and no logout in its journal restores that
+object before the browser opens, so it comes up without a QR. Storage is Supabase
+Storage, configured from `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`; with no key
+the station says backups are off in the log and in `/api/health` instead of
+pretending. The bucket is private on purpose: an archive is a credential.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `WHATSAPP_SESSION_DIR` | per-user app data | Where the lines' sessions live |
+| `WHATSAPP_SESSION_BUCKET` | `whatsapp-sessions` | Storage bucket for the session archives |
+
+**The QR, without the console.** `GET /api/sessions/<line>/qr` returns the line's
+state and the current QR as a data URL (`hasQr`, `qrDataUrl`, `refreshAfterMs:
+20000`), and withholds the image once the line is connected. The admin console
+reads it through `/api/admin/whatsapp/qr?line=...`.
+
+---
+
+### The browser: Chrome or Edge, checked at startup, never the bundled Chromium
+
+`@open-wa/wa-automate` drives WhatsApp Web through Puppeteer, and Puppeteer's own
+Chromium download is frozen at whatever version shipped with the package. That copy
+never updates, so after a while WhatsApp Web refuses it and the station sits there
+with a page that never loads. The station therefore drives a **real, self-updating
+browser**: Google Chrome first, then Microsoft Edge (which ships with Windows 10/11
+and updates itself).
+
+Before the server listens and before any line opens, `browser-preflight.js`:
+
+1. resolves the browser: `WHATSAPP_BROWSER_PATH`, then `CHROME_BIN`,
+   `PUPPETEER_EXECUTABLE_PATH`, `CHROME_PATH`, then the standard install paths for
+   Windows, macOS and Linux;
+2. reads its version (on Windows from the file's own version resource, so no window
+   flashes) and refuses anything below `WHATSAPP_MIN_BROWSER_MAJOR` (default `120`);
+3. opens `https://web.whatsapp.com/` headless, in a throwaway profile, with the exact
+   user agent the station will present, and checks that WhatsApp answered with the app
+   rather than an "update your browser" page.
+
+If any step fails the station prints one plain paragraph saying what is wrong and
+exits with code 1. It does not sit silent with an engine that cannot work. The last
+answer is also written to `.tmp/browser-preflight.json`, and the live answer is in
+`GET /api/health`:
+
+```json
+"browser": {
+  "ok": true,
+  "name": "Google Chrome",
+  "version": "159.0.8154.58",
+  "major": 159,
+  "minMajor": 120,
+  "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "whatsapp": { "ok": true, "detail": "opened https://web.whatsapp.com/" },
+  "checkedAt": "2026-12-20T17:18:36.973Z"
+}
+```
+
+**Firefox is not usable here.** Puppeteer drives Chromium over CDP; wa-automate does
+not use Puppeteer's separate Firefox / WebDriver-BiDi path, so a Firefox binary fails
+inside the library instead of at startup. The preflight says so in plain words when
+`WHATSAPP_BROWSER_PATH` points at one.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `WHATSAPP_BROWSER_PATH` | - | Pin the browser binary (`chrome.exe`, `msedge.exe`, `chromium`) |
+| `WHATSAPP_MIN_BROWSER_MAJOR` | `120` | Oldest major version the station will start on |
+| `WHATSAPP_PREFLIGHT_SKIP_NETWORK` | - | `1` skips the web.whatsapp.com check, keeps the version gate |
+| `WHATSAPP_BROWSER_ALLOW_BUNDLED` | - | `1` allows a browser inside `node_modules` (not recommended) |
+| `WHATSAPP_USER_AGENT` | built from the real version | Override the user agent the lines present |
+
+Run it by hand on the station machine:
+
+```bash
+node browser-preflight.js            # plain answer, exit 1 when unusable
+node browser-preflight.js --json     # the same answer as JSON
+node --test __tests__/browser-preflight.node.mjs   # the rules, no browser needed
+```
+
+---
+
 ## 3. Integration with Sierra Outreach Workflows
 
 In your `workflows/.env`:

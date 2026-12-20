@@ -886,7 +886,7 @@ export default function WhatsAppCommandCenter() {
       }
     };
     poll();
-    const id = setInterval(poll, 5000);
+    const id = setInterval(poll, 20000);
     return () => { cancelled = true; clearInterval(id); };
   }, [pairLine]);
 
@@ -898,6 +898,16 @@ export default function WhatsAppCommandCenter() {
     return m;
   }, [sessions]);
   const readyCount = gateway?.reachable ? (gateway.activeSessions ?? sessions.filter((s) => s.status === 'ready').length) : 0;
+
+  /* The QR follows the line that actually needs a scan. If the line on screen is
+     connected and another line is waiting, move to it, so the pairing panel is
+     never showing a line that needs nothing while a line sits unpaired. */
+  useEffect(() => {
+    if (statusKeyOf(byId.get(pairLine)?.status) !== 'ready') return;
+    const waiting = sessions.find((s) => s.hasQr || statusKeyOf(s.status) === 'await');
+    if (waiting && waiting.id !== pairLine) setPairLine(waiting.id);
+  }, [sessions, byId, pairLine]);
+
   const reachable = Boolean(gateway?.reachable);
 
   const lines = useMemo(
