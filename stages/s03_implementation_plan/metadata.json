@@ -12,7 +12,7 @@
   "lifecycle_state": "pending",
   "started_at": null,
   "completed_at": null,
-  "updated_at": "2026-12-20T10:28:35.847Z",
+  "updated_at": "2026-12-20T10:28:48.196Z",
   "input_files": [],
   "output_files": [
     "ai-output.md",
@@ -27,7 +27,7 @@
     "ART-d3afd06a-D3AFD06A-s03-review",
     "ART-d3afd06a-D3AFD06A-s03-final"
   ],
-  "last_event_id": "evt_stage_1797762515849_1ea19b",
+  "last_event_id": "evt_stage_1797762528199_322b6f",
   "ai_usage": {
     "tool": null,
     "model": null,
@@ -39,7 +39,7 @@
     "review_required": true,
     "review_status": "completed",
     "reviewed_by": "developer",
-    "reviewed_at": "2026-12-20T10:28:35.847Z"
+    "reviewed_at": "2026-12-20T10:28:48.196Z"
   },
   "validation": {
     "required_files_present": true,
