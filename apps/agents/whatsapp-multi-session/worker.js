@@ -75,6 +75,7 @@ for (const p of envPaths) {
 
 const { harvesterInstance } = require('./harvester');
 const appBridge = require('./app-bridge');
+const { runBrowserPreflight, formatFailure } = require('./browser-preflight');
 
 const PORT = parseInt(process.env.WHATSAPP_GATEWAY_PORT || process.env.PORT || '2785', 10);
 // Fail-closed: no hardcoded admin key literals. OPENWA_ADMIN_API_KEY (or
@@ -96,6 +97,33 @@ process.env.TMPDIR = WORKER_TMP_DIR;
 const AUTH_BASE_DIR = path.resolve(__dirname, 'whatsapp-auth');
 if (!fs.existsSync(AUTH_BASE_DIR)) {
   fs.mkdirSync(AUTH_BASE_DIR, { recursive: true });
+}
+
+// The browser the station will drive, proved at startup by browser-preflight.js.
+// Every line launches on this path, and /api/health reports it, so the engine a
+// running station is using is never a guess.
+let browserRuntime = { ok: false, reason: 'not-checked', message: 'the browser preflight has not run yet' };
+const PREFLIGHT_RECORD = path.join(WORKER_TMP_DIR, 'browser-preflight.json');
+
+function browserHealth() {
+  const r = browserRuntime || {};
+  return {
+    ok: Boolean(r.ok),
+    reason: r.reason || null,
+    name: r.name || 'unknown',
+    engine: r.engine || 'unknown',
+    version: r.version || null,
+    major: r.major || null,
+    minMajor: r.minMajor || null,
+    path: r.path || null,
+    source: r.source || null,
+    userAgent: r.userAgent || null,
+    whatsapp: r.whatsapp
+      ? { ok: Boolean(r.whatsapp.ok), reason: r.whatsapp.reason || null, detail: r.whatsapp.detail || null }
+      : null,
+    checkedAt: r.checkedAt || null,
+    message: r.message || null
+  };
 }
 
 // Session state tracking
@@ -281,12 +309,15 @@ async function initSession(sessionId) {
 
   console.log(`[${sessionId}] Starting WhatsApp client instance...`);
 
-  // Forcefully terminate any lingering Chrome process locking this profile (hidden, no terminal window)
+  // Forcefully terminate any lingering browser process locking this profile
+  // (hidden, no terminal window). The process name follows the browser the
+  // preflight chose: chrome.exe, msedge.exe, chromium, ...
   try {
     const { execFileSync } = require('child_process');
     if (process.platform === 'win32') {
       const safeId = String(sessionId).replace(/[^a-zA-Z0-9_-]/g, '');
-      const psScript = `Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" | Where-Object { $_.CommandLine -like '*profile-${safeId}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+      const exeName = String(path.basename(resolvedChrome || 'chrome.exe') || 'chrome.exe');
+      const psScript = `Get-CimInstance Win32_Process -Filter "Name = '${exeName}'" | Where-Object { $_.CommandLine -like '*profile-${safeId}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
       execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', psScript], {
         stdio: 'ignore',
         windowsHide: true,
@@ -347,14 +378,17 @@ async function initSession(sessionId) {
     console.warn(`[${sessionId}] Session vault check warning:`, vErr.message);
   }
 
-  const possibleChromePaths = [
-    process.env.CHROME_BIN,
-    process.env.PUPPETEER_EXECUTABLE_PATH,
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
-  ].filter(Boolean);
-  const resolvedChrome = possibleChromePaths.find(p => fs.existsSync(p));
+  // The browser is decided once, by the preflight, and every line uses it.
+  // There is no silent fall back to Puppeteer's bundled Chromium: that copy is
+  // frozen at the version that shipped with the package, and WhatsApp Web
+  // refuses it.
+  const resolvedChrome = browserRuntime.path;
+  if (!resolvedChrome) {
+    s.status = 'ERROR';
+    s.error = `Browser preflight did not pass: ${browserRuntime.message || 'no usable browser'}`;
+    console.error(`[${sessionId}] ${s.error}`);
+    return;
+  }
 
   try {
     const client = await waAutomate.create({
@@ -366,8 +400,11 @@ async function initSession(sessionId) {
       headless: process.env.HEADLESS === 'true',
       sessionDataPath: AUTH_BASE_DIR,
       userDataDir: path.join(AUTH_BASE_DIR, `profile-${sessionId}`),
-      customUserAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      ...(resolvedChrome ? { executablePath: resolvedChrome } : { useChrome: true }),
+      // Built from the browser's real major version by the preflight, because
+      // WhatsApp judges the engine partly by this header: a pinned old version
+      // reads as an old browser even when the engine is current.
+      customUserAgent: process.env.WHATSAPP_USER_AGENT || browserRuntime.userAgent,
+      executablePath: resolvedChrome,
       killProcessOnBrowserClose: false,
       popup: false,
       logConsole: false,
@@ -975,7 +1012,11 @@ app.get('/api/health', (req, res) => {
     uptime: process.uptime(),
     totalSessions: SESSION_IDS.length,
     activeSessions: activeCount,
-    cairoTime: new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'medium' }).format(new Date())
+    cairoTime: new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'medium' }).format(new Date()),
+    // The engine the station is actually driving, and what it was when it last
+    // checked it could reach WhatsApp. Read this from anywhere to answer "which
+    // browser is the station on, and how old is it".
+    browser: browserHealth()
   });
 });
 
@@ -3701,7 +3742,7 @@ function renderDashboardHtml() {
         return 'A dependency is missing. Run: npm ci  (in apps/agents/whatsapp-multi-session), then restart the gateway.';
       }
       if (/Could not find (expected )?browser|Failed to launch the browser process/i.test(e)) {
-        return 'No usable Chrome. Install Chrome, or set CHROME_BIN to chrome.exe, then restart the line.';
+        return 'No usable Chrome or Edge. Install one of them, or set WHATSAPP_BROWSER_PATH, then restart the gateway. Run node browser-preflight.js to see what it found.';
       }
       if (/Target closed|Protocol error|browser has disconnected/i.test(e)) {
         return 'The browser crashed or was closed. Press Restart on this line.';
@@ -3856,11 +3897,48 @@ function renderDashboardHtml() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Server Boot & Shutdown
 // ─────────────────────────────────────────────────────────────────────────────
-const server = app.listen(PORT, () => {
+let server = null;
+
+/**
+ * The browser gate. Runs before the server listens and before any line opens:
+ * if this machine has no current, updatable browser that can actually open
+ * web.whatsapp.com, the station says why in plain words and exits instead of
+ * sitting there with an engine WhatsApp will refuse.
+ */
+async function boot() {
+  console.log('[station] Checking the browser WhatsApp Web will run on...');
+  let preflight;
+  try {
+    preflight = runBrowserPreflight({
+      requireWhatsApp: process.env.WHATSAPP_PREFLIGHT_SKIP_NETWORK !== '1'
+    });
+  } catch (err) {
+    console.error('[station] The browser preflight itself failed:', (err && err.message) || err);
+    process.exit(1);
+  }
+
+  browserRuntime = preflight;
+
+  // Leave the answer on disk too, so it can still be read after the process exits.
+  try {
+    fs.writeFileSync(PREFLIGHT_RECORD, JSON.stringify(preflight, null, 2));
+  } catch (_) {}
+
+  if (!preflight.ok) {
+    console.error(formatFailure(preflight));
+    console.error(`[station] Browser preflight failed: ${preflight.reason}. Nothing was started.`);
+    process.exit(1);
+  }
+
+  console.log(`[station] Browser ready: ${preflight.name} ${preflight.version} (major ${preflight.major}) — ${preflight.path}`);
+  console.log(`[station] web.whatsapp.com: ${preflight.whatsapp ? preflight.whatsapp.detail : 'network check skipped'}`);
+
+  server = app.listen(PORT, () => {
   console.log(`\n═══════════════════════════════════════════════════════════════`);
   console.log(`  Sierra Estates — 8-Line WhatsApp Gateway Active`);
   console.log(`  Dashboard URL: http://localhost:${PORT}`);
   console.log(`  Gateway REST:  http://127.0.0.1:${PORT}/api/sessions`);
+  console.log(`  Browser:       ${browserRuntime.name} ${browserRuntime.version} (${browserRuntime.path})`);
   console.log(`  Active Pool:   ${SESSION_IDS.join(', ')}`);
   console.log(`  App Bridge:    ${appBridge.status().enabled ? 'ON' : 'OFF'} → ${appBridge.status().webhookUrl}`);
   console.log(`═══════════════════════════════════════════════════════════════\n`);
@@ -3898,12 +3976,18 @@ const server = app.listen(PORT, () => {
   }, 25000);
 
   startAllSessions();
+  });
+}
+
+boot().catch((err) => {
+  console.error('[station] Startup failed:', (err && err.stack) || err);
+  process.exit(1);
 });
 
 // Graceful cleanup
 const cleanShutdown = async () => {
   console.log('\n[Sierra Estates] Shutting down WhatsApp sessions cleanly...');
-  server.close();
+  if (server) server.close();
   for (const [id, s] of sessions.entries()) {
     if (s.client) {
       try {

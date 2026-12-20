@@ -37,6 +37,67 @@ pnpm openwa:8lines
 
 ---
 
+### The browser: Chrome or Edge, checked at startup, never the bundled Chromium
+
+`@open-wa/wa-automate` drives WhatsApp Web through Puppeteer, and Puppeteer's own
+Chromium download is frozen at whatever version shipped with the package. That copy
+never updates, so after a while WhatsApp Web refuses it and the station sits there
+with a page that never loads. The station therefore drives a **real, self-updating
+browser**: Google Chrome first, then Microsoft Edge (which ships with Windows 10/11
+and updates itself).
+
+Before the server listens and before any line opens, `browser-preflight.js`:
+
+1. resolves the browser: `WHATSAPP_BROWSER_PATH`, then `CHROME_BIN`,
+   `PUPPETEER_EXECUTABLE_PATH`, `CHROME_PATH`, then the standard install paths for
+   Windows, macOS and Linux;
+2. reads its version (on Windows from the file's own version resource, so no window
+   flashes) and refuses anything below `WHATSAPP_MIN_BROWSER_MAJOR` (default `120`);
+3. opens `https://web.whatsapp.com/` headless, in a throwaway profile, with the exact
+   user agent the station will present, and checks that WhatsApp answered with the app
+   rather than an "update your browser" page.
+
+If any step fails the station prints one plain paragraph saying what is wrong and
+exits with code 1. It does not sit silent with an engine that cannot work. The last
+answer is also written to `.tmp/browser-preflight.json`, and the live answer is in
+`GET /api/health`:
+
+```json
+"browser": {
+  "ok": true,
+  "name": "Google Chrome",
+  "version": "159.0.8154.58",
+  "major": 159,
+  "minMajor": 120,
+  "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "whatsapp": { "ok": true, "detail": "opened https://web.whatsapp.com/" },
+  "checkedAt": "2026-12-20T17:18:36.973Z"
+}
+```
+
+**Firefox is not usable here.** Puppeteer drives Chromium over CDP; wa-automate does
+not use Puppeteer's separate Firefox / WebDriver-BiDi path, so a Firefox binary fails
+inside the library instead of at startup. The preflight says so in plain words when
+`WHATSAPP_BROWSER_PATH` points at one.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `WHATSAPP_BROWSER_PATH` | - | Pin the browser binary (`chrome.exe`, `msedge.exe`, `chromium`) |
+| `WHATSAPP_MIN_BROWSER_MAJOR` | `120` | Oldest major version the station will start on |
+| `WHATSAPP_PREFLIGHT_SKIP_NETWORK` | - | `1` skips the web.whatsapp.com check, keeps the version gate |
+| `WHATSAPP_BROWSER_ALLOW_BUNDLED` | - | `1` allows a browser inside `node_modules` (not recommended) |
+| `WHATSAPP_USER_AGENT` | built from the real version | Override the user agent the lines present |
+
+Run it by hand on the station machine:
+
+```bash
+node browser-preflight.js            # plain answer, exit 1 when unusable
+node browser-preflight.js --json     # the same answer as JSON
+node --test __tests__/browser-preflight.node.mjs   # the rules, no browser needed
+```
+
+---
+
 ## 3. Integration with Sierra Outreach Workflows
 
 In your `workflows/.env`:

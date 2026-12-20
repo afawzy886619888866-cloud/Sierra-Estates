@@ -43,7 +43,7 @@ Keep this to one screen. A claim log nobody maintains is worse than none.
 
 | Area | Claimed by | Since | Doing |
 | --- | --- | --- | --- |
-|  |  |  |  |
+| apps/agents/whatsapp-multi-session (browser preflight) | Instinct (cloud) | 2026-12-20 | the station runs on a real Chrome/Edge and refuses to start on an old browser |
 
 Empty is the normal state. One filled line looks like this:
 
