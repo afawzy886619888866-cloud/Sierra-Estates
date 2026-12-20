@@ -30,6 +30,8 @@ export const OWNER_ID = 'inventory';
 
 const INVENTORY_PAGE_LIMIT = 1000;
 const INVENTORY_MAX_PAGES = 40;
+/** How many source values the page prints. Real books have dozens; the total row counts them all. */
+const TOP_SOURCES = 20;
 const PUBLIC_FEED_QUERY = { limit: '100000' };
 
 const SOURCE_LABELS = {
@@ -386,12 +388,22 @@ async function runWholeTable({ client, metrics, tables, notes }) {
     source: `${publishable} / ${rows.length}, both lines above`,
   });
 
+  const shownSources = bySource.slice(0, TOP_SOURCES);
+  if (bySource.length > shownSources.length) {
+    notes.push({
+      blocked: false,
+      text:
+        `Showing the ${TOP_SOURCES} largest of ${bySource.length} sync_source values. ` +
+        `The other ${bySource.length - shownSources.length} are smaller, and the total row counts every listing.`,
+    });
+  }
+
   tables.push({
     title: 'The catalogue by source',
     source: `${shortRequest(request)} → listings[].sync_source, listings[].publish_status`,
     columns: ['sync_source', 'Listings', 'Publishable', 'Share'],
     align: ['left', 'right', 'right', 'right'],
-    rows: bySource.map((row) => [
+    rows: shownSources.map((row) => [
       row.source,
       fmt(row.total),
       fmt(row.publishable),
