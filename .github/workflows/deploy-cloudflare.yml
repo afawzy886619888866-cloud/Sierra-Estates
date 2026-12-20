@@ -716,6 +716,15 @@ jobs:
             exit 0
           fi
 
+          # Skipped gate: this run was not triggered by a green ci.yml run on
+          # main (a workflow_run event can arrive while that CI is still
+          # pending). There was nothing to decide and nothing to deploy, so
+          # there is nothing wrong. Red here made a no-op look like an outage.
+          if [ "${GATE_RESULT}" = "skipped" ]; then
+            echo "::notice::Nothing to deploy: this run was not opened by a green ci.yml run on main."
+            exit 0
+          fi
+
           # Everything else that did not deploy is a failure, loudly.
           if [ "${SKIP_REASON}" = "ci-not-green" ]; then
             echo "::error::No production deploy: CI for main's head ${DEPLOY_SHA} is not green (or did not finish in time). Nothing was shipped to production."
