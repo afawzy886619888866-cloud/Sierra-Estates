@@ -26,16 +26,58 @@ function sbHeaders(extra = {}) {
   };
 }
 
+function getActiveHoursWindow() {
+  const activeHoursStr = String(process.env.WF_OUTREACH_ACTIVE_HOURS || '12-20').trim();
+  const [startRaw, endRaw] = activeHoursStr.split('-');
+  const startHour = parseInt(startRaw, 10);
+  const endHour = parseInt(endRaw, 10);
+  return { label: activeHoursStr, startHour, endHour };
+}
+
 function isWithinCairoHours() {
-  const activeHoursStr = process.env.WF_OUTREACH_ACTIVE_HOURS || '10-20';
-  const [startHour, endHour] = activeHoursStr.split('-').map((n) => parseInt(n, 10));
+  const { startHour, endHour } = getActiveHoursWindow();
   const cairoTimeStr = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Africa/Cairo',
     hour: 'numeric',
     hour12: false,
   }).format(new Date());
-  const currentCairoHour = parseInt(cairoTimeStr, 10);
+  const currentCairoHour = parseInt(cairoTimeStr, 10) % 24;
   return currentCairoHour >= startHour && currentCairoHour < endHour;
+}
+
+function isUsableTelegramValue(val) {
+  const s = String(val || '').trim();
+  if (!s) return false;
+  if (/^(123456789|0+|your_|placeholder|changeme|example)/i.test(s)) return false;
+  return true;
+}
+
+async function notifyTelegramFailure(text) {
+  const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  const chatId = String(process.env.TELEGRAM_ADMIN_CHAT_ID || process.env.TELEGRAM_CHAT_ID || '').trim();
+  if (!isUsableTelegramValue(token) || !isUsableTelegramValue(chatId)) {
+    return { sent: false, reason: 'telegram_unconfigured_or_placeholder' };
+  }
+  const baseUrl = String(process.env.TELEGRAM_API_BASE_URL || 'https://api.telegram.org').replace(/\/+$/, '');
+  try {
+    const res = await requestJson(`${baseUrl}/bot${token}/sendMessage`, {
+      method: 'POST',
+      body: {
+        chat_id: chatId,
+        text: String(text || '').slice(0, 3500),
+        disable_web_page_preview: true,
+      },
+      timeoutMs: 8000,
+    });
+    if (!res.ok) {
+      console.warn(`[whatsapp-dispatch] Telegram failure alert HTTP ${res.status}`);
+      return { sent: false, reason: `http_${res.status}` };
+    }
+    return { sent: true };
+  } catch (err) {
+    console.warn(`[whatsapp-dispatch] Telegram failure alert error: ${err?.message || err}`);
+    return { sent: false, reason: err?.message || 'network_error' };
+  }
 }
 
 async function run() {
@@ -47,7 +89,9 @@ async function run() {
     skippedOptOut: 0,
     skippedHours: false,
     gatewayOffline: false,
+    alertSent: false,
   };
+  let lastError = '';
 
   console.log(`[whatsapp-dispatch] Starting queue drain at ${new Date().toISOString()}`);
 
@@ -91,7 +135,8 @@ async function run() {
   const force = String(process.env.FORCE_DISPATCH || '').trim() === '1';
   if (!force && !isWithinCairoHours()) {
     summary.skippedHours = true;
-    console.log('[whatsapp-dispatch] Outside operating hours (10:00-20:00 Cairo). Exiting.');
+    const { label } = getActiveHoursWindow();
+    console.log(`[whatsapp-dispatch] Outside operating hours (${label} Cairo). Exiting.`);
     console.log(`SUMMARY ${JSON.stringify(summary)}`);
     process.exit(0);
   }
@@ -101,6 +146,8 @@ async function run() {
   if (!pool.length && !gateway.sessionId) {
     summary.gatewayOffline = true;
     console.warn('[whatsapp-dispatch] No active OpenWA gateway session found. Retrying next cycle.');
+    const alert = await notifyTelegramFailure('[whatsapp-dispatch] No active OpenWA gateway session found. Queue drain paused until a line is READY.');
+    summary.alertSent = Boolean(alert.sent);
     console.log(`SUMMARY ${JSON.stringify(summary)}`);
     process.exit(0);
   }
@@ -109,7 +156,9 @@ async function run() {
 
   const res = await requestJson(queryUrl, { headers: sbHeaders(), timeoutMs: 15000 });
   if (!res.ok) {
-    console.error(`[whatsapp-dispatch] Failed to fetch queue: HTTP ${res.status}`, res.data);
+    const errText = `Failed to fetch whatsapp_queue: HTTP ${res.status}`;
+    console.error(`[whatsapp-dispatch] ${errText}`, res.data);
+    await notifyTelegramFailure(`[whatsapp-dispatch] ${errText}`);
     process.exit(1);
   }
 
@@ -134,6 +183,7 @@ async function run() {
     // Strict safety check: Never dispatch to group JIDs or invalid numbers
     if (phone.includes('@g.us') || phone.startsWith('120363') || digits.length > 15 || digits.length < 9) {
       summary.failed++;
+      lastError = `rejected_group_recipient_safety_guard (job ${job.id})`;
       console.warn(`[whatsapp-dispatch] 🛑 Safety guard: blocked dispatch to group/invalid number ${phone} (job ${job.id})`);
       await requestJson(`${SB_URL}/rest/v1/whatsapp_queue?id=eq.${job.id}`, {
         method: 'PATCH',
@@ -202,6 +252,7 @@ async function run() {
     } catch (err) {
       summary.failed++;
       const errMsg = err?.message || String(err);
+      lastError = errMsg.slice(0, 200);
       console.error(`[whatsapp-dispatch] ✗ Failed for ${toLocalPhone(phone)}:`, errMsg);
 
       const attempts = (job.attempts || 0) + 1;
@@ -220,8 +271,19 @@ async function run() {
     }
   }
 
-  console.log(`[whatsapp-dispatch] Finished. Sent: ${summary.sent}, Failed: ${summary.failed}, Deferred: ${summary.deferred}, OptedOut: ${summary.skippedOptOut}`);
+  if (summary.failed > 0) {
+    const alert = await notifyTelegramFailure(
+      `[whatsapp-dispatch] Send failures: failed=${summary.failed}, sent=${summary.sent}, candidates=${summary.candidates}` +
+      (lastError ? `\nLast error: ${lastError}` : ''),
+    );
+    summary.alertSent = Boolean(alert.sent);
+  }
+
+  console.log(`[whatsapp-dispatch] Finished. Sent: ${summary.sent}, Failed: ${summary.failed}, Deferred: ${summary.deferred}, OptedOut: ${summary.skippedOptOut}, AlertSent: ${summary.alertSent}`);
   console.log(`SUMMARY ${JSON.stringify(summary)}`);
+  if (summary.failed > 0 && summary.sent === 0) {
+    process.exit(1);
+  }
   process.exit(0);
 }
 

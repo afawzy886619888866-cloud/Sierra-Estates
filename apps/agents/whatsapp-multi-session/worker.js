@@ -204,8 +204,41 @@ function checkAuth(req, res, next) {
 /**
  * Initialize a single OpenWA session
  */
+async function saveSessionQr(sid, qrCode) {
+  if (!sid || !qrCode) return;
+  const s = sessions.get(sid);
+  if (!s) return;
+  if (s.status === "READY" && s.engineLoaded && s.phone) return;
+  s.status = "AWAITING_QR";
+  try {
+    if (String(qrCode).startsWith("data:")) {
+      s.qrDataUrl = qrCode;
+      const base64Part = String(qrCode).split(",")[1];
+      if (base64Part) {
+        fs.writeFileSync(path.join(__dirname, `qr_${sid}.png`), Buffer.from(base64Part, "base64"));
+      }
+    } else if (QRCode) {
+      s.qrDataUrl = await QRCode.toDataURL(qrCode, { scale: 6, margin: 2 });
+      const pngBuf = await QRCode.toBuffer(qrCode, { scale: 6, margin: 2 });
+      fs.writeFileSync(path.join(__dirname, `qr_${sid}.png`), pngBuf);
+    } else {
+      s.qrDataUrl = null;
+    }
+  } catch (_) {
+    s.qrDataUrl = String(qrCode).startsWith("data:") ? qrCode : null;
+  }
+  console.log("[" + sid + "] QR Code Ready! View at http://localhost:" + PORT);
+}
+
 let cliSinkInstalled = false;
+let evQrListenerInstalled = false;
 function ensureCliSink(waAutomate) {
+  if (!evQrListenerInstalled && waAutomate.ev && typeof waAutomate.ev.on === "function") {
+    evQrListenerInstalled = true;
+    waAutomate.ev.on("qr.**", async (qrcode, sid) => {
+      await saveSessionQr(sid, qrcode);
+    });
+  }
   if (cliSinkInstalled || typeof waAutomate.setCliOutputSink !== "function") return;
   cliSinkInstalled = true;
   const baseSink = typeof waAutomate.createConsoleOutputSink === "function"
@@ -222,24 +255,7 @@ function ensureCliSink(waAutomate) {
     qr: async (payload) => {
       const sid = payload && payload.sessionId;
       const qrCode = payload && payload.qr;
-      if (!sid || !qrCode) return;
-      const s = sessions.get(sid);
-      if (!s) return;
-      if (s.status === "READY" && s.engineLoaded && s.phone) return;
-      s.status = "AWAITING_QR";
-      try {
-        if (QRCode) {
-          s.qrDataUrl = await QRCode.toDataURL(qrCode, { scale: 6, margin: 2 });
-          const pngBuf = await QRCode.toBuffer(qrCode, { scale: 6, margin: 2 });
-          fs.writeFileSync(path.join(__dirname, `qr_${sid}.png`), pngBuf);
-          // Ephemeral QR code saved locally for gateway UI
-        } else {
-          s.qrDataUrl = qrCode.startsWith("data:") ? qrCode : null;
-        }
-      } catch (_) {
-        s.qrDataUrl = qrCode.startsWith("data:") ? qrCode : null;
-      }
-      console.log("[" + sid + "] QR Code Ready! View at http://localhost:" + PORT);
+      await saveSessionQr(sid, qrCode);
     }
   });
 }
@@ -382,11 +398,19 @@ async function initSession(sessionId) {
         '--allow-running-insecure-content',
         '--keep-alive-for-test'
       ],
-      // NOTE: qrCallback and statusFind are v4-only options. @open-wa/wa-automate
-      // 5.15.1 does not implement them and its config schema drops unknown keys
-      // silently, so they never fired here. The QR is delivered through the CLI
-      // output sink installed in ensureCliSink(), and line state through
-      // client.onStateChanged() below.
+      qrCallback: async (qrCode, asciiQr, attempt, urlCode) => {
+        if (asciiQr) s.qrAscii = asciiQr;
+        await saveSessionQr(sessionId, urlCode || qrCode);
+      },
+      statusFind: (statusSession) => {
+        if (!statusSession) return;
+        const st = String(statusSession).toLowerCase();
+        if (st.includes('qr')) s.status = 'AWAITING_QR';
+        else if (st.includes('authenticated') || st.includes('successchat')) s.status = 'AUTHENTICATING';
+        else if (st.includes('desconnected') || st.includes('disconnected') || st.includes('browserclose')) s.status = 'DISCONNECTED';
+      },
+      // Pinned to @open-wa/wa-automate ^4.76.0 so qrCallback, statusFind, and
+      // ev.on('qr.**') all fire reliably; ensureCliSink() remains guarded.
     });
 
     s.client = client;

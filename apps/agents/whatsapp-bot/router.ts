@@ -27,6 +27,11 @@ import { sharedMemory, memoryEngine, brainRAG } from '@sierra-estates/memory-eng
 import { stripWhatsAppSuffix } from './phone'
 import { buildListingsDigest, type ListingFetchResult } from './property-finder'
 import { defaultJiraService } from './jira-service'
+import {
+  isGroupMessage,
+  enforceGroupReplyPrivacy,
+  forwardPrivateLeadToAhmed,
+} from './group-privacy'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -343,7 +348,33 @@ export class WhatsAppBotRouter {
       }
 
       // 6. Run the pipeline through agents
-      const response = await this.runAgentPipeline(route, context, msg.body, phone)
+      let response = await this.runAgentPipeline(route, context, msg.body, phone)
+
+      // 6b. Group-reply privacy rule: strip owner/broker phone numbers from public
+      //     group replies and route contact details privately to Ahmed.
+      if (isGroupMessage(msg)) {
+        const privacy = enforceGroupReplyPrivacy(response, {
+          from: msg.from,
+          groupName: msg.groupName,
+        })
+        if (privacy.redactedPhones.length > 0 && privacy.privateForwardText) {
+          response = privacy.publicReply
+          await sharedMemory.write(`group-privacy-forward-${phone}-${Date.now()}`, {
+            group: msg.groupName || msg.from,
+            redactedPhones: privacy.redactedPhones,
+            privateForwardText: privacy.privateForwardText,
+            createdAt: new Date().toISOString(),
+          }, {
+            author: 'whatsapp-bot',
+            tags: ['group-privacy', 'private-forward'],
+          })
+          if (process.env.NODE_ENV !== 'test' && process.env.AHMED_PRIVATE_WHATSAPP) {
+            forwardPrivateLeadToAhmed(privacy.privateForwardText).catch((err) =>
+              console.warn('[Router] Private Ahmed forward failed:', err)
+            )
+          }
+        }
+      }
 
       // 7. Record outbound response in shared memory
       await sharedMemory.recordConversationTurn(phone, route.primaryAgent, 'outbound', response)
