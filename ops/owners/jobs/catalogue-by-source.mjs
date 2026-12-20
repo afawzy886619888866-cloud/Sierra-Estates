@@ -284,31 +284,59 @@ async function runPublicFeed({ client, metrics, tables, notes }) {
 }
 
 async function runWholeTable({ client, metrics, tables, notes }) {
-  const select = 'sync_source,source_channel,status,publish_status,tier';
+  // Only columns that exist on public.listings. `tier` is not one of them: the
+  // feed's tier is computed in lib/inventory/priority.ts, and the table column
+  // is `source_tier` (migration 20261214_070). A 42703 from PostgREST drops the
+  // named column, says so, and retries, so a future rename cannot make this job
+  // print nothing without saying which column broke it.
+  let columns = ['id', 'sync_source', 'source_channel', 'status', 'publish_status', 'source_tier'];
   const rows = [];
   let request = '';
   let complete = false;
 
-  for (let page = 0; page < INVENTORY_MAX_PAGES; page += 1) {
-    const res = await client.table('listings', {
-      select,
-      order: 'id.asc',
-      limit: INVENTORY_PAGE_LIMIT,
-      filter: page === 0 ? '' : `id=gt.${rows[rows.length - 1].id ?? ''}`,
-    });
-    request = res.request;
-    if (!res.ok) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    rows.length = 0;
+    let failed = null;
+
+    for (let page = 0; page < INVENTORY_MAX_PAGES; page += 1) {
+      const res = await client.table('listings', {
+        select: columns.join(','),
+        order: 'id.asc',
+        limit: INVENTORY_PAGE_LIMIT,
+        filter: page === 0 ? '' : `id=gt.${rows[rows.length - 1]?.id ?? ''}`,
+      });
+      request = res.request;
+      if (!res.ok) {
+        failed = res;
+        break;
+      }
+      rows.push(...res.rows);
+      if (res.rows.length < INVENTORY_PAGE_LIMIT) {
+        complete = true;
+        break;
+      }
+    }
+
+    if (!failed) break;
+
+    const missing = /column (?:[a-z_]+\.)?([a-z_]+) does not exist/i.exec(failed.error || '');
+    if (missing && columns.includes(missing[1])) {
+      columns = columns.filter((column) => column !== missing[1]);
+      complete = false;
       notes.push({
         blocked: true,
-        text: `public.listings could not be read: ${res.error}. No number is printed for it.`,
+        text:
+          `public.listings has no column \`${missing[1]}\`, so this run dropped it and read again. ` +
+          'The roster and this job name the columns they expect; the table has moved.',
       });
-      return;
+      continue;
     }
-    rows.push(...res.rows);
-    if (res.rows.length < INVENTORY_PAGE_LIMIT) {
-      complete = true;
-      break;
-    }
+
+    notes.push({
+      blocked: true,
+      text: `public.listings could not be read: ${failed.error}. No number is printed for it.`,
+    });
+    return;
   }
 
   if (!complete) {
@@ -319,11 +347,26 @@ async function runWholeTable({ client, metrics, tables, notes }) {
   }
 
   const bySource = groupBySyncSource(rows);
+  const publishable = rows.filter((row) => row.publish_status === 'PUBLISHABLE').length;
+
   metrics.push({
     key: 'catalogue.listings',
     label: 'Listings read from public.listings',
     value: rows.length,
     source: `${request} (paged, ${INVENTORY_PAGE_LIMIT} rows a page)`,
+  });
+  metrics.push({
+    key: 'catalogue.publishable',
+    label: 'Of those, publishable',
+    value: publishable,
+    source: `${request} → listings[].publish_status = PUBLISHABLE`,
+  });
+  metrics.push({
+    key: 'catalogue.publish_gate_share',
+    label: 'Share of the book the publish gate lets through',
+    value: pct(publishable, rows.length),
+    unit: '%',
+    source: `${publishable} / ${rows.length}, both lines above`,
   });
 
   tables.push({
@@ -337,7 +380,32 @@ async function runWholeTable({ client, metrics, tables, notes }) {
       fmt(row.publishable),
       row.share == null ? '-' : `${row.share}%`,
     ]),
-    footer: ['total', fmt(rows.length), '', ''],
+    footer: ['total', fmt(rows.length), fmt(publishable), pct(publishable, rows.length) == null ? '-' : `${pct(publishable, rows.length)}%`],
+  });
+
+  const byStatus = new Map();
+  const byTier = new Map();
+  for (const row of rows) {
+    const status = String(row.status ?? '(null)');
+    byStatus.set(status, (byStatus.get(status) || 0) + 1);
+    const tier = String(row.source_tier ?? '(null)');
+    byTier.set(tier, (byTier.get(tier) || 0) + 1);
+  }
+
+  tables.push({
+    title: 'By status',
+    source: `${request} → listings[].status`,
+    columns: ['status', 'Listings'],
+    align: ['left', 'right'],
+    rows: [...byStatus.entries()].sort((a, b) => b[1] - a[1]).map(([status, count]) => [status, fmt(count)]),
+  });
+
+  tables.push({
+    title: 'By ingest tier',
+    source: `${request} → listings[].source_tier`,
+    columns: ['source_tier', 'Listings'],
+    align: ['left', 'right'],
+    rows: [...byTier.entries()].sort((a, b) => b[1] - a[1]).map(([tier, count]) => [tier, fmt(count)]),
   });
 }
 
