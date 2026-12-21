@@ -19,6 +19,12 @@ export function withSyntheticContacts(mod: any, _count = 0): any {
         }
       : u,
   );
-  const out = Array.isArray(snap) ? patched : { ...snap, units: patched };
+  // A fixture stands in for a CURRENT snapshot. The route refuses to export a
+  // snapshot past its useful age (2026-12-21), and the committed file is old on
+  // purpose — that is the staleness guard doing its job, not something a
+  // privacy test should trip over.
+  const out = Array.isArray(snap)
+    ? patched
+    : { ...snap, generatedAt: new Date().toISOString(), units: patched };
   return { ...mod, default: out };
 }
