@@ -29,8 +29,6 @@ const { requestJson } = require('../lib/gateway-client');
  * Exit: 0 ok (completed sweep) · 2 unconfigured/blocked · 1 error
  */
 
-const SHEET_ID = process.env.BROKER_INBOX_SHEET_ID || '';
-const SA_PATH = process.env.GOOGLE_SERVICE_ACCOUNT_KEY || '';
 const ALLOW = /^(1|true|yes)$/i.test(process.env.SCRAPER_ALLOW_OWN_SESSION || '');
 const SESSION_NUMBER = process.env.SCRAPER_SESSION_NUMBER || '';
 const GATEWAY_NUMBER = (process.env.SCRAPER_GATEWAY_NUMBER || '').replace(/\D/g, '');
@@ -39,49 +37,6 @@ const GROUPS_TO_WATCH = (process.env.SCRAPER_GROUPS || 'مجموعة وسطاء 
   .split(',')
   .map((g) => g.trim())
   .filter(Boolean);
-
-let googleSheetsClient = null;
-
-/**
- * Lazy Google Sheets authentication (zero-dep REST client — no googleapis)
- */
-function getSheetsClient() {
-  if (googleSheetsClient) return googleSheetsClient;
-  if (!SHEET_ID || !SA_PATH || !fs.existsSync(SA_PATH)) return null;
-  try {
-    const { createSheets } = require('../lib/sheets-http');
-    const creds = JSON.parse(fs.readFileSync(SA_PATH, 'utf8'));
-    googleSheetsClient = {
-      sheetId: SHEET_ID,
-      sheets: createSheets(creds),
-    };
-    return googleSheetsClient;
-  } catch (err) {
-    console.warn(`[scraper] Google Sheets auth failed: ${err.message}`);
-    return null;
-  }
-}
-
-/**
- * Append row to Google Sheets
- */
-async function appendToSheet(tabName, values) {
-  const client = getSheetsClient();
-  if (!client) return false;
-  try {
-    await client.sheets.spreadsheets.values.append({
-      spreadsheetId: client.sheetId,
-      range: `'${tabName}'!A:F`,
-      valueInputOption: 'USER_ENTERED',
-      resource: { values: [values] },
-    });
-    console.log(`written to ${tabName}: ${(values[3] || '').substring(0, 50)}...`);
-    return true;
-  } catch (err) {
-    console.error(`sheet write failed for ${tabName}: ${err.message}`);
-    return false;
-  }
-}
 
 /**
  * Production Path: HTTP Consumer of the OpenWA Gateway Harvester
@@ -176,14 +131,7 @@ async function runHarvesterConsumer() {
     fs.appendFileSync(OUT_FILE, `${JSON.stringify(unit)}\n`);
 
     // Append to Sheets if configured
-    await appendToSheet('raw_messages', [
-      unit.harvestedAt || new Date().toISOString(),
-      `${unit.sourceChat || 'WhatsApp Group'} <${unit.brokerPhone || unit.brokerName || 'broker'}>`,
-      unit.dealType || 'Sale',
-      String(unit.rawText || '').substring(0, 500),
-      'NO',
-      'PENDING_REVIEW',
-    ]);
+
   }
 
   // Persist seen cache (keep last 2000 IDs)
@@ -207,7 +155,6 @@ if (ALLOW) {
   if (GATEWAY_NUMBER && SESSION_NUMBER.replace(/\D/g, '').endsWith(GATEWAY_NUMBER)) {
     failBlocked('SCRAPER_SESSION_NUMBER equals the OpenWA gateway number — second session refused (ban risk)');
   }
-  if (!SHEET_ID) failBlocked('BROKER_INBOX_SHEET_ID missing');
   if (!SA_PATH || !fs.existsSync(SA_PATH)) failBlocked('GOOGLE_SERVICE_ACCOUNT_KEY missing or file not found');
 
   const { Client, LocalAuth } = require('whatsapp-web.js');
@@ -225,14 +172,16 @@ if (ALLOW) {
       const chat = await msg.getChat();
       const chatName = chat?.name || '';
       if (!GROUPS_TO_WATCH.some((g) => chatName.includes(g))) return;
-      await appendToSheet('raw_messages', [
-        new Date().toISOString(),
-        `${chatName} <${msg.from}>`,
-        msg.fromMe ? 'broker' : 'subscriber',
-        String(msg.body || '').substring(0, 500),
-        msg.hasMedia ? 'YES' : 'NO',
-        'PENDING_REVIEW',
-      ]);
+      const dir = process.env.WF_STATE_DIR || path.join(__dirname, '..', '.state');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.appendFileSync(path.join(dir, 'scraped-listings.jsonl'), `${JSON.stringify({
+        harvestedAt: new Date().toISOString(),
+        sourceChat: chatName,
+        from: msg.from,
+        role: msg.fromMe ? 'broker' : 'subscriber',
+        rawText: String(msg.body || '').substring(0, 500),
+        hasMedia: Boolean(msg.hasMedia),
+      })}\n`);
     } catch (err) {
       console.error(`message handler failed: ${err.message}`);
     }

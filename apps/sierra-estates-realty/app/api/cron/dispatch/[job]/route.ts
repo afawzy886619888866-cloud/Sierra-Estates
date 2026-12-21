@@ -124,7 +124,6 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
     'check-availability-sla': () => import('../../check-availability-sla/route'),
     'sync-listings': () => import('../../sync-listings/route'),
     'sync-master-sheet': () => import('../../sync-master-sheet/route'),
-    'ingest-from-sheets': () => import('../../ingest-from-sheets/route'),
     'sync-leads': () => import('../../sync-leads/route'),
     'whatsapp-dispatch': () => import('../../whatsapp-dispatch/route'),
     'tasks-reminders': () => import('../../tasks-reminders/route'),

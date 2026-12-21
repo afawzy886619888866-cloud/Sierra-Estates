@@ -220,7 +220,6 @@ All workflows read/write to a single Google Sheet with these tabs:
 
 | Tab | Columns | Purpose |
 | ----- | --------- | --------- |
-| `raw_messages` | Timestamp, From, Role, Message, HasMedia, Status | WhatsApp scraper writes here |
 | `owner_leads` | Timestamp, Source, Title, Price, Location, Beds/Baths, Contact, URL | Owner search output |
 | `email_campaigns` | Email, Template, Variables, Status | Email sender input |
 | `new_units` | Compound, BR, BA, Area, Price, Finishing, Furnishing, Type, Address, Lat, Lng, Status | Unit adder input |
@@ -284,7 +283,7 @@ Upgrades shipped with this revision (deployed via `install.sh` / pushdir to `/op
 ### Runner
 
 - **Honest telemetry** — `last_run_label` now carries the exit kind: `ec2-runner:ok`, `:error`, `:timeout`, `:unconfigured`. The Workflow Studio can no longer dress up a blocked run as a healthy one.
-- **Inbound webhook receiver** — `POST /api/inbound` (X-API-Key guarded) is the delivery target for the gateway's `message.received` webhook; raw deliveries land in `.state/inbox.jsonl` (rotating) and, when Sheets creds are configured, broker-group chatter flows to the `raw_messages` tab — the safe replacement for the banned second-session scraper (workflow 01). Inspect with `GET /api/inbound/preview`.
+- **Inbound webhook receiver** — `POST /api/inbound` (X-API-Key guarded) is the delivery target for the gateway's `message.received` webhook; raw deliveries land in `.state/inbox.jsonl` (rotating). The Google Sheets `raw_messages` buffer was retired on 2026-12-21: it had no consumer but our own cron route, and the sheet it needed never existed. Inspect with `GET /api/inbound/preview`.
 - **Runner body cap** 256 KB per inbound delivery.
 
 ### Scheduler

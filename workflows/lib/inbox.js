@@ -11,7 +11,7 @@
  *      ~2 MB to inbox.old.jsonl) — a durable, dependency-free audit trail.
  *   2. Group messages (@g.us): if Sheets credentials are configured
  *      (BROKER_INBOX_SHEET_ID + Google credentials), appends broker-group
- *      property chatter to the "raw_messages" tab.
+ *      listing drops to the database through the listing-drop handler.
  *   3. Direct 1-on-1 messages (@c.us): classifies owner replies
  *      (opt-out "إلغاء", available "متاحة", unavailable/sold "اتباعت",
  *      or negotiation/terms), persists opt-outs to .state/owner-outreach-optouts.jsonl,
@@ -236,46 +236,6 @@ function loadOptOutSet(stateDir = STATE_DIR) {
     console.warn(`inbox: failed reading opt-out ledger: ${err.message}`);
   }
   return set;
-}
-
-function sheetsClient() {
-  if (sheetsClientCache !== null) return sheetsClientCache;
-  const SHEET_ID = process.env.BROKER_INBOX_SHEET_ID || '';
-  if (!SHEET_ID) return null;
-  const sheets = createSheetsClient(['https://www.googleapis.com/auth/spreadsheets']);
-  if (!sheets) return null;
-  sheetsClientCache = { sheetId: SHEET_ID, sheets };
-  return sheetsClientCache;
-}
-
-async function appendToSheet(message) {
-  const client = sheetsClient();
-  if (!client) return false;
-  const allow = groupChatIds();
-  if (!message.isGroup) return false;
-  if (allow.length && !allow.includes(message.chatId)) return false;
-  if (!String(message.body).trim()) return false;
-  try {
-    await client.sheets.spreadsheets.values.append({
-      spreadsheetId: client.sheetId,
-      range: `'raw_messages'!A:F`,
-      valueInputOption: 'USER_ENTERED',
-      resource: {
-        values: [[
-          new Date(Number(message.ts) || Date.now()).toISOString(),
-          'whatsapp-inbound',
-          message.chatId,
-          message.sender,
-          String(message.body).substring(0, 400),
-          'PENDING',
-        ]],
-      },
-    });
-    return true;
-  } catch (err) {
-    console.error(`inbox: sheet append failed: ${err.message}`);
-    return false;
-  }
 }
 
 function sbConfig() {
@@ -918,7 +878,6 @@ async function handleInboundListingDrop(message) {
 async function handleInbound(body) {
   const message = extractMessage(body);
   let stored = false;
-  let sheet = false;
   let directReply = null;
   let listingIngest = null;
 
@@ -940,9 +899,7 @@ async function handleInbound(body) {
       listingIngest = await handleInboundListingDrop(message);
     }
 
-    if (message.isGroup) {
-      sheet = await appendToSheet(message);
-    } else if (!listingIngest) {
+    if (!message.isGroup && !listingIngest) {
       directReply = await handleDirectOwnerReply(message);
     }
   } catch (err) {
@@ -951,7 +908,6 @@ async function handleInbound(body) {
 
   return {
     stored,
-    sheet,
     directReply,
     listingIngest,
     chatId: message.chatId,

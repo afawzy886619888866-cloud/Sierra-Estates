@@ -126,7 +126,6 @@ describe('API Routes, Cron Jobs & Server Auth Contracts Test Suite', () => {
 
   describe('Cron Job Routes Existence & Contracts', () => {
     const cronJobs = [
-      'ingest-from-sheets',
       'maintenance',
       'sync-leads',
       'sync-listings',
