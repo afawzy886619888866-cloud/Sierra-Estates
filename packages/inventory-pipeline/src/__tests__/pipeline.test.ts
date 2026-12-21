@@ -601,7 +601,48 @@ describe('batched updates', () => {
     expect(report.tiers.owner.merged).toBe(2);
     expect(singleUpdates).toBe(0);
     expect(batchedPatches).toHaveLength(1);
-    expect(batchedPatches[0]).toHaveLength(2);
+    // Both units resolve to row-1, so the batch carries ONE patch for it: the
+    // second write would have made the database report fewer affected rows than
+    // patches sent, and that reads as a failed batch - which sent every patch
+    // back through the row-by-row fallback on 2026-12-21 (28 write subrequests
+    // for 44 rows, then a dead invocation at finishRun).
+    expect(batchedPatches[0]).toHaveLength(1);
+    expect(batchedPatches[0][0]).toMatchObject({ id: 'row-1' });
+  });
+
+  it('merges the patches for one row into the single write it sends', async () => {
+    const batchedPatches: Array<Array<{ id: string; patch: Record<string, unknown> }>> = [];
+    const store = makeStore();
+    const batched = {
+      ...store,
+      loadExisting: async () => [
+        { id: 'row-1', sourceTier: 'owner' as const, compound: 'Hyde Park', propertyType: 'villa', bedrooms: 5, areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+      ],
+      update: async () => {},
+      updateMany: async (patches: Array<{ id: string; patch: Record<string, unknown> }>) => {
+        batchedPatches.push(patches);
+        return patches.length;
+      },
+    };
+
+    await runIngestion({
+      ...deps({ store: batched as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+          { ...owner, externalId: 'own-2', compound: 'Hyde Park', areaSqm: 460, price: 36_000_000, ownerPhone: '01001234567' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(batchedPatches).toHaveLength(1);
+    expect(batchedPatches[0]).toHaveLength(1);
+    // The later patch wins field by field, and the earlier one is not lost.
+    expect(batchedPatches[0][0].patch).toMatchObject({ compound: 'Hyde Park', area_sqm: 460, price: 36_000_000 });
   });
 
   it('retries a failed patch batch row by row', async () => {
