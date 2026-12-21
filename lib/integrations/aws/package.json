@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-ec2": "^3.1188.0",
-    "@aws-sdk/client-lambda": "^3.1188.0"
+    "@aws-sdk/client-lambda": "^3.1193.0"
   },
   "devDependencies": {
     "@types/node": "catalog:",
