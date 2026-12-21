@@ -32,6 +32,9 @@ const REDACTED_HEADER_KEYS = new Set([
   'x-sbr-secret-key',
   'x-sbr-secret',
   'x-sbr-signature',
+  // packages/memory-engine accepts x-runner-key as the same credential, and it
+  // reached the ledger unredacted the same way.
+  'x-runner-key',
 ]);
 
 /** Any other vendor secret-shaped header still gets redacted. */
