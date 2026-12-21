@@ -800,3 +800,38 @@ describe('normalizeUnit', () => {
     expect(unit.ownerPhone).toBeNull();
   });
 });
+
+describe('R15 — a report that cannot be reconciled with its inputs is a failed run', () => {
+  it('marks the run failed when the batch reports fewer applied rows than patches sent', async () => {
+    // 2026-12-21: `updateMany` returned "0 of 42 applied", the pipeline ignored
+    // the number, fell back to per-row updates against the same missing ids, and
+    // the run finished `success` with HTTP 200 having written nothing. A short
+    // count is not a hint; it is the failure.
+    const store = makeStore();
+    const shortStore = {
+      ...store,
+      loadExisting: async () => [
+        { id: 'row-1', sourceTier: 'owner' as const, compound: 'Hyde Park', propertyType: 'villa', bedrooms: 5, areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+      ],
+      updateMany: async () => 0,
+      update: async (id: string) => {
+        throw new Error(`update ${id} matched no row`);
+      },
+    };
+
+    await expect(
+      runIngestion({
+        ...deps({ store: shortStore as never }),
+        mode: 'live',
+        owners: {
+          name: 'owners',
+          fetch: async () => [
+            { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+          ],
+        },
+        propertyFinder: { name: 'pf', fetch: async () => [] },
+        brokers: { name: 'brokers', fetch: async () => [] },
+      }),
+    ).resolves.toMatchObject({ failed: true });
+  });
+});

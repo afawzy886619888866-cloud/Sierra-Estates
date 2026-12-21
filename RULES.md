@@ -211,10 +211,11 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
   compares the index it loaded against `count(*)` and pages the table when they
   differ; the store's warnings are drained into `report.warnings` so a degraded
   read is a line in the report, not a silence.
-- **Check.** Named and not yet built: a reconciliation test that runs the
-  pipeline against a store whose writes report zero applied rows and asserts the
-  run fails. Until it exists, this rule is held by review, and this file says so
-  rather than implying a guard that is not there.
+- **Check.** `packages/inventory-pipeline/src/__tests__/pipeline.test.ts` ›
+  "R15 — a report that cannot be reconciled with its inputs is a failed run":
+  a store whose batch reports zero applied rows must leave `report.failed` true,
+  and the route turns that into a 500 and a `failed` ledger row. Red proof: make
+  `flushPatches` ignore the count again and the case fails.
 
 ### Rules that are held by an existing check, not by a guard
 - **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.

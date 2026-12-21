@@ -403,7 +403,7 @@ export function createSupabaseStorePort(): StorePort {
       const { error } = await db
         .from('tier_ingest_runs')
         .update({
-          status: report.warnings.length ? 'partial' : 'completed',
+          status: report.failed ? 'failed' : report.warnings.length ? 'partial' : 'completed',
           finished_at: new Date().toISOString(),
           owner_fetched: t.owner.fetched,
           owner_upserted: t.owner.written,

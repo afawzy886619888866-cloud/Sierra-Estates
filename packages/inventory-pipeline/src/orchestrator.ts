@@ -197,6 +197,15 @@ export interface IngestionReport {
     merged: number;
     skipped: number;
   };
+  /**
+   * True when any tier failed to do its work.
+   *
+   * R15 in RULES.md: a report that cannot be reconciled with its own inputs is
+   * a failed run. One tier's failure does not abort the others - the remaining
+   * tiers still do their work - but the run must not answer as a success, and
+   * the caller turns this into a failed status and a non-2xx response.
+   */
+  failed: boolean;
 }
 
 function emptyCounters(): TierCounters {
@@ -494,7 +503,15 @@ async function flushPatches(
     return;
   }
   try {
-    await deps.store.updateMany(collapsed);
+    // The count is the only evidence that the write happened. A store that
+    // reports fewer applied rows than patches sent has addressed rows that do
+    // not exist - PostgREST calls that success - so it is an error here, and the
+    // row-by-row fallback below will fail on the same rows rather than papering
+    // over it. R15 in RULES.md.
+    const applied = await deps.store.updateMany(collapsed);
+    if (typeof applied === 'number' && applied < collapsed.length) {
+      throw new Error(`applied ${applied} of ${collapsed.length} patch(es) - the rest address rows that do not exist`);
+    }
   } catch (error) {
     ctx.report.warnings.push(
       `${counterKey}: batched update failed for ${collapsed.length} row(s), retrying row by row — ${(error as Error).message}`,
@@ -694,6 +711,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     overrides: [],
     warnings: [],
     totals: { fetched: 0, written: 0, merged: 0, skipped: 0 },
+    failed: false,
   };
 
   step('dedupe-index');
@@ -717,6 +735,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     await ingestTier('owner', 'owner', ownerUnits, ctx, deps, existingIds);
   } catch (error) {
     report.tiers.owner.errors++;
+    report.failed = true;
     report.warnings.push(`owners: fetch failed — ${(error as Error).message}`);
   }
 
@@ -728,6 +747,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     await ingestTier('property_finder', 'property_finder', pfUnits, ctx, deps, existingIds);
   } catch (error) {
     report.tiers.property_finder.errors++;
+    report.failed = true;
     report.warnings.push(`property_finder: fetch failed — ${(error as Error).message}`);
   }
 
@@ -763,6 +783,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     if (brokerStats) report.tiers.broker.fetched = brokerStats.considered;
   } catch (error) {
     report.tiers.broker.errors++;
+    report.failed = true;
     report.warnings.push(`brokers: fetch failed — ${(error as Error).message}`);
   }
 
