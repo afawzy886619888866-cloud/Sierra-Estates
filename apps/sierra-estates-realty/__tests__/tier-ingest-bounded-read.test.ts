@@ -18,6 +18,10 @@ type Call = { gt?: [string, unknown]; limit?: number; order?: string; head?: boo
 const rows: Array<Record<string, unknown>> = [];
 let calls: Call[] = [];
 let rpcCalls = 0;
+// A page cap smaller than the table stands in for PostgREST's max-rows setting;
+// `maxRows` stands in for a server that stops serving before the end.
+let pageLimit = Number.POSITIVE_INFINITY;
+let maxRows = Number.POSITIVE_INFINITY;
 let rpcResponse: { data: unknown; error: { code?: string; message?: string } | null } = { data: null, error: null };
 
 function makeQuery() {
@@ -58,10 +62,18 @@ function makeQuery() {
 jest.mock('@sierra-estates/db', () => ({
   getSupabaseAdmin: () => ({
     from: () => makeQuery(),
-    rpc: async (name: string) => {
+    rpc: async (name: string, args?: { after_id?: string; page_size?: number }) => {
       rpcCalls++;
-      if (name !== 'rpc_listing_dedupe_index') throw new Error(`unexpected rpc ${name}`);
-      return rpcResponse;
+      if (name !== 'rpc_listing_dedupe_index_page') throw new Error(`unexpected rpc ${name}`);
+      if (rpcResponse.error) return rpcResponse;
+      // The real function pages by `id` (text) with LIMIT page_size. These
+      // fixtures use numeric ids, so the mock orders numerically; what the test
+      // pins is that the loop covers the table and stops on a short page.
+      const size = Math.min(args?.page_size ?? 5000, pageLimit);
+      const after = Number(args?.after_id ?? 0);
+      // maxRows caps how much of the table the server will serve at all.
+      const page = rows.slice(0, maxRows).filter((row) => Number(row.id) > after).slice(0, size);
+      return { data: page, error: null };
     },
   }),
 }));
@@ -90,15 +102,16 @@ beforeEach(() => {
   calls = [];
   rpcCalls = 0;
   rpcResponse = { data: null, error: null };
+  pageLimit = Number.POSITIVE_INFINITY;
+  maxRows = Number.POSITIVE_INFINITY;
 });
 
-it('reads the whole index in one rpc call and never pages', async () => {
+it('reads the whole index through its paging function and never falls back to PostgREST', async () => {
   seed(2500);
-  rpcResponse = { data: rows, error: null };
 
   const existing = await createSupabaseStorePort().loadExisting();
 
-  expect(rpcCalls).toBe(1);
+  expect(rpcCalls).toBe(2); // the page, then the empty page that ends the loop
   expect(calls).toHaveLength(0);
   expect(existing).toHaveLength(2500);
   expect(existing[0]).toMatchObject({ id: '1', compound: 'c1', sourceTier: 'legacy' });
@@ -106,7 +119,6 @@ it('reads the whole index in one rpc call and never pages', async () => {
 });
 
 it('maps an empty index to an empty list, not to a crash', async () => {
-  rpcResponse = { data: [], error: null };
 
   const existing = await createSupabaseStorePort().loadExisting();
 
@@ -119,7 +131,7 @@ it('falls back to the paged read when the function is not deployed yet', async (
   seed(2500);
   rpcResponse = {
     data: null,
-    error: { code: 'PGRST202', message: 'Could not find the function public.rpc_listing_dedupe_index()' },
+    error: { code: 'PGRST202', message: 'Could not find the function public.rpc_listing_dedupe_index_page()' },
   };
 
   const existing = await createSupabaseStorePort().loadExisting();
@@ -153,33 +165,48 @@ it('does not hide a real read failure behind the fallback', async () => {
   expect(calls).toHaveLength(0);
 });
 
-it('pages the table when the rpc returns fewer rows than the table holds', async () => {
-  // 2026-12-21: the RPC returns 31,311 rows in SQL, but PostgREST caps a
-  // response at the project's max-rows setting and says nothing. The worker was
-  // deduping against a fraction of the book, treating codes that exist as new -
-  // 38 duplicate rows reached live inventory in one day. A truncated index is
-  // now detected and the table is read properly instead.
+it('pages through a page cap smaller than the table instead of truncating', async () => {
+  // 2026-12-21: PostgREST caps a response at the project's max-rows setting and
+  // says nothing, so a single RPC call was deduping against a fraction of the
+  // book - 38 duplicate rows reached live inventory in one day. Paging inside
+  // the function makes the cap irrelevant: three capped pages are the whole
+  // table, and the count below proves it.
   seed(2500);
-  rpcResponse = { data: rows.slice(0, 1000), error: null };
+  pageLimit = 1000;
 
   const store = createSupabaseStorePort();
   const existing = await store.loadExisting();
 
   expect(existing).toHaveLength(2500);
-  expect(calls).toHaveLength(3); // 1,000 + 1,000 + 500
+  expect(rpcCalls).toBe(4); // 1,000 + 1,000 + 500, then the empty page that ends it
+  expect(calls).toHaveLength(0);
+  expect(store.takeWarnings?.()).toEqual([]);
+});
+
+it('warns and pages the table when the rpc cannot cover it', async () => {
+  seed(2500);
+  pageLimit = 1000;
+  maxRows = 1000; // the server stops serving before the end of the table
+
+  const store = createSupabaseStorePort();
+  const existing = await store.loadExisting();
+
+  expect(existing).toHaveLength(2500);
+  expect(rpcCalls).toBe(2); // 1,000 served, then the server gave nothing more
+  expect(calls).toHaveLength(3); // the PostgREST fallback read the rest
   expect(store.takeWarnings?.()).toEqual([
-    expect.stringContaining('dedupe index truncated: rpc_listing_dedupe_index returned 1000 of 2500'),
+    expect.stringContaining('dedupe index truncated: rpc_listing_dedupe_index_page returned 1000 of 2500'),
   ]);
 });
 
 it('reports no warning when the rpc returned the whole table', async () => {
   seed(1200);
-  rpcResponse = { data: rows, error: null };
 
   const store = createSupabaseStorePort();
   const existing = await store.loadExisting();
 
   expect(existing).toHaveLength(1200);
+  expect(rpcCalls).toBe(2); // the page, then the empty page that ends the loop
   expect(calls).toHaveLength(0);
   expect(store.takeWarnings?.()).toEqual([]);
 });
