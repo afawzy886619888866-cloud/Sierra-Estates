@@ -145,7 +145,11 @@ describe('the workflow that runs it', () => {
     // carry a weakened version of the rule it is checked against - and in
     // practice the check kept enforcing a rule main had already changed,
     // because a merge ref pins the script it was computed with.
-    expect(workflow).toContain('github.event.pull_request.base.sha');
+    // The base BRANCH, not base.sha: base.sha is frozen at the merge ref's
+    // computation, so an old pull request would run an old rule - which is
+    // exactly what happened to two dependency pull requests on 2026-12-21.
+    expect(workflow).toContain('github.event.pull_request.base.ref');
+    expect(workflow).not.toContain('github.event.pull_request.base.sha');
     expect(workflow).toContain('git show "$BASE:$f"');
     expect(workflow).toContain('for f in agents/check-lane.mjs agents/fleet.json agents/lanes.json');
     expect(workflow).not.toContain('node agents/check-lane.mjs');
