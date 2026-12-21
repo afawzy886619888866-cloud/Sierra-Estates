@@ -239,6 +239,23 @@ export function createSupabaseStorePort(): StorePort {
       if (error) throw new Error(`update ${id} failed: ${error.message}`);
     },
 
+    /**
+     * Apply many patches in one call (2026-12-21).
+     *
+     * After inserts were batched, 36 of a run's 48 subrequests were updates:
+     * the broker tier merges up to 50 existing rows a run and PostgREST cannot
+     * send different values for different rows in one update. The RPC in
+     * migration 090 does it in one statement, and a field absent from a patch
+     * is left untouched - the same contract the per-row update had.
+     */
+    async updateMany(patches): Promise<number> {
+      if (patches.length === 0) return 0;
+      const db = getSupabaseAdmin();
+      const { data, error } = await db.rpc('rpc_apply_listing_patches', { p_patches: patches });
+      if (error) throw new Error(`updateMany failed for ${patches.length} row(s): ${error.message}`);
+      return Number(data ?? 0);
+    },
+
     async startRun(mode, trigger): Promise<string> {
       const db = getSupabaseAdmin();
       const { data, error } = await db
