@@ -10,7 +10,7 @@ import path from 'node:path';
 
 import { describe, it, expect } from 'vitest';
 
-import { checkLane, parseDeclaration, isDependencyBot, LANES } from '../agents/check-lane.mjs';
+import { checkLane, parseDeclaration, stripFencedCode, isDependencyBot, LANES } from '../agents/check-lane.mjs';
 
 const ROOT = path.resolve(__dirname, '..');
 const FLEET = JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'fleet.json'), 'utf8'));
@@ -137,7 +137,18 @@ describe('the workflow that runs it', () => {
 
   it('runs on every pull request and runs the checker', () => {
     expect(workflow).toContain('pull_request:');
-    expect(workflow).toContain('node agents/check-lane.mjs');
+    expect(workflow).toContain('node /tmp/base/agents/check-lane.mjs');
+  });
+
+  it("runs the base branch's copy of the rule, never the pull request's own", () => {
+    // 2026-12-21: the merge ref's copy was what ran, so a pull request could
+    // carry a weakened version of the rule it is checked against - and in
+    // practice the check kept enforcing a rule main had already changed,
+    // because a merge ref pins the script it was computed with.
+    expect(workflow).toContain('github.event.pull_request.base.sha');
+    expect(workflow).toContain('git show "$BASE:$f"');
+    expect(workflow).toContain('for f in agents/check-lane.mjs agents/fleet.json agents/lanes.json');
+    expect(workflow).not.toContain('node agents/check-lane.mjs');
   });
 
   it('needs no write permission and no secret', () => {
@@ -179,5 +190,38 @@ describe('the dependency lane', () => {
   it('lists the dependency lane among the lanes', () => {
     expect(LANES).toContain('dependencies');
     expect(LANE_FILE.lanes.map((lane: { id: string }) => lane.id)).toContain('dependencies');
+  });
+});
+
+
+describe('a fenced example does not declare a lane', () => {
+  // 2026-12-21: the guard read the first Lane: line anywhere in the body,
+  // including inside a fenced code block, so anyone could pass the lane check
+  // by pasting an example - which is how a documentation pull request went
+  // green without declaring anything.
+  const FILE = 'docs/notes.md';
+
+  it('ignores a Lane: line inside a fence', () => {
+    const body = ['Some prose about the change.', '', '```', 'Lane: fleet', 'Owner: data-core', '```'].join('\n');
+    const result = check(body, [FILE]);
+    expect(result.lane).toBeNull();
+    expect(result.problems.join(' ')).toContain('no "Lane:" line');
+  });
+
+  it('still reads a declaration in the prose above the fence', () => {
+    const body = ['Lane: copilot', '', '```', 'Lane: fleet', '```'].join('\n');
+    const result = check(body, [FILE]);
+    expect(result.lane).toBe('copilot');
+  });
+
+  it('strips fences without touching the rest of the body', () => {
+    const text = stripFencedCode('before\n```\nhidden\n```\nafter');
+    expect(text).toContain('before');
+    expect(text).toContain('after');
+    expect(text).not.toContain('hidden');
+  });
+
+  it('leaves a body with no fence alone', () => {
+    expect(stripFencedCode('Lane: fleet')).toBe('Lane: fleet');
   });
 });
