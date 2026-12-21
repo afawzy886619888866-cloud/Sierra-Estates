@@ -14,7 +14,7 @@
  * these tests pin both: the fast path must not page, and the fallback must still
  * be keyed by id so it cannot skip a row.
  */
-type Call = { gt?: [string, unknown]; limit?: number; order?: string };
+type Call = { gt?: [string, unknown]; limit?: number; order?: string; head?: boolean };
 const rows: Array<Record<string, unknown>> = [];
 let calls: Call[] = [];
 let rpcCalls = 0;
@@ -22,9 +22,13 @@ let rpcResponse: { data: unknown; error: { code?: string; message?: string } | n
 
 function makeQuery() {
   const call: Call = {};
-  calls.push(call);
   const builder: Record<string, unknown> = {
-    select: () => builder,
+    // A head request is the count that proves the index is the whole table. It
+    // is not a paging read, so it is not recorded in `calls`.
+    select: (_cols?: string, opts?: { head?: boolean; count?: string }) => {
+      if (opts?.head) call.head = true;
+      return builder;
+    },
     order: (column: string) => {
       call.order = column;
       return builder;
@@ -37,7 +41,11 @@ function makeQuery() {
       call.gt = [column, value];
       return builder;
     },
-    then: (resolve: (value: { data: unknown[]; error: null }) => unknown) => {
+    then: (resolve: (value: { data: unknown[]; count?: number; error: null }) => unknown) => {
+      if (call.head) {
+        return Promise.resolve(resolve({ data: [], count: rows.length, error: null }));
+      }
+      calls.push(call);
       const after = call.gt ? Number(call.gt[1]) : -1;
       const size = call.limit ?? 1000;
       const page = rows.filter((row) => Number(row.id) > after).slice(0, size);
@@ -143,4 +151,35 @@ it('does not hide a real read failure behind the fallback', async () => {
 
   await expect(createSupabaseStorePort().loadExisting()).rejects.toThrow(/permission denied/);
   expect(calls).toHaveLength(0);
+});
+
+it('pages the table when the rpc returns fewer rows than the table holds', async () => {
+  // 2026-12-21: the RPC returns 31,311 rows in SQL, but PostgREST caps a
+  // response at the project's max-rows setting and says nothing. The worker was
+  // deduping against a fraction of the book, treating codes that exist as new -
+  // 38 duplicate rows reached live inventory in one day. A truncated index is
+  // now detected and the table is read properly instead.
+  seed(2500);
+  rpcResponse = { data: rows.slice(0, 1000), error: null };
+
+  const store = createSupabaseStorePort();
+  const existing = await store.loadExisting();
+
+  expect(existing).toHaveLength(2500);
+  expect(calls).toHaveLength(3); // 1,000 + 1,000 + 500
+  expect(store.takeWarnings?.()).toEqual([
+    expect.stringContaining('dedupe index truncated: rpc_listing_dedupe_index returned 1000 of 2500'),
+  ]);
+});
+
+it('reports no warning when the rpc returned the whole table', async () => {
+  seed(1200);
+  rpcResponse = { data: rows, error: null };
+
+  const store = createSupabaseStorePort();
+  const existing = await store.loadExisting();
+
+  expect(existing).toHaveLength(1200);
+  expect(calls).toHaveLength(0);
+  expect(store.takeWarnings?.()).toEqual([]);
 });

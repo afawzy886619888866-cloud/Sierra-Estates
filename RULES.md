@@ -187,6 +187,35 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 - **Fix.** `scripts/guards/r14-contact-in-ci.mjs` — every step that invokes an entrypoint is read, and one that neither redirects stdout nor sets the fixture fails the build. The fixture replaces each number and each name one for one, so the logged brief and the delivered brief agree on every count. A job-level `env:` counts as setting it for the step, because it applies to every step of that job.
 - **Check.** `scripts/guards/r14-contact-in-ci.mjs` (`pnpm check:rules`, and `__tests__/rules-enforcement.test.ts`). Red: `FAIL r14 — .github/workflows/brain-brief.yml:70 ops/brain/daily-brief.mjs prints to the public log: this step neither redirects stdout to a file nor sets BRAIN_FIXTURE_PHONES=1, so a real contact would be published`.
 
+### R15 — Every number in a report comes from the system that did the work
+
+- **Rule.** A count in a run report is evidence only if the thing that did the
+  work returned it: rows the database says it wrote, ids it handed back, a count
+  the read itself reported. A number computed at decision time, or a batch
+  failure downgraded to a warning, is not a number. A report that cannot be
+  reconciled with its own inputs — fetched against written + merged + skipped +
+  errors — is a **failed run**, whatever status it printed.
+- **Failure.** 2026-12-21 · `packages/inventory-pipeline/src/orchestrator.ts`
+  (`counters.merged++` at decision time; `counters.written += pending.length`
+  after an upsert that skipped every row; a failed `updateMany` caught and
+  pushed as a warning) and
+  `apps/sierra-estates-realty/lib/inventory/tier-pipeline.ts` (`loadExisting`
+  accepting a truncated index without comparing it to the table) · five
+  separate pieces of machinery each reported success for work that did not
+  happen, in one day, and every run answered HTTP 200. The last of them: an
+  index that silently held a fraction of the table, so the pipeline re-inserted
+  rows it already had — 38 duplicate rows into live inventory in one day.
+- **Fix.** `insertMany` upserts on a real `UNIQUE (code)` constraint
+  (migration 092) and reads back the ids of codes it skipped; `updateMany` and
+  the per-row `update` compare affected rows and throw on zero; `loadExisting`
+  compares the index it loaded against `count(*)` and pages the table when they
+  differ; the store's warnings are drained into `report.warnings` so a degraded
+  read is a line in the report, not a silence.
+- **Check.** Named and not yet built: a reconciliation test that runs the
+  pipeline against a store whose writes report zero applied rows and asserts the
+  run fails. Until it exists, this rule is held by review, and this file says so
+  rather than implying a guard that is not there.
+
 ### Rules that are held by an existing check, not by a guard
 - **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.
 - **The canonical backend policy** — `pnpm check:backend` (`scripts/check-backend-policy.mjs`).
