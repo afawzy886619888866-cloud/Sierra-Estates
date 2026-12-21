@@ -48,7 +48,7 @@ for (const envFile of ['.env.local', '.env', 'workflows/.env']) {
   if (fs.existsSync(p)) dotenv.config({ path: p });
 }
 
-const URL_DEFAULT = 'https://gaxfqcietzoonlmatiot.supabase.co';
+const URL_DEFAULT = 'https://tyubilswpgmyjiaiyogh.supabase.co';
 const DEFAULT_STATUS = 'REVIEW_REQUIRED';
 const DISPLAY_COLUMNS = 'id, title, unit_code, price, deal_type, compound, property_type, status, updated_at';
 

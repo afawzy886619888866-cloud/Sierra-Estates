@@ -26,7 +26,7 @@ for (const envFile of ['.env.local', '.env', 'workflows/.env']) {
 
 const SNAPSHOT_PATH = path.join(ROOT, 'apps', 'sierra-estates-realty', 'lib', 'inventory', 'snapshot.json');
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://gaxfqcietzoonlmatiot.supabase.co';
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 

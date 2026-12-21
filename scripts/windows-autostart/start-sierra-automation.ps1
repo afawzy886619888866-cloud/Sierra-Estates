@@ -40,7 +40,7 @@ if (-not $Once) {
 }
 
 function Test-InternetConnected {
-  foreach ($url in @('https://docs.google.com', 'https://gaxfqcietzoonlmatiot.supabase.co')) {
+  foreach ($url in @('https://docs.google.com', 'https://tyubilswpgmyjiaiyogh.supabase.co')) {
     try {
       $resp = Invoke-WebRequest -Uri $url -Method Head -UseBasicParsing -TimeoutSec 6 -ErrorAction Stop
       if ($resp.StatusCode -ge 200 -and $resp.StatusCode -lt 500) {

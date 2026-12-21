@@ -170,7 +170,7 @@ async function syncToSupabase(listings) {
   console.log('  STAGE 2 — Syncing Real Listings to Supabase');
   console.log('══════════════════════════════════════════════════════');
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://gaxfqcietzoonlmatiot.supabase.co';
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co';
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseKey) {

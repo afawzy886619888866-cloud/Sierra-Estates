@@ -112,7 +112,7 @@ $announcement = @{
   accountId = $CfAccountId
   zoneId = $CfZoneId
   domains = @("https://sierra-estates.net", "https://www.sierra-estates.net", "https://admin.sierra-estates.net")
-  backend = "https://gaxfqcietzoonlmatiot.supabase.co"
+  backend = "https://tyubilswpgmyjiaiyogh.supabase.co"
   retired = @("Vercel", "Firebase")
   updatedAt = (Get-Date).ToUniversalTime().ToString("o")
 }
