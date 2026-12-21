@@ -255,6 +255,14 @@ describe('supabase mode against a stubbed PostgREST', () => {
     expect(get('inventory.demand_30d')).toBe(13);
   });
 
+  it('says in words that 4,270 was the public feed and the figure above is the whole book', async () => {
+    const { result } = await metricMap('inventory');
+    const said = (result.notes || []).join(' ');
+    expect(said).toMatch(/publish-gated public feed/);
+    expect(said).toMatch(/4,270/);
+    expect(said).toMatch(/whole book/i);
+  });
+
   it('ranks the shortage by gap, biggest first', async () => {
     const { result } = await metricMap('inventory');
     const shortage = (result.tables || []).find((t) => /Shortage/.test(t.title))!;

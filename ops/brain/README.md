@@ -148,11 +148,21 @@ status column, not an inference.
 
 | Number | Source |
 | --- | --- |
-| Sellable units on the book | `supabase`: `listings` grouped by `compound`, `status in (available, active)`. `public`: `/api/inventory` `compoundSheetCounts` (publish-gated feed). |
+| Sellable units on the book | `supabase`: `listings` grouped by `compound`, `status in (available, active)` — the whole book. `public`: `/api/inventory` `compoundSheetCounts` — the publish-gated feed, a **subset** of it (4,270 on 19 December). |
 | Active listings, all statuses | `public` mode only: `/api/health` `telemetry.activeProperties` — so the publishable subset is never mistaken for the whole book |
 | Units matching no area | same rows, `compound` resolved to nothing in `compounds` |
 | Client asks placed in an area, 30d | `leads.target_compound` (falling back to `leads.zone`) + `client_requests.compound_zone`, `created_at >= 30d`, resolved to an area |
 | Shortage | asks − units per area, only where asks exceed units |
+
+**4,270 was the feed, not the book.** The figure quoted from 19 December 2026 —
+in this README, in the sample brief and in that date's snapshot — was
+`/api/inventory`'s `compoundSheetCounts`: the units that had passed the publish
+gate, a subset of what we can sell. Read from `listings` with the service key,
+the whole book was **18,713** on 21 December. The brief prints which one it
+used, in words, beside the number: a `supabase` run prints the whole book and
+says in one line that the 4,270 it may be compared with was the feed; a
+`public` run labels its figure as the feed and says it is a subset. Neither is
+ever presented as the size of the business on its own.
 
 **Areas come from the `compounds` table** (`name`, `zone`) — the one compound and
 area list the public map, the inventory feed and the CRM already share. This job
