@@ -57,22 +57,59 @@ function asStringArray(value: unknown): string[] {
 /** Build a Supabase StorePort over the service-role client. */
 export function createSupabaseStorePort(): StorePort {
   return {
+    /**
+     * The dedupe index, read in pages rather than in one response.
+     *
+     * 2026-12-21: this was a single `select(...).limit(20000)`. At 31,288
+     * listings the cap was already being hit, and a 20,000-row JSON response is
+     * parsed into objects in one go inside a 128 MB isolate - the same shape
+     * that kills the other heavy jobs. Reading 1,000 rows at a time keeps the
+     * peak to one page; the index it builds is the same size either way, so the
+     * dedupe behaviour does not change.
+     *
+     * Paged by primary key, not by offset: `range()` over an unordered table
+     * can skip or repeat rows between pages, and a dedupe index that silently
+     * misses rows would let duplicates through.
+     */
     async loadExisting(): Promise<ExistingRow[]> {
       const db = getSupabaseAdmin();
-      const { data, error } = await db.from('listings').select(DEDUPE_COLUMNS).limit(20000);
-      if (error) throw new Error(`loadExisting failed: ${error.message}`);
-      return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
-        id: String(row.id),
-        compound: (row.compound as string | null) ?? null,
-        propertyType: (row.property_type as string | null) ?? null,
-        bedrooms: (row.bedrooms as number | null) ?? null,
-        areaSqm: (row.area_sqm as number | null) ?? null,
-        price: (row.price as number | null) ?? null,
-        ownerPhone: (row.owner_phone as string | null) ?? null,
-        sourceTier: (row.source_tier as ExistingRow['sourceTier']) ?? 'legacy',
-        status: (row.status as string | null) ?? null,
-        publishStatus: (row.publish_status as string | null) ?? null,
-      }));
+      const pageSize = 1000;
+      const rows: ExistingRow[] = [];
+      let lastId: string | null = null;
+
+      for (;;) {
+        let query = db
+          .from('listings')
+          .select(DEDUPE_COLUMNS)
+          .order('id', { ascending: true })
+          .limit(pageSize);
+        if (lastId) query = query.gt('id', lastId);
+
+        const { data, error } = await query;
+        if (error) throw new Error(`loadExisting failed: ${error.message}`);
+        const page = (data ?? []) as Record<string, unknown>[];
+        if (page.length === 0) break;
+
+        for (const row of page) {
+          rows.push({
+            id: String(row.id),
+            compound: (row.compound as string | null) ?? null,
+            propertyType: (row.property_type as string | null) ?? null,
+            bedrooms: (row.bedrooms as number | null) ?? null,
+            areaSqm: (row.area_sqm as number | null) ?? null,
+            price: (row.price as number | null) ?? null,
+            ownerPhone: (row.owner_phone as string | null) ?? null,
+            sourceTier: (row.source_tier as ExistingRow['sourceTier']) ?? 'legacy',
+            status: (row.status as string | null) ?? null,
+            publishStatus: (row.publish_status as string | null) ?? null,
+          });
+        }
+
+        lastId = String(page[page.length - 1].id);
+        if (page.length < pageSize) break;
+      }
+
+      return rows;
     },
 
     async insert(unit, tier): Promise<string> {
