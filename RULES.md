@@ -29,7 +29,7 @@ and does not restate their contents.
 
 1. [How to work](#1-how-to-work)
 2. [Data: in, stored, out](#2-data-in-stored-out)
-3. [The rules](#3-the-rules) — R1 to R14
+3. [The rules](#3-the-rules) — R1 to R16
 4. [Secrets and variables](#4-secrets-and-variables)
 5. [What this file replaced](#5-what-this-file-replaced)
 
@@ -217,6 +217,49 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
   and the route turns that into a 500 and a `failed` ledger row. Red proof: make
   `flushPatches` ignore the count again and the case fails.
 
+### R16 — A free budget that is idle is spent on the business, not on itself
+
+- **Rule.** An agent, bot or background engine that has free capacity and no
+  assigned task takes the next open research target before it goes quiet. The
+  targets, in this order: **owner units we do not hold**, then a competitor,
+  then an operating method, then marketing. "Free capacity" is a provider that
+  is enabled, keyed, out of cooldown **and not one of the paid ones**
+  (`lib/server/research/core.ts` > `freeBudgetGate`); `activeReadyCount > 0`
+  alone is not the test, because it counts a row whose key env is
+  `ANTHROPIC_API_KEY` exactly like a free one. A run spends at most one model
+  call per target and six page fetches, and it writes findings, never production
+  rows. A finding carries a source URL the run fetched itself, one fact we did
+  not already have, an area resolved against `compounds` or the ladder, and one
+  owner lane that can act on it. No finding, no message: silence is a valid
+  result and a `0 new` line is the honest record of it.
+- **Failure.** 2026-12-22 · `app/api/cron/idle-self-improve/route.ts` and
+  `workflows/runner.js:1746` · the only job spending free tokens ran daily at
+  03:30 **on the operator's PC** and produced four kinds of output, all about
+  the code: harness score, RAG accuracy, NLP seed count, GitHub OSS radar.
+  `lib/server/web-search.ts` was reachable from exactly one caller, the chat
+  bridge. In six weeks of free capacity the system never once searched the open
+  web for a unit, an area, a competitor or a channel, so the only owners in the
+  book were the ones who wrote to us first.
+- **Fix.** `app/api/cron/research-sweep/route.ts` + `lib/server/research/`
+  (the gate, the ladder, the five gates, one run) + `ops/research/` (the ladder
+  as a document and the first run), an `AUTOMATION_JOBS` entry
+  (`window: null`, `dedupeHours: 6`) dispatched on the existing 3-hourly `25`
+  slot, a `when_idle` lane per agent in `agents/fleet.json` consumed by
+  `agents/run-agent.mjs --idle`, `## Research` in the Brain build reading
+  `unified_memory` key `research_latest`, and
+  `scripts/research-sweep-preview.mjs` to run the same sweep on a laptop.
+- **Check.** `scripts/guards/r16-idle-research.mjs`. It runs the real gate
+  against fixtures: a paid-only quota must answer not-ready, a finding with no
+  `source_url` must be dropped **as** `no_source_url`, a price without an
+  evidence line, a phone number, and a URL the run never fetched must each be
+  dropped for their own reason, and the digest and run caps must hold. Red
+  proof: remove `if (!source) return fail('no_source_url')` and it fails with
+  `research-sweep builds a finding with no source_url and the gates answer
+  "source_not_fetched_this_run"`; make `freeBudgetGate` ignore the paid list
+  and it fails with `the free-budget gate answers ready when the only key is a
+  paid one (OPENAI_API_KEY)`; remove the phone check and it fails with `a phone
+  number is not dropped for that reason`.
+
 ### Rules that are held by an existing check, not by a guard
 - **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.
 - **The canonical backend policy** — `pnpm check:backend` (`scripts/check-backend-policy.mjs`).
@@ -246,6 +289,7 @@ attached, so the break and the red output are recorded here.
 | r12 | a stylesheet the site tree loads and the Arabic tree does not | yes |
 | r13 | a `paths-ignore` filter under `pull_request` in ci.yml, and separately the token removed from the protection workflow | yes |
 | r14 | the stdout redirect removed from `brain-brief.yml`'s production step, and separately `BRAIN_FIXTURE_PHONES` removed from its fixture step | yes |
+| r16 | the `no_source_url` gate removed; separately the paid-key exclusion removed from `freeBudgetGate`; separately the phone check removed | yes |
 
 Two of them did not fail on the first break, and both were the guard's fault,
 not the break's: r04 only looked backwards from the `Math.random()` for a row

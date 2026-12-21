@@ -45,10 +45,10 @@ describe('cron → job mapping', () => {
     expect(jobForCron('10 10-17 * * *')).toMatchObject({ job: 'whatsapp-dispatch' });
   });
 
-  it('maps the 3-hourly slot to the timers, the availability SLA and the catalog refresh', () => {
+  it('maps the 3-hourly slot to the timers, the availability SLA, the catalog refresh and the idle research', () => {
     expect(jobForCron('25 */3 * * *')).toMatchObject({
       job: 'lead-timers',
-      jobs: ['lead-timers', 'check-availability-sla', 'llm-catalog-refresh'],
+      jobs: ['lead-timers', 'check-availability-sla', 'llm-catalog-refresh', 'research-sweep'],
     });
   });
 

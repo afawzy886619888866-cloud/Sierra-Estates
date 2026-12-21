@@ -144,6 +144,9 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
     // Daily client follow-up plan (owner order 2026-12-20). Plans only: the
     // rows wait in /admin/client-followup for approval before Hermes sees them.
     'client-followup': () => import('../../client-followup/route'),
+    // R16: idle research. Free providers only; writes unified_memory, never a
+    // production row.
+    'research-sweep': () => import('../../research-sweep/route'),
 };
 
 interface JobOutcome {

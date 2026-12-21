@@ -28,6 +28,7 @@
     "gazetteer:sync": "tsx scripts/sync-compound-gazetteer.ts",
     "live:status": "node scripts/check-live-services.mjs",
     "brain:brief": "node ops/brain/daily-brief.mjs",
+    "research:preview": "node --experimental-strip-types scripts/research-sweep-preview.mjs",
     "agents:register": "node agents/register-fleet.mjs --apply",
     "agents:check": "node agents/register-fleet.mjs --check",
     "agents:run": "node agents/run-agent.mjs",

@@ -139,6 +139,18 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         description: 'Super Broker Memory growth pass: distills the period\'s entries into a digest + durable insights (LLM-routed via the free-provider router when enabled, stats-only otherwise). Dispatched via the 25 */3 automations window or Admin → Super Broker Memory.',
     },
     {
+        // R16. Free capacity that is idle is spent on the business: owner units
+        // first, then competitors, an operating method, marketing. It rides the
+        // existing 3-hourly slot next to lead-timers and the catalog refresh —
+        // no new trigger, no new secret. dedupeHours 6 is two fires of that
+        // slot, so the job runs about four times a day and a retry inside the
+        // window collapses into an honest skip.
+        name: 'research-sweep',
+        window: null,
+        dedupeHours: 6,
+        description: 'Idle research (R16): owner units first, then competitors, operating method, marketing. Free providers only, findings to unified_memory key research_latest, bullets to Telegram once a day.',
+    },
+    {
         name: 'client-followup',
         window: null,
         // Once a day is the point. The hourly WhatsApp fire carries it, and the

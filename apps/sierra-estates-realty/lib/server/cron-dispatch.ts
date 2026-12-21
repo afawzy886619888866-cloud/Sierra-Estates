@@ -70,8 +70,12 @@ export const JOBS_BY_CRON: Record<string, CronJob> = {
     // dedupe guard still collapses a cron fire that lands beside a deploy.
     '25 */3 * * *': {
         job: 'lead-timers',
-        jobs: ['lead-timers', 'check-availability-sla', 'llm-catalog-refresh'],
-        description: '3-hourly lead timers + availability SLA + catalog refresh, as the GitHub cron did',
+        // 2026-12-22 (R16): research-sweep joins this slot rather than taking a
+        // sixth trigger, which the free plan does not have. It spends only free
+        // providers and does nothing at all when none is ready, so riding a slot
+        // that already fires costs nothing and schedules nothing new.
+        jobs: ['lead-timers', 'check-availability-sla', 'llm-catalog-refresh', 'research-sweep'],
+        description: '3-hourly lead timers + availability SLA + catalog refresh + idle research, as the GitHub cron did',
     },
     // Monthly price index, the slot the GitHub cron used (04:15 UTC on the 1st).
     '15 4 1 * *': { job: 'price-index', description: 'monthly price index, 1st of the month' },
