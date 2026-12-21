@@ -85,6 +85,9 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     const spend = subrequests.snapshot();
+    // A run that dies writing its ledger still did its tiers' work. Say what
+    // they did instead of losing it with the exception.
+    const partial = (error as { report?: { totals?: unknown; tiers?: unknown } }).report;
     logger.error('[TIER_INGEST] failed:', error);
     logger.info('[TIER_INGEST] subrequests spent before the failure', spend);
     return NextResponse.json(
@@ -95,6 +98,8 @@ export async function GET(req: NextRequest) {
         // The breakdown is the point of a failed run: it says which phase spent
         // the invocation's budget, and how much was left when it ran out.
         subrequests: spend,
+        totals: partial?.totals,
+        tiers: partial?.tiers,
       },
       { status: 500 },
     );
