@@ -79,7 +79,11 @@ export async function loadLatest(): Promise<ResearchLatestValue | null> {
     keyPrefix: LATEST_KEY,
     limit: 1,
   }).catch(() => []);
-  return (rows[0]?.value as ResearchLatestValue | undefined) ?? null;
+  // `recallUnified` types `value` as Record<string, unknown>; the row is this
+  // shape because this module is the only writer of the key. Two hops because
+  // the two types do not overlap enough for a direct assertion.
+  const value = rows[0]?.value as unknown as ResearchLatestValue | undefined;
+  return value ?? null;
 }
 
 export async function saveLatest(value: ResearchLatestValue): Promise<boolean> {
