@@ -132,6 +132,7 @@
 }
 .tk-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: flex-start;
   flex-wrap: wrap;
@@ -290,6 +291,19 @@
     white-space: nowrap;
   }
   .iq-side-foot { display: none; }
+}
+
+/* The card is three tracks: check, content, actions. The actions track is
+   `auto`, so it takes its max-content width — six buttons in one row, ~456px —
+   and the middle track, a 1fr with min 0, is left with whatever remains. On a
+   1280px screen that was 9px, so the task title wrapped one letter per line and
+   the card read as broken (measured on production 2026-12-21: computed
+   grid-template-columns 24px 9.26px 456.42px). Below 1500px the card cannot
+   hold both, so the actions get their own row, exactly as they already do on a
+   phone. Above it the title keeps its share. No colour or spacing changes. */
+@media (max-width: 1500px) {
+  .tk-task { grid-template-columns: auto minmax(0, 1fr); }
+  .tk-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
 
 @media (max-width: 620px) {
