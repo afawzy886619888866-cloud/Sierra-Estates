@@ -4,7 +4,6 @@ import { publicEndpointLimiter } from '@/lib/server/rate-limit';
 import { getSupabaseAdmin, insertRecord, listRecords } from '@sierra-estates/db';
 import { enqueueWhatsAppJob } from '@/lib/server/whatsapp-queue';
 import { logger } from '@/lib/logger';
-import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -371,8 +370,12 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const __auth = await verifyRequest(req as import('next/server').NextRequest);
-  if (!__auth.authenticated) return unauthorizedResponse();
+  // PUBLIC ON PURPOSE. The sheet's "Request photos" button is pressed by a
+  // client, not by staff, and this route used to demand a session: every real
+  // client got 401 and the request never left. The request is tied to a unit
+  // code, rate limited per IP below, and cooldown-limited per owner in the
+  // database — that is the whole guard, and it is enough for "ask the owner
+  // for photos".
   // 1. Public rate limiting per IP
   const rateLimitResponse = await publicEndpointLimiter(req);
   if (rateLimitResponse) {
