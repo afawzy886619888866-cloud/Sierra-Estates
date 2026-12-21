@@ -1,13 +1,17 @@
 'use client';
 
 import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
+import { fleetStatus } from '@/lib/fleet-status';
+import FleetCard from './FleetCard';
+import type { BotRunSummary } from '@/lib/bot-run-summary';
 
 /**
- * SIERRA ESTATES — AI COO & 10-BOT OPERATIONS DESK (/admin/bots)
+ * SIERRA ESTATES — AI COO & BOT OPERATIONS DESK (/admin/bots)
  *
  * The agent-fleet console:
- *   · the 10-bot fleet cards (public.system_status heartbeats via
- *     /api/admin/bots);
+ *   · the fleet cards (public.system_status heartbeats via /api/admin/bots),
+ *     status derived from pulse age — active only under ten minutes, stale
+ *     after, never registered when no row exists (lib/fleet-status.ts);
  *   · manual workflow execution — Scribe, Curator, Stage-9 Closer and
  *     Matchmaker run server-side through /api/admin/bots/run (real Supabase
  *     work: raw_feed extraction, freshness recompute + stale SLA, late-stage
@@ -22,7 +26,6 @@ import Link from 'next/link';
 import {
   Activity,
   ArrowLeft,
-  Bot,
   Brain,
   Compass,
   Database,
@@ -54,6 +57,8 @@ import {
 interface BotRow {
   id: string;
   status: string;
+  /** False when system_status has no row for this bot at all. */
+  registered: boolean;
   enabled: boolean;
   lastPulse: string | null;
   stats: Record<string, unknown> | null;
@@ -162,21 +167,38 @@ const WORKFLOWS: {
     id: 'matchmaker',
     botId: 'matchmaker-agent',
     label: 'Run Matchmaker',
-    blurb: 'Bulk semantic matching over the newest new/contacted leads.',
+    blurb: 'Semantic matching over the five newest new/contacted leads.',
     icon: <Brain className="h-4 w-4" />,
   },
 ];
 
-function statusTone(status: string): 'green' | 'gold' | 'red' | 'neutral' {
-  if (status === 'active' || status === 'syncing') return 'green';
-  if (status === 'error') return 'red';
-  if (status === 'idle') return 'gold';
-  return 'neutral';
-}
-
-function num(v: unknown): number {
-  const n = typeof v === 'string' ? parseFloat(v) : (v as number);
-  return Number.isFinite(n) ? n : 0;
+/**
+ * One ledger row, reduced to the three things that identify it: who wrote,
+ * over which line, and what they said. The desk used to print forty identical
+ * "RECEIVED / message / WHATSAPP" rows while the payloads underneath carried
+ * the sender, the session and the body.
+ */
+function ledgerIdentity(row: WebhookLogRow): { sender: string | null; session: string | null; preview: string | null } {
+  const payload = (row.payload ?? {}) as Record<string, any>;
+  const data = (payload.data ?? {}) as Record<string, any>;
+  const senderRaw =
+    (typeof data.from === 'string' && data.from) ||
+    (typeof data.author === 'string' && data.author) ||
+    (typeof data.sender?.id === 'string' && data.sender.id) ||
+    (typeof payload.from === 'string' && payload.from) ||
+    null;
+  const sender = senderRaw ? String(senderRaw).replace(/@.*$/, '') : null;
+  const session =
+    (typeof payload.sessionId === 'string' && payload.sessionId) ||
+    (typeof payload.session === 'string' && payload.session) ||
+    null;
+  const bodyRaw = data.body ?? data.caption ?? data.text ?? payload.body ?? null;
+  const preview = typeof bodyRaw === 'string' && bodyRaw.trim() ? bodyRaw.trim().replace(/\s+/g, ' ') : null;
+  return {
+    sender,
+    session: session ? String(session) : null,
+    preview: preview ? preview.slice(0, 110) : null,
+  };
 }
 
 export default function BotsDesk() {
@@ -185,6 +207,10 @@ export default function BotsDesk() {
   const feedApi = useAdminApi<{ rows: RawFeedRow[]; unreviewed: number }>(
     '/api/admin/raw-feed?limit=20',
   );
+  const runsApi = useAdminApi<{
+    available: boolean;
+    bots: Record<string, BotRunSummary>;
+  }>('/api/admin/bots/runs');
 
   const [running, setRunning] = useState<string | null>(null);
   const [lastRun, setLastRun] = useState<RunResult | null>(null);
@@ -275,6 +301,7 @@ export default function BotsDesk() {
       botsApi.reload();
       feedApi.reload();
       logsApi.reload();
+      runsApi.reload();
     } else {
       setNotice({ tone: 'err', text: String(res.body.error ?? `Workflow ${workflow} failed.`) });
     }
@@ -293,13 +320,28 @@ export default function BotsDesk() {
     (row) => logFilter === 'all' || row.source === logFilter,
   );
   const feed = feedApi.data?.rows ?? [];
-  const activeCount = bots.filter((b) => b.enabled && (b.status === 'active' || b.status === 'syncing')).length;
+  // The count in the header is the rendered truth. A row existing is not a
+  // bot being alive: only a heartbeat inside the ten-minute window counts.
+  const fleet = bots.map((bot) => ({
+    bot,
+    status: fleetStatus({
+      registered: bot.registered,
+      lastPulse: bot.lastPulse,
+      rawStatus: bot.status,
+    }),
+  }));
+  const activeCount = fleet.filter((row) => row.status.state === 'active').length;
+  // Scribe reads unreviewed raw_feed rows; with none, a press can only return
+  // zeros, so the card says so instead of inviting one.
+  const scribeHasNothingToDo = Boolean(feedApi.data) && (feedApi.data?.unreviewed ?? 0) === 0;
 
   return (
     <CcPageShell
       eyebrow="Sierra Estates · Unified Admin Command Center"
-      title="AI COO · 10-Bot Operations Desk"
-      subtitle="The agent fleet, the inbound webhook ledger and the raw scrape pipeline — with Scribe, Curator and the Stage-9 Closer one click away."
+      title={
+        bots.length > 0 ? `AI COO · ${bots.length}-Bot Operations Desk` : 'AI COO · Bot Operations Desk'
+      }
+      subtitle="The agent fleet, the inbound webhook ledger and the raw scrape pipeline. English-only desk: the Arabic copy does not exist yet, so the page is pinned left-to-right rather than laid out right-to-left in English."
       actions={
         <>
           <CcRealtimeBadge connected={realtimeOn} />
@@ -309,6 +351,7 @@ export default function BotsDesk() {
               botsApi.reload();
               logsApi.reload();
               feedApi.reload();
+              runsApi.reload();
             }}
             loading={botsApi.loading}
           >
@@ -360,17 +403,38 @@ export default function BotsDesk() {
                     className="mt-4 w-full"
                     onClick={() => runWorkflow(wf.id)}
                     loading={running === wf.id}
-                    disabled={running !== null}
+                    disabled={
+                      running !== null ||
+                      wf.id === 'closer' ||
+                      (wf.id === 'scribe' && scribeHasNothingToDo)
+                    }
                   >
-                    <Play className="h-4 w-4" aria-hidden /> Execute
+                    <Play className="h-4 w-4" aria-hidden />{' '}
+                    {wf.id === 'closer' || (wf.id === 'scribe' && scribeHasNothingToDo)
+                      ? 'Disabled'
+                      : 'Execute'}
                   </CcButton>
+                  {wf.id === 'scribe' && scribeHasNothingToDo && (
+                    <p className="mt-2 text-[0.6rem] leading-relaxed text-[#f5f3ec]/40">
+                      Nothing to parse: raw_feed holds no unreviewed rows, so a press would
+                      return zeros.
+                    </p>
+                  )}
+                  {wf.id === 'closer' && (
+                    <p className="mt-2 text-[0.6rem] leading-relaxed text-[#ff8b95]/80">
+                      Held shut: this workflow queues real WhatsApp messages to up to ten
+                      clients. It has never completed a proven run. A supervised run against
+                      test leads is the only way back on.
+                    </p>
+                  )}
                 </CcCard>
               ))}
             </div>
             {lastRun && (
               <p className="mt-2 text-[0.66rem] text-[#f5f3ec]/35">
-                Last run: {lastRun.workflow} · {lastRun.durationMs}ms — every execution is ledgered
-                in public.bot_runs and heartbeats the fleet card below.
+                Last run in this tab: {lastRun.workflow} · {lastRun.durationMs}ms. Each fleet card
+                below reads its own history from public.bot_runs — attempts, last success, last
+                failure — so a press that leaves this tab is still visible there.
               </p>
             )}
           </section>
@@ -416,36 +480,21 @@ export default function BotsDesk() {
           {/* ── Fleet cards ────────────────────────────────────────────────── */}
           <section aria-label="Bot fleet" className="mt-8">
             <h2 className="mb-3 text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#f5f3ec]/40">
-              Fleet · {activeCount}/{bots.length} active
+              Fleet · {activeCount}/{bots.length} active now (pulse under 10 min)
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {bots.map((bot) => (
-                <div key={bot.id} className="cc-glass p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Bot className="h-4 w-4 text-gold-400" aria-hidden />
-                      <p className="text-[0.78rem] font-semibold text-[#f5f3ec]">{bot.id}</p>
-                    </div>
-                    <CcPill tone={statusTone(bot.status)}>{bot.status}</CcPill>
-                  </div>
-                  <p className="mt-2 text-[0.66rem] text-[#f5f3ec]/40">
-                    Pulse {timeAgo(bot.lastPulse)}
-                  </p>
-                  {bot.stats && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {num(bot.stats.processedToday) > 0 && (
-                        <span className="cc-num rounded-md border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-[0.6rem] text-[#f5f3ec]/60">
-                          {num(bot.stats.processedToday)} today
-                        </span>
-                      )}
-                      {typeof bot.stats.lastWorkflow === 'string' && (
-                        <span className="rounded-md border border-gold-500/25 bg-gold-500/10 px-1.5 py-0.5 text-[0.6rem] text-gold-300">
-                          {String(bot.stats.lastWorkflow)}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
+              {fleet.map(({ bot }) => (
+                <FleetCard
+                  key={bot.id}
+                  id={bot.id}
+                  registered={bot.registered}
+                  lastPulse={bot.lastPulse}
+                  rawStatus={bot.status}
+                  enabled={bot.enabled}
+                  stats={bot.stats}
+                  runs={runsApi.data?.bots?.[bot.id] ?? null}
+                  runsUnavailable={Boolean(runsApi.error) && !runsApi.data}
+                />
               ))}
               {bots.length === 0 && (
                 <p className="col-span-full py-6 text-center text-xs text-[#f5f3ec]/35">
@@ -484,7 +533,9 @@ export default function BotsDesk() {
                 <CcError message={logsApi.error} onRetry={logsApi.reload} />
               ) : (
                 <ul className="cc-scroll max-h-[420px] space-y-2 overflow-y-auto pr-1">
-                  {logs.map((row) => (
+                  {logs.map((row) => {
+                    const identity = ledgerIdentity(row);
+                    return (
                     <li key={row.id}>
                       <button
                         onClick={() => setOpenLog(row)}
@@ -494,6 +545,16 @@ export default function BotsDesk() {
                           <div className="flex items-center gap-2">
                             <CcPill tone={row.source === 'whatsapp' ? 'green' : 'azure'}>{row.source}</CcPill>
                             <span className="text-[0.7rem] text-[#f5f3ec]/55">{row.eventType ?? 'message'}</span>
+                            {identity.sender && (
+                              <span className="cc-num text-[0.7rem] font-semibold text-[#f5f3ec]/80">
+                                {identity.sender}
+                              </span>
+                            )}
+                            {identity.session && (
+                              <span className="rounded-md border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-[0.58rem] text-[#f5f3ec]/45">
+                                {identity.session}
+                              </span>
+                            )}
                           </div>
                           <div className="flex items-center gap-2">
                             {row.signatureValid === false && <CcPill tone="red">unsigned</CcPill>}
@@ -512,6 +573,11 @@ export default function BotsDesk() {
                             </CcPill>
                           </div>
                         </div>
+                        {identity.preview && (
+                          <p className="mt-1.5 text-[0.68rem] leading-relaxed text-[#f5f3ec]/55">
+                            {identity.preview}
+                          </p>
+                        )}
                         <p className="mt-1.5 text-[0.64rem] text-[#f5f3ec]/35">
                           {timeAgo(row.createdAt)}
                           {row.latencyMs !== null && row.latencyMs !== undefined ? ` · ${row.latencyMs}ms` : ''}
@@ -519,7 +585,8 @@ export default function BotsDesk() {
                         </p>
                       </button>
                     </li>
-                  ))}
+                    );
+                  })}
                   {logs.length === 0 && (
                     <CcEmpty
                       title="No webhook events recorded"
@@ -575,6 +642,11 @@ export default function BotsDesk() {
               )}
             </CcCard>
           </div>
+
+          {/* Clearance for the fixed theme/language pill (AdminThemeSync).
+              It floats over the page, and at 1280 it sat on top of the last
+              row of fleet cards. */}
+          <div className="h-20" aria-hidden />
         </>
       )}
 
