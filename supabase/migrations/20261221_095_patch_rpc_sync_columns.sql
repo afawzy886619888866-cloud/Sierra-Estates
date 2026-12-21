@@ -7,9 +7,15 @@
 --
 -- The fix is the same one the ingestion pipeline already uses - one statement
 -- for the whole page - but this RPC only knew the columns ingest-tiers patches.
--- The sync also writes category, location, pf_reference_number, status and the
--- raw_data blob, so those are added here. Everything else is unchanged, and a
--- field absent from a patch is still left untouched.
+-- The sync also writes category, pf_reference_number, status and the raw_data
+-- blob, so those are added here.
+--
+-- `location` is deliberately NOT here: there is no `listings.location` column.
+-- The app's location field is carried inside raw_data. Listing it cost one run -
+-- `column l.location does not exist` - which is why the comment says so.
+--
+-- Everything else about the function is unchanged, and a field absent from a
+-- patch is still left untouched.
 
 CREATE OR REPLACE FUNCTION public.rpc_apply_listing_patches(p_patches jsonb)
 RETURNS integer
@@ -51,7 +57,6 @@ BEGIN
     source_tier        = CASE WHEN i.patch ? 'source_tier' THEN i.patch ->> 'source_tier' ELSE l.source_tier END,
     source_tier_rank   = CASE WHEN i.patch ? 'source_tier_rank' THEN (i.patch ->> 'source_tier_rank')::smallint ELSE l.source_tier_rank END,
     category           = CASE WHEN i.patch ? 'category' THEN i.patch ->> 'category' ELSE l.category END,
-    location           = CASE WHEN i.patch ? 'location' THEN i.patch ->> 'location' ELSE l.location END,
     pf_reference_number = CASE WHEN i.patch ? 'pf_reference_number' THEN i.patch ->> 'pf_reference_number' ELSE l.pf_reference_number END,
     raw_data           = CASE WHEN i.patch ? 'raw_data' THEN i.patch -> 'raw_data' ELSE l.raw_data END,
     status             = CASE WHEN i.patch ? 'status' THEN i.patch ->> 'status' ELSE l.status END,
