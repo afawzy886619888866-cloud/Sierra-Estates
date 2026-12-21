@@ -18,6 +18,8 @@ import {
   ROUTER_CRON,
   SNAPSHOT_CRON,
   SNAPSHOT_TARGET,
+  BRAIN_TARGET,
+  dispatchBrainWorkflow,
   dispatchCronJob,
   dispatchSnapshotWorkflow,
   jobForCron,
@@ -207,24 +209,49 @@ describe('the router trigger', () => {
     expect(calls[0]).toContain('api.github.com');
   });
 
+  it('sends the 06:05 slot to the daily-brief workflow, not the dispatcher', async () => {
+    const calls: string[] = [];
+    const fakeFetch = (async (url: string) => {
+      calls.push(url);
+      return okResponse(204);
+    }) as unknown as typeof fetch;
+    const result = await runScheduledCron(ROUTER_CRON, { GITHUB_DISPATCH_TOKEN: 'gh' }, fakeFetch, fire('2026-12-22T06:05:00Z'));
+    expect(result.ok).toBe(true);
+    expect(calls[0]).toContain('/actions/workflows/brain-brief.yml/dispatches');
+    expect(calls[0]).not.toContain('/api/cron/dispatch/');
+  });
+
+  it('skips the daily brief honestly when no GitHub token is configured', async () => {
+    let called = false;
+    const fakeFetch = (async () => {
+      called = true;
+      return okResponse(204);
+    }) as unknown as typeof fetch;
+    const result = await dispatchBrainWorkflow({}, fakeFetch);
+    expect(result.ok).toBe(true);
+    expect(result.skipped).toContain('GITHUB_DISPATCH_TOKEN');
+    expect(called).toBe(false);
+  });
+
   it('is an honest no-op in a slot that owns nothing, not an error', async () => {
     let called = false;
     const fakeFetch = (async () => {
       called = true;
       return okResponse();
     }) as unknown as typeof fetch;
-    // 06:05 is in the trigger's minute list but owns no job.
-    const result = await runScheduledCron(ROUTER_CRON, ENV, fakeFetch, fire('2026-12-22T06:05:00Z'));
+    // 06:40 is in the trigger's minute list but owns no job.
+    const result = await runScheduledCron(ROUTER_CRON, ENV, fakeFetch, fire('2026-12-22T06:40:00Z'));
     expect(result.ok).toBe(true);
-    expect(result.skipped).toContain('06:05');
+    expect(result.skipped).toContain('06:40');
     expect(called).toBe(false);
   });
 
   it('has a target for every slot the trigger can fire, and none for the rest', () => {
-    // The trigger fires 06:05 and 10:05 and 03:05/03:10/02:40 as well; those are
-    // deliberately unmapped, so the count of mapped slots stays five.
-    expect(Object.keys(ROUTED_JOBS).sort()).toEqual(['02:05', '02:10', '03:40', '06:10', '10:10']);
+    // The trigger fires 10:05 and 03:05/03:10/02:40/06:40 as well; those are
+    // deliberately unmapped, so the count of mapped slots stays six.
+    expect(Object.keys(ROUTED_JOBS).sort()).toEqual(['02:05', '02:10', '03:40', '06:05', '06:10', '10:10']);
     expect(Object.values(ROUTED_JOBS).flat()).toContain(SNAPSHOT_TARGET);
+    expect(Object.values(ROUTED_JOBS).flat()).toContain(BRAIN_TARGET);
   });
 });
 
