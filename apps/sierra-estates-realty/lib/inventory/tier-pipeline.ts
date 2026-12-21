@@ -161,6 +161,58 @@ function unitToRow(unit: PipelineUnit, tier: SourceTier): Record<string, unknown
   };
 }
 
+/** Rows per call when the dedupe index is paged through its function. */
+const DEDUPE_PAGE_SIZE = 5000;
+/** A ceiling on the loop, so a page that never advances fails instead of spinning. */
+const DEDUPE_MAX_PAGES = 40;
+
+/**
+ * Read the whole dedupe index through `rpc_listing_dedupe_index_page`.
+ *
+ * Returns null when the function is not deployed, which is the caller's signal
+ * to fall back to the PostgREST paged read.
+ *
+ * Keyset pagination on `id`: an OFFSET over an unordered table skips or repeats
+ * rows, and an index that misses a row manufactures the duplicate it exists to
+ * prevent. A page that does not advance is an error, not a retry.
+ */
+async function loadExistingByRpcPages(
+  db: ReturnType<typeof getSupabaseAdmin>,
+): Promise<ExistingRow[] | null> {
+  const out: ExistingRow[] = [];
+  let after = '';
+
+  for (let page = 0; page < DEDUPE_MAX_PAGES; page++) {
+    const { data, error } = await db.rpc('rpc_listing_dedupe_index_page', {
+      after_id: after,
+      page_size: DEDUPE_PAGE_SIZE,
+    });
+    if (error) {
+      if (isMissingFunction(error)) return null;
+      throw new Error(`loadExisting page failed: ${error.message}`);
+    }
+
+    const rows = (data ?? []) as Record<string, unknown>[];
+    for (const row of rows) out.push(toExistingRow(row));
+
+    // An empty page is the only honest end-of-table signal. A page shorter than
+    // requested is not: a server that caps responses returns short pages in the
+    // middle of the table, and stopping there is exactly the truncation this
+    // loop exists to prevent.
+    if (rows.length === 0) return out;
+
+    const last = String(rows[rows.length - 1].id);
+    if (last === after) {
+      throw new Error(`loadExisting page did not advance past id ${after}`);
+    }
+    after = last;
+  }
+
+  throw new Error(
+    `loadExisting read ${DEDUPE_MAX_PAGES} pages of ${DEDUPE_PAGE_SIZE} and did not reach the end of the table`,
+  );
+}
+
 /** Build a Supabase StorePort over the service-role client. */
 export function createSupabaseStorePort(): StorePort {
   // Things the store found that the pipeline must not swallow. The route drains
@@ -190,40 +242,33 @@ export function createSupabaseStorePort(): StorePort {
     async loadExisting(): Promise<ExistingRow[]> {
       const db = getSupabaseAdmin();
 
-      // One subrequest (migration 086). The index is the dedupe key columns for
-      // every listing - 31,288 rows, ~2.2 MB - and reading it in one call is
-      // what makes the run fit: the paged version spent 32 of the invocation's
-      // 50 subrequests before the job did any work, and the run died on
-      // "Too many subrequests" at `finishRun` having written two rows.
+      // Paged inside the function (migration 093). One call to
+      // `rpc_listing_dedupe_index` returns 31,311 rows in SQL but PostgREST
+      // caps the response at the project's max-rows setting and truncates it
+      // without saying so: on 2026-12-21 the worker was deduping against a
+      // fraction of the table, treated codes that already existed as new, and
+      // 38 duplicate rows reached live inventory in one day.
       //
-      // The fallback stays on purpose. A deploy that lands before its migration
-      // must degrade to the paged read rather than fail the job, and the two
-      // produce the same index - only the number of round trips differs.
-      const { data, error } = await db.rpc('rpc_listing_dedupe_index');
-      if (!error) {
-        const rows = ((data ?? []) as Record<string, unknown>[]).map(toExistingRow);
-
-        // PostgREST caps a response at the project's max-rows setting and says
-        // nothing when it truncates. On 2026-12-21 this function returns 31,311
-        // rows in SQL while the worker was deduping against a fraction of them:
-        // codes that exist in the table were treated as new, the batch insert
-        // collided, and 38 duplicate rows reached live inventory in one day.
-        // Compare what arrived with what the table holds; if they differ, read
-        // the table properly instead of trusting a partial answer.
+      // Reading the table through PostgREST instead costs 32 subrequests at
+      // 1,000 rows a page, against a Worker ceiling of 50, and the next run
+      // died at `finishRun` for it. So the paging happens in the function,
+      // where a page is 5,000 rows and the whole index is 7 calls. The count
+      // below is the proof that nothing was left behind: a capped response
+      // cannot pass for the whole table any more.
+      const rows = await loadExistingByRpcPages(db);
+      if (rows) {
         const { count } = await db
           .from('listings')
           .select('id', { count: 'exact', head: true });
         if (typeof count === 'number' && count > rows.length) {
           portWarnings.push(
-            `dedupe index truncated: rpc_listing_dedupe_index returned ${rows.length} of ${count} listing(s) — read the table in pages instead`,
+            `dedupe index truncated: rpc_listing_dedupe_index_page returned ${rows.length} of ${count} listing(s) — read the table in pages instead`,
           );
           return loadExistingPaged(db);
         }
         return rows;
       }
-      if (!isMissingFunction(error)) {
-        throw new Error(`loadExisting failed: ${error.message}`);
-      }
+
       portWarnings.push('dedupe index RPC is not deployed — fell back to the paged read');
       return loadExistingPaged(db);
     },
