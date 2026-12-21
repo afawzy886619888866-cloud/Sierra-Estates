@@ -111,30 +111,39 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # A delivery failure must not stop the snapshot from being written, and it
+      # must still turn the run red: a brief nobody received is the failure this
+      # job exists to prevent, so it is reported twice - once here, once by the
+      # gate at the bottom of the job.
       - name: Send the brief to the owner
+        id: deliver
         if: inputs.no_deliver != true
+        continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          set -euo pipefail
+          set +e
           if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
-            echo "::warning::TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not configured - the brief was built but not sent"
-            exit 0
+            echo "::error::TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not configured - the brief was built but nobody will receive it"
+            exit 1
           fi
           day=$(TZ=Africa/Cairo date +%Y-%m-%d)
           caption="Sierra Estates daily brief — ${day}"
-          curl -sS --fail-with-body \
+          code=$(curl -sS --fail-with-body -o /tmp/telegram.json -w '%{http_code}' \
             -F "chat_id=${TELEGRAM_CHAT_ID}" \
             -F "caption=${caption}" \
             -F "document=@/tmp/brief.txt;filename=brief-${day}.txt" \
-            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
-            | head -c 400
-          echo
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument")
+          echo "telegram http ${code}: $(head -c 300 /tmp/telegram.json 2>/dev/null)"
+          if [ "${code}" -ge 400 ] 2>/dev/null; then
+            echo "::error::Telegram refused the brief (HTTP ${code}). If this says \"chat not found\", TELEGRAM_CHAT_ID is not a chat this bot can post to - the brief is built and the snapshot is still committed."
+            exit 1
+          fi
 
       # Numbers only, one file, and nothing else may ride along.
       - name: Commit the snapshot
-        if: steps.brief.outputs.exit != '1'
+        if: always() && steps.brief.outputs.exit != '1'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -161,4 +170,12 @@ jobs:
             sleep 5
           done
           echo "::error::could not push the snapshot after 3 attempts"
+          exit 1
+
+      # Loud last: the brief was built, the snapshot was written, and nobody got
+      # it. That is a failed run, not a quiet one.
+      - name: Fail the run when the brief was not delivered
+        if: always() && steps.deliver.outcome == 'failure'
+        run: |
+          echo "::error::the brief was built and the snapshot committed, but it was not delivered - see the delivery step above"
           exit 1
