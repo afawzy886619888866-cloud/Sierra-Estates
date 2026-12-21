@@ -30,6 +30,67 @@ import {
 const DEDUPE_COLUMNS =
   'id,compound,property_type,bedrooms,area_sqm,price,owner_phone,source_tier,status,publish_status';
 
+/** One row of the dedupe index, from either read path. */
+function toExistingRow(row: Record<string, unknown>): ExistingRow {
+  return {
+    id: String(row.id),
+    compound: (row.compound as string | null) ?? null,
+    propertyType: (row.property_type as string | null) ?? null,
+    bedrooms: (row.bedrooms as number | null) ?? null,
+    areaSqm: (row.area_sqm as number | null) ?? null,
+    price: (row.price as number | null) ?? null,
+    ownerPhone: (row.owner_phone as string | null) ?? null,
+    sourceTier: (row.source_tier as ExistingRow['sourceTier']) ?? 'legacy',
+    status: (row.status as string | null) ?? null,
+    publishStatus: (row.publish_status as string | null) ?? null,
+  };
+}
+
+/** PostgREST's way of saying the function is not deployed yet. */
+function isMissingFunction(error: { code?: string; message?: string }): boolean {
+  const code = String(error.code ?? '');
+  const message = String(error.message ?? '');
+  return (
+    code === 'PGRST202' ||
+    /could not find the function/i.test(message) ||
+    /function .* does not exist/i.test(message)
+  );
+}
+
+/**
+ * The paged read: the fallback for a deploy that lands before migration 086.
+ *
+ * Paged by primary key, not by offset: `range()` over an unordered table can
+ * skip or repeat rows between pages, and a dedupe index that silently misses
+ * rows would let duplicates through - a worse bug than the one being fixed.
+ */
+async function loadExistingPaged(db: ReturnType<typeof getSupabaseAdmin>): Promise<ExistingRow[]> {
+  const pageSize = 1000;
+  const rows: ExistingRow[] = [];
+  let lastId: string | null = null;
+
+  for (;;) {
+    let query = db
+      .from('listings')
+      .select(DEDUPE_COLUMNS)
+      .order('id', { ascending: true })
+      .limit(pageSize);
+    if (lastId) query = query.gt('id', lastId);
+
+    const { data, error } = await query;
+    if (error) throw new Error(`loadExisting failed: ${error.message}`);
+    const page = (data ?? []) as Record<string, unknown>[];
+    if (page.length === 0) break;
+
+    for (const row of page) rows.push(toExistingRow(row));
+
+    lastId = String(page[page.length - 1].id);
+    if (page.length < pageSize) break;
+  }
+
+  return rows;
+}
+
 /** Deterministic, collision-resistant code for a row the source had no code for. */
 function syntheticCode(tier: string, unit: PipelineUnit): string {
   const seed = [
@@ -78,43 +139,24 @@ export function createSupabaseStorePort(): StorePort {
      */
     async loadExisting(): Promise<ExistingRow[]> {
       const db = getSupabaseAdmin();
-      const pageSize = 1000;
-      const rows: ExistingRow[] = [];
-      let lastId: string | null = null;
 
-      for (;;) {
-        let query = db
-          .from('listings')
-          .select(DEDUPE_COLUMNS)
-          .order('id', { ascending: true })
-          .limit(pageSize);
-        if (lastId) query = query.gt('id', lastId);
-
-        const { data, error } = await query;
-        if (error) throw new Error(`loadExisting failed: ${error.message}`);
-        const page = (data ?? []) as Record<string, unknown>[];
-        if (page.length === 0) break;
-
-        for (const row of page) {
-          rows.push({
-            id: String(row.id),
-            compound: (row.compound as string | null) ?? null,
-            propertyType: (row.property_type as string | null) ?? null,
-            bedrooms: (row.bedrooms as number | null) ?? null,
-            areaSqm: (row.area_sqm as number | null) ?? null,
-            price: (row.price as number | null) ?? null,
-            ownerPhone: (row.owner_phone as string | null) ?? null,
-            sourceTier: (row.source_tier as ExistingRow['sourceTier']) ?? 'legacy',
-            status: (row.status as string | null) ?? null,
-            publishStatus: (row.publish_status as string | null) ?? null,
-          });
-        }
-
-        lastId = String(page[page.length - 1].id);
-        if (page.length < pageSize) break;
+      // One subrequest (migration 086). The index is the dedupe key columns for
+      // every listing - 31,288 rows, ~2.2 MB - and reading it in one call is
+      // what makes the run fit: the paged version spent 32 of the invocation's
+      // 50 subrequests before the job did any work, and the run died on
+      // "Too many subrequests" at `finishRun` having written two rows.
+      //
+      // The fallback stays on purpose. A deploy that lands before its migration
+      // must degrade to the paged read rather than fail the job, and the two
+      // produce the same index - only the number of round trips differs.
+      const { data, error } = await db.rpc('rpc_listing_dedupe_index');
+      if (!error) {
+        return ((data ?? []) as Record<string, unknown>[]).map(toExistingRow);
       }
-
-      return rows;
+      if (!isMissingFunction(error)) {
+        throw new Error(`loadExisting failed: ${error.message}`);
+      }
+      return loadExistingPaged(db);
     },
 
     async insert(unit, tier): Promise<string> {

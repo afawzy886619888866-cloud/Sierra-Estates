@@ -1,20 +1,24 @@
 /**
- * Tests: the dedupe index is read in pages, not in one response.
+ * Tests: the dedupe index is one read, and the paged read is only the fallback.
  *
- * Why (2026-12-21). `loadExisting()` was a single `select(...).limit(20000)`.
- * At 31,288 listings that cap was already being hit, and a 20,000-row JSON
- * response is parsed into objects in one go inside a 128 MB isolate - the shape
- * that kills the heavy jobs. The read is now paged by primary key: the index is
- * the same size either way, so dedupe behaviour is unchanged, but the peak is
- * one page instead of the whole table.
+ * Why (2026-12-21). `loadExisting()` has been through both wrong shapes. It was
+ * one `select(...).limit(20000)` - truncating at 31,288 listings and parsing
+ * 20,000 rows in a single response, the allocation that killed the job. #596
+ * changed it to pages of 1,000, which fixed the parse and spent 32 of the
+ * invocation's 50 subrequests before the job did any work; the first
+ * instrumented run died on "Too many subrequests" at `finishRun` having written
+ * two rows.
  *
- * Paged by KEY, not by offset: `range()` over an unordered table can skip or
- * repeat rows between pages, and a dedupe index that misses rows lets
- * duplicates through.
+ * It is now one call to `rpc_listing_dedupe_index()` (migration 086). The paged
+ * read stays as the fallback for a deploy that lands before its migration, and
+ * these tests pin both: the fast path must not page, and the fallback must still
+ * be keyed by id so it cannot skip a row.
  */
 type Call = { gt?: [string, unknown]; limit?: number; order?: string };
 const rows: Array<Record<string, unknown>> = [];
 let calls: Call[] = [];
+let rpcCalls = 0;
+let rpcResponse: { data: unknown; error: { code?: string; message?: string } | null } = { data: null, error: null };
 
 function makeQuery() {
   const call: Call = {};
@@ -44,44 +48,99 @@ function makeQuery() {
 }
 
 jest.mock('@sierra-estates/db', () => ({
-  getSupabaseAdmin: () => ({ from: () => makeQuery() }),
+  getSupabaseAdmin: () => ({
+    from: () => makeQuery(),
+    rpc: async (name: string) => {
+      rpcCalls++;
+      if (name !== 'rpc_listing_dedupe_index') throw new Error(`unexpected rpc ${name}`);
+      return rpcResponse;
+    },
+  }),
 }));
 
 import { createSupabaseStorePort } from '../lib/inventory/tier-pipeline';
 
+function seed(count: number) {
+  for (let i = 1; i <= count; i++) {
+    rows.push({
+      id: i,
+      compound: `c${i}`,
+      property_type: 'Apartment',
+      bedrooms: 2,
+      area_sqm: 100,
+      price: 1_000_000,
+      owner_phone: null,
+      source_tier: 'legacy',
+      status: 'pending',
+      publish_status: 'REVIEW_REQUIRED',
+    });
+  }
+}
+
 beforeEach(() => {
   rows.length = 0;
   calls = [];
+  rpcCalls = 0;
+  rpcResponse = { data: null, error: null };
 });
 
-it('reads the whole table in pages of 1,000, keyed by id', async () => {
-  for (let i = 1; i <= 2500; i++) {
-    rows.push({ id: i, compound: `c${i}`, property_type: 'Apartment', bedrooms: 2, area_sqm: 100, price: 1000000, owner_phone: null, source_tier: 'legacy', status: 'pending', publish_status: 'REVIEW_REQUIRED' });
-  }
+it('reads the whole index in one rpc call and never pages', async () => {
+  seed(2500);
+  rpcResponse = { data: rows, error: null };
+
   const existing = await createSupabaseStorePort().loadExisting();
 
+  expect(rpcCalls).toBe(1);
+  expect(calls).toHaveLength(0);
   expect(existing).toHaveLength(2500);
-  expect(calls).toHaveLength(3);
+  expect(existing[0]).toMatchObject({ id: '1', compound: 'c1', sourceTier: 'legacy' });
+  expect(existing[2499]).toMatchObject({ id: '2500' });
+});
+
+it('maps an empty index to an empty list, not to a crash', async () => {
+  rpcResponse = { data: [], error: null };
+
+  const existing = await createSupabaseStorePort().loadExisting();
+
+  expect(existing).toEqual([]);
+  expect(rpcCalls).toBe(1);
+  expect(calls).toHaveLength(0);
+});
+
+it('falls back to the paged read when the function is not deployed yet', async () => {
+  seed(2500);
+  rpcResponse = {
+    data: null,
+    error: { code: 'PGRST202', message: 'Could not find the function public.rpc_listing_dedupe_index()' },
+  };
+
+  const existing = await createSupabaseStorePort().loadExisting();
+
+  expect(rpcCalls).toBe(1);
+  expect(calls).toHaveLength(3); // 1,000 + 1,000 + 500
   expect(calls[0].limit).toBe(1000);
   expect(calls[0].order).toBe('id');
   expect(calls[0].gt).toBeUndefined();
   expect(calls[1].gt).toEqual(['id', '1000']);
   expect(calls[2].gt).toEqual(['id', '2000']);
+  expect(existing).toHaveLength(2500);
   expect(new Set(existing.map((row) => row.id)).size).toBe(2500);
 });
 
-it('stops on an empty page instead of asking again forever', async () => {
-  const existing = await createSupabaseStorePort().loadExisting();
-  expect(existing).toEqual([]);
-  expect(calls).toHaveLength(1);
-});
+it('asks for one more page when the last fallback page was exactly full', async () => {
+  seed(1000);
+  rpcResponse = { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } };
 
-it('asks for one more page when the last one was exactly full', async () => {
-  for (let i = 1; i <= 1000; i++) {
-    rows.push({ id: i, compound: null, property_type: null, bedrooms: null, area_sqm: null, price: null, owner_phone: null, source_tier: 'legacy', status: null, publish_status: null });
-  }
   const existing = await createSupabaseStorePort().loadExisting();
+
   expect(existing).toHaveLength(1000);
   // A full page cannot prove the table ended; the empty page is what stops it.
   expect(calls).toHaveLength(2);
+});
+
+it('does not hide a real read failure behind the fallback', async () => {
+  rpcResponse = { data: null, error: { code: '42501', message: 'permission denied for function' } };
+
+  await expect(createSupabaseStorePort().loadExisting()).rejects.toThrow(/permission denied/);
+  expect(calls).toHaveLength(0);
 });
