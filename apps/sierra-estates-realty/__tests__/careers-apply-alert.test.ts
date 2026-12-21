@@ -128,3 +128,24 @@ it('journals a failed sheet write instead of hiding it', async () => {
     details: expect.objectContaining({ sheetOk: false, sheetProvider: 'disabled' }),
   }));
 });
+
+describe('describeAppsScriptFailure', () => {
+  // The distinction that matters: our own script answers a bad secret with
+  // HTTP 200 and {"error":"Unauthorized"}, so a 403 is Google refusing the web
+  // app itself. Reading the status as "the script said no" sent us looking for
+  // a credential problem for two days.
+  it('names a 403 as an access problem, not a payload problem', () => {
+    // requireActual: the module is mocked above for the route tests.
+    const { describeAppsScriptFailure } = jest.requireActual('../lib/services/CareerSheetSyncService');
+    const text = describeAppsScriptFailure(403, '<html><body>You need access</body></html>');
+    expect(text).toContain('deployment access or authorisation');
+    expect(text).toContain('You need access');
+    expect(text).not.toContain('<');
+  });
+
+  it('names a 404 as a missing deployment', () => {
+    // requireActual: the module is mocked above for the route tests.
+    const { describeAppsScriptFailure } = jest.requireActual('../lib/services/CareerSheetSyncService');
+    expect(describeAppsScriptFailure(404, '')).toContain('no deployment at that URL');
+  });
+});
