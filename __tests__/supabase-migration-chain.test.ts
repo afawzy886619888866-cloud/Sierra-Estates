@@ -96,22 +96,57 @@ describe('apply-supabase-migrations.mjs — chain + ledger reconciliation', () =
 });
 
 describe('deploy-supabase.yml — workflow contract', () => {
-  it('applies BOTH the canonical schema and the migration chain on the real path', () => {
-    const wf = fs.readFileSync(WORKFLOW, 'utf8');
-    expect(wf).toContain('apply-supabase-schema.mjs');
-    expect(wf).toContain('apply-supabase-migrations.mjs');
+  const wf = fs.readFileSync(WORKFLOW, 'utf8');
+
+  it('APPLIES on a push to main touching supabase/** (no silent validate-only path)', () => {
+    // 2026-12-21: the old contract pinned "push = validate-only", which is
+    // exactly how a merged migration reported success without being applied.
+    expect(wf).toContain("'supabase/**'");
+    expect(wf).toContain("if: ${{ github.event_name == 'push' || inputs.dry_run != true }}");
+    expect(wf).not.toContain("github.event_name == 'push' || inputs.dry_run != false");
   });
 
-  it('validates the chain with NO credentials in dry-run mode', () => {
-    const wf = fs.readFileSync(WORKFLOW, 'utf8');
+  it('applies and then verifies the ledger on the real path', () => {
+    expect(wf).toContain('node scripts/apply-supabase-migrations.mjs');
+    expect(wf).toContain('apply-supabase-migrations.mjs --verify');
+  });
+
+  it('validates the chain with NO credentials when a dry run is requested', () => {
     expect(wf).toContain('Validate migration chain (dry run — no credentials needed)');
-    expect(wf).toContain("if: ${{ github.event_name == 'push' || inputs.dry_run != false }}");
+    expect(wf).toContain("if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}");
   });
 
-  it('keeps the loud two-credential gate on the APPLY branch only', () => {
-    const wf = fs.readFileSync(WORKFLOW, 'utf8');
-    expect(wf).toContain('SUPABASE_ACCESS_TOKEN and SUPABASE_DB_URL are required');
-    expect(wf).toContain("if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == false }}");
+  it('fails loudly when the apply path has no credential', () => {
+    expect(wf).toContain('Require SUPABASE_ACCESS_TOKEN (fail loudly — apply path)');
+    expect(wf).toContain('exit 1');
+    expect(wf).toContain('A migration that was not applied must never look applied');
+  });
+});
+
+describe('apply-supabase-migrations.mjs — the ledger is verified, not assumed', () => {
+  const code = fs.readFileSync(APPLIER, 'utf8');
+
+  it('has a --verify mode that exits non-zero on pending or drifted files', () => {
+    expect(code).toContain('const VERIFY = process.argv.includes');
+    expect(code).toContain('NOT in the live ledger');
+    expect(code).toContain('different checksum');
+    expect(code).toContain('process.exit(1)');
+  });
+
+  it('can print a one-time baseline for files applied by hand', () => {
+    expect(code).toContain('--baseline-sql');
+    expect(code).toContain('ON CONFLICT (name) DO NOTHING');
+  });
+
+  it('the runtime applier fails instead of skipping a changed, already-recorded file', () => {
+    const route = fs.readFileSync(
+      path.join(ROOT, 'apps/sierra-estates-realty/app/api/cron/apply-migrations/route.ts'),
+      'utf8',
+    );
+    expect(route).toContain('mismatched.push(file)');
+    expect(route).toContain('checksum_mismatch');
+    // A missing bundle is a failure, never a silent success.
+    expect(route).toContain('supabase/migrations not found in the worker bundle');
   });
 });
 
