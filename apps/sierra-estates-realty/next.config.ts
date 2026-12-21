@@ -198,6 +198,21 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // THE LEGACY FEED NEEDS THE SAME RULE (2026-12-21). /api/inventory
+        // serves the daily snapshot when it is called without a filter, so the
+        // catch-all `no-cache, no-transform` above made it go out uncompressed
+        // and unstored: measured on production, 440 KB per request with no
+        // content-encoding, while /api/inventory/snapshot served the identical
+        // bytes in 90 KB from the edge. No page calls this endpoint any more,
+        // which is exactly why it should not be expensive if something starts
+        // to. Same values as the paged feed, so a filtered read stays fresh
+        // within five minutes at the edge and ten behind it.
+        source: '/api/inventory',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' },
+        ],
+      },
+      {
         // THE DAILY SNAPSHOT NEEDS ITS OWN RULE (2026-12-19). The catch-all
         // above sets `no-cache, no-transform` on every path, and config headers
         // override the ones serveSnapshot() sets. Two measured consequences on
