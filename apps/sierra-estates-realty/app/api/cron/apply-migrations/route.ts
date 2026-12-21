@@ -81,14 +81,23 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: true, skipped: true, reason: 'no POSTGRES_URL at runtime' });
   }
 
+  // A missing migration directory is NOT a success: it means the deploy that
+  // was supposed to apply the chain had nothing to apply, and the caller
+  // (Deploy Supabase workflow) must go red rather than green.
   const dir = migrationsDir();
   if (!dir) {
-    return NextResponse.json({ success: true, skipped: true, reason: 'supabase/migrations not found' });
+    return NextResponse.json(
+      { success: false, error: 'supabase/migrations not found in the worker bundle' },
+      { status: 500 }
+    );
   }
 
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
   if (files.length === 0) {
-    return NextResponse.json({ success: true, skipped: true, reason: 'no migrations present' });
+    return NextResponse.json(
+      { success: false, error: 'no migrations present in the worker bundle' },
+      { status: 500 }
+    );
   }
 
   // Try each connection string with TLS forced permissive (Supabase presents
@@ -152,6 +161,7 @@ async function applyPending(client: Client, dir: string, files: string[]): Promi
     `);
     const { rows } = await client.query('SELECT name, checksum FROM public.schema_migrations');
     const applied = new Map(rows.map((r: { name: string; checksum: string }) => [r.name, r.checksum]));
+    const mismatched: string[] = [];
 
     for (const file of files) {
       const sql = fs.readFileSync(path.join(dir, file), 'utf8');
@@ -161,7 +171,11 @@ async function applyPending(client: Client, dir: string, files: string[]): Promi
       const seen = applied.get(file);
       if (seen === checksum) continue;
       if (seen && seen !== checksum) {
-        logger.error(`[apply-migrations] ${file} checksum mismatch (edited after apply?) — skipping file`);
+        // A recorded file whose content changed was never re-applied. Skipping
+        // it silently is how a deploy reports success while the change is not
+        // in the database — collect it and fail the whole call instead.
+        logger.error(`[apply-migrations] ${file} checksum mismatch (edited after apply?) — FAILING`);
+        mismatched.push(file);
         continue;
       }
       logger.info(`[apply-migrations] applying ${file}`);
@@ -173,6 +187,7 @@ async function applyPending(client: Client, dir: string, files: string[]): Promi
           checksum,
         ]);
         await client.query('COMMIT');
+        applied.set(file, checksum);
         appliedNow.push(file);
       } catch (err: unknown) {
         await client.query('ROLLBACK');
@@ -185,13 +200,21 @@ async function applyPending(client: Client, dir: string, files: string[]): Promi
       }
     }
 
-    return NextResponse.json({
-      success: true,
-      applied: appliedNow,
-      appliedCount: appliedNow.length,
-      tracked: files.length,
-      timestamp: new Date().toISOString(),
-    });
+    const stillPending = files.filter((file) => !applied.has(file));
+    const ok = mismatched.length === 0 && stillPending.length === 0;
+    return NextResponse.json(
+      {
+        success: ok,
+        applied: appliedNow,
+        appliedCount: appliedNow.length,
+        tracked: files.length,
+        checksum_mismatch: mismatched,
+        pending: stillPending,
+        ...(ok ? {} : { error: 'ledger does not match the migration chain' }),
+        timestamp: new Date().toISOString(),
+      },
+      { status: ok ? 200 : 500 }
+    );
   } finally {
     try {
       await client.query('SELECT pg_advisory_unlock($1)', [ADVISORY_LOCK_KEY]);

@@ -74,6 +74,16 @@ function resolvePFConfig(): ResolvedPFConfig {
   };
 }
 
+/**
+ * A PF call that never answers used to hold the whole job open: on 2026-12-21
+ * the 04:10 UTC sync-listings run was killed after ~15 minutes with "no
+ * completion recorded within 10 min (Cloudflare 1102 class)" — the isolate
+ * died inside the upstream fetch, so the dispatcher's 45s deadline never got
+ * to record a failure. Bounding the request turns that into a loud, recorded
+ * error the job can report.
+ */
+const PF_REQUEST_TIMEOUT_MS = 20_000;
+
 class PropertyFinderClient {
   private static instance: PropertyFinderClient;
   private accessToken: string | null = null;
@@ -132,17 +142,26 @@ class PropertyFinderClient {
     const { token, baseUrl } = await this.getAuthToken();
     const url = `${baseUrl}/v1${path}`;
 
-    const response = await fetch(url, {
-      ...options,
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'X-PF-Error-Format': 'problem-json-v2',
-        'User-Agent': PF_USER_AGENT,
-        ...options.headers,
-      },
-    });
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        ...options,
+        signal: options.signal ?? AbortSignal.timeout(PF_REQUEST_TIMEOUT_MS),
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-PF-Error-Format': 'problem-json-v2',
+          'User-Agent': PF_USER_AGENT,
+          ...options.headers,
+        },
+      });
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'TimeoutError') {
+        throw new Error(`PF API timeout: no response after ${PF_REQUEST_TIMEOUT_MS}ms (${path})`);
+      }
+      throw err;
+    }
 
     if (response.status === 204) return null as unknown as T;
 

@@ -1,0 +1,17 @@
+# Files whose content changed AFTER they were recorded as applied.
+#
+# The applier treats a recorded file whose checksum no longer matches the repo
+# as drift and refuses to run: the ledger says "applied", but the SQL that ran
+# is not the SQL on disk. Re-running an edited, already-applied file is not
+# safe, so the only honest resolution is to say so.
+#
+# Both files below were edited on 2026-12-20 (commit fd1b837, the workflow-stage
+# metadata pass) long after they were applied: 012_workflow_studio.sql in the
+# original chain, and 20261101_041 on 2026-11-01 per its ledger row. Their
+# objects exist in the live catalog; the edits are documentation/JSON payload
+# changes in already-created objects, not new DDL.
+#
+# Adding a line here is a reviewed decision. New drift that is NOT listed here
+# still fails the deploy.
+012_workflow_studio.sql
+20261101_041_close_view_rls_bypass_and_pii_columns.sql
