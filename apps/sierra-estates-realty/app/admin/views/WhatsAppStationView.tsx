@@ -41,7 +41,8 @@ export default function WhatsAppStationView({ lang }: { lang: string }) {
   const [busy, setBusy] = useState<'scrape' | 'request' | 'usb' | null>(null);
   const [result, setResult] = useState<{ ok: boolean; mode?: string; message?: string; steps?: StepLog[] } | null>(null);
   const [pairing, setPairing] = useState(false);
-  const [qr, setQr] = useState<{ hasQr?: boolean; qrDataUrl?: string | null; status?: string; line?: string } | null>(null);
+  const [selectedLine, setSelectedLine] = useState('line-1');
+  const [qr, setQr] = useState<{ hasQr?: boolean; qrDataUrl?: string | null; status?: string; line?: string; error?: string } | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const load = useCallback(async () => {
@@ -64,7 +65,7 @@ export default function WhatsAppStationView({ lang }: { lang: string }) {
     if (!pairing) return;
     const tick = async () => {
       try {
-        const res = await fetch('/api/admin/whatsapp/qr?line=line-1', { cache: 'no-store' });
+        const res = await fetch(`/api/admin/whatsapp/qr?line=${encodeURIComponent(selectedLine)}`, { cache: 'no-store' });
         const json = await res.json();
         setQr(json);
       } catch { setQr(null); }
@@ -72,7 +73,7 @@ export default function WhatsAppStationView({ lang }: { lang: string }) {
     tick();
     pollRef.current = setInterval(tick, 5000);
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, [pairing]);
+  }, [pairing, selectedLine]);
 
   const trigger = async (action: 'scrape' | 'request' | 'usb') => {
     setBusy(action);
@@ -188,10 +189,25 @@ export default function WhatsAppStationView({ lang }: { lang: string }) {
         {pairing && (
           <div className="card fade-up" style={{ padding: 16, textAlign: 'center' }}>
             <div style={{ fontWeight: 800, marginBottom: 8 }}>{isAr ? 'امسح بالواتساب ← الأجهزة المرتبطة' : 'Scan in WhatsApp → Linked devices'}</div>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+              <label htmlFor="wa-station-line" style={{ fontSize: 12, opacity: 0.75 }}>{isAr ? 'الخط:' : 'Line:'}</label>
+              <select
+                id="wa-station-line"
+                value={selectedLine}
+                onChange={(e) => { setSelectedLine(e.target.value); setQr(null); }}
+                style={{ fontSize: 12.5, padding: '4px 10px', borderRadius: 6, border: '1px solid var(--bd)', background: 'transparent', color: 'inherit' }}
+              >
+                {['line-1', 'line-2', 'line-3', 'line-4', 'line-5', 'line-6', 'line-7', 'line-8'].map((id) => (
+                  <option key={id} value={id}>{id}</option>
+                ))}
+              </select>
+            </div>
             {qr?.qrDataUrl ? (
-              <Image src={qr.qrDataUrl} alt="WhatsApp QR" width={240} height={240} unoptimized style={{ width: 240, height: 240, margin: '0 auto', display: 'block', borderRadius: 8, animation: 'fadeUp .4s ease' }} />
+              <Image src={qr.qrDataUrl} alt={`WhatsApp QR (${selectedLine})`} width={240} height={240} unoptimized style={{ width: 240, height: 240, margin: '0 auto', display: 'block', borderRadius: 8, animation: 'fadeUp .4s ease' }} />
             ) : (
-              <div style={{ padding: 30, opacity: 0.6, fontSize: 12.5 }}>{qr?.status || (isAr ? 'بانتظار الـ gateway… (تأكد أن خط line-1 يعمل)' : 'Waiting for gateway… (is line-1 up?)')}</div>
+              <div style={{ padding: 30, opacity: 0.75, fontSize: 12.5 }}>
+                {qr?.error || qr?.status || (isAr ? `بانتظار الـ gateway… (تأكد أن خط ${selectedLine} يعمل)` : `Waiting for gateway… (is ${selectedLine} up?)`)}
+              </div>
             )}
             <div style={{ fontSize: 11, opacity: 0.6, marginTop: 8 }}>{isAr ? 'الجلسة تُحفظ على الـ gateway — لا جلسة ثانية على نفس الرقم (حماية من الحظر)' : 'Session is kept by the gateway — never a second session on your SIM (ban-safe).'}</div>
           </div>
