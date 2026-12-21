@@ -87,7 +87,13 @@ describe('apply-supabase-migrations.mjs — chain + ledger reconciliation', () =
 
   it('reads the live ledger FIRST and skips already-recorded migrations (source contract)', () => {
     const code = fs.readFileSync(APPLIER, 'utf8');
-    expect(code).toContain('SELECT version FROM supabase_migrations.schema_migrations');
+    // ONE ledger, the one with the real history: public.schema_migrations is
+    // written by the runtime applier (app/api/cron/apply-migrations/route.ts)
+    // and keyed by file name + checksum. The Supabase CLI table this script
+    // used to read does not exist on the project, which is why every real
+    // apply died before running a migration.
+    expect(code).toContain('SELECT name, checksum FROM public.schema_migrations');
+    expect(code).not.toContain('supabase_migrations.schema_migrations');
     expect(code).toContain('already-in-ledger');
     // Applies strictly in order and STOPS at the first failure.
     expect(code).toContain('stop at the first failure');
