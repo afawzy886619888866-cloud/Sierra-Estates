@@ -32,6 +32,24 @@ export interface BotRunSummary {
   lastFailureAt: string | null;
 }
 
+/**
+ * bot_runs has more than one writer and they do not share a vocabulary: the
+ * manual route writes 'running' / 'completed' / 'error', the guardian cron
+ * writes 'ok'. Reading only 'completed' made 22 successful guardian runs show
+ * on the live page as "never completed" — the exact class of plausible-but-
+ * wrong this page is being fixed for.
+ */
+const SUCCESS_STATUSES = new Set(['completed', 'ok', 'success', 'succeeded', 'done']);
+const FAILURE_STATUSES = new Set(['error', 'failed', 'failure']);
+
+export function isSuccessStatus(status: string | null | undefined): boolean {
+  return status != null && SUCCESS_STATUSES.has(status.toLowerCase());
+}
+
+export function isFailureStatus(status: string | null | undefined): boolean {
+  return status != null && FAILURE_STATUSES.has(status.toLowerCase());
+}
+
 function stamp(row: BotRunRow): string | null {
   const raw = row.lastRunAt ?? row.createdAt ?? null;
   if (!raw) return null;
@@ -70,9 +88,9 @@ export function summarizeBotRuns(rows: readonly BotRunRow[]): Record<string, Bot
       summary.lastStatus = row.status ?? null;
     }
 
-    if (row.status === 'completed') {
+    if (isSuccessStatus(row.status)) {
       summary.lastSuccessAt = later(summary.lastSuccessAt, when);
-    } else if (row.status === 'error') {
+    } else if (isFailureStatus(row.status)) {
       summary.failures += 1;
       summary.lastFailureAt = later(summary.lastFailureAt, when);
     }
