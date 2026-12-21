@@ -209,19 +209,19 @@
   outline: none;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
-.tkb-select { max-width: 112px; }
+.tkb-select { max-width: 108px; padding-inline: 7px; }
 .tkb-select:focus,
 .tkb-search:focus {
   border-color: rgba(217, 119, 6, 0.55);
   box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
 }
-.tkb-search { flex: 1 1 96px; min-width: 96px; }
+.tkb-search { flex: 1 1 120px; min-width: 96px; }
 .tkb-toggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 30px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 8px;
   border: 1px solid var(--iq-edge);
   background: transparent;
@@ -579,34 +579,41 @@
   border-bottom: 1px solid var(--iq-hair);
 }
 .tkb-member:last-child { border-bottom: none; }
+/* Two lines per person: the name gets the whole width of the rail and wraps
+   rather than being cut, and the counts sit under it. A person's name is the
+   one thing on this row that must never be truncated. */
 .tkb-member-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  grid-template-areas:
+    'dot name'
+    '.   nums';
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: start;
   width: 100%;
-  padding: 8px 12px;
+  padding: 8px 12px 9px;
   border: none;
   background: transparent;
   font-family: inherit;
   cursor: pointer;
   text-align: start;
-  min-height: 38px;
 }
 .tkb-member-btn:hover { background: var(--iq-bg-deep); }
 .tkb-member-name {
-  flex: 1;
+  grid-area: name;
   min-width: 0;
   font-size: 12px;
   font-weight: 600;
+  line-height: 1.4;
   color: var(--iq-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .tkb-member-nums {
+  grid-area: nums;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   font-family: var(--iq-font-mono);
   font-size: 10.5px;
   color: var(--iq-faint);
@@ -616,6 +623,8 @@
 .tkb-member-nums .n-late { color: var(--iq-danger); font-weight: 700; }
 .tkb-member-nums .n-today { color: var(--iq-warn); font-weight: 700; }
 .tkb-dot {
+  grid-area: dot;
+  margin-top: 5px;
   width: 6px;
   height: 6px;
   border-radius: 50%;

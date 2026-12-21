@@ -338,6 +338,7 @@ const DICT = {
     clearFilters: 'امسح الفلاتر',
     teamRailHint: 'الحمل والقناة',
     sheetNewTask: 'مهمة جديدة',
+    showDoneShort: 'المقفولة',
     closeSheet: 'إغلاق',
     nextTask: 'أقرب مهمة',
     noNextTask: 'مفيش مهمة مفتوحة عليه',
@@ -524,6 +525,7 @@ const DICT = {
     clearFilters: 'Clear filters',
     teamRailHint: 'load and channel',
     sheetNewTask: 'New task',
+    showDoneShort: 'Closed',
     closeSheet: 'Close',
     nextTask: 'Next up',
     noNextTask: 'Nothing open',
@@ -1402,9 +1404,10 @@ export default function TasksConsole() {
                       type="button"
                       className={`tkb-toggle ${filters.includeDone ? 'is-on' : ''}`}
                       aria-pressed={filters.includeDone}
+                      title={t.showDone}
                       onClick={() => setFilters((f) => ({ ...f, includeDone: !f.includeDone }))}
                     >
-                      {t.showDone}
+                      {t.showDoneShort}
                     </button>
                     {filtersActive && (
                       <button
@@ -1711,9 +1714,13 @@ export default function TasksConsole() {
                             />
                             <span className="tkb-member-name">{member.name}</span>
                             <span className="tkb-member-nums">
-                              <span>{fmtCount(member.open ?? member.openTasks)}</span>
-                              {(member.overdue ?? 0) > 0 && <span className="n-late">{fmtCount(member.overdue ?? 0)}</span>}
-                              {(member.dueToday ?? 0) > 0 && <span className="n-today">{fmtCount(member.dueToday ?? 0)}</span>}
+                              <span>{fmtCount(member.open ?? member.openTasks)} {t.openCount}</span>
+                              {(member.overdue ?? 0) > 0 && (
+                                <span className="n-late">· {fmtCount(member.overdue ?? 0)} {t.colOverdue}</span>
+                              )}
+                              {(member.dueToday ?? 0) > 0 && (
+                                <span className="n-today">· {fmtCount(member.dueToday ?? 0)} {t.colToday}</span>
+                              )}
                             </span>
                           </button>
                           {expanded && (

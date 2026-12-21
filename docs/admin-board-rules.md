@@ -17,6 +17,8 @@ At 1280 the old page gave the task register 476px of content while a column of
 forms held the rest. That is the failure this rule exists to prevent.
 
 - Rail: fixed, 288px, only for something you scan (people, counts, state).
+- A person's name is never truncated. In the rail the name gets its own line and
+  the counts sit under it. If a name does not fit, the row gets taller.
 - Register: `minmax(0, 1fr)`. Never a fixed width, never squeezed by a sibling.
 - Below 1240 the rail moves under the register. A 288px rail beside a 600px
   register is not a layout, it is a compromise that reads as a bug.
