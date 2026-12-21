@@ -29,7 +29,7 @@ and does not restate their contents.
 
 1. [How to work](#1-how-to-work)
 2. [Data: in, stored, out](#2-data-in-stored-out)
-3. [The rules](#3-the-rules) — R1 to R12
+3. [The rules](#3-the-rules) — R1 to R13
 4. [Secrets and variables](#4-secrets-and-variables)
 5. [What this file replaced](#5-what-this-file-replaced)
 
@@ -162,6 +162,25 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 - **Fix.** `4575b2a8d` (PR #463) restored the header rule; this branch adds the Arabic typography sheet the tree never loaded and declares the four remaining gaps.
 - **Check.** `scripts/guards/r12-locale-stylesheets.mjs`. Red: `FAIL r12 — app/ar/layout.tsx:1 the site tree loads arabic-typography.css and the Arabic tree does not`.
 
+### R13 — A pull request is gated by a check that can attach to it
+- **Rule.** main requires the CI check, and every open pull request has a run attached to its head sha. A branch that reads pending while nothing is running is not patience, it is a hole.
+- **Failure.** 2026-12-21 · the repository itself · main had no branch protection and no required status checks (the API answered "Branch not protected"), so a pull request could sit, or merge, with no run on its head sha and nothing objected. The trigger was not the defect: `ci.yml` already runs on every pull request. What was missing was anything that required the run.
+- **Fix.** Two halves, because only one of them is code. The repository half: `scripts/guards/r13-ci-check-attached.mjs` keeps `pull_request` unfiltered in `ci.yml`, keeps the job name that becomes the required context, and keeps the live half wired to a token. The live half: `scripts/check-protection.mjs`, run by `.github/workflows/protection-check.yml` with `FLEET_GITHUB_TOKEN`, reads main's protection and every open pull request's check runs.
+- **A guard that cannot look must not read green.** If the token cannot read protection, or the API answers anything but a real answer, the live half fails and names that. It never answers "could not check" with a pass.
+- **Check.** `scripts/guards/r13-ci-check-attached.mjs` (`pnpm check:rules`) plus `pnpm check:protection` where a token with admin rights exists. Red: `FAIL r13 — ci.yml:1 pull_request is filtered (paths-ignore:)` and `FAIL r13 — protection-check.yml:1 the protection check runs without a token that can read protection`. The live half with no token: `FAIL R13 is broken: could not read branch protection for main`.
+- **Still open, and it is a setting, not a file.** Someone with admin rights has to turn on protection for `main` and require the CI context. The guard reports the gap; it cannot close it, and it will not pretend the gap is closed. The one call that closes it, with a token that has admin on the repository:
+
+  ```bash
+  gh api -X PUT repos/OWNER/REPO/branches/main/protection \
+    -F required_status_checks.strict=true \
+    -F 'required_status_checks.contexts[]=Realty app + packages · Type-check + Lint + Test + Build' \
+    -F enforce_admins=false \
+    -F required_pull_request_reviews= \
+    -F restrictions=
+  ```
+
+  The context must be the job `name:` in `ci.yml`; `scripts/check-protection.mjs` reads it from that file so the two cannot drift.
+
 ### Rules that are held by an existing check, not by a guard
 - **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.
 - **The canonical backend policy** — `pnpm check:backend` (`scripts/check-backend-policy.mjs`).
@@ -189,6 +208,7 @@ attached, so the break and the red output are recorded here.
 | r10 | `process.env.BRAND_NEW_API_TOKEN` read by code | yes |
 | r11 | a second writer writing `status: 'skipped'` to `automation_runs` | yes |
 | r12 | a stylesheet the site tree loads and the Arabic tree does not | yes |
+| r13 | a `paths-ignore` filter under `pull_request` in ci.yml, and separately the token removed from the protection workflow | yes |
 
 Two of them did not fail on the first break, and both were the guard's fault,
 not the break's: r04 only looked backwards from the `Math.random()` for a row

@@ -17,8 +17,9 @@ import * as r09 from './r09-single-backend.mjs';
 import * as r10 from './r10-env-contract.mjs';
 import * as r11 from './r11-status-honesty.mjs';
 import * as r12 from './r12-locale-stylesheets.mjs';
+import * as r13 from './r13-ci-check-attached.mjs';
 
-const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12];
+const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13];
 const filter = process.argv[2];
 let failed = 0;
 

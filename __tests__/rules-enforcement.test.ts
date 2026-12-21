@@ -24,6 +24,7 @@ const RULES = [
   'r10-env-contract',
   'r11-status-honesty',
   'r12-locale-stylesheets',
+  'r13-ci-check-attached',
 ];
 
 describe('RULES.md is enforced', () => {
