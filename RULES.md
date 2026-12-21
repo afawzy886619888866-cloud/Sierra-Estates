@@ -29,7 +29,7 @@ and does not restate their contents.
 
 1. [How to work](#1-how-to-work)
 2. [Data: in, stored, out](#2-data-in-stored-out)
-3. [The rules](#3-the-rules) — R1 to R13
+3. [The rules](#3-the-rules) — R1 to R14
 4. [Secrets and variables](#4-secrets-and-variables)
 5. [What this file replaced](#5-what-this-file-replaced)
 
@@ -181,6 +181,12 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 
   The context must be the job `name:` in `ci.yml`; `scripts/check-protection.mjs` reads it from that file so the two cannot drift.
 
+### R14 — A CI job that can print a contact writes to a file, or runs the fixture
+- **Rule.** A workflow step that invokes a report entrypoint — `ops/brain/daily-brief.mjs`, `scripts/generate-daily-briefing.ts`, `ops/owners/run.mjs`, or the `pnpm brain:brief` alias — either redirects stdout to a file inside that step, or sets `BRAIN_FIXTURE_PHONES=1` for it. A real contact never reaches a log this repository publishes.
+- **Failure.** 2026-12-21 · `.github/workflows/brain-brief.yml` · the repository is public and the brief prints the owners it contacted and their phone numbers. Both steps were safe — one redirected stdout, one ran the fixture — but only because the person who wrote them thought about it. The rule lived in a paragraph of `ops/brain/README.md` and in that person's head, which is the state a rule is in just before it stops being followed: the next section added to the brief would have printed real names and numbers into a public log, and nothing would have objected.
+- **Fix.** `scripts/guards/r14-contact-in-ci.mjs` — every step that invokes an entrypoint is read, and one that neither redirects stdout nor sets the fixture fails the build. The fixture replaces each number and each name one for one, so the logged brief and the delivered brief agree on every count. A job-level `env:` counts as setting it for the step, because it applies to every step of that job.
+- **Check.** `scripts/guards/r14-contact-in-ci.mjs` (`pnpm check:rules`, and `__tests__/rules-enforcement.test.ts`). Red: `FAIL r14 — .github/workflows/brain-brief.yml:70 ops/brain/daily-brief.mjs prints to the public log: this step neither redirects stdout to a file nor sets BRAIN_FIXTURE_PHONES=1, so a real contact would be published`.
+
 ### Rules that are held by an existing check, not by a guard
 - **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.
 - **The canonical backend policy** — `pnpm check:backend` (`scripts/check-backend-policy.mjs`).
@@ -209,6 +215,7 @@ attached, so the break and the red output are recorded here.
 | r11 | a second writer writing `status: 'skipped'` to `automation_runs` | yes |
 | r12 | a stylesheet the site tree loads and the Arabic tree does not | yes |
 | r13 | a `paths-ignore` filter under `pull_request` in ci.yml, and separately the token removed from the protection workflow | yes |
+| r14 | the stdout redirect removed from `brain-brief.yml`'s production step, and separately `BRAIN_FIXTURE_PHONES` removed from its fixture step | yes |
 
 Two of them did not fail on the first break, and both were the guard's fault,
 not the break's: r04 only looked backwards from the `Math.random()` for a row

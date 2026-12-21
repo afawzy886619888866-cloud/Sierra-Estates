@@ -25,6 +25,7 @@ const RULES = [
   'r11-status-honesty',
   'r12-locale-stylesheets',
   'r13-ci-check-attached',
+  'r14-contact-in-ci',
 ];
 
 describe('RULES.md is enforced', () => {
