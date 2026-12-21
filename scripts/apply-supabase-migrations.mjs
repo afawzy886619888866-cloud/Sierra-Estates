@@ -318,12 +318,32 @@ async function run() {
     process.exit(1);
   }
 
+  // A file edited AFTER it was recorded is drift: the ledger says it is applied,
+  // but the SQL that is applied is not the SQL on disk. That is a hard failure,
+  // with one escape hatch: supabase/migrations/.ledger-drift-accepted lists the
+  // files whose post-apply edits are known and reviewed (2026-12-20 edits to
+  // two long-applied files). Unlisted drift still fails.
+  const acceptedDrift = new Set(
+    fs.existsSync(path.join(MIGRATIONS_DIR, '.ledger-drift-accepted'))
+      ? fs
+          .readFileSync(path.join(MIGRATIONS_DIR, '.ledger-drift-accepted'), 'utf8')
+          .split('\n')
+          .map((l) => l.replace(/#.*$/, '').trim())
+          .filter(Boolean)
+      : [],
+  );
+
   const pending = [];
   const drifted = [];
+  const driftedAccepted = [];
   for (const f of files) {
     const want = checksumOf(f);
     if (!live.has(f)) pending.push(f);
-    else if (live.get(f) !== want) drifted.push(f);
+    else if (live.get(f) !== want) (acceptedDrift.has(f) ? driftedAccepted : drifted).push(f);
+  }
+
+  for (const f of driftedAccepted) {
+    console.log(`⚠️  accepted drift (listed in .ledger-drift-accepted, edited after apply): ${f}`);
   }
 
   if (VERIFY) {
