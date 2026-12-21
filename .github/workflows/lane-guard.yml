@@ -58,8 +58,13 @@ jobs:
         # other author still has to declare one.
         run: |
           set -euo pipefail
-          BASE="${{ github.event.pull_request.base.sha }}"
-          git fetch --depth=1 origin "$BASE"
+          # The base BRANCH, not base.sha: for a pull request that has existed a
+          # while, base.sha is frozen at the merge ref's computation and points
+          # at an old commit, so "the base branch's rule" would still be
+          # yesterday's rule. That is what kept two dependency pull requests red
+          # on a rule main had already changed (2026-12-21).
+          git fetch --depth=1 origin "${{ github.event.pull_request.base.ref }}"
+          BASE="$(git rev-parse FETCH_HEAD)"
           mkdir -p /tmp/base/agents
           for f in agents/check-lane.mjs agents/fleet.json agents/lanes.json; do
             git show "$BASE:$f" > "/tmp/base/$f"
