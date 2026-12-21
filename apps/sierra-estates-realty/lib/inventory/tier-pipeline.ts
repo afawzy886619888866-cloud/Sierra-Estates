@@ -253,7 +253,17 @@ export function createSupabaseStorePort(): StorePort {
       const db = getSupabaseAdmin();
       const { data, error } = await db.rpc('rpc_apply_listing_patches', { p_patches: patches });
       if (error) throw new Error(`updateMany failed for ${patches.length} row(s): ${error.message}`);
-      return Number(data ?? 0);
+      const applied = Number(data ?? 0);
+      // A patch addressed to an id that does not exist updates nothing and
+      // reports success - which is how 42 merges into provisional row ids went
+      // unnoticed on 2026-12-21. Say so instead of returning a number nobody
+      // compares.
+      if (applied < patches.length) {
+        throw new Error(
+          `updateMany applied ${applied} of ${patches.length} patch(es) - the rest address rows that do not exist`,
+        );
+      }
+      return applied;
     },
 
     async startRun(mode, trigger): Promise<string> {
