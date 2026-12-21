@@ -91,15 +91,12 @@
 [data-theme="light"] .se-site .mobile-bottom-nav,[data-theme="light"] .se-site nav.mobile-bar,[data-theme="light"] .se-site .mobile-bar{background:rgba(255,255,255,.96)!important;color:#1b2f4b!important;border-color:#E2E8F0!important}
 [data-theme="light"] .se-site .mobile-bar a{color:#5c6b7f!important}
 @media(max-width:1400px){.se-site .nav .menu{gap:18px}.se-site .nav .menu a{letter-spacing:.12em;font-size:10.5px}.se-site .nav .wrap{gap:16px}
-/* 1440 (measured on production 2026-12-21): the wrap gap is already pinned at
-   16px by the 1440 block above, and the three clusters still need ~1,405px
-   inside a 1,393px content box — so the last item (the WhatsApp pill) was
-   pushed past the wrap's 16px padding and sat on the viewport edge with its
-   rounded corner clipped. Tighten the menu itself instead of the gap. */
-@media(min-width:1081px) and (max-width:1520px){
-  .se-site .nav .menu{gap:4px!important}
-  .se-site .nav .menu a{padding:7px 10px!important}
-}
+/* 1440 (verified on production 2026-12-21): the nav fits because of the
+   padding-inline:16px!important rule on nav#main-nav .wrap in the 1101-1760
+   block below; the WhatsApp pill now clears the viewport edge by 16px on both
+   /properties and /compounds. Do not add a menu-tightening rule here: any
+   .se-site .nav .menu rule is shadowed by the higher-specificity
+   nav#main-nav .menu rule and never applies. */
 .se-site .nav .add-listing-btn,.se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{padding:9px 13px;letter-spacing:.1em}[data-theme="light"] .se-site nav.nav .brand small{display:none}}
 
 /* Gold pill CTA style (from the Arabic request form), consistent with light theme: copper pill, soft glow */
