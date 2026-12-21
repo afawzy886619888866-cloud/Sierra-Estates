@@ -72,8 +72,16 @@ export async function GET(req: NextRequest) {
       warnings: report.warnings.length,
     });
 
+    // R15: a tier that failed makes this a failed run. The body still carries
+    // everything the run did - that is the point of the breakdown - but the
+    // status is 500 and `success` is false, because a 200 with `written: 0`
+    // is the shape that hid four separate failures on 2026-12-21.
+    const status = report.failed ? 500 : 200;
+    if (report.failed) logger.error('[TIER_INGEST] a tier failed; the run reports failure', { warnings: report.warnings });
+
     return NextResponse.json({
-      success: true,
+      success: !report.failed,
+      failed: report.failed,
       mode: report.mode,
       totals: report.totals,
       tiers: report.tiers,
@@ -87,7 +95,7 @@ export async function GET(req: NextRequest) {
       warnings: report.warnings,
       startedAt: report.startedAt,
       finishedAt: report.finishedAt,
-    });
+    }, { status });
   } catch (error) {
     const spend = subrequests.snapshot();
     // A run that dies writing its ledger still did its tiers' work. Say what
