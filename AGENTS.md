@@ -94,3 +94,13 @@ POST /api/memory/events
 }
 ```
 
+
+## Savyre seven-stage Chat (Codex)
+
+When the developer wants to **continue** the Savyre workflow in Codex Chat (not headless `codex exec` alone):
+
+1. Prefer MCP tools `savyre_next` / `savyre_start` / `savyre_answer` (configured via `.codex/config.toml` from the Savyre extension).
+2. Or run `"C:\Users\Sierr\.savyre\runtime\bin\node.exe" ~/.savyre/chat-runtime/hooks/savyre-guard.mjs next` (or `start` / `answer …`) from the project root.
+3. Or ask them to use Command Palette **Savyre: Next**.
+4. Speak only the returned `userMessage`. Chat cannot unlock stages. See `.codex/savyre-chat.md`.
+
