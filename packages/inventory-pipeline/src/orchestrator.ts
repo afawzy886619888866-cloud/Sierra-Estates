@@ -756,7 +756,16 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
   report.finishedAt = new Date().toISOString();
   if (mode === 'live' && runId) {
     step('ledger');
-    await deps.store.finishRun(runId, report);
+    try {
+      await deps.store.finishRun(runId, report);
+    } catch (error) {
+      // The run did its work and died writing the ledger - which is exactly the
+      // failure that told us nothing on 2026-12-21, because the report was
+      // built and then thrown away with the exception. Attach it so the caller
+      // can say what the tiers actually did.
+      (error as Error & { report?: IngestionReport }).report = report;
+      throw error;
+    }
   }
   return report;
 }
