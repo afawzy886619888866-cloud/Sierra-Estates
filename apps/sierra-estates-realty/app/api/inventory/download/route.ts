@@ -38,6 +38,25 @@ export const dynamic = 'force-dynamic';
  *   · The route never invented listing data before and still does not —
  *     this is a redaction gate, not a data change.
  */
+/** A snapshot this old is not "the catalogue", it is history. */
+const MAX_SNAPSHOT_AGE_DAYS = 30;
+
+/**
+ * How old the committed snapshot is, in days.
+ *
+ * `lib/inventory/snapshot.json` is a build artefact that only changes when
+ * someone regenerates it, and it sat from 2026-10-19 to 2026-12-21 while this
+ * route kept serving it as the master inventory. Serving two-month-old rows as
+ * current is the exact failure this guard exists to stop: past the window the
+ * route refuses and names the fix instead of quietly handing back history.
+ */
+function snapshotAgeDays(): number | null {
+  const generatedAt = (snapshot as { generatedAt?: string })?.generatedAt;
+  const ms = Date.parse(String(generatedAt ?? ''));
+  if (!Number.isFinite(ms)) return null;
+  return Math.floor((Date.now() - ms) / 86_400_000);
+}
+
 function loadDataset(datasetName: string): any[] {
   if (datasetName === 'owners' || datasetName === 'verified' || datasetName === '585') {
     const snapshotData = snapshot as unknown;
@@ -139,6 +158,25 @@ export async function GET(request: NextRequest) {
   const datasetParam = searchParams.get('dataset') || 'consolidated';
   const filterCompound = searchParams.get('compound')?.toLowerCase();
   const filterDealType = searchParams.get('dealType')?.toLowerCase();
+
+  // ── Staleness gate: a snapshot past the window is refused, not served. ──
+  const ageDays = snapshotAgeDays();
+  if (datasetParam !== '9k' && ageDays !== null && ageDays > MAX_SNAPSHOT_AGE_DAYS) {
+    logger.error(
+      `[inventory/download] refusing a ${ageDays}-day-old snapshot (dataset=${datasetParam}); regenerate lib/inventory/snapshot.json`,
+    );
+    return NextResponse.json(
+      {
+        error: 'inventory_snapshot_stale',
+        generatedAt: (snapshot as { generatedAt?: string })?.generatedAt ?? null,
+        ageDays,
+        maxAgeDays: MAX_SNAPSHOT_AGE_DAYS,
+        detail:
+          'The committed snapshot is older than the allowed window, so this export would serve history as the catalogue. Regenerate lib/inventory/snapshot.json (scripts/build-inventory-snapshot.mjs) or use /api/inventory for the live selection.',
+      },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
 
   let rawUnits = loadDataset(datasetParam);
 
