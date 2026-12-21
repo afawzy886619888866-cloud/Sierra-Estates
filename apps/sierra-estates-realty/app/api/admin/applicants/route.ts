@@ -37,6 +37,14 @@ const SELECT_COLUMNS_037 =
   'id,name,phone,email,position,experience,hasVehicle,biggestAchievements,' +
   'expectedSalary,realEstateKnowledge,availability,cvUrl,message,source,status,createdAt,updatedAt';
 
+/**
+ * Projection once 083 lands. `archived` is additive: a database without the
+ * column answers with a column error and the route retries without it, so the
+ * console keeps working if a deploy lands the code before the migration
+ * (2026-12-21).
+ */
+const SELECT_COLUMNS_083 = `${SELECT_COLUMNS},archived`;
+
 const APPLICANT_STATUSES = new Set([
   'new',
   'pending_review',
@@ -52,6 +60,10 @@ export async function GET(req: NextRequest) {
   try {
     const params = new URL(req.url).searchParams;
     const status = params.get('status') ?? '';
+    // Archived rows are out of the funnel unless someone asks for them. The
+    // rule on this database is archive, never delete, so there has to be a way
+    // to see them without seeing them by default.
+    const includeArchived = params.get('archived') === '1';
     const q = (params.get('q') ?? '').trim().toLowerCase();
     const limit = Math.min(
       Math.max(parseInt(params.get('limit') ?? '100', 10) || 100, 1),
@@ -60,6 +72,7 @@ export async function GET(req: NextRequest) {
 
     const where: { column: string; value: unknown }[] = [];
     if (APPLICANT_STATUSES.has(status)) where.push({ column: 'status', value: status });
+    if (!includeArchived) where.push({ column: 'archived', value: false });
 
     // The view carries the base table's columns; the records layer returns
     // them camelCased, identical to reading career_applications directly.
@@ -68,45 +81,38 @@ export async function GET(req: NextRequest) {
     // column so the console stays usable.
     let migrationPending = false;
     let rows: Record<string, unknown>[];
-    try {
-      rows = (await listRecords('applicants', {
-        select: SELECT_COLUMNS,
-        where,
+    // Used only when the archived column is not there yet.
+    const whereWithoutArchived = where.filter((entry) => entry.column !== 'archived');
+
+    const read = async (table: string, select: string, filters: typeof where) =>
+      (await listRecords(table, {
+        select,
+        where: filters,
         limit,
         orderBy: { column: 'createdAt', ascending: false },
       })) as Record<string, unknown>[];
+
+    try {
+      rows = await read('applicants', SELECT_COLUMNS_083, where);
     } catch (err) {
       const message = String(err instanceof Error ? err.message : err);
-      // Migration 046 adds the Module-3 scorecard columns; on a database
-      // that has 037 but not 046, retry without them before the full
-      // pre-037 fallback.
-      if (/scorecard_rating|scorecardRating|stage_notes|stageNotes|role_applied|roleApplied|work_mode|workMode|experience_years|experienceYears|brokerage/i.test(message)) {
+      // Three additive migrations, three degrades, in the order they landed.
+      // 083 (archived) can be behind the code during a deploy; 046 adds the
+      // Module-3 scorecard columns; 037 adds the view and cv_url itself.
+      if (/archived/i.test(message)) {
+        rows = await read('applicants', SELECT_COLUMNS, whereWithoutArchived);
+      } else if (/scorecard_rating|scorecardRating|stage_notes|stageNotes|role_applied|roleApplied|work_mode|workMode|experience_years|experienceYears|brokerage/i.test(message)) {
         try {
-          rows = (await listRecords('applicants', {
-            select: SELECT_COLUMNS_037,
-            where,
-            limit,
-            orderBy: { column: 'createdAt', ascending: false },
-          })) as Record<string, unknown>[];
+          rows = await read('applicants', SELECT_COLUMNS_037, whereWithoutArchived);
         } catch {
           migrationPending = true;
-          rows = (await listRecords('career_applications', {
-            select: SELECT_COLUMNS_PRE_MIGRATION,
-            where,
-            limit,
-            orderBy: { column: 'createdAt', ascending: false },
-          })) as Record<string, unknown>[];
+          rows = await read('career_applications', SELECT_COLUMNS_PRE_MIGRATION, whereWithoutArchived);
         }
       } else if (!/applicants|cv_url|cvUrl/i.test(message)) {
         throw err;
       } else {
         migrationPending = true;
-        rows = (await listRecords('career_applications', {
-          select: SELECT_COLUMNS_PRE_MIGRATION,
-          where,
-          limit,
-          orderBy: { column: 'createdAt', ascending: false },
-        })) as Record<string, unknown>[];
+        rows = await read('career_applications', SELECT_COLUMNS_PRE_MIGRATION, whereWithoutArchived);
       }
     }
 

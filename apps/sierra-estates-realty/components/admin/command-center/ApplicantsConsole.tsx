@@ -101,6 +101,9 @@ export default function ApplicantsConsole() {
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
+  // Archived rows are kept, never deleted (2026-12-21), so they need a way to
+  // be seen - and to be out of the funnel the rest of the time.
+  const [showArchived, setShowArchived] = useState(false);
   const [openApplicant, setOpenApplicant] = useState<ApplicantRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
@@ -113,8 +116,9 @@ export default function ApplicantsConsole() {
   const url = useMemo(() => {
     const params = new URLSearchParams({ limit: '200' });
     if (status !== 'all') params.set('status', status);
+    if (showArchived) params.set('archived', '1');
     return `/api/admin/applicants?${params.toString()}`;
-  }, [status]);
+  }, [status, showArchived]);
 
   const { data, loading, error, unauthorized, reload } = useAdminApi<ApplicantsResponse>(url);
 
@@ -225,6 +229,16 @@ export default function ApplicantsConsole() {
         <CcSpinner label="Loading applicants" />
       ) : (
         <>
+          <div className="mb-3 flex items-center justify-end">
+            <label className="flex items-center gap-2 text-[11px] text-[var(--iq-dim)]">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(event) => setShowArchived(event.target.checked)}
+              />
+              Show archived (test and junk rows are archived, never deleted)
+            </label>
+          </div>
           <section aria-label="Recruitment summary" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <CcKpi label="Total (window)" value={String(data?.total ?? 0)} sub="Newest 200 applications" icon={<BriefcaseBusiness className="h-5 w-5" />} tone="gold" />
             <CcKpi label="New" value={String(counts.new ?? 0)} sub="Untouched intake" tone="azure" />
