@@ -16,6 +16,7 @@
 import { getSupabaseAdmin } from '@sierra-estates/db';
 import {
   BROKER_TOP_N,
+  type SourceTier,
   rankBrokerCandidates,
   type AvmBenchmarks,
   type BrokerCandidate,
@@ -120,6 +121,45 @@ function asStringArray(value: unknown): string[] {
   return [];
 }
 
+/** One unit as a `listings` row. Shared by the single and batched writes. */
+function unitToRow(unit: PipelineUnit, tier: SourceTier): Record<string, unknown> {
+  const area = asNumber(unit.areaSqm);
+  const price = asNumber(unit.price);
+  const code = unit.externalId ? String(unit.externalId) : syntheticCode(tier, unit);
+  return {
+    code,
+    title: unit.title ?? `${unit.propertyType ?? unit.unitType ?? 'Unit'} · ${unit.compound ?? 'Unknown'}`,
+    compound: unit.compound ?? null,
+    property_type: unit.propertyType ?? unit.unitType ?? null,
+    bedrooms: asNumber(unit.bedrooms),
+    bathrooms: asNumber(unit.bathrooms),
+    area_sqm: area,
+    price,
+    price_per_sqm: area && price && area > 0 ? Math.round(price / area) : null,
+    deal_type: unit.dealType ?? 'sale',
+    price_currency: unit.priceCurrency ?? 'EGP',
+    owner_name: unit.ownerName ?? null,
+    owner_phone: unit.ownerPhone ?? null,
+    broker_name: unit.brokerName ?? null,
+    broker_phone: unit.brokerPhone ?? null,
+    images: asStringArray(unit.images),
+    description: unit.description ?? null,
+    finishing_type: unit.finishingType ?? null,
+    floor_number: asNumber(unit.floorNumber),
+    // Automated ingest is never a publish.
+    status: 'pending',
+    publish_status: 'REVIEW_REQUIRED',
+    listing_status: 'Pending Verification',
+    source_tier: tier,
+    source_channel: unit.sourceChannel ?? tier,
+    sync_source: unit.syncSource ?? `tier-${tier}`,
+    last_sync_at: new Date().toISOString(),
+    raw_data: unit.raw ?? {},
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+}
+
 /** Build a Supabase StorePort over the service-role client. */
 export function createSupabaseStorePort(): StorePort {
   return {
@@ -161,45 +201,36 @@ export function createSupabaseStorePort(): StorePort {
 
     async insert(unit, tier): Promise<string> {
       const db = getSupabaseAdmin();
-      const area = asNumber(unit.areaSqm);
-      const price = asNumber(unit.price);
-      const code = unit.externalId ? String(unit.externalId) : syntheticCode(tier, unit);
-      const row = {
-        code,
-        title: unit.title ?? `${unit.propertyType ?? unit.unitType ?? 'Unit'} · ${unit.compound ?? 'Unknown'}`,
-        compound: unit.compound ?? null,
-        property_type: unit.propertyType ?? unit.unitType ?? null,
-        bedrooms: asNumber(unit.bedrooms),
-        bathrooms: asNumber(unit.bathrooms),
-        area_sqm: area,
-        price,
-        price_per_sqm: area && price && area > 0 ? Math.round(price / area) : null,
-        deal_type: unit.dealType ?? 'sale',
-        price_currency: unit.priceCurrency ?? 'EGP',
-        owner_name: unit.ownerName ?? null,
-        owner_phone: unit.ownerPhone ?? null,
-        broker_name: unit.brokerName ?? null,
-        broker_phone: unit.brokerPhone ?? null,
-        images: asStringArray(unit.images),
-        description: unit.description ?? null,
-        finishing_type: unit.finishingType ?? null,
-        floor_number: asNumber(unit.floorNumber),
-        // Automated ingest is never a publish.
-        status: 'pending',
-        publish_status: 'REVIEW_REQUIRED',
-        listing_status: 'Pending Verification',
-        source_tier: tier,
-        source_channel: unit.sourceChannel ?? tier,
-        sync_source: unit.syncSource ?? `tier-${tier}`,
-        last_sync_at: new Date().toISOString(),
-        raw_data: unit.raw ?? {},
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-
+      const row = unitToRow(unit, tier);
       const { data, error } = await db.from('listings').insert(row).select('id').single();
-      if (error) throw new Error(`insert ${code} failed: ${error.message}`);
+      if (error) throw new Error(`insert ${row.code} failed: ${error.message}`);
       return String(data?.id);
+    },
+
+    /**
+     * Write a tier's new rows in one call (2026-12-21).
+     *
+     * Measured on ingest-tiers: 51 of the invocation's 63 subrequests were row
+     * writes, against a ceiling of 50. One call per batch is the whole fix, and
+     * it is the shape client-matches has run on since 18 December.
+     *
+     * Ids come back matched by `code`, which every row carries and which is
+     * what the pipeline keys the row on - PostgREST does not promise that
+     * `insert(...).select()` returns rows in the order they were sent, and a
+     * mis-ordered id would attach the wrong id to the wrong index row.
+     */
+    async insertMany(units, tier): Promise<string[]> {
+      if (units.length === 0) return [];
+      const db = getSupabaseAdmin();
+      const rows = units.map((unit) => unitToRow(unit, tier));
+      const { data, error } = await db.from('listings').insert(rows).select('id,code');
+      if (error) throw new Error(`insertMany failed for ${rows.length} row(s): ${error.message}`);
+
+      const byCode = new Map<string, string>();
+      for (const row of (data ?? []) as Record<string, unknown>[]) {
+        byCode.set(String(row.code), String(row.id));
+      }
+      return rows.map((row) => byCode.get(String(row.code)) ?? '');
     },
 
     async update(id, patch): Promise<void> {

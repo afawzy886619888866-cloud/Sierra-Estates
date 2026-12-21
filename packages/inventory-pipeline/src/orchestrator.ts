@@ -96,6 +96,16 @@ export interface StorePort {
   loadExisting(): Promise<ExistingRow[]>;
   /** Insert a new unit at the given tier. Returns the stored row id. */
   insert(unit: PipelineUnit, tier: SourceTier, score?: number | null): Promise<string>;
+  /**
+   * Insert several units in ONE call, returning ids in the order given.
+   *
+   * Every write is a subrequest and a Worker invocation gets ~50 of them, so a
+   * per-row insert caps a run at a few dozen rows no matter how much work it has
+   * to do. Measured on ingest-tiers: 51 of the invocation's 63 subrequests were
+   * row writes. A store that can batch should; one that cannot falls back to
+   * `insert` row by row, which is the old behaviour and still correct.
+   */
+  insertMany?(units: PipelineUnit[], tier: SourceTier): Promise<string[]>;
   /** Patch an existing row (owner override / enrichment, refresh). */
   update(id: string, patch: Record<string, unknown>): Promise<void>;
   /** Mark a run in the ledger and return its id. */
@@ -316,6 +326,79 @@ export function resolveDuplicate(
     : { row: null, reason: 'no_candidate' };
 }
 
+/** A row that has been decided on but not yet written. */
+interface PendingInsert {
+  unit: PipelineUnit;
+  /** The index row, registered before the write so later units can find it. */
+  row: ExistingRow;
+  /** The provisional id it was registered under. */
+  provisionalId: string;
+  /** Patches a later same-tier unit asked to apply to it. */
+  patches: Record<string, unknown>[];
+}
+
+/**
+ * Write a tier's new rows in batches instead of one at a time.
+ *
+ * The provisional id is what makes this safe: the index registers the row
+ * before the write, exactly as a dry run does, so a second unit for the same
+ * property in the same tier still merges instead of becoming a duplicate. The
+ * real id replaces the provisional one after the flush, and any patch that
+ * landed on the provisional row is applied then - by which time the row exists.
+ */
+async function flushPendingInserts(
+  tier: SourceTier,
+  counterKey: 'owner' | 'property_finder' | 'broker',
+  pending: PendingInsert[],
+  ctx: RunContext,
+  deps: PipelineDeps,
+): Promise<void> {
+  if (pending.length === 0) return;
+  const counters = ctx.report.tiers[counterKey];
+
+  if (ctx.mode !== 'live') {
+    // A dry run writes nothing; the provisional ids are the report's ids.
+    return;
+  }
+
+  try {
+    if (deps.store.insertMany) {
+      const ids = await deps.store.insertMany(
+        pending.map((entry) => entry.unit),
+        tier,
+      );
+      pending.forEach((entry, i) => {
+        const id = ids[i];
+        if (id) entry.row.id = id;
+        else {
+          counters.errors += 1;
+          ctx.report.warnings.push(
+            `${counterKey}: batched insert returned no id for ${entry.unit.externalId ?? entry.unit.compound ?? 'unknown'}`,
+          );
+        }
+      });
+    } else {
+      for (const entry of pending) {
+        entry.row.id = await deps.store.insert(entry.unit, tier, null);
+      }
+    }
+  } catch (error) {
+    // One failed batch fails every row in it; say so rather than pretending
+    // each row was attempted separately.
+    counters.errors += pending.length;
+    ctx.report.warnings.push(
+      `${counterKey}: batched insert failed for ${pending.length} row(s) — ${(error as Error).message}`,
+    );
+    return;
+  }
+
+  for (const entry of pending) {
+    for (const patch of entry.patches) {
+      await deps.store.update(entry.row.id, patch);
+    }
+  }
+}
+
 async function ingestTier(
   tier: SourceTier,
   counterKey: 'owner' | 'property_finder' | 'broker',
@@ -325,7 +408,8 @@ async function ingestTier(
   existingIds: Set<string>,
 ): Promise<void> {
   const counters = ctx.report.tiers[counterKey];
-  void tier;
+  const pending: PendingInsert[] = [];
+  const pendingByProvisionalId = new Map<string, PendingInsert>();
 
   for (const unit of units) {
     counters.fetched++;
@@ -368,7 +452,14 @@ async function ingestTier(
       counters.merged++;
       if (ctx.mode === 'live') {
         const patch = buildOverridePatch(unit, tier, isOverride);
-        await deps.store.update(existing.id, patch);
+        const stillPending = pendingByProvisionalId.get(existing.id);
+        if (stillPending) {
+          // The row is decided on but not written yet; the patch waits for the
+          // flush so it can be applied to the real id.
+          stillPending.patches.push(patch);
+        } else {
+          await deps.store.update(existing.id, patch);
+        }
       }
       if (isOverride) {
         ctx.report.overrides.push({
@@ -388,20 +479,11 @@ async function ingestTier(
     // in dry-run mode it is registered even though nothing is written. A dry
     // run that did not register the row would report a second copy of the same
     // unit as a fresh insert — exactly the lie a rehearsal must not tell.
-    let newRowId: string;
-    if (ctx.mode === 'live') {
-      try {
-        newRowId = await deps.store.insert(unit, tier, null);
-      } catch (error) {
-        counters.errors++;
-        ctx.report.warnings.push(
-          `${counterKey}: insert failed for ${unit.externalId ?? unit.compound ?? 'unknown'} — ${(error as Error).message}`,
-        );
-        continue;
-      }
-    } else {
-      newRowId = `dry-${tier}-${ctx.drySeq++}`;
-    }
+    // Provisional id: the row is registered in the index now and written on the
+    // flush, so a second unit for the same property in this tier still merges.
+    const newRowId = ctx.mode === 'live'
+      ? `pending:${tier}:${ctx.drySeq++}`
+      : `dry-${tier}-${ctx.drySeq++}`;
 
     existingIds.add(newRowId);
     const newRow: ExistingRow = {
@@ -417,8 +499,15 @@ async function ingestTier(
     for (const b of bucketsFor(newRow)) {
       ctx.indexByBucket.set(b, [...(ctx.indexByBucket.get(b) ?? []), newRow]);
     }
+    if (ctx.mode === 'live') {
+      const entry: PendingInsert = { unit, row: newRow, provisionalId: newRowId, patches: [] };
+      pending.push(entry);
+      pendingByProvisionalId.set(newRowId, entry);
+    }
     counters.written++;
   }
+
+  await flushPendingInserts(tier, counterKey, pending, ctx, deps);
 }
 
 /** Fields a higher-tier or same-tier payload is allowed to correct on a row. */
