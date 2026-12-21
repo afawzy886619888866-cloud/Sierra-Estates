@@ -64,6 +64,7 @@ describe('cron → job mapping', () => {
       `${CRON_DISPATCH_BASE}/api/cron/dispatch/lead-timers`,
       `${CRON_DISPATCH_BASE}/api/cron/dispatch/check-availability-sla`,
       `${CRON_DISPATCH_BASE}/api/cron/dispatch/llm-catalog-refresh`,
+      `${CRON_DISPATCH_BASE}/api/cron/dispatch/research-sweep`,
     ]);
   });
 
