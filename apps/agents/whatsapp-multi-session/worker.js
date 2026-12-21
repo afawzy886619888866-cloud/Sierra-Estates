@@ -3380,17 +3380,22 @@ app.get('/api/harvester/stats', (req, res) => {
 
 // POST /api/harvester/simulate — Quick testing endpoint to trigger a fake broker drop
 app.post('/api/harvester/simulate', async (req, res) => {
+  // 2026-12-20: this writes a real harvested unit from a made-up message. It is
+  // a test hook, so it answers 404 unless the operator turns it on.
+  if (process.env.HARVESTER_SIMULATE !== '1') {
+    return res.status(404).json({ ok: false, error: 'not_found' });
+  }
   const sampleMessages = [
-    'متاح شقة للبيع في ميفيدا التجمع الخامس مساحة 200م 3 غرف الترا سوبر لوكس مطلوب 14.5 مليون كاش تواصل 01012345678',
-    'فيلا مستقلة للايجار بماونتن فيو هايد بارك مساحة 450م بحمام سباحة مفروشة مطلوب 85 الف شهريا 01123456789',
-    'تاون هاوس للبيع في فيفث سكوير المراسم 250 متر استلام فوري السعر 18 مليون كاش 01098765432',
-    'شقة للايجار في الرحاب المرحلة التاسعة 131 متر 3 نوم و 2 حمام اول سكن 30,000 ج 01234567890',
-    'بنتهاوس للبيع في بالم هيلز نيو كايرو 280م + 100م روف فيو لاند سكيب مطلوب 22 مليون 01011122334'
+    'متاح شقة للبيع في ميفيدا التجمع الخامس مساحة 200م 3 غرف الترا سوبر لوكس مطلوب 14.5 مليون كاش تواصل 010000000001',
+    'فيلا مستقلة للايجار بماونتن فيو هايد بارك مساحة 450م بحمام سباحة مفروشة مطلوب 85 الف شهريا 010000000002',
+    'تاون هاوس للبيع في فيفث سكوير المراسم 250 متر استلام فوري السعر 18 مليون كاش 010000000003',
+    'شقة للايجار في الرحاب المرحلة التاسعة 131 متر 3 نوم و 2 حمام اول سكن 30,000 ج 010000000004',
+    'بنتهاوس للبيع في بالم هيلز نيو كايرو 280م + 100م روف فيو لاند سكيب مطلوب 22 مليون 010000000005'
   ];
   const text = req.body.text || sampleMessages[Math.floor(Math.random() * sampleMessages.length)];
   const simulatedMsg = {
     body: text,
-    author: req.body.sender || '201099998888@c.us',
+    author: req.body.sender || '201000000000@c.us',
     sender: { pushname: 'Broker Partner' },
     isGroupMsg: true,
     chat: { name: 'New Cairo Brokers VIP' }

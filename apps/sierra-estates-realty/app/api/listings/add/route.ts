@@ -37,7 +37,7 @@ const addListingSchema = z.object({
     .min(7)
     .max(20)
     .refine((v) => normalizeEgyptianPhone(v) !== null, {
-      message: 'Enter a valid Egyptian mobile (e.g. 01012345678).',
+      message: 'Enter a valid Egyptian mobile (e.g. 01xxxxxxxxx).',
     }),
   transaction: z.enum(['Sale', 'Rent']),
   category: z.enum([
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
         ok: false,
         error:
           result.error === 'invalid_phone'
-            ? 'Enter a valid Egyptian mobile number (e.g. 01012345678).'
+            ? 'Enter a valid Egyptian mobile number (e.g. 01xxxxxxxxx).'
             : 'We could not save this listing right now. Please try again shortly.',
       },
       { status: result.error === 'invalid_phone' ? 400 : 503 },

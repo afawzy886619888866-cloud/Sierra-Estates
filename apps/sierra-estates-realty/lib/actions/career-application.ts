@@ -40,7 +40,7 @@ const applicationSchema = z.object({
     .min(8, 'Phone number is required.')
     .max(20)
     .refine((v) => normalizeEgyptianPhone(v) !== null, {
-      message: 'Enter a valid Egyptian mobile (e.g. 01012345678).',
+      message: 'Enter a valid Egyptian mobile (e.g. 01xxxxxxxxx).',
     }),
   email: z.string().trim().email('Enter a valid email address.').max(200),
   role: z.string().trim().min(2, 'Select the role you are applying for.').max(160),

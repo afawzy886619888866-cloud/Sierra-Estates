@@ -24,6 +24,10 @@ Use the repo-root environment and secrets management process; do not add service
 
 ## Working conventions
 
+The rules themselves — branching, preview before production, history, database
+writes, and the checks that must pass — are in [RULES.md](../RULES.md) section 1.
+What follows is the mechanics.
+
 ### Branching
 
 Create a branch from `main` using a clear, task-based name:

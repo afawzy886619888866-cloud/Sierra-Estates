@@ -22,10 +22,13 @@ import { logger } from '@/lib/logger';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+/** The agency's own line: this feed is published under the business, never an owner. */
+const CONCIERGE_PHONE = process.env.PF_AGENT_PHONE || '+201133892192';
+
 const CONTACT = {
   name: process.env.PF_AGENT_NAME || 'Sierra Estates Advisory',
   email: process.env.PF_AGENT_EMAIL || 'advisory@sierra-estates.net',
-  phone: process.env.PF_AGENT_PHONE || '+201133892192',
+  phone: CONCIERGE_PHONE,
 };
 
 function xmlEscape(v: unknown): string {

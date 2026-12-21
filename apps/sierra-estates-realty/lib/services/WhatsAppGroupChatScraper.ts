@@ -569,7 +569,9 @@ export async function scrapeWhatsAppGroupChat(
           finishing: listing.finishing || 'Finished',
           ownerName: listing.senderName || 'Broker Submission',
           ownerType: 'Broker',
-          mobile: listing.senderPhone || listing.ownerPhone || '01092048333',
+          // 2026-12-20: a broker post with no phone left the office line in the
+          // sheet's mobile column, as if it were the broker's. Empty instead.
+          mobile: listing.senderPhone || listing.ownerPhone || '',
           comment: listing.rawText,
           photos: [],
           websiteUrl: `https://sierra-estates.net/property/${listingCode}`,

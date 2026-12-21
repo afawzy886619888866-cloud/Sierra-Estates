@@ -1,5 +1,7 @@
 # SIERRA ESTATES — PRODUCTION READINESS REPORT
 
+> **Superseded 2026-12-20.** The live project taking writes is `tyubilswpgmyjiaiyogh`. Everything below that names `gaxfqcietzoonlmatiot` records what was measured on the date it says, against that project. See `docs/SUPABASE_PROJECT_REFS.md` for the full inventory.
+
 **Execution run:** 2026-10-15 · GLM autonomous production-recovery pass (working on `main`)
 **Baseline HEAD (start of this run):** `86b83b571a7528557c7199548da29e2f59a0d609` (`fix(outreach): dynamic checkpoint expansion…`)
 **Final state:** recovery commits on `main` (see §2 and `git log` for the exact SHAs of this pass)

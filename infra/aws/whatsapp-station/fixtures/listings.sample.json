@@ -10,7 +10,7 @@
     "area_sqm": 180,
     "bedrooms": 3,
     "owner_name": "Owner One",
-    "owner_phone": "+201012345678",
+    "owner_phone": null,
     "raw_data": {
       "sourceGroup": "New Cairo Owners",
       "capturedByLine": "line-1",
@@ -119,8 +119,8 @@
     "price": 12000000,
     "area_sqm": 180,
     "bedrooms": 3,
-    "owner_name": "Owner One",
-    "owner_phone": "01012345678",
+    "owner_name": null,
+    "owner_phone": null,
     "raw_data": {
       "sourceGroup": "New Cairo Owners",
       "capturedByLine": "line-1",

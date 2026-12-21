@@ -174,41 +174,6 @@ const FINISHING_OPTIONS = [
   { value: 'Furnished', en: 'Furnished', ar: 'مفروش بالكامل' },
 ];
 
-const SAMPLE_LISTINGS = [
-  {
-    labelEn: 'Owner Villa (Mivida)',
-    labelAr: 'فيلا مالك (ميفيدا)',
-    role: 'owner' as SubmitterRole,
-    text: `للبيع فيلا مستقلة في كمبوند ميفيدا إعمار التجمع الخامس
-مساحة المباني 390 متر - مساحة الأرض 520 متر - جاردن 260 متر
-4 غرف نوم ماستر + غرفة ناني + 5 حمام
-تشطيب كامل سوبر لوكس بالتكييفات والمطبخ
-موقع مميز جداً على لاندسكيب مفتوح
-السعر المطلوب: 42,000,000 جنيه كاش
-للتواصل مالك أصلي: 01092048333`,
-  },
-  {
-    labelEn: 'Employee Apt (Hyde Park)',
-    labelAr: 'شقة موظف (هايد بارك)',
-    role: 'employee' as SubmitterRole,
-    text: `شقة للبيع في هايد بارك التجمع الخامس Hyde Park
-مساحة 195 متر - الدور الثاني بحري صريح
-3 غرف نوم + 3 حمام + ريسبشن 3 قطع
-نصف تشطيب استلام فوري خالصة الأقساط
-السعر: 9,800,000 جنيه
-رقم المالك: 01012345678 - موظف سييرا: Ahmed Saeed SE-104`,
-  },
-  {
-    labelEn: 'Broker Rental (Eastown)',
-    labelAr: 'إيجار بروكر (إيستاون)',
-    role: 'broker' as SubmitterRole,
-    text: `شقة للإيجار المفروش في كمبوند إيستاون سوديك التجمع الخامس
-مساحة 165 متر - 3 غرف نوم - 2 حمام
-فرش مودرن أول سكن قريبة من الكلوب هاوس
-الإيجار الشهري: 95,000 جنيه
-للتواصل بروكر: 01122334455`,
-  },
-];
 
 export interface AddListingFormProps {
   defaultLang?: 'en' | 'ar';
@@ -981,23 +946,6 @@ export default function AddListingForm({ defaultLang, isAdmin = false }: AddList
                       ? 'لصق رسالة الواتساب أو تفاصيل الوحدة (استخراج ذكي AI)'
                       : 'Paste WhatsApp Message or Property Details (AI Auto-Fill)'}
                   </span>
-                </div>
-
-                <div className={styles.samplePills}>
-                  {SAMPLE_LISTINGS.map((s, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      className={styles.samplePill}
-                      onClick={() => {
-                        setRawText(s.text);
-                        handleSmartParse(s.text, s.role);
-                      }}
-                    >
-                      <FileText style={{ width: 12, height: 12 }} />
-                      <span>{isAr ? s.labelAr : s.labelEn}</span>
-                    </button>
-                  ))}
                 </div>
               </div>
 
