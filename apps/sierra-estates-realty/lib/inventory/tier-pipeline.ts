@@ -163,7 +163,16 @@ function unitToRow(unit: PipelineUnit, tier: SourceTier): Record<string, unknown
 
 /** Build a Supabase StorePort over the service-role client. */
 export function createSupabaseStorePort(): StorePort {
+  // Things the store found that the pipeline must not swallow. The route drains
+  // these into the run report, so a degraded read is a sentence in the report
+  // rather than a silence.
+  const portWarnings: string[] = [];
+
   return {
+    takeWarnings(): string[] {
+      return portWarnings.splice(0, portWarnings.length);
+    },
+
     /**
      * The dedupe index, read in pages rather than in one response.
      *
@@ -192,11 +201,30 @@ export function createSupabaseStorePort(): StorePort {
       // produce the same index - only the number of round trips differs.
       const { data, error } = await db.rpc('rpc_listing_dedupe_index');
       if (!error) {
-        return ((data ?? []) as Record<string, unknown>[]).map(toExistingRow);
+        const rows = ((data ?? []) as Record<string, unknown>[]).map(toExistingRow);
+
+        // PostgREST caps a response at the project's max-rows setting and says
+        // nothing when it truncates. On 2026-12-21 this function returns 31,311
+        // rows in SQL while the worker was deduping against a fraction of them:
+        // codes that exist in the table were treated as new, the batch insert
+        // collided, and 38 duplicate rows reached live inventory in one day.
+        // Compare what arrived with what the table holds; if they differ, read
+        // the table properly instead of trusting a partial answer.
+        const { count } = await db
+          .from('listings')
+          .select('id', { count: 'exact', head: true });
+        if (typeof count === 'number' && count > rows.length) {
+          portWarnings.push(
+            `dedupe index truncated: rpc_listing_dedupe_index returned ${rows.length} of ${count} listing(s) — read the table in pages instead`,
+          );
+          return loadExistingPaged(db);
+        }
+        return rows;
       }
       if (!isMissingFunction(error)) {
         throw new Error(`loadExisting failed: ${error.message}`);
       }
+      portWarnings.push('dedupe index RPC is not deployed — fell back to the paged read');
       return loadExistingPaged(db);
     },
 
@@ -204,7 +232,25 @@ export function createSupabaseStorePort(): StorePort {
       const db = getSupabaseAdmin();
       const row = unitToRow(unit, tier);
       const { data, error } = await db.from('listings').insert(row).select('id').single();
-      if (error) throw new Error(`insert ${row.code} failed: ${error.message}`);
+      if (error) {
+        // A code that already exists is not an insert failure: it is a row this
+        // pipeline has written before. Returning its id keeps the caller's
+        // patches addressed to a row that exists, instead of a provisional id
+        // that never will - which is how 42 merges applied to nothing on
+        // 2026-12-21.
+        if (/duplicate key value violates unique constraint "(uq_listings_code|uq_listings_code_full)"/.test(error.message)) {
+          const { data: existing } = await db
+            .from('listings')
+            .select('id')
+            .eq('code', row.code)
+            .maybeSingle();
+          if (existing?.id) {
+            portWarnings.push(`insert ${row.code} already existed — resolved to the existing row`);
+            return String(existing.id);
+          }
+        }
+        throw new Error(`insert ${row.code} failed: ${error.message}`);
+      }
       return String(data?.id);
     },
 

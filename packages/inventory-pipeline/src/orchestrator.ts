@@ -104,6 +104,13 @@ export interface TierSource<T = PipelineUnit> {
 export interface StorePort {
   /** Load rows the pipeline may dedupe against (id, tier and dedupe fields). */
   loadExisting(): Promise<ExistingRow[]>;
+  /**
+   * Anything the store found that the run must report: a truncated index, a
+   * read that fell back, a code that already existed. The pipeline drains this
+   * into `report.warnings`, so a degraded read is a line in the report instead
+   * of a silence.
+   */
+  takeWarnings?(): string[];
   /** Insert a new unit at the given tier. Returns the stored row id. */
   insert(unit: PipelineUnit, tier: SourceTier, score?: number | null): Promise<string>;
   /**

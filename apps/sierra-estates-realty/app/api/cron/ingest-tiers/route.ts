@@ -47,16 +47,21 @@ export async function GET(req: NextRequest) {
     const benchmarks = await loadAvmBenchmarks();
     const brokers = createBrokerSource(benchmarks);
 
+    const store = createSupabaseStorePort();
     const report = await runIngestion({
       owners: createOwnerSource(),
       propertyFinder: createPropertyFinderSource(),
       brokers,
-      store: createSupabaseStorePort(),
+      store,
       benchmarks,
       mode: dryRun ? 'dry_run' : 'live',
       trigger: 'cron',
       onStep: (label) => subrequests.note(label),
     });
+
+    // A store that degraded its read has to say so in the report the operator
+    // and the ledger see, not only in a log line.
+    report.warnings.push(...(store.takeWarnings?.() ?? []));
 
     const spend = subrequests.snapshot();
     logger.info('[TIER_INGEST] subrequests spent', spend);
