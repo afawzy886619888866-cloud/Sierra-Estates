@@ -29,12 +29,13 @@ import {
 } from '@sierra-estates/inventory-pipeline';
 
 const DEDUPE_COLUMNS =
-  'id,compound,property_type,bedrooms,area_sqm,price,owner_phone,source_tier,status,publish_status';
+  'id,code,compound,property_type,bedrooms,area_sqm,price,owner_phone,source_tier,status,publish_status';
 
 /** One row of the dedupe index, from either read path. */
 function toExistingRow(row: Record<string, unknown>): ExistingRow {
   return {
     id: String(row.id),
+    code: (row.code as string | null) ?? null,
     compound: (row.compound as string | null) ?? null,
     propertyType: (row.property_type as string | null) ?? null,
     bedrooms: (row.bedrooms as number | null) ?? null,

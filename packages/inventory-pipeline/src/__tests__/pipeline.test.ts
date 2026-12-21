@@ -638,6 +638,71 @@ describe('batched updates', () => {
   });
 });
 
+describe('dedupe by code', () => {
+  it('merges a unit whose code already exists instead of inserting it again', async () => {
+    const store = makeStore();
+    let inserted = 0;
+    const coded = {
+      ...store,
+      insert: async () => {
+        inserted += 1;
+        return 'new-id';
+      },
+      // The row exists with a DIFFERENT fingerprint - which is exactly the case
+      // that used to become a duplicate-code insert failure.
+      loadExisting: async () => [
+        {
+          id: 'row-1',
+          code: 'own-1',
+          sourceTier: 'broker_top_50' as const,
+          compound: 'Hyde Park',
+          propertyType: 'villa',
+          bedrooms: 5,
+          areaSqm: 450,
+          price: 35_000_000,
+          ownerPhone: '01009999999',
+        },
+      ],
+      update: async () => {},
+      updateMany: async (patches: unknown[]) => patches.length,
+    };
+
+    const report = await runIngestion({
+      ...deps({ store: coded as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          { ...owner, externalId: 'own-1', compound: 'Madinaty', areaSqm: 120, price: 3_000_000, ownerPhone: '01001234567' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(inserted).toBe(0);
+    expect(report.tiers.owner.merged).toBe(1);
+    expect(report.tiers.owner.written).toBe(0);
+  });
+
+  it('still inserts a unit whose code is new', async () => {
+    const store = makeStore();
+    const report = await runIngestion({
+      ...deps({ store }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [{ ...owner, externalId: 'brand-new', ownerPhone: '01007777777' }],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(report.tiers.owner.written).toBe(1);
+    expect(report.tiers.owner.merged).toBe(0);
+  });
+});
+
 describe('resolveDuplicate', () => {
   it('returns the highest-tier match when several rows match', () => {
     const rows: ExistingRow[] = [
