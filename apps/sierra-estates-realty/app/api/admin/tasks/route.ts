@@ -131,8 +131,15 @@ export async function GET(req: NextRequest) {
   try {
     // Roster: everyone a task can be assigned to, with whether their reminders
     // can reach them today (a personal chat id beats a role lane).
+    // Only people who can actually hold work: a suspended profile keeps its
+    // rows and its history, but it must not sit on the board as an assignee or
+    // collect a reminder. Deactivation is the supported way to retire an
+    // account without orphaning the tasks it owns.
     const staffRows = await listRecords<StaffRow>('profiles', {
-      where: [{ column: 'role', op: 'in', value: [...TASK_STAFF_ROLES] }],
+      where: [
+        { column: 'role', op: 'in', value: [...TASK_STAFF_ROLES] },
+        { column: 'status', op: 'in', value: ['active'] },
+      ],
       orderBy: { column: 'fullName', ascending: true },
       limit: 200,
     });
