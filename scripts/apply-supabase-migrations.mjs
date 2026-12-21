@@ -55,7 +55,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -192,6 +192,30 @@ function staticValidate(files) {
     }
   }
   return problems;
+}
+
+/**
+ * Sort the repo chain against the live ledger.
+ *
+ *   pending          — in the repo, not recorded: must be applied.
+ *   drifted          — recorded, but the file on disk changed: FAIL. The ledger
+ *                      says applied; the SQL that ran is not the SQL on disk.
+ *   driftedAccepted  — drifted, but named in .ledger-drift-accepted: a reviewed
+ *                      decision, reported and skipped.
+ *
+ * Pure and exported so the decision itself is tested: an allowlist that quietly
+ * accepted anything would be a hole, not a decision.
+ */
+export function classifyLedger(files, live, acceptedDrift, checksumFor) {
+  const pending = [];
+  const drifted = [];
+  const driftedAccepted = [];
+  for (const f of files) {
+    const want = checksumFor(f);
+    if (!live.has(f)) pending.push(f);
+    else if (live.get(f) !== want) (acceptedDrift.has(f) ? driftedAccepted : drifted).push(f);
+  }
+  return { pending, drifted, driftedAccepted };
 }
 
 /* ── Management API query (authorized path) ──────────────────────────── */
@@ -333,14 +357,12 @@ async function run() {
       : [],
   );
 
-  const pending = [];
-  const drifted = [];
-  const driftedAccepted = [];
-  for (const f of files) {
-    const want = checksumOf(f);
-    if (!live.has(f)) pending.push(f);
-    else if (live.get(f) !== want) (acceptedDrift.has(f) ? driftedAccepted : drifted).push(f);
-  }
+  const { pending, drifted, driftedAccepted } = classifyLedger(
+    files,
+    live,
+    acceptedDrift,
+    checksumOf,
+  );
 
   for (const f of driftedAccepted) {
     console.log(`⚠️  accepted drift (listed in .ledger-drift-accepted, edited after apply): ${f}`);
@@ -419,7 +441,11 @@ async function run() {
   console.log('✅ migration chain reconciled with the live ledger (public.schema_migrations)');
 }
 
-run().catch((err) => {
-  console.error('Fatal error during migration apply:', err);
-  process.exit(1);
-});
+const isDirectRun =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isDirectRun) {
+  run().catch((err) => {
+    console.error('Fatal error during migration apply:', err);
+    process.exit(1);
+  });
+}

@@ -180,3 +180,52 @@ describe('migrations 031–036 — advertised content present', () => {
     expect(sql).toMatch(/ALTER FUNCTION public\.listing_status_guard\(\)\s+SET search_path = public, pg_temp/);
   });
 });
+
+describe('classifyLedger — the allowlist is a decision, not a hole', () => {
+  // Imported from the applier itself, so this tests the code that runs, not a copy.
+  const checksumOf = (f: string) => 'sum:' + f;
+
+  it('reports an unlisted drift as drift (and the deploy fails on it)', async () => {
+    const mod = await import('../scripts/apply-supabase-migrations.mjs');
+    const files = ['a.sql', 'b.sql'];
+    const live = new Map([
+      ['a.sql', 'sum:a.sql'],
+      ['b.sql', 'OLD'], // recorded, but the file on disk changed
+    ]);
+    const out = mod.classifyLedger(files, live, new Set<string>(), checksumOf);
+    expect(out.pending).toEqual([]);
+    expect(out.drifted).toEqual(['b.sql']);
+    expect(out.driftedAccepted).toEqual([]);
+  });
+
+  it('accepts only what the allowlist names', async () => {
+    const mod = await import('../scripts/apply-supabase-migrations.mjs');
+    const files = ['a.sql', 'b.sql', 'c.sql'];
+    const live = new Map([
+      ['a.sql', 'sum:a.sql'],
+      ['b.sql', 'OLD'],
+      ['c.sql', 'OLD'],
+    ]);
+    const out = mod.classifyLedger(files, live, new Set(['b.sql']), checksumOf);
+    expect(out.driftedAccepted).toEqual(['b.sql']);
+    expect(out.drifted).toEqual(['c.sql']); // c is NOT listed, so it still fails
+  });
+
+  it('reports an unrecorded file as pending', async () => {
+    const mod = await import('../scripts/apply-supabase-migrations.mjs');
+    const out = mod.classifyLedger(['new.sql'], new Map(), new Set<string>(), checksumOf);
+    expect(out.pending).toEqual(['new.sql']);
+  });
+
+  it('the shipped allowlist names exactly the two reviewed files', () => {
+    const listed = fs
+      .readFileSync(path.join(MIGRATIONS, '.ledger-drift-accepted'), 'utf8')
+      .split('\n')
+      .map((l) => l.replace(/#.*$/, '').trim())
+      .filter(Boolean);
+    expect(listed.sort()).toEqual([
+      '012_workflow_studio.sql',
+      '20261101_041_close_view_rls_bypass_and_pii_columns.sql',
+    ]);
+  });
+});
