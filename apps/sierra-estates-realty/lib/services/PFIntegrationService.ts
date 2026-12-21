@@ -27,6 +27,15 @@ import {
 import { canTransition, normalizeListingStatus } from './inventory/lifecycle';
 import { EgyptListingValidator, sanitizePfText } from '../property-finder/validation';
 
+/**
+ * How many NEW Property Finder ads one run may insert.
+ *
+ * Each new ad still costs an owner-match probe and a notification, so this is
+ * what keeps a page of a hundred new ads inside the Worker's 50-subrequest
+ * ceiling. Existing ads are free to update: they go in one statement.
+ */
+const MAX_NEW_LISTINGS_PER_RUN = 10;
+
 export interface PFLeadSyncSummary {
   created: number;
   updated: number;
@@ -150,13 +159,39 @@ export class PFIntegrationService {
       return ts(b) - ts(a);
     });
 
+    // One read for the whole page: which of these ads are already in the book?
+    //
+    // The old shape asked per ad and wrote per ad - two or three subrequests
+    // each - so a hundred-ad page cost over two hundred round trips against a
+    // Worker ceiling of fifty, and the run died with "Too many subrequests"
+    // (2026-12-21, run 50898712663). The page is now one read, one insert and
+    // one patch call, whatever its size.
+    const refs = listings.map((l) => l.reference || String(l.id)).filter(Boolean);
+    const existingRows = refs.length
+      ? await listRecords<{ id: string; status?: string; sourceTier?: string; pfReferenceNumber?: string }>(
+          COLLECTIONS.units,
+          {
+            where: [{ column: 'pfReferenceNumber', op: 'in', value: refs }],
+            select: 'id, status, sourceTier, pfReferenceNumber',
+            limit: refs.length,
+          },
+        )
+      : [];
+    const existingByRef = new Map(existingRows.map((row) => [String(row.pfReferenceNumber), row]));
+
+    const patches: Array<{ id: string; patch: Record<string, unknown> }> = [];
+    const pendingInserts: Array<{
+      ref: string;
+      row: Record<string, unknown>;
+      title: string;
+      price: number;
+      compound: string;
+    }> = [];
+    let deferred = 0;
+
     for (const listing of listings) {
       const ref = listing.reference || String(listing.id);
-      const existing = await listRecords<{ id: string; status?: string; sourceTier?: string }>(COLLECTIONS.units, {
-        where: [{ column: 'pfReferenceNumber', value: ref }],
-        select: 'id, status, sourceTier',
-        limit: 1,
-      });
+      const existing = existingByRef.get(ref) ? [existingByRef.get(ref)!] : [];
 
       const priceVal =
         listing.price?.amounts?.sale ||
@@ -202,55 +237,106 @@ export class PFIntegrationService {
 
       const columnPayload = toListingColumns(payload as Record<string, unknown>);
 
-      // Tier 2 contract (migration 065): never let a Property Finder ad create
-      // a second row for a unit the owner workflow already holds. The probe is
-      // the same ±3 % area / ±5 % price rule the ingestion pipeline uses.
-      const ownerMatch = await this.findOwnerMatch(listing, compoundName, beds);
-      if (existing.length === 0 && ownerMatch) {
-        skippedOwner++;
+      if (existing.length === 0) {
+        // New ads are capped per run, because each one still needs an owner
+        // match and a notification. The cap is named in the log rather than
+        // being a silent shortfall: whatever is deferred is picked up by the
+        // next run, newest first, which is the order this page arrives in.
+        if (pendingInserts.length >= MAX_NEW_LISTINGS_PER_RUN) {
+          deferred++;
+          continue;
+        }
+
+        // Tier 2 contract (migration 065): never let a Property Finder ad create
+        // a second row for a unit the owner workflow already holds.
+        const ownerMatch = await this.findOwnerMatch(listing, compoundName, beds);
+        if (ownerMatch) {
+          skippedOwner++;
+          continue;
+        }
+
+        pendingInserts.push({
+          ref,
+          row: {
+            ...columnPayload,
+            compound: (columnPayload.compound as string) || compoundName,
+            title: (columnPayload.title as string) || payload.title || 'Property Finder Listing',
+            publishStatus: 'REVIEW_REQUIRED',
+            sourceTier: 'property_finder',
+            // ck_listings_source_tier_rank (migration 070) requires tier 2 to
+            // arrive with rank 2, and the column default is 4.
+            sourceTierRank: 2,
+          },
+          title: payload.title || '',
+          price: payload.price || 0,
+          compound: payload.compound || payload.location || payload.city || '',
+        });
         continue;
       }
 
-      if (existing.length === 0) {
-        const insertPayload = {
-          ...columnPayload,
-          compound: (columnPayload.compound as string) || compoundName,
-          title: (columnPayload.title as string) || payload.title || 'Property Finder Listing',
-          publishStatus: 'REVIEW_REQUIRED',
-          sourceTier: 'property_finder',
-          // ck_listings_source_tier_rank (migration 070) requires tier 2 to
-          // arrive with rank 2, and the column default is 4, so a payload that
-          // carried only the tier was rejected on every run. The BEFORE INSERT
-          // trigger sets the same value when it is present, so this is safe
-          // either way — see the note in lib/server/listing-columns.ts.
-          sourceTierRank: 2,
-        };
-        const newUnit = await insertRecord<{ id: string }>(COLLECTIONS.units, insertPayload);
-        imported++;
-
-        await triggerNewListingNotification({
-          id: newUnit.id,
-          title: payload.title || '',
-          price: payload.price || 0,
-          compound: payload.compound || payload.location || payload.city || ''
-        });
-      } else {
-        const { publishStatus: _publishStatus, verifiedAt: _verifiedAt, verifiedBy: _verifiedBy, ...updatePayload } = columnPayload;
-        const storedStatus = existing[0]?.status;
-        if (storedStatus && updatePayload.status) {
-          if (
-            normalizeListingStatus(storedStatus) === normalizeListingStatus(updatePayload.status as string) ||
-            !canTransition(storedStatus, updatePayload.status as string)
-          ) {
-            delete (updatePayload as Record<string, unknown>).status;
-          }
+      const { publishStatus: _publishStatus, verifiedAt: _verifiedAt, verifiedBy: _verifiedBy, ...updatePayload } = columnPayload;
+      const storedStatus = existing[0]?.status;
+      if (storedStatus && updatePayload.status) {
+        if (
+          normalizeListingStatus(storedStatus) === normalizeListingStatus(updatePayload.status as string) ||
+          !canTransition(storedStatus, updatePayload.status as string)
+        ) {
+          delete (updatePayload as Record<string, unknown>).status;
         }
-        await updateRecord(COLLECTIONS.units, existing[0].id, updatePayload);
-        updated++;
+      }
+      patches.push({ id: existing[0].id, patch: updatePayload });
+    }
+
+    if (pendingInserts.length > 0) {
+      const inserted = await insertRecords<{ id: string; pfReferenceNumber?: string }>(
+        COLLECTIONS.units,
+        pendingInserts.map((entry) => entry.row),
+      );
+      imported = inserted.length;
+
+      // Notify per new listing, keyed by the reference the insert returned:
+      // PostgREST does not promise the rows come back in the order they were
+      // sent, and a notification on the wrong unit is worse than none.
+      const idByRef = new Map(inserted.map((row) => [String(row.pfReferenceNumber), row.id]));
+      for (const entry of pendingInserts) {
+        const id = idByRef.get(entry.ref);
+        if (!id) continue;
+        await triggerNewListingNotification({
+          id,
+          title: entry.title,
+          price: entry.price,
+          compound: entry.compound,
+        });
       }
     }
 
-    return { imported, updated, skippedOwner };
+    if (patches.length > 0) {
+      // One statement for the whole page (migration 095 widened this function to
+      // carry the columns the sync writes). The count is checked: a patch
+      // addressed to a row that does not exist updates nothing and reports
+      // success, which is how writes went missing on 2026-12-21.
+      const { data, error } = await getSupabaseAdmin().rpc('rpc_apply_listing_patches', {
+        p_patches: patches,
+      });
+      if (error) {
+        throw new Error(`[sync-listings] batched update failed for ${patches.length} row(s): ${error.message}`);
+      }
+      const applied = Number(data ?? 0);
+      if (applied < patches.length) {
+        throw new Error(
+          `[sync-listings] applied ${applied} of ${patches.length} patch(es) - the rest address rows that do not exist`,
+        );
+      }
+      updated = applied;
+    }
+
+    if (deferred > 0) {
+      console.warn(
+        `[sync-listings] ${deferred} new listing(s) deferred to the next run: at most ${MAX_NEW_LISTINGS_PER_RUN} new rows are written per page so the run fits the subrequest ceiling`,
+      );
+    }
+
+    return { imported, updated, skippedOwner, deferred };
   }
 
   /**
