@@ -64,10 +64,31 @@ export interface ExistingRow extends DedupeFields {
   updatedAt?: string | null;
 }
 
+/**
+ * What a source read, when it read more than it hands over.
+ *
+ * The broker tier selects its top 50 inside the source, because reading the
+ * whole pool with description and raw payloads to keep 50 of them is the
+ * allocation that kills the run. That means `fetch()` returns 60 rows while the
+ * tier actually looked at ~1,500 — so the source reports the real numbers here
+ * and the report counts what was considered, not what survived. A ledger row
+ * saying "fetched: 60" would be a quiet lie about the pool.
+ */
+export interface TierSourceStats {
+  /** Rows the source read, before any cap. */
+  considered: number;
+  /** Rows it handed to the pipeline. */
+  selected: number;
+  /** Read passes it took, when the source pages. */
+  pages?: number;
+}
+
 export interface TierSource<T = PipelineUnit> {
   /** Human name for the report ("owners", "property_finder", "broker"). */
   name: string;
   fetch(): Promise<T[]>;
+  /** Counts for the run report when the source reads more than it returns. */
+  lastStats?(): TierSourceStats | null;
 }
 
 export interface StorePort {
@@ -480,8 +501,14 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
   // ── Tier 3: brokers, scored and capped ────────────────────────────────────
   try {
     const brokerRaw = (await deps.brokers.fetch()).map(normalizeUnit);
+    const brokerStats = deps.brokers.lastStats?.() ?? null;
     const selected = selectTopBrokerUnits(brokerRaw, deps.benchmarks ?? {}, deps.brokerTopN ?? BROKER_TOP_N);
-    report.tiers.broker.rejectedByCap = selected.rejected.length;
+    // A source that capped its own read (the broker pool does) hands over only
+    // the survivors, so the rows it considered and dropped never reach
+    // `ingestTier`. Their count belongs in the report all the same, otherwise
+    // the ledger records a pool of 60 and the cap looks like it rejected 10.
+    const cappedInside = brokerStats ? Math.max(0, brokerStats.considered - brokerRaw.length) : 0;
+    report.tiers.broker.rejectedByCap = selected.rejected.length + cappedInside;
     for (const rejected of selected.rejected) {
       report.skipped.push({
         tier: 'broker',
@@ -496,6 +523,9 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
       score: r.score.score,
     }));
     await ingestTier('broker_top_50', 'broker', scoredUnits, ctx, deps, existingIds);
+    // `ingestTier` counted the survivors it walked. The tier's real fetch is
+    // the whole pool, so the counter says that.
+    if (brokerStats) report.tiers.broker.fetched = brokerStats.considered;
   } catch (error) {
     report.tiers.broker.errors++;
     report.warnings.push(`brokers: fetch failed — ${(error as Error).message}`);

@@ -33,12 +33,18 @@ export async function GET(req: NextRequest) {
   const dryRun = req.nextUrl.searchParams.get('dry_run') === '1';
 
   try {
+    // Benchmarks are loaded once and shared: the broker source scores the pool
+    // page by page as it reads it, so it needs the same AVM the pipeline scores
+    // the survivors against. Loading them twice would double a 5,000-row read.
+    const benchmarks = await loadAvmBenchmarks();
+    const brokers = createBrokerSource(benchmarks);
+
     const report = await runIngestion({
       owners: createOwnerSource(),
       propertyFinder: createPropertyFinderSource(),
-      brokers: createBrokerSource(),
+      brokers,
       store: createSupabaseStorePort(),
-      benchmarks: await loadAvmBenchmarks(),
+      benchmarks,
       mode: dryRun ? 'dry_run' : 'live',
       trigger: 'cron',
     });
@@ -56,6 +62,10 @@ export async function GET(req: NextRequest) {
       totals: report.totals,
       tiers: report.tiers,
       overrides: report.overrides,
+      // What the broker pool actually held, versus the 50 rows it contributed.
+      // The report's own counter says the same thing; this is here so a run can
+      // be read without decoding the ledger row.
+      brokerPool: brokers.lastStats(),
       skipped: report.skipped.slice(0, 200),
       warnings: report.warnings,
       startedAt: report.startedAt,

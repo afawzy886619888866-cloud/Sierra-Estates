@@ -14,12 +14,17 @@
  */
 
 import { getSupabaseAdmin } from '@sierra-estates/db';
-import type {
-  ExistingRow,
-  IngestionReport,
-  PipelineUnit,
-  StorePort,
-  TierSource,
+import {
+  BROKER_TOP_N,
+  rankBrokerCandidates,
+  type AvmBenchmarks,
+  type BrokerCandidate,
+  type ExistingRow,
+  type IngestionReport,
+  type PipelineUnit,
+  type RankedBroker,
+  type StorePort,
+  type TierSource,
 } from '@sierra-estates/inventory-pipeline';
 
 const DEDUPE_COLUMNS =
@@ -300,55 +305,181 @@ export function createPropertyFinderSource(): TierSource {
 }
 
 /**
+ * Columns the broker pool is scored on.
+ *
+ * Exactly what `scoreBrokerCandidate` reads, and nothing else. `description`
+ * and `raw_data` are the bulk of a listing row and neither is scored, so they
+ * are not read for the ~1,500 rows that only exist to be ranked out.
+ */
+const BROKER_SCORE_COLUMNS =
+  'id,compound,property_type,bedrooms,area_sqm,price,owner_phone,broker_phone,images,floor_number,finishing_type,title';
+
+/** Columns the survivors need to become a `PipelineUnit`. */
+const BROKER_UNIT_COLUMNS =
+  'id,compound,property_type,bedrooms,bathrooms,area_sqm,price,owner_name,owner_phone,broker_name,broker_phone,title,description,images,finishing_type,floor_number,source_channel,created_at,updated_at,raw_data';
+
+/** Rows per read while scoring the broker pool. */
+const BROKER_PAGE_SIZE = 500;
+
+/**
+ * How many survivors the source hands over for a top-N run.
+ *
+ * The pipeline caps at N again, so a few extra rows cost nothing and cover the
+ * one gap between the two reads: a row deleted between the scoring pass and the
+ * hydration would otherwise shrink the run below its own cap.
+ */
+const BROKER_HYDRATE_MARGIN = 10;
+
+export interface BrokerPoolStats {
+  /** Rows the pool read held, across every page. */
+  considered: number;
+  /** Rows scored and kept for hydration. */
+  selected: number;
+  /** Hydrated rows handed to the pipeline. */
+  hydrated: number;
+  pages: number;
+  cap: number;
+}
+
+function brokerRowToCandidate(row: Record<string, unknown>): BrokerCandidate {
+  return {
+    externalId: String(row.id),
+    compound: (row.compound as string | null) ?? null,
+    propertyType: (row.property_type as string | null) ?? null,
+    bedrooms: (row.bedrooms as number | null) ?? null,
+    areaSqm: (row.area_sqm as number | null) ?? null,
+    price: (row.price as number | null) ?? null,
+    ownerPhone: (row.owner_phone as string | null) ?? (row.broker_phone as string | null) ?? null,
+    images: Array.isArray(row.images) ? (row.images as string[]) : [],
+    finishingType: (row.finishing_type as string | null) ?? null,
+    floorNumber: (row.floor_number as number | null) ?? null,
+    title: (row.title as string | null) ?? null,
+  };
+}
+
+/**
  * Tier 3 — the broker pool.
  *
  * Brokers are already harvested into `public.listings` by workflow 20
  * (`whatsapp-30d-harvest`). The tier does not re-import them; it scores that
  * pool against the compound AVM and tags the best 50. Rows below the cap keep
  * their existing tier, so a weak broker ad never outranks an owner unit.
+ *
+ * 2026-12-21: the pool is read, scored and capped in pages, and only the
+ * survivors are hydrated. This used to be one `select(...).limit(5000)` that
+ * pulled `description`, `images` and `raw_data` for every broker row in the
+ * pool - 1,476 rows / ~1 MB today - then threw all but 50 away inside the
+ * pipeline. That is the same mistake the dedupe index had: the volume is
+ * small, but it is materialised in one response inside the isolate, and the
+ * work the pipeline then does (1,476 score objects, 1,426 skipped-row records)
+ * is proportional to the pool rather than to the 50 rows that matter.
+ *
+ * The selection is unchanged: the ranking is `rankBrokerCandidates`, the same
+ * function the pipeline's `selectTopBrokerUnits` uses, applied page by page to
+ * a running best-N. A test asserts the paged read selects the same 50 rows as
+ * a single-shot read over the whole pool.
+ *
+ * Ordered and paged by primary key, like `loadExisting()`: the old read was
+ * ordered by `updated_at` but the pool never reached its 5,000 cap, so the
+ * order never decided which rows were seen. A page by key cannot skip a row.
  */
-export function createBrokerSource(): TierSource {
+export function createBrokerSource(
+  benchmarks?: AvmBenchmarks,
+  topN: number = BROKER_TOP_N,
+): TierSource & { lastStats(): BrokerPoolStats | null } {
+  let stats: BrokerPoolStats | null = null;
+
   return {
     name: 'brokers',
+    lastStats: () => stats,
     async fetch(): Promise<PipelineUnit[]> {
       const db = getSupabaseAdmin();
-      const { data, error } = await db
-        .from('listings')
-        .select(
-          'id,code,compound,property_type,bedrooms,bathrooms,area_sqm,price,owner_phone,broker_phone,owner_name,broker_name,title,description,images,finishing_type,floor_number,source_channel,created_at,updated_at,raw_data',
-        )
-        .or(
-          "source_channel.eq.whatsapp_broker,source_channel.eq.broker,owner_type.eq.Broker,sync_source.eq.whatsapp-30d-harvest",
-        )
-        .neq('source_tier', 'owner')
-        .neq('source_tier', 'property_finder')
-        .order('updated_at', { ascending: false })
-        .limit(5000);
-      if (error) throw new Error(`broker pool read failed: ${error.message}`);
+      const avm = benchmarks ?? (await loadAvmBenchmarks());
+      const cap = Math.max(1, topN);
+      const keep = cap + BROKER_HYDRATE_MARGIN;
 
-      return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
-        externalId: String(row.id),
-        compound: (row.compound as string | null) ?? null,
-        propertyType: (row.property_type as string | null) ?? null,
-        bedrooms: (row.bedrooms as number | null) ?? null,
-        bathrooms: (row.bathrooms as number | null) ?? null,
-        areaSqm: (row.area_sqm as number | null) ?? null,
-        price: (row.price as number | null) ?? null,
-        ownerName: (row.owner_name as string | null) ?? null,
-        ownerPhone: (row.owner_phone as string | null) ?? (row.broker_phone as string | null) ?? null,
-        brokerName: (row.broker_name as string | null) ?? null,
-        brokerPhone: (row.broker_phone as string | null) ?? null,
-        title: (row.title as string | null) ?? null,
-        description: (row.description as string | null) ?? null,
-        images: Array.isArray(row.images) ? (row.images as string[]) : [],
-        finishingType: (row.finishing_type as string | null) ?? null,
-        floorNumber: (row.floor_number as number | null) ?? null,
-        publishedAt: (row.created_at as string | null) ?? null,
-        updatedAt: (row.updated_at as string | null) ?? null,
-        sourceChannel: (row.source_channel as string | null) ?? 'whatsapp_broker',
-        syncSource: 'tier-broker_top_50',
-        raw: (row.raw_data as Record<string, unknown>) ?? {},
-      }));
+      let best: RankedBroker[] = [];
+      let considered = 0;
+      let pages = 0;
+      let lastId: string | null = null;
+
+      for (;;) {
+        let query = db
+          .from('listings')
+          .select(BROKER_SCORE_COLUMNS)
+          .or(
+            'source_channel.eq.whatsapp_broker,source_channel.eq.broker,owner_type.eq.Broker,sync_source.eq.whatsapp-30d-harvest',
+          )
+          .neq('source_tier', 'owner')
+          .neq('source_tier', 'property_finder')
+          .order('id', { ascending: true })
+          .limit(BROKER_PAGE_SIZE);
+        if (lastId) query = query.gt('id', lastId);
+
+        const { data, error } = await query;
+        if (error) throw new Error(`broker pool read failed: ${error.message}`);
+
+        const page = (data ?? []) as Record<string, unknown>[];
+        if (page.length === 0) break;
+
+        pages++;
+        considered += page.length;
+        best = rankBrokerCandidates(
+          [...best.map((entry) => entry.candidate), ...page.map(brokerRowToCandidate)],
+          avm,
+        ).slice(0, keep);
+
+        lastId = String(page[page.length - 1].id);
+        if (page.length < BROKER_PAGE_SIZE) break;
+      }
+
+      if (best.length === 0) {
+        stats = { considered, selected: 0, hydrated: 0, pages, cap };
+        return [];
+      }
+
+      // Hydrate only the survivors: one read for `keep` rows, not for the pool.
+      const ids = best.map((entry) => String(entry.candidate.externalId));
+      const { data: hydrated, error: hydrateError } = await db
+        .from('listings')
+        .select(BROKER_UNIT_COLUMNS)
+        .in('id', ids);
+      if (hydrateError) throw new Error(`broker pool hydrate failed: ${hydrateError.message}`);
+
+      const byId = new Map<string, Record<string, unknown>>();
+      for (const row of (hydrated ?? []) as Record<string, unknown>[]) byId.set(String(row.id), row);
+
+      const units: PipelineUnit[] = [];
+      for (const entry of best) {
+        const row = byId.get(String(entry.candidate.externalId));
+        if (!row) continue;
+        units.push({
+          externalId: String(row.id),
+          compound: (row.compound as string | null) ?? null,
+          propertyType: (row.property_type as string | null) ?? null,
+          bedrooms: (row.bedrooms as number | null) ?? null,
+          bathrooms: (row.bathrooms as number | null) ?? null,
+          areaSqm: (row.area_sqm as number | null) ?? null,
+          price: (row.price as number | null) ?? null,
+          ownerName: (row.owner_name as string | null) ?? null,
+          ownerPhone: (row.owner_phone as string | null) ?? (row.broker_phone as string | null) ?? null,
+          brokerName: (row.broker_name as string | null) ?? null,
+          brokerPhone: (row.broker_phone as string | null) ?? null,
+          title: (row.title as string | null) ?? null,
+          description: (row.description as string | null) ?? null,
+          images: Array.isArray(row.images) ? (row.images as string[]) : [],
+          finishingType: (row.finishing_type as string | null) ?? null,
+          floorNumber: (row.floor_number as number | null) ?? null,
+          publishedAt: (row.created_at as string | null) ?? null,
+          updatedAt: (row.updated_at as string | null) ?? null,
+          sourceChannel: (row.source_channel as string | null) ?? 'whatsapp_broker',
+          syncSource: 'tier-broker_top_50',
+          raw: (row.raw_data as Record<string, unknown>) ?? {},
+        });
+      }
+
+      stats = { considered, selected: best.length, hydrated: units.length, pages, cap };
+      return units;
     },
   };
 }
