@@ -26,7 +26,20 @@ const REDACTED_HEADER_KEYS = new Set([
   'x-telegram-bot-api-secret-token',
   'x-api-key',
   'cookie',
+  // The station's own shared secret (apps/agents/whatsapp-multi-session posts
+  // it on every webhook). It was missing from this list, so any ledger row
+  // written before 2026-12-21 holds it in clear text.
+  'x-sbr-secret-key',
+  'x-sbr-secret',
+  'x-sbr-signature',
 ]);
+
+/** Any other vendor secret-shaped header still gets redacted. */
+function isSensitiveHeader(key: string): boolean {
+  const lower = key.toLowerCase();
+  if (REDACTED_HEADER_KEYS.has(lower)) return true;
+  return /(^|-)secret(-|$)/.test(lower) || lower.endsWith('-api-key');
+}
 
 export type WebhookSource = 'whatsapp' | 'telegram' | 'other';
 
@@ -41,7 +54,7 @@ export interface WebhookLogEntry {
 function redactHeaders(req: NextRequest): Record<string, string> {
   const out: Record<string, string> = {};
   req.headers.forEach((value, key) => {
-    out[key] = REDACTED_HEADER_KEYS.has(key.toLowerCase()) ? '[redacted]' : value;
+    out[key] = isSensitiveHeader(key) ? '[redacted]' : value;
   });
   return out;
 }
