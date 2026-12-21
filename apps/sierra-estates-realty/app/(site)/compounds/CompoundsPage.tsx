@@ -61,30 +61,12 @@ export default function CompoundsPage() {
   const [inspectedMapUnit, setInspectedMapUnit] = useState<CadastralUnitListing | null>(null);
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryError, setInventoryError] = useState(false);
-  // 2026-12-20: this page printed a hardcoded "6,111" with no query behind it.
-  // The number now comes from /api/inventory/claim, which counts the sentence's
-  // own population in the database: publishable, active/available, rent or
-  // resale, deduplicated by bucket, summed over the Fifth Settlement compounds
-  // (view v_public_inventory_claim, migration 20261221_077). null means "no
-  // number": the badge prints the sentence alone rather than a figure nobody
-  // can source.
+  // 2026-12-20/21: this page printed hardcoded figures ("6,111", then a
+  // database-wide count) above a panel that serves a far smaller, photo-backed
+  // set. The header now describes what the page actually shows: the count of
+  // units this very response carries. null means "no number": the sentence
+  // prints without a figure rather than with one nobody can source.
   const [unitCount, setUnitCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/inventory/claim')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (cancelled || !d) return;
-        if (typeof d.units === 'number' && Number.isFinite(d.units)) setUnitCount(d.units);
-      })
-      .catch(() => {
-        /* no count, no number: the badge falls back to the sentence alone */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // Fetch the live inventory once (same source as /properties and the map):
   useEffect(() => {
@@ -97,6 +79,9 @@ export default function CompoundsPage() {
           setInventoryError(true);
           return;
         }
+        // The same number the panel below is built from.
+        const served = (d as { count?: number }).count ?? d.units.length;
+        setUnitCount(typeof served === 'number' && Number.isFinite(served) && served > 0 ? served : null);
         setInventoryError(false);
         setLiveUnits(d.units);
         if (d.compoundSheetCounts) {
@@ -282,11 +267,11 @@ export default function CompoundsPage() {
                 >
                   {unitCount != null
                     ? isAr
-                      ? `${unitCount.toLocaleString('en-US')} وحدة إيجار وريسيل في التجمع الخامس`
-                      : `${unitCount.toLocaleString('en-US')} rent and resale units across the Fifth Settlement`
+                      ? `${unitCount.toLocaleString('en-US')} وحدة متاحة بصور على الخريطة`
+                      : `${unitCount.toLocaleString('en-US')} available units with photos on the map`
                     : isAr
-                      ? 'وحدات إيجار وريسيل في التجمع الخامس'
-                      : 'Rent and resale units across the Fifth Settlement'}
+                      ? 'وحدات متاحة بصور على الخريطة'
+                      : 'Available units with photos on the map'}
                 </span>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 12px', borderRadius: 12, background: 'rgba(7, 21, 35, 0.9)', border: '1px solid rgba(223, 173, 58, 0.35)' }}>
