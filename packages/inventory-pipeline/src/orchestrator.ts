@@ -476,17 +476,30 @@ async function flushPatches(
   deps: PipelineDeps,
 ): Promise<void> {
   if (patches.length === 0 || ctx.mode !== 'live') return;
+
+  // One row can be patched more than once in a tier: several source ads resolve
+  // to the same listing, and the last patch is the one that should survive.
+  // Sending both would make the database report fewer affected rows than
+  // patches sent, which reads as a failed batch and sends every patch back
+  // through the row-by-row fallback - 28 subrequests for 44 rows on
+  // 2026-12-21, when one call would have done. Collapse first, then write.
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const entry of patches) {
+    byId.set(entry.id, { ...(byId.get(entry.id) ?? {}), ...entry.patch });
+  }
+  const collapsed = [...byId.entries()].map(([id, patch]) => ({ id, patch }));
+
   if (!deps.store.updateMany) {
-    for (const entry of patches) await deps.store.update(entry.id, entry.patch);
+    for (const entry of collapsed) await deps.store.update(entry.id, entry.patch);
     return;
   }
   try {
-    await deps.store.updateMany(patches);
+    await deps.store.updateMany(collapsed);
   } catch (error) {
     ctx.report.warnings.push(
-      `${counterKey}: batched update failed for ${patches.length} row(s), retrying row by row — ${(error as Error).message}`,
+      `${counterKey}: batched update failed for ${collapsed.length} row(s), retrying row by row — ${(error as Error).message}`,
     );
-    for (const entry of patches) await deps.store.update(entry.id, entry.patch);
+    for (const entry of collapsed) await deps.store.update(entry.id, entry.patch);
   }
 }
 
