@@ -1,0 +1,37 @@
+name: Branch protection (R13)
+
+# R13: main must require the CI check, and an open pull request must have a run
+# attached to its head sha. Neither fact is visible from the repository, so this
+# is the live half of the rule; `check:rules` holds the half that is.
+#
+# FLEET_GITHUB_TOKEN is a token with admin rights on this repository. GITHUB_TOKEN
+# cannot read branch protection, so a run with the default token could only ever
+# answer "could not check", which is a finding, not a pass.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  protection:
+    name: main requires the CI check, and open PRs have runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Check main's protection and every open pull request
+        env:
+          GH_TOKEN: ${{ secrets.FLEET_GITHUB_TOKEN }}
+        run: node scripts/check-protection.mjs --repo "${{ github.repository }}"

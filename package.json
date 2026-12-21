@@ -88,6 +88,7 @@
     "cline:docs-sync": "node scripts/run-cline-task.mjs --preset docs-sync",
     "fleet:run-all": "pnpm openclaw:task \"ingest:sample\" && pnpm sync-propertyfinder && pnpm vertex-agent && pnpm run-harness && pnpm check-thresholds",
     "check:secrets-presence": "node scripts/check-secrets-presence.mjs",
+    "check:protection": "node scripts/check-protection.mjs",
     "check:rules": "node scripts/guards/run-all.mjs",
     "check:env-contract": "node scripts/guards/r10-env-contract.mjs"
   },
