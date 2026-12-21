@@ -34,6 +34,9 @@ on:
           - memory-consolidation
           - price-index
           - client-matches
+          # R16. Added so an operator can run the research sweep by hand, which
+          # is also how its first production run was proved.
+          - research-sweep
       force:
         description: Bypass the dedupe guard (?force=1)
         required: false
