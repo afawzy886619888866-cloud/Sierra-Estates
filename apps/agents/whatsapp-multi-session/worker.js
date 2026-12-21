@@ -29,6 +29,7 @@ process.on('uncaughtException', (err) => {
 
 const fs = require('fs');
 const path = require('path');
+const browserPreflight = require('./browser-preflight');
 let express;
 try {
   express = require('express');
@@ -347,18 +348,14 @@ async function initSession(sessionId) {
     console.warn(`[${sessionId}] Session vault check warning:`, vErr.message);
   }
 
-  const browserSelection = resolveConfiguredBrowser();
-  const resolvedBrowser = browserSelection.path;
-  const uaMajor = detectedBrowserMajor ||
-    parseInt(
-      browserSelection.type === 'firefox'
-        ? (process.env.MIN_FIREFOX_MAJOR || '145')
-        : (process.env.MIN_BROWSER_MAJOR || '159'),
-      10,
-    );
-  const customUserAgent = browserSelection.type === 'firefox'
-    ? `Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:${uaMajor}.0) Gecko/20100101 Firefox/${uaMajor}.0`
-    : `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${uaMajor}.0.0.0 Safari/537.36`;
+  // One browser, resolved and checked once at startup (verifyBrowserBeforeStart).
+  // Every line drives that same system Chrome: the engine's own bundled Chromium
+  // is frozen at the version that shipped with the package and WhatsApp Web
+  // refuses it, which is the "update your browser" wall this station must never
+  // hit again.
+  const runtime = browserRuntime();
+  const resolvedBrowser = runtime.path;
+  const customUserAgent = runtime.userAgent;
 
   try {
     const client = await waAutomate.create({
@@ -371,10 +368,9 @@ async function initSession(sessionId) {
       sessionDataPath: AUTH_BASE_DIR,
       userDataDir: path.join(AUTH_BASE_DIR, `profile-${sessionId}`),
       customUserAgent,
-      browser: browserSelection.type,
-      ...(resolvedBrowser
-        ? { executablePath: resolvedBrowser, useChrome: browserSelection.type === 'chrome' }
-        : { useChrome: browserSelection.type === 'chrome' }),
+      // Always the system Chrome resolved at startup, never the bundled build.
+      executablePath: resolvedBrowser,
+      useChrome: true,
       killProcessOnBrowserClose: false,
       popup: false,
       logConsole: false,
@@ -397,6 +393,24 @@ async function initSession(sessionId) {
 
     s.client = client;
     s.engineLoaded = true;
+
+    // Prove the engine started the browser we asked for. @open-wa/wa-automate
+    // relaunches Puppeteer's own bundled Chromium when the configured executable
+    // cannot be launched (dist/controllers/browser.js, the ENOENT branch). That
+    // fallback is the frozen build WhatsApp refuses, so a line that lands on it
+    // stops here with a message instead of sitting behind an update wall.
+    const spawnedBrowser = await spawnedBrowserPath(client);
+    if (spawnedBrowser && !sameBrowserPath(spawnedBrowser, resolvedBrowser)) {
+      const message =
+        `The engine started ${spawnedBrowser} instead of the configured ${resolvedBrowser}. ` +
+        'That is the bundled browser inside node_modules: it never updates, and WhatsApp Web refuses it. ' +
+        'The station stopped this line rather than run on it.';
+      console.error(`[${sessionId}] ${message}`);
+      try { await client.kill(); } catch (_) {}
+      s.client = null;
+      s.engineLoaded = false;
+      throw new Error(message);
+    }
 
     // Inject stealth & anti-detection overrides (OpenWA / whatsapp-web.js best-practices)
     try {
@@ -957,6 +971,7 @@ app.get('/api/health', (req, res) => {
     uptime: process.uptime(),
     totalSessions: SESSION_IDS.length,
     activeSessions: activeCount,
+    browser: describeBrowser(),
     cairoTime: new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'medium' }).format(new Date())
   });
 });
@@ -3838,92 +3853,120 @@ function renderDashboardHtml() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Server Boot & Shutdown
 // ─────────────────────────────────────────────────────────────────────────────
-function resolveConfiguredBrowser() {
-  const rawType = String(process.env.OPENWA_BROWSER || 'firefox').trim().toLowerCase();
-  const type = rawType === 'chrome' || rawType === 'chromium' ? 'chrome' : 'firefox';
-  const candidates = type === 'firefox'
-    ? [
-        process.env.FIREFOX_BIN,
-        'C:\\Program Files\\Mozilla Firefox\\firefox.exe',
-        'C:\\Program Files (x86)\\Mozilla Firefox\\firefox.exe',
-        '/usr/bin/firefox',
-      ]
-    : [
-        process.env.CHROME_BIN,
-        process.env.PUPPETEER_EXECUTABLE_PATH,
-        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-        'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-        '/usr/bin/google-chrome',
-        '/usr/bin/chromium',
-      ];
-  const pathFound = candidates.filter(Boolean).find((p) => {
-    try {
-      const st = fs.statSync(p);
-      return st.isFile() && st.size > 0;
-    } catch (_) {
-      return false;
-    }
-  }) || null;
-  return { type, path: pathFound };
-}
+// -----------------------------------------------------------------------------
+// Browser resolution and the startup gate
+//
+// The engine is @open-wa/wa-automate on Puppeteer: it drives Chromium over CDP.
+// It cannot drive Firefox at all, and Puppeteer's own bundled Chromium is frozen
+// at the version that shipped with the package (Chrome 131 for puppeteer 23.11),
+// which WhatsApp Web answers with an "update your browser" page that nobody on
+// the machine can act on.
+//
+// So the station drives the real Chrome (or Edge) installed on this machine,
+// which updates itself, and it refuses to start on anything else. The rules live
+// in ./browser-preflight.js so they can be tested without a browser; this file
+// only asks it and acts on the answer.
+// -----------------------------------------------------------------------------
+let browserRuntimeState = null;
 
-function resolveConfiguredBrowserPath() {
-  return resolveConfiguredBrowser().path;
-}
-
-let detectedBrowserMajor = 0;
-
-function verifyBrowserBeforeStart() {
-  const browserSelection = resolveConfiguredBrowser();
-  const browserPath = browserSelection.path;
-  const minMajor = parseInt(
-    browserSelection.type === 'firefox'
-      ? (process.env.MIN_FIREFOX_MAJOR || '145')
-      : (process.env.MIN_BROWSER_MAJOR || '159'),
-    10,
-  );
-  if (!browserPath) {
-    const envHint = browserSelection.type === 'firefox'
-      ? 'Install Firefox or set FIREFOX_BIN to firefox.exe.'
-      : 'Set CHROME_BIN or PUPPETEER_EXECUTABLE_PATH to a current system browser.';
-    console.error(`[startup-check] ERROR: ${browserSelection.type === 'firefox' ? 'Firefox' : 'Chrome'} executable is missing. ${envHint}`);
-    process.exit(1);
+/** The one browser this process will drive, resolved and checked once. */
+function browserRuntime() {
+  if (!browserRuntimeState) {
+    browserRuntimeState = browserPreflight.runBrowserPreflight({ requireWhatsApp: false });
   }
+  return browserRuntimeState;
+}
 
-  let browserName = path.basename(browserPath);
-  let fullVersion = '';
+/** The executable the engine actually started, or '' when it cannot be read. */
+async function spawnedBrowserPath(client) {
   try {
-    const { execFileSync } = require('child_process');
-    if (process.platform === 'win32') {
-      const raw = execFileSync(
-        'powershell.exe',
-        ['-NoProfile', '-NonInteractive', '-Command', "$v=(Get-Item -LiteralPath $env:SE_BROWSER_PATH).VersionInfo; Write-Output (($v.ProductName -replace '\\|',' ') + '|' + $v.ProductVersion)"],
-        { encoding: 'utf8', timeout: 8000, windowsHide: true, env: { ...process.env, SE_BROWSER_PATH: browserPath } }
-      ).trim();
-      const parts = raw.split('|');
-      if (parts[0]) browserName = parts[0].trim();
-      if (parts[1]) fullVersion = parts[1].trim();
-    } else {
-      const out = execFileSync(browserPath, ['--version'], { encoding: 'utf8', timeout: 5000 }).trim();
-      const m = /(\d+\.\d+(?:\.\d+)*)/.exec(out);
-      fullVersion = m ? m[1] : out;
-      browserName = out.replace(fullVersion, '').trim() || browserName;
-    }
-  } catch (err) {
-    console.error(`[startup-check] ERROR: Could not read browser version for ${browserPath}: ${err.message}`);
+    if (!client || typeof client.getPage !== 'function') return '';
+    const page = await client.getPage();
+    if (!page || typeof page.browser !== 'function') return '';
+    const browser = page.browser();
+    if (!browser || typeof browser.process !== 'function') return '';
+    const proc = browser.process();
+    return proc && proc.spawnfile ? String(proc.spawnfile) : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function sameBrowserPath(a, b) {
+  const norm = (value) => String(value || '').replace(/\//g, '\\').toLowerCase();
+  return Boolean(a) && Boolean(b) && norm(a) === norm(b);
+}
+
+/**
+ * Refuse to start on a browser that cannot carry WhatsApp, in plain words, and
+ * name the browser that will be driven when it can.
+ */
+function verifyBrowserBeforeStart() {
+  const runtime = browserRuntime();
+  if (!runtime.ok) {
+    process.stderr.write(browserPreflight.formatFailure(runtime));
     process.exit(1);
   }
 
-  const majorMatch = /^(\d+)/.exec(fullVersion);
-  const major = majorMatch ? parseInt(majorMatch[1], 10) : 0;
-  detectedBrowserMajor = major;
-  console.log(`[startup-check] Browser: ${browserName} ${fullVersion || 'unknown'} (${browserPath})`);
+  console.log(`[startup-check] Browser: ${runtime.name} ${runtime.version} (${runtime.path})`);
+  console.log(`[startup-check] Browser source: ${runtime.source}`);
 
-  if (!major || major < minMajor) {
-    console.error(`[startup-check] ERROR: ${browserName} ${fullVersion || 'unknown'} is older than required major release ${minMajor}. Update the browser or configure CHROME_BIN.`);
+  // The version gate cannot see everything: WhatsApp also refuses engines it
+  // considers too far behind even when the number looks fine. Open the page once
+  // in a throwaway profile and read what came back. An unsupported-browser page
+  // stops the station; an unreachable page is only a warning, because a machine
+  // with no network at boot should still come up and reconnect.
+  const probe = browserPreflight.checkWhatsApp({
+    binPath: runtime.path,
+    platform: process.platform,
+    userAgent: runtime.userAgent,
+    timeoutMs: 25000,
+  });
+  runtime.whatsappProbe = { ...probe, at: new Date().toISOString() };
+
+  if (probe.ok) {
+    console.log(`[startup-check] WhatsApp Web accepted the browser (${probe.ms} ms)`);
+    return;
+  }
+  if (probe.reason === 'unsupported-page') {
+    runtime.ok = false;
+    runtime.reason = probe.reason;
+    runtime.message =
+      `web.whatsapp.com answered ${runtime.name} ${runtime.version} with an unsupported-browser page, so the station ` +
+      `would sit behind an "update your browser" wall. Update ${runtime.name} (it updates itself, so opening it once is ` +
+      `usually enough) or install the current Chrome, then start the station again. Page said: "${probe.detail}"`;
+    process.stderr.write(browserPreflight.formatFailure(runtime));
     process.exit(1);
   }
+  console.warn(
+    `[startup-check] Could not confirm WhatsApp Web in ${runtime.name}: ${probe.reason} (${probe.detail}). ` +
+      'Starting anyway; the line reports its own state.',
+  );
+}
+
+/** What /api/health reports about the browser the station is driving. */
+function describeBrowser() {
+  const runtime = browserRuntimeState;
+  if (!runtime) return null;
+  return {
+    name: runtime.name,
+    version: runtime.version,
+    major: runtime.major,
+    engine: runtime.engine,
+    path: runtime.path,
+    source: runtime.source,
+    minMajor: runtime.minMajor,
+    bundled: Boolean(runtime.checks && runtime.checks.bundled),
+    checkedAt: runtime.checkedAt,
+    whatsapp: runtime.whatsappProbe
+      ? {
+          ok: runtime.whatsappProbe.ok,
+          reason: runtime.whatsappProbe.reason,
+          ms: runtime.whatsappProbe.ms,
+          at: runtime.whatsappProbe.at,
+        }
+      : null,
+  };
 }
 
 verifyBrowserBeforeStart();
