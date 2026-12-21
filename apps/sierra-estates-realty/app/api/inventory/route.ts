@@ -27,6 +27,7 @@ import { listingPhotoLinks } from '@/lib/inventory/photo-links';
  * which is why submissions can never reappear through this GET.
  */
 import { NextResponse } from "next/server";
+import { isPriceImpossible } from '@/lib/server/price-sanity';
 import { logger } from "@/lib/logger";
 import { InventoryQueryService } from "@/lib/services/inventory-query";
 import type { PropertyStatus } from "@/lib/services/inventory-query";
@@ -216,7 +217,17 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
           .order("updated_at", { ascending: false })
           .range(from, from + PAGE - 1);
         if (!pageRes.error) {
-          return (pageRes.data ?? []) as unknown[];
+          // Same rule as the detail route: a row above the price-per-sqm
+          // ceiling is not public inventory, even when the publish gate let it
+          // through before the rule existed.
+          return (pageRes.data ?? []).filter(
+            (r: Record<string, unknown>) =>
+              !isPriceImpossible({
+                price: r.price,
+                areaSqm: r.area_sqm,
+                currency: r.price_currency,
+              }),
+          ) as unknown[];
         }
         lastErr = new Error(pageRes.error.message);
         if (attempt === 0) await new Promise((r) => setTimeout(r, 250));

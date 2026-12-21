@@ -2,6 +2,7 @@ import 'server-only';
 import { getSupabase } from '@sierra-estates/db';
 import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
+import { isPriceImpossible } from '@/lib/server/price-sanity';
 
 // Public-safe columns only. Never read owner contacts or raw_data on this path.
 const PUBLIC_COLUMNS = 'id,code,sbr_code,ref_id,title,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,deal_type,img,images,description,finishing_type,furnishing_status';
@@ -16,6 +17,11 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
     if (error) throw new Error('Public listing lookup unavailable');
     const row = data?.[0];
     if (!row) continue;
+    // The publish gate keeps impossible prices out of the table on the way in,
+    // but a row that was already live when the gate arrived stays live. Serving
+    // it here would put 700,000,000 EGP for 38 sqm behind a working link, so an
+    // impossible price answers exactly like a missing listing: 404, no page.
+    if (isPriceImpossible({ price: row.price, areaSqm: row.area_sqm, currency: row.price_currency })) return null;
     const images = listingPhotoLinks(row.img, row.images);
     return { id: row.id, code: row.code || row.sbr_code || row.ref_id || row.id,
       title: scrubOwnerContactText(row.title), compound: row.compound || row.location_area || '', locationArea: row.location_area || '',

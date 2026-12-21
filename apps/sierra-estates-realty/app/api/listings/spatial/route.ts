@@ -9,6 +9,7 @@
  * ready for direct consumption by Mapbox GL, Leaflet, or Google Maps.
  */
 import { NextResponse } from 'next/server';
+import { isPriceImpossible } from '@/lib/server/price-sanity';
 import { z } from 'zod';
 import { applyRateLimit, publicEndpointLimiter } from '@/lib/server/rate-limit';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
@@ -140,6 +141,8 @@ export async function GET(request: Request) {
         if (!liveErr && Array.isArray(liveRows) && liveRows.length > 0) {
           rawItems = liveRows
             .filter((r: any) => r.latitude != null && r.longitude != null)
+            // The map and the detail page agree on what a possible price is.
+            .filter((r: any) => !isPriceImpossible({ price: r.price, areaSqm: r.area_sqm, currency: r.price_currency }))
             .map((r: any) => ({
               ...r,
               // img is a REAL column since migration 039 (backfilled from
