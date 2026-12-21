@@ -1832,10 +1832,10 @@ export default function TasksConsole() {
                       <button
                         type="button"
                         className="iq-btn iq-btn-sm"
-                        disabled={sendBusy === preview.data.task.id}
-                        onClick={() => void sendReminderNow(preview.data.task.id)}
+                        disabled={sendBusy === preview?.data?.task.id}
+                        onClick={() => void sendReminderNow(preview?.data?.task.id ?? '')}
                       >
-                        {sendBusy === preview.data.task.id ? t.sendNowBusy : t.sendNow}
+                        {sendBusy === preview?.data?.task.id ? t.sendNowBusy : t.sendNow}
                       </button>
                     </div>
                   )}
