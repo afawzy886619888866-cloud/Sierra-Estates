@@ -165,7 +165,7 @@ Two things about this pipeline have been wrong this week, and this is the place 
 
 ### The database
 
-`deploy-supabase.yml` is not automatic in the way the Worker is. A push that touches `supabase/**` only validates the migration chain (`--dry-run`). Applying the schema and the migration chain to the live project requires a manual dispatch with `dry_run=false`, and it needs `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_URL`. Migrations are append-only: an existing file is never edited, a correction is a new file.
+`deploy-supabase.yml` is not automatic in the way the Worker is. A push that touches `supabase/**` only validates the migration chain (`--dry-run`). Applying the schema and the migration chain to the live project requires a manual dispatch with `dry_run=false`, and it needs `SUPABASE_ACCESS_TOKEN`: the Management API is the only path that can run DDL, because the Worker has no direct database URL. Migrations are append-only: an existing file is never edited, a correction is a new file.
 
 ### The operator PC
 

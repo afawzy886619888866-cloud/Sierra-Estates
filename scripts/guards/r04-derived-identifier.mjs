@@ -60,7 +60,10 @@ export function check() {
         continue;
       }
       if (IDENTIFIER_FIELD.test(statement)) {
-        const window = lines.slice(Math.max(0, line - 26), line).join('\n');
+        // The row read can be on the line that mints the id (the original
+        // shape) or a few lines further down inside the same object literal
+        // (`id: hw-${...}`, then `unit: record.unit`). Look both ways.
+        const window = lines.slice(Math.max(0, line - 26), line + 8).join('\n');
         if (ROW_READ.test(window)) {
           violations.push({
             file,

@@ -1,17 +1,31 @@
 /**
- * R6 — a run that did nothing must not report success, and a deploy gate must
- * decide on the commit that ships (RULES.md).
+ * R6 — a run that did nothing must not report success, and a deploy ships a
+ * commit that is green and still on main (RULES.md).
  *
- * Two failures, both on 2026-12-18 and 2026-12-20 in the same file: the gate
- * skipped when the CI run that triggered it was not main's head, so four runs
- * in a row read green while a merged feature sat undeployed; and a skipped
- * deploy reported success. These assertions are narrow on purpose: they name
- * the three properties that make the gate honest.
+ * The failures, both in .github/workflows/deploy-cloudflare.yml: on 2026-12-18
+ * the gate skipped unless the run that triggered it was green on the
+ * triggering sha, so four runs in a row read green while a merged feature sat
+ * undeployed; on 2026-12-20 a skipped deploy reported success.
+ *
+ * The gate's policy changed again on 2026-12-21 (main, commits e1a85c53 ..
+ * 5d7d3810): an automatic deploy ships the commit ci.yml just finished on, and
+ * refuses when that commit has left main. That is a deliberate decision, not
+ * the old bug — the old bug was deciding on a run instead of on the commit.
+ * So this guard asserts the properties that make the gate honest rather than
+ * one implementation of them:
+ *   1. every skip also writes proceed=false;
+ *   2. the gate reads main's head from the API;
+ *   3. the sha it ships is compared against main's head, and a sha that has
+ *      left main is skipped;
+ *   4. a CI result that is not success for that sha is skipped;
+ *   5. the deploy job runs only when the gate said proceed=true.
+ * What must never come back: a skip that reads green, and a deploy that ships
+ * a commit nobody tested.
  */
 import { main, readText, isEntrypoint } from './lib.mjs';
 
 export const id = 'r06-green-skip';
-export const title = 'no green skip, and the deploy gate decides on main\'s head';
+export const title = 'no green skip, and a deploy ships a green commit still on main';
 
 const FILE = '.github/workflows/deploy-cloudflare.yml';
 
@@ -29,17 +43,25 @@ export function check() {
     }
   });
 
-  // 2. What ships is main's head, read from the API.
+  // 2. Main's head comes from the API, so the gate can say what ships.
   if (!/commits\/main/.test(text)) {
     violations.push({ file: FILE, line: 1, why: 'the gate does not read main\'s head; it cannot know which commit ships' });
   }
 
-  // 3. The gate must not be gated on the run that triggered it.
-  if (/workflow_run\.head_sha/.test(text)) {
-    violations.push({ file: FILE, line: 1, why: 'the gate compares against the triggering run\'s sha instead of main\'s head' });
+  // 3. The shipped sha is compared against main's head, and a stale one skips.
+  if (!/compare\/\$\{[A-Z_]+\}\.\.\.\$\{[A-Z_]+\}/.test(text)) {
+    violations.push({ file: FILE, line: 1, why: 'the gate does not compare the sha it ships against main\'s head — a commit that has left main could ship' });
+  }
+  if (!/skip_reason=stale-sha/.test(text)) {
+    violations.push({ file: FILE, line: 1, why: 'nothing skips a sha that is no longer on main' });
   }
 
-  // 4. The deploy job runs only when the gate said so.
+  // 4. A CI result that is not success blocks the deploy.
+  if (!/"\$\{RESULT\}"\s*!=\s*"success"/.test(text) || !/skip_reason=ci-not-green/.test(text)) {
+    violations.push({ file: FILE, line: 1, why: 'the gate does not refuse a commit whose CI is not green' });
+  }
+
+  // 5. The deploy job runs only when the gate said so.
   if (!/needs\.gate\.outputs\.proceed\s*==\s*'true'/.test(text)) {
     violations.push({ file: FILE, line: 1, why: 'the deploy job does not require the gate\'s proceed output' });
   }

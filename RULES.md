@@ -117,11 +117,12 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 - **Fix.** the route's scoped dedupe and single-statement overdue flip, 2026-12-18, plus `scripts/ops/supabase/cleanup-duplicate-lead-timer-followups.mjs`.
 - **Check.** `scripts/guards/r05-bounded-read-as-filter.mjs`. Red: `FAIL r05 — owner-privacy.ts:18 \`rows\` is read with a limit and then filtered for age/staleness`.
 
-### R6 — A run that did nothing must not report success, and the gate decides on the commit that ships
-- **Rule.** A skipped run says so and is not green; a deploy gate reads main's head, not the run that triggered it.
+### R6 — A run that did nothing must not report success, and a deploy ships a commit that is green and still on main
+- **Rule.** A skipped run says so and is not green. A deploy ships a commit whose CI is green for that exact sha, and only while that commit is still on main. A commit that has left main is skipped, never shipped.
 - **Failure.** 2026-12-18 and 2026-12-20 · `.github/workflows/deploy-cloudflare.yml` · the gate skipped unless the triggering CI run was green on the triggering sha, so four runs in a row read green while a merged feature sat undeployed, and a skipped deploy reported success.
-- **Fix.** `493ff86fe`, `f012c6106` (2026-12-18), `9c27f019a`, `5cb7ea8ad` (2026-12-20): the gate reads `commits/main`, waits for that sha's CI, and every skip sets `proceed=false`.
-- **Check.** `scripts/guards/r06-green-skip.mjs`. Red: `FAIL r06 — deploy-cloudflare.yml:167 a skip_reason is written without proceed=false`.
+- **Fix.** `493ff86fe`, `f012c6106` (2026-12-18), `9c27f019a`, `5cb7ea8ad` (2026-12-20): every skip sets `proceed=false`.
+- **Changed on main, 2026-12-21.** `e1a85c53`, `434cf34a`, `5d7d3810` and the two between them moved the automatic path from "ship main's head and wait for its CI" to "ship the commit ci.yml just finished on". That is the newer policy and it is honest: a commit with no CI at all never opens a deploy, and a sha that has left main is skipped with `proceed=false`. The rule above is that policy. The guard asserts the properties (main's head is read, the shipped sha is compared against it, a non-green CI blocks, every skip sets `proceed=false`) instead of one implementation of them.
+- **Check.** `scripts/guards/r06-green-skip.mjs`. Red: `FAIL r06 — deploy-cloudflare.yml:139 a skip_reason is written without proceed=false — the run would read green` (the `stale-sha` skip's `proceed=false` removed).
 
 ### R7 — A host-local file is not a data source
 - **Rule.** No request-path file read without an existence probe, and a missing file is a state the response reports.
@@ -168,13 +169,41 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 - **No compiled twins, no legacy runtime** — `pnpm check:twins`, `pnpm check:legacy-runtime`.
 - **Unit codes deterministic** — `apps/sierra-estates-realty/lib/server/unit-codes.ts` and `__tests__/stable-listing-codes.test.ts`.
 
+### The guards were re-proved red on 2026-12-21
+
+Every guard below was broken on purpose after the rebase onto main, run, and
+restored. A guard that stays green on a real break is a comment with a CI job
+attached, so the break and the red output are recorded here.
+
+| Guard | What was broken | Red |
+|---|---|---|
+| r01 | `const DEMO_ROWS = [...]` added to a server lib | yes |
+| r02 | `row.ownerPhone ?? '01099988877'` in a product lib | yes |
+| r03 | a `catch` around `insertRecord` answering `{ ok: true }` | yes |
+| r04 | `id: String(row.id ?? Math.random())` while reading a row | yes |
+| r05 | `listRecords({ limit: 500 })` then `.filter(... Date.now() ...)` | yes |
+| r06 | the `stale-sha` skip's `proceed=false` removed | yes |
+| r07 | `fs.readFileSync` on the request path with no `existsSync` probe | yes |
+| r08 | `<p>1,234 verified units</p>` in a site component | yes |
+| r09 | an undeclared `https://<ref>.supabase.co` in a doc | yes |
+| r10 | `process.env.BRAND_NEW_API_TOKEN` read by code | yes |
+| r11 | a second writer writing `status: 'skipped'` to `automation_runs` | yes |
+| r12 | a stylesheet the site tree loads and the Arabic tree does not | yes |
+
+Two of them did not fail on the first break, and both were the guard's fault,
+not the break's: r04 only looked backwards from the `Math.random()` for a row
+read, so an id minted above the row in the same object literal stayed green; r11
+only matched `status: 'skipped'` with single quotes, so the same write spelled
+with double quotes stayed green. Both guards were widened, and both then failed
+on the break above.
+
 ## 4. Secrets and variables
 
 The complete list is `.github/env-contract.json` (146 secrets, 17 variables,
 generated from the workflow files and the code on 2026-12-20). This section says
 what each group is and which names it contains; the JSON says where each is set.
 
-- **Backend** — secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_URL`. Public: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Variable: `SUPABASE_PROJECT_REF`.
+- **Backend** — secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`. Public: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Variable: `SUPABASE_PROJECT_REF`.
 - **Auth and session** — `SESSION_SECRET`, `SBR_SECRET_KEY`, `ADMIN_API_KEY`, `ADMIN_PASSWORD`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_PASSCODE`, `ADMIN_SECRET`, `ADMIN_SESSION_SECRET`, `NEXTAUTH_SECRET`, `INTERNAL_API_SECRET`, `RAG_SECRET`, `SIERRA_SECRET_KEY`, `APP_CHECK_SECRET`.
 - **Scheduled work** — `CRON_SECRET`, `LOCAL_HEARTBEAT_KEY`, `POLL_TOKEN`, `TASKS_API_TOKEN`, `RUNNER_API_KEY`, `ORCHESTRATOR_TOKEN`, `FLEET_GITHUB_TOKEN`.
 - **Hosting** — `CLOUDFLARE_API_TOKEN`, `GITHUB_TOKEN`; variables `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ENV`, `INVENTORY_KV_NAMESPACE_ID`, `ALLOW_CREATE_NEW_WORKER`.

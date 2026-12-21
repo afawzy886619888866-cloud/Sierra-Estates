@@ -20,7 +20,7 @@ export const id = 'r11-status-honesty';
 export const title = 'an in-flight run says in_flight, and the DDL that allows it exists';
 
 const OWNER = 'apps/sierra-estates-realty/lib/server/automation-run.ts';
-const SKIPPED_INSERT = /status\s*:\s*'skipped'/;
+const SKIPPED_INSERT = /status\s*:\s*['"]skipped['"]/;
 const IN_FLIGHT_INSERT = /status\s*:\s*IN_FLIGHT_STATUS/;
 /** The DDL that adds the status must be in the tree, unapplied is fine. */
 const MIGRATION = /supabase\/migrations\/\d+_.*automation_runs.*\.sql$/;
