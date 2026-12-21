@@ -434,7 +434,7 @@ function evaluate({
  * @param {object} [options]
  * @param {string} [options.platform]  defaults to process.platform
  * @param {object} [options.env]       defaults to process.env
- * @param {number} [options.minMajor]  defaults to WHATSAPP_MIN_BROWSER_MAJOR or 120
+ * @param {number} [options.minMajor]  defaults to WHATSAPP_MIN_BROWSER_MAJOR, then MIN_BROWSER_MAJOR, then 120
  * @param {boolean} [options.requireWhatsApp] defaults to true
  * @param {boolean} [options.allowBundled]    defaults to WHATSAPP_BROWSER_ALLOW_BUNDLED=1
  * @param {Function} [options.spawn]
@@ -443,14 +443,22 @@ function evaluate({
 function runBrowserPreflight(options = {}) {
   const env = options.env || process.env;
   const platform = options.platform || process.platform;
-  const minMajor = Number(options.minMajor || env.WHATSAPP_MIN_BROWSER_MAJOR || DEFAULT_MIN_MAJOR) || DEFAULT_MIN_MAJOR;
+  const minMajor =
+    Number(options.minMajor || env.WHATSAPP_MIN_BROWSER_MAJOR || env.MIN_BROWSER_MAJOR || DEFAULT_MIN_MAJOR) ||
+    DEFAULT_MIN_MAJOR;
   const requireWhatsApp = options.requireWhatsApp !== false;
   const allowBundled =
     options.allowBundled === true || String(env.WHATSAPP_BROWSER_ALLOW_BUNDLED || '').toLowerCase() === '1';
   const spawn = options.spawn || spawnSync;
 
   const candidates = candidatePaths({ platform, env, exists: options.exists || fs.existsSync });
-  const found = candidates.find((candidate) => candidate.exists) || null;
+  // A system browser always wins over a pin that points inside node_modules. A
+  // machine whose .env still carries PUPPETEER_EXECUTABLE_PATH (or any pin) at
+  // the bundled build should end up on Chrome, not refuse to start while a
+  // perfectly good Chrome sits on the same disk. If nothing else is installed,
+  // the bundled candidate is reported and refused with its own message.
+  const present = candidates.filter((candidate) => candidate.exists);
+  const found = present.find((candidate) => !/[\\/]node_modules[\\/]/.test(candidate.path)) || present[0] || null;
 
   const version = found ? readVersion({ binPath: found.path, platform, spawn }) : null;
   const userAgent = userAgentFor(version && version.ok ? version.major : null, { platform });

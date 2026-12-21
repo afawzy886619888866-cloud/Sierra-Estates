@@ -239,3 +239,32 @@ test('the preflight picks the first browser that exists and reports it', () => {
   assert.ok(result.checkedAt);
   assert.ok(path.isAbsolute(result.path));
 });
+
+test('a pin inside node_modules is skipped when a real system browser is installed', () => {
+  const bundled =
+    'C:\\Sierra Estates\\apps\\agents\\whatsapp-multi-session\\node_modules\\puppeteer\\.local-chromium\\chrome-win\\chrome.exe';
+  const chrome = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+  const result = preflight.runBrowserPreflight({
+    platform: 'win32',
+    env: { PUPPETEER_EXECUTABLE_PATH: bundled, ProgramFiles: 'C:\\Program Files' },
+    exists: (p) => p === bundled || p === chrome,
+    requireWhatsApp: false,
+    spawn: fakeSpawn({ stdout: '159.0.8154.58' }),
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.path, chrome);
+  assert.equal(result.checks.bundled, false);
+});
+
+test('when the bundled build is the only browser, it is still refused', () => {
+  const bundled = 'C:\\x\\node_modules\\puppeteer\\chrome.exe';
+  const result = preflight.runBrowserPreflight({
+    platform: 'win32',
+    env: { PUPPETEER_EXECUTABLE_PATH: bundled },
+    exists: (p) => p === bundled,
+    requireWhatsApp: false,
+    spawn: fakeSpawn({ stdout: '131.0.6778.204' }),
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, 'bundled-browser');
+});
