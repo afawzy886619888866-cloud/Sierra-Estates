@@ -45,4 +45,7 @@ jobs:
           echo "changed files: $(wc -l < /tmp/changed-files.txt)"
 
       - name: Check the lane
-        run: node agents/check-lane.mjs --body /tmp/pr-body.md --files /tmp/changed-files.txt
+        # --author lets the guard recognise the dependency bot, which cannot
+        # write a body line. A dependency pull request is its own lane; every
+        # other author still has to declare one.
+        run: node agents/check-lane.mjs --body /tmp/pr-body.md --files /tmp/changed-files.txt --author "${{ github.event.pull_request.user.login }}"

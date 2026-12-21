@@ -10,14 +10,14 @@ import path from 'node:path';
 
 import { describe, it, expect } from 'vitest';
 
-import { checkLane, parseDeclaration, LANES } from '../agents/check-lane.mjs';
+import { checkLane, parseDeclaration, isDependencyBot, LANES } from '../agents/check-lane.mjs';
 
 const ROOT = path.resolve(__dirname, '..');
 const FLEET = JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'fleet.json'), 'utf8'));
 const LANE_FILE = JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'lanes.json'), 'utf8'));
 
-const check = (body: string, files: string[]) =>
-  checkLane({ files, body, fleet: FLEET, lanes: LANE_FILE });
+const check = (body: string, files: string[], author?: string) =>
+  checkLane({ files, body, fleet: FLEET, lanes: LANE_FILE, author });
 
 const SITE_FILE = 'apps/sierra-estates-realty/components/site/Hero.tsx';
 const ADMIN_FILE = 'apps/sierra-estates-realty/app/admin/page.tsx';
@@ -36,8 +36,10 @@ describe('reading the declaration', () => {
 });
 
 describe('the three lanes exist', () => {
-  it('is fleet, copilot and anti-gravity, and nothing else', () => {
-    expect(LANES).toEqual(['fleet', 'copilot', 'anti-gravity']);
+  it('is fleet, copilot, anti-gravity and dependencies, and nothing else', () => {
+    // dependencies joined on 2026-12-21: a dependency bot cannot write a pull
+    // request body, so requiring one kept every bump permanently red.
+    expect(LANES).toEqual(['fleet', 'copilot', 'anti-gravity', 'dependencies']);
     expect(LANE_FILE.lanes.map((lane: { id: string }) => lane.id)).toEqual(LANES);
   });
 });
@@ -141,5 +143,41 @@ describe('the workflow that runs it', () => {
   it('needs no write permission and no secret', () => {
     expect(workflow).toContain('contents: read');
     expect(workflow).not.toContain('secrets.');
+  });
+});
+
+
+describe('the dependency lane', () => {
+  // Added 2026-12-21. Twelve dependabot pull requests were red on the lane
+  // check alone: the guard required a "Lane:" line, and nobody writes a bot's
+  // body. The rule exists so two workers do not start the same file, and a bot
+  // bumping one package is not a worker competing for a lane.
+  const LOCK = 'package.json';
+  const MANIFEST = 'pnpm-lock.yaml';
+
+  it('recognises the dependency bot and nobody else', () => {
+    expect(isDependencyBot('dependabot[bot]')).toBe(true);
+    expect(isDependencyBot('renovate[bot]')).toBe(true);
+    expect(isDependencyBot('afawzy886619888866-cloud')).toBe(false);
+    expect(isDependencyBot('')).toBe(false);
+    expect(isDependencyBot(null)).toBe(false);
+  });
+
+  it('passes a dependency bump whose body says nothing, and names its lane', () => {
+    const result = check('', [LOCK, MANIFEST], 'dependabot[bot]');
+    expect(result.problems).toEqual([]);
+    expect(result.lane).toBe('dependencies');
+    expect(result.owner).toBe('bot');
+  });
+
+  it('is not a hole: the same empty body from a person still fails', () => {
+    const result = check('', [LOCK, MANIFEST], 'afawzy886619888866-cloud');
+    expect(result.problems.join(' ')).toContain('no "Lane:" line');
+    expect(result.lane).toBeNull();
+  });
+
+  it('lists the dependency lane among the lanes', () => {
+    expect(LANES).toContain('dependencies');
+    expect(LANE_FILE.lanes.map((lane: { id: string }) => lane.id)).toContain('dependencies');
   });
 });
