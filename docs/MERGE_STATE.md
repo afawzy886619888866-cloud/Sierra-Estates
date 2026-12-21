@@ -32,3 +32,17 @@ computed yesterday, and an empty commit on the branch is what refreshes it. That
 is a workaround; the guard itself now runs the base branch's copy of the rule
 (`.github/workflows/lane-guard.yml`), so the rule cannot be stale and a pull
 request cannot run its own version of the check it is subject to.
+
+**The merge-ref rule applies to the workflow file too, not only to the scripts it
+runs.** A `pull_request` event runs the workflow *from the merge ref*, so a fix
+to `.github/workflows/` merged into `main` does not reach a pull request that
+already exists: the old workflow file keeps running until that ref is rebuilt.
+That is what happened three times on 2026-12-21 - the dependency lane, the
+base-branch guard, and the guard reading a frozen `base.sha` all landed on main
+and all kept failing on the pull requests they were meant to fix, until an empty
+commit refreshed the ref.
+
+So when a change to CI is merged and an existing pull request still shows the old
+behaviour, read the run's log for the workflow's own step names before assuming
+the change did not work: if the step names are the old ones, the run is the old
+workflow. Refresh the ref with an empty commit on the branch, then re-read.
