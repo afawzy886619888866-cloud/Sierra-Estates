@@ -114,6 +114,16 @@ export interface PipelineDeps {
   brokerTopN?: number;
   mode?: 'live' | 'dry_run';
   trigger?: string;
+  /**
+   * Called before each phase, with a short label ("dedupe-index", "owners",
+   * "brokers", "writes", "ledger").
+   *
+   * The pipeline makes its own network calls through the sources and the store,
+   * so the only place that knows what a phase is *for* is here. A caller that
+   * counts subrequests hangs its attribution off this hook; the pipeline itself
+   * ignores it.
+   */
+  onStep?: (label: string) => void;
 }
 
 export interface TierCounters {
@@ -451,7 +461,9 @@ function buildOverridePatch(
  */
 export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport> {
   const mode = deps.mode ?? 'dry_run';
+  const step = deps.onStep ?? (() => {});
   const startedAt = new Date().toISOString();
+  step('ledger');
   const runId = mode === 'live' ? await deps.store.startRun('live', deps.trigger ?? 'manual') : '';
 
   const report: IngestionReport = {
@@ -469,6 +481,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     totals: { fetched: 0, written: 0, merged: 0, skipped: 0 },
   };
 
+  step('dedupe-index');
   const existing = await deps.store.loadExisting();
   const ctx: RunContext = {
     report,
@@ -482,7 +495,9 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
 
   // ── Tier 1: owners ────────────────────────────────────────────────────────
   try {
+    step('owners');
     const ownerUnits = (await deps.owners.fetch()).map(normalizeUnit);
+    step('writes');
     await ingestTier('owner', 'owner', ownerUnits, ctx, deps, existingIds);
   } catch (error) {
     report.tiers.owner.errors++;
@@ -491,7 +506,9 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
 
   // ── Tier 2: Property Finder, newest first ────────────────────────────────
   try {
+    step('property_finder');
     const pfUnits = sortNewestFirst((await deps.propertyFinder.fetch()).map(normalizeUnit));
+    step('writes');
     await ingestTier('property_finder', 'property_finder', pfUnits, ctx, deps, existingIds);
   } catch (error) {
     report.tiers.property_finder.errors++;
@@ -500,6 +517,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
 
   // ── Tier 3: brokers, scored and capped ────────────────────────────────────
   try {
+    step('brokers');
     const brokerRaw = (await deps.brokers.fetch()).map(normalizeUnit);
     const brokerStats = deps.brokers.lastStats?.() ?? null;
     const selected = selectTopBrokerUnits(brokerRaw, deps.benchmarks ?? {}, deps.brokerTopN ?? BROKER_TOP_N);
@@ -522,6 +540,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
       ...r.candidate,
       score: r.score.score,
     }));
+    step('writes');
     await ingestTier('broker_top_50', 'broker', scoredUnits, ctx, deps, existingIds);
     // `ingestTier` counted the survivors it walked. The tier's real fetch is
     // the whole pool, so the counter says that.
@@ -540,6 +559,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
 
   report.finishedAt = new Date().toISOString();
   if (mode === 'live' && runId) {
+    step('ledger');
     await deps.store.finishRun(runId, report);
   }
   return report;

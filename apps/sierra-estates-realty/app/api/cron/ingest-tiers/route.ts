@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { runIngestion } from '@sierra-estates/inventory-pipeline';
 import { logger } from '@/lib/logger';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
+import { beginSubrequestCount } from '@/lib/server/subrequest-count';
 import {
   createBrokerSource,
   createOwnerSource,
@@ -36,6 +37,12 @@ export async function GET(req: NextRequest) {
     // Benchmarks are loaded once and shared: the broker source scores the pool
     // page by page as it reads it, so it needs the same AVM the pipeline scores
     // the survivors against. Loading them twice would double a 5,000-row read.
+    // Count what this invocation spends. The free plan allows 50 subrequests
+    // and the run died on that ceiling at `finishRun` having written two rows,
+    // so the next run reports its spend per phase instead of being reasoned
+    // about. The counts are a diagnostic: they never block a call.
+    const subrequests = beginSubrequestCount();
+
     const benchmarks = await loadAvmBenchmarks();
     const brokers = createBrokerSource(benchmarks);
 
@@ -47,8 +54,11 @@ export async function GET(req: NextRequest) {
       benchmarks,
       mode: dryRun ? 'dry_run' : 'live',
       trigger: 'cron',
+      onStep: (label) => subrequests.note(label),
     });
 
+    const spend = subrequests.snapshot();
+    logger.info('[TIER_INGEST] subrequests spent', spend);
     logger.info('[TIER_INGEST] completed', {
       mode: report.mode,
       totals: report.totals,
@@ -66,6 +76,7 @@ export async function GET(req: NextRequest) {
       // The report's own counter says the same thing; this is here so a run can
       // be read without decoding the ledger row.
       brokerPool: brokers.lastStats(),
+      subrequests: spend,
       skipped: report.skipped.slice(0, 200),
       warnings: report.warnings,
       startedAt: report.startedAt,

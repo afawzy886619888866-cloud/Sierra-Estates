@@ -24,6 +24,8 @@ import { logger } from '@/lib/logger';
 
 const DLQ_TABLE = 'failed_orchestrations';
 const RUNS_TABLE = 'automation_runs';
+/** The ingestion pipeline's own run table (migration 065). */
+const TIER_RUNS_TABLE = 'tier_ingest_runs';
 
 /** A DLQ row for cron job `x` lives under this pipeline name. */
 export function dlqPipeline(job: string): string {
@@ -384,6 +386,13 @@ export async function sweepKilledRuns(
         if (closed.length > 0) {
             logger.warn(`[automation-run] closed ${closed.length} killed run(s): ${closed.join(', ')}`);
         }
+        // The job's OWN ledger can be left open by the same kill. Closing only
+        // `automation_runs` left eight `tier_ingest_runs` rows reading `running`
+        // for jobs that had died hours earlier (oldest 08:43 on 2026-12-21), and
+        // a run table that shows live work that is not live is worse than no
+        // table, because it is the first thing anyone reads to find out what
+        // happened. Nothing is deleted; the row is closed with a reason.
+        await sweepAbandonedTierRuns(now, maxAgeMs);
         return closed;
     } catch (err) {
         logger.warn(
@@ -398,6 +407,61 @@ export async function sweepKilledRuns(
  * recent open entry for the same pipeline instead of stacking one row per
  * retry, so the queue reads like "job x failed, tried n times".
  */
+/**
+ * Close `tier_ingest_runs` rows whose job died before it could report.
+ *
+ * The ingestion pipeline opens its row with `startRun` and closes it with
+ * `finishRun`; a Worker killed in between leaves the row `running` forever. The
+ * sweep closes those as `abandoned` with the reason in `warnings`, matching what
+ * the automation ledger says about the same kill. Fail-soft like the rest of
+ * this module: a sweep failure must never stop a job.
+ */
+export async function sweepAbandonedTierRuns(
+    now: Date = new Date(),
+    maxAgeMs: number = HEARTBEAT_TTL_MS,
+): Promise<number> {
+    const cutoff = new Date(now.getTime() - maxAgeMs).toISOString();
+    const reason =
+        `abandoned: the run never reported an outcome within ${Math.round(maxAgeMs / 60_000)} min ` +
+        `(worker killed, Cloudflare 1102 class); closed by the dispatcher sweep, not by the job`;
+    try {
+        const stale = await listRecords<{ id: string; started_at?: string; warnings?: string[] | null }>(
+            TIER_RUNS_TABLE,
+            {
+                where: [{ column: 'status', value: 'running' }, { column: 'started_at', op: 'lt' as const, value: cutoff }],
+                orderBy: { column: 'started_at', ascending: false },
+                limit: 50,
+            },
+        );
+        if (stale.length === 0) return 0;
+
+        let closed = 0;
+        for (const row of stale) {
+            try {
+                await updateRecord(TIER_RUNS_TABLE, row.id, {
+                    status: 'abandoned',
+                    finished_at: now.toISOString(),
+                    warnings: [...(row.warnings ?? []), reason],
+                });
+                closed += 1;
+            } catch (err) {
+                logger.warn(
+                    `[automation-run] could not close abandoned tier run ${row.id}: ${err instanceof Error ? err.message : String(err)}`,
+                );
+            }
+        }
+        if (closed > 0) {
+            logger.warn(`[automation-run] closed ${closed} abandoned tier_ingest_runs row(s)`);
+        }
+        return closed;
+    } catch (err) {
+        logger.warn(
+            `[automation-run] tier-run sweep failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        return 0;
+    }
+}
+
 export async function recordAutomationFailure(
     job: string,
     error: string,

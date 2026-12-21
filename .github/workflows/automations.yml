@@ -161,21 +161,45 @@ jobs:
           # Warm up the Cloudflare Worker isolate cleanly before dispatching cron targets
           curl -sS -o /dev/null --max-time 20 --retry 1 "${SITE_URL}/api/health" || true
 
-          for target in ${TARGETS//,/ }; do
-            echo "── Dispatching '${target}' ─────────────────────────────────"
-            RESP_FILE="/tmp/dispatch-${target}.txt"
-            if curl -sS --fail-with-body --show-error \
-                 --retry 3 --retry-delay 15 --retry-all-errors \
+          # RETRY THE TRANSPORT, NOT THE JOB (2026-12-21).
+          #
+          # This call used to carry `--retry 3 --retry-delay 15
+          # --retry-all-errors`, and a 500 from the worker re-ran the job. One
+          # dispatch of ingest-tiers became four invocations, each opening its
+          # own ledger row and re-doing scoring that had already run, because
+          # curl treats a 5xx as a flake. It is not one: the worker answered,
+          # recorded the failure in automation_runs and the DLQ, and the retry
+          # multiplied the thing that had just failed.
+          #
+          # So: one attempt, and a second only when the transport never reached
+          # the worker at all (curl 7 = could not connect, 28 = timed out). A
+          # 4xx/5xx is an outcome and is reported as one.
+          dispatch_once() {
+            curl -sS --fail-with-body --show-error \
                  --max-time 240 \
                  --write-out '\nHTTP %{http_code} in %{time_total}s\n' \
                  -o "$RESP_FILE" \
                  "${SITE_URL}/api/cron/dispatch/${target}?source=github-actions&force=${FORCE}" \
-                 -H "Authorization: Bearer ${CRON_SECRET}"; then
+                 -H "Authorization: Bearer ${CRON_SECRET}"
+          }
+
+          for target in ${TARGETS//,/ }; do
+            echo "── Dispatching '${target}' ─────────────────────────────────"
+            RESP_FILE="/tmp/dispatch-${target}.txt"
+            rc=0
+            dispatch_once || rc=$?
+            if [ "$rc" = "7" ] || [ "$rc" = "28" ]; then
+              echo "::warning::Transport failure reaching the worker (curl ${rc}) — retrying once."
+              sleep 10
+              rc=0
+              dispatch_once || rc=$?
+            fi
+            if [ "$rc" = "0" ]; then
               cat "$RESP_FILE"
               echo "| \`${target}\` | ✅ PASS | HTTP 200 |" >> "$GITHUB_STEP_SUMMARY"
             else
               cat "$RESP_FILE" || true
-              echo "::warning::Dispatch '${target}' failed after retries — the failure is recorded in automation_runs + the failed_orchestrations DLQ."
+              echo "::warning::Dispatch '${target}' failed (curl ${rc}) — the failure is recorded in automation_runs + the failed_orchestrations DLQ."
               echo "| \`${target}\` | ❌ FAIL | Recorded in \`failed_orchestrations\` DLQ |" >> "$GITHUB_STEP_SUMMARY"
               status=1
             fi
