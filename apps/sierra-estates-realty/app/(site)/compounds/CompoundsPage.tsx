@@ -62,19 +62,21 @@ export default function CompoundsPage() {
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryError, setInventoryError] = useState(false);
   // 2026-12-20: this page printed a hardcoded "6,111" with no query behind it.
-  // The number now comes from /api/listings/count, which counts with exactly
-  // the predicate the public feed uses (status active/available AND
-  // publish_status PUBLISHABLE, no limit). null means "no number": the badge
-  // then prints the sentence alone rather than a figure nobody can source.
+  // The number now comes from /api/inventory/claim, which counts the sentence's
+  // own population in the database: publishable, active/available, rent or
+  // resale, deduplicated by bucket, summed over the Fifth Settlement compounds
+  // (view v_public_inventory_claim, migration 20261221_077). null means "no
+  // number": the badge prints the sentence alone rather than a figure nobody
+  // can source.
   const [unitCount, setUnitCount] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/listings/count')
+    fetch('/api/inventory/claim')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (cancelled || !d) return;
-        if (typeof d.count === 'number' && Number.isFinite(d.count)) setUnitCount(d.count);
+        if (typeof d.units === 'number' && Number.isFinite(d.units)) setUnitCount(d.units);
       })
       .catch(() => {
         /* no count, no number: the badge falls back to the sentence alone */
