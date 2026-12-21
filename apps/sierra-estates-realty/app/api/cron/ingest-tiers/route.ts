@@ -33,16 +33,17 @@ export async function GET(req: NextRequest) {
 
   const dryRun = req.nextUrl.searchParams.get('dry_run') === '1';
 
+  // Count what this invocation spends. The free plan allows 50 subrequests and
+  // the run dies on that ceiling at `finishRun`, so a run reports its spend per
+  // phase instead of being reasoned about. Declared outside the try on purpose:
+  // the run that matters most is the one that fails, and a counter that only
+  // reports on success would have told us nothing about the ceiling it hit.
+  const subrequests = beginSubrequestCount();
+
   try {
     // Benchmarks are loaded once and shared: the broker source scores the pool
     // page by page as it reads it, so it needs the same AVM the pipeline scores
     // the survivors against. Loading them twice would double a 5,000-row read.
-    // Count what this invocation spends. The free plan allows 50 subrequests
-    // and the run died on that ceiling at `finishRun` having written two rows,
-    // so the next run reports its spend per phase instead of being reasoned
-    // about. The counts are a diagnostic: they never block a call.
-    const subrequests = beginSubrequestCount();
-
     const benchmarks = await loadAvmBenchmarks();
     const brokers = createBrokerSource(benchmarks);
 
@@ -83,9 +84,18 @@ export async function GET(req: NextRequest) {
       finishedAt: report.finishedAt,
     });
   } catch (error) {
+    const spend = subrequests.snapshot();
     logger.error('[TIER_INGEST] failed:', error);
+    logger.info('[TIER_INGEST] subrequests spent before the failure', spend);
     return NextResponse.json(
-      { success: false, error: (error as Error).message, mode: dryRun ? 'dry_run' : 'live' },
+      {
+        success: false,
+        error: (error as Error).message,
+        mode: dryRun ? 'dry_run' : 'live',
+        // The breakdown is the point of a failed run: it says which phase spent
+        // the invocation's budget, and how much was left when it ran out.
+        subrequests: spend,
+      },
       { status: 500 },
     );
   }
