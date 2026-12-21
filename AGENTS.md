@@ -1,5 +1,10 @@
 # Sierra Estates ΓÇö Agent Guide
 
+
+**The rules live in [RULES.md](RULES.md).** That file is the only home for a rule:
+what must not break, the failure that earned each one, and the check that holds
+it. This file is orientation only - where the two disagree, RULES.md wins, and a
+rule is edited there in the same commit that changes the behaviour.
 ## The Brain comes first
 
 `BRAIN.md` at the repo root is the map of this project: what exists, what is live,

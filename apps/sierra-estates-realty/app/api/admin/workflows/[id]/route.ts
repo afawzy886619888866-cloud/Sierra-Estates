@@ -65,6 +65,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     const currentRuns = (existing.runs || 0) + 1;
+    // Measured, never invented: 2026-12-20 this row carried
+    // `Math.floor(Math.random() * 400) + 250` as its duration, so the board
+    // showed a plausible number that no run had produced.
+    const startedMs = Date.now();
     const now = new Date().toISOString();
 
     await updateRecord(
@@ -89,7 +93,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       finishedAt: now,
       status: 'completed',
       payload: {
-        durationMs: Math.floor(Math.random() * 400) + 250,
+        durationMs: Date.now() - startedMs,
         stepsExecuted: existing.nodes?.length || 4,
       },
     });

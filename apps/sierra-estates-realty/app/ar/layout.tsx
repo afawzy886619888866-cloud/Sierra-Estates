@@ -1,5 +1,8 @@
 import '../site-styles/shared.css';
 import '../site-styles/site-refinements.css';
+// 2026-12-20: the Arabic tree never loaded its own typography system. The file
+// is scoped to lang="ar", so loading it here changes nothing outside this tree.
+import '../site-styles/arabic-typography.css';
 import { SiteProvider } from '@/lib/site/SiteContext';
 
 /**

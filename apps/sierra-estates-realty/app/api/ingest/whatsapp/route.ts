@@ -10,6 +10,11 @@ import { GoogleAIService } from '@/lib/server/google-ai';
 import { LEILA_PROMPT } from '@/lib/prompts';
 import { logger } from '@/lib/logger';
 import { verifySharedSecret } from '@/lib/server/webhook-auth';
+import {
+  extractWhatsAppSender,
+  senderDisplay,
+  type WhatsAppSender,
+} from '@/lib/services/whatsapp-sender';
 import { soulRemember } from '@/lib/memory/broker-soul';
 import {
   buildCanonicalPayloadFromParsed,
@@ -42,14 +47,6 @@ const extractRawMessage = (body: Record<string, any>) =>
   body.payload?.message ||
   '';
 
-const extractSender = (body: Record<string, any>) =>
-  body.sender ||
-  body.from ||
-  body.From ||
-  body.senderName ||
-  body.data?.sender ||
-  'Unknown';
-
 const extractGroup = (body: Record<string, any>) =>
   body.groupName ||
   body.group ||
@@ -60,7 +57,7 @@ const extractGroup = (body: Record<string, any>) =>
 
 const buildListingDocument = (
   rawMessage: string,
-  sender: string,
+  sender: WhatsAppSender,
   group: string,
   parsed: any
 ) => {
@@ -83,8 +80,15 @@ const buildListingDocument = (
     rawMessage,
     sourceGroup: group,
     sourcePlatform: 'whatsapp' as const,
-    senderInfo: sender,
+    // sender_info is a person, not a conversation: the group JID lives in
+    // source_group. sender_phone / sender_name are what later readers (and the
+    // promotion to `listings`) take the owner contact from.
+    senderInfo: senderDisplay(sender),
+    senderPhone: sender.phone,
+    senderName: sender.name,
+    sourceMessageId: sender.messageId,
     extractedData: {
+      sender: { phone: sender.phone, name: sender.name },
       compound: parsed?.compound,
       propertyType: parsed?.type || parsed?.propertyType,
       bedrooms: parsed?.bedrooms,
@@ -133,8 +137,8 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json() as Record<string, any>;
     const rawMessage = extractRawMessage(body);
-    const sender = extractSender(body);
-    const group = extractGroup(body);
+    const sender = extractWhatsAppSender(body);
+    const group = extractGroup(body) || sender.groupJid || 'Direct Message';
 
     if (!rawMessage || typeof rawMessage !== 'string') {
       return NextResponse.json({ success: false, error: 'No valid message content found.' }, { status: 400 });
@@ -143,7 +147,10 @@ export async function POST(req: NextRequest) {
     // Idempotency: webhook providers retry on timeout, which would otherwise
     // create duplicate broker_listings and re-run the pipeline. Short-circuit
     // on an exact (sender + message) repeat before spending an AI parse call.
-    const dedupeHash = createHash('sha1').update(`${sender}|${rawMessage}`).digest('hex');
+    // The person is the dedupe key when the payload names one; the group is
+    // the fallback, never the person's stand-in.
+    const senderKey = sender.phone ?? sender.groupJid ?? 'unknown';
+    const dedupeHash = createHash('sha1').update(`${senderKey}|${rawMessage}`).digest('hex');
     const existing = await listRecords<{ id: string }>('broker_listings', {
       where: [{ column: 'dedupeHash', value: dedupeHash }],
       limit: 1,
@@ -161,7 +168,7 @@ export async function POST(req: NextRequest) {
     if (AugustOwnersAgentService.isAugustOwnersGroup(group) || body.isAugustGroup === true) {
       const augustResult = await AugustOwnersAgentService.processGroupMessage({
         rawMessage,
-        sender,
+        sender: senderDisplay(sender),
         group,
         groupId: body.groupId || body.chatId,
         media: body.media,
@@ -188,8 +195,8 @@ export async function POST(req: NextRequest) {
     if (ChatListingRouter.isClientRequest(rawMessage)) {
       const chatResult = await ChatListingRouter.processChatMessage({
         rawMessage,
-        senderPhone: sender,
-        senderName: sender,
+        senderPhone: sender.phone,
+        senderName: sender.name,
         sourceGroup: group,
         mediaUrls: body.mediaUrls || (body.media?.url ? [body.media.url] : []),
       });
@@ -217,9 +224,20 @@ export async function POST(req: NextRequest) {
     // honestly: the broker_listings staging row below keeps the raw evidence.
     let canonical: UpsertResult | null = null;
     if (parsed?.isListing === true) {
-      const payload = buildCanonicalPayloadFromParsed(parsed, rawMessage, `whatsapp:${sender}`);
+      const payload = buildCanonicalPayloadFromParsed(
+        parsed,
+        rawMessage,
+        sender.messageId ? `whatsapp:message:${sender.messageId}` : `whatsapp:dedupe:${dedupeHash}`,
+      );
       if (payload) {
-        canonical = await upsertCanonicalListing('whatsapp_scrape', payload);
+        // Owner contact is copied onto the listing at promotion, from the row
+        // that carried it. Absent stays absent: no stand-in number or name.
+        canonical = await upsertCanonicalListing('whatsapp_scrape', payload, {
+          extraColumns: {
+            ...(sender.phone ? { ownerPhone: sender.phone } : {}),
+            ...(sender.name ? { ownerName: sender.name } : {}),
+          },
+        });
         logger.info(
           `[WhatsApp Ingest] Canonical ${canonical.action} for fingerprint ${canonical.fingerprint}`,
         );
@@ -249,7 +267,7 @@ export async function POST(req: NextRequest) {
     let leilaReply = null;
     if (parsed && !parsed.isListing) {
       try {
-        const conversationalResponse = await WhatsAppConversationalService.processDirectMessage(rawMessage, sender);
+        const conversationalResponse = await WhatsAppConversationalService.processDirectMessage(rawMessage, sender.phone ?? '');
         leilaReply = {
           text: conversationalResponse.trim(),
           isVIP: conversationalResponse.includes('VIP') || conversationalResponse.includes('Portfolio Manager')
@@ -277,7 +295,13 @@ export async function POST(req: NextRequest) {
     }
 
     const listing = buildListingDocument(rawMessage, sender, group, parsed);
-    const docRef = await insertRecord<{ id: string }>('broker_listings', { ...listing, dedupeHash });
+    const docRef = await insertRecord<{ id: string }>('broker_listings', {
+      ...listing,
+      dedupeHash,
+      // Durable link from the raw message to the unit it became. The reverse
+      // link is sources.whatsapp.ref on the listing (sourceRef above).
+      canonicalListingId: canonical?.id ?? null,
+    });
 
     // Index into MemPalace listings room
     try {
@@ -287,7 +311,7 @@ export async function POST(req: NextRequest) {
           id: `listing-${docRef.id}`,
           room: 'listings',
           drawer: compoundName,
-          content: `[${listing.extractedData?.sierraCode || 'SE-UNIT'}] ${compoundName} - ${parsed.bedrooms || 0}BR ${parsed.finishing || ''} | ${parsed.price || 0} ${parsed.currency || 'EGP'} | Sender: ${sender}`,
+          content: `[${listing.extractedData?.sierraCode || 'SE-UNIT'}] ${compoundName} - ${parsed.bedrooms || 0}BR ${parsed.finishing || ''} | ${parsed.price || 0} ${parsed.currency || 'EGP'} | Sender: ${sender.phone ?? sender.name ?? 'unknown'}`,
           metadata: {
             docId: docRef.id,
             compound: parsed.compound || null,
@@ -295,7 +319,8 @@ export async function POST(req: NextRequest) {
             bedrooms: parsed.bedrooms,
             sierraCode: listing.extractedData?.sierraCode || null,
             sourceGroup: group,
-            sender,
+            sender: sender.phone,
+            senderName: sender.name,
           },
           timestamp: new Date().toISOString(),
         });
@@ -310,7 +335,7 @@ export async function POST(req: NextRequest) {
     try {
       if (parsed?.isListing === true) {
         const sierraCode = listing.extractedData?.sierraCode || null;
-        const brokerContact = parsed.brokerPhone || (sender.startsWith('20') ? sender : undefined);
+        const brokerContact = parsed.brokerPhone || sender.phone || undefined;
 
         // 1. Maintain entity graph profile for listing broker
         if (brokerContact) {
@@ -339,7 +364,7 @@ export async function POST(req: NextRequest) {
               previousPrice,
               currentPrice,
               group || 'WhatsApp Broker Group',
-              brokerContact || sender
+              brokerContact || sender.phone || 'unknown'
             );
             isHotDeal = priceDropResult.isHotDeal;
             if (isHotDeal) {
@@ -433,7 +458,8 @@ export async function POST(req: NextRequest) {
     try {
       await GoogleSheetsSync.appendRow('Leads', {
         id: docRef.id,
-        sender,
+        sender: senderDisplay(sender),
+        senderPhone: sender.phone,
         group,
         isListing: parsed?.isListing ? 'YES' : 'NO',
         content: rawMessage,
@@ -454,6 +480,7 @@ export async function POST(req: NextRequest) {
       isListing: parsed?.isListing === true,
       sierraCode: listing.extractedData?.sierraCode || null,
       canonical: canonical ? { id: canonical.id, action: canonical.action, fingerprint: canonical.fingerprint } : null,
+      sender: { phone: sender.phone, name: sender.name },
       isHotDeal,
       priceDrop: priceDropResult,
       orchestration: parsed?.isListing === true ? 'S1-S2 completed' : 'Stored for manual review',

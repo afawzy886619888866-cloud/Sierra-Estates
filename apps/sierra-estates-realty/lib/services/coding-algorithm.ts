@@ -4,6 +4,7 @@
  */
 
 import type { CurrencyCode, FurnishingCode, SierraFeatureCode } from '../models/schema';
+import { contentCode } from '../reference-code';
 
 export interface PropertyCodeInput {
   locationCode?: string;
@@ -153,9 +154,14 @@ export function buildSierraCodeMetadata(input: PropertyCodeInput, sourcePlatform
   const featuresString = featureCodes.length > 0 ? `+${featureCodes.join('')}` : '';
   const strategicCode = `${locationCode}-${rooms}${furnishingStatus}-${priceToken}${featuresString}`;
   
-  // Technical System ID: [SourceType][Compound][Agent]-[Random]
-  const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
-  const technicalId = `${sourcePlatform.charAt(0)}${locationCode}${agentInitials}-${randomSuffix}`;
+  // Technical System ID: [SourceType][Compound][Agent]-[content hash].
+  // The suffix used to be random, so the same unit re-parsed got a different
+  // "technical" id every time and none of them identified anything. It is now
+  // a function of the unit: same input, same id.
+  const technicalId = `${sourcePlatform.charAt(0)}${locationCode}${agentInitials}-${contentCode(
+    ['tech', sourcePlatform, locationCode, agentInitials, strategicCode, normalizedPrice, rooms, currency],
+    4,
+  )}`;
 
   return {
     code: strategicCode,

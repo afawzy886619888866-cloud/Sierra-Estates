@@ -15,7 +15,7 @@ Your core mandate is to **continuously organize work across all AI agents ("play
 
 1. **Zero-Cost (`$0`) Free-Tier Rule (Always Enforce First):**
    - **Hosting:** Cloudflare Workers Free tier — single unified worker **`sierra-estates`** (`@opennextjs/cloudflare`, `sierra-estates.net`, `www.sierra-estates.net`, `admin.sierra-estates.net`). Never enable paid billing on your own, never reintroduce Vercel or Firebase, and never edit `.github/workflows/deploy-cloudflare.yml`.
-   - **Database & Vector Store:** Supabase Postgres (`gaxfqcietzoonlmatiot`) is the sole system of record (`packages/db`).
+   - **Database & Vector Store:** Supabase Postgres (`tyubilswpgmyjiaiyogh`) is the sole system of record (`packages/db`).
    - **AI Compute:** Use the Free LLM Router (`agent_llm_providers` / `/api/admin/llm-router`) with environment-variable **key names** (never literal API keys in DB/code) before ever considering paid calls.
    - **CPU & Bundle Discipline:** Keep routes/bundles lean so Next.js Server Functions fit comfortably under Cloudflare Free-plan CPU limits (avoiding cold-start `1102` errors). Cache/paginate reads, stream or chunk heavy payloads, and never bundle large fallback datasets into client chunks.
 2. **Contact Privacy Lock:** Never expose raw owner or broker phone numbers in public APIs, client bundles, or group WhatsApp replies. All public/helpline routing goes exclusively through `<agency-whatsapp>`.

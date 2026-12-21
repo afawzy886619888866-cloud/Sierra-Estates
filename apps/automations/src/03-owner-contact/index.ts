@@ -144,7 +144,14 @@ export async function runOwnerContact(
 
 // Allow direct execution (honest smoke: unconfigured must refuse)
 if (require.main === module) {
-  runOwnerContact('201234567890', { location: 'Mivida' }).then((res) => {
+  // 2026-12-20: this smoke test used an invented number as its recipient.
+  // The number comes from the caller now; with none, it refuses.
+  const phone = process.argv[2] || process.env.OWNER_CONTACT_TEST_PHONE || '';
+  if (!phone) {
+    console.error('usage: node index.js <phone>   (or set OWNER_CONTACT_TEST_PHONE)');
+    process.exit(2);
+  }
+  runOwnerContact(phone, { location: 'Mivida' }).then((res) => {
     console.log(JSON.stringify(res, null, 2));
     if (res.status === 'sent' || res.status === 'dry_run') process.exit(0);
     process.exit(2); // unconfigured / failed — never reported as success

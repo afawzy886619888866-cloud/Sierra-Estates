@@ -22,6 +22,7 @@
  * rather than print a confident zero.
  */
 
+import { existsSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
@@ -242,6 +243,11 @@ export async function GET(req: NextRequest) {
   const preview = process.env.OWNER_OUTREACH_PREVIEW === '1' && process.env.NODE_ENV !== 'production';
   try {
     if (preview && previewFile) {
+      // 2026-12-20: probe first. A file that is not on this host is a state to
+      // report, not an exception to swallow (RULES.md R7).
+      if (!existsSync(path.resolve(previewFile))) {
+        throw new Error(`OWNER_OUTREACH_PREVIEW_FILE is set but does not exist on this host: ${previewFile}`);
+      }
       const parsed = JSON.parse(await fs.readFile(path.resolve(previewFile), 'utf8'));
       raw = Array.isArray(parsed) ? parsed : Array.isArray(parsed.rows) ? parsed.rows : [];
       // A sample of rows is not the table: the strip's totals come from the

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "packageManager": "pnpm@9.15.4",
-  "description": "Sierra Estates — Luxury PropTech Platform for New Cairo",
+  "description": "Sierra Estates \u2014 Luxury PropTech Platform for New Cairo",
   "scripts": {
     "dev": "pnpm --filter sierra-estates-client-page dev",
     "commit:msg": "node scripts/generate-commit-msg.mjs",
@@ -86,7 +86,8 @@
     "cline:audit": "node scripts/run-cline-task.mjs --preset audit",
     "cline:hygiene": "node scripts/run-cline-task.mjs --preset hygiene",
     "cline:docs-sync": "node scripts/run-cline-task.mjs --preset docs-sync",
-    "fleet:run-all": "pnpm openclaw:task \"ingest:sample\" && pnpm sync-propertyfinder && pnpm vertex-agent && pnpm run-harness && pnpm check-thresholds"
+    "fleet:run-all": "pnpm openclaw:task \"ingest:sample\" && pnpm sync-propertyfinder && pnpm vertex-agent && pnpm run-harness && pnpm check-thresholds",
+    "check:secrets-presence": "node scripts/check-secrets-presence.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.19.0",

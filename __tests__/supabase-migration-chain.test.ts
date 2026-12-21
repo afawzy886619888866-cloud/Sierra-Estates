@@ -151,8 +151,11 @@ describe('apply-supabase-migrations.mjs — the ledger is verified, not assumed'
     );
     expect(route).toContain('mismatched.push(file)');
     expect(route).toContain('checksum_mismatch');
-    // A missing bundle is a failure, never a silent success.
-    expect(route).toContain('supabase/migrations not found in the worker bundle');
+    // A missing bundle is a failure, never a silent success. The sentence
+    // changed on 2026-12-21 (RULES.md R7: the route names what it looked for
+    // and where), so the test asserts the failure, not the old wording.
+    expect(route).toContain("error: 'migrations_directory_missing'");
+    expect(route).toContain('status: 503');
   });
 });
 

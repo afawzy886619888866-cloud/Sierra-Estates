@@ -27,7 +27,7 @@ This document formalizes the dedicated **Autonomous Agent Engine Topology** for 
      ▼                                ▼                                ▼
 ┌───────────────────────────────────────────────────────────────────────────┐
 │                           CORE INFRASTRUCTURE                             │
-│       • Supabase Postgres & Storage (https://gaxfqcietzoonlmatiot...)     │
+│       • Supabase Postgres & Storage (https://tyubilswpgmyjiaiyogh...)     │
 │       • Google Master Inventory Sheet (gid: 1127958606)                  │
 │       • OpenWA Multi-Session Gateway (4 to 8 Lines Active)               │
 └─────────────────────────────────────┬─────────────────────────────────────┘

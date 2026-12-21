@@ -16,6 +16,9 @@ interface PropertyTeaserBrochureProps {
  * that were silently submitted. Every field is now visible, editable and
  * required before generation; the API refuses anything incomplete.
  */
+/** The agency's own line: a brochure is published under the business. */
+const CONCIERGE_PHONE = '+201133892192';
+
 const EMPTY_FORM = {
   referenceId: '',
   title: '',
@@ -31,7 +34,10 @@ const EMPTY_FORM = {
   installmentTenureYears: '',
   deliveryYear: '',
   brokerName: '',
-  brokerPhone: '',
+  // The agency's own line, not an invented one: a brochure is published under
+  // the business, and R2 allows the business's declared lines. The broker can
+  // type over it.
+  brokerPhone: CONCIERGE_PHONE,
 };
 
 const FINISHING_OPTIONS = ['core_and_shell', 'semi_finished', 'fully_finished', 'ultra_lux'] as const;
@@ -70,48 +76,6 @@ export function PropertyTeaserBrochure({ initialData: _initialData, lang: _lang 
     if (numericFields.includes(k) && !(Number(val) > 0)) return true;
     return false;
   });
-
-  const loadPreset = (type: 'mivida' | 'cairo-plaza') => {
-    if (type === 'mivida') {
-      setFormData({
-        referenceId: 'MIV-VIL-088',
-        title: 'Mivida Emaar Luxury Lake Villa',
-        compoundName: 'Mivida',
-        unitType: 'Standalone Villa',
-        buaSqm: '390',
-        landSqm: '450',
-        bedrooms: '5',
-        bathrooms: '6',
-        finishing: 'fully_finished',
-        askingPriceEGP: '38500000',
-        downPaymentPercent: '15',
-        installmentTenureYears: '6',
-        deliveryYear: '2026',
-        brokerName: 'Ahmed Fawzy',
-        brokerPhone: '+201133892192',
-      });
-    } else if (type === 'cairo-plaza') {
-      setFormData({
-        referenceId: 'CP-RET-104',
-        title: 'Cairo Plaza Prime Retail Ground Floor',
-        compoundName: 'Cairo Plaza',
-        unitType: 'Commercial Retail',
-        buaSqm: '125',
-        landSqm: '',
-        bedrooms: '1',
-        bathrooms: '2',
-        finishing: 'semi_finished',
-        askingPriceEGP: '19500000',
-        downPaymentPercent: '20',
-        installmentTenureYears: '5',
-        deliveryYear: '2026',
-        brokerName: 'Sierra Estates Desk',
-        brokerPhone: '+201133892192',
-      });
-    }
-    setErrorMsg('');
-    setMissingFields([]);
-  };
 
   const handleGenerate = async () => {
     if (incomplete.length > 0) {
@@ -206,27 +170,14 @@ export function PropertyTeaserBrochure({ initialData: _initialData, lang: _lang 
         <span className="chip chip-gold">The Curator Engine</span>
       </div>
 
-      {/* Quick Presets */}
+      {/* No presets: a brochure starts empty. The old buttons filled a
+          complete invented unit — 38.5M EGP, 15% down, 6 years, a named
+          broker — and a made-up price in a printed tear-sheet is worse than a
+          blank field. Every number now comes from a real listing. */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
         <button
           type="button"
-          onClick={() => loadPreset('mivida')}
-          className="chip"
-          style={{ cursor: 'pointer', background: 'rgba(200, 150, 26, 0.15)', borderColor: 'rgba(200, 150, 26, 0.3)', color: '#F5D78E', fontSize: 11 }}
-        >
-          🏡 Load Mivida Lake Villa
-        </button>
-        <button
-          type="button"
-          onClick={() => loadPreset('cairo-plaza')}
-          className="chip"
-          style={{ cursor: 'pointer', background: 'rgba(52, 211, 153, 0.15)', borderColor: 'rgba(52, 211, 153, 0.3)', color: '#34d399', fontSize: 11 }}
-        >
-          🏢 Load Cairo Plaza Retail
-        </button>
-        <button
-          type="button"
-          onClick={() => { setFormData({ ...EMPTY_FORM }); setTearSheet(null); }}
+          onClick={() => { setFormData({ ...EMPTY_FORM }); setTearSheet(null); setErrorMsg(''); setMissingFields([]); }}
           className="chip"
           style={{ cursor: 'pointer', background: 'rgba(255, 255, 255, 0.05)', fontSize: 11, color: 'var(--tx-m)' }}
         >

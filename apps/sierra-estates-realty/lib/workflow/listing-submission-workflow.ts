@@ -153,7 +153,8 @@ export async function listingSubmissionWorkflow(
     listing: {
       ...persisted.listing,
       id: persisted.id,
-      mobile: '+201092048333',
+      // 2026-12-20: this overwrote the submitter's own mobile with the agency
+      // line, so the client read the business's number as the submitter's.
     },
   };
 }
@@ -184,7 +185,8 @@ async function persistListingStep(
 
   const effectiveOwnerPhone = data.ownerPhone || (!isBroker ? data.mobile : '') || null;
   const effectiveBrokerPhone = data.brokerPhone || (isBroker ? data.mobile : '') || null;
-  const primaryPhone = effectiveOwnerPhone || effectiveBrokerPhone || data.mobile || '201092048333';
+  // An empty phone is a missing fact, not an invitation to use the office line.
+  const primaryPhone = effectiveOwnerPhone || effectiveBrokerPhone || data.mobile || '';
   const effectiveStaffName = (data.employeeName || data.agentName || '').trim();
   const agentDisplay = effectiveStaffName || (isBroker ? 'Authorized Broker' : 'Sierra Advisory Desk');
   const roleLabel =
@@ -383,7 +385,6 @@ async function persistListingStep(
     listing: {
       ...listingDocument,
       id,
-      mobile: '+201092048333',
     },
     conflict: false,
   };
@@ -423,7 +424,7 @@ async function syncSheetStep({
     finishing: String(listing.finishing ?? ''),
     ownerName: String(listing.ownerName ?? 'Owner'),
     ownerType: String(listing.ownerType ?? 'Owner'),
-    mobile: String(listing.mobile ?? '201092048333'),
+    mobile: String(listing.mobile ?? ''),
     comment: String(listing.comment ?? ''),
     photos: Array.isArray(listing.photos) ? (listing.photos as string[]) : [],
     websiteUrl: `${siteOrigin}/property/${id}`,

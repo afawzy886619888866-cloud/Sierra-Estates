@@ -34,6 +34,28 @@ interface MemoryBrainViewProps {
   onNavigate?: (tab: string) => void;
 }
 
+/**
+ * 2026-12-20: this table used to render six invented entities — invented names,
+ * invented compounds, invented owner phone numbers — indistinguishable from real
+ * ones. The ECC feed has no endpoint yet, so the list is empty and the table says
+ * so (RULES.md R1).
+ */
+interface EccEntity {
+  id: string;
+  name: string;
+  type: 'buyer' | 'owner' | 'property';
+  compound: string;
+  price: number;
+  oldPrice?: number;
+  isHotDeal?: boolean;
+  dropPct?: number;
+  contact?: string;
+  episodesCount?: number;
+  lastActivity?: string;
+}
+
+const ECC_ENTITIES: EccEntity[] = [];
+
 export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }: MemoryBrainViewProps) {
   const isAr = lang === 'ar';
   const [activeTab, setActiveTab] = useState<'deepseek' | 'obsidian' | 'ecc' | 'mempalace'>('deepseek');
@@ -863,80 +885,16 @@ export default function MemoryBrainView({ lang = 'en', onNavigate: _onNavigate }
                       </tr>
                     </thead>
                     <tbody>
-                      {[
-                        {
-                          id: 'SE-HYP-VLA-001',
-                          name: 'Hyde Park Standalone Villa 320m²',
-                          type: 'property',
-                          compound: 'Hyde Park New Cairo',
-                          price: 34500000,
-                          oldPrice: 38000000,
-                          isHotDeal: true,
-                          dropPct: 9.2,
-                          contact: '+201009876543 (Direct Owner)',
-                          episodesCount: 4,
-                          lastActivity: 'Price drop logged today 11:20 AM',
-                        },
-                        {
-                          id: 'lead-buyer-tarek',
-                          name: 'Eng. Tarek Mansour',
-                          type: 'buyer',
-                          compound: 'Villette / Hyde Park',
-                          price: 45000000,
-                          contact: '+201012345678',
-                          isHotDeal: false,
-                          episodesCount: 6,
-                          lastActivity: 'Viewing requested in Villette',
-                        },
-                        {
-                          id: 'SE-MVD-APT-004',
-                          name: 'Mivida Gardens Luxury Apt 190m²',
-                          type: 'property',
-                          compound: 'Mivida',
-                          price: 16800000,
-                          oldPrice: 18500000,
-                          isHotDeal: true,
-                          dropPct: 9.18,
-                          contact: '+201023456789 (OpenClaw Harvester)',
-                          episodesCount: 3,
-                          lastActivity: 'Owner distressed drop verified',
-                        },
-                        {
-                          id: 'owner-dr-mona',
-                          name: 'Dr. Mona Al-Alfy',
-                          type: 'owner',
-                          compound: 'Mivida Gardens',
-                          price: 28000000,
-                          contact: '+201034567890',
-                          isHotDeal: false,
-                          episodesCount: 5,
-                          lastActivity: 'Listing inspection completed',
-                        },
-                        {
-                          id: 'SE-UPC-PTH-008',
-                          name: 'Uptown Cairo Penthouse 260m²',
-                          type: 'property',
-                          compound: 'Uptown Cairo',
-                          price: 23500000,
-                          oldPrice: 26000000,
-                          isHotDeal: true,
-                          dropPct: 9.61,
-                          contact: '+201045678901 (Broker Alert)',
-                          episodesCount: 2,
-                          lastActivity: 'Price drop logged yesterday',
-                        },
-                        {
-                          id: 'investor-karim',
-                          name: 'Mr. Karim El-Gammal',
-                          type: 'buyer',
-                          compound: 'Eastown Sodic Commercial',
-                          price: 80000000,
-                          contact: '+201056789012',
-                          isHotDeal: false,
-                          episodesCount: 7,
-                          lastActivity: 'Due diligence on commercial asset',
-                        },
-                      ]
+                      {ECC_ENTITIES.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} style={{ padding: '28px 14px', textAlign: 'center', color: '#94a3b8', fontSize: 12.5 }}>
+                            {isAr
+                              ? 'لا توجد كيانات محمّلة. تغذية ECC ليس لها مصدر بيانات بعد، والقائمة هنا لا تعرض بيانات تجريبية.'
+                              : 'No entities loaded. The ECC feed has no data source yet, so this table shows nothing rather than invented rows.'}
+                          </td>
+                        </tr>
+                      ) : null}
+                      {ECC_ENTITIES
                         .filter((item) => {
                           if (eccFilter === 'buyer') return item.type === 'buyer';
                           if (eccFilter === 'owner') return item.type === 'owner';

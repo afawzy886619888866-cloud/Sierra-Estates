@@ -44,8 +44,9 @@ export class JiraService {
     issueType?: string
     dedupWindowMs?: number
   }) {
-    this.host = (options?.host || process.env.JIRA_HOST || process.env.JIRA_BASE_URL || '').replace(/\/+$/, '')
-    this.email = options?.email || process.env.JIRA_EMAIL || process.env.JIRA_USER_EMAIL || ''
+    // One name per setting (2026-12-20): JIRA_HOST / JIRA_EMAIL are retired.
+    this.host = (options?.host || process.env.JIRA_BASE_URL || '').replace(/\/+$/, '')
+    this.email = options?.email || process.env.JIRA_USER_EMAIL || ''
     this.apiToken = options?.apiToken || process.env.JIRA_API_TOKEN || ''
     this.projectKey = options?.projectKey || process.env.JIRA_PROJECT_KEY || 'SE'
     this.issueType = options?.issueType || process.env.JIRA_ISSUE_TYPE || 'Task'

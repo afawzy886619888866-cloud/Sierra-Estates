@@ -1076,8 +1076,11 @@ CREATE TABLE IF NOT EXISTS public.automation_runs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     job TEXT NOT NULL,
     trigger_source TEXT NOT NULL DEFAULT 'scheduled',
+    -- in_flight (migration 079): the row is opened before the job runs and
+    -- closed when it reports, so a killed worker leaves a trace instead of
+    -- vanishing. skipped now means only "the dedupe guard saw a fresh success".
     status TEXT NOT NULL
-        CHECK (status IN ('success', 'failed', 'skipped')),
+        CHECK (status IN ('in_flight', 'success', 'failed', 'skipped')),
     started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     finished_at TIMESTAMPTZ,
     duration_ms INT,
@@ -2616,7 +2619,15 @@ CREATE TABLE IF NOT EXISTS public.broker_listings (
     raw_message TEXT NOT NULL,
     source_group TEXT,
     source_platform TEXT DEFAULT 'whatsapp',
+    -- Who sent it (2026-12-20): sender_info is a person for a human to read
+    -- ("Name · +201012345678"); sender_phone is E.164 or NULL, sender_name is
+    -- exactly what the payload stated. A group JID belongs in source_group and
+    -- is never a sender. See migration 076 and lib/services/whatsapp-sender.ts.
     sender_info TEXT,
+    sender_phone TEXT,
+    sender_name TEXT,
+    source_message_id TEXT,
+    canonical_listing_id TEXT,
     extracted_data JSONB DEFAULT '{}'::jsonb,
     intelligence JSONB DEFAULT '{}'::jsonb,
     orchestration_state JSONB DEFAULT '{}'::jsonb,
@@ -3590,7 +3601,8 @@ CREATE POLICY "service_role_all" ON public.inbound_telegram_audit_log FOR ALL TO
 
 -- ============================================================================
 -- APPENDIX — Live reconciliation delta (2026-11-16, idempotent)
--- Applied live to Supabase project gaxfqcietzoonlmatiot via migrations
+-- Applied live to the canonical Supabase project (see RULES.md R9 and
+-- docs/SUPABASE_PROJECT_REFS.md) via migrations
 -- 20261115046000..20261115049000 (see supabase/migrations/). Reproduced here
 -- so a database bootstrapped from this file converges to the live state.
 -- ============================================================================

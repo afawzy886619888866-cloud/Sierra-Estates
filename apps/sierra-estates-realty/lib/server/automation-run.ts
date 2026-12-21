@@ -3,10 +3,11 @@
  * /api/cron/dispatch/[job] dispatcher.
  *
  * Every dispatcher execution writes exactly one `automation_runs` row per job
- * (status success | failed | skipped — "skipped" is the honest record that the
- * dedupe guard saw a fresh success and did no work). The row is opened BEFORE
- * the job runs and closed when it reports (see markRunStarted), so a worker
- * killed mid-job leaves a row behind instead of vanishing. Failures are additionally
+ * (status in_flight | success | failed | skipped — "skipped" is the honest
+ * record that the dedupe guard saw a fresh success and did no work, and
+ * "in_flight" is a run that has started and not reported). The row is opened
+ * BEFORE the job runs and closed when it reports (see markRunStarted), so a
+ * worker killed mid-job leaves a row behind instead of vanishing. Failures are additionally
  * upserted into the `failed_orchestrations` dead letter queue under the
  * pipeline name `cron:<job>`; the next successful run of the same job marks
  * those rows `resolved_at`, closing the retry loop.
@@ -64,7 +65,7 @@ export async function hasRecentSuccess(job: string, hours: number, now: Date = n
 export interface AutomationRunRecord {
     job: string;
     triggerSource: string;
-    status: 'success' | 'failed' | 'skipped';
+    status: 'in_flight' | 'success' | 'failed' | 'skipped';
     startedAt: Date;
     finishedAt: Date;
     durationMs: number;
@@ -81,8 +82,25 @@ export interface AutomationRunRecord {
     runId?: string | null;
 }
 
-/** `summary.reason` marker for a run that started and has not reported yet. */
+/**
+ * The status a run carries between starting and reporting.
+ *
+ * Before 2026-12-20 the CHECK on automation_runs allowed only success | failed
+ * | skipped, so an open run had to be written as `skipped` with the real reason
+ * buried in summary.reason — the board showed "skipped" for a job that was
+ * running. Migration 079 adds `in_flight`; until it is applied the insert falls
+ * back to the old shape, and this constant is what marks that fallback.
+ */
+export const IN_FLIGHT_STATUS = 'in_flight';
+
+/** `summary.reason` marker on the legacy shape (status skipped + this reason). */
 export const IN_FLIGHT_REASON = 'in_flight';
+
+/** Postgres rejects a value the CHECK does not allow. */
+function isCheckViolation(err: unknown): boolean {
+    const message = err instanceof Error ? err.message : String(err);
+    return /violates check constraint/i.test(message) || /invalid input value for enum/i.test(message);
+}
 
 /**
  * How long an in-flight row may stay unclosed before it is treated as killed.
@@ -134,6 +152,9 @@ export async function recordAutomationRun(run: AutomationRunRecord): Promise<voi
     }
 }
 
+/** One warning per process is enough; the ledger already shows the shape. */
+let legacyInFlightWarned = false;
+
 /**
  * Open a ledger row BEFORE the job is invoked, and return its id.
  *
@@ -142,11 +163,12 @@ export async function recordAutomationRun(run: AutomationRunRecord): Promise<voi
  * kill runs, so the completion write never happened and the killed job left no
  * trace at all. The window looked like it simply never contained that job.
  *
- * The status CHECK on automation_runs allows success | failed | skipped only,
- * and adding a status would mean DDL, so the in-flight row is written as
- * `skipped` with summary.reason = 'in_flight'. Dedupe only reads 'success'
- * rows, so an open row never suppresses a job. sweepKilledRuns() turns any row
- * still open past KILLED_AFTER_MS into an honest `failed`.
+ * The row says `in_flight`. Migration 079 adds that value to the CHECK; until
+ * it is applied the insert is rejected and the row is written the old way —
+ * `skipped` with summary.reason = 'in_flight' — with one warning, so the
+ * ledger keeps working across the deploy in either order. Dedupe only reads
+ * 'success' rows, so an open row never suppresses a job. sweepKilledRuns()
+ * turns any row still open past KILLED_AFTER_MS into an honest `failed`.
  *
  * Returns null when the ledger write fails (fail-soft: the job still runs).
  */
@@ -156,27 +178,56 @@ export async function markRunStarted(start: {
     startedAt: Date;
     attempt?: number;
 }): Promise<string | null> {
+    const row = {
+        job: start.job,
+        triggerSource: start.triggerSource,
+        startedAt: start.startedAt.toISOString(),
+        finishedAt: start.startedAt.toISOString(),
+        durationMs: 0,
+        attempt: start.attempt ?? 1,
+        error: null,
+    };
     try {
-        const row = await insertRecord<RunRow>(RUNS_TABLE, {
-            job: start.job,
-            triggerSource: start.triggerSource,
-            status: 'skipped',
-            startedAt: start.startedAt.toISOString(),
-            finishedAt: start.startedAt.toISOString(),
-            durationMs: 0,
-            attempt: start.attempt ?? 1,
-            summary: { reason: IN_FLIGHT_REASON },
+        const opened = await insertRecord<RunRow>(RUNS_TABLE, {
+            ...row,
+            status: IN_FLIGHT_STATUS,
+            summary: {},
             heartbeatAt: start.startedAt.toISOString(),
-            error: null,
         });
-        return row?.id ?? null;
+        return opened?.id ?? null;
     } catch (err) {
-        logger.warn(
-            `[automation-run] could not open a run row for ${start.job}: ${err instanceof Error ? err.message : String(err)} — job runs anyway`,
-        );
-        return null;
+        if (!isCheckViolation(err)) {
+            logger.warn(
+                `[automation-run] could not open a run row for ${start.job}: ${err instanceof Error ? err.message : String(err)} — job runs anyway`,
+            );
+            return null;
+        }
+        // Migration 079 is not applied on this database yet. Keep the ledger
+        // honest in the only shape the CHECK allows, and say which shape.
+        try {
+            const legacy = await insertRecord<RunRow>(RUNS_TABLE, {
+                ...row,
+                status: 'skipped',
+                summary: { reason: IN_FLIGHT_REASON },
+                heartbeatAt: start.startedAt.toISOString(),
+            });
+            if (!legacyInFlightWarned) {
+                legacyInFlightWarned = true;
+                logger.warn(
+                    '[automation-run] automation_runs does not accept status in_flight yet (migration 079 unapplied) — ' +
+                        'opening runs as skipped with summary.reason = in_flight',
+                );
+            }
+            return legacy?.id ?? null;
+        } catch (legacyErr) {
+            logger.warn(
+                `[automation-run] could not open a run row for ${start.job}: ${legacyErr instanceof Error ? legacyErr.message : String(legacyErr)} — job runs anyway`,
+            );
+            return null;
+        }
     }
 }
+
 
 /**
  * Touch the heartbeat on an open run. Never throws: a heartbeat that cannot be
@@ -267,29 +318,42 @@ export async function sweepKilledRuns(
     const cutoff = new Date(now.getTime() - maxAgeMs).toISOString();
     const since = new Date(now.getTime() - 24 * 3_600_000).toISOString();
     try {
-        const rows = await listRecords<{
+        type RunRow = {
             id: string;
             job: string;
             startedAt: string;
             heartbeatAt?: string | null;
             summary?: Record<string, unknown>;
-        }>(RUNS_TABLE, {
-            where: [
-                { column: 'status', value: 'skipped' },
-                { column: 'startedAt', op: 'gte', value: since },
-                { column: 'startedAt', op: 'lt', value: cutoff },
-            ],
-            orderBy: { column: 'startedAt', ascending: false },
-            limit: 50,
-        });
+        };
+        const window = [
+            { column: 'startedAt', op: 'gte' as const, value: since },
+            { column: 'startedAt', op: 'lt' as const, value: cutoff },
+        ];
+        // Two shapes: `in_flight` once migration 079 is applied, and the legacy
+        // `skipped` + summary.reason for rows written before it. Neither shape
+        // is stranded by the migration. Both carry a heartbeat when the writer
+        // that opened them did (2026-12-21).
+        const [inFlight, legacy] = await Promise.all([
+            listRecords<RunRow>(RUNS_TABLE, {
+                where: [{ column: 'status', value: IN_FLIGHT_STATUS }, ...window],
+                orderBy: { column: 'startedAt', ascending: false },
+                limit: 50,
+            }),
+            listRecords<RunRow>(RUNS_TABLE, {
+                where: [{ column: 'status', value: 'skipped' }, ...window],
+                orderBy: { column: 'startedAt', ascending: false },
+                limit: 50,
+            }),
+        ]);
+        const rows = [...inFlight, ...legacy.filter((row) => row.summary?.reason === IN_FLIGHT_REASON)];
         // Belt and braces: the query already filters on age, but the age check
         // is repeated here so a backend that ignores the date filter can never
         // turn a live run into a "killed" one.
         const cutoffMs = new Date(cutoff).getTime();
         const killed = rows.filter((row) => {
-            if (row.summary?.reason !== IN_FLIGHT_REASON) return false;
             // The heartbeat is the truth when the row has one; started_at is
-            // the fallback for rows written before the column existed.
+            // the fallback for rows written before the column existed. The
+            // query above already dropped skipped rows that are not in flight.
             const beatMs = new Date(row.heartbeatAt ?? row.startedAt).getTime();
             return Number.isFinite(beatMs) && beatMs < cutoffMs;
         });

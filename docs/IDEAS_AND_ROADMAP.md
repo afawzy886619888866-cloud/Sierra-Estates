@@ -6,7 +6,7 @@
 
 ## 1. Cost & Priority Operating Rule
 
-- **Zero-Cost (`$0`) Tier First:** Maximize Cloudflare Workers Free (`sierra-estates`), Supabase Free/existing tier (`gaxfqcietzoonlmatiot`), Free LLM Router (`agent_llm_providers` API Factory), and local/PM2 + GitHub Actions compute before recommending any paid tier.
+- **Zero-Cost (`$0`) Tier First:** Maximize Cloudflare Workers Free (`sierra-estates`), Supabase Free/existing tier (`tyubilswpgmyjiaiyogh`), Free LLM Router (`agent_llm_providers` API Factory), and local/PM2 + GitHub Actions compute before recommending any paid tier.
 - **Keep Code Minimal & Merged:** Reuse existing services in `apps/sierra-estates-realty` and `@sierra-estates/*` instead of spawning parallel apps, duplicate helpers, or extra markdown reports.
 
 ---

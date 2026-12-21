@@ -162,17 +162,6 @@ footer .brand .mark.logo{width:44px;height:44px;}
 .nav-link-btn:hover{color:var(--pri);background:rgba(184,144,71,.14);border-color:rgba(184,144,71,.4);}
 [data-theme="dark"] .nav-link-btn{color:var(--ink);}
 .nav-right{margin-inline-start:auto;display:flex;align-items:center;gap:10px;}
-/* 1440 and the widths just under it: the nav's three clusters need ~1,405px
-   inside a 1,393px content box, so the last item (the WhatsApp pill) was pushed
-   past the wrap's 16px padding and sat flush against the viewport edge with its
-   rounded corner clipped. Tighten the gaps and the link padding here rather
-   than letting anything shrink or wrap; the sub-1080 mobile rules are untouched. */
-@media (min-width:1081px) and (max-width:1520px){
-  .nav .wrap{gap:16px;}
-  .menu{gap:6px;margin-inline-start:4px;}
-  .menu a{padding:7px 11px;}
-  .nav-right{gap:8px;}
-}
 .nav-icon{color:var(--ink);position:relative;display:inline-flex;}
 .nav-icon .dot{position:absolute;top:-4px;inset-inline-end:-6px;background:var(--pri);color:#fff;font-size:10px;font-weight:700;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;}
 
