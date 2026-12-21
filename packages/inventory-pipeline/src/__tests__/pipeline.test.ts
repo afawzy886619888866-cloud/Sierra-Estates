@@ -395,6 +395,35 @@ describe('runIngestion', () => {
     expect(report.tiers.property_finder.fetched).toBe(1);
   });
 
+  it('counts the rows a self-capping source considered, not only the survivors', async () => {
+    // The broker source reads the whole pool and hands over the survivors, so
+    // its `fetch()` length is not the tier's fetch. Without the source's own
+    // counts the ledger would record a pool of 60 rows and a cap that rejected
+    // almost nothing, which reads as "the pool is tiny" rather than "50 of
+    // 1,476 made it".
+    const store = makeStore();
+    const report = await runIngestion({
+      ...deps({ store }),
+      brokers: {
+        name: 'brokers',
+        fetch: async () => [brokerCopy],
+        lastStats: () => ({ considered: 1476, selected: 60, pages: 3 }),
+      },
+    });
+
+    expect(report.tiers.broker.fetched).toBe(1476);
+    // 1,476 considered minus the one row the pipeline kept.
+    expect(report.tiers.broker.rejectedByCap).toBe(1475);
+  });
+
+  it('leaves the broker counts alone when the source reports nothing', async () => {
+    const store = makeStore();
+    const report = await runIngestion({ ...deps({ store }), mode: 'dry_run' });
+
+    expect(report.tiers.broker.fetched).toBe(1);
+    expect(report.tiers.broker.rejectedByCap).toBe(0);
+  });
+
   it('skips a row that cannot be fingerprinted instead of guessing', async () => {
     const store = makeStore();
     const report = await runIngestion({
