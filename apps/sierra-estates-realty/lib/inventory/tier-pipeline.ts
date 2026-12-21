@@ -224,20 +224,48 @@ export function createSupabaseStorePort(): StorePort {
       if (units.length === 0) return [];
       const db = getSupabaseAdmin();
       const rows = units.map((unit) => unitToRow(unit, tier));
-      const { data, error } = await db.from('listings').insert(rows).select('id,code');
+
+      // Upsert-and-ignore rather than insert: a code that already exists is not
+      // an error, it is a row this pipeline has written before. A plain insert
+      // failed the whole batch on one collision (2026-12-21), and the ids the
+      // caller then needed never existed - which is how 42 merges ended up
+      // addressed to phantom ids and the run wrote nothing at all.
+      const { data, error } = await db
+        .from('listings')
+        .upsert(rows, { onConflict: 'code', ignoreDuplicates: true })
+        .select('id,code');
       if (error) throw new Error(`insertMany failed for ${rows.length} row(s): ${error.message}`);
 
       const byCode = new Map<string, string>();
       for (const row of (data ?? []) as Record<string, unknown>[]) {
         byCode.set(String(row.code), String(row.id));
       }
+
+      // The rows the upsert skipped already existed; their ids are what the
+      // caller needs, so read them back rather than returning blanks.
+      const missing = rows.map((row) => String(row.code)).filter((code) => !byCode.has(code));
+      if (missing.length > 0) {
+        const { data: existing, error: readError } = await db
+          .from('listings')
+          .select('id,code')
+          .in('code', missing);
+        if (readError) throw new Error(`insertMany could not resolve ${missing.length} existing code(s): ${readError.message}`);
+        for (const row of (existing ?? []) as Record<string, unknown>[]) {
+          byCode.set(String(row.code), String(row.id));
+        }
+      }
+
       return rows.map((row) => byCode.get(String(row.code)) ?? '');
     },
 
     async update(id, patch): Promise<void> {
       const db = getSupabaseAdmin();
-      const { error } = await db.from('listings').update(patch).eq('id', id);
+      // `.select('id')` so the row count is visible: PostgREST reports a
+      // zero-row update as a success, and a patch to an id that does not exist
+      // is exactly how writes went missing without an error on 2026-12-21.
+      const { data, error } = await db.from('listings').update(patch).eq('id', id).select('id');
       if (error) throw new Error(`update ${id} failed: ${error.message}`);
+      if (!data || data.length === 0) throw new Error(`update ${id} matched no row`);
     },
 
     /**
