@@ -81,6 +81,8 @@ interface StaffDto {
   /** Can a reminder reach this person at all, and through what. From the same
    *  resolver the reminder sweep uses, so the page cannot disagree with it. */
   reachable?: boolean;
+  /** Only a shared role lane exists for this person — not their own Telegram. */
+  laneOnly?: boolean;
   channelSource?: 'profile' | 'role' | 'none';
   channelLane?: string | null;
   channelReason?: string | null;
@@ -94,6 +96,7 @@ interface StaffDto {
 interface ChannelState {
   staff: number;
   reachable: number;
+  laneOnly?: number;
   unreachable: number;
   why: 'no_staff' | 'no_chat_id' | 'some_missing' | 'all_reachable';
   sendingEnabled: boolean;
@@ -174,6 +177,15 @@ const DICT = {
     chProfile: 'شات شخصي',
     chLane: 'لينك الدور',
     chNone: 'مافيش قناة',
+    chLaneHint: 'لينك الدور شات مشترك لكل الدور — التذكير الشخصي مش بيروح عليه',
+    linkTelegram: 'اربط تليجرام',
+    linkPlaceholder: 'chat id',
+    linkSave: 'احفظ',
+    linkClear: 'امسح',
+    linkSaved: 'اتربط — التذكير هيوصله',
+    linkCleared: 'اتشال',
+    linkFail: 'معرفناش نحفظ الشات',
+    linkSelfHint: 'الشخص يفتح شات مع البوت ويبعت /start، وبعدها الـ id بتاعه يتحط هنا.',
     channelNoneTitle: 'مافيش حد يمكن يوصله تذكير',
     channelSomeTitle: 'التذكير مش واصل لكل الفريق',
     channelFix: 'كل شخص يبعت رسالة للبوت على تليجرام مرة واحدة، وبعدها الشات بتاعه يتسجل على البروفايل ويوصله التذكير.',
@@ -191,6 +203,10 @@ const DICT = {
     previewNoDate: 'المهمة من غير موعد، فمافيش تذكير',
     previewDue: 'مستحق دلوقتي',
     previewNotYet: 'لسه ماوصلش ميعاده',
+    sendNow: 'ابعت التذكير دلوقتي',
+    sendNowBusy: 'بيبعت…',
+    sendNowDone: 'اتبعت للتليجرام',
+    sendNowFail: 'الإرسال فشل',
     remindLead: 'التذكير قبل الموعد',
     lead30: '٣٠ دقيقة',
     lead60: 'ساعة',
@@ -335,6 +351,15 @@ const DICT = {
     chProfile: 'personal chat',
     chLane: 'role lane',
     chNone: 'no channel',
+    chLaneHint: 'a role lane is a chat shared by that whole role — personal reminders never go there',
+    linkTelegram: 'Link Telegram',
+    linkPlaceholder: 'chat id',
+    linkSave: 'Save',
+    linkClear: 'Clear',
+    linkSaved: 'Linked — the reminder will reach them',
+    linkCleared: 'Cleared',
+    linkFail: 'Could not save that chat id',
+    linkSelfHint: 'The person opens a chat with the bot and sends /start; their id goes here.',
     channelNoneTitle: 'No one can receive a reminder yet',
     channelSomeTitle: 'Reminders do not reach everyone',
     channelFix: 'Each person messages the Telegram bot once; their chat is then saved on their profile and reminders reach them.',
@@ -352,6 +377,10 @@ const DICT = {
     previewNoDate: 'No due date, so no reminder',
     previewDue: 'due now',
     previewNotYet: 'not due yet',
+    sendNow: 'Send reminder now',
+    sendNowBusy: 'Sending…',
+    sendNowDone: 'Sent to Telegram',
+    sendNowFail: 'The send failed',
     remindLead: 'Remind before due',
     lead30: '30 minutes',
     lead60: '1 hour',
@@ -799,6 +828,67 @@ export default function TasksConsole() {
     people.push({ key: '__github__', name: t.groupGithub, note: github.length ? '' : t.githubEmpty, tasks: github });
     return people;
   }, [board, view, filters.assignee, sortedTasks, staffById, t.groupUnassigned, t.groupBots, t.groupGithub, t.waitingOn, t.waitingOnMe, t.githubEmpty]);
+
+  // ── A person's own Telegram, and one reminder sent now ──────────────────
+  // Linking is the missing half of the reminder: the sweep can only address a
+  // chat id that exists. A role lane is a shared chat, so it is shown but never
+  // counted as this person's channel.
+  const [linkDrafts, setLinkDrafts] = useState<Record<string, string>>({});
+  const [linkBusy, setLinkBusy] = useState<string | null>(null);
+
+  const saveTelegramChat = useCallback(
+    async (staffId: string, chatId: string | null) => {
+      setLinkBusy(staffId);
+      try {
+        const res = await fetch(`/api/admin/tasks/staff/${encodeURIComponent(staffId)}/telegram`, {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chatId }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json?.success) {
+          showToast(json?.error ?? t.linkFail, 'bad');
+          return;
+        }
+        setLinkDrafts((drafts) => ({ ...drafts, [staffId]: '' }));
+        showToast(chatId ? t.linkSaved : t.linkCleared);
+        await loadBoard();
+      } catch {
+        showToast(t.linkFail, 'bad');
+      } finally {
+        setLinkBusy(null);
+      }
+    },
+    [loadBoard, showToast, t.linkCleared, t.linkFail, t.linkSaved],
+  );
+
+  const [sendBusy, setSendBusy] = useState<string | null>(null);
+
+  const sendReminderNow = useCallback(
+    async (taskId: string) => {
+      setSendBusy(taskId);
+      try {
+        const res = await fetch(`/api/admin/tasks/${encodeURIComponent(taskId)}/reminder`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json?.success) {
+          showToast(json?.reason ? `${t.sendNowFail} — ${json.reason}` : t.sendNowFail, 'bad');
+          return;
+        }
+        showToast(json.messageId ? `${t.sendNowDone} · #${json.messageId}` : t.sendNowDone);
+        await loadBoard();
+        await openPreview(taskId);
+      } catch {
+        showToast(t.sendNowFail, 'bad');
+      } finally {
+        setSendBusy(null);
+      }
+    },
+    [loadBoard, openPreview, showToast, t.sendNowDone, t.sendNowFail],
+  );
 
   const patchTask = useCallback(
     async (task: TaskDto, patch: Record<string, unknown>) => {
@@ -1601,6 +1691,7 @@ export default function TasksConsole() {
                       <span className="iq-panel-meta">{t.teamHint}</span>
                     </div>
                     <div className="iq-panel-bd">
+                      {canManage && <div className="tk-evidence" style={{ marginBottom: 8 }}>{t.linkSelfHint}</div>}
                       {(board?.teamLoad ?? board?.staff ?? []).map((member) => {
                         // The most urgent open task for this person, which is the
                         // one a chase would be about.
@@ -1627,11 +1718,46 @@ export default function TasksConsole() {
                               <span className="iq-chip">{t.colNext}: {formatCairo(new Date(member.nextDueAt), lang, true)}</span>
                             )}
                             <span
-                              className={`iq-chip ${member.reachable ? (member.channelSource === 'profile' ? 'ok' : 'gold') : 'warn'}`}
+                              className={`iq-chip ${member.reachable ? 'ok' : member.laneOnly ? 'gold' : 'warn'}`}
                               title={member.channelReason ?? ''}
                             >
-                              🔔 {member.reachable ? (member.channelSource === 'profile' ? t.chProfile : t.chLane) : t.chNone}
+                              🔔 {member.reachable ? t.chProfile : member.laneOnly ? t.chLane : t.chNone}
                             </span>
+                            {canManage && member.reachable && (
+                              <button
+                                type="button"
+                                className="iq-btn iq-btn-ghost iq-btn-sm"
+                                disabled={linkBusy === member.id}
+                                onClick={() => void saveTelegramChat(member.id, null)}
+                              >
+                                {t.linkClear}
+                              </button>
+                            )}
+                            {canManage && !member.reachable && (
+                              <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                                <input
+                                  className="tk-input"
+                                  style={{ maxWidth: 132 }}
+                                  inputMode="numeric"
+                                  placeholder={t.linkPlaceholder}
+                                  aria-label={`${t.linkTelegram} — ${member.name}`}
+                                  value={linkDrafts[member.id] ?? ''}
+                                  onChange={(e) =>
+                                    setLinkDrafts((drafts) => ({ ...drafts, [member.id]: e.target.value }))
+                                  }
+                                />
+                                <button
+                                  type="button"
+                                  className="iq-btn iq-btn-sm"
+                                  disabled={linkBusy === member.id || !(linkDrafts[member.id] ?? '').trim()}
+                                  onClick={() =>
+                                    void saveTelegramChat(member.id, (linkDrafts[member.id] ?? '').trim())
+                                  }
+                                >
+                                  {t.linkTelegram}
+                                </button>
+                              </span>
+                            )}
                             {next && (
                               <button
                                 type="button"
@@ -1697,6 +1823,22 @@ export default function TasksConsole() {
                 <div className="tk-evidence">
                   {preview.data.sendingEnabled ? t.previewSendingOn : t.previewSendingOff}
                 </div>
+                {canManage &&
+                  preview.data.channel.reachable &&
+                  preview.data.sendingEnabled &&
+                  !preview.data.state.closed &&
+                  !preview.data.state.alreadySent && (
+                    <div style={{ marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className="iq-btn iq-btn-sm"
+                        disabled={sendBusy === preview.data.task.id}
+                        onClick={() => void sendReminderNow(preview.data.task.id)}
+                      >
+                        {sendBusy === preview.data.task.id ? t.sendNowBusy : t.sendNow}
+                      </button>
+                    </div>
+                  )}
               </>
             )}
           </div>

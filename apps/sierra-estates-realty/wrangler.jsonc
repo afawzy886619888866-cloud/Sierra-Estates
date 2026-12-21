@@ -31,6 +31,15 @@
   // Enables per-version preview URLs (wrangler versions upload) without
   // changing production traffic.
   "preview_urls": true,
+  // Task reminders (2026-12-21). The scheduled sweep at */15 only SENDS when this
+  // is "true"; otherwise it is a dry run that records what it would have sent.
+  // It lives here rather than in a dashboard secret on purpose: turning on
+  // messages to staff is a change someone can see in the diff. It is safe to
+  // leave on because the sweep only addresses a person's OWN linked chat id —
+  // a shared role lane is never used for one person's reminder.
+  "vars": {
+    "TASKS_REMINDERS_LIVE": "true"
+  },
   "ai": {
     // Workers AI: free tier, 10,000 Neurons/day, no API key. Accessed in code
     // through getCloudflareContext().env.AI (lib/server/cloudflare-ai.ts).

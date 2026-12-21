@@ -23,7 +23,7 @@ import { z } from 'zod';
 import { listRecords, insertRecord, getRecord, type RecordData } from '@sierra-estates/db';
 import { requireTaskCallerOrApi, TASK_STAFF_ROLES } from '@/lib/tasks/task-access';
 import { REMINDER_LEAD_MINUTES } from '@/lib/tasks/reminders';
-import { resolveAssigneeChannel } from '@/lib/tasks/assignee-channels';
+import { resolveAssigneeChannel, roleLaneFor, roleLaneChatId } from '@/lib/tasks/assignee-channels';
 import { notifyTaskEvent } from '@/lib/tasks/notify';
 import { logger } from '@/lib/logger';
 
@@ -231,13 +231,15 @@ export async function GET(req: NextRequest) {
       ).length,
     };
 
-    // ── Can a reminder actually reach this person? ──────────────────────────
-    // The board used to report "telegramLinked" from the profile metadata alone,
-    // which is half the truth: a role lane (ceo, team_leader, sales_advisor) is
-    // a real channel too. Ask the same resolver the reminder sweep asks, so the
-    // page and the sweep can never disagree about who is reachable. Lanes are
-    // memoised per request: twelve people, at most three lanes.
-    const laneMemo = new Map<string, Awaited<ReturnType<typeof resolveAssigneeChannel>>>();
+    // ── Can a reminder actually reach this person? ────────────────────────
+    // "Reachable" means the person's OWN Telegram chat id is on their profile.
+    // A role lane (ceo, team_leader, sales_advisor) is a chat shared by that
+    // whole role, so it is reported separately as laneOnly: on 2026-12-21 both
+    // staff lanes pointed at one chat id, and calling that "reachable" for all
+    // twelve accounts would have promised twelve people a reminder that lands
+    // in one person's phone. The reminder sweep asks the same resolver, so the
+    // page and the sweep cannot disagree.
+    const laneMemo = new Map<string, string | null>();
     const staff: Array<{
       id: string;
       name: string;
@@ -246,6 +248,7 @@ export async function GET(req: NextRequest) {
       telegramLinked: boolean;
       openTasks: number;
       reachable: boolean;
+      laneOnly: boolean;
       channelSource: 'profile' | 'role' | 'none';
       channelLane: string | null;
       channelReason: string | null;
@@ -261,14 +264,16 @@ export async function GET(req: NextRequest) {
       const withDue = mine
         .filter((task) => task.dueAt)
         .sort((a, b) => new Date(a.dueAt as string).getTime() - new Date(b.dueAt as string).getTime());
-      let channel = laneMemo.get(`lane:${row.role ?? ''}`);
-      if (!channel) {
-        channel = await resolveAssigneeChannel({
-          id: row.id,
-          role: row.role ?? null,
-          metadata: (row.metadata ?? null) as Record<string, unknown> | null,
-        });
-        laneMemo.set(`lane:${row.role ?? ''}`, channel);
+      const channel = await resolveAssigneeChannel({
+        id: row.id,
+        role: row.role ?? null,
+        metadata: (row.metadata ?? null) as Record<string, unknown> | null,
+      });
+      const lane = roleLaneFor(row.role ?? null);
+      let laneChat: string | null = null;
+      if (!channel.chatId && lane) {
+        if (!laneMemo.has(lane)) laneMemo.set(lane, await roleLaneChatId(row.role ?? null));
+        laneChat = laneMemo.get(lane) ?? null;
       }
       staff.push({
         id: row.id,
@@ -278,9 +283,14 @@ export async function GET(req: NextRequest) {
         telegramLinked: typeof chatId === 'string' ? chatId.trim().length > 0 : typeof chatId === 'number',
         openTasks: mine.length,
         reachable: Boolean(channel.chatId),
+        laneOnly: !channel.chatId && Boolean(laneChat),
         channelSource: channel.source,
-        channelLane: channel.lane ?? null,
-        channelReason: channel.chatId ? null : (channel.reason ?? 'no channel'),
+        channelLane: lane ?? null,
+        channelReason: channel.chatId
+          ? null
+          : laneChat
+            ? `no personal chat id — only the shared ${lane} role lane exists`
+            : (channel.reason ?? 'no channel'),
         open: mine.length,
         overdue: mine.filter((task) => task.dueAt && new Date(task.dueAt as string).getTime() < now).length,
         dueToday: mine.filter((task) => {
@@ -296,9 +306,11 @@ export async function GET(req: NextRequest) {
       (a, b) => b.overdue - a.overdue || b.open - a.open || a.name.localeCompare(b.name),
     );
     const reachableStaff = staff.filter((person) => person.reachable).length;
+    const laneOnlyStaff = staff.filter((person) => person.laneOnly).length;
     const channel = {
       staff: staff.length,
       reachable: reachableStaff,
+      laneOnly: laneOnlyStaff,
       unreachable: staff.length - reachableStaff,
       // What the page needs to say instead of implying reminders work.
       why:
