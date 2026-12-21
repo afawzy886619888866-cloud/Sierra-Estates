@@ -1,0 +1,1220 @@
+{
+  "_comment": "The names this repo reads. Home: RULES.md section 4. Generated from the workflow files and the code on 2026-12-20; a name is added here in the same commit that adds the read. No values, ever.",
+  "generated": "2026-12-21",
+  "canonicalSupabaseRef": "tyubilswpgmyjiaiyogh",
+  "secrets": [
+    {
+      "name": "ADMIN_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "admin-only routes; leave empty rather than shipping a placeholder."
+    },
+    {
+      "name": "ADMIN_BOOTSTRAP_PASSWORD",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "bootstrap admin login; empty disables the path."
+    },
+    {
+      "name": "ADMIN_EMAILS",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "ADMIN_HOST",
+      "kind": "secret",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "ADMIN_PASSWORD",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "ADMIN_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "ADMIN_SESSION_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "AIRTABLE_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "ALLOW_CREATE_NEW_WORKER",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "ANTHROPIC_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "ANTIGRAVITY_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "APP_CHECK_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "ARIZE_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "CEREBRAS_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "CLINE_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "CLOUDFLARE_ACCOUNT_ID",
+      "kind": "secret",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "CLOUDFLARE_API_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "wrangler deploy token."
+    },
+    {
+      "name": "COOKIE_DOMAIN",
+      "kind": "secret",
+      "where": [
+        "github",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "CRON_SECRET",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "bearer the scheduled dispatchers present; without it the cron routes answer 401."
+    },
+    {
+      "name": "DEEPSEEK_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "DEEPSEEK_API_URL",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "DIFY_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "DOCUSIGN_ACCESS_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "ELEVENLABS_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "EVOLUTION_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "EVOLUTION_API_URL",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "FLEET_GITHUB_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "GEMINI_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "GEMINI_API_KEYS",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "GH_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "GITHUB_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "built into every Actions run; never configured by hand."
+    },
+    {
+      "name": "GOOGLE_AI_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "GOOGLE_APPLICATION_CREDENTIALS",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "GOOGLE_GENAI_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "GOOGLE_GENERATIVE_AI_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "GOOGLE_SERVICE_ACCOUNT_CREDENTIALS",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "GOOGLE_SERVICE_ACCOUNT_JSON",
+      "kind": "secret",
+      "where": [
+        "github"
+      ],
+      "note": "the same credential under the name some workflows read."
+    },
+    {
+      "name": "GOOGLE_SERVICE_ACCOUNT_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "service account JSON, single line. Prefer keyless WIF where the workflow supports it."
+    },
+    {
+      "name": "GOOGLE_SHEET_ID",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "GROQ_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "HERMES_FOLLOWUP_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "bearer token for /api/hermes/client-followup; empty serves nothing."
+    },
+    {
+      "name": "HF_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "HUGGINGFACE_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "INTERNAL_API_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "INVENTORY_KV_NAMESPACE_ID",
+      "kind": "secret",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "INVENTORY_SHEET_ID",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "JIRA_API_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "same name in the workflow, the app and the env file."
+    },
+    {
+      "name": "JIRA_BASE_URL",
+      "kind": "secret",
+      "where": [
+        "github"
+      ],
+      "note": "canonical spelling. JIRA_HOST was the env file's older name and is retired."
+    },
+    {
+      "name": "JIRA_PROJECT_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "JIRA_USER_EMAIL",
+      "kind": "secret",
+      "where": [
+        "github"
+      ],
+      "note": "canonical spelling. JIRA_EMAIL was retired on 2026-12-20."
+    },
+    {
+      "name": "LOCAL_HEARTBEAT_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "MASTER_SHEET_ID",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "MIGRATION_ADMIN_PASSWORD",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "MIGRATION_AHMED_PASSWORD",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "MIGRATION_AI_PASSWORD",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "MIGRATION_FARIDA_PASSWORD",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "MIGRATION_KARIM_PASSWORD",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "MIGRATION_LAYLA_PASSWORD",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "MIGRATION_NOUR_PASSWORD",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "MIGRATION_OMAR_PASSWORD",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "N8N_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "N8N_WEBHOOK_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "N8N_WEBHOOK_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_ADMIN_LOGIN_HINT",
+      "kind": "secret",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_ADMIN_URL",
+      "kind": "secret",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_CLIENT_URL",
+      "kind": "secret",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_SUPABASE_URL",
+      "kind": "secret",
+      "where": [
+        "github",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "NEXTAUTH_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "OM_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "OPENAI_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "OPENCLAW_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "OPENCLAW_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "OPENMEMORY_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "OPENROUTER_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "OPENWA_ADMIN_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "OPENWA_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "OPENWA_OPERATOR_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "OPENWA_SESSION_ID",
+      "kind": "secret",
+      "where": [
+        "github",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "OPENWA_SESSION_IDS",
+      "kind": "secret",
+      "where": [
+        "github",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "ORCHESTRATOR_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "PF_API_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "PF_JWT_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "PF_WEBHOOK_SECRET",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "HMAC for the Property Finder webhook; unset in production answers 503."
+    },
+    {
+      "name": "POLL_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "PROPERTY_FINDER_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "PROPERTY_FINDER_API_SECRET",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "PROPERTY_FINDER_CLIENT_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "PROPERTY_FINDER_JWT_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "PROPERTY_FINDER_SANDBOX_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "PROPERTY_FINDER_SANDBOX_API_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "PROPERTY_FINDER_SANDBOX_JWT_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "RAG_BASE_URL",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "RAG_SECRET",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "RESEND_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "RUNNER_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "SBR_SECRET_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "shared secret for service and webhook callers (lib/server/auth-guard.ts)."
+    },
+    {
+      "name": "SENDGRID_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "SESSION_SECRET",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "signs the admin session cookie. Production refuses to sign without it."
+    },
+    {
+      "name": "SHEET_CSV_URL",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "SHEET_PUBLIC_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "SHEETS_WEBAPP_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "SHEETS_WEBAPP_URL",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "SIERRA_INSTANCES",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "SIERRA_SECRET_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "SIERRA_SHEET_WRITE_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "STRIPE_SECRET_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "STRIPE_WEBHOOK_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "SUPABASE_ACCESS_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "SUPABASE_ANON_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "public read key; safe in the browser bundle."
+    },
+    {
+      "name": "SUPABASE_DB_PASSWORD",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "SUPABASE_PROJECT_REF",
+      "kind": "secret",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "SUPABASE_PUBLISHABLE_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "public read key, newer spelling of the anon key."
+    },
+    {
+      "name": "SUPABASE_SECRET_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "the newer spelling of the service key; workflows accept either, the code reads the service role name."
+    },
+    {
+      "name": "SUPABASE_SERVICE_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "SUPABASE_SERVICE_ROLE_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "server only; the write key. Never in a NEXT_PUBLIC_ or VITE_ name."
+    },
+    {
+      "name": "SUPABASE_URL",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "TASKS_API_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "TAVILY_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "TELEGRAM_ADMIN_CHAT_ID",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "TELEGRAM_BOT_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "Telegram bot that carries staff alerts."
+    },
+    {
+      "name": "TELEGRAM_CHAT_ID",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "TELEGRAM_GENERAL_CHAT_ID",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "TELEGRAM_HR_CHAT_ID",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "TELEGRAM_WEBHOOK_SECRET",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "TWILIO_AUTH_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "ULTRAMSG_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "UNITS_SHEET_GID",
+      "kind": "secret",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "UNITS_SHEET_ID",
+      "kind": "secret",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "UPSTASH_REDIS_REST_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "UPSTASH_REDIS_REST_URL",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "WF_SHEET_WRITE_SECRET",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "WF_SHEET_WRITE_URL",
+      "kind": "secret",
+      "where": [
+        "github",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "WHATSAPP_AGENT_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "WHATSAPP_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "WHATSAPP_API_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ]
+    },
+    {
+      "name": "WHATSAPP_API_URL",
+      "kind": "secret",
+      "where": [
+        "github",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "WHATSAPP_APP_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "WHATSAPP_GATEWAY_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "token the Worker presents to the OpenWA gateway on the operator PC."
+    },
+    {
+      "name": "WHATSAPP_GATEWAY_URL",
+      "kind": "secret",
+      "where": [
+        "github",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "WHATSAPP_LIVE_OUTREACH",
+      "kind": "secret",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "WHATSAPP_META_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "WHATSAPP_PHONE_NUMBER_ID",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "WHATSAPP_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
+      "name": "WHATSAPP_VERIFY_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    }
+  ],
+  "variables": [
+    {
+      "name": "ADMIN_HOST",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "CLOUDFLARE_ACCOUNT_ID",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "COOKIE_DOMAIN",
+      "kind": "variable",
+      "where": [
+        "also-read-as-secret",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "INVENTORY_KV_NAMESPACE_ID",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_ADMIN_LOGIN_HINT",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_ADMIN_URL",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_CLIENT_URL",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_SUPABASE_URL",
+      "kind": "variable",
+      "where": [
+        "also-read-as-secret",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "OPENWA_SESSION_ID",
+      "kind": "variable",
+      "where": [
+        "also-read-as-secret",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "OPENWA_SESSION_IDS",
+      "kind": "variable",
+      "where": [
+        "also-read-as-secret",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "SUPABASE_PROJECT_REF",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "UNITS_SHEET_GID",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "UNITS_SHEET_ID",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ]
+    },
+    {
+      "name": "WF_SHEET_WRITE_URL",
+      "kind": "variable",
+      "where": [
+        "also-read-as-secret",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "WHATSAPP_API_URL",
+      "kind": "variable",
+      "where": [
+        "also-read-as-secret",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "WHATSAPP_GATEWAY_URL",
+      "kind": "variable",
+      "where": [
+        "also-read-as-secret",
+        "github-variable"
+      ]
+    },
+    {
+      "name": "WHATSAPP_LIVE_OUTREACH",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ]
+    }
+  ]
+}
