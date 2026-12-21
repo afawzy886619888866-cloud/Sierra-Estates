@@ -146,6 +146,17 @@ interface JobOutcome {
     job: string;
     status: 'success' | 'failed' | 'skipped';
     httpStatus?: number;
+    /**
+     * What the job said about itself when it failed.
+     *
+     * A job that dies on a limit is the run worth reading, and until now its
+     * body was reduced to the error string: the per-phase subrequest counts the
+     * ingestion route returns on a 500 never reached the dispatch response, so
+     * the one measurement that explained the failure was thrown away by the
+     * dispatcher. Only named diagnostic keys are carried, so an arbitrary job
+     * body cannot bloat the ledger row.
+     */
+    diagnostics?: Record<string, unknown>;
     durationMs?: number;
     error?: string;
     reason?: string;
@@ -189,6 +200,19 @@ function extractErrorMessage(body: unknown, fallback: string): string {
 }
 
 /** True when the handler answered 2xx and did not report a skip/failure body. */
+/** The diagnostic keys a failing job's body may contribute to the outcome. */
+const DIAGNOSTIC_KEYS = ['subrequests', 'brokerPool', 'totals', 'tiers'] as const;
+
+function pickDiagnostics(body: unknown): Record<string, unknown> | undefined {
+    if (!body || typeof body !== 'object') return undefined;
+    const source = body as Record<string, unknown>;
+    const picked: Record<string, unknown> = {};
+    for (const key of DIAGNOSTIC_KEYS) {
+        if (source[key] !== undefined) picked[key] = source[key];
+    }
+    return Object.keys(picked).length > 0 ? picked : undefined;
+}
+
 function isRealSuccess(httpStatus: number, body: unknown): boolean {
     if (httpStatus < 200 || httpStatus >= 300) return false;
     if (body && typeof body === 'object') {
@@ -386,7 +410,14 @@ async function executeJob(
             runId,
         });
         await recordAutomationFailure(job.name, error, { httpStatus: response.status });
-        return { job: job.name, status: 'failed', httpStatus: response.status, error, durationMs };
+        return {
+            job: job.name,
+            status: 'failed',
+            httpStatus: response.status,
+            error,
+            durationMs,
+            diagnostics: pickDiagnostics(body),
+        };
     } catch (err) {
         stopHeartbeat();
         const error = err instanceof Error ? err.message : String(err);
