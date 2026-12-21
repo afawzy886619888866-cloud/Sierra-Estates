@@ -56,7 +56,7 @@ GRANT EXECUTE ON FUNCTION public.rpc_listing_dedupe_index() TO service_role;
 -- The covering index has to carry the new column too, or the read falls back to
 -- the heap and hits the 8-second role timeout again (see migration 088).
 DROP INDEX IF EXISTS public.idx_listings_dedupe_index;
-CREATE INDEX idx_listings_dedupe_index
+CREATE INDEX IF NOT EXISTS idx_listings_dedupe_index
   ON public.listings (id)
   INCLUDE (code, compound, property_type, bedrooms, area_sqm, price, owner_phone, source_tier, status, publish_status);
 
