@@ -230,6 +230,18 @@
   .se-site nav#main-nav .nav-lang-pill .pill-text{display:none!important}
 }
 
+/* 1401-1500 (measured on production 2026-12-21 with the web fonts settled):
+   the wrap keeps its 16px padding, but brand + menu + nav-right need 1,437px
+   inside a 1,393px content box, so the WhatsApp pill is pushed past the
+   padding and sits on the viewport edge, rounded corner clipped. It is worst
+   just above the 1400 breakpoint (39px over at 1401) and flush at 1440. The
+   menu gap is the only slack left: at 4px the pill keeps 16px of clearance at
+   1440 and 9px at 1401. The selector must be id-qualified to beat the 12px
+   gap in the 1101-1760 block above. */
+@media (min-width:1401px) and (max-width:1500px){
+  .se-site nav#main-nav .menu{gap:4px!important}
+}
+
 @media (min-width:1101px) and (max-width:1400px){
   .se-site nav#main-nav .wrap{gap:12px!important;padding-inline:14px!important}
   .se-site nav#main-nav .brand b{font-size:15px!important;letter-spacing:.03em!important}
