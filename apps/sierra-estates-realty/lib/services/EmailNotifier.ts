@@ -294,6 +294,140 @@ async function sendViaAppsScript(to: string, built: BuiltEmail): Promise<EmailSe
 }
 
 /**
+ * Who gets a careers alert.
+ *
+ * The HR lane has its own address first; failing that the owner's inbox, which
+ * is the same address the client-request alerts already go to. Deliberately no
+ * built-in default: this repo is public, and a personal inbox must never be the
+ * fallback in source. Unset everywhere means the email lane stays off and says
+ * so — the application itself is unaffected, because it is saved first.
+ */
+export function resolveCareersAlertRecipient(): string {
+  return (
+    process.env.HR_NOTIFICATION_EMAIL ||
+    process.env.HR_EMAIL ||
+    process.env.CLIENT_REQUEST_EMAIL_TO ||
+    process.env.OWNER_EMAIL ||
+    ''
+  ).trim();
+}
+
+export interface CareersAlertInput {
+  appCode: string;
+  fullName: string;
+  phone: string;
+  email?: string | null;
+  role: string;
+  workMode?: string | null;
+  experienceYears?: number | null;
+  brokerage?: string | null;
+  cvUrl?: string | null;
+  notes?: string | null;
+}
+
+export function buildCareersAlertEmail(input: CareersAlertInput): BuiltEmail {
+  const rows: EmailRow[] = [
+    { label: 'Application', value: input.appCode },
+    { label: 'Name', value: input.fullName },
+    { label: 'Phone', value: input.phone },
+    { label: 'Email', value: input.email || '—' },
+    { label: 'Role', value: input.role },
+    { label: 'Work mode', value: input.workMode || '—' },
+    { label: 'Experience', value: input.experienceYears != null ? `${input.experienceYears} yrs` : '—' },
+    { label: 'Previous brokerage', value: input.brokerage || '—' },
+    { label: 'CV', value: input.cvUrl || '—' },
+    { label: 'Pitch', value: (input.notes || '—').slice(0, 1000) },
+  ];
+
+  const subject = `New candidate application — ${input.role} — ${input.fullName}`;
+
+  const rowsHtml = rows
+    .map(
+      (row) => `
+        <tr>
+          <td style="padding:8px 12px;border-bottom:1px solid #e6eaf0;color:#5b6b82;font-size:12px;white-space:nowrap;vertical-align:top;">${escapeHtml(row.label)}</td>
+          <td style="padding:8px 12px;border-bottom:1px solid #e6eaf0;color:#0b1f3a;font-size:14px;font-weight:600;">${escapeHtml(row.value)}</td>
+        </tr>`,
+    )
+    .join('');
+
+  const html = `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px;background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e6eaf0;border-radius:14px;overflow:hidden;">
+    <tr>
+      <td style="background:#0b1f3a;padding:20px 24px;">
+        <div style="color:#c8961a;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;">Sierra Estates</div>
+        <div style="color:#ffffff;font-size:20px;font-weight:800;margin-top:6px;">New candidate application</div>
+        <div style="color:#c8961a;font-size:14px;font-weight:700;margin-top:4px;">${escapeHtml(input.appCode)}</div>
+      </td>
+    </tr>
+    <tr><td style="padding:8px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rowsHtml}</table></td></tr>
+    <tr>
+      <td style="padding:16px 24px;border-top:1px solid #e6eaf0;">
+        <a href="${ADMIN_CLIENT_REQUESTS_URL}" style="color:#0b1f3a;font-size:13px;font-weight:700;">Open the admin console</a>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    `New candidate application — ${input.appCode}`,
+    '',
+    ...rows.map((row) => `${row.label}: ${row.value}`),
+    '',
+    `Admin: ${ADMIN_CLIENT_REQUESTS_URL}`,
+  ].join('\n');
+
+  return { subject, html, text };
+}
+
+/**
+ * Email a careers alert.
+ *
+ * Same three transports as the request alert, in the same order, and the same
+ * contract: every failure is kept so the caller can record exactly why nothing
+ * went out. This exists because the Telegram HR lane is the only channel the
+ * careers route used, and when no HR chat id is configured that lane returns an
+ * error the candidate never sees.
+ */
+export async function sendCareersAlertEmail(input: CareersAlertInput): Promise<EmailSendResult> {
+  const to = resolveCareersAlertRecipient();
+  if (!to) {
+    logger.warn(`[EMAIL_NOTIFIER] no careers alert recipient configured, so ${input.appCode} was not emailed`);
+    return { ok: false, to: '', error: 'careers_alert_recipient_not_configured' };
+  }
+  const built = buildCareersAlertEmail(input);
+  const failures: string[] = [];
+
+  const cloudflare = await sendViaCloudflareEmail(to, built);
+  if (cloudflare.ok) {
+    logger.info(`[EMAIL_NOTIFIER] careers ${input.appCode} emailed to ${to} via Cloudflare binding`);
+    return cloudflare;
+  }
+  failures.push(cloudflare.error ?? 'cloudflare_email_failed');
+
+  const resend = await sendViaResend(to, built);
+  if (resend.ok) {
+    logger.info(`[EMAIL_NOTIFIER] careers ${input.appCode} emailed to ${to} via Resend`);
+    return resend;
+  }
+  failures.push(resend.error ?? 'resend_failed');
+
+  const appsScript = await sendViaAppsScript(to, built);
+  if (appsScript.ok) {
+    logger.info(`[EMAIL_NOTIFIER] careers ${input.appCode} emailed to ${to} via Apps Script relay`);
+    return appsScript;
+  }
+  failures.push(appsScript.error ?? 'apps_script_failed');
+
+  logger.warn(`[EMAIL_NOTIFIER] no transport delivered careers ${input.appCode}: ${failures.join(' | ')}`);
+  return { ok: false, to, error: failures.join(' | ') };
+}
+
+/**
  * Email the new-request alert. Tries the Cloudflare binding first (free, no
  * key), then Resend, then the Apps Script relay; every attempt's failure is
  * kept so the caller can report exactly why nothing went out.
