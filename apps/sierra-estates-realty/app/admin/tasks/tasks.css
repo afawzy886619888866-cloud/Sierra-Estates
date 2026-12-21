@@ -241,11 +241,16 @@
 }
 .tk-staff-row:last-child { border-bottom: none; }
 .tk-staff-row .tk-staff-name {
-  flex: 1;
+  /* The row also carries the role, the open/overdue chips, the chat-id field
+     and the Link button. Sharing a line with all of that left the longest name
+     127px wide, so "Ahmed Fawzy — Owner & CEO" was ellipsized on the owner's
+     own row. The name now takes its own line and wraps; the controls drop
+     below it. Nothing is truncated, and the row grows by one line only for
+     names that need it. */
+  flex: 1 1 100%;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .tk-staff-row .tk-staff-role {
   font-size: 10px;
