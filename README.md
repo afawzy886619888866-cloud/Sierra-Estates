@@ -214,16 +214,34 @@ Names only. No value is in this repository, in a commit, or in a message, and no
 
 ## The root of this repository
 
-Six files hold what belongs at the root, plus the machine configuration that has to sit here because the tools look for it by name.
+A person joining should be able to read the root and know what every entry is.
+That is the list below: documents first, then the launchers a person
+double-clicks, then the configuration a tool reads from the root by name. A file
+that is none of those lives in a folder.
 
 | Path | What it is |
 |---|---|
 | `README.md` | This brief. |
-| `AGENTS.md` | The rules for anyone, or anything, writing code here. |
+| `AGENTS.md` | How to work here, what the backend and host are, and the standards. |
+| `RULES.md` | The rules, one home, each with the failure that earned it and the check that holds it. |
+| `BRAIN.md` | The map of the project: what exists, what is live, what is broken, who owns what. Read it before an edit. |
+| `OWNERS.md` | Who has claimed which area right now. |
 | `LICENSE` | The licence. |
+| `CLAUDE.md`, `GEMINI.md` | One-line pointers to `AGENTS.md`, kept because those agents look for those names. |
+| `*.bat`, `*.ps1`, `*.vbs` (21 files) | Windows launchers for the operator PC: setup, the OpenWA lines, the runner, the RAG station, the watchdog, the git push helper. Double-clickable, referenced by the machine's start-up tasks by name. They stay at the root. |
+| `sierra_webhook.py`, `sierra_master.py` | The Python services: the FastAPI engine PM2 runs, and the master process. Entry points, so they stay. |
 | `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml` | The workspace: scripts, packages, the lock CI installs with. |
 | `.env.example` | Every environment variable name, grouped by service. |
-| `tsconfig*.json`, `turbo.json`, `vitest.config.mts`, `eslint.config.mjs`, `tailwind.config.ts`, `cspell.json`, `pyrightconfig.json`, `requirements.txt`, `components.json`, `skills-lock.json` | Tool configuration. Each is read from the root by the tool that owns it. |
+| `ecosystem.config.cjs` | The PM2 process list for the operator PC. |
+| `docker-compose.yml`, `docker-compose.n8n.yml`, `docker-compose.n8n.prod.yml` | The Docker stacks, run from the root. |
+| `ENABLE-ENGINE.flag` | The switch the local heartbeat and the engine read. |
+| `tsconfig*.json`, `turbo.json`, `vitest.config.mts`, `eslint.config.mjs`, `tailwind.config.ts`, `cspell.json`, `pyrightconfig.json`, `requirements.txt`, `components.json` | Tool configuration. Each is read from the root by the tool that owns it. |
+| `config/template.json`, `config/skills-lock.json` | The web-static scaffold template and the skill provenance lock, moved out of the root on 2026-12-21. Nothing reads them by path. |
+
+Two files at the root are neither: `schema.sql` is an older schema export that
+nothing reads (`supabase/schema.sql` is the authoritative one), and it is listed
+here so nobody mistakes it for the schema. Whether it is deleted is Ahmed's
+call, not a tidy's.
 
 | Folder | What is in it |
 |---|---|

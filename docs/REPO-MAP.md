@@ -22,7 +22,9 @@ Folder-by-folder guide to the Sierra Estates monorepo, plus cleanup proposals. T
 | `.github/workflows/` | CI, deploy, scheduled jobs | Mixed | High |
 | `agents/`, `automations/`, `core/`, `lib/`, `ops/`, `transport/`, `tools/`, `config/`, `prompts/`, `tests/`, `patches/`, `assets/`, `public/`, `announcement/` | Small or single-purpose folders | Mixed | See below |
 | Root `*.bat`, `*.ps1`, `*.vbs` | Windows launchers for the operator PC | Operational | High: start-up tasks reference them by name |
-| Root `sierra_master.py`, `sierra_webhook.py`, `schema.sql`, `template.json` | Python entry points and schema | Operational | High: PM2 uses `sierra_webhook.py` |
+| Root `sierra_master.py`, `sierra_webhook.py` | Python entry points | Operational | High: PM2 uses `sierra_webhook.py` |
+| Root `schema.sql` | An older schema export nothing reads; `supabase/schema.sql` is authoritative | Stray | Low: no reader; deletion is Ahmed's call |
+| `config/template.json`, `config/skills-lock.json` | Scaffold template and skill provenance lock, moved out of the root on 2026-12-21 | Reference | Low: nothing reads them by path |
 
 ## Runtime entry points
 
