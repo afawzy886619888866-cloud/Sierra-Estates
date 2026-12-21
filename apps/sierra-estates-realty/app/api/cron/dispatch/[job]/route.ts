@@ -52,6 +52,10 @@ import {
     sweepKilledRuns,
 } from '@/lib/server/automation-run';
 import { logger } from '@/lib/logger';
+import {
+    beginSubrequestCount,
+    continueSubrequestCountAcrossBegin,
+} from '@/lib/server/subrequest-count';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -320,6 +324,10 @@ async function executeJob(
             },
         });
 
+        // The job's own counter starts inside its route; this makes it continue
+        // the running total instead of resetting it, so the number it reports
+        // includes what the dispatcher spent getting here.
+        continueSubrequestCountAcrossBegin();
         const module = await handler();
         const response = await withDeadline(
             module.GET(subRequest),
@@ -441,6 +449,12 @@ async function executeJob(
 }
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ job: string }> }) {
+    // Count from the first line of the invocation. The dispatcher's own reads -
+    // the ledger row it opens, the registry it picks from, the row it closes -
+    // are spent from the same 50-subrequest budget the job has, so a job that
+    // reports 48 spent is a job that has already hit the ceiling.
+    const dispatchSpend = beginSubrequestCount();
+    dispatchSpend.note('dispatch');
     const denied = verifyCronRequest(req);
     if (denied) return denied;
 
@@ -512,6 +526,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ job:
         },
         durationMs: Date.now() - startedMs,
         timestamp: new Date().toISOString(),
+        // The invocation's own spend, including the dispatcher's reads and
+        // whatever the jobs reported. A job that says 48 without this is a job
+        // whose ceiling was already partly spent before it started.
+        subrequests: dispatchSpend.snapshot(),
     };
 
     // 500 when any job failed: both schedulers treat that as "retry please",
