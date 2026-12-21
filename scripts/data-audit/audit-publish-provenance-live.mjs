@@ -15,12 +15,12 @@
  *
  * Credential: SUPABASE_ACCESS_TOKEN (Management API — same as
  * scripts/apply-migration-020.mjs). Optional: SUPABASE_PROJECT_REF
- * (default gaxfqcietzoonlmatiot).
+ * (default tyubilswpgmyjiaiyogh).
  *
  * Exit codes: 0 = clean (or only skipped checks) · 1 = violations found ·
  *             2 = missing credential / connection failed.
  */
-const REF = process.env.SUPABASE_PROJECT_REF || 'gaxfqcietzoonlmatiot';
+const REF = process.env.SUPABASE_PROJECT_REF || 'tyubilswpgmyjiaiyogh';
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
 const API = `https://api.supabase.com/v1/projects/${REF}/database/query`;
 

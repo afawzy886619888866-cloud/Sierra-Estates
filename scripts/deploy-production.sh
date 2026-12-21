@@ -53,7 +53,7 @@ fi
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo "  ✅ Production deployment complete!"
-echo "  Authoritative Backend: Supabase (https://gaxfqcietzoonlmatiot.supabase.co)"
+echo "  Authoritative Backend: Supabase (https://tyubilswpgmyjiaiyogh.supabase.co)"
 echo "  Live Client URL:       https://sierra-estates.net"
 echo "  Live Admin URL:        https://admin.sierra-estates.net"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

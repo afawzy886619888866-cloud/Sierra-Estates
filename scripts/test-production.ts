@@ -15,7 +15,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 const PROD_URL = process.env.PROD_URL || 'https://sierra-estates.net';
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://gaxfqcietzoonlmatiot.supabase.co';
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 
 interface TestResult {

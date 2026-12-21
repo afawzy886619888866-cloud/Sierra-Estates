@@ -8,7 +8,7 @@ const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 
 const token = process.env.SUPABASE_ACCESS_TOKEN;
-const projectRef = 'gaxfqcietzoonlmatiot';
+const projectRef = 'tyubilswpgmyjiaiyogh';
 
 async function runQuery(query) {
   const res = await fetch(`https://api.supabase.com/v1/projects/${projectRef}/database/query`, {

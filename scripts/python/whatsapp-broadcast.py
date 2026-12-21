@@ -28,7 +28,7 @@ class SafeTemplateDict(dict[str, str]):
 
 def _read_supabase_leads() -> list[dict[str, Any]]:
     """Read leads from Supabase PostgreSQL public.leads."""
-    supabase_url = os.getenv('NEXT_PUBLIC_SUPABASE_URL', 'https://gaxfqcietzoonlmatiot.supabase.co')
+    supabase_url = os.getenv('NEXT_PUBLIC_SUPABASE_URL', 'https://tyubilswpgmyjiaiyogh.supabase.co')
     supabase_key = os.getenv('SUPABASE_SERVICE_ROLE_KEY') or os.getenv('NEXT_PUBLIC_SUPABASE_ANON_KEY')
     if not supabase_key:
         raise RuntimeError('SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY required.')

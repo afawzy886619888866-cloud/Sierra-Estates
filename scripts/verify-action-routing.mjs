@@ -8,7 +8,7 @@
  * Target Domains:
  * 1. [CLIENT]     apps/sierra-estates-realty -> Cloudflare Worker sierra-estates (sierra-estates.net)
  * 2. [ADMIN]      apps/sierra-estates-realty/app/admin -> Cloudflare Worker sierra-estates (admin.sierra-estates.net)
- * 3. [DATABASE]   supabase/ & packages/db -> Supabase PostgreSQL (gaxfqcietzoonlmatiot)
+ * 3. [DATABASE]   supabase/ & packages/db -> Supabase PostgreSQL (tyubilswpgmyjiaiyogh)
  * 4. [AUTOMATION] apps/automations & infra/ -> Background Workers & Cron Jobs
  * 5. [SHARED]     packages/* & shared configs -> Monorepo Core
  */
@@ -112,7 +112,7 @@ if (targets.admin.length) {
   targets.admin.forEach((f) => console.log(`      • ${f}`));
 }
 if (targets.database.length) {
-  console.log(`  🗄️  [Supabase Target]      -> PostgreSQL: https://gaxfqcietzoonlmatiot.supabase.co`);
+  console.log(`  🗄️  [Supabase Target]      -> PostgreSQL: https://tyubilswpgmyjiaiyogh.supabase.co`);
   targets.database.forEach((f) => console.log(`      • ${f}`));
 }
 if (targets.automation.length) {

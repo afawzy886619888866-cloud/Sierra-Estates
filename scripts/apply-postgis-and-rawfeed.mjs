@@ -1,7 +1,7 @@
 import fetch from 'node-fetch';
 
 const token = process.env.SUPABASE_ACCESS_TOKEN;
-const projectRef = 'gaxfqcietzoonlmatiot';
+const projectRef = 'tyubilswpgmyjiaiyogh';
 
 const sql = `
 -- 1. Enable PostGIS

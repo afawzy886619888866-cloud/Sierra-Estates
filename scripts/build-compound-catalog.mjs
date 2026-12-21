@@ -88,7 +88,7 @@ async function main() {
   const client = new Client({
     host: process.env.SUPABASE_DB_HOST || 'aws-1-eu-west-1.pooler.supabase.com',
     port: 5432,
-    user: process.env.SUPABASE_DB_USER || 'postgres.gaxfqcietzoonlmatiot',
+    user: process.env.SUPABASE_DB_USER || 'postgres.tyubilswpgmyjiaiyogh',
     password: process.env.SUPABASE_DB_PASSWORD,
     database: 'postgres',
     ssl: { rejectUnauthorized: false },

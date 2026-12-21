@@ -159,7 +159,7 @@ async function syncToSupabase() {
   console.log('  STAGE 2: Syncing Listings to Supabase PostgreSQL');
   console.log('══════════════════════════════════════════════════════');
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://gaxfqcietzoonlmatiot.supabase.co';
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co';
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseKey) {
