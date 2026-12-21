@@ -52,3 +52,27 @@ describe('summarizeBotRuns', () => {
     expect(runs['ops-watchdog'].lastRunAt).toBeNull();
   });
 });
+
+describe('summarizeBotRuns status vocabulary', () => {
+  it("counts the guardian cron's 'ok' rows as successes", () => {
+    // Production shape: 22 rows, every one taskType 'cron-run', status 'ok'.
+    const runs = summarizeBotRuns([
+      { botName: 'atlas-sync-guardian', status: 'ok', taskType: 'cron-run', createdAt: '2026-12-19T20:00:00.000Z' },
+      { botName: 'atlas-sync-guardian', status: 'ok', taskType: 'cron-run', createdAt: '2026-12-19T21:00:00.000Z' },
+    ])['atlas-sync-guardian'];
+
+    expect(runs.total).toBe(2);
+    expect(runs.lastSuccessAt).toBe('2026-12-19T21:00:00.000Z');
+    expect(runs.failures).toBe(0);
+  });
+
+  it('treats "failed" as a failure as well as "error"', () => {
+    const runs = summarizeBotRuns([
+      { botName: 'ops-watchdog', status: 'failed', createdAt: '2026-12-19T20:00:00.000Z' },
+    ])['ops-watchdog'];
+
+    expect(runs.failures).toBe(1);
+    expect(runs.lastFailureAt).toBe('2026-12-19T20:00:00.000Z');
+    expect(runs.lastSuccessAt).toBeNull();
+  });
+});
