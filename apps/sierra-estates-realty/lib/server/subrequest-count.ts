@@ -48,6 +48,8 @@ let current = UNATTRIBUTED;
  * counting would report a budget nobody spent.
  */
 let wrapper: typeof fetch | null = null;
+/** Set by `continueSubrequestCountAcrossBegin` for the next `begin()`. */
+let keepNext = false;
 
 function patchFetch(): void {
     const original = globalThis.fetch;
@@ -60,10 +62,29 @@ function patchFetch(): void {
     globalThis.fetch = wrapper;
 }
 
+/**
+ * Make the NEXT `beginSubrequestCount()` continue the running total instead of
+ * resetting it.
+ *
+ * The dispatcher invokes a job in-process, in the same invocation and the same
+ * isolate, so the two share one 50-subrequest budget. Without this the job's
+ * own `begin()` wiped the dispatcher's counts, and a run that read 48 had
+ * actually spent more: the six the dispatcher used to open the ledger row, pick
+ * the job and write the outcome were invisible. A budget number that leaves out
+ * the caller's own spending is not a budget number.
+ */
+export function continueSubrequestCountAcrossBegin(): void {
+    keepNext = true;
+}
+
 export function beginSubrequestCount(): SubrequestCounter {
     patchFetch();
-    counts = new Map();
-    total = 0;
+    const preserve = keepNext;
+    keepNext = false;
+    if (!preserve) {
+        counts = new Map();
+        total = 0;
+    }
     current = UNATTRIBUTED;
 
     const counter: SubrequestCounter = {

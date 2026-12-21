@@ -8,7 +8,10 @@
  * tests pin the counting itself, because a diagnostic that miscounts is worse
  * than none: it would send the next change at the wrong number.
  */
-import { beginSubrequestCount } from '../lib/server/subrequest-count';
+import {
+  beginSubrequestCount,
+  continueSubrequestCountAcrossBegin,
+} from '../lib/server/subrequest-count';
 
 const realFetch = globalThis.fetch;
 let fetched: string[] = [];
@@ -88,4 +91,36 @@ it('never changes what fetch returns', async () => {
 
   expect(response.status).toBe(200);
   expect(await response.text()).toBe('{}');
+});
+
+it('carries the running total across a second begin, so the caller\'s own spend is counted', async () => {
+  // The dispatcher invokes a job in the same invocation, and both spend from the
+  // same 50-subrequest budget. Before this, the job's own begin() wiped the
+  // dispatcher's counts and a run that read 48 had actually spent more.
+  const dispatcher = beginSubrequestCount();
+  dispatcher.note('dispatch');
+  await fetch('https://example.test/ledger-open');
+  await fetch('https://example.test/registry');
+
+  continueSubrequestCountAcrossBegin();
+  const job = beginSubrequestCount();
+  job.note('dedupe-index');
+  await fetch('https://example.test/index');
+
+  expect(job.snapshot()).toEqual({
+    total: 3,
+    byStep: { dispatch: 2, 'dedupe-index': 1 },
+  });
+});
+
+it('still resets for a fresh invocation when nothing asked it to carry', async () => {
+  const first = beginSubrequestCount();
+  first.note('dispatch');
+  await fetch('https://example.test/one');
+
+  const second = beginSubrequestCount();
+  second.note('job');
+  await fetch('https://example.test/two');
+
+  expect(second.snapshot()).toEqual({ total: 1, byStep: { job: 1 } });
 });
