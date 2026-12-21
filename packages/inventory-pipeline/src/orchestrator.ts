@@ -108,6 +108,16 @@ export interface StorePort {
   insertMany?(units: PipelineUnit[], tier: SourceTier): Promise<string[]>;
   /** Patch an existing row (owner override / enrichment, refresh). */
   update(id: string, patch: Record<string, unknown>): Promise<void>;
+  /**
+   * Apply several patches in ONE call.
+   *
+   * Same reason as `insertMany`: every call is a subrequest and the invocation
+   * gets ~50. After inserts were batched, 36 of a run's 48 subrequests were
+   * updates - the broker tier merges up to 50 existing rows a run, one call
+   * each. A field absent from a patch must be left untouched, exactly as the
+   * per-row update did.
+   */
+  updateMany?(patches: Array<{ id: string; patch: Record<string, unknown> }>): Promise<number>;
   /** Mark a run in the ledger and return its id. */
   startRun(mode: 'live' | 'dry_run', trigger: string): Promise<string>;
   /** Close the run with the final counters. */
@@ -350,16 +360,17 @@ async function flushPendingInserts(
   tier: SourceTier,
   counterKey: 'owner' | 'property_finder' | 'broker',
   pending: PendingInsert[],
+  patches: Array<{ id: string; patch: Record<string, unknown> }>,
   ctx: RunContext,
   deps: PipelineDeps,
 ): Promise<void> {
-  if (pending.length === 0) return;
-  const counters = ctx.report.tiers[counterKey];
-
   if (ctx.mode !== 'live') {
     // A dry run writes nothing; the provisional ids are the report's ids.
     return;
   }
+
+  const counters = ctx.report.tiers[counterKey];
+  if (pending.length === 0 && patches.length === 0) return;
 
   try {
     if (deps.store.insertMany) {
@@ -404,20 +415,54 @@ async function flushPendingInserts(
       }
     }
     counters.written += recovered;
-    await applyDeferredPatches(pending, deps);
+    await applyDeferredPatches(pending, deps, patches);
+    await flushPatches(counterKey, patches, ctx, deps);
     return;
   }
 
   counters.written += pending.length;
-  await applyDeferredPatches(pending, deps);
+  await applyDeferredPatches(pending, deps, patches);
+  await flushPatches(counterKey, patches, ctx, deps);
 }
 
-/** Patches that landed on a provisional row, applied once it has a real id. */
-async function applyDeferredPatches(pending: PendingInsert[], deps: PipelineDeps): Promise<void> {
+/**
+ * Apply a tier's patches in one call.
+ *
+ * A batch that fails retries row by row, for the same reason the inserts do: a
+ * single bad row must not cost the rest of the batch.
+ */
+async function flushPatches(
+  counterKey: 'owner' | 'property_finder' | 'broker',
+  patches: Array<{ id: string; patch: Record<string, unknown> }>,
+  ctx: RunContext,
+  deps: PipelineDeps,
+): Promise<void> {
+  if (patches.length === 0 || ctx.mode !== 'live') return;
+  if (!deps.store.updateMany) {
+    for (const entry of patches) await deps.store.update(entry.id, entry.patch);
+    return;
+  }
+  try {
+    await deps.store.updateMany(patches);
+  } catch (error) {
+    ctx.report.warnings.push(
+      `${counterKey}: batched update failed for ${patches.length} row(s), retrying row by row — ${(error as Error).message}`,
+    );
+    for (const entry of patches) await deps.store.update(entry.id, entry.patch);
+  }
+}
+
+/** Patches that landed on a provisional row, queued once it has a real id. */
+async function applyDeferredPatches(
+  pending: PendingInsert[],
+  deps: PipelineDeps,
+  patches: Array<{ id: string; patch: Record<string, unknown> }>,
+): Promise<void> {
   for (const entry of pending) {
     for (const patch of entry.patches) {
-      await deps.store.update(entry.row.id, patch);
+      patches.push({ id: entry.row.id, patch });
     }
+    entry.patches.length = 0;
   }
 }
 
@@ -432,6 +477,7 @@ async function ingestTier(
   const counters = ctx.report.tiers[counterKey];
   const pending: PendingInsert[] = [];
   const pendingByProvisionalId = new Map<string, PendingInsert>();
+  const patches: Array<{ id: string; patch: Record<string, unknown> }> = [];
 
   for (const unit of units) {
     counters.fetched++;
@@ -479,6 +525,10 @@ async function ingestTier(
           // The row is decided on but not written yet; the patch waits for the
           // flush so it can be applied to the real id.
           stillPending.patches.push(patch);
+        } else if (deps.store.updateMany) {
+          // Buffered and applied with the rest of the tier's patches, in one
+          // call instead of one per row.
+          patches.push({ id: existing.id, patch });
         } else {
           await deps.store.update(existing.id, patch);
         }
@@ -531,7 +581,7 @@ async function ingestTier(
     }
   }
 
-  await flushPendingInserts(tier, counterKey, pending, ctx, deps);
+  await flushPendingInserts(tier, counterKey, pending, patches, ctx, deps);
 }
 
 /** Fields a higher-tier or same-tier payload is allowed to correct on a row. */

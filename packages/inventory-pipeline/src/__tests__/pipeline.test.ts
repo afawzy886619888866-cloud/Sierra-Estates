@@ -563,6 +563,81 @@ describe('batched writes', () => {
   });
 });
 
+describe('batched updates', () => {
+  it('applies a tier\'s patches in one call instead of one per row', async () => {
+    const batchedPatches: Array<Array<{ id: string }>> = [];
+    let singleUpdates = 0;
+    const store = makeStore();
+    const batched = {
+      ...store,
+      // Both units already exist in the index, so both merge instead of insert.
+      loadExisting: async () => [
+        { id: 'row-1', sourceTier: 'owner' as const, compound: 'Hyde Park', propertyType: 'villa', bedrooms: 5, areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+        { id: 'row-2', sourceTier: 'owner' as const, compound: 'Madinaty', propertyType: 'villa', bedrooms: 4, areaSqm: 300, price: 12_000_000, ownerPhone: '01001234568' },
+      ],
+      update: async () => {
+        singleUpdates += 1;
+      },
+      updateMany: async (patches: Array<{ id: string }>) => {
+        batchedPatches.push(patches);
+        return patches.length;
+      },
+    };
+
+    const report = await runIngestion({
+      ...deps({ store: batched as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+          { ...owner, externalId: 'own-2', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(report.tiers.owner.merged).toBe(2);
+    expect(singleUpdates).toBe(0);
+    expect(batchedPatches).toHaveLength(1);
+    expect(batchedPatches[0]).toHaveLength(2);
+  });
+
+  it('retries a failed patch batch row by row', async () => {
+    let singleUpdates = 0;
+    const store = makeStore();
+    const failing = {
+      ...store,
+      loadExisting: async () => [
+        { id: 'row-1', sourceTier: 'owner' as const, compound: 'Hyde Park', propertyType: 'villa', bedrooms: 5, areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+      ],
+      update: async () => {
+        singleUpdates += 1;
+      },
+      updateMany: async () => {
+        throw new Error('function public.rpc_apply_listing_patches(jsonb) does not exist');
+      },
+    };
+
+    const report = await runIngestion({
+      ...deps({ store: failing as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(singleUpdates).toBe(1);
+    expect(report.warnings.join(' ')).toMatch(/batched update failed for 1 row\(s\), retrying row by row/);
+  });
+});
+
 describe('resolveDuplicate', () => {
   it('returns the highest-tier match when several rows match', () => {
     const rows: ExistingRow[] = [
