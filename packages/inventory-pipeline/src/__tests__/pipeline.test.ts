@@ -438,6 +438,96 @@ describe('runIngestion', () => {
   });
 });
 
+describe('batched writes', () => {
+  it('writes a tier\'s new rows in one call instead of one per row', async () => {
+    const inserts: string[][] = [];
+    const store = makeStore();
+    const batched = {
+      ...store,
+      insertMany: async (units: unknown[]) => {
+        inserts.push(units.map((u) => (u as { externalId?: string }).externalId ?? 'x'));
+        return units.map((_, i) => `id-${i}`);
+      },
+    };
+    const owners = [
+      { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 200, price: 9_000_000, ownerPhone: '01000000001' },
+      { ...owner, externalId: 'own-2', compound: 'Madinaty', areaSqm: 150, price: 4_000_000, ownerPhone: '01000000002' },
+      { ...owner, externalId: 'own-3', compound: 'Rehab', areaSqm: 180, price: 5_000_000, ownerPhone: '01000000003' },
+    ];
+
+    const report = await runIngestion({
+      ...deps({ store: batched as never }),
+      mode: 'live',
+      owners: { name: 'owners', fetch: async () => owners },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(inserts).toHaveLength(1);
+    expect(inserts[0]).toEqual(['own-1', 'own-2', 'own-3']);
+    expect(report.tiers.owner.written).toBe(3);
+    expect(report.tiers.owner.errors).toBe(0);
+  });
+
+  it('still merges two units for the same property in one tier', async () => {
+    const updates: Array<{ id: string; patch: Record<string, unknown> }> = [];
+    const store = makeStore();
+    const batched = {
+      ...store,
+      insertMany: async () => ['real-1'],
+      update: async (id: string, patch: Record<string, unknown>) => {
+        updates.push({ id, patch });
+      },
+    };
+    const owners = [
+      { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 200, price: 9_000_000, ownerPhone: '01000000009' },
+      { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 200, price: 9_000_000, ownerPhone: '01000000009', title: 'corrected' },
+    ];
+
+    const report = await runIngestion({
+      ...deps({ store: batched as never }),
+      mode: 'live',
+      owners: { name: 'owners', fetch: async () => owners },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    // One row written, the second merged into it, and the merge applied to the
+    // REAL id rather than the provisional one the index held during the flush.
+    expect(report.tiers.owner.written).toBe(1);
+    expect(report.tiers.owner.merged).toBe(1);
+    expect(updates).toHaveLength(1);
+    expect(updates[0].id).toBe('real-1');
+  });
+
+  it('counts every row of a failed batch as an error instead of pretending each was tried', async () => {
+    const store = makeStore();
+    const failing = {
+      ...store,
+      insertMany: async () => {
+        throw new Error('duplicate key value violates unique constraint');
+      },
+    };
+
+    const report = await runIngestion({
+      ...deps({ store: failing as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          { ...owner, externalId: 'a', ownerPhone: '01000000011' },
+          { ...owner, externalId: 'b', compound: 'Rehab', ownerPhone: '01000000012' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(report.tiers.owner.errors).toBe(2);
+    expect(report.warnings.join(' ')).toMatch(/batched insert failed for 2 row/);
+  });
+});
+
 describe('resolveDuplicate', () => {
   it('returns the highest-tier match when several rows match', () => {
     const rows: ExistingRow[] = [
