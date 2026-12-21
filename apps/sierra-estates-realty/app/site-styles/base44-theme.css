@@ -1,11 +1,12 @@
 /* Base44 editorial theme: Instrument Serif + Inter (+ IBM Plex Sans Arabic), navy / copper / alabaster.
    Applied to the public site only (.se-site). Dark theme keeps its own surfaces; only fonts and the
    copper accent change there. Palette values come from the base44 app's CSS variables. */
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap');
+/* Families are self-hosted through next/font in app/layout.tsx; a bundled CSS
+   file cannot use @import, so the old Google Fonts import here never loaded. */
 
 .se-site{
   --font:'Inter','IBM Plex Sans Arabic',var(--font-cairo,'Cairo'),system-ui,sans-serif;
-  --display:'Instrument Serif','IBM Plex Sans Arabic',var(--font-cairo,'Cairo'),Georgia,serif;
+  --display:var(--font-instrument,'Instrument Serif'),'IBM Plex Sans Arabic',var(--font-cairo,'Cairo'),Georgia,serif;
   --gold:var(--sierra-gold);--gold-accent:var(--sierra-gold-light);
 }
 [data-theme="light"] .se-site,.se-site{
