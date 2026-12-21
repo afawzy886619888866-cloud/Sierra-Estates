@@ -42,7 +42,9 @@ import {
 } from '@/lib/server/automation-jobs';
 import {
     hasRecentSuccess,
+    liveInFlightRun,
     markRunStarted,
+    startHeartbeat,
     recordAutomationRun,
     recordAutomationFailure,
     resolveAutomationFailures,
@@ -245,9 +247,35 @@ async function executeJob(
         return { job: job.name, status: 'skipped', reason: 'recent_success', durationMs };
     }
 
+    // ── Live-run guard (heartbeat, 2026-12-21) ─────────────────────────────
+    // A row whose heartbeat is fresh means the job is running right now; a row
+    // whose heartbeat has stopped is a corpse. Only the first is a reason to
+    // skip. Before this the two were indistinguishable for ten minutes and
+    // every dispatch inside that window recorded skipped/in_flight instead of
+    // running (77 such rows for sync-listings against 25 successes).
+    const liveRun = await liveInFlightRun(job.name);
+    if (liveRun) {
+        const finishedAt = new Date();
+        const durationMs = Date.now() - startedMs;
+        await safeRecord('in_flight skip', () =>
+            recordAutomationRun({
+                job: job.name,
+                triggerSource,
+                status: 'skipped',
+                startedAt,
+                finishedAt,
+                durationMs,
+                summary: { reason: 'in_flight', liveRunId: liveRun.id, liveSince: liveRun.startedAt },
+            }),
+        );
+        return { job: job.name, status: 'skipped', reason: 'in_flight', durationMs };
+    }
+
     // Open the ledger row before the job runs, so a worker killed mid-job
     // leaves a trace that sweepKilledRuns() can close as an honest failure.
     const runId = await markRunStarted({ job: job.name, triggerSource, startedAt });
+    // Keep that row's heartbeat fresh for as long as the job is working.
+    const stopHeartbeat = startHeartbeat(runId);
 
     try {
         const handler = JOB_HANDLERS[job.name];
@@ -274,6 +302,7 @@ async function executeJob(
             dispatchJobDeadlineMs(),
             `job "${job.name}"`,
         );
+        stopHeartbeat();
 
         let body: unknown = null;
         try {
@@ -359,6 +388,7 @@ async function executeJob(
         await recordAutomationFailure(job.name, error, { httpStatus: response.status });
         return { job: job.name, status: 'failed', httpStatus: response.status, error, durationMs };
     } catch (err) {
+        stopHeartbeat();
         const error = err instanceof Error ? err.message : String(err);
         const finishedAt = new Date();
         const durationMs = Date.now() - startedMs;

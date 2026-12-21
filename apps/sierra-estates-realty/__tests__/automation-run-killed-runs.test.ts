@@ -29,6 +29,7 @@ jest.mock('@/lib/logger', () => ({
 
 import {
     IN_FLIGHT_REASON,
+    HEARTBEAT_TTL_MS,
     KILLED_AFTER_MS,
     markRunStarted,
     recordAutomationRun,
@@ -147,14 +148,20 @@ describe('sweepKilledRuns', () => {
         expect(mockUpdateRecord).not.toHaveBeenCalled();
     });
 
-    it('queries only skipped rows from the last day that started before the cutoff', async () => {
+    it('queries only skipped rows from the last day that started before the heartbeat cutoff', async () => {
+        // The cutoff is the heartbeat TTL, not the old ten-minute KILLED_AFTER_MS
+        // (2026-12-21): a row with a stopped heartbeat is a corpse within 90s, so
+        // the sweep can close it instead of waiting ten minutes to be sure.
         await sweepKilledRuns(now);
 
         const [table, options] = mockListRecords.mock.calls[0] as [string, { where: { column: string; value?: unknown; op?: string }[] }];
         expect(table).toBe('automation_runs');
         expect(options.where).toEqual(expect.arrayContaining([
             { column: 'status', value: 'skipped' },
-            { column: 'startedAt', op: 'lt', value: new Date(now.getTime() - KILLED_AFTER_MS).toISOString() },
+            { column: 'startedAt', op: 'lt', value: new Date(now.getTime() - HEARTBEAT_TTL_MS).toISOString() },
         ]));
+        // …and the cutoff is strictly tighter than the old window, so a row the
+        // old sweep would have left open is now closed.
+        expect(HEARTBEAT_TTL_MS).toBeLessThan(KILLED_AFTER_MS);
     });
 });

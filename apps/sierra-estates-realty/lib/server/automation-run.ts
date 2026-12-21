@@ -91,6 +91,18 @@ export const IN_FLIGHT_REASON = 'in_flight';
  */
 export const KILLED_AFTER_MS = 10 * 60_000;
 
+/**
+ * How long a run may go without a heartbeat before it counts as dead
+ * (2026-12-21). The dispatcher touches the row every HEARTBEAT_INTERVAL_MS
+ * while the job runs, so a gap of six missed beats means the isolate is gone.
+ *
+ * This is the number that makes a kill attributable: before it, a live run and
+ * a corpse were the same row for ten minutes, and every dispatch inside that
+ * window recorded a `skipped`/`in_flight` row instead of running.
+ */
+export const HEARTBEAT_TTL_MS = 90_000;
+export const HEARTBEAT_INTERVAL_MS = 15_000;
+
 /** Best-effort ledger write. Never throws. */
 export async function recordAutomationRun(run: AutomationRunRecord): Promise<void> {
     try {
@@ -154,6 +166,7 @@ export async function markRunStarted(start: {
             durationMs: 0,
             attempt: start.attempt ?? 1,
             summary: { reason: IN_FLIGHT_REASON },
+            heartbeatAt: start.startedAt.toISOString(),
             error: null,
         });
         return row?.id ?? null;
@@ -161,6 +174,78 @@ export async function markRunStarted(start: {
         logger.warn(
             `[automation-run] could not open a run row for ${start.job}: ${err instanceof Error ? err.message : String(err)} — job runs anyway`,
         );
+        return null;
+    }
+}
+
+/**
+ * Touch the heartbeat on an open run. Never throws: a heartbeat that cannot be
+ * written must not fail the job it is watching.
+ */
+export async function touchRun(runId: string | null, at: Date = new Date()): Promise<void> {
+    if (!runId) return;
+    try {
+        await updateRecord(RUNS_TABLE, runId, { heartbeatAt: at.toISOString() });
+    } catch (err) {
+        logger.warn(
+            `[automation-run] could not touch heartbeat for ${runId}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
+}
+
+/**
+ * Keep a run's heartbeat fresh for as long as the job is running.
+ * Returns the stop function; call it in a `finally` so a completed run stops
+ * beating before its outcome row is written.
+ */
+export function startHeartbeat(
+    runId: string | null,
+    intervalMs: number = HEARTBEAT_INTERVAL_MS,
+): () => void {
+    if (!runId) return () => {};
+    const timer = setInterval(() => {
+        void touchRun(runId);
+    }, intervalMs);
+    // Never hold the process open for a heartbeat.
+    (timer as unknown as { unref?: () => void }).unref?.();
+    return () => clearInterval(timer);
+}
+
+/**
+ * Is this job already running RIGHT NOW?
+ *
+ * A row is live when it is still open (status 'skipped', reason 'in_flight')
+ * and its heartbeat is fresher than HEARTBEAT_TTL_MS. A row whose heartbeat
+ * has stopped is a corpse: the caller sweeps it into `failed` and proceeds,
+ * instead of refusing the dispatch because something died ten minutes ago.
+ */
+export async function liveInFlightRun(
+    job: string,
+    now: Date = new Date(),
+): Promise<{ id: string; startedAt: string } | null> {
+    try {
+        const rows = await listRecords<{
+            id: string;
+            startedAt: string;
+            heartbeatAt?: string | null;
+            summary?: Record<string, unknown>;
+        }>(RUNS_TABLE, {
+            where: [
+                { column: 'job', value: job },
+                { column: 'status', value: 'skipped' },
+                { column: 'startedAt', op: 'gte', value: new Date(now.getTime() - 24 * 3_600_000).toISOString() },
+            ],
+            orderBy: { column: 'startedAt', ascending: false },
+            limit: 10,
+        });
+        const live = rows.find((row) => {
+            if (row.summary?.reason !== IN_FLIGHT_REASON) return false;
+            const beatMs = new Date(row.heartbeatAt ?? row.startedAt).getTime();
+            return Number.isFinite(beatMs) && now.getTime() - beatMs < HEARTBEAT_TTL_MS;
+        });
+        return live ? { id: live.id, startedAt: live.startedAt } : null;
+    } catch {
+        // An unreadable ledger must not block work.
         return null;
     }
 }
@@ -177,7 +262,7 @@ export async function markRunStarted(start: {
  */
 export async function sweepKilledRuns(
     now: Date = new Date(),
-    maxAgeMs: number = KILLED_AFTER_MS,
+    maxAgeMs: number = HEARTBEAT_TTL_MS,
 ): Promise<string[]> {
     const cutoff = new Date(now.getTime() - maxAgeMs).toISOString();
     const since = new Date(now.getTime() - 24 * 3_600_000).toISOString();
@@ -186,6 +271,7 @@ export async function sweepKilledRuns(
             id: string;
             job: string;
             startedAt: string;
+            heartbeatAt?: string | null;
             summary?: Record<string, unknown>;
         }>(RUNS_TABLE, {
             where: [
@@ -202,8 +288,10 @@ export async function sweepKilledRuns(
         const cutoffMs = new Date(cutoff).getTime();
         const killed = rows.filter((row) => {
             if (row.summary?.reason !== IN_FLIGHT_REASON) return false;
-            const startedMs = new Date(row.startedAt).getTime();
-            return Number.isFinite(startedMs) && startedMs < cutoffMs;
+            // The heartbeat is the truth when the row has one; started_at is
+            // the fallback for rows written before the column existed.
+            const beatMs = new Date(row.heartbeatAt ?? row.startedAt).getTime();
+            return Number.isFinite(beatMs) && beatMs < cutoffMs;
         });
         if (killed.length === 0) return [];
 
