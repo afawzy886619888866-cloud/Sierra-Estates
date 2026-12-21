@@ -14,7 +14,10 @@ import { join } from 'node:path';
 import {
   CRON_DISPATCH_BASE,
   JOBS_BY_CRON,
+  ROUTED_JOBS,
+  ROUTER_CRON,
   SNAPSHOT_CRON,
+  SNAPSHOT_TARGET,
   dispatchCronJob,
   dispatchSnapshotWorkflow,
   jobForCron,
@@ -40,10 +43,10 @@ describe('cron → job mapping', () => {
     expect(jobForCron('10 10-17 * * *')).toMatchObject({ job: 'whatsapp-dispatch' });
   });
 
-  it('maps the 3-hourly slot to the timers and the availability SLA', () => {
+  it('maps the 3-hourly slot to the timers, the availability SLA and the catalog refresh', () => {
     expect(jobForCron('25 */3 * * *')).toMatchObject({
       job: 'lead-timers',
-      jobs: ['lead-timers', 'check-availability-sla'],
+      jobs: ['lead-timers', 'check-availability-sla', 'llm-catalog-refresh'],
     });
   });
 
@@ -58,11 +61,24 @@ describe('cron → job mapping', () => {
     expect(calls).toEqual([
       `${CRON_DISPATCH_BASE}/api/cron/dispatch/lead-timers`,
       `${CRON_DISPATCH_BASE}/api/cron/dispatch/check-availability-sla`,
+      `${CRON_DISPATCH_BASE}/api/cron/dispatch/llm-catalog-refresh`,
     ]);
   });
 
   it('returns null for an expression it does not own', () => {
     expect(jobForCron('0 0 * * *')).toBeNull();
+  });
+
+  it('declares exactly the five triggers the plan allows, and no others', () => {
+    const raw = readFileSync(join(__dirname, '..', 'wrangler.jsonc'), 'utf8');
+    const declared = new Set(
+      [...raw.matchAll(/"([0-9*/,\-\s]+)"/g)].map((m) => m[1].trim()).filter((s) => s.split(' ').length === 5),
+    );
+    expect(declared.size).toBe(5);
+    // Every trigger is either a mapped expression or the router.
+    for (const expression of declared) {
+      expect(Object.keys(JOBS_BY_CRON).includes(expression) || expression === ROUTER_CRON).toBe(true);
+    }
   });
 
   it('matches the cron expressions declared in wrangler.jsonc', () => {
@@ -76,7 +92,7 @@ describe('cron → job mapping', () => {
     for (const expression of Object.keys(JOBS_BY_CRON)) {
       expect(declared.has(expression)).toBe(true);
     }
-    expect(declared.has(SNAPSHOT_CRON)).toBe(true);
+    expect(declared.has(ROUTER_CRON)).toBe(true);
   });
 });
 
@@ -153,6 +169,62 @@ describe('the snapshot cron', () => {
     expect(result.ok).toBe(true);
     expect(calls[0].url).toContain('/actions/workflows/inventory-snapshot.yml/dispatches');
     expect(JSON.parse(String(calls[0].init.body))).toEqual({ ref: 'main' });
+  });
+});
+
+describe('the router trigger', () => {
+  // Fire times the trigger actually produces, in UTC. Each is a Date the test
+  // hands in, so the router is exercised without waiting for a clock.
+  const fire = (iso: string) => new Date(iso);
+
+  it('routes each slot to the job the GitHub cron used to run', async () => {
+    const cases: Array<[string, string]> = [
+      ['2026-12-22T02:05:00Z', 'ingest-tiers'],
+      ['2026-12-22T02:10:00Z', 'night'],
+      ['2026-12-22T06:10:00Z', 'morning'],
+      ['2026-12-22T10:10:00Z', 'sync-leads'],
+    ];
+    for (const [iso, job] of cases) {
+      const calls: string[] = [];
+      const fakeFetch = (async (url: string) => {
+        calls.push(url);
+        return okResponse(200);
+      }) as unknown as typeof fetch;
+      const result = await runScheduledCron(ROUTER_CRON, ENV, fakeFetch, fire(iso));
+      expect(result.ok).toBe(true);
+      expect(calls).toEqual([`${CRON_DISPATCH_BASE}/api/cron/dispatch/${job}`]);
+    }
+  });
+
+  it('sends the 03:40 slot to the snapshot workflow, not the dispatcher', async () => {
+    const calls: string[] = [];
+    const fakeFetch = (async (url: string) => {
+      calls.push(url);
+      return okResponse(204);
+    }) as unknown as typeof fetch;
+    const result = await runScheduledCron(ROUTER_CRON, { GITHUB_DISPATCH_TOKEN: 'gh' }, fakeFetch, fire('2026-12-22T03:40:00Z'));
+    expect(result.ok).toBe(true);
+    expect(calls[0]).toContain('api.github.com');
+  });
+
+  it('is an honest no-op in a slot that owns nothing, not an error', async () => {
+    let called = false;
+    const fakeFetch = (async () => {
+      called = true;
+      return okResponse();
+    }) as unknown as typeof fetch;
+    // 06:05 is in the trigger's minute list but owns no job.
+    const result = await runScheduledCron(ROUTER_CRON, ENV, fakeFetch, fire('2026-12-22T06:05:00Z'));
+    expect(result.ok).toBe(true);
+    expect(result.skipped).toContain('06:05');
+    expect(called).toBe(false);
+  });
+
+  it('has a target for every slot the trigger can fire, and none for the rest', () => {
+    // The trigger fires 06:05 and 10:05 and 03:05/03:10/02:40 as well; those are
+    // deliberately unmapped, so the count of mapped slots stays five.
+    expect(Object.keys(ROUTED_JOBS).sort()).toEqual(['02:05', '02:10', '03:40', '06:10', '10:10']);
+    expect(Object.values(ROUTED_JOBS).flat()).toContain(SNAPSHOT_TARGET);
   });
 });
 

@@ -70,13 +70,52 @@ export const JOBS_BY_CRON: Record<string, CronJob> = {
     // dedupe guard still collapses a cron fire that lands beside a deploy.
     '25 */3 * * *': {
         job: 'lead-timers',
-        jobs: ['lead-timers', 'check-availability-sla'],
-        description: '3-hourly lead timers + availability SLA, as the GitHub cron did',
+        jobs: ['lead-timers', 'check-availability-sla', 'llm-catalog-refresh'],
+        description: '3-hourly lead timers + availability SLA + catalog refresh, as the GitHub cron did',
     },
+    // Monthly price index, the slot the GitHub cron used (04:15 UTC on the 1st).
+    '15 4 1 * *': { job: 'price-index', description: 'monthly price index, 1st of the month' },
 };
 
 /** The daily snapshot cron: dispatches the GitHub workflow rather than doing the work. */
 export const SNAPSHOT_CRON = '40 3 * * *';
+
+/**
+ * The router trigger (2026-12-21).
+ *
+ * The free plan allows five Cron Triggers and the fleet needed nine distinct
+ * fire times. Seven of those are one job at one clock time, so they share one
+ * trigger and the handler picks the jobs by the UTC slot it was fired in — the
+ * scheduled event carries `scheduledTime`, so the slot is read, not guessed.
+ *
+ * The five declared triggers are therefore:
+ *   *\/15 * * * *            tasks-reminders
+ *   10 10-17 * * *         whatsapp-dispatch + client-followup
+ *   25 *\/3 * * *            lead-timers + check-availability-sla + llm-catalog-refresh
+ *   5,10,40 2,3,6,10 * * * this router: ingest-tiers, night, snapshot, morning, sync-leads
+ *   15 4 1 * *             price-index
+ *
+ * A fire that lands in an unmapped slot is a no-op that says so; it is not an
+ * error, because the trigger fires on every minute in its list.
+ */
+export const ROUTER_CRON = '5,10,40 2,3,6,10 * * *';
+
+/** A router target that means "dispatch the GitHub snapshot workflow". */
+export const SNAPSHOT_TARGET = '__snapshot__';
+
+/** UTC `HH:MM` → what that fire runs. */
+export const ROUTED_JOBS: Record<string, string[]> = {
+    '02:05': ['ingest-tiers'],
+    '02:10': ['night'],
+    '03:40': [SNAPSHOT_TARGET],
+    '06:10': ['morning'],
+    '10:10': ['sync-leads'],
+};
+
+/** The UTC `HH:MM` a fire happened at. */
+export function utcSlot(at: Date): string {
+    return `${String(at.getUTCHours()).padStart(2, '0')}:${String(at.getUTCMinutes()).padStart(2, '0')}`;
+}
 
 export interface CronEnv {
     CRON_SECRET?: string;
@@ -109,17 +148,19 @@ export async function dispatchCronJob(
     cron: string,
     env: CronEnv,
     fetchImpl: typeof fetch = fetch,
+    jobsOverride?: string[],
 ): Promise<CronResult> {
     const target = jobForCron(cron);
-    if (!target) return { cron, ok: false, error: `no job mapped for cron "${cron}"` };
-    if (!env.CRON_SECRET) return { cron, ok: false, job: target.job, error: 'CRON_SECRET is not configured' };
+    if (!target && !jobsOverride) return { cron, ok: false, error: `no job mapped for cron "${cron}"` };
+    const primary = jobsOverride?.[0] ?? target?.job;
+    if (!env.CRON_SECRET) return { cron, ok: false, job: primary, error: 'CRON_SECRET is not configured' };
 
     // One fire can own more than one job (the 3-hourly slot runs the timers and
     // the availability SLA together, as the GitHub cron did). Each is a plain
     // dispatcher call; the first failure stops the rest and is reported, so a
     // broken job cannot hide behind a later success.
-    const jobs = target.jobs ?? [target.job];
-    let last: CronResult = { cron, ok: true, job: target.job };
+    const jobs = jobsOverride ?? target!.jobs ?? [target!.job];
+    let last: CronResult = { cron, ok: true, job: primary };
     for (const job of jobs) {
         const url = `${CRON_DISPATCH_BASE}/api/cron/dispatch/${encodeURIComponent(job)}`;
         try {
@@ -180,12 +221,26 @@ export async function dispatchSnapshotWorkflow(
     }
 }
 
-/** Route one scheduled event to the right bridge. */
+/**
+ * Route one scheduled event to the right bridge.
+ *
+ * `at` is the fire time Cloudflare reports (`scheduledTime`). It only matters
+ * for the router trigger, and passing it in — rather than reading the clock
+ * inside — is what makes the router testable: a test can fire any slot.
+ */
 export async function runScheduledCron(
     cron: string,
     env: CronEnv,
     fetchImpl: typeof fetch = fetch,
+    at: Date = new Date(),
 ): Promise<CronResult> {
     if (cron === SNAPSHOT_CRON) return dispatchSnapshotWorkflow(env, fetchImpl);
+    if (cron === ROUTER_CRON) {
+        const slot = utcSlot(at);
+        const jobs = ROUTED_JOBS[slot];
+        if (!jobs) return { cron, ok: true, skipped: `nothing scheduled at ${slot} UTC` };
+        if (jobs.includes(SNAPSHOT_TARGET)) return dispatchSnapshotWorkflow(env, fetchImpl);
+        return dispatchCronJob(cron, env, fetchImpl, jobs);
+    }
     return dispatchCronJob(cron, env, fetchImpl);
 }

@@ -103,11 +103,15 @@ export default {
      * Cloudflare, and the dispatcher already has its own retry/dedupe contract.
      */
     async scheduled(
-        controller: { cron: string },
+        controller: { cron: string; scheduledTime?: number },
         env: CronEnv,
         ctx: { waitUntil(promise: Promise<unknown>): void },
     ) {
-        const run = runScheduledCron(controller.cron, env).then((result) => {
+        // The router trigger carries five different fires in one expression, so
+        // the handler is told which slot it was fired in rather than reading a
+        // clock that may differ from the scheduler's.
+        const firedAt = controller.scheduledTime ? new Date(controller.scheduledTime) : new Date();
+        const run = runScheduledCron(controller.cron, env, fetch, firedAt).then((result) => {
             if (result.ok) {
                 console.log(
                     `[cron] ${result.cron} → ${result.job ?? 'snapshot'} ok${result.status ? ` (HTTP ${result.status})` : ''}${result.skipped ? ` skipped: ${result.skipped}` : ''}`,
