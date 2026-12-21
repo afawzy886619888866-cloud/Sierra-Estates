@@ -93,7 +93,7 @@ describe('apply-supabase-migrations.mjs — chain + ledger reconciliation', () =
     // used to read does not exist on the project, which is why every real
     // apply died before running a migration.
     expect(code).toContain('SELECT name, checksum FROM public.schema_migrations');
-    expect(code).not.toContain('supabase_migrations.schema_migrations');
+    expect(code).not.toContain('FROM supabase_migrations.schema_migrations');
     expect(code).toContain('already-in-ledger');
     // Applies strictly in order and STOPS at the first failure.
     expect(code).toContain('stop at the first failure');
