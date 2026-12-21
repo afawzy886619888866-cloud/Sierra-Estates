@@ -12,16 +12,19 @@
  *   • ONE MESSAGE PER TASK, EVER. reminder_sent_at is stamped only when a send
  *     really returned ok, so a crash between send and stamp is the only way to
  *     duplicate — and the sweep re-reads the row before sending.
- *   • NO SILENT GROUP FALLBACK. If the assignee has no personal chat id and no
- *     role lane, the task is recorded as skipped_no_channel. Sending their task
- *     to a general group would tell the wrong people and still not reach them.
+ *   • NO SILENT GROUP FALLBACK. A role lane (ceo / team_leader / sales_advisor)
+ *     is a chat shared by everyone in that role, so it is NOT a channel for one
+ *     person's task. On 2026-12-21 both staff lanes pointed at a single chat id,
+ *     which would have delivered every agent's reminder to the owner. If the
+ *     assignee has no personal chat id the task is recorded as
+ *     skipped_no_channel: an honest miss beats a reminder to the wrong person.
  *   • STALE ROWS DO NOT BLAST. followups already holds hundreds of rows,
  *     several with due dates in the past. A sweep only considers reminders that
  *     fell due in the last maxAgeHours (default 24h), so the first live run
  *     cannot fire a month of backlog at the team.
  */
 
-import { listRecords, updateRecord } from '@sierra-estates/db';
+import { listRecords, updateRecord, getRecord, type RecordData } from '@sierra-estates/db';
 import { sendTelegramNotification, escapeTelegramHtml } from '@/lib/services/TelegramNotifier';
 import { resolveAssigneeChannel, type StaffProfileLike } from './assignee-channels';
 import { formatCairo, relativeCairoLabel } from './cairo-time';
@@ -52,7 +55,7 @@ export interface ReminderRunOptions {
   /** Hard cap per run so one bad day cannot send a hundred messages. */
   limit?: number;
   /** Injectable for tests. */
-  send?: (message: string, chatId: string) => Promise<{ ok: boolean; chatId?: string; error?: string }>;
+  send?: (message: string, chatId: string) => Promise<{ ok: boolean; chatId?: string; error?: string; messageId?: number }>;
 }
 
 export interface ReminderPreview {
@@ -318,4 +321,123 @@ export async function runTaskReminders(options: ReminderRunOptions = {}): Promis
 
   result.ok = result.failed === 0;
   return result;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * SEND ONE REMINDER NOW — the manager's proof path, not a second scheduler.
+ *
+ * The scheduled sweep is the only thing that sends on its own. This function
+ * exists so a manager can confirm a reminder reaches a real person without
+ * waiting for the quarter-hour fire — the first send after a chat id is linked
+ * is exactly the moment someone needs to see it land. It reuses the same
+ * message builder, the same channel resolver and the same stamp columns as the
+ * sweep: one code path, one truth. It is gated by the same
+ * TASKS_REMINDERS_LIVE switch, so a dry-run deployment cannot send from a
+ * button either.
+ * ──────────────────────────────────────────────────────────────────────────── */
+export interface SendNowResult {
+  ok: boolean;
+  sent: boolean;
+  dryRun: boolean;
+  taskId: string;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  chatId: string | null;
+  channelSource: 'profile' | 'role' | 'none';
+  /** Telegram's message id, when a send really happened. */
+  messageId: number | null;
+  reason?: string;
+  message: string;
+}
+
+export interface SendNowOptions {
+  now?: Date;
+  dryRun?: boolean;
+  send?: (message: string, chatId: string) => Promise<{ ok: boolean; chatId?: string; error?: string; messageId?: number }>;
+}
+
+/**
+ * Send the reminder for one task, once. Refuses a closed task, a task whose
+ * reminder already went out, and a task with no personal channel — each with
+ * the reason stated instead of a silent success.
+ */
+export async function sendTaskReminderNow(
+  taskId: string,
+  options: SendNowOptions = {},
+): Promise<SendNowResult> {
+  const now = options.now ?? new Date();
+  const dryRun = options.dryRun ?? true;
+  const send = options.send ?? ((message: string, chatId: string) => sendTelegramNotification(message, { chatId }));
+
+  const base: SendNowResult = {
+    ok: false,
+    sent: false,
+    dryRun,
+    taskId,
+    assigneeId: null,
+    assigneeName: null,
+    chatId: null,
+    channelSource: 'none',
+    messageId: null,
+    message: '',
+  };
+
+  const row = await getRecord<RecordData & TaskRecordLike>('followups', taskId);
+  if (!row) return { ...base, reason: 'not_found' };
+
+  const task = row as unknown as TaskRecordLike;
+  const assigneeId = task.agentId ?? null;
+  let profile: StaffProfileLike | null = null;
+  if (assigneeId) {
+    try {
+      profile = await getRecord<StaffProfileLike & { id: string }>('profiles', assigneeId);
+    } catch {
+      profile = null;
+    }
+  }
+  const assigneeName = profileName(profile);
+  const message = buildTaskReminderMessage(task, { now, assigneeName });
+
+  const withTask = { ...base, assigneeId, assigneeName, message };
+
+  if (task.status && ['completed', 'cancelled'].includes(task.status)) {
+    return { ...withTask, reason: 'closed' };
+  }
+  if (task.reminderSentAt) {
+    return { ...withTask, reason: 'already_sent' };
+  }
+  if (!assigneeId) {
+    return { ...withTask, reason: 'no_assignee' };
+  }
+
+  const channel = await resolveAssigneeChannel(profile);
+  if (!channel.chatId) {
+    return { ...withTask, channelSource: 'none', reason: channel.reason ?? 'no_channel' };
+  }
+  const addressed = { ...withTask, chatId: channel.chatId, channelSource: channel.source };
+
+  if (dryRun) return { ...addressed, ok: true, reason: 'dry_run' };
+
+  let outcome: { ok: boolean; chatId?: string; error?: string; messageId?: number };
+  try {
+    outcome = await send(message, channel.chatId);
+  } catch (err) {
+    outcome = { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+
+  if (outcome.ok) {
+    await updateRecord('followups', taskId, {
+      reminderSentAt: new Date().toISOString(),
+      reminderStatus: 'sent',
+      reminderChatId: channel.chatId,
+      reminderError: null,
+    });
+    return { ...addressed, ok: true, sent: true, messageId: outcome.messageId ?? null };
+  }
+
+  await updateRecord('followups', taskId, {
+    reminderStatus: 'failed',
+    reminderError: (outcome.error ?? 'unknown').slice(0, 300),
+  });
+  return { ...addressed, ok: false, reason: outcome.error ?? 'send_failed' };
 }
