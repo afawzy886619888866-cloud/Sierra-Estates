@@ -8,10 +8,14 @@
 -- The fix is the same one the ingestion pipeline already uses - one statement
 -- for the whole page - but this RPC only knew the columns ingest-tiers patches.
 -- The sync also writes category, pf_reference_number, status and the raw_data
--- blob, so those are added here. (`location` is not a column on this table: the
--- app's location field is carried inside raw_data, which is why it is not
--- listed. Getting that wrong cost one run: `column l.location does not exist`.) Everything else is unchanged, and a
--- field absent from a patch is still left untouched.
+-- blob, so those are added here.
+--
+-- `location` is deliberately NOT here: there is no `listings.location` column.
+-- The app's location field is carried inside raw_data. Listing it cost one run -
+-- `column l.location does not exist` - which is why the comment says so.
+--
+-- Everything else about the function is unchanged, and a field absent from a
+-- patch is still left untouched.
 
 CREATE OR REPLACE FUNCTION public.rpc_apply_listing_patches(p_patches jsonb)
 RETURNS integer
