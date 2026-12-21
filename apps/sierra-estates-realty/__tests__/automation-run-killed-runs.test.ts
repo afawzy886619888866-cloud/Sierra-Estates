@@ -29,6 +29,7 @@ jest.mock('@/lib/logger', () => ({
 
 import {
     IN_FLIGHT_REASON,
+    HEARTBEAT_TTL_MS,
     KILLED_AFTER_MS,
     markRunStarted,
     recordAutomationRun,
@@ -186,7 +187,11 @@ describe('sweepKilledRuns', () => {
         expect(mockUpdateRecord).not.toHaveBeenCalled();
     });
 
-    it('queries in-flight rows and legacy skipped rows from the last day, before the cutoff', async () => {
+    it('queries in-flight rows and legacy skipped rows, and closes them on the heartbeat cutoff', async () => {
+        // Two shapes: `in_flight` once migration 079 is applied, and the legacy
+        // `skipped` + summary.reason before it. The cutoff is the heartbeat TTL,
+        // not the old ten-minute window (2026-12-21): a row whose heartbeat has
+        // stopped is a corpse within 90s, so the sweep can close it then.
         byStatus({ in_flight: [], skipped: [] });
 
         await sweepKilledRuns(now);
@@ -197,8 +202,11 @@ describe('sweepKilledRuns', () => {
         expect(calls.map(([, o]) => o.where.find((w) => w.column === 'status')?.value)).toEqual(['in_flight', 'skipped']);
         for (const [, options] of calls) {
             expect(options.where).toEqual(expect.arrayContaining([
-                { column: 'startedAt', op: 'lt', value: new Date(now.getTime() - KILLED_AFTER_MS).toISOString() },
+                { column: 'startedAt', op: 'lt', value: new Date(now.getTime() - HEARTBEAT_TTL_MS).toISOString() },
             ]));
         }
+        // …and the cutoff is strictly tighter than the old window, so a row the
+        // old sweep would have left open is now closed.
+        expect(HEARTBEAT_TTL_MS).toBeLessThan(KILLED_AFTER_MS);
     });
 });

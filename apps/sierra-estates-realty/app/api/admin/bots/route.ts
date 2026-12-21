@@ -25,7 +25,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/server/auth-guard';
-import { getRecord, insertRecord, upsertRecord } from '@sierra-estates/db';
+import { getRecord, insertRecord, listRecords, upsertRecord } from '@sierra-estates/db';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import { SIERRA_BLUE_SYSTEM_PROMPT } from '@/lib/prompts/sierra_blue_bot';
@@ -222,8 +222,20 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    // Fetch status & config docs for all known bots
-    const statusPromises = KNOWN_BOTS.map(async (botId) => {
+    // The known-bots list is not the fleet. whatsapp_node held the freshest
+    // heartbeat in system_status and was invisible on the desk because nothing
+    // named it here, so every registered row is listed, known or not.
+    const registeredIds = await listRecords<{ id: string }>('system_status', {
+      select: 'id',
+      limit: 500,
+    })
+      .then((rows) => (rows ?? []).map((row) => String(row.id)))
+      .catch(() => [] as string[]);
+
+    const botIds = [...new Set([...KNOWN_BOTS, ...registeredIds])];
+
+    // Fetch status & config docs for every bot, known or self-registered
+    const statusPromises = botIds.map(async (botId) => {
       const docData = await getRecord<Record<string, any>>('system_status', botId);
       const configRow = await getRecord<{ config?: Record<string, unknown> }>('bot_configs', botId);
 
@@ -238,7 +250,10 @@ export async function GET(req: NextRequest) {
         ...docData,
         // Honest telemetry: never fabricate active status, heartbeat timestamps,
         // or healthy logs when no persisted system_status row exists.
-        status: docData ? (docData.status ?? 'offline') : 'offline',
+        // `registered` is what lets the desk say "never registered" instead of
+        // printing OFFLINE for a bot that has never once reported in.
+        registered: Boolean(docData),
+        status: docData ? (docData.status ?? 'unknown') : 'unregistered',
         enabled: docData?.enabled ?? false,
         lastPulse: docData?.lastPulse ?? null,
         config: mergedConfig,

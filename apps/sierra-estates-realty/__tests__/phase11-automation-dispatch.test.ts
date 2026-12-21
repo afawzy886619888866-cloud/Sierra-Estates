@@ -23,6 +23,9 @@ const mockRecordFailure = jest.fn();
 const mockResolveFailures = jest.fn();
 const mockMarkStarted = jest.fn();
 const mockSweepKilled = jest.fn();
+const mockLiveRun = jest.fn();
+const mockStopHeartbeat = jest.fn();
+const mockStartHeartbeat = jest.fn((..._a: unknown[]) => mockStopHeartbeat);
 
 jest.mock('@/lib/server/automation-run', () => ({
     hasRecentSuccess: (...a: unknown[]) => mockHasRecentSuccess(...a),
@@ -31,6 +34,8 @@ jest.mock('@/lib/server/automation-run', () => ({
     resolveAutomationFailures: (...a: unknown[]) => mockResolveFailures(...a),
     markRunStarted: (...a: unknown[]) => mockMarkStarted(...a),
     sweepKilledRuns: (...a: unknown[]) => mockSweepKilled(...a),
+    liveInFlightRun: (...a: unknown[]) => mockLiveRun(...a),
+    startHeartbeat: (...a: unknown[]) => mockStartHeartbeat(...a),
     summarizeResponse: (body: unknown) => ({ response: body }),
 }));
 
@@ -97,6 +102,11 @@ beforeEach(() => {
     mockHasRecentSuccess.mockResolvedValue(false);
     mockMarkStarted.mockResolvedValue(null);
     mockSweepKilled.mockResolvedValue([]);
+    // No heartbeat-fresh row by default: every dispatch in this suite is the
+    // first one, so it should run. The guard has its own test below.
+    mockLiveRun.mockResolvedValue(null);
+    mockStartHeartbeat.mockClear();
+    mockStopHeartbeat.mockClear();
     for (const handler of Object.values(mockJobHandlers)) {
         handler.mockReset().mockResolvedValue(NextResponse.json({ success: true }));
     }
@@ -194,6 +204,32 @@ describe('/api/cron/dispatch/[job]', () => {
         }
         expect(mockRecordFailure).not.toHaveBeenCalled();
         expect(mockResolveFailures).toHaveBeenCalled();
+    });
+
+    it('skips with in_flight when a heartbeat-fresh row exists, and runs when the row is stale', async () => {
+        // A live row means the job is running right now: record the skip, do
+        // not open a second row, do not call the handler.
+        mockLiveRun.mockResolvedValue({ id: 'run-live', startedAt: new Date().toISOString() });
+        const skipped = await callDispatch('maintenance');
+        expect((await skipped.json()).results[0]).toMatchObject({ status: 'skipped', reason: 'in_flight' });
+        expect(mockJobHandlers['maintenance']).not.toHaveBeenCalled();
+        expect(mockMarkStarted).not.toHaveBeenCalled();
+        expect(mockRecordRun).toHaveBeenCalledWith(expect.objectContaining({
+            status: 'skipped',
+            summary: expect.objectContaining({ reason: 'in_flight', liveRunId: 'run-live' }),
+        }));
+
+        // The same dispatch with no live row (the stale case: liveInFlightRun
+        // reports nothing) actually runs the job and opens its own row.
+        mockLiveRun.mockResolvedValue(null);
+        mockRecordRun.mockClear();
+        const ran = await callDispatch('maintenance');
+        expect((await ran.json()).results[0]).toMatchObject({ status: 'success' });
+        expect(mockJobHandlers['maintenance']).toHaveBeenCalledTimes(1);
+        expect(mockMarkStarted).toHaveBeenCalledTimes(1);
+        // …and the heartbeat started and stopped around that run.
+        expect(mockStartHeartbeat).toHaveBeenCalledTimes(1);
+        expect(mockStopHeartbeat).toHaveBeenCalled();
     });
 
     it('propagates the Authorization header to the invoked job handler', async () => {
