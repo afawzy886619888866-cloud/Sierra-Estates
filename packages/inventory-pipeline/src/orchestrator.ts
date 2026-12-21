@@ -56,6 +56,16 @@ export interface PipelineUnit {
 /** An inventory row as the store returns it for dedupe. */
 export interface ExistingRow extends DedupeFields {
   id: string;
+  /**
+   * The row's business code, when the store can supply it.
+   *
+   * The broker tier re-reads the same source rows every run and gives each unit
+   * the source listing's id as its code. Without a code match those rows are
+   * attempted as inserts on every run and die on the unique code index - 8 per
+   * run on 2026-12-21, every run, which is why the tier reported errors while
+   * the run still answered 200.
+   */
+  code?: string | null;
   sourceTier: SourceTier;
   status?: string | null;
   publishStatus?: string | null;
@@ -277,9 +287,19 @@ interface RunContext {
   existing: ExistingRow[];
   /** In-memory index for dry runs; live runs also consult the store probe. */
   indexByBucket: Map<string, ExistingRow[]>;
+  /** Business code → row. An exact code match wins before the composite rule. */
+  indexByCode: Map<string, ExistingRow>;
   mode: 'live' | 'dry_run';
   /** Synthetic id counter for rows a dry run would have written. */
   drySeq: number;
+}
+
+function buildCodeIndex(rows: ExistingRow[]): Map<string, ExistingRow> {
+  const map = new Map<string, ExistingRow>();
+  for (const row of rows) {
+    if (row.code) map.set(row.code, row);
+  }
+  return map;
 }
 
 function buildIndex(rows: ExistingRow[]): Map<string, ExistingRow[]> {
@@ -312,8 +332,19 @@ function buildIndex(rows: ExistingRow[]): Map<string, ExistingRow[]> {
 export function resolveDuplicate(
   unit: PipelineUnit,
   index: Map<string, ExistingRow[]>,
+  byCode?: Map<string, ExistingRow>,
 ): { row: ExistingRow | null; reason: string } {
   const fields = toDedupeFields(unit);
+
+  // An exact code match is the strongest identity there is: the source row has
+  // been ingested before, whatever its fields now look like. Checked before the
+  // composite rule because a re-read broker ad does not fingerprint the same way
+  // twice, and treating it as new is what filled the unique code index with
+  // collisions.
+  const code = unit.externalId ? String(unit.externalId) : null;
+  const byCodeMatch = code && byCode ? byCode.get(code) : null;
+  if (byCodeMatch) return { row: byCodeMatch, reason: 'code_match' };
+
   if (!isFingerprintable(fields)) {
     return { row: null, reason: 'not_fingerprintable' };
   }
@@ -493,7 +524,7 @@ async function ingestTier(
       continue;
     }
 
-    const match = resolveDuplicate(unit, ctx.indexByBucket);
+    const match = resolveDuplicate(unit, ctx.indexByBucket, ctx.indexByCode);
 
     if (match.row) {
       const existing = match.row;
@@ -571,6 +602,7 @@ async function ingestTier(
     for (const b of bucketsFor(newRow)) {
       ctx.indexByBucket.set(b, [...(ctx.indexByBucket.get(b) ?? []), newRow]);
     }
+    if (unit.externalId) ctx.indexByCode.set(String(unit.externalId), newRow);
     if (ctx.mode === 'live') {
       const entry: PendingInsert = { unit, row: newRow, provisionalId: newRowId, patches: [] };
       pending.push(entry);
@@ -650,6 +682,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     report,
     existing,
     indexByBucket: buildIndex(existing),
+    indexByCode: buildCodeIndex(existing),
     mode,
     drySeq: 1,
   };
