@@ -85,16 +85,6 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         description: 'Master spreadsheet sync — SUPERSEDED by the Inventory Sync workflow (Workload Identity Federation, no key). Kept for a manual call only.',
     },
     {
-        name: 'ingest-from-sheets',
-        // 2026-12-20: out of the morning window for the same reason. The work
-        // now starts in .github/workflows/sheets-ingest.yml, which mints a
-        // Google access token with Workload Identity Federation and calls this
-        // route with it in X-Google-Access-Token. No window runs it.
-        window: null,
-        dedupeHours: 20,
-        description: 'Google Sheets ingestion pipeline — started by the Sheets Ingest workflow (Workload Identity Federation token in X-Google-Access-Token). No window runs it.',
-    },
-    {
         name: 'sync-leads',
         window: 'morning',
         dedupeHours: 8,

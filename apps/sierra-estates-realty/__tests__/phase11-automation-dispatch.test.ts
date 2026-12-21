@@ -46,7 +46,7 @@ const mockJobHandlers: Record<string, jest.Mock> = {
     'lead-timers': jest.fn(),
     'check-availability-sla': jest.fn(),
     'whatsapp-dispatch': jest.fn(),
-    'ingest-from-sheets': jest.fn(),
+    'sync-master-sheet': jest.fn(),
 };
 
 jest.mock('@/app/api/cron/maintenance/route', () => ({
@@ -64,8 +64,8 @@ jest.mock('@/app/api/cron/check-availability-sla/route', () => ({
 jest.mock('@/app/api/cron/whatsapp-dispatch/route', () => ({
     GET: (req: unknown) => mockJobHandlers['whatsapp-dispatch'](req),
 }));
-jest.mock('@/app/api/cron/ingest-from-sheets/route', () => ({
-    GET: (req: unknown) => mockJobHandlers['ingest-from-sheets'](req),
+jest.mock('@/app/api/cron/sync-master-sheet/route', () => ({
+    GET: (req: unknown) => mockJobHandlers['sync-master-sheet'](req),
 }));
 
 import { GET as dispatch } from '../app/api/cron/dispatch/[job]/route';
@@ -296,11 +296,11 @@ describe('/api/cron/dispatch/[job]', () => {
     });
 
     it('records a {skipped:true} body that says it is unconfigured as failed, not skipped', async () => {
-        mockJobHandlers['ingest-from-sheets'].mockResolvedValue(
+        mockJobHandlers['sync-master-sheet'].mockResolvedValue(
             NextResponse.json({ skipped: true, reason: 'unconfigured', message: 'GOOGLE_SERVICE_ACCOUNT_KEY is not configured' }),
         );
 
-        const res = await callDispatch('ingest-from-sheets');
+        const res = await callDispatch('sync-master-sheet');
         expect(res.status).toBe(500);
         const body = await res.json();
         expect(body.results[0]).toMatchObject({ status: 'failed' });
