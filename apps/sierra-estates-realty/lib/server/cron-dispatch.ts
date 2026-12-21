@@ -92,7 +92,7 @@ export const SNAPSHOT_CRON = '40 3 * * *';
  *   *\/15 * * * *            tasks-reminders
  *   10 10-17 * * *         whatsapp-dispatch + client-followup
  *   25 *\/3 * * *            lead-timers + check-availability-sla + llm-catalog-refresh
- *   5,10,40 2,3,6,10 * * * this router: ingest-tiers, night, snapshot, morning, sync-leads
+ *   5,10,40 2,3,6,10 * * * this router: ingest-tiers, night, snapshot, brain, morning, sync-leads
  *   15 4 1 * *             price-index
  *
  * A fire that lands in an unmapped slot is a no-op that says so; it is not an
@@ -103,11 +103,21 @@ export const ROUTER_CRON = '5,10,40 2,3,6,10 * * *';
 /** A router target that means "dispatch the GitHub snapshot workflow". */
 export const SNAPSHOT_TARGET = '__snapshot__';
 
+/** A router target that means "dispatch the daily-brief (ops/brain) workflow". */
+export const BRAIN_TARGET = '__brain__';
+
 /** UTC `HH:MM` → what that fire runs. */
 export const ROUTED_JOBS: Record<string, string[]> = {
     '02:05': ['ingest-tiers'],
     '02:10': ['night'],
     '03:40': [SNAPSHOT_TARGET],
+    // 2026-12-21: the daily brief (ops/brain). 06:05 UTC is 08:05 Africa/Cairo,
+    // before the working day, and it is a minute the router already fires in an
+    // hour it already owns — so the brief costs no new Cron Trigger and does not
+    // sit inside the `morning` window's dispatch budget. Like the snapshot it
+    // runs in GitHub (it reads the whole listings table, which is not a Worker's
+    // CPU budget) and this slot only asks for it.
+    '06:05': [BRAIN_TARGET],
     '06:10': ['morning'],
     '10:10': ['sync-leads'],
 };
@@ -184,24 +194,23 @@ export async function dispatchCronJob(
 }
 
 /**
- * Ask GitHub to run the inventory snapshot workflow.
+ * Ask GitHub to run one workflow on main.
  *
  * A skip is honest, not a failure: without the token nothing is dispatched and
- * the caller logs why. The workflow keeps its own schedule as well, and a
- * successful deploy already refreshes the snapshot, so this path is the
- * quiet-day fallback the broken GitHub cron was supposed to be.
+ * the caller logs why.
  */
-export async function dispatchSnapshotWorkflow(
+async function dispatchWorkflow(
+    workflow: string,
+    cron: string,
     env: CronEnv,
     fetchImpl: typeof fetch = fetch,
 ): Promise<CronResult> {
-    const cron = SNAPSHOT_CRON;
     const token = env.GITHUB_DISPATCH_TOKEN;
     const repo = env.GITHUB_REPOSITORY || 'afawzy886619888866-cloud/Sierra-Estates';
     if (!token) return { cron, ok: true, skipped: 'GITHUB_DISPATCH_TOKEN is not configured' };
 
     try {
-        const res = await fetchImpl(`https://api.github.com/repos/${repo}/actions/workflows/inventory-snapshot.yml/dispatches`, {
+        const res = await fetchImpl(`https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`, {
             method: 'POST',
             headers: {
                 authorization: `Bearer ${token}`,
@@ -219,6 +228,31 @@ export async function dispatchSnapshotWorkflow(
     } catch (err) {
         return { cron, ok: false, error: err instanceof Error ? err.message : String(err) };
     }
+}
+
+/**
+ * The inventory snapshot. It keeps its own GitHub schedule as well, and a
+ * successful deploy already refreshes it, so this path is the quiet-day
+ * fallback the broken GitHub cron was supposed to be.
+ */
+export function dispatchSnapshotWorkflow(
+    env: CronEnv,
+    fetchImpl: typeof fetch = fetch,
+): Promise<CronResult> {
+    return dispatchWorkflow('inventory-snapshot.yml', SNAPSHOT_CRON, env, fetchImpl);
+}
+
+/**
+ * The daily brief (ops/brain). It runs in GitHub because it reads the whole
+ * listings table — the same egress/CPU reason the snapshot does — and this
+ * dispatch is the only schedule it has: GitHub's own cron is a documented
+ * backstop that fires hours late, not a morning schedule.
+ */
+export function dispatchBrainWorkflow(
+    env: CronEnv,
+    fetchImpl: typeof fetch = fetch,
+): Promise<CronResult> {
+    return dispatchWorkflow('brain-brief.yml', ROUTER_CRON, env, fetchImpl);
 }
 
 /**
@@ -240,6 +274,7 @@ export async function runScheduledCron(
         const jobs = ROUTED_JOBS[slot];
         if (!jobs) return { cron, ok: true, skipped: `nothing scheduled at ${slot} UTC` };
         if (jobs.includes(SNAPSHOT_TARGET)) return dispatchSnapshotWorkflow(env, fetchImpl);
+        if (jobs.includes(BRAIN_TARGET)) return dispatchBrainWorkflow(env, fetchImpl);
         return dispatchCronJob(cron, env, fetchImpl, jobs);
     }
     return dispatchCronJob(cron, env, fetchImpl);

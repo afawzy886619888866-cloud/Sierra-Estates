@@ -1,0 +1,164 @@
+name: Daily Brief (the brain)
+
+# One brief every morning, from ops/brain/daily-brief.mjs: who we contacted and
+# what arrived, owner outreach, client demand, inventory against demand by area,
+# and adverts. Every number carries the table.column and the filter behind it on
+# the same line, and a section whose data is not collected prints one line
+# saying why instead of a figure. The run ends with an audit of every read it
+# performed, so any line can be re-run.
+#
+# SCHEDULE. The Cloudflare Cron Trigger owns it: the router slot 06:05 UTC
+# (08:05 Africa/Cairo) dispatches this workflow through GITHUB_DISPATCH_TOKEN
+# (lib/server/cron-dispatch.ts, ROUTED_JOBS). GitHub's own cron is left as the
+# commented backstop below for the reason measured on 2026-12-18: it delivered
+# 4 of 96 fires, and 32 of 34 daily fires about nine hours late — a morning
+# brief that arrives at 5pm is not a morning brief. Manual dispatch always
+# works, and it is how the first production run was proved.
+#
+# WHY THE LOG IS REDACTED. This repository is public. The real brief names the
+# owners we contacted and prints their numbers, so the real one is delivered to
+# the owner's Telegram chat as a document and never reaches the log. The log
+# carries a second run of the same code against the same data with
+# BRAIN_FIXTURE_PHONES=1 — the reserved-placeholder fixture the ledger already
+# uses for its committed samples — so the counts, the sections and the audit in
+# the log are the real ones and no person is exposed. It writes no snapshot, so
+# it cannot disturb tomorrow's comparison.
+#
+# THE SNAPSHOT. The brief reads the most recent earlier snapshot back to say
+# what changed, so the file it writes (ops/brain/snapshots/<date>.json, numbers
+# only, no contacts) is committed. A path guard refuses to commit anything else.
+
+on:
+  workflow_dispatch:
+    inputs:
+      no_deliver:
+        description: 'Do not send the brief to Telegram (the run still computes and commits the snapshot)'
+        type: boolean
+        default: false
+  # schedule:
+  #   - cron: '5 4 * * *'   # 06:05 Cairo, the backstop if the Cloudflare dispatch is not configured
+
+permissions:
+  contents: write
+
+concurrency:
+  group: brain-brief
+  cancel-in-progress: false
+
+jobs:
+  brief:
+    name: Build the daily brief
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      # The real run. Its output goes to a file, never to stdout: stdout is the
+      # log, and the log is public.
+      - name: Run the brief against production
+        id: brief
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set +e
+          node ops/brain/daily-brief.mjs --out /tmp/brief.txt > /tmp/brief-stdout.txt 2>&1
+          code=$?
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          echo "bytes=$(wc -c < /tmp/brief.txt 2>/dev/null || echo 0)" >> "$GITHUB_OUTPUT"
+          echo "brain exit: $code"
+          if [ ! -s /tmp/brief.txt ]; then
+            echo "::error::the brief produced no output"
+            tail -c 2000 /tmp/brief-stdout.txt
+            exit 1
+          fi
+          # Exit 1 is BLOCKED (nothing could be computed) and is a real failure.
+          # Exit 2 is DEGRADED, which is the honest normal here: adverts cannot
+          # be computed until advert performance is instrumented, so every run
+          # is at best partial until that changes. It must not go red for it.
+          if [ "$code" = "1" ]; then
+            echo "::error::the brief is BLOCKED - no section produced a number"
+            tail -c 4000 /tmp/brief-stdout.txt
+            exit 1
+          fi
+
+      # The same run again, redacted for a public log. Counts are untouched:
+      # only phone numbers and names are replaced, one for one.
+      - name: Print the same brief with the contact fixture
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BRAIN_FIXTURE_PHONES: '1'
+        run: |
+          set +e
+          node ops/brain/daily-brief.mjs --no-snapshot --out /tmp/brief-fixture.txt
+          code=$?
+          echo "fixture run exit: $code (2 = DEGRADED, expected while adverts are uninstrumented)"
+          if [ ! -s /tmp/brief-fixture.txt ]; then
+            echo "::warning::the fixture run produced no output; the real brief is unaffected"
+            exit 0
+          fi
+          {
+            echo "### Daily brief (contact fixture: numbers and names replaced)"
+            echo '```'
+            cat /tmp/brief-fixture.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Send the brief to the owner
+        if: inputs.no_deliver != true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+            echo "::warning::TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not configured - the brief was built but not sent"
+            exit 0
+          fi
+          day=$(TZ=Africa/Cairo date +%Y-%m-%d)
+          caption="Sierra Estates daily brief — ${day}"
+          curl -sS --fail-with-body \
+            -F "chat_id=${TELEGRAM_CHAT_ID}" \
+            -F "caption=${caption}" \
+            -F "document=@/tmp/brief.txt;filename=brief-${day}.txt" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            | head -c 400
+          echo
+
+      # Numbers only, one file, and nothing else may ride along.
+      - name: Commit the snapshot
+        if: steps.brief.outputs.exit != '1'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ops/brain/snapshots
+          changed=$(git status --porcelain | awk '{print $2}' | sort)
+          echo "changed:"; echo "${changed:-none}"
+          stray=$(echo "$changed" | grep -v '^ops/brain/snapshots/[0-9-]*\.json$' | sed '/^$/d' || true)
+          if [ -n "$stray" ]; then
+            echo "::error::the brief touched files it must not touch:"
+            echo "$stray"
+            exit 1
+          fi
+          if [ -z "$changed" ]; then
+            echo "snapshot unchanged - nothing to commit"
+            exit 0
+          fi
+          git commit -m "brain: snapshot $(TZ=Africa/Cairo date +%Y-%m-%d)"
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash origin main && git push origin HEAD:main; then
+              echo "pushed on attempt ${attempt}"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::could not push the snapshot after 3 attempts"
+          exit 1

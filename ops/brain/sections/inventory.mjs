@@ -55,12 +55,38 @@ async function supplyFromSupabase(reader) {
 }
 
 /** Count rows per compound from the publish-gated public inventory feed. */
+/**
+ * What /api/inventory answered, in its own words — for the "why" line.
+ * The probe is `?limit=1`, so `count` is the probe's own count and says nothing
+ * about the book: it is deliberately not printed.
+ */
+function describeFeedShape(body) {
+  const bits = [];
+  if (body && body.source) bits.push(`source=${body.source}`);
+  const rule = body && body.selection && body.selection.rule;
+  if (rule) bits.push(`selection.rule="${rule}"`);
+  return bits.length ? bits.join(', ') : 'no shape reported';
+}
+
 async function supplyFromPublicFeed(reader) {
   const res = await reader.publicJson('/api/inventory?limit=1');
   if (!res.ok) return { ok: false, error: res.error };
-  const sheet = res.data && res.data.compoundSheetCounts;
-  if (!sheet || typeof sheet !== 'object') {
-    return { ok: false, error: '/api/inventory returned no compoundSheetCounts' };
+  const body = res.data || {};
+  const sheet = body.compoundSheetCounts;
+  // 2026-12-21: this endpoint stopped answering with a compound -> count map of
+  // the whole publish-gated book. It now serves a curated selection (108 units
+  // out of a 306-unit photographed pool, with `selection.rule` on the response),
+  // so the same request that summed to 4,270 on 19 Dec sums to 0 today. Zero
+  // would be a fabricated number — the book is not empty, this endpoint just no
+  // longer counts it — so the section says what changed and prints no figure.
+  if (!sheet || typeof sheet !== 'object' || Object.keys(sheet).length === 0) {
+    return {
+      ok: false,
+      error:
+        '/api/inventory no longer carries a compoundSheetCounts map of the book ' +
+        `(probed with ?limit=1, ${describeFeedShape(body)}); supply has to be read ` +
+        'from the listings table, which needs SUPABASE_SERVICE_ROLE_KEY',
+    };
   }
   const counts = new Map();
   let total = 0;
@@ -130,6 +156,23 @@ export default {
     if (!supply.ok) {
       failed.push(`supply — ${supply.error}`);
       notes.push(`NOT COMPUTED — supply by area: ${supply.error}`);
+      // The whole-book figure is still worth printing when the keyless run can
+      // get it: it is a different denominator (all statuses), and it is the one
+      // number that shows the book is not empty while supply is unreadable.
+      if (reader.mode !== 'supabase') {
+        const health = await reader.publicJson('/api/health');
+        const active = health.ok && health.data && health.data.telemetry
+          ? health.data.telemetry.activeProperties
+          : null;
+        if (typeof active === 'number') {
+          metrics.push({
+            key: 'inventory.active_listings',
+            label: 'Active listings on the book (all statuses)',
+            value: active,
+            prov: '/api/health telemetry.activeProperties',
+          });
+        }
+      }
       return { status: 'unavailable', metrics, tables, notes, failed };
     }
 

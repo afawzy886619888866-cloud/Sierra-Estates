@@ -26,6 +26,7 @@ requests — `assertReadOnly` throws if any other method is ever introduced.
 | --- | --- | --- |
 | `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` set | `supabase` | The canonical tables, through the Supabase REST API. This is the nightly job's mode. |
 | neither set | `public` | Only the public read-only endpoints: `/api/inventory`, `/api/compounds`, `/api/health`. Every table read returns "needs a key", so those sections say *not computed* instead of printing a number. |
+| neither set, since 2026-12-21 | `public` | Supply by area is **not computed** either: `/api/inventory` stopped answering with a compound→count map of the book and now serves a curated selection (108 units from a 306-unit photographed pool, `selection.rule` on the response), so the same request that summed to 4,270 on 19 Dec sums to 0. The brief says that instead of printing 0, which would be a fabricated number. `/api/health` still gives the whole-book count (all statuses). |
 
 The header of every brief states which mode produced it. A `public`-mode run is
 a real report over the publish-gated inventory feed, not a simulation — but its
@@ -182,9 +183,40 @@ To make this section exist, four things have to be instrumented:
 When those exist, the section is a `GROUP BY area_zone, creative_key` — about
 twenty lines, no other change to the job.
 
+## Scheduled, and where the output goes (2026-12-21)
+
+`.github/workflows/brain-brief.yml`, dispatched daily at **06:05 UTC = 08:05
+Africa/Cairo** by the Cloudflare Cron Trigger router
+(`lib/server/cron-dispatch.ts`, slot `06:05` → `brain-brief.yml`, through
+`GITHUB_DISPATCH_TOKEN`). It runs in GitHub rather than in the Worker because it
+reads the whole `listings` table — the same egress/CPU reason the inventory
+snapshot runs there. GitHub's own `schedule` is left commented in the workflow
+as the backstop: measured on 18 Dec, GitHub delivered 4 of 96 fires and ran 32 of
+34 daily fires about nine hours late, which puts a morning brief in the
+afternoon.
+
+What each run does:
+
+1. builds the brief with the service-role key and writes it to a file;
+2. sends that file to the owner's Telegram chat as a document (the brief names
+   owners and prints their numbers, so it is a private message, not a log line);
+3. prints a **second run of the same code against the same data** with
+   `BRAIN_FIXTURE_PHONES=1` to the job log and the run summary. That repository
+   is public, so the log must not carry a real contact: the fixture replaces
+   numbers and names one for one and leaves every count untouched, which is why
+   the logged brief and the delivered brief agree on every number;
+4. commits `ops/brain/snapshots/<date>.json` — numbers only, path-guarded — so
+   tomorrow's run can say what changed. Exit 1 (BLOCKED) fails the run; exit 2
+   (DEGRADED) does not, because adverts cannot be computed until advert
+   performance is instrumented and every run is therefore at best partial.
+
 ## What changed since yesterday
 
-The brief compares itself with the most recent earlier snapshot.
+The brief compares itself with the most recent earlier snapshot. It does not
+compare across data modes: a `public` snapshot and a `supabase` snapshot count
+different denominators (the publish-gated feed against the whole `listings`
+table), so the brief says why it is not comparing rather than printing a delta
+between two numbers that are not the same quantity.
 
 **Where yesterday's numbers live:** `ops/brain/snapshots/<YYYY-MM-DD>.json`
 (override with `BRAIN_SNAPSHOT_DIR`). One file per run, committed with the work,
