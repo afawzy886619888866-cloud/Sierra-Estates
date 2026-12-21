@@ -46,9 +46,16 @@ export function isDependencyBot(author) {
   return login === 'dependabot[bot]' || login === 'dependabot' || login === 'renovate[bot]';
 }
 
-/** Read `Lane:` and `Owner:` out of a pull request body, however it is written. */
+/**
+ * Read `Lane:` and `Owner:` out of a pull request body, however it is written.
+ *
+ * Fenced code is stripped first (2026-12-21). A fenced example line used to
+ * satisfy the guard: a body containing "Lane: fleet" inside a code block passed
+ * the check without declaring anything, which means anyone could pass the lane
+ * check by pasting an example. Only the prose of the body declares a lane.
+ */
 export function parseDeclaration(body) {
-  const text = String(body || '');
+  const text = stripFencedCode(String(body || ''));
   const pick = (label) => {
     const match = new RegExp(`^\\s*(?:[-*]\\s*)?(?:\\*\\*)?${label}(?:\\*\\*)?\\s*:\\s*(?:\\*\\*)?([^\\n*]+)`, 'im').exec(text);
     return match ? match[1].trim() : null;
@@ -59,6 +66,11 @@ export function parseDeclaration(body) {
     order: pick('Order'),
     crossLane: pick('Cross-lane'),
   };
+}
+
+/** Remove fenced code blocks, so an example cannot declare a lane. */
+export function stripFencedCode(text) {
+  return String(text).replace(/(^|\n)[ \t]*(```|~~~)[\s\S]*?\n[ \t]*\2/g, '\n');
 }
 
 const inside = (outer, file) => file === outer || file.startsWith(`${outer}/`);
