@@ -500,10 +500,44 @@ describe('batched writes', () => {
     expect(updates[0].id).toBe('real-1');
   });
 
-  it('counts every row of a failed batch as an error instead of pretending each was tried', async () => {
+  it('falls back to row-by-row when the batch fails, so one bad row costs one row', async () => {
+    // Production, 2026-12-21 16:30: an eight-row broker batch died on one
+    // duplicate code and took the other seven with it. The fallback is what
+    // makes a batch as safe as the per-row write it replaced.
     const store = makeStore();
     const failing = {
       ...store,
+      insertMany: async () => {
+        throw new Error('duplicate key value violates unique constraint "uq_listings_code"');
+      },
+    };
+
+    const report = await runIngestion({
+      ...deps({ store: failing as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          { ...owner, externalId: 'a', ownerPhone: '01000000011' },
+          { ...owner, externalId: 'b', compound: 'Rehab', ownerPhone: '01000000012' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(report.tiers.owner.written).toBe(2);
+    expect(report.tiers.owner.errors).toBe(0);
+    expect(report.warnings.join(' ')).toMatch(/batched insert failed for 2 row\(s\), retrying row by row/);
+  });
+
+  it('counts the rows that still fail when the per-row retry fails too', async () => {
+    const store = makeStore();
+    const failing = {
+      ...store,
+      insert: async () => {
+        throw new Error('insert failed: duplicate key');
+      },
       insertMany: async () => {
         throw new Error('duplicate key value violates unique constraint');
       },
@@ -524,7 +558,8 @@ describe('batched writes', () => {
     });
 
     expect(report.tiers.owner.errors).toBe(2);
-    expect(report.warnings.join(' ')).toMatch(/batched insert failed for 2 row/);
+    expect(report.tiers.owner.written).toBe(0);
+    expect(report.warnings.join(' ')).toMatch(/insert failed for a/);
   });
 });
 

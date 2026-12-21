@@ -383,15 +383,37 @@ async function flushPendingInserts(
       }
     }
   } catch (error) {
-    // One failed batch fails every row in it; say so rather than pretending
-    // each row was attempted separately.
-    counters.errors += pending.length;
+    // A batch can fail on ONE row - a duplicate code in an eight-row batch took
+    // the other seven with it on the first production run (2026-12-21 16:30).
+    // Retry row by row so a single bad row costs one row, which is what the
+    // per-row write did before batching. The fallback is bounded by the batch
+    // size and only runs when the batch has already failed.
     ctx.report.warnings.push(
-      `${counterKey}: batched insert failed for ${pending.length} row(s) — ${(error as Error).message}`,
+      `${counterKey}: batched insert failed for ${pending.length} row(s), retrying row by row — ${(error as Error).message}`,
     );
+    let recovered = 0;
+    for (const entry of pending) {
+      try {
+        entry.row.id = await deps.store.insert(entry.unit, tier, null);
+        recovered += 1;
+      } catch (rowError) {
+        counters.errors += 1;
+        ctx.report.warnings.push(
+          `${counterKey}: insert failed for ${entry.unit.externalId ?? entry.unit.compound ?? 'unknown'} — ${(rowError as Error).message}`,
+        );
+      }
+    }
+    counters.written += recovered;
+    await applyDeferredPatches(pending, deps);
     return;
   }
 
+  counters.written += pending.length;
+  await applyDeferredPatches(pending, deps);
+}
+
+/** Patches that landed on a provisional row, applied once it has a real id. */
+async function applyDeferredPatches(pending: PendingInsert[], deps: PipelineDeps): Promise<void> {
   for (const entry of pending) {
     for (const patch of entry.patches) {
       await deps.store.update(entry.row.id, patch);
@@ -503,8 +525,10 @@ async function ingestTier(
       const entry: PendingInsert = { unit, row: newRow, provisionalId: newRowId, patches: [] };
       pending.push(entry);
       pendingByProvisionalId.set(newRowId, entry);
+    } else {
+      // A dry run writes nothing, so "written" here means "would write".
+      counters.written++;
     }
-    counters.written++;
   }
 
   await flushPendingInserts(tier, counterKey, pending, ctx, deps);
