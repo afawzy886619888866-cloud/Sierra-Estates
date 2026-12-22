@@ -163,3 +163,68 @@ html[lang='ar'] .se-site .hx-eyebrow {
 @media (prefers-reduced-motion: reduce) {
   .hx-sweep { display: none; }
 }
+
+/* ------------------------------------------------------------------
+   Hero fixes from his review of the live page. Appended as one block so
+   the original port stays readable and every change is easy to undo.
+   No palette token is touched: the same navy and the same gold, only
+   less of them and at a smaller size.
+   ------------------------------------------------------------------ */
+
+/* 1. The grid was too big and too loud. Smaller cells, much fainter ink. */
+.se-site .hx-bg{background:
+ radial-gradient(520px circle at -5% -10%,rgba(198,139,89,.16),transparent 70%),
+ radial-gradient(460px circle at 105% 30%,rgba(34,211,238,.10),transparent 70%),
+ linear-gradient(to right,rgba(15,39,71,.026) 1px,transparent 1px) 0 0/24px 24px,
+ linear-gradient(to bottom,rgba(15,39,71,.026) 1px,transparent 1px) 0 0/24px 24px;
+ -webkit-mask-image:radial-gradient(ellipse at 30% 20%,#000,transparent 58%);mask-image:radial-gradient(ellipse at 30% 20%,#000,transparent 58%)}
+.se-site .hx-graticule .hx-gr-lines line{stroke:rgba(15,39,71,.045);stroke-width:.75}
+.se-site .hx-graticule .hx-gr-ticks line{stroke:rgba(212,175,55,.28);stroke-width:1}
+
+/* 2. The badge has to be readable on a phone. base44-theme pins it to
+   nowrap under 1100px, which pushes the Arabic label out of the pill and
+   clips it, so the badge reads as missing. Let the label wrap and keep it
+   legible instead of shrinking it. */
+@media(max-width:1100px){
+  .se-site .hx .laser-badge{white-space:normal!important;max-width:100%;width:auto}
+  .se-site .hx .laser-badge .laser-badge-text{white-space:normal!important;font-size:10.5px!important;letter-spacing:.06em!important;line-height:1.3}
+  .se-site .hx .laser-badge img{width:18px!important;height:18px!important}
+}
+
+/* 3. Phones and small tablets: a real photograph behind the hero, the copy
+   cut down to badge, eyebrow, headline, then the photo, then the buttons. */
+@media(max-width:980px){
+  .se-site .hx{background:#FFFFFF url('/hero/hero-02.webp') center top/cover no-repeat}
+  .se-site .hx::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.9) 46%,rgba(255,255,255,.97) 100%)}
+  .se-site .hx-wrap{display:flex;flex-direction:column;gap:18px;z-index:2}
+  .se-site .hx-copy{display:contents}
+  .se-site .hx .hx-badge{order:1;align-self:flex-start;margin-bottom:0}
+  .se-site .hx-eyebrow{order:2}
+  .se-site .hx-title{order:3}
+  .se-site .hx-media{order:4}
+  .se-site .hx-cta{order:5}
+  .se-site .hx-sub,.se-site .hx-trust,.se-site .hx-laser{display:none}
+}
+
+/* 4. The stats card and the Sierra Estates card were landing on top of each
+   other, in Arabic on desktop and in both languages on a phone. Give every
+   floating card its own corner. */
+.se-site .hx-live{top:16px;bottom:auto;right:16px}
+.se-site .hx-chip{left:20px;bottom:20px}
+.se-site .hx-from{left:auto;right:24px;bottom:24px;text-align:right}
+[dir="rtl"] .se-site .hx-live{right:auto;left:16px}
+[dir="rtl"] .se-site .hx-chip{left:auto;right:20px}
+[dir="rtl"] .se-site .hx-from{right:auto;left:24px;text-align:left}
+[dir="rtl"] .se-site .hx-float{left:auto;right:-34px}
+@media(max-width:860px){
+  /* Two cards are enough on a phone: the thumbnail and the from-price were
+     competing with the stats and the logo card for the same corners. */
+  .se-site .hx-float,.se-site .hx-from{display:none}
+  .se-site .hx-live{top:10px;right:10px;padding:10px 12px;min-width:0}
+  .se-site .hx-live b{font-size:1.3rem}
+  .se-site .hx-live-grid b{font-size:1.25rem}
+  .se-site .hx-chip{left:12px;bottom:12px;padding:8px 12px 8px 10px}
+  [dir="rtl"] .se-site .hx-live{right:auto;left:10px}
+  [dir="rtl"] .se-site .hx-chip{left:auto;right:12px}
+}
