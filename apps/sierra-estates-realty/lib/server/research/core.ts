@@ -463,16 +463,30 @@ export function fingerprint(finding: RawFinding): string {
       .toLowerCase()
       .replace(/[\s\u0640]+/g, ' ')
       .trim();
+  const price = toNumber(finding.price_egp);
+  const size = toNumber(finding.size_m2);
+  const basis = [
+    part(finding.area),
+    part(finding.compound),
+    price != null ? String(price) : '',
+    size != null ? String(size) : '',
+  ].join('|');
+
+  // A unit is identified by its facts, not by the sentence a model wrote about
+  // them. This used to hash the `claim` first whenever one existed, so the same
+  // unit re-worded in a later run hashed differently and came back as new: on
+  // 2026-12-22 the 130 m2 / 13,712,145 EGP Golden Square unit the 03:30 digest
+  // had already sent returned as a fresh finding at 03:52. The fact basis wins
+  // whenever a price identifies the unit (with a size, a compound or an area
+  // beside it); the claim is the fallback for the rungs that are not about
+  // units, where a sentence is the whole finding.
+  if (price != null && (size != null || part(finding.compound) !== '' || part(finding.area) !== '')) {
+    return createHash('sha1').update(basis).digest('hex').slice(0, 16);
+  }
   const claim = part(finding.claim);
   if (claim) {
     return createHash('sha1').update(`${normalizeUrl(finding.source_url)}|${claim}`).digest('hex').slice(0, 16);
   }
-  const basis = [
-    part(finding.area),
-    part(finding.compound),
-    toNumber(finding.price_egp) != null ? String(toNumber(finding.price_egp)) : '',
-    toNumber(finding.size_m2) != null ? String(toNumber(finding.size_m2)) : '',
-  ].join('|');
   return createHash('sha1').update(basis).digest('hex').slice(0, 16);
 }
 
