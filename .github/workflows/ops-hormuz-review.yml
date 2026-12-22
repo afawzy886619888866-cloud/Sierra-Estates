@@ -7,6 +7,10 @@ name: Ops — Hormuz twenty-reply review
 #
 # Why it is a workflow and not a local script: the only door to production is
 # the service-role key, and this repo's rule is that the key stays in Actions.
+#
+# No `npm install`: the script imports node built-ins and one local TypeScript
+# module, so tsx on its own is enough. Installing the monorepo here would add
+# minutes and a dependency surface for nothing.
 
 on:
   workflow_dispatch:
@@ -32,15 +36,13 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Install
-        run: npm install --no-audit --no-fund --ignore-scripts
       - name: Build the review file
         env:
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
           DEDUPE_OUT: hormuz-out
           HORMOZ_SAMPLE: ${{ inputs.sample }}
-        run: npx tsx ops/hormuz/review.ts
+        run: npx --yes tsx@4 ops/hormuz/review.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
