@@ -135,6 +135,9 @@ export interface InventoryResponse {
     photographedPool: number;
     ownerDirect: number;
     bestOfTheRest: number;
+    /** Units the interface curates (owner-direct + best of the rest) — the map's
+     *  pins. The payload itself carries the whole surface. */
+    curatedOnMap?: number;
     leftOutToSheet: number;
   };
   /** Rows the read held that the interface may not show, for having no photo. */
