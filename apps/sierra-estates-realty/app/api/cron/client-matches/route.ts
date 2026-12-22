@@ -217,6 +217,10 @@ export async function GET(req: NextRequest) {
 
     // 6. Idempotent bulk insert: drop pairs already queued inside the window
     //    and any duplicate inside this batch, then write them all at once.
+    //
+    //    The insert is unconditional because a match is presented because it
+    //    matched. Owner verification is dispatched at step 8 as an audit that
+    //    admins can see; it gates nothing and it is not a parent of this write.
     const batchSeen = new Set<string>();
     const toInsert: Record<string, unknown>[] = [];
     for (const row of pendingRows) {

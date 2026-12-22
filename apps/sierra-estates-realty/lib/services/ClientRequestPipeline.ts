@@ -113,19 +113,15 @@ function compoundMatchesRequest(listingCompound: string, compoundZone?: string |
 }
 
 /**
- * Sourcing-tier cascade fill (unconfirmed note 2026-12-11, not his decision): tier 1 (owner-
- * workflow / direct-owner units) first, tier 2 (newest Property Finder ads)
- * second, tier 3 (brokers, capped at 50 by the hybrid RPC / migration 063)
- * last. Mirrors the SQL classifier public.listing_source_tier so this
- * pipeline (which reads listings directly, not through the RPC) applies the
- * same strict order.
+ * The sourcing tier of a row, as the SQL classifier `public.listing_source_tier`
+ * defines it.
+ *
+ * It is a tiebreaker and a label, not an ordering. It may order two candidates
+ * whose match scores are equal, and it is written onto the match row in `reason`
+ * so the tier that produced a match stays visible. It never lifts a weaker unit
+ * over a stronger one: a business preference for owner units belongs in the
+ * score as a visible weight, not as a pass over the ranked results.
  */
-const TIER_REASONS: Record<number, string> = {
-  1: 'Owner-workflow unit — owner-direct priority',
-  2: 'Newest Property Finder ad',
-  3: 'Broker inventory unit',
-};
-
 function sourceTierOf(row: Record<string, unknown>): number | null {
   const ownerType = String(row.owner_type ?? row.ownerType ?? '').toLowerCase();
   const tag = String(row.tag ?? '').toLowerCase();
@@ -153,32 +149,6 @@ function sourceTierOf(row: Record<string, unknown>): number | null {
   return channel || sync || tag || ownerType ? 3 : null;
 }
 
-function fillInTierOrder(
-  rows: Record<string, unknown>[],
-  rankedCodes: Set<string>,
-  quota: number,
-): Record<string, unknown>[] {
-  const inRanked = (r: Record<string, unknown>) =>
-    rankedCodes.has(String(r.code ?? r.unitCode ?? r.id ?? ''));
-  const tiered: Record<string, unknown>[] = [];
-  for (const tier of [1, 2, 3]) {
-    tiered.push(...rows.filter((r) => sourceTierOf(r) === tier && inRanked(r)));
-  }
-  const seen = new Set(tiered.map((r) => String(r.code ?? r.unitCode ?? r.id ?? '')));
-  const rest = rows.filter(
-    (r) => inRanked(r) && !seen.has(String(r.code ?? r.unitCode ?? r.id ?? '')),
-  );
-  // Tier-2 rows are "newest first" — sort those by updatedAt descending.
-  const tier2 = tiered.filter((r) => sourceTierOf(r) === 2);
-  tier2.sort(
-    (a, b) =>
-      new Date(String(b.updatedAt ?? b.updated_at ?? 0)).getTime() -
-      new Date(String(a.updatedAt ?? a.updated_at ?? 0)).getTime(),
-  );
-  return [...tiered.filter((r) => sourceTierOf(r) !== 2), ...tier2, ...rest]
-    .slice(0, quota);
-}
-
 /**
  * Automated inventory matcher — active Supabase listings first (the same
  * rows the public map serves), Real_Available_Units sheet fallback when the
@@ -193,7 +163,7 @@ function fillInTierOrder(
  * fan-out that got `client-matches` killed on every run for a week.
  */
 export interface MatchPool {
-  /** Raw listing rows, in tier order for the cascade. */
+  /** Raw listing rows, used for the tier tiebreak and the reason label. */
   rows: Record<string, unknown>[];
   /** The same rows typed for the scorer. */
   candidates: Listing[];
@@ -243,7 +213,7 @@ export async function loadMatchPool(): Promise<MatchPool> {
 /**
  * Automated inventory matcher against an already-loaded pool.
  *
- * Same scoring, same tier cascade, same sheet fallback as before — it just
+ * Same scoring, same tier tiebreak, same sheet fallback as before — it just
  * does not fetch the pool itself. Callers that match many clients in one pass
  * must use this one.
  */
@@ -265,40 +235,32 @@ export async function matchInventoryForRequestFromPool(
   const rawRows = pool.rows;
   const candidates = pool.candidates;
 
-  // Rank a WIDER set than the quota (mirrors the engine patch): if the
-  // best-scoring rows are all tier-3 (broker), lower-scoring tier-1
-  // (owner-workflow) and tier-2 (Property Finder) rows must still enter
-  // before any broker row — the cascade re-orders the ranked picks.
   const ranked = rankMatches(candidates, answers, limit * 3);
-  // Sourcing-tier cascade (unconfirmed note 2026-12-11, not his decision): re-order the ranked
-  // picks strictly by sourcing tier — owner-workflow units first, newest
-  // Property Finder ads second, broker units last — keeping each tier's
-  // internal relevance order.
-  const scoreByCode = new Map(ranked.map((m) => [m.listing.code, Math.round(m.score)]));
-  const rankedCodes = new Set(scoreByCode.keys());
-  const tieredRows = fillInTierOrder(rawRows, rankedCodes, limit);
-  const tieredSummaries: MatchedUnitSummary[] = tieredRows.map((r) => {
-    const code = String(r.code ?? r.unitCode ?? r.id ?? '');
+  // Relevance first. The sourcing tier is a TIEBREAKER only: it may order two
+  // candidates whose scores are equal, and never lift a weaker unit over a
+  // stronger one. If owner units should win more often, that belongs in the
+  // score as a visible, tunable weight inside rankMatches, not as a pass over
+  // the ranked results. The tier that produced a match is still written onto
+  // the match row, in reason.
+  const tierByCode = new Map<string, number | null>();
+  for (const r of rawRows) {
+    tierByCode.set(String(r.code ?? r.unitCode ?? r.id ?? ''), sourceTierOf(r));
+  }
+  const ordered = [...ranked]
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return (tierByCode.get(a.listing.code) ?? 9) - (tierByCode.get(b.listing.code) ?? 9);
+    })
+    .slice(0, limit);
+  const summaries: MatchedUnitSummary[] = ordered.map((m) => {
+    const tier = tierByCode.get(m.listing.code) ?? null;
     return {
-      code,
-      compound: String(r.compound ?? ''),
-      score: scoreByCode.get(code) ?? 0,
-      reason:
-        (sourceTierOf(r) !== null
-          ? TIER_REASONS[sourceTierOf(r) as number]
-          : undefined) ?? 'Inventory match',
+      code: m.listing.code,
+      compound: m.listing.compound,
+      score: Math.round(m.score),
+      reason: (m.reasons[0] ?? 'Inventory match') + (tier ? ' - source tier ' + tier : ''),
     };
   });
-
-  const summaries: MatchedUnitSummary[] =
-    tieredSummaries.length > 0
-      ? tieredSummaries
-      : ranked.map((m) => ({
-          code: m.listing.code,
-          compound: m.listing.compound,
-          score: Math.round(m.score),
-          reason: m.reasons[0] ?? 'Inventory match',
-        }));
 
   // Sheet fallback when the DB is thin — never fabricate units.
   if (summaries.length < 3) {
