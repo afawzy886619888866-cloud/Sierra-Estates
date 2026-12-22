@@ -294,20 +294,42 @@ export const SOURCES: readonly ResearchSource[] = [
     requires_browser: true,
   },
   {
+    // 2026-12-22 03:30Z: a plain fetch fails on both. Kept on the ladder so the
+    // reason is visible, skipped by the run so a permanent red does not read as
+    // a broken lane.
     id: 'lenaqar-sell',
     target: 'competitors',
     label: 'Lina Aqar — sell your unit',
     url: 'https://www.lenaqar.com/sell',
     verified: '2026-12-22',
     why: 'Sells the demand side: the owner is matched against live buyer requests, and says plainly there is no guaranteed sale.',
+    requires_browser: true,
   },
   {
+    // Same: fetch failed on 2026-12-22 03:30Z.
     id: 'shary-sell',
     target: 'competitors',
     label: 'Shary — sell your property',
     url: 'https://shary.eg/ar/sell',
     verified: '2026-12-22',
     why: 'Publishes its commission, its photo rule and its intake steps on one page — the whole funnel, readable.',
+    requires_browser: true,
+  },
+  {
+    id: 'savills-residential-agency',
+    target: 'competitors',
+    label: 'Savills Egypt — residential agency',
+    url: 'https://www.savills.com.eg/services/residential-agency.aspx',
+    verified: '2026-12-22',
+    why: 'An international brand selling to Egyptian owners on process and reach: a named sales team per development, buying/selling/leasing under one roof, valuation and management behind it. A plain fetch answers 200 with about 1,600 words.',
+  },
+  {
+    id: 'egyptmls-pricing-plans',
+    target: 'competitors',
+    label: 'Egypt MLS — listing plans',
+    url: 'https://egyptmls.com/pricing-plans',
+    verified: '2026-12-22',
+    why: 'An MLS competing for the owner listing itself, with published plans and an "Add your listing" door. A plain fetch answers 200.',
   },
   {
     id: 'thepoint-unit-exit',
