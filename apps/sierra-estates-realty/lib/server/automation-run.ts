@@ -474,7 +474,7 @@ export async function recordAutomationFailure(
         const open = await listRecords<{ id: string; attempts: number }>(DLQ_TABLE, {
             where: [
                 { column: 'pipeline', value: pipeline },
-                { column: 'resolvedAt', value: null },
+                { column: 'resolvedAt', op: 'is', value: null },
                 { column: 'createdAt', op: 'gte', value: since },
             ],
             orderBy: { column: 'createdAt', ascending: false },
@@ -513,7 +513,7 @@ export async function resolveAutomationFailures(job: string): Promise<void> {
             select: 'id',
             where: [
                 { column: 'pipeline', value: pipeline },
-                { column: 'resolvedAt', value: null },
+                { column: 'resolvedAt', op: 'is', value: null },
             ],
             orderBy: { column: 'createdAt', ascending: false },
             limit: 20,

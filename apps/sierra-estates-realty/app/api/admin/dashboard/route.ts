@@ -205,7 +205,7 @@ export async function GET(req: Request) {
           limit: 60,
         }
       ),
-      countRecords("failed_orchestrations", [{ column: "resolvedAt", value: null }]),
+      countRecords("failed_orchestrations", [{ column: "resolvedAt", op: "is", value: null }]),
     ]);
     // Fold newest-first rows into one "last run" entry per job.
     const lastRunByJob = new Map<string, { status: string; finishedAt: string | null; durationMs: number | null; triggerSource: string }>();
