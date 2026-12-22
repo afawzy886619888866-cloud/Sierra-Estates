@@ -41,6 +41,7 @@ const applicationSchema = z.object({
   experienceYears: z.coerce.number().min(0).max(50).optional(),
   brokerage: z.string().trim().max(160).optional(),
   cvUrl: z.union([z.string().trim().url().max(500), z.literal('')]).optional(),
+  photoUrl: z.union([z.string().trim().url().max(500), z.literal('')]).optional(),
   pitch: z.string().trim().max(2000).optional(),
   // Legacy ApplicantForm fields (kept so the old form keeps working).
   position: z.string().trim().max(160).optional(),
@@ -120,6 +121,7 @@ export async function POST(request: Request) {
       realEstateKnowledge: application.realEstateKnowledge ?? null,
       availability: application.availability ?? null,
       cvUrl: application.cvUrl || null,
+      photoUrl: application.photoUrl || null,
       stage: 'New',
       status: 'pending_review',
       stageNotes: applicationNotes || null,

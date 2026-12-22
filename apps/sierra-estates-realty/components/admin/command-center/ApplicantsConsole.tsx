@@ -54,6 +54,8 @@ interface ApplicantRow {
   realEstateKnowledge: string | null;
   availability: string | null;
   cvUrl: string | null;
+  /** Optional personal photo (migration 111). */
+  photoUrl?: string | null;
   message: string | null;
   source: string | null;
   status: string;
@@ -314,6 +316,7 @@ export default function ApplicantsConsole() {
                     <th className="px-4 py-3 font-semibold">Position</th>
                     <th className="px-4 py-3 font-semibold">Experience</th>
                     <th className="px-4 py-3 font-semibold">CV</th>
+                    <th className="px-4 py-3 font-semibold">Photo</th>
                     <th className="px-4 py-3 font-semibold">Stage</th>
                     <th className="px-4 py-3 font-semibold">Rating</th>
                     <th className="px-4 py-3 font-semibold">Status</th>
@@ -358,6 +361,21 @@ export default function ApplicantsConsole() {
                             </a>
                           ) : (
                             <span className="text-[0.66rem] text-[#f5f3ec]/30">no link</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          {row.photoUrl ? (
+                            <a
+                              href={row.photoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 rounded-md border border-gold-500/25 bg-gold-500/[0.07] px-2 py-1 text-[0.66rem] text-gold-300 transition hover:border-gold-500/50"
+                            >
+                              Photo <ExternalLink className="h-3 w-3" aria-hidden />
+                            </a>
+                          ) : (
+                            <span className="text-[0.66rem] text-[#f5f3ec]/30">no photo</span>
                           )}
                         </td>
                         <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
@@ -519,6 +537,20 @@ export default function ApplicantsConsole() {
                   </a>
                 ) : (
                   'No CV link provided'
+                )}
+              </CcField>
+              <CcField label="Photo">
+                {openApplicant.photoUrl ? (
+                  <a
+                    href={openApplicant.photoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-gold-300 underline decoration-gold-500/40"
+                  >
+                    Open photo <ExternalLink className="h-3 w-3" aria-hidden />
+                  </a>
+                ) : (
+                  'No photo provided'
                 )}
               </CcField>
               <p className="mt-4 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#f5f3ec]/40">

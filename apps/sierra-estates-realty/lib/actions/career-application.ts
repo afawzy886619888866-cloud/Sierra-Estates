@@ -320,6 +320,10 @@ export async function submitCareerApplication(
       realEstateKnowledge: null,
       availability: null,
       cvUrl: cvLink || null,
+      // The photo has its own column now (migration 111) so /admin/applicants
+      // can show it; the answer block keeps the link for the sheet and the
+      // HR alert, which read text.
+      photoUrl: photoLink || null,
       cvFilePath: cvFilePath || null,
       stage: 'New',
       status: 'new',
