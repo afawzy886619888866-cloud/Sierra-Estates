@@ -127,6 +127,53 @@ export async function setArabic(
   if (error) throw new Error(`work_queue_set_arabic: ${error.message}`);
 }
 
+/**
+ * Count an identical repeat on the row that is already open, instead of reopening it.
+ *
+ * WHY (2026-12-22, the owner's rule). production-smoke failed on every main push, and
+ * each failure reopened its row and bought a fresh drafted plan: four fires, four
+ * drafts, the same paragraph every time. He asked for the rule that costs nothing and
+ * hides nothing: a row reopens on a NEW or CHANGED failure, and an identical repeat
+ * increments the count on the same row without drafting again. The failure stays
+ * visible, the count climbs, and the queue stops paying for the same paragraph.
+ *
+ * Only an OPEN row can absorb a repeat. A row that was closed and fails identically
+ * again is new information - the fix did not hold - so it reopens through the normal
+ * path and gets a plan.
+ *
+ * Returns true when the repeat was counted, in which case the caller must NOT write a
+ * new plan.
+ */
+export async function countIdenticalFailure(job: string, cause: string): Promise<boolean> {
+  const db = getSupabaseAdmin();
+  const pipeline = `cron:${job}`;
+  try {
+    const { data, error } = await db
+      .from('work_queue')
+      .select('id,status,detail,failure_count')
+      .eq('source', 'automation_runs')
+      .eq('source_ref', pipeline)
+      .maybeSingle();
+    if (error || !data) return false;
+    const row = data as { id: string; status: string; detail: string | null; failure_count: number | null };
+    if (row.status !== 'queued' && row.status !== 'waiting') return false;
+    if ((row.detail ?? '').trim() !== cause.trim()) return false;
+    const { error: bumpError } = await db
+      .from('work_queue')
+      .update({ failure_count: (row.failure_count ?? 0) + 1, updated_at: new Date().toISOString() })
+      .eq('id', row.id);
+    if (bumpError) throw new Error(bumpError.message);
+    return true;
+  } catch (err) {
+    // A failed count must not swallow the failure: the caller falls back to the
+    // normal path, which reopens the row and writes a plan. Visible either way.
+    logger.warn(
+      `[work-queue] could not count a repeated failure for ${job}: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return false;
+  }
+}
+
 /** Put an item in the queue (or refresh its classification) without touching a live claim. */
 export async function putWorkItem(item: {
   source: string;

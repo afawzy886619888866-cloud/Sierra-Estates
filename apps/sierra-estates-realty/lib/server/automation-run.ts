@@ -21,7 +21,7 @@
  */
 import { getRecord, insertRecord, listRecords, updateRecord } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
-import { putFailureOnQueue, resolveFailureOnQueue } from '@/lib/server/work-queue-store';
+import { countIdenticalFailure, putFailureOnQueue, resolveFailureOnQueue } from '@/lib/server/work-queue-store';
 
 const DLQ_TABLE = 'failed_orchestrations';
 const RUNS_TABLE = 'automation_runs';
@@ -35,6 +35,48 @@ export function dlqPipeline(job: string): string {
 
 interface RunRow {
     id: string;
+}
+
+/**
+ * The one sentence a failure is allowed to carry when it cannot name a cause.
+ *
+ * WHY (2026-12-22). `production-smoke` failed on every main push and its ledger
+ * row read "workflow concluded failure" — a sentence shaped like a cause that
+ * names nothing. The queue row it opened went to a drafter, and a plan drafted
+ * from no cause does not answer "I do not know": it invents a cause that sounds
+ * right. That night it invented a Pollinations API key, a string it found in the
+ * same repository, and the invented cause was repeated back as fact.
+ *
+ * A blank cause is not neutral, it is an invitation. So the ledger refuses to
+ * store a failure without one, here, at the single place every failure is
+ * written. A job that genuinely cannot say why gets the sentence that says
+ * exactly that: honest, searchable, and leaving nothing for a drafter to fill in.
+ */
+export const NO_CAUSE = 'the job reported failure with no cause';
+
+/**
+ * Sentences that are shaped like a cause and name none. Matched case-insensitively
+ * against the whole message, because a cause is a sentence about what broke, not a
+ * status word.
+ */
+const CAUSELESS = new Set([
+    '',
+    'failure',
+    'failed',
+    'error',
+    'the workflow reported a failure',
+    'the job reported a failure',
+    'workflow concluded failure',
+    'workflow concluded failed',
+]);
+
+/** Strip the runner's colours and decide whether this failure actually says why. */
+export function failureCause(error: string | null | undefined): string {
+    // GitHub writes ANSI colour into its log lines; a cause is not a terminal.
+    // eslint-disable-next-line no-control-regex
+    const text = String(error ?? '').replace(/\u001b\[[0-9;]*m/g, '').trim();
+    if (CAUSELESS.has(text.toLowerCase())) return NO_CAUSE;
+    return text;
 }
 
 /**
@@ -172,7 +214,7 @@ export async function recordAutomationRun(run: AutomationRunRecord): Promise<voi
                 finishedAt: run.finishedAt.toISOString(),
                 durationMs: run.durationMs,
                 summary: run.summary ?? {},
-                error: run.error ?? null,
+                error: run.status === 'failed' ? failureCause(run.error) : (run.error ?? null),
             });
             return;
         }
@@ -185,7 +227,7 @@ export async function recordAutomationRun(run: AutomationRunRecord): Promise<voi
             durationMs: run.durationMs,
             attempt: run.attempt ?? 1,
             summary: run.summary ?? {},
-            error: run.error ?? null,
+            error: run.status === 'failed' ? failureCause(run.error) : (run.error ?? null),
         });
     } catch (err) {
         logger.warn(
@@ -301,7 +343,9 @@ export async function closeHandoffRun(
         const finishedAt = new Date();
         const startedMs = row.startedAt ? new Date(row.startedAt).getTime() : finishedAt.getTime();
         const durationMs = outcome.durationMs ?? Math.max(0, finishedAt.getTime() - startedMs);
-        const error = outcome.ok ? null : (outcome.error ?? 'the workflow reported a failure');
+        // A cause-less failure is named by failureCause inside recordAutomationFailure;
+        // this close path passes the workflow's own words through untouched.
+        const error = outcome.ok ? null : failureCause(outcome.error);
         await updateRecord(RUNS_TABLE, runId, {
             status: outcome.ok ? 'success' : 'failed',
             finishedAt: finishedAt.toISOString(),
@@ -312,7 +356,7 @@ export async function closeHandoffRun(
         if (outcome.ok) {
             await resolveAutomationFailures(row.job);
         } else {
-            await recordAutomationFailure(row.job, error ?? 'the workflow reported a failure', { reportedBy: 'workflow' });
+            await recordAutomationFailure(row.job, error ?? '', { reportedBy: 'workflow' });
         }
         return true;
     } catch (err) {
@@ -662,6 +706,9 @@ export async function recordAutomationFailure(
     error: string,
     payload: Record<string, unknown> = {},
 ): Promise<void> {
+    // Every failure row and every drafted plan downstream reads this one value, so
+    // it is normalised here rather than at each caller (see failureCause).
+    const cause = failureCause(error);
     const pipeline = dlqPipeline(job);
     const now = new Date();
     const since = new Date(now.getTime() - 24 * 3_600_000).toISOString();
@@ -679,14 +726,14 @@ export async function recordAutomationFailure(
         if (open.length > 0) {
             await updateRecord(DLQ_TABLE, open[0].id, {
                 attempts: (open[0].attempts ?? 0) + 1,
-                lastError: error,
+                lastError: cause,
                 payload: { ...payload, lastFailedAt: now.toISOString() },
             });
         } else {
             await insertRecord(DLQ_TABLE, {
                 pipeline,
                 attempts: 1,
-                lastError: error,
+                lastError: cause,
                 payload: { ...payload, firstFailedAt: now.toISOString() },
             });
         }
@@ -698,8 +745,25 @@ export async function recordAutomationFailure(
 
     // The failure also goes on the queue, which is the one place a bot reads.
     // Its own try/catch: a queue problem must never cost the DLQ row above.
+    //
+    // An identical repeat is COUNTED on the row that is already open rather than
+    // reopening it with a fresh draft (the owner's rule, 2026-12-22: visible,
+    // counted, and not repeated for free). The DLQ row above already took the
+    // attempt; this is the queue's copy of the same fact. A changed cause, a
+    // closed row, or an unreadable one falls through to the normal path below.
     try {
-        await putFailureOnQueue(job, error, planFailure(job, error));
+        if (await countIdenticalFailure(job, cause)) {
+            logger.info(`[automation-run] ${job} failed again with the same cause — counted, not redrafted`);
+            return;
+        }
+    } catch (err) {
+        logger.warn(
+            `[automation-run] could not check for a repeated failure for ${job}: ${err instanceof Error ? err.message : String(err)} — reopening the row instead`,
+        );
+    }
+
+    try {
+        await putFailureOnQueue(job, cause, planFailure(job, cause));
     } catch (err) {
         logger.warn(
             `[automation-run] could not put ${job} on the work queue: ${err instanceof Error ? err.message : String(err)}`,

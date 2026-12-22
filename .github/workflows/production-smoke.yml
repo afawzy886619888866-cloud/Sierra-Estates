@@ -26,6 +26,7 @@ jobs:
         with:
           submodules: false
       - name: Run production smoke test
+        id: smoke
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -39,6 +40,15 @@ jobs:
             cat /tmp/smoke.log
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # 2026-12-22: a failure that reaches the ledger as "workflow concluded failure"
+          # tells the queue nothing, and a plan drafted from nothing invents a cause -
+          # the same row was worked on four consecutive fires and drafted four times.
+          # The names of the checks that failed go into the row instead, so the next
+          # reader (human or agent) starts from the actual failure.
+          failures=$(grep -E '^   ✗ ' /tmp/smoke.log | sed 's/^   ✗ //' | paste -sd ';' - | cut -c1-500)
+          if [ -n "$failures" ]; then
+            echo "failures=$failures" >> "$GITHUB_OUTPUT"
+          fi
           exit "$rc"
 
       # 2026-12-22: a scheduled workflow that leaves no row is invisible to the
@@ -51,4 +61,5 @@ jobs:
         with:
           job: production-smoke
           result: ${{ job.status }}
+          error: ${{ steps.smoke.outputs.failures }}
           cron_secret: ${{ secrets.CRON_SECRET }}
