@@ -15,7 +15,11 @@
  * ledger of a run, not a second queue.
  */
 
-import { getSupabaseAdmin } from '@/lib/supabase';
+// The admin client comes from the db package, not from lib/supabase: that
+// module builds a browser client at import time, so importing it from a server
+// store drags the browser client into every server bundle that touches the
+// queue — and into any test that imports this file.
+import { getSupabaseAdmin } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 import type { StopReason } from '@/lib/server/work-queue';
 
@@ -122,4 +126,48 @@ export async function putWorkItem(item: {
   if (error) throw new Error(`work_queue upsert: ${error.message}`);
   logger.info('[work-queue] item put', { source: item.source, ref: item.sourceRef });
   return { id: (written as { id?: string } | null)?.id ?? null };
+}
+
+/**
+ * Put a failing job on the queue, or update the row it already has.
+ *
+ * WHY (2026-12-22). A failure was recorded in automation_runs and (sometimes)
+ * in failed_orchestrations. No bot read either table, so the job that failed
+ * retried on the next clock tick with no idea what went wrong. The queue is the
+ * one place a bot does read, so the failure goes here too: one row per
+ * pipeline, an attempt counter, the error, and the one line to act on.
+ *
+ * The decision (queued vs waiting+blocked_station) is made by the caller
+ * (planFailure in automation-run.ts), not here: this file only talks to
+ * Postgres, and the mapping from an error to a next action is a judgement that
+ * belongs next to the errors it reads.
+ */
+export async function putFailureOnQueue(
+  job: string,
+  error: string,
+  plan: { status: 'queued' | 'waiting'; stopReason: string | null; nextAction: string },
+): Promise<void> {
+  const db = getSupabaseAdmin();
+  const { error: rpcError } = await db.rpc('work_queue_fail', {
+    p_job: job,
+    p_error: error.slice(0, 2000),
+    p_next_action: plan.nextAction,
+    p_status: plan.status,
+    p_stop_reason: plan.stopReason,
+  });
+  if (rpcError) throw new Error(`work_queue_fail: ${rpcError.message}`);
+}
+
+/**
+ * A success closes the open failure row for that pipeline, with the run id as
+ * evidence. No claim token: the resolver is not the worker, and the symptom is
+ * gone whether or not a bot was on it (the SQL records the claim in the note).
+ */
+export async function resolveFailureOnQueue(job: string, evidence?: string | null): Promise<void> {
+  const db = getSupabaseAdmin();
+  const { error: rpcError } = await db.rpc('work_queue_resolve_failure', {
+    p_job: job,
+    p_evidence: evidence ?? null,
+  });
+  if (rpcError) throw new Error(`work_queue_resolve_failure: ${rpcError.message}`);
 }
