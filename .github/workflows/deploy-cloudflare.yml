@@ -111,6 +111,11 @@ jobs:
     outputs:
       proceed: ${{ steps.decide.outputs.proceed }}
       deploy_sha: ${{ steps.decide.outputs.deploy_sha }}
+      # main's head AT DISPATCH. R30 proves the deploy shipped the commit it set
+      # out to ship; this proves the commit it set out to ship was main. On
+      # 2026-12-22 the gate authorised 0ff8b31f while main was d2bdb18, and every
+      # check passed because they all compared the served sha with the request.
+      main_head: ${{ steps.decide.outputs.main_head }}
       skip_reason: ${{ steps.decide.outputs.skip_reason }}
     steps:
       - name: Decide deployment authorization
@@ -276,6 +281,9 @@ jobs:
           fi
 
           echo "deploy_sha=${DEPLOY_TARGET}" >> "$GITHUB_OUTPUT"
+          MAIN_HEAD=$(gh api "repos/${REPO}/commits/main" --jq .sha)
+          echo "main_head=${MAIN_HEAD}" >> "$GITHUB_OUTPUT"
+          echo "main_head_at_dispatch=${MAIN_HEAD}"
 
           # Never repeat a deployment that already succeeded for this SHA.
           DEPLOYMENT_IDS=$(gh api --paginate \
@@ -458,6 +466,11 @@ jobs:
           NEXT_PUBLIC_CLIENT_URL: ${{ vars.NEXT_PUBLIC_CLIENT_URL }}
           NEXT_PUBLIC_ADMIN_URL: ${{ vars.NEXT_PUBLIC_ADMIN_URL }}
           NEXT_PUBLIC_ADMIN_LOGIN_HINT: ${{ vars.NEXT_PUBLIC_ADMIN_LOGIN_HINT }}
+          # R30: the commit this build is made from, inlined into the artifact so
+          # /api/version answers with the sha the served bytes were built from.
+          # Not a secret and not a GitHub variable: it is this run's own sha.
+          NEXT_PUBLIC_BUILD_SHA: ${{ needs.gate.outputs.deploy_sha || github.sha }}
+          NEXT_PUBLIC_BUILD_TIME: ${{ github.run_id }}-${{ github.run_attempt }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
         run: |
           set -euo pipefail
@@ -644,34 +657,50 @@ jobs:
           node scripts/check-deploy-markers.mjs
 
       - name: Verify production serves the commit that was requested
-        # THE READ-BACK. A deploy that reports success is not evidence that the
-        # commit shipped; on 2026-12-22 four green deploys shipped an older
-        # build and nothing noticed. The version is tagged with the requested
-        # sha, so production can be asked which commit it is actually running.
+        # THE READ-BACK (R30). A deploy that reports success is not evidence that
+        # the commit shipped. On 2026-12-22 a deploy reported gate=success
+        # deploy=success and shipped 0ff8b31f while main's head was d2bdb18 -
+        # older than what it set out to ship - and this step passed it, because
+        # whenever it could not read the tag it warned and exited 0. A gate that
+        # cannot fail reports as a pass.
+        #
+        # The proof is now the served bytes: /api/version answers with the sha the
+        # Worker was built from, so the deploy asks the thing that is serving
+        # instead of asking its own report. A served commit OLDER than the
+        # requested one fails. A served commit NEWER than it is a later deploy
+        # that landed while this one ran: superseded, not a failure. A commit
+        # that cannot be read is a failure to prove, never a pass.
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          REQUESTED: ${{ needs.gate.outputs.deploy_sha }}
+          REQUESTED: ${{ needs.gate.outputs.deploy_sha || github.sha }}
+          MAIN_HEAD: ${{ needs.gate.outputs.main_head }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${CF_WORKER_NAME}"
-          DEP=$(curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "${API}/deployments?per_page=1")
-          VID=$(printf '%s' "$DEP" | jq -r '.result.deployments[0].versions[0].version_id // empty')
-          if [ -z "$VID" ]; then
-            echo "::warning::Could not read the live deployment from Cloudflare, so the tag check did not run. Response: $(printf '%s' "$DEP" | head -c 400)"
-            exit 0
-          fi
-          TAG=$(curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "${API}/versions/${VID}" | jq -r '.result.annotations["workers/tag"] // empty')
-          echo "requested=${REQUESTED:-<none>} live_version=${VID} live_tag=${TAG:-<none>}"
-          if [ -z "$TAG" ]; then
-            echo "::warning::The live version carries no tag, so the shipped commit cannot be verified. The deploy was requested for ${REQUESTED:-<none>}."
-            exit 0
-          fi
-          if [ "${TAG}" != "${REQUESTED}" ]; then
-            echo "::error::Production is serving ${TAG} but this deploy was requested for ${REQUESTED}. It reported success and shipped a different commit."
+          REPO="${{ github.repository }}"
+          node scripts/verify-served-commit.mjs \
+            --expected "$REQUESTED" \
+            --url https://sierra-estates.net/api/version \
+            --timeout 300
+
+          # R30's second half. The proof above answers "did it ship what it set
+          # out to ship"; this answers "was that main". A gate that authorises a
+          # green-but-older commit passes the first and fails this one, which is
+          # the failure that cost the afternoon: 0ff8b31f served, d2bdb18 main,
+          # green.
+          if [ -z "${MAIN_HEAD:-}" ]; then
+            echo "::error::main's head at dispatch was not recorded, so whether this deploy shipped main cannot be decided. Cannot decide is not a pass."
             exit 1
           fi
-          echo "::notice::Production serves ${TAG}, which is the commit this deploy requested."
+          if [ "${REQUESTED}" != "${MAIN_HEAD}" ]; then
+            ORDER=$(gh api "repos/${REPO}/compare/${REQUESTED}...${MAIN_HEAD}" --jq .status 2>/dev/null || echo unknown)
+            echo "::error::This deploy shipped ${REQUESTED}, which is ${ORDER} main's head ${MAIN_HEAD} at dispatch. The served commit is proven, but it is not main: the gate authorised an older commit and called it a deploy of main."
+            # The newer commit still needs shipping, and failing the run must not
+            # leave it unshipped. Ask for the deploy that main is waiting for.
+            gh workflow run deploy-cloudflare.yml --ref main || \
+              echo "::warning::Could not queue the follow-up deploy for ${MAIN_HEAD}; the next push or schedule will."
+            exit 1
+          fi
+          echo "::notice::Shipped ${REQUESTED}, which was main's head at dispatch. Proven on the served commit and on main." 
 
       - name: Repair custom domains on sierra-estates (explicit opt-in)
         if: ${{ inputs.repair_custom_domains }}

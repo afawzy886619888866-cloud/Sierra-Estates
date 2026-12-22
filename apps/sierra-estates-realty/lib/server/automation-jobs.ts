@@ -87,7 +87,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     {
         name: 'maintenance',
         window: 'night',
-        dedupeHours: 20,
+        dedupeHours: 6, // 6h of a 24h cadence: collapses a late fallback fire, cannot swallow tomorrow's run (R38)
         expectedEveryMinutes: 1440,
         scheduleNote: 'night window, daily 02:10 UTC',
         description: 'Portfolio hygiene audit — calls flag_stale_listings() and logs the activity feed entry.',
@@ -95,7 +95,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     {
         name: 'expire-reservations',
         window: 'night',
-        dedupeHours: 20,
+        dedupeHours: 6, // 6h of a 24h cadence (R38)
         expectedEveryMinutes: 1440,
         scheduleNote: 'night window, daily 02:10 UTC',
         description: 'Releases unit reservations whose hold window has elapsed.',
@@ -103,7 +103,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     {
         name: 'lead-timers',
         window: 'night',
-        dedupeHours: 2,
+        dedupeHours: 0.75, // 45m of a 3h cadence: covers the 35-minute fallback fire, cannot swallow the next slot (R38)
         expectedEveryMinutes: 180,
         scheduleNote: '3-hourly, 25 */3',
         description: 'Phase 10 timers — flips overdue followups and drafts SLA followups for stale leads.',
@@ -111,7 +111,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     {
         name: 'check-availability-sla',
         window: 'night',
-        dedupeHours: 2,
+        dedupeHours: 0.75, // 45m of a 3h cadence: same fallback coverage, quarter cap (R38)
         expectedEveryMinutes: 180,
         scheduleNote: '3-hourly, 25 */3',
         description: 'Availability SLA monitor — sweeps verification sessions (1h SLA) and settles client_matches verify rows (migration 062).',
@@ -142,7 +142,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     {
         name: 'sync-listings',
         window: 'morning',
-        dedupeHours: 20,
+        dedupeHours: 6, // 6h of a 24h cadence (R38)
         expectedEveryMinutes: 1440,
         scheduleNote: 'morning window, daily 06:10 UTC',
         description: 'Property Finder ingestion into the listings table.',
@@ -157,13 +157,13 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         // repository, so it failed on every fire. It stays registered for a
         // deliberate manual call, and no window runs it.
         window: null,
-        dedupeHours: 20,
+        dedupeHours: 0, // manual-only and superseded: a deliberate dispatch must run, and 20h was a window with no cadence at all (R38)
         description: 'Master spreadsheet sync — SUPERSEDED by the Inventory Sync workflow (Workload Identity Federation, no key). Kept for a manual call only.',
     },
     {
         name: 'sync-leads',
         window: 'morning',
-        dedupeHours: 8,
+        dedupeHours: 6, // 6h of a 24h cadence: was 8h, above the quarter cap (R38)
         expectedEveryMinutes: 1440,
         scheduleNote: 'morning window 06:10 and 10:10 UTC',
         description: 'Lead sources sync (CRM alignment). The morning fallback plus the 10:10 UTC GCP run both dedupe against this window.',
@@ -193,7 +193,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     {
         name: 'llm-catalog-refresh',
         window: null,
-        dedupeHours: 2,
+        dedupeHours: 0.75, // 45m of a 3h cadence: a run observed at 183s, so the window is only for the double fire (R38)
         expectedEveryMinutes: 180,
         scheduleNote: '3-hourly, 25 */3',
         // Observed at 183 s on 2026-12-22 while probing every enabled provider;
@@ -213,7 +213,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     {
         name: 'client-matches',
         window: 'morning',
-        dedupeHours: 20,
+        dedupeHours: 6, // 6h of a 24h cadence (R38)
         expectedEveryMinutes: 1440,
         scheduleNote: 'morning window, daily 06:10 UTC',
         // Per-client matching plus verification pings. Successful runs are
@@ -246,7 +246,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     {
         name: 'memory-consolidation',
         window: null,
-        dedupeHours: 12,
+        dedupeHours: 6, // 6h of a 24h cadence: 12h was half the interval, the ratio that swallowed the ingest slot (R38)
         expectedEveryMinutes: 1440,
         scheduleNote: 'daily 03:35 UTC (own workflow)',
         description: 'Super Broker Memory growth pass: distills the period\'s entries into a digest + durable insights (LLM-routed via the free-provider router when enabled, stats-only otherwise). Dispatched via the 25 */3 automations window or Admin → Super Broker Memory.',
@@ -292,7 +292,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         window: null,
         // Once a day is the point. The hourly WhatsApp fire carries it, and the
         // dedupe guard collapses every later fire that day into an honest skip.
-        dedupeHours: 20,
+        dedupeHours: 6, // 6h of a 24h cadence: the plan is proposals only, and a late fire must not skip the day (R38)
         expectedEveryMinutes: 1440,
         scheduleNote: 'once a day via the hourly slot',
         description: 'Daily client follow-up plan (owner order 2026-12-20): reads the leads and /request clients, matches each to a published unit with a real photo and price, drafts the one message, and leaves every row in /admin/client-followup waiting for approval. Plans only — it never sends, and Hermes is served approved rows only.',

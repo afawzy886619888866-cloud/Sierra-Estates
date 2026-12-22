@@ -1152,6 +1152,22 @@
       ]
     },
     {
+      "name": "NEXT_PUBLIC_BUILD_SHA",
+      "kind": "variable",
+      "where": [
+        "build-inline"
+      ],
+      "note": "the commit the artifact was built from, inlined at build so /api/version can answer with it (R30). Not a secret: it is the run's own sha."
+    },
+    {
+      "name": "NEXT_PUBLIC_BUILD_TIME",
+      "kind": "variable",
+      "where": [
+        "build-inline"
+      ],
+      "note": "the run id and attempt that built the artifact, for the same answer (R30)."
+    },
+    {
       "name": "NEXT_PUBLIC_CLIENT_URL",
       "kind": "variable",
       "where": [

@@ -29,7 +29,7 @@ and does not restate their contents.
 
 1. [How to work](#1-how-to-work)
 2. [Data: in, stored, out](#2-data-in-stored-out)
-3. [The rules](#3-the-rules) — R1 to R33
+3. [The rules](#3-the-rules) — R1 to R39
 4. [Secrets and variables](#4-secrets-and-variables)
 5. [What this file replaced](#5-what-this-file-replaced)
 
@@ -512,6 +512,26 @@ seen to fail, because those are different claims.
   that adds no line is not asserted, and the notice is the only signal of that.
   Closing it means deriving the marker from the change rather than trusting the
   author to add one.
+- **The served commit (added 2026-12-22, 15:15).** The deploy that finished at
+  15:15 reported `gate=success deploy=success` and shipped `0ff8b31f` while
+  main's head was `d2bdb18`: a commit older than the one it set out to ship,
+  reported as a pass. The read-back that existed asked Cloudflare for the
+  version's tag and, whenever it could not read that tag, printed a warning and
+  exited 0 - the same cannot-fail shape the rule was written about, one layer
+  down. So the proof is now the served bytes: `app/api/version` answers with the
+  sha the artifact was built from (`NEXT_PUBLIC_BUILD_SHA`, inlined by the build
+  in `deploy-cloudflare.yml`), and `scripts/verify-served-commit.mjs` compares
+  it - equal passes; a served commit OLDER than the requested one fails; a
+  served commit NEWER is a later deploy that landed while this one ran, so it is
+  superseded-while-running and not a failure; a commit that cannot be read fails,
+  because "cannot prove" is not a pass.
+- **Check (served commit).** `scripts/guards/r30-deploy-proves-served-commit.mjs`.
+  Red on the historical shape: put the warn-then-`exit 0` branch back in the
+  verification step and it answers `FAIL r30-deploy-proves-served-commit -
+  .github/workflows/deploy-cloudflare.yml:671 a verification step warns and then
+  exits 0, so it passes on the path where it could not verify`. The comparison
+  itself was exercised four ways against a local server: equal (pass), older
+  (exit 1), newer (pass, superseded), `unknown` (exit 1).
 
 ### R31 — The migrations the Worker bundles are the migrations in the repository
 
@@ -537,7 +557,7 @@ seen to fail, because those are different claims.
 - **Not done, and named.** The 5,000,000 placeholder is not refused: it is also a plausible villa price, so a rule against it would reject real listings. That is a data decision, not a shape.
 - **Five bands, five values.** While adding this, the guard found the repo already carrying `RENT_PRICE_CEILING_EGP` 400,000, `RENT_RESALE_THRESHOLD_EGP` 1,000,000, `PRICE_PER_SQM_CEILING_EGP` 500,000, `PRICE_GATE_CEILING_EGP` 500,000 and `SALE_PRICE_FLOOR_EGP` 2,000,000 in four files, plus the parser's own pair. They are declared in r01's exception list so they cannot hide, and converging them is open.
 
-### R33 — An applied migration is history; never edit it, not even a comment
+### R37 — An applied migration is history; never edit it, not even a comment
 
 - **Rule.** A migration file recorded in the live ledger is a record of what ran.
   It is never edited afterwards: not a comment, not a number, not whitespace. A
@@ -662,3 +682,45 @@ Found stated twice, and which version was kept:
 - **Fix.** `4a62020c6` - page on the raw page size, and report the pool the selection was drawn from (`selection.rowsRead`, `photographedPool`, `hiddenWithoutPhoto`) so the number is checkable from the response instead of from the source. Measured after: `rowsRead` 4,883 of 5,000.
 - **Check.** `scripts/guards/r33-page-exit-on-filtered-size.mjs`. Red: `FAIL r33 - app/api/inventory/route.ts:262 data decides the end of a paged read, but its value is a filtered array`.
 - **Why R5 did not catch it.** R5 asks whether a limited read is filtered for a population predicate. This was the other half of the same shape: a filter changing a loop's exit. Both rules exist because one did not cover the other.
+
+### R34 - A cron that answers success has written its run
+
+- **Rule.** A cron route that answers success and names a run has written that run row before it answers. A green answer with no run behind it is indistinguishable from work that never happened, and it is worse than a red one: nothing retries it.
+- **Failure.** 2026-12-22 - `app/api/cron/research-sweep/route.ts` exited 0 with no `run_id`. Nothing in the response was false and nothing was recorded either, so the sweep read as healthy while the ledger had no row for it.
+- **Check.** `scripts/guards/r34-cron-records-its-run.mjs`. Red: strip the run writer from the route and it answers `FAIL r34-cron-records-its-run - app/api/cron/research-sweep/route.ts:1 answers success naming a run it never wrote`.
+- **Declared exception.** `client-followup` takes its run id from `buildDailyPlan`, so its run is written by the thing that does the work, not by the route. The guard names it rather than being widened.
+- **What this does not cover.** Seven cron routes answer success without claiming a run at all. Each needs a decision about where its outcome lives, and they are recorded in `docs/RULES-GAPS.md` rather than asserted here.
+
+### R35 - A phone written to a contact column is a number
+
+- **Rule.** A value written to a phone column on a contact table must be a phone: no letters, and at least eight digits once separators are stripped. The check is at the write, on every write path, not at the dialler.
+- **Failure.** 2026-12-22 - a broker-sheet sentence became a phone number in 7,042 lead rows. Nothing refused it, because the value was a string and the column was a string.
+- **Fix.** `packages/db/lib/phone-sanity.ts` (`phoneProblem`), called from `packages/db/lib/records.ts`: `insertRecord`, `updateRecord`, `upsertRecord` and `updateRecordsWhere` throw, and `insertRecords` / `upsertRecords` refuse the row, count it and name it, so one bad row in an import does not become an outage.
+- **Check.** `scripts/guards/r35-phone-is-a-number.mjs` and `__tests__/phone-sanity.test.ts`. Red: remove the call from `insertRecord` and it answers `FAIL r35-phone-is-a-number - packages/db/lib/records.ts:338 \`insertRecord\` writes rows without asking whether a phone can be a phone`. The guard found two write paths the fix had missed (`updateRecord`, `updateRecordsWhere`) on its first run.
+- **What it does not cover.** It does not prove a phone belongs to the person it is attached to, and it does not rewrite a number's format. Both are separate questions.
+
+### R36 - A run that opens a row closes it
+
+- **Rule.** A file that opens a run row closes it on every exit: success, failure, and the path where the invocation runs out of budget. A run left open reads as running forever, so the next schedule sees work in flight that will never finish.
+- **Failure.** 2026-12-22 - `finishRun` ran out of budget and wrote nothing, leaving a run row that never closed. The dispatcher's deadline expired while the run still looked alive.
+- **Check.** `scripts/guards/r36-run-closes.mjs`. Red: drop the close calls from `app/api/cron/dispatch/[job]/route.ts` and it answers `FAIL r36-run-closes - app/api/cron/dispatch/[job]/route.ts:1 opens a run row and never closes it`.
+
+### R38 - A dedupe window is at most a quarter of the interval between the runs it guards
+
+- **Rule.** A job's dedupe or cooldown window may cover at most a quarter of the interval between its own runs: a daily job carries at most six hours, a three-hourly job at most forty-five minutes. A window is there to stop two schedulers doing the same work twice; a window long enough to reach the next scheduled run stops the job instead, and does it by recording an honest-looking `skipped` run.
+- **Failure.** 2026-12-22 - a once-a-day ingest slot skipped itself on a 12-hour dedupe guard and nobody noticed for hours. The `skipped` row was truthful about what the code did and silent about what it cost.
+- **Decision.** 2026-12-22 - the cap is a quarter, not "shorter than the interval". A 20-hour window on a 24-hour job does not skip the job outright; it leaves a four-hour blind spot in which the next run silently skips, which is the same failure. Applied the same day: six jobs at 20 hours and `memory-consolidation` at 12 hours came down to 6; `sync-leads` from 8 to 6; the three 3-hourly jobs from 2 hours to 45 minutes; `sync-master-sheet`, which carried a 20-hour window with no declared cadence at all, to 0, because a deliberate manual dispatch must run.
+- **Check.** `scripts/guards/r38-dedupe-window-under-cadence.mjs`, read against `expectedEveryMinutes` in `lib/server/automation-jobs.ts` - the same field the staleness guard reads, so a job cannot be scheduled in one place and bounded in another. Red: `maintenance` at `dedupeHours: 8` answers `FAIL r38-dedupe-window-under-cadence - lib/server/automation-jobs.ts:87 \`maintenance\` dedupes for 8h (480 min) against a 1440 min cadence, above the 360 min quarter cap - a window that long can swallow the job's own next run`. Eight hours passed the earlier version of this guard, which is why the cap was tightened and the plant re-run.
+- **What it does not cover.** A job with no declared cadence cannot be bounded by this guard; `sync-master-sheet` is why the rule now says so in the same breath as the check.
+
+### R39 - A counter that only ever reads zero is not a status
+
+- **Rule.** A field in a zeroed counter block must be written somewhere other than the zero it starts at. A counter that nothing increments reports a status no code path can produce, and a reader has no way to tell that from a clean run.
+- **Failure.** 2026-12-22 - `skippedDuplicate` in `packages/inventory-pipeline/src/orchestrator.ts` was declared, zeroed in `emptyCounters()`, summed into `report.totals.skipped` and read by the admin summary, and never written. The pipeline does not skip duplicates at all: it refreshes them in place. Every report said "0 duplicates skipped" because nothing could have said anything else.
+- **Fix.** The field is gone; the `pf_skipped_dupe` column keeps writing `0` with the reason in a comment, so no row's shape or value changes.
+- **Check.** `scripts/guards/r39-no-phantom-counter.mjs`. Red: put `skippedDuplicate: 0,` back in `emptyCounters()` and it answers `FAIL r39-no-phantom-counter - packages/inventory-pipeline/src/orchestrator.ts:247 \`skippedDuplicate\` is initialised to 0 and never written anywhere - a status no code path can produce`.
+- **Why it is narrow.** Widened to every `field: 0` in the tree it flagged 36 fields, nearly all legitimately written through a spread or a map. A guard with 35 exceptions is a guard nobody reads, so this one only reads blocks whose every value is `0`.
+
+## Numbering
+
+R23 does not exist, and R33 was used twice: for migration history (now R37) and for the paging loop. The migration-history rule moved because the paging rule is the one that shipped in a merged pull request; R23 is left as a documented hole, because renumbering the file to close it would break every reference and buy nothing.

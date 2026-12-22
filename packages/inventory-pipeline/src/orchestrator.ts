@@ -190,7 +190,6 @@ export interface TierCounters {
   fetched: number;
   written: number;
   merged: number;
-  skippedDuplicate: number;
   skippedLowerTier: number;
   /**
    * Rows refused because they carry no compound, area or price, so no dedupe
@@ -259,7 +258,6 @@ function emptyCounters(): TierCounters {
     fetched: 0,
     written: 0,
     merged: 0,
-    skippedDuplicate: 0,
     skippedLowerTier: 0,
     skippedUnfingerprintable: 0,
     ingestedWithoutCompound: 0,
@@ -964,9 +962,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     report.totals.written += report.tiers[tier].written;
     report.totals.merged += report.tiers[tier].merged;
     report.totals.skipped +=
-      report.tiers[tier].skippedDuplicate +
-      report.tiers[tier].skippedLowerTier +
-      report.tiers[tier].skippedUnfingerprintable;
+      report.tiers[tier].skippedLowerTier + report.tiers[tier].skippedUnfingerprintable;
   }
 
   report.finishedAt = new Date().toISOString();

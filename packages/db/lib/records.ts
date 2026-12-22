@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertCanonicalBackendForWrites } from './backend-policy';
 import { getSupabaseAdmin } from './supabase';
 import { priceProblem, PriceSanityError } from './price-sanity';
+import { phoneProblem, PhoneSanityError, PHONE_TABLES } from './phone-sanity';
 
 /**
  * Table-agnostic record access for the Firebase → Supabase migration.
@@ -162,6 +163,45 @@ interface PostgrestFilter<Q> {
     is(column: string, value: boolean | null): Q;
 }
 
+/** Refuse a contact write whose phone cannot be a phone (RULES.md R35). */
+function assertPhoneSane(table: string, values: RecordData): void {
+    if (!PHONE_TABLES.has(table)) return;
+    const problem = phoneProblem(values);
+    if (problem) throw new PhoneSanityError(problem);
+}
+
+/** One refused contact row, with what was wrong and which row it was (RULES.md R35). */
+export type PhoneRejection = { code: string; message: string; row: RecordData };
+
+/**
+ * Split a batch into the rows whose phone may be written and the rows whose may
+ * not.
+ *
+ * Same shape as `partitionPriceSane`, for the same reason: 2026-12-22 a
+ * broker-sheet sentence was written to a phone column on 7,042 lead rows, and a
+ * batch import is exactly how that reaches that many rows. A sentence in a phone
+ * column is bad DATA, not a programming error, so the row is refused, counted
+ * and named, and the rest of the batch is written. The single-row helpers keep
+ * the throw, where a bad value at that point is the caller's mistake.
+ */
+function partitionPhoneSane(table: string, rows: RecordData[]): { ok: RecordData[]; rejected: PhoneRejection[] } {
+    if (!PHONE_TABLES.has(table)) return { ok: rows, rejected: [] };
+    const ok: RecordData[] = [];
+    const rejected: PhoneRejection[] = [];
+    for (const row of rows) {
+        const problem = phoneProblem(row);
+        if (problem) rejected.push({ ...problem, row });
+        else ok.push(row);
+    }
+    if (rejected.length) {
+        console.warn(
+            `[phone-sanity] ${table}: refused ${rejected.length} of ${rows.length} row(s) — ` +
+                rejected.map((r) => r.code).join(', '),
+        );
+    }
+    return { ok, rejected };
+}
+
 /** Refuse a listings write whose price contradicts its own mode (RULES.md R32). */
 function assertPriceSane(table: string, values: RecordData): void {
     if (table !== 'listings') return;
@@ -300,6 +340,7 @@ export async function insertRecord<T = RecordData>(
     values: RecordData
 ): Promise<T> {
     assertPriceSane(table, values);
+    assertPhoneSane(table, values);
     const { data, error } = await writeClient()
         .from(table)
         .insert(toColumns(values))
@@ -316,6 +357,8 @@ export async function updateRecord<T = RecordData>(
     values: RecordData,
     idColumn = 'id'
 ): Promise<T | null> {
+    assertPriceSane(table, values);
+    assertPhoneSane(table, values);
     const { data, error } = await writeClient()
         .from(table)
         .update(toColumns(values))
@@ -348,6 +391,8 @@ export async function updateRecordsWhere(
     if (!where.length) {
         throw new Error(`[supabase:update ${table}] refusing a bulk update with no filter`);
     }
+    assertPriceSane(table, values);
+    assertPhoneSane(table, values);
     let query = writeClient().from(table).update(toColumns(values));
     for (const clause of where) {
         query = applyWhere(query, clause);
@@ -364,6 +409,7 @@ export async function upsertRecord<T = RecordData>(
     onConflict = 'id'
 ): Promise<T> {
     assertPriceSane(table, values);
+    assertPhoneSane(table, values);
     const { data, error } = await writeClient()
         .from(table)
         .upsert(toColumns(values), { onConflict })
@@ -381,7 +427,8 @@ export async function insertRecords<T = RecordData>(
     chunkSize = 500
 ): Promise<T[]> {
     const out: T[] = [];
-    const { ok } = partitionPriceSane(table, rows);
+    const priceOk = partitionPriceSane(table, rows);
+    const { ok } = partitionPhoneSane(table, priceOk.ok);
     for (let i = 0; i < ok.length; i += chunkSize) {
         const chunk = ok.slice(i, i + chunkSize).map((row) => toColumns(row));
         const { data, error } = await writeClient().from(table).insert(chunk).select();
@@ -406,7 +453,8 @@ export async function upsertRecords<T = RecordData>(
     onConflict = 'id',
     chunkSize = 500
 ): Promise<T[]> {
-    const { ok } = partitionPriceSane(table, rows);
+    const priceOk = partitionPriceSane(table, rows);
+    const { ok } = partitionPhoneSane(table, priceOk.ok);
     const out: T[] = [];
     for (let i = 0; i < ok.length; i += chunkSize) {
         const chunk = ok.slice(i, i + chunkSize).map((row) => toColumns(row));
