@@ -179,6 +179,27 @@ export async function GET(req: NextRequest) {
       return null;
     });
 
+    // The message id is the only durable proof that a reminder left the
+    // building, and the dispatcher reports job status only - so it is written
+    // where a person can read it afterwards: the admin activity feed. One line
+    // per send, carrying the chat id and Telegram's own message id.
+    if (digest && digest.sent > 0) {
+      const proof = digest.messages
+        .map((m) => `${m.assigneeName ?? m.agentId} chat ${m.chatId} message ${m.messageId ?? 'unknown'} (${m.rows.length} of ${m.backlog})`)
+        .join('; ');
+      await insertRecord('activities', {
+        type: 'lead_reminders_sent',
+        actorId: 'system',
+        actorName: 'Lead Timers',
+        description: `Lead reminders sent: ${digest.sent}. ${proof}`,
+        text: `Lead reminders sent: ${digest.sent}. ${proof}`,
+        color: 'var(--blue-light)',
+        createdAt: new Date().toISOString(),
+      }).catch((err: unknown) => {
+        logger.warn(`[cron/lead-timers] reminder proof write failed: ${err instanceof Error ? err.message : String(err)}`);
+      });
+    }
+
     return NextResponse.json({
       success: true,
       created: drafts.length,
