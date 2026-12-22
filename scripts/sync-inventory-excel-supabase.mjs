@@ -57,6 +57,34 @@ function requireSupabase() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+
+/**
+ * A listing row id, in the shape Postgres gives it.
+ *
+ * Why this exists (2026-12-22). The export wrote `listing.id` into the
+ * Reference Code column whenever a row had no reference of its own, and the
+ * import read that column straight back as `code`. So a workbook round trip
+ * turned every unreferenced row into a second row whose `code` was the FIRST
+ * row's id: 1,837 listings, 27 Sep to 19 Oct, all of them `excel_import` or
+ * `Direct Owner`, none of them visible as a duplicate to anything that matched
+ * on code. Export and import are the same file, which is why it round-tripped
+ * so cleanly and why it stopped when the campaign stopped.
+ *
+ * An id is never a reference. This refuses one in either direction.
+ */
+export function isRowIdShaped(value) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    String(value == null ? '' : value).trim(),
+  );
+}
+
+/** A code from a sheet cell, or null when the cell carries a row id. */
+export function safeCode(value) {
+  const raw = String(value == null ? '' : value).trim();
+  if (!raw || isRowIdShaped(raw)) return null;
+  return raw;
+}
+
 function value(row, ...names) {
   for (const name of names) {
     const result = row[name];
@@ -72,8 +100,10 @@ function numberValue(input) {
 }
 
 function stableReference(row) {
+  // A row id is not a reference, even when a workbook puts one in this column.
   const explicit = String(value(row, 'Reference Code', 'reference_code', 'Code', 'code', 'Unit Code', 'UnitCode', 'Record ID', 'RecordID')).trim();
-  if (explicit && explicit.length > 2 && !['NADA', 'NULL', 'UNDEFINED'].includes(explicit.toUpperCase())) {
+  const explicitIsAnId = isRowIdShaped(explicit);
+  if (explicit && !explicitIsAnId && explicit.length > 2 && !['NADA', 'NULL', 'UNDEFINED'].includes(explicit.toUpperCase())) {
     return explicit.toUpperCase();
   }
   const fingerprint = [
@@ -89,7 +119,8 @@ function stableReference(row) {
 
 function toWorkbookRow(listing) {
   return {
-    'Reference Code': listing.ref_id || listing.reference_code || listing.code || listing.unit_code || listing.id,
+    // Never a row id: a reference is a reference. See isRowIdShaped.
+    'Reference Code': listing.ref_id || listing.reference_code || listing.code || listing.unit_code || '',
     Compound: listing.compound || '',
     'Zone / Area': listing.location_area || listing.city || '',
     'Property Type': listing.property_type || '',
@@ -210,7 +241,7 @@ function toListing(row) {
   const isPublish = ['true', 'yes', 'published', 'active', 'available'].includes(String(value(row, 'Publish to Client', 'publish_to_client', 'Status', 'status', 'Availability')).toLowerCase());
 
   const ref = stableReference(row);
-  const code = String(value(row, 'Code', 'code', 'Reference Code', 'reference_code', 'Unit Code', 'UnitCode')).trim() || null;
+  const code = safeCode(value(row, 'Code', 'code', 'Reference Code', 'reference_code', 'Unit Code', 'UnitCode'));
   const unitCode = String(value(row, 'Unit Code', 'UnitCode', 'unit_code')).trim() || null;
   const title = String(value(row, 'Title', 'title')).trim() || `${propertyType} in ${compound} (${code || unitCode || ref})`;
 
@@ -297,7 +328,10 @@ async function main() {
   await (options.command === 'pull' ? pull(options) : push(options));
 }
 
-main().catch((error) => {
-  console.error(`Inventory Excel sync failed: ${error.message}`);
-  process.exitCode = 1;
-});
+const invokedDirectly = process.argv[1] && process.argv[1].endsWith('sync-inventory-excel-supabase.mjs');
+if (invokedDirectly) {
+  main().catch((error) => {
+    console.error(`Inventory Excel sync failed: ${error.message}`);
+    process.exitCode = 1;
+  });
+}
