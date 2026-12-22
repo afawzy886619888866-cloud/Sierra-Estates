@@ -427,6 +427,17 @@ html[data-clay='on'] #topbar {
   border-bottom: 1px solid var(--bd);
   box-shadow: none;
 }
+
+/* Owner note, 2026-12-22 06:32 — "the blue in the header is good, the blue in
+   the buttons is bad". In dark the band is --bg-s (#030f30); the pills were
+   filled with --surf2 and outlined in --bd, the periwinkle
+   rgba(99, 141, 215, 0.55) = #638dd7. The pills now take the band's own navy
+   and a neutral hairline, so the only blue on screen is the header's.
+   Dark theme only, .topbar-pill only; the gold .on state is untouched. */
+html[data-clay='on'][data-theme='dark'] .topbar-pill:not(.on) {
+  background: var(--bg-s);
+  border-color: rgba(255, 255, 255, 0.16);
+}
 /* admin-portal.css defines .nav-item.active twice, the second time blue with
    !important. The clay identity has to answer in the same currency. */
 html[data-clay='on'] .nav-item.active,
