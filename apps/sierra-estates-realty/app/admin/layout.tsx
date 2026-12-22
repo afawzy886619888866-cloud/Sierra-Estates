@@ -21,7 +21,6 @@ const ENGLISH_ONLY_ADMIN_PAGES = [
   '/admin/leads',
   '/admin/pipeline',
   '/admin/applicants',
-  '/admin/training',
 ];
 
 /**
@@ -62,8 +61,11 @@ export default async function AdminLayout({
   // and a page whose copy exists only in English keeps LTR whatever the
   // console language is. The list is explicit because "English-only" is a
   // property of the copy, not of the route shape — and it is the whole list:
-  // /admin/training and /admin/applicants were rendering right-aligned English
-  // inside an RTL shell because they were missing from it (2026-12-22).
+  // /admin/applicants was rendering right-aligned English inside an RTL shell
+  // because it was missing from it (2026-12-22). /admin/training was on this
+  // list too; it came off the same day once its copy became bilingual — its
+  // module titles, labels and status words carry Arabic, so it follows
+  // admin_lang like every other console page instead of forcing LTR.
   const englishOnlyPage = ENGLISH_ONLY_ADMIN_PAGES.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),
   );

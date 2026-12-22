@@ -18,6 +18,39 @@ import { listRecords } from '@sierra-estates/db';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { logger } from '@/lib/logger';
 
+/**
+ * A database read that never comes back must not become a request that never
+ * comes back. The console that calls this route waits on it before it renders
+ * anything, so a stalled read used to leave the page on its loading line for
+ * as long as the database was unhappy. Four seconds is comfortably longer than
+ * this read takes when the database is healthy (measured at 0.95 s) and short
+ * enough that a person is told what is happening instead of watching a spinner.
+ */
+const DB_READ_TIMEOUT_MS = 4_000;
+
+class DbReadTimeoutError extends Error {
+  constructor(table: string) {
+    super(`${table} read did not return within ${DB_READ_TIMEOUT_MS} ms`);
+    this.name = 'DbReadTimeoutError';
+  }
+}
+
+function withReadTimeout<T>(work: PromiseLike<T>, table: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new DbReadTimeoutError(table)), DB_READ_TIMEOUT_MS);
+    Promise.resolve(work).then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -93,12 +126,15 @@ export async function GET(req: NextRequest) {
     const whereWithoutArchived = where.filter((entry) => entry.column !== 'archived');
 
     const read = async (table: string, select: string, filters: typeof where) =>
-      (await listRecords(table, {
-        select,
-        where: filters,
-        limit,
-        orderBy: { column: 'createdAt', ascending: false },
-      })) as Record<string, unknown>[];
+      (await withReadTimeout(
+        listRecords(table, {
+          select,
+          where: filters,
+          limit,
+          orderBy: { column: 'createdAt', ascending: false },
+        }),
+        table,
+      )) as Record<string, unknown>[];
 
     try {
       rows = await read('applicants', SELECT_COLUMNS_111, where);
@@ -164,6 +200,19 @@ export async function GET(req: NextRequest) {
       ...(migrationPending ? { migrationPending: true } : {}),
     });
   } catch (error) {
+    // A stalled read is not a server error the console should wait on: answer
+    // 200 with an empty funnel and a stated reason, so the page renders and
+    // says what happened instead of hanging on its loading line.
+    if (error instanceof DbReadTimeoutError) {
+      logger.error('[ADMIN_APPLICANTS_READ_TIMEOUT]', error);
+      return NextResponse.json({
+        rows: [],
+        counts: { new: 0, pending_review: 0, reviewed: 0, hired: 0, rejected: 0 },
+        total: 0,
+        degraded: true,
+        reason: `The applicants read did not return within ${DB_READ_TIMEOUT_MS / 1000}s, so this list is empty rather than stalled. Nothing was changed; try again.`,
+      });
+    }
     logger.error('[ADMIN_APPLICANTS_API_ERROR]', error);
     return NextResponse.json(
       { error: 'Failed to load applicants.' },
