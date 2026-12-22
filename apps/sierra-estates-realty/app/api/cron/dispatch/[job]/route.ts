@@ -360,9 +360,13 @@ async function executeJob(
         // includes what the dispatcher spent getting here.
         continueSubrequestCountAcrossBegin();
         const module = await handler();
+        // Per-job where the registry names one (a job that really runs for
+        // minutes), the dispatcher default otherwise. A deadline shorter than
+        // the job is not a guard: it records a failure for work that is still
+        // running and will finish with nobody recording it.
         const response = await withDeadline(
             module.GET(subRequest),
-            dispatchJobDeadlineMs(),
+            job.deadlineMs ?? dispatchJobDeadlineMs(),
             `job "${job.name}"`,
         );
         stopHeartbeat();
@@ -469,7 +473,14 @@ async function executeJob(
         };
     } catch (err) {
         stopHeartbeat();
-        const error = err instanceof Error ? err.message : String(err);
+        const rawError = err instanceof Error ? err.message : String(err);
+        // Say what actually happened. The dispatcher stopped waiting; it does not
+        // know the job died. Before this the row read as a plain failure, which
+        // hid a job that was still running and would finish on its own.
+        const timedOut = /exceeded its dispatch deadline/i.test(rawError);
+        const error = timedOut
+            ? `${rawError} - the dispatcher stopped waiting; the job may still be running and its outcome is not recorded by this path`
+            : rawError;
         const finishedAt = new Date();
         const durationMs = Date.now() - startedMs;
         // Guarded: telemetry failure here must never escape the catch path
@@ -482,9 +493,10 @@ async function executeJob(
             finishedAt,
             durationMs,
             error,
+            summary: timedOut ? { reason: 'deadline-exceeded', deadlineMs: job.deadlineMs ?? dispatchJobDeadlineMs() } : undefined,
             runId: runId ?? undefined,
         }));
-        await safeRecord('failure-record', () => recordAutomationFailure(job.name, error, {}));
+        await safeRecord('failure-record', () => recordAutomationFailure(job.name, error, timedOut ? { reason: 'deadline-exceeded' } : {}));
         return { job: job.name, status: 'failed', error, durationMs };
     }
 }
