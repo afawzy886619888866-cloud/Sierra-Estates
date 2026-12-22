@@ -27,8 +27,8 @@ jest.mock('@/lib/server/auth-guard', () => ({
     new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 }),
 }));
 
-import { GET } from '@/app/api/admin/properties/route';
-import { PATCH } from '@/app/api/admin/properties/[id]/route';
+import { GET } from '@/app/(en)/api/admin/properties/route';
+import { PATCH } from '@/app/(en)/api/admin/properties/[id]/route';
 import { NextRequest } from 'next/server';
 
 const makeGet = (qs = '') =>

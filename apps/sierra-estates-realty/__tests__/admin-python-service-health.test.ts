@@ -27,7 +27,7 @@ describe('GET /api/admin/python-service/health', () => {
       method: 'firebase',
     });
 
-    const { GET } = require('@/app/api/admin/python-service/health/route');
+    const { GET } = require('@/app/(en)/api/admin/python-service/health/route');
     const req = new NextRequest('http://localhost:3000/api/admin/python-service/health', {
       method: 'GET',
     });
@@ -55,7 +55,7 @@ describe('GET /api/admin/python-service/health', () => {
       method: 'firebase',
     });
 
-    const { GET } = require('@/app/api/admin/python-service/health/route');
+    const { GET } = require('@/app/(en)/api/admin/python-service/health/route');
     const req = new NextRequest('http://localhost:3000/api/admin/python-service/health', {
       method: 'GET',
     });
@@ -79,7 +79,7 @@ describe('GET /api/admin/python-service/health', () => {
       new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 })
     );
 
-    const { GET } = require('@/app/api/admin/python-service/health/route');
+    const { GET } = require('@/app/(en)/api/admin/python-service/health/route');
     const req = new NextRequest('http://localhost:3000/api/admin/python-service/health', {
       method: 'GET',
     });

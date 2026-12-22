@@ -22,7 +22,7 @@ jest.mock('@sierra-estates/db', () => ({
   updateRecord: (...args: unknown[]) => updateRecordMock(...args),
 }));
 
-import { POST } from '@/app/api/auth/route';
+import { POST } from '@/app/(en)/api/auth/route';
 
 const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
 

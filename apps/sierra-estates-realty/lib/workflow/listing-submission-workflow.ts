@@ -3,7 +3,7 @@ import { listRecords, insertRecord, updateRecord } from '@sierra-estates/db';
 import { toListingColumns } from '@/lib/server/listing-columns';
 import { resolveLocation } from '@/lib/inventory/gazetteer';
 import { egpToUsd } from '@/lib/fx';
-import { bustInventoryCache } from '@/app/api/inventory/route';
+import { bustInventoryCache } from '@/app/(en)/api/inventory/route';
 import { sendTelegramMessage, escapeTelegramHtml } from '@/lib/telegram';
 import { enqueueWhatsAppJob } from '@/lib/server/whatsapp-queue';
 import { appendToExcelInventory } from '@/lib/services/ExcelInventoryService';

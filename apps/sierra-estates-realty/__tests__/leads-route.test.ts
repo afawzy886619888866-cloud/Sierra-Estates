@@ -13,7 +13,7 @@ jest.mock('@/lib/telegram', () => ({
     String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
 }));
 
-import { POST } from '@/app/api/leads/route';
+import { POST } from '@/app/(en)/api/leads/route';
 
 describe('POST /api/leads', () => {
   beforeEach(() => {

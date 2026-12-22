@@ -77,7 +77,7 @@ jest.mock('@/lib/server/gemini-embeddings', () => ({
   GEMINI_EMBEDDING_DIMENSIONS: 768,
 }));
 
-import { POST, GET, buildEmbeddingContext, parseRetryAfterMs } from '@/app/api/internal/embeddings/generate/route';
+import { POST, GET, buildEmbeddingContext, parseRetryAfterMs } from '@/app/(en)/api/internal/embeddings/generate/route';
 
 const postRequest = (body: Record<string, unknown>) =>
   new Request('http://localhost:3000/api/internal/embeddings/generate', {

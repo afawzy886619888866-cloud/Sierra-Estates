@@ -34,7 +34,7 @@ jest.mock('@/lib/server/rate-limit', () => ({
   publicEndpointLimiter: {},
 }));
 
-import { GET } from '@/app/api/listings/route';
+import { GET } from '@/app/(en)/api/listings/route';
 
 const liveRow = (overrides: Record<string, unknown> = {}) => ({
   id: 'live-pf-1',

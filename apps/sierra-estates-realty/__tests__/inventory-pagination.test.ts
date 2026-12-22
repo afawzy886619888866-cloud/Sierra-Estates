@@ -1,5 +1,5 @@
 import { loadInventoryPages, InventoryTraversalError, fetchInventoryResponse, clearInventoryPageCache } from '@/lib/client/inventory-pages';
-import { GET } from '@/app/api/inventory/v2/route';
+import { GET } from '@/app/(en)/api/inventory/v2/route';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 import { getSupabase } from '@sierra-estates/db';
 jest.mock('@sierra-estates/db', () => ({ getSupabase: jest.fn() }));

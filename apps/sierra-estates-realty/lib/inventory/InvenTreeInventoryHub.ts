@@ -22,7 +22,7 @@ import { logger } from "@/lib/logger";
 import { resolveLocation } from "@/lib/inventory/gazetteer";
 import { eccMemory } from "@/lib/eccMemoryEngine";
 import consolidatedRaw from "@/data/consolidated-master-inventory.json";
-import { formatEGP } from "@/app/admin/views/InventoryPaymentLab";
+import { formatEGP } from "@/app/(en)/admin/views/InventoryPaymentLab";
 
 // ─── Interfaces ─────────────────────────────────────────────────────────────
 

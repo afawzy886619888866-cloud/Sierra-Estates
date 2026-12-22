@@ -17,7 +17,7 @@ jest.mock('@sierra-estates/db', () => ({
   insertRecord: jest.fn(async () => ({ id: 'demo' })),
 }));
 
-import { POST } from '@/app/api/matches/route';
+import { POST } from '@/app/(en)/api/matches/route';
 
 // M1 hardening: these suites call guarded route handlers directly. The
 // real verifyRequest requires Supabase or the module-load SBR_SECRET_KEY,

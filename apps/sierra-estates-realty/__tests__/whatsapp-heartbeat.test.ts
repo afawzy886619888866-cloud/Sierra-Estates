@@ -6,7 +6,7 @@ jest.mock('@/lib/services/WhatsAppStatusService', () => ({
   },
 }));
 
-import { GET, POST } from '@/app/api/whatsapp/heartbeat/route';
+import { GET, POST } from '@/app/(en)/api/whatsapp/heartbeat/route';
 
 // M1 hardening: these suites call guarded route handlers directly. The
 // real verifyRequest requires Supabase or the module-load SBR_SECRET_KEY,

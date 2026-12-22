@@ -70,8 +70,8 @@ jest.mock('@/lib/services/RequestSheetSyncService', () => {
   };
 });
 
-import { POST as intakePost } from '@/app/api/listings/intake/route';
-import { POST as viewingRequestPost } from '@/app/api/viewing-requests/route';
+import { POST as intakePost } from '@/app/(en)/api/listings/intake/route';
+import { POST as viewingRequestPost } from '@/app/(en)/api/viewing-requests/route';
 import { getRequestsSpreadsheetRows } from '@/lib/services/RequestSheetSyncService';
 
 describe('Phase 5: Unified Add Listing & Add Request Pipelines', () => {

@@ -5,7 +5,7 @@ jest.mock('@/lib/services/WealthService', () => ({
 }));
 
 import { WealthService } from '@/lib/services/WealthService';
-import { GET } from '@/app/api/wealth/portfolio/route';
+import { GET } from '@/app/(en)/api/wealth/portfolio/route';
 
 describe('GET /api/wealth/portfolio', () => {
   beforeEach(() => {

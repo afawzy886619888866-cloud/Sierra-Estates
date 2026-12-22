@@ -25,7 +25,7 @@ import {
   resolveRoleChats,
   getUnassignedDispatchFallback,
 } from '@/lib/server/telegram-role-chats';
-import { POST as telegramWebhookPost } from '@/app/api/telegram/webhook/route';
+import { POST as telegramWebhookPost } from '@/app/(en)/api/telegram/webhook/route';
 
 describe('Phase 2: Session Guardian & Telegram Fallback', () => {
   const savedEnv = { ...process.env };
