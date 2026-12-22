@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
             {
                 error: {
                     message:
-                        'Privacy lock: raw phone numbers are not accepted here — use the confidential line (01092048333) and refer to contacts abstractly.',
+                        'Privacy lock: raw phone numbers are not accepted here — use the confidential line (01133892192) and refer to contacts abstractly.',
                     type: 'privacy_lock',
                 },
             },
