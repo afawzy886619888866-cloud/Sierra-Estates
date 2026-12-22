@@ -70,6 +70,14 @@ export interface InventoryUnit {
   comment?: string | null;
   featured?: boolean;
   /**
+   * THE STAFF MODERATION SWITCH (2026-12-22). `publish_to_client` false means a
+   * person decided this row must not be shown to a client. It was stored and
+   * never read by a single public surface, so the flag said "no" and three live
+   * pages said yes. Absent means public: the column only ever carries a stored
+   * value, and an explicit false is the switch.
+   */
+  publishToClient?: boolean;
+  /**
    * True when the interface curates this unit (owner decision 2026-12-18
    * 4:35pm: every owner-direct unit, then the best 100 of the rest). The
    * payload carries the whole available-with-photos surface; the map's pins

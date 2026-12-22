@@ -155,6 +155,9 @@ export function mapPublicInventoryPage(listingsData: any[], compoundsData: any[]
         img: primaryImg ?? undefined,
         images: imageLinks,
         hasPhoto,
+        // The staff moderation switch travels with the unit so every surface
+        // can read the same decision (2026-12-22).
+        publishToClient: listing.publish_to_client !== false,
         // Section D (2026-10-27): free text can embed owner phones — scrub to
         // the concierge contact (same doctrine as the download route).
         description: scrubOwnerContactText(listing.description),

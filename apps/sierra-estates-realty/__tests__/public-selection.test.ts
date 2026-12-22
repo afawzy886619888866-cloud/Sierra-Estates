@@ -125,6 +125,19 @@ describe('unusable codes', () => {
   });
 });
 
+describe('staff moderation', () => {
+  it('never surfaces a unit a person switched off for clients', () => {
+    // publish_to_client was stored, granted to the anon role, and read by no
+    // public surface: three live pages served rows a person had switched off.
+    const on = unit({ id: 'on', publishToClient: true });
+    const off = unit({ id: 'off', publishToClient: false });
+    const absent = unit({ id: 'absent' });
+    const surface = selectPublicSurface([on, off, absent]);
+    expect(surface.units.map((u) => u.id).sort()).toEqual(['absent', 'on']);
+    expect(surface.curatedIds.has('off')).toBe(false);
+  });
+});
+
 describe('completeness / missingFields', () => {
   it('counts the five client-facing fields and names what is missing', () => {
     const full = unit({ id: 'full' });

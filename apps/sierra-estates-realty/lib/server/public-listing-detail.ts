@@ -3,7 +3,7 @@ import { getSupabase } from '@sierra-estates/db';
 import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
-import { hasPublicPhoto, isPublishableCode } from '@/lib/inventory/public-surface';
+import { hasPublicPhoto, isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
 
 // A public read that hangs takes the whole request with it. On the Worker that
 // surfaces as an empty 503 from Cloudflare with no page at all, which is what
@@ -21,7 +21,7 @@ function withTimeout<T>(work: PromiseLike<T>, ms: number, what: string): Promise
 }
 
 // Public-safe columns only. Never read owner contacts or raw_data on this path.
-const PUBLIC_COLUMNS = 'id,code,sbr_code,ref_id,title,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,deal_type,img,images,description,finishing_type,furnishing_status';
+const PUBLIC_COLUMNS = 'id,code,sbr_code,ref_id,title,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,deal_type,img,images,description,finishing_type,furnishing_status,publish_to_client';
 export async function readPublicListing(identifier: string): Promise<Record<string, unknown> | null> {
   const supabase = getSupabase(); // anonymous public reader, never the service-role client
   const key = identifier.trim();
@@ -63,6 +63,10 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
     // is applied on both sides, so the sitemap stops listing them and the page
     // answers the same way if one is reached by hand.
     if (!isPublishableCode(row.code || row.sbr_code || row.ref_id || row.id)) return null;
+    // STAFF MODERATION (2026-12-22): `publish_to_client` false is a person's
+    // decision not to show this row to a client. The column was stored and read
+    // by nothing, so three live pages served rows that had been switched off.
+    if (!isClientPublished(row)) return null;
     const images = listingPhotoLinks(row.img, row.images);
     return { id: row.id, code: row.code || row.sbr_code || row.ref_id || row.id,
       title: scrubOwnerContactText(row.title), compound: row.compound || row.location_area || '', locationArea: row.location_area || '',

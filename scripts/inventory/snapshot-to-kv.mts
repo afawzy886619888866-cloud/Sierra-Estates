@@ -46,7 +46,7 @@ import { selectPublicSurface } from '@/lib/inventory/public-selection';
 
 /** Identical to app/api/inventory/v2/route.ts — the public column set. */
 const COLUMNS =
-  'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,updated_at';
+  'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,publish_to_client,updated_at';
 
 /** The publish gate in PostgREST syntax: the same two predicates the public
  *  endpoints serve from. */
