@@ -393,15 +393,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
 
-      - name: Cache Next.js build artifacts
-        uses: actions/cache@v5
-        with:
-          path: apps/sierra-estates-realty/.next/cache
-          key: nextjs-cf-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/sierra-estates-realty/next.config.ts') }}
-          restore-keys: |
-            nextjs-cf-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            nextjs-cf-${{ runner.os }}-
-
+      # 2026-12-22: the Next build cache was restored here, keyed on
+      # pnpm-lock.yaml and next.config.ts and on nothing else, so a CSS change
+      # could not change its key. Two CSS changes that night deployed green and
+      # were absent from production while older CSS from the same file was
+      # served. The cache is gone rather than re-keyed: it costs build minutes
+      # and removes a class of failure where a green deploy does not mean the
+      # change is on the site.
       - name: Build unified worker (Next.js → OpenNext)
         working-directory: apps/sierra-estates-realty
         env:
@@ -423,6 +421,14 @@ jobs:
             node scripts/write-snapshot-meta.mjs \
             || echo "::warning::snapshot meta not refreshed - keeping the committed values"
           pnpm exec next build --webpack
+          # What did Next itself emit? This splits "Next never produced the
+          # rule" from "Next produced it and OpenNext lost it" in the log, and
+          # costs one grep. Informational: it never fails the build.
+          echo "── markers present in the Next output, before OpenNext ──"
+          for m in 'se-active-home' '--cr-gold:#E9C176'; do
+            n=$(grep -rlF "$m" .next/static/css 2>/dev/null | wc -l)
+            echo "  $m -> $n css file(s)"
+          done || true
           npx opennextjs-cloudflare build --skipNextBuild --minify
           find .open-next -name '*.map' -delete
           HANDLER_PATH=".open-next/server-functions/default/handler.mjs"
@@ -558,6 +564,17 @@ jobs:
           ' > /tmp/cf-secrets-clean.json
           npx wrangler secret bulk /tmp/cf-secrets-clean.json --name "$CF_WORKER_NAME"
           rm -f /tmp/cf-secrets-clean.json
+
+      - name: Post-deploy marker check - a served byte, not a green tick
+        # 2026-12-22. Two CSS changes merged, deployed green, and were absent
+        # from production; older CSS from the same file was served fine. A green
+        # deploy is not evidence that a change is on the site. This step fetches
+        # the deployed page, reads the stylesheet URLs out of it, and asserts
+        # every marker in .github/deploy-markers.txt is in the bytes the browser
+        # actually receives. A change supplies its own marker in its own PR.
+        run: |
+          set -euo pipefail
+          node scripts/check-deploy-markers.mjs
 
       - name: Verify production serves the commit that was requested
         # THE READ-BACK. A deploy that reports success is not evidence that the
