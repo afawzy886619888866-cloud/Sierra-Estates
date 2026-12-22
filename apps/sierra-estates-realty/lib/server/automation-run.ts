@@ -112,16 +112,55 @@ function isCheckViolation(err: unknown): boolean {
 export const KILLED_AFTER_MS = 10 * 60_000;
 
 /**
- * How long a run may go without a heartbeat before it counts as dead
- * (2026-12-21). The dispatcher touches the row every HEARTBEAT_INTERVAL_MS
- * while the job runs, so a gap of six missed beats means the isolate is gone.
+ * How long a run may go without a heartbeat before the DEDUPE guard stops
+ * treating it as live (2026-12-21).
  *
- * This is the number that makes a kill attributable: before it, a live run and
- * a corpse were the same row for ten minutes, and every dispatch inside that
- * window recorded a `skipped`/`in_flight` row instead of running.
+ * This is a liveness question, not a death sentence: `liveInFlightRun` uses it
+ * to decide whether a second dispatch should be refused, so a corpse stops
+ * blocking a re-dispatch after 90s. The reaper uses KILL_SILENCE_MS instead,
+ * because closing a row is a claim about the job and needs more evidence than
+ * refusing a second copy of it.
  */
 export const HEARTBEAT_TTL_MS = 90_000;
 export const HEARTBEAT_INTERVAL_MS = 15_000;
+
+/**
+ * How long a row must be SILENT before it is closed as a corpse (2026-12-22).
+ *
+ * The 90s heartbeat TTL answers "is this job running right now", which is what
+ * the dedupe guard needs. It was the wrong number for the reaper. A CPU-bound
+ * job starves the event loop, so the dispatcher's setInterval never fires, and
+ * a healthy four-minute job was being closed as "worker killed" at 90 seconds:
+ * research-sweep went 8 runs, 8 killed, 0 success, and llm-catalog-refresh was
+ * killed at 03:25 after 183 seconds and then succeeded in 1.5 seconds on the
+ * next fire. The reaper now waits five minutes, and long jobs refresh the row
+ * themselves between steps with an awaited heartbeat (heartbeatRun), which is
+ * a real yield point rather than a timer competing with the work.
+ */
+export const KILL_SILENCE_MS = 5 * 60_000;
+
+/**
+ * Refresh an open run's heartbeat from INSIDE the job, awaited.
+ *
+ * Use this between steps of a long job (one provider, one page, one target).
+ * A timer is not enough: while the isolate is busy with CPU-bound work no timer
+ * callback runs, which is how a live job came to look dead.
+ */
+export async function heartbeatRun(runId: string | null): Promise<void> {
+    if (!runId) return;
+    await touchRun(runId);
+}
+
+/**
+ * The ledger row the dispatcher opened for this request, if any.
+ *
+ * The dispatcher passes it as `x-automation-run-id`; a direct call (a runner, a
+ * hand-run curl) has none, and the job then simply has nothing to beat on.
+ */
+export function dispatchedRunId(req: { headers: { get(name: string): string | null } }): string | null {
+    const value = req.headers.get('x-automation-run-id');
+    return value && value.trim() ? value.trim() : null;
+}
 
 /** Best-effort ledger write. Never throws. */
 export async function recordAutomationRun(run: AutomationRunRecord): Promise<void> {
@@ -368,7 +407,7 @@ export async function liveInFlightRun(
  */
 export async function sweepKilledRuns(
     now: Date = new Date(),
-    maxAgeMs: number = HEARTBEAT_TTL_MS,
+    maxAgeMs: number = KILL_SILENCE_MS,
 ): Promise<string[]> {
     const cutoff = new Date(now.getTime() - maxAgeMs).toISOString();
     const since = new Date(now.getTime() - 24 * 3_600_000).toISOString();
