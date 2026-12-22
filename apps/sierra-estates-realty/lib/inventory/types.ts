@@ -114,6 +114,23 @@ export interface InventoryResponse {
     broker_buy: number;
     unknown: number;
   };
+  /**
+   * WHAT THE SELECTION WAS DRAWN FROM (2026-12-22). The interface shows a
+   * ranking, not the catalogue, so "the map shows 108" is only honest next to
+   * "of how many". `rowsRead` is what the paged read actually held, against the
+   * route's 5,000-row budget; the snapshot producer omits it because it reads
+   * the whole set in one job. Additive: older producers send nothing.
+   */
+  selection?: {
+    rule: string;
+    rowsRead?: number;
+    photographedPool: number;
+    ownerDirect: number;
+    bestOfTheRest: number;
+    leftOutToSheet: number;
+  };
+  /** Rows the read held that the interface may not show, for having no photo. */
+  hiddenWithoutPhoto?: number;
   compoundCounts?: Record<string, number>;
   /** Unphotographed / raw sheet units aggregated per compound for map sheet mode */
   compoundSheetCounts?: Record<string, number>;
