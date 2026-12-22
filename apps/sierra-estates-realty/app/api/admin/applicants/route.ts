@@ -45,6 +45,14 @@ const SELECT_COLUMNS_037 =
  */
 const SELECT_COLUMNS_083 = `${SELECT_COLUMNS},archived`;
 
+/**
+ * Projection once 111 lands. `photo_url` is additive in the same way: a
+ * database without the column answers with a column error and the route
+ * retries without it, so the console keeps working if a deploy lands the code
+ * before the migration (2026-12-22).
+ */
+const SELECT_COLUMNS_111 = `${SELECT_COLUMNS_083},photoUrl`;
+
 const APPLICANT_STATUSES = new Set([
   'new',
   'pending_review',
@@ -93,13 +101,26 @@ export async function GET(req: NextRequest) {
       })) as Record<string, unknown>[];
 
     try {
-      rows = await read('applicants', SELECT_COLUMNS_083, where);
+      rows = await read('applicants', SELECT_COLUMNS_111, where);
     } catch (err) {
       const message = String(err instanceof Error ? err.message : err);
-      // Three additive migrations, three degrades, in the order they landed.
-      // 083 (archived) can be behind the code during a deploy; 046 adds the
-      // Module-3 scorecard columns; 037 adds the view and cv_url itself.
-      if (/archived/i.test(message)) {
+      // Four additive migrations, four degrades, in the order they landed.
+      // 111 (photo) and 083 (archived) can be behind the code during a deploy;
+      // 046 adds the Module-3 scorecard columns; 037 adds the view and cv_url
+      // itself.
+      if (/photo_url|photoUrl/i.test(message)) {
+        try {
+          rows = await read('applicants', SELECT_COLUMNS_083, where);
+        } catch (err083) {
+          const m083 = String(err083 instanceof Error ? err083.message : err083);
+          if (/archived/i.test(m083)) {
+            rows = await read('applicants', SELECT_COLUMNS, whereWithoutArchived);
+          } else {
+            migrationPending = true;
+            rows = await read('career_applications', SELECT_COLUMNS_PRE_MIGRATION, whereWithoutArchived);
+          }
+        }
+      } else if (/archived/i.test(message)) {
         rows = await read('applicants', SELECT_COLUMNS, whereWithoutArchived);
       } else if (/scorecard_rating|scorecardRating|stage_notes|stageNotes|role_applied|roleApplied|work_mode|workMode|experience_years|experienceYears|brokerage/i.test(message)) {
         try {
