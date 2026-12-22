@@ -73,9 +73,13 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
 
   // 1. The eligible set, through the same gate the agent uses.
+  // select=* on purpose. The first run of this workflow asked for a named
+  // column list and PostgREST answered 42703: `listings.location` does not
+  // exist. That is the same mistake that killed the units export earlier today
+  // (#689): a script that assumes a column name returns nothing, or dies, the
+  // moment the table disagrees with it. Ask for the row and read what is there.
   const listingRows = await rest<ListingRow[]>(
-    'listings?select=id,code,compound,location,property_type,deal_type,area_sqm,price,price_currency,images,img,owner_phone,status,publish_status,publish_gate,bedrooms,slug' +
-      '&status=eq.active&publish_status=eq.PUBLISHABLE&limit=1000',
+    'listings?select=*&status=eq.active&publish_status=eq.PUBLISHABLE&limit=1000',
   );
 
   const seen = new Set<string>();
