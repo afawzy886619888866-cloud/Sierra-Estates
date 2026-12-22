@@ -86,6 +86,15 @@ const OPEN_TASK_STATUSES = ['pending', 'in_progress', 'overdue'];
  */
 const AUTOMATION_TITLE = 'Auto-timer:%';
 const humanTask = { column: 'title', op: 'notLike' as const, value: AUTOMATION_TITLE };
+
+/**
+ * Leads that are customers. A seller or an owner who offered us a unit is
+ * inventory, not a buyer enquiry, and counting them here inflated every lead
+ * figure on the console by 91 rows on 2026-12-22. Rows whose lead_type is NULL
+ * are not matched by notIn and so fall outside the two derived counts; the
+ * schema default is 'buyer' and the table holds none today.
+ */
+const CUSTOMER_ONLY = { column: 'leadType', op: 'notIn' as const, value: ['seller', 'owner'] };
 const DAY_MS = 86_400_000;
 
 function pct(part: number, whole: number): number {
@@ -244,21 +253,41 @@ export async function loadDashboardStats(now: Date = new Date()): Promise<Dashbo
   // Null-safe: leads.archived is NULL on most rows, so `archived = false`
   // matches nothing and a compound filter reports zero active leads. Counting
   // each bucket alone and subtracting is exact.
-  const [leadsTotal, leadsWon, leadsLost, leadsArchived, leadsNew7d, leadsHot, leadsTest] = await Promise.all([
+  const [leadsTotal, leadsWon, leadsLost, leadsArchived, leadsNew7d, leadsHot, leadsTest, leadsSellers] = await Promise.all([
     safeCount('leads.total', missing, 'leads'),
     safeCount('leads.won', missing, 'leads', [{ column: 'status', op: 'eq', value: 'won' }]),
     safeCount('leads.lost', missing, 'leads', [{ column: 'status', op: 'eq', value: 'lost' }]),
     safeCount('leads.archived', missing, 'leads', [{ column: 'archived', op: 'eq', value: true }]),
-    safeCount('leads.last7d', missing, 'leads', [{ column: 'createdAt', op: 'gte', value: weekAgo }]),
-    safeCount('leads.hot', missing, 'leads', [{ column: 'leadScore', op: 'gte', value: 80 }]),
+    safeCount('leads.last7d', missing, 'leads', [
+      { column: 'createdAt', op: 'gte', value: weekAgo },
+      CUSTOMER_ONLY,
+    ]),
+    safeCount('leads.hot', missing, 'leads', [
+      { column: 'leadScore', op: 'gte', value: 80 },
+      CUSTOMER_ONLY,
+    ]),
     // Test rows are evidence, not customers (lib/server/test-leads). Counted
     // here so they can be taken back out of the figure the console shows.
     safeCount('leads.test', missing, 'leads', [{ column: 'fullName', op: 'ilike', value: 'test%' }]),
+    // A seller or an owner who came to us offering a unit is inventory, not a
+    // customer enquiry (2026-12-22). Counted so the same figure can be taken
+    // back out, the way the test rows are.
+    safeCount('leads.sellers', missing, 'leads', [{ column: 'leadType', op: 'in', value: ['seller', 'owner'] }]),
   ]);
   const leadsAvailable = leadsTotal !== null;
-  const leadsRealTotal = leadsAvailable ? Math.max(0, (leadsTotal ?? 0) - (leadsTest ?? 0)) : null;
+  const leadsRealTotal = leadsAvailable
+    ? Math.max(0, (leadsTotal ?? 0) - (leadsTest ?? 0) - (leadsSellers ?? 0))
+    : null;
   const leadsActive = leadsAvailable
-    ? Math.max(0, (leadsTotal ?? 0) - (leadsTest ?? 0) - (leadsWon ?? 0) - (leadsLost ?? 0) - (leadsArchived ?? 0))
+    ? Math.max(
+        0,
+        (leadsTotal ?? 0) -
+          (leadsTest ?? 0) -
+          (leadsSellers ?? 0) -
+          (leadsWon ?? 0) -
+          (leadsLost ?? 0) -
+          (leadsArchived ?? 0),
+      )
     : null;
 
   // ── VIEWINGS ─────────────────────────────────────────────────────────────
