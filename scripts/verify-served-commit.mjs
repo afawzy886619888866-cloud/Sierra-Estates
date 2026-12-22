@@ -34,6 +34,8 @@ const expected = String(opt('expected', '') || '').trim();
 const url = String(opt('url', 'https://sierra-estates.net/api/version'));
 const timeoutSeconds = Number(opt('timeout', '300'));
 const intervalSeconds = Number(opt('interval', '5'));
+/** How long a JUST-DEPLOYED edge may keep answering with the previous version. */
+const settleSeconds = Number(opt('settle', '30'));
 
 function fail(message) {
   console.error(`::error::${message}`);
@@ -54,25 +56,61 @@ function gitIsAncestor(maybeAncestor, descendant) {
   }
 }
 
+/**
+ * Read the served commit, retrying until it is the one we asked for.
+ *
+ * 2026-12-22, 18:00: the first version of this read the edge once and returned
+ * whatever it saw. A deploy that had just finished was still propagating, so the
+ * edge answered with the PREVIOUS version and the check failed a deploy that had
+ * worked. Production had been moving forward all evening; the check was reading
+ * the past and calling it a regression.
+ *
+ * So it keeps asking, with a cache-busting parameter on every attempt, until the
+ * served commit is the requested one (pass), a descendant of it (superseded, a
+ * later deploy is serving), or the deadline passes. Only then does it decide. A
+ * verification that cannot tolerate the seconds a deploy takes to propagate fails
+ * on every deploy and teaches everyone to ignore it.
+ */
 async function readServed() {
   const deadline = Date.now() + timeoutSeconds * 1000;
+  // An older answer is only tolerated for the settle window. Past it, an older
+  // commit is a regression and the check should say so rather than wait out the
+  // full timeout.
+  const settleUntil = Date.now() + settleSeconds * 1000;
   let lastError = '';
+  let last = { commit: '', body: undefined };
+  let attempt = 0;
   while (Date.now() < deadline) {
+    attempt += 1;
+    const bust = `${url.includes('?') ? '&' : '?'}t=${Date.now()}-${attempt}`;
     try {
-      const res = await fetch(url, { headers: { 'cache-control': 'no-cache' } });
+      const res = await fetch(bust, {
+        headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
+      });
       if (!res.ok) {
         lastError = `HTTP ${res.status}`;
       } else {
         const body = await res.json();
         const commit = String(body?.commit ?? '').trim();
-        if (commit && commit !== 'unknown') return { commit, body };
-        lastError = 'the served bytes do not name their commit (commit=unknown)';
+        if (commit && commit !== 'unknown') {
+          last = { commit, body };
+          lastError = '';
+          // Settled: the commit we asked for, or one that contains it.
+          if (same(commit, expected)) return last;
+          if (gitIsAncestor(expected, commit)) return last;
+          // An OLDER commit may still be the edge catching up, but only for so
+          // long: past the settle window it is a regression, not propagation.
+          if (Date.now() >= settleUntil) return last;
+        } else {
+          lastError = 'the served bytes do not name their commit (commit=unknown)';
+        }
       }
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
     }
     await new Promise((r) => setTimeout(r, intervalSeconds * 1000));
   }
+  if (last.commit) return last;
   return { commit: '', error: lastError };
 }
 
@@ -81,7 +119,7 @@ console.log(`requested=${short(expected)} served=${short(served.commit) || '<non
 
 if (!served.commit) {
   fail(
-    `The served commit could not be read from ${url} (${served.error || 'no response'}). ` +
+    `The served commit could not be read from ${url} in ${timeoutSeconds}s of asking (${served.error || 'no response'}). ` +
       `This deploy was requested for ${expected}. Not a skip and not a pass: nothing here proves what is serving.`,
   );
 }
