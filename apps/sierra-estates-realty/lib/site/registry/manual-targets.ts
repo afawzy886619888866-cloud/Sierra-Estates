@@ -11,11 +11,11 @@ export const MANUAL_TARGETS = [
   { en: 'Galleria', ar: 'جاليريا' }, { en: '90 Avenue', ar: '90 أفينيو' },
   { en: 'Katameya Dunes & Heights', ar: 'قطامية ديونز وهيتس' },
 ] as const;
-// Sierra Blue operational guide, section1.3, supplied by owner25Nov2026.
+// Sierra Estates operational guide, section1.3, supplied by owner25Nov2026.
 // These are coverage names, not a claim of developer, geography or available units.
 // Ambiguous umbrella names and Dunes & Heights remain unmerged pending review.
 export const REGISTRY_KNOWLEDGE = {
-  source: 'Sierra Blue operational guide, section 1.3',
+  source: 'Sierra Estates operational guide, section 1.3',
   sourceDate: '2026-11-25',
   scope: 'New Cairo / Fifth Settlement rental and resale discovery',
   missing: ['compound coordinates', 'developer facts', 'compound prices', 'payment plans', 'compound amenities'],

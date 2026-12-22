@@ -40,7 +40,7 @@ export default function ClientPropertyView({ property }: ClientPropertyViewProps
       <header className="sticky top-0 z-50 bg-[#0A1628] text-white px-6 py-4 flex justify-between items-center shadow-md">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded bg-[#C9A84C] flex items-center justify-center font-bold text-[#0A1628]">S</div>
-          <span className="text-xl font-semibold tracking-wider">SIERRA BLU <span className="text-[#C9A84C]">REALTY</span></span>
+          <span className="text-xl font-semibold tracking-wider">SIERRA ESTATES</span>
         </div>
         <a 
           href={waUrl}
