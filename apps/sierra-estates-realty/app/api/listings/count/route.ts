@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
-import { hasPublicPhoto, PUBLIC_SURFACE_PUBLISH_STATUS, PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
+import { hasPublicPhoto, isPublishableCode, PUBLIC_SURFACE_PUBLISH_STATUS, PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
 
 /**
  * The one number a public page may print.
@@ -36,7 +36,9 @@ async function countFromSnapshot(): Promise<number | null> {
   if (units.length === 0) return null;
   // A snapshot written before the surface rule would carry unphotographed
   // units; count what the rule actually allows rather than trusting the label.
-  return units.filter((unit) => hasPublicPhoto({ img: unit?.img, images: unit?.images })).length;
+  return units.filter(
+    (unit) => hasPublicPhoto({ img: unit?.img, images: unit?.images }) && isPublishableCode(unit?.code || unit?.id),
+  ).length;
 }
 
 async function countFromDatabase(): Promise<number | null> {
@@ -45,13 +47,17 @@ async function countFromDatabase(): Promise<number | null> {
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     const { data, error } = await supabase
       .from('listings')
-      .select('id,img,images')
+      .select('id,code,sbr_code,ref_id,img,images')
       .eq('publish_status', PUBLIC_SURFACE_PUBLISH_STATUS)
       .in('status', [...PUBLIC_SURFACE_STATUSES])
       .order('id', { ascending: true })
       .range(from, from + PAGE - 1);
     if (error || !Array.isArray(data)) return null;
-    count += data.filter((row) => hasPublicPhoto(row as { img?: unknown; images?: unknown })).length;
+    count += data.filter(
+      (row) =>
+        hasPublicPhoto(row as { img?: unknown; images?: unknown })
+        && isPublishableCode((row as { code?: unknown }).code || (row as { sbr_code?: unknown }).sbr_code || (row as { ref_id?: unknown }).ref_id),
+    ).length;
     if (data.length < PAGE) break;
   }
   return count;
