@@ -153,6 +153,37 @@ ok("the cleared row is back in the gap, which is how it gets redone",
    one("select count(*) from public.work_queue_copy_gap where source_ref = 'seed:pay';") == '1')
 ok("the row that reads like him is NOT dragged back into the gap",
    one("select count(*) from public.work_queue_copy_gap where source_ref = 'seed:done';") == '0')
+# 8. Migration 119: a translation that is the source sentence is not a translation.
+# Proven on its own two rows so the earlier steps cannot leave state in the way.
+q("delete from public.work_queue;")
+q("insert into public.work_queue (source, source_ref, title, title_ar) values "
+  "('automation_runs','copy:en','Automation blockers: two fixed, two waiting on his yes',"
+  "'Automation blockers: two fixed, two waiting on his yes');")
+q("insert into public.work_queue (source, source_ref, title, title_ar) values "
+  "('automation_runs','copy:ar','طابور شغل واحد: البوتات تسحب منه','طابور شغل واحد: البوتات تسحب منه');")
+out, err = psql(path=os.path.join(ROOT, 'supabase/migrations/20261223_119_arabic_must_differ.sql'))
+ok("migration 119 applies", 'ERROR' not in err, err[:300])
+ok("a copy that equals the English is cleared",
+   one("select title_ar is null from public.work_queue where source_ref = 'copy:en';") == 't')
+ok("and it comes back into the gap, so it is retried",
+   one("select count(*) from public.work_queue_copy_gap where source_ref = 'copy:en';") == '1')
+ok("a row whose Arabic equals an Arabic source is left alone",
+   one("select title_ar from public.work_queue where source_ref = 'copy:ar';") == 'طابور شغل واحد: البوتات تسحب منه')
+ok("and that row is not dragged into the gap",
+   one("select count(*) from public.work_queue_copy_gap where source_ref = 'copy:ar';") == '0')
+
+# 9. The same rule on the other two columns. An Arabic source that matches its copy is
+# not a missing translation: clearing it would put the row in the gap for ever, because
+# every retry produces the same equal string.
+q("delete from public.work_queue;")
+q("insert into public.work_queue (source, source_ref, title, title_ar, next_action, next_action_ar) values "
+  "('automation_runs','copy:ar2','طابور شغل واحد','طابور شغل واحد','صلّح التحقق','صلّح التحقق');")
+out, err = psql(path=os.path.join(ROOT, 'supabase/migrations/20261223_119_arabic_must_differ.sql'))
+ok("migration 119 re-applies", 'ERROR' not in err, err[:300])
+ok("an Arabic source keeps its Arabic next_action",
+   one("select next_action_ar from public.work_queue where source_ref = 'copy:ar2';") == 'صلّح التحقق')
+ok("and that row is not dragged into the gap",
+   one("select count(*) from public.work_queue_copy_gap where source_ref = 'copy:ar2';") == '0')
 
 print()
 print("FAILURES:", fails if fails else "none")

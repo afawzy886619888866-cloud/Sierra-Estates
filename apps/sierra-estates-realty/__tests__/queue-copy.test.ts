@@ -12,7 +12,7 @@
  * missing. It shows the English and marks it, rather than blending two languages.
  */
 
-import { pickCopy, hasCopyGap, parseArabicCopy, buildCopyMessages, type CopyRow } from '@/lib/queue-copy';
+import { pickCopy, hasCopyGap, parseArabicCopy, buildCopyMessages, dropUnchangedCopy, type CopyRow } from '@/lib/queue-copy';
 
 const real: CopyRow = {
     title: 'Pay scheme decided, so the job posts can go out',
@@ -168,4 +168,42 @@ describe('a truncated answer is salvaged, not thrown away', () => {
     it('still refuses prose', () => {
         expect(parseArabicCopy('I cannot translate this.', ['a'])).toEqual([]);
     });
+
+describe('a copy that is the source sentence is not a copy', () => {
+    const source = { title: 'Automation blockers: two fixed', next_action: 'Ask him about the two', stop_note: null };
+
+    it('drops a field the model handed back unchanged', () => {
+        const out = dropUnchangedCopy(
+            { id: 'a', title_ar: 'Automation blockers: two fixed', next_action_ar: 'اسأله عن الاتنين', stop_note_ar: null },
+            source,
+        );
+        expect(out.title_ar).toBeNull();
+        expect(out.next_action_ar).toBe('اسأله عن الاتنين');
+    });
+
+    it('keeps a real translation', () => {
+        const out = dropUnchangedCopy(
+            { id: 'a', title_ar: 'مشاكل الأتمتة: اتنين اتصلحوا', next_action_ar: null, stop_note_ar: null },
+            source,
+        );
+        expect(out.title_ar).toBe('مشاكل الأتمتة: اتنين اتصلحوا');
+    });
+
+    it('leaves an Arabic source alone, because matching it is the right answer', () => {
+        // Clearing this would put the row in the gap for ever: every retry produces the
+        // same equal string. The test is Latin prose in the source, not equality alone.
+        const arabic = { title: 'طابور شغل واحد: البوتات تسحب منه', next_action: 'صلّح التحقق', stop_note: null };
+        const out = dropUnchangedCopy(
+            { id: 'b', title_ar: arabic.title, next_action_ar: arabic.next_action, stop_note_ar: null },
+            arabic,
+        );
+        expect(out.title_ar).toBe(arabic.title);
+        expect(out.next_action_ar).toBe(arabic.next_action);
+    });
+
+    it('treats a single latin token without a space as a name, not prose', () => {
+        const out = dropUnchangedCopy({ id: 'c', title_ar: 'Mivida', next_action_ar: null, stop_note_ar: null }, { title: 'Mivida' });
+        expect(out.title_ar).toBe('Mivida');
+    });
+});
 });

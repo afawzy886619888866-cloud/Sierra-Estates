@@ -60,6 +60,42 @@ export function pickCopy(
     return { text: prose, isStandIn: prose !== null };
 }
 
+/**
+ * Does this source sentence carry Latin prose?
+ *
+ * The test that separates "the model handed the source back" from "the row was
+ * written in Arabic and the two columns matching is correct". A row whose source is
+ * already Arabic has nothing to translate, so its copy equalling the source is the
+ * right answer, not a failure - and treating it as a failure would keep it in the gap
+ * for ever, because every retry would produce the same equal string.
+ */
+export function hasLatinProse(text: string | null | undefined): boolean {
+    return typeof text === 'string' && /[A-Za-z]/.test(text) && /\s/.test(text);
+}
+
+/**
+ * Drop the fields that came back as the source sentence.
+ *
+ * WHY (2026-12-23, 00:16 EET): the model returned three English titles unchanged, the
+ * writer stored them, and the gap view counted those rows as done because the column
+ * was no longer empty - a green metric over English text. A field equal to its Latin
+ * source is not a translation: drop it so the row stays in the gap and the next fire
+ * tries again.
+ */
+export function dropUnchangedCopy(
+    copy: { id: string; title_ar: string | null; next_action_ar: string | null; stop_note_ar: string | null },
+    source: { title?: string | null; next_action?: string | null; stop_note?: string | null } | undefined,
+): { id: string; title_ar: string | null; next_action_ar: string | null; stop_note_ar: string | null } {
+    const unchanged = (out: string | null, src: string | null | undefined): boolean =>
+        !!out && !!src && hasLatinProse(src) && out.trim() === src.trim();
+    return {
+        id: copy.id,
+        title_ar: unchanged(copy.title_ar, source?.title) ? null : copy.title_ar,
+        next_action_ar: unchanged(copy.next_action_ar, source?.next_action) ? null : copy.next_action_ar,
+        stop_note_ar: unchanged(copy.stop_note_ar, source?.stop_note) ? null : copy.stop_note_ar,
+    };
+}
+
 /** True when this row would show the owner English on the Arabic board. */
 export function hasCopyGap(row: CopyRow): boolean {
     return (['title', 'next_action', 'stop_note'] as CopyField[]).some(

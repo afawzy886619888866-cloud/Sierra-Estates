@@ -135,3 +135,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 116 | 20261222_116_norm_inventory_text_arabic.sql | #812 | claimed |
 | 117 | 20261222_117_reclear_arabic_copy.sql | - | claimed |
 | 118 | 20261222_118_reclear_msa_copy.sql | - | claimed |
+| 119 | 20261223_119_arabic_must_differ.sql | - | claimed |
