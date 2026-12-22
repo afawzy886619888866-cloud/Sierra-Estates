@@ -37,8 +37,13 @@ function badResponse(status: number, body = 'boom') {
 }
 
 describe('cron → job mapping', () => {
-  it('maps the 15-minute cron to tasks-reminders', () => {
-    expect(jobForCron('*/15 * * * *')).toMatchObject({ job: 'tasks-reminders' });
+  it('maps the 15-minute cron to tasks-reminders, then the work queue pump', () => {
+    // 2026-12-22: the queue pump rides this slot instead of taking a sixth
+    // trigger the free plan does not have. The reminders stay the primary job.
+    expect(jobForCron('*/15 * * * *')).toMatchObject({
+      job: 'tasks-reminders',
+      jobs: ['tasks-reminders', 'work-queue'],
+    });
   });
 
   it('maps the hourly window cron to whatsapp-dispatch', () => {
@@ -109,9 +114,10 @@ describe('dispatching a cron fire', () => {
 
     const result = await dispatchCronJob('*/15 * * * *', ENV, fakeFetch);
 
-    expect(result).toMatchObject({ ok: true, job: 'tasks-reminders', status: 200 });
-    expect(calls).toHaveLength(1);
+    expect(result).toMatchObject({ ok: true, job: 'work-queue', status: 200 });
+    expect(calls).toHaveLength(2);
     expect(calls[0].url).toBe(`${CRON_DISPATCH_BASE}/api/cron/dispatch/tasks-reminders`);
+    expect(calls[1].url).toBe(`${CRON_DISPATCH_BASE}/api/cron/dispatch/work-queue`);
     expect((calls[0].init.headers as Record<string, string>).authorization).toBe('Bearer cron-s3cret');
     expect((calls[0].init.headers as Record<string, string>)['x-cron-source']).toBe('cloudflare-cron');
   });

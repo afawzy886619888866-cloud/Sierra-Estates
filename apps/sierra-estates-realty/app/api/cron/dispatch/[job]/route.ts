@@ -147,6 +147,9 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
     // R16: idle research. Free providers only; writes unified_memory, never a
     // production row.
     'research-sweep': () => import('../../research-sweep/route'),
+    // The work queue pump (migration 098, 2026-12-22). Sweeps dead leases and
+    // reports "ready but nobody holding it"; it starts no work of its own.
+    'work-queue': () => import('../../work-queue/route'),
 };
 
 interface JobOutcome {

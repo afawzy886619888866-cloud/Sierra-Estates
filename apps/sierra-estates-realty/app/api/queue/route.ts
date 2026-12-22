@@ -1,0 +1,267 @@
+/**
+ * POST /api/queue — the worker API. Claim, report, heartbeat, ingest.
+ *
+ * This is the only door a bot needs. It is one route with four named actions
+ * rather than four routes, because every one of them is the same conversation:
+ * "what am I holding, and what happened to it".
+ *
+ * Auth: Bearer $CRON_SECRET, the secret the fleet already carries. A worker is
+ * an agent, not a person; a staff session would let a browser tab claim work.
+ *
+ * THE FOUR ACTIONS
+ *   ingest    — a list (Instinct todos, staff tasks) is pushed in. Each item is
+ *               classified by decide() (lib/server/work-queue) and upserted on
+ *               (source, source_ref). A row the pushed list no longer carries is
+ *               closed as done with that fact as its evidence, because "the list
+ *               no longer has it" is a real fact, not a guess.
+ *   claim     — up to `limit` eligible items for `worker`, with a lease. Two
+ *               workers can call this at the same instant and will never get the
+ *               same row (work_queue_claim, FOR UPDATE SKIP LOCKED).
+ *   close     — done (needs evidence) / waiting (needs a reason and a sentence)
+ *               / requeue. The claim token is checked, so a worker can only
+ *               close what it actually holds.
+ *   heartbeat — extend a lease on work that is running long.
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { verifyCronRequest } from '@/lib/server/cron-auth';
+import { getSupabaseAdmin } from '@/lib/supabase';
+import { decide, isQueueLane, type QueueItemInput } from '@/lib/server/work-queue';
+import { logger } from '@/lib/logger';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
+type AdminClient = ReturnType<typeof getSupabaseAdmin>;
+
+const STOP_REASONS = [
+  'needs_ahmed_decision',
+  'blocked_station',
+  'blocked_third_party',
+  'no_next_action',
+  'worker_died',
+  'standing_job',
+  'finished',
+] as const;
+
+const itemSchema = z.object({
+  source: z.string().trim().min(1).max(64),
+  sourceRef: z.string().trim().min(1).max(200),
+  title: z.string().trim().min(1).max(400),
+  detail: z.string().max(8000).nullish(),
+  lane: z.string().max(64).nullish(),
+  nextAction: z.string().max(1000).nullish(),
+  priority: z.number().int().min(-100).max(100).nullish(),
+  owner: z.enum(['user', 'world', 'agent']).nullish(),
+  stopReason: z.enum(STOP_REASONS).nullish(),
+  stopNote: z.string().max(2000).nullish(),
+  waitingOn: z.string().max(200).nullish(),
+  evidence: z.string().max(2000).nullish(),
+});
+
+const bodySchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('ingest'),
+    items: z.array(itemSchema).min(1).max(500),
+    /** Close rows of the pushed sources that are no longer in the list. */
+    pruneMissing: z.boolean().optional(),
+  }),
+  z.object({
+    action: z.literal('claim'),
+    worker: z.string().trim().min(1).max(120),
+    lanes: z.array(z.string()).max(10).optional(),
+    limit: z.number().int().min(1).max(20).optional(),
+    leaseMinutes: z.number().int().min(5).max(240).optional(),
+  }),
+  z.object({
+    action: z.literal('close'),
+    id: z.string().uuid(),
+    token: z.string().uuid(),
+    outcome: z.enum(['done', 'waiting', 'requeue']),
+    reason: z.enum(STOP_REASONS).nullish(),
+    note: z.string().max(2000).nullish(),
+    waitingOn: z.string().max(200).nullish(),
+    evidence: z.string().max(2000).nullish(),
+  }),
+  z.object({
+    action: z.literal('heartbeat'),
+    id: z.string().uuid(),
+    token: z.string().uuid(),
+    leaseMinutes: z.number().int().min(5).max(240).optional(),
+  }),
+]);
+
+type IngestInput = z.infer<typeof itemSchema> & QueueItemInput;
+type CloseInput = Extract<z.infer<typeof bodySchema>, { action: 'close' }>;
+
+export async function POST(req: NextRequest) {
+  const denied = verifyCronRequest(req);
+  if (denied) return denied;
+
+  let raw: unknown;
+  try {
+    raw = await req.json();
+  } catch {
+    return NextResponse.json({ success: false, error: 'Body must be JSON' }, { status: 400 });
+  }
+
+  const parsed = bodySchema.safeParse(raw);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { success: false, error: 'Invalid request', details: parsed.error.issues.slice(0, 6) },
+      { status: 400 },
+    );
+  }
+
+  const db = getSupabaseAdmin();
+  const input = parsed.data;
+
+  try {
+    switch (input.action) {
+      case 'ingest':
+        return await ingest(db, input.items as IngestInput[], input.pruneMissing !== false);
+      case 'claim':
+        return await claim(db, input.worker, input.lanes, input.limit ?? 1, input.leaseMinutes ?? 45);
+      case 'close':
+        return await close(db, input);
+      default:
+        return await heartbeat(db, input.id, input.token, input.leaseMinutes ?? 45);
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    logger.error('[work-queue] action failed:', message);
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+async function ingest(db: AdminClient, items: IngestInput[], pruneMissing: boolean) {
+  const rows = items.map((item) => {
+    const decision = decide(item);
+    return {
+      source: item.source,
+      source_ref: item.sourceRef,
+      title: item.title,
+      detail: item.detail ?? null,
+      lane: decision.lane,
+      next_action: decision.nextAction,
+      priority: item.priority ?? 0,
+      status: decision.status,
+      stop_reason: decision.stopReason,
+      stop_note: decision.stopNote,
+      waiting_on: decision.waitingOn,
+      evidence: decision.status === 'done' ? (item.evidence ?? null) : null,
+      updated_at: new Date().toISOString(),
+    };
+  });
+
+  // A claim is never overwritten by an ingest: the bot holding an item keeps
+  // it. Every other row takes the classification.
+  const { data: existing, error: readError } = await db
+    .from('work_queue')
+    .select('id,source,source_ref,status')
+    .in('source', Array.from(new Set(rows.map((r) => r.source))));
+  if (readError) throw new Error(`read existing: ${readError.message}`);
+
+  const existingRows = (existing ?? []) as Array<{ id: string; source: string; source_ref: string; status: string }>;
+  const byKey = new Map(existingRows.map((r) => [`${r.source}::${r.source_ref}`, r]));
+  let written = 0;
+  let kept = 0;
+
+  for (const row of rows) {
+    const prior = byKey.get(`${row.source}::${row.source_ref}`);
+    if (prior?.status === 'claimed') {
+      kept += 1;
+      continue;
+    }
+    const { error } = await db.from('work_queue').upsert(row, { onConflict: 'source,source_ref' });
+    if (error) throw new Error(`upsert ${row.source_ref}: ${error.message}`);
+    written += 1;
+  }
+
+  // A row the list no longer carries is not open any more. It closes with that
+  // as its evidence instead of quietly disappearing.
+  let pruned = 0;
+  if (pruneMissing) {
+    const seen = new Set(rows.map((r) => `${r.source}::${r.source_ref}`));
+    const gone = existingRows.filter(
+      (r) => r.status !== 'done' && !seen.has(`${r.source}::${r.source_ref}`),
+    );
+    const now = new Date().toISOString();
+    for (const row of gone) {
+      const { error } = await db
+        .from('work_queue')
+        .update({
+          status: 'done',
+          stop_reason: 'finished',
+          stop_note: 'No longer open in the source list (it closed there before this ingest).',
+          evidence: `the ${row.source} list no longer carries ${row.source_ref} (ingest ${now})`,
+          claimed_by: null,
+          claim_token: null,
+          claimed_at: null,
+          lease_expires_at: null,
+          closed_at: now,
+          updated_at: now,
+        })
+        .eq('id', row.id);
+      if (error) throw new Error(`prune ${row.source_ref}: ${error.message}`);
+      pruned += 1;
+    }
+  }
+
+  return NextResponse.json({
+    success: true,
+    action: 'ingest',
+    written,
+    kept_claimed: kept,
+    closed_missing: pruned,
+  });
+}
+
+async function claim(db: AdminClient, worker: string, lanes: string[] | undefined, limit: number, leaseMinutes: number) {
+  const laneFilter = (lanes ?? []).filter(isQueueLane);
+  const { data, error } = await db.rpc('work_queue_claim', {
+    p_worker: worker,
+    p_limit: limit,
+    p_lease_minutes: leaseMinutes,
+    p_lanes: laneFilter.length ? laneFilter : null,
+  });
+  if (error) throw new Error(`claim: ${error.message}`);
+
+  const items = (data ?? []) as Array<Record<string, unknown>>;
+  return NextResponse.json({
+    success: true,
+    action: 'claim',
+    worker,
+    count: items.length,
+    items,
+    note: items.length
+      ? `Holding ${items.length} item(s) for ${leaseMinutes} minutes. Report each one with action=close before the lease ends.`
+      : 'Nothing eligible for this worker. The board says what everything is waiting on — read it before concluding there is no work.',
+  });
+}
+
+async function close(db: AdminClient, input: CloseInput) {
+  const { data, error } = await db.rpc('work_queue_close', {
+    p_id: input.id,
+    p_token: input.token,
+    p_outcome: input.outcome,
+    p_reason: input.reason ?? null,
+    p_note: input.note ?? null,
+    p_waiting_on: input.waitingOn ?? null,
+    p_evidence: input.evidence ?? null,
+  });
+  if (error) throw new Error(`close: ${error.message}`);
+  return NextResponse.json({ success: true, action: 'close', item: data });
+}
+
+async function heartbeat(db: AdminClient, id: string, token: string, leaseMinutes: number) {
+  const { data, error } = await db.rpc('work_queue_heartbeat', {
+    p_id: id,
+    p_token: token,
+    p_lease_minutes: leaseMinutes,
+  });
+  if (error) throw new Error(`heartbeat: ${error.message}`);
+  return NextResponse.json({ success: true, action: 'heartbeat', item: data });
+}

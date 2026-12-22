@@ -24,6 +24,10 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   { href: '/admin', key: 'overview', emoji: '📊', labels: { en: 'Overview', fr: "Vue d'ensemble", ar: 'نظرة عامة' } },
   { href: '/admin/dashboard', key: 'dashboard', emoji: '📈', labels: { en: 'Dashboard', fr: 'Tableau de bord', ar: 'لوحة المتابعة' } },
   { href: '/admin/tasks', key: 'tasks', emoji: '✅', labels: { en: 'Tasks', fr: 'Tâches', ar: 'المهام' } },
+  // Owner question 2026-12-22 02:30: "three bots are running, why do I wake up to
+  // 58 tasks that were not done?" The queue is the answer he can look at, so it
+  // sits next to the task board rather than inside a report.
+  { href: '/admin/queue', key: 'queue', emoji: '🧵', labels: { en: 'Work Queue', fr: 'File de travail', ar: 'طابور الشغل' } },
   { href: '/admin/pipeline', key: 'pipeline', emoji: '🗂️', labels: { en: 'CRM Pipeline', fr: 'Pipeline CRM', ar: 'خط الصفقات' } },
   { href: '/admin/properties', key: 'properties', emoji: '🏢', labels: { en: 'Properties Inventory', fr: 'Inventaire des biens', ar: 'مخزون العقارات' } },
   // Owner instruction 2026-12-18: the studio for the units we brought in from

@@ -37,6 +37,10 @@ on:
           # R16. Added so an operator can run the research sweep by hand, which
           # is also how its first production run was proved.
           - research-sweep
+          # The work queue pump (migration 098, 2026-12-22). It rides the
+          # 15-minute Cloudflare slot; this entry is for a hand-run when someone
+          # needs the board refreshed or the leases swept right now.
+          - work-queue
       force:
         description: Bypass the dedupe guard (?force=1)
         required: false
