@@ -242,5 +242,9 @@ html[lang='ar'] .se-site .hx-eyebrow {
    (seen at 390, both languages, 2026-12-22). The hero has its own WhatsApp
    entry in the nav, so on a phone the float is removed rather than nudged. */
 @media(max-width:768px){
-  .se-site:has(.hx) .wa-floating-container{display:none!important}
+  /* Home only, by the explicit class the shell puts on the wrapper. This was
+     `.se-site:has(.hx) .wa-floating-container` and the :has() selector never
+     survived the build: #655 shipped it, the deploy went green, and production
+     still served display:block. A plain class selector has nothing to downlevel. */
+  .se-site.se-active-home .wa-floating-container{display:none!important}
 }
