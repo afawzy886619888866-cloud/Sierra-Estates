@@ -116,7 +116,12 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
       // the main-branch condition and the red-on-skip outcome all stay; what
       // changed is which SHA they ask about.
       expect(deploy).toContain('workflow_run.head_sha');
-      expect(deploy).toContain("github.event.workflow_run.conclusion == 'success'");
+      // 2026-12-22: the TRIGGERING run's conclusion must not decide the deploy.
+      // Gating the job on it meant a superseded CI run skipped the gate, left the
+      // SHA empty, and the outcome job went red with nothing shipped (860c77971,
+      // runs 50967575242 and 50967786681). The gate now runs on every main event
+      // and the decide step judges CI for the exact SHA it will ship.
+      expect(deploy).not.toContain("github.event.workflow_run.conclusion == 'success'");
       expect(deploy).toContain('skip_reason=stale-sha');
       expect(deploy).toContain('environment=Cloudflare%20Production&sha=${DEPLOY_TARGET}');
       expect(deploy).toContain("github.event.workflow_run.head_branch == 'main'");
