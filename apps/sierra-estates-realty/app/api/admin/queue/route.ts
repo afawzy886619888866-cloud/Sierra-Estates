@@ -70,11 +70,26 @@ export async function GET(req: NextRequest) {
       .limit(500);
     if (rowsError && /column .* does not exist|could not find the .*column/i.test(rowsError.message)) {
       logger.warn(`[admin/queue] the Arabic columns are not in the database yet: ${rowsError.message}`);
-      ({ data: rows, error: rowsError } = await db
+      const fallback = await db
         .from('work_queue')
         .select(COLUMNS_BEFORE_ARABIC)
         .order('created_at', { ascending: true })
-        .limit(500));
+        .limit(500);
+      rowsError = fallback.error;
+      // The old read has no Arabic columns at all, so they are set to null here rather
+      // than left off the row: the board then marks the row as untranslated instead of
+      // reading a field that is not there.
+      rows = fallback.error
+        ? null
+        : ((fallback.data ?? []) as Array<Record<string, unknown>>).map(
+            (row) =>
+              ({
+                ...row,
+                title_ar: null,
+                stop_note_ar: null,
+                next_action_ar: null,
+              }) as unknown as QueueRow,
+          );
     }
     if (rowsError) throw new Error(rowsError.message);
 
