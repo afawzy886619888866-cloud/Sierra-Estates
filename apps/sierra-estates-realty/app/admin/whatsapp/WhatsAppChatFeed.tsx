@@ -413,7 +413,7 @@ export default function WhatsAppChatFeed({ lines, isAr, onNotify, onExpandLineSc
           </div>
           {replyLineRole === 'vip' && (
             <div style={{ fontSize: 10, color: '#f0c040' }}>
-              ⚠ {isAr ? 'أنت على وشك الإرسال من رقمك الـ VIP (+201092048333)' : 'Sending from VIP line (+201092048333)'}
+              ⚠ {isAr ? 'أنت على وشك الإرسال من رقمك الـ VIP (+201133892192)' : 'Sending from VIP line (+201133892192)'}
             </div>
           )}
           <div style={{ display: 'flex', gap: 8 }}>
