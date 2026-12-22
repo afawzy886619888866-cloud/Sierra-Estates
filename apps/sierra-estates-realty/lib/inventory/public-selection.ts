@@ -1,5 +1,5 @@
 import type { InventoryUnit } from '@/lib/inventory/types';
-import { compoundMedians, scoreUnit, type ScoreDemand } from '@/lib/inventory/unit-score';
+import { compareByScore, compoundMedians, scoreUnit } from '@/lib/inventory/unit-score';
 
 /**
  * WHAT THE INTERFACE SHOWS (owner decision, 2026-12-18 4:35pm)
@@ -91,26 +91,19 @@ export interface PublicSelection {
 export function selectPublicUnits(
   units: InventoryUnit[],
   bestOfTheRest = BEST_OF_THE_REST,
-  demandByUnit?: Map<string, ScoreDemand>,
 ): PublicSelection {
   const pool = units.filter((unit) => Boolean(unit.hasPhoto));
   // Medians come from the WHOLE set, not the photographed pool: a compound's
   // benchmark should not move because its units happen to lack photos.
   const medians = compoundMedians(units);
-  const scored = pool.map((unit) => ({
-    unit,
-    score: scoreUnit(unit, { medians, demand: demandByUnit?.get(String(unit.id)) }),
-  }));
+  const scored = pool.map((unit) => ({ unit, score: scoreUnit(unit, { medians }) }));
 
   // The ranking is the score (owner decision 2026-12-19). Two rules sit on top
   // of it: a unit we know neither the price nor the area of can never outrank a
   // unit whose value we know, and ties break on id so the same hundred are
-  // chosen on every rebuild.
-  const order = (a: { unit: InventoryUnit; score: ReturnType<typeof scoreUnit> }, b: typeof a): number => {
-    if (a.score.unrankable !== b.score.unrankable) return a.score.unrankable ? 1 : -1;
-    if (b.score.score !== a.score.score) return b.score.score - a.score.score;
-    return String(a.unit.id).localeCompare(String(b.unit.id));
-  };
+  // chosen on every rebuild. A unit with no score at all — too little of its
+  // weight measured — goes after every scored unit, never in as a zero.
+  const order = compareByScore;
 
   const owner = scored.filter((x) => isOwnerDirect(x.unit)).sort(order);
   const rest = scored.filter((x) => !isOwnerDirect(x.unit)).sort(order);

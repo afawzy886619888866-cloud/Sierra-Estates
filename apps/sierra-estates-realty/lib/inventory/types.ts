@@ -64,6 +64,8 @@ export interface InventoryUnit {
   img?: string;
   /** Stored listing photo links, not a verification of photo ownership. */
   images?: string[];
+  /** Amenities as recorded on the row; [] when none were captured. */
+  amenities?: string[];
   description?: string | null;
   comment?: string | null;
   featured?: boolean;
@@ -73,6 +75,15 @@ export interface InventoryUnit {
   aiFairPrice?: number;
   sourceType?: 'excel' | 'airtable' | 'supabase' | 'whatsapp' | string;
   finishingQuality?: string;
+  /** Finishing quality as recorded on the row (finishing_type). */
+  finishing?: string | null;
+  /** Why this unit sits where it sits. Absent on payloads built before 2026-12-22. */
+  scoreBreakdown?: {
+    score: number | null;
+    coverage: number;
+    unmeasured: string[];
+    components: Record<string, { points: number; weight: number; measured: boolean; basis: string }>;
+  };
   updatedAt?: string | null;
 }
 

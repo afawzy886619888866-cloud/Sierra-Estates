@@ -399,7 +399,23 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
     // Measured 2026-12-18: 14,777 gated rows, 302 with a real photo.
     // The owner's ranking (owner-direct first, then the best 100 of the rest),
     // shared with the daily snapshot builder so the two cannot disagree.
-    const visibleUnits = selectPublicUnits(units).units;
+    const selection = selectPublicUnits(units);
+    const visibleUnits = selection.units;
+    // The score that ordered the selection travels with the unit: the admin and
+    // the sheet can then argue with the number instead of trusting it. Units
+    // with no score (too little of their weight measured) carry none, and the
+    // payload says so by leaving the field absent rather than sending a zero.
+    for (const unit of visibleUnits) {
+      const scored = selection.scores?.get(String(unit.id));
+      if (scored) {
+        unit.scoreBreakdown = {
+          score: scored.score,
+          coverage: scored.coverage,
+          unmeasured: scored.unmeasured,
+          components: scored.components,
+        };
+      }
+    }
 
     // DISPLAY PRIORITY (owner's instruction, 11 Dec 2026): owners with
     // available units first, then premium brokers, then the rest. Within a
