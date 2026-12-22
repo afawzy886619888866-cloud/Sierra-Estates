@@ -8,7 +8,7 @@ Generates comfortable, high-polish master Excel workbooks with:
   3. Photo-priority sorting (listings with real daylight photos at the top)
   4. Luxury styling: Dark Slate #0F172A headers, bold white text, alternating
      #F8FAFC row fills, freeze panes, auto-fit column widths, and proper cell formats.
-  5. PII scrubbing for public distribution feeds (+201092048333).
+  5. PII scrubbing for public distribution feeds (+201133892192).
 """
 
 import os
@@ -73,14 +73,14 @@ def is_direct_owner(item: dict) -> bool:
 
 def clean_phone(phone_raw) -> str:
     if not phone_raw:
-        return "01092048333"
+        return "01133892192"
     s = re.sub(r"\.0+$", "", str(phone_raw).strip())
     digits = re.sub(r"\D", "", s)
     if digits.startswith("20") and len(digits) > 10:
         digits = digits[2:]
     if len(digits) == 10 and digits.startswith(("10", "11", "12", "15")):
         digits = "0" + digits
-    return digits if len(digits) >= 9 else "01092048333"
+    return digits if len(digits) >= 9 else "01133892192"
 
 def load_all_units():
     units = []

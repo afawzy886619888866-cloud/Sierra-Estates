@@ -64,7 +64,7 @@ const scenes = [
     badge: '⚡ احجز وحدتك اليوم',
     title: 'كايرو بلازا — استثمارك الأضمن للمستقبل',
     subtitle: 'سييرا إستيتس · الوكيل والمستشار العقاري المعتمد',
-    phone: '01092048333',
+    phone: '01133892192',
     website: 'sierra-estates.net',
     actionText: 'تواصل الآن عبر واتساب للمعاينة الميدانية'
   }
@@ -274,7 +274,7 @@ function buildHtml(scene) {
       <div class="brand-text">SIERRA ESTATES · CAIRO PLAZA</div>
     </div>
     <div class="contact-badge">
-      <span>📞 01092048333</span>
+      <span>📞 01133892192</span>
     </div>
   </div>
 

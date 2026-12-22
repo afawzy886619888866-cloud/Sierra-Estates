@@ -13,7 +13,7 @@
 --
 -- PRIVACY LOCK: broker/owner phone numbers are NEVER stored in full.
 -- Only broker_phone_masked (last-7, e.g. ***48333) and the canonical
--- confidential contact 01092048333 survive; raw_message keeps whatever
+-- confidential contact 01133892192 survive; raw_message keeps whatever
 -- the broker already wrote in the group, but full numbers found inside
 -- are masked by the extraction engine before insert.
 --

@@ -229,7 +229,7 @@ function buildSquareSvgOverlay(rawConfig) {
     <!-- Bottom Strip -->
     <g transform="translate(60, 1045)">
       <text x="0" y="0" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="800" fill="#FFEAB0" letter-spacing="1">
-        📞 01092048333 · SIERRA-ESTATES.NET
+        📞 01133892192 · SIERRA-ESTATES.NET
       </text>
       <text x="480" y="0" font-family="'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="800" fill="#D4A234">
         ${bottomNoteAr}
@@ -395,7 +395,7 @@ async function generateLandscapeRealBanner(options) {
 
     <!-- Hotline -->
     <text x="45" y="605" font-family="'Segoe UI', Arial" font-size="13" font-weight="800" fill="#FFEAB0">
-      📞 01092048333 · SIERRA-ESTATES.NET
+      📞 01133892192 · SIERRA-ESTATES.NET
     </text>
   </svg>
   `);

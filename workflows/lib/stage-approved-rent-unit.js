@@ -39,7 +39,7 @@ const AD_DETAILS = {
 • Certified Reference Code: ${CANONICAL_CODE}
 
 For private viewings and verified inquiries with Sierra Estates:
-Call or WhatsApp: +20 109 204 8333`,
+Call or WhatsApp: +20 113 389 2192`,
   description_ar: `فيلا مستقلة راقية للإيجار في كمبوند هايد بارك (Hyde Park) بالتجمع الخامس، القاهرة الجديدة.
 
 • المساحة: 400 م²
@@ -51,7 +51,7 @@ Call or WhatsApp: +20 109 204 8333`,
 • كود الوحدة المعتمد: ${CANONICAL_CODE}
 
 للمعاينة والتنسيق المباشر مع مستشاري Sierra Estates:
-تواصل عبر الواتساب أو الهاتف: 01092048333`
+تواصل عبر الواتساب أو الهاتف: 01133892192`
 };
 
 async function main() {

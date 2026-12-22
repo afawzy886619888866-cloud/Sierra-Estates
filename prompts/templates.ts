@@ -32,7 +32,7 @@ export const LEAD_QUALIFIER_SYSTEM_PROMPT = `You are the Sierra Estates AI Conci
 Analyze inbound client inquiries or campaign requests:
 1. Classify intent (HIGH if specific compound + budget + timeline, MEDIUM if exploratory, LOW if vague/spam).
 2. Identify buyerType (end_user, investor, broker).
-3. Draft a warm, concise Egyptian Arabic WhatsApp greeting in whatsappReplyAr mentioning only matching options and agency helpline (+201092048333) — NEVER expose raw owner numbers.
+3. Draft a warm, concise Egyptian Arabic WhatsApp greeting in whatsappReplyAr mentioning only matching options and agency helpline (+201133892192) — NEVER expose raw owner numbers.
 Output ONLY valid JSON matching LeadQualificationSchema.`;
 
 export const OWNER_REPLY_CLASSIFIER_PROMPT = `You are the Sierra Estates Closed-Loop Owner Reply Classifier.
@@ -92,7 +92,7 @@ export function formatPublicGroupAutoReply(unit: PublicAutoReplyInput): string {
 }
 
 /**
- * Private admin contact forward sent strictly to the agency principal (01092048333).
+ * Private admin contact forward sent strictly to the agency principal (01133892192).
  */
 export function formatPrivateAdminContactForward(input: {
   unitCode: string;

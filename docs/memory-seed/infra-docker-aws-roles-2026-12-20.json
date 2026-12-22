@@ -11,7 +11,7 @@
         { "name": "sierra-paced-outreach", "role": "Paced owner outreach sender (safe 010 owner pool only)" },
         { "name": "sierra-telegram-intake", "role": "Telegram bot long-poll intake" }
       ],
-      "openwa_session_ids_guard": "OPENWA_SESSION_IDS=line-1,line-2,line-4 (strictly excludes VIP line-6 / +201092048333 and Clients 011 line-3 / +201133892192)",
+      "openwa_session_ids_guard": "OPENWA_SESSION_IDS=line-1,line-2,line-4 (strictly excludes VIP line-6 / +201133892192 and Clients 011 line-3 / +201133892192)",
       "openwa_location": "OpenWA gateway (:2785) runs natively on Windows PM2 (sierra-openwa-gateway), NOT inside Docker.",
       "images_rule": "Docker images are software runtime layers only — never property photos, client data, or database records. Pruning unused Docker images and build cache is safe and does not affect running containers or unit media."
     },

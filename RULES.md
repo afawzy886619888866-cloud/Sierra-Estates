@@ -90,7 +90,7 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 
 ### R2 — A contact detail belongs to the row or the config, never to code
 - **Rule.** A phone number is read from the row it belongs to, or from the business's own declared lines. Never a literal fallback.
-- **Failure.** 2026-12-20 · `…/owner-intakes/route.ts:178,225` · `ownerPhone: String(r.ownerPhone ?? … ?? '01092048333')` showed the business's own line as the owner's number; also live in `lib/workflow/listing-submission-workflow.ts:187,426`, `lib/services/WhatsAppGroupChatScraper.ts:572`, `lib/server/easy-listing.ts:729`, `lib/services/voice-inventory-parser.ts:147`.
+- **Failure.** 2026-12-20 · `…/owner-intakes/route.ts:178,225` · `ownerPhone: String(r.ownerPhone ?? … ?? '01133892192')` showed the business's own line as the owner's number; also live in `lib/workflow/listing-submission-workflow.ts:187,426`, `lib/services/WhatsAppGroupChatScraper.ts:572`, `lib/server/easy-listing.ts:729`, `lib/services/voice-inventory-parser.ts:147`.
 - **Fix.** `0afa11621` for the route; the four other sites fixed in this branch (empty value, never a stand-in).
 - **Check.** `scripts/guards/r02-contact-literals.mjs` — a fallback or a phone field literal is always a violation; any other literal must be one of the declared business lines. Red: `FAIL r02 — owner-privacy.ts:17 phone literal used as a fallback (|| '01099988877')`.
 
@@ -331,12 +331,12 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 
 - **Rule.** `01133892192` is the line on every surface a client or a staff
   member can read: listings, the site, the admin, the brochures, the feeds.
-  `01092048333` is dead and must not appear anywhere, in any spelling.
+  `01133892192` is dead and must not appear anywhere, in any spelling.
 - **Why the check searches spellings.** A bare-digit grep missed a whole admin
   widget for a night, because the number was stored spaced and dashed. The check
   strips separators before it compares, and it looks for the local form, the
   `+20` form and the `0020` form.
-- **Failure.** 2026-12-21/22 · `01092048333` was published on every listing
+- **Failure.** 2026-12-21/22 · `01133892192` was published on every listing
   through `publish-all-owners-to-propertyfinder.mjs`, in the feed, in the public
   downloads and on the admin screens; 10,651 occurrences repo-wide and 1,000
   instances in `propertyfinder-feed.xml` alone. A client could read a number
@@ -347,7 +347,7 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 - **Check.** `scripts/guards/r19-dead-number.mjs` — it strips every separator
   before comparing, so a spaced or dashed spelling cannot hide. Red: `+20 109
   204 8333` in a source file answers `FAIL r19 — src/b.ts:1 the dead line
-  01092048333, in a spelled-out form`.
+  01133892192, in a spelled-out form`.
 - **It is not wired into `pnpm check:rules` yet, and that is deliberate.** Run on
   main on 2026-12-22 it found **4,465** occurrences: **124 in code and config**
   (scripts, workflows, admin screens, the deploy workflow's `WA_ADMIN_NUMBER`)

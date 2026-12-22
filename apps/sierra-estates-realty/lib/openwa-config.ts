@@ -4,7 +4,7 @@
  * The gateway itself runs on the owner's PC (local worker, port 2785) and
  * reaches the deployed cloud admin through a cloudflared tunnel whose URL is
  * stored in WHATSAPP_API_URL. Active 5-line pool: line-4 currently holds VIP
- * (+201092048333, paired 2026-12-18), one 011 line is clients-only, and three
+ * (+201133892192, paired 2026-12-18), one 011 line is clients-only, and three
  * 010 lines are owners/scraping.
  */
 export const OPENWA_PORT = 2785;
@@ -17,7 +17,7 @@ export type WhatsAppLineRole = 'vip' | 'clients' | 'owners';
  * WHICH LINE IS THE VIP - TWO READINGS, NEITHER CONFIRMED (2026-12-20).
  *
  * This constant says line-6. The header of this file still says line-4
- * "currently holds VIP (+201092048333, paired 2026-12-18)", and the live
+ * "currently holds VIP (+201133892192, paired 2026-12-18)", and the live
  * WhatsApp console labels line-6 as [VIP]. The code and the prose disagree, and
  * nobody has looked at the gateway since the line ids moved.
  *
@@ -31,15 +31,15 @@ export type WhatsAppLineRole = 'vip' | 'clients' | 'owners';
  * phone digits, so the outreach engine excludes the VIP line at runtime whichever
  * id this constant names. The pool is left as `line-1,line-6` because narrowing
  * it would claim a decision nobody made. Whoever next has the gateway in front of
- * them settles it by looking at which session holds 201092048333.
+ * them settles it by looking at which session holds 201133892192.
  */
 export const VIP_LINE_ID = 'line-6';
-export const VIP_PHONE_DIGITS = '201092048333';
+export const VIP_PHONE_DIGITS = '201133892192';
 
 /** Classify a line strictly from its session ID and live paired phone (never guesses). */
 export function getLineRole(id: string, phone?: string | null): WhatsAppLineRole {
   const digits = String(phone || '').replace(/\D/g, '');
-  if (id === VIP_LINE_ID || digits.endsWith('1092048333')) {
+  if (id === VIP_LINE_ID || digits.endsWith('1133892192')) {
     return 'vip';
   }
   if (/^(?:20)?0?11\d{8}$/.test(digits)) {

@@ -27,7 +27,7 @@ opt-in; admin InventoryCommandView + ListingNetMap radar keep classic chrome):
   BUA m² | PRICE | STATUS) fed by the FULL filtered live inventory; PLOT
   column dropped (no real field), STATUS conditional on real values (§21);
   row click → real detail page; 360° INSPECTION → real listing page (never
-  a fake viewer); WHATSAPP VIP BROKER → wa.me/201092048333 prefilled
+  a fake viewer); WHATSAPP VIP BROKER → wa.me/201133892192 prefilled
 - Registry Benchmark HUD: live-computed Verified Units + EGP/m² price index
   (omitted when not computable); hides while the modal occupies the slot
 - Cartographic chrome: gold compass, live coordinates HUD, REAL scale bar
@@ -165,7 +165,7 @@ index 00000000..a5198fb4
 +    });
 +
 +    it('should use the real WhatsApp number and real detail-page links', () => {
-+      expect(modalSrc).toContain('wa.me/201092048333');
++      expect(modalSrc).toContain('wa.me/201133892192');
 +      expect(modalSrc).toContain('/property/');
 +    });
 +  });
@@ -2347,7 +2347,7 @@ index 00000000..44566f72
 +          ) : null}
 +          <a
 +            className="mp-cta mp-cta-primary"
-+            href={`https://wa.me/201092048333?text=${waText}`}
++            href={`https://wa.me/201133892192?text=${waText}`}
 +            target="_blank"
 +            rel="noopener noreferrer"
 +          >

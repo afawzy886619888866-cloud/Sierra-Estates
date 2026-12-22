@@ -2,7 +2,7 @@
 /**
  * R19 — the number he publishes is 01133892192.
  *
- * 01092048333 is dead. It must not appear in any file, in any spelling: plain
+ * 01133892192 is dead. It must not appear in any file, in any spelling: plain
  * digits, spaced, dashed, dotted, bracketed, with a +20 prefix or a 0020
  * prefix. A bare-digit grep missed a whole admin widget for a night because the
  * number was stored spaced, so this guard strips every separator before it
@@ -87,12 +87,12 @@ export function check() {
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
       if (!/\d/.test(line)) continue;
-      const hit = digitRuns(line).find((d) => d.includes('1092048333'));
+      const hit = digitRuns(line).find((d) => d.includes('1133892192'));
       if (!hit) continue;
       violations.push({
         file: rel,
         line: i + 1,
-        why: 'the dead line 01092048333, in a spelled-out form — the published number is 01133892192',
+        why: 'the dead line 01133892192, in a spelled-out form — the published number is 01133892192',
       });
     }
   }

@@ -28,16 +28,16 @@ $GatewayPort     = 8080                       # Evolution API on localhost
 $WebhookPort     = 5000                       # sierra_webhook.py inbound server
 $Container       = 'evolution-api'
 
-# The ONE line clients see on the website: 01092048333.
+# The ONE line clients see on the website: 01133892192.
 # Optional extra rotation lines from the old setup are listed but commented out.
 $Instances       = @(
-    'sierra_01092048333'      # <- THE client-facing line (website shows only 01092048333)
+    'sierra_01133892192'      # <- THE client-facing line (website shows only 01133892192)
     # 'sierra_01032206443'    # <- optional rotation line (uncomment to re-enable)
     # 'sierra_01031622600'    # <- optional rotation line (uncomment to re-enable)
     # 'sierra_01061399688'    # <- optional rotation line (uncomment to re-enable)
 )
 
-$DirectMgmtPhone = '+201092048333'
+$DirectMgmtPhone = '+201133892192'
 $SheetCsvUrl     = 'https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/export?format=csv'
 $RepoUrl         = 'https://github.com/afawzy886619888866-cloud/Sierra-Estates.git'
 $WorkDir         = Join-Path $HOME 'Sierra-Estates'

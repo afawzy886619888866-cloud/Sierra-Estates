@@ -566,7 +566,7 @@ async function buildBrochureHtml() {
 
       <div class="page-footer">
         <div>شركة سييرا للاستثمار العقاري — وكيل التسويق المعتمد</div>
-        <div class="footer-hotline">واتساب والمبيعات: 01092048333</div>
+        <div class="footer-hotline">واتساب والمبيعات: 01133892192</div>
         <div class="footer-web">sierra-estates.net</div>
       </div>
     </div>
@@ -615,7 +615,7 @@ async function buildBrochureHtml() {
       <div class="page-footer">
         <div>كايرو بلازا — الدليل الاستثماري 2026</div>
         <div>الصفحة 2 من 8</div>
-        <div class="footer-hotline">01092048333</div>
+        <div class="footer-hotline">01133892192</div>
       </div>
     </div>
   </div>
@@ -790,7 +790,7 @@ async function buildBrochureHtml() {
       <div class="page-footer">
         <div>كايرو بلازا — كشف الوحدات الإدارية والطبية</div>
         <div>الصفحة 3 من 8</div>
-        <div class="footer-hotline">01092048333</div>
+        <div class="footer-hotline">01133892192</div>
       </div>
     </div>
   </div>
@@ -950,7 +950,7 @@ async function buildBrochureHtml() {
       <div class="page-footer">
         <div>كايرو بلازا — كشف المحلات التجارية المعتمدة</div>
         <div>الصفحة 4 من 8</div>
-        <div class="footer-hotline">01092048333</div>
+        <div class="footer-hotline">01133892192</div>
       </div>
     </div>
   </div>
@@ -1075,7 +1075,7 @@ async function buildBrochureHtml() {
       <div class="page-footer">
         <div>كايرو بلازا — استشراف وتوظيف المساحات</div>
         <div>الصفحة 5 من 8</div>
-        <div class="footer-hotline">01092048333</div>
+        <div class="footer-hotline">01133892192</div>
       </div>
     </div>
   </div>
@@ -1139,7 +1139,7 @@ async function buildBrochureHtml() {
       <div class="page-footer">
         <div>كايرو بلازا — الأدلة المصورة الحية</div>
         <div>الصفحة 6 من 8</div>
-        <div class="footer-hotline">01092048333</div>
+        <div class="footer-hotline">01133892192</div>
       </div>
     </div>
   </div>
@@ -1208,7 +1208,7 @@ async function buildBrochureHtml() {
       <div class="page-footer">
         <div>كايرو بلازا — أنظمة السداد وتسهيلات سييرا</div>
         <div>الصفحة 7 من 8</div>
-        <div class="footer-hotline">01092048333</div>
+        <div class="footer-hotline">01133892192</div>
       </div>
     </div>
   </div>
@@ -1236,7 +1236,7 @@ async function buildBrochureHtml() {
         <div class="cta-wa-btn">
           <span>💬</span>
           <span>واتساب والخط المباشر:</span>
-          <span class="cta-phone-num">01092048333</span>
+          <span class="cta-phone-num">01133892192</span>
         </div>
 
         <div style="margin-top: 16px; font-size: 14px; font-weight: 800; color: #FFFFFF;">
@@ -1256,7 +1256,7 @@ async function buildBrochureHtml() {
       <div class="page-footer" style="width: 100%;">
         <div>صرح كايرو بلازا — الدليل الاستثماري والتجاري الشامل</div>
         <div>الصفحة 8 من 8 (الختام)</div>
-        <div class="footer-hotline">01092048333</div>
+        <div class="footer-hotline">01133892192</div>
       </div>
     </div>
   </div>

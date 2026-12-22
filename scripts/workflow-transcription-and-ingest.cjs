@@ -188,8 +188,8 @@ function run() {
   const testCases = [
     {
       name: 'Owner Resale Villa in Mivida',
-      transcript: 'معايا فيلا مستقلة في ميفيدا من المالك مباشرة بسعر ٣٥ مليون كاش للتواصل 01092048333',
-      senderPhone: '01092048333',
+      transcript: 'معايا فيلا مستقلة في ميفيدا من المالك مباشرة بسعر ٣٥ مليون كاش للتواصل 01133892192',
+      senderPhone: '01133892192',
       expectedCategory: 'property_listing',
       expectedCompound: 'Mivida (Emaar)',
       expectedDeal: 'Resale',

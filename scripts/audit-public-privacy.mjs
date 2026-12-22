@@ -3,7 +3,7 @@
  *
  * Scans the entire apps/sierra-estates-realty/public/ directory
  * to ensure that ZERO real owner phone numbers are exposed.
- * The only permitted phone number in public assets is +201092048333.
+ * The only permitted phone number in public assets is +201133892192.
  */
 
 import fs from 'node:fs';

@@ -561,7 +561,7 @@ function showBotIngestionHelp() {
       "bedrooms": "2",
       "finishing": "Furnished",
       "contact_name": "Dr. Mohamed",
-      "mobile": "+201092048333", // STRICTLY REQUIRED
+      "mobile": "+201133892192", // STRICTLY REQUIRED
       "availability": "Available",
       "notes": "Owner called, ready for immediate viewing."
     }, null, 2) +

@@ -133,7 +133,7 @@ export const ENV_VAR_SPECS: EnvVarSpec[] = [
     key: 'WA_ADMIN_NUMBER',
     group: 'WHATSAPP_TELEGRAM',
     required: false,
-    description: 'Private admin phone number for confidential owner/broker contact forwarding (01092048333)',
+    description: 'Private admin phone number for confidential owner/broker contact forwarding (01133892192)',
   },
   {
     key: 'TELEGRAM_BOT_TOKEN',

@@ -14,7 +14,7 @@
  *      `[O/B][CompoundInitial][OwnerOrAgentInitial][Last3PhoneDigits]`
  *    Examples:
  *      - `ORK125` -> Owner (O), Rehab (R), Karima/Owner (K), Phone ends in `125` (`01223876125`)
- *      - `OUA333` -> Owner (O), Uptown Cairo (U), Ahmed Fawzy (A), Phone ends in `333` (`01092048333`)
+ *      - `OUA333` -> Owner (O), Uptown Cairo (U), Ahmed Fawzy (A), Phone ends in `333` (`01133892192`)
  *      - `OEA356` -> Owner (O), Entrada R7 (E), Owner (A), Phone ends in `356` (`01206532356`)
  *      - `ORE440` -> Owner (O), Rehab (R), Eman Zaki (E), Phone ends in `440` (`01067042440`)
  *    So from ANY code, the team immediately knows the Owner/Agent phone number (`Last 3 Digits` -> full phone lookup).
@@ -493,7 +493,7 @@ const SIERRA_COMMUNITY_UNITS = [
   },
 
   // ── 4. Group: New Cairo Trusted Brokers 🤝 (Sierra Blue Realty) (`120363332470232476@g.us`)
-  // Internal Sierra Team Units (Karima `01508181814` & Ahmed Fawzy `01092048333`) ──
+  // Internal Sierra Team Units (Karima `01508181814` & Ahmed Fawzy `01133892192`) ──
   {
     id: 18,
     sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',
@@ -616,9 +616,9 @@ const SIERRA_COMMUNITY_UNITS = [
     groupId: '120363332470232476@g.us',
     postedDate: '2026-11-07 14:22:10',
     sourcedByName: 'Ahmed Fawzy (Sierra Estates)',
-    sourcedByPhone: '01092048333',
+    sourcedByPhone: '01133892192',
     ownerName: 'Direct Owner (via Ahmed Fawzy)',
-    ownerPhone: '01092048333',
+    ownerPhone: '01133892192',
     hasDirectOwnerPhone: true,
     isCommunityOwnerUnit: true,
     dealType: 'Rent',

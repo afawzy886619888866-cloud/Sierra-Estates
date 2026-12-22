@@ -303,7 +303,7 @@ async function generateAndSendTwoHourDigest(options = {}) {
         process.env.ADMIN_REPORT_PHONE,
         process.env.WF_DIGEST_TO,
         '201061399688',
-        '201092048333',
+        '201133892192',
       ]
         .filter(Boolean)
         .map((p) => String(p).replace(/\D/g, ''))

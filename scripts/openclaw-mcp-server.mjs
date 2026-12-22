@@ -27,7 +27,7 @@ const OPENCLAW_SKILLS_DIR = path.join(OPENCLAW_HUB, 'skills');
 const OPENCLAW_MEMORY_FILE = path.join(OPENCLAW_HUB, 'memory', 'episodic.jsonl');
 const OBSIDIAN_STORE_PATH = path.join(WORKSPACE_ROOT, 'packages', 'obsidian', 'obsidian-store.json');
 const REAL_LISTINGS_PATH = path.join(WORKSPACE_ROOT, 'apps', 'sierra-estates-realty', 'data', 'real-listings.json');
-const AGENCY_HELPLINE = '01092048333';
+const AGENCY_HELPLINE = '01133892192';
 
 const DAEMONS = [
   { name: 'openwa', url: 'http://127.0.0.1:2785' },

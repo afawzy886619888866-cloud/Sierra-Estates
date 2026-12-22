@@ -543,7 +543,7 @@ function isListingDrop(message) {
 
   const phoneDigits = String(message.chatId || message.sender || '').replace(/\D/g, '');
   // Explicitly trusted owner/broker source number specified by user
-  const isTrustedSender = phoneDigits.endsWith('1092048333');
+  const isTrustedSender = phoneDigits.endsWith('1133892192');
 
   const keywords = [
     'للبيع', 'للايجار', 'للإيجار', 'ايجار', 'إيجار', 'بيع', 'شقة', 'شقه', 'فيلا', 'توين هاوس',
@@ -737,8 +737,8 @@ async function handleInboundListingDrop(message) {
     const contactPhone = normalizeOwnerPhone(message.sender) || (message.sender ? String(message.sender).replace(/[^\d]/g, '') : '') || (message.chatId && !isGroupMsg ? String(message.chatId).replace(/[^\d]/g, '') : '') || 'غير متوفر';
     const submitterName = message.pushName || message.senderName || message.sender || 'غير معروف';
 
-    // Private Contact Forwarding: Send owner/broker contact details strictly & privately to 01092048333
-    const userDirectJid = '201092048333@c.us';
+    // Private Contact Forwarding: Send owner/broker contact details strictly & privately to 01133892192
+    const userDirectJid = '201133892192@c.us';
     let privateForwardMsg = `🔔 *إشعار وحدة جديدة واردة — Sierra Estates*\n\n` +
       `• *كود الوحدة:* ${code}\n` +
       `• *الكومباوند:* ${detectedCompound}\n` +
@@ -894,7 +894,7 @@ async function handleInbound(body) {
   } catch (_) {}
 
   try {
-    // Priority 1: Check if this message is a listing drop (from 01092048333, owners group, or contains listing specs)
+    // Priority 1: Check if this message is a listing drop (from 01133892192, owners group, or contains listing specs)
     if (isListingDrop(message)) {
       listingIngest = await handleInboundListingDrop(message);
     }
