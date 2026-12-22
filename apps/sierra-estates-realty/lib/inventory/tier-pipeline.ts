@@ -14,6 +14,7 @@
  */
 
 import { getSupabaseAdmin } from '@sierra-estates/db';
+import { peekSubrequestTotal } from '@/lib/server/subrequest-count';
 import { listKnownEgyptPfLocations } from '@/lib/property-finder/egypt-locations';
 import {
   BROKER_TOP_N,
@@ -240,10 +241,18 @@ export class IngestBudgetExhausted extends Error {
 
 /** Build a Supabase StorePort over the service-role client. */
 export function createSupabaseStorePort(): StorePort {
+  // The ceiling is per INVOCATION, and the store is not the only thing spending
+  // it: the dispatcher, the killed-run sweep, the ledger open, the dedupe-index
+  // paging and the source fetches all draw from the same ~50. On 2026-12-22 at
+  // 17:05Z a store-only budget of 40 still died at finishRun, because 26
+  // subrequests had already gone before the first row was written. So the cap
+  // starts from what the counter says the invocation has already spent.
+  const alreadySpent = peekSubrequestTotal();
+  const budget = Math.max(SUBREQUEST_CEILING - LEDGER_RESERVE - alreadySpent, 4);
   let spent = 0;
   const spend = (n = 1) => {
     spent += n;
-    if (spent > SUBREQUEST_CEILING - LEDGER_RESERVE) throw new IngestBudgetExhausted(spent);
+    if (spent > budget) throw new IngestBudgetExhausted(spent + alreadySpent);
   };
   // Things the store found that the pipeline must not swallow. The route drains
   // these into the run report, so a degraded read is a sentence in the report
