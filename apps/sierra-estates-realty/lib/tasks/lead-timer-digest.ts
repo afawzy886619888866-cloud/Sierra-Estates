@@ -58,6 +58,13 @@ export interface LeadDigestResult {
   messages: Array<{ agentId: string; assigneeName: string | null; chatId: string; messageId: number | null; rows: string[]; backlog: number }>;
   skipped: Array<{ agentId: string; reason: string }>;
   errors: string[];
+  /**
+   * Timers that came due on leads nobody owns. Never reminded individually;
+   * counted here so the daily brief can say one number and the oldest one.
+   * withAgent is how many of them named an agent anyway, so the size of the
+   * silence is visible rather than assumed.
+   */
+  ownerless: { due: number; oldestDueAt: string | null; withAgent: number };
 }
 
 const ADMIN_LEADS_URL = 'https://admin.sierra-estates.net/admin/client-followup';
@@ -87,11 +94,16 @@ export async function runLeadTimerDigest(options: LeadDigestOptions = {}): Promi
   const now = options.now ?? new Date();
   const dryRun = options.dryRun ?? true;
   const perMessage = options.perMessage ?? 15;
-  const limit = options.limit ?? 200;
+  // Safety ceiling on rows read per run, NOT a cap on how many people hear
+  // from us. The cap that matters is per assignee (perMessage, below): fifteen
+  // reminders to fifteen advisors in one run is fine, fifteen to one person is
+  // not. A global slice here would starve the second advisor on the list.
+  const limit = options.limit ?? 2000;
 
   const result: LeadDigestResult = {
     ok: true, dryRun, considered: 0, unassigned: 0, due: 0, sent: 0,
     skippedNoChannel: 0, failed: 0, messages: [], skipped: [], errors: [],
+    ownerless: { due: 0, oldestDueAt: null, withAgent: 0 },
   };
 
   let rows: LeadTimerRow[] = [];
@@ -118,8 +130,41 @@ export async function runLeadTimerDigest(options: LeadDigestOptions = {}): Promi
     .slice(0, limit);
 
   result.considered = rows.length;
-  const assigned = rows.filter((r) => !!r.agentId);
-  result.unassigned = rows.length - assigned.length;
+
+  // ── the lead decides ownership, not the timer row ────────────────────────
+  // A timer whose lead has no advisor is work nobody owns. Reminding a person
+  // about it individually is noise that teaches them to ignore the channel, so
+  // those rows are never sent. They are counted here, and the daily brief
+  // (ops/brain/sections/client-demand.mjs) says the number and the oldest once.
+  const leadIds = Array.from(new Set(rows.map((r) => r.leadId).filter((v): v is string => !!v)));
+  const leads = new Map<string, { fullName?: string | null; phone?: string | null; assignedAgentId?: string | null }>();
+  for (let i = 0; i < leadIds.length; i += 50) {
+    const chunk = leadIds.slice(i, i + 50);
+    try {
+      const found = await listRecords<{ id: string; fullName?: string | null; phone?: string | null; assignedAgentId?: string | null }>('leads', {
+        where: [{ column: 'id', op: 'in', value: chunk }],
+        limit: chunk.length,
+      });
+      for (const l of found) leads.set(l.id, l);
+    } catch (err) {
+      result.errors.push(`lead read failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  const ownerless = rows.filter((r) => {
+    const lead = r.leadId ? leads.get(String(r.leadId)) : undefined;
+    return !lead?.assignedAgentId;
+  });
+  const ownerlessIds = new Set(ownerless.map((r) => r.id));
+  result.ownerless = {
+    due: ownerless.length,
+    oldestDueAt: ownerless[0]?.dueAt ?? null,
+    withAgent: ownerless.filter((r) => !!r.agentId).length,
+  };
+
+  const remindable = rows.filter((r) => !ownerlessIds.has(r.id));
+  const assigned = remindable.filter((r) => !!r.agentId);
+  result.unassigned = remindable.length - assigned.length;
   result.due = assigned.length;
   if (assigned.length === 0) return result;
 
@@ -128,21 +173,6 @@ export async function runLeadTimerDigest(options: LeadDigestOptions = {}): Promi
     const key = String(r.agentId);
     if (!byAgent.has(key)) byAgent.set(key, []);
     byAgent.get(key)!.push(r);
-  }
-
-  const leadIds = Array.from(new Set(rows.map((r) => r.leadId).filter((v): v is string => !!v)));
-  const leads = new Map<string, { fullName?: string | null; phone?: string | null }>();
-  for (let i = 0; i < leadIds.length; i += 50) {
-    const chunk = leadIds.slice(i, i + 50);
-    try {
-      const found = await listRecords<{ id: string; fullName?: string | null; phone?: string | null }>('leads', {
-        where: [{ column: 'id', op: 'in', value: chunk }],
-        limit: chunk.length,
-      });
-      for (const l of found) leads.set(l.id, l);
-    } catch (err) {
-      result.errors.push(`lead read failed: ${err instanceof Error ? err.message : String(err)}`);
-    }
   }
 
   for (const [agentId, agentRows] of byAgent) {
@@ -164,6 +194,7 @@ export async function runLeadTimerDigest(options: LeadDigestOptions = {}): Promi
       continue;
     }
 
+    // Per assignee, per run. This is the cap that protects a person.
     const included = agentRows.slice(0, perMessage);
     const payload = included.map((r) => {
       const lead = r.leadId ? leads.get(String(r.leadId)) : undefined;
