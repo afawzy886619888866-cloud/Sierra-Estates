@@ -56,7 +56,10 @@ export async function GET(req: NextRequest) {
     // when a run is killed. A reader that prints the column raw puts six phase
     // lines in front of Ahmed; the last line is the one that says where the run
     // got to, and the count says how much came before it.
-    const runs = (data ?? []).map((row) => {
+    // The select string is built from COUNTERS, so the client's type parser
+    // cannot infer the row shape and hands back a ParserError. The row is read
+    // as a plain record instead of being spread off an error type.
+    const runs = ((data ?? []) as unknown as Array<Record<string, unknown>>).map((row) => {
         const warnings = Array.isArray(row.warnings) ? (row.warnings as string[]) : [];
         return {
             ...row,
