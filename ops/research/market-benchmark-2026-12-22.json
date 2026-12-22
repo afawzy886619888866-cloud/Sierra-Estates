@@ -1,0 +1,2150 @@
+{
+ "benchmark": "Fifth Settlement / New Cairo asking prices by compound and unit type",
+ "as_of": "2026-12-22",
+ "market": "Cairo, Egypt (New Cairo / Fifth Settlement)",
+ "currency": "EGP",
+ "min_sample": 5,
+ "compounds": [
+  "Al Rehab",
+  "Cairo Festival City",
+  "Eastown",
+  "Fifth Square",
+  "Galleria Moon Valley",
+  "Hyde Park",
+  "Lake View Residence",
+  "Madinaty",
+  "Mivida",
+  "Mountain View iCity",
+  "Uptown Cairo",
+  "Villette"
+ ],
+ "rows": [
+  {
+   "compound": "Al Rehab",
+   "unit_type": "Apartment",
+   "deal": "rent",
+   "n": 42,
+   "avg_egp": 41274,
+   "median_egp": 40000,
+   "min_egp": 18000,
+   "max_egp": 65000,
+   "median_size_m2": 119,
+   "median_egp_per_m2": 358,
+   "sources": {
+    "propertyfinder": 42
+   },
+   "book_units": 755,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-al-rehab.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-al-rehab.html?page=2"
+   ]
+  },
+  {
+   "compound": "Al Rehab",
+   "unit_type": "Apartment",
+   "deal": "sale",
+   "n": 40,
+   "avg_egp": 9480000,
+   "median_egp": 8725000,
+   "min_egp": 4150000,
+   "max_egp": 17000000,
+   "median_size_m2": 162,
+   "median_egp_per_m2": 58603,
+   "sources": {
+    "propertyfinder": 40
+   },
+   "book_units": 755,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-al-rehab.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-al-rehab.html?page=2"
+   ]
+  },
+  {
+   "compound": "Al Rehab",
+   "unit_type": "Villa",
+   "deal": "sale",
+   "n": 7,
+   "avg_egp": 35146429,
+   "median_egp": 31500000,
+   "min_egp": 17000000,
+   "max_egp": 80000000,
+   "median_size_m2": 267,
+   "median_egp_per_m2": 108597,
+   "sources": {
+    "propertyfinder": 7
+   },
+   "book_units": 82,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-al-rehab.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-al-rehab.html?page=2"
+   ]
+  },
+  {
+   "compound": "Cairo Festival City",
+   "unit_type": "Apartment",
+   "deal": "rent",
+   "n": 17,
+   "avg_egp": 84735,
+   "median_egp": 82500,
+   "min_egp": 55000,
+   "max_egp": 125000,
+   "median_size_m2": 150,
+   "median_egp_per_m2": 533,
+   "sources": {
+    "propertyfinder": 17
+   },
+   "book_units": 133,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-north-investors-area-cairo-festival-city.html"
+   ]
+  },
+  {
+   "compound": "Cairo Festival City",
+   "unit_type": "Villa",
+   "deal": "rent",
+   "n": 5,
+   "avg_egp": 231000,
+   "median_egp": 240000,
+   "min_egp": 131000,
+   "max_egp": 364000,
+   "median_size_m2": 400,
+   "median_egp_per_m2": 425,
+   "sources": {
+    "propertyfinder": 5
+   },
+   "book_units": 36,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-north-investors-area-cairo-festival-city.html"
+   ]
+  },
+  {
+   "compound": "Cairo Festival City",
+   "unit_type": "Apartment",
+   "deal": "sale",
+   "n": 8,
+   "avg_egp": 17851625,
+   "median_egp": 17406500,
+   "min_egp": 9000000,
+   "max_egp": 25000000,
+   "median_size_m2": 163,
+   "median_egp_per_m2": 105586,
+   "sources": {
+    "propertyfinder": 8
+   },
+   "book_units": 133,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-north-investors-area-cairo-festival-city.html"
+   ]
+  },
+  {
+   "compound": "Cairo Festival City",
+   "unit_type": "Villa",
+   "deal": "sale",
+   "n": 6,
+   "avg_egp": 88250000,
+   "median_egp": 94750000,
+   "min_egp": 30000000,
+   "max_egp": 115000000,
+   "median_size_m2": 690,
+   "median_egp_per_m2": 139498,
+   "sources": {
+    "propertyfinder": 6
+   },
+   "book_units": 36,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-north-investors-area-cairo-festival-city.html"
+   ]
+  },
+  {
+   "compound": "Eastown",
+   "unit_type": "Apartment",
+   "deal": "rent",
+   "n": 76,
+   "avg_egp": 80758,
+   "median_egp": 75000,
+   "min_egp": 8800,
+   "max_egp": 161838,
+   "median_size_m2": 188,
+   "median_egp_per_m2": 455,
+   "sources": {
+    "bayut": 37,
+    "propertyfinder": 39
+   },
+   "book_units": 396,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-eastown-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-eastown-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-eastown.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-eastown.html?page=2"
+   ]
+  },
+  {
+   "compound": "Eastown",
+   "unit_type": "Duplex",
+   "deal": "rent",
+   "n": 14,
+   "avg_egp": 99643,
+   "median_egp": 92500,
+   "min_egp": 80000,
+   "max_egp": 120000,
+   "median_size_m2": 264,
+   "median_egp_per_m2": 365,
+   "sources": {
+    "bayut": 3,
+    "propertyfinder": 11
+   },
+   "book_units": 107,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-eastown-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-eastown-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-eastown.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-eastown.html?page=2"
+   ]
+  },
+  {
+   "compound": "Eastown",
+   "unit_type": "Apartment",
+   "deal": "sale",
+   "n": 54,
+   "avg_egp": 17552778,
+   "median_egp": 17000000,
+   "min_egp": 11000000,
+   "max_egp": 27000000,
+   "median_size_m2": 190,
+   "median_egp_per_m2": 85000,
+   "sources": {
+    "bayut": 28,
+    "propertyfinder": 26
+   },
+   "book_units": 396,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-eastown-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-eastown-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-eastown.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-eastown.html?page=2"
+   ]
+  },
+  {
+   "compound": "Eastown",
+   "unit_type": "Duplex",
+   "deal": "sale",
+   "n": 30,
+   "avg_egp": 23016667,
+   "median_egp": 23000000,
+   "min_egp": 16400000,
+   "max_egp": 29000000,
+   "median_size_m2": 282,
+   "median_egp_per_m2": 80062,
+   "sources": {
+    "bayut": 12,
+    "propertyfinder": 18
+   },
+   "book_units": 107,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-eastown-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-eastown-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-eastown.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-eastown.html?page=2"
+   ]
+  },
+  {
+   "compound": "Eastown",
+   "unit_type": "Penthouse",
+   "deal": "sale",
+   "n": 6,
+   "avg_egp": 22166667,
+   "median_egp": 22750000,
+   "min_egp": 18500000,
+   "max_egp": 25000000,
+   "median_size_m2": 295,
+   "median_egp_per_m2": 75833,
+   "sources": {
+    "bayut": 2,
+    "propertyfinder": 4
+   },
+   "book_units": 17,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-eastown-compound/",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-eastown.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-eastown.html?page=2"
+   ]
+  },
+  {
+   "compound": "Fifth Square",
+   "unit_type": "Apartment",
+   "deal": "rent",
+   "n": 74,
+   "avg_egp": 41297,
+   "median_egp": 40000,
+   "min_egp": 25000,
+   "max_egp": 70000,
+   "median_size_m2": 160,
+   "median_egp_per_m2": 240,
+   "sources": {
+    "bayut": 37,
+    "propertyfinder": 37
+   },
+   "book_units": 120,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-fifth-square-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-fifth-square-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-fifth-square.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-fifth-square.html?page=2"
+   ]
+  },
+  {
+   "compound": "Fifth Square",
+   "unit_type": "Penthouse",
+   "deal": "rent",
+   "n": 15,
+   "avg_egp": 52000,
+   "median_egp": 50000,
+   "min_egp": 35000,
+   "max_egp": 70000,
+   "median_size_m2": 189,
+   "median_egp_per_m2": 238,
+   "sources": {
+    "bayut": 4,
+    "propertyfinder": 11
+   },
+   "book_units": 38,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-fifth-square-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-fifth-square-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-fifth-square.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-fifth-square.html?page=2"
+   ]
+  },
+  {
+   "compound": "Fifth Square",
+   "unit_type": "Apartment",
+   "deal": "sale",
+   "n": 48,
+   "avg_egp": 14762086,
+   "median_egp": 12560000,
+   "min_egp": 7687500,
+   "max_egp": 37000000,
+   "median_size_m2": 168,
+   "median_egp_per_m2": 78692,
+   "sources": {
+    "bayut": 16,
+    "propertyfinder": 32
+   },
+   "book_units": 120,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-fifth-square-compound/",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-fifth-square.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-fifth-square.html?page=2"
+   ]
+  },
+  {
+   "compound": "Fifth Square",
+   "unit_type": "Penthouse",
+   "deal": "sale",
+   "n": 15,
+   "avg_egp": 14264665,
+   "median_egp": 13379700,
+   "min_egp": 9856000,
+   "max_egp": 23000000,
+   "median_size_m2": 167,
+   "median_egp_per_m2": 77778,
+   "sources": {
+    "bayut": 5,
+    "propertyfinder": 10
+   },
+   "book_units": 38,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-fifth-square-compound/",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-fifth-square.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-fifth-square.html?page=2"
+   ]
+  },
+  {
+   "compound": "Galleria Moon Valley",
+   "unit_type": "Apartment",
+   "deal": "rent",
+   "n": 84,
+   "avg_egp": 50524,
+   "median_egp": 50000,
+   "min_egp": 30000,
+   "max_egp": 99000,
+   "median_size_m2": 170,
+   "median_egp_per_m2": 275,
+   "sources": {
+    "bayut": 36,
+    "propertyfinder": 48
+   },
+   "book_units": 66,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-galleria-moon-valley-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-galleria-moon-valley-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-galleria-moon-valley.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-galleria-moon-valley.html?page=2"
+   ]
+  },
+  {
+   "compound": "Galleria Moon Valley",
+   "unit_type": "Apartment",
+   "deal": "sale",
+   "n": 43,
+   "avg_egp": 10657756,
+   "median_egp": 8500000,
+   "min_egp": 6000000,
+   "max_egp": 60000006,
+   "median_size_m2": 135,
+   "median_egp_per_m2": 59549,
+   "sources": {
+    "bayut": 11,
+    "propertyfinder": 32
+   },
+   "book_units": 66,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-galleria-moon-valley-compound/",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-galleria-moon-valley.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-galleria-moon-valley.html?page=2"
+   ]
+  },
+  {
+   "compound": "Galleria Moon Valley",
+   "unit_type": "Penthouse",
+   "deal": "sale",
+   "n": 14,
+   "avg_egp": 16404028,
+   "median_egp": 15492620,
+   "min_egp": 12500000,
+   "max_egp": 22932200,
+   "median_size_m2": 235,
+   "median_egp_per_m2": 62092,
+   "sources": {
+    "bayut": 7,
+    "propertyfinder": 7
+   },
+   "book_units": 24,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-galleria-moon-valley-compound/",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-galleria-moon-valley.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-galleria-moon-valley.html?page=2"
+   ]
+  },
+  {
+   "compound": "Hyde Park",
+   "unit_type": "Apartment",
+   "deal": "rent",
+   "n": 35,
+   "avg_egp": 59914,
+   "median_egp": 60000,
+   "min_egp": 30000,
+   "max_egp": 90000,
+   "median_size_m2": 185,
+   "median_egp_per_m2": 333,
+   "sources": {
+    "propertyfinder": 35
+   },
+   "book_units": 357,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html?page=2"
+   ]
+  },
+  {
+   "compound": "Hyde Park",
+   "unit_type": "Villa",
+   "deal": "rent",
+   "n": 6,
+   "avg_egp": 307500,
+   "median_egp": 287500,
+   "min_egp": 120000,
+   "max_egp": 550000,
+   "median_size_m2": 424,
+   "median_egp_per_m2": 600,
+   "sources": {
+    "aqarmap": 3,
+    "propertyfinder": 3
+   },
+   "book_units": 75,
+   "pages": [
+    "https://aqarmap.com.eg/en/for-rent/villa/cairo/new-cairo/",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html"
+   ]
+  },
+  {
+   "compound": "Hyde Park",
+   "unit_type": "Apartment",
+   "deal": "sale",
+   "n": 18,
+   "avg_egp": 10292303,
+   "median_egp": 10905000,
+   "min_egp": 6000000,
+   "max_egp": 16000000,
+   "median_size_m2": 176,
+   "median_egp_per_m2": 64440,
+   "sources": {
+    "propertyfinder": 18
+   },
+   "book_units": 357,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html?page=2"
+   ]
+  },
+  {
+   "compound": "Hyde Park",
+   "unit_type": "Townhouse",
+   "deal": "sale",
+   "n": 5,
+   "avg_egp": 20160000,
+   "median_egp": 18800000,
+   "min_egp": 15000000,
+   "max_egp": 29000000,
+   "median_size_m2": 208,
+   "median_egp_per_m2": 101010,
+   "sources": {
+    "propertyfinder": 5
+   },
+   "book_units": 75,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html?page=2"
+   ]
+  },
+  {
+   "compound": "Hyde Park",
+   "unit_type": "Villa",
+   "deal": "sale",
+   "n": 10,
+   "avg_egp": 39203000,
+   "median_egp": 36000000,
+   "min_egp": 15500000,
+   "max_egp": 65000000,
+   "median_size_m2": 358,
+   "median_egp_per_m2": 115127,
+   "sources": {
+    "aqarmap": 2,
+    "propertyfinder": 8
+   },
+   "book_units": 75,
+   "pages": [
+    "https://aqarmap.com.eg/en/for-sale/villa/cairo/new-cairo/",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html?page=2"
+   ]
+  },
+  {
+   "compound": "Lake View Residence",
+   "unit_type": "Apartment",
+   "deal": "rent",
+   "n": 87,
+   "avg_egp": 103665,
+   "median_egp": 80000,
+   "min_egp": 7700,
+   "max_egp": 300000,
+   "median_size_m2": 144,
+   "median_egp_per_m2": 556,
+   "sources": {
+    "bayut": 39,
+    "propertyfinder": 48
+   },
+   "book_units": 250,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-lake-view-residence-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-lake-view-residence-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-lake-view-residence.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-lake-view-residence.html?page=2"
+   ]
+  },
+  {
+   "compound": "Lake View Residence",
+   "unit_type": "Penthouse",
+   "deal": "rent",
+   "n": 6,
+   "avg_egp": 206667,
+   "median_egp": 200000,
+   "min_egp": 170000,
+   "max_egp": 250000,
+   "median_size_m2": 305,
+   "median_egp_per_m2": 752,
+   "sources": {
+    "bayut": 4,
+    "propertyfinder": 2
+   },
+   "book_units": 45,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-lake-view-residence-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-lake-view-residence-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-lake-view-residence.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-lake-view-residence.html?page=2"
+   ]
+  },
+  {
+   "compound": "Lake View Residence",
+   "unit_type": "Apartment",
+   "deal": "sale",
+   "n": 67,
+   "avg_egp": 17242054,
+   "median_egp": 14700000,
+   "min_egp": 7500000,
+   "max_egp": 32000000,
+   "median_size_m2": 144,
+   "median_egp_per_m2": 95122,
+   "sources": {
+    "bayut": 28,
+    "propertyfinder": 39
+   },
+   "book_units": 250,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-lake-view-residence-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-lake-view-residence-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-lake-view-residence.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-lake-view-residence.html?page=2"
+   ]
+  },
+  {
+   "compound": "Lake View Residence",
+   "unit_type": "Penthouse",
+   "deal": "sale",
+   "n": 19,
+   "avg_egp": 27902632,
+   "median_egp": 28000000,
+   "min_egp": 22550000,
+   "max_egp": 38000000,
+   "median_size_m2": 297,
+   "median_egp_per_m2": 90820,
+   "sources": {
+    "bayut": 12,
+    "propertyfinder": 7
+   },
+   "book_units": 45,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-lake-view-residence-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-lake-view-residence-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-lake-view-residence.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-lake-view-residence.html?page=2"
+   ]
+  },
+  {
+   "compound": "Madinaty",
+   "unit_type": "Apartment",
+   "deal": "rent",
+   "n": 86,
+   "avg_egp": 36349,
+   "median_egp": 35000,
+   "min_egp": 14000,
+   "max_egp": 70000,
+   "median_size_m2": 100,
+   "median_egp_per_m2": 345,
+   "sources": {
+    "bayut": 38,
+    "propertyfinder": 48
+   },
+   "book_units": 671,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-madinaty/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-madinaty/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-madinaty.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-madinaty.html?page=2"
+   ]
+  },
+  {
+   "compound": "Madinaty",
+   "unit_type": "Villa",
+   "deal": "rent",
+   "n": 5,
+   "avg_egp": 117000,
+   "median_egp": 80000,
+   "min_egp": 6000,
+   "max_egp": 324000,
+   "median_size_m2": 600,
+   "median_egp_per_m2": 207,
+   "sources": {
+    "bayut": 4,
+    "aqarmap": 1
+   },
+   "book_units": 67,
+   "pages": [
+    "https://aqarmap.com.eg/en/for-rent/villa/cairo/new-cairo/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-madinaty/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-madinaty/?page=2"
+   ]
+  },
+  {
+   "compound": "Madinaty",
+   "unit_type": "Apartment",
+   "deal": "sale",
+   "n": 56,
+   "avg_egp": 8313016,
+   "median_egp": 6975000,
+   "min_egp": 3500000,
+   "max_egp": 21500000,
+   "median_size_m2": 116,
+   "median_egp_per_m2": 60900,
+   "sources": {
+    "aqarmap": 3,
+    "bayut": 23,
+    "propertyfinder": 30
+   },
+   "book_units": 671,
+   "pages": [
+    "https://aqarmap.com.eg/en/for-sale/apartment/cairo/new-cairo/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-madinaty/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-madinaty/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-madinaty.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-madinaty.html?page=2"
+   ]
+  },
+  {
+   "compound": "Madinaty",
+   "unit_type": "Villa",
+   "deal": "sale",
+   "n": 33,
+   "avg_egp": 47967240,
+   "median_egp": 40000000,
+   "min_egp": 20000000,
+   "max_egp": 115000000,
+   "median_size_m2": 340,
+   "median_egp_per_m2": 103594,
+   "sources": {
+    "bayut": 20,
+    "propertyfinder": 13
+   },
+   "book_units": 67,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-madinaty/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-madinaty/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-madinaty.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-madinaty.html?page=2"
+   ]
+  },
+  {
+   "compound": "Mivida",
+   "unit_type": "Apartment",
+   "deal": "rent",
+   "n": 60,
+   "avg_egp": 94067,
+   "median_egp": 87500,
+   "min_egp": 52000,
+   "max_egp": 185000,
+   "median_size_m2": 186,
+   "median_egp_per_m2": 562,
+   "sources": {
+    "bayut": 31,
+    "propertyfinder": 29
+   },
+   "book_units": 655,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-mivida-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-mivida-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html?page=2"
+   ]
+  },
+  {
+   "compound": "Mivida",
+   "unit_type": "Townhouse",
+   "deal": "rent",
+   "n": 6,
+   "avg_egp": 170333,
+   "median_egp": 180000,
+   "min_egp": 100000,
+   "max_egp": 225000,
+   "median_size_m2": 252,
+   "median_egp_per_m2": 562,
+   "sources": {
+    "bayut": 5,
+    "propertyfinder": 1
+   },
+   "book_units": 135,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-mivida-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-mivida-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html"
+   ]
+  },
+  {
+   "compound": "Mivida",
+   "unit_type": "Twin house",
+   "deal": "rent",
+   "n": 10,
+   "avg_egp": 173500,
+   "median_egp": 145000,
+   "min_egp": 110000,
+   "max_egp": 270000,
+   "median_size_m2": 330,
+   "median_egp_per_m2": 419,
+   "sources": {
+    "bayut": 4,
+    "propertyfinder": 6
+   },
+   "book_units": 103,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-mivida-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-mivida-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html?page=2"
+   ]
+  },
+  {
+   "compound": "Mivida",
+   "unit_type": "Villa",
+   "deal": "rent",
+   "n": 23,
+   "avg_egp": 183522,
+   "median_egp": 170000,
+   "min_egp": 90000,
+   "max_egp": 295000,
+   "median_size_m2": 356,
+   "median_egp_per_m2": 500,
+   "sources": {
+    "bayut": 8,
+    "aqarmap": 2,
+    "propertyfinder": 13
+   },
+   "book_units": 133,
+   "pages": [
+    "https://aqarmap.com.eg/en/for-rent/villa/cairo/new-cairo/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-mivida-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-mivida-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html?page=2"
+   ]
+  },
+  {
+   "compound": "Mivida",
+   "unit_type": "Apartment",
+   "deal": "sale",
+   "n": 64,
+   "avg_egp": 23074989,
+   "median_egp": 21250000,
+   "min_egp": 15000000,
+   "max_egp": 52000000,
+   "median_size_m2": 200,
+   "median_egp_per_m2": 122278,
+   "sources": {
+    "bayut": 18,
+    "propertyfinder": 46
+   },
+   "book_units": 655,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mivida-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mivida-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/apartments-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html?page=2"
+   ]
+  },
+  {
+   "compound": "Mivida",
+   "unit_type": "Townhouse",
+   "deal": "sale",
+   "n": 7,
+   "avg_egp": 35142857,
+   "median_egp": 34000000,
+   "min_egp": 29500000,
+   "max_egp": 40000000,
+   "median_size_m2": 286,
+   "median_egp_per_m2": 125000,
+   "sources": {
+    "bayut": 5,
+    "propertyfinder": 2
+   },
+   "book_units": 135,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mivida-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mivida-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html?page=2"
+   ]
+  },
+  {
+   "compound": "Mivida",
+   "unit_type": "Twin house",
+   "deal": "sale",
+   "n": 11,
+   "avg_egp": 37603636,
+   "median_egp": 38000000,
+   "min_egp": 23640000,
+   "max_egp": 50500000,
+   "median_size_m2": 320,
+   "median_egp_per_m2": 131250,
+   "sources": {
+    "bayut": 3,
+    "propertyfinder": 8
+   },
+   "book_units": 103,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mivida-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mivida-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html?page=2"
+   ]
+  },
+  {
+   "compound": "Mivida",
+   "unit_type": "Villa",
+   "deal": "sale",
+   "n": 34,
+   "avg_egp": 55225550,
+   "median_egp": 54500000,
+   "min_egp": 28000000,
+   "max_egp": 90000000,
+   "median_size_m2": 355,
+   "median_egp_per_m2": 162921,
+   "sources": {
+    "bayut": 19,
+    "aqarmap": 1,
+    "propertyfinder": 14
+   },
+   "book_units": 133,
+   "pages": [
+    "https://aqarmap.com.eg/en/for-sale/villa/cairo/new-cairo/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mivida-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mivida-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html?page=2"
+   ]
+  },
+  {
+   "compound": "Mountain View iCity",
+   "unit_type": "Apartment",
+   "deal": "rent",
+   "n": 78,
+   "avg_egp": 36641,
+   "median_egp": 35000,
+   "min_egp": 23000,
+   "max_egp": 60000,
+   "median_size_m2": 168,
+   "median_egp_per_m2": 216,
+   "sources": {
+    "bayut": 36,
+    "propertyfinder": 42
+   },
+   "book_units": 98,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-mountain-view-icity-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-mountain-view-icity-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mountain-view-icity.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mountain-view-icity.html?page=2"
+   ]
+  },
+  {
+   "compound": "Mountain View iCity",
+   "unit_type": "Villa",
+   "deal": "rent",
+   "n": 5,
+   "avg_egp": 68000,
+   "median_egp": 70000,
+   "min_egp": 55000,
+   "max_egp": 75000,
+   "median_size_m2": 325,
+   "median_egp_per_m2": 215,
+   "sources": {
+    "propertyfinder": 4,
+    "bayut": 1
+   },
+   "book_units": 117,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-mountain-view-icity-compound/",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mountain-view-icity.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mountain-view-icity.html?page=2"
+   ]
+  },
+  {
+   "compound": "Mountain View iCity",
+   "unit_type": "Apartment",
+   "deal": "sale",
+   "n": 60,
+   "avg_egp": 8195941,
+   "median_egp": 7771500,
+   "min_egp": 4000000,
+   "max_egp": 16150000,
+   "median_size_m2": 165,
+   "median_egp_per_m2": 46585,
+   "sources": {
+    "bayut": 32,
+    "propertyfinder": 28
+   },
+   "book_units": 98,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mountain-view-icity-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mountain-view-icity-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mountain-view-icity.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mountain-view-icity.html?page=2"
+   ]
+  },
+  {
+   "compound": "Mountain View iCity",
+   "unit_type": "Villa",
+   "deal": "sale",
+   "n": 10,
+   "avg_egp": 23727200,
+   "median_egp": 16900000,
+   "min_egp": 12720000,
+   "max_egp": 66900000,
+   "median_size_m2": 245,
+   "median_egp_per_m2": 90379,
+   "sources": {
+    "bayut": 5,
+    "propertyfinder": 4,
+    "aqarmap": 1
+   },
+   "book_units": 117,
+   "pages": [
+    "https://aqarmap.com.eg/en/for-sale/villa/cairo/new-cairo/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mountain-view-icity-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mountain-view-icity-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mountain-view-icity.html"
+   ]
+  },
+  {
+   "compound": "Uptown Cairo",
+   "unit_type": "Apartment",
+   "deal": "rent",
+   "n": 14,
+   "avg_egp": 69999,
+   "median_egp": 65000,
+   "min_egp": 55000,
+   "max_egp": 106980,
+   "median_size_m2": 162,
+   "median_egp_per_m2": 380,
+   "sources": {
+    "propertyfinder": 14
+   },
+   "book_units": 130,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-mokattam-uptown-cairo.html"
+   ]
+  },
+  {
+   "compound": "Uptown Cairo",
+   "unit_type": "Villa",
+   "deal": "rent",
+   "n": 7,
+   "avg_egp": 181286,
+   "median_egp": 170000,
+   "min_egp": 110000,
+   "max_egp": 280000,
+   "median_size_m2": 365,
+   "median_egp_per_m2": 474,
+   "sources": {
+    "propertyfinder": 7
+   },
+   "book_units": 15,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-mokattam-uptown-cairo.html"
+   ]
+  },
+  {
+   "compound": "Uptown Cairo",
+   "unit_type": "Apartment",
+   "deal": "sale",
+   "n": 7,
+   "avg_egp": 21328571,
+   "median_egp": 22000000,
+   "min_egp": 16500000,
+   "max_egp": 27500000,
+   "median_size_m2": 225,
+   "median_egp_per_m2": 95833,
+   "sources": {
+    "propertyfinder": 7
+   },
+   "book_units": 130,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-mokattam-uptown-cairo.html"
+   ]
+  },
+  {
+   "compound": "Uptown Cairo",
+   "unit_type": "Villa",
+   "deal": "sale",
+   "n": 16,
+   "avg_egp": 80185312,
+   "median_egp": 68107500,
+   "min_egp": 26250000,
+   "max_egp": 156000000,
+   "median_size_m2": 460,
+   "median_egp_per_m2": 186979,
+   "sources": {
+    "propertyfinder": 16
+   },
+   "book_units": 15,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-mokattam-uptown-cairo.html"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Apartment",
+   "deal": "rent",
+   "n": 86,
+   "avg_egp": 82221,
+   "median_egp": 80000,
+   "min_egp": 6000,
+   "max_egp": 165000,
+   "median_size_m2": 160,
+   "median_egp_per_m2": 530,
+   "sources": {
+    "bayut": 40,
+    "propertyfinder": 46
+   },
+   "book_units": 216,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-villette-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-villette-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html?page=2"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Apartment",
+   "deal": "sale",
+   "n": 54,
+   "avg_egp": 18915724,
+   "median_egp": 18450000,
+   "min_egp": 12700000,
+   "max_egp": 29500000,
+   "median_size_m2": 180,
+   "median_egp_per_m2": 105556,
+   "sources": {
+    "bayut": 28,
+    "propertyfinder": 26
+   },
+   "book_units": 216,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-villette-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-villette-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html?page=2"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Penthouse",
+   "deal": "sale",
+   "n": 16,
+   "avg_egp": 26156250,
+   "median_egp": 24500000,
+   "min_egp": 21000000,
+   "max_egp": 38000000,
+   "median_size_m2": 285,
+   "median_egp_per_m2": 93423,
+   "sources": {
+    "bayut": 9,
+    "propertyfinder": 7
+   },
+   "book_units": 11,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-villette-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-villette-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html?page=2"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Villa",
+   "deal": "sale",
+   "n": 11,
+   "avg_egp": 71067102,
+   "median_egp": 67000000,
+   "min_egp": 50000000,
+   "max_egp": 89000000,
+   "median_size_m2": 600,
+   "median_egp_per_m2": 133333,
+   "sources": {
+    "bayut": 5,
+    "propertyfinder": 5,
+    "aqarmap": 1
+   },
+   "book_units": 3,
+   "pages": [
+    "https://aqarmap.com.eg/en/for-sale/villa/cairo/new-cairo/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-villette-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-villette-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html?page=2"
+   ]
+  }
+ ],
+ "thin": [
+  {
+   "compound": "Al Rehab",
+   "unit_type": "Studio",
+   "deal": "rent",
+   "n": 4,
+   "avg_egp": 26750,
+   "median_egp": 27000,
+   "min_egp": 25000,
+   "max_egp": 28000,
+   "median_size_m2": 60,
+   "median_egp_per_m2": 450,
+   "sources": {
+    "propertyfinder": 4
+   },
+   "book_units": 25,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-al-rehab.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-al-rehab.html?page=2"
+   ]
+  },
+  {
+   "compound": "Al Rehab",
+   "unit_type": "Villa",
+   "deal": "rent",
+   "n": 3,
+   "avg_egp": 115000,
+   "median_egp": 99999,
+   "min_egp": 85000,
+   "max_egp": 160000,
+   "median_size_m2": 450,
+   "median_egp_per_m2": 233,
+   "sources": {
+    "propertyfinder": 3
+   },
+   "book_units": 82,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-al-rehab.html?page=2"
+   ]
+  },
+  {
+   "compound": "Cairo Festival City",
+   "unit_type": "Penthouse",
+   "deal": "rent",
+   "n": 2,
+   "avg_egp": 150500,
+   "median_egp": 150500,
+   "min_egp": 145000,
+   "max_egp": 156000,
+   "median_size_m2": 389,
+   "median_egp_per_m2": 388,
+   "sources": {
+    "propertyfinder": 2
+   },
+   "book_units": 2,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-north-investors-area-cairo-festival-city.html"
+   ]
+  },
+  {
+   "compound": "Cairo Festival City",
+   "unit_type": "Twin house",
+   "deal": "rent",
+   "n": 1,
+   "avg_egp": 180000,
+   "median_egp": 180000,
+   "min_egp": 180000,
+   "max_egp": 180000,
+   "median_size_m2": 325,
+   "median_egp_per_m2": 554,
+   "sources": {
+    "propertyfinder": 1
+   },
+   "book_units": 13,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-north-investors-area-cairo-festival-city.html"
+   ]
+  },
+  {
+   "compound": "Cairo Festival City",
+   "unit_type": "Twin house",
+   "deal": "sale",
+   "n": 2,
+   "avg_egp": 65000000,
+   "median_egp": 65000000,
+   "min_egp": 55000000,
+   "max_egp": 75000000,
+   "median_size_m2": 745,
+   "median_egp_per_m2": 100278,
+   "sources": {
+    "propertyfinder": 2
+   },
+   "book_units": 13,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-north-investors-area-cairo-festival-city.html"
+   ]
+  },
+  {
+   "compound": "Eastown",
+   "unit_type": "Villa",
+   "deal": "sale",
+   "n": 3,
+   "avg_egp": 18500000,
+   "median_egp": 18000000,
+   "min_egp": 12000000,
+   "max_egp": 25500000,
+   "median_size_m2": 283,
+   "median_egp_per_m2": 63604,
+   "sources": {
+    "bayut": 1,
+    "aqarmap": 2
+   },
+   "book_units": 3,
+   "pages": [
+    "https://aqarmap.com.eg/en/for-sale/villa/cairo/new-cairo/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-eastown-compound/?page=2"
+   ]
+  },
+  {
+   "compound": "Fifth Square",
+   "unit_type": "Townhouse",
+   "deal": "rent",
+   "n": 2,
+   "avg_egp": 100000,
+   "median_egp": 100000,
+   "min_egp": 90000,
+   "max_egp": 110000,
+   "median_size_m2": 248,
+   "median_egp_per_m2": 404,
+   "sources": {
+    "propertyfinder": 2
+   },
+   "book_units": 4,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-fifth-square.html"
+   ]
+  },
+  {
+   "compound": "Fifth Square",
+   "unit_type": "Studio",
+   "deal": "sale",
+   "n": 1,
+   "avg_egp": 5594000,
+   "median_egp": 5594000,
+   "min_egp": 5594000,
+   "max_egp": 5594000,
+   "median_size_m2": 48,
+   "median_egp_per_m2": 116542,
+   "sources": {
+    "propertyfinder": 1
+   },
+   "book_units": 18,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-fifth-square.html?page=2"
+   ]
+  },
+  {
+   "compound": "Fifth Square",
+   "unit_type": "Townhouse",
+   "deal": "sale",
+   "n": 1,
+   "avg_egp": 23000000,
+   "median_egp": 23000000,
+   "min_egp": 23000000,
+   "max_egp": 23000000,
+   "median_size_m2": 250,
+   "median_egp_per_m2": 92000,
+   "sources": {
+    "propertyfinder": 1
+   },
+   "book_units": 4,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-fifth-square.html?page=2"
+   ]
+  },
+  {
+   "compound": "Fifth Square",
+   "unit_type": "Villa",
+   "deal": "sale",
+   "n": 2,
+   "avg_egp": 13650000,
+   "median_egp": 13650000,
+   "min_egp": 12300000,
+   "max_egp": 15000000,
+   "median_size_m2": 439,
+   "median_egp_per_m2": 31385,
+   "sources": {
+    "bayut": 2
+   },
+   "book_units": 15,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-fifth-square-compound/"
+   ]
+  },
+  {
+   "compound": "Galleria Moon Valley",
+   "unit_type": "Penthouse",
+   "deal": "rent",
+   "n": 3,
+   "avg_egp": 71333,
+   "median_egp": 65000,
+   "min_egp": 49000,
+   "max_egp": 100000,
+   "median_size_m2": 195,
+   "median_egp_per_m2": 382,
+   "sources": {
+    "propertyfinder": 2,
+    "bayut": 1
+   },
+   "book_units": 24,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-galleria-moon-valley-compound/?page=2",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-galleria-moon-valley.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-galleria-moon-valley.html?page=2"
+   ]
+  },
+  {
+   "compound": "Galleria Moon Valley",
+   "unit_type": "Villa",
+   "deal": "sale",
+   "n": 2,
+   "avg_egp": 18000000,
+   "median_egp": 18000000,
+   "min_egp": 16000000,
+   "max_egp": 20000000,
+   "median_size_m2": 215,
+   "median_egp_per_m2": 83721,
+   "sources": {
+    "bayut": 2
+   },
+   "book_units": 4,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-galleria-moon-valley-compound/"
+   ]
+  },
+  {
+   "compound": "Hyde Park",
+   "unit_type": "Duplex",
+   "deal": "rent",
+   "n": 4,
+   "avg_egp": 70500,
+   "median_egp": 67000,
+   "min_egp": 63000,
+   "max_egp": 85000,
+   "median_size_m2": 255,
+   "median_egp_per_m2": 267,
+   "sources": {
+    "propertyfinder": 4
+   },
+   "book_units": 52,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html?page=2"
+   ]
+  },
+  {
+   "compound": "Hyde Park",
+   "unit_type": "Penthouse",
+   "deal": "rent",
+   "n": 1,
+   "avg_egp": 50000,
+   "median_egp": 50000,
+   "min_egp": 50000,
+   "max_egp": 50000,
+   "median_size_m2": 205,
+   "median_egp_per_m2": 244,
+   "sources": {
+    "propertyfinder": 1
+   },
+   "book_units": 5,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html?page=2"
+   ]
+  },
+  {
+   "compound": "Hyde Park",
+   "unit_type": "Studio",
+   "deal": "rent",
+   "n": 3,
+   "avg_egp": 36000,
+   "median_egp": 35000,
+   "min_egp": 28000,
+   "max_egp": 45000,
+   "median_size_m2": 88,
+   "median_egp_per_m2": 402,
+   "sources": {
+    "propertyfinder": 3
+   },
+   "book_units": 67,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html?page=2"
+   ]
+  },
+  {
+   "compound": "Hyde Park",
+   "unit_type": "Townhouse",
+   "deal": "rent",
+   "n": 4,
+   "avg_egp": 138750,
+   "median_egp": 137500,
+   "min_egp": 120000,
+   "max_egp": 160000,
+   "median_size_m2": 275,
+   "median_egp_per_m2": 517,
+   "sources": {
+    "propertyfinder": 4
+   },
+   "book_units": 75,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html",
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html?page=2"
+   ]
+  },
+  {
+   "compound": "Hyde Park",
+   "unit_type": "Duplex",
+   "deal": "sale",
+   "n": 3,
+   "avg_egp": 14933333,
+   "median_egp": 15500000,
+   "min_egp": 13800000,
+   "max_egp": 15500000,
+   "median_size_m2": 263,
+   "median_egp_per_m2": 58723,
+   "sources": {
+    "propertyfinder": 3
+   },
+   "book_units": 52,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html"
+   ]
+  },
+  {
+   "compound": "Hyde Park",
+   "unit_type": "Studio",
+   "deal": "sale",
+   "n": 2,
+   "avg_egp": 6150000,
+   "median_egp": 6150000,
+   "min_egp": 5800000,
+   "max_egp": 6500000,
+   "median_size_m2": 81,
+   "median_egp_per_m2": 75865,
+   "sources": {
+    "propertyfinder": 2
+   },
+   "book_units": 67,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html?page=2"
+   ]
+  },
+  {
+   "compound": "Hyde Park",
+   "unit_type": "Twin house",
+   "deal": "sale",
+   "n": 2,
+   "avg_egp": 30500000,
+   "median_egp": 30500000,
+   "min_egp": 29000000,
+   "max_egp": 32000000,
+   "median_size_m2": 298,
+   "median_egp_per_m2": 102579,
+   "sources": {
+    "propertyfinder": 2
+   },
+   "book_units": 13,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-hyde-park.html?page=2"
+   ]
+  },
+  {
+   "compound": "Lake View Residence",
+   "unit_type": "Villa",
+   "deal": "sale",
+   "n": 1,
+   "avg_egp": 90000000,
+   "median_egp": 90000000,
+   "min_egp": 90000000,
+   "max_egp": 90000000,
+   "median_size_m2": 475,
+   "median_egp_per_m2": 189474,
+   "sources": {
+    "propertyfinder": 1
+   },
+   "book_units": 21,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-lake-view-residence.html?page=2"
+   ]
+  },
+  {
+   "compound": "Madinaty",
+   "unit_type": "Townhouse",
+   "deal": "rent",
+   "n": 2,
+   "avg_egp": 97500,
+   "median_egp": 97500,
+   "min_egp": 75000,
+   "max_egp": 120000,
+   "median_size_m2": 286,
+   "median_egp_per_m2": 340,
+   "sources": {
+    "propertyfinder": 2
+   },
+   "book_units": 12,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-madinaty.html"
+   ]
+  },
+  {
+   "compound": "Madinaty",
+   "unit_type": "Townhouse",
+   "deal": "sale",
+   "n": 2,
+   "avg_egp": 29000000,
+   "median_egp": 29000000,
+   "min_egp": 23000000,
+   "max_egp": 35000000,
+   "median_size_m2": 216,
+   "median_egp_per_m2": 134740,
+   "sources": {
+    "bayut": 1,
+    "propertyfinder": 1
+   },
+   "book_units": 12,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-madinaty/",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-madinaty.html"
+   ]
+  },
+  {
+   "compound": "Madinaty",
+   "unit_type": "Twin house",
+   "deal": "sale",
+   "n": 3,
+   "avg_egp": 30166667,
+   "median_egp": 28500000,
+   "min_egp": 25000000,
+   "max_egp": 37000000,
+   "median_size_m2": 275,
+   "median_egp_per_m2": 119091,
+   "sources": {
+    "bayut": 1,
+    "propertyfinder": 2
+   },
+   "book_units": 0,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-madinaty/",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-madinaty.html",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-madinaty.html?page=2"
+   ]
+  },
+  {
+   "compound": "Mivida",
+   "unit_type": "Studio",
+   "deal": "rent",
+   "n": 1,
+   "avg_egp": 60000,
+   "median_egp": 60000,
+   "min_egp": 60000,
+   "max_egp": 60000,
+   "median_size_m2": 100,
+   "median_egp_per_m2": 600,
+   "sources": {
+    "propertyfinder": 1
+   },
+   "book_units": 76,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mivida.html"
+   ]
+  },
+  {
+   "compound": "Mountain View iCity",
+   "unit_type": "Duplex",
+   "deal": "rent",
+   "n": 1,
+   "avg_egp": 30000,
+   "median_egp": 30000,
+   "min_egp": 30000,
+   "max_egp": 30000,
+   "median_size_m2": 140,
+   "median_egp_per_m2": 214,
+   "sources": {
+    "bayut": 1
+   },
+   "book_units": 7,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-mountain-view-icity-compound/"
+   ]
+  },
+  {
+   "compound": "Mountain View iCity",
+   "unit_type": "Duplex",
+   "deal": "sale",
+   "n": 3,
+   "avg_egp": 14378000,
+   "median_egp": 16500000,
+   "min_egp": 9634000,
+   "max_egp": 17000000,
+   "median_size_m2": 210,
+   "median_egp_per_m2": 80952,
+   "sources": {
+    "bayut": 2,
+    "propertyfinder": 1
+   },
+   "book_units": 7,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mountain-view-icity-compound/",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mountain-view-icity.html"
+   ]
+  },
+  {
+   "compound": "Mountain View iCity",
+   "unit_type": "Penthouse",
+   "deal": "sale",
+   "n": 2,
+   "avg_egp": 14663500,
+   "median_egp": 14663500,
+   "min_egp": 7327000,
+   "max_egp": 22000000,
+   "median_size_m2": 198,
+   "median_egp_per_m2": 69305,
+   "sources": {
+    "bayut": 2
+   },
+   "book_units": 20,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mountain-view-icity-compound/"
+   ]
+  },
+  {
+   "compound": "Mountain View iCity",
+   "unit_type": "Studio",
+   "deal": "sale",
+   "n": 1,
+   "avg_egp": 6700000,
+   "median_egp": 6700000,
+   "min_egp": 6700000,
+   "max_egp": 6700000,
+   "median_size_m2": 70,
+   "median_egp_per_m2": 95714,
+   "sources": {
+    "propertyfinder": 1
+   },
+   "book_units": 2,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-mountain-view-icity.html"
+   ]
+  },
+  {
+   "compound": "Mountain View iCity",
+   "unit_type": "Twin house",
+   "deal": "sale",
+   "n": 1,
+   "avg_egp": 40000000,
+   "median_egp": 40000000,
+   "min_egp": 40000000,
+   "max_egp": 40000000,
+   "median_size_m2": 295,
+   "median_egp_per_m2": 135593,
+   "sources": {
+    "bayut": 1
+   },
+   "book_units": 7,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-mountain-view-icity-compound/"
+   ]
+  },
+  {
+   "compound": "Uptown Cairo",
+   "unit_type": "Penthouse",
+   "deal": "rent",
+   "n": 1,
+   "avg_egp": 71000,
+   "median_egp": 71000,
+   "min_egp": 71000,
+   "max_egp": 71000,
+   "median_size_m2": 260,
+   "median_egp_per_m2": 273,
+   "sources": {
+    "propertyfinder": 1
+   },
+   "book_units": 0,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-mokattam-uptown-cairo.html"
+   ]
+  },
+  {
+   "compound": "Uptown Cairo",
+   "unit_type": "Townhouse",
+   "deal": "rent",
+   "n": 1,
+   "avg_egp": 75000,
+   "median_egp": 75000,
+   "min_egp": 75000,
+   "max_egp": 75000,
+   "median_size_m2": 320,
+   "median_egp_per_m2": 234,
+   "sources": {
+    "propertyfinder": 1
+   },
+   "book_units": 2,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-mokattam-uptown-cairo.html"
+   ]
+  },
+  {
+   "compound": "Uptown Cairo",
+   "unit_type": "Twin house",
+   "deal": "rent",
+   "n": 2,
+   "avg_egp": 188880,
+   "median_egp": 188880,
+   "min_egp": 162000,
+   "max_egp": 215760,
+   "median_size_m2": 310,
+   "median_egp_per_m2": 612,
+   "sources": {
+    "propertyfinder": 2
+   },
+   "book_units": 9,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-mokattam-uptown-cairo.html"
+   ]
+  },
+  {
+   "compound": "Uptown Cairo",
+   "unit_type": "Twin house",
+   "deal": "sale",
+   "n": 2,
+   "avg_egp": 35000000,
+   "median_egp": 35000000,
+   "min_egp": 34000000,
+   "max_egp": 36000000,
+   "median_size_m2": 316,
+   "median_egp_per_m2": 110913,
+   "sources": {
+    "propertyfinder": 2
+   },
+   "book_units": 9,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-mokattam-uptown-cairo.html"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Duplex",
+   "deal": "rent",
+   "n": 1,
+   "avg_egp": 130000,
+   "median_egp": 130000,
+   "min_egp": 130000,
+   "max_egp": 130000,
+   "median_size_m2": 330,
+   "median_egp_per_m2": 394,
+   "sources": {
+    "propertyfinder": 1
+   },
+   "book_units": 31,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html?page=2"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Penthouse",
+   "deal": "rent",
+   "n": 2,
+   "avg_egp": 135000,
+   "median_egp": 135000,
+   "min_egp": 120000,
+   "max_egp": 150000,
+   "median_size_m2": 282,
+   "median_egp_per_m2": 478,
+   "sources": {
+    "bayut": 2
+   },
+   "book_units": 11,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-villette-compound/?page=2"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Roof",
+   "deal": "rent",
+   "n": 1,
+   "avg_egp": 30000,
+   "median_egp": 30000,
+   "min_egp": 30000,
+   "max_egp": 30000,
+   "median_size_m2": 120,
+   "median_egp_per_m2": 250,
+   "sources": {
+    "propertyfinder": 1
+   },
+   "book_units": 0,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Townhouse",
+   "deal": "rent",
+   "n": 1,
+   "avg_egp": 210000,
+   "median_egp": 210000,
+   "min_egp": 210000,
+   "max_egp": 210000,
+   "median_size_m2": 307,
+   "median_egp_per_m2": 684,
+   "sources": {
+    "bayut": 1
+   },
+   "book_units": 15,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-villette-compound/?page=2"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Twin house",
+   "deal": "rent",
+   "n": 2,
+   "avg_egp": 195000,
+   "median_egp": 195000,
+   "min_egp": 190000,
+   "max_egp": 200000,
+   "median_size_m2": 475,
+   "median_egp_per_m2": 444,
+   "sources": {
+    "bayut": 2
+   },
+   "book_units": 7,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-rent-in-new-cairo-5th-settlement-villette-compound/"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Villa",
+   "deal": "rent",
+   "n": 2,
+   "avg_egp": 430000,
+   "median_egp": 430000,
+   "min_egp": 430000,
+   "max_egp": 430000,
+   "median_size_m2": 580,
+   "median_egp_per_m2": 742,
+   "sources": {
+    "propertyfinder": 2
+   },
+   "book_units": 3,
+   "pages": [
+    "https://www.propertyfinder.eg/en/rent/cairo/properties-for-rent-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Duplex",
+   "deal": "sale",
+   "n": 1,
+   "avg_egp": 25000000,
+   "median_egp": 25000000,
+   "min_egp": 25000000,
+   "max_egp": 25000000,
+   "median_size_m2": 218,
+   "median_egp_per_m2": 114679,
+   "sources": {
+    "bayut": 1
+   },
+   "book_units": 31,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-villette-compound/?page=2"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Townhouse",
+   "deal": "sale",
+   "n": 1,
+   "avg_egp": 39000000,
+   "median_egp": 39000000,
+   "min_egp": 39000000,
+   "max_egp": 39000000,
+   "median_size_m2": 260,
+   "median_egp_per_m2": 150000,
+   "sources": {
+    "propertyfinder": 1
+   },
+   "book_units": 15,
+   "pages": [
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html"
+   ]
+  },
+  {
+   "compound": "Villette",
+   "unit_type": "Twin house",
+   "deal": "sale",
+   "n": 4,
+   "avg_egp": 42000000,
+   "median_egp": 41500000,
+   "min_egp": 35000000,
+   "max_egp": 50000000,
+   "median_size_m2": 314,
+   "median_egp_per_m2": 118232,
+   "sources": {
+    "bayut": 2,
+    "propertyfinder": 2
+   },
+   "book_units": 7,
+   "pages": [
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-villette-compound/",
+    "https://www.bayut.eg/en/cairo/properties-for-sale-in-new-cairo-5th-settlement-villette-compound/?page=2",
+    "https://www.propertyfinder.eg/en/buy/cairo/properties-for-sale-new-cairo-city-the-5th-settlement-5th-settlement-compounds-villette.html"
+   ]
+  }
+ ],
+ "area_rows": [
+  {
+   "scope": "New Cairo - 5th Settlement, all compounds on the Aqarmap page",
+   "deal": "rent",
+   "unit_type": "Villa",
+   "n": 11,
+   "avg_egp": 181364,
+   "median_egp": 170000,
+   "min_egp": 45000,
+   "max_egp": 425000,
+   "median_size_m2": 378,
+   "median_egp_per_m2": 452,
+   "sources": {
+    "aqarmap": 11
+   },
+   "pages": [
+    "https://aqarmap.com.eg/en/for-rent/villa/cairo/new-cairo/"
+   ]
+  },
+  {
+   "scope": "New Cairo - 5th Settlement, all compounds on the Aqarmap page",
+   "deal": "sale",
+   "unit_type": "Apartment",
+   "n": 12,
+   "avg_egp": 5952671,
+   "median_egp": 4925000,
+   "min_egp": 3530000,
+   "max_egp": 11961000,
+   "median_size_m2": 122,
+   "median_egp_per_m2": 55565,
+   "sources": {
+    "aqarmap": 12
+   },
+   "pages": [
+    "https://aqarmap.com.eg/en/for-sale/apartment/cairo/new-cairo/"
+   ]
+  },
+  {
+   "scope": "New Cairo - 5th Settlement, all compounds on the Aqarmap page",
+   "deal": "sale",
+   "unit_type": "Villa",
+   "n": 15,
+   "avg_egp": 34763467,
+   "median_egp": 23880000,
+   "min_egp": 9600000,
+   "max_egp": 90000000,
+   "median_size_m2": 245,
+   "median_egp_per_m2": 84437,
+   "sources": {
+    "aqarmap": 15
+   },
+   "pages": [
+    "https://aqarmap.com.eg/en/for-sale/villa/cairo/new-cairo/"
+   ]
+  }
+ ],
+ "dropped": {
+  "duplicate": 147,
+  "card located elsewhere (similar-listing block)": 14,
+  "no price or type": 146,
+  "price out of sane range": 4
+ },
+ "pages_read": 84,
+ "pages_rejected": [
+  {
+   "site": "bayut",
+   "comp": "Al Rehab",
+   "deal": "sale",
+   "n": 0,
+   "note": "page rejected: 199,740 Properties for Sale in Egypt | Bayut "
+  },
+  {
+   "site": "bayut",
+   "comp": "Al Rehab",
+   "deal": "sale",
+   "n": 0,
+   "note": "page rejected: 199,740 Properties for Sale in Egypt | Bayut "
+  },
+  {
+   "site": "bayut",
+   "comp": "Hyde Park",
+   "deal": "sale",
+   "n": 0,
+   "note": "page rejected: 199,740 Properties for Sale in Egypt | Bayut "
+  },
+  {
+   "site": "bayut",
+   "comp": "Hyde Park",
+   "deal": "sale",
+   "n": 0,
+   "note": "page rejected: 199,740 Properties for Sale in Egypt | Bayut "
+  },
+  {
+   "site": "bayut",
+   "comp": "Hyde Park",
+   "deal": "sale",
+   "n": 0,
+   "note": "page rejected: 199,740 Properties for Sale in Egypt | Bayut "
+  },
+  {
+   "site": "bayut",
+   "comp": null,
+   "deal": "sale",
+   "n": 0,
+   "note": "page rejected: 43,729 Properties for Sale in New Cairo, Cair"
+  },
+  {
+   "site": "bayut",
+   "comp": "Hyde Park",
+   "deal": "sale",
+   "n": 0,
+   "note": "page rejected: 199,740 Properties for Sale in Egypt | Bayut "
+  },
+  {
+   "site": "bayut",
+   "comp": "Cairo Festival City",
+   "deal": "sale",
+   "n": 0,
+   "note": "page rejected: 199,740 Properties for Sale in Egypt | Bayut "
+  },
+  {
+   "site": "bayut",
+   "comp": "Cairo Festival City",
+   "deal": "rent",
+   "n": 0,
+   "note": "page rejected: 50,285 Properties for Sale in Egypt | Bayut E"
+  },
+  {
+   "site": "bayut",
+   "comp": "Uptown Cairo",
+   "deal": "sale",
+   "n": 0,
+   "note": "page rejected: 199,740 Properties for Sale in Egypt | Bayut "
+  },
+  {
+   "site": "bayut",
+   "comp": "Uptown Cairo",
+   "deal": "rent",
+   "n": 0,
+   "note": "page rejected: 50,285 Properties for Sale in Egypt | Bayut E"
+  },
+  {
+   "site": "bayut",
+   "comp": "Al Rehab",
+   "deal": "sale",
+   "n": 0,
+   "note": "page rejected: 199,740 Properties for Sale in Egypt | Bayut "
+  },
+  {
+   "site": "bayut",
+   "comp": "Cairo Festival City",
+   "deal": "sale",
+   "n": 0,
+   "note": "page rejected: 199,740 Properties for Sale in Egypt | Bayut "
+  },
+  {
+   "site": "bayut",
+   "comp": "Uptown Cairo",
+   "deal": "sale",
+   "n": 0,
+   "note": "page rejected: 174,640 Properties for Sale in Egypt | Bayut "
+  }
+ ]
+}

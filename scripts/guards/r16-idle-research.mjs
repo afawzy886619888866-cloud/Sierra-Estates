@@ -49,6 +49,8 @@ const LEDGER = 'apps/sierra-estates-realty/lib/server/research/ledger.ts';
 const FLEET = 'agents/fleet.json';
 const JOBS = 'apps/sierra-estates-realty/lib/server/automation-jobs.ts';
 const DISPATCH = 'apps/sierra-estates-realty/lib/server/cron-dispatch.ts';
+const BENCHMARK_MODULE = 'apps/sierra-estates-realty/lib/server/research/market-benchmark.ts';
+const BENCHMARK_DATA = 'ops/research/market-benchmark-2026-12-22.json';
 
 /** Research code: the runner, the module it runs on, and the trigger. */
 const RESEARCH_CODE = [RUNNER, ROUTE, CORE, LEDGER];
@@ -136,6 +138,55 @@ console.log(JSON.stringify(answers));
     return { answers: JSON.parse(proc.stdout.trim().split('\n').pop()) };
   } catch {
     return { error: `the probe did not answer JSON: ${(proc.stdout || '').slice(0, 200)}` };
+  }
+}
+
+/**
+ * The benchmark, run through the real lookup. Returns the answers, or an error.
+ *
+ * The three rules the data came with are checked here rather than trusted in
+ * prose: every published bucket carries its date and an n at or above the
+ * minimum, a thin bucket refuses instead of quoting a number, and Dubizzle is
+ * absent rather than inferred.
+ */
+function probeBenchmark() {
+  const script = `
+const fs = await import('node:fs');
+const mod = await import(process.argv[1]);
+const data = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const answers = {};
+answers.asOf = data.as_of ?? null;
+answers.minSample = data.min_sample ?? null;
+answers.publishedRows = data.rows.length;
+answers.thinRows = data.thin.length;
+answers.everyRowHasN = data.rows.every((r) => Number.isFinite(r.n) && r.n >= data.min_sample);
+answers.everyRowHasPages = data.rows.every((r) => Array.isArray(r.pages) && r.pages.length > 0);
+answers.sourcesNamed = Array.from(new Set([...data.rows, ...data.thin].flatMap((r) => Object.keys(r.sources || {})))).sort();
+const first = data.rows[0];
+const hit = mod.lookupBenchmark(data, { compound: first.compound, unitType: first.unit_type, deal: first.deal });
+answers.hitOk = hit.ok === true;
+answers.hitHasDateAndN = hit.ok === true && hit.asOf === data.as_of && hit.n === first.n;
+answers.hitSentence = hit.ok ? mod.describeBenchmark(hit) : null;
+const thin = data.thin[0];
+const refused = mod.lookupBenchmark(data, { compound: thin.compound, unitType: thin.unit_type, deal: thin.deal });
+answers.thinRefused = refused.ok === false && refused.reason === 'thin_bucket' && refused.n === thin.n;
+answers.thinSentence = refused.ok ? null : refused.detail;
+const unknown = mod.lookupBenchmark(data, { compound: 'Nowhere Compound', unitType: 'Apartment', deal: 'sale' });
+answers.unknownRefused = unknown.ok === false && unknown.reason === 'unknown_compound';
+console.log(JSON.stringify(answers));
+`;
+  const modPath = new URL(`../../${BENCHMARK_MODULE}`, import.meta.url).pathname;
+  const dataPath = new URL(`../../${BENCHMARK_DATA}`, import.meta.url).pathname;
+  const proc = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', script, modPath, dataPath], {
+    cwd: new URL('../..', import.meta.url).pathname,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  if (proc.status !== 0) return { error: (proc.stderr || proc.stdout || 'the probe did not run').trim().slice(0, 400) };
+  try {
+    return { answers: JSON.parse(proc.stdout.trim().split('\n').pop()) };
+  } catch {
+    return { error: `the benchmark probe did not answer JSON: ${(proc.stdout || '').slice(0, 200)}` };
   }
 }
 
@@ -312,6 +363,41 @@ export function check() {
     }
     if (!a.freeFromEnv) {
       violations.push({ file: CORE, line: 1, why: 'quotaFromEnv refuses a free-only environment, so the Actions run can never start.' });
+    }
+  }
+
+  // the market benchmark is readable, and keeps the rules it came with
+  if (!files.includes(BENCHMARK_DATA)) {
+    violations.push({ file: BENCHMARK_DATA, line: 1, why: 'the market benchmark is not in the repo, so no price check can read it.' });
+  } else if (!files.includes(BENCHMARK_MODULE)) {
+    violations.push({ file: BENCHMARK_MODULE, line: 1, why: 'the benchmark has no reader, so nothing can look a price up.' });
+  } else {
+    const bench = probeBenchmark();
+    if (bench.error) {
+      violations.push({ file: BENCHMARK_MODULE, line: 1, why: `the benchmark lookup could not run: ${bench.error}` });
+    } else {
+      const b = bench.answers;
+      if (!b.asOf) {
+        violations.push({ file: BENCHMARK_DATA, line: 1, why: 'the benchmark carries no date, so a price has no as-of.' });
+      }
+      if (!b.everyRowHasN) {
+        violations.push({ file: BENCHMARK_DATA, line: 1, why: `a published bucket has fewer than ${b.minSample} listings, so a thin bucket is published as an average.` });
+      }
+      if (!b.everyRowHasPages) {
+        violations.push({ file: BENCHMARK_DATA, line: 1, why: 'a published bucket carries no page list, so the number cannot be traced.' });
+      }
+      if (!b.hitOk || !b.hitHasDateAndN) {
+        violations.push({ file: BENCHMARK_MODULE, line: 1, why: 'a lookup on a published bucket does not return its date and its n.' });
+      }
+      if (!b.thinRefused) {
+        violations.push({ file: BENCHMARK_MODULE, line: 1, why: 'a bucket below the minimum sample returns a number instead of refusing, so a thin sample is quoted as an average.' });
+      }
+      if (!b.unknownRefused) {
+        violations.push({ file: BENCHMARK_MODULE, line: 1, why: 'an unknown compound is answered instead of refused, so a price can be invented for a compound we do not cover.' });
+      }
+      if ((b.sourcesNamed || []).includes('dubizzle')) {
+        violations.push({ file: BENCHMARK_DATA, line: 1, why: 'Dubizzle is named as a source; it answers 403 to a plain fetch and its absence must stay declared, not filled in.' });
+      }
     }
   }
 
