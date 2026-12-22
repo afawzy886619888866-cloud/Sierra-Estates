@@ -18,9 +18,9 @@ const DECLARED = new Map([
   ['01133892192', 'the business line, display form'],
   ['201133892192', 'the business line, wa.me form'],
   ['+201133892192', 'the business line, display form with country code'],
-  ['01092048333', 'the business admin line, display form'],
-  ['201092048333', 'the business admin line, wa.me form'],
-  ['+201092048333', 'the business admin line, display form with country code'],
+  // 2026-12-22: 01092048333 is a dead line and is no longer a declared literal.
+  // A product screen that still prints it is printing a number nobody answers,
+  // and the guard should say so rather than bless it.
   ['201032206443', 'a WhatsApp line the station runs (line-1)'],
   ['+201032206443', 'a WhatsApp line the station runs (line-1)'],
   ['201031622600', 'a WhatsApp line the station runs (line-2)'],
