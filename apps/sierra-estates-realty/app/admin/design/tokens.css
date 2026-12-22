@@ -80,7 +80,10 @@
   --clay-text-faint: #6f7f9e;
 
   /* the same hues as the light palette, lifted for a dark surface */
-  --clay-gold: #f8b028;
+  /* Was #f8b028: command-center-clay.css maps --dg-gold onto this, so this was the
+     value every command-centre page painted after #777 and #796 pointed the other
+     two definitions at the token. The muted gold is the one the owner showed. */
+  --clay-gold: var(--gold-lt, #E9C176);
   --clay-green: #20d060;
   --clay-amber: #f8b028;
   --clay-red: #e0675f;
