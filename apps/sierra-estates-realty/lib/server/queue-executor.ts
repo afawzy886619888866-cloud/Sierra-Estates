@@ -33,6 +33,7 @@ import { insertRecord, listRecords } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { isProviderCoolingDown, resolveCandidates, routeWithFreeQuota } from '@/lib/llm/agent-router';
+import { runWorkersAi } from '@/lib/server/cloudflare-ai';
 import { claimWork, closeWork, requeueWithReason } from '@/lib/server/work-queue-store';
 
 /** The name this worker claims under, and the agent name its runs are logged as. */
@@ -281,41 +282,56 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
     const messages = buildMessages(item);
     const promptTokens = messages.reduce((n, m) => n + estimateTokens(m.content), 0);
 
-    let result: Awaited<ReturnType<typeof routeWithFreeQuota>>;
-    try {
-        result = await routeWithFreeQuota({
-            agent: EXECUTOR_AGENT,
-            task: item.id,
-            messages,
-            maxTokens: state!.item_token_cap,
-            temperature: 0.2,
-        });
-    } catch (err) {
-        const error = err instanceof Error ? err.message : String(err);
-        await safeRequeue(item.id, item.claim_token, `the model call threw: ${error.slice(0, 200)}`);
-        return { ran: true, reason: 'model call failed', itemId: item.id, title: item.title, status: 'requeued', error };
+    // WORKERS AI FIRST (2026-12-22). The account's `AI` binding is free, keyless
+    // and not geo-blocked from a Worker — the opposite of the two provider rows
+    // that were enabled: Gemini answered "User location is not supported for the
+    // API use" (the request comes from Egypt) and Pollinations wanted a key. The
+    // binding is the one model path this deployment can actually reach, so it is
+    // tried first and the router is the fallback, not the other way round.
+    let answeredBy = '';
+    let content = '';
+    let errorText = '';
+
+    const ai = await runWorkersAi(messages, { maxTokens: state!.item_token_cap, temperature: 0.2 });
+    if (ai.ok && ai.text) {
+        answeredBy = `cloudflare-workers-ai (${ai.model})`;
+        content = ai.text.trim();
+    } else {
+        errorText = ai.unavailable ? 'the Workers AI binding is not available here' : (ai.error ?? 'Workers AI returned nothing');
+        // Fall back to the provider catalog. It may be geo-blocked or keyless-broken,
+        // but a second path that sometimes works beats one that never does.
+        try {
+            const routed = await routeWithFreeQuota({
+                agent: EXECUTOR_AGENT,
+                task: item.id,
+                messages,
+                maxTokens: state!.item_token_cap,
+                temperature: 0.2,
+            });
+            if (routed.ok && routed.content) {
+                answeredBy = `${routed.provider} (${routed.model})`;
+                content = routed.content.trim();
+            } else {
+                errorText += `; router: ${routed.error ?? 'no provider answered'}`;
+            }
+        } catch (err) {
+            errorText += `; router threw: ${err instanceof Error ? err.message : String(err)}`;
+        }
     }
 
-    if (!result.ok) {
-        const error = result.error ?? 'no provider answered';
-        await safeRequeue(
-            item.id,
-            item.claim_token,
-            `no model answered: ${error.slice(0, 200)}`,
-            (result.content ?? '').slice(0, 2000) || null,
-        );
-        await logRun(item, 'failed', { provider: result.provider, model: result.model, promptTokens }, { error }, Date.now() - startedAt);
-        return { ran: true, reason: 'no model answered', itemId: item.id, title: item.title, status: 'requeued', error };
+    if (!content) {
+        await safeRequeue(item.id, item.claim_token, `no model answered: ${errorText.slice(0, 300)}`);
+        await logRun(item, 'failed', { promptTokens }, { error: errorText }, Date.now() - startedAt);
+        return { ran: true, reason: 'no model answered', itemId: item.id, title: item.title, status: 'requeued', error: errorText };
     }
 
-    const content = (result.content ?? '').trim();
     const tokensEstimate = promptTokens + estimateTokens(content);
-    const evidence = content.length > 0 ? content.slice(0, 1000) : 'the model returned an empty answer';
+    const evidence = content.slice(0, 1000);
 
     try {
         await closeWork(item.id, item.claim_token, {
             outcome: 'done',
-            note: `worked by ${EXECUTOR_AGENT} (${result.provider}/${result.model})`,
+            note: `worked by ${EXECUTOR_AGENT} via ${answeredBy}`,
             evidence,
         });
     } catch (err) {
@@ -327,7 +343,7 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
     await logRun(
         item,
         'success',
-        { provider: result.provider, model: result.model, promptTokens, tokensEstimate },
+        { answeredBy, promptTokens, tokensEstimate },
         { content: content.slice(0, 4000) },
         Date.now() - startedAt,
     );
@@ -338,8 +354,7 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
         itemId: item.id,
         title: item.title,
         status: 'done',
-        provider: result.provider,
-        model: result.model,
+        provider: answeredBy,
         tokensEstimate,
         evidence: evidence.slice(0, 200),
     };
