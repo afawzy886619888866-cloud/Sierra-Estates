@@ -1,0 +1,119 @@
+import 'server-only';
+
+/**
+ * Fill in the Arabic copy of queue rows that do not have it yet.
+ *
+ * WHY (2026-12-22). The board is Arabic-first and every row was written in
+ * English by an agent, so the page mixed two languages under one Arabic heading —
+ * the owner's own rule broken by his own board. The rows now carry their own
+ * Arabic (migration 115) and the writers fill it as they write. This is the third
+ * piece: the rows that were already on the board before any of that.
+ *
+ * It runs on the executor's own fire, before it claims an item, so nothing new is
+ * scheduled and nothing needs a secret: the queue already has a 15-minute slot.
+ * A batch is small (they are headings and one-line reasons) and bounded, so a
+ * failed translation costs one fire's worth of copy, not the queue.
+ *
+ * It never invents: a field the model returns empty stays English, stays counted
+ * in work_queue_copy_gap, and shows on the board marked as a stand-in. The gap is
+ * visible until it is closed; it is never silently papered over with a guess.
+ */
+
+import { getSupabaseAdmin } from '@/lib/supabase';
+import { runWorkersAi } from '@/lib/server/cloudflare-ai';
+import { logger } from '@/lib/logger';
+import { buildCopyMessages, parseArabicCopy, type CopyRow } from '@/lib/queue-copy';
+
+/** How many rows one fire translates. Three fires clear tonight's backlog. */
+export const COPY_BATCH = 25;
+
+export interface CopyBackfill {
+    /** Rows written this fire. */
+    translated: number;
+    /** Rows still missing Arabic after this fire (null when the count could not be read). */
+    remaining: number | null;
+    /** Why it did nothing, when it did nothing. */
+    reason?: string;
+}
+
+interface GapRow extends CopyRow {
+    id: string;
+}
+
+/**
+ * Translate up to `limit` rows that are missing Arabic. Safe to call on every
+ * fire: it only reads rows the gap view names, and writes only what came back
+ * for those ids.
+ */
+export async function translateMissingCopy(limit: number = COPY_BATCH): Promise<CopyBackfill> {
+    const db = getSupabaseAdmin();
+
+    let rows: GapRow[] = [];
+    try {
+        const { data, error } = await db
+            .from('work_queue_copy_gap')
+            .select('id,title,title_ar,next_action,next_action_ar,stop_note,stop_note_ar')
+            .limit(limit);
+        if (error) return { translated: 0, remaining: null, reason: `could not read the copy gap: ${error.message}` };
+        rows = (data ?? []) as GapRow[];
+    } catch (err) {
+        return { translated: 0, remaining: null, reason: `could not read the copy gap: ${err instanceof Error ? err.message : String(err)}` };
+    }
+
+    if (!rows.length) return { translated: 0, remaining: 0, reason: 'nothing missing Arabic' };
+
+    const answer = await runWorkersAi(buildCopyMessages(rows), { maxTokens: 1500, temperature: 0.2 });
+    if (!answer.ok) {
+        return {
+            translated: 0,
+            remaining: rows.length,
+            reason: `no model answered (${answer.error ?? 'unknown'})`,
+        };
+    }
+
+    const copies = parseArabicCopy(answer.text ?? '', rows.map((r) => r.id));
+    if (!copies.length) {
+        return { translated: 0, remaining: rows.length, reason: 'the model answered but not in the shape the board reads' };
+    }
+
+    let translated = 0;
+    for (const copy of copies) {
+        try {
+            const { error } = await db.rpc('work_queue_set_arabic', {
+                p_id: copy.id,
+                p_title_ar: copy.title_ar,
+                p_next_action_ar: copy.next_action_ar,
+                p_stop_note_ar: copy.stop_note_ar,
+            });
+            if (error) {
+                logger.warn(`[queue-copy] could not write Arabic for ${copy.id}: ${error.message}`);
+                continue;
+            }
+            translated += 1;
+        } catch (err) {
+            logger.warn(`[queue-copy] could not write Arabic for ${copy.id}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+    }
+
+    let remaining: number | null = null;
+    try {
+        const { count } = await db.from('work_queue_copy_gap').select('id', { count: 'exact', head: true });
+        remaining = typeof count === 'number' ? count : null;
+    } catch {
+        remaining = null;
+    }
+
+    if (translated > 0) logger.warn(`[queue-copy] wrote Arabic for ${translated} row(s); ${remaining ?? '?'} still without it`);
+    return { translated, remaining };
+}
+
+/** How many rows would show the owner English on the Arabic board right now. */
+export async function countCopyGap(): Promise<number | null> {
+    try {
+        const db = getSupabaseAdmin();
+        const { count } = await db.from('work_queue_copy_gap').select('id', { count: 'exact', head: true });
+        return typeof count === 'number' ? count : null;
+    } catch {
+        return null;
+    }
+}

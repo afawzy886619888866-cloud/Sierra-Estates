@@ -164,3 +164,33 @@ describe('LEFT decides whether the row is finished', () => {
         expect(parseAnswer('').needsPerson).toBe(false);
     });
 });
+
+describe('the Arabic the owner reads', () => {
+    // The board is Arabic-first, so the sentence he acts on comes back in Arabic in
+    // the same answer. LEFT stays English for the log and the next worker.
+    const answer = [
+        'DID: Drafted the code fix for sync-listings validation.',
+        'EVIDENCE: rule added for the sale floor.',
+        'LEFT: A person must verify the run closes in the dashboard.',
+        'LEFT_AR: لازم حد يتأكد إن التشغيل بيقفل في الداشبورد.',
+    ].join('\n');
+
+    it('reads LEFT and LEFT_AR as two lines, not one', () => {
+        const a = parseAnswer(answer);
+        expect(a.left).toBe('A person must verify the run closes in the dashboard.');
+        expect(a.leftAr).toBe('لازم حد يتأكد إن التشغيل بيقفل في الداشبورد.');
+    });
+
+    it('does not swallow LEFT_AR into LEFT', () => {
+        expect(parseAnswer(answer).left).not.toContain('LEFT_AR');
+    });
+
+    it('is empty, not invented, when the model omits LEFT_AR', () => {
+        expect(parseAnswer('DID: x\nEVIDENCE: y\nLEFT: a person must check').leftAr).toBe('');
+    });
+
+    it('still decides the close from LEFT alone', () => {
+        expect(parseAnswer(answer).needsPerson).toBe(true);
+        expect(parseAnswer('DID: x\nEVIDENCE: y\nLEFT: nothing\nLEFT_AR: لا شيء').needsPerson).toBe(false);
+    });
+});

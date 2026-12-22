@@ -34,7 +34,8 @@ import { logger } from '@/lib/logger';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { isProviderCoolingDown, resolveCandidates, routeWithFreeQuota } from '@/lib/llm/agent-router';
 import { runWorkersAi } from '@/lib/server/cloudflare-ai';
-import { claimWork, closeWork, requeueWithReason } from '@/lib/server/work-queue-store';
+import { claimWork, closeWork, requeueWithReason, setArabic } from '@/lib/server/work-queue-store';
+import { translateMissingCopy, type CopyBackfill } from '@/lib/server/queue-copy-ar';
 
 /** The name this worker claims under, and the agent name its runs are logged as. */
 export const EXECUTOR_AGENT = 'queue-executor';
@@ -112,6 +113,9 @@ export function buildMessages(item: {
         'DID: what you actually produced (one or two lines).',
         'EVIDENCE: the artifact, quote or finding that proves it (one or two lines).',
         'LEFT: what still needs a person, or "nothing".',
+        'LEFT_AR: the same LEFT sentence in Egyptian Arabic, because the owner reads the board in Arabic. If LEFT is "nothing", write "لا شيء".',
+        '',
+        'The board is Arabic-first and the owner reads it there. LEFT is the line he acts on, so LEFT_AR is not optional: it is the sentence he will read. Keep identifiers (job names, numbers, file names) as they are inside the Arabic.',
     ].join('\n');
 
     const lines = [
@@ -231,6 +235,12 @@ export interface AnswerOutcome {
     did: string;
     evidence: string;
     left: string;
+    /**
+     * LEFT in Arabic, which is what the owner reads on the board. Empty when the
+     * model did not produce it; the row then falls back to the English sentence and
+     * shows up in work_queue_copy_gap until the backfill fills it.
+     */
+    leftAr: string;
     /** True when the answer says a person is still needed. */
     needsPerson: boolean;
 }
@@ -256,14 +266,26 @@ export function parseAnswer(content: string): AnswerOutcome {
         return rest.trim();
     };
 
-    const did = grab('DID', ['EVIDENCE', 'LEFT']);
-    const evidence = grab('EVIDENCE', ['LEFT', 'DID']);
-    const left = grab('LEFT', ['DID', 'EVIDENCE']);
+    const did = grab('DID', ['EVIDENCE', 'LEFT', 'LEFT_AR']);
+    const evidence = grab('EVIDENCE', ['LEFT', 'LEFT_AR', 'DID']);
+    // LEFT_AR is a separate line and must not be read as part of LEFT: the board
+    // shows the Arabic, the log and the next worker read the English.
+    const left = grab('LEFT', ['LEFT_AR', 'DID', 'EVIDENCE']);
+    const leftAr = grab('LEFT_AR', ['DID', 'EVIDENCE', 'LEFT']);
 
     // No LEFT line at all is not a licence to close: an answer that does not say
     // what is left cannot be read as "nothing is left".
     const needsPerson = left.length > 0 && !NOTHING_LEFT.test(left);
-    return { did, evidence, left, needsPerson };
+    return { did, evidence, left, leftAr, needsPerson };
+}
+
+/**
+ * The finished note in Arabic. It is the same sentence as the English one, in the
+ * language the board is read in; the provider name stays as it is, because it is an
+ * identifier, not copy.
+ */
+export function DONE_NOTE_AR(answeredBy: string): string {
+    return `اشتغلت عن طريق ${EXECUTOR_AGENT} بـ${answeredBy}`;
 }
 
 export interface ExecutorRun {
@@ -277,6 +299,8 @@ export interface ExecutorRun {
     tokensEstimate?: number;
     evidence?: string;
     error?: string;
+    /** What the Arabic-copy backfill did on this fire, if it ran at all. */
+    copyArabic?: CopyBackfill;
 }
 
 /**
@@ -322,15 +346,30 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
     }
 
     const gate = executorGate(envEnabled, state, spend);
-    if (!gate.run) return { ran: false, reason: gate.reason };
+    // Off means off, including the copy backfill: a kill switch that still spends
+    // model calls is not a kill switch.
+    if (!gate.run && gate.reason.startsWith('off')) return { ran: false, reason: gate.reason };
+
+    // BEFORE the item: the board's language is not an item of work and must not
+    // wait behind the quota the items compete for — a capped day still leaves the
+    // board Arabic, because the board is what he reads. New rows carry their own
+    // from the writer; this is for the rows that were already there.
+    let copy: CopyBackfill | null = null;
+    try {
+        copy = await translateMissingCopy();
+    } catch (err) {
+        logger.warn(`[queue-copy] backfill threw: ${err instanceof Error ? err.message : String(err)}`);
+    }
+
+    if (!gate.run) return { ran: false, reason: gate.reason, copyArabic: copy ?? undefined };
 
     const pressure = await readPressure();
     const standDown = yieldReason(pressure);
-    if (standDown) return { ran: false, reason: standDown };
+    if (standDown) return { ran: false, reason: standDown, copyArabic: copy ?? undefined };
 
     const claimed = await claimWork(EXECUTOR_AGENT, { limit: 1, leaseMinutes: LEASE_MINUTES });
     const item = claimed[0];
-    if (!item) return { ran: false, reason: 'nothing ready to claim' };
+    if (!item) return { ran: false, reason: 'nothing ready to claim', copyArabic: copy ?? undefined };
 
     const startedAt = Date.now();
     const messages = buildMessages(item);
@@ -395,12 +434,17 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
                 waitingOn: 'Ahmed',
                 evidence,
             });
+            // The board is Arabic-first, so the sentence he acts on is written in
+            // Arabic in the same breath as the close. Missing Arabic is not invented
+            // here: it falls back to English, visibly, and the backfill fills it.
+            await setArabic(item.id, { stopNoteAr: answer.leftAr.slice(0, 900) || null });
         } else {
             await closeWork(item.id, item.claim_token, {
                 outcome: 'done',
                 note: `worked by ${EXECUTOR_AGENT} via ${answeredBy}`,
                 evidence,
             });
+            await setArabic(item.id, { stopNoteAr: DONE_NOTE_AR(answeredBy) });
         }
     } catch (err) {
         const error = err instanceof Error ? err.message : String(err);

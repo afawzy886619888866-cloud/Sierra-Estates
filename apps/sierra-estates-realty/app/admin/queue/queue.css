@@ -198,3 +198,19 @@
   .q-grid { grid-template-columns: 1fr; }
   .q-panel-done { grid-column: span 1; }
 }
+
+/* A row we have not translated yet. Small, quiet, and always there until it is
+   gone: the board is Arabic-first, so English on it is a defect with a label, not
+   a style choice. */
+.q-en {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+  color: var(--clay-muted, #8b93a7);
+  border: 1px solid var(--clay-line, rgba(139, 147, 167, 0.35));
+}

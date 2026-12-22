@@ -16,6 +16,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { pickCopy } from '@/lib/queue-copy';
 import '../design/tokens.css';
 import '../design/clay.css';
 import './queue.css';
@@ -25,12 +26,15 @@ type Lang = 'ar' | 'en';
 interface QueueRow {
   id: string;
   title: string;
+  title_ar: string | null;
   lane: string;
   status: string;
   stop_reason: string | null;
   stop_note: string | null;
+  stop_note_ar: string | null;
   waiting_on: string | null;
   next_action: string | null;
+  next_action_ar: string | null;
   claimed_by: string | null;
   claimed_at: string | null;
   lease_expires_at: string | null;
@@ -58,6 +62,8 @@ interface Payload {
   waitingOnAhmed: QueueRow[];
   waitingOnOutside: QueueRow[];
   finishedToday: QueueRow[];
+  /** Rows that would still show English on this Arabic board. */
+  copyGap: number | null;
   error?: string;
 }
 
@@ -119,6 +125,22 @@ export default function QueueBoard() {
     );
   };
 
+  // One way a row's copy reaches the page: the picker decides which language, and
+  // says when what it got is a stand-in. On the Arabic board a stand-in is marked
+  // with a small EN tag instead of blending into the Arabic around it — the owner's
+  // rule is that a page does not mix languages, and a row we have not translated yet
+  // is a gap to see, not a gap to hide.
+  const copy = (row: QueueRow, field: 'title' | 'next_action' | 'stop_note') => {
+    const picked = pickCopy(row, field, lang);
+    if (!picked.text) return null;
+    return (
+      <>
+        <span dir="auto">{picked.text}</span>
+        {picked.isStandIn && <span className="q-en" title={t('not translated yet', 'لسه مش متترجم')}>EN</span>}
+      </>
+    );
+  };
+
   const rows = (list: QueueRow[] | undefined, empty: string, show: 'question' | 'worker' | 'next' | 'evidence') => {
     if (!list?.length) return <div className="q-empty">{empty}</div>;
     return (
@@ -127,20 +149,20 @@ export default function QueueBoard() {
           <li key={row.id} className="q-row">
             <div className="q-row-main">
               <span className={`q-chip q-lane-${row.lane}`}>{row.lane}</span>
-              <span className="q-title" dir="auto">{row.title}</span>
+              <span className="q-title">{copy(row, 'title')}</span>
               {row.attempts > 1 && <span className="q-attempts">{t(`try ${row.attempts}`, `محاولة ${row.attempts}`)}</span>}
             </div>
-            {show === 'question' && row.stop_note && <div className="q-note q-note-ask" dir="auto">{row.stop_note}</div>}
+            {show === 'question' && row.stop_note && <div className="q-note q-note-ask">{copy(row, 'stop_note')}</div>}
             {show === 'next' && (row.stop_note || row.next_action) && (
-              <div className="q-note" dir="auto">
-                {row.stop_note ?? row.next_action}
+              <div className="q-note">
+                {row.stop_note ? copy(row, 'stop_note') : copy(row, 'next_action')}
                 {row.waiting_on && <span className="q-waiting">{t(`waiting on ${row.waiting_on}`, `مستني ${row.waiting_on}`)}</span>}
               </div>
             )}
             {show === 'worker' && (
-              <div className="q-note" dir="auto">
+              <div className="q-note">
                 {row.claimed_by ? t(`${row.claimed_by} · since ${age(row.claimed_at, lang)}`, `${row.claimed_by} · من ${age(row.claimed_at, lang)}`) : null}
-                {row.next_action && <span className="q-next">{row.next_action}</span>}
+                {row.next_action && <span className="q-next">{copy(row, 'next_action')}</span>}
               </div>
             )}
             {show === 'evidence' && (
@@ -246,6 +268,9 @@ export default function QueueBoard() {
             {t('As of', 'آخر قراءة')} {new Date(data.asOf).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })} ·{' '}
             {t('queue total', 'إجمالي الطابور')} {fmt(data.counts.total)}
             {data.counts.oldestWait ? ` · ${t('oldest wait', 'أقدم استنى')} ${age(data.counts.oldestWait, lang)}` : ''}
+            {lang === 'ar' && (data.copyGap ?? 0) > 0
+              ? ` · ${t(`${fmt(data.copyGap ?? 0)} rows still in English`, `${fmt(data.copyGap ?? 0)} صف لسه بالإنجليزي`)}`
+              : ''}
           </footer>
         </>
       )}
