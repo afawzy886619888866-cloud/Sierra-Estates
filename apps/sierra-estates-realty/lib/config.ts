@@ -21,7 +21,7 @@ export const SiteConfig = {
     // entity name stays truthful and separate below — do not alter it
     // without authoritative evidence.
     name: "Sierra Estates",
-    legalName: "Sierra Estates Real Estate Investment",
+    legalName: "Sierra Blu Realty & Sierra Estates Real Estate Investment",
     tagline: "Beyond Brokerage — Smarter Decisions, AI-Driven.",
     foundedIn: "2026",
     palette: {
