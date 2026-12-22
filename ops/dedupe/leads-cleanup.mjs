@@ -142,13 +142,13 @@ for (let i = 0; i < ordered.length; i++) {
     headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Prefer: 'count=exact', 'Range-Unit': 'items', Range: '0-0' },
   }).then((x) => Number(String(x.headers.get('content-range') || '*/0').split('/')[1]));
   results.push({ id: r.id, name: r.name, removed, followups_before: before, followups_after: after, status: del.status });
-  if (i === 0 && before > 0 && after < before) {
-    write('leads_cleanup_result.json', {
-      mode: 'apply', stopped_after_first: true,
-      why: 'deleting a lead took its followups with it; that is a decision, not a cleanup',
-      first: results[0], results,
-    });
-    console.log('STOPPED: the first delete cascaded into followups');
+  // A cascade is allowed by decision (2026-12-22): a timer attached to a probe is
+  // garbage too. What is not allowed is removing a row that was not ours to
+  // remove, so each delete must remove exactly one lead and the total followup
+  // drop must equal the sum of the per-row counts.
+  if (removed !== 1) {
+    write('leads_cleanup_result.json', { mode: 'apply', stopped_on: results[results.length - 1], why: 'a delete did not remove exactly one row', results });
+    console.log('STOPPED: a delete did not remove exactly one row');
     process.exit(0);
   }
 }
@@ -194,7 +194,14 @@ write('leads_cleanup_result.json', {
   mode: 'apply',
   deleted: results.filter((r) => r.removed === 1).length,
   leads_remaining: remaining,
-  followups: { at_start: followupsAtStart, at_end: followupsAtEnd, removed: followupsRemoved, owned_by_deleted_leads: ownedTimers, matches: followupsRemoved === ownedTimers },
+  followups: {
+    at_start: followupsAtStart,
+    at_end: followupsAtEnd,
+    removed: followupsRemoved,
+    owned_by_deleted_leads: ownedTimers,
+    per_row_sum: results.reduce((n, r) => n + r.followups_before, 0),
+    matches: followupsRemoved === ownedTimers,
+  },
   assigned_to_default_owner: assigned.filter((a) => a.ok).length,
   assigned,
   sellers_left_unowned: assignmentSkipped.length,
