@@ -478,6 +478,35 @@ seen to fail, because those are different claims.
   read, and a static image inside a live container is a failure. Until that test
   exists this rule is held by the reviewer.
 
+### R30 — A deploy is not green until the served artifact proves it
+
+- **Rule.** A deploy's success is evidence of what the deploy did, never of what
+  the site serves. A change ships with a marker — a string it adds to the bytes
+  the browser receives — and the deploy fails when that marker is absent from the
+  served page or the stylesheets that page links. A check that could not look
+  says so out loud; it never reads as a pass.
+- **Failure.** 2026-12-22 · #655 and #656 · both merged, both deployed green,
+  and neither CSS rule was present in any served stylesheet while older CSS from
+  the same file was served. The deploy proved a commit was live and nothing
+  about the page. The Next build cache, keyed on the lockfile and
+  `next.config.ts`, could not be invalidated by a CSS change and kept serving
+  the old bytes.
+- **Fix.** `scripts/check-deploy-markers.mjs` runs after the Worker deploy: it
+  fetches each path in `.github/deploy-markers.txt`, follows the stylesheets
+  that page links, and fails with `::error::` when a marker is absent. When the
+  zone answers a WAF challenge instead of the page, it reads the same Worker
+  from its workers.dev host and says which vantage point proved the bytes; if
+  neither can see them, it fails. The build cache is gone from the deploy job.
+- **Check.** `node scripts/check-deploy-markers.mjs`, run by
+  `deploy-cloudflare.yml` after the deploy. Proven red on 2026-12-22 against
+  production with a planted absent marker: `MISSING  /ar
+  se-marker-that-does-not-exist-20261222`, exit 1. With no markers listed it
+  prints a `::notice::` skip rather than passing silently.
+- **Still open.** The marker set is per change and hand-maintained: a change
+  that adds no line is not asserted, and the notice is the only signal of that.
+  Closing it means deriving the marker from the change rather than trusting the
+  author to add one.
+
 ### Rules that are held by an existing check, not by a guard
 - **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.
 - **The canonical backend policy** — `pnpm check:backend` (`scripts/check-backend-policy.mjs`).
