@@ -738,6 +738,14 @@ Found stated twice, and which version was kept:
 - **Check.** None mechanical. A provider row's `health.lastError` carries the 400 verbatim, which is where this was read; `/api/admin/llm-router` shows it per provider.
 - **What it does not cover.** A machine outside Egypt can use Gemini normally. This is a constraint of where the Worker runs, not of the key or the model.
 
+### R42 - A matcher must be proven on a real positive, and a negation is never inferred from a leading word
+
+- **Rule, first half.** A pattern that claims to recognise a phrase must be run against the exact strings the product writes, in every language it claims to handle. A regex that silently never matches its own case is the same defect as a guard that cannot fail, one layer down.
+- **Rule, second half.** A negation is never inferred from a leading word. "لا، محتاج قرار" means the opposite of "nothing is left", and a rule that closes that row as done is the lie the rule exists to prevent.
+- **Failure.** 2026-12-22, `lib/server/queue-executor.ts`: `NOTHING_LEFT` ended every alternative with `\b`. In JavaScript `\b` is a boundary between `\w` and non-`\w`, and `\w` is ASCII only — after an Arabic letter it never matches. So `/لا شيء\b/` refused to recognise the very phrase it was added for, and every Arabic "nothing is left" closed as needs-a-person instead. The English alternative worked, which is why it looked fine. The same pattern also carried a bare `لا` alternative that would have closed "لا، محتاج قرار" as done.
+- **Fix.** `(?!\p{L})` instead of `\b`, which is the same idea for any script, and the bare `لا` removed: only `nothing`, `none`, `n/a`, `لا شيء`, `ولا حاجة`, `مفيش` count.
+- **Check.** The first half has one: the gate test runs `parseAnswer` against the literal Arabic and English strings the prompt writes. The second half has none, and this entry says so rather than implying otherwise — a rule about what a phrase *means* cannot be mechanised by a regex over its first word.
+
 ## Numbering
 
 R23 does not exist, and R33 was used twice: for migration history (now R37) and for the paging loop. The migration-history rule moved because the paging rule is the one that shipped in a merged pull request; R23 is left as a documented hole, because renumbering the file to close it would break every reference and buy nothing.
