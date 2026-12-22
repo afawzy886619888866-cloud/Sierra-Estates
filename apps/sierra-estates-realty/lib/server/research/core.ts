@@ -1136,6 +1136,21 @@ function escapeHtml(text: string): string {
  * day's run. The ledger keeps the undelivered ones, oldest first, and the next
  * digest shows them before anything newer.
  */
+/**
+ * How long to wait before trying a model call again, by the status it returned.
+ *
+ * A provider 5xx is a capacity spike, not a verdict: one 503 in the middle of a
+ * run should not cost the lane its work, so it gets two more tries (5 s, then
+ * 15 s). A 429 is a rate limit rather than a spike, and anything else — a 4xx,
+ * a refusal — is an answer, so it fails fast. On 2026-12-22 the competitors
+ * lane failed on a 503 that a single 3 s retry did not ride out.
+ */
+export function retryDelaysFor(status: number): number[] {
+  if (status >= 500) return [5_000, 15_000];
+  if (status === 429) return [3_000];
+  return [];
+}
+
 export function mergePending(previous: readonly Finding[] | undefined, current: readonly Finding[]): Finding[] {
   const merged: Finding[] = [];
   const keys = new Set<string>();

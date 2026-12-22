@@ -113,6 +113,11 @@ const older = { ...unit, fingerprint: 'fp-old', target: 'owner-units', lane: 'li
 const newer = { ...unit, fingerprint: 'fp-new', target: 'competitors', lane: 'listings-growth', bullet: 'new bullet', source: 'https://example.com/x' };
 const merged = typeof core.mergePending === 'function' ? core.mergePending([older], [newer, older]) : [];
 answers.pendingKeepsOlderFirst = merged.length === 2 && merged[0].fingerprint === 'fp-old';
+// A provider 5xx is a spike, not a verdict; a 429 is a rate limit; a 4xx is an
+// answer. Each gets its own retry policy.
+answers.retry5xx = typeof core.retryDelaysFor === 'function' ? core.retryDelaysFor(503) : [];
+answers.retry429 = typeof core.retryDelaysFor === 'function' ? core.retryDelaysFor(429) : [];
+answers.retry400 = typeof core.retryDelaysFor === 'function' ? core.retryDelaysFor(400) : ['retried'];
 answers.digestCap = core.MAX_DIGEST_BULLETS;
 answers.findingCap = core.MAX_FINDINGS;
 answers.fetchCap = core.MAX_FETCHES;
@@ -280,6 +285,15 @@ export function check() {
     }
     if (!a.pendingKeepsOlderFirst) {
       violations.push({ file: CORE, line: 1, why: 'a finding found after the last digest is not carried into the next one, so it is never sent.' });
+    }
+    if (JSON.stringify(a.retry5xx) !== '[5000,15000]') {
+      violations.push({ file: CORE, line: 1, why: `a provider 5xx gets ${JSON.stringify(a.retry5xx)} of retry, not the two capacity retries (5 s, 15 s), so one spike fails the lane.` });
+    }
+    if (!Array.isArray(a.retry429) || a.retry429.length !== 1) {
+      violations.push({ file: CORE, line: 1, why: `a rate limit gets ${JSON.stringify(a.retry429)} of retry, not exactly one short one.` });
+    }
+    if (!Array.isArray(a.retry400) || a.retry400.length !== 0) {
+      violations.push({ file: CORE, line: 1, why: 'a 4xx is retried, so a refusal is treated like a spike.' });
     }
     if (a.digestCap > 7) {
       violations.push({ file: LEDGER, line: 1, why: `the digest may print ${a.digestCap} bullets; the cap is 7.` });
