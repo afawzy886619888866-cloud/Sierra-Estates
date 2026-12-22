@@ -176,6 +176,10 @@ describe('price-sanity gate — the ceiling lives in one place', () => {
       // 2026-12-22: the sitemap lists only units the site can serve, so it asks
       // the same rule rather than carrying its own ceiling.
       'app/sitemap.ts',
+      // 2026-12-22: the count must equal the pages that exist, so it applies the
+      // same gate. Without it the count said 337 while every one of the 336
+      // sitemap URLs answered 200.
+      'app/api/listings/count/route.ts',
       'lib/server/public-listing-detail.ts',
     ]);
     const adapterSource = fs.readFileSync(path.join(root, adapter), 'utf8');
