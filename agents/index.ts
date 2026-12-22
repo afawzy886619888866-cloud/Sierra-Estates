@@ -99,12 +99,12 @@ export const AGENT_REGISTRY: Record<AgentName, AgentDescriptor> = {
   },
   WhatsAppDispatcherAgent: {
     name: 'WhatsAppDispatcherAgent',
-    role: 'Dispatches privacy-safe public group unit replies (NO phone numbers) & forwards owner/broker contacts privately to 01092048333.',
+    role: 'Dispatches privacy-safe public group unit replies (NO phone numbers) & forwards owner/broker contacts privately to 01133892192.',
     promptId: 'owner-reply-classifier',
     stage: 'Stage 4',
     triggerCondition: 'Group auto-reply match or closed-loop owner reply',
     inputContract: '{ unitCode: string; compound: string; unitType: string; mode: "sale" | "rent"; contactPhone?: string; channelSource?: "owner" | "broker" }',
-    outputContract: '{ publicGroupMessage: string; privateAdminForward: string; adminRecipient: "01092048333" }',
+    outputContract: '{ publicGroupMessage: string; privateAdminForward: string; adminRecipient: "01133892192" }',
   },
   CareerEvaluatorAgent: {
     name: 'CareerEvaluatorAgent',

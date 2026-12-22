@@ -57,7 +57,7 @@ describe('claimEligibleNumber load balancing', () => {
   test('prefers the least-loaded number, not document order', async () => {
     const { claimEligibleNumber } = setup({
       numA: { e164Phone: '+201032206443', status: 'active', windowSentCount: 10, dailySentCount: 50, windowResetAt: new Date(future).toISOString(), dailyResetAt: new Date(future).toISOString() },
-      numB: { e164Phone: '+201092048333', status: 'active', windowSentCount: 5, dailySentCount: 20, windowResetAt: new Date(future).toISOString(), dailyResetAt: new Date(future).toISOString() },
+      numB: { e164Phone: '+201133892192', status: 'active', windowSentCount: 5, dailySentCount: 20, windowResetAt: new Date(future).toISOString(), dailyResetAt: new Date(future).toISOString() },
       numC: { e164Phone: '+201061399688', status: 'active', windowSentCount: 29, dailySentCount: 100, windowResetAt: new Date(future).toISOString(), dailyResetAt: new Date(future).toISOString() },
       numD: { e164Phone: '+201031622700', status: 'active', windowSentCount: 0, dailySentCount: 0, windowResetAt: new Date(future).toISOString(), dailyResetAt: new Date(future).toISOString() },
     });

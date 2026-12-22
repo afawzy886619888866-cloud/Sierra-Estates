@@ -1836,7 +1836,7 @@ Prime transit-oriented commercial real estate directly opposite Al-Mataria Metro
 https://sierra-estates.net/cairo-plaza
 
 Direct mandates & investor briefing:
-Sierra Estates Commercial Desk: +20 109 204 8333`}
+Sierra Estates Commercial Desk: +20 113 389 2192`}
               style={{
                 width: '100%',
                 background: 'rgba(7, 14, 26, 0.8)',
@@ -1855,7 +1855,7 @@ Sierra Estates Commercial Desk: +20 109 204 8333`}
             <button
               onClick={() =>
                 handleCopyText(
-                  `🏢 Institutional Commercial Opportunity · Cairo Plaza Complex, Cairo\n\nPrime transit-oriented commercial real estate directly opposite Al-Mataria Metro Station:\n✅ Ground floor retail flagships anchored by operational Banque Misr branch\n✅ Fully turnkey corporate offices, executive suites, and medical clinics\n✅ Projected annual rental yield: 22% - 24% with corporate leases\n✅ Immediate keys handover & bespoke financing arrangements\n\n📸 Inspect verified site photos & commercial deck:\nhttps://sierra-estates.net/cairo-plaza\n\nDirect mandates & investor briefing:\nSierra Estates Commercial Desk: +20 109 204 8333`,
+                  `🏢 Institutional Commercial Opportunity · Cairo Plaza Complex, Cairo\n\nPrime transit-oriented commercial real estate directly opposite Al-Mataria Metro Station:\n✅ Ground floor retail flagships anchored by operational Banque Misr branch\n✅ Fully turnkey corporate offices, executive suites, and medical clinics\n✅ Projected annual rental yield: 22% - 24% with corporate leases\n✅ Immediate keys handover & bespoke financing arrangements\n\n📸 Inspect verified site photos & commercial deck:\nhttps://sierra-estates.net/cairo-plaza\n\nDirect mandates & investor briefing:\nSierra Estates Commercial Desk: +20 113 389 2192`,
                   'wa-en'
                 )
               }

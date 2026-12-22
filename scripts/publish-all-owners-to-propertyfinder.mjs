@@ -23,7 +23,7 @@ import { createRequire } from 'node:module';
 /**
  * The agent phone published on every listing in the feed.
  *
- * 2026-12-22: this used to be the literal +201092048333, which is a dead line -
+ * 2026-12-22: this used to be the literal +201133892192, which is a dead line -
  * so every listing published to Property Finder told a buyer to call a number
  * that nobody answers. One constant, overridable, and the line is the client's
  * current mobile.
@@ -328,7 +328,7 @@ FINANCIAL & TRANSACTION TERMS
 
 PRIVATE VIEWINGS & CONCIERGE SCHEDULING
 To arrange an exclusive on-site property tour or request the comprehensive architectural dossier, please contact Sierra Estates Private Advisory:
-Direct / WhatsApp: +20 109 204 8333
+Direct / WhatsApp: +20 113 389 2192
 Corporate Portal: info@sierra-estates.net | https://sierra-estates.net
 Reference ID: ${unit.ref || 'SIERRA-DIRECT'}`;
 

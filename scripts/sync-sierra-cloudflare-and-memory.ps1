@@ -87,7 +87,7 @@ if (-not $SkipWorkerSecretSync) {
   $bulk["OPENCLAW_PROVIDER"] = "gemini"
   $bulk["AI_MODEL"] = "gemini-2.5-flash"
   $bulk["GEMINI_MODEL"] = "gemini-2.5-flash"
-  $bulk["WA_ADMIN_NUMBER"] = if ($envMap.ContainsKey("WA_ADMIN_NUMBER")) { $envMap["WA_ADMIN_NUMBER"] } else { "01092048333" }
+  $bulk["WA_ADMIN_NUMBER"] = if ($envMap.ContainsKey("WA_ADMIN_NUMBER")) { $envMap["WA_ADMIN_NUMBER"] } else { "01133892192" }
   if ($envMap.ContainsKey("CLOUDFLARE_API_TOKEN")) {
     $env:CLOUDFLARE_API_TOKEN = $envMap["CLOUDFLARE_API_TOKEN"]
     $env:CLOUDFLARE_ACCOUNT_ID = $CfAccountId

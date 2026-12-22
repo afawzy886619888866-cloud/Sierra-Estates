@@ -520,7 +520,7 @@ function getSquareHtml(config) {
         <div class="whatsapp-badge">
           <div class="wa-icon-circle">💬</div>
           <span class="wa-label">واتساب والمبيعات:</span>
-          <span class="wa-number">01092048333</span>
+          <span class="wa-number">01133892192</span>
         </div>
         <div class="footer-note">${bottomNote}</div>
         <div class="web-link">sierra-estates.net</div>
@@ -850,7 +850,7 @@ function getStoryHtml(config) {
       <div class="cta-button">
         <span style="font-size: 36px;">💬</span>
         <span class="cta-text">واتساب / حجز المعاينة:</span>
-        <span class="cta-phone">01092048333</span>
+        <span class="cta-phone">01133892192</span>
       </div>
 
       <div class="story-footer">

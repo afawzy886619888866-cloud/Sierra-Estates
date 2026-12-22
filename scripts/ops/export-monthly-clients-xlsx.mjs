@@ -46,7 +46,7 @@ const SINCE_ARG = (() => {
 const SINCE_ISO = `${SINCE_ARG}T00:00:00.000Z`;
 const SINCE_MS = Date.parse(SINCE_ISO);
 
-const INTERNAL_PHONES = new Set(['+201092048333']);
+const INTERNAL_PHONES = new Set(['+201133892192']);
 for (const rawItem of String(process.env.SIERRA_INTERNAL_PHONES || process.env.WHATSAPP_DEFAULT_PHONE || '').split(',')) {
   const cleaned = rawItem.trim();
   if (cleaned) INTERNAL_PHONES.add(cleaned.startsWith('+') ? cleaned : `+${cleaned.replace(/\D/g, '')}`);

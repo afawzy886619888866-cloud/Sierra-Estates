@@ -9,7 +9,7 @@
  *
  * Also enforces Sanitizer v3 on PUBLIC descriptions: every 10/11-digit
  * Egyptian owner mobile is redacted from descriptions, and public inquiries
- * are routed to the Sierra concierge +201092048333 (never a raw owner
+ * are routed to the Sierra concierge +201133892192 (never a raw owner
  * number).
  *
  * Cadence: hourly at :05 (runner cron lane).
@@ -18,8 +18,8 @@
 const { supabase, withBackoff, runGuardian } = require('../lib/guardian-kit');
 const { resolveCanonicalCompound } = require('../lib/compound-canonical');
 
-const CONCIERGE = '+201092048333';
-const CONCIERGE_LAST10 = '1092048333';
+const CONCIERGE = '+201133892192';
+const CONCIERGE_LAST10 = '1133892192';
 
 // Sanitizer v3 — separator-tolerant Egyptian mobiles (mirrors
 // workflows/12-telegram-intake/redact.js; one doctrine, two enforcement
@@ -43,7 +43,7 @@ function sanitizePublicDescription(raw) {
   let out = toWesternDigits(String(raw || ''));
   let redacted = 0;
   // wa.me deep links — with or without protocol — always route to the concierge.
-  out = out.replace(/(?:https?:\/\/)?(?:www\.)?wa\.me\/\+?[0-9][0-9\s\-().]*/gi, `https://wa.me/201092048333`);
+  out = out.replace(/(?:https?:\/\/)?(?:www\.)?wa\.me\/\+?[0-9][0-9\s\-().]*/gi, `https://wa.me/201133892192`);
   out = out.replace(PHONE_RE, (match) => {
     const digits = match.replace(/\D/g, '');
     if (digits.slice(-10) === CONCIERGE_LAST10) return match; // idempotent

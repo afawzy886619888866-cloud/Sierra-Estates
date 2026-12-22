@@ -6,7 +6,7 @@
  *   · Landlord names and direct mobile numbers NEVER reach the General
  *     broadcast, the sanitized sheet description, or any team-facing output.
  *   · The ONLY client-facing number is the Sierra Estates concierge
- *     +201092048333 — and even that is not interpolated into broadcasts
+ *     +201133892192 — and even that is not interpolated into broadcasts
  *     (the concierge reference is the SE-RENT/SE-SALE code itself).
  *   · Landlord contact material is EXTRACTED here and stored ONLY in the
  *     Master Sheet's internal columns (Internal Private Notes), with the
@@ -18,8 +18,8 @@
  * way there — one doctrine, two enforcement points.
  */
 
-const CONCIERGE = '+201092048333';
-const CONCIERGE_LAST10 = '1092048333';
+const CONCIERGE = '+201133892192';
+const CONCIERGE_LAST10 = '1133892192';
 
 // ≤1 separator char between any two digits — covers "+20 100 882 1490",
 // "011-0088-8834", "(+20) 100 882 1490", NBSP/narrow-NBSP groupings.
@@ -123,7 +123,7 @@ function maskPhone(local10) {
 function scrubForTeam(raw) {
   let out = toWesternDigits(String(raw || ''));
   out = out.replace(/\+20[\s]*\+20/g, '+20');
-  out = out.replace(WA_LINK_RE, `https://wa.me/201092048333`);
+  out = out.replace(WA_LINK_RE, `https://wa.me/201133892192`);
   out = out.replace(PHONE_RE, (match) => {
     const digits = match.replace(/\D/g, '');
     if (isConcierge(digits)) return match; // idempotent

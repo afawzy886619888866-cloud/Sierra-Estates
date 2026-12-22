@@ -20,7 +20,7 @@ describe('VideoTeaserEngine Suite', () => {
     expect(storyboard[1].captionAr).toContain('Crystal Lagoon');
     expect(storyboard[2].visualType).toBe('financial_yield');
     expect(storyboard[3].visualType).toBe('call_to_action');
-    expect(storyboard[3].captionAr).toContain('+201092048333');
+    expect(storyboard[3].captionAr).toContain('+201133892192');
   });
 
   it('assembles vertical 9:16 teaser with WhatsApp share payload', async () => {
@@ -39,7 +39,7 @@ describe('VideoTeaserEngine Suite', () => {
     expect(teaser.videoStreamUrl).toContain('https://media.sierra-estates.net/videos/teasers/');
     expect(teaser.whatsAppSharePayload.caption).toContain('SE-HYD-505');
     expect(teaser.whatsAppSharePayload.caption).toContain('Hyde Park');
-    expect(teaser.whatsAppSharePayload.caption).toContain('https://wa.me/201092048333');
+    expect(teaser.whatsAppSharePayload.caption).toContain('https://wa.me/201133892192');
   });
 
   it('selects 16:9 widescreen format for portal channel', async () => {

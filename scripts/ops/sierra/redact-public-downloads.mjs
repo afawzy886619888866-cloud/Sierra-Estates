@@ -12,8 +12,8 @@
  * This tool redacts those files IN PLACE using the repo's established
  * concierge doctrine (same policy as scripts/sanitize-public-downloads.mjs
  * and app/api/inventory/download/route.ts):
- *   · phone-like columns    → +201092048333 (PF_AGENT_PHONE override)
- *   · WhatsApp/link columns → https://wa.me/201092048333
+ *   · phone-like columns    → +201133892192 (PF_AGENT_PHONE override)
+ *   · WhatsApp/link columns → https://wa.me/201133892192
  *   · owner/broker/contact-name columns → 'Sierra Estates Advisory'
  *   · every free-text cell additionally scrubbed of Egyptian mobiles and
  *     wa.me deep links

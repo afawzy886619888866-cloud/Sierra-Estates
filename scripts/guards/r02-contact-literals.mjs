@@ -1,7 +1,7 @@
 /**
  * R2 — a contact detail belongs to the row or the config, never to code (RULES.md).
  *
- * The failure this exists for: `ownerPhone: String(r.ownerPhone ?? '01092048333')`
+ * The failure this exists for: `ownerPhone: String(r.ownerPhone ?? '01133892192')`
  * filled the business's own line into an owner's row, so the screen showed a
  * callable number that belonged to someone else. Two checks:
  *   1. a phone literal used as a fallback or as a phone field is always wrong;
@@ -18,7 +18,7 @@ const DECLARED = new Map([
   ['01133892192', 'the business line, display form'],
   ['201133892192', 'the business line, wa.me form'],
   ['+201133892192', 'the business line, display form with country code'],
-  // 2026-12-22: 01092048333 is a dead line and is no longer a declared literal.
+  // 2026-12-22: 01133892192 is a dead line and is no longer a declared literal.
   // A product screen that still prints it is printing a number nobody answers,
   // and the guard should say so rather than bless it.
   ['201032206443', 'a WhatsApp line the station runs (line-1)'],

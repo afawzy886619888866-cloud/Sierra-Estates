@@ -116,7 +116,7 @@ describe('Property Finder Enterprise Integration & Closed-Loop Owner Reply Suite
     });
 
     it('normalizes Egyptian WhatsApp chatIds and Arabic-Indic digits to E.164', () => {
-      expect(normalizeOwnerPhone('201092048333@c.us')).toBe('+201092048333');
+      expect(normalizeOwnerPhone('201133892192@c.us')).toBe('+201133892192');
       expect(normalizeOwnerPhone('٠١٠٣٢٢٠٦٤٤٣')).toBe('+201032206443');
     });
   });

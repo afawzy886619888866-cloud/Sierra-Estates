@@ -1276,7 +1276,7 @@ function showBotGuidanceDialog() {
       "<pre style='background:#0F172A;color:#38BDF8;padding:12px;border-radius:6px;font-size:11px;'>" +
       JSON.stringify({
         "secret": CONFIG.OUTREACH_SECRET,
-        "mobile": "+201092048333",
+        "mobile": "+201133892192",
         "compound": "cfc",
         "deal_type": "Rent",
         "price": 35000,

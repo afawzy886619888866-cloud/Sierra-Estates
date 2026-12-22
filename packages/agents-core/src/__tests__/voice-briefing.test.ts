@@ -56,7 +56,7 @@ describe('VoiceBriefingEngine Suite', () => {
     expect(scriptEn).toContain('Dr. Tarek');
     expect(scriptEn).toContain('SE-MIV-902');
     expect(scriptEn).toContain('Mivida');
-    expect(scriptEn).toContain('+201092048333');
+    expect(scriptEn).toContain('+201133892192');
   });
 
   it('generates a valid RIFF WAVE audio buffer with proper header bytes', () => {

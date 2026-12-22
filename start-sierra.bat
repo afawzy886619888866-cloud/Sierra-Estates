@@ -51,10 +51,10 @@ if defined SIERRA_SHEET_WRITE_SECRET set WF_SHEET_WRITE_SECRET=%SIERRA_SHEET_WRI
 
 REM Legacy knobs (kept for reference)
 set WF_OUTREACH_SLOTS=9,10,11,12,13,14,15,16,17,18,19,20
-set WF_PRIMARY_LINE_PHONE=201092048333
+set WF_PRIMARY_LINE_PHONE=201133892192
 set WF_OPERATOR_WHATSAPP=201061399688
 REM Morning briefing (03:00 Cairo, PR #37) lands on the owner's own WhatsApp
-set WF_DIGEST_TO=201092048333
+set WF_DIGEST_TO=201133892192
 
 REM ── Fail-closed check: the scheduler stays IDLE without Supabase ──
 if not exist "workflows\.env" (

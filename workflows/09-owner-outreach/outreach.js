@@ -838,7 +838,7 @@ async function main() {
     }
     const avail = (iAvail >= 0 ? (r[iAvail] || '') : 'available').trim().toLowerCase();
     if (!phone || !/^201[0125]\d{8}$/.test(phone)) continue; // no usable Egyptian mobile
-    if (['201031622600', '201092048333', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue; // internal / test numbers
+    if (['201031622600', '201133892192', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue; // internal / test numbers
     if (iAvail >= 0 && !AVAIL_OK.includes(avail)) continue; // Not available / Sold / unknown
     // FIRST-OCCURRENCE-WINS (two-host parallel, Oct 2026): an owner with
     // several listings must get ONE intro ever — via their FIRST sheet row.

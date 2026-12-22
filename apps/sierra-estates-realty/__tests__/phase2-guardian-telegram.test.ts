@@ -53,7 +53,7 @@ describe('Phase 2: Session Guardian & Telegram Fallback', () => {
   test('shouldForwardGroupListing enforces group-only chat guard (!chat.isGroup -> false)', () => {
     expect(shouldForwardGroupListing(null)).toBe(false);
     expect(shouldForwardGroupListing(undefined)).toBe(false);
-    expect(shouldForwardGroupListing({ id: '201092048333@c.us', isGroup: false })).toBe(false);
+    expect(shouldForwardGroupListing({ id: '201133892192@c.us', isGroup: false })).toBe(false);
     expect(shouldForwardGroupListing({ id: '120363000001@g.us', isGroup: true })).toBe(true);
   });
 

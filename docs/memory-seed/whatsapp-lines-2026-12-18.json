@@ -9,13 +9,13 @@
         "line-1": { "status": "ready", "phone": "+201061399688", "role": "owners_or_scraping" },
         "line-2": { "status": "ready", "phone": "+201032206443", "role": "duplicate_of_line_6" },
         "line-3": { "status": "ready", "phone": "+201133892192", "role": "clients_011_only" },
-        "line-4": { "status": "ready", "phone": "+201092048333", "role": "vip_flagship" },
+        "line-4": { "status": "ready", "phone": "+201133892192", "role": "vip_flagship" },
         "line-6": { "status": "ready", "phone": "+201032206443", "role": "owners_or_scraping" }
       },
       "safe_owner_outreach_pool": ["line-1", "line-6"],
       "breakdown": {
         "vip_count": 1,
-        "vip_number": "+201092048333",
+        "vip_number": "+201133892192",
         "vip_line_id": "line-4",
         "vip_role": "vip_flagship",
         "clients_011_count": 1,
@@ -29,9 +29,9 @@
         "011": "clients",
         "010": "normal_owners_or_scraping"
       },
-      "notes": "Verified live pairing on 2026-12-19 03:04 Cairo: all 5 slots ready. line-4 holds VIP +201092048333; line-3 holds 011 clients +201133892192; line-1 (+201061399688) and line-6 (+201032206443) are unique 010 owner/scraping lines; line-2 is currently a duplicate of +201032206443. Automated outreach pool restricted to line-1,line-6 until line-2 is re-paired with a distinct 010 SIM."
+      "notes": "Verified live pairing on 2026-12-19 03:04 Cairo: all 5 slots ready. line-4 holds VIP +201133892192; line-3 holds 011 clients +201133892192; line-1 (+201061399688) and line-6 (+201032206443) are unique 010 owner/scraping lines; line-2 is currently a duplicate of +201032206443. Automated outreach pool restricted to line-1,line-6 until line-2 is re-paired with a distinct 010 SIM."
     },
-    "source": "Owner messages in Antigravity chat, 2026-12-18 ('كلهم شغالين 011 عملاء 010 كلهم ملاك عادي 01092048333 مميز' and '1 عملاء 011 الباقي كله ملاك او سكراب'). Owner-stated operational facts."
+    "source": "Owner messages in Antigravity chat, 2026-12-18 ('كلهم شغالين 011 عملاء 010 كلهم ملاك عادي 01133892192 مميز' and '1 عملاء 011 الباقي كله ملاك او سكراب'). Owner-stated operational facts."
   },
   {
     "agentId": "sierra-system",

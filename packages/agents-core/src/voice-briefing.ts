@@ -124,7 +124,7 @@ export class VoiceBriefingEngine {
     }
 
     script += `We project an annual rental yield of ${metrics.projectedAnnualYieldPct}%, producing approximately ${monthlyRentEGP.toLocaleString()} EGP in monthly rental cashflow, with a projected capital payback period of ${metrics.paybackPeriodYears} years. `;
-    script += `Contact our private wealth desk on WhatsApp at +201092048333 to lock this opportunity or schedule a private site viewing.`;
+    script += `Contact our private wealth desk on WhatsApp at +201133892192 to lock this opportunity or schedule a private site viewing.`;
 
     return script;
   }

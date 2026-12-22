@@ -117,11 +117,11 @@ export class VideoTeaserEngine {
         timestampSeconds: 9,
         durationSeconds: 3,
         visualType: 'call_to_action',
-        captionAr: `للحجز والمعاينة المباشرة: تواصل معنا عبر واتساب +201092048333`,
-        captionEn: `Book a Private Viewing: WhatsApp +201092048333`,
+        captionAr: `للحجز والمعاينة المباشرة: تواصل معنا عبر واتساب +201133892192`,
+        captionEn: `Book a Private Viewing: WhatsApp +201133892192`,
         mediaUrl: images[0],
         overlayMetrics: {
-          contact: '+201092048333',
+          contact: '+201133892192',
           brand: 'Sierra Estates',
         },
       },
@@ -151,7 +151,7 @@ export class VideoTeaserEngine {
       `📐 *المساحة:* ${request.areaSqm} متر مربع\n` +
       `💰 *السعر المطلوب:* ${priceMillions} مليون جنيه\n\n` +
       `🎥 شاهد جولة الفيديو السريعة أعلاه 👆\n` +
-      `للمعاينة الميدانية أو للتفاوض المباشر مع المالك، تواصل مع فريقنا: https://wa.me/201092048333`;
+      `للمعاينة الميدانية أو للتفاوض المباشر مع المالك، تواصل مع فريقنا: https://wa.me/201133892192`;
 
     const referenceImages = (request.images || []).filter(Boolean).slice(0, 6);
     const omniPrompt =

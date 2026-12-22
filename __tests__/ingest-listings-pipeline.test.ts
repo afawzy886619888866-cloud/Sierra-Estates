@@ -36,10 +36,10 @@ describe('Ingest Listings Pipeline & Inbound Spy Bot', () => {
   });
 
   describe('isListingDrop Detection', () => {
-    it('detects listing drops from trusted phone 01092048333', () => {
+    it('detects listing drops from trusted phone 01133892192', () => {
       const msg = {
-        chatId: '201092048333@c.us',
-        sender: '201092048333@c.us',
+        chatId: '201133892192@c.us',
+        sender: '201133892192@c.us',
         body: 'فيلا مستقلة للبيع في مدينتي مساحة 450 متر مطلوب 32 مليون',
         isGroup: false,
       };
@@ -139,7 +139,7 @@ describe('Ingest Listings Pipeline & Inbound Spy Bot', () => {
     it('extracts compound, price, and specs from typical WhatsApp owner text', () => {
       const msg = {
         timestamp: '10/24/26, 1:45 PM',
-        sender: '+20 109 204 8333',
+        sender: '+20 113 389 2192',
         text: 'فيلا للبيع في مدينتي مساحة 400 متر 4 غرف نوم و 4 حمام مطلوب 28 مليون كود 504',
       };
 

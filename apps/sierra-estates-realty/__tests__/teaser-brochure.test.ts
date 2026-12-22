@@ -43,7 +43,7 @@ describe('Luxury Property Brochure & Investment Teaser Suite', () => {
       installmentTenureYears: 7,
       deliveryYear: 2026,
       brokerName: 'Sierra Elite Desk',
-      brokerPhone: '+201092048333',
+      brokerPhone: '+201133892192',
     };
 
     const sheet = TearSheetGenerator.generateTearSheet(input);
@@ -131,7 +131,7 @@ describe('Luxury Property Brochure & Investment Teaser Suite', () => {
           installmentTenureYears: 6,
           deliveryYear: 2027,
           brokerName: 'Sierra Estates Advisory',
-          brokerPhone: '+201092048333',
+          brokerPhone: '+201133892192',
         }) as unknown as Request
       );
       const body = await res.json();
@@ -160,7 +160,7 @@ describe('Luxury Property Brochure & Investment Teaser Suite', () => {
           installmentTenureYears: 8,
           deliveryYear: 2028,
           brokerName: 'Sierra Estates Advisory',
-          brokerPhone: '+201092048333',
+          brokerPhone: '+201133892192',
         })
       );
       const body = await res.json();
@@ -187,7 +187,7 @@ describe('Luxury Property Brochure & Investment Teaser Suite', () => {
           installmentTenureYears: 7,
           deliveryYear: 2027,
           brokerName: 'Sierra Estates Advisory',
-          brokerPhone: '+201092048333',
+          brokerPhone: '+201133892192',
         }) as unknown as Request
       );
       const body = await res.json();

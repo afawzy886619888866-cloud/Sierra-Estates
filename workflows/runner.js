@@ -1642,7 +1642,7 @@ async function main() {
       slug: 'curator-guardian',
       name: 'Data Quality, Pricing & Sanitizer Guardian',
       name_ar: 'حارس جودة البيانات والتسعير والتعقيم',
-      description: 'Mission 4 Bot 2: studies daily incoming prices per New Cairo compound, updates the AI Fair-Market Price benchmark on every unit card, learns price trends into unified_memory; enforces Sanitizer v3 (owner mobiles redacted from public descriptions, inquiries routed to +201092048333).',
+      description: 'Mission 4 Bot 2: studies daily incoming prices per New Cairo compound, updates the AI Fair-Market Price benchmark on every unit card, learns price trends into unified_memory; enforces Sanitizer v3 (owner mobiles redacted from public descriptions, inquiries routed to +201133892192).',
       schedule: '5 * * * *',
       category: 'guardian',
     },

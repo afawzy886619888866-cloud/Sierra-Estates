@@ -20,7 +20,7 @@
  * scripts/promote-master-inventory-to-publishable.mjs.
  *
  * Privacy lock: owner/broker phone numbers are deliberately NOT selected or
- * displayed by this tool (confidential contacts go to 01092048333 only).
+ * displayed by this tool (confidential contacts go to 01133892192 only).
  *
  * Env contract (same as scripts/promote-master-inventory-to-publishable.mjs):
  *   SUPABASE_SERVICE_ROLE_KEY      required for live queries

@@ -36,7 +36,7 @@ def _load_env_key():
 
 API_URL = os.getenv("EVOLUTION_API_URL", "http://127.0.0.1:2785")
 API_KEY = os.getenv("EVOLUTION_API_KEY") or _load_env_key()
-DIRECT_MGMT_PHONE = "+201092048333"
+DIRECT_MGMT_PHONE = "+201133892192"
 
 def _load_instances():
     """Instance names from env (repo convention: SIERRA_INSTANCES, comma-separated).

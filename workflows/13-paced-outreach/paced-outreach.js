@@ -7,7 +7,7 @@
  * (workflow 09, every-30-min cron slots). Contract:
  *
  *   · TWO dedicated workers, each with its own sending lines from the
- *     OpenWA 8-line pool (:2785). line-2 (201092048333, the flagship
+ *     OpenWA 8-line pool (:2785). line-2 (201133892192, the flagship
  *     concierge) is NEVER used for outreach — hard-excluded.
  *
  *       Worker A "active-renting"  → owners of ACTIVE RENT listings get the
@@ -314,7 +314,7 @@ async function loadCandidates() {
       const rawPhone = r.Mobile || r.Phone || r.owner_phone || r.Owner_Mobile_Internal || r.mobile;
       const phone = normalizePhone(rawPhone);
       if (!phone || !/^201[0125]\d{8}$/.test(phone)) continue;
-      if (['201031622600', '201092048333', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue;
+      if (['201031622600', '201133892192', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue;
 
       const rawDeal = String(r.Deal_Type || r.Type || r.deal_type || r.type || 'rent').toLowerCase().trim();
       const dealType = (rawDeal.includes('rent') || rawDeal.includes('ايجار') || rawDeal.includes('إيجار')) ? 'rent' : 'sale';

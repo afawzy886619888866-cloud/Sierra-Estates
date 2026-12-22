@@ -366,7 +366,7 @@ describe('D. behaviour: a representative message routes where the brief says', (
   const ownerMessage = {
     role: 'OWNER',
     name: 'Ahmed Fawzy',
-    phone: '010 9204 8333',
+    phone: '011 3389 2192',
     details: 'شقة للبيع في ماونتن فيو 3 غرف 120 متر بسعر 4500000',
   };
 
@@ -374,12 +374,12 @@ describe('D. behaviour: a representative message routes where the brief says', (
     // Both copies return the same E.164 string for the same input. The format
     // matters: `leads.phone` and `listings.owner_phone` are matched against each
     // other, so a local-format number on one path would miss the other.
-    const fromForms = normalizeEgyptianPhone('010 9204 8333');
+    const fromForms = normalizeEgyptianPhone('011 3389 2192');
     const fromIntake = parseEasyListing(ownerMessage).uploader_phone;
 
-    expect(fromForms).toBe('+201092048333');
+    expect(fromForms).toBe('+201133892192');
     expect(fromIntake).toBe(fromForms);
-    expect(normalizeEgyptianPhone('+20 109 204 8333')).toBe(fromForms);
+    expect(normalizeEgyptianPhone('+20 113 389 2192')).toBe(fromForms);
     expect(normalizeEgyptianPhone('not a phone')).toBeNull();
   });
 
@@ -388,7 +388,7 @@ describe('D. behaviour: a representative message routes where the brief says', (
     const payload = toPayload(parsed);
 
     expect(payload.routing_destination).toBe('MAIN_INVENTORY');
-    expect(payload.uploader_phone).toBe('+201092048333');
+    expect(payload.uploader_phone).toBe('+201133892192');
     expect(payload.automation_flags.auto_publish_ads).toBe(true);
     expect(payload.automation_flags.trigger_photo_request_bot).toBe(false);
     // The row is created as Pending Review by the route; the payload carries the

@@ -609,12 +609,12 @@ async function main() {
     writeCsv(unifiedRecords, HEADERS, 'H:/Sheets/Master_Inventory_Clean_No_Duplicates.csv');
   }
 
-  // B. Sanitized Public Datasets (Strict Privacy: only +201092048333 permitted in public/downloads/)
+  // B. Sanitized Public Datasets (Strict Privacy: only +201133892192 permitted in public/downloads/)
   const sanitizeForPublic = (records) => records.map(r => ({
     ...r,
-    mobile: '+201092048333',
+    mobile: '+201133892192',
     name: r.owner_party === 'Owner' ? 'Property Owner' : 'Verified Broker',
-    notes: (r.notes || '').replace(/(?:\+?201|01)[0-9]{8,9}/g, '+201092048333')
+    notes: (r.notes || '').replace(/(?:\+?201|01)[0-9]{8,9}/g, '+201133892192')
   }));
 
   const publicUnified = sanitizeForPublic(unifiedRecords);
@@ -630,7 +630,7 @@ async function main() {
   writeCsv(publicBrokersRent, HEADERS, path.join(PUBLIC_DOWNLOADS, 'sierra-estates-broker-rent.csv'));
   writeCsv(publicBrokersBuy, HEADERS, path.join(PUBLIC_DOWNLOADS, 'sierra-estates-broker-buy.csv'));
   writeCsv(publicUnknown, HEADERS, path.join(PUBLIC_DOWNLOADS, 'sierra-estates-unknown-broker-owner.csv'));
-  console.log(`   ✓ Master & 5 Segment CSVs written to public/downloads/ (Privacy Audited: +201092048333)`);
+  console.log(`   ✓ Master & 5 Segment CSVs written to public/downloads/ (Privacy Audited: +201133892192)`);
 
   // C. Multi-sheet Excel Workbook (xlsx) for operator storage in H:/Sheets/
   if (fs.existsSync('H:/Sheets')) {

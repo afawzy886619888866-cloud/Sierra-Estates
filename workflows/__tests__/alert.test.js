@@ -47,7 +47,7 @@ test('a number with no digits is refused outright', async () => {
 test('an unreadable registry reports why and does not block the channel', async () => {
   // No Supabase env in the test process, so the registry comes back empty and
   // the gate stays open — the same fail-open the outreach lane has always had.
-  const gate = await whatsappAllowed('+201092048333');
+  const gate = await whatsappAllowed('+201133892192');
   assert.strictEqual(gate.allowed, true);
   assert.match(gate.reason, /not opted out|unreadable|unavailable/);
 });

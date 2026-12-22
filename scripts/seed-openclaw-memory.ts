@@ -19,7 +19,7 @@ async function seedOpenClawMemory() {
       id: 'proj-whatsapp-openclaw-bot',
       value: {
         title: 'OpenClaw WhatsApp Bot Integration',
-        numbers: ['+20 109 204 8333', '+20 106 139 9688'],
+        numbers: ['+20 113 389 2192', '+20 106 139 9688'],
         capabilities: ['Add real estate listings', 'Edit inventory pricing', 'Generate inventory reports', 'Semantic search', 'Concierge & Lead qualification'],
         agentRouting: 'Primary: OpenClaw, Supporting: Sierra & Hermes',
       },

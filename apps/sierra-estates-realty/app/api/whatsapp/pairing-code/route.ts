@@ -16,7 +16,7 @@ function gatewayConfig(): { host: string; port: string; apiKey: string } {
 }
 
 let currentSessionId = process.env.OPENWA_SESSION_ID || 'session-default';
-const TARGET_PHONE = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, '') || '201092048333';
+const TARGET_PHONE = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, '') || '201133892192';
 
 function gatewayConfigured(): boolean {
   const { host, apiKey } = gatewayConfig();

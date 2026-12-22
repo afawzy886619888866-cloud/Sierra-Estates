@@ -154,7 +154,7 @@ describe('Streamable-HTTP MCP Transport Route (/api/mcp)', () => {
           params: {
             name: 'send_message',
             arguments: {
-              leadPhone: '+201092048333',
+              leadPhone: '+201133892192',
               template: 'luxury_welcome_en',
             },
           },

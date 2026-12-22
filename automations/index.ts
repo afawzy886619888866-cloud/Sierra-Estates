@@ -35,13 +35,13 @@ export const AUTOMATION_REGISTRY: AutomationSpec[] = [
   },
   {
     id: 'wa-group-auto-reply-split',
-    name: 'WhatsApp Group Auto-Reply + Private 01092048333 Forwarder',
+    name: 'WhatsApp Group Auto-Reply + Private 01133892192 Forwarder',
     category: 'whatsapp',
     entryPoint: 'apps/sierra-estates-realty/app/api/whatsapp/webhook/route.ts',
     scheduleOrTrigger: 'Real-Time Webhook on Inbound Group Messages',
     requiredEnvKeys: ['NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'],
     anyOfEnvKeys: ['WHATSAPP_API_URL', 'WHATSAPP_CLOUD_ACCESS_TOKEN'],
-    description: 'Replies in WhatsApp group strictly with unit details + unit code (no phones), forwards owner/broker phone privately to 01092048333.',
+    description: 'Replies in WhatsApp group strictly with unit details + unit code (no phones), forwards owner/broker phone privately to 01133892192.',
   },
   {
     id: 'wa-scheduled-outbox-station',

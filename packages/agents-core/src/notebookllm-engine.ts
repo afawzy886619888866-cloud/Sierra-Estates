@@ -551,7 +551,7 @@ Output as JSON:
           slideNumber: 5,
           type: 'outro',
           title: 'Sierra Estates Concierge',
-          subtitle: 'Book Your Private Viewing · Hotline +201092048333',
+          subtitle: 'Book Your Private Viewing · Hotline +201133892192',
           durationSeconds: 7,
           highlightStat: 'sierra-estates.net',
           cameraMovement: 'pan_out'

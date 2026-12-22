@@ -15,7 +15,7 @@ const { COMPOUND_PROFILES, PROPERTY_TYPE_NAMES, generateInstitutionalCopy } = re
  */
 function formatWaPhone(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
-  if (!digits) return '201092048333';
+  if (!digits) return '201133892192';
   return digits.startsWith('20') ? digits : `20${digits.replace(/^0+/, '')}`;
 }
 
@@ -108,7 +108,7 @@ function generateRentMarketingScript(unit) {
   const compound = unit.compound || 'New Cairo';
   const priceFormatted = Number(unit.price) > 0 ? `${Number(unit.price).toLocaleString()} ج.م / شهرياً` : 'القيمة عند المعاينة';
   const phone = unit.ownerPhone || unit.phone
-    || process.env.DIRECT_MGMT_PHONE || '+201092048333';
+    || process.env.DIRECT_MGMT_PHONE || '+201133892192';
 
   const whatsappBroadcast = [
     `💎 وحدة راقية للإيجار في ${compound} | كود: ${code}`,
@@ -265,7 +265,7 @@ function buildPropertyFinderRentPayload(unit) {
     },
     agent: {
       name: 'Sierra Estates Advisory',
-      phone: process.env.DIRECT_MGMT_PHONE || '+201092048333',
+      phone: process.env.DIRECT_MGMT_PHONE || '+201133892192',
       email: 'advisory@sierra-estates.com',
     },
     compliance: {

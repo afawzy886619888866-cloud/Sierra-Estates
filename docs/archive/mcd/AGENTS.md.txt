@@ -118,7 +118,7 @@ Centralized prompt contracts live in [`prompts/index.ts`](./prompts/index.ts) (m
 
 ### Critical System Invariants (Never Violate)
 
-1. **Public Group Contact Privacy Lock:** `WhatsAppDispatcherAgent` (`formatPublicGroupAutoReply`) MUST restrict WhatsApp group auto-replies strictly to unit details and `unitCode` — NEVER expose owner or broker phone numbers in public/group chats. Forward confidential phone numbers privately ONLY to `01092048333` (`AGENCY_HELPLINE`).
+1. **Public Group Contact Privacy Lock:** `WhatsAppDispatcherAgent` (`formatPublicGroupAutoReply`) MUST restrict WhatsApp group auto-replies strictly to unit details and `unitCode` — NEVER expose owner or broker phone numbers in public/group chats. Forward confidential phone numbers privately ONLY to `01133892192` (`AGENCY_HELPLINE`).
 2. **Phone & Unit Deduplication Lock:** All incoming phones must pass through `normalizeEgyptianPhone()` (`core/deduplication.ts`) into 11-digit `01xxxxxxxxx` format and be keyed with canonical compound + area bucket (`buildUnitDedupKey`) before database upsert or Google Sheets append.
 3. **Rent Ceiling & Commission Guard:** Rental units use monthly EGP rates (`<= 400,000 EGP`); resale listings store full EGP price. Standard brokerage commission rates and AVM pricing estimates must never be silently fabricated.
 4. **Online Spreadsheet Mirrors:** Every customer inquiry (`/request`, `/api/inquiries`, `/api/viewing-requests`) syncs to `Client_Requests` and every job/employee submission (`/career`, `/api/careers/apply`) syncs to `Career_Applications`, both viewable and editable inside `/admin` -> Online Spreadsheet (`RequestsSpreadsheetView`).

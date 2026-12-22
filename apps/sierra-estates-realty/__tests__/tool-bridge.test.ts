@@ -106,7 +106,7 @@ describe('MCP Tool Bridge & Schema Authorization Suite (M10.3)', () => {
           method: 'tools/call',
           params: {
             name: 'send_message',
-            arguments: { leadPhone: '+201092048333', template: 'welcome' },
+            arguments: { leadPhone: '+201133892192', template: 'welcome' },
           },
         }),
       });
@@ -209,7 +209,7 @@ describe('MCP Tool Bridge & Schema Authorization Suite (M10.3)', () => {
           method: 'tools/call',
           params: {
             name: 'send_message',
-            arguments: { leadPhone: '+201092048333', template: 'deal_closing_ar' },
+            arguments: { leadPhone: '+201133892192', template: 'deal_closing_ar' },
           },
         }),
       });

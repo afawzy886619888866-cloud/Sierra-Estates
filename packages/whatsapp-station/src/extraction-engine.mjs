@@ -9,7 +9,7 @@
  *   1. PRIVACY MASKING  — full phone numbers never leave this module.
  *                         Broker/owner identities travel as last-7
  *                         only; the canonical confidential contact is
- *                         the station operator number (01092048333).
+ *                         the station operator number (01133892192).
  *   2. RAG TEXT         — one canonical sentence per row for the 768-d
  *                         Gemini embedding (mirrors gemini-embeddings.ts).
  *   3. WAITING-ROW MAP  — exact shape of public.listing_waiting_list
@@ -25,7 +25,7 @@ import {
 } from '../../../workflows/21-usb-phone-harvester/parse-engine.mjs';
 
 /** The only phone number allowed to appear unmasked anywhere downstream. */
-export const CONFIDENTIAL_CONTACT = '01092048333';
+export const CONFIDENTIAL_CONTACT = '01133892192';
 
 const PHONE_STRIP = /(?:\+?20[\s\-.]?)?(?:01[0125](?:[\s\-.]?\d){8}|\d{10,13})/g;
 
