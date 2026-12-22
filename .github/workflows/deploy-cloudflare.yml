@@ -512,6 +512,14 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
           GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          # Sunday list (2026-12-22). Both names are listed here AND in the
+          # secret-bulk JSON below: a name in one place only never reaches the
+          # Worker, which is how a route can ship green and answer 503 forever.
+          # An unset secret is dropped by the with_entries filter, so this is
+          # safe to merge before the values exist - the route says 503 until
+          # they do, and never silently writes to the wrong sheet.
+          SUNDAY_LIST_SHEET_ID: ${{ secrets.SUNDAY_LIST_SHEET_ID }}
+          GOOGLE_SHEETS_TOKEN: ${{ secrets.GOOGLE_SHEETS_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -587,6 +595,8 @@ jobs:
               OPENAI_API_KEY: env.OPENAI_API_KEY,
               GOOGLE_SERVICE_ACCOUNT_KEY: env.GOOGLE_SERVICE_ACCOUNT_KEY,
               GOOGLE_SHEET_ID: env.GOOGLE_SHEET_ID,
+              SUNDAY_LIST_SHEET_ID: env.SUNDAY_LIST_SHEET_ID,
+              GOOGLE_SHEETS_TOKEN: env.GOOGLE_SHEETS_TOKEN,
               TELEGRAM_BOT_TOKEN: env.TELEGRAM_BOT_TOKEN,
               TELEGRAM_WEBHOOK_SECRET: env.TELEGRAM_WEBHOOK_SECRET,
               TELEGRAM_CHAT_ID: env.TELEGRAM_CHAT_ID,
