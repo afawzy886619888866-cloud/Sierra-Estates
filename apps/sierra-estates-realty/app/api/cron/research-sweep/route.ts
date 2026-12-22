@@ -57,6 +57,13 @@ export async function GET(req: NextRequest) {
   const repo = process.env.GITHUB_REPOSITORY || 'afawzy886619888866-cloud/Sierra-Estates';
   const token = process.env.GITHUB_DISPATCH_TOKEN;
 
+  // The row goes in first: the response path then does nothing but answer. On
+  // 2026-12-22 03:30 the dispatch itself worked (a research-sweep run started at
+  // 01:30:30Z and succeeded) and the route still answered 503 after 5.5 s, so
+  // the dispatcher recorded a failed run for a dispatch that had happened. A
+  // ledger write after the fetch was the only work left in that path.
+  await saveLatest(row(runAt, 'dispatching')).catch(() => false);
+
   if (!token) {
     const reason = 'GITHUB_DISPATCH_TOKEN is not configured, so the run was never asked for';
     await saveLatest(row(runAt, 'not_dispatched', { error: reason })).catch(() => false);
@@ -90,7 +97,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, status: 'not_dispatched', error: reason, runAt }, { status: 500 });
   }
 
-  await saveLatest(row(runAt, 'dispatched', { workflow: WORKFLOW })).catch(() => false);
   logger.info('[RESEARCH_SWEEP] dispatched', { workflow: WORKFLOW, repo });
   return NextResponse.json({ success: true, status: 'dispatched', workflow: WORKFLOW, repo, runAt });
 }
