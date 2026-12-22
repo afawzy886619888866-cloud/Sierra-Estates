@@ -87,6 +87,22 @@ answers.rewordedSameFingerprint = core.fingerprint(unit) === core.fingerprint({ 
 answers.otherPriceDifferentFingerprint = core.fingerprint(unit) !== core.fingerprint({ ...unit, price_egp: 9500000 });
 answers.claimOnlyStaysDistinct = core.fingerprint({ claim: 'alpha', source_url: 'https://example.com/a' })
   !== core.fingerprint({ claim: 'beta', source_url: 'https://example.com/a' });
+// A lane that fails must fail the run. Two lanes, one whose extraction errors,
+// the other returning cleanly: the run cannot call itself ok.
+const laneFetch = async (source) => ({ ok: true, status: 200, bytes: 120, text: '<html><body><p>8,296,000 EGP</p></body></html>', finalUrl: source.url });
+const sweepDeps = (extract) => ({ fetchPage: laneFetch, extract, seen: new Set(), book: new Set(), now: new Date('2026-12-22T00:00:00Z') });
+const partial = await core.runSweep({ ...sweepDeps(async ({ target }) => target === 'owner-units'
+  ? { ok: false, provider: 'gemini:x', findings: [], error: 'HTTP 503: capacity' }
+  : { ok: true, provider: 'gemini:x', findings: [] }), targets: ['owner-units', 'competitors'] });
+answers.laneFailStatus = partial.status;
+answers.laneFailState = partial.targets.find((t) => t.id === 'owner-units')?.state ?? null;
+answers.laneFailError = partial.targets.find((t) => t.id === 'owner-units')?.error ?? null;
+answers.laneFailOtherState = partial.targets.find((t) => t.id === 'competitors')?.state ?? null;
+const allFail = await core.runSweep(sweepDeps(async () => ({ ok: false, provider: 'gemini:x', findings: [], error: 'HTTP 503: capacity' })));
+answers.allLanesFailStatus = allFail.status;
+const clean = await core.runSweep(sweepDeps(async () => ({ ok: true, provider: 'gemini:x', findings: [] })));
+answers.cleanRunStatus = clean.status;
+answers.cleanMarketingState = clean.targets.find((t) => t.id === 'marketing')?.state ?? null;
 answers.digestCap = core.MAX_DIGEST_BULLETS;
 answers.findingCap = core.MAX_FINDINGS;
 answers.fetchCap = core.MAX_FETCHES;
@@ -219,6 +235,24 @@ export function check() {
     }
     if (!a.claimOnlyStaysDistinct) {
       violations.push({ file: CORE, line: 1, why: 'two different claims with no unit facts share a fingerprint.' });
+    }
+    if (a.laneFailStatus === 'ok') {
+      violations.push({ file: CORE, line: 1, why: 'a lane whose extraction failed still leaves the run status ok, so a dead lane reports success.' });
+    }
+    if (a.laneFailState !== 'failed') {
+      violations.push({ file: CORE, line: 1, why: `a lane whose extraction failed is recorded as "${a.laneFailState}", not failed.` });
+    }
+    if (!a.laneFailError) {
+      violations.push({ file: CORE, line: 1, why: 'the failed lane carries no error, so the record cannot say what broke.' });
+    }
+    if (a.allLanesFailStatus !== 'failed') {
+      violations.push({ file: CORE, line: 1, why: `a run where every due lane failed reports "${a.allLanesFailStatus}", not failed.` });
+    }
+    if (a.cleanRunStatus !== 'ok') {
+      violations.push({ file: CORE, line: 1, why: `a clean run reports "${a.cleanRunStatus}", so a lane that found nothing is treated as a failure.` });
+    }
+    if (a.cleanMarketingState !== 'no_source') {
+      violations.push({ file: CORE, line: 1, why: `a lane with no verified source is recorded as "${a.cleanMarketingState}", so a dark rung looks like a broken one.` });
     }
     if (a.digestCap > 7) {
       violations.push({ file: LEDGER, line: 1, why: `the digest may print ${a.digestCap} bullets; the cap is 7.` });
