@@ -134,7 +134,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   // photo, or one that is not available now, has no page on this site. It is not
   // served-but-unindexed — it answers 404 here, in the same shape as a listing
   // that does not exist, and the compound sheet is where its row lives.
-  const resolved = await resolveForMeta(id);
+  // A read failure is not a missing listing (2026-12-22): it renders the client
+  // view, which owns the "temporarily unavailable" state and retries, instead of
+  // a 500 or a false 404. Only a row the database says does not exist is a 404.
+  let resolved: Awaited<ReturnType<typeof resolveForMeta>> = null;
+  try {
+    resolved = await resolveForMeta(id);
+  } catch {
+    return <PropertyDetail id={id} />;
+  }
   if (!resolved) notFound();
   return <PropertyDetail id={id} />;
 }
