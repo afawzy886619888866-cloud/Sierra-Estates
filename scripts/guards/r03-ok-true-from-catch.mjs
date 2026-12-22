@@ -31,7 +31,11 @@ const ALLOW = new Map([
 export function check() {
   const violations = [];
   for (const file of serverCode()) {
-    if (!/route\.[cm]?[jt]s$/.test(file)) continue;
+    // A route file is where a request answers, but a server lib is where a write
+    // is most often wrapped: `catch { return { ok: true } }` inside lib/server is
+    // the same bug with one more layer in between. Widened 2026-12-22 from route
+    // files only, after a plant in a lib was invisible to this guard.
+    if (!/route\.[cm]?[jt]s$/.test(file) && !/\/(lib|services|server)\//.test(file)) continue;
     const text = readText(file);
     for (const m of matches(text, /\bcatch\b/g)) {
       // `promise.catch(...)` is not a catch block.
