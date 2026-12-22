@@ -23,7 +23,11 @@ const TYPE_AR: Record<string, string> = {
 
 /** See the note where this is used: a code that is not shaped like one is not shown. */
 export function looksLikeUnitCode(code: string): boolean {
-  return /^[A-Za-z0-9]+(?:-[A-Za-z0-9+]+){2,}$/.test(code) && /\d/.test(code);
+  if (!/^[A-Za-z0-9]+(?:-[A-Za-z0-9+]+){2,}$/.test(code) || !/\d/.test(code)) return false;
+  // Shape is not enough. "UNIT-WA-009" is shaped like a code and is a
+  // placeholder the importer wrote, not a listing reference; it passed the
+  // shape test and went out. Placeholder prefixes are rejected by name.
+  return !/^(unit|test|dummy|sample|placeholder|temp)(-|_)/i.test(code);
 }
 
 export const PRICE_ON_REQUEST_AR = 'السعر عند الطلب';
