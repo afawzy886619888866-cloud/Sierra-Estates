@@ -42,14 +42,16 @@ export const id = 'r16-idle-research';
 export const title = 'idle free budget is spent on the business, and never on a paid key';
 
 const ROUTE = 'apps/sierra-estates-realty/app/api/cron/research-sweep/route.ts';
+const RUNNER = 'scripts/research-sweep-run.mjs';
+const WORKFLOW = '.github/workflows/research-sweep.yml';
 const CORE = 'apps/sierra-estates-realty/lib/server/research/core.ts';
 const LEDGER = 'apps/sierra-estates-realty/lib/server/research/ledger.ts';
 const FLEET = 'agents/fleet.json';
 const JOBS = 'apps/sierra-estates-realty/lib/server/automation-jobs.ts';
 const DISPATCH = 'apps/sierra-estates-realty/lib/server/cron-dispatch.ts';
 
-/** Research code: the route and the module it runs on. */
-const RESEARCH_CODE = [ROUTE, CORE, LEDGER];
+/** Research code: the runner, the module it runs on, and the trigger. */
+const RESEARCH_CODE = [RUNNER, ROUTE, CORE, LEDGER];
 
 const PAID_NAMES = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'DEEPSEEK_API_KEY'];
 
@@ -76,6 +78,8 @@ answers.unitWithoutSource = core.applyGates(noSource, ctx);
 answers.unitWithPriceNoEvidence = core.applyGates({ ...unit, evidence_line: null }, ctx);
 answers.unitWithPhone = core.applyGates({ ...unit, evidence_line: '8,296,000 جنيه — 01000008384' }, ctx);
 answers.unitNotFetched = core.applyGates(unit, { ...ctx, fetched: new Set() });
+answers.paidOnlyFromEnv = core.freeBudgetGate(core.quotaFromEnv({ OPENAI_API_KEY: 'x', ANTHROPIC_API_KEY: 'y' })).ok;
+answers.freeFromEnv = core.freeBudgetGate(core.quotaFromEnv({ GEMINI_API_KEY: 'x' })).ok;
 answers.digestCap = core.MAX_DIGEST_BULLETS;
 answers.findingCap = core.MAX_FINDINGS;
 answers.fetchCap = core.MAX_FETCHES;
@@ -105,14 +109,39 @@ export function check() {
   if (!files.includes(ROUTE)) {
     violations.push({ file: ROUTE, line: 1, why: 'R16 has no job: the research-sweep route does not exist.' });
   }
+  if (!files.includes(RUNNER)) {
+    violations.push({ file: RUNNER, line: 1, why: 'R16 has no runner: scripts/research-sweep-run.mjs does not exist.' });
+  }
+  if (files.includes(RUNNER)) {
+    const runner = readText(RUNNER);
+    if (!/freeBudgetGate\s*\(/.test(runner)) {
+      violations.push({ file: RUNNER, line: 1, why: 'the run does not consult freeBudgetGate, so it can spend a paid provider.' });
+    }
+    if (/routeChatCompletion\s*\(/.test(runner)) {
+      violations.push({ file: RUNNER, line: 1, why: 'the run calls routeChatCompletion, which is not the $0 rotation.' });
+    }
+  }
   if (files.includes(ROUTE)) {
     const route = readText(ROUTE);
-    if (!/routeWithFreeQuota\s*\(/.test(route)) {
-      violations.push({ file: ROUTE, line: 1, why: 'the sweep does not call routeWithFreeQuota, so it can spend a paid provider.' });
+    // The route is the trigger now: it must ask GitHub, and it must not do the
+    // work itself (three 503s is what doing the work in the Worker cost).
+    if (!/actions\/workflows\/\$\{WORKFLOW\}\/dispatches|actions\/workflows\/research-sweep\.yml\/dispatches/.test(route)) {
+      violations.push({ file: ROUTE, line: 1, why: 'the route does not dispatch research-sweep.yml, so nothing runs the ladder.' });
     }
-    if (/routeChatCompletion\s*\(/.test(route)) {
-      violations.push({ file: ROUTE, line: 1, why: 'the sweep calls routeChatCompletion, which is not the $0 rotation.' });
+    if (/runSweep\s*\(/.test(route)) {
+      violations.push({ file: ROUTE, line: 1, why: 'the route runs the sweep in the Worker, which answered 503 three times.' });
     }
+    if (!/GITHUB_DISPATCH_TOKEN/.test(route) || !/status: 500/.test(route)) {
+      violations.push({ file: ROUTE, line: 1, why: 'a dispatch that cannot be made must fail loudly (token check + 500), not answer a green.' });
+    }
+  }
+  if (files.includes(WORKFLOW)) {
+    const wf = readText(WORKFLOW);
+    if (!/research-sweep-run\.mjs/.test(wf)) {
+      violations.push({ file: WORKFLOW, line: 1, why: 'the workflow does not run scripts/research-sweep-run.mjs.' });
+    }
+  } else {
+    violations.push({ file: WORKFLOW, line: 1, why: 'the research workflow is missing, so the trigger has nothing to ask for.' });
   }
 
   // ── 2. no paid key named in the research code ───────────────────────────
@@ -181,19 +210,22 @@ export function check() {
     if (a.findingCap > 10) {
       violations.push({ file: CORE, line: 1, why: `a run may report ${a.findingCap} findings; the cap is 10.` });
     }
-    if (a.fetchCap > 2) {
-      violations.push({ file: CORE, line: 1, why: `a run may fetch ${a.fetchCap} pages; the budget is 2 (the Worker answered 503 on 5 and on 4).` });
+    if (a.fetchCap > 6) {
+      violations.push({ file: CORE, line: 1, why: `a run may fetch ${a.fetchCap} pages; the budget is 6.` });
     }
-    if (a.modelCallCap > 1) {
-      violations.push({ file: CORE, line: 1, why: `a run may make ${a.modelCallCap} model calls; the budget is 1.` });
+    if (a.modelCallCap > 4) {
+      violations.push({ file: CORE, line: 1, why: `a run may make ${a.modelCallCap} model calls; the budget is one per target, four.` });
+    }
+    if (a.paidOnlyFromEnv) {
+      violations.push({ file: CORE, line: 1, why: 'quotaFromEnv answers ready for a paid-only environment.' });
+    }
+    if (!a.freeFromEnv) {
+      violations.push({ file: CORE, line: 1, why: 'quotaFromEnv refuses a free-only environment, so the Actions run can never start.' });
     }
   }
 
-  if (files.includes(LEDGER)) {
-    const ledger = readText(LEDGER);
-    if (!/slice\(0,\s*MAX_DIGEST_BULLETS\)/.test(ledger)) {
-      violations.push({ file: LEDGER, line: 1, why: 'the digest does not slice its bullets to MAX_DIGEST_BULLETS.' });
-    }
+  if (files.includes(CORE) && !/slice\(0,\s*MAX_DIGEST_BULLETS\)/.test(readText(CORE))) {
+    violations.push({ file: CORE, line: 1, why: 'the digest does not slice its bullets to MAX_DIGEST_BULLETS.' });
   }
 
   // ── 6. every agent has an idle lane with real targets ───────────────────

@@ -227,11 +227,8 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
   (`lib/server/research/core.ts` > `freeBudgetGate`); `activeReadyCount > 0`
   alone is not the test, because it counts a row whose key env is
   `ANTHROPIC_API_KEY` exactly like a free one. A run spends at most one model
-  call, two page fetches and one model call, and it writes findings, never
-  production rows. A run owns ONE rung: owner units when that rung has anything
-  to give, otherwise the rung the clock picks, so every rung gets its turn
-  inside the Worker's CPU budget — the free plan answered 503 to five pages and
-  three calls on 2026-12-22, twice. A finding carries a source URL the run fetched itself, one fact we did
+  call per target and six page fetches, and it writes findings, never production
+  rows. A run walks the whole ladder, owner units first. A finding carries a source URL the run fetched itself, one fact we did
   not already have, an area resolved against `compounds` or the ladder, and one
   owner lane that can act on it. No finding, no message: silence is a valid
   result and a `0 new` line is the honest record of it.
@@ -243,14 +240,24 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
   bridge. In six weeks of free capacity the system never once searched the open
   web for a unit, an area, a competitor or a channel, so the only owners in the
   book were the ones who wrote to us first.
-- **Fix.** `app/api/cron/research-sweep/route.ts` + `lib/server/research/`
-  (the gate, the ladder, the five gates, one run) + `ops/research/` (the ladder
-  as a document and the first run), an `AUTOMATION_JOBS` entry
-  (`window: null`, `dedupeHours: 6`) dispatched on the existing 3-hourly `25`
-  slot, a `when_idle` lane per agent in `agents/fleet.json` consumed by
-  `agents/run-agent.mjs --idle`, `## Research` in the Brain build reading
-  `unified_memory` key `research_latest`, and
-  `scripts/research-sweep-preview.mjs` to run the same sweep on a laptop.
+- **Fix.** The run is `scripts/research-sweep-run.mjs`, executed by
+  `.github/workflows/research-sweep.yml` in GitHub Actions — **not** in the
+  Worker. `app/api/cron/research-sweep/route.ts` only dispatches that workflow,
+  on the existing 3-hourly `25` slot (`AUTOMATION_JOBS`, `window: null`,
+  `dedupeHours: 6`), and a dispatch that cannot be made writes the reason to the
+  ledger and answers 500 rather than a green. The code is
+  `lib/server/research/` (the gate, the ladder, the five gates, one run),
+  `ops/research/` (the ladder as a document and the first run),
+  `scripts/research-sweep-preview.mjs` (the same sweep on a laptop), a
+  `when_idle` lane per agent in `agents/fleet.json` consumed by
+  `agents/run-agent.mjs --idle`, and `## Research` in the Brain build reading
+  `unified_memory` key `research_latest`.
+- **Why not the Worker.** Three production runs inside the route answered HTTP
+  503 at 19.35 s, 11.5 s and 4.6 s as the work shrank, while the route's auth
+  path answered 401 instantly. A Worker alive at the door and killed inside the
+  job is at a hard resource limit; shaving the work only shortened the wall
+  clock. The repository already runs its heavy reads this way
+  (`brain-brief.yml`, `inventory-snapshot.yml`).
 - **Check.** `scripts/guards/r16-idle-research.mjs`. It runs the real gate
   against fixtures: a paid-only quota must answer not-ready, a finding with no
   `source_url` must be dropped **as** `no_source_url`, a price without an
