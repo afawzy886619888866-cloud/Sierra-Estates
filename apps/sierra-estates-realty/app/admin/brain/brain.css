@@ -1,0 +1,301 @@
+/*
+ * /admin/brain — styles for the Brain screen.
+ *
+ * Deliberately self-contained, like /admin/system-map: the page reads no
+ * console CSS graph, so it looks the same whatever theme the rest of the admin
+ * is in and cannot be broken by another page's stylesheet. Palette follows the
+ * admin identity (navy, gold, warm paper) with a dark block for dark mode.
+ */
+
+.brn {
+  --brn-ink: #10192b;
+  --brn-ink-soft: #46536b;
+  --brn-paper: #f7f4ee;
+  --brn-card: #ffffff;
+  --brn-line: #e2dbcf;
+  --brn-gold: #a8842f;
+  --brn-gold-soft: #f3e7c8;
+  --brn-red: #9a3b2e;
+  --brn-red-soft: #f8e4df;
+  --brn-blue: #2b4f7d;
+  --brn-blue-soft: #e3ecf7;
+
+  min-height: 100vh;
+  padding: 40px 24px 72px;
+  background: var(--brn-paper);
+  color: var(--brn-ink);
+  font-family: var(--font-cairo, 'Cairo', 'Segoe UI', Tahoma, sans-serif);
+  line-height: 1.7;
+}
+
+@media (prefers-color-scheme: dark) {
+  .brn {
+    --brn-ink: #eef2f8;
+    --brn-ink-soft: #a7b3c6;
+    --brn-paper: #0b1220;
+    --brn-card: #121b2c;
+    --brn-line: #23304a;
+    --brn-gold: #e0b95f;
+    --brn-gold-soft: #2c2513;
+    --brn-red: #f0a294;
+    --brn-red-soft: #331a16;
+    --brn-blue: #9dbde8;
+    --brn-blue-soft: #16243a;
+  }
+}
+
+.brn-hero,
+.brn-index,
+.brn-section,
+.brn-foot {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.brn-kicker {
+  margin: 0 0 6px;
+  color: var(--brn-gold);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.brn-hero h1 {
+  margin: 0 0 12px;
+  font-size: 40px;
+  line-height: 1.2;
+}
+
+.brn-lead {
+  max-width: 760px;
+  margin: 0 0 20px;
+  color: var(--brn-ink-soft);
+  font-size: 17px;
+}
+
+.brn-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.brn-stats li {
+  padding: 8px 14px;
+  border: 1px solid var(--brn-line);
+  border-radius: 999px;
+  background: var(--brn-card);
+  font-size: 14px;
+}
+
+.brn-stats b {
+  font-size: 18px;
+  color: var(--brn-gold);
+}
+
+.brn-stat-bad b {
+  color: var(--brn-red);
+}
+
+.brn-meta {
+  margin: 0;
+  color: var(--brn-ink-soft);
+  font-size: 13px;
+}
+
+.brn-meta-subject {
+  opacity: 0.8;
+}
+
+.brn-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 28px auto 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--brn-line);
+  border-radius: 14px;
+  background: var(--brn-card);
+}
+
+.brn-index a {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--brn-blue-soft);
+  color: var(--brn-blue);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.brn-index a:hover {
+  background: var(--brn-gold-soft);
+  color: var(--brn-ink);
+}
+
+.brn-sections {
+  display: grid;
+  gap: 20px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.brn-section {
+  padding: 22px 24px;
+  border: 1px solid var(--brn-line);
+  border-radius: 16px;
+  background: var(--brn-card);
+  scroll-margin-top: 24px;
+}
+
+.brn-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brn-section-head h2 {
+  margin: 0;
+  font-size: 23px;
+}
+
+.brn-badges {
+  display: flex;
+  gap: 8px;
+}
+
+.brn-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.brn-badge-measured {
+  background: var(--brn-blue-soft);
+  color: var(--brn-blue);
+}
+
+.brn-badge-bad {
+  background: var(--brn-red-soft);
+  color: var(--brn-red);
+}
+
+.brn-source {
+  margin: 8px 0 0;
+  color: var(--brn-ink-soft);
+  font-size: 12.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-word;
+}
+
+.brn-summary {
+  margin: 14px 0 0;
+  padding: 12px 16px;
+  border-right: 3px solid var(--brn-gold);
+  border-radius: 8px;
+  background: var(--brn-gold-soft);
+  font-size: 15px;
+}
+
+.brn-warning {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--brn-red-soft);
+  color: var(--brn-red);
+  font-size: 14px;
+}
+
+.brn-body {
+  margin-top: 14px;
+  font-family: var(--font-sans, 'Inter', 'Segoe UI', Tahoma, sans-serif);
+  font-size: 14.5px;
+}
+
+.brn-body p {
+  margin: 10px 0;
+}
+
+.brn-body h4 {
+  margin: 18px 0 8px;
+  font-size: 15px;
+}
+
+.brn-body ul {
+  margin: 10px 0;
+  padding-left: 22px;
+}
+
+.brn-body li {
+  margin: 4px 0;
+}
+
+.brn-body code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--brn-blue-soft);
+  color: var(--brn-blue);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  word-break: break-word;
+}
+
+.brn-code {
+  overflow-x: auto;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--brn-blue-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.brn-table-wrap {
+  overflow-x: auto;
+  margin: 12px 0;
+  border: 1px solid var(--brn-line);
+  border-radius: 10px;
+}
+
+.brn-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.brn-table th,
+.brn-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--brn-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.brn-table th {
+  background: var(--brn-paper);
+  color: var(--brn-ink-soft);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.brn-table tr:last-child td {
+  border-bottom: none;
+}
+
+.brn-foot {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid var(--brn-line);
+  color: var(--brn-ink-soft);
+  font-size: 13.5px;
+}
+
+.brn-foot a {
+  color: var(--brn-blue);
+}

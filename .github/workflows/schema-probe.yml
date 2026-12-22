@@ -1,0 +1,153 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Data probe
+
+# 2026-12-20. Questions the repository cannot answer by reading code:
+#
+#   1. Is migration 070's `listings_source_tier_rank_sync` trigger actually on
+#      production? Migration 070 creates the rank columns, the CHECK that
+#      requires tier and rank to agree, and the trigger that derives the rank.
+#      A write carrying only the tier was rejected by that CHECK on every
+#      Property Finder sync — which is what a missing trigger looks like from
+#      the outside, and nothing in the repository can tell the two apart.
+#
+#   2. What number can the public page defend? `app/api/listings` serves only
+#      publish_status='PUBLISHABLE' rows, while
+#      `app/(site)/compounds/CompoundsPage.tsx` prints a hardcoded "6,111".
+#
+# The first version of this workflow used the Supabase Management API and found
+# no SUPABASE_ACCESS_TOKEN configured. It now uses PostgREST with
+# SUPABASE_SECRET_KEY — the key inventory-sync.yml documents as the working one
+# — and asks with counts only. No row, no price, no key is ever printed.
+on:
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: 'One of: triggers | feed_count | page_count'
+        type: choice
+        default: feed_count
+        options:
+          - triggers
+          - feed_count
+          - page_count
+          - price_rules
+          - thin_rows
+          - photo_gap
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Read-only data probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          WHICH: ${{ inputs.probe }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_SECRET_KEY}" ]; then
+            echo "::error::Neither SUPABASE_SECRET_KEY nor SUPABASE_SERVICE_ROLE_KEY is configured — nothing can be probed."
+            exit 1
+          fi
+
+          # Exact count for one filter set. PostgREST returns it in
+          # Content-Range as "0-0/<total>"; we read only the total.
+          count() {
+            local label="$1"; shift
+            local qs="$1"
+            local range
+            range=$(curl -sS --max-time 45 -o /dev/null -D - \
+              "${SUPABASE_URL}/rest/v1/listings?select=id&${qs}" \
+              -H "apikey: ${SUPABASE_SECRET_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+              -H "Prefer: count=exact" \
+              -H "Range-Unit: items" -H "Range: 0-0" 2>/dev/null \
+              | tr -d '\r' | awk -F': ' 'tolower($1)=="content-range"{print $2}')
+            local total="${range##*/}"
+            if ! [[ "${total}" =~ ^[0-9]+$ ]]; then
+              echo "::error::${label}: no count came back (Content-Range was '${range:-empty}')"
+              return 1
+            fi
+            echo "${label}=${total}"
+          }
+
+          echo "── ${WHICH} ─────────────────────────────────────────────"
+          case "${WHICH}" in
+            feed_count)
+              count rows_total ""
+              count publishable "publish_status=eq.PUBLISHABLE"
+              count publishable_with_pin "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
+              count publishable_with_photo "publish_status=eq.PUBLISHABLE&photo_count=gt.0"
+              count publishable_with_pin_and_photo "publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            photo_gap)
+              # 2026-12-20: the photo audit found 375 units whose card says it
+              # has photos while the row carries no image URL at all. These
+              # counts say how wide that gap is in the feed. Read-only.
+              F="status=in.(active,available)&publish_status=eq.PUBLISHABLE"
+              count feed_total "$F"
+              count photo_count_positive "$F&photo_count=gt.0"
+              count photo_count_positive_no_img "$F&photo_count=gt.0&img=is.null"
+              count img_set "$F&img=not.is.null"
+              ;;
+            thin_rows)
+              # How thin are the units that have no price? The owner asked for
+              # this as a report, not a removal: 3,910 of the 14,781 in the feed
+              # carry no price. These counts say how many of those are also
+              # missing an area, a type, or a photo. Read-only.
+              NP="status=in.(active,available)&publish_status=eq.PUBLISHABLE&and=(or(price.is.null,price.lte.0)"
+              count noprice_total "${NP})"
+              count noprice_area_missing "${NP},or(area_sqm.is.null,area_sqm.lte.0))"
+              count noprice_type_missing "${NP},or(property_type.is.null,property_type.eq.))"
+              count noprice_no_photo "${NP},or(photo_count.is.null,photo_count.eq.0))"
+              count noprice_area_and_type_missing "${NP},or(area_sqm.is.null,area_sqm.lte.0),or(property_type.is.null,property_type.eq.))"
+              count noprice_nothing_but_code "${NP},or(area_sqm.is.null,area_sqm.lte.0),or(property_type.is.null,property_type.eq.),or(photo_count.is.null,photo_count.eq.0))"
+              ;;
+            price_rules)
+              # 2026-12-20 owner decision: three rules withhold a unit whose
+              # price cannot be true - sale under 100,000 EGP, monthly rent
+              # above 1,000,000 EGP, price zero or empty. These counts say how
+              # many rows each rule catches, in the table at all and in the
+              # public feed right now. Read-only.
+              count rule_sale_below_floor_total "or=(deal_type.neq.rent,deal_type.is.null)&price=gt.0&price=lt.100000"
+              count rule_sale_below_floor_publishable "publish_status=eq.PUBLISHABLE&or=(deal_type.neq.rent,deal_type.is.null)&price=gt.0&price=lt.100000"
+              count rule_rent_above_ceiling_total "deal_type=eq.rent&price=gt.1000000"
+              count rule_rent_above_ceiling_publishable "publish_status=eq.PUBLISHABLE&deal_type=eq.rent&price=gt.1000000"
+              count rule_price_zero_or_empty_total "or=(price.is.null,price.lte.0)"
+              count rule_price_zero_or_empty_publishable "publish_status=eq.PUBLISHABLE&or=(price.is.null,price.lte.0)"
+              count publishable_now "status=in.(active,available)&publish_status=eq.PUBLISHABLE"
+              count rule_sale_below_floor_feed "status=in.(active,available)&publish_status=eq.PUBLISHABLE&or=(deal_type.neq.rent,deal_type.is.null)&price=gt.0&price=lt.100000"
+              count rule_rent_above_ceiling_feed "status=in.(active,available)&publish_status=eq.PUBLISHABLE&deal_type=eq.rent&price=gt.1000000"
+              count rule_price_zero_or_empty_feed "status=in.(active,available)&publish_status=eq.PUBLISHABLE&or=(price.is.null,price.lte.0)"
+              count price_under_1000_feed "status=in.(active,available)&publish_status=eq.PUBLISHABLE&price=gt.0&price=lt.1000"
+              ;;
+            page_count)
+              # The predicate app/api/listings actually uses (readListings):
+              #   .in('status', ['active','available']).eq('publish_status','PUBLISHABLE')
+              # That endpoint also ends in .limit(500), so it can never report more
+              # than 500 even when more rows match. These are the counts the page
+              # could defend if it read a count instead of a hardcoded literal.
+              count api_predicate "status=in.(active,available)&publish_status=eq.PUBLISHABLE"
+              count api_predicate_with_pin "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
+              count api_predicate_with_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&photo_count=gt.0"
+              count api_predicate_with_pin_and_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            triggers)
+              # PostgREST cannot read pg_trigger. This asks the same question the
+              # other way round: a row whose tier and rank disagree could only
+              # exist if something wrote it without the deriving trigger. Zero
+              # mismatches is consistent with the trigger being present; it does
+              # not prove it, and this says so rather than guessing.
+              count tier_mismatch "or=(and(source_tier.eq.owner,source_tier_rank.neq.1),and(source_tier.eq.property_finder,source_tier_rank.neq.2),and(source_tier.eq.broker_top_50,source_tier_rank.neq.3),and(source_tier.eq.legacy,source_tier_rank.neq.4))"
+              count rows_with_a_tier "source_tier=not.is.null"
+              echo "NOTE: a direct pg_trigger read needs a Management API token, which is not configured."
+              ;;
+            *)
+              echo "::error::unknown probe '${WHICH}'"
+              exit 1
+              ;;
+          esac

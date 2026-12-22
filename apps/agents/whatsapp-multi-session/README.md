@@ -7,7 +7,9 @@ Dedicated multi-session worker and HTTP gateway built directly on `@open-wa/wa-a
 ## 1. Overview
 
 - **Capacity**: Manages **8 WhatsApp SIM lines** simultaneously (`line-1` to `line-8`).
-- **Engine**: Headless WhatsApp Web instances via Chromium.
+- **Engine**: Headless WhatsApp Web instances on the real Google Chrome (or Edge) installed on the machine.
+  It is resolved and checked once at startup, and the station refuses to start on Firefox or on the
+  Chromium bundled inside the package: that copy never updates and WhatsApp Web rejects it.
 - **Port**: `2785` (matches Sierra Estates `WHATSAPP_API_URL=http://127.0.0.1:2785`).
 - **Dashboard**: Web dashboard on `http://localhost:2785` displaying live status, auto-refreshing QR codes, and test message forms for each line.
 - **Persistent Auth**: Sessions are stored under `./whatsapp-auth/line-1` through `./whatsapp-auth/line-8`. Once paired, sessions automatically resume across restarts without needing to scan QR codes again.

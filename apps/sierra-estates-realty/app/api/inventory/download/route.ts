@@ -5,6 +5,7 @@ import fs from 'fs';
 import snapshot from '@/lib/inventory/snapshot.json';
 import { verifyPortalRequest } from '@/lib/server/auth-guard';
 import { logger } from '@/lib/logger';
+import { hostFileUnavailable } from '@/lib/server/host-files';
 import {
   CONCIERGE_CONTACT_NAME,
   CONCIERGE_PHONE,
@@ -38,6 +39,40 @@ export const dynamic = 'force-dynamic';
  *   · The route never invented listing data before and still does not —
  *     this is a redaction gate, not a data change.
  */
+/** A snapshot this old is not "the catalogue", it is history. */
+const MAX_SNAPSHOT_AGE_DAYS = 30;
+
+/**
+ * How old the committed snapshot is, in days.
+ *
+ * `lib/inventory/snapshot.json` is a build artefact that only changes when
+ * someone regenerates it, and it sat from 2026-10-19 to 2026-12-21 while this
+ * route kept serving it as the master inventory. Serving two-month-old rows as
+ * current is the exact failure this guard exists to stop: past the window the
+ * route refuses and names the fix instead of quietly handing back history.
+ */
+function snapshotAgeDays(): number | null {
+  const generatedAt = (snapshot as { generatedAt?: string })?.generatedAt;
+  const ms = Date.parse(String(generatedAt ?? ''));
+  if (!Number.isFinite(ms)) return null;
+  return Math.floor((Date.now() - ms) / 86_400_000);
+}
+
+/** Datasets that live on the operator's disk, and the file each one is. */
+const HOST_DATASETS: Record<string, string> = {
+  '9k': 'master-inventory-9k.json',
+  consolidated: 'consolidated-master-inventory.json',
+  real: 'real-listings.json',
+};
+
+/** Thrown when a dataset exists only as a host file and this runtime has none. */
+class HostDatasetMissing extends Error {
+  constructor(readonly dataset: string, readonly path: string) {
+    super(`dataset ${dataset} is a host file that is not present at ${path}`);
+    this.name = 'HostDatasetMissing';
+  }
+}
+
 function loadDataset(datasetName: string): any[] {
   if (datasetName === 'owners' || datasetName === 'verified' || datasetName === '585') {
     const snapshotData = snapshot as unknown;
@@ -46,24 +81,16 @@ function loadDataset(datasetName: string): any[] {
       : ((snapshotData as { units?: any[] })?.units || []);
   }
 
-  try {
-    const dataDir = path.join(process.cwd(), 'data');
-    if (datasetName === '9k') {
-      const p9k = path.join(dataDir, 'master-inventory-9k.json');
-      if (fs.existsSync(p9k)) {
-        return JSON.parse(fs.readFileSync(p9k, 'utf-8'));
-      }
+  const hostFile = HOST_DATASETS[datasetName];
+  if (hostFile) {
+    // A named dataset is that dataset or nothing. It used to fall through to
+    // whichever file happened to exist — or to the embedded snapshot — so
+    // asking for the 9k export could quietly return a different population.
+    const hostPath = path.join(process.cwd(), 'data', hostFile);
+    if (!fs.existsSync(hostPath)) {
+      throw new HostDatasetMissing(datasetName, hostPath);
     }
-    const pConsolidated = path.join(dataDir, 'consolidated-master-inventory.json');
-    if (fs.existsSync(pConsolidated)) {
-      return JSON.parse(fs.readFileSync(pConsolidated, 'utf-8'));
-    }
-    const pReal = path.join(dataDir, 'real-listings.json');
-    if (fs.existsSync(pReal)) {
-      return JSON.parse(fs.readFileSync(pReal, 'utf-8'));
-    }
-  } catch {
-    // Fallback to embedded snapshot
+    return JSON.parse(fs.readFileSync(hostPath, 'utf-8'));
   }
 
   const snapshotData = snapshot as unknown;
@@ -140,7 +167,40 @@ export async function GET(request: NextRequest) {
   const filterCompound = searchParams.get('compound')?.toLowerCase();
   const filterDealType = searchParams.get('dealType')?.toLowerCase();
 
-  let rawUnits = loadDataset(datasetParam);
+  // ── Staleness gate: a snapshot past the window is refused, not served. ──
+  const ageDays = snapshotAgeDays();
+  if (datasetParam !== '9k' && ageDays !== null && ageDays > MAX_SNAPSHOT_AGE_DAYS) {
+    logger.error(
+      `[inventory/download] refusing a ${ageDays}-day-old snapshot (dataset=${datasetParam}); regenerate lib/inventory/snapshot.json`,
+    );
+    return NextResponse.json(
+      {
+        error: 'inventory_snapshot_stale',
+        generatedAt: (snapshot as { generatedAt?: string })?.generatedAt ?? null,
+        ageDays,
+        maxAgeDays: MAX_SNAPSHOT_AGE_DAYS,
+        detail:
+          'The committed snapshot is older than the allowed window, so this export would serve history as the catalogue. Regenerate lib/inventory/snapshot.json (scripts/build-inventory-snapshot.mjs) or use /api/inventory for the live selection.',
+      },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+
+  let rawUnits: any[];
+  try {
+    rawUnits = loadDataset(datasetParam);
+  } catch (err) {
+    if (err instanceof HostDatasetMissing) {
+      return hostFileUnavailable({
+        route: '/api/inventory/download',
+        reads: `the "${err.dataset}" inventory export`,
+        path: err.path,
+        realFix:
+          'serve the export from the database (or from Supabase Storage / KV) instead of a JSON file on the server disk',
+      });
+    }
+    throw err;
+  }
 
   // ── Owner-privacy gate: full export is admin-only. ─────────────────────
   let isStaffAdmin = false;

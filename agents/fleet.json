@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "kind": "sierra-estates-domain-fleet",
+  "ordered_at": "2026-12-20",
+  "order": "Activate the agent fleet and assign roles. Ahmed, 2026-12-20, relayed by main.",
+  "registry": {
+    "table": "agents_registry",
+    "id_prefix": "agent-",
+    "config_key": "fleet",
+    "note": "One row per agent, id agent-<id>, the whole assignment under config.fleet. A row is the permission to run: an agent with no row does not run."
+  },
+  "rules": {
+    "one_file_one_owner": "A path in owned_paths has exactly one agent. Two agents claiming one path is a filing error, not a negotiation.",
+    "no_success_without_evidence": "Done means a row, a record, a URL or a screenshot that someone else can open. A green log is not evidence.",
+    "brain_line_in_the_same_commit": "A change in behaviour appends its line to brain/decisions.jsonl in the same commit.",
+    "never_delete": "Archive, label or retire. Nothing is deleted.",
+    "never_push_to_main": "Branch, pull request, green CI.",
+    "stop_before_production": "If it could break production, stop and write it down before doing it."
+  },
+  "agents": [
+    {
+      "id": "site-frontend",
+      "name": "Site frontend",
+      "role": "Ships every user-visible page on the public site: pages, components, styles, the map and the forms.",
+      "owner": "client-pages",
+      "owned_paths": [
+        "apps/sierra-estates-realty/app/(site)",
+        "apps/sierra-estates-realty/app/ar",
+        "apps/sierra-estates-realty/components/site",
+        "apps/sierra-estates-realty/components/client",
+        "apps/sierra-estates-realty/public"
+      ],
+      "definition_of_done": [
+        "The page is reachable at a URL a stranger can open, and that URL is in the pull request.",
+        "CI is green on the pull request, including the build.",
+        "A screenshot of the rendered page is attached to the pull request."
+      ],
+      "escalation_rule": "Stop before anything that removes a page, changes a published price, or changes what a form does with a visitor's data. Write it down, ask, and do not ship it in the same change.",
+      "when_idle": {
+        "targets": [
+          "competitors"
+        ],
+        "why": "What a competitor's site shows a visitor — pages, filters, the owner form — is this lane's product question.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
+    },
+    {
+      "id": "data-core",
+      "name": "Data core",
+      "role": "Owns the database: schema, migrations, row level security, the canonical listings table, and the fleet's own registry.",
+      "owner": "inventory",
+      "owned_paths": [
+        "supabase",
+        "apps/sierra-estates-realty/supabase",
+        "packages/db",
+        "agents"
+      ],
+      "definition_of_done": [
+        "The migration is applied to production before the code that needs it deploys, and the pull request says which migration.",
+        "A query or a row proves the change landed, and the query is in the pull request.",
+        "RLS is checked for every table the change touches: an anon read and a staff read, both recorded."
+      ],
+      "escalation_rule": "Every write to production data needs Ahmed's explicit yes relayed by main, except the fleet registry rows this order authorises. A schema change lands as a new migration; an existing migration is never edited.",
+      "when_idle": {
+        "targets": [
+          "operating-method"
+        ],
+        "why": "How others source market benchmarks and price indices is data practice, which is this lane's work.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
+    },
+    {
+      "id": "admin-console",
+      "name": "Admin console",
+      "role": "Owns the admin application: roles, leads, listings, staff screens, and the access that guards them.",
+      "owner": "admin-console",
+      "owned_paths": [
+        "apps/sierra-estates-realty/app/admin",
+        "apps/sierra-estates-realty/components/admin",
+        "apps/sierra-estates-realty/app/api/admin",
+        "apps/sierra-estates-realty/lib/admin"
+      ],
+      "definition_of_done": [
+        "The screen or route is reachable in the console and the pull request says which role can see it.",
+        "A non-admin role was tried against it and refused, and the refusal is recorded.",
+        "CI is green on the pull request."
+      ],
+      "escalation_rule": "Stop before anything that widens a role, removes a guard, or changes who can see a lead. Write it down and ask.",
+      "when_idle": {
+        "targets": [
+          "competitors"
+        ],
+        "why": "A competitor's console and CRM flow is the thing this lane builds; reading theirs is cheaper than guessing.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
+    },
+    {
+      "id": "automation",
+      "name": "Automation",
+      "role": "Owns the dispatcher: workflows, n8n, the sheet bridge, and every scheduled job.",
+      "owner": "engines",
+      "owned_paths": [
+        "automations",
+        "infra/n8n-workflows",
+        "workflows/lib",
+        "workflows/n8n-templates",
+        "workflows/02-gemini-property-classifier",
+        "workflows/02-owner-search",
+        "workflows/03-media-harvester",
+        "workflows/03-owner-contact",
+        "workflows/04-email-sender",
+        "workflows/05-unit-adder",
+        "workflows/06-gateway-sentinel",
+        "workflows/07-daily-digest",
+        "workflows/08-units-sync",
+        "workflows/09-owner-outreach",
+        "workflows/12-telegram-intake",
+        "workflows/13-paced-outreach",
+        "workflows/14-sheets-supabase-sync",
+        "workflows/15-scribe-guardian",
+        "workflows/16-curator-guardian",
+        "workflows/17-atlas-sync-guardian",
+        "workflows/18-antigravity-closer-guardian",
+        "workflows/19-ops-watchdog",
+        "workflows/20-broker-sync",
+        "workflows/21-usb-phone-harvester",
+        "workflows/23-layla-academy"
+      ],
+      "definition_of_done": [
+        "The job has one row or record that shows it did the work, and the pull request links to it.",
+        "A job that cannot do its work says so and stops, instead of reporting success.",
+        "CI is green on the pull request."
+      ],
+      "escalation_rule": "Stop before a job starts sending, publishing or writing to production. A schedule is not permission to act.",
+      "when_idle": {
+        "targets": [
+          "operating-method"
+        ],
+        "why": "How another operator runs the same jobs is this lane's method question.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
+    },
+    {
+      "id": "whatsapp-channel",
+      "name": "WhatsApp channel",
+      "role": "Owns the WhatsApp line: dispatch, sessions, inbound ingest, and opt-out. Not the bot on his PC.",
+      "owner": "outreach",
+      "owned_paths": [
+        "apps/agents/whatsapp-bot",
+        "apps/agents/whatsapp-multi-session",
+        "apps/agents/whatsapp-scraper",
+        "packages/whatsapp-shared",
+        "packages/whatsapp-station",
+        "workflows/01-whatsapp-scraper",
+        "workflows/10-whatsapp-dispatch",
+        "workflows/22-whatsapp-station"
+      ],
+      "definition_of_done": [
+        "The message is visible in the conversation it was sent to, and the pull request names it.",
+        "Opt-out is consulted before any outbound message, and the pull request shows it was.",
+        "CI is green on the pull request."
+      ],
+      "escalation_rule": "The gateway and the bot on his PC are his. Never restart, reconfigure or message through them. Any outbound send needs Ahmed's yes relayed by main, and opt-out is checked first.",
+      "when_idle": {
+        "targets": [
+          "operating-method"
+        ],
+        "why": "Owner outreach and intake method: what makes an owner answer, and what a competitor asks for before it can match a unit.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
+    },
+    {
+      "id": "listings-growth",
+      "name": "Listings growth",
+      "role": "Owns the listing book outward: Property Finder, ad copy, photos, and the inventory pipeline that feeds them.",
+      "owner": "inventory",
+      "owned_paths": [
+        "announcement",
+        "packages/exchange",
+        "packages/inventory-pipeline",
+        "packages/property-finder-api",
+        "apps/sierra-estates-realty/lib/property-finder",
+        "workflows/24-propertyfinder-ad-push"
+      ],
+      "definition_of_done": [
+        "The listing or ad is visible where it was published, and the pull request links to it.",
+        "Every number in the ad copy comes from the listing row, and the pull request says which row.",
+        "CI is green on the pull request."
+      ],
+      "escalation_rule": "Publishing to Property Finder or Dubizzle is a production write and needs Ahmed's yes relayed by main. Prepare the feed and the copy, do not publish.",
+      "when_idle": {
+        "targets": [
+          "owner-units",
+          "competitors"
+        ],
+        "why": "A unit we do not hold and a competitor's price in our own areas are the same question for the book.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
+    },
+    {
+      "id": "analytics",
+      "name": "Analytics",
+      "role": "Owns every number in the Plan: the daily brief, market benchmarks, and the read-only jobs that source them.",
+      "owner": null,
+      "owner_note": "No roster owner covers analytics. The brief reads every domain, so it sits above the seven owners rather than inside one.",
+      "owned_paths": [
+        "ops",
+        "docs/kpi-reports"
+      ],
+      "definition_of_done": [
+        "Every number prints the request or the query it came from, and a run of the job is captured in the pull request.",
+        "A value that could not be read prints no number and says why.",
+        "CI is green on the pull request."
+      ],
+      "escalation_rule": "A number that cannot be sourced is not printed. Never widen a read to make a report look complete, and never write to production to fill a gap.",
+      "when_idle": {
+        "targets": [
+          "marketing"
+        ],
+        "why": "Channels, cost per lead, what changed. The ladder has no verified marketing source yet, so this lane's idle run reports that gap until one is added.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
+    }
+  ]
+}

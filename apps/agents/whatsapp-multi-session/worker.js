@@ -29,6 +29,7 @@ process.on('uncaughtException', (err) => {
 
 const fs = require('fs');
 const path = require('path');
+const browserPreflight = require('./browser-preflight');
 let express;
 try {
   express = require('express');
@@ -204,8 +205,41 @@ function checkAuth(req, res, next) {
 /**
  * Initialize a single OpenWA session
  */
+async function saveSessionQr(sid, qrCode) {
+  if (!sid || !qrCode) return;
+  const s = sessions.get(sid);
+  if (!s) return;
+  if (s.status === "READY" && s.engineLoaded && s.phone) return;
+  s.status = "AWAITING_QR";
+  try {
+    if (String(qrCode).startsWith("data:")) {
+      s.qrDataUrl = qrCode;
+      const base64Part = String(qrCode).split(",")[1];
+      if (base64Part) {
+        fs.writeFileSync(path.join(__dirname, `qr_${sid}.png`), Buffer.from(base64Part, "base64"));
+      }
+    } else if (QRCode) {
+      s.qrDataUrl = await QRCode.toDataURL(qrCode, { scale: 6, margin: 2 });
+      const pngBuf = await QRCode.toBuffer(qrCode, { scale: 6, margin: 2 });
+      fs.writeFileSync(path.join(__dirname, `qr_${sid}.png`), pngBuf);
+    } else {
+      s.qrDataUrl = null;
+    }
+  } catch (_) {
+    s.qrDataUrl = String(qrCode).startsWith("data:") ? qrCode : null;
+  }
+  console.log("[" + sid + "] QR Code Ready! View at http://localhost:" + PORT);
+}
+
 let cliSinkInstalled = false;
+let evQrListenerInstalled = false;
 function ensureCliSink(waAutomate) {
+  if (!evQrListenerInstalled && waAutomate.ev && typeof waAutomate.ev.on === "function") {
+    evQrListenerInstalled = true;
+    waAutomate.ev.on("qr.**", async (qrcode, sid) => {
+      await saveSessionQr(sid, qrcode);
+    });
+  }
   if (cliSinkInstalled || typeof waAutomate.setCliOutputSink !== "function") return;
   cliSinkInstalled = true;
   const baseSink = typeof waAutomate.createConsoleOutputSink === "function"
@@ -222,24 +256,7 @@ function ensureCliSink(waAutomate) {
     qr: async (payload) => {
       const sid = payload && payload.sessionId;
       const qrCode = payload && payload.qr;
-      if (!sid || !qrCode) return;
-      const s = sessions.get(sid);
-      if (!s) return;
-      if (s.status === "READY" && s.engineLoaded && s.phone) return;
-      s.status = "AWAITING_QR";
-      try {
-        if (QRCode) {
-          s.qrDataUrl = await QRCode.toDataURL(qrCode, { scale: 6, margin: 2 });
-          const pngBuf = await QRCode.toBuffer(qrCode, { scale: 6, margin: 2 });
-          fs.writeFileSync(path.join(__dirname, `qr_${sid}.png`), pngBuf);
-          // Ephemeral QR code saved locally for gateway UI
-        } else {
-          s.qrDataUrl = qrCode.startsWith("data:") ? qrCode : null;
-        }
-      } catch (_) {
-        s.qrDataUrl = qrCode.startsWith("data:") ? qrCode : null;
-      }
-      console.log("[" + sid + "] QR Code Ready! View at http://localhost:" + PORT);
+      await saveSessionQr(sid, qrCode);
     }
   });
 }
@@ -331,14 +348,14 @@ async function initSession(sessionId) {
     console.warn(`[${sessionId}] Session vault check warning:`, vErr.message);
   }
 
-  const possibleChromePaths = [
-    process.env.CHROME_BIN,
-    process.env.PUPPETEER_EXECUTABLE_PATH,
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
-  ].filter(Boolean);
-  const resolvedChrome = possibleChromePaths.find(p => fs.existsSync(p));
+  // One browser, resolved and checked once at startup (verifyBrowserBeforeStart).
+  // Every line drives that same system Chrome: the engine's own bundled Chromium
+  // is frozen at the version that shipped with the package and WhatsApp Web
+  // refuses it, which is the "update your browser" wall this station must never
+  // hit again.
+  const runtime = browserRuntime();
+  const resolvedBrowser = runtime.path;
+  const customUserAgent = runtime.userAgent;
 
   try {
     const client = await waAutomate.create({
@@ -350,47 +367,50 @@ async function initSession(sessionId) {
       headless: process.env.HEADLESS === 'true',
       sessionDataPath: AUTH_BASE_DIR,
       userDataDir: path.join(AUTH_BASE_DIR, `profile-${sessionId}`),
-      customUserAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      ...(resolvedChrome ? { executablePath: resolvedChrome } : { useChrome: true }),
+      customUserAgent,
+      // Always the system Chrome resolved at startup, never the bundled build.
+      executablePath: resolvedBrowser,
+      useChrome: true,
       killProcessOnBrowserClose: false,
       popup: false,
       logConsole: false,
       authTimeout: 0,
       qrTimeout: 0,
-      chromiumArgs: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-gpu',
-        '--no-first-run',
-        '--no-default-browser-check',
-        '--disable-blink-features=AutomationControlled',
-        '--window-size=1366,768',
-        '--disable-extensions',
-        '--disable-component-update',
-        '--disable-default-apps',
-        '--disable-sync',
-        '--mute-audio',
-        '--js-flags=--max-old-space-size=1024',
-        '--enable-local-storage',
-        '--unlimited-storage',
-        '--disable-background-timer-throttling',
-        '--disable-backgrounding-occluded-windows',
-        '--disable-renderer-backgrounding',
-        '--disable-features=CalculateNativeWinOcclusion,IsolateOrigins,site-per-process,TranslateUI',
-        '--disable-site-isolation-trials',
-        '--allow-running-insecure-content',
-        '--keep-alive-for-test'
-      ],
-      // NOTE: qrCallback and statusFind are v4-only options. @open-wa/wa-automate
-      // 5.15.1 does not implement them and its config schema drops unknown keys
-      // silently, so they never fired here. The QR is delivered through the CLI
-      // output sink installed in ensureCliSink(), and line state through
-      // client.onStateChanged() below.
+      qrCallback: async (qrCode, asciiQr, attempt, urlCode) => {
+        if (asciiQr) s.qrAscii = asciiQr;
+        await saveSessionQr(sessionId, urlCode || qrCode);
+      },
+      statusFind: (statusSession) => {
+        if (!statusSession) return;
+        const st = String(statusSession).toLowerCase();
+        if (st.includes('qr')) s.status = 'AWAITING_QR';
+        else if (st.includes('authenticated') || st.includes('successchat')) s.status = 'AUTHENTICATING';
+        else if (st.includes('desconnected') || st.includes('disconnected') || st.includes('browserclose')) s.status = 'DISCONNECTED';
+      },
+      // Pinned to @open-wa/wa-automate ^4.76.0 so qrCallback, statusFind, and
+      // ev.on('qr.**') all fire reliably; ensureCliSink() remains guarded.
     });
 
     s.client = client;
     s.engineLoaded = true;
+
+    // Prove the engine started the browser we asked for. @open-wa/wa-automate
+    // relaunches Puppeteer's own bundled Chromium when the configured executable
+    // cannot be launched (dist/controllers/browser.js, the ENOENT branch). That
+    // fallback is the frozen build WhatsApp refuses, so a line that lands on it
+    // stops here with a message instead of sitting behind an update wall.
+    const spawnedBrowser = await spawnedBrowserPath(client);
+    if (spawnedBrowser && !sameBrowserPath(spawnedBrowser, resolvedBrowser)) {
+      const message =
+        `The engine started ${spawnedBrowser} instead of the configured ${resolvedBrowser}. ` +
+        'That is the bundled browser inside node_modules: it never updates, and WhatsApp Web refuses it. ' +
+        'The station stopped this line rather than run on it.';
+      console.error(`[${sessionId}] ${message}`);
+      try { await client.kill(); } catch (_) {}
+      s.client = null;
+      s.engineLoaded = false;
+      throw new Error(message);
+    }
 
     // Inject stealth & anti-detection overrides (OpenWA / whatsapp-web.js best-practices)
     try {
@@ -951,6 +971,7 @@ app.get('/api/health', (req, res) => {
     uptime: process.uptime(),
     totalSessions: SESSION_IDS.length,
     activeSessions: activeCount,
+    browser: describeBrowser(),
     cairoTime: new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'medium' }).format(new Date())
   });
 });
@@ -3359,17 +3380,22 @@ app.get('/api/harvester/stats', (req, res) => {
 
 // POST /api/harvester/simulate — Quick testing endpoint to trigger a fake broker drop
 app.post('/api/harvester/simulate', async (req, res) => {
+  // 2026-12-20: this writes a real harvested unit from a made-up message. It is
+  // a test hook, so it answers 404 unless the operator turns it on.
+  if (process.env.HARVESTER_SIMULATE !== '1') {
+    return res.status(404).json({ ok: false, error: 'not_found' });
+  }
   const sampleMessages = [
-    'متاح شقة للبيع في ميفيدا التجمع الخامس مساحة 200م 3 غرف الترا سوبر لوكس مطلوب 14.5 مليون كاش تواصل 01012345678',
-    'فيلا مستقلة للايجار بماونتن فيو هايد بارك مساحة 450م بحمام سباحة مفروشة مطلوب 85 الف شهريا 01123456789',
-    'تاون هاوس للبيع في فيفث سكوير المراسم 250 متر استلام فوري السعر 18 مليون كاش 01098765432',
-    'شقة للايجار في الرحاب المرحلة التاسعة 131 متر 3 نوم و 2 حمام اول سكن 30,000 ج 01234567890',
-    'بنتهاوس للبيع في بالم هيلز نيو كايرو 280م + 100م روف فيو لاند سكيب مطلوب 22 مليون 01011122334'
+    'متاح شقة للبيع في ميفيدا التجمع الخامس مساحة 200م 3 غرف الترا سوبر لوكس مطلوب 14.5 مليون كاش تواصل 010000000001',
+    'فيلا مستقلة للايجار بماونتن فيو هايد بارك مساحة 450م بحمام سباحة مفروشة مطلوب 85 الف شهريا 010000000002',
+    'تاون هاوس للبيع في فيفث سكوير المراسم 250 متر استلام فوري السعر 18 مليون كاش 010000000003',
+    'شقة للايجار في الرحاب المرحلة التاسعة 131 متر 3 نوم و 2 حمام اول سكن 30,000 ج 010000000004',
+    'بنتهاوس للبيع في بالم هيلز نيو كايرو 280م + 100م روف فيو لاند سكيب مطلوب 22 مليون 010000000005'
   ];
   const text = req.body.text || sampleMessages[Math.floor(Math.random() * sampleMessages.length)];
   const simulatedMsg = {
     body: text,
-    author: req.body.sender || '201099998888@c.us',
+    author: req.body.sender || '201000000000@c.us',
     sender: { pushname: 'Broker Partner' },
     isGroupMsg: true,
     chat: { name: 'New Cairo Brokers VIP' }
@@ -3832,6 +3858,123 @@ function renderDashboardHtml() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Server Boot & Shutdown
 // ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
+// Browser resolution and the startup gate
+//
+// The engine is @open-wa/wa-automate on Puppeteer: it drives Chromium over CDP.
+// It cannot drive Firefox at all, and Puppeteer's own bundled Chromium is frozen
+// at the version that shipped with the package (Chrome 131 for puppeteer 23.11),
+// which WhatsApp Web answers with an "update your browser" page that nobody on
+// the machine can act on.
+//
+// So the station drives the real Chrome (or Edge) installed on this machine,
+// which updates itself, and it refuses to start on anything else. The rules live
+// in ./browser-preflight.js so they can be tested without a browser; this file
+// only asks it and acts on the answer.
+// -----------------------------------------------------------------------------
+let browserRuntimeState = null;
+
+/** The one browser this process will drive, resolved and checked once. */
+function browserRuntime() {
+  if (!browserRuntimeState) {
+    browserRuntimeState = browserPreflight.runBrowserPreflight({ requireWhatsApp: false });
+  }
+  return browserRuntimeState;
+}
+
+/** The executable the engine actually started, or '' when it cannot be read. */
+async function spawnedBrowserPath(client) {
+  try {
+    if (!client || typeof client.getPage !== 'function') return '';
+    const page = await client.getPage();
+    if (!page || typeof page.browser !== 'function') return '';
+    const browser = page.browser();
+    if (!browser || typeof browser.process !== 'function') return '';
+    const proc = browser.process();
+    return proc && proc.spawnfile ? String(proc.spawnfile) : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function sameBrowserPath(a, b) {
+  const norm = (value) => String(value || '').replace(/\//g, '\\').toLowerCase();
+  return Boolean(a) && Boolean(b) && norm(a) === norm(b);
+}
+
+/**
+ * Refuse to start on a browser that cannot carry WhatsApp, in plain words, and
+ * name the browser that will be driven when it can.
+ */
+function verifyBrowserBeforeStart() {
+  const runtime = browserRuntime();
+  if (!runtime.ok) {
+    process.stderr.write(browserPreflight.formatFailure(runtime));
+    process.exit(1);
+  }
+
+  console.log(`[startup-check] Browser: ${runtime.name} ${runtime.version} (${runtime.path})`);
+  console.log(`[startup-check] Browser source: ${runtime.source}`);
+
+  // The version gate cannot see everything: WhatsApp also refuses engines it
+  // considers too far behind even when the number looks fine. Open the page once
+  // in a throwaway profile and read what came back. An unsupported-browser page
+  // stops the station; an unreachable page is only a warning, because a machine
+  // with no network at boot should still come up and reconnect.
+  const probe = browserPreflight.checkWhatsApp({
+    binPath: runtime.path,
+    platform: process.platform,
+    userAgent: runtime.userAgent,
+    timeoutMs: 25000,
+  });
+  runtime.whatsappProbe = { ...probe, at: new Date().toISOString() };
+
+  if (probe.ok) {
+    console.log(`[startup-check] WhatsApp Web accepted the browser (${probe.ms} ms)`);
+    return;
+  }
+  if (probe.reason === 'unsupported-page') {
+    runtime.ok = false;
+    runtime.reason = probe.reason;
+    runtime.message =
+      `web.whatsapp.com answered ${runtime.name} ${runtime.version} with an unsupported-browser page, so the station ` +
+      `would sit behind an "update your browser" wall. Update ${runtime.name} (it updates itself, so opening it once is ` +
+      `usually enough) or install the current Chrome, then start the station again. Page said: "${probe.detail}"`;
+    process.stderr.write(browserPreflight.formatFailure(runtime));
+    process.exit(1);
+  }
+  console.warn(
+    `[startup-check] Could not confirm WhatsApp Web in ${runtime.name}: ${probe.reason} (${probe.detail}). ` +
+      'Starting anyway; the line reports its own state.',
+  );
+}
+
+/** What /api/health reports about the browser the station is driving. */
+function describeBrowser() {
+  const runtime = browserRuntimeState;
+  if (!runtime) return null;
+  return {
+    name: runtime.name,
+    version: runtime.version,
+    major: runtime.major,
+    engine: runtime.engine,
+    path: runtime.path,
+    source: runtime.source,
+    minMajor: runtime.minMajor,
+    bundled: Boolean(runtime.checks && runtime.checks.bundled),
+    checkedAt: runtime.checkedAt,
+    whatsapp: runtime.whatsappProbe
+      ? {
+          ok: runtime.whatsappProbe.ok,
+          reason: runtime.whatsappProbe.reason,
+          ms: runtime.whatsappProbe.ms,
+          at: runtime.whatsappProbe.at,
+        }
+      : null,
+  };
+}
+
+verifyBrowserBeforeStart();
 const server = app.listen(PORT, () => {
   console.log(`\n═══════════════════════════════════════════════════════════════`);
   console.log(`  Sierra Estates — 8-Line WhatsApp Gateway Active`);

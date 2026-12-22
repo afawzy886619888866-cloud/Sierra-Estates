@@ -14,11 +14,18 @@
  *
  *   Management API  POST /v1/projects/{ref}/database/query   (token-based)
  *
- * Ledger convention (matches the G2-recorded entries 20261019031000 …):
- *   supabase_migrations.schema_migrations (version bigint, name text)
- *   version = {fileDate:8}{sequence:3}{000} — e.g. 20261019_031_stable_listing_codes.sql
- *             → 20261019031000. Same-date sequence collisions (020a/020b)
- *             disambiguate with a trailing +1 counter, preserving order.
+ * Ledger convention (ONE ledger, shared with the runtime applier):
+ *   public.schema_migrations (name text pk, checksum text, applied_at timestamptz)
+ *   Keyed by FILE NAME + content checksum — exactly what
+ *   app/api/cron/apply-migrations/route.ts reads and writes, so the workflow,
+ *   the script and the route can never disagree about what is applied.
+ *
+ *   2026-12-21: this script used to reconcile against
+ *   supabase_migrations.schema_migrations (the Supabase CLI table). That table
+ *   does not exist on the production project — every real run died reading it
+ *   — while public.schema_migrations has held the true history since October.
+ *   Two ledgers, one of them empty, is how migrations 065–079 were applied by
+ *   hand and recorded nowhere.
  *
  * Modes:
  *   --dry-run   STATIC chain validation only — no credentials, no network.
@@ -26,6 +33,15 @@
  *               conventions (IF NOT EXISTS / OR REPLACE / DROP ... IF
  *               EXISTS), duplicate version derivation, and prints the
  *               ledger versions that WOULD be recorded.
+ *   --verify    Read the live ledger and FAIL (exit 1) when any migration in
+ *               the repo is missing from it or its checksum differs. This is
+ *               the step that makes a green deploy mean "applied", not
+ *               "skipped". Requires credentials.
+ *   --baseline-sql  Print the INSERT statements that record every migration in
+ *               the repo as applied (ON CONFLICT DO NOTHING, real checksums)
+ *               — for a one-time reconciliation of hand-applied files. Runs no
+ *               SQL and needs no credentials. Never use it to paper over a
+ *               migration whose objects are missing: verify first.
  *   (default)   REAL apply — requires SUPABASE_ACCESS_TOKEN (+ project ref).
  *               Reads the live ledger FIRST, skips already-recorded
  *               migrations (idempotent), applies the rest one file per
@@ -36,15 +52,18 @@
  * SECURITY: never prints token values; fails loudly rather than guessing
  * the project ref (same doctrine as apply-supabase-schema.mjs).
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const MIGRATIONS_DIR = path.join(ROOT, 'supabase', 'migrations');
 
 const DRY_RUN = process.argv.includes('--dry-run');
+const VERIFY = process.argv.includes('--verify');
+const BASELINE_SQL = process.argv.includes('--baseline-sql');
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN || '';
 
 function resolveProjectRef() {
@@ -55,6 +74,15 @@ function resolveProjectRef() {
 }
 
 /* ── Chain parsing + version derivation ──────────────────────────────── */
+
+/**
+ * Content checksum, EOL-normalized — identical to the runtime applier
+ * (app/api/cron/apply-migrations/route.ts) so both write the same value.
+ */
+function checksumOf(file) {
+  const raw = fs.readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8').replace(/\r\n/g, '\n');
+  return crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16);
+}
 
 /** Sorted migration chain: lexical filename order is the apply order. */
 function listMigrationFiles() {
@@ -166,6 +194,30 @@ function staticValidate(files) {
   return problems;
 }
 
+/**
+ * Sort the repo chain against the live ledger.
+ *
+ *   pending          — in the repo, not recorded: must be applied.
+ *   drifted          — recorded, but the file on disk changed: FAIL. The ledger
+ *                      says applied; the SQL that ran is not the SQL on disk.
+ *   driftedAccepted  — drifted, but named in .ledger-drift-accepted: a reviewed
+ *                      decision, reported and skipped.
+ *
+ * Pure and exported so the decision itself is tested: an allowlist that quietly
+ * accepted anything would be a hole, not a decision.
+ */
+export function classifyLedger(files, live, acceptedDrift, checksumFor) {
+  const pending = [];
+  const drifted = [];
+  const driftedAccepted = [];
+  for (const f of files) {
+    const want = checksumFor(f);
+    if (!live.has(f)) pending.push(f);
+    else if (live.get(f) !== want) (acceptedDrift.has(f) ? driftedAccepted : drifted).push(f);
+  }
+  return { pending, drifted, driftedAccepted };
+}
+
 /* ── Management API query (authorized path) ──────────────────────────── */
 
 async function mgmtQuery(projectRef, sql) {
@@ -241,10 +293,30 @@ async function run() {
     return;
   }
 
-  // ── Real apply ────────────────────────────────────────────────────────
+  // ── Baseline SQL (no credentials, no network) ─────────────────────────
+  if (BASELINE_SQL) {
+    console.log('-- One-time ledger reconciliation: record the migrations that are');
+    console.log('-- already in effect on the project as applied. ON CONFLICT keeps any');
+    console.log('-- row the runtime applier already wrote. Verify each object first.');
+    console.log('CREATE TABLE IF NOT EXISTS public.schema_migrations (');
+    console.log('  name       TEXT PRIMARY KEY,');
+    console.log('  checksum   TEXT NOT NULL,');
+    console.log('  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()');
+    console.log(');');
+    for (const f of files) {
+      console.log(
+        `INSERT INTO public.schema_migrations (name, checksum) VALUES ('${f}', '${checksumOf(f)}') ON CONFLICT (name) DO NOTHING;`,
+      );
+    }
+    return;
+  }
+
+  // ── Real apply / verify ───────────────────────────────────────────────
   if (!TOKEN) {
     console.error('❌ SUPABASE_ACCESS_TOKEN missing — cannot reach the Management API.');
-    console.error('   Add it (and SUPABASE_DB_URL per the workflow gate) as repository secrets.');
+    console.error('   The Deploy Supabase workflow applies through the production route');
+    console.error('   (/api/cron/apply-migrations) with CRON_SECRET instead; this script');
+    console.error('   needs the platform token only for a direct operator run.');
     process.exit(2);
   }
   const projectRef = resolveProjectRef();
@@ -253,33 +325,83 @@ async function run() {
     process.exit(2);
   }
 
-  console.log(`\n🔑 Applying to project [${projectRef}] via the Management API…`);
+  console.log(`\n🔑 Reading the live ledger of project [${projectRef}]…`);
 
   // 1. Read the live ledger FIRST — reconcile, never re-apply recorded rows.
-  let applied = [];
+  const live = new Map();
   try {
-    const rows = await mgmtQuery(projectRef, 'SELECT version FROM supabase_migrations.schema_migrations ORDER BY version;');
-    applied = (rows || []).map((r) => Number(r.version)).filter(Boolean);
-    console.log(`📜 live ledger: ${applied.length} migration(s) already recorded`);
+    const rows = await mgmtQuery(
+      projectRef,
+      'SELECT name, checksum FROM public.schema_migrations;',
+    );
+    for (const r of rows || []) live.set(String(r.name), String(r.checksum));
+    console.log(`📜 live ledger: ${live.size} migration(s) recorded in public.schema_migrations`);
   } catch (err) {
-    console.error(`❌ could not read the live migration ledger: ${err.message}`);
-    console.error('   (If the schema_migrations table does not exist yet, bootstrap it in the Supabase SQL editor:)');
-    console.error('    CREATE SCHEMA IF NOT EXISTS supabase_migrations;');
-    console.error('    CREATE TABLE IF NOT EXISTS supabase_migrations.schema_migrations (version BIGINT PRIMARY KEY, name TEXT);');
+    console.error(`❌ could not read the live migration ledger (public.schema_migrations): ${err.message}`);
+    console.error('   Bootstrap it with --baseline-sql (one-time) and apply that in the SQL editor.');
     process.exit(1);
   }
-  const appliedSet = new Set(applied);
+
+  // A file edited AFTER it was recorded is drift: the ledger says it is applied,
+  // but the SQL that is applied is not the SQL on disk. That is a hard failure,
+  // with one escape hatch: supabase/migrations/.ledger-drift-accepted lists the
+  // files whose post-apply edits are known and reviewed (2026-12-20 edits to
+  // two long-applied files). Unlisted drift still fails.
+  const acceptedDrift = new Set(
+    fs.existsSync(path.join(MIGRATIONS_DIR, '.ledger-drift-accepted'))
+      ? fs
+          .readFileSync(path.join(MIGRATIONS_DIR, '.ledger-drift-accepted'), 'utf8')
+          .split('\n')
+          .map((l) => l.replace(/#.*$/, '').trim())
+          .filter(Boolean)
+      : [],
+  );
+
+  const { pending, drifted, driftedAccepted } = classifyLedger(
+    files,
+    live,
+    acceptedDrift,
+    checksumOf,
+  );
+
+  for (const f of driftedAccepted) {
+    console.log(`⚠️  accepted drift (listed in .ledger-drift-accepted, edited after apply): ${f}`);
+  }
+
+  if (VERIFY) {
+    if (drifted.length) {
+      console.error(`❌ ${drifted.length} migration(s) are recorded with a DIFFERENT checksum than the repo:`);
+      for (const f of drifted) console.error(`   • ${f}`);
+      console.error('   A changed file that is already recorded was never re-applied — treat it as drift.');
+      process.exit(1);
+    }
+    if (pending.length) {
+      console.error(`❌ ${pending.length} migration(s) in the repo are NOT in the live ledger:`);
+      for (const f of pending) console.error(`   • ${f}`);
+      console.error('   A green deploy must mean "applied". This is the failure that used to be silent.');
+      process.exit(1);
+    }
+    console.log(`✅ verify: all ${files.length} repo migration(s) are recorded in the live ledger`);
+    return;
+  }
+
+  if (drifted.length) {
+    console.error(`❌ ${drifted.length} recorded migration(s) have a different checksum than the repo:`);
+    for (const f of drifted) console.error(`   • ${f}`);
+    console.error('   Refusing to continue: re-running an edited, already-applied file is not safe.');
+    process.exit(1);
+  }
 
   let skipped = 0;
   let appliedNow = 0;
   const failures = [];
 
   for (const f of files) {
-    const v = versions.get(f);
-    if (appliedSet.has(v.version)) {
+    if (live.has(f)) {
       skipped++;
       continue;
     }
+    const v = versions.get(f);
     const safeFilename = path.basename(f);
     if (!/^[a-zA-Z0-9_-]+\.sql$/.test(safeFilename)) {
       skipped++;
@@ -291,18 +413,20 @@ async function run() {
       continue;
     }
     const sql = fs.readFileSync(safePath, 'utf8');
+    const checksum = checksumOf(f);
     try {
-      await mgmtQuery(projectRef, sql);
+      // One transaction per file: the DDL and its ledger row land together or
+      // not at all — a half-applied migration can never be recorded as applied.
       await mgmtQuery(
         projectRef,
-        `INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES (${v.version}, '${v.name}');`,
+        `BEGIN;\n${sql}\n;\nINSERT INTO public.schema_migrations (name, checksum) VALUES ('${f}', '${checksum}') ON CONFLICT (name) DO UPDATE SET checksum = EXCLUDED.checksum, applied_at = NOW();\nCOMMIT;`,
       );
       appliedNow++;
       console.log(`   ✅ ${v.version}  ${f}`);
     } catch (err) {
       failures.push({ file: f, error: err.message });
       console.error(`   ❌ ${v.version}  ${f}: ${err.message}`);
-      break; // stop at the first failure — the chain is ordered on purpose
+      break; // stop at the first failure
     }
   }
 
@@ -314,10 +438,14 @@ async function run() {
     console.error('   The failed migration was NOT recorded in the ledger; fix and re-run.');
     process.exit(1);
   }
-  console.log('✅ migration chain reconciled with the production ledger');
+  console.log('✅ migration chain reconciled with the live ledger (public.schema_migrations)');
 }
 
-run().catch((err) => {
-  console.error('Fatal error during migration apply:', err);
-  process.exit(1);
-});
+const isDirectRun =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isDirectRun) {
+  run().catch((err) => {
+    console.error('Fatal error during migration apply:', err);
+    process.exit(1);
+  });
+}

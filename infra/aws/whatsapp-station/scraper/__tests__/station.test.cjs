@@ -95,6 +95,30 @@ test('long raw text is truncated so one message cannot bloat the sheet', () => {
   assert.strictEqual(sheetSync.truncate('x'.repeat(6000), 5000).length, 5000);
 });
 
+test('the live Master_Inventory header row maps without inventing anything', () => {
+  // Copied from the real workbook on 2026-12-19, not from a docstring.
+  const headers = ['Unit Code', 'Advertiser Type', 'Deal Type', 'Compound', 'Price (EGP)', 'Area (m\u00b2)', 'Bedrooms', 'Bathrooms', 'Floor', 'Finishing', 'Furnishing', 'Contact Name', 'Phone', 'Phone (Last 7)', 'Availability', 'Description', 'Photo URLs', 'Duplicates Merged', 'Last_Contact_Date', 'Next_Available_Date', 'Feedback_Status'];
+  const cls = sheetSync.classifyUnit(fixture[0], { hashes: new Map(), now: NOW, lookbackDays: 90 });
+  const row = sheetSync.mapMasterRow(headers, fixture[0], cls, 7);
+  assert.strictEqual(row.length, headers.length);
+  const at = (name) => row[headers.indexOf(name)];
+  assert.strictEqual(at('Advertiser Type'), 'Owner');
+  assert.strictEqual(at('Deal Type'), 'sale');
+  assert.strictEqual(at('Compound'), 'Mivida');
+  assert.strictEqual(at('Price (EGP)'), 12000000);
+  assert.strictEqual(at('Area (m\u00b2)'), 180);
+  assert.strictEqual(at('Bedrooms'), 3);
+  assert.strictEqual(at('Finishing'), 'Semi Finished');
+  assert.strictEqual(at('Contact Name'), 'Owner One');
+  assert.strictEqual(at('Phone'), '+201012345678');
+  assert.strictEqual(at('Availability'), 'Available');
+  // Never touched: a derived column, a curated one, and an invented one.
+  assert.strictEqual(at('Phone (Last 7)'), '', 'the derived 7-digit column stays empty');
+  assert.strictEqual(at('Description'), '', 'no WhatsApp chatter in the curated description');
+  assert.strictEqual(at('Floor'), '');
+  assert.strictEqual(at('Feedback_Status'), '');
+});
+
 test('the master row is written by header name, never by position', () => {
   const headers = ['Timestamp', 'NO', 'تاريخ اخر تحديث', 'Name', 'Mobile', 'Availablty', 'bedrooms', 'Location', 'Unit Price', 'Furnished or not', 'Type', 'Property Tybe', 'Code', 'Owner', 'Garden', 'Space', 'Pool', 'Comment'];
   const cls = sheetSync.classifyUnit(fixture[0], { hashes: new Map(), now: NOW, lookbackDays: 90 });

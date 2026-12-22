@@ -66,6 +66,16 @@ export interface ApiFactoryProviderQuota {
     priority: number;
     enabled: boolean;
     hasKey: boolean;
+    /**
+     * The env NAMES this row resolves its key from, never a value.
+     *
+     * Exposed because `activeReadyCount` cannot tell a free provider from a paid
+     * one: it counts a row whose key env is ANTHROPIC_API_KEY exactly like a row
+     * whose key env is GEMINI_API_KEY. R16's budget gate (lib/server/research/
+     * core.ts) needs that distinction to spend only free capacity, and the
+     * policy stays in one place there rather than being guessed here.
+     */
+    apiKeyEnv: string | null;
     healthStatus: 'ok' | 'error' | 'unknown';
     latencyMs: number | null;
     coolingDownUntil: string | null;
@@ -651,6 +661,7 @@ export async function getApiFactoryQuotaSummary(): Promise<ApiFactoryQuotaSummar
             priority: p.priority,
             enabled: p.enabled,
             hasKey,
+            apiKeyEnv: p.api_key_env ?? null,
             healthStatus,
             latencyMs: typeof p.health?.latencyMs === 'number' ? p.health.latencyMs : null,
             coolingDownUntil: untilMs ? new Date(untilMs).toISOString() : null,

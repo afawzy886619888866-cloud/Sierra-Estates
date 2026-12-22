@@ -9,7 +9,7 @@
 | Layer | Authoritative Service | Policy / Constraint |
 |---|---|---|
 | **Web & API Host** | Unified Cloudflare Worker **`sierra-estates`** (`@opennextjs/cloudflare`) | Account `22804b3ba513993444a33357d7bca953`, Zone `sierra-estates.net`. Serves `sierra-estates.net`, `www.sierra-estates.net`, and `admin.sierra-estates.net`. Free tier first — never auto-enable billing; Vercel & Firebase permanently retired. |
-| **Database, Vector & Storage** | Supabase Postgres (`https://gaxfqcietzoonlmatiot.supabase.co`) | Sole source of record (`listings`, `leads`, `profiles`, `client_requests`, `agent_llm_providers`, `broker_memory_entries`, `broker_memory_digests`, `pgvector`). |
+| **Database, Vector & Storage** | Supabase Postgres (`https://tyubilswpgmyjiaiyogh.supabase.co`) | Sole source of record (`listings`, `leads`, `profiles`, `client_requests`, `agent_llm_providers`, `broker_memory_entries`, `broker_memory_digests`, `pgvector`). |
 | **AI & Free LLM Router** | `agent_llm_providers` (`/api/admin/llm-router`) + Gemini / Free APIs | Store env var **names** only in DB rows (`GEMINI_API_KEY`, etc.), never raw keys. |
 | **Broker Soul & OpenClaw Gateway** | `/api/agents/openclaw/v1/chat/completions` (`model: "soul-auto"`) | Bearer `SBR_SECRET_KEY`. Injects consolidated Super Broker Memory (`broker_memory_entries` + `broker_memory_digests`). |
 | **WhatsApp Multi-Session & Workflows** | Local PM2 / Windows daemons + `workflows/` (`:2785` gateway, `:2786` runner, `:2790` local bridge) | Session `.vault`/`.bak` protection; strict phone privacy lock (public/group replies never expose owner/broker phones; helpline `<agency-whatsapp>`). |

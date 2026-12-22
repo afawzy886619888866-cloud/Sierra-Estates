@@ -94,14 +94,6 @@ interface DeclaredPath {
 
 const PATHS: DeclaredPath[] = [
   {
-    id: 'workbook',
-    receiver: 'apps/sierra-estates-realty/app/api/cron/ingest-from-sheets/route.ts',
-    writes: ['broker_listings'],
-    lands: 'listings',
-    via: "upsertCanonicalListing('sheets_sync'",
-    readBy: 'GET /api/listings',
-  },
-  {
     id: 'property-finder',
     receiver: 'apps/sierra-estates-realty/app/api/properties/sync/route.ts',
     writes: ['listings'],
@@ -187,7 +179,6 @@ const PATHS: DeclaredPath[] = [
  * in the repo, which is exactly where a wrong write would hurt most.
  */
 const UNOWNED_RECEIVERS = [
-  'apps/sierra-estates-realty/app/api/cron/ingest-from-sheets/route.ts',
   'apps/sierra-estates-realty/app/api/properties/sync/route.ts',
   'apps/sierra-estates-realty/app/api/ingest/whatsapp/route.ts',
   'apps/sierra-estates-realty/app/api/inquiries/route.ts',

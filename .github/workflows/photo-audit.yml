@@ -1,0 +1,46 @@
+name: Photo audit
+
+# 2026-12-20. The owner's question: of the units on the public page, how many
+# carry an image that actually loads? Not how many have a photo_count - how many
+# URLs answer with a real image, how many 404, how many are placeholders.
+#
+# Read-only: it selects the feed rows that have a photo, fetches the one image
+# the card shows for each, and classifies the answer. It writes nothing to the
+# database and touches no file in the sheet.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Check the card images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Audit
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_SECRET_KEY}" ]; then
+            echo "::error::Neither SUPABASE_SECRET_KEY nor SUPABASE_SERVICE_ROLE_KEY is configured."
+            exit 1
+          fi
+          node scripts/inventory/photo-audit.mjs --csv photo-audit.csv
+
+      - name: Keep the list
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: photo-audit
+          path: photo-audit.csv
+          if-no-files-found: warn

@@ -1,6 +1,40 @@
 # Sierra Estates ΓÇö Agent Guide
 
-Read this first. It replaces the retired MCD protocol; the archive is in `docs/archive/mcd/`.
+
+**The rules live in [RULES.md](RULES.md).** That file is the only home for a rule:
+what must not break, the failure that earned each one, and the check that holds
+it. This file is orientation only - where the two disagree, RULES.md wins, and a
+rule is edited there in the same commit that changes the behaviour.
+## The Brain comes first
+
+`BRAIN.md` at the repo root is the map of this project: what exists, what is live,
+what is broken, who owns what, and the rules. Read it in full before you change
+anything. If it is not at the root, stop and say so instead of guessing.
+
+Reading it is a gate, not advice. `agents/run-agent.mjs` refuses to run any agent
+that has not read the Brain at this commit, and `.github/workflows/agent-run.yml`
+fails the run before it starts. To read it and leave the record:
+
+```bash
+node agents/read-brain.mjs --agent <agent id from agents/fleet.json>
+```
+
+The record names the sections that were on screen and when. If the Brain gains or
+loses a section, or the record is more than a week old, it is stale and every agent
+reads it again. A half read is refused.
+
+## The rules that are not negotiable
+
+- Read `BRAIN.md` in full before your first edit.
+- Report what you read before you report what you changed.
+- One owner per path. The seven lanes below; `OWNERS.md` says what is claimed now.
+- Never DELETE on production. Archive, label or retire a row. We have already lost
+  one and could not bring it back.
+- Never invent a number. If a fact is unknown, write "غير متاح" and stop. A guessed
+  figure is worse than an empty cell, because people trust it.
+- No direct pushes to `main`. Branch, pull request, green CI.
+
+This file replaces the retired MCD protocol; the archive is in `docs/archive/mcd/`.
 
 ## Two agents, one repository
 
@@ -111,6 +145,41 @@ pnpm type-check
 pnpm --filter sierra-estates-client-page test:ci
 pnpm build
 
+## The backend, the host, and the standards we hold
+
+Folded in from `GEMINI.md` on 2026-12-21; that file is now a pointer here.
+
+- **Supabase is the only backend.** Tables, auth, pgvector, queues and media all
+  live in Supabase Postgres. The live project ref is the one RULES.md R9 names;
+  a second ref is a declared exception or it does not exist.
+- **Cloudflare Workers is the only production host.** One Worker,
+  `sierra-estates`, account `22804b3ba513993444a33357d7bca953`, zone
+  `sierra-estates.net` / `e2263fa4159f29a08a8d589d08e9ce8e`, built with
+  `@opennextjs/cloudflare` and deployed only by
+  `.github/workflows/deploy-cloudflare.yml`. It serves `sierra-estates.net`,
+  `www.sierra-estates.net` and `admin.sierra-estates.net` (host-rewritten to
+  `/admin`, behind Cloudflare Zero Trust Access). Never create a second Worker
+  project, and never add a second hosting provider. Firebase hosting is retired.
+- **Secrets** are read server-side from `process.env`; only `NEXT_PUBLIC_*`
+  reaches the browser. The names are in `.github/env-contract.json`; the rule is
+  R10.
+- **Next.js and TypeScript.** Server Components by default; `"use client"` only
+  where hooks or browser events need it. Avoid `any`: type against the Supabase
+  definitions or a Zod model. Verify with
+  `pnpm --filter sierra-estates-client-page type-check` and `pnpm test:ci`.
+- **Design.** Use the `impeccable` and `frontend-design` skills for UI work.
+  Tailwind through the established tokens and component patterns, not ad-hoc
+  utility soup.
+- **Skills.** The four-engine catalogue and what lives in each engine is
+  `docs/SKILLS_REGISTRY.md`.
+
+## Files that exist because an agent looks for them
+
+`CLAUDE.md` and `GEMINI.md` at the root are one-line pointers to this file. The
+MCD protocol that `CLAUDE.md` used to describe is retired: there is no
+`.amphion/` control plane, no board, and no phase gate. An agent that finds a
+pointer reads this file instead of inventing its own rules.
+
 <!-- BEGIN:turborepo-agent-rules -->
 
 # This is NOT the Turborepo you know
@@ -199,3 +268,21 @@ This block is written and re-added by `turbo` before repository-scoped commands 
   `asm-exec` so the secret resolves at runtime without entering context.
 
 <!-- END:aws-agent-rules -->
+
+## Savyre seven-stage Chat (Codex)
+
+When the developer wants to **continue** the Savyre workflow in Codex Chat (not headless `codex exec` alone):
+
+1. Prefer MCP tools `savyre_next` / `savyre_start` / `savyre_answer` (configured via `.codex/config.toml` from the Savyre extension).
+2. Or run `"C:\Users\Sierr\.savyre\runtime\bin\node.exe" ~/.savyre/chat-runtime/hooks/savyre-guard.mjs next` (or `start` / `answer …`) from the project root.
+3. Or ask them to use Command Palette **Savyre: Next**.
+4. Speak only the returned `userMessage`. Chat cannot unlock stages. See `.codex/savyre-chat.md`.
+
+## Savyre seven-stage Chat (Codex)
+
+When the developer wants to **continue** the Savyre workflow in Codex Chat (not headless `codex exec` alone):
+
+1. Prefer MCP tools `savyre_next` / `savyre_start` / `savyre_answer` (configured via `.codex/config.toml` from the Savyre extension).
+2. Or run `"C:\Users\Sierr\.savyre\runtime\bin\node.exe" ~/.savyre/chat-runtime/hooks/savyre-guard.mjs next` (or `start` / `answer …`) from the project root.
+3. Or ask them to use Command Palette **Savyre: Next**.
+4. Speak only the returned `userMessage`. Chat cannot unlock stages. See `.codex/savyre-chat.md`.

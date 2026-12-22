@@ -55,4 +55,36 @@ describe('GET /api/admin/leads', () => {
     expect(body.leads).toHaveLength(1);
     expect(body.leads[0].source).toBe('website');
   });
+
+  test('leaves archived leads out of the default list and counts them', async () => {
+    // The dashboard above this list already excludes archived leads from every
+    // figure. The list used to render them anyway, so a row the numbers had
+    // stopped counting still appeared as a customer in front of an advisor.
+    listRecordsMock.mockResolvedValue([
+      { id: 'lead-1', fullName: 'Jane', phone: '+201000000000', source: 'website' },
+      { id: 'lead-2', fullName: 'Instinct verification', phone: '+201000000001', archived: true },
+    ]);
+
+    const res = await GET(makeReq());
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.leads.map((l: { id: string }) => l.id)).toEqual(['lead-1']);
+    expect(body.archivedCount).toBe(1);
+    expect(body.includeArchived).toBe(false);
+  });
+
+  test('?includeArchived=1 shows them again', async () => {
+    listRecordsMock.mockResolvedValue([
+      { id: 'lead-1', fullName: 'Jane', phone: '+201000000000', source: 'website' },
+      { id: 'lead-2', fullName: 'Instinct verification', phone: '+201000000001', archived: true },
+    ]);
+
+    const res = await GET(new NextRequest('http://localhost:3000/api/admin/leads?includeArchived=1'));
+    const body = await res.json();
+
+    expect(body.leads).toHaveLength(2);
+    expect(body.includeArchived).toBe(true);
+    expect(body.archivedCount).toBe(1);
+  });
 });

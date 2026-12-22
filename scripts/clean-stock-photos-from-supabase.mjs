@@ -14,7 +14,7 @@ import { createClient } from '@supabase/supabase-js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 dotenv.config({ path: path.join(ROOT, '.env.local') });
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://gaxfqcietzoonlmatiot.supabase.co';
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!serviceKey) {

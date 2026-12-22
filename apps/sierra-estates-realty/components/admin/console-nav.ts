@@ -24,6 +24,10 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   { href: '/admin', key: 'overview', emoji: '📊', labels: { en: 'Overview', fr: "Vue d'ensemble", ar: 'نظرة عامة' } },
   { href: '/admin/dashboard', key: 'dashboard', emoji: '📈', labels: { en: 'Dashboard', fr: 'Tableau de bord', ar: 'لوحة المتابعة' } },
   { href: '/admin/tasks', key: 'tasks', emoji: '✅', labels: { en: 'Tasks', fr: 'Tâches', ar: 'المهام' } },
+  // Owner question 2026-12-22 02:30: "three bots are running, why do I wake up to
+  // 58 tasks that were not done?" The queue is the answer he can look at, so it
+  // sits next to the task board rather than inside a report.
+  { href: '/admin/queue', key: 'queue', emoji: '🧵', labels: { en: 'Work Queue', fr: 'File de travail', ar: 'طابور الشغل' } },
   { href: '/admin/pipeline', key: 'pipeline', emoji: '🗂️', labels: { en: 'CRM Pipeline', fr: 'Pipeline CRM', ar: 'خط الصفقات' } },
   { href: '/admin/properties', key: 'properties', emoji: '🏢', labels: { en: 'Properties Inventory', fr: 'Inventaire des biens', ar: 'مخزون العقارات' } },
   // Owner instruction 2026-12-18: the studio for the units we brought in from
@@ -53,6 +57,9 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   { href: '/admin/inventory_command', key: 'inventory_command', emoji: '🏢', labels: { en: 'Unified Inventory OS', fr: 'Inventaire unifié', ar: 'منظومة المخزون الموحد' } },
   { href: '/admin/reports/commission', key: 'commission_report', emoji: '📊', labels: { en: 'Commission Report', fr: 'Rapport de commission', ar: 'تقرير العمولات' } },
   { href: '/admin/system-map', key: 'system_map', emoji: '🗺️', labels: { en: 'System Map', fr: 'Carte du système', ar: 'خريطة النظام' } },
+  // The Brain, next to the map it belongs with. Owner order 2026-12-20: he
+  // wanted to open it and see it without going to GitHub.
+  { href: '/admin/brain', key: 'brain', emoji: '🧠', labels: { en: 'The Brain', fr: 'Le cerveau', ar: 'البرين' } },
   { href: '/admin/whatsapp_outreach', key: 'whatsapp_outreach', emoji: '📤', labels: { en: 'WhatsApp Outreach', fr: 'Campagnes WhatsApp', ar: 'حملات واتساب' } },
   // The owners area: who we reached, what came back, and — new 2026-12-18 —
   // who answered and who never did. Read-only; it sends nothing.
@@ -66,5 +73,8 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   // as a writing page.
   { href: '/admin/workflow_ops', key: 'workflow_ops', emoji: '⚙️', labels: { en: 'Workflow Operations', fr: 'Opérations de workflow', ar: 'تشغيل سير العمل' } },
   { href: '/admin/settings', key: 'settings', emoji: '🔧', labels: { en: 'Platform Settings', fr: 'Paramètres', ar: 'إعدادات النظام' } },
+  // The owner's key drawer. Its guard is the API and the database (RLS), not
+  // this list: the link is visible to console users, the values are not.
+  { href: '/admin/keys', key: 'keys', emoji: '🔑', labels: { en: 'Keys', fr: 'Clés', ar: 'المفاتيح' } },
   { href: '/admin/access_approvals', key: 'access_approvals', emoji: '✅', labels: { en: 'Access Approvals', fr: "Approbations d'accès", ar: 'طلبات الوصول' } },
 ];

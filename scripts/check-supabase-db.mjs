@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
-const ref = 'gaxfqcietzoonlmatiot';
+const ref = 'tyubilswpgmyjiaiyogh';
 const url = `https://${ref}.supabase.co`;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 

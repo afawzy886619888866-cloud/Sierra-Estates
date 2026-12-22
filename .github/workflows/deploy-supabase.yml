@@ -1,26 +1,38 @@
 name: Deploy Supabase (schema + migrations)
 
-# Canonical backend deployment: applies supabase/schema.sql plus the ordered
-# migration chain to the Supabase project, reconciled against the live
-# migration ledger (supabase_migrations.schema_migrations). Pinned by
-# __tests__/extensions-and-tooling.test.ts (explicit permissions block with
-# contents: read) and __tests__/deployment.test.ts (deploy-supabase.yml must
-# exist; Firebase deployment paths must stay retired).
+# Canonical backend deployment: applies the ordered migration chain to the
+# Supabase project and then PROVES it reached the database.
 #
-# 2026-10-25 rework: the old job applied ONLY schema.sql while advertising
-# "schema + migrations" — migrations 031–036 could never reach production
-# through this workflow. The apply step now runs BOTH:
-#   1. scripts/apply-supabase-schema.mjs      (canonical baseline)
-#   2. scripts/apply-supabase-migrations.mjs  (ordered chain + ledger)
-# The credential gate moved into the APPLY branch only, so the default
-# dry_run (chain validation) runs without secrets — static validation
-# should never be blocked on credentials it does not use.
-
+# 2026-12-21 rework — this workflow used to be green when nothing ran.
+# "Deploy Supabase (schema + migrations)" succeeded on commit 96ad867f while
+# 20261221_079_drop_setup_bundle_tokens.sql had not been applied: the table it
+# drops still existed, and it had to be dropped by hand in the SQL editor.
+# Three silent paths, all closed here:
+#
+#   1. Every apply step was gated on `workflow_dispatch && inputs.dry_run ==
+#      false`, so a push to main touching supabase/** ran only the static
+#      --dry-run and reported success. A push now APPLIES.
+#   2. The applier reconciled against supabase_migrations.schema_migrations — a
+#      table that does not exist on the project — so even a real dispatch died
+#      before applying anything. The ledger is now public.schema_migrations,
+#      which holds the real history (49 rows, newest 20261211_064) and is the
+#      same table the runtime applier writes.
+#   3. The runtime route /api/cron/apply-migrations answers
+#      {"skipped":true,"reason":"no POSTGRES_URL at runtime"} in production:
+#      the Worker has no database connection string, so it cannot apply DDL
+#      either. That is why 065–079 were applied by hand and recorded nowhere.
+#      The Management API token is the only path that can execute DDL, so it is
+#      now a hard requirement, and its absence fails the job instead of
+#      quietly doing nothing.
+#
+# A missing token, a pending migration or a checksum mismatch now FAILS the job
+# with ::error::. Green means applied. Pinned by
+# __tests__/supabase-migration-chain.test.ts.
 on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Validate migration chain without applying'
+        description: 'Validate the migration chain without applying'
         required: false
         default: true
         type: boolean
@@ -38,9 +50,9 @@ concurrency:
 
 jobs:
   apply:
-    name: Apply schema + migrations
+    name: Apply migrations
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -62,35 +74,35 @@ jobs:
         run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Validate migration chain (dry run — no credentials needed)
-        # Push events have no inputs context: an absent boolean coerces to
-        # false, which used to route pushes into the apply path and fail the
-        # credential gate on every supabase/** push. Pushes now validate the
-        # chain only; applying requires an explicit dispatch with dry_run=false.
-        if: ${{ github.event_name == 'push' || inputs.dry_run != false }}
+        # Only an explicit dispatch with dry_run=true takes this path. Pushes
+        # and explicit applies never skip the real work.
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}
         run: |
-          echo "Dry run — statically validating schema + migration chain only."
+          echo "Dry run requested — statically validating the migration chain only."
           node scripts/apply-supabase-migrations.mjs --dry-run
 
-      - name: Verify Supabase credentials (fail loudly — apply path only)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == false }}
+      - name: Require SUPABASE_ACCESS_TOKEN (fail loudly — apply path)
+        if: ${{ github.event_name == 'push' || inputs.dry_run != true }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          if [ -z "${{ secrets.SUPABASE_ACCESS_TOKEN }}" ] || [ -z "${{ secrets.SUPABASE_DB_URL }}" ]; then
-            echo "::error::SUPABASE_ACCESS_TOKEN and SUPABASE_DB_URL are required to apply the canonical backend schema. Never run destructive schema work unauthenticated."
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN is required to apply migrations: the Management API is the only path that can execute DDL against the project (the Worker has no POSTGRES_URL, so /api/cron/apply-migrations skips with 'no POSTGRES_URL at runtime'). A migration that was not applied must never look applied."
             exit 1
           fi
 
-      - name: Apply schema and migrations (authorized path)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == false }}
-        run: |
-          node scripts/apply-supabase-schema.mjs
-          node scripts/apply-supabase-migrations.mjs
+      - name: Apply migrations (authorized path)
+        if: ${{ github.event_name == 'push' || inputs.dry_run != true }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          # Two-key authorization: the platform token executes the queries;
-          # SUPABASE_DB_URL (checked above) is the operator's declared
-          # authorization that the DATABASE connection target is correct.
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          # Production project ref — same default as the outreach workflow's
-          # NEXT_PUBLIC_SUPABASE_URL; override via the SUPABASE_PROJECT_REF
-          # repository variable if the project ever moves.
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'tyubilswpgmyjiaiyogh' }}
+        run: |
+          node scripts/apply-supabase-migrations.mjs --dry-run
+          node scripts/apply-supabase-migrations.mjs
+
+      - name: Verify the live ledger (fail loudly if anything is unapplied)
+        if: ${{ github.event_name == 'push' || inputs.dry_run != true }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'tyubilswpgmyjiaiyogh' }}
+        run: node scripts/apply-supabase-migrations.mjs --verify

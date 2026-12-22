@@ -126,3 +126,63 @@ describe('price-sanity gate — what the import does with a hit', () => {
     expect(priceGateAction({ verdict: 'gate', isLive: false, priceChanged: true })).toBe('none');
   });
 });
+
+/**
+ * One rule, one place. The gate exists in three surfaces — this module, the
+ * database trigger that mirrors it, and the app's public read paths — and the
+ * bug that made this test necessary was drift: the detail route and the grid
+ * feed never asked the question at all, so 168 PUBLISHABLE rows kept serving
+ * prices above the ceiling behind a working link.
+ */
+describe('price-sanity gate — the ceiling lives in one place', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { fileURLToPath } = require('node:url');
+  const repoRoot = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
+
+  it('the database trigger carries the same ceiling as this module', () => {
+    const sql = fs.readFileSync(
+      path.join(repoRoot, 'supabase/migrations/20261218_071_publish_price_sanity_gate.sql'),
+      'utf8',
+    );
+    const match = /ceiling\s+constant\s+numeric\s*:=\s*([0-9_]+)/i.exec(sql);
+    expect(match, 'the trigger must declare its ceiling').not.toBeNull();
+    expect(Number(match![1].replace(/_/g, ''))).toBe(MAX_PRICE_PER_SQM_EGP);
+  });
+
+  it('every app-side caller asks the one shared rule', () => {
+    const root = path.join(repoRoot, 'apps/sierra-estates-realty');
+    const adapter = 'lib/server/price-sanity.ts';
+    const callers: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.name === 'node_modules' || entry.name === '.next') continue;
+        if (entry.isDirectory()) walk(full);
+        else if (/\.(ts|tsx|js|mjs)$/.test(entry.name)) {
+          const rel = path.relative(root, full).split(path.sep).join('/');
+          if (rel === adapter) continue;
+          if (/isPriceImpossible\s*\(/.test(fs.readFileSync(full, 'utf8'))) callers.push(rel);
+        }
+      }
+    };
+    walk(root);
+    // The detail route and the grid feed are the two public read paths; both
+    // must reach the rule through the adapter, never with their own copy.
+    expect(callers.sort()).toEqual([
+      'app/api/inventory/route.ts',
+      'app/api/listings/route.ts',
+      'app/api/listings/spatial/route.ts',
+      'lib/server/public-listing-detail.ts',
+    ]);
+    const adapterSource = fs.readFileSync(path.join(root, adapter), 'utf8');
+    expect(adapterSource).toContain("from '../../../../workflows/lib/price-sanity.js'");
+    expect(/\b500[_,]?000\b/.test(adapterSource)).toBe(false);
+  });
+
+  it('judges the row that is live right now: 700,000,000 EGP for 38 sqm', () => {
+    const verdict = evaluatePriceSanity({ price: 700_000_000, areaSqm: 38, currency: 'EGP' });
+    expect(verdict.verdict).toBe('gate');
+    expect(verdict.pricePerSqm).toBe(18_421_053);
+  });
+});

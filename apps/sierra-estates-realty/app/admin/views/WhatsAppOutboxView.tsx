@@ -47,6 +47,8 @@ interface OutboxJob {
   scheduledFor?: string | null;
   createdAt?: string;
   metadata?: Record<string, unknown> | null;
+  approvalPreviewFingerprint?: string | null;
+  approvalState?: string;
 }
 
 interface OutboxResponse {
@@ -229,6 +231,23 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
   const stats = data?.stats;
   const jobs = useMemo(() => data?.jobs ?? [], [data?.jobs]);
   const pendingIds = useMemo(() => jobs.filter((j) => j.status === 'pending').map((j) => j.id), [jobs]);
+
+  /* The approve endpoint requires the fingerprint of every message and rejects
+     more than 20 ids in one call, so a bulk approval goes out in batches of 20,
+     each message approved against the exact text the approver saw. */
+  const approveMany = async (ids: string[]) => {
+    const approvable = jobs.filter((j) => ids.includes(j.id) && !!j.approvalPreviewFingerprint);
+    if (approvable.length === 0) {
+      showToast(isAr ? 'لا شيء في التحديد قابل للاعتماد.' : 'Nothing in the selection can be approved.', 'err');
+      return;
+    }
+    for (let i = 0; i < approvable.length; i += 20) {
+      const chunk = approvable.slice(i, i + 20);
+      const expectedFingerprints: Record<string, string> = {};
+      for (const job of chunk) expectedFingerprints[job.id] = String(job.approvalPreviewFingerprint);
+      await act('approve', { ids: chunk.map((job) => job.id), expectedFingerprints });
+    }
+  };
   const failedIds = useMemo(
     () => jobs.filter((j) => j.status === 'failed' && (j.errorMessage || '') !== 'Cancelled by admin').map((j) => j.id),
     [jobs]
@@ -1082,7 +1101,7 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
               const q = isAr
                 ? `الموافقة على ${pendingIds.length} رسالة معلقة؟ هتتبعت بالتوقيت المجدول.`
                 : `Approve ${pendingIds.length} held message(s)? They will be sent on their schedule.`;
-              if (window.confirm(q)) act('approve', { ids: pendingIds });
+              if (window.confirm(q)) approveMany(pendingIds);
             }}
             disabled={busy}
             style={{
@@ -1243,7 +1262,7 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
                       )}
                       {j.status === 'pending' && (
                         <button
-                          onClick={() => act('approve', { ids: [j.id] })}
+                          onClick={() => approveMany([j.id])}
                           disabled={busy}
                           style={{
                             padding: '4px 10px',

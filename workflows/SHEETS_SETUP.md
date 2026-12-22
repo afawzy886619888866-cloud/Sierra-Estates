@@ -10,34 +10,11 @@
 
 ---
 
-## 2. Create 4 Tabs (Sheets)
+## 2. Create 3 Tabs (Sheets)
 
-Rename the default "Sheet1" and create these tabs:
-
-### Tab 1: `raw_messages` (WhatsApp Scraper Output)
-
-| Column | Type | Purpose |
-| -------- | ------ | --------- |
-| A | Timestamp | `=NOW()` |
-| B | From | WhatsApp group name |
-| C | Role | "broker" \| "subscriber" |
-| D | Message | Raw message text |
-| E | HasMedia | "YES" \| "NO" |
-| F | Status | "PENDING_REVIEW" (scraper writes) |
-
-**Header Row:**
-
-```
-Timestamp | From | Role | Message | HasMedia | Status
-```
-
-**Example Row:**
-
-```
-2026-05-28T10:30:00Z | مجموعة وسطاء التجمع | broker | عرض شقة 3 غرف بقيمة 850K | YES | PENDING_REVIEW
-```
-
----
+Rename the default "Sheet1" and create these tabs. The `raw_messages` buffer tab is retired
+(2026-12-21): nothing outside our own cron route read it, and the station already posts every
+message to `/api/ingest/whatsapp`, so there is no sheet in that path any more.
 
 ### Tab 2: `owner_leads` (Owner Search Output)
 
@@ -134,7 +111,7 @@ Mountain View Desert | 3 | 2 | 180 | 850000 | finished | furnished | apartment |
 
 ## 3. Column Formatting (Optional but Recommended)
 
-### For `raw_messages` and `owner_leads`
+### For `owner_leads` and `email_campaigns`
 
 - Column A (Timestamp): Format → Number → Date time
 - Column D/E (Price): Format → Number → Currency (EGP)

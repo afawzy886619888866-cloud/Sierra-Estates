@@ -7,7 +7,11 @@
  *   public mode:   /api/inventory's compoundSheetCounts, which is the live
  *                  publish-gated feed (listings that passed the publish gate).
  *                  The response names its own source and is labelled as such.
- *   The two are different denominators and the brief says which one it used.
+ *   The two are different denominators and the brief says which one it used,
+ *   in words: 4,270 — the figure quoted from 19 December 2026 on — was the
+ *   feed, a subset of the book. The whole book, read from listings with the
+ *   service key, was 18,713 on 21 December. A subset of the business is never
+ *   printed as the size of the business.
  *   A row whose compound string resolves to no known area is counted in an
  *   explicit "unresolved" row — never folded into a nearby area.
  *
@@ -55,12 +59,38 @@ async function supplyFromSupabase(reader) {
 }
 
 /** Count rows per compound from the publish-gated public inventory feed. */
+/**
+ * What /api/inventory answered, in its own words — for the "why" line.
+ * The probe is `?limit=1`, so `count` is the probe's own count and says nothing
+ * about the book: it is deliberately not printed.
+ */
+function describeFeedShape(body) {
+  const bits = [];
+  if (body && body.source) bits.push(`source=${body.source}`);
+  const rule = body && body.selection && body.selection.rule;
+  if (rule) bits.push(`selection.rule="${rule}"`);
+  return bits.length ? bits.join(', ') : 'no shape reported';
+}
+
 async function supplyFromPublicFeed(reader) {
   const res = await reader.publicJson('/api/inventory?limit=1');
   if (!res.ok) return { ok: false, error: res.error };
-  const sheet = res.data && res.data.compoundSheetCounts;
-  if (!sheet || typeof sheet !== 'object') {
-    return { ok: false, error: '/api/inventory returned no compoundSheetCounts' };
+  const body = res.data || {};
+  const sheet = body.compoundSheetCounts;
+  // 2026-12-21: this endpoint stopped answering with a compound -> count map of
+  // the whole publish-gated book. It now serves a curated selection (108 units
+  // out of a 306-unit photographed pool, with `selection.rule` on the response),
+  // so the same request that summed to 4,270 on 19 Dec sums to 0 today. Zero
+  // would be a fabricated number — the book is not empty, this endpoint just no
+  // longer counts it — so the section says what changed and prints no figure.
+  if (!sheet || typeof sheet !== 'object' || Object.keys(sheet).length === 0) {
+    return {
+      ok: false,
+      error:
+        '/api/inventory no longer carries a compoundSheetCounts map of the book ' +
+        `(probed with ?limit=1, ${describeFeedShape(body)}); supply has to be read ` +
+        'from the listings table, which needs SUPABASE_SERVICE_ROLE_KEY',
+    };
   }
   const counts = new Map();
   let total = 0;
@@ -130,6 +160,23 @@ export default {
     if (!supply.ok) {
       failed.push(`supply — ${supply.error}`);
       notes.push(`NOT COMPUTED — supply by area: ${supply.error}`);
+      // The whole-book figure is still worth printing when the keyless run can
+      // get it: it is a different denominator (all statuses), and it is the one
+      // number that shows the book is not empty while supply is unreadable.
+      if (reader.mode !== 'supabase') {
+        const health = await reader.publicJson('/api/health');
+        const active = health.ok && health.data && health.data.telemetry
+          ? health.data.telemetry.activeProperties
+          : null;
+        if (typeof active === 'number') {
+          metrics.push({
+            key: 'inventory.active_listings',
+            label: 'Active listings on the book (all statuses)',
+            value: active,
+            prov: '/api/health telemetry.activeProperties',
+          });
+        }
+      }
       return { status: 'unavailable', metrics, tables, notes, failed };
     }
 
@@ -157,10 +204,33 @@ export default {
 
     metrics.push({
       key: 'inventory.sellable_units',
-      label: 'Sellable units on the book',
+      // The label names the denominator, because the two have already been
+      // confused once: the feed is a subset of the book, not the book.
+      label:
+        reader.mode === 'supabase'
+          ? 'Sellable units on the book'
+          : 'Sellable units in the publish-gated public feed (a subset of the book)',
       value: supply.total,
       prov: supplyProv,
     });
+    // Say which number is which, in words, next to the number. On 19 December
+    // this section printed 4,270 as "sellable units on the book"; that figure
+    // was /api/inventory's publish-gated feed, and it was read as the size of
+    // the business. One line is the difference between a subset and a claim.
+    if (reader.mode === 'supabase') {
+      notes.push(
+        'WHOLE BOOK, NOT THE PUBLIC FEED — 4,270 sellable units (the figure quoted on 19 December 2026 and in every ' +
+          'earlier brief) was the publish-gated public feed, /api/inventory compoundSheetCounts: the units that had ' +
+          'passed the publish gate, a subset of the book. The number above is the whole book, counted from listings ' +
+          `with status in (${SELLABLE}).`,
+      );
+    } else {
+      notes.push(
+        'PUBLIC FEED, NOT THE WHOLE BOOK — this run has no service key, so the number above is the publish-gated ' +
+          'feed (/api/inventory compoundSheetCounts), a subset of what we can sell. 4,270 was this feed, not the ' +
+          'book: the whole book is larger and is only countable from listings with the service key.',
+      );
+    }
     // In public mode the feed is publish-gated, so it is a subset of the book.
     // Print the whole book next to it so nobody reads 4,270 as all we have.
     if (reader.mode !== 'supabase') {

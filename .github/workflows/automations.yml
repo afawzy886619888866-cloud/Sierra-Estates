@@ -24,8 +24,6 @@ on:
           - check-availability-sla
           - sync-listings
           - ingest-tiers
-          - sync-master-sheet
-          - ingest-from-sheets
           - sync-leads
           - whatsapp-dispatch
           - apply-migrations
@@ -36,40 +34,50 @@ on:
           - memory-consolidation
           - price-index
           - client-matches
+          # R16. Added so an operator can run the research sweep by hand, which
+          # is also how its first production run was proved.
+          - research-sweep
+          # The work queue pump (migration 098, 2026-12-22). It rides the
+          # 15-minute Cloudflare slot; this entry is for a hand-run when someone
+          # needs the board refreshed or the leases swept right now.
+          - work-queue
       force:
         description: Bypass the dedupe guard (?force=1)
         required: false
         type: boolean
         default: false
-  schedule:
-    # Hourly whatsapp-dispatch
-    - cron: '10 * * * *'
-    # 3-hourly lead timers & SLA checks
-    - cron: '25 */3 * * *'
-    # 3-tier unit ingestion — owner > Property Finder > broker top 50.
-    # Runs BEFORE the night window so the other syncs see a deduped inventory.
-    - cron: '5 2 * * *'
-    # Night window (02:10 UTC = 04:10 Cairo)
-    - cron: '10 2 * * *'
-    # Morning window (06:10 UTC = 08:10 Cairo)
-    - cron: '10 6 * * *'
-    # Daily sync leads (10:10 UTC = 12:10 Cairo)
-    - cron: '10 10 * * *'
-    # Monthly price-index snapshot (04:15 UTC on the 1st = 06:15 Cairo)
-    - cron: '15 4 1 * *'
+  # SCHEDULE MOVED TO THE WORKER (2026-12-21).
+  #
+  # These crons lived here and GitHub fired them on 32 of 34 days about nine
+  # hours late, which puts every job whose window matters outside its window.
+  # The Cloudflare Cron Triggers now own every one of them, with the same job
+  # names, the same dispatcher and the same ledger rows (wrangler.jsonc ->
+  # lib/server/cron-dispatch.ts). The mapping is unchanged:
+  #
+  #   10 * * * *      -> whatsapp-dispatch        now 10 10-17 * * * on the Worker
+  #   25 * /3 * * *   -> lead-timers + SLA + catalog refresh   (unchanged time)
+  #   5 2 * * *       -> ingest-tiers             router slot 02:05
+  #   10 2 * * *      -> night window             router slot 02:10
+  #   10 6 * * *      -> morning window           router slot 06:10
+  #   10 10 * * *     -> sync-leads               router slot 10:10
+  #   15 4 1 * *      -> price-index              15 4 1 * * on the Worker
+  #
+  # What stays here on purpose: workflow_dispatch (an operator re-running a job
+  # by hand) and workflow_run (a successful deploy re-runs the lead timers, a
+  # second chance that costs nothing because the dispatcher's dedupe guard
+  # collapses a run that already happened). No schedule: one scheduler, so a
+  # fire is either on time or visibly absent.
   workflow_call:
     secrets:
       CRON_SECRET:
         description: Bearer token for /api/cron/dispatch authentication
         required: false
-  # RELIABILITY (2026-12-18). GitHub's scheduler delivered almost none of this
-  # repository's crons on 18 Dec: the hourly slot ran 4 times in 24 hours, the
-  # 3-hourly lead-timers slot never fired at all, and the snapshot cron missed
-  # its 03:40 run. A successful production deploy therefore also runs the lead
-  # timers, so a deploy is a second chance for work the scheduler drops. The
-  # cron stays as the quiet-day fallback and the server-side dedupe guard makes
-  # a double run harmless. A failure in this run cannot fail the deploy:
-  # workflow_run runs are independent of the run that triggered them.
+  # RELIABILITY (2026-12-18). A successful production deploy also runs the lead
+  # timers, so a deploy is a second chance for work a scheduler drops. With the
+  # schedule now on the Worker this is a fallback only, and the server-side
+  # dedupe guard makes a double run harmless. A failure in this run cannot fail
+  # the deploy: workflow_run runs are independent of the run that triggered
+  # them.
   workflow_run:
     workflows: ["Deploy Cloudflare (Unified · sierra-estates)"]
     types: [completed]
@@ -160,21 +168,45 @@ jobs:
           # Warm up the Cloudflare Worker isolate cleanly before dispatching cron targets
           curl -sS -o /dev/null --max-time 20 --retry 1 "${SITE_URL}/api/health" || true
 
-          for target in ${TARGETS//,/ }; do
-            echo "── Dispatching '${target}' ─────────────────────────────────"
-            RESP_FILE="/tmp/dispatch-${target}.txt"
-            if curl -sS --fail-with-body --show-error \
-                 --retry 3 --retry-delay 15 --retry-all-errors \
+          # RETRY THE TRANSPORT, NOT THE JOB (2026-12-21).
+          #
+          # This call used to carry `--retry 3 --retry-delay 15
+          # --retry-all-errors`, and a 500 from the worker re-ran the job. One
+          # dispatch of ingest-tiers became four invocations, each opening its
+          # own ledger row and re-doing scoring that had already run, because
+          # curl treats a 5xx as a flake. It is not one: the worker answered,
+          # recorded the failure in automation_runs and the DLQ, and the retry
+          # multiplied the thing that had just failed.
+          #
+          # So: one attempt, and a second only when the transport never reached
+          # the worker at all (curl 7 = could not connect, 28 = timed out). A
+          # 4xx/5xx is an outcome and is reported as one.
+          dispatch_once() {
+            curl -sS --fail-with-body --show-error \
                  --max-time 240 \
                  --write-out '\nHTTP %{http_code} in %{time_total}s\n' \
                  -o "$RESP_FILE" \
                  "${SITE_URL}/api/cron/dispatch/${target}?source=github-actions&force=${FORCE}" \
-                 -H "Authorization: Bearer ${CRON_SECRET}"; then
+                 -H "Authorization: Bearer ${CRON_SECRET}"
+          }
+
+          for target in ${TARGETS//,/ }; do
+            echo "── Dispatching '${target}' ─────────────────────────────────"
+            RESP_FILE="/tmp/dispatch-${target}.txt"
+            rc=0
+            dispatch_once || rc=$?
+            if [ "$rc" = "7" ] || [ "$rc" = "28" ]; then
+              echo "::warning::Transport failure reaching the worker (curl ${rc}) — retrying once."
+              sleep 10
+              rc=0
+              dispatch_once || rc=$?
+            fi
+            if [ "$rc" = "0" ]; then
               cat "$RESP_FILE"
               echo "| \`${target}\` | ✅ PASS | HTTP 200 |" >> "$GITHUB_STEP_SUMMARY"
             else
               cat "$RESP_FILE" || true
-              echo "::warning::Dispatch '${target}' failed after retries — the failure is recorded in automation_runs + the failed_orchestrations DLQ."
+              echo "::warning::Dispatch '${target}' failed (curl ${rc}) — the failure is recorded in automation_runs + the failed_orchestrations DLQ."
               echo "| \`${target}\` | ❌ FAIL | Recorded in \`failed_orchestrations\` DLQ |" >> "$GITHUB_STEP_SUMMARY"
               status=1
             fi

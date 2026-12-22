@@ -508,7 +508,10 @@ Send a unit listing text or photos with a caption to open an owner intake.
     return NextResponse.json({ ok: true });
   } catch (error: any) {
     logger.error("Telegram webhook error:", error);
-    return NextResponse.json({ ok: true, error: error.message }); // Always return 200 to Telegram
+    // 2026-12-20: Telegram needs a 200 or it retries, but a 200 is not a claim
+    // that the update was handled. ok:false says what happened; the status stays
+    // 200 so the retry storm does not start.
+    return NextResponse.json({ ok: false, error: error.message }, { status: 200 });
   }
 }
 

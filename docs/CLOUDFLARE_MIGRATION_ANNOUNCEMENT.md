@@ -18,7 +18,7 @@ All Sierra Estates web surfaces, APIs, and 4-Engine Brain endpoints have complet
 | **Single Worker Project** | `sierra-estates` (duplicate `sierra-estates88` deleted; single-project lock enforced in CI) |
 | **Public Domains** | `https://sierra-estates.net` (canonical apex, HTTP 200, Full Strict SSL, Always Use HTTPS), `https://www.sierra-estates.net` (Cloudflare Edge `301` redirect &rarr; `https://sierra-estates.net`, query string preserved) |
 | **Admin Intelligence OS** | `https://admin.sierra-estates.net` (Next.js host rewrite &rarr; `/admin`, protected by Cloudflare Zero Trust Access) |
-| **Database & Storage** | Supabase PostgreSQL + pgvector (`https://gaxfqcietzoonlmatiot.supabase.co` — 26,364+ live properties) |
+| **Database & Storage** | Supabase PostgreSQL + pgvector (`https://tyubilswpgmyjiaiyogh.supabase.co` — 26,364+ live properties) |
 | **CI/CD Workflow** | `.github/workflows/deploy-cloudflare.yml` (runs after green `CI`, Next.js build cache, no-new-project guardrail) |
 
 ---

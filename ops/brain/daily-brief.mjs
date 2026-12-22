@@ -152,7 +152,7 @@ export function renderTable(table) {
   return { head, body, note: table.note };
 }
 
-export function renderBrief({ date, generatedAt, reader, sections, previous, deltas, areas }) {
+export function renderBrief({ date, generatedAt, reader, sections, previous, previousNote, deltas, areas }) {
   const out = [];
   const rule = '═'.repeat(78);
   const thin = '─'.repeat(78);
@@ -241,7 +241,9 @@ export function renderBrief({ date, generatedAt, reader, sections, previous, del
   });
 
   out.push(`── CHANGES SINCE YESTERDAY ${'─'.repeat(54)}`);
-  if (!previous) {
+  if (!previous && previousNote) {
+    for (const line of wrapNote(previousNote, 3)) out.push(`   ${line}`);
+  } else if (!previous) {
     out.push('   No earlier snapshot to compare with — this is the first run in');
     out.push(`   ${snapshotDir()}. Tomorrow's brief will show the change.`);
   } else if (!deltas.length) {
@@ -388,7 +390,15 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     metrics,
   };
 
-  const previous = await readPreviousSnapshot(dir, date);
+  const lastSnapshot = await readPreviousSnapshot(dir, date);
+  const modeChanged =
+    lastSnapshot &&
+    lastSnapshot.source_mode &&
+    lastSnapshot.source_mode !== snapshot.source_mode;
+  const previous = modeChanged ? null : lastSnapshot;
+  const previousNote = modeChanged
+    ? `Not compared with ${lastSnapshot.date}: that snapshot was a "${lastSnapshot.source_mode}" run and this one is "${snapshot.source_mode}", which count different denominators (the publish-gated feed against the whole listings table). Two numbers that are not the same quantity are not a change.`
+    : null;
   const deltas = diffSnapshots(previous, snapshot);
 
   const full = results.filter((r) => r.status === 'ok').length;
@@ -402,6 +412,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     reader,
     sections: results,
     previous,
+    previousNote,
     deltas,
     areas,
   });

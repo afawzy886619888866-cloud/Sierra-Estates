@@ -100,7 +100,12 @@ describe('Action Routing & Deployment Dispatch Test Suite', () => {
               // verifyAdminRequest and the scoped inventory-agent guard in
               // lib/server/units-grid/access.ts, and returns null for anyone
               // else. A route using it is guarded by the same auth-guard module.
-              content.includes('verifyGridAccess');
+              content.includes('verifyGridAccess') ||
+              // requireKeysSuperadmin is the Keys screen's guard: it resolves
+              // the caller's Supabase session and admits only a superadmin
+              // before anything else runs (lib/server/keys-guard.ts). Without
+              // it here the guard check reads a guarded route as unguarded.
+              content.includes('requireKeysSuperadmin');
             expect(
               hasAuthCheck,
               `Admin route ${fullPath} must guard requests with authentication`

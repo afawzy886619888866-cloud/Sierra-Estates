@@ -34,6 +34,7 @@ import { requireRole } from '@/lib/auth';
 import type { Listing } from '@/lib/types';
 import { calculateHaversineDistanceKm } from '@/lib/server/spatial-utils';
 import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
+import { isPriceImpossible } from '@/lib/server/price-sanity';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -232,7 +233,15 @@ export async function GET(request: Request) {
         // an unverified-but-active row 404s instead of leaking by direct link.
         const publishable =
           String((row as Record<string, unknown>).publishStatus ?? '') === 'PUBLISHABLE';
-        if (publishable && isPubliclyVisibleListingStatus(listing.status)) {
+        // Same rule as the detail route and the publish gate: an impossible
+        // price per square metre answers like a missing listing, so the public
+        // surface never shows the number even when the row is PUBLISHABLE.
+        const impossible = isPriceImpossible({
+          price: (row as Record<string, unknown>).price,
+          areaSqm: (row as Record<string, unknown>).areaSqm ?? (row as Record<string, unknown>).area_sqm,
+          currency: (row as Record<string, unknown>).priceCurrency ?? (row as Record<string, unknown>).price_currency,
+        });
+        if (publishable && !impossible && isPubliclyVisibleListingStatus(listing.status)) {
           return NextResponse.json({ success: true, listing });
         }
         return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
@@ -265,6 +274,20 @@ export async function GET(request: Request) {
         // — it parks in raw_data at best — so requiring === true hid every
         // live row and the envelope consumers fell back to static data.
         const listings = rows
+          // The grid feed and the detail route judge a row the same way, so a
+          // price the detail page refuses can never be listed here either.
+          .filter(
+            (row) =>
+              !isPriceImpossible({
+                price: (row as Record<string, unknown>).price,
+                areaSqm:
+                  (row as Record<string, unknown>).areaSqm ??
+                  (row as Record<string, unknown>).area_sqm,
+                currency:
+                  (row as Record<string, unknown>).priceCurrency ??
+                  (row as Record<string, unknown>).price_currency,
+              })
+          )
           .map(rowToEnvelope)
           .filter(
             (l) => l.publishToClient !== false && isPubliclyVisibleListingStatus(l.status)
@@ -446,11 +469,11 @@ export async function POST(request: Request) {
       const created = await insertRecord<{ id: string }>('listings', columns);
       return NextResponse.json({ id: created.id }, { status: 201 });
     } catch (writeError) {
-      if (process.env.NODE_ENV === 'production') throw writeError;
-      // Sandbox mode (no Supabase credentials): acknowledge with a demo id so
-      // the UI flow completes; data is not persisted.
-      logger.warn('[LISTINGS_CREATE] Supabase write failed, returning sandbox id:', writeError);
-      return NextResponse.json({ id: `demo-${Date.now()}`, sandbox: true }, { status: 201 });
+      // 2026-12-20: outside production this answered 201 with `id: demo-<clock>`
+      // and `sandbox: true`. A caller then had a listing id for a row that was
+      // never stored. A failed write fails, wherever it runs.
+      logger.error('[LISTINGS_CREATE] Supabase write failed:', writeError);
+      return NextResponse.json({ ok: false, error: 'listing_not_stored' }, { status: 503 });
     }
   } catch (error: any) {
     logger.error('[LISTINGS_CREATE_ERROR]', error?.message || error);

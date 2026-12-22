@@ -108,13 +108,18 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
     it('automatic Cloudflare deploys skip SHAs already successfully deployed', () => {
       const deploy = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf-8');
       expect(deploy).toContain('deployments: read');
-      // 2026-12-18: the gate deploys MAIN'S HEAD once its CI is green, rather
-      // than requiring the CI run that fired the event to still be the head.
-      // The old shape lost that race on every merge and exited 0, so runs went
-      // green with no deploy. The CI-success, main-branch and duplicate-deploy
-      // checks all stay; only the "is the trigger still the head" test is gone.
-      expect(deploy).toContain('commits/main');
-      expect(deploy).toContain('environment=Cloudflare%20Production&sha=${HEAD_SHA}');
+      // 2026-12-20: the gate ships the commit its own green ci.yml run tested
+      // (`workflow_run.head_sha`), not main's head. Chasing the head meant every
+      // deploy waited on a target that kept moving and none of them finished.
+      // A commit that has since left main is skipped immediately as `stale-sha`
+      // and the next green run ships the newer one. The duplicate-deploy check,
+      // the main-branch condition and the red-on-skip outcome all stay; what
+      // changed is which SHA they ask about.
+      expect(deploy).toContain('workflow_run.head_sha');
+      expect(deploy).toContain("github.event.workflow_run.conclusion == 'success'");
+      expect(deploy).toContain('skip_reason=stale-sha');
+      expect(deploy).toContain('environment=Cloudflare%20Production&sha=${DEPLOY_TARGET}');
+      expect(deploy).toContain("github.event.workflow_run.head_branch == 'main'");
       expect(deploy).toContain('any(.[]; .state == "success")');
       expect(deploy).toContain('already has a successful Cloudflare Production deployment');
       expect(deploy).toContain('  workflow_dispatch:');
@@ -124,8 +129,15 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
       const deploy = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf-8');
       expect(deploy).toContain('name: Deploy outcome');
       expect(deploy).toContain('needs: [gate, deploy]');
-      expect(deploy).toContain('if: always()');
+      // Accountable runs only: a deploy run opened by a pull-request CI
+      // completion is SKIPPED, so it can never read as a deploy.
+      expect(deploy).toContain('always() &&');
+      expect(deploy).toContain("github.event.workflow_run.head_branch == 'main'");
       expect(deploy).toContain('No production deploy happened');
+      // A skipped gate on a main event is a failed deploy, not a no-op: on
+      // 2026-12-20 a real merge read green here while production stayed on the
+      // previous commit.
+      expect(deploy).toContain('the gate was skipped, which on a main-branch run means');
       // A duplicate deploy is not a failure: red has to stay meaningful, so
       // only the already-deployed skip reads green, with its own message.
       expect(deploy).toContain('skip_reason=already-deployed');

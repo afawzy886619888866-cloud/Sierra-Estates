@@ -39,6 +39,12 @@ interface SheetUnit {
   status: string;
   updatedAt: string;
   missing: string[];
+  /** The 100-point evaluation, read-only. null means it cannot be evaluated and
+   *  the cell says so in words rather than showing a zero. */
+  score: number | null;
+  scoreFlags: string[];
+  /** Fewer than five priced rows behind the compound median: shown in the cell. */
+  thinSample: boolean;
   actions: Record<Action, string>;
 }
 
@@ -65,6 +71,9 @@ const T = {
     area: 'المساحة',
     beds: 'غرف',
     photos: 'صور',
+    score: 'التقييم',
+    noScore: 'بدون تقييم',
+    thinSample: 'عيّنة صغيرة',
     actions: 'اطلب',
     photosAction: 'اطلب الصور',
     appointmentAction: 'اطلب معاينة',
@@ -95,6 +104,9 @@ const T = {
     area: 'Area',
     beds: 'Beds',
     photos: 'Photos',
+    score: 'Score',
+    noScore: 'no score',
+    thinSample: 'thin sample',
     actions: 'Ask',
     photosAction: 'Request photos',
     appointmentAction: 'Request viewing',
@@ -260,7 +272,7 @@ export default function CompoundRequestSheet({
         <table style={{ width: '100%', borderCollapse: 'collapse', color: '#e2e8f0' }}>
           <thead>
             <tr style={{ background: 'rgba(255,255,255,0.04)', textAlign: isAr ? 'right' : 'left' }}>
-              {[t.code, t.type, t.deal, t.price, t.area, t.beds, t.photos, t.missing, t.actions].map((h) => (
+              {[t.code, t.type, t.deal, t.price, t.area, t.beds, t.photos, t.score, t.missing, t.actions].map((h) => (
                 <th key={h} style={{ ...cell, color: '#94a3b8', fontWeight: 700, position: 'sticky', top: 0, background: '#0b1626' }}>{h}</th>
               ))}
             </tr>
@@ -275,6 +287,20 @@ export default function CompoundRequestSheet({
                 <td style={cell}>{u.area ? `${u.area} m²` : '—'}</td>
                 <td style={cell}>{u.beds ?? '—'}</td>
                 <td style={cell}>{u.photos}</td>
+                <td style={cell}>
+                  {u.score === null || u.score === undefined ? (
+                    <span style={{ color: '#94a3b8' }}>{t.noScore}</span>
+                  ) : (
+                    <span>
+                      {u.score}
+                      {u.thinSample && (
+                        <span title={t.thinSample} style={{ marginInlineStart: 5, color: '#fbbf24', fontWeight: 700 }}>
+                          ≈
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </td>
                 <td style={{ ...cell, color: u.missing.length ? '#fca5a5' : '#6ee7b7' }}>
                   {u.missing.length ? u.missing.join(', ') : '✓'}
                 </td>

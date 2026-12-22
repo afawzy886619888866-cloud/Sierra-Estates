@@ -28,6 +28,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
+import { passCode as mintPassCode, requestCode } from '@/lib/reference-code';
 
 export interface InquiryFormProps {
   initialService?: 'Rent' | 'Resale' | 'Primary' | 'Advisory';
@@ -134,13 +135,13 @@ export default function InquiryForm({
   const formId = useId();
   const resolvedPromoTitle = promoTitle || (
     isAr
-      ? 'عرض سييرا إستيتس الاستشاري · خصم 25% على العمولة ورسوم الخدمة'
-      : 'SIERRA ESTATES ADVISORY OFFER · 25% OFF COMMISSION & SERVICE FEE'
+      ? 'سييرا إستيتس · خصم 25% على أي خدمة نقدمها'
+      : 'SIERRA ESTATES · 25% OFF ANY SERVICE WE PROVIDE'
   );
   const resolvedPromoSubtitle = promoSubtitle || (
     isAr
       ? 'الذكاء الاصطناعي يكتشف، إحنا ننصح، وحضرتك بتقرر. سجل مواصفات وحدتك الآن واحصل فوراً على أقوى الوحدات المطابقة من مخزوننا المحدّث مع كود خصم 25%.'
-      : 'AI Discovers. We Advise. You Decide. Share your exact criteria to receive instant AI-matched listings from our freshly harvested inventory plus a 25% commission discount pass.'
+      : 'AI Discovers. We Advise. You Decide. Share your exact criteria to receive instant AI-matched listings from our freshly harvested inventory plus a 25% discount pass.'
   );
 
   // Core filter states
@@ -227,10 +228,25 @@ export default function InquiryForm({
     );
   };
 
-  const generatePassCode = () => {
-    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-    return `SE-VIP25-${rand}`;
-  };
+  /**
+   * Derived from this visitor's submission (their number and what they asked
+   * for), so the card cannot change under them on a re-render.
+   */
+  const generatePassCode = (input: {
+    phone: string;
+    compounds: string[];
+    mode: string;
+    beds: string;
+    band: string;
+  }) =>
+    mintPassCode({
+      campaign: campaignKey,
+      phone: input.phone,
+      compounds: input.compounds,
+      mode: input.mode,
+      beds: input.beds,
+      band: input.band,
+    });
 
   const handleCopyPass = () => {
     if (!submittedPass) return;
@@ -254,18 +270,24 @@ export default function InquiryForm({
     if (!/^01[0125]\d{8}$/.test(phoneDigits)) {
       setErrorMsg(
         isAr
-          ? 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678 أو +2010...).'
-          : 'Please enter a valid Egyptian mobile number (e.g. 01012345678 or +2010...).'
+          ? 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01xxxxxxxxx أو +2010...).'
+          : 'Please enter a valid Egyptian mobile number (e.g. 01xxxxxxxxx or +2010...).'
       );
       return;
     }
 
     setIsSubmitting(true);
-    const passCode = generatePassCode();
     const mergedCompounds = [
       ...selectedCompounds,
       ...(customCompound.trim() ? [customCompound.trim()] : []),
     ];
+    const passCode = generatePassCode({
+      phone: phoneDigits,
+      compounds: mergedCompounds,
+      mode: serviceType,
+      beds: bedrooms,
+      band: String(budget),
+    });
 
     const structuredNotes = [
       `[Campaign: ${campaignKey}]`,
@@ -319,7 +341,9 @@ export default function InquiryForm({
       }
 
       setSubmittedPass({
-        id: data.requestCode || data.id || `REQ-${Date.now().toString(36).toUpperCase()}`,
+        // The row's own reference, from the server. When the server sends
+        // none, a code derived from this submission — never the clock.
+        id: data.requestCode || data.id || requestCode(new Date(), [phoneDigits, trimmedName]),
         code: passCode,
         discount: discountPercent,
         timestamp: new Date().toLocaleDateString(isAr ? 'ar-EG' : 'en-US', {
@@ -514,7 +538,7 @@ export default function InquiryForm({
           <p style={{ color: '#94a3b8', fontSize: 14, maxWidth: 640, margin: '0 auto 28px' }}>
             {isAr
               ? 'تم تسجيل كافة مواصفات طلبك في قاعدة البيانات وشيت الطلبات، وتفعيل كود خصم 25% على العمولة مع ترشيح الوحدات المطابقة فوراً.'
-              : 'All your property criteria are registered in our live database and request sheet with your 25% commission discount locked in.'}
+              : 'All your property criteria are registered in our live database and request sheet with your 25% discount locked in.'}
           </p>
 
           {/* Luxury Metallic Pass Container */}

@@ -8,6 +8,7 @@ import { evaluatePropertyValuation } from '@/lib/valuationArbitrageEngine';
 import { verifyAdminRequest } from '@/lib/server/auth-guard';
 import { MemoryService } from '@/lib/services/memory-service';
 import { getApiFactoryQuotaSummary } from '@/lib/llm/agent-router';
+import { hostFileUnavailable } from '@/lib/server/host-files';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,15 +16,20 @@ function unauthorized() {
   return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
 }
 
-function getVaultNotes() {
-  const possiblePaths = [
-    path.resolve(process.cwd(), 'docs/obsidian-vault'),
-    path.resolve(process.cwd(), '../../docs/obsidian-vault'),
-    path.resolve(process.cwd(), '../docs/obsidian-vault'),
-  ];
+const VAULT_DIR_CANDIDATES = [
+  path.resolve(process.cwd(), 'docs/obsidian-vault'),
+  path.resolve(process.cwd(), '../../docs/obsidian-vault'),
+  path.resolve(process.cwd(), '../docs/obsidian-vault'),
+];
 
-  const vaultDir = possiblePaths.find(p => fs.existsSync(p));
-  if (!vaultDir) return [];
+/**
+ * The vault lives on the operator's disk. `vaultDir: null` means this runtime
+ * has no vault — which the response says out loud instead of reporting
+ * "synchronized, 0 notes".
+ */
+function getVaultNotes(): { notes: any[]; vaultDir: string | null } {
+  const vaultDir = VAULT_DIR_CANDIDATES.find(p => fs.existsSync(p));
+  if (!vaultDir) return { notes: [], vaultDir: null };
 
   try {
     const files = fs.readdirSync(vaultDir).filter(f => f.endsWith('.md'));
@@ -54,10 +60,10 @@ function getVaultNotes() {
         continue;
       }
     }
-    return notes;
+    return { notes, vaultDir };
   } catch (e) {
     console.warn('Failed to read vault notes:', String(e).replace(/[\r\n]/g, ' '));
-    return [];
+    return { notes: [], vaultDir: null };
   }
 }
 
@@ -76,6 +82,16 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ success: false, error: 'Invalid file parameter' }, { status: 400 });
       }
 
+      // No vault on this runtime is a different answer from "that note does
+      // not exist", and the caller cannot tell them apart from a 404.
+      if (!VAULT_DIR_CANDIDATES.some((dir) => fs.existsSync(dir))) {
+        return hostFileUnavailable({
+          route: '/api/memory/brain?action=note_content',
+          reads: 'the Obsidian vault of knowledge notes',
+          path: VAULT_DIR_CANDIDATES[0],
+          realFix: 'store the notes in the database (or KV) and read them there, instead of reading docs/obsidian-vault from the server disk',
+        });
+      }
       const possiblePaths = [
         path.resolve(process.cwd(), 'docs/obsidian-vault', file),
         path.resolve(process.cwd(), '../../docs/obsidian-vault', file),
@@ -177,12 +193,25 @@ export async function GET(req: NextRequest) {
         totalScenarios: scenarios.length,
         scenarios,
       },
-      obsidian: {
-        status: 'synchronized',
-        vaultPath: 'docs/obsidian-vault',
-        totalNotes: vaultNotes.length,
-        notes: vaultNotes,
-      },
+      // A vault that is not on this runtime is reported as unavailable, with
+      // the reason. It used to read "synchronized" with zero notes, which is
+      // the same shape as an empty vault.
+      obsidian: vaultNotes.vaultDir
+        ? {
+            status: 'synchronized',
+            vaultPath: vaultNotes.vaultDir,
+            totalNotes: vaultNotes.notes.length,
+            notes: vaultNotes.notes,
+          }
+        : {
+            status: 'unavailable',
+            vaultPath: null,
+            reason:
+              'the Obsidian vault is read from the server local disk (docs/obsidian-vault) and this runtime has none; ' +
+              'real fix: move the notes to the database or KV',
+            totalNotes: 0,
+            notes: [],
+          },
       ecc: {
         status: 'active',
         totalEntities: stats.totalEntities ?? entities.length,

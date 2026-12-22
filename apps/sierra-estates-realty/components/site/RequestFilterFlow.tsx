@@ -13,20 +13,9 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSite } from '@/lib/site/SiteContext';
+import { passCode as mintPassCode } from '@/lib/reference-code';
 import { COMPOUND_CATALOG, type CompoundCatalogEntry } from '@/lib/site/compound-catalog';
-import {
-  ArrowRight,
-  BedDouble,
-  Check,
-  Loader2,
-  MapPin,
-  MessageCircle,
-  Phone,
-  RotateCcw,
-  Search,
-  Sparkles,
-  Wallet,
-} from 'lucide-react';
+import { ArrowRight, BedDouble, Check, Loader2, MapPin, MessageCircle, Phone, RotateCcw, Search, Sparkles, Wallet, CalendarDays } from 'lucide-react';
 
 type Mode = 'sale' | 'rent';
 
@@ -69,9 +58,28 @@ const RENT_BANDS: Band[] = [
 const CAMPAIGN_KEY = 'SIERRA_CLIENT_25_OFF';
 const DISCOUNT_PERCENT = 25;
 
-function generatePassCode(): string {
-  const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-  return `SE-VIP25-${rand}`;
+/**
+ * The pass card is derived from this visitor's own submission, not from
+ * randomness: the same person submitting the same filter sees the same code
+ * instead of a new one on every render.
+ */
+function generatePassCode(input: {
+  phone: string;
+  compounds: string[];
+  mode: string;
+  beds: string;
+  band: string;
+  unitRef?: string;
+}): string {
+  return mintPassCode({
+    campaign: CAMPAIGN_KEY,
+    phone: input.phone,
+    compounds: input.compounds,
+    mode: input.mode,
+    beds: input.beds,
+    band: input.band,
+    unitRef: input.unitRef,
+  });
 }
 
 const DEFAULT_SALE_BAND = 's-6-10';
@@ -119,6 +127,8 @@ export default function RequestFilterFlow() {
   const [rentBand, setRentBand] = useState<string>(DEFAULT_RENT_BAND);
   const [name, setName] = useState('');
   const [wish, setWish] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [months, setMonths] = useState('');
   // Optional WhatsApp consent. Unticked by default and never required.
   const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [phone, setPhone] = useState('');
@@ -188,15 +198,22 @@ export default function RequestFilterFlow() {
     if (!/^01[0125]\d{8}$/.test(digits)) {
       setError(
         isAr
-          ? 'رقم موبايل مصري غير صحيح (مثال: 01012345678).'
-          : 'Please enter a valid Egyptian mobile number (e.g. 01012345678).'
+          ? 'رقم موبايل مصري غير صحيح (١١ رقم يبدأ بـ 01).'
+          : 'Please enter a valid Egyptian mobile number (11 digits starting 01).'
       );
       return;
     }
 
     setSubmitting(true);
     try {
-      const passCode = generatePassCode();
+      const passCode = generatePassCode({
+        phone: digits,
+        compounds: picked,
+        mode,
+        beds,
+        band: band.key,
+        unitRef: listingId ?? undefined,
+      });
       const notes = [
         '[Flow: smart filter]',
         `[Campaign: ${CAMPAIGN_KEY}]`,
@@ -207,6 +224,8 @@ export default function RequestFilterFlow() {
         `[Mode: ${mode}]`,
         `[Bedrooms: ${beds}]`,
         `[Budget: ${band.en}]`,
+        ...(startDate ? [`[Start: ${startDate}]`] : []),
+        `[Duration: ${mode === 'rent' ? (months ? `${months} months` : 'not stated') : 'purchase'}]`,
         ...(wish.trim() ? [`[Wish: ${wish.trim()}]`] : []),
       ].join(' | ');
 
@@ -223,6 +242,10 @@ export default function RequestFilterFlow() {
           budget: band.en,
           budgetMax: band.max || undefined,
           dealType: mode === 'rent' ? 'rent' : 'resale',
+          // When the visitor wants to start, and for how long. Both optional:
+          // a request with neither still reaches the desk exactly as before.
+          targetDate: startDate || undefined,
+          durationMonths: mode === 'rent' && months ? Number.parseInt(months, 10) : undefined,
           notes,
           // The consent checkbox has always had state and never sent it: the
           // POST body omitted this key, so the API's zod schema defaulted it to
@@ -282,6 +305,8 @@ export default function RequestFilterFlow() {
     setQuery('');
     setMode('sale');
     setBeds(DEFAULT_BEDS);
+    setStartDate('');
+    setMonths('');
     setSaleBand(DEFAULT_SALE_BAND);
     setRentBand(DEFAULT_RENT_BAND);
     setName('');
@@ -529,8 +554,46 @@ export default function RequestFilterFlow() {
 
       <div className="srf-row">
         <div className="srf-lbl">
+          <CalendarDays style={{ width: 13, height: 13 }} />
+          {isAr ? 'إمتى تحب تبدأ' : 'When you want to start'} <span className="n">05</span>
+          <span className="srf-count">{isAr ? 'اختياري' : 'optional'}</span>
+        </div>
+        <div className="srf-fields">
+          <div className="srf-field">
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              aria-label={isAr ? 'إمتى تحب تبدأ' : 'Preferred start date'}
+            />
+          </div>
+          <div className="srf-field">
+            {mode === 'rent' ? (
+              <input
+                type="number"
+                min={1}
+                max={60}
+                value={months}
+                onChange={(e) => setMonths(e.target.value)}
+                placeholder={isAr ? 'المدة بالشهور' : 'Duration in months'}
+                aria-label={isAr ? 'المدة بالشهور' : 'Duration in months'}
+                inputMode="numeric"
+              />
+            ) : (
+              <input
+                readOnly
+                value={isAr ? 'شراء' : 'Purchase'}
+                aria-label={isAr ? 'المدة' : 'Duration'}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="srf-row">
+        <div className="srf-lbl">
           <Phone style={{ width: 13, height: 13 }} />
-          {isAr ? 'نكلمك إزاي' : 'Where to reach you'} <span className="n">05</span>
+          {isAr ? 'نكلمك إزاي' : 'Where to reach you'} <span className="n">06</span>
         </div>
         <div className="srf-fields">
           <div className="srf-field">
@@ -559,7 +622,7 @@ export default function RequestFilterFlow() {
       <div className="srf-row">
         <div className="srf-lbl">
           <Sparkles style={{ width: 13, height: 13 }} />
-          {isAr ? 'أي حاجة تانية' : 'Anything else'} <span className="n">06</span>
+          {isAr ? 'أي حاجة تانية' : 'Anything else'} <span className="n">07</span>
           <span className="srf-count">{isAr ? 'اختياري' : 'optional'}</span>
         </div>
         <div className="srf-field srf-field-wide">

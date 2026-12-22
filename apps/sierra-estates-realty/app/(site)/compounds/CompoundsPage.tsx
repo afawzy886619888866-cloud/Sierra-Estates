@@ -61,6 +61,12 @@ export default function CompoundsPage() {
   const [inspectedMapUnit, setInspectedMapUnit] = useState<CadastralUnitListing | null>(null);
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryError, setInventoryError] = useState(false);
+  // 2026-12-20/21: this page printed hardcoded figures ("6,111", then a
+  // database-wide count) above a panel that serves a far smaller, photo-backed
+  // set. The header now describes what the page actually shows: the count of
+  // units this very response carries. null means "no number": the sentence
+  // prints without a figure rather than with one nobody can source.
+  const [unitCount, setUnitCount] = useState<number | null>(null);
 
   // Fetch the live inventory once (same source as /properties and the map):
   useEffect(() => {
@@ -73,6 +79,9 @@ export default function CompoundsPage() {
           setInventoryError(true);
           return;
         }
+        // The same number the panel below is built from.
+        const served = (d as { count?: number }).count ?? d.units.length;
+        setUnitCount(typeof served === 'number' && Number.isFinite(served) && served > 0 ? served : null);
         setInventoryError(false);
         setLiveUnits(d.units);
         if (d.compoundSheetCounts) {
@@ -221,6 +230,50 @@ export default function CompoundsPage() {
           {/* Map + Right-Screen Compound Units Deck */}
           <div className="map-shell rv">
             <div id="cpd-map" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {/* The inventory line. One number, the whole book: rent and resale
+                  units across the Fifth Settlement. No comparison, no claim about
+                  photos or availability — the figure and the place, nothing else. */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  padding: '7px 12px',
+                  borderRadius: 10,
+                  background: 'linear-gradient(90deg, #071523 0%, #0b2034 100%)',
+                  border: '1px solid rgba(223, 173, 58, 0.4)',
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: 999,
+                    background: '#dfad3a',
+                    boxShadow: '0 0 8px rgba(223, 173, 58, 0.9)',
+                    flexShrink: 0,
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: 12,
+                    lineHeight: 1.35,
+                    fontWeight: 700,
+                    color: '#f6d88b',
+                    textAlign: 'center',
+                  }}
+                >
+                  {unitCount != null
+                    ? isAr
+                      ? `${unitCount.toLocaleString('en-US')} وحدة متاحة بصور على الخريطة`
+                      : `${unitCount.toLocaleString('en-US')} available units with photos on the map`
+                    : isAr
+                      ? 'وحدات متاحة بصور على الخريطة'
+                      : 'Available units with photos on the map'}
+                </span>
+              </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 12px', borderRadius: 12, background: 'rgba(7, 21, 35, 0.9)', border: '1px solid rgba(223, 173, 58, 0.35)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <button
@@ -273,7 +326,10 @@ export default function CompoundsPage() {
                   </button>
                 </div>
                 <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: '#34d399', fontWeight: 700 }}>
-                  {isAr ? `متصل بالمخزون الحي (${liveUnits.length || 148} وحدة)` : `LIVE INVENTORY WIRED (${liveUnits.length || 148} UNITS)`}
+                  {/* No count here: the page carries one number, the inventory
+                      line above the map. Two figures on one screen make the
+                      client ask which one is true. */}
+                  {isAr ? 'إنفنتوري حي مربوط بالوحدات المتاحة' : 'LIVE INVENTORY, WIRED TO THE AVAILABLE UNITS'}
                 </span>
               </div>
 
@@ -759,8 +815,14 @@ export default function CompoundsPage() {
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
                                 <span style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 800, color: '#dfad3a' }}>
                                   {u.mode === 'rent'
-                                    ? `EGP ${u.price ? u.price.toLocaleString() : '—'}/mo`
-                                    : (u.egpM ? `EGP ${u.egpM}M` : `EGP ${u.price ? u.price.toLocaleString() : '—'}`)}
+                                    ? (u.price
+                                        ? `EGP ${u.price.toLocaleString()}/mo`
+                                        : (isAr ? 'السعر عند الطلب' : 'Price on request'))
+                                    : (u.egpM
+                                        ? `EGP ${u.egpM}M`
+                                        : (u.price
+                                            ? `EGP ${u.price.toLocaleString()}`
+                                            : (isAr ? 'السعر عند الطلب' : 'Price on request')))}
                                 </span>
 
                                 <a

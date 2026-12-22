@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "packageManager": "pnpm@9.15.4",
-  "description": "Sierra Estates — Luxury PropTech Platform for New Cairo",
+  "description": "Sierra Estates \u2014 Luxury PropTech Platform for New Cairo",
   "scripts": {
     "dev": "pnpm --filter sierra-estates-client-page dev",
     "commit:msg": "node scripts/generate-commit-msg.mjs",
@@ -28,6 +28,10 @@
     "gazetteer:sync": "tsx scripts/sync-compound-gazetteer.ts",
     "live:status": "node scripts/check-live-services.mjs",
     "brain:brief": "node ops/brain/daily-brief.mjs",
+    "research:preview": "node --experimental-strip-types scripts/research-sweep-preview.mjs",
+    "agents:register": "node agents/register-fleet.mjs --apply",
+    "agents:check": "node agents/register-fleet.mjs --check",
+    "agents:run": "node agents/run-agent.mjs",
     "owners:run": "node ops/owners/run.mjs",
     "owners:inventory": "node ops/owners/run.mjs inventory catalogue-by-source",
     "deploy:schema": "node scripts/apply-supabase-schema.mjs",
@@ -83,7 +87,11 @@
     "cline:audit": "node scripts/run-cline-task.mjs --preset audit",
     "cline:hygiene": "node scripts/run-cline-task.mjs --preset hygiene",
     "cline:docs-sync": "node scripts/run-cline-task.mjs --preset docs-sync",
-    "fleet:run-all": "pnpm openclaw:task \"ingest:sample\" && pnpm sync-propertyfinder && pnpm vertex-agent && pnpm run-harness && pnpm check-thresholds"
+    "fleet:run-all": "pnpm openclaw:task \"ingest:sample\" && pnpm sync-propertyfinder && pnpm vertex-agent && pnpm run-harness && pnpm check-thresholds",
+    "check:secrets-presence": "node scripts/check-secrets-presence.mjs",
+    "check:protection": "node scripts/check-protection.mjs",
+    "check:rules": "node scripts/guards/run-all.mjs",
+    "check:env-contract": "node scripts/guards/r10-env-contract.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
@@ -93,7 +101,7 @@
     "turbo": "^2.11.14",
     "typescript": "catalog:",
     "typescript-eslint": "^8.75.0",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "dependencies": {

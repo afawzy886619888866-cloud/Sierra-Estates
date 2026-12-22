@@ -21,7 +21,7 @@ import {
   isReminderDue,
   REMINDER_LEAD_MINUTES,
 } from '@/lib/tasks/reminders';
-import { resolveAssigneeChannel } from '@/lib/tasks/assignee-channels';
+import { resolveAssigneeChannel, roleLaneChatId } from '@/lib/tasks/assignee-channels';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -85,6 +85,10 @@ export async function GET(req: NextRequest) {
     const alreadySent = Boolean(task.reminderSentAt);
     const closed = ['completed', 'cancelled'].includes(String(task.status ?? ''));
     const reachable = Boolean(channel.chatId);
+    // A role lane is a chat shared by that whole role; it is never used for one
+    // person's reminder, but the page says it exists so "no channel" does not
+    // look like a bug in the bot.
+    const laneChatId = reachable ? null : await roleLaneChatId(assignee?.role ?? null);
     const sendingEnabled =
       (process.env.TASKS_REMINDERS_LIVE ?? '').trim().toLowerCase() === 'true';
 
@@ -108,13 +112,13 @@ export async function GET(req: NextRequest) {
         lane: channel.lane ?? null,
         chatIdMasked: maskChatId(channel.chatId),
         // Stated as a sentence the page can print, because "no channel" is the
-        // common case here (0 of 12 staff linked today) and it needs to explain
-        // itself rather than show an empty chip.
+        // common case here and it needs to explain itself rather than show an
+        // empty chip.
         reason: reachable
-          ? channel.source === 'profile'
-            ? 'personal Telegram chat linked on this profile'
-            : `reachable through the ${channel.lane} role lane`
-          : (channel.reason ?? 'no telegram chat id on this profile and no role lane'),
+          ? 'personal Telegram chat linked on this profile'
+          : laneChatId
+            ? 'only a shared role lane exists — a reminder here would go to the wrong person'
+            : (channel.reason ?? 'no telegram chat id on this profile'),
       },
       // What the sweep would do with this row right now.
       state: {

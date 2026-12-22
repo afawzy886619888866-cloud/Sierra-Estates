@@ -29,12 +29,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@sierra-estates/db';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { sourceOf, type SourceKey } from '@/lib/inventory/unit-score';
+import { mediansFromRows, scoreOf } from '@/lib/inventory/score-listing';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type Tab = 'owner' | 'broker' | 'whatsapp' | 'portal' | 'sheet' | 'other';
+/** The source tabs. The taxonomy itself lives in lib/inventory/unit-score.ts so
+ *  the studio, the compound sheet and the ranking cannot drift apart. */
+type Tab = SourceKey;
 
 /** The columns the studio shows. No owner or broker contact columns: this page
  *  is about inventory, and a phone number on screen is a leak with no upside. */
@@ -67,34 +71,9 @@ interface Row {
   updated_at?: string | null;
 }
 
-const PORTAL = /property[-_ ]?finder|dubizzle/;
-
-/**
- * Where a unit came from, in his three words plus the honest remainder.
- * Owner and broker are text tests on the channel (the same doctrine as
- * lib/inventory/party.ts), WhatsApp is its own category because he asked to see
- * those units as WhatsApp, and a portal is named rather than folded into broker
- * so nobody can call a Property Finder row our own sourcing.
- */
-export function sourceOf(channel: unknown): { key: Tab; labelAr: string; labelEn: string } {
-  const c = String(channel ?? '').trim().toLowerCase();
-  if (!c) return { key: 'other', labelAr: 'غير مسجّل', labelEn: 'unrecorded' };
-  if (c.includes('whatsapp')) {
-    if (c.includes('owner') || c.includes('مالك')) {
-      return { key: 'owner', labelAr: 'واتساب · مالك', labelEn: 'WhatsApp · owner' };
-    }
-    return { key: 'whatsapp', labelAr: 'واتساب', labelEn: 'WhatsApp' };
-  }
-  if (/(^|[^a-z])owners?([^a-z]|$)/.test(c) || c.includes('مالك')) {
-    return { key: 'owner', labelAr: 'مالك', labelEn: 'owner' };
-  }
-  if (PORTAL.test(c)) return { key: 'portal', labelAr: 'Property Finder', labelEn: 'Property Finder' };
-  if (/(^|[^a-z])brokers?([^a-z]|$)/.test(c) || /(^|[^a-z])agents?([^a-z]|$)/.test(c) || c.includes('internal team')) {
-    return { key: 'broker', labelAr: 'بروكر', labelEn: 'broker' };
-  }
-  if (c.includes('sheet') || c.includes('xlsx')) return { key: 'sheet', labelAr: 'شيت', labelEn: 'sheet import' };
-  return { key: 'other', labelAr: String(channel ?? ''), labelEn: String(channel ?? '') };
-}
+/** The source labels are shared, not owned here: see lib/inventory/unit-score.ts.
+ *  Re-exported because the studio's tests import it from this route. */
+export { sourceOf };
 
 type Filter = { kind: 'ilike' | 'like' | 'or'; value: string };
 
@@ -171,6 +150,42 @@ function toUnit(row: Row) {
     hasPhoto: hasPhoto(row) || photos > 0,
     updatedAt: row.updated_at ?? null,
   };
+}
+
+
+/** Median price/m2 per compound for the rows on this page, cached for ten
+ *  minutes. Bounded on purpose: 8,000 rows of four small columns is the ceiling,
+ *  and a compound whose priced rows run past it is marked `thin_compound_median`
+ *  by the scorer rather than silently given a made-up benchmark. */
+const MEDIAN_TTL_MS = 10 * 60 * 1000;
+const medianCache = new Map<string, { at: number; medians: Map<string, number> }>();
+
+async function pageMedians(
+  sb: ReturnType<typeof getSupabaseAdmin>,
+  units: Array<{ compound: string | null }>,
+): Promise<Map<string, number>> {
+  const labels = Array.from(new Set(units.map((u) => (u.compound ?? '').trim()).filter(Boolean))).slice(0, 40);
+  if (labels.length === 0) return new Map();
+  const key = [...labels].sort().join('|');
+  const hit = medianCache.get(key);
+  if (hit && Date.now() - hit.at < MEDIAN_TTL_MS) return hit.medians;
+  const { data } = (await sb
+    .from('listings')
+    .select('compound,deal_type,price,area_sqm')
+    .in('compound', labels)
+    .gt('price', 0)
+    .gt('area_sqm', 0)
+    .limit(8000)) as unknown as { data: Array<Record<string, unknown>> | null };
+  const medians = mediansFromRows(
+    (Array.isArray(data) ? data : []).map((r) => ({
+      compound: (r.compound as string) ?? null,
+      deal_type: (r.deal_type as string) ?? null,
+      price: typeof r.price === 'number' ? r.price : null,
+      area_sqm: typeof r.area_sqm === 'number' ? r.area_sqm : null,
+    })),
+  );
+  medianCache.set(key, { at: Date.now(), medians });
+  return medians;
 }
 
 export async function GET(req: NextRequest) {
@@ -274,6 +289,29 @@ export async function GET(req: NextRequest) {
     // this then removes the ones the chosen photo filter excludes.
     if (photoFilter === 'only') units = units.filter((u) => u.hasPhoto);
     if (photoFilter === 'none') units = units.filter((u) => !u.hasPhoto);
+
+    // THE SCORE, ON THE ROWS ON SCREEN (owner instruction 2026-12-19). Read-only:
+    // it adds a column and changes no order. The value part is measured against
+    // the compound's median price/m2, so the page's compounds are priced once,
+    // bounded, and cached for ten minutes - the studio pages 100 rows across many
+    // compounds and must never drag the table across the free tier's egress.
+    const medians = await pageMedians(sb, units);
+    units = units.map((u) => {
+      const scored = scoreOf(
+        {
+          price: u.price,
+          area_sqm: u.sqm,
+          compound: u.compound,
+          location_area: u.area,
+          deal_type: u.dealType,
+          images: u.hasPhoto ? new Array(u.photos).fill('https://placeholder.invalid/p.jpg') : [],
+          source_channel: u.channel,
+          updated_at: u.updatedAt,
+        },
+        medians,
+      );
+      return { ...u, score: scored.score, scoreFlags: scored.flags, thinSample: scored.thinSample };
+    });
 
     const gated = () => {
       const base = sb.from('listings').select('id', { count: 'exact', head: true });

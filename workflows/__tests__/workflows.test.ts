@@ -38,17 +38,18 @@ describe('workflows (Automations & Scraper Pipelines)', () => {
   describe('Workflow 01 - WhatsApp Scraper Script', () => {
     const scraperScriptPath = path.join(WORKFLOWS_ROOT, '01-whatsapp-scraper', 'index.js');
 
-    it('should exist and define WhatsApp client and Google Sheets integration', () => {
+    it('should exist and define the WhatsApp client and its own audit trail', () => {
       expect(fs.existsSync(scraperScriptPath)).toBe(true);
       const code = fs.readFileSync(scraperScriptPath, 'utf-8');
 
       expect(code).toContain('whatsapp-web.js');
-      // 2026-11: the scraper uses the zero-dependency sheets-http client
-      // (lib/sheets-http.js) instead of the ~45MB googleapis package.
-      expect(code).toContain('sheets-http');
       expect(code).not.toContain("require('googleapis')");
       expect(code).toContain('GROUPS_TO_WATCH');
-      expect(code).toContain('appendToSheet');
+      // 2026-12-21: the Google Sheets raw_messages buffer was retired. It had
+      // no consumer but our own cron route, and the sheet never existed, so the
+      // sweep's only sink is its own jsonl audit trail.
+      expect(code).not.toContain('appendToSheet');
+      expect(code).toContain('scraped-listings.jsonl');
     });
 
     it('should watch target New Cairo broker groups', () => {

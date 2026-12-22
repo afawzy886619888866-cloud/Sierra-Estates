@@ -98,6 +98,95 @@ async function sendWhatsAppReply(
  * ledger row with the processing outcome. Logging is best-effort and can
  * never alter the handler's response contract (see lib/server/webhook-log.ts).
  */
+
+/** Last 9 digits: the same key photo_request_log stores. */
+function phoneKeyOf(raw: unknown): string {
+  const digits = String(raw ?? '').replace(/[^0-9]/g, '');
+  return digits.length > 9 ? digits.slice(-9) : digits;
+}
+
+/**
+ * Units this number has asked us for photos about in the last 24 hours.
+ *
+ * That is the scope of "we may accept their photo": the same window the
+ * request cooldown uses, so the answer and the ask cannot disagree.
+ */
+async function openPhotoRequestsFor(sender: string): Promise<string[]> {
+  const key = phoneKeyOf(sender);
+  if (!key) return [];
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { listRecords } = await import('@sierra-estates/db');
+  const rows = await listRecords<{ unitCode?: string; unit_code?: string }>('photo_request_log', {
+    where: [
+      { column: 'phoneKey', value: key, op: 'eq' },
+      { column: 'requestedAt', value: since, op: 'gte' },
+    ],
+    limit: 25,
+    select: 'unit_code,phone_key',
+  });
+  const codes = rows
+    .map((row) => String(row.unitCode ?? row.unit_code ?? '').trim())
+    .filter(Boolean);
+  return Array.from(new Set(codes));
+}
+
+/**
+ * Attach an owner's photos to the units they were requested for.
+ *
+ * Same destination the admin photo route uses (public `property-media` bucket,
+ * URLs on `photos`/`images`/`img`), so a photo that arrives by reply is
+ * indistinguishable from one uploaded in the portal.
+ */
+async function attachOwnerPhotos(
+  unitCodes: string[],
+  media: { data: string; mimeType: string }[],
+  sender: string,
+): Promise<number> {
+  if (unitCodes.length === 0 || media.length === 0) return 0;
+  const { listRecords, updateRecord } = await import('@sierra-estates/db');
+  const { StorageService } = await import('@/lib/services/StorageService');
+  let attached = 0;
+  for (const code of unitCodes) {
+    let unit: Record<string, unknown> | null = null;
+    for (const column of ['code', 'sbr_code', 'ref_id']) {
+      const rows = await listRecords<Record<string, unknown>>('listings', {
+        where: [{ column, value: code }],
+        limit: 1,
+      }).catch(() => []);
+      if (rows.length > 0) { unit = rows[0]; break; }
+    }
+    if (!unit?.id) continue;
+    const urls: string[] = [];
+    for (const item of media) {
+      const mime = item.mimeType || 'image/jpeg';
+      if (!mime.startsWith('image/')) continue;
+      const url = await StorageService.uploadPropertyMedia(
+        String(unit.id),
+        item.data,
+        mime,
+        `owner-${code}.jpg`,
+      ).catch(() => null);
+      if (url) urls.push(url);
+    }
+    if (urls.length === 0) continue;
+    const existing = [
+      ...(Array.isArray(unit.photos) ? (unit.photos as string[]) : []),
+      ...(Array.isArray(unit.images) ? (unit.images as string[]) : []),
+    ].filter((u): u is string => typeof u === 'string' && u.length > 0);
+    const merged = Array.from(new Set([...existing, ...urls]));
+    await updateRecord('listings', String(unit.id), {
+      photos: merged,
+      images: merged,
+      img: merged[0] ?? null,
+      photo_count: merged.length,
+      updatedAt: new Date().toISOString(),
+    }).catch(() => null);
+    attached += urls.length;
+    console.log(JSON.stringify({ evt: 'owner_photo_attached', code, photos: merged.length, from: phoneKeyOf(sender) }));
+  }
+  return attached;
+}
+
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const startedAt = performance.now();
   const logId = await logWebhookReceived(req, { source: 'whatsapp' });
@@ -354,6 +443,44 @@ async function handleWhatsAppWebhook(req: NextRequest) {
       if (isGroup) {
         return NextResponse.json({ status: 'skipped', reason: 'media_not_supported_in_group' });
       }
+
+      // ── AN OWNER ANSWERING OUR OWN PHOTO REQUEST IS NOT SPAM ──────────
+      // Text-first stays the rule for everyone else. But when we have asked
+      // this number for photos in the last 24 hours, a photo arriving back is
+      // the reply we asked for: download it, attach it to the unit we asked
+      // about, and confirm. Declining it here is what made the request a dead
+      // end (media_declined_text_only_bot).
+      // Only a PHOTO can be the answer to a photo request. A video, sticker or
+      // document still gets the decline copy, and the database is not touched
+      // for them.
+      const isPhotoReply = String(messageType) === 'image' || String(messageType) === 'photo';
+      const openRequests = isPhotoReply
+        ? await openPhotoRequestsFor(String(sender)).catch(() => [] as string[])
+        : [];
+      if (openRequests.length > 0) {
+        let media = envelopeMedia;
+        if (media.length === 0 && openwaMessageId) {
+          const download = await downloadOpenwaMedia(openwaMessageId, openwaSessionId);
+          if (download.status === 'ok') media = download.media;
+        }
+        if (media.length > 0) {
+          const attached = await attachOwnerPhotos(openRequests, media, String(sender)).catch(() => 0);
+          await sendWhatsAppReply(
+            sender,
+            attached > 0
+              ? `وصلت ${attached} صورة واتضافت على الوحدة (${openRequests.join('، ')}). شكراً لتعاونك 🙏`
+              : 'وصلتنا الصور، بس حصلت مشكلة في ربطها بالوحدة. فريقنا هيتواصل معاك.',
+          );
+          return NextResponse.json({
+            status: 'success',
+            type: attached > 0 ? 'owner_photos_attached' : 'owner_photos_failed',
+            units: openRequests,
+            attached,
+            processed_at: new Date().toISOString(),
+          });
+        }
+      }
+
       await sendWhatsAppReply(sender, botMediaDeclineMessage());
       return NextResponse.json({
         status: 'success',

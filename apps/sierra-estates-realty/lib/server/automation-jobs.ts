@@ -73,15 +73,16 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'sync-master-sheet',
-        window: 'morning',
+        // 2026-12-20: moved out of the morning window. The canonical pipeline
+        // is .github/workflows/inventory-sync.yml (scripts/inventory/
+        // sync-master-sheet.mjs), which authenticates to Google with Workload
+        // Identity Federation and needs no key. This route asked the Worker for
+        // a private service-account key that does not exist anywhere in the
+        // repository, so it failed on every fire. It stays registered for a
+        // deliberate manual call, and no window runs it.
+        window: null,
         dedupeHours: 20,
-        description: 'Master spreadsheet sync (source-of-truth rows).',
-    },
-    {
-        name: 'ingest-from-sheets',
-        window: 'morning',
-        dedupeHours: 20,
-        description: 'Google Sheets ingestion pipeline.',
+        description: 'Master spreadsheet sync — SUPERSEDED by the Inventory Sync workflow (Workload Identity Federation, no key). Kept for a manual call only.',
     },
     {
         name: 'sync-leads',
@@ -136,6 +137,44 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         window: null,
         dedupeHours: 12,
         description: 'Super Broker Memory growth pass: distills the period\'s entries into a digest + durable insights (LLM-routed via the free-provider router when enabled, stats-only otherwise). Dispatched via the 25 */3 automations window or Admin → Super Broker Memory.',
+    },
+    {
+        // R16. Free capacity that is idle is spent on the business: owner units
+        // first, then competitors, an operating method, marketing. It rides the
+        // existing 3-hourly slot next to lead-timers and the catalog refresh —
+        // no new trigger, no new secret. dedupeHours 6 is two fires of that
+        // slot, so the job runs about four times a day and a retry inside the
+        // window collapses into an honest skip.
+        name: 'research-sweep',
+        window: null,
+        dedupeHours: 6,
+        description: 'Idle research (R16): owner units first, then competitors, operating method, marketing. Free providers only, findings to unified_memory key research_latest, bullets to Telegram once a day.',
+    },
+    {
+        // 2026-12-22 (his question at 02:30: three bots, 58 tasks undone). The
+        // queue is the missing piece, and this job is its pump: it takes back the
+        // claims whose lease ran out and says out loud when work is ready and
+        // nobody holds it. It does NOT start work — a claim belongs to a named
+        // worker that will report back, and the pump inventing one would be the
+        // same silence in a new place.
+        //
+        // It rides the 15-minute Cloudflare slot that already fires
+        // tasks-reminders (cron-dispatch.ts), so the queue costs no new Cron
+        // Trigger, no new secret and no second clock. dedupeHours 0 because the
+        // job is idempotent and cheap: a lease sweep that runs twice sweeps
+        // nothing the second time.
+        name: 'work-queue',
+        window: null,
+        dedupeHours: 0,
+        description: 'Work queue pump: returns expired claims to the queue, stops an item whose claims keep dying (worker_died), and reports "ready but nobody holding it" from work_queue_board (migration 098).',
+    },
+    {
+        name: 'client-followup',
+        window: null,
+        // Once a day is the point. The hourly WhatsApp fire carries it, and the
+        // dedupe guard collapses every later fire that day into an honest skip.
+        dedupeHours: 20,
+        description: 'Daily client follow-up plan (owner order 2026-12-20): reads the leads and /request clients, matches each to a published unit with a real photo and price, drafts the one message, and leaves every row in /admin/client-followup waiting for approval. Plans only — it never sends, and Hermes is served approved rows only.',
     },
 ];
 

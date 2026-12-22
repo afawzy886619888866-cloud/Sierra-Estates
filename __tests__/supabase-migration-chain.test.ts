@@ -87,7 +87,13 @@ describe('apply-supabase-migrations.mjs — chain + ledger reconciliation', () =
 
   it('reads the live ledger FIRST and skips already-recorded migrations (source contract)', () => {
     const code = fs.readFileSync(APPLIER, 'utf8');
-    expect(code).toContain('SELECT version FROM supabase_migrations.schema_migrations');
+    // ONE ledger, the one with the real history: public.schema_migrations is
+    // written by the runtime applier (app/api/cron/apply-migrations/route.ts)
+    // and keyed by file name + checksum. The Supabase CLI table this script
+    // used to read does not exist on the project, which is why every real
+    // apply died before running a migration.
+    expect(code).toContain('SELECT name, checksum FROM public.schema_migrations');
+    expect(code).not.toContain('FROM supabase_migrations.schema_migrations');
     expect(code).toContain('already-in-ledger');
     // Applies strictly in order and STOPS at the first failure.
     expect(code).toContain('stop at the first failure');
@@ -96,22 +102,60 @@ describe('apply-supabase-migrations.mjs — chain + ledger reconciliation', () =
 });
 
 describe('deploy-supabase.yml — workflow contract', () => {
-  it('applies BOTH the canonical schema and the migration chain on the real path', () => {
-    const wf = fs.readFileSync(WORKFLOW, 'utf8');
-    expect(wf).toContain('apply-supabase-schema.mjs');
-    expect(wf).toContain('apply-supabase-migrations.mjs');
+  const wf = fs.readFileSync(WORKFLOW, 'utf8');
+
+  it('APPLIES on a push to main touching supabase/** (no silent validate-only path)', () => {
+    // 2026-12-21: the old contract pinned "push = validate-only", which is
+    // exactly how a merged migration reported success without being applied.
+    expect(wf).toContain("'supabase/**'");
+    expect(wf).toContain("if: ${{ github.event_name == 'push' || inputs.dry_run != true }}");
+    expect(wf).not.toContain("github.event_name == 'push' || inputs.dry_run != false");
   });
 
-  it('validates the chain with NO credentials in dry-run mode', () => {
-    const wf = fs.readFileSync(WORKFLOW, 'utf8');
+  it('applies and then verifies the ledger on the real path', () => {
+    expect(wf).toContain('node scripts/apply-supabase-migrations.mjs');
+    expect(wf).toContain('apply-supabase-migrations.mjs --verify');
+  });
+
+  it('validates the chain with NO credentials when a dry run is requested', () => {
     expect(wf).toContain('Validate migration chain (dry run — no credentials needed)');
-    expect(wf).toContain("if: ${{ github.event_name == 'push' || inputs.dry_run != false }}");
+    expect(wf).toContain("if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}");
   });
 
-  it('keeps the loud two-credential gate on the APPLY branch only', () => {
-    const wf = fs.readFileSync(WORKFLOW, 'utf8');
-    expect(wf).toContain('SUPABASE_ACCESS_TOKEN and SUPABASE_DB_URL are required');
-    expect(wf).toContain("if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == false }}");
+  it('fails loudly when the apply path has no credential', () => {
+    expect(wf).toContain('Require SUPABASE_ACCESS_TOKEN (fail loudly — apply path)');
+    expect(wf).toContain('exit 1');
+    expect(wf).toContain('A migration that was not applied must never look applied');
+  });
+});
+
+describe('apply-supabase-migrations.mjs — the ledger is verified, not assumed', () => {
+  const code = fs.readFileSync(APPLIER, 'utf8');
+
+  it('has a --verify mode that exits non-zero on pending or drifted files', () => {
+    expect(code).toContain('const VERIFY = process.argv.includes');
+    expect(code).toContain('NOT in the live ledger');
+    expect(code).toContain('different checksum');
+    expect(code).toContain('process.exit(1)');
+  });
+
+  it('can print a one-time baseline for files applied by hand', () => {
+    expect(code).toContain('--baseline-sql');
+    expect(code).toContain('ON CONFLICT (name) DO NOTHING');
+  });
+
+  it('the runtime applier fails instead of skipping a changed, already-recorded file', () => {
+    const route = fs.readFileSync(
+      path.join(ROOT, 'apps/sierra-estates-realty/app/api/cron/apply-migrations/route.ts'),
+      'utf8',
+    );
+    expect(route).toContain('mismatched.push(file)');
+    expect(route).toContain('checksum_mismatch');
+    // A missing bundle is a failure, never a silent success. The sentence
+    // changed on 2026-12-21 (RULES.md R7: the route names what it looked for
+    // and where), so the test asserts the failure, not the old wording.
+    expect(route).toContain("error: 'migrations_directory_missing'");
+    expect(route).toContain('status: 503');
   });
 });
 
@@ -137,5 +181,54 @@ describe('migrations 031–036 — advertised content present', () => {
     const sql = fs.readFileSync(path.join(MIGRATIONS, '20261025_036_security_definer_search_path.sql'), 'utf8');
     expect(sql).toMatch(/ALTER FUNCTION public\.flag_stale_listings\(\)\s+SET search_path = public, pg_temp/);
     expect(sql).toMatch(/ALTER FUNCTION public\.listing_status_guard\(\)\s+SET search_path = public, pg_temp/);
+  });
+});
+
+describe('classifyLedger — the allowlist is a decision, not a hole', () => {
+  // Imported from the applier itself, so this tests the code that runs, not a copy.
+  const checksumOf = (f: string) => 'sum:' + f;
+
+  it('reports an unlisted drift as drift (and the deploy fails on it)', async () => {
+    const mod = await import('../scripts/apply-supabase-migrations.mjs');
+    const files = ['a.sql', 'b.sql'];
+    const live = new Map([
+      ['a.sql', 'sum:a.sql'],
+      ['b.sql', 'OLD'], // recorded, but the file on disk changed
+    ]);
+    const out = mod.classifyLedger(files, live, new Set<string>(), checksumOf);
+    expect(out.pending).toEqual([]);
+    expect(out.drifted).toEqual(['b.sql']);
+    expect(out.driftedAccepted).toEqual([]);
+  });
+
+  it('accepts only what the allowlist names', async () => {
+    const mod = await import('../scripts/apply-supabase-migrations.mjs');
+    const files = ['a.sql', 'b.sql', 'c.sql'];
+    const live = new Map([
+      ['a.sql', 'sum:a.sql'],
+      ['b.sql', 'OLD'],
+      ['c.sql', 'OLD'],
+    ]);
+    const out = mod.classifyLedger(files, live, new Set(['b.sql']), checksumOf);
+    expect(out.driftedAccepted).toEqual(['b.sql']);
+    expect(out.drifted).toEqual(['c.sql']); // c is NOT listed, so it still fails
+  });
+
+  it('reports an unrecorded file as pending', async () => {
+    const mod = await import('../scripts/apply-supabase-migrations.mjs');
+    const out = mod.classifyLedger(['new.sql'], new Map(), new Set<string>(), checksumOf);
+    expect(out.pending).toEqual(['new.sql']);
+  });
+
+  it('the shipped allowlist names exactly the two reviewed files', () => {
+    const listed = fs
+      .readFileSync(path.join(MIGRATIONS, '.ledger-drift-accepted'), 'utf8')
+      .split('\n')
+      .map((l) => l.replace(/#.*$/, '').trim())
+      .filter(Boolean);
+    expect(listed.sort()).toEqual([
+      '012_workflow_studio.sql',
+      '20261101_041_close_view_rls_bypass_and_pii_columns.sql',
+    ]);
   });
 });

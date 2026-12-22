@@ -124,6 +124,21 @@ export const SYSTEM_MAP: MapEntry[] = [
     ],
   },
   {
+    href: '/admin/queue',
+    ar: 'طابور الشغل',
+    en: 'Work Queue',
+    group: 'morning',
+    nav: ['console'],
+    write: 'read',
+    what: 'طابور واحد البوتات بتسحب منه: اللي بيتشتغل دلوقتي، اللي خلص، واللي مستني — والسبب مكتوب على كل حاجة واقفة.',
+    edits: [],
+    lands: [
+      { kind: 'table', label: 'public.work_queue', note: 'بتقرا بس. السحب والإقفال بيمشوا من /api/queue بالسر، مش من الشاشة.' },
+      { kind: 'table', label: 'public.work_queue_board', note: 'عدّادات الخمس لينز من فيو واحد.' },
+    ],
+    warning: 'الحجز مش من هنا: البوت هو اللي بيسحب ويقفل، والشاشة بتوريك النتيجة.',
+  },
+  {
     href: '/admin/reports/commission',
     ar: 'تقرير العمولات',
     en: 'Commission report',

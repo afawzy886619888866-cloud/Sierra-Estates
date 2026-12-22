@@ -1,11 +1,12 @@
 /* Base44 editorial theme: Instrument Serif + Inter (+ IBM Plex Sans Arabic), navy / copper / alabaster.
    Applied to the public site only (.se-site). Dark theme keeps its own surfaces; only fonts and the
    copper accent change there. Palette values come from the base44 app's CSS variables. */
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap');
+/* Families are self-hosted through next/font in app/layout.tsx; a bundled CSS
+   file cannot use @import, so the old Google Fonts import here never loaded. */
 
 .se-site{
   --font:'Inter','IBM Plex Sans Arabic',var(--font-cairo,'Cairo'),system-ui,sans-serif;
-  --display:'Instrument Serif','IBM Plex Sans Arabic',var(--font-cairo,'Cairo'),Georgia,serif;
+  --display:var(--font-instrument,'Instrument Serif'),'IBM Plex Sans Arabic',var(--font-cairo,'Cairo'),Georgia,serif;
   --gold:var(--sierra-gold);--gold-accent:var(--sierra-gold-light);
 }
 [data-theme="light"] .se-site,.se-site{
@@ -90,7 +91,14 @@
 [data-theme="light"] .se-site .page-hero .sub{color:#5c6b7f!important}
 [data-theme="light"] .se-site .mobile-bottom-nav,[data-theme="light"] .se-site nav.mobile-bar,[data-theme="light"] .se-site .mobile-bar{background:rgba(255,255,255,.96)!important;color:#1b2f4b!important;border-color:#E2E8F0!important}
 [data-theme="light"] .se-site .mobile-bar a{color:#5c6b7f!important}
-@media(max-width:1400px){.se-site .nav .menu{gap:18px}.se-site .nav .menu a{letter-spacing:.12em;font-size:10.5px}.se-site .nav .wrap{gap:16px}.se-site .nav .add-listing-btn,.se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{padding:9px 13px;letter-spacing:.1em}[data-theme="light"] .se-site nav.nav .brand small{display:none}}
+@media(max-width:1400px){.se-site .nav .menu{gap:18px}.se-site .nav .menu a{letter-spacing:.12em;font-size:10.5px}.se-site .nav .wrap{gap:16px}
+/* 1440 (verified on production 2026-12-21): the nav fits because of the
+   padding-inline:16px!important rule on nav#main-nav .wrap in the 1101-1760
+   block below; the WhatsApp pill now clears the viewport edge by 16px on both
+   /properties and /compounds. Do not add a menu-tightening rule here: any
+   .se-site .nav .menu rule is shadowed by the higher-specificity
+   nav#main-nav .menu rule and never applies. */
+.se-site .nav .add-listing-btn,.se-site .nav .req-now-btn,.se-site .nav .nav-control-pill{padding:9px 13px;letter-spacing:.1em}[data-theme="light"] .se-site nav.nav .brand small{display:none}}
 
 /* Gold pill CTA style (from the Arabic request form), consistent with light theme: copper pill, soft glow */
 [data-theme="light"] .se-site .btn-hero-cinematic,[data-theme="light"] .se-site .btn-gold,[data-theme="light"] .se-site .hx-btn-copper,[data-theme="light"] .se-site .vision-btn-pri{background:linear-gradient(180deg,#d29a68,#D4AF37);color:#fff;border:1px solid #B8912B;border-radius:999px;box-shadow:0 12px 26px -14px rgba(198,139,88,.9),inset 0 1px 0 rgba(255,255,255,.35);font-weight:600}
@@ -221,6 +229,18 @@
   .se-site nav#main-nav .nav-control-pill{padding:8px 11px!important;letter-spacing:.06em!important;min-height:36px!important;white-space:nowrap!important}
   .se-site nav#main-nav .nav-theme-pill .pill-text,
   .se-site nav#main-nav .nav-lang-pill .pill-text{display:none!important}
+}
+
+/* 1401-1500 (measured on production 2026-12-21 with the web fonts settled):
+   the wrap keeps its 16px padding, but brand + menu + nav-right need 1,437px
+   inside a 1,393px content box, so the WhatsApp pill is pushed past the
+   padding and sits on the viewport edge, rounded corner clipped. It is worst
+   just above the 1400 breakpoint (39px over at 1401) and flush at 1440. The
+   menu gap is the only slack left: at 4px the pill keeps 16px of clearance at
+   1440 and 9px at 1401. The selector must be id-qualified to beat the 12px
+   gap in the 1101-1760 block above. */
+@media (min-width:1401px) and (max-width:1500px){
+  .se-site nav#main-nav .menu{gap:4px!important}
 }
 
 @media (min-width:1101px) and (max-width:1400px){

@@ -31,7 +31,7 @@ const clientRequestSchema = z.object({
     .min(8, 'Phone number is required.')
     .max(20)
     .refine((v) => normalizeEgyptianPhone(v) !== null, {
-      message: 'Enter a valid Egyptian mobile (e.g. 01012345678).',
+      message: 'Enter a valid Egyptian mobile number (11 digits starting 01).',
     }),
   email: z.union([z.string().trim().email('Enter a valid email address.').max(200), z.literal('')]).optional(),
   transactionType: z.enum(['Sale', 'Rent', 'Primary', 'Advisory']),
@@ -95,7 +95,7 @@ export async function submitClientRequest(
       status: 'error',
       message:
         result.error === 'invalid_phone'
-          ? 'Enter a valid Egyptian mobile number (e.g. 01012345678).'
+          ? 'Enter a valid Egyptian mobile number (11 digits starting 01).'
           : 'We could not submit your request right now. Please try again or reach us on WhatsApp.',
     };
   }

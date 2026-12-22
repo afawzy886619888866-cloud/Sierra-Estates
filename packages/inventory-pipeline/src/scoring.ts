@@ -143,12 +143,18 @@ export interface RankedBroker {
  * more photos, then newer title presence — all deterministic so a re-run with
  * the same input produces the same 50.
  */
-export function selectTopBrokerUnits(
+/**
+ * Score and rank a set of candidates, disqualified ones dropped.
+ *
+ * Split out of `selectTopBrokerUnits` so a caller that reads the pool in pages
+ * can rank each page with this exact comparator instead of re-implementing it —
+ * a second copy of the sort would be a second definition of "the best 50".
+ */
+export function rankBrokerCandidates(
   candidates: BrokerCandidate[],
   benchmarks: AvmBenchmarks,
-  topN: number = BROKER_TOP_N,
-): { selected: RankedBroker[]; rejected: RankedBroker[] } {
-  const ranked: RankedBroker[] = candidates
+): RankedBroker[] {
+  return candidates
     .map((candidate) => ({ candidate, score: scoreBrokerCandidate(candidate, benchmarks) }))
     .filter((r) => r.score.disqualified == null)
     .sort((a, b) => {
@@ -160,6 +166,14 @@ export function selectTopBrokerUnits(
       return String(a.candidate.title ?? '').localeCompare(String(b.candidate.title ?? ''));
     })
     .map((entry, i) => ({ ...entry, rank: i + 1 }));
+}
+
+export function selectTopBrokerUnits(
+  candidates: BrokerCandidate[],
+  benchmarks: AvmBenchmarks,
+  topN: number = BROKER_TOP_N,
+): { selected: RankedBroker[]; rejected: RankedBroker[] } {
+  const ranked = rankBrokerCandidates(candidates, benchmarks);
 
   return {
     selected: ranked.slice(0, Math.max(0, topN)),

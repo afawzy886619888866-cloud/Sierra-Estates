@@ -10,6 +10,7 @@
  */
 const getRecordMock = jest.fn();
 const resolveAssigneeChannelMock = jest.fn();
+const roleLaneChatIdMock = jest.fn();
 const requireTaskCallerMock = jest.fn();
 
 jest.mock('@sierra-estates/db', () => ({
@@ -23,6 +24,9 @@ jest.mock('@/lib/tasks/task-access', () => ({
 
 jest.mock('@/lib/tasks/assignee-channels', () => ({
   resolveAssigneeChannel: (...args: unknown[]) => resolveAssigneeChannelMock(...args),
+  // The route asks this only to EXPLAIN a missing channel: a role lane is a
+  // shared chat, so it is named in the reason but never used for one person.
+  roleLaneChatId: (...args: unknown[]) => roleLaneChatIdMock(...args),
 }));
 
 import { GET } from '@/app/api/admin/tasks/reminder-preview/route';
@@ -54,6 +58,7 @@ beforeEach(() => {
     Promise.resolve(table === 'followups' ? task : { id: 'p1', fullName: 'Karim', role: 'agent', metadata: {} }),
   );
   delete process.env.TASKS_REMINDERS_LIVE;
+  roleLaneChatIdMock.mockResolvedValue(null);
 });
 
 describe('GET /api/admin/tasks/reminder-preview', () => {

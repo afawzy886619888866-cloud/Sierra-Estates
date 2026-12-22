@@ -23,6 +23,9 @@ const mockRecordFailure = jest.fn();
 const mockResolveFailures = jest.fn();
 const mockMarkStarted = jest.fn();
 const mockSweepKilled = jest.fn();
+const mockLiveRun = jest.fn();
+const mockStopHeartbeat = jest.fn();
+const mockStartHeartbeat = jest.fn((..._a: unknown[]) => mockStopHeartbeat);
 
 jest.mock('@/lib/server/automation-run', () => ({
     hasRecentSuccess: (...a: unknown[]) => mockHasRecentSuccess(...a),
@@ -31,6 +34,8 @@ jest.mock('@/lib/server/automation-run', () => ({
     resolveAutomationFailures: (...a: unknown[]) => mockResolveFailures(...a),
     markRunStarted: (...a: unknown[]) => mockMarkStarted(...a),
     sweepKilledRuns: (...a: unknown[]) => mockSweepKilled(...a),
+    liveInFlightRun: (...a: unknown[]) => mockLiveRun(...a),
+    startHeartbeat: (...a: unknown[]) => mockStartHeartbeat(...a),
     summarizeResponse: (body: unknown) => ({ response: body }),
 }));
 
@@ -46,6 +51,7 @@ const mockJobHandlers: Record<string, jest.Mock> = {
     'lead-timers': jest.fn(),
     'check-availability-sla': jest.fn(),
     'whatsapp-dispatch': jest.fn(),
+    'sync-master-sheet': jest.fn(),
 };
 
 jest.mock('@/app/api/cron/maintenance/route', () => ({
@@ -62,6 +68,9 @@ jest.mock('@/app/api/cron/check-availability-sla/route', () => ({
 }));
 jest.mock('@/app/api/cron/whatsapp-dispatch/route', () => ({
     GET: (req: unknown) => mockJobHandlers['whatsapp-dispatch'](req),
+}));
+jest.mock('@/app/api/cron/sync-master-sheet/route', () => ({
+    GET: (req: unknown) => mockJobHandlers['sync-master-sheet'](req),
 }));
 
 import { GET as dispatch } from '../app/api/cron/dispatch/[job]/route';
@@ -93,6 +102,11 @@ beforeEach(() => {
     mockHasRecentSuccess.mockResolvedValue(false);
     mockMarkStarted.mockResolvedValue(null);
     mockSweepKilled.mockResolvedValue([]);
+    // No heartbeat-fresh row by default: every dispatch in this suite is the
+    // first one, so it should run. The guard has its own test below.
+    mockLiveRun.mockResolvedValue(null);
+    mockStartHeartbeat.mockClear();
+    mockStopHeartbeat.mockClear();
     for (const handler of Object.values(mockJobHandlers)) {
         handler.mockReset().mockResolvedValue(NextResponse.json({ success: true }));
     }
@@ -192,6 +206,32 @@ describe('/api/cron/dispatch/[job]', () => {
         expect(mockResolveFailures).toHaveBeenCalled();
     });
 
+    it('skips with in_flight when a heartbeat-fresh row exists, and runs when the row is stale', async () => {
+        // A live row means the job is running right now: record the skip, do
+        // not open a second row, do not call the handler.
+        mockLiveRun.mockResolvedValue({ id: 'run-live', startedAt: new Date().toISOString() });
+        const skipped = await callDispatch('maintenance');
+        expect((await skipped.json()).results[0]).toMatchObject({ status: 'skipped', reason: 'in_flight' });
+        expect(mockJobHandlers['maintenance']).not.toHaveBeenCalled();
+        expect(mockMarkStarted).not.toHaveBeenCalled();
+        expect(mockRecordRun).toHaveBeenCalledWith(expect.objectContaining({
+            status: 'skipped',
+            summary: expect.objectContaining({ reason: 'in_flight', liveRunId: 'run-live' }),
+        }));
+
+        // The same dispatch with no live row (the stale case: liveInFlightRun
+        // reports nothing) actually runs the job and opens its own row.
+        mockLiveRun.mockResolvedValue(null);
+        mockRecordRun.mockClear();
+        const ran = await callDispatch('maintenance');
+        expect((await ran.json()).results[0]).toMatchObject({ status: 'success' });
+        expect(mockJobHandlers['maintenance']).toHaveBeenCalledTimes(1);
+        expect(mockMarkStarted).toHaveBeenCalledTimes(1);
+        // …and the heartbeat started and stopped around that run.
+        expect(mockStartHeartbeat).toHaveBeenCalledTimes(1);
+        expect(mockStopHeartbeat).toHaveBeenCalled();
+    });
+
     it('propagates the Authorization header to the invoked job handler', async () => {
         let capturedAuth: string | null = null;
         mockJobHandlers['maintenance'].mockImplementation(async (req: NextRequest) => {
@@ -276,7 +316,7 @@ describe('/api/cron/dispatch/[job]', () => {
         expect(mockRecordRun.mock.calls[0][0]).toMatchObject({ status: 'success' });
     });
 
-    it('records a handler {skipped:true} response as skipped, not failed', async () => {
+    it('records a handler {skipped:true} response as skipped, with the reason the handler gave', async () => {
         mockJobHandlers['whatsapp-dispatch'].mockResolvedValue(
             NextResponse.json({ skipped: true, reason: 'cron-owner-mismatch' }),
         );
@@ -284,8 +324,24 @@ describe('/api/cron/dispatch/[job]', () => {
         const res = await callDispatch('whatsapp-dispatch');
         expect(res.status).toBe(200);
         const body = await res.json();
-        expect(body.results[0]).toMatchObject({ status: 'skipped', reason: 'owner-mismatch' });
+        // The reason is passed through, not replaced by a fixed string: the
+        // dispatcher used to answer 'owner-mismatch' for every skip, whatever
+        // the job had actually said.
+        expect(body.results[0]).toMatchObject({ status: 'skipped', reason: 'cron-owner-mismatch' });
         expect(mockRecordFailure).not.toHaveBeenCalled();
+    });
+
+    it('records a {skipped:true} body that says it is unconfigured as failed, not skipped', async () => {
+        mockJobHandlers['sync-master-sheet'].mockResolvedValue(
+            NextResponse.json({ skipped: true, reason: 'unconfigured', message: 'GOOGLE_SERVICE_ACCOUNT_KEY is not configured' }),
+        );
+
+        const res = await callDispatch('sync-master-sheet');
+        expect(res.status).toBe(500);
+        const body = await res.json();
+        expect(body.results[0]).toMatchObject({ status: 'failed' });
+        expect(String(body.results[0].error)).toContain('not configured');
+        expect(mockRecordFailure).toHaveBeenCalled();
     });
 
     it('records a 2xx {ok:false} response as failed and does not resolve its DLQ', async () => {

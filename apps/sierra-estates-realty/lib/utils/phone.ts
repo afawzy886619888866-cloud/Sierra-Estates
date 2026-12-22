@@ -55,6 +55,6 @@ export function isValidEgyptianPhone(raw: string | null | undefined): boolean {
 export function formatEgyptianPhoneDisplay(raw: string | null | undefined): string {
   const normalized = normalizeEgyptianPhone(raw);
   if (!normalized) return String(raw ?? '').trim();
-  const national = normalized.slice(4); // +201012345678 → 1012345678
+  const national = normalized.slice(4); // +20 1xx xxx xxxx → 1xx xxx xxxx
   return `+20 ${national.slice(0, 3)} ${national.slice(3, 6)} ${national.slice(6)}`;
 }

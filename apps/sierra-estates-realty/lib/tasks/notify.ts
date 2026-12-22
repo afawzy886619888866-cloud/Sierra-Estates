@@ -8,7 +8,9 @@
  * approved before anything is sent.
  *
  * It reuses the existing lane resolution (lib/tasks/assignee-channels) and the
- * existing notifier (lib/services/TelegramNotifier) — no new transport.
+ * existing notifier (lib/services/TelegramNotifier) — no new transport. Like the
+ * reminder sweep it addresses the assignee's OWN chat id only: a role lane is a
+ * shared chat, so "you have a new task" for one person must never land there.
  */
 
 import { sendTelegramNotification, escapeTelegramHtml } from '@/lib/services/TelegramNotifier';

@@ -372,7 +372,7 @@ export function seedGraphFor(name: string): WorkflowGraph {
     const b = mk('action', 'Scan broker groups', 310, 120, { groups: 'New Cairo ×4' });
     const c = mk('agent', 'Parse Arabic listings', 580, 40, { prompt: 'Extract type, area, price, compound' });
     const d = mk('condition', 'Valid & new?', 580, 220, { when: 'dedupeHash not seen' });
-    const f = mk('database', 'Write raw_messages', 850, 120, { table: 'broker_listings' });
+    const f = mk('database', 'Write broker_listings', 850, 120, { table: 'broker_listings' });
     const g = mk('notify', 'Telegram: review queue', 1120, 120, { channel: 'telegram' });
     return { id, name, status: 'active', nodes: [a, b, c, d, f, g], edges: [e(a, b), e(b, c), e(b, d), e(c, f), e(d, f), e(f, g)] };
   }

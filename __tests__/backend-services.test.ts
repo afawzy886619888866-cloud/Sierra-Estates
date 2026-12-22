@@ -63,7 +63,7 @@ describe('Backend Services, Cloud Functions & APIs Test Suite', () => {
         path.join(ROOT_DIR, 'apps/sierra-estates-realty/lib/server/automation-jobs.ts'),
         'utf-8'
       );
-      for (const job of ['sync-leads', 'ingest-from-sheets', 'sync-listings', 'maintenance']) {
+      for (const job of ['sync-leads', 'sync-listings', 'maintenance']) {
         expect(
           registry.includes(`'${job}'`) || registry.includes(`"${job}"`),
           `job '${job}' must be registered in the automation-jobs registry`

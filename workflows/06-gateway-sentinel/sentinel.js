@@ -15,11 +15,18 @@ const { loadWorkflowEnv } = require('../lib/google-sheets'); loadWorkflowEnv(req
  *   - appends an alert line to .state/alerts.jsonl (always)
  *   - emails WF_ALERT_EMAIL_TO via SendGrid when SENDGRID_API_KEY is set
  *     (WhatsApp itself is DOWN in this scenario — out-of-band only)
+ *   - raises the same failure on Telegram (2026-12-20). Email was the only
+ *     out-of-band channel, so a dead gateway was invisible in the channel the
+ *     owner actually reads; Telegram is now the first-class one and email is
+ *     the backup.
  * and on recovery (healthy probe right after a degraded streak) it:
  *   - appends a recovery line to .state/alerts.jsonl
  *   - sends a short WhatsApp confirmation to WF_ALERT_TO (falls back to
  *     the gateway's own number = "message yourself") — this one CAN use
- *     WhatsApp because the gateway is back.
+ *     WhatsApp because the gateway is back, but only inside the 12:00-20:00
+ *     Africa/Cairo send window and only to a number that has not opted out.
+ *     Outside the window the confirmation waits for the next probe inside it;
+ *     the Telegram recovery note goes out either way.
  *
  * Exit: 0 ready · 1 degraded · 2 unconfigured
  */
@@ -27,6 +34,7 @@ const fs = require('fs');
 const path = require('path');
 const { GatewayClient, normalizeChatId } = require('../lib/gateway-client');
 const { safeWriteFileSync } = require('../lib/state');
+const { alertFailure, insideCairoWindow, whatsappAllowed, sendTelegram } = require('../lib/alert');
 
 const STATE_FILE = path.join(__dirname, '..', '.state', 'gateway-health.json');
 const SENTINEL_STATE = path.join(__dirname, '..', '.state', 'sentinel-state.json');
@@ -69,12 +77,22 @@ async function whatsappRecovery(text) {
     const gw = new GatewayClient();
     const st = await gw.status();
     const target = process.env.WF_ALERT_TO || (st.phone ? `20${String(st.phone).replace(/\D/g, '').replace(/^20/, '')}` : '');
-    if (!target) return false;
+    if (!target) return { sent: false, reason: 'no alert number' };
+    // 2026-12-20: the gateway is back, but a message to a real person still
+    // waits for the send window and still respects an opt-out. Sending at
+    // 03:00 Cairo because a probe happened to succeed is how a recovery note
+    // becomes a complaint.
+    const window = insideCairoWindow();
+    if (!window.inside) {
+      return { sent: false, reason: `outside ${window.start}:00-${window.end}:00 Cairo (now ${window.hour}:00)` };
+    }
+    const gate = await whatsappAllowed(target);
+    if (!gate.allowed) return { sent: false, reason: gate.reason };
     await gw.sendText(target, text, { retries: 1 });
-    return true;
+    return { sent: true, reason: 'sent' };
   } catch (err) {
     console.error(`sentinel: recovery WhatsApp failed: ${err.message}`);
-    return false;
+    return { sent: false, reason: err.message };
   }
 }
 
@@ -104,8 +122,14 @@ async function main() {
       const line = `Gateway UNREACHABLE/degraded for ${st.fails} consecutive probes (${st.fails * 5} min) — status=${health.status || 'unknown'} error=${health.error || 'n/a'}`;
       appendAlert({ at: health.at, kind: 'alert', fails: st.fails, detail: line });
       const emailed = await emailAlert('Sierra Estates — WhatsApp gateway DOWN', line);
+      const telegram = await alertFailure({
+        workflow: '06-gateway-sentinel',
+        subject: 'WhatsApp gateway DOWN',
+        detail: line,
+        extra: { probes: st.fails, status: health.status || 'unknown', email: emailed ? 'sent' : 'skipped' },
+      });
       st.alerted = true;
-      console.error(`sentinel: ESCALATION fired (email=${emailed ? 'sent' : 'skipped'}) — ${line}`);
+      console.error(`sentinel: ESCALATION fired (email=${emailed ? 'sent' : 'skipped'}, telegram=${telegram.sent ? 'sent' : telegram.skipped}) — ${line}`);
     }
     writeState(st);
   } else {
@@ -115,7 +139,12 @@ async function main() {
         '✅ Sierra Estates — بوابة الواتساب عادت للعمل.\n' +
         `الحالة: ready · الهاتف: ${health.phone || '?'} · الوقت: ${new Date().toISOString()}`
       );
-      console.log(`sentinel: RECOVERY after ${st.fails} failed probes (WhatsApp=${sent ? 'sent' : 'skipped'})`);
+      await sendTelegram(
+        '✅ <b>06-gateway-sentinel</b> — the WhatsApp gateway is back.\n' +
+        `Status: ready · phone: ${health.phone || '?'} · after ${st.fails || 0} failed probe(s)\n` +
+        `Recovery WhatsApp: ${sent.sent ? 'sent' : `held (${sent.reason})`}`
+      );
+      console.log(`sentinel: RECOVERY after ${st.fails} failed probes (WhatsApp=${sent.sent ? 'sent' : `held: ${sent.reason}`})`);
     }
     st.fails = 0;
     st.alerted = false;

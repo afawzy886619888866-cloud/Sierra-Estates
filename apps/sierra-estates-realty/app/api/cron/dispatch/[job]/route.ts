@@ -42,7 +42,9 @@ import {
 } from '@/lib/server/automation-jobs';
 import {
     hasRecentSuccess,
+    liveInFlightRun,
     markRunStarted,
+    startHeartbeat,
     recordAutomationRun,
     recordAutomationFailure,
     resolveAutomationFailures,
@@ -50,6 +52,10 @@ import {
     sweepKilledRuns,
 } from '@/lib/server/automation-run';
 import { logger } from '@/lib/logger';
+import {
+    beginSubrequestCount,
+    continueSubrequestCountAcrossBegin,
+} from '@/lib/server/subrequest-count';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -124,7 +130,6 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
     'check-availability-sla': () => import('../../check-availability-sla/route'),
     'sync-listings': () => import('../../sync-listings/route'),
     'sync-master-sheet': () => import('../../sync-master-sheet/route'),
-    'ingest-from-sheets': () => import('../../ingest-from-sheets/route'),
     'sync-leads': () => import('../../sync-leads/route'),
     'whatsapp-dispatch': () => import('../../whatsapp-dispatch/route'),
     'tasks-reminders': () => import('../../tasks-reminders/route'),
@@ -136,12 +141,32 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
     // 3-tier unit ingestion (migration 065): owner > property_finder >
     // broker_top_50, deduped before anything reaches the master inventory.
     'ingest-tiers': () => import('../../ingest-tiers/route'),
+    // Daily client follow-up plan (owner order 2026-12-20). Plans only: the
+    // rows wait in /admin/client-followup for approval before Hermes sees them.
+    'client-followup': () => import('../../client-followup/route'),
+    // R16: idle research. Free providers only; writes unified_memory, never a
+    // production row.
+    'research-sweep': () => import('../../research-sweep/route'),
+    // The work queue pump (migration 098, 2026-12-22). Sweeps dead leases and
+    // reports "ready but nobody holding it"; it starts no work of its own.
+    'work-queue': () => import('../../work-queue/route'),
 };
 
 interface JobOutcome {
     job: string;
     status: 'success' | 'failed' | 'skipped';
     httpStatus?: number;
+    /**
+     * What the job said about itself when it failed.
+     *
+     * A job that dies on a limit is the run worth reading, and until now its
+     * body was reduced to the error string: the per-phase subrequest counts the
+     * ingestion route returns on a 500 never reached the dispatch response, so
+     * the one measurement that explained the failure was thrown away by the
+     * dispatcher. Only named diagnostic keys are carried, so an arbitrary job
+     * body cannot bloat the ledger row.
+     */
+    diagnostics?: Record<string, unknown>;
     durationMs?: number;
     error?: string;
     reason?: string;
@@ -151,10 +176,25 @@ interface JobOutcome {
 function extractErrorMessage(body: unknown, fallback: string): string {
     if (body && typeof body === 'object') {
         const record = body as Record<string, unknown>;
+        let base: string | null = null;
         for (const key of ['error', 'message', 'detail']) {
             const value = record[key];
-            if (typeof value === 'string' && value.length > 0) return value;
+            if (typeof value === 'string' && value.length > 0) {
+                base = value;
+                break;
+            }
         }
+        // A route that wraps its cause in a fixed sentence keeps the cause in
+        // `details` (lead-timers answers {error: 'Lead timers run failed',
+        // details: '<the driver error>'}). Reading only `error` threw that
+        // away: the run at 2026-12-19T00:45:25Z was recorded, in the ledger and
+        // in the dispatch log, as "Lead timers run failed" and nothing else,
+        // so the one failure that mattered had no diagnosable reason.
+        const details = record.details;
+        if (base && typeof details === 'string' && details.length > 0 && details !== base) {
+            return `${base} — ${details}`.slice(0, 900);
+        }
+        if (base) return base;
         if (typeof record.failed === 'number' && record.failed > 0) {
             return `${record.failed} downstream operation(s) failed`;
         }
@@ -170,6 +210,19 @@ function extractErrorMessage(body: unknown, fallback: string): string {
 }
 
 /** True when the handler answered 2xx and did not report a skip/failure body. */
+/** The diagnostic keys a failing job's body may contribute to the outcome. */
+const DIAGNOSTIC_KEYS = ['subrequests', 'brokerPool', 'totals', 'tiers'] as const;
+
+function pickDiagnostics(body: unknown): Record<string, unknown> | undefined {
+    if (!body || typeof body !== 'object') return undefined;
+    const source = body as Record<string, unknown>;
+    const picked: Record<string, unknown> = {};
+    for (const key of DIAGNOSTIC_KEYS) {
+        if (source[key] !== undefined) picked[key] = source[key];
+    }
+    return Object.keys(picked).length > 0 ? picked : undefined;
+}
+
 function isRealSuccess(httpStatus: number, body: unknown): boolean {
     if (httpStatus < 200 || httpStatus >= 300) return false;
     if (body && typeof body === 'object') {
@@ -228,9 +281,35 @@ async function executeJob(
         return { job: job.name, status: 'skipped', reason: 'recent_success', durationMs };
     }
 
+    // ── Live-run guard (heartbeat, 2026-12-21) ─────────────────────────────
+    // A row whose heartbeat is fresh means the job is running right now; a row
+    // whose heartbeat has stopped is a corpse. Only the first is a reason to
+    // skip. Before this the two were indistinguishable for ten minutes and
+    // every dispatch inside that window recorded skipped/in_flight instead of
+    // running (77 such rows for sync-listings against 25 successes).
+    const liveRun = await liveInFlightRun(job.name);
+    if (liveRun) {
+        const finishedAt = new Date();
+        const durationMs = Date.now() - startedMs;
+        await safeRecord('in_flight skip', () =>
+            recordAutomationRun({
+                job: job.name,
+                triggerSource,
+                status: 'skipped',
+                startedAt,
+                finishedAt,
+                durationMs,
+                summary: { reason: 'in_flight', liveRunId: liveRun.id, liveSince: liveRun.startedAt },
+            }),
+        );
+        return { job: job.name, status: 'skipped', reason: 'in_flight', durationMs };
+    }
+
     // Open the ledger row before the job runs, so a worker killed mid-job
     // leaves a trace that sweepKilledRuns() can close as an honest failure.
     const runId = await markRunStarted({ job: job.name, triggerSource, startedAt });
+    // Keep that row's heartbeat fresh for as long as the job is working.
+    const stopHeartbeat = startHeartbeat(runId);
 
     try {
         const handler = JOB_HANDLERS[job.name];
@@ -251,12 +330,17 @@ async function executeJob(
             },
         });
 
+        // The job's own counter starts inside its route; this makes it continue
+        // the running total instead of resetting it, so the number it reports
+        // includes what the dispatcher spent getting here.
+        continueSubrequestCountAcrossBegin();
         const module = await handler();
         const response = await withDeadline(
             module.GET(subRequest),
             dispatchJobDeadlineMs(),
             `job "${job.name}"`,
         );
+        stopHeartbeat();
 
         let body: unknown = null;
         try {
@@ -272,6 +356,27 @@ async function executeJob(
             body !== null &&
             typeof body === 'object' &&
             (body as Record<string, unknown>).skipped === true;
+
+        // The route's own reason, passed through. This used to be the fixed
+        // string 'owner-mismatch' for every {skipped:true} body, so
+        // ingest-from-sheets reported "owner-mismatch" in automation_runs and
+        // in the dispatch log on 2026-12-20T12:02:55Z when what it had actually
+        // said was that the Google service account is not configured.
+        const skipReason =
+            body !== null && typeof body === 'object' && typeof (body as Record<string, unknown>).reason === 'string'
+                ? String((body as Record<string, unknown>).reason)
+                : 'skipped-by-job';
+
+        // A job that cannot do its work because it is not configured is not
+        // "skipped": nothing will change on the next fire, so it has to read
+        // as a failure until someone configures it. Before this, a missing
+        // credential produced an honest-looking green dispatch forever.
+        const unconfigured =
+            body !== null && typeof body === 'object'
+                ? /not configured|unconfigured|not set/i.test(
+                      `${skipReason} ${String((body as Record<string, unknown>).message ?? '')}`,
+                  )
+                : false;
 
         if (isRealSuccess(response.status, body)) {
             await recordAutomationRun({
@@ -289,7 +394,7 @@ async function executeJob(
             return { job: job.name, status: 'success', httpStatus: response.status, durationMs };
         }
 
-        if (skippedByOwner) {
+        if (skippedByOwner && !unconfigured) {
             await recordAutomationRun({
                 job: job.name,
                 triggerSource,
@@ -297,10 +402,10 @@ async function executeJob(
                 startedAt,
                 finishedAt,
                 durationMs,
-                summary,
+                summary: { ...summary, reason: skipReason },
                 runId,
             });
-            return { job: job.name, status: 'skipped', reason: 'owner-mismatch', durationMs };
+            return { job: job.name, status: 'skipped', reason: skipReason, durationMs };
         }
 
         const error = extractErrorMessage(
@@ -319,8 +424,16 @@ async function executeJob(
             runId,
         });
         await recordAutomationFailure(job.name, error, { httpStatus: response.status });
-        return { job: job.name, status: 'failed', httpStatus: response.status, error, durationMs };
+        return {
+            job: job.name,
+            status: 'failed',
+            httpStatus: response.status,
+            error,
+            durationMs,
+            diagnostics: pickDiagnostics(body),
+        };
     } catch (err) {
+        stopHeartbeat();
         const error = err instanceof Error ? err.message : String(err);
         const finishedAt = new Date();
         const durationMs = Date.now() - startedMs;
@@ -342,6 +455,12 @@ async function executeJob(
 }
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ job: string }> }) {
+    // Count from the first line of the invocation. The dispatcher's own reads -
+    // the ledger row it opens, the registry it picks from, the row it closes -
+    // are spent from the same 50-subrequest budget the job has, so a job that
+    // reports 48 spent is a job that has already hit the ceiling.
+    const dispatchSpend = beginSubrequestCount();
+    dispatchSpend.note('dispatch');
     const denied = verifyCronRequest(req);
     if (denied) return denied;
 
@@ -413,6 +532,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ job:
         },
         durationMs: Date.now() - startedMs,
         timestamp: new Date().toISOString(),
+        // The invocation's own spend, including the dispatcher's reads and
+        // whatever the jobs reported. A job that says 48 without this is a job
+        // whose ceiling was already partly spent before it started.
+        subrequests: dispatchSpend.snapshot(),
     };
 
     // 500 when any job failed: both schedulers treat that as "retry please",

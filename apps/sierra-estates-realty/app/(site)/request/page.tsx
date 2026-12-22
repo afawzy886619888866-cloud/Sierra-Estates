@@ -44,8 +44,8 @@ export default function RequestPage() {
             <Sparkles style={{ width: 14, height: 14 }} />
             <span>
               {isAr
-                ? 'سييرا إستيتس التجمع الخامس · خصم 25% على العمولة ورسوم الخدمة'
-                : 'SIERRA ESTATES NEW CAIRO · 25% OFF COMMISSION & SERVICE FEE'}
+                ? 'سييرا إستيتس · خصم 25% على أي خدمة نقدمها'
+                : 'SIERRA ESTATES · 25% OFF ANY SERVICE WE PROVIDE'}
             </span>
           </div>
 

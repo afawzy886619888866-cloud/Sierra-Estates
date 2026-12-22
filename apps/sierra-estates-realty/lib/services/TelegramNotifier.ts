@@ -25,6 +25,9 @@ export interface TelegramSendResult {
   ok: boolean;
   chatId?: string;
   error?: string;
+  /** Telegram's own id for the delivered message. Proof that the send landed,
+   *  not just that the HTTP call returned 200. */
+  messageId?: number;
 }
 
 /** Resolve a role lane to a concrete chat id (env first, then DB, then ''). */
@@ -87,7 +90,11 @@ export async function sendTelegramNotification(
       const detail = await response.text().catch(() => '');
       return { ok: false, chatId, error: `telegram_http_${response.status}: ${detail.slice(0, 300)}` };
     }
-    return { ok: true, chatId };
+    const body = (await response.json().catch(() => null)) as
+      | { result?: { message_id?: number } }
+      | null;
+    const messageId = body?.result?.message_id;
+    return { ok: true, chatId, messageId: typeof messageId === 'number' ? messageId : undefined };
   } catch (err) {
     return {
       ok: false,

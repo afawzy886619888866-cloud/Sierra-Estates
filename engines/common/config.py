@@ -84,10 +84,25 @@ def env_list(name: str, default: Optional[List[str]] = None) -> List[str]:
 class HunterConfig:
     """Pacing, quiet hours, circuit breaker and target windows."""
 
-    # Randomized inter-request jitter (minutes) — owner directive 2026-12-04.
+    # Randomized inter-request jitter (minutes) — our own conservative default,
+    # not an instruction from him (see the note on quiet_hour_start).
     jitter_min_minutes: int = 18
     jitter_max_minutes: int = 42
     # Quiet hours (Africa/Cairo local time, hour numbers) — no traffic at all.
+    # Scraping pause for THIS engine, not the outreach rule.
+    #
+    # Two windows exist and they are not the same thing (engines/hunter/README.md,
+    # "Two different quiet hours"):
+    #   - outreach quiet hours 21:00-09:00 Cairo stop messages and calls TO
+    #     OWNERS. They never stopped reading, research or internal work;
+    #   - this 02:00-07:00 window stops this scraper's traffic to third-party
+    #     sites under the owner's own accounts, which is his 2026-12-04 pacing
+    #     mandate - an account browsing a property site at 3am looks like what it
+    #     is, and a ban costs him the source.
+    # On 2026-12-22 the two were confused and this one was read as a blanket
+    # night-time work ban. If you are about to stop work because of "quiet
+    # hours", ask who receives it: a person being contacted is the outreach
+    # rule, a third-party site is this one, nobody means there is no quiet hour.
     quiet_hour_start: int = 2
     quiet_hour_end: int = 7
     # Circuit-breaker cooldown (hours) after captcha / 403 / 429.

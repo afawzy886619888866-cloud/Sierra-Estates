@@ -19,7 +19,7 @@
  *
  * Credential: SUPABASE_ACCESS_TOKEN (same token as apply-supabase-schema.mjs;
  * also accepted as a CLI arg for one-shot use: node apply-migration-020.mjs sbp_...).
- * Optional: SUPABASE_PROJECT_REF (default gaxfqcietzoonlmatiot).
+ * Optional: SUPABASE_PROJECT_REF (default tyubilswpgmyjiaiyogh).
  *
  * Exit codes: 0 applied (or already applied) + verification PASS
  *             1 apply or verification failed
@@ -37,7 +37,7 @@ const HARNESS = path.join(ROOT, 'supabase', 'tests', 'run-rls-tests.sh');
 
 const tokenArg = process.argv[2]?.startsWith('sbp_') ? process.argv[2] : null;
 const token = tokenArg || process.env.SUPABASE_ACCESS_TOKEN;
-const projectRef = process.env.SUPABASE_PROJECT_REF || 'gaxfqcietzoonlmatiot';
+const projectRef = process.env.SUPABASE_PROJECT_REF || 'tyubilswpgmyjiaiyogh';
 const API = `https://api.supabase.com/v1/projects/${projectRef}/database/query`;
 
 if (!token) {

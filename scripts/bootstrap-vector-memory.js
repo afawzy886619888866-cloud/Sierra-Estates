@@ -6,7 +6,7 @@ dotenv.config({ path: resolve(process.cwd(), 'apps/sierra-estates-realty/.env.lo
 dotenv.config({ path: resolve(process.cwd(), '.env') });
 dotenv.config();
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || 'https://gaxfqcietzoonlmatiot.supabase.co';
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co';
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!key) {

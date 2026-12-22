@@ -147,6 +147,17 @@ const DICT = {
     outApproved: 'Exact message approved and released.',
     outApproveConfirm: (to: string, message: string) => `Approve this exact message to ${to}?\n\n${message}`,
     outSelected: (n: number) => `${n} selected`,
+    outAge: 'Age',
+    outAgeAll: 'All',
+    outAge24: '24h',
+    outAge48: '48h',
+    outAge7: '7d',
+    outSelectVisible: 'Select visible',
+    outApproveSelected: 'Approve selected',
+    outNothingToApprove: 'Nothing in the selection can be approved.',
+    outApproveBatchConfirm: (n: number) => `Approve ${n} exact message(s)? Each one is released with the text shown in its row.`,
+    outApproveBatchDone: (n: number) => `${n} message(s) approved and released.`,
+    outApproveBatchPartial: (ok: number, bad: number) => `${ok} approved, ${bad} failed.`,
     // cold outreach queue
     coldTitle: 'Cold Outreach Queue — Unverified Apartment Owners',
     coldMeta: 'Staged Owner Outreach & Approval Gate',
@@ -293,6 +304,17 @@ const DICT = {
     outApproved: 'Message exact approuvé et libéré.',
     outApproveConfirm: (to: string, message: string) => `Approuver ce message exact pour ${to} ?\n\n${message}`,
     outSelected: (n: number) => `${n} sélectionné(s)`,
+    outAge: 'Âge',
+    outAgeAll: 'Tout',
+    outAge24: '24 h',
+    outAge48: '48 h',
+    outAge7: '7 j',
+    outSelectVisible: 'Tout sélectionner',
+    outApproveSelected: 'Approuver la sélection',
+    outNothingToApprove: 'Rien dans la sélection ne peut être approuvé.',
+    outApproveBatchConfirm: (n: number) => `Approuver ${n} message(s) exact(s) ? Chacun est libéré avec le texte affiché.`,
+    outApproveBatchDone: (n: number) => `${n} message(s) approuvé(s) et libéré(s).`,
+    outApproveBatchPartial: (ok: number, bad: number) => `${ok} approuvé(s), ${bad} en échec.`,
     contactTitle: 'Contactez-nous',
     contactNote: 'Touchez le logo pour ouvrir le portail Sierra Estates',
     contactBtn: 'Discuter sur WhatsApp',
@@ -421,6 +443,17 @@ const DICT = {
     outApproved: 'تمت الموافقة على الرسالة وإتاحتها للإرسال.',
     outApproveConfirm: (to: string, message: string) => `هل توافق على إرسال هذه الرسالة كما هي إلى ${to}؟\n\n${message}`,
     outSelected: (n: number) => `${n} محدد`,
+    outAge: 'العمر',
+    outAgeAll: 'الكل',
+    outAge24: '٢٤ ساعة',
+    outAge48: '٤٨ ساعة',
+    outAge7: '٧ أيام',
+    outSelectVisible: 'تحديد الظاهر',
+    outApproveSelected: 'اعتماد المحدد',
+    outNothingToApprove: 'لا شيء في التحديد قابل للاعتماد.',
+    outApproveBatchConfirm: (n: number) => `اعتماد ${n} رسالة بالنص الظاهر؟ كل واحدة تُتاح بالإرسال بنصها المعروض.`,
+    outApproveBatchDone: (n: number) => `تم اعتماد ${n} رسالة وإتاحتها.`,
+    outApproveBatchPartial: (ok: number, bad: number) => `تم اعتماد ${ok} وفشل ${bad}.`,
     contactTitle: 'تواصل معنا',
     contactNote: 'اضغط الشعار لفتح بوابة سييرا إستيتس',
     contactBtn: 'تحدث عبر واتساب',
@@ -629,6 +662,9 @@ export default function WhatsAppCommandCenter() {
   const [sending, setSending] = useState(false);
 
   const [selectedJobs, setSelectedJobs] = useState<string[]>([]);
+  /* Age filter for the outbox. The queue carries weeks of stale jobs, so an
+     approver needs to see one slice at a time instead of the whole backlog. */
+  const [outAge, setOutAge] = useState<'all' | '24h' | '48h' | '7d'>('all');
 
   const [toast, setToast] = useState<{ text: string; kind: 'ok' | 'bad' | 'info' } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -708,7 +744,14 @@ export default function WhatsAppCommandCenter() {
   const pollOutbox = useCallback(async (silent = false) => {
     if (!silent) setChecking(true);
     try {
-      const res = await fetch('/api/admin/whatsapp/outbox?limit=50', { cache: 'no-store' });
+      /* When an age slice is selected the page must hold the whole slice, not
+         the newest 50 rows: approving "today" needs every message from today
+         on screen. The server filters by created_at so the slice is exact. */
+      const sliceMs = outAge === '24h' ? 86400000 : outAge === '48h' ? 172800000 : outAge === '7d' ? 604800000 : 0;
+      const sinceParam = sliceMs
+        ? `&since=${encodeURIComponent(new Date(Date.now() - sliceMs).toISOString())}`
+        : '';
+      const res = await fetch(`/api/admin/whatsapp/outbox?limit=${sliceMs ? 200 : 50}${sinceParam}`, { cache: 'no-store' });
       const json = await res.json().catch(() => null);
       if (json && json.success) {
         setGateway(json.gateway || null);
@@ -731,7 +774,7 @@ export default function WhatsAppCommandCenter() {
     } finally {
       if (!silent) setChecking(false);
     }
-  }, []);
+  }, [outAge]);
 
   useEffect(() => {
     pollOutbox();
@@ -843,7 +886,7 @@ export default function WhatsAppCommandCenter() {
       }
     };
     poll();
-    const id = setInterval(poll, 5000);
+    const id = setInterval(poll, 20000);
     return () => { cancelled = true; clearInterval(id); };
   }, [pairLine]);
 
@@ -855,6 +898,16 @@ export default function WhatsAppCommandCenter() {
     return m;
   }, [sessions]);
   const readyCount = gateway?.reachable ? (gateway.activeSessions ?? sessions.filter((s) => s.status === 'ready').length) : 0;
+
+  /* The QR follows the line that actually needs a scan. If the line on screen is
+     connected and another line is waiting, move to it, so the pairing panel is
+     never showing a line that needs nothing while a line sits unpaired. */
+  useEffect(() => {
+    if (statusKeyOf(byId.get(pairLine)?.status) !== 'ready') return;
+    const waiting = sessions.find((s) => s.hasQr || statusKeyOf(s.status) === 'await');
+    if (waiting && waiting.id !== pairLine) setPairLine(waiting.id);
+  }, [sessions, byId, pairLine]);
+
   const reachable = Boolean(gateway?.reachable);
 
   const lines = useMemo(
@@ -1027,6 +1080,69 @@ export default function WhatsAppCommandCenter() {
     } finally {
       pollOutbox(true);
     }
+  };
+
+  const ageWindowMs = outAge === '24h' ? 86400000 : outAge === '48h' ? 172800000 : outAge === '7d' ? 604800000 : 0;
+  const visibleJobs = useMemo(() => {
+    if (!ageWindowMs) return jobs;
+    const cutoff = Date.now() - ageWindowMs;
+    return jobs.filter((j) => {
+      const ts = j.createdAt ? Date.parse(j.createdAt) : NaN;
+      return Number.isFinite(ts) && ts >= cutoff;
+    });
+  }, [jobs, ageWindowMs]);
+
+  const visibleIds = useMemo(() => visibleJobs.map((j) => j.id), [visibleJobs]);
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedJobs.includes(id));
+
+  const toggleAllVisible = () => {
+    setSelectedJobs((prev) => (
+      allVisibleSelected
+        ? prev.filter((id) => !visibleIds.includes(id))
+        : Array.from(new Set([...prev, ...visibleIds]))
+    ));
+  };
+
+  /* Bulk approval. The approve endpoint requires the fingerprint of every
+     message and rejects more than 20 ids in one call, so the selection goes
+     out in batches of 20 and each message is approved against the exact text
+     the approver saw on screen. */
+  const batchApprove = async () => {
+    if (selectedJobs.length === 0) return;
+    const approvable = jobs.filter(
+      (j) => selectedJobs.includes(j.id) && !!j.approvalPreviewFingerprint &&
+        j.approvalState !== 'approved' && j.approvalState !== 'unsupported',
+    );
+    if (approvable.length === 0) {
+      showToast(t.outNothingToApprove, 'bad');
+      return;
+    }
+    if (!window.confirm(t.outApproveBatchConfirm(approvable.length))) return;
+    let approved = 0;
+    let failed = 0;
+    for (let i = 0; i < approvable.length; i += 20) {
+      const chunk = approvable.slice(i, i + 20);
+      const expectedFingerprints: Record<string, string> = {};
+      for (const job of chunk) expectedFingerprints[job.id] = String(job.approvalPreviewFingerprint);
+      try {
+        const res = await fetch('/api/admin/whatsapp/outbox', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'approve', ids: chunk.map((job) => job.id), expectedFingerprints }),
+        });
+        const json = await res.json().catch(() => null);
+        if (json && json.success) approved += Number(json.approved || chunk.length);
+        else failed += chunk.length;
+      } catch {
+        failed += chunk.length;
+      }
+    }
+    showToast(
+      failed ? t.outApproveBatchPartial(approved, failed) : t.outApproveBatchDone(approved),
+      failed ? 'bad' : 'ok',
+    );
+    setSelectedJobs([]);
+    pollOutbox(true);
   };
 
   const approveJob = async (job: QueueJob) => {
@@ -1512,20 +1628,46 @@ export default function WhatsAppCommandCenter() {
                     <span className="iq-panel-title">{t.outTitle}</span>
                     <span className="iq-panel-meta">
                       {selectedJobs.length > 0 && <span className="iq-chip gold">{t.outSelected(selectedJobs.length)}</span>}
+                      <span style={{ display: 'inline-flex', gap: 2, alignItems: 'center' }}>
+                        {(['all', '24h', '48h', '7d'] as const).map((w) => (
+                          <button
+                            key={w}
+                            onClick={() => setOutAge(w)}
+                            className="iq-btn iq-btn-ghost iq-btn-sm"
+                            style={{ fontWeight: outAge === w ? 800 : 500, opacity: outAge === w ? 1 : 0.65 }}
+                          >
+                            {w === 'all' ? t.outAgeAll : w === '24h' ? t.outAge24 : w === '48h' ? t.outAge48 : t.outAge7}
+                          </button>
+                        ))}
+                      </span>
+                      <button className="iq-btn iq-btn-ghost iq-btn-sm" disabled={visibleIds.length === 0} onClick={toggleAllVisible}>
+                        ☑ {t.outSelectVisible}
+                      </button>
+                      <button className="iq-btn iq-btn-gold iq-btn-sm" disabled={selectedJobs.length === 0} onClick={batchApprove}>
+                        ✓ {t.outApproveSelected}
+                      </button>
                       <button className="iq-btn iq-btn-ghost iq-btn-sm" onClick={drainQueue}>⚡ {t.outDrain}</button>
                       <button className="iq-btn iq-btn-ghost iq-btn-sm" disabled={selectedJobs.length === 0} onClick={() => batchJobs('retry')}>↻ {t.outRetry}</button>
                       <button className="iq-btn iq-btn-ghost iq-btn-sm" disabled={selectedJobs.length === 0} onClick={() => batchJobs('cancel')}>✕ {t.outCancel}</button>
                     </span>
                   </div>
                   <div className="iq-panel-bd">
-                    {jobs.length === 0 ? (
+                    {visibleJobs.length === 0 ? (
                       <div style={{ fontSize: 11, color: 'var(--iq-dim)', textAlign: 'center', padding: '22px 0' }}>{t.outEmpty}</div>
                     ) : (
                       <div className="iq-table-wrap">
                         <table className="iq-table">
                           <thead>
                             <tr>
-                              <th style={{ width: 26 }} />
+                              <th style={{ width: 26 }}>
+                                <input
+                                  type="checkbox"
+                                  checked={allVisibleSelected}
+                                  onChange={toggleAllVisible}
+                                  aria-label={t.outSelectVisible}
+                                  style={{ accentColor: '#f0c040', cursor: 'pointer' }}
+                                />
+                              </th>
                               <th>{t.outTo}</th>
                               <th>{t.outStatus}</th>
                               <th>{t.outPurpose}</th>
@@ -1536,7 +1678,7 @@ export default function WhatsAppCommandCenter() {
                             </tr>
                           </thead>
                           <tbody>
-                            {jobs.slice(0, 30).map((j) => {
+                            {visibleJobs.slice(0, 30).map((j) => {
                               const st = String(j.status || '');
                               const cls = st === 'sent' || st === 'delivered' || st === 'read' ? 'ok' : st === 'failed' ? 'bad' : st === 'sending' || st === 'processing' ? 'cyan' : 'warn';
                               return (

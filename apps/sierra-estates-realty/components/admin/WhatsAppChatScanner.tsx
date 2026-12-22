@@ -12,7 +12,6 @@ import {
   Users,
   Database,
   RefreshCw,
-  Sparkles,
   ShieldCheck,
 } from 'lucide-react';
 import { WHATSAPP_GROUP_REGISTRY } from '../../../../packages/agents/tools/whatsappGroupRegistry';
@@ -51,12 +50,6 @@ interface ScanStats {
   ingestedCount: number;
 }
 
-const SAMPLE_MOBILE_OWNER_CHAT = `[12/08/2026, 10:15:32 AM] المهندس شريف (مالك ميفيدا): السلام عليكم، للبيع شقة من المالك مباشرة في كمبوند ميفيدا التجمع الخامس مساحة 210 متر بحري، 3 غرف نوم و3 حمام تشطيب الترا سوبر لوكس بالتكييفات والمطبخ، مطلوب 18,500,000 كاش للتواصل 01092048333
-[12/08/2026, 11:42:10 AM] دكتورة منى - مالكة فيلييت: متاح للإيجار فيلا مستقلة في كمبوند فيلييت سوديك التجمع مساحة المباني 380 متر أرض 520 متر، 5 غرف بحمام سباحة خاص وحديقة كبيرة، مطلوب 110,000 شهرياً، الاتصال: 01092048333
-[12/08/2026, 01:05:19 PM] م. هاني هايد بارك: تاون هاوس للبيع في هايد بارك كورنر مساحة 260 متر 4 غرف تشطيب كامل استلام فوري، مطلوب 22 مليون، تليفون 01092048333
-[12/08/2026, 02:30:45 PM] الحاج محمود (الرحاب): شقة للإيجار في الرحاب 2 مساحة 135 متر دور ثاني 3 غرف وحمامين مفروشة بالكامل مطلوب 38 الف شهرياً 01092048333
-[12/08/2026, 04:15:00 PM] System: Messages and calls are end-to-end encrypted.
-[12/08/2026, 05:22:11 PM] د. حسام (بالم هيلز): دوبلكس مميز للبيع في بالم هيلز نيو كايرو 280م بحديقة 120م 4 غرف تشطيب كامل السعر 24,000,000 كاش المالك 01092048333`;
 
 export default function WhatsAppChatScanner({
   lang = 'en',
@@ -365,34 +358,6 @@ export default function WhatsAppChatScanner({
               ? 'تصدير المحادثات من موبايل واتساب يحتوي على كامل تاريخ الرسائل دون التقيد بذاكرة المتصفح. ارفع ملف التصدير (.txt) ليتم استخراج العقارات ومطابقة الملاك المباشرين فورياً.'
               : 'Exporting chat from WhatsApp Mobile preserves months of full message history. Upload your exported .txt or paste logs to automatically extract listings, isolate direct owners, and ingest into inventory.'}
           </p>
-        </div>
-
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button
-            type="button"
-            onClick={() => {
-              setChatText(SAMPLE_MOBILE_OWNER_CHAT);
-              setSelectedGroup('Owners August 2026');
-              setGroupType('owner');
-              setFileName('sample-owners-august-2026.txt');
-            }}
-            style={{
-              padding: '9px 15px',
-              borderRadius: 10,
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid var(--bd-s)',
-              color: 'var(--tx)',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>{isAr ? 'تحميل نموذج محادثة الملاك' : 'Load Sample Owner Chat'}</span>
-          </button>
         </div>
       </div>
 

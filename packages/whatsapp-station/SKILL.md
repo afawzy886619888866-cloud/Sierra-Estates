@@ -32,7 +32,7 @@ cp  workflows/21-usb-phone-harvester/parse-engine.mjs  <app>/workflows/21-usb-ph
 # 2. env (values only, never commit)
 OPENWA_GATEWAY_URL=http://127.0.0.1:2785   # OpenWA multi-session gateway
 OPENWA_ADMIN_API_KEY=***                   # gateway X-API-Key
-SUPABASE_URL=https://gaxfqcietzoonlmatiot.supabase.co
+SUPABASE_URL=https://tyubilswpgmyjiaiyogh.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=***
 GEMINI_API_KEY=***                         # optional — enables RAG vectors
 

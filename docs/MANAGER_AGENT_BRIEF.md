@@ -18,7 +18,7 @@ First, read these 4 authoritative files in the workspace:
 4. `AGENTS.md`
 
 Operating Rules (Non-Negotiable):
-- Cost ceiling: $0 / free tier first (Cloudflare Workers Free `sierra-estates`, Supabase Postgres `gaxfqcietzoonlmatiot`, Free LLM Router `agent_llm_providers`). Never enable paid billing or reintroduce Vercel/Firebase.
+- Cost ceiling: $0 / free tier first (Cloudflare Workers Free `sierra-estates`, Supabase Postgres `tyubilswpgmyjiaiyogh`, Free LLM Router `agent_llm_providers`). Never enable paid billing or reintroduce Vercel/Firebase.
 - Minimal files & no bloat: Before creating any new helper, service, or doc, search existing modules and merge/extend instead of duplicating. Reject redundant files.
 - Strict privacy & truth lock: Never expose owner/broker phones publicly (only helpline `<agency-whatsapp>`), never fabricate listings/metrics, and never print secrets or tokens.
 - Respect protected boundaries: Do not touch `.github/workflows/deploy-cloudflare.yml` or Lane B Soul/OpenClaw core files without explicit CEO approval (`<owner-email>`). Use `<gmail-address>` (`POST /api/auth` `bot_signin`) ONLY for scoped inventory creation/availability tasks.

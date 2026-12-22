@@ -203,14 +203,26 @@ function buildInboxRow(row, cls, status) {
  * whatever row 1 says. Unknown headers stay empty; nothing is ever reordered.
  */
 const MASTER_HEADER_MAP = {
+  // The live Master_Inventory header row (verified 2026-12-19).
+  'unit code': 'code',
+  'advertiser type': 'ownerType',
+  'deal type': 'dealType',
+  compound: 'compound',
+  'price (egp)': 'price',
+  'area (m²)': 'area',
+  'area (m2)': 'area',
+  bedrooms: 'bedrooms',
+  finishing: 'finishing',
+  'contact name': 'ownerName',
+  phone: 'ownerPhone',
+  availability: 'availability',
+  // The older 18-column contract, kept so a different workbook still maps.
   timestamp: 'capturedAt',
   no: 'no',
   'تاريخ اخر تحديث': 'capturedAt',
   name: 'ownerName',
   mobile: 'ownerPhone',
   availablty: 'availability',
-  availability: 'availability',
-  bedrooms: 'bedrooms',
   location: 'compound',
   'unit price': 'price',
   'furnished or not': 'finishing',
@@ -223,6 +235,10 @@ const MASTER_HEADER_MAP = {
   space: 'area',
   pool: 'pool',
   comment: 'comment',
+  // Deliberately unmapped, so nothing is invented:
+  //   'phone (last 7)' (derived), 'floor', 'furnishing', 'description',
+  //   'photo urls', 'duplicates merged', 'last_contact_date',
+  //   'next_available_date', 'feedback_status'
 };
 
 function normalizeHeader(header) {

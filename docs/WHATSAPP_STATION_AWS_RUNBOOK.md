@@ -194,10 +194,26 @@ Two tabs in the owner workbook:
   zone, city, property type, deal type, bedrooms, bathrooms, area, price,
   currency, owner name, owner phone, code, listing id, sync hash, the five
   checks, status, review reason, raw text.
-- **the master tab**: only units that pass all five checks, and only when
-  `SHEET_PROMOTE_MODE=auto`. Written **by header name**, never by position, so
-  the owner's own column order and extra columns survive. Unknown columns are
-  left empty.
+- **`Master_Inventory`** (the live workbook's own tab): only units that pass all
+  five checks, and only when `SHEET_PROMOTE_MODE=auto`. Written **by header
+  name**, never by position, so the owner's column order and extra columns
+  survive. Unknown columns are left empty.
+
+  Its header row, read from the workbook on 2026-12-19: `Unit Code`, `Advertiser
+  Type`, `Deal Type`, `Compound`, `Price (EGP)`, `Area (m²)`, `Bedrooms`,
+  `Bathrooms`, `Floor`, `Finishing`, `Furnishing`, `Contact Name`, `Phone`,
+  `Phone (Last 7)`, `Availability`, `Description`, `Photo URLs`, `Duplicates
+  Merged`, `Last_Contact_Date`, `Next_Available_Date`, `Feedback_Status`.
+
+  Filled: unit code (when the listing has one), advertiser type, deal type,
+  compound, price, area, bedrooms, finishing, contact name, phone, availability.
+  Deliberately left empty: `Phone (Last 7)` because it is derived from the phone
+  and a wrong value would poison a lookup key, `Description` because group
+  chatter is not a curated description, and every date and status column that
+  only a human should set.
+
+  `WhatsApp_Inbox` does not exist in the workbook yet (checked 2026-12-19). The
+  first successful tick creates it.
 
 The five checks, in order: compound resolves in the gazetteer, price > 0,
 area > 0, owner phone is a valid Egyptian mobile, and no unit with the same hash

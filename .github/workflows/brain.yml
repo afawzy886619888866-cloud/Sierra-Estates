@@ -4,16 +4,17 @@ name: Brain
 # the system itself and commits it. There is no second artefact: the app imports
 # BRAIN.md as raw text at build time and derives its own structure in memory.
 #
-# TRIGGERS, DELIBERATELY LIMITED IN THIS COMMIT. Only workflow_dispatch is
-# enabled, so the first runs happen when a person asks for them and main cannot
-# move on its own. The automatic triggers land in a second commit once a manual
-# run has been read:
+# TRIGGERS. A manual run was read first (BRAIN.md rebuilt 2026-12-20T16:32Z,
+# the run before this commit), and the automatic ones are on from here:
 #
-#   push:         branches: [main]        # every merge
-#   workflow_run:                          # every deploy
-#     workflows: ["Deploy Cloudflare (Unified · sierra-estates)"]
-#     types: [completed]
-#   schedule:     - cron: '17 * * * *'     # hourly, catches drift the pushes miss
+#   push to main   every merge rebuilds the file, so a merge cannot leave the
+#                  map describing the commit before it
+#   hourly         catches drift the merges miss: a job that stopped running, a
+#                  row that changed under the document
+#   dispatch       still there, with dry_run and open_pr, for a person asking
+#
+# A rebuild whose output is identical commits nothing (the no-op guard), so the
+# schedule leaves no trail in history.
 #
 # THREE GUARDS, because this job has write access to main:
 #   1. PATH GUARD - the commit may touch only BRAIN.md. Anything else in the
@@ -32,6 +33,10 @@ name: Brain
 # the other.
 
 on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:

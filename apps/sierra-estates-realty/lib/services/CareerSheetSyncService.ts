@@ -13,6 +13,24 @@ import path from 'path';
 import { listRecords } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 
+/**
+ * One line that says what an Apps Script failure actually was.
+ *
+ * A 403 is Google refusing the web app, not the script rejecting a payload: the
+ * script's own bad-secret path answers HTTP 200 with {"error":"Unauthorized"},
+ * so a 403 means the deployment's access setting changed, its authorisation was
+ * revoked, or the URL no longer points at a live deployment.
+ */
+export function describeAppsScriptFailure(status: number, body: string): string {
+  const text = (body || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (status === 403) {
+    return `web app refused the request (deployment access or authorisation, not a payload problem)${text ? ` — ${text}` : ''}`;
+  }
+  if (status === 401) return `web app requires sign-in${text ? ` — ${text}` : ''}`;
+  if (status === 404) return `no deployment at that URL${text ? ` — ${text}` : ''}`;
+  return text || 'no response body';
+}
+
 export interface CareerSheetRow {
   id: string;
   role: 'sales' | 'admin' | string;
@@ -236,8 +254,14 @@ async function writeCareerViaAppsScript(
       redirect: 'follow',
       signal: controller.signal,
     });
-    if (!res.ok) throw new Error(`Apps Script responded HTTP ${res.status}`);
+    // Read the body BEFORE deciding: a 403 from Apps Script is Google's own
+    // access control and its body says which kind ("You need access", a sign-in
+    // page, or a script error). Without the body the failure reads as an opaque
+    // status code, which is how a broken deployment went unnoticed for six days.
     const text = await res.text();
+    if (!res.ok) {
+      throw new Error(`Apps Script responded HTTP ${res.status}: ${describeAppsScriptFailure(res.status, text)}`);
+    }
     let json: any = {};
     try {
       json = JSON.parse(text);

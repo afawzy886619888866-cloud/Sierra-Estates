@@ -482,7 +482,7 @@ export default function UnifiedBilingualHeroBanner({
                     Instant AI Verification
                   </div>
                   <div className="text-xs text-gray-400 mt-1">
-                    500+ Agencies • 1,500+ Brokers
+                    New Cairo · Fifth Settlement
                   </div>
                 </div>
 
@@ -558,7 +558,7 @@ export default function UnifiedBilingualHeroBanner({
                     تحقق فوري بالذكاء الاصطناعي
                   </div>
                   <div className="text-xs text-gray-400 mt-1">
-                    +500 شركة • +1,500 وسيط
+                    القاهرة الجديدة · التجمع الخامس
                   </div>
                 </div>
 
@@ -634,7 +634,7 @@ export default function UnifiedBilingualHeroBanner({
 
                 {/* Footer Brand Marker */}
                 <div className="mt-8 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-gray-400">
-                  <span>500+ PARTNER AGENCIES • 1,500+ CERTIFIED BROKERS</span>
+                  <span>NEW CAIRO • EGYPT</span>
                   <span className="text-[#c8961a] font-bold">
                     sierra-estates.net
                   </span>
@@ -698,7 +698,7 @@ export default function UnifiedBilingualHeroBanner({
 
                 {/* Footer Brand Marker */}
                 <div className="mt-8 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-gray-400">
-                  <span>+500 شركة شريكة • +1,500 وسيط معتمد</span>
+                  <span>القاهرة الجديدة • مصر</span>
                   <span className="text-[#c8961a] font-bold">
                     sierra-estates.net
                   </span>

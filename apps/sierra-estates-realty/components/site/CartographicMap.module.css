@@ -1406,6 +1406,144 @@
   font-weight: 700;
 }
 
+/* --- Smart filter button + panel (Dec 2026) ---
+   The zone pills used to sit open across the top of the map. They now live
+   behind one button: the map opens with compound names only, and the prices
+   and counts are drawn once the client picks a filter. */
+.filterWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.filterButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+/* The map toolbar is light by default, so one set of colours cannot serve both
+   themes: pale text on the light toolbar left the button almost invisible. */
+.filterButtonDark {
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.filterButtonLight {
+  color: #071523;
+  background: rgba(7, 21, 35, 0.06);
+  border-color: rgba(200, 150, 26, 0.5);
+}
+
+.filterButtonDark:hover {
+  border-color: #dfad3a;
+  color: #f6d88b;
+}
+
+.filterButtonLight:hover {
+  border-color: #c8961a;
+  background: rgba(223, 173, 58, 0.18);
+}
+
+.filterButtonActive {
+  background: linear-gradient(135deg, #c8961a, #dfad3a);
+  color: #071523;
+  border-color: #dfad3a;
+  box-shadow: 0 2px 8px rgba(200, 150, 26, 0.35);
+}
+
+.filterButtonValue {
+  display: inline-flex;
+  align-items: center;
+  padding-left: 7px;
+  margin-left: 1px;
+  border-left: 1px solid rgba(7, 21, 35, 0.25);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* How many priced pins the map could not show without covering another one. */
+.filterHiddenCount {
+  margin-left: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c8961a, #dfad3a);
+  color: #071523;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.filterPanel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  min-width: 250px;
+  max-width: min(88vw, 380px);
+  padding: 10px;
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.filterPanelDark {
+  background: #061122;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+}
+
+.filterPanelLight {
+  background: #faf8f5;
+  border: 1px solid #e6dec8;
+}
+
+.filterPanelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.filterPanelClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: none;
+  background: rgba(148, 163, 184, 0.18);
+  color: inherit;
+  cursor: pointer;
+}
+
+.filterOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pinPrice {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
 /* Live Inventory Pin on 4K Masterplan */
 .masterplanUnitPin {
   position: absolute;

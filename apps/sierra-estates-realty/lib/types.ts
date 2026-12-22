@@ -67,6 +67,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly string[]> = {
     "dashboard:read", "tasks:read:all", "tasks:write", "tasks:assign",
     // The WhatsApp centre pairs SIM lines and can message real clients.
     "whatsapp:manage",
+    // The Keys screen (/admin/keys): every stored credential. Owner only.
+    "keys:read",
   ],
   admin: [
     "users:read", "users:write", "inventory:read", "inventory:write",

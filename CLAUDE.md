@@ -1,9 +1,8 @@
-# Sierra Estates — Claude Guide
+# CLAUDE.md
 
-@AGENTS.md
+This file is a pointer. The MCD protocol it used to describe is retired: there
+is no `.amphion/` control plane, no board, and no phase gate. The rules are in
+[AGENTS.md](AGENTS.md) and [RULES.md](RULES.md). Read AGENTS.md before your
+first edit.
 
-## Consolidated applications
-
-`apps/projects-agent` is an imported app and is not production-ready. Its auth
-and runtime still depend on Vercel-provided values; adapt it to the unified
-Cloudflare Worker before any production exposure. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Kept as a file because a Claude-based agent looks for this name.

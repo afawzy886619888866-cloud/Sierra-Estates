@@ -1,0 +1,79 @@
+/* /upload-photos — the owner's photo upload page (unit-code link, no account).
+   Arabic-first and right-to-left: this page is read on a phone by a property
+   owner, not by the team. Same identity strip as /viewing-feedback. */
+
+.up-page{direction:rtl;text-align:right;background:var(--bg,#0a0f16);min-height:100vh;}
+
+.up-brandbar{background:#050b13;border-bottom:1px solid rgba(233,193,118,.16);}
+.up-brandbar-in{display:flex;align-items:center;gap:11px;padding:12px 24px;}
+.up-brandbar img{width:30px;height:30px;object-fit:contain;}
+.up-brandbar strong{display:block;color:#fff;font-family:var(--display);font-size:15px;font-weight:700;line-height:1.2;}
+.up-brandbar span{display:block;color:rgba(255,255,255,.58);font-size:11px;font-weight:600;letter-spacing:0;line-height:1.4;}
+
+.up-hero{background:linear-gradient(135deg,#07121e 0%,#0d1f30 60%,#07121e 100%);padding:52px 0 40px;position:relative;overflow:hidden;}
+.up-hero::before{content:"";position:absolute;inset:0;background:radial-gradient(700px 340px at 22% 0%,rgba(201,148,54,.22),transparent 60%);}
+.up-hero .wrap{position:relative;z-index:2;}
+.up-hero h1{color:#fff;font-family:var(--display);font-size:40px;font-weight:700;line-height:1.25;margin:0;}
+.up-hero p.sub{color:rgba(255,255,255,.82);margin-top:12px;max-width:620px;font-size:15px;line-height:1.85;}
+
+.up-card{max-width:640px;margin:32px auto 0;padding:28px;background:var(--surface,#111a24);border:1.5px solid var(--line-2,rgba(255,255,255,.12));border-radius:18px;box-shadow:var(--shadow-s,0 18px 50px rgba(0,0,0,.28));}
+.up-card h2{font-family:var(--display);font-size:21px;font-weight:700;color:var(--ink,#f5f3ec);margin:0 0 10px;}
+.up-card p{font-size:14.5px;color:var(--muted,rgba(255,255,255,.68));line-height:1.85;margin:0;}
+.up-card p b{color:#e9c176;}
+
+.up-meta{font-size:12px;color:var(--muted,rgba(255,255,255,.6));margin-bottom:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.up-code{font-family:var(--mono,ui-monospace,monospace);font-size:12.5px;letter-spacing:.04em;color:#e9c176;background:rgba(233,193,118,.1);border:1px solid rgba(233,193,118,.24);border-radius:8px;padding:3px 9px;direction:ltr;display:inline-block;}
+
+/* Drop area — the one thing the page asks for. */
+.up-drop{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:40px 20px;border:1.5px dashed rgba(233,193,118,.38);border-radius:16px;background:rgba(233,193,118,.04);cursor:pointer;transition:.2s ease;font-family:inherit;}
+.up-drop:hover,.up-drop.is-drag{border-color:#e9c176;background:rgba(233,193,118,.1);transform:translateY(-1px);}
+.up-drop:disabled{opacity:.6;cursor:progress;}
+.up-drop-icon{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(233,193,118,.14);color:#e9c176;font-size:22px;line-height:1;font-weight:700;}
+.up-drop-title{font-size:16px;font-weight:700;color:var(--ink,#f5f3ec);}
+.up-drop-hint{font-size:12.5px;color:var(--muted,rgba(255,255,255,.55));}
+
+.up-thumbs{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin:0 0 14px;padding:0;}
+.up-thumbs li{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:1px solid var(--line-2,rgba(255,255,255,.12));background:#0b131b;}
+.up-thumbs img{width:100%;height:100%;object-fit:cover;display:block;}
+.up-thumb-add{display:grid;place-items:center;border-style:dashed !important;background:transparent !important;}
+.up-thumb-add button{border:0;background:transparent;color:#e9c176;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:8px;}
+
+.up-count{font-size:12.5px;color:var(--muted,rgba(255,255,255,.6));margin-bottom:16px;}
+
+.up-actions{display:flex;flex-wrap:wrap;gap:10px;}
+.up-btn{border:0;cursor:pointer;padding:14px 26px;border-radius:999px;background:#e9c176;color:#0d0d0f;font-family:inherit;font-size:14px;font-weight:700;transition:.2s ease;}
+.up-btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(233,193,118,.22);}
+.up-btn-ghost{background:transparent;color:var(--ink,#f5f3ec);border:1.5px solid var(--line-2,rgba(255,255,255,.18));}
+.up-btn-ghost:hover{box-shadow:none;border-color:#e9c176;color:#e9c176;}
+
+/* Uploading — real bytes, not a spinner. */
+.up-progress{margin-top:4px;}
+.up-progress-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;}
+.up-progress-bar span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#c8961a,#e9c176);transition:width .25s ease;}
+.up-progress-label{margin-top:10px;font-size:13px;font-weight:700;color:#e9c176;}
+
+.up-alert{margin-bottom:16px;padding:12px 14px;border-radius:12px;border:1px solid rgba(220,38,38,.45);background:rgba(220,38,38,.12);color:#ffb4b4;font-size:13.5px;line-height:1.8;}
+.up-note{margin-bottom:16px;padding:12px 14px;border-radius:12px;border:1px solid rgba(233,193,118,.3);background:rgba(233,193,118,.08);color:#f0d9a8;font-size:13px;line-height:1.8;}
+
+.up-done{border-color:rgba(16,185,129,.45);text-align:center;}
+.up-done h2{color:#7ee2b8;}
+.up-done .up-btn{margin-top:18px;}
+.up-invalid{border-color:rgba(220,38,38,.4);text-align:center;}
+.up-invalid h2{color:#ffb4b4;}
+.up-state-icon{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px;font-size:24px;font-weight:700;}
+.up-done .up-state-icon{background:rgba(16,185,129,.15);color:#7ee2b8;}
+.up-invalid .up-state-icon{background:rgba(220,38,38,.15);color:#ffb4b4;}
+
+.up-help{max-width:640px;margin:16px auto 0;font-size:12.5px;color:var(--muted,rgba(255,255,255,.55));line-height:1.9;text-align:center;}
+
+.up-footer{background:#050b13;border-top:1px solid rgba(233,193,118,.14);padding:18px 0;margin-top:56px;}
+.up-footer .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;color:rgba(255,255,255,.6);font-size:12px;}
+
+@media (max-width:640px){
+  .up-hero{padding:38px 0 30px;}
+  .up-hero h1{font-size:28px;}
+  .up-card{margin:20px 14px 0;padding:20px;}
+  .up-brandbar-in{padding:10px 16px;}
+  .up-drop{padding:32px 14px;}
+  .up-btn{width:100%;}
+}

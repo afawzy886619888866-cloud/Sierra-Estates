@@ -6,13 +6,19 @@
  * it by hand: /api/cron/dispatch/tasks-reminders.
  *
  * SENDING IS OFF UNLESS AN OPERATOR TURNS IT ON.
- *   ?live=1 plus env TASKS_REMINDERS_LIVE=true  -> real Telegram sends
- *   anything else                               -> dry run: builds the exact
- *                                                  messages, sends nothing,
- *                                                  writes nothing
- * A reminder is a message a colleague receives. That needs the owner's approval
- * of the wording and of who gets one, so the code ships in dry-run and the
- * switch is an explicit operator decision, not a default.
+ *   env TASKS_REMINDERS_LIVE=true        -> real Telegram sends
+ *   TASKS_REMINDERS_LIVE unset           -> dry run: builds the exact messages,
+ *                                           sends nothing, writes nothing
+ *   ?live=0                              -> forces a dry run even when live
+ *
+ * WHY ONE KEY AND NOT TWO (2026-12-21). The route used to require ?live=1 as
+ * well as the env var, and the scheduled caller cannot supply it: the Cloudflare
+ * Cron Trigger calls /api/cron/dispatch/tasks-reminders, which builds a clean
+ * per-job URL with no query string. So the quarter-hourly job could never send,
+ * no matter what the operator set — the reminders were wired to a switch that
+ * only worked when a human called the route by hand. The env var is the
+ * operator's decision (it lives in wrangler.jsonc, in the diff, next to the cron
+ * trigger); ?live=0 remains as the one-off kill switch for a manual dry run.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -29,9 +35,9 @@ export async function GET(req: NextRequest) {
   if (denied) return denied;
 
   const { searchParams } = new URL(req.url);
-  const liveRequested = searchParams.get('live') === '1';
   const liveEnabled = (process.env.TASKS_REMINDERS_LIVE ?? '').trim().toLowerCase() === 'true';
-  const dryRun = !(liveRequested && liveEnabled);
+  const forcedDryRun = searchParams.get('live') === '0';
+  const dryRun = !liveEnabled || forcedDryRun;
 
   try {
     const result = await runTaskReminders({
@@ -44,10 +50,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: result.ok,
       dryRun,
-      liveRequested,
       liveEnabled,
       note: dryRun
-        ? 'Dry run: no message was sent and no task was stamped. Set TASKS_REMINDERS_LIVE=true and call with ?live=1 to send.'
+        ? 'Dry run: no message was sent and no task was stamped. Set TASKS_REMINDERS_LIVE=true (wrangler.jsonc vars) to send.'
         : 'Live run: reminders were sent.',
       summary: {
         considered: result.considered,

@@ -16,8 +16,81 @@
 import { default as handler } from './.open-next/worker.js';
 import { runScheduledCron, type CronEnv } from './lib/server/cron-dispatch';
 
+// ---------------------------------------------------------------------------
+// Range-capable serving for the careers film (2026-12-20).
+//
+// The generated handler answers every static asset with a 200 and the whole
+// file, with no `Accept-Ranges`. A phone that opens the film therefore has to
+// download all of it before the first frame appears, and cannot seek. This
+// block hands any `/careers/*.mp4` request straight to the assets binding,
+// which does support Range; if that binding ever answers 200 anyway, the body
+// is sliced here so the browser still gets its 206. Anything unexpected falls
+// through to the normal handler, so a failure here cannot take a page down.
+// ---------------------------------------------------------------------------
+const RANGEABLE_ASSET = /^\/careers\/[A-Za-z0-9._-]+\.mp4$/;
+
+function parseRange(header: string, total: number): { start: number; end: number } | null {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+    if (!match) return null;
+    const [, rawStart, rawEnd] = match;
+    if (!rawStart && !rawEnd) return null;
+    let start: number;
+    let end: number;
+    if (!rawStart) {
+        const suffix = Number(rawEnd);
+        if (!Number.isFinite(suffix) || suffix <= 0) return null;
+        start = Math.max(0, total - suffix);
+        end = total - 1;
+    } else {
+        start = Number(rawStart);
+        end = rawEnd ? Number(rawEnd) : total - 1;
+    }
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+    if (start > end || start >= total) return null;
+    return { start, end: Math.min(end, total - 1) };
+}
+
+type WorkerEnv = Parameters<typeof handler.fetch>[1];
+type WorkerCtx = Parameters<typeof handler.fetch>[2];
+
+async function serveRangeableAsset(request: Request, env: WorkerEnv): Promise<Response | null> {
+    if (request.method !== "GET" && request.method !== "HEAD") return null;
+    const { pathname } = new URL(request.url);
+    if (!RANGEABLE_ASSET.test(pathname)) return null;
+    const assets = (env as { ASSETS?: { fetch(input: Request): Promise<Response> } } | null)?.ASSETS;
+    if (!assets || typeof assets.fetch !== "function") return null;
+
+    const range = request.headers.get("range");
+    const upstream = await assets.fetch(request);
+    // Nothing to do, or the asset layer already answered the range itself.
+    if (!range || upstream.status !== 200) return upstream;
+
+    const body = await upstream.arrayBuffer();
+    const headers = new Headers(upstream.headers);
+    headers.set("accept-ranges", "bytes");
+    const span = parseRange(range, body.byteLength);
+    if (!span) {
+        headers.set("content-length", String(body.byteLength));
+        return new Response(request.method === "HEAD" ? null : body, { status: 200, headers });
+    }
+    headers.set("content-range", `bytes ${span.start}-${span.end}/${body.byteLength}`);
+    headers.set("content-length", String(span.end - span.start + 1));
+    return new Response(request.method === "HEAD" ? null : body.slice(span.start, span.end + 1), {
+        status: 206,
+        headers,
+    });
+}
+
 export default {
-    fetch: handler.fetch,
+    async fetch(request: Request, env: WorkerEnv, ctx: WorkerCtx) {
+        try {
+            const ranged = await serveRangeableAsset(request, env);
+            if (ranged) return ranged;
+        } catch (error) {
+            console.error(`[range] falling through for ${new URL(request.url).pathname}: ${String(error)}`);
+        }
+        return handler.fetch(request, env, ctx);
+    },
 
     /**
      * One Cloudflare Cron Trigger firing.
@@ -30,11 +103,15 @@ export default {
      * Cloudflare, and the dispatcher already has its own retry/dedupe contract.
      */
     async scheduled(
-        controller: { cron: string },
+        controller: { cron: string; scheduledTime?: number },
         env: CronEnv,
         ctx: { waitUntil(promise: Promise<unknown>): void },
     ) {
-        const run = runScheduledCron(controller.cron, env).then((result) => {
+        // The router trigger carries five different fires in one expression, so
+        // the handler is told which slot it was fired in rather than reading a
+        // clock that may differ from the scheduler's.
+        const firedAt = controller.scheduledTime ? new Date(controller.scheduledTime) : new Date();
+        const run = runScheduledCron(controller.cron, env, fetch, firedAt).then((result) => {
             if (result.ok) {
                 console.log(
                     `[cron] ${result.cron} → ${result.job ?? 'snapshot'} ok${result.status ? ` (HTTP ${result.status})` : ''}${result.skipped ? ` skipped: ${result.skipped}` : ''}`,

@@ -296,7 +296,7 @@ async function partitionOwnerContacts() {
         id: 'memory-engine-bot',
         status: 'active',
         last_pulse: new Date().toISOString(),
-        config: { dailyCapPerLine: DAILY_CAP_PER_LINE, activeHours: '9-22' },
+        config: { dailyCapPerLine: DAILY_CAP_PER_LINE, activeHours: '12-20' },
         stats: {
           today,
           readyLines: readySessions.length,

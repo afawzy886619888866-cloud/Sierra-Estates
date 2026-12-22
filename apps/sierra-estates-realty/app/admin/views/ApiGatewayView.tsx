@@ -61,7 +61,7 @@ const ENDPOINTS: ApiEndpoint[] = [
     sampleRequest: JSON.stringify(
       {
         fullName: 'Eng. Karim El-Sayed',
-        phoneNumber: '+201012345678',
+        phoneNumber: '+201000000000',
         preferredCompound: 'Hyde Park',
         budgetMaxEgp: 28000000,
         dealType: 'sale'
@@ -93,7 +93,7 @@ const ENDPOINTS: ApiEndpoint[] = [
     sampleRequest: JSON.stringify(
       {
         propertyId: 'prop-mvd-01',
-        leadPhone: '+201012345678',
+        leadPhone: '+201000000000',
         requestedDate: '2026-09-10T15:00:00Z',
         notes: 'Client interested in lake view orientation'
       },
@@ -178,7 +178,7 @@ const ENDPOINTS: ApiEndpoint[] = [
     p95: '120ms',
     sampleRequest: JSON.stringify(
       {
-        from: '+201099887766',
+        from: '+201000000000',
         message: 'مساء الخير، محتاج فيلا تاون هاوس في التجمع الخامس ميزانية 15 مليون',
         timestamp: 1788776400
       },

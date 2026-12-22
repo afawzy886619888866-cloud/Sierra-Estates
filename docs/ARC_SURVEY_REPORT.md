@@ -1,5 +1,7 @@
 # arc → Sierra-Deploy — Production Consolidation & Readiness Report
 
+> **Superseded 2026-12-20.** The live project taking writes is `tyubilswpgmyjiaiyogh`. Everything below that names `gaxfqcietzoonlmatiot` records what was measured on the date it says, against that project. See `docs/SUPABASE_PROJECT_REFS.md` for the full inventory.
+
 **Date:** 06 Sep 2026 (Updated for Production)  
 **Sources:** `ahmedfawzy8866/arc` (72,181 files indexed) · `Sierra-8866/Sierra-Deploy` (34,562 files)  
 **Scope:** Backend, bots, agents, workflows, memory architecture, and Supabase data plane.  

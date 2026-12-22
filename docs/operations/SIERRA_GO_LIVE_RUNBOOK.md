@@ -29,7 +29,7 @@ the Supabase Management API (`api.supabase.com/v1/…`) rejects the service key
 itself ("JWT could not be decoded"; it requires an `sbp_…` personal access
 token), and no such token exists anywhere in this environment.
 
-1. Supabase dashboard → project `gaxfqcietzoonlmatiot` → Settings → API Keys
+1. Supabase dashboard → project `tyubilswpgmyjiaiyogh` → Settings → API Keys
 2. Service role / secret key → **rotate** (creates a new `sb_secret_…`)
 3. Update the value in TWO places:
    - **Vercel** → project → Settings → Environment Variables →
@@ -37,7 +37,7 @@ token), and no such token exists anywhere in this environment.
    - **Local workflow scripts** → `scripts/se.env`
      (`SUPABASE_SECRET_KEY=…`, chmod 600, never committed)
 4. Confirm the old key is dead: it should return 401 against
-   `https://gaxfqcietzoonlmatiot.supabase.co/rest/v1/listings?select=id`
+   `https://tyubilswpgmyjiaiyogh.supabase.co/rest/v1/listings?select=id`
 
 The publishable key (`sb_publishable_…`) is safe to keep — it ships in the
 browser by design. Everything else keeps working through the rotation: the
@@ -118,7 +118,7 @@ project `sierra-estates-admin-page` (<ADMIN_VERCEL_PROJECT_ID>).
 by the live inventory):**
 | Variable | Value |
 |---|---|
-| NEXT_PUBLIC_SUPABASE_URL | https://gaxfqcietzoonlmatiot.supabase.co |
+| NEXT_PUBLIC_SUPABASE_URL | https://tyubilswpgmyjiaiyogh.supabase.co |
 | NEXT_PUBLIC_SUPABASE_ANON_KEY | sb_publishable_… — ⚠️ EXACTLY this name: `packages/db/lib/supabase.ts` reads `NEXT_PUBLIC_SUPABASE_ANON_KEY`, NOT `…_PUBLISHABLE_KEY`. Wrong name → `/api/inventory` silently returns `source:"none"` → empty map. |
 | SUPABASE_SERVICE_ROLE_KEY | the sb_secret_… (update after Step 1 rotation) |
 | NEXT_PUBLIC_SITE_URL / ALLOWED_ORIGINS | https://sierra-estates.net |
@@ -193,7 +193,7 @@ Every publish/revert/enrichment decision is in `audit_logs`.
 | Antigravity order | download/sierra_estates_antigravity_order.md | Mission B handoff (hardening re-implementation) |
 | This runbook | download/SIERRA_GO_LIVE_RUNBOOK.md | The sequence |
 | Live site | https://sierra-estates.net (+ admin.sierra-estates.net) | Production |
-| Live DB | Supabase project gaxfqcietzoonlmatiot | Data (survives everything) |
+| Live DB | Supabase project tyubilswpgmyjiaiyogh | Data (survives everything) |
 | Audit trail | audit_logs table | Proof of every publish/revert/enrichment decision |
 
 ## SECURITY NOTES

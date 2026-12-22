@@ -144,7 +144,8 @@ export function extractEntitiesFromTranscript(transcriptText: string, senderPhon
       bathrooms,
       finishing,
       contactName: isDirectOwner ? 'Direct Property Owner' : 'Listing Broker',
-      contactPhone: senderPhone || '+201000000000',
+      // 2026-12-20: a parsed listing with no sender has no phone. Empty, never a stand-in.
+      contactPhone: senderPhone || '',
       isDirectOwner,
       description: transcriptText,
     },

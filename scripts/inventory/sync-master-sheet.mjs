@@ -37,6 +37,7 @@
  */
 
 import crypto from 'node:crypto';
+import { QUARANTINE_BY_CODE } from './quarantine.mjs';
 
 /**
  * Master workbook, as of 16 Dec 2026. The previous default
@@ -203,6 +204,39 @@ export function parseDealType(raw) {
   return 'sale';
 }
 
+/**
+ * Prices that cannot be true, so the unit cannot be shown.
+ *
+ * 2026-12-20, owner decision: "we are not fixing a price - we do not know the
+ * right price, and guessing is worse than silence. We exclude the rows that
+ * cannot possibly be right." The rules, his words:
+ *
+ *   1. any sale unit under 100,000 EGP
+ *   2. any rent whose monthly rent is above 1,000,000 EGP
+ *
+ * A third rule - price zero or empty - he rejected once the counts came back:
+ * it would have removed 3,910 of 14,781 units. "A unit with no price is not a
+ * wrong unit - its price is 'on request'. What gets fixed is the display, not
+ * the record." So a row without a price is NOT withheld here; the card says
+ * "Price on request" instead.
+ *
+ * Nothing here rewrites a price. The row keeps the sheet's number; only
+ * publish_status is forced to REVIEW_REQUIRED, so the unit leaves the public
+ * feed and stays visible to a human in the review queue.
+ */
+export const PRICE_FLOOR_SALE = 100_000;
+export const PRICE_CEILING_RENT = 1_000_000;
+
+export function impossiblePriceRule({ deal_type, price }) {
+  const amount = Number(price) || 0;
+  // No price is not a wrong price: the card shows "Price on request".
+  if (amount <= 0) return null;
+  if (deal_type === 'rent') {
+    return amount > PRICE_CEILING_RENT ? 'rent_above_ceiling' : null;
+  }
+  return amount < PRICE_FLOOR_SALE ? 'sale_below_floor' : null;
+}
+
 export function parsePhotos(raw) {
   if (!raw) return [];
   return String(raw)
@@ -230,6 +264,22 @@ function toFloat(raw) {
   const m = convertArabicNumerals(raw).match(/\d[\d,]*(?:\.\d+)?/);
   const n = m ? parseFloat(m[0].replace(/,/g, '')) : 0;
   return Number.isFinite(n) && n >= 0 && n <= MAX_NUMERIC_15_2 ? n : 0;
+}
+
+/**
+ * Does this sheet cell hold a number a numeric(15,2) column cannot store?
+ * Reads the first number in the cell the same way parsePrice/toFloat do, so the
+ * counter agrees with the clamp that actually happened.
+ */
+function exceedsNumeric15_2(raw) {
+  const m = convertArabicNumerals(String(raw ?? '')).match(/\d[\d,]*(?:\.\d+)?/);
+  if (!m) return false;
+  const n = parseFloat(m[0].replace(/,/g, ''));
+  if (!Number.isFinite(n)) return false;
+  // A multiplier in the cell ("12 million") makes the stored value larger.
+  const lower = String(raw ?? '').toLowerCase();
+  const multiplier = /million|مليون/.test(lower) ? 1_000_000 : /thousand|الف|ألف/.test(lower) ? 1_000 : 1;
+  return n * multiplier > MAX_NUMERIC_15_2;
 }
 
 /** Deterministic row id, so a re-run updates instead of duplicating. */
@@ -267,6 +317,10 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
   const cols = columnIndex(header);
   const rows = [];
   let skippedNoCode = 0;
+  const outOfRangeDetail = [];
+  const quarantined = [];
+  const impossiblePrice = [];
+  const emptyRows = [];
   // The owner's header row is his own; never require him to rename a column for
   // this script. If the "Unit Code" header is absent (it was blanked on the
   // 16-11-2026 master sheet), fall back to column A -- the column every row's
@@ -297,9 +351,53 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
     const status = parseStatus(at('availability'), at('deal'));
     const { amount: price } = parsePrice(at('price'), usdEgpRate);
     const area = toFloat(at('area'));
+    // Was either source cell a number too large for a numeric(15,2) column?
+    // parsePrice and toFloat both clamp to 0 in that case, so the row is not
+    // lost, but the count has to be visible in the report rather than only in
+    // a 400 from PostgREST.
+    const outOfRangeNumeric = exceedsNumeric15_2(at('price')) || exceedsNumeric15_2(at('area'));
+    if (outOfRangeNumeric) {
+      // 2026-12-20: the owner asked to see the literal sheet cells for the
+      // rows whose digits a numeric(15,2) column cannot hold. These are the
+      // raw strings as stored in the sheet, unparsed and unrounded — what the
+      // row says, not what this script would make of it.
+      outOfRangeDetail.push({
+        code,
+        compound: at('compound'),
+        type: at('type'),
+        area: at('area'),
+        price: at('price'),
+      });
+    }
     const photos = parsePhotos(at('photos'));
     const pin = pinFor(compound);
-    const publishable = status === 'active';
+    // A row on the quarantine list is not publishable no matter what the sheet
+    // says. The sheet itself is never edited: this is the override, and taking
+    // the code off the list restores the unit on the next sync.
+    const quarantinedRow = QUARANTINE_BY_CODE.get(code);
+    if (quarantinedRow) {
+      quarantined.push({
+        code,
+        sheet_status: status,
+        publish_status: 'REVIEW_REQUIRED',
+        reason: quarantinedRow.reason,
+      });
+    }
+    // An empty row - no area, no type, no photo - is not a unit the card can
+    // show. Owner decision, 2026-12-20: withhold it, never delete it.
+    const emptyRow = !(area > 0) && !at('type') && photos.length === 0;
+    if (emptyRow) emptyRows.push({ code, reason: 'صفوف فاضية استُبعدت' });
+    const priceRule = impossiblePriceRule({ deal_type: dealType, price });
+    if (priceRule) {
+      impossiblePrice.push({
+        code,
+        deal_type: dealType,
+        price,
+        price_currency: 'EGP',
+        rule: priceRule,
+      });
+    }
+    const publishable = status === 'active' && !quarantinedRow && !priceRule && !emptyRow;
 
     const row = {
       id: listingIdFor(code),
@@ -340,10 +438,23 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
         sheet_market: at('market') || null,
         sheet_last_contact: at('lastContact') || null,
       },
+      // Report-only flag, stripped before the row is sent to PostgREST.
+      outOfRangeNumeric,
     };
     rows.push(row);
   }
-  return { rows, stats: { read: values.length - 1, skippedNoCode, codeColumnFallback } };
+  return {
+    rows,
+    stats: {
+      read: values.length - 1,
+      skippedNoCode,
+      codeColumnFallback,
+      outOfRangeDetail,
+      quarantined,
+      impossiblePrice,
+      emptyRows,
+    },
+  };
 }
 
 // ── Google Sheets ───────────────────────────────────────────────────────────
@@ -538,6 +649,45 @@ async function upsert(url, key, rows, hasId = true) {
 }
 
 /**
+ * Upsert a chunk, and when PostgREST rejects it, name the row that broke it.
+ *
+ * The scheduled run on 2026-12-20 died with
+ *   400 {"code":"22003","message":"numeric field overflow",
+ *        "details":"A field with precision 15, scale 2 must round to an
+ *        absolute value less than 10^13."}
+ * after writing 700 of 5,829 rows, and the error carried no unit code. A batch
+ * of 100 rows cannot say which one it was, so the operator gets a database code
+ * and a row count and has to go looking. On failure this narrows to the row and
+ * reports its code and any value that is too large for the column, which is the
+ * only part a person can act on.
+ */
+async function upsertOrName(url, key, chunk, hasId = true) {
+  try {
+    await upsert(url, key, chunk, hasId);
+    return;
+  } catch (err) {
+    if (chunk.length === 1) {
+      const row = chunk[0];
+      const tooLarge = Object.entries(row)
+        .filter(([, value]) => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) >= 1e13)
+        .map(([field, value]) => `${field}=${value}`);
+      throw new Error(
+        `upsert rejected unit ${row.code || row.unit_code || row.id || '(no code)'}` +
+        (tooLarge.length
+          ? ` — value too large for a numeric(15,2) column: ${tooLarge.join(', ')}`
+          : ' — no oversized numeric field in the row, so the overflow comes from a column this script does not set') +
+        ` — ${err.message}`,
+      );
+    }
+    // Narrow the failing chunk row by row; the first row to throw is the one.
+    for (const row of chunk) {
+      await upsert(url, key, [row], hasId);
+    }
+    throw err;
+  }
+}
+
+/**
  * Group rows by identical sorted key signature so PostgREST never rejects a
  * mixed batch with PGRST102 ("All object keys must match").
  */
@@ -622,6 +772,42 @@ export async function sync(options = {}) {
     withoutCoordinates: rows.filter((r) => r.latitude == null).length,
     withPhotos: rows.filter((r) => r.images.length > 0).length,
     publishable: rows.filter((r) => r.publish_status === 'PUBLISHABLE').length,
+    // One number instead of five. A unit the public feed can defend is one the
+    // API is allowed to serve AND that has a pin AND a photo — the three
+    // conditions together, not each counted on its own.
+    publishableWithPinAndPhoto: rows.filter(
+      (r) => r.publish_status === 'PUBLISHABLE' && r.latitude != null && r.images.length > 0,
+    ).length,
+    // 2026-12-20: a number, not a log line. A cell whose digits exceed what a
+    // numeric(15,2) column can hold is clamped to 0 by parsePrice/toFloat, and
+    // the run that died on 2026-12-20T09:33Z did so with no way to tell how
+    // many rows were affected. This counter is that answer, and it is expected
+    // to be 0 — a non-zero value names a real row to go and look at.
+    rowsRejectedByRange: rows.filter((r) => r.outOfRangeNumeric).length,
+    // Which rows, not just how many. A count alone sends somebody hunting; five
+    // unit codes are something a person can open in the sheet and decide about.
+    // Codes only — never the value, because a wrong price is his call, not a
+    // script's.
+    rowsRejectedByRangeCodes: rows.filter((r) => r.outOfRangeNumeric).map((r) => r.code).slice(0, 50),
+    // The cells themselves, for the rows named above. Codes say which row;
+    // this says what is in it. Read-only — nothing here is written anywhere.
+    rowsRejectedByRangeDetail: (stats.outOfRangeDetail || []).slice(0, 50),
+    // 2026-12-20, owner decision: these units are withheld from the public feed
+    // because their sheet cells are broken, not because the sync failed. Reported
+    // on every run so the withheld count never drifts silently.
+    quarantinedRows: stats.quarantined || [],
+    // "صفوف فاضية استُبعدت" - rows with no area, no type and no photo. Withheld
+    // from the feed; the sheet and every cell in it are untouched.
+    emptyRows: stats.emptyRows || [],
+    // 2026-12-20, owner decision: rows whose price cannot be true are withheld
+    // from the feed, never corrected. No price is rewritten anywhere in this
+    // script; the number in the sheet stays exactly as the owner typed it.
+    impossiblePrice: {
+      sale_below_floor: (stats.impossiblePrice || []).filter((r) => r.rule === 'sale_below_floor').length,
+      rent_above_ceiling: (stats.impossiblePrice || []).filter((r) => r.rule === 'rent_above_ceiling').length,
+      total: (stats.impossiblePrice || []).length,
+      rows: (stats.impossiblePrice || []).slice(0, 100),
+    },
     newRows: 0,
     updatedRows: 0,
     deferredStatus: [],
@@ -648,6 +834,8 @@ export async function sync(options = {}) {
   for (const row of rows) {
     const match = existing.get(row.code.trim().toUpperCase());
     const body = { ...row };
+    // Report-only flag; it is not a column on public.listings.
+    delete body.outOfRangeNumeric;
     if (match) {
       body.id = match.id; // update the row that already holds this code
       if (!canTransition(match.status, row.status)) {
@@ -674,7 +862,7 @@ export async function sync(options = {}) {
       const hasId = group.length > 0 && Object.prototype.hasOwnProperty.call(group[0], 'id');
       for (let i = 0; i < group.length; i += BATCH) {
         const chunk = group.slice(i, i + BATCH);
-        await upsert(url, key, chunk, hasId);
+        await upsertOrName(url, key, chunk, hasId);
         written += chunk.length;
         process.stderr.write(`\r  written ${written}/${payload.length}`);
       }

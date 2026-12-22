@@ -1,0 +1,32 @@
+[
+  {
+    "agentId": "sierra-system",
+    "category": "infrastructure",
+    "key": "infra.docker.role",
+    "value": {
+      "runtime": "Local Docker Desktop (I:\\Docker)",
+      "containers": [
+        { "name": "sierra-n8n", "port": 5678, "role": "Workflow orchestration & scheduled triggers" },
+        { "name": "sierra-workflow-runner", "port": 2786, "role": "Closed-loop owner outreach, inbound reply intake (/api/inbound), Google Sheets/Supabase sync" },
+        { "name": "sierra-paced-outreach", "role": "Paced owner outreach sender (safe 010 owner pool only)" },
+        { "name": "sierra-telegram-intake", "role": "Telegram bot long-poll intake" }
+      ],
+      "openwa_session_ids_guard": "OPENWA_SESSION_IDS=line-1,line-2,line-4 (strictly excludes VIP line-6 / +201092048333 and Clients 011 line-3 / +201133892192)",
+      "openwa_location": "OpenWA gateway (:2785) runs natively on Windows PM2 (sierra-openwa-gateway), NOT inside Docker.",
+      "images_rule": "Docker images are software runtime layers only — never property photos, client data, or database records. Pruning unused Docker images and build cache is safe and does not affect running containers or unit media."
+    },
+    "source": "Verified live environment and owner instructions in Antigravity chat, 2026-12-19 to 2026-12-20. Operational architecture fact."
+  },
+  {
+    "agentId": "sierra-system",
+    "category": "infrastructure",
+    "key": "infra.aws.role",
+    "value": {
+      "purpose": "Planned cloud half of the WhatsApp station (infra/aws/whatsapp-station/, docs/WHATSAPP_STATION_AWS_RUNBOOK.md) on a new free-tier t3.micro account under the owner's newly created email.",
+      "workload": "Online reader/scraper lane mirroring WhatsApp units into the owner workbook alongside the local PC host.",
+      "legacy_account": "Old EC2 account 453195924104 (i-0be8ff8c5cfba7363, t3.micro, us-east-1, EIP 18.232.148.172) is deprecated per infra/aws/RETIRE-EC2-CHECKLIST.md.",
+      "boundaries": "AWS never replaces Supabase (sole authoritative database/storage) or Cloudflare Workers 'sierra-estates' (sole production web host)."
+    },
+    "source": "Owner instructions and infra/aws/whatsapp-station/README.md, 2026-12-18 to 2026-12-20. Operational architecture fact."
+  }
+]
