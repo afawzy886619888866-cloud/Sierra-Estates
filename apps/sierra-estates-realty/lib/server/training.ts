@@ -69,6 +69,8 @@ export interface TrainingProgressRow {
   verified_by: string | null;
   notes: string | null;
   completed_at: string | null;
+  /** True when this module was ticked before its prerequisites were done. */
+  out_of_order?: boolean;
 }
 
 export interface TrainingBoard {
@@ -175,12 +177,42 @@ export async function setModuleProgress(input: {
   notes?: string | null;
 }): Promise<TrainingProgressRow> {
   const client = sb();
+
+  // Order is guidance, not a gate (decided 2026-12-22): a returning hire may
+  // skip ahead, and the file records that it happened rather than pretending
+  // the order was followed.
+  let outOfOrder = false;
+  if (input.status === 'done') {
+    const mod = await client
+      .from('training_modules')
+      .select('code,prerequisite_codes')
+      .eq('id', input.moduleId)
+      .single();
+    const prereqs = ((mod.data?.prerequisite_codes ?? []) as string[]).filter(Boolean);
+    if (prereqs.length > 0) {
+      const doneRows = await client
+        .from('training_progress')
+        .select('module_id')
+        .eq('trainee_id', input.traineeId)
+        .eq('status', 'done');
+      const doneIds = (doneRows.data ?? []).map((r) => String((r as { module_id: string }).module_id));
+      if (doneIds.length === 0) {
+        outOfOrder = true;
+      } else {
+        const doneMods = await client.from('training_modules').select('code').in('id', doneIds);
+        const doneCodes = new Set(((doneMods.data ?? []) as { code: string }[]).map((m) => m.code));
+        outOfOrder = prereqs.some((code) => !doneCodes.has(code));
+      }
+    }
+  }
+
   const patch: Record<string, unknown> = {
     status: input.status,
     score: input.score ?? null,
     verified_by: input.verifiedBy ?? null,
     notes: input.notes ?? null,
     completed_at: input.status === 'done' ? new Date().toISOString() : null,
+    out_of_order: input.status === 'done' ? outOfOrder : false,
     updated_at: new Date().toISOString(),
   };
 

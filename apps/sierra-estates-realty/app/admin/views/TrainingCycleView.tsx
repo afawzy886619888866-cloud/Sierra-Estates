@@ -73,6 +73,7 @@ interface Progress {
   status: ProgressStatus;
   score: number | null;
   completed_at: string | null;
+  out_of_order?: boolean;
 }
 
 interface Board {
@@ -373,6 +374,10 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
         {trainees.map((tr) => {
           const rows = byTrainee.get(tr.id);
           const doneCount = modules.filter((m) => rows?.get(m.id)?.status === 'done').length;
+          const outOfOrder = modules.filter((m) => {
+            const r = rows?.get(m.id);
+            return r?.status === 'done' && r.out_of_order;
+          }).length;
           const pct = modules.length ? Math.round((doneCount / modules.length) * 100) : 0;
           return (
             <CcCard key={tr.id} className="p-5">
@@ -398,6 +403,12 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-[#f5f3ec]/50">
                     {doneCount}/{modules.length} · {pct}%
+                    {outOfOrder > 0 && (
+                      <span className="text-amber-400">
+                        {' '}
+                        · {outOfOrder} {isAr ? 'بره الترتيب' : 'out of order'}
+                      </span>
+                    )}
                   </span>
                   <CcButton
                     variant="ghost"
@@ -492,7 +503,7 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
                       {busy === key ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin text-gold-500" />
                       ) : status === 'done' ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-soft" />
+                        <CheckCircle2 className={`h-3.5 w-3.5 ${row?.out_of_order ? 'text-amber-400' : 'text-emerald-soft'}`} />
                       ) : status === 'in_progress' ? (
                         <Circle className="h-3.5 w-3.5 text-gold-500" />
                       ) : (

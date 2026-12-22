@@ -2,6 +2,7 @@ import '../command-center.css';
 import '../design/tokens.css';
 import '../design/clay.css';
 import '../command-center-clay.css';
+import '../console-header.css';
 import ClientRequestsConsole from '@/components/admin/command-center/ClientRequestsConsole';
 
 export const metadata = {

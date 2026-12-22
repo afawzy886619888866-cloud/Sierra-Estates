@@ -29,3 +29,12 @@ comment on column public.training_trainees.test_passed is
   'Pass or fail of the practical test. A score alone is not a pass: the admin reads this column, not the number.';
 comment on column public.training_trainees.cleared_by is
   'The person who signed the trainee off to speak to a client. Empty means not cleared, whatever the test scored.';
+
+-- Taken out of order is allowed and recorded, never silently corrected.
+-- A returning hire can skip a module; the file then says the module was taken
+-- before its prerequisites rather than pretending the order was followed.
+alter table public.training_progress
+  add column if not exists out_of_order boolean not null default false;
+
+comment on column public.training_progress.out_of_order is
+  'True when this module was marked done before the modules its prerequisite_codes name. Order is guidance, not a gate (decided 2026-12-22), so the tick is allowed and the fact is kept.';
