@@ -20,6 +20,16 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
+/**
+ * The agent phone published on every listing in the feed.
+ *
+ * 2026-12-22: this used to be the literal +201092048333, which is a dead line -
+ * so every listing published to Property Finder told a buyer to call a number
+ * that nobody answers. One constant, overridable, and the line is the client's
+ * current mobile.
+ */
+const AGENT_PHONE = process.env.PF_AGENT_PHONE || '+201133892192';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
@@ -481,7 +491,7 @@ function buildPropertyXml(unit) {
   xml += `    <agent>\n`;
   xml += `      <name>Sierra Estates</name>\n`;
   xml += `      <email>info@sierra-estates.net</email>\n`;
-  xml += `      <phone>+201092048333</phone>\n`;
+  xml += `      <phone>${AGENT_PHONE}</phone>\n`;
   xml += `    </agent>\n`;
 
   const photos = (unit.photos && unit.photos.length > 0)
