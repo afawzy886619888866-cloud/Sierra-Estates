@@ -622,7 +622,9 @@ async function handleWhatsAppWebhook(req: NextRequest) {
       if (hormuz && hormuz.mode === 'live') {
         // Live: Hormuz's words, or a handoff line. Never the legacy path, so
         // two different answers can never reach the same client.
-        const hormuzText = hormuz.result.text ?? null;
+        // The module guarantees the notice; applying it here too costs nothing
+        // now that the helper is idempotent, and covers a module that changes.
+        const hormuzText = hormuz.result.text ? withCairoPlazaNotice(hormuz.result.text) : null;
         if (hormuzText) {
           // The boolean means "a message left the building", not "there was
           // text". A send that failed or degraded to the simulation provider is
