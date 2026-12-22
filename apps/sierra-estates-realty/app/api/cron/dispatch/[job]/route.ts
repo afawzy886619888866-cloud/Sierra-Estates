@@ -151,6 +151,10 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
     // The work queue pump (migration 098, 2026-12-22). Sweeps dead leases and
     // reports "ready but nobody holding it"; it starts no work of its own.
     'work-queue': () => import('../../work-queue/route'),
+    // The executor was registered in automation-jobs.ts and missing here, and
+    // the registry-drift test caught it: a job in the registry with no handler
+    // answers 404 'Unknown automation target' and writes no row at all.
+    'queue-executor': () => import('../../queue-executor/route'),
 };
 
 interface JobOutcome {
