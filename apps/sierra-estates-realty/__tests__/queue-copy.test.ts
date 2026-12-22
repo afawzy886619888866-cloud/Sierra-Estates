@@ -201,6 +201,19 @@ describe('a copy that is the source sentence is not a copy', () => {
         expect(out.next_action_ar).toBe(arabic.next_action);
     });
 
+    it('keeps an identical copy when the source already has Arabic in it', () => {
+        // The board's own rows look like this: Arabic with Latin words inside. Migration
+        // 120 says such a row needs no second version, so the backfill must not drop the
+        // copy it just wrote - otherwise the row returns to the gap on every fire.
+        const mixed = { title: 'PR #462 والـmerge queue', next_action: 'قاعدة في الـbrain: أي بوت فاضي', stop_note: null };
+        const out = dropUnchangedCopy(
+            { id: 'd', title_ar: mixed.title, next_action_ar: mixed.next_action, stop_note_ar: null },
+            mixed,
+        );
+        expect(out.title_ar).toBe(mixed.title);
+        expect(out.next_action_ar).toBe(mixed.next_action);
+    });
+
     it('treats a single latin token without a space as a name, not prose', () => {
         const out = dropUnchangedCopy({ id: 'c', title_ar: 'Mivida', next_action_ar: null, stop_note_ar: null }, { title: 'Mivida' });
         expect(out.title_ar).toBe('Mivida');

@@ -73,6 +73,11 @@ export function hasLatinProse(text: string | null | undefined): boolean {
     return typeof text === 'string' && /[A-Za-z]/.test(text) && /\s/.test(text);
 }
 
+/** Does this text carry Arabic letters? The test that says a row is already Arabic. */
+export function hasArabicScript(text: string | null | undefined): boolean {
+    return typeof text === 'string' && /[\u0600-\u06FF]/.test(text);
+}
+
 /**
  * Drop the fields that came back as the source sentence.
  *
@@ -86,8 +91,12 @@ export function dropUnchangedCopy(
     copy: { id: string; title_ar: string | null; next_action_ar: string | null; stop_note_ar: string | null },
     source: { title?: string | null; next_action?: string | null; stop_note?: string | null } | undefined,
 ): { id: string; title_ar: string | null; next_action_ar: string | null; stop_note_ar: string | null } {
+    // A source with Arabic letters in it is already Arabic - many rows mix Arabic with
+    // Latin words ("PR #462 والـmerge queue"), which is how he writes. Those rows need no
+    // second Arabic version, so an identical copy is the right answer and must be kept;
+    // dropping it would put the row back in the gap on every fire (migration 120).
     const unchanged = (out: string | null, src: string | null | undefined): boolean =>
-        !!out && !!src && hasLatinProse(src) && out.trim() === src.trim();
+        !!out && !!src && hasLatinProse(src) && !hasArabicScript(src) && out.trim() === src.trim();
     return {
         id: copy.id,
         title_ar: unchanged(copy.title_ar, source?.title) ? null : copy.title_ar,
