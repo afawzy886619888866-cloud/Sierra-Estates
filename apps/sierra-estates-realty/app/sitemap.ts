@@ -1,37 +1,91 @@
 import type { MetadataRoute } from 'next';
-import fs from 'node:fs';
-import path from 'node:path';
-import { loadSnapshotUnits } from '@/lib/inventory/snapshot-lazy';
+import { getSupabase } from '@sierra-estates/db';
+import { isPriceImpossible } from '@/lib/server/price-sanity';
 
 const SITE_URL = process.env.NEXT_PUBLIC_CLIENT_URL || 'https://sierra-estates.net';
 
+/** Rebuild at most hourly; a sitemap does not need to be fresher than the catalog. */
+export const revalidate = 3600;
+
+const PAGE = 1000;
+const MAX_ROWS = 50000;
+
+type ListingRow = {
+  code: string | null;
+  sbr_code: string | null;
+  ref_id: string | null;
+  updated_at: string | null;
+  price: number | null;
+  area_sqm: number | null;
+  price_currency: string | null;
+};
+
 /**
- * Phase 4 fix: this module previously imported @/data/whatsapp-ingested-units.json
- * statically — a gitignored file that does not exist on fresh clones, breaking
- * the build. It is now read defensively from disk when present (the same
- * optional-source pattern /api/inventory uses).
+ * The listing URLs, from the same table and the same predicate the public page
+ * uses. `/api/listings/[id]` serves a row only when it is PUBLISHABLE, active or
+ * available, and its price is not impossible (lib/server/public-listing-detail).
+ * Anything else answers 404, so listing it in the sitemap advertises a dead page
+ * to Google - which is what `/property/ONN170` was doing on 2026-12-22: in the
+ * sitemap, a real 404 from the API.
+ *
+ * Two other things this replaces, both measured on the live sitemap that day:
+ * 5,019 entries for 4,781 unique URLs (the snapshot and the WhatsApp-ingested
+ * file overlap, and nothing deduped), and one shared lastmod stamped `now` on
+ * every listing because the fallback was `now` rather than no date at all.
  */
-function readWhatsAppIngestedUnits(): any[] {
-  for (const p of [
-    path.join(process.cwd(), 'apps/sierra-estates-realty/data/whatsapp-ingested-units.json'),
-    path.join(process.cwd(), 'data/whatsapp-ingested-units.json'),
-  ]) {
-    try {
-      if (fs.existsSync(p)) {
-        const raw = JSON.parse(fs.readFileSync(p, 'utf-8'));
-        if (Array.isArray(raw)) return raw;
-      }
-    } catch {
-      // unreadable optional source — skip it
-    }
+async function listableUnits(): Promise<MetadataRoute.Sitemap> {
+  let supabase: ReturnType<typeof getSupabase>;
+  try {
+    supabase = getSupabase();
+  } catch {
+    return [];
   }
-  return [];
+
+  const seen = new Set<string>();
+  const urls: MetadataRoute.Sitemap = [];
+
+  for (let from = 0; from < MAX_ROWS; from += PAGE) {
+    const { data, error } = await supabase
+      .from('listings')
+      .select('code,sbr_code,ref_id,updated_at,price,area_sqm,price_currency')
+      .eq('publish_status', 'PUBLISHABLE')
+      .in('status', ['active', 'available'])
+      .order('code', { ascending: true })
+      .range(from, from + PAGE - 1);
+
+    if (error) {
+      // No fallback list. A sitemap that omits listings is a smaller problem than
+      // one that sends a crawler to 404s, and the failure is logged where the
+      // deploy can see it.
+      console.error('[sitemap] listings read failed, emitting static routes only:', error.message);
+      return urls;
+    }
+
+    const rows = (data ?? []) as ListingRow[];
+    for (const row of rows) {
+      const code = row.code || row.sbr_code || row.ref_id;
+      if (!code) continue;
+      if (seen.has(code)) continue;
+      if (isPriceImpossible({ price: row.price, areaSqm: row.area_sqm, currency: row.price_currency })) continue;
+      seen.add(code);
+      urls.push({
+        url: `${SITE_URL}/property/${encodeURIComponent(String(code))}`,
+        changeFrequency: 'daily',
+        priority: 0.7,
+        // The row's own timestamp, or no date at all. Never `now`.
+        ...(row.updated_at ? { lastModified: new Date(row.updated_at) } : {}),
+      });
+    }
+
+    if (rows.length < PAGE) break;
+  }
+
+  return urls;
 }
 
 /**
- * Dynamic sitemap: static marketing routes + compound pages + one URL per
- * live catalog listing (from the committed snapshot, which the prebuild
- * `ensure-snapshot` step refreshes from the master sheet).
+ * Dynamic sitemap: static marketing routes plus one URL per listing the public
+ * page can actually serve.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
@@ -58,24 +112,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/ar/virtual-tour`, changeFrequency: 'monthly', priority: 0.3, lastModified: now },
   ];
 
-  // Live catalog listing pages — snapshot loaded lazily (6.7 MB JSON is far
-  // too heavy to instantiate during cold-isolate module init; that cost made
-  // /sitemap.xml the deterministic 500 in production-smoke, 2026-11-20).
-  const snapUnits: any[] = await loadSnapshotUnits();
-  const waUnits: any[] = readWhatsAppIngestedUnits();
-  const liveUnits = [
-    ...waUnits.map((u) => ({ ...u, code: u.sierraCode || u.code || u.id })),
-    ...snapUnits,
-  ];
-  const listingUrls: MetadataRoute.Sitemap = liveUnits
-    .filter((u) => u && (u.code || u.id))
-    .slice(0, 5000)
-    .map((u) => ({
-      url: `${SITE_URL}/property/${encodeURIComponent(String(u.code || u.id))}`,
-      changeFrequency: 'daily' as const,
-      priority: 0.7,
-      lastModified: u.updatedAt || u.timestamp ? new Date(String(u.updatedAt || u.timestamp)) : now,
-    }));
-
-  return [...staticRoutes, ...listingUrls];
+  return [...staticRoutes, ...(await listableUnits())];
 }

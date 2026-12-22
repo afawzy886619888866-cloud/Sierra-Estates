@@ -173,6 +173,9 @@ describe('price-sanity gate — the ceiling lives in one place', () => {
       'app/api/inventory/route.ts',
       'app/api/listings/route.ts',
       'app/api/listings/spatial/route.ts',
+      // 2026-12-22: the sitemap lists only units the site can serve, so it asks
+      // the same rule rather than carrying its own ceiling.
+      'app/sitemap.ts',
       'lib/server/public-listing-detail.ts',
     ]);
     const adapterSource = fs.readFileSync(path.join(root, adapter), 'utf8');
