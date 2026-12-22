@@ -48,6 +48,17 @@ export interface AutomationJob {
      */
     fireAndForget?: boolean;
     /**
+     * The workflow the dispatcher asks for when this job is fire-and-forget,
+     * e.g. 'research-sweep.yml' (2026-12-22).
+     *
+     * The dispatcher POSTs GitHub's workflow-dispatch endpoint itself rather
+     * than importing the job's route: in-process the route's module graph and
+     * the dispatcher's own work share one invocation's budget (Cloudflare 1102),
+     * and a fetch to our own hostname from inside a request answers 522. The
+     * route stays for a deliberate manual call.
+     */
+    handoffWorkflow?: string;
+    /**
      * How long the dispatcher waits for this job before it stops waiting, in ms.
      *
      * Default is the dispatcher's 45 s. Some jobs legitimately run for minutes,
@@ -221,6 +232,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         expectedEveryMinutes: 360,
         scheduleNote: '3-hourly slot, deduped to 6h',
         fireAndForget: true,
+        handoffWorkflow: 'research-sweep.yml',
         description: 'Idle research (R16): owner units first, then competitors, operating method, marketing. Free providers only, findings to unified_memory key research_latest, bullets to Telegram once a day.',
     },
     {
