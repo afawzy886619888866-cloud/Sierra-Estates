@@ -396,7 +396,7 @@ function ListingNetMapContent({
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#c99436]/20 border border-[#c99436]/30 text-xs font-bold text-[#e9c176]">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>رادار التحقق الفوري (Listing Net Search)</span>
+              <span>رادار التحقق الفوري</span>
             </div>
             <h2 className="text-2xl md:text-3xl font-black tracking-tight text-white">
               شبكة اصطياد الوحدات وخريطة القاهرة الجديدة
@@ -475,8 +475,8 @@ function ListingNetMapContent({
             className="w-full px-3 py-2.5 rounded-xl bg-[#0e1626] border border-white/10 text-xs text-white focus:outline-none focus:border-[#c99436]"
           >
             <option value="all">كل العمليات (بيع وإيجار)</option>
-            <option value="sale">شراء / بيع (Sale / Buy)</option>
-            <option value="rent">إيجار (Rent)</option>
+            <option value="sale">شراء / بيع</option>
+            <option value="rent">إيجار</option>
           </select>
 
           {/* Compound */}
@@ -511,7 +511,7 @@ function ListingNetMapContent({
             onChange={(e) => setSelectedBeds(e.target.value)}
             className="w-full px-3 py-2.5 rounded-xl bg-[#0e1626] border border-white/10 text-xs text-white focus:outline-none focus:border-[#c99436]"
           >
-            <option value="all">كل الغرف (All Beds)</option>
+            <option value="all">كل الغرف</option>
             <option value="1">1 غرفة نوم</option>
             <option value="2">2 غرف نوم</option>
             <option value="3">3 غرف نوم</option>
