@@ -86,7 +86,7 @@ export const SiteConfig = {
   // change. The env var still wins if one is ever set.
   careersVideoUrl: process.env.NEXT_PUBLIC_CAREERS_VIDEO_URL ?? "/video/sierra-recruitment-ar.mp4",
   careersVideoPosterUrl:
-    process.env.NEXT_PUBLIC_CAREERS_VIDEO_POSTER_URL ?? "/video/sierra-recruitment-ar-poster.jpg",
+    process.env.NEXT_PUBLIC_CAREERS_VIDEO_POSTER_URL ?? "/video/sierra-recruitment-poster.jpg",
   careersWhatsappGroupUrl: process.env.NEXT_PUBLIC_CAREERS_WHATSAPP_GROUP_URL ?? "",
   // TODO: confirm exact 3-year cumulative total
   careersCumulativeUnits3y: 30000,
