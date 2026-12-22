@@ -117,6 +117,29 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         description: 'Availability SLA monitor — sweeps verification sessions (1h SLA) and settles client_matches verify rows (migration 062).',
     },
     {
+        // The queue's own worker (migration 108, docs/queue-executor.md).
+        //
+        // WHY IT IS HERE (2026-12-22): it was added to the 15-minute slot in
+        // cron-dispatch.ts and NOT to this registry, so the dispatcher answered
+        // 404 unknown-job for it on every fire and the slot's per-job line said
+        // queue-executor:FAILED in a Worker log nobody reads. A job that is
+        // scheduled somewhere must be registered everywhere, or the only trace of
+        // it is an absence.
+        //
+        // dedupeHours 0 on purpose: this is a pump, not a daily job. A dedupe
+        // guard would skip it for hours after one success, which is the opposite
+        // of what a 15-minute worker is for. It costs nothing when it is off: the
+        // route answers 200 with a reason and the ledger records that.
+        name: 'queue-executor',
+        window: null,
+        dedupeHours: 0,
+        expectedEveryMinutes: 15,
+        scheduleNote: 'rides the 15-minute slot; inert unless both switches are on',
+        deadlineMs: 60_000,
+        description:
+            'Claims ONE ready work_queue row and works its next action through the free-provider router, closing it with the answer as evidence. Off by default: queue_executor_state.enabled plus QUEUE_EXECUTOR_ENABLED, with a per-item token cap and daily caps.',
+    },
+    {
         name: 'sync-listings',
         window: 'morning',
         dedupeHours: 20,
