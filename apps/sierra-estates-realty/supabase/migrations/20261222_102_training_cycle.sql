@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- 20261222_101 — THE TRAINING & RECRUITMENT CYCLE
+-- 20261222_102 — THE TRAINING & RECRUITMENT CYCLE
 --
 -- Ahmed, 18 Dec 14:33: the training and the recruitment belong inside the
 -- admin management section, not in a folder of files. A new employee moves
@@ -61,9 +61,15 @@ comment on table public.training_modules is
   'The ordered training curriculum for new Sierra Estates employees. Order is seq. carrier_* names the video or document that actually carries the module; carrier_kind = none means no carrier exists yet and gap_note says what is missing.';
 
 -- ── 2. the people ──────────────────────────────────────────────────────────
+-- career_applications.id is TEXT in production, not uuid: verified on
+-- 2026-12-22 in the dashboard SQL editor for project tyubilswpgmyjiaiyogh
+-- (information_schema.columns -> career_applications.id = text). The first
+-- version of this migration typed applicant_id as uuid and the chain stopped
+-- at 42804: 'Key columns applicant_id and id are of incompatible types: uuid
+-- and text'. applicant_id matches the real column.
 create table if not exists public.training_trainees (
   id           uuid primary key default gen_random_uuid(),
-  applicant_id uuid references public.career_applications(id) on delete set null,
+  applicant_id text references public.career_applications(id) on delete set null,
   full_name    text not null,
   phone        text,
   role         text,
