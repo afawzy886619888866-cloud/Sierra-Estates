@@ -62,6 +62,19 @@ describe('careers content visibility contract', () => {
     expect(css).toContain('[data-theme="dark"] .cr-page');
   });
 
+  it('gives the film a poster and keeps everything off the player', () => {
+    // Three defects he saw in the live screenshots on 2026-12-22: a black
+    // rectangle instead of a film, the WhatsApp float sitting on the player's
+    // controls at 390, and a header pill on top of the wordmark.
+    const config = readFileSync(path.join(process.cwd(), 'lib/config.ts'), 'utf8');
+    expect(config).toContain('sierra-recruitment-poster.jpg');
+    const css = readFileSync(path.join(process.cwd(), 'app/site-styles/career.css'), 'utf8');
+    expect(css).toContain('.wa-floating-container{display:none');
+    const nav = readFileSync(path.join(process.cwd(), 'app/site-styles/base44-theme.css'), 'utf8');
+    expect(nav).toContain('.se-site nav.nav .add-listing-btn,');
+    expect(nav).toContain('.se-site nav.nav .req-now-btn{display:none!important}');
+  });
+
   it('links each language to the other one', () => {
     expect(source).toContain("'/ar/careers'");
     expect(source).toContain("'/careers'");

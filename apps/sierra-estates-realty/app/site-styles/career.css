@@ -374,3 +374,13 @@ button.cr-role-cta{background:none;border:0;border-bottom:1px solid var(--cr-gol
 
 .cr-segmented--three{grid-template-columns:repeat(3,1fr);}
 @media(max-width:520px){.cr-segmented--three{grid-template-columns:1fr;}}
+
+/* ── nothing sits on the film ────────────────────────────────────────
+   The floating WhatsApp concierge is fixed to the bottom corner, so on a
+   phone it lands on the video player's own controls whenever the hero is at
+   the bottom of the viewport (seen at 390 in both languages, 2026-12-22).
+   The page carries its own WhatsApp CTA in the hero and above the form, so on
+   a phone the float is removed rather than nudged. */
+@media(max-width:768px){
+  .se-site:has(.cr-page) .wa-floating-container{display:none!important}
+}

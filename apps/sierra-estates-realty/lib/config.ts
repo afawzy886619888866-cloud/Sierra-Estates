@@ -83,7 +83,8 @@ export const SiteConfig = {
    *                              availability today. Printed as 30,000+.
    */
   careersVideoUrl: process.env.NEXT_PUBLIC_CAREERS_VIDEO_URL ?? "",
-  careersVideoPosterUrl: process.env.NEXT_PUBLIC_CAREERS_VIDEO_POSTER_URL ?? "",
+  careersVideoPosterUrl:
+    process.env.NEXT_PUBLIC_CAREERS_VIDEO_POSTER_URL ?? "/careers/sierra-recruitment-poster.jpg",
   careersWhatsappGroupUrl: process.env.NEXT_PUBLIC_CAREERS_WHATSAPP_GROUP_URL ?? "",
   // TODO: confirm exact 3-year cumulative total
   careersCumulativeUnits3y: 30000,
