@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 
 import { CompoundLocation, NEW_CAIRO_COMPOUNDS, normalizeCompoundKey } from './compounds-data';
+import { SHEET_TOTALS } from '@/lib/site/compounds-source';
 import { compoundShortName } from '@/lib/site/smart-search';
 import CompoundUnitsExcelDrawer from './CompoundUnitsExcelDrawer';
 
@@ -977,7 +978,7 @@ export default function LiveMap({
           <span style={{ opacity: 0.35 }}>|</span>
 
           <span style={{ color: 'rgba(255,255,255,0.85)', fontSize: 10.5, fontWeight: 700 }}>
-            {NEW_CAIRO_COMPOUNDS.length} {t.compoundsWord}
+            {SHEET_TOTALS.compounds} {t.compoundsWord}
           </span>
 
           {!showUnits && units.length > 0 && (

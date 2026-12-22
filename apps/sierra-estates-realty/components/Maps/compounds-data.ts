@@ -1,3 +1,5 @@
+import { splitBySheet } from '@/lib/site/compounds-source';
+
 /**
  * Static & Reconciled compound location data with GPS verification markers.
  * Safe to import in Server Components and SSR pages.
@@ -382,3 +384,20 @@ export function normalizeCompoundKey(raw: string): string {
   s = s.replace(/[^a-z0-9\u0600-\u06ff\s]/g, ' ');
   return s.replace(/\s+/g, ' ').trim();
 }
+
+/**
+ * The map's places, split by whether the sheet counts them.
+ *
+ * NEW_CAIRO_COMPOUNDS stays exactly as it was - every point, every unit count,
+ * nothing removed. What changes is that the list no longer speaks for itself:
+ * a place is a compound the business counts only if the sheet module says so,
+ * and the ones it does not count are named here rather than silently inflating
+ * a total. See lib/site/compounds-source.ts.
+ */
+const split = splitBySheet(NEW_CAIRO_COMPOUNDS, (c) => c.nameEn);
+
+/** Drawn places the sheet counts as compounds. */
+export const SHEET_MAPPED_COMPOUNDS: CompoundLocation[] = split.inSheet;
+
+/** Drawn places the sheet does not count: phases, districts, developer areas. */
+export const MAP_PLACES_NOT_IN_SHEET: CompoundLocation[] = split.outsideSheet;
