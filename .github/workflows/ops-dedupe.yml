@@ -43,7 +43,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
           MODE: ${{ inputs.what }}
-          CUTOFF: '2026-12-21T22:00:00Z'
+          CUTOFF: '2026-12-20T22:00:00Z'
           DEDUPE_OUT: dedupe-out
         run: node "ops/dedupe/${{ inputs.script }}"
       - name: Apply
@@ -53,7 +53,7 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
           WHAT: ${{ inputs.what }}
           IDS: ${{ inputs.ids }}
-          CUTOFF: '2026-12-21T22:00:00Z'
+          CUTOFF: '2026-12-20T22:00:00Z'
           DEDUPE_OUT: dedupe-out
         run: node ops/dedupe/apply.mjs
       - uses: actions/upload-artifact@v4
