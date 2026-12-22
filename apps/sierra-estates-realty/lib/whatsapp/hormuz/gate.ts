@@ -47,7 +47,12 @@ function num(v: unknown): number {
 }
 
 function realPhotos(row: ListingRow): string[] {
-  const all = [...(Array.isArray(row.images) ? row.images : []), row.img ?? ''];
+  // The column names differ across the writers, so read every one that could
+  // hold a photo rather than assuming the one this file happens to know.
+  const extra = row as unknown as Record<string, unknown>;
+  const lists = [row.images, extra.image_urls, extra.media_urls, extra.photos].filter(Array.isArray) as string[][];
+  const singles = [row.img, extra.image, extra.photo_url, extra.featured_image].filter(Boolean) as string[];
+  const all = [...lists.flat(), ...singles];
   return all.filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim()) && u.trim().length > 10);
 }
 
