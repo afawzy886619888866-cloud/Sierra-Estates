@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { HZDATA } from '@/lib/site/data';
+import { SHEET_TOTALS } from '@/lib/site/compounds-source';
 import '../site-styles/shared.css';
 import '../site-styles/site-refinements.css';
 import '../site-styles/quiet-system.css';
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     template: '%s · Sierra Estates',
   },
   description:
-    `AI-curated rent and resale inventory across New Cairo — ${HZDATA.compounds.length} compounds, every listing with its own record, photos attached wherever the record has one, RERA-licensed brokers.`,
+    `AI-curated rent and resale inventory across New Cairo — ${SHEET_TOTALS.compounds} compounds, every listing with its own record, photos attached wherever the record has one, RERA-licensed brokers.`,
   icons: { icon: '/assets/logo-mark-96.png' },
   robots: { index: true, follow: true },
   openGraph: {

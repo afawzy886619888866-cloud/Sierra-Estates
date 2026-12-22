@@ -8,7 +8,7 @@ import AiToolPage from '@/components/site/AiToolPage';
 import { Reveal, RevealGroup, revealChild } from '@/components/site/Reveal';
 import { AI_ICONS } from '@/components/site/AiIcons';
 import { useSite } from '@/lib/site/SiteContext';
-import { HZDATA } from '@/lib/site/data';
+import { SHEET_TOTALS } from '@/lib/site/compounds-source';
 import { usePublicListings } from '@/lib/site/usePublicListings';
 
 const MODULES = [
@@ -16,7 +16,7 @@ const MODULES = [
   { k: 'price', href: '/pricing', en: 'AVM Pricing', ar: 'محرك التسعير', dEn: 'Values a unit against comparables by compound, type, area and finishing.', dAr: 'يقيّم الوحدة مقابل المثيل حسب الكمبوند والنوع والمساحة والتشطيب.' },
   { k: 'roi', href: '/roi', en: 'ROI Forecaster', ar: 'توقّع العائد', dEn: 'Projects capital growth plus rental yield across a chosen horizon.', dAr: 'يتوقّع نمو رأس المال والعائد الإيجاري عبر المدة المختارة.' },
   { k: 'dream', href: '/advice', en: 'Dream Home Advisor', ar: 'مستشار المنزل', dEn: 'Shortlists three units from what you say matters most.', dAr: 'يرشّح ثلاث وحدات بناءً على ما يهمّك أكثر.' },
-  { k: 'imap', href: '/compounds', en: 'Compound Intelligence', ar: 'ذكاء الكمبوندات', dEn: 'Benchmarks 62 compounds by score, growth and average price.', dAr: 'يقارن 62 كمبوند بالتقييم والنمو ومتوسط السعر.' },
+  { k: 'imap', href: '/compounds', en: 'Compound Intelligence', ar: 'ذكاء الكمبوندات', dEn: `Benchmarks ${SHEET_TOTALS.compounds} compounds by score, growth and average price.`, dAr: `يقارن ${SHEET_TOTALS.compounds} كمبوند بالتقييم والنمو ومتوسط السعر.` },
   { k: 'tour', href: '/virtual-tour', en: '3D Virtual Tour', ar: 'الجولة ثلاثية الأبعاد', dEn: 'Cinematic walkthroughs you can explore room by room.', dAr: 'جولات سينمائية تتنقل فيها غرفة بغرفة.' },
 ];
 
@@ -24,10 +24,9 @@ export default function AiEnginePage() {
   const { isAr } = useSite();
   // Phase 4/B3: real unit count from the public inventory API (no snapshot in bundle)
   const { units: listings } = usePublicListings(300);
-  const compounds = HZDATA.compounds as any[];
 
   const stats = [
-    { v: compounds.length, en: 'compounds benchmarked', ar: 'كمبوند تحت التحليل' },
+    { v: SHEET_TOTALS.compounds, en: 'compounds benchmarked', ar: 'كمبوند تحت التحليل' },
     { v: listings.length, en: 'live listings scored', ar: 'وحدة مقيّمة' },
     { v: 12, en: 'valuation signals', ar: 'مؤشر تقييم' },
     { v: 6, en: 'engines running', ar: 'محرك يعمل' },

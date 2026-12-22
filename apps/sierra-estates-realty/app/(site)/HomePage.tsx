@@ -488,7 +488,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
 
   return (
     <SiteShell active="home">
-      <HomeHeroEditorial compoundCount={allCompounds.length} />
+      <HomeHeroEditorial compoundCount={SHEET_TOTALS.compounds} />
 
       {/* SEARCH CARD */}
       <div className="wrap searchbar">
@@ -1029,7 +1029,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
       <section className="stats">
         <div className="wrap">
           <div className="stat rv"><b>{liveTotalCount === null ? '…' : liveTotalCount.toLocaleString()}</b><span>{t('stat1')}</span></div>
-          <div className="stat rv d1"><b>{allCompounds.length}</b><span>{t('stat2')}</span></div>
+          <div className="stat rv d1"><b>{SHEET_TOTALS.compounds}</b><span>{t('stat2')}</span></div>
           <div className="stat rv d2"><b>100%</b><span>{t('stat3')}</span></div>
           <div className="stat rv d3"><b>100%</b><span>{t('stat4')}</span></div>
         </div>
