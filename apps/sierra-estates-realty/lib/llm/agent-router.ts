@@ -685,8 +685,14 @@ export async function getApiFactoryQuotaSummary(): Promise<ApiFactoryQuotaSummar
 // AUTOMATION — catalog refresh (cron target llm-catalog-refresh)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Probe GET /models on every enabled provider, store discovered ids + health. */
-export async function refreshCatalog(): Promise<RefreshSummary> {
+/** Probe GET /models on every enabled provider, store discovered ids + health.
+ *
+ * `onProgress` is awaited once per provider. The caller uses it to refresh the
+ * run's ledger heartbeat from inside the job: a setInterval in the dispatcher
+ * never fires while the isolate is busy, so a long refresh looked dead after 90
+ * seconds and was closed as "worker killed" (2026-12-22).
+ */
+export async function refreshCatalog(options: { onProgress?: () => Promise<void> | void } = {}): Promise<RefreshSummary> {
     const rows = (await listProviders(true)).filter((p) => p.enabled && !placeholderMissing(p));
     const summary: RefreshSummary = { checked: 0, ok: 0, failed: 0, totalModels: 0, results: [], refreshedAt: new Date().toISOString() };
 
@@ -728,6 +734,9 @@ export async function refreshCatalog(): Promise<RefreshSummary> {
             await updateRecord(TABLE, String(provider.id), { health: { status: 'error', latencyMs, checkedAt: summary.refreshedAt, lastError: error.slice(0, 300) } });
             summary.results.push({ slug: provider.slug, ok: false, modelCount: 0, latencyMs, error });
         }
+        // One provider done: this is a real yield point, so it is where the run
+        // proves it is still alive.
+        await options.onProgress?.();
     }
     bustCache();
     return summary;

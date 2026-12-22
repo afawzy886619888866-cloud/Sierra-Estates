@@ -25,6 +25,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
+import { dispatchedRunId, heartbeatRun } from '@/lib/server/automation-run';
 import { saveLatest } from '@/lib/server/research/ledger';
 import { logger } from '@/lib/logger';
 
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest) {
   const token = process.env.GITHUB_DISPATCH_TOKEN;
   // The dispatcher's ledger row for this handoff. Passed to the workflow so it
   // can post its own conclusion back to /api/cron/job-outcome (2026-12-22).
-  const runId = req.headers.get('x-automation-run-id')?.trim() || undefined;
+  const runId = dispatchedRunId(req) ?? undefined;
 
   // The row goes in first: the response path then does nothing but answer. On
   // 2026-12-22 03:30 the dispatch itself worked (a research-sweep run started at
@@ -66,6 +67,9 @@ export async function GET(req: NextRequest) {
   // the dispatcher recorded a failed run for a dispatch that had happened. A
   // ledger write after the fetch was the only work left in that path.
   await saveLatest(row(runAt, 'dispatching')).catch(() => false);
+  // The handoff row is alive: say so from inside the job, awaited, before the
+  // work moves to GitHub. A timer would be starved by the work in front of it.
+  await heartbeatRun(runId ?? null);
 
   if (!token) {
     const reason = 'GITHUB_DISPATCH_TOKEN is not configured, so the run was never asked for';

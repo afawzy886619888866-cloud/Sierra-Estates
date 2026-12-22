@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
+import { dispatchedRunId, heartbeatRun } from '@/lib/server/automation-run';
 import { refreshCatalog } from '@/lib/llm/agent-router';
 import { logger } from '@/lib/logger';
 
@@ -19,8 +20,15 @@ export async function GET(req: NextRequest) {
     const denied = verifyCronRequest(req);
     if (denied) return denied;
 
+    // Keep the run's ledger row alive between providers. Awaited, not a timer:
+    // this job is I/O and CPU in turns, and a timer starved by the work is how
+    // a healthy 183-second run was closed as "worker killed" (2026-12-22).
+    const runId = dispatchedRunId(req);
+
     try {
-        const summary = await refreshCatalog();
+        const summary = await refreshCatalog({
+            onProgress: () => heartbeatRun(runId),
+        });
         // Super Broker Memory: the router remembers its fleet health so other
         // agents recall which free providers are alive before routing.
         try {

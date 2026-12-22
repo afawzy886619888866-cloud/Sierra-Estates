@@ -30,6 +30,7 @@ jest.mock('@/lib/logger', () => ({
 import {
     IN_FLIGHT_REASON,
     HEARTBEAT_TTL_MS,
+    KILL_SILENCE_MS,
     KILLED_AFTER_MS,
     markRunStarted,
     recordAutomationRun,
@@ -139,7 +140,7 @@ describe('sweepKilledRuns', () => {
     const killedRow = {
         id: 'row-killed',
         job: 'client-matches',
-        startedAt: new Date(now.getTime() - KILLED_AFTER_MS - 60_000).toISOString(),
+        startedAt: new Date(now.getTime() - KILL_SILENCE_MS - 60_000).toISOString(),
         summary: { reason: IN_FLIGHT_REASON },
     };
     /** Answer each query by the status it filters on, the way the real table would. */
@@ -187,6 +188,47 @@ describe('sweepKilledRuns', () => {
         expect(mockUpdateRecord).not.toHaveBeenCalled();
     });
 
+    it('leaves a long CPU-bound job alone while it is still beating', async () => {
+        // 2026-12-22: research-sweep takes about four minutes and starves the
+        // event loop, so the dispatcher's setInterval never fired and the row
+        // was closed as "worker killed" at 90 seconds. Eight runs, eight killed,
+        // zero success. The row is old; its heartbeat is not.
+        byStatus({
+            in_flight: [
+                {
+                    id: 'long-run',
+                    job: 'research-sweep',
+                    startedAt: new Date(now.getTime() - 4 * 60_000).toISOString(),
+                    heartbeatAt: new Date(now.getTime() - 10_000).toISOString(),
+                    summary: {},
+                },
+            ],
+            skipped: [],
+        });
+
+        await expect(sweepKilledRuns(now)).resolves.toEqual([]);
+        expect(mockUpdateRecord).not.toHaveBeenCalled();
+    });
+
+    it('does not close a four-minute-old row that has never had a second heartbeat', async () => {
+        // The other half of the same defect: even with no beat after the open,
+        // four minutes is not evidence of death now that the window is five.
+        byStatus({
+            in_flight: [
+                {
+                    id: 'fresh-long-run',
+                    job: 'llm-catalog-refresh',
+                    startedAt: new Date(now.getTime() - 4 * 60_000).toISOString(),
+                    summary: {},
+                },
+            ],
+            skipped: [],
+        });
+
+        await expect(sweepKilledRuns(now)).resolves.toEqual([]);
+        expect(mockUpdateRecord).not.toHaveBeenCalled();
+    });
+
     it('queries in-flight rows and legacy skipped rows, and closes them on the heartbeat cutoff', async () => {
         // Two shapes: `in_flight` once migration 079 is applied, and the legacy
         // `skipped` + summary.reason before it. The cutoff is the heartbeat TTL,
@@ -202,11 +244,13 @@ describe('sweepKilledRuns', () => {
         expect(calls.map(([, o]) => o.where.find((w) => w.column === 'status')?.value)).toEqual(['in_flight', 'skipped']);
         for (const [, options] of calls) {
             expect(options.where).toEqual(expect.arrayContaining([
-                { column: 'startedAt', op: 'lt', value: new Date(now.getTime() - HEARTBEAT_TTL_MS).toISOString() },
+                { column: 'startedAt', op: 'lt', value: new Date(now.getTime() - KILL_SILENCE_MS).toISOString() },
             ]));
         }
-        // …and the cutoff is strictly tighter than the old window, so a row the
-        // old sweep would have left open is now closed.
-        expect(HEARTBEAT_TTL_MS).toBeLessThan(KILLED_AFTER_MS);
+        // The reaper's window is the silence window, and the dedupe's liveness
+        // window is the tighter one: refusing a second copy is cheap, closing a
+        // row as dead is a claim.
+        expect(HEARTBEAT_TTL_MS).toBeLessThan(KILL_SILENCE_MS);
+        expect(KILL_SILENCE_MS).toBeLessThanOrEqual(KILLED_AFTER_MS);
     });
 });
