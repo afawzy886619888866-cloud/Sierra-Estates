@@ -43,6 +43,7 @@ interface Module {
   carrier_title_ar: string | null;
   carrier_title_en: string | null;
   carrier_url: string | null;
+  carrier_drive_id: string | null;
   minutes: number | null;
   prerequisite_codes: string[] | null;
   gap_note: string | null;
@@ -58,6 +59,11 @@ interface Trainee {
   status: 'in_training' | 'completed' | 'paused' | 'withdrawn';
   started_at: string;
   completed_at: string | null;
+  test_score?: number | null;
+  test_passed?: boolean | null;
+  test_taken_at?: string | null;
+  cleared_by?: string | null;
+  cleared_at?: string | null;
 }
 
 interface Progress {
@@ -108,6 +114,10 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
   const [teamLead, setTeamLead] = useState<string>('');
   const [manualName, setManualName] = useState<string>('');
   const [manualRole, setManualRole] = useState<string>('');
+  const [scores, setScores] = useState<Record<string, string>>({});
+  const [signers, setSigners] = useState<Record<string, string>>({});
+  const [passes, setPasses] = useState<Record<string, boolean>>({});
+  const [video, setVideo] = useState<{ id: string; title: string } | null>(null);
 
   const t = useMemo(
     () => ({
@@ -258,6 +268,15 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
                         <CcPill tone="amber">{t.gap}</CcPill>
                         {m.gap_note && <p className="mt-1 max-w-xs text-xs text-[#f5f3ec]/40">{m.gap_note}</p>}
                       </div>
+                    ) : m.carrier_kind === 'video' && m.carrier_drive_id ? (
+                      <button
+                        type="button"
+                        onClick={() => setVideo({ id: m.carrier_drive_id as string, title: (isAr ? m.carrier_title_ar : m.carrier_title_en) ?? m.code })}
+                        className="inline-flex items-center gap-1.5 text-gold-400 hover:underline"
+                      >
+                        <PlayCircle className="h-4 w-4" />
+                        {isAr ? m.carrier_title_ar : m.carrier_title_en}
+                      </button>
                     ) : (
                       <a
                         href={m.carrier_url ?? '#'}
@@ -265,7 +284,7 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 text-gold-400 hover:underline"
                       >
-                        {m.carrier_kind === 'video' ? <PlayCircle className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
+                        <BookOpen className="h-4 w-4" />
                         {isAr ? m.carrier_title_ar : m.carrier_title_en}
                       </a>
                     )}
@@ -364,6 +383,13 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
                     <CcPill tone={tr.status === 'completed' ? 'green' : tr.status === 'in_training' ? 'azure' : 'neutral'}>
                       {tr.status.replace('_', ' ')}
                     </CcPill>
+                    {tr.test_passed && tr.cleared_by ? (
+                      <CcPill tone="gold">
+                        {isAr ? 'معتمد للعملاء' : 'Cleared for clients'} · {tr.cleared_by}
+                      </CcPill>
+                    ) : (
+                      <CcPill tone="amber">{isAr ? 'مش معتمد للعملاء' : 'Not cleared for clients'}</CcPill>
+                    )}
                   </div>
                   <div className="mt-1 text-xs text-[#f5f3ec]/40">
                     {[tr.role, tr.team_lead].filter(Boolean).join(' · ') || '—'}
@@ -390,6 +416,58 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
 
               <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
                 <div className="h-full rounded-full bg-gold-500" style={{ width: `${pct}%` }} />
+              </div>
+
+              {/* The test the hiring pack promises: a score, a pass, and the name
+                  of whoever signs the trainee off to speak to a client. */}
+              <div className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-white/[0.07] bg-white/[0.02] px-3 py-2">
+                <span className="text-xs text-[#f5f3ec]/50">
+                  {isAr ? 'الاختبار العملي' : 'Practical test'}
+                  {tr.test_score != null && ` · ${tr.test_score}/100`}
+                  {tr.test_passed === false && (isAr ? ' · راسب' : ' · failed')}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={scores[tr.id] ?? ''}
+                  onChange={(e) => setScores((s) => ({ ...s, [tr.id]: e.target.value }))}
+                  placeholder="0-100"
+                  className="w-20 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-xs text-[#f8f8f8]"
+                />
+                <input
+                  value={signers[tr.id] ?? ''}
+                  onChange={(e) => setSigners((s) => ({ ...s, [tr.id]: e.target.value }))}
+                  placeholder={isAr ? 'اسم اللي بيعتمد' : 'Signed off by'}
+                  className="w-40 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-xs text-[#f8f8f8]"
+                />
+                <label className="flex items-center gap-1 text-xs text-[#f5f3ec]/60">
+                  <input
+                    type="checkbox"
+                    checked={passes[tr.id] ?? false}
+                    onChange={(e) => setPasses((p) => ({ ...p, [tr.id]: e.target.checked }))}
+                  />
+                  {isAr ? 'ناجح' : 'Passed'}
+                </label>
+                <CcButton
+                  variant="ghost"
+                  loading={busy === `test-${tr.id}`}
+                  disabled={!scores[tr.id] || !(signers[tr.id] ?? '').trim()}
+                  onClick={() =>
+                    void act(
+                      {
+                        action: 'test',
+                        traineeId: tr.id,
+                        score: Number(scores[tr.id]),
+                        passed: passes[tr.id] ?? false,
+                        signedBy: (signers[tr.id] ?? '').trim(),
+                      },
+                      `test-${tr.id}`,
+                    )
+                  }
+                >
+                  {isAr ? 'سجّل الاختبار' : 'Record test'}
+                </CcButton>
               </div>
 
               <div className="mt-4 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -431,6 +509,27 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
           );
         })}
       </div>
+
+      {video && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog">
+          <div className="w-full max-w-4xl">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <span className="text-sm text-[#f8f8f8]">{video.title}</span>
+              <CcButton variant="ghost" onClick={() => setVideo(null)}>
+                {isAr ? 'إغلاق' : 'Close'}
+              </CcButton>
+            </div>
+            <div className="aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+              <iframe
+                src={`https://drive.google.com/file/d/${video.id}/preview`}
+                title={video.title}
+                allow="autoplay; fullscreen"
+                className="h-full w-full"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </CcPageShell>
   );
 }
