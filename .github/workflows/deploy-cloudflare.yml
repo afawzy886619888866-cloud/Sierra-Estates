@@ -88,7 +88,13 @@ jobs:
     # main, and it ships the commit that run tested. A commit with no CI at all (a
     # bot push made with GITHUB_TOKEN, or a .md-only push that paths-ignore skips)
     # never opens a deploy, so nothing waits 25 minutes for a run that will not come.
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') }}
+    # 2026-12-22: the comment above was already true, but this `if` still gated on
+    # the TRIGGERING run's conclusion, so a superseded/cancelled CI run skipped the
+    # gate, left DEPLOY_SHA empty, and the outcome job went red with nothing
+    # shipped (860c77971, runs 50967575242 and 50967786681). The decide step reads
+    # main's head and CI for that SHA; let it decide. Same condition as the
+    # outcome job below.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_branch == 'main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
