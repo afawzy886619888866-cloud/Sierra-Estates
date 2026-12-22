@@ -11,6 +11,25 @@ node ops/brain/daily-brief.mjs --trace    # every read it performed, in order
 node ops/brain/daily-brief.mjs --date 2026-12-20 --out /tmp/brief.txt
 ```
 
+## Two shapes, one run (2026-12-22)
+
+The run produces two files from the same numbers:
+
+| File | What it is | Who sees it |
+| --- | --- | --- |
+| `--short-out FILE` (one screen) | Four numbers (units received, people contacted, replied, what is stuck), each still carrying its source in a footer line keyed to the row, one line for a section that could not be computed, and one link to the detail. | The owner, as a Telegram message. |
+| `--out FILE` (the full report) | Every section, every metric, every row, and the audit of every read. | Nobody by default. The workflow's `full_report` input sends it as a document when it is wanted. |
+
+Why: on 2026-12-22 the owner read the 526-line, 67 KB file and said it was "not
+a brief, it is a dump". The numbers in it were right; the shape was wrong. The
+rows were not deleted. They moved behind the link, which is where a record is
+actually checked. `ops/brain/short-brief.mjs` holds the shape; the sections still
+own every number, and the short brief is rendered from the same run, so the two
+files cannot disagree.
+
+The honesty contract is unchanged and applies to the short shape too: a number
+the run could not compute prints "not computed this run" in its row, never a 0.
+
 Every run ends with an **audit block**: each GET and COUNT the run issued, with
 its filter and what it returned, and the record-link templates. `--trace` prints
 the same list again in a terser form; the audit is always on, because a report
@@ -306,6 +325,7 @@ The contract a section must keep:
 ```
 ops/brain/
   daily-brief.mjs            the job: load areas → run sections → render → snapshot → diff
+  short-brief.mjs            the one-screen brief: four numbers, their sources, one link
   lib/sources.mjs            read-only Supabase REST + public-endpoint reader, GET only
   lib/areas.mjs              compounds table + repo gazetteer → area resolution
   lib/snapshot.mjs           yesterday's numbers: write, read back, diff
