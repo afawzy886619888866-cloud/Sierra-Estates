@@ -52,7 +52,11 @@ runs:
         fi
         STATUS=success
         if [ "${RESULT}" != "success" ]; then STATUS=failed; fi
-        MSG=${ERROR:-workflow concluded ${RESULT}}
+        # An empty error is passed as empty: the ledger names a cause-less failure
+        # itself ("the job reported failure with no cause"). Filling it here with
+        # "workflow concluded failure" produced a sentence shaped like a cause that
+        # named none, and a plan drafted from it invented one (2026-12-22).
+        MSG=${ERROR:-}
         BODY=$(printf '{"job":"%s","status":"%s","error":"%s","runUrl":"%s"}' \
           "$JOB" "$STATUS" "$MSG" "$RUN_URL")
         curl -sS --fail-with-body --show-error --max-time 20 \

@@ -63,6 +63,12 @@ export async function POST(req: NextRequest) {
 
     // Written as its own row, not as a closure of a handed-off row: this workflow
     // was scheduled by GitHub, so there is no dispatch row to close.
+    //
+    // A failed report is passed through with whatever cause it carried, empty
+    // included: the ledger decides the sentence for a failure that names no cause
+    // (failureCause), so that decision has exactly one home. This route used to
+    // substitute "the workflow reported a failure" here, which is how a row ended
+    // up shaped like a cause and naming none.
     await recordAutomationRun({
         job,
         triggerSource: 'github-actions',
@@ -71,11 +77,11 @@ export async function POST(req: NextRequest) {
         finishedAt: now,
         durationMs: 0,
         summary: runUrl ? { runUrl, reportedBy: 'workflow' } : { reportedBy: 'workflow' },
-        error: status === 'failed' ? (error ?? 'the workflow reported a failure') : undefined,
+        error: status === 'failed' ? (error ?? '') : undefined,
     });
 
     if (status === 'failed') {
-        await recordAutomationFailure(job, error ?? 'the workflow reported a failure', { runUrl, reportedBy: 'workflow' });
+        await recordAutomationFailure(job, error ?? '', { runUrl, reportedBy: 'workflow' });
     } else {
         await resolveAutomationFailures(job, runUrl ?? null);
     }
