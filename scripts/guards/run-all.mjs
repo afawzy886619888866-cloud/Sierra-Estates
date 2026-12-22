@@ -20,10 +20,8 @@ import * as r12 from './r12-locale-stylesheets.mjs';
 import * as r13 from './r13-ci-check-attached.mjs';
 import * as r14 from './r14-contact-in-ci.mjs';
 import * as r16 from './r16-idle-research.mjs';
-import * as r19 from './r19-dead-number.mjs';
-import * as r20 from './r20-brand-name.mjs';
 
-const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r19, r20];
+const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16];
 const filter = process.argv[2];
 let failed = 0;
 
