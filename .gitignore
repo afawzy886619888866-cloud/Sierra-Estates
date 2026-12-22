@@ -170,7 +170,7 @@ obsidian-store.json
 # migrations MUST be force-added (git add -f apps/sierra-estates-realty/
 # supabase/migrations/<file>). __tests__/supabase-migration-mirror.test.ts
 # fails if a mirror file is on disk but not committed.
-apps/sierra-estates-realty/supabase/
+apps/sierra-estates-realty/supabase/*
 apps/sierra-estates-realty/data/master-inventory-9k.json
 
 # Stale agent workspaces & configs
@@ -301,9 +301,16 @@ infra/.secrets.env
 !schema.sql
 !apps/sierra-estates-realty/supabase/schema.sql
 !apps/sierra-estates-realty/supabase/tests/*.sql
-# NOTE: apps/sierra-estates-realty/supabase/migrations/ is ignored by the
-# apps/ rule above on purpose — its files are FORCE-ADDED (git add -f) per
-# the documented mirror workflow; the *.sql blanket does not change that.
+# 2026-12-22: the app mirror is COMMITTED, so it is not ignored. It used to be,
+# and the whole directory sat behind `apps/sierra-estates-realty/supabase/`:
+# `git add apps/sierra-estates-realty/supabase/migrations/<file>` printed
+# nothing, skipped the file, and the commit looked complete. That is how main
+# went red at 10:21 and blocked every deploy until 12:42 — not carelessness, a
+# gitignore nobody could see, and a test that caught it two hours later. The
+# safe path must be the plain one: a folder that has to be committed is not
+# ignored. Everything else under that directory stays ignored above.
+!apps/sierra-estates-realty/supabase/migrations/
+!apps/sierra-estates-realty/supabase/migrations/**
 # Tracked runtime artifacts of local AI tooling — never commit.
 .node-persist/
 .playwright-mcp/
