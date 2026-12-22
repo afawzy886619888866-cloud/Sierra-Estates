@@ -228,3 +228,11 @@ html[lang='ar'] .se-site .hx-eyebrow {
   [dir="rtl"] .se-site .hx-live{right:auto;left:10px}
   [dir="rtl"] .se-site .hx-chip{left:auto;right:12px}
 }
+
+/* 5. Phones: the photo was pushing the first button under the fold. 220px
+   instead of 300px lifts the button block by 80px and keeps the photo a
+   landscape hero (about 1.55:1 at 390), not a strip. Tablets keep 300px. */
+@media(max-width:560px){
+  .se-site .hx-img{height:220px}
+  .se-site .hx{padding-bottom:40px}
+}
