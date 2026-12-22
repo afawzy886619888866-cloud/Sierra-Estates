@@ -110,10 +110,15 @@ export class PFIntegrationService {
         continue;
       }
 
+      // A phone or email the payload does not carry must not erase the one we
+      // already hold. Until 2026-12-22 this object always included `phone`, so
+      // every sync that arrived without a contact block wrote phone = '' over a
+      // number we had: 95 Property Finder rows lost their number that way, and
+      // the same person appears more than once in the list because of it.
       const payload: Partial<Lead> & Record<string, unknown> = {
         fullName: lead.sender?.name || 'Property Finder Lead',
-        phone,
-        email,
+        ...(phone ? { phone } : {}),
+        ...(email ? { email } : {}),
         source: 'property-finder',
         stage: 'inbound',
         originChannel: `Property Finder (${lead.channel})`,
