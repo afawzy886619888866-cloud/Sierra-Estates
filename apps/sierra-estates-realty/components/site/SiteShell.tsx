@@ -18,7 +18,10 @@ export default function SiteShell({
   useCounters([]);
 
   return (
-    <div className="se-site">
+    // The active page is on the wrapper as an explicit class, so a rule can
+    // target one page without :has(). The build dropped a :has(.hx) selector
+    // here on 2026-12-22 and the rule never reached production (see #655).
+    <div className={active ? `se-site se-active-${active}` : 'se-site'}>
       <SiteChrome active={active} />
       {children}
       <WhatsAppConciergeFloating />
