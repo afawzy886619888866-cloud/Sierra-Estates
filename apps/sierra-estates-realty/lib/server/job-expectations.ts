@@ -142,26 +142,40 @@ export function findSilentJobs(
     now: Date,
     lastRuns: ReadonlyMap<string, string | null>,
     expectations: readonly JobExpectation[] = expectedJobs(),
+    lastSuccess?: ReadonlyMap<string, string | null>,
 ): SilentJob[] {
     const silent: SilentJob[] = [];
     for (const expectation of expectations) {
         const lastStartedAt = lastRuns.get(expectation.job) ?? null;
+        // What counts as life (2026-12-22). A skipped row is not evidence that a
+        // job works: sync-leads recorded three skips on the morning of 22 Dec and
+        // did no work at all, and a reader of last_started_at called it alive. When
+        // the caller supplies successes, the clock runs from the last SUCCESS, and
+        // a job that has only ever skipped or only ever failed is reported.
+        const lastSuccessAt = lastSuccess ? (lastSuccess.get(expectation.job) ?? null) : lastStartedAt;
         const allowed = expectation.everyMinutes + graceMinutes(expectation.everyMinutes);
-        if (!lastStartedAt) {
+
+        if (!lastSuccessAt) {
             silent.push({
                 job: expectation.job,
                 source: expectation.source,
                 schedule: expectation.schedule,
                 everyMinutes: expectation.everyMinutes,
                 silentMinutes: null,
-                lastStartedAt: null,
-                message:
-                    `${expectation.job} has never recorded a run. It is scheduled (${expectation.schedule}) ` +
-                    `but no ledger row exists, so either it has never fired or it never reported.`,
+                lastStartedAt,
+                message: lastStartedAt
+                    ? `${expectation.job} has recorded rows but never a success (newest row ${lastStartedAt}). ` +
+                      `It is scheduled (${expectation.schedule}); a job that only skips or only fails is not a job that works.`
+                    : expectation.source === 'github'
+                        ? `${expectation.job} has no ledger row at all. Its workflow may never have fired, or its ` +
+                          `reporter step is not posting; GitHub's run history is where those two are told apart. ` +
+                          `It is scheduled (${expectation.schedule}).`
+                        : `${expectation.job} has never recorded a run. It is scheduled (${expectation.schedule}) ` +
+                          `but no ledger row exists, so either it has never fired or it never reported.`,
             });
             continue;
         }
-        const startedMs = new Date(lastStartedAt).getTime();
+        const startedMs = new Date(lastSuccessAt).getTime();
         if (!Number.isFinite(startedMs)) continue;
         const silentMinutes = Math.floor((now.getTime() - startedMs) / 60_000);
         if (silentMinutes <= allowed) continue;
@@ -171,11 +185,12 @@ export function findSilentJobs(
             schedule: expectation.schedule,
             everyMinutes: expectation.everyMinutes,
             silentMinutes,
-            lastStartedAt,
+            lastStartedAt: lastSuccessAt,
             message:
-                `${expectation.job} has not recorded a run for ${Math.round(silentMinutes / 60)} h ` +
+                `${expectation.job} has not succeeded for ${Math.round(silentMinutes / 60)} h ` +
                 `(expected at least every ${Math.round(expectation.everyMinutes / 60)} h, ${expectation.schedule}). ` +
-                `Last row ${lastStartedAt}.`,
+                `Last success ${lastSuccessAt}` +
+                `${lastStartedAt && lastStartedAt !== lastSuccessAt ? `, newest row ${lastStartedAt}` : ''}.`,
         });
     }
     return silent;
@@ -189,7 +204,7 @@ export function findSilentJobs(
  * it found, alarmed or already alarmed.
  */
 export async function raiseStalenessAlarms(now: Date = new Date()): Promise<SilentJob[]> {
-    let lastRunRows: Array<{ job: string; lastStartedAt?: string | null }>;
+    let lastRunRows: Array<{ job: string; lastStartedAt?: string | null; lastSuccessAt?: string | null }>;
     try {
         lastRunRows = await listRecords(RUNS_VIEW, { limit: 200 });
     } catch (err) {
@@ -201,8 +216,10 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
 
     // The view already excludes guard rows, so whatever it says is a real run.
     const lastRuns = new Map<string, string | null>();
+    const lastSuccess = new Map<string, string | null>();
     for (const row of lastRunRows) {
         lastRuns.set(row.job, row.lastStartedAt ?? null);
+        lastSuccess.set(row.job, row.lastSuccessAt ?? null);
     }
 
     // Beat first, then look: the guard's own row must not make it look silent, and
@@ -228,7 +245,7 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
 
     // The guard cannot alarm on its own death: if it is running, it is alive, and
     // if it is not running, nothing here executes. Its row above is the evidence.
-    const silent = findSilentJobs(now, lastRuns).filter((entry) => entry.job !== GUARD_JOB);
+    const silent = findSilentJobs(now, lastRuns, expectedJobs(), lastSuccess).filter((entry) => entry.job !== GUARD_JOB);
     if (silent.length === 0) return [];
 
     // One alarm per job per ALARM_REPEAT_MS, so a quiet night is one row, not 96.
