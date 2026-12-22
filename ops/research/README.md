@@ -18,14 +18,16 @@ that runs), and the runs themselves.
 | # | Target | What a finding is | Verified sources |
 |---|---|---|---|
 | P1 | Owner units we do not hold | a unit offered directly by its owner, in an area we sell, not in our book | Property Finder (5th Settlement, New Cairo, from owner), Dubizzle (needs a browser) |
-| P2 | Competitors | one sentence a competitor states that we do not offer | Lina Aqar, Shary |
+| P2 | Competitors | one sentence a competitor states that we do not offer | Savills Egypt (residential agency), Egypt MLS (listing plans); Lina Aqar and Shary need a browser |
 | P3 | Operating method | how someone else runs intake, verification, viewings or matching | The Point Property (unit exit) |
 | P4 | Marketing | a channel, an angle or a price change worth acting on | **none yet** — the run says so instead of searching blind |
 
 A source earns its place by answering 200 with the content it is here for, on
 the date recorded in `core.ts`. Dubizzle answers 401 to a plain server-side
-fetch, so it is marked `requires_browser` and skipped rather than burning one
-of the six fetches every run.
+fetch, Lina Aqar and Shary both fail one outright (2026-12-22 03:30Z), so each
+is marked `requires_browser` and skipped rather than burning one of the six
+fetches every run — and rather than turning the competitors lane permanently
+red, which reads exactly like a permanently green one after a week.
 
 ## The five gates, and why each one is checkable
 
