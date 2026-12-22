@@ -21,7 +21,15 @@ export const title = 'an in-flight run says in_flight, and the DDL that allows i
 
 const OWNER = 'apps/sierra-estates-realty/lib/server/automation-run.ts';
 const SKIPPED_INSERT = /status\s*:\s*['"]skipped['"]/;
-const IN_FLIGHT_INSERT = /status\s*:\s*IN_FLIGHT_STATUS/;
+const IN_FLIGHT_INSERT = /status\s*:\s*(IN_FLIGHT_STATUS|openingStatus)\b/;
+/**
+ * The opening status may be overridden by the caller (a handed-off job opens as
+ * handed_off), so the literal is not always `status: IN_FLIGHT_STATUS`. What has
+ * to stay true is that the DEFAULT is in_flight: `openingStatus` must be
+ * `start.status ?? IN_FLIGHT_STATUS` and the insert must use it.
+ */
+const OPENING_STATUS_DEFAULTS_TO_IN_FLIGHT =
+  /const\s+openingStatus\s*=\s*start\.status\s*\?\?\s*IN_FLIGHT_STATUS\b/;
 /** The DDL that adds the status must be in the tree, unapplied is fine. */
 const MIGRATION = /supabase\/migrations\/\d+_.*automation_runs.*\.sql$/;
 
@@ -46,8 +54,12 @@ export function check() {
 
   const owner = readText(OWNER);
 
-  // 2. The code opens the row as in_flight.
-  if (!IN_FLIGHT_INSERT.test(owner)) {
+  // 2. The code opens the row as in_flight. Either the literal, or an opening
+  //    status the caller may override — and then the default must be in_flight.
+  const opensInFlight =
+    /status\s*:\s*IN_FLIGHT_STATUS\b/.test(owner) ||
+    (IN_FLIGHT_INSERT.test(owner) && OPENING_STATUS_DEFAULTS_TO_IN_FLIGHT.test(owner));
+  if (!opensInFlight) {
     violations.push({
       file: OWNER,
       line: 1,
@@ -56,7 +68,10 @@ export function check() {
   }
 
   // 3. The fallback for a database without the DDL stays declared and explained.
-  if (!/in_flight/.test(owner) || !/summary:\s*\{\s*reason:\s*IN_FLIGHT_REASON\s*\}/.test(owner)) {
+  // The fallback may choose between reasons (handed_off vs in_flight), so the
+  // literal is no longer `reason: IN_FLIGHT_REASON` on its own. What must stay
+  // true is that the fallback's summary still carries IN_FLIGHT_REASON.
+  if (!/in_flight/.test(owner) || !/summary:\s*\{\s*reason:[^}]*IN_FLIGHT_REASON/.test(owner)) {
     violations.push({
       file: OWNER,
       line: 1,
