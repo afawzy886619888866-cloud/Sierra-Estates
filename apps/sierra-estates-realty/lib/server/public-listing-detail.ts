@@ -3,6 +3,7 @@ import { getSupabase } from '@sierra-estates/db';
 import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
+import { hasPublicPhoto } from '@/lib/inventory/public-surface';
 
 // A public read that hangs takes the whole request with it. On the Worker that
 // surfaces as an empty 503 from Cloudflare with no page at all, which is what
@@ -41,6 +42,13 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
     // it here would put 700,000,000 EGP for 38 sqm behind a working link, so an
     // impossible price answers exactly like a missing listing: 404, no page.
     if (isPriceImpossible({ price: row.price, areaSqm: row.area_sqm, currency: row.price_currency })) return null;
+    // THE PUBLIC SURFACE (owner decision, 2026-12-18 3:41pm): the site carries
+    // only units that are available now and have a real photo. A row without a
+    // photo is not published here — it is served as a compound sheet instead.
+    // Same answer as a missing listing: 404, no page. Serving it unindexed was
+    // rejected on purpose: a page that still carries the unit is the catalogue
+    // he asked us to stop carrying, only quieter, and it still costs a read.
+    if (!hasPublicPhoto(row)) return null;
     const images = listingPhotoLinks(row.img, row.images);
     return { id: row.id, code: row.code || row.sbr_code || row.ref_id || row.id,
       title: scrubOwnerContactText(row.title), compound: row.compound || row.location_area || '', locationArea: row.location_area || '',

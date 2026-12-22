@@ -148,7 +148,12 @@ export default function HomePage({ initialListingCount = null }: { initialListin
           setLiveTotalCount(reportedTotal);
         }
         if (data.units.length === 0) { setListings([]); return; }
-        const mapped: CardListing[] = data.units.map((u: any, i: number) => {
+        // THE MAP SHOWS THE CURATED PART (owner decision 2026-12-18 4:35pm:
+        // owner-direct first, then the best 100 of the rest). The payload is the
+        // whole available-with-photos surface the site carries, so the map picks
+        // its showcase out of it instead of the site hiding the rest.
+        const mapUnits = data.units.filter((u: any) => u.curated !== false);
+        const mapped: CardListing[] = mapUnits.map((u: any, i: number) => {
           // §21 no-fabrication: real prices & verified direct owner detection
           const price = Number(u.price || u.price_egp || 0);
           const egpM = u.egpM || (price > 0 ? Number((price / 1000000).toFixed(1)) : 0);

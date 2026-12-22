@@ -101,6 +101,24 @@ describe('serveCompoundInventorySheet', () => {
     expect(rows[1].Photos).toBe(0);
   });
 
+  it('keeps a row that is missing facts and says what it is missing', async () => {
+    result = { data: [row(), row({ code: 'MV-102', img: null, images: [], price: 0, bedrooms: 0 })], error: null };
+    const res = await serveCompoundInventorySheet(request('?name=Mivida'));
+    const wb = XLSX.read(Buffer.from(await res.arrayBuffer()), { type: 'buffer' });
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets['Units']);
+    expect(rows).toHaveLength(2);
+    expect(rows[0].Missing).toBe('none');
+    expect(rows[1].Missing).toBe('price, bedrooms, photos');
+  });
+
+  it('pages on the immutable id so a re-read returns the same rows', async () => {
+    result = { data: [row()], error: null };
+    await serveCompoundInventorySheet(request('?name=Mivida'));
+    const orders = calls.filter((c) => c[0] === 'order').map((c) => c[1]);
+    expect(orders).toContain('id');
+    expect(orders).not.toContain('updated_at');
+  });
+
   it('says what happened instead of serving an empty sheet', async () => {
     result = { data: [], error: null };
     const res = await serveCompoundInventorySheet(request('?name=Nowhere'));

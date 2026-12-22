@@ -69,6 +69,14 @@ export interface InventoryUnit {
   description?: string | null;
   comment?: string | null;
   featured?: boolean;
+  /**
+   * True when the interface curates this unit (owner decision 2026-12-18
+   * 4:35pm: every owner-direct unit, then the best 100 of the rest). The
+   * payload carries the whole available-with-photos surface; the map's pins
+   * and the home page's deck show the curated part first. Absent means the
+   * payload predates 2026-12-22.
+   */
+  curated?: boolean;
   hasPhoto?: boolean;
   isGem?: boolean;
   discountPct?: number;
