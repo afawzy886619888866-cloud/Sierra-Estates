@@ -45,7 +45,12 @@
   // leave on because the sweep only addresses a person's OWN linked chat id —
   // a shared role lane is never used for one person's reminder.
   "vars": {
-    "TASKS_REMINDERS_LIVE": "true"
+    "TASKS_REMINDERS_LIVE": "true",
+    // The queue executor is armed here and STOPPED by its database row.
+    // queue_executor_state.enabled (migration 108) starts false and is the kill
+    // switch: set it false and the executor stops at its next fire, no deploy.
+    // Set this to "0" to disable the code path entirely at the next deploy.
+    "QUEUE_EXECUTOR_ENABLED": "1"
   },
   "ai": {
     // Workers AI: free tier, 10,000 Neurons/day, no API key. Accessed in code

@@ -620,6 +620,18 @@ export function planFailure(job: string, error: string): FailurePlan {
             nextAction: `The run hit its deadline: shorten the work or raise the limit, ${at}`,
         };
     }
+    // A real row from production, 2026-12-22 13:15Z: sync-listings failed with
+    // "a sale listing cannot carry 35000 EGP: that is a monthly rent band" — the
+    // code was fine, the data was wrong. The generic line sent a bot to read the
+    // job instead of the row the run named, so validation failures get their own
+    // instruction: fix the data, not the code.
+    if (/cannot carry|invalid|not allowed|out of range|must be|is required|bad value/i.test(e)) {
+        return {
+            status: 'queued',
+            stopReason: null,
+            nextAction: `The data is wrong, not the code: correct the row the run names (or the rule that let it through), ${at}`,
+        };
+    }
     return {
         status: 'queued',
         stopReason: null,

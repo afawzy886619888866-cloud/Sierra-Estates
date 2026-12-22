@@ -32,8 +32,8 @@
 import { insertRecord, listRecords } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 import { getSupabaseAdmin } from '@/lib/supabase';
-import { routeWithFreeQuota } from '@/lib/llm/agent-router';
-import { claimWork, closeWork } from '@/lib/server/work-queue-store';
+import { isProviderCoolingDown, resolveCandidates, routeWithFreeQuota } from '@/lib/llm/agent-router';
+import { claimWork, closeWork, requeueWithReason } from '@/lib/server/work-queue-store';
 
 /** The name this worker claims under, and the agent name its runs are logged as. */
 export const EXECUTOR_AGENT = 'queue-executor';
@@ -96,6 +96,9 @@ export function buildMessages(item: {
     next_action: string | null;
     lane: string;
     source: string;
+    /** Migration 109: why the last attempt failed, and what it produced. */
+    last_failure?: string | null;
+    last_output?: string | null;
 }): Array<{ role: 'system' | 'user'; content: string }> {
     const system = [
         'You are a worker on Sierra Estates\' work queue. You are given ONE item and you do the next action written on it.',
@@ -110,18 +113,102 @@ export function buildMessages(item: {
         'LEFT: what still needs a person, or "nothing".',
     ].join('\n');
 
-    const user = [
+    const lines = [
         `ITEM: ${item.title}`,
         `LANE: ${item.lane}`,
         `FROM: ${item.source}`,
         item.detail ? `DETAIL: ${item.detail}` : 'DETAIL: (none)',
         `NEXT ACTION: ${item.next_action ?? '(none written)'}`,
-    ].join('\n');
+    ];
+    // A second attempt is informed, not identical: the row carries why the last
+    // one failed and what it produced, so this prompt can avoid the same wall.
+    if (item.last_failure) {
+        lines.push(
+            '',
+            'THIS ITEM HAS BEEN ATTEMPTED BEFORE AND FAILED.',
+            `WHY IT FAILED: ${item.last_failure}`,
+            item.last_output ? `WHAT IT PRODUCED LAST TIME: ${item.last_output.slice(0, 800)}` : 'WHAT IT PRODUCED LAST TIME: (nothing recorded)',
+            'Do not repeat that failure. If the same wall is unavoidable from the text you have, say so plainly in LEFT instead of trying again.',
+        );
+    }
+    const user = lines.join('\n');
 
     return [
         { role: 'system', content: system },
         { role: 'user', content: user },
     ];
+}
+
+/**
+ * Quota pressure, as far as this system can actually see it.
+ *
+ * The free providers do not publish "requests remaining", so a number would be an
+ * invention. What IS observable: the router marks a provider as cooling down when
+ * it answers with a rate-limit or quota error, and every agent's failures are in
+ * agent_executions. So the executor watches pressure, not a counter.
+ *
+ * THE RULE (owner's instruction, relayed 2026-12-22): the free-tier quota is
+ * shared with the research sweeps and the digests. The executor is the newest
+ * consumer and the least important, so when someone else is already failing on
+ * quota, the executor stands down for that fire instead of taking the next
+ * request.
+ */
+export interface PressureSignals {
+    /** The provider the router would use first is cooling down after a quota answer. */
+    providerCoolingDown: boolean;
+    /** Another agent recorded a quota/rate-limit failure in the last hour. */
+    otherAgentQuotaFailures: number;
+    /** The executor itself failed in the last hour. */
+    ownFailures: number;
+}
+
+/** Returns the reason to stand down, or null to run. Pure, so it can be tested. */
+export function yieldReason(signals: PressureSignals): string | null {
+    if (signals.providerCoolingDown) {
+        return 'yielding: the provider the router would use is cooling down after a quota answer';
+    }
+    if (signals.otherAgentQuotaFailures > 0) {
+        return `yielding: ${signals.otherAgentQuotaFailures} other agent failure(s) on quota in the last hour — the executor is the newest consumer and backs off`;
+    }
+    if (signals.ownFailures >= 3) {
+        return `yielding: the executor itself has failed ${signals.ownFailures} times in the last hour`;
+    }
+    return null;
+}
+
+/** Read the signals. A read failure counts as no pressure; it never becomes "run anyway". */
+async function readPressure(): Promise<PressureSignals> {
+    const signals: PressureSignals = { providerCoolingDown: false, otherAgentQuotaFailures: 0, ownFailures: 0 };
+    try {
+        const candidates = await resolveCandidates();
+        const top = candidates[0];
+        if (top && isProviderCoolingDown(top.provider.slug)) signals.providerCoolingDown = true;
+    } catch (err) {
+        logger.warn(`[queue-executor] could not read providers: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+        const since = new Date(Date.now() - 60 * 60_000).toISOString();
+        const rows = await listRecords<{ agent_name: string; output_payload?: unknown; input_payload?: unknown }>(
+            'agent_executions',
+            {
+                where: [
+                    { column: 'status', value: 'failed' },
+                    { column: 'created_at', op: 'gte', value: since },
+                ],
+                limit: 200,
+            },
+        );
+        const quotaish = /quota|rate.?limit|too many requests|\b429\b|exceeded/i;
+        for (const row of rows) {
+            const text = JSON.stringify(row.output_payload ?? '') + JSON.stringify(row.input_payload ?? '');
+            if (!quotaish.test(text)) continue;
+            if (row.agent_name === EXECUTOR_AGENT) signals.ownFailures += 1;
+            else signals.otherAgentQuotaFailures += 1;
+        }
+    } catch (err) {
+        logger.warn(`[queue-executor] could not read recent failures: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    return signals;
 }
 
 export interface ExecutorRun {
@@ -170,6 +257,10 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
     const gate = executorGate(envEnabled, state, spend);
     if (!gate.run) return { ran: false, reason: gate.reason };
 
+    const pressure = await readPressure();
+    const standDown = yieldReason(pressure);
+    if (standDown) return { ran: false, reason: standDown };
+
     const claimed = await claimWork(EXECUTOR_AGENT, { limit: 1, leaseMinutes: LEASE_MINUTES });
     const item = claimed[0];
     if (!item) return { ran: false, reason: 'nothing ready to claim' };
@@ -195,7 +286,12 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
 
     if (!result.ok) {
         const error = result.error ?? 'no provider answered';
-        await safeRequeue(item.id, item.claim_token, `no model answered: ${error.slice(0, 200)}`);
+        await safeRequeue(
+            item.id,
+            item.claim_token,
+            `no model answered: ${error.slice(0, 200)}`,
+            (result.content ?? '').slice(0, 2000) || null,
+        );
         await logRun(item, 'failed', { provider: result.provider, model: result.model, promptTokens }, { error }, Date.now() - startedAt);
         return { ran: true, reason: 'no model answered', itemId: item.id, title: item.title, status: 'requeued', error };
     }
@@ -237,9 +333,9 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
     };
 }
 
-async function safeRequeue(id: string, token: string, note: string): Promise<void> {
+async function safeRequeue(id: string, token: string, reason: string, output?: string | null): Promise<void> {
     try {
-        await closeWork(id, token, { outcome: 'requeue', note });
+        await requeueWithReason(id, token, reason, output);
     } catch (err) {
         logger.warn(`[queue-executor] could not requeue ${id}: ${err instanceof Error ? err.message : String(err)}`);
     }

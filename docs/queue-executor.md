@@ -48,7 +48,7 @@ Two, and both must be on:
 
 | switch | where | how it is flipped |
 |---|---|---|
-| `QUEUE_EXECUTOR_ENABLED=1` | environment | deploy |
+| `QUEUE_EXECUTOR_ENABLED=1` | environment (wrangler `vars`, shipped as "1") | deploy |
 | `queue_executor_state.enabled` | one row, migration 108 | `update queue_executor_state set enabled = true, updated_by = '<who>' where id = 1;` |
 
 The row is the kill switch: set it back to `false` and the executor stops at its
@@ -82,6 +82,37 @@ At the default `daily_item_cap` of 20, those 44 items take three days. If they
 should be done in a day, the cap is the dial — and raising it is the owner's
 call, because it is the number that decides how much free quota is spent.
 
+## Backing off quota
+
+The free-tier quota is shared with the research sweeps and the digests, and the
+executor is the newest consumer and the least important. It does not try to read
+"requests remaining" — the free providers do not publish that, so a number would
+be an invention. It reads pressure instead, and stands down for that fire when:
+
+- the provider the router would use first is cooling down after a quota answer;
+- another agent recorded a quota or rate-limit failure in the last hour;
+- the executor itself has failed three times in the last hour.
+
+Standing down costs nothing: the row stays ready and the next fire tries again.
+
+## A retry is informed, not identical
+
+When the executor hands a row back, it writes the reason and what the attempt
+produced onto the row (migration 109: `last_failure`, `last_failure_at`,
+`last_output`), and refuses to requeue without a reason. The next claim gets all
+three back from `work_queue_claim`, and the prompt carries them:
+
+```
+THIS ITEM HAS BEEN ATTEMPTED BEFORE AND FAILED.
+WHY IT FAILED: ...
+WHAT IT PRODUCED LAST TIME: ...
+Do not repeat that failure. If the same wall is unavoidable from the text you have,
+say so plainly in LEFT instead of trying again.
+```
+
+That is the owner's 02:02 instruction in the one place it can actually take
+effect: the bot that failed is the bot that reads why.
+
 ## Turning it on
 
 1. Set the cap you want in `queue_executor_state`.
@@ -96,9 +127,10 @@ To stop it: set `enabled = false`. To stop it permanently: remove
 
 ## Known gaps
 
-- A requeued item does not carry the reason it was requeued; the reason is in
-  `agent_executions` for that run. Closing that is the `readOwnFailures` half of
-  `docs/per-bot-failure-feedback.md`, still separate work.
+- The reason travels with the row, not with the bot: a bot that never claims the
+  row still learns nothing about its own past failures. That is the
+  `readOwnFailures` half of `docs/per-bot-failure-feedback.md`, still separate
+  work.
 - The executor has no tools: it reasons over the text on the row. A next action
   that needs to read a file, a mailbox or a database needs either a tool for it
   or a person.

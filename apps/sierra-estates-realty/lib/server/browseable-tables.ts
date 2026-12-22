@@ -29,6 +29,7 @@ export const BROWSEABLE_TABLES = new Set([
   'contracts',
   'deals',
   'failed_orchestrations',
+  'queue_executor_state',
   'followups',
   'inquiries',
   'knowledge_base',

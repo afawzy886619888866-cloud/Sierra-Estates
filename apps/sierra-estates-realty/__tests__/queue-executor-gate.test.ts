@@ -9,7 +9,7 @@
  * The order of the checks is part of the contract: when nothing happened, the
  * first thing a person reads must be the reason that stops it.
  */
-import { executorGate, estimateTokens, buildMessages } from '@/lib/server/queue-executor';
+import { executorGate, estimateTokens, buildMessages, yieldReason } from '@/lib/server/queue-executor';
 
 const ON = { enabled: true, daily_item_cap: 20, item_token_cap: 800, daily_token_cap: 20000 };
 const SPEND_ZERO = { items_today: 0, tokens_today: 0 };
@@ -76,5 +76,53 @@ describe('the prompt', () => {
         expect(estimateTokens('')).toBe(0);
         expect(estimateTokens('abcd')).toBe(1);
         expect(estimateTokens('a'.repeat(400))).toBe(100);
+    });
+});
+
+describe('quota pressure (the executor is the newest consumer, so it backs off)', () => {
+    it('runs when nothing is pressing', () => {
+        expect(yieldReason({ providerCoolingDown: false, otherAgentQuotaFailures: 0, ownFailures: 0 })).toBeNull();
+    });
+
+    it('stands down when the provider is cooling down after a quota answer', () => {
+        const r = yieldReason({ providerCoolingDown: true, otherAgentQuotaFailures: 0, ownFailures: 0 });
+        expect(r).toMatch(/cooling down/);
+    });
+
+    it('stands down when another agent is already failing on quota', () => {
+        const r = yieldReason({ providerCoolingDown: false, otherAgentQuotaFailures: 2, ownFailures: 0 });
+        expect(r).toMatch(/2 other agent failure/);
+        expect(r).toMatch(/backs off/);
+    });
+
+    it('stands down after three failures of its own in an hour', () => {
+        expect(yieldReason({ providerCoolingDown: false, otherAgentQuotaFailures: 0, ownFailures: 2 })).toBeNull();
+        expect(yieldReason({ providerCoolingDown: false, otherAgentQuotaFailures: 0, ownFailures: 3 })).toMatch(/3 times/);
+    });
+});
+
+describe('a second attempt is informed, not identical', () => {
+    it('carries the reason and the previous output into the prompt', () => {
+        const messages = buildMessages({
+            title: 'Draft the credit reply',
+            detail: 'They offered 2,444 credits.',
+            next_action: 'Draft it.',
+            lane: 'listings-growth',
+            source: 'instinct_todo',
+            last_failure: 'the model answered with a refusal and no draft',
+            last_output: 'DID: nothing. LEFT: needs the credit thread.',
+        });
+        const user = messages[1].content as string;
+        expect(user).toContain('ATTEMPTED BEFORE AND FAILED');
+        expect(user).toContain('the model answered with a refusal and no draft');
+        expect(user).toContain('needs the credit thread');
+        expect(user).toMatch(/Do not repeat that failure/);
+    });
+
+    it('says nothing about history on a first attempt', () => {
+        const messages = buildMessages({
+            title: 'x', detail: null, next_action: 'y', lane: 'l', source: 's',
+        });
+        expect(messages[1].content as string).not.toContain('ATTEMPTED BEFORE');
     });
 });
