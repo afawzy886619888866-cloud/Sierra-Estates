@@ -23,8 +23,11 @@ const config = {
   // resolves the stale ESM .js first and fails to parse it, so .ts wins here.
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
   moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/$1',
+    // The stylesheet stub has to come first: the app tree imports its CSS
+    // through the @/ alias (app/(en)/..., app/(ar)/...), and an alias match
+    // would otherwise win and hand Jest the real stylesheet to parse.
     '\\.(css|less|scss|sass)$': '<rootDir>/__mocks__/styleMock.js',
+    '^@/(.*)$': '<rootDir>/$1',
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   collectCoverageFrom: [
