@@ -1,5 +1,9 @@
 # Cursor Rules · Sierra
 
+**The rules live in [RULES.md](RULES.md).** That file is the only home for a rule:
+R1 to R29, each with the failure that earned it and the check that holds it. Read
+it before your first edit. Where anything below disagrees with it, RULES.md wins.
+
 ## MCD Protocol Alignment
 This repository is governed by the Micro-Contract Development (MCD) protocol.
 
