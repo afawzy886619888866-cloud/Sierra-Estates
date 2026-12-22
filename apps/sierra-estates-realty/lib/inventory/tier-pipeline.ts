@@ -214,8 +214,37 @@ async function loadExistingByRpcPages(
   );
 }
 
+/**
+ * A Worker invocation gets ~50 subrequests. A run that spends all of them on
+ * writes cannot close its own ledger row, and a run that cannot record itself is
+ * indistinguishable from a run that never happened — which is exactly what
+ * ingest-tiers did at 13:28 on 2026-12-22: 95 subrequests, `finishRun failed:
+ * Too many subrequests`, the work done and the ledger empty.
+ *
+ * So the store keeps a budget and refuses to spend the reserve. When the budget
+ * runs out the pipeline is told, stops writing, and the run closes its row with
+ * what it has. The number is deliberately conservative: the ceiling is not
+ * documented per plan and being wrong by a few costs a partial run, not a
+ * missing one.
+ */
+const SUBREQUEST_CEILING = Number(process.env.INGEST_SUBREQUEST_CEILING ?? 46);
+/** Held back so the ledger row can always be written. */
+const LEDGER_RESERVE = 6;
+
+export class IngestBudgetExhausted extends Error {
+  constructor(spent: number) {
+    super(`write budget exhausted after ${spent} subrequest(s); the rest of the run was not written and the ledger row is next`);
+    this.name = 'IngestBudgetExhausted';
+  }
+}
+
 /** Build a Supabase StorePort over the service-role client. */
 export function createSupabaseStorePort(): StorePort {
+  let spent = 0;
+  const spend = (n = 1) => {
+    spent += n;
+    if (spent > SUBREQUEST_CEILING - LEDGER_RESERVE) throw new IngestBudgetExhausted(spent);
+  };
   // Things the store found that the pipeline must not swallow. The route drains
   // these into the run report, so a degraded read is a sentence in the report
   // rather than a silence.
@@ -241,6 +270,7 @@ export function createSupabaseStorePort(): StorePort {
      * misses rows would let duplicates through.
      */
     async loadExisting(): Promise<ExistingRow[]> {
+      spend();
       const db = getSupabaseAdmin();
 
       // Paged inside the function (migration 093). One call to
@@ -313,6 +343,7 @@ export function createSupabaseStorePort(): StorePort {
      * mis-ordered id would attach the wrong id to the wrong index row.
      */
     async insertMany(units, tier): Promise<string[]> {
+      spend();
       if (units.length === 0) return [];
       const db = getSupabaseAdmin();
       const rows = units.map((unit) => unitToRow(unit, tier));
@@ -351,6 +382,7 @@ export function createSupabaseStorePort(): StorePort {
     },
 
     async update(id, patch): Promise<void> {
+      spend();
       const db = getSupabaseAdmin();
       // `.select('id')` so the row count is visible: PostgREST reports a
       // zero-row update as a success, and a patch to an id that does not exist
@@ -370,6 +402,7 @@ export function createSupabaseStorePort(): StorePort {
      * is left untouched - the same contract the per-row update had.
      */
     async updateMany(patches): Promise<number> {
+      spend();
       if (patches.length === 0) return 0;
       const db = getSupabaseAdmin();
       const { data, error } = await db.rpc('rpc_apply_listing_patches', { p_patches: patches });
