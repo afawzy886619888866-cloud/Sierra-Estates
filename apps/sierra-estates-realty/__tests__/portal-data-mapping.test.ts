@@ -1,5 +1,5 @@
 /**
- * app/client/portalData.ts fetchListings — explore portal data mapping.
+ * app/(en)/client/portalData.ts fetchListings — explore portal data mapping.
  *
  * The portal consumes the legacy envelope mode of /api/listings (?limit=),
  * whose rows carry `image`/`images[]`, `purpose` and `agent`. An earlier
@@ -10,7 +10,7 @@
  * missing fields map to honest empty values (never invented defaults) and
  * failures resolve to an empty list that renders an honest empty state.
  */
-import { EMPTY_LISTINGS, fetchListings } from '@/app/client/portalData';
+import { EMPTY_LISTINGS, fetchListings } from '@/app/(en)/client/portalData';
 
 const envelopeRow = (overrides: Record<string, unknown> = {}) => ({
   id: 'live-pf-1',

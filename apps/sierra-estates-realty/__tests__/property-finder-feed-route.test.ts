@@ -74,7 +74,7 @@ jest.mock('@/lib/logger', () => ({
 
 import fs from 'fs';
 import path from 'path';
-import { GET } from '../app/api/feeds/property-finder/route';
+import { GET } from '../app/(en)/api/feeds/property-finder/route';
 
 const LEGACY_FEED_PATH = path.join(process.cwd(), 'public', 'feeds', 'propertyfinder-feed.xml');
 const FAKE_XML = `<?xml version="1.0"?><list><property><reference_number>OWNERS-AUG26-00001</reference_number><price>0</price></property></list>`;

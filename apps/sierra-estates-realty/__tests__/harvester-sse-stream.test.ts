@@ -8,7 +8,7 @@
  * 4. Strictly enforces zero PII (no phone numbers or private broker contacts).
  */
 
-import { GET } from '../app/api/harvester/stream/route';
+import { GET } from '../app/(en)/api/harvester/stream/route';
 import { sharedPubSub } from '../lib/pubsub';
 import { NextRequest } from 'next/server';
 

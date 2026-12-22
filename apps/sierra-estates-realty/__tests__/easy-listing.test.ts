@@ -42,7 +42,7 @@ import {
     normalizeRole,
     EasyListingValidationError,
 } from '../lib/server/easy-listing';
-import { POST as easyListingPOST } from '../app/api/easy-listing/route';
+import { POST as easyListingPOST } from '../app/(en)/api/easy-listing/route';
 
 const AGENT_EXAMPLE = {
     role: 'موظف',

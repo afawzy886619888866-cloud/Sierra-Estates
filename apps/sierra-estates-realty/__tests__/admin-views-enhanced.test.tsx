@@ -14,15 +14,15 @@
 
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import RecommendationsView from '../app/admin/views/RecommendationsView';
-import AlertsView from '../app/admin/views/AlertsView';
-import SecurityView from '../app/admin/views/SecurityView';
-import DashboardView from '../app/admin/views/DashboardView';
-import DeepInsightsView from '../app/admin/views/DeepInsightsView';
-import ReportsView from '../app/admin/views/ReportsView';
-import MonitoringView from '../app/admin/views/MonitoringView';
-import HealthView from '../app/admin/views/HealthView';
-import RealEstateProcessorView from '../app/admin/views/RealEstateProcessorView';
+import RecommendationsView from '../app/(en)/admin/views/RecommendationsView';
+import AlertsView from '../app/(en)/admin/views/AlertsView';
+import SecurityView from '../app/(en)/admin/views/SecurityView';
+import DashboardView from '../app/(en)/admin/views/DashboardView';
+import DeepInsightsView from '../app/(en)/admin/views/DeepInsightsView';
+import ReportsView from '../app/(en)/admin/views/ReportsView';
+import MonitoringView from '../app/(en)/admin/views/MonitoringView';
+import HealthView from '../app/(en)/admin/views/HealthView';
+import RealEstateProcessorView from '../app/(en)/admin/views/RealEstateProcessorView';
 
 function render(el: React.ReactElement): string {
   return renderToStaticMarkup(el);

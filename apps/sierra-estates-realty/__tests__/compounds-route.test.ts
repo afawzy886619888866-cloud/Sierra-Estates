@@ -23,7 +23,7 @@ jest.mock('@sierra-estates/db', () => ({
   listRecords: (...args: unknown[]) => listRecords(...args),
 }));
 
-import { GET } from '../app/api/compounds/route';
+import { GET } from '../app/(en)/api/compounds/route';
 import sample from './fixtures/compounds.sample.json';
 
 type RouteResponse = { status: number; body: any; headers: Record<string, string> };

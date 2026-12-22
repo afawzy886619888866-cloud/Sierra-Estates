@@ -10,7 +10,7 @@ import path from 'node:path';
  * percentage or bonus anywhere on the careers surface.
  */
 describe('careers content visibility contract', () => {
-  const source = readFileSync(path.join(process.cwd(), 'app/(site)/careers/CareerPage.tsx'), 'utf8');
+  const source = readFileSync(path.join(process.cwd(), 'app/(en)/(site)/careers/CareerPage.tsx'), 'utf8');
 
   it('does not hide recruitment content behind imperative scroll animations', () => {
     expect(source).not.toMatch(/gsap|ScrollTrigger|useGSAP/);
@@ -72,8 +72,8 @@ describe('careers content visibility contract', () => {
     expect(css).toContain('.wa-floating-container{display:none');
     // 390 header: the language pill was still rendering below 1100px, where it
     // is supposed to live in the drawer, and the row overflowed the viewport.
-    // site-refinements.css, not base44-theme.css: both app/(site)/layout.tsx
-    // and app/ar/layout.tsx import it, so the rule reaches /ar too. base44-theme
+    // site-refinements.css, not base44-theme.css: both app/(en)/(site)/layout.tsx
+    // and app/(ar)/ar/layout.tsx import it, so the rule reaches /ar too. base44-theme
     // is in the English tree's import list only.
     const nav = readFileSync(path.join(process.cwd(), 'app/site-styles/site-refinements.css'), 'utf8');
     expect(nav).toContain('.se-site nav.nav .nav-wa-pill,');

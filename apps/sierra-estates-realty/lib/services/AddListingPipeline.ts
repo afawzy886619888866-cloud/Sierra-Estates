@@ -26,7 +26,7 @@ import { resolveUnitCode } from '@/lib/server/unit-codes';
 import { resolveLocation } from '@/lib/inventory/gazetteer';
 import { toListingColumns } from '@/lib/server/listing-columns';
 import { normalizeEgyptianPhone } from '@/lib/utils/phone';
-import { bustInventoryCache } from '@/app/api/inventory/route';
+import { bustInventoryCache } from '@/app/(en)/api/inventory/route';
 import {
   SHEET_TABS,
   appendToManagedTab,

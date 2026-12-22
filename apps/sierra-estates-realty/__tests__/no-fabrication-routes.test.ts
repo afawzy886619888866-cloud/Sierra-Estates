@@ -47,17 +47,17 @@ jest.mock('../../../scripts/openclaw-daily-scanner', () => ({
   runOpenClawDailyScan: (...args: unknown[]) => runOpenClawDailyScanMock(...args),
 }));
 
-import { POST as closerContractPOST, GET as closerContractGET } from '@/app/api/closer/contract/route';
+import { POST as closerContractPOST, GET as closerContractGET } from '@/app/(en)/api/closer/contract/route';
 import {
   GET as signGET,
   POST as signPOST,
-} from '@/app/api/contracts/[id]/sign/route';
+} from '@/app/(en)/api/contracts/[id]/sign/route';
 import {
   POST as scanGroupsPOST,
-} from '@/app/api/openclaw/scan-whatsapp-groups/route';
+} from '@/app/(en)/api/openclaw/scan-whatsapp-groups/route';
 import {
   POST as scanAndMergePOST,
-} from '@/app/api/inventory/scan-and-merge/route';
+} from '@/app/(en)/api/inventory/scan-and-merge/route';
 import type { NextRequest } from 'next/server';
 import type { DigitalContractData } from '@/lib/services/digital-contracts';
 

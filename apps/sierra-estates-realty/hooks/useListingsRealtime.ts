@@ -30,7 +30,7 @@
  */
 
 import { useEffect, useRef } from 'react';
-import type { RealListing } from '@/app/(site)/properties/PropertiesPage';
+import type { RealListing } from '@/app/(en)/(site)/properties/PropertiesPage';
 import {
   applyRealtimeInsert,
   applyRealtimeUpdate,

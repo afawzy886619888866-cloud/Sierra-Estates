@@ -1,7 +1,7 @@
 /**
  * The two locale trees load different site stylesheets, and that has already
  * cost us one bug: the phone-header rule shipped inside base44-theme.css, which
- * only app/(site)/layout.tsx imports, so it fixed the English header and left
+ * only app/(en)/(site)/layout.tsx imports, so it fixed the English header and left
  * the Arabic one overflowing with its hamburger off screen. Nobody noticed
  * because the CSS was correct and the build was green.
  *
@@ -23,8 +23,8 @@ function imported(layout: string): string[] {
   return [...new Set(found)].sort();
 }
 
-const EN_LAYOUT = 'app/(site)/layout.tsx';
-const AR_LAYOUT = 'app/ar/layout.tsx';
+const EN_LAYOUT = 'app/(en)/(site)/layout.tsx';
+const AR_LAYOUT = 'app/(ar)/ar/layout.tsx';
 
 /** Stylesheets only the English tree loads, each for a written-down reason. */
 const KNOWN_EN_ONLY = ['base44-theme.css', 'premium.css', 'quiet-system.css', 'smart-filter-theme.css'];

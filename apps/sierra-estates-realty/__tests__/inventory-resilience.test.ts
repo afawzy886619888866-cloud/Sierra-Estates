@@ -100,11 +100,11 @@ const rows = (n: number, start = 0) =>
   Array.from({ length: n }, (_, i) => unitRow(`u${start + i}`));
 
 describe('GET /api/inventory resilience (2026-11-13 regression)', () => {
-  let route: typeof import('../app/api/inventory/route');
+  let route: typeof import('../app/(en)/api/inventory/route');
   let db: { __setClient(c: unknown): void };
 
   beforeAll(async () => {
-    route = await import('../app/api/inventory/route');
+    route = await import('../app/(en)/api/inventory/route');
     db = (await import('@sierra-estates/db')) as unknown as {
       __setClient(c: unknown): void;
     };

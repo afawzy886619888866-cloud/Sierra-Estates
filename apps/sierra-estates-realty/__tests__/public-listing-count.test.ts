@@ -30,13 +30,13 @@ describe('resolveListingCount', () => {
 
 describe('home page tile wiring', () => {
   it('counts on the server and passes the number down', () => {
-    const page = read('app/(site)/page.tsx');
+    const page = read('app/(en)/(site)/page.tsx');
     expect(page).toContain('await countPublicListings()');
     expect(page).toContain('<HomePage initialListingCount={initialListingCount} />');
   });
 
   it('seeds the tile from the server count', () => {
-    const home = read('app/(site)/HomePage.tsx');
+    const home = read('app/(en)/(site)/HomePage.tsx');
     expect(home).toContain('useState<number | null>(initialListingCount)');
     // The walk may only fill the gap, never overwrite a rendered number.
     expect(home).toContain('if (initialListingCount === null && Number.isFinite(reportedTotal)');

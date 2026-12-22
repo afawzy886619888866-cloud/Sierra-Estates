@@ -26,7 +26,7 @@ jest.mock('@sierra-estates/db', () => ({
   updateRecord: jest.fn(async () => undefined),
 }));
 
-jest.mock('@/app/api/inventory/route', () => ({
+jest.mock('@/app/(en)/api/inventory/route', () => ({
   bustInventoryCache: jest.fn(),
 }));
 
@@ -68,7 +68,7 @@ jest.mock('@/lib/services/AugustOwnersAgentService', () => ({
 
 import { start } from 'workflow/api';
 import { listingSubmissionWorkflow } from '@/lib/workflow/listing-submission-workflow';
-import { POST } from '@/app/api/listings/submit/route';
+import { POST } from '@/app/(en)/api/listings/submit/route';
 
 // M1 hardening: these suites call guarded route handlers directly. The
 // real verifyRequest requires Supabase or the module-load SBR_SECRET_KEY,

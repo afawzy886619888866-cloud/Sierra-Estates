@@ -32,7 +32,7 @@ jest.mock('@/lib/services/telegram-controller', () => ({
   sendTelegramMessage: jest.fn(async () => undefined),
 }));
 
-import { POST, GET } from '@/app/api/viewing-requests/route';
+import { POST, GET } from '@/app/(en)/api/viewing-requests/route';
 
 const makeReq = (body: unknown) =>
   new Request('http://localhost:3000/api/viewing-requests', {

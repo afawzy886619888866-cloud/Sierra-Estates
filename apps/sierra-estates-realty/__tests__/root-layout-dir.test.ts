@@ -9,7 +9,7 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 
-const layout = readFileSync(path.join(process.cwd(), 'app/layout.tsx'), 'utf8');
+const layout = readFileSync(path.join(process.cwd(), 'components/site/SiteDocument.tsx'), 'utf8');
 
 describe('document language and direction before first paint', () => {
   it('sets lang and dir from the path in the inline head script', () => {
@@ -18,11 +18,11 @@ describe('document language and direction before first paint', () => {
     expect(layout).toContain("document.documentElement.dir=ar?'rtl':'ltr'");
   });
 
-  it('keeps the server render unchanged, so nothing hydrates differently', () => {
-    // The stopgap must not move the html attributes off their server values;
-    // React would then warn about a mismatched document on every page.
-    expect(layout).toContain('lang="en"');
-    expect(layout).toContain('dir="ltr"');
+  it('takes lang and dir from the layout that renders it', () => {
+    // The document is shared now: app/(en)/layout.tsx passes en/ltr and
+    // app/(ar)/layout.tsx passes ar/rtl, so the first byte is right in both.
+    expect(layout).toContain('lang={lang}');
+    expect(layout).toContain('dir={dir}');
     expect(layout).toContain('suppressHydrationWarning');
   });
 });

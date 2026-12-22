@@ -30,7 +30,7 @@ jest.mock('@google/generative-ai', () => ({
   },
 }));
 
-import { GET, POST } from '@/app/api/internal/rag-search/route';
+import { GET, POST } from '@/app/(en)/api/internal/rag-search/route';
 
 const request = (body: unknown) =>
   new Request('http://localhost:3000/api/internal/rag-search', {

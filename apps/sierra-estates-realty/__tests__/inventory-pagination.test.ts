@@ -1,5 +1,5 @@
 import { loadInventoryPages, InventoryTraversalError, fetchInventoryResponse, clearInventoryPageCache } from '@/lib/client/inventory-pages';
-import { GET } from '@/app/api/inventory/v2/route';
+import { GET } from '@/app/(en)/api/inventory/v2/route';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 import { getSupabase } from '@sierra-estates/db';
 jest.mock('@sierra-estates/db', () => ({ getSupabase: jest.fn() }));
@@ -131,7 +131,7 @@ describe('bounded live inventory v2', () => {
     const fs=require('fs');const path=require('path');
     const map=fs.readFileSync(path.join(process.cwd(),'components/Maps/LiveMap.tsx'),'utf8');
     expect(map).toContain('if (sourceInventory !== undefined) return;');
-    for(const file of ['components/site/ListingNetMap.tsx','app/(site)/properties/PropertiesPage.tsx']){
+    for(const file of ['components/site/ListingNetMap.tsx','app/(en)/(site)/properties/PropertiesPage.tsx']){
       expect(fs.readFileSync(path.join(process.cwd(),file),'utf8')).toContain('sourceInventory={allUnits}');
     }
   });

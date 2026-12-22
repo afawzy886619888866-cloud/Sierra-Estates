@@ -46,7 +46,7 @@ jest.mock('@/lib/services/PFIntegrationService', () => ({
 }));
 
 import { PublishGateError, PublishGate } from '../lib/services/publish-gate';
-import { POST } from '../app/api/property-finder/route';
+import { POST } from '../app/(en)/api/property-finder/route';
 
 function request(body: unknown, action: string) {
   return new Request(`http://localhost/api/property-finder?action=${action}`, {

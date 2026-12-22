@@ -56,7 +56,7 @@ jest.mock('@/lib/services/RequestSheetSyncService', () => ({
   syncRequestToSheet: (...args: unknown[]) => mockSyncRequestToSheet(...args),
 }));
 
-import { POST as viewingRequestPost } from '@/app/api/viewing-requests/route';
+import { POST as viewingRequestPost } from '@/app/(en)/api/viewing-requests/route';
 
 describe('Track A: /request AI matching against fresh harvested units & isolation', () => {
   beforeEach(() => {

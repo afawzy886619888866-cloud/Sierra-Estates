@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { sourceOf } from '@/app/api/admin/units-studio/route';
+import { sourceOf } from '@/app/(en)/api/admin/units-studio/route';
 
 /**
  * The studio's source labels (owner instruction 2026-12-19). He wants every

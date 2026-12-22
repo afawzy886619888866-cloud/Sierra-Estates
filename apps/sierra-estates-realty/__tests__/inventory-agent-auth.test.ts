@@ -32,10 +32,10 @@ jest.mock('next/cache', () => ({
   revalidatePath: jest.fn(),
 }));
 
-import { POST as authPost } from '@/app/api/auth/route';
-import { PATCH as listingPatch, DELETE as listingDelete } from '@/app/api/admin/listings/[id]/route';
-import { POST as inventoryOsPost } from '@/app/api/admin/inventory-os/route';
-import { GET as llmRouterGet } from '@/app/api/admin/llm-router/route';
+import { POST as authPost } from '@/app/(en)/api/auth/route';
+import { PATCH as listingPatch, DELETE as listingDelete } from '@/app/(en)/api/admin/listings/[id]/route';
+import { POST as inventoryOsPost } from '@/app/(en)/api/admin/inventory-os/route';
+import { GET as llmRouterGet } from '@/app/(en)/api/admin/llm-router/route';
 
 describe('Owner/CEO & Scoped Inventory Agent / AI-Bot RBAC', () => {
   const envBackup = { ...process.env };

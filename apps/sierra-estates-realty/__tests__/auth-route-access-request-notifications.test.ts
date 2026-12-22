@@ -29,7 +29,7 @@ jest.mock('@/lib/server/access-request-notifier', () => ({
   notifyAccessRequestCreated: (...args: unknown[]) => notifyCreatedMock(...args),
 }));
 
-import { POST } from '@/app/api/auth/route';
+import { POST } from '@/app/(en)/api/auth/route';
 
 const signinRequest = (body: Record<string, unknown>) =>
   new Request('http://localhost:3000/api/auth', {

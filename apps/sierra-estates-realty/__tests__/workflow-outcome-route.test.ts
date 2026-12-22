@@ -24,7 +24,7 @@ jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-import { POST } from '../app/api/cron/workflow-outcome/route';
+import { POST } from '../app/(en)/api/cron/workflow-outcome/route';
 
 function makeRequest(body: unknown, secret = 'test-cron-secret'): NextRequest {
   return new NextRequest('https://sierra-estates.net/api/cron/workflow-outcome', {

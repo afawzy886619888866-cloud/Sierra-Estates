@@ -51,7 +51,7 @@ jest.mock('@/lib/server/rate-limit', () => ({
   publicEndpointLimiter: {},
 }));
 
-import { GET, bustInventoryCache } from '@/app/api/inventory/route';
+import { GET, bustInventoryCache } from '@/app/(en)/api/inventory/route';
 import { queryUnitToMapUnit } from '@/lib/inventory/domain-map';
 
 // M1 hardening: these suites call guarded route handlers directly. The

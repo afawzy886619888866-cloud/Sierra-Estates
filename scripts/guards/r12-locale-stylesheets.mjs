@@ -15,8 +15,8 @@ import { main, readText, isEntrypoint } from './lib.mjs';
 export const id = 'r12-locale-stylesheets';
 export const title = 'the Arabic tree loads what the site tree loads, or the gap is declared';
 
-const SITE = 'apps/sierra-estates-realty/app/(site)/layout.tsx';
-const AR = 'apps/sierra-estates-realty/app/ar/layout.tsx';
+const SITE = 'apps/sierra-estates-realty/app/(en)/(site)/layout.tsx';
+const AR = 'apps/sierra-estates-realty/app/(ar)/ar/layout.tsx';
 
 /** Gaps that exist today, with the reason each is safe to leave open. */
 const DECLARED_GAPS = new Map([

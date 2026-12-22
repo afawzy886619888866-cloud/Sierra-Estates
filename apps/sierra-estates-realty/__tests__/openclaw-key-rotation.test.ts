@@ -67,7 +67,7 @@ jest.mock('@sierra-estates/db', () => ({
   },
 }));
 
-const route = require('../app/api/openclaw-terminal/route');
+const route = require('../app/(en)/api/openclaw-terminal/route');
 const { POST, resolveGeminiKeys, resolveProviderCandidates, isQuotaExhausted, cooldownMsFromResponse, resetKeyCooldowns, keyFingerprint } = route;
 
 const ENV_KEYS = [

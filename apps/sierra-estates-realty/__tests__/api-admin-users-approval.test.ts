@@ -32,7 +32,7 @@ jest.mock('@/lib/server/access-request-notifier', () => ({
   notifyAccessRequestDecided: (...args: unknown[]) => notifyDecidedMock(...args),
 }));
 
-import { POST } from '@/app/api/admin/users/route';
+import { POST } from '@/app/(en)/api/admin/users/route';
 
 // M1 hardening: these suites call guarded route handlers directly. The
 // real verifyRequest requires Supabase or the module-load SBR_SECRET_KEY,

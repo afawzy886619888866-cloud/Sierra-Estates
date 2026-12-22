@@ -56,7 +56,7 @@ jest.mock('node:fs', () => {
   };
 });
 
-import { GET, POST } from '@/app/api/listings/owner-intakes/route';
+import { GET, POST } from '@/app/(en)/api/listings/owner-intakes/route';
 
 /** Sierra's own admin line. It must never stand in for an owner's number. */
 const ADMIN_NUMBER = '01092048333';

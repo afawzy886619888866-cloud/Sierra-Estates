@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { POST as runAdminBotWorkflow } from '@/app/api/admin/bots/run/route';
-import { POST } from '@/app/api/admin/agents/[id]/run/route';
+import { POST as runAdminBotWorkflow } from '@/app/(en)/api/admin/bots/run/route';
+import { POST } from '@/app/(en)/api/admin/agents/[id]/run/route';
 import { verifyAdminRequest } from '@/lib/server/auth-guard';
 
-jest.mock('@/app/api/admin/bots/run/route', () => ({
+jest.mock('@/app/(en)/api/admin/bots/run/route', () => ({
   POST: jest.fn(),
 }));
 

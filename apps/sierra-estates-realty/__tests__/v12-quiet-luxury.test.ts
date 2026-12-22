@@ -8,7 +8,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import HomeHero from '../components/site/HomeHero';
 import PropertyCard from '../components/site/PropertyCard';
-import PropertyDetail from '../app/(site)/property/[id]/PropertyDetail';
+import PropertyDetail from '../app/(en)/(site)/property/[id]/PropertyDetail';
 import WhatsAppConciergeFloating from '../components/site/WhatsAppConciergeFloating';
 
 // Mock site context

@@ -43,7 +43,7 @@ import {
   routeWithFreeQuota,
 } from '@/lib/llm/agent-router';
 import { MemoryService } from '@/lib/services/memory-service';
-import { GET as idleSelfImproveGET } from '@/app/api/cron/idle-self-improve/route';
+import { GET as idleSelfImproveGET } from '@/app/(en)/api/cron/idle-self-improve/route';
 
 describe('Phase 2 API Factory quota + One Big Brain + Idle Self-Improve', () => {
   const realFetch = global.fetch;

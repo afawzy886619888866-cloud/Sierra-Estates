@@ -41,7 +41,7 @@ import { main, readText, trackedFiles, isEntrypoint } from './lib.mjs';
 export const id = 'r16-idle-research';
 export const title = 'idle free budget is spent on the business, and never on a paid key';
 
-const ROUTE = 'apps/sierra-estates-realty/app/api/cron/research-sweep/route.ts';
+const ROUTE = 'apps/sierra-estates-realty/app/(en)/api/cron/research-sweep/route.ts';
 const RUNNER = 'scripts/research-sweep-run.mjs';
 const WORKFLOW = '.github/workflows/research-sweep.yml';
 const CORE = 'apps/sierra-estates-realty/lib/server/research/core.ts';

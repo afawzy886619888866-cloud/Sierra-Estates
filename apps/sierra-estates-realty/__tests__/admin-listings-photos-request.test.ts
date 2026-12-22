@@ -15,7 +15,7 @@ jest.mock('@sierra-estates/db', () => ({
   listRecords: jest.fn(),
 }));
 
-import { POST } from '../app/api/admin/listings/photos/request/route';
+import { POST } from '../app/(en)/api/admin/listings/photos/request/route';
 import { NextRequest } from 'next/server';
 import { verifyPortalRequest } from '@/lib/server/auth-guard';
 import { enqueueWhatsAppJob } from '@/lib/server/whatsapp-queue';

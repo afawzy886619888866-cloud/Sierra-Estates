@@ -56,7 +56,7 @@ jest.mock('@sierra-estates/db', () => ({
   }),
 }));
 
-import { POST } from '../app/api/inventory/request-photos/route';
+import { POST } from '../app/(en)/api/inventory/request-photos/route';
 import { NextRequest } from 'next/server';
 import { enqueueWhatsAppJob } from '@/lib/server/whatsapp-queue';
 

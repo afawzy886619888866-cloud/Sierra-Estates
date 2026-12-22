@@ -31,7 +31,7 @@ jest.mock('../lib/whatsapp/opt-out', () => ({
   gateOutbound: jest.fn().mockResolvedValue({ allowed: true, phoneNormalized: '201000000001' }),
 }));
 
-import { POST } from '../app/api/webhooks/whatsapp/route';
+import { POST } from '../app/(en)/api/webhooks/whatsapp/route';
 import { NextRequest } from 'next/server';
 import { WhatsAppParserService } from '../lib/services/WhatsAppParserService';
 

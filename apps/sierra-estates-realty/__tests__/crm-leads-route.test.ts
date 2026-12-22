@@ -14,7 +14,7 @@ jest.mock('@/lib/server/auth-guard', () => ({
     }),
 }));
 
-import { POST } from '@/app/api/crm/leads/route';
+import { POST } from '@/app/(en)/api/crm/leads/route';
 import { NextRequest } from 'next/server';
 
 function makeRequest(body: unknown) {

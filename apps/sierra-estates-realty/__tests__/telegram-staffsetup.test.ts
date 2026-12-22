@@ -26,7 +26,7 @@ jest.mock('@sierra-estates/db', () => ({
   getSupabaseAdmin: (...args: unknown[]) => adminMock(...args),
 }));
 
-import { POST } from '@/app/api/telegram/webhook/route';
+import { POST } from '@/app/(en)/api/telegram/webhook/route';
 
 const fetchMock = jest.fn();
 

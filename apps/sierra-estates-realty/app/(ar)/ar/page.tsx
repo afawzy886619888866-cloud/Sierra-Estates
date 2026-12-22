@@ -1,0 +1,26 @@
+export const dynamic = 'force-dynamic';
+
+import type { Metadata } from 'next';
+import '@/app/site-styles/index.css';
+import '@/app/site-styles/site-refinements.css';
+import HomePage from '@/app/(en)/(site)/HomePage';
+import { countPublicListings } from '@/lib/server/public-listing-count';
+
+export const metadata: Metadata = {
+  title: 'سييرا إستيتس · عقارات القاهرة الجديدة الفاخرة',
+  description: 'منصة سييرا إستيتس العقارية الذكية — التجمع الخامس، مدينتي، والرحاب.',
+};
+
+/**
+ * The Arabic home page.
+ *
+ * It now seeds the live listing count exactly like the English one
+ * (app/(site)/page.tsx) does. Without the seed the first paint printed "…" in
+ * the "عرض متاح الآن" tile — not a zero, but not a number either — until the
+ * client finished walking the inventory, which is the class of bug the owner
+ * asked to stop on 22 Dec 2026. The count is rendered into the HTML now.
+ */
+export default async function ArabicPage() {
+  const initialListingCount = await countPublicListings();
+  return <HomePage initialListingCount={initialListingCount} />;
+}
