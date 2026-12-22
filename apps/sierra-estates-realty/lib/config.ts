@@ -4,6 +4,16 @@
  * Part of the "Cleanup & Unify" initiative.
  */
 
+/**
+ * The business WhatsApp line, in wa.me form.
+ *
+ * Declared once, here, because RULES.md R2 allows a phone literal only as the
+ * business's own declared line — and a screen or a helper that needs the number
+ * takes it from SiteConfig instead of carrying a copy. This is a config
+ * default, not a fallback for a missing record.
+ */
+const BUSINESS_WHATSAPP = "201133892192";
+
 export const SiteConfig = {
   branding: {
     // PHASE 1: the active display brand is exactly "Sierra Estates" (was the
@@ -48,13 +58,35 @@ export const SiteConfig = {
     telegramBot: process.env.EXEC_TELEGRAM_BOT_URL ?? "",
   },
   contact: {
-    whatsapp: process.env.CONTACT_WHATSAPP ?? "",
+    whatsapp: process.env.CONTACT_WHATSAPP || BUSINESS_WHATSAPP,
     mainOffice: process.env.CONTACT_MAIN_OFFICE ?? "Cairo, Egypt",
   },
   links: {
     portal: "/",
     landing: "/landing",
-  }
+  },
+
+  /**
+   * CAREERS (/careers and /ar/careers).
+   *
+   * Every value the page needs to be swapped without a code edit lives here.
+   * The env vars stay as the defaults so a value already set in production
+   * keeps working exactly as it did.
+   *
+   *   careersVideoUrl            the recruitment film, once it is streamed from
+   *                              a public URL. Empty renders a labelled
+   *                              placeholder instead of a dead player.
+   *   careersVideoPosterUrl      the poster frame for that film (optional).
+   *   careersWhatsappGroupUrl    the candidates' WhatsApp group invite.
+   *   careersCumulativeUnits3y   units reached, tracked and analysed across the
+   *                              market in the last three years, whatever their
+   *                              availability today. Printed as 30,000+.
+   */
+  careersVideoUrl: process.env.NEXT_PUBLIC_CAREERS_VIDEO_URL ?? "",
+  careersVideoPosterUrl: process.env.NEXT_PUBLIC_CAREERS_VIDEO_POSTER_URL ?? "",
+  careersWhatsappGroupUrl: process.env.NEXT_PUBLIC_CAREERS_WHATSAPP_GROUP_URL ?? "",
+  // TODO: confirm exact 3-year cumulative total
+  careersCumulativeUnits3y: 30000,
 };
 
 /**

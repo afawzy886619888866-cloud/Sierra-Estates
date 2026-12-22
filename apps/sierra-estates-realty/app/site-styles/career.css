@@ -322,3 +322,48 @@
   .cr-btn,.cr-job-card,.cr-seg{transition:none;}
   .cr-spin{animation:none;}
 }
+
+/* ── 2026-12-22 lean, video-first layout ─────────────────────────────
+   Hero: headline + one line + the film. One cumulative number. Four role
+   cards. Nothing else, and no pay copy anywhere. */
+.cr-lang-row{display:flex;justify-content:flex-end;margin-bottom:10px;}
+[dir="rtl"] .cr-lang-row{justify-content:flex-start;}
+.cr-lang{
+  display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;
+  border:1px solid var(--cr-line);background:var(--cr-surface);color:var(--cr-ink);
+  font-size:13px;font-weight:700;text-decoration:none;transition:.2s;
+}
+.cr-lang:hover{border-color:var(--cr-gold);color:var(--cr-gold);}
+
+.cr-hero-grid2{position:relative;display:grid;grid-template-columns:1fr 1.1fr;gap:52px;align-items:center;}
+@media(max-width:900px){.cr-hero-grid2{grid-template-columns:1fr;gap:26px;}}
+.cr-hero-media{min-width:0;}
+
+.cr-video--pending{background:linear-gradient(140deg,var(--cr-ink),#132c47);border-color:transparent;}
+.cr-video-ph{
+  aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:28px;text-align:center;color:#F6F2E8;
+}
+.cr-video-play{
+  width:56px;height:56px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(201,168,76,.16);border:1px solid var(--cr-gold);color:var(--cr-gold);
+}
+.cr-video-play svg{width:20px;height:20px;margin-inline-start:2px;}
+.cr-video-ph-title{font-size:16px;font-weight:800;margin:0;}
+.cr-video-ph-note{font-size:13.5px;line-height:1.7;margin:0;color:rgba(246,242,232,.72);max-width:44ch;}
+
+.cr-metric{display:flex;flex-direction:column;gap:6px;margin-top:48px;padding-top:30px;border-top:1px solid var(--cr-line);}
+.cr-metric-num{
+  direction:ltr;unicode-bidi:isolate;font-family:var(--mono);font-size:clamp(42px,7vw,76px);
+  font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--cr-ink);
+}
+.cr-metric-label{font-size:16px;font-weight:800;color:var(--cr-ink);}
+.cr-metric-note{font-size:13.5px;line-height:1.75;color:var(--cr-soft);max-width:72ch;}
+
+.cr-role-lines{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:8px;}
+.cr-role-lines li{position:relative;padding-inline-start:16px;font-size:14.5px;line-height:1.7;color:var(--cr-body);}
+.cr-role-lines li::before{content:"";position:absolute;inset-inline-start:0;top:9px;width:6px;height:6px;border-radius:50%;background:var(--cr-gold);}
+button.cr-role-cta{background:none;border:0;border-bottom:1px solid var(--cr-gold);cursor:pointer;font-family:inherit;padding:0 0 4px;}
+
+.cr-segmented--three{grid-template-columns:repeat(3,1fr);}
+@media(max-width:520px){.cr-segmented--three{grid-template-columns:1fr;}}

@@ -78,6 +78,11 @@ const nextConfig: NextConfig = {
     return [
       { source: '/dashboard', destination: '/', permanent: false },
       { source: '/old-landing', destination: '/', permanent: true },
+      // Careers: one canonical page per language. The singular routes were
+      // duplicates serving the same component; they are now permanent
+      // redirects to the plural ones (owner order, 22 Dec 2026).
+      { source: '/career', destination: '/careers', permanent: true },
+      { source: '/ar/career', destination: '/ar/careers', permanent: true },
     ];
   },
 
