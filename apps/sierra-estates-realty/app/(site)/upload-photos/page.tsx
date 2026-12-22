@@ -5,7 +5,7 @@ import '../../site-styles/upload-photos.css';
 import UploadForm from './UploadForm';
 
 export const metadata: Metadata = {
-  title: 'ارفع صور وحدتك · Sierra Estates',
+  title: 'ارفع صور وحدتك · سيرّا إستيتس',
   description: 'ارفع صور وحدتك على سيرّا إستيتس — من غير حساب، بكود الوحدة اللي وصلك على الواتساب.',
   robots: { index: false, follow: false },
 };
