@@ -29,7 +29,7 @@ and does not restate their contents.
 
 1. [How to work](#1-how-to-work)
 2. [Data: in, stored, out](#2-data-in-stored-out)
-3. [The rules](#3-the-rules) — R1 to R16
+3. [The rules](#3-the-rules) — R1 to R29
 4. [Secrets and variables](#4-secrets-and-variables)
 5. [What this file replaced](#5-what-this-file-replaced)
 
@@ -293,6 +293,173 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
   and it fails with `the free-budget gate answers ready when the only key is a
   paid one (OPENAI_API_KEY)`; remove the phone check and it fails with `a phone
   number is not dropped for that reason`.
+
+### R17 — No number reaches a report before it is read from its source
+
+- **Rule.** A number in a report is read from the system that did the work, at
+  the moment the report is written. Another agent's report is not evidence. A
+  number remembered from an earlier run is not evidence for this one. If the
+  source cannot be read, the report says so instead of carrying a number.
+- **Why it exists.** He asked for this rule at 02:02 on 2026-12-22. It was
+  written down as a todo instead of as a line in this file, and the same class
+  of mistake came back three times that night: reports to him carried counts
+  nobody had read. A rule that lives in a conversation is a rule that is
+  re-learned every time somebody new reads it.
+- **Failure.** 2026-12-22 · three times in one night, in reports to him rather
+  than in code. There is no file and line to point at: the failure was in what
+  was said, and the record is the conversation of that day.
+- **Fix.** This rule, in the file he reads first, and the machine half of it in
+  R15 — a run's number comes from the thing that did the work, and a report that
+  cannot be reconciled with its own inputs is a failed run.
+- **Check.** None mechanical, and it says so rather than inventing one. A guard
+  can prove a script read its own number (R15 does exactly that); it cannot
+  prove that a sentence a person wrote was read from a source. R23 in an earlier
+  draft of this list repeated this rule in different words; it is not repeated
+  here, and the number is not reused, so a reference to R23 still resolves here.
+
+### R18 — Nothing he asks for today is re-dated to tomorrow
+
+- **Rule.** Work he asks for today is done today, or he is told it cannot be and
+  why. Never "tomorrow" and never "in N hours" as an answer to a request made
+  today. A time given is a time kept, or a miss stated at the time it happens.
+- **Failure.** 2026-12-22 · a request made that day was answered with
+  "tomorrow" and, separately, with a number of hours. No file and line: the
+  failure was in what was said to him.
+- **Check.** None mechanical. Judgement, held by the writer.
+
+### R19 — The number he publishes is 01133892192
+
+- **Rule.** `01133892192` is the line on every surface a client or a staff
+  member can read: listings, the site, the admin, the brochures, the feeds.
+  `01092048333` is dead and must not appear anywhere, in any spelling.
+- **Why the check searches spellings.** A bare-digit grep missed a whole admin
+  widget for a night, because the number was stored spaced and dashed. The check
+  strips separators before it compares, and it looks for the local form, the
+  `+20` form and the `0020` form.
+- **Failure.** 2026-12-21/22 · `01092048333` was published on every listing
+  through `publish-all-owners-to-propertyfinder.mjs`, in the feed, in the public
+  downloads and on the admin screens; 10,651 occurrences repo-wide and 1,000
+  instances in `propertyfinder-feed.xml` alone. A client could read a number
+  that had not existed for months.
+- **Fix.** `#683` (`ad861e0ef`) — the constant is `01133892192`, the old number
+  is out of `DECLARED` in `scripts/guards/r02-contact-literals.mjs` so every
+  screen still printing it fails, and the export writes the current line.
+- **Check.** `scripts/guards/r19-dead-number.mjs` — it strips every separator
+  before comparing, so a spaced or dashed spelling cannot hide. Red: `+20 109
+  204 8333` in a source file answers `FAIL r19 — src/b.ts:1 the dead line
+  01092048333, in a spelled-out form`.
+- **It is not wired into `pnpm check:rules` yet, and that is deliberate.** Run on
+  main on 2026-12-22 it found **4,465** occurrences: **124 in code and config**
+  (scripts, workflows, admin screens, the deploy workflow's `WA_ADMIN_NUMBER`)
+  and the rest in generated data snapshots (`data/*.json`,
+  `propertyfinder-feed.xml`). A guard wired red on main stops every other pull
+  request, so the cleanup comes first and the wiring is the last commit of it.
+  Until then this rule is red and this line says so rather than pretending the
+  check is holding.
+
+### R20 — The brand is Sierra Estates
+
+- **Rule.** The name is Sierra Estates. Not Emerald Estates, not Sierra Blu, not
+  Sierra Blue. In code, copy, filenames, decks and metadata.
+- **Failure.** 2026-12-22 · variants of the name appeared in copy written by an
+  agent that had read them in an older draft.
+- **Check.** `scripts/guards/r20-brand-name.mjs`. Red: write `Emerald Estates`
+  into a source file and it answers `FAIL r20 — <path>:<line> the brand is
+  written as "Emerald Estates"`.
+- **Not wired yet, for the same reason as R19.** Its first run on main found two
+  kinds of hit: real copy (the client property view renders `SIERRA BLU REALTY`)
+  and things that must stay as they are — the registered legal entity name in
+  `lib/config.ts`, the colour name `Sierra Blue Navy`, and tests that assert the
+  legal name. The fix is to correct the copy and mark the rest with `brand-ok:`
+  and a reason, then wire the guard. Until then this rule is red and this line
+  says so.
+
+### R21 — No personal name in a video, a deck cover or a title card
+
+- **Rule.** A video, a deck cover, a poster or a title card carries the company,
+  never a person's name. His recording is his, and his name does not go on it
+  unless he says so.
+- **Failure.** 2026-12-22 · a recruitment film's title card carried a name that
+  had to be cut out of the first two seconds of the recording.
+- **Fix.** The cut and the re-encode, and this rule.
+- **Check.** Not written yet, and named here rather than faked. The mechanical
+  part is narrow and real: an asset filename, a subtitle track or a title-card
+  config that contains a personal name. Until that guard exists this rule is
+  held by reading the card before it ships.
+
+### R22 — His words are the words
+
+- **Rule.** Copy he wrote is used as he wrote it. Never rewritten, never
+  improved, never extended with a line he did not ask for. If he sends a
+  recording, produce the recording; do not author a script around it.
+- **Failure.** 2026-12-22 · a recording he sent came back as a proposed script
+  with four beats and a draft for approval. He had asked for his recording,
+  produced as it is.
+- **Check.** None mechanical. Judgement, held by the writer.
+
+### R24 — An explanation of a sheet, a table or a dashboard is a screenshot
+
+- **Rule.** When he asks what a number means or why a page looks the way it
+  does, the answer is a picture of the thing, not a paragraph about it. Prose
+  can carry the caveat; it cannot carry the explanation.
+- **Failure.** 2026-12-22 · an explanation of a table arrived as prose while the
+  table itself was one URL away.
+- **Check.** None mechanical. Judgement, held by the writer.
+
+### R25 — Never "waiting on you"
+
+- **Rule.** Never say "waiting on you" or "we are waiting". Name the exact thing
+  needed, in one line, and the decision it unblocks. A person who is told they
+  are the blocker without being told what for cannot act.
+- **Failure.** 2026-12-22 · "waiting on you" was said to him more than once
+  without the one line that would have let him answer.
+- **Check.** Greppable in the reports we write, not in the code. Not guarded.
+
+### R26 — Programming decisions are made here; anything of taste comes back to him
+
+- **Rule.** A programming decision — structure, a fix, deleting dead code, a
+  refactor — is made and executed without coming back to him. Anything Egyptian,
+  anything of taste, and anything written in his voice comes back to him first.
+- **Failure.** 2026-12-22 · the line was in a conversation rather than in this
+  file, so both mistakes happened: he was asked to decide programming questions
+  he had already delegated, and copy was changed without him.
+- **Check.** None mechanical. Judgement, held by the writer.
+
+### R27 — Never change data in bulk to fix a display problem
+
+- **Rule.** When a screen shows something wrong, close the source that writes it
+  first, then decide the existing rows separately, with real counts and a
+  revertible commit. A bulk rewrite to make a page look right destroys the
+  evidence of what the page was showing.
+- **Failure.** 2026-12-22 · a data hold was proposed to fix what was a rendering
+  problem; the number on the page was right and the page was wrong.
+- **Check.** None mechanical. Judgement, held by the writer.
+
+### R28 — The admin is Arabic and English together, always
+
+- **Rule.** Every admin screen shows both languages at once. Not a toggle, not a
+  switch that hides one behind the other. Arabic leads, English is beside it.
+  The toggle may stay as a preference for which leads; it may not be the only
+  way to read the other language.
+- **Failure.** 2026-12-22 · the tasks page was built with a language toggle, so
+  a reader who does not read Arabic saw an Arabic screen with one button
+  standing between them and the work.
+- **Check.** Not written yet, and named here rather than faked. It is checkable
+  in the rendered page: for each admin route, the served HTML must contain a
+  label in Arabic script and a label in Latin script for the same control, with
+  no toggle required. Until that test exists this rule is held by the reviewer.
+
+### R29 — Never a static image under a live badge
+
+- **Rule.** A badge that says live, real-time, synced or updated is only ever
+  attached to state read from the thing itself. If the state cannot be read, the
+  surface says unknown. A picture with a live badge is a claim nobody checked.
+- **Failure.** 2026-12-22 · a static screenshot sat under a live badge on an
+  admin surface, so a stale picture read as current.
+- **Check.** Not written yet, and named here rather than faked. Checkable in the
+  rendered page: a live badge must sit on an element whose content comes from a
+  read, and a static image inside a live container is a failure. Until that test
+  exists this rule is held by the reviewer.
 
 ### Rules that are held by an existing check, not by a guard
 - **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.
