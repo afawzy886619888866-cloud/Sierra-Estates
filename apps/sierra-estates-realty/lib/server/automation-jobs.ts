@@ -38,6 +38,15 @@ export interface AutomationJob {
     dedupeHours: number;
     /** Human context, surfaced in 404 listings and run records. */
     description: string;
+    /**
+     * The job hands its work to something outside this Worker (R16 dispatches
+     * research-sweep.yml). The dispatcher then answers as soon as the handoff
+     * is accepted and writes its own run row after the response, not before it:
+     * on 2026-12-22 the isolate was killed while writing that row, so a
+     * dispatch that had landed still answered 503 and the caller recorded a
+     * failed automation. The job's real outcome is written by the run itself.
+     */
+    fireAndForget?: boolean;
 }
 
 export const AUTOMATION_JOBS: readonly AutomationJob[] = [
@@ -148,6 +157,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'research-sweep',
         window: null,
         dedupeHours: 6,
+        fireAndForget: true,
         description: 'Idle research (R16): owner units first, then competitors, operating method, marketing. Free providers only, findings to unified_memory key research_latest, bullets to Telegram once a day.',
     },
     {

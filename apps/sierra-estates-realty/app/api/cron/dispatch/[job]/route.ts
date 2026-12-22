@@ -256,6 +256,33 @@ async function safeRecord(label: string, fn: () => Promise<unknown>): Promise<vo
     }
 }
 
+/**
+ * Run `work` after the response has gone out.
+ *
+ * A fire-and-forget job (R16's research-sweep) hands its work to GitHub
+ * Actions; the run writes its own ledger row, so this dispatcher's row is a
+ * dispatch record, not the run's outcome. It must not hold the answer. On
+ * 2026-12-22 the isolate was killed during that write and the caller read
+ * HTTP 503 for a dispatch that had landed and whose run then succeeded.
+ *
+ * On Cloudflare `ctx.waitUntil` keeps the isolate alive for the work without
+ * gating the response; without a Cloudflare context (local dev, tests) the work
+ * simply finishes inline, exactly as before.
+ */
+async function afterResponse(work: () => Promise<void>, label: string): Promise<void> {
+    const guarded = work().catch((err) => {
+        logger.warn(`[dispatch] ${label} failed after the response: ${(err as Error).message}`);
+    });
+    try {
+        const { getCloudflareContext } = await import('@opennextjs/cloudflare');
+        const ctx = await getCloudflareContext({ async: true });
+        ctx.ctx.waitUntil(guarded);
+        return;
+    } catch {
+        await guarded;
+    }
+}
+
 async function executeJob(
     job: AutomationJob,
     req: NextRequest,
@@ -379,18 +406,25 @@ async function executeJob(
                 : false;
 
         if (isRealSuccess(response.status, body)) {
-            await recordAutomationRun({
-                job: job.name,
-                triggerSource,
-                status: 'success',
-                startedAt,
-                finishedAt,
-                durationMs,
-                summary,
-                runId,
-            });
-            // Self-healing: a fresh success closes the DLQ for this pipeline.
-            await resolveAutomationFailures(job.name);
+            const bookkeeping = async () => {
+                await recordAutomationRun({
+                    job: job.name,
+                    triggerSource,
+                    status: 'success',
+                    startedAt,
+                    finishedAt,
+                    durationMs,
+                    summary,
+                    runId,
+                });
+                // Self-healing: a fresh success closes the DLQ for this pipeline.
+                await resolveAutomationFailures(job.name);
+            };
+            if (job.fireAndForget) {
+                await afterResponse(bookkeeping, `run row for "${job.name}"`);
+            } else {
+                await bookkeeping();
+            }
             return { job: job.name, status: 'success', httpStatus: response.status, durationMs };
         }
 

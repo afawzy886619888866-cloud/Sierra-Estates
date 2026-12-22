@@ -80,6 +80,13 @@ answers.unitWithPhone = core.applyGates({ ...unit, evidence_line: '8,296,000 Ø¬Ù
 answers.unitNotFetched = core.applyGates(unit, { ...ctx, fetched: new Set() });
 answers.paidOnlyFromEnv = core.freeBudgetGate(core.quotaFromEnv({ OPENAI_API_KEY: 'x', ANTHROPIC_API_KEY: 'y' })).ok;
 answers.freeFromEnv = core.freeBudgetGate(core.quotaFromEnv({ GEMINI_API_KEY: 'x' })).ok;
+// Dedupe is by fact, not by the sentence a model wrote. The same unit
+// re-worded must hash the same, or a bullet he already received comes back as
+// new on a later run (2026-12-22: the same Golden Square unit, twice).
+answers.rewordedSameFingerprint = core.fingerprint(unit) === core.fingerprint({ ...unit, claim: 'a different sentence about the same unit' });
+answers.otherPriceDifferentFingerprint = core.fingerprint(unit) !== core.fingerprint({ ...unit, price_egp: 9500000 });
+answers.claimOnlyStaysDistinct = core.fingerprint({ claim: 'alpha', source_url: 'https://example.com/a' })
+  !== core.fingerprint({ claim: 'beta', source_url: 'https://example.com/a' });
 answers.digestCap = core.MAX_DIGEST_BULLETS;
 answers.findingCap = core.MAX_FINDINGS;
 answers.fetchCap = core.MAX_FETCHES;
@@ -203,6 +210,15 @@ export function check() {
     }
     if (a.unitNotFetched.ok || a.unitNotFetched.reason !== 'source_not_fetched_this_run') {
       violations.push({ file: CORE, line: 1, why: 'a finding whose URL this run never fetched is not dropped for that reason.' });
+    }
+    if (!a.rewordedSameFingerprint) {
+      violations.push({ file: CORE, line: 1, why: 'the same unit re-worded fingerprints differently, so a bullet he already received can come back as new.' });
+    }
+    if (!a.otherPriceDifferentFingerprint) {
+      violations.push({ file: CORE, line: 1, why: 'two units at different prices share a fingerprint, so a real finding would be dropped as already_reported.' });
+    }
+    if (!a.claimOnlyStaysDistinct) {
+      violations.push({ file: CORE, line: 1, why: 'two different claims with no unit facts share a fingerprint.' });
     }
     if (a.digestCap > 7) {
       violations.push({ file: LEDGER, line: 1, why: `the digest may print ${a.digestCap} bullets; the cap is 7.` });

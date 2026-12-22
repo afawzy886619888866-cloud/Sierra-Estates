@@ -230,7 +230,10 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
   call per target and six page fetches, and it writes findings, never production
   rows. A run walks the whole ladder, owner units first. A finding carries a source URL the run fetched itself, one fact we did
   not already have, an area resolved against `compounds` or the ladder, and one
-  owner lane that can act on it. No finding, no message: silence is a valid
+  owner lane that can act on it. A unit is identified by its facts (area,
+  compound, price, size), not by the sentence a model wrote about them, so the
+  same unit re-worded fingerprints the same and cannot come back as new after
+  he has already received it. No finding, no message: silence is a valid
   result and a `0 new` line is the honest record of it.
 - **Failure.** 2026-12-22 · `app/api/cron/idle-self-improve/route.ts` and
   `workflows/runner.js:1746` · the only job spending free tokens ran daily at
@@ -245,7 +248,11 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
   Worker. `app/api/cron/research-sweep/route.ts` only dispatches that workflow,
   on the existing 3-hourly `25` slot (`AUTOMATION_JOBS`, `window: null`,
   `dedupeHours: 6`), and a dispatch that cannot be made writes the reason to the
-  ledger and answers 500 rather than a green. The code is
+  ledger and answers 500 rather than a green. The job is `fireAndForget` in
+  `AUTOMATION_JOBS`, because the run writes its own ledger row: the dispatcher
+  answers as soon as the handoff is accepted and records its own row after the
+  response, since on 2026-12-22 the isolate was killed writing that row and the
+  caller read 503 for a dispatch that had landed and whose run then succeeded. The code is
   `lib/server/research/` (the gate, the ladder, the five gates, one run),
   `ops/research/` (the ladder as a document and the first run),
   `scripts/research-sweep-preview.mjs` (the same sweep on a laptop), a
@@ -262,8 +269,12 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
   against fixtures: a paid-only quota must answer not-ready, a finding with no
   `source_url` must be dropped **as** `no_source_url`, a price without an
   evidence line, a phone number, and a URL the run never fetched must each be
-  dropped for their own reason, and the digest and run caps must hold. Red
-  proof: remove `if (!source) return fail('no_source_url')` and it fails with
+  dropped for their own reason, the digest and run caps must hold, and the same
+  unit re-worded must fingerprint the same while a different price must not.
+  Red proof: hash the `claim` first again and it fails with `the same unit
+  re-worded fingerprints differently, so a bullet he already received can come
+  back as new`; drop the price from the fact basis and it fails with `two units
+  at different prices share a fingerprint`. Also: remove `if (!source) return fail('no_source_url')` and it fails with
   `research-sweep builds a finding with no source_url and the gates answer
   "source_not_fetched_this_run"`; make `freeBudgetGate` ignore the paid list
   and it fails with `the free-budget gate answers ready when the only key is a
