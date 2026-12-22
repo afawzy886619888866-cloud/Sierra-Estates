@@ -32,5 +32,8 @@ export function mentionsCairoPlaza(text: string | null | undefined): boolean {
 /** Append the mandatory notice (bottom, visually separated) to a reply. */
 export function withCairoPlazaNotice(reply: string): string {
   const body = (reply || '').trimEnd();
+  // Idempotent: two call sites now apply this (the Hormuz module guarantees it,
+  // the route applies it again as a belt), and a client must never see it twice.
+  if (body.includes(CAIRO_PLAZA_DISCLAIMER_AR.slice(0, 60))) return body;
   return `${body}\n\n———\n*${NOTICE_LABEL_AR}:*\n${CAIRO_PLAZA_DISCLAIMER_AR}`;
 }
