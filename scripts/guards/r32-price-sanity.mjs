@@ -21,6 +21,11 @@ export const title = 'a price that contradicts its own row is refused at the wri
 const MODULE = 'packages/db/lib/price-sanity.ts';
 const RECORDS = 'packages/db/lib/records.ts';
 const WRITERS = ['insertRecord', 'insertRecords', 'upsertRecord', 'upsertRecords'];
+// A batch helper may either throw on the first bad row (assertPriceSane) or
+// refuse that row and write the rest (partitionPriceSane). Both are a refusal at
+// the write; the second is the one that keeps a data defect from becoming an
+// outage, so the guard accepts either.
+const CHECKS = ['assertPriceSane', 'partitionPriceSane'];
 
 /**
  * A second declaration that exists for a different stage, with the reason.
@@ -76,8 +81,8 @@ export function check() {
       continue;
     }
     const body = records.slice(start, records.indexOf('\n}', start));
-    if (!/assertPriceSane\(/.test(body)) {
-      violations.push({ file: RECORDS, line: 1, why: `${writer} writes to listings without calling assertPriceSane` });
+    if (!CHECKS.some((check) => new RegExp(`${check}\\(`).test(body))) {
+      violations.push({ file: RECORDS, line: 1, why: `${writer} writes to listings without calling ${CHECKS.join(' or ')}` });
     }
   }
   return violations;

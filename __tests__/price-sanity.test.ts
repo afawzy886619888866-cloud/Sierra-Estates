@@ -40,3 +40,20 @@ describe('R30 — a price must be possible for its mode', () => {
     expect(err.code).toBe('rent_band_on_sale_row');
   });
 });
+
+describe('a bad row is refused, not fatal (2026-12-22)', () => {
+  it('names the row it refused, so the caller can log which unit it was', () => {
+    const bad = { mode: 'sale', price: 35_000, id: 'unit-1' };
+    const problem = priceProblem(bad);
+    expect(problem?.code).toBe('rent_band_on_sale_row');
+    expect(problem?.message).toContain('35000');
+  });
+
+  it('keeps refusing the contradiction after the batch path stops throwing', () => {
+    // The batch helpers now partition instead of throwing, but the decision is
+    // still priceProblem: a sale row at a rent band is refused, a sale row at a
+    // sale price is not. If that ever inverts, this fails.
+    expect(priceProblem({ mode: 'sale', price: 35_000 })).not.toBeNull();
+    expect(priceProblem({ mode: 'sale', price: 900_000 })).toBeNull();
+  });
+});
