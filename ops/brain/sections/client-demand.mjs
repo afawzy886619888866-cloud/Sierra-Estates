@@ -22,6 +22,27 @@ function isoHoursAgo(now, hours) {
   return new Date(now.getTime() - hours * 3600 * 1000).toISOString();
 }
 
+/**
+ * Customer leads only, for every lead metric in this section.
+ *
+ * Three exclusions, each carried by the row itself:
+ *   - lead_type seller / owner: an owner who offered us a unit is inventory,
+ *     not demand. Counting those as buyer enquiries overstated the unanswered
+ *     backlog by 91 rows on 2026-12-22.
+ *   - a full_name starting with "test": the same convention as
+ *     lib/server/test-leads.ts and v_admin_pf_lead_numbers. Test rows are
+ *     evidence, not customers.
+ *   - archived: a row archived as a duplicate is not still waiting.
+ * A NULL lead_type is kept: a row whose type was never set counts as a
+ * customer until someone says otherwise.
+ *
+ * Proven against the live table before it was written here (see
+ * ops/dedupe/verify-lead-filters.mjs): status='new' reads 1,003 unfiltered and
+ * 855 with this filter.
+ */
+const CUSTOMER_LEADS =
+  'archived=not.is.true&or=(lead_type.is.null,lead_type.not.in.(seller,owner))&full_name=not.ilike.test*';
+
 export default {
   id: 'client-demand',
   title: 'Client demand',
@@ -50,29 +71,29 @@ export default {
       'demand.leads_in_24h',
       'Leads in, last 24h',
       'leads',
-      `created_at=gte.${since24}`,
-      'leads count, created_at >= 24h ago',
+      `created_at=gte.${since24}&${CUSTOMER_LEADS}`,
+      'leads count, created_at >= 24h ago, customers only (no seller/owner, no test, not archived)',
     );
     await add(
       'demand.leads_answered_24h',
       'Leads answered, last 24h',
       'leads',
-      `created_at=gte.${since24}&status=neq.new`,
-      "leads count, created_at >= 24h, status <> 'new'",
+      `created_at=gte.${since24}&status=neq.new&${CUSTOMER_LEADS}`,
+      "leads count, created_at >= 24h, status <> 'new', customers only (no seller/owner, no test, not archived)",
     );
     await add(
       'demand.leads_waiting_24h',
       'Leads from the last 24h still on "new"',
       'leads',
-      `created_at=gte.${since24}&status=eq.new`,
-      "leads count, created_at >= 24h, status = 'new'",
+      `created_at=gte.${since24}&status=eq.new&${CUSTOMER_LEADS}`,
+      "leads count, created_at >= 24h, status = 'new', customers only (no seller/owner, no test, not archived)",
     );
     await add(
       'demand.leads_backlog',
       'Unanswered lead backlog, any age',
       'leads',
-      'status=eq.new',
-      "leads count, status = 'new'",
+      `status=eq.new&${CUSTOMER_LEADS}`,
+      "leads count, status = 'new', customers only (no seller/owner, no test, not archived)",
     );
 
     // ── client_requests ──────────────────────────────────────────────────────
