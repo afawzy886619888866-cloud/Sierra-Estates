@@ -162,11 +162,42 @@ interface PostgrestFilter<Q> {
     is(column: string, value: boolean | null): Q;
 }
 
-/** Refuse a listings write whose price contradicts its own mode (RULES.md R30). */
+/** Refuse a listings write whose price contradicts its own mode (RULES.md R32). */
 function assertPriceSane(table: string, values: RecordData): void {
     if (table !== 'listings') return;
     const problem = priceProblem(values);
     if (problem) throw new PriceSanityError(problem);
+}
+
+/** One refused row, with what was wrong and which row it was. */
+export type PriceRejection = { code: string; message: string; row: RecordData };
+
+/**
+ * Split a batch into the rows that may be written and the rows that may not.
+ *
+ * 2026-12-22: a single sale row carrying a rent-band price threw out of a batch
+ * and killed the whole sync — one bad row in a data set of 2,434 turned a data
+ * defect into an outage. A price that contradicts its own row is bad DATA, not a
+ * programming error, so the row is refused, counted and named, and the rest of
+ * the batch is written. `assertPriceSane` keeps the throw for the single-row
+ * helpers, where a contradiction at that point is the caller's mistake.
+ */
+function partitionPriceSane(table: string, rows: RecordData[]): { ok: RecordData[]; rejected: PriceRejection[] } {
+    if (table !== 'listings') return { ok: rows, rejected: [] };
+    const ok: RecordData[] = [];
+    const rejected: PriceRejection[] = [];
+    for (const row of rows) {
+        const problem = priceProblem(row);
+        if (problem) rejected.push({ ...problem, row });
+        else ok.push(row);
+    }
+    if (rejected.length) {
+        console.warn(
+            `[price-sanity] ${table}: refused ${rejected.length} of ${rows.length} row(s) — ` +
+                rejected.map((r) => r.code).join(', '),
+        );
+    }
+    return { ok, rejected };
 }
 
 export async function listRecords<T = RecordData>(
@@ -350,9 +381,9 @@ export async function insertRecords<T = RecordData>(
     chunkSize = 500
 ): Promise<T[]> {
     const out: T[] = [];
-    for (let i = 0; i < rows.length; i += chunkSize) {
-        for (const row of rows.slice(i, i + chunkSize)) assertPriceSane(table, row);
-        const chunk = rows.slice(i, i + chunkSize).map((row) => toColumns(row));
+    const { ok } = partitionPriceSane(table, rows);
+    for (let i = 0; i < ok.length; i += chunkSize) {
+        const chunk = ok.slice(i, i + chunkSize).map((row) => toColumns(row));
         const { data, error } = await writeClient().from(table).insert(chunk).select();
 
         raise(`insert ${table} [${i}..${i + chunk.length})`, error);
@@ -375,10 +406,10 @@ export async function upsertRecords<T = RecordData>(
     onConflict = 'id',
     chunkSize = 500
 ): Promise<T[]> {
-    for (const row of rows) assertPriceSane(table, row);
+    const { ok } = partitionPriceSane(table, rows);
     const out: T[] = [];
-    for (let i = 0; i < rows.length; i += chunkSize) {
-        const chunk = rows.slice(i, i + chunkSize).map((row) => toColumns(row));
+    for (let i = 0; i < ok.length; i += chunkSize) {
+        const chunk = ok.slice(i, i + chunkSize).map((row) => toColumns(row));
         const { data, error } = await writeClient()
             .from(table)
             .upsert(chunk, { onConflict })
