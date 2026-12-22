@@ -20,10 +20,36 @@ export class RagInventoryService {
       .trim() || 'unspecified criteria';
     try {
       // Fetch a bounded page and filter in memory
+      // ONLY rows that may be shown to a client. Until 22 Dec this read
+      // `status = 'available'` alone, which handed the model REVIEW_REQUIRED
+      // rows - no photo, placeholder price, not published - and then asked it
+      // to quote them accurately. That is where the numbers that did not match
+      // came from. This filter is the same one Hormuz uses
+      // (lib/whatsapp/hormuz/gate.ts), so the path stays narrower than the pile
+      // even when Hormuz is switched off.
       let units = await listRecords<Unit>("listings", {
-        where: [{ column: "status", value: "available" }],
+        where: [
+          { column: "status", value: "available" },
+          { column: "publish_status", value: "PUBLISHABLE" },
+        ],
         limit: 50,
       }).catch(() => [] as Unit[]);
+
+      units = units.filter((u: any) => {
+        if (u.publishGate && u.publishGate.eligible !== true) return false;
+        if (u.publish_gate && u.publish_gate.eligible !== true) return false;
+        const price = Number(u.price);
+        if (!Number.isFinite(price) || price <= 0) return false;
+        if (price === 999 || price === 5000000) return false;
+        if (u.dealType !== 'rent' && price < 300000) return false;
+        if (!u.compound && !u.location) return false;
+        const photos = [
+          ...(Array.isArray(u.images) ? u.images : []),
+          ...(Array.isArray(u.mediaUrls) ? u.mediaUrls : []),
+          u.featuredImage || '',
+        ].filter((x: any) => typeof x === 'string' && /^https?:\/\//i.test(x.trim()));
+        return photos.length > 0;
+      });
 
       // 1. Filter by Property Type (if strict)
       if (propertyType && propertyType.toLowerCase() !== 'any') {
@@ -113,7 +139,7 @@ export class RagInventoryService {
         return `- [UNIT ID: ${u.id}] ${u.title} | ${u.compound || u.location} | Type: ${u.propertyType} | Area: ${u.area} sqm | Price: ${u.price.toLocaleString()} EGP${photos}`;
       }).join("\n");
 
-      return `LIVE AVAILABLE MASTER INVENTORY FOR THIS CLIENT:\n${formatted}\n\nINSTRUCTION: Actively recommend one or two of these exact units to the client. Quote the Area and Price accurately, and mention that photos are available.`;
+      return `LIVE AVAILABLE MASTER INVENTORY FOR THIS CLIENT:\n${formatted}\n\nINSTRUCTION: Recommend at most two of these exact units. Copy the price and the area exactly as written above - do not round, convert, discount or calculate anything. If the client asks for anything that is not in this list (a different price, a viewing, a payment plan, a discount), do not improvise: say you will confirm and hand the conversation to a human.`;
     } catch (error) {
       console.error("❌ [RagInventoryService] Failed to query master inventory:", error);
       // Best-effort signal capture (never throws, never fakes success).
