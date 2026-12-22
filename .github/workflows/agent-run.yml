@@ -79,11 +79,26 @@ jobs:
         id: guard
         run: |
           set -euo pipefail
+          # Where the job writes is declared in agents/run-agent.mjs, and --list
+          # prints it. Read it from there instead of hard-coding one directory:
+          # the fleet's jobs each write into their own lane path, and the old
+          # hard-coded docs/kpi-reports refused six of the seven agents on
+          # 2026-12-22 with "touched files outside the agent's declared paths".
+          # The rule is unchanged - a run may only touch the path its own job
+          # declares - it is now the job's declaration that decides, not a
+          # constant here.
+          writes=$(node agents/run-agent.mjs --list | awk -v a="${{ inputs.agent }}" -v t="${{ inputs.task }}" '$1 == a && $2 == t { print $NF }')
+          if [ -z "$writes" ]; then
+            echo "::error::no job ${{ inputs.task }} is declared for ${{ inputs.agent }} in agents/run-agent.mjs"
+            exit 1
+          fi
+          echo "writes=$writes" >> "$GITHUB_OUTPUT"
+          echo "declared writes path: $writes"
           changed=$(git status --porcelain | awk '{print $2}' | sort)
           echo "changed:"; echo "${changed:-none}"
-          stray=$(echo "$changed" | grep -v '^docs/kpi-reports/' | sed '/^$/d' || true)
+          stray=$(echo "$changed" | grep -v "^${writes}/" | sed '/^$/d' || true)
           if [ -n "$stray" ]; then
-            echo "::error::the run touched files outside the agent's declared paths:"
+            echo "::error::the run touched files outside the agent's declared paths ($writes):"
             echo "$stray"
             exit 1
           fi
@@ -95,6 +110,7 @@ jobs:
         with:
           name: agent-run-${{ inputs.agent }}-${{ inputs.task }}
           path: |
+            ${{ steps.guard.outputs.writes }}
             docs/kpi-reports/*.md
             /tmp/agent-run.log
           if-no-files-found: warn
@@ -104,8 +120,9 @@ jobs:
         if: steps.guard.outputs.noop == 'false'
         run: |
           set -euo pipefail
-          # Reports are markdown in docs/kpi-reports, not code, and they carry no
-          # build: they land on main directly, as Ahmed ordered on 2026-12-20.
+          # Reports are markdown in the job's declared path, not code, and they
+          # carry no build: they land on main directly, as Ahmed ordered on
+          # 2026-12-20.
           # What keeps that safe is the guard, not a pull request: the runner
           # runs the lane guard before the job starts, and the step above refuses
           # any change outside the agent's own paths. A report opened as a pull
@@ -113,7 +130,7 @@ jobs:
           # GITHUB_TOKEN does not trigger CI.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/kpi-reports
+          git add "${{ steps.guard.outputs.writes }}"
           git commit -m "report(${{ inputs.agent }}): ${{ inputs.task }} from ${GITHUB_SHA:0:8}"
           # main moves under this run: another agent merges while the job is
           # finishing, and a bare push then fails non-fast-forward. The report is
