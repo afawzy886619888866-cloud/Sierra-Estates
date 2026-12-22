@@ -117,12 +117,23 @@ export interface PrioritySortable extends PriorityInput {
   ownerKey?: string | null;
   /** Pre-computed tier, when the caller already classified the row. */
   tier?: PriorityTier | null;
+  /** The unit score, when the caller has one. It orders INSIDE a tier and
+   *  never across tiers: the tier is the owner's display grouping (11 Dec),
+   *  the score decides which unit a reader meets first within it. */
+  scoreBreakdown?: { score: number | null } | null;
 }
 
 /**
- * Tier first, then the qualities a reader wants inside a tier: photographed
- * rows before unphotographed ones, higher price first. The unavailable tier is
- * grouped by owner so the owner's units sit together.
+ * Tier first, then the qualities a reader wants inside a tier: the unit score,
+ * then photographed rows before unphotographed ones, then higher price first.
+ * The unavailable tier is grouped by owner so the owner's units sit together.
+ *
+ * The two places tier appears are not the same act (2026-12-22). In the
+ * client-matching pipeline it was overruling relevance between two units
+ * offered to the same client, which is why it became a tiebreak there. Here it
+ * is the display grouping the owner approved on 11 Dec, and a grouping that
+ * stays intact while the score orders within it is a different thing from a
+ * reorder that buries the stronger unit.
  */
 export function comparePriority(a: PrioritySortable, b: PrioritySortable): number {
   const ta = a.tier ?? priorityTier(a);
@@ -137,6 +148,14 @@ export function comparePriority(a: PrioritySortable, b: PrioritySortable): numbe
       return oa.localeCompare(ob);
     }
   }
+  // Inside a tier the score orders (decision 2026-12-22). A unit with no score
+  // is not a zero: it goes after every scored unit in the same tier, and the
+  // older tiebreaks below decide among units that are equal or both unscored.
+  const sa = a.scoreBreakdown?.score ?? null;
+  const sb = b.scoreBreakdown?.score ?? null;
+  if (sa !== null && sb !== null && sa !== sb) return sb - sa;
+  if (sa !== null && sb === null) return -1;
+  if (sa === null && sb !== null) return 1;
   const pa = a.hasPhoto ? 1 : 0;
   const pb = b.hasPhoto ? 1 : 0;
   if (pa !== pb) return pb - pa;
