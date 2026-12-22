@@ -29,7 +29,7 @@ const ACCENT_TO = 'aaaaaaeeeeiiiiooooouuuucnaaaaaaeeeeiiiiooooouuuucn';
  * 2026-12-22 with "no dedupe fingerprint": compound, area and price all
  * present, only the language missing. A normalizer that erases a script is a
  * trap for every future caller, so the class is now any letter or digit in any
- * script. The SQL mirror changes in migration 114, and
+ * script. The SQL mirror changes in migration 116, and
  * scripts/guards/r40-normalizer-parity.mjs fails when the two disagree.
  */
 export function normalizeInventoryText(value: string | null | undefined): string {

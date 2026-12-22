@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- 20261222_114_norm_inventory_text_arabic.sql
+-- 20261222_116_norm_inventory_text_arabic.sql
 -- ═══════════════════════════════════════════════════════════════════════════
 -- THE NORMALIZER COULD NOT READ ARABIC.
 --
@@ -60,7 +60,7 @@ AS $$
 $$;
 
 COMMENT ON FUNCTION public.norm_inventory_text(TEXT) IS
-  'Lowercase, fold Latin accents, collapse every run of non-letter/non-digit characters to one space. Keeps Arabic letters: a compound written in Arabic has an identity (2026-12-22, migration 114).';
+  'Lowercase, fold Latin accents, collapse every run of non-letter/non-digit characters to one space. Keeps Arabic letters: a compound written in Arabic has an identity (2026-12-22, migration 116).';
 
 GRANT EXECUTE ON FUNCTION public.norm_inventory_text(TEXT) TO anon, authenticated, service_role;
 

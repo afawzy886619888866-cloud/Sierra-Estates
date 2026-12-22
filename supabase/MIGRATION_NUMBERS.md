@@ -132,3 +132,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 113 | 20261222_113_requeue_ceiling.sql | - | claimed |
 | 114 | 20261222_114_left_close_correction.sql | - | claimed |
 | 115 | 20261222_115_queue_arabic_copy.sql | - | claimed |
+| 116 | 20261222_116_norm_inventory_text_arabic.sql | #812 | claimed |
