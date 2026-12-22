@@ -1,0 +1,59 @@
+name: Units export (manual read)
+
+# Manual only, read only.
+#
+# The units table needs the real listings book, and the only door an agent has to
+# the database is a workflow that already holds the service-role key. The site
+# API answers an unordered thousand rows; that is not the book.
+#
+# This runs the same PostgREST GET the daily brief's generator uses, writes two
+# JSON files, and uploads them as an artifact. Nothing is committed and nothing
+# is written back: ops/brain/lib/sources.mjs issues GET and only GET.
+#
+#   arrivals.json   listings created in the last 24 hours
+#   book.json       the whole book, newest first, capped by UNITS_EXPORT_LIMIT
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Maximum rows for the whole-book query (default 20000)'
+        type: string
+        default: '20000'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: units-export
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Read the listings book
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          UNITS_EXPORT_DIR: units-export
+          UNITS_EXPORT_LIMIT: ${{ inputs.limit }}
+        run: node ops/brain/units-export.mjs
+
+      - name: Upload the export
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: units-export
+          path: units-export/
+          retention-days: 14
+          if-no-files-found: error
