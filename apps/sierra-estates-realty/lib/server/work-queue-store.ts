@@ -102,6 +102,31 @@ export async function closeWork(id: string, token: string, outcome: CloseOutcome
   return data as Record<string, unknown>;
 }
 
+/**
+ * Write the Arabic copy of a row (migration 115).
+ *
+ * WHY. The board is Arabic-first and the owner's rule at 16:44 is that a page comes
+ * in one language. The row carries both languages, the board picks, and this is the
+ * one way the Arabic gets on a row — the writers call it as they write, and the copy
+ * backfill calls it for the rows that were already there.
+ *
+ * Blank or null means leave that field alone, so a caller can fill the sentence
+ * without touching the title.
+ */
+export async function setArabic(
+  id: string,
+  copy: { titleAr?: string | null; nextActionAr?: string | null; stopNoteAr?: string | null },
+): Promise<void> {
+  const db = getSupabaseAdmin();
+  const { error } = await db.rpc('work_queue_set_arabic', {
+    p_id: id,
+    p_title_ar: copy.titleAr ?? null,
+    p_next_action_ar: copy.nextActionAr ?? null,
+    p_stop_note_ar: copy.stopNoteAr ?? null,
+  });
+  if (error) throw new Error(`work_queue_set_arabic: ${error.message}`);
+}
+
 /** Put an item in the queue (or refresh its classification) without touching a live claim. */
 export async function putWorkItem(item: {
   source: string;
@@ -171,10 +196,18 @@ export async function putWorkItem(item: {
 export async function putFailureOnQueue(
   job: string,
   error: string,
-  plan: { status: 'queued' | 'waiting'; stopReason: string | null; nextAction: string },
+  plan: {
+    status: 'queued' | 'waiting';
+    stopReason: string | null;
+    nextAction: string;
+    /** The same instruction in Arabic: the failure rows are read on an Arabic board. */
+    nextActionAr?: string | null;
+    /** The stopped sentence in Arabic, for the waiting lane. */
+    stopNoteAr?: string | null;
+  },
 ): Promise<void> {
   const db = getSupabaseAdmin();
-  const { error: rpcError } = await db.rpc('work_queue_fail', {
+  const { data, error: rpcError } = await db.rpc('work_queue_fail', {
     p_job: job,
     p_error: error.slice(0, 2000),
     p_next_action: plan.nextAction,
@@ -182,6 +215,19 @@ export async function putFailureOnQueue(
     p_stop_reason: plan.stopReason,
   });
   if (rpcError) throw new Error(`work_queue_fail: ${rpcError.message}`);
+
+  // The row exists now; the Arabic goes on it in the same breath. A failure that
+  // lands in English and waits fifteen minutes for the backfill is a board that
+  // mixes languages for fifteen minutes.
+  const row = (data ?? null) as { id?: string } | null;
+  if (row?.id && (plan.nextActionAr || plan.stopNoteAr)) {
+    try {
+      await setArabic(row.id, { nextActionAr: plan.nextActionAr ?? null, stopNoteAr: plan.stopNoteAr ?? null });
+    } catch {
+      // Not fatal: the row is on the queue, which is the part that matters, and the
+      // copy backfill will pick the Arabic up on the next fire.
+    }
+  }
 }
 
 /**

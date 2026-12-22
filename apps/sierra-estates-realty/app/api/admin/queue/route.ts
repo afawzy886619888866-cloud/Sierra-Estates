@@ -26,12 +26,15 @@ const LANE_LIMIT = 60;
 interface QueueRow {
   id: string;
   title: string;
+  title_ar: string | null;
   lane: string;
   status: string;
   stop_reason: StopReason | null;
   stop_note: string | null;
+  stop_note_ar: string | null;
   waiting_on: string | null;
   next_action: string | null;
+  next_action_ar: string | null;
   claimed_by: string | null;
   claimed_at: string | null;
   lease_expires_at: string | null;
@@ -54,19 +57,56 @@ export async function GET(req: NextRequest) {
     const { data: boardRow, error: boardError } = await db.from('work_queue_board').select('*').single();
     if (boardError) throw new Error(boardError.message);
 
-    const { data: rows, error: rowsError } = await db
+    const COLUMNS = 'id,title,title_ar,lane,status,stop_reason,stop_note,stop_note_ar,waiting_on,next_action,next_action_ar,claimed_by,claimed_at,lease_expires_at,attempts,evidence,created_at,closed_at,source,source_ref';
+    // Migration 115 adds the Arabic columns, and the app deploy follows the schema
+    // deploy by minutes. A board that 500s in that window is worse than a board with
+    // no Arabic in it, so the read falls back to the columns that have always existed
+    // and the rows then show their English, marked.
+    const COLUMNS_BEFORE_ARABIC = 'id,title,lane,status,stop_reason,stop_note,waiting_on,next_action,claimed_by,claimed_at,lease_expires_at,attempts,evidence,created_at,closed_at,source,source_ref';
+    let { data: rows, error: rowsError } = await db
       .from('work_queue')
-      .select(
-        'id,title,lane,status,stop_reason,stop_note,waiting_on,next_action,claimed_by,claimed_at,lease_expires_at,attempts,evidence,created_at,closed_at,source,source_ref',
-      )
+      .select(COLUMNS)
       .order('created_at', { ascending: true })
       .limit(500);
+    if (rowsError && /column .* does not exist|could not find the .*column/i.test(rowsError.message)) {
+      logger.warn(`[admin/queue] the Arabic columns are not in the database yet: ${rowsError.message}`);
+      const fallback = await db
+        .from('work_queue')
+        .select(COLUMNS_BEFORE_ARABIC)
+        .order('created_at', { ascending: true })
+        .limit(500);
+      rowsError = fallback.error;
+      // The old read has no Arabic columns at all, so they are set to null here rather
+      // than left off the row: the board then marks the row as untranslated instead of
+      // reading a field that is not there.
+      rows = fallback.error
+        ? null
+        : ((fallback.data ?? []) as Array<Record<string, unknown>>).map(
+            (row) =>
+              ({
+                ...row,
+                title_ar: null,
+                stop_note_ar: null,
+                next_action_ar: null,
+              }) as unknown as QueueRow,
+          );
+    }
     if (rowsError) throw new Error(rowsError.message);
 
     const all = (rows ?? []) as QueueRow[];
     const pick = (test: (r: QueueRow) => boolean) => all.filter(test).slice(0, LANE_LIMIT);
 
     const board = boardRow as Record<string, number | string | null>;
+
+    // The board is Arabic-first, so this is a defect count, not a statistic: every
+    // row here would show the owner English under an Arabic heading.
+    let copyGap: number | null = null;
+    try {
+      const { count } = await db.from('work_queue_copy_gap').select('id', { count: 'exact', head: true });
+      copyGap = typeof count === 'number' ? count : null;
+    } catch {
+      copyGap = null;
+    }
 
     return NextResponse.json({
       success: true,
@@ -92,6 +132,7 @@ export async function GET(req: NextRequest) {
       ),
       finishedToday: pick((r) => r.status === 'done' && !!r.closed_at && r.closed_at >= cairoMidnightUtc()),
       reasons: REASON_LABELS,
+      copyGap,
     });
   } catch (err) {
     logger.error('[admin/queue] read failed:', err);

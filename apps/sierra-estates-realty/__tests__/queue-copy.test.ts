@@ -1,0 +1,103 @@
+/* cspell:disable */
+
+/**
+ * The board does not mix languages.
+ *
+ * WHY (2026-12-22, the owner's rule at 16:44). A page comes in one language:
+ * whoever opens it gets their language. The queue board opens in Arabic and every
+ * row was written by an agent in English, so his own board broke his own rule. The
+ * fix has three parts — the row carries its Arabic (migration 115), the writers
+ * write it, and the backfill fills the rows that were already there — and this test
+ * is what keeps the fourth part honest: what the board shows when the Arabic is
+ * missing. It shows the English and marks it, rather than blending two languages.
+ */
+
+import { pickCopy, hasCopyGap, parseArabicCopy, buildCopyMessages, type CopyRow } from '@/lib/queue-copy';
+
+const real: CopyRow = {
+    title: 'Pay scheme decided, so the job posts can go out',
+    title_ar: 'شكل الأجر اتقرر، وإعلانات الوظائف تقدر تنزل',
+    stop_note: 'Which pay scheme is the real offer: base only, base plus commission, or commission only?',
+    stop_note_ar: 'أنهي شكل أجر هو العرض الحقيقي: أساسي بس، ولا أساسي وعمولة، ولا عمولة بس؟',
+    next_action: null,
+    next_action_ar: null,
+};
+
+describe('which language a row shows', () => {
+    it('shows the Arabic on the Arabic board', () => {
+        const picked = pickCopy(real, 'stop_note', 'ar');
+        expect(picked.text).toBe(real.stop_note_ar);
+        expect(picked.isStandIn).toBe(false);
+    });
+
+    it('shows the English on the English board, whatever Arabic exists', () => {
+        expect(pickCopy(real, 'title', 'en')).toEqual({ text: real.title, isStandIn: false });
+    });
+
+    it('falls back to English and MARKS it when the Arabic is missing', () => {
+        const untranslated: CopyRow = { title: 'A job posts row with no Arabic yet', title_ar: null };
+        const picked = pickCopy(untranslated, 'title', 'ar');
+        expect(picked.text).toBe('A job posts row with no Arabic yet');
+        expect(picked.isStandIn).toBe(true);
+        expect(hasCopyGap(untranslated)).toBe(true);
+    });
+
+    it('treats a blank Arabic field as missing, not as an empty title', () => {
+        const blank: CopyRow = { title: 'Something to do', title_ar: '   ' };
+        expect(pickCopy(blank, 'title', 'ar')).toEqual({ text: 'Something to do', isStandIn: true });
+    });
+
+    it('has no gap on a row that is fully translated', () => {
+        expect(hasCopyGap(real)).toBe(false);
+    });
+
+    it('says nothing for a field the row does not have', () => {
+        expect(pickCopy(real, 'next_action', 'ar')).toEqual({ text: null, isStandIn: false });
+    });
+});
+
+describe('reading the translation back', () => {
+    const ids = ['a', 'b'];
+
+    it('reads the array the prompt asks for', () => {
+        const out = parseArabicCopy(
+            '[{"id":"a","title_ar":"عنوان","next_action_ar":null,"stop_note_ar":"سبب الوقوف"}]',
+            ids,
+        );
+        expect(out).toEqual([{ id: 'a', title_ar: 'عنوان', next_action_ar: null, stop_note_ar: 'سبب الوقوف' }]);
+    });
+
+    it('survives a fenced block and surrounding prose', () => {
+        const out = parseArabicCopy('Here you go:\n```json\n[{"id":"b","title_ar":"تاني"}]\n```\n', ids);
+        expect(out[0].id).toBe('b');
+    });
+
+    it('drops an id nobody asked for, rather than writing it', () => {
+        const out = parseArabicCopy('[{"id":"zzz","title_ar":"مش مطلوب"}]', ids);
+        expect(out).toEqual([]);
+    });
+
+    it('drops an object with nothing in it', () => {
+        expect(parseArabicCopy('[{"id":"a","title_ar":"  "}]', ids)).toEqual([]);
+    });
+
+    it('returns nothing rather than throwing on prose', () => {
+        expect(parseArabicCopy('I could not translate these.', ids)).toEqual([]);
+        expect(parseArabicCopy('', ids)).toEqual([]);
+    });
+});
+
+describe('the translation request', () => {
+    const messages = buildCopyMessages([{ id: 'a', ...real }]);
+
+    it('asks for Egyptian Arabic and JSON only', () => {
+        expect(messages[0].content).toMatch(/Egyptian/);
+        expect(messages[0].content).toMatch(/JSON array/);
+        expect(messages[0].content).toMatch(/Keep every identifier/);
+    });
+
+    it('sends the id with every row so the answer can be matched back', () => {
+        const payload = JSON.parse(messages[1].content) as Array<Record<string, unknown>>;
+        expect(payload[0]).toMatchObject({ id: 'a', title: real.title, stop_note: real.stop_note });
+    });
+});

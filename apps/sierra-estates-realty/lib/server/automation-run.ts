@@ -572,17 +572,27 @@ export interface FailurePlan {
     status: 'queued' | 'waiting';
     stopReason: 'blocked_station' | null;
     nextAction: string;
+    /**
+     * The same instruction in Arabic, because the queue board is Arabic-first and a
+     * failure row is read there (owner's rule, 16:44: a page comes in one language).
+     * The job name inside it stays as it is: an identifier is not copy.
+     */
+    nextActionAr: string;
+    /** For a stopped row: the sentence the board shows in the waiting lane. */
+    stopNoteAr?: string;
 }
 
 export function planFailure(job: string, error: string): FailurePlan {
     const e = error ?? '';
     const at = `then force one dispatch of ${job} and watch this row close`;
+    const atAr = `وبعدين شغّل ${job} مرة واحدة وراقب الصف ده يقفل`;
 
     if (/does not exist/i.test(e)) {
         return {
             status: 'queued',
             stopReason: null,
             nextAction: `A column or table the job reads is missing in production: apply the migration that adds it, ${at}`,
+            nextActionAr: `فيه عمود أو جدول الشغل بيقراه ومش موجود في الإنتاج: طبّق الـmigration اللي بيضيفه، ${atAr}`,
         };
     }
     if (/Too many subrequests|subrequest ceiling|1102 class|worker killed/i.test(e)) {
@@ -590,6 +600,7 @@ export function planFailure(job: string, error: string): FailurePlan {
             status: 'queued',
             stopReason: null,
             nextAction: `The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, ${at}`,
+            nextActionAr: `التشغيل مات على حد الـsubrequests أو الـCPU: جمّع الكتابات عشان الطلب الواحد يفضل تحت 50، ${atAr}`,
         };
     }
     if (/HTTP 5\d\d|error code: 5\d\d|Handoff answered|fetch failed|ETIMEDOUT|ECONNRESET|isolate was killed/i.test(e)) {
@@ -597,6 +608,8 @@ export function planFailure(job: string, error: string): FailurePlan {
             status: 'waiting',
             stopReason: 'blocked_station',
             nextAction: 'The runner, not the job, is the blocker: check the origin and the Cloudflare router, then force one dispatch and watch this row close',
+            nextActionAr: `اللي واقف هو المحطة مش الشغل: بص على الأصل والـCloudflare router، ${atAr}`,
+            stopNoteAr: `الشغل نفسه سليم والمحطة هي اللي مش بترد. آخر خطأ: ${error.slice(0, 300)}`,
         };
     }
     if (/never recorded a run|has not recorded a run/i.test(e)) {
@@ -604,6 +617,7 @@ export function planFailure(job: string, error: string): FailurePlan {
             status: 'queued',
             stopReason: null,
             nextAction: `Nothing recorded a run for ${job}: check the Cron Trigger and the workflow both name it, ${at}`,
+            nextActionAr: `مفيش حاجة سجّلت تشغيل لـ${job}: اتأكد إن الـCron Trigger والـworkflow الاتنين بينادوا عليه، ${atAr}`,
         };
     }
     if (/HTTP 4\d\d/.test(e)) {
@@ -611,6 +625,7 @@ export function planFailure(job: string, error: string): FailurePlan {
             status: 'queued',
             stopReason: null,
             nextAction: `The runner refused the request: check the route and CRON_SECRET, ${at}`,
+            nextActionAr: `اللي بيشغّل رفض الطلب: بص على المسار والـCRON_SECRET، ${atAr}`,
         };
     }
     if (/timed? ?out|deadline/i.test(e)) {
@@ -618,6 +633,7 @@ export function planFailure(job: string, error: string): FailurePlan {
             status: 'queued',
             stopReason: null,
             nextAction: `The run hit its deadline: shorten the work or raise the limit, ${at}`,
+            nextActionAr: `التشغيل خد وقته كله: قصّر الشغل أو زوّد الحد، ${atAr}`,
         };
     }
     // A real row from production, 2026-12-22 13:15Z: sync-listings failed with
@@ -630,12 +646,14 @@ export function planFailure(job: string, error: string): FailurePlan {
             status: 'queued',
             stopReason: null,
             nextAction: `The data is wrong, not the code: correct the row the run names (or the rule that let it through), ${at}`,
+            nextActionAr: `البيانات هي الغلط مش الكود: صلّح الصف اللي التشغيل بيسميه (أو القاعدة اللي عدّته)، ${atAr}`,
         };
     }
     return {
         status: 'queued',
         stopReason: null,
         nextAction: `Read the last error above and fix ${job}, ${at}`,
+        nextActionAr: `اقرا آخر خطأ فوق وصلّح ${job}، ${atAr}`,
     };
 }
 
