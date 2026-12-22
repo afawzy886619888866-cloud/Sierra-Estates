@@ -29,7 +29,7 @@ and does not restate their contents.
 
 1. [How to work](#1-how-to-work)
 2. [Data: in, stored, out](#2-data-in-stored-out)
-3. [The rules](#3-the-rules) — R1 to R31
+3. [The rules](#3-the-rules) — R1 to R33
 4. [Secrets and variables](#4-secrets-and-variables)
 5. [What this file replaced](#5-what-this-file-replaced)
 
@@ -512,6 +512,22 @@ seen to fail, because those are different claims.
   that adds no line is not asserted, and the notice is the only signal of that.
   Closing it means deriving the marker from the change rather than trusting the
   author to add one.
+
+### R31 — The migrations the Worker bundles are the migrations in the repository
+
+- **Rule.** Every file in `supabase/migrations` has a byte-identical copy in
+  `apps/sierra-estates-realty/supabase/migrations`, and every copy has a source at
+  the root. The Worker cannot read a repo-root path, so the copy is what ships.
+- **Failure.** 2026-12-22 · the two trees · one migration existed at the root and
+  not in the app copy, so the deploy never saw it: main went red and every deploy
+  stopped for two hours. The app directory was also gitignored, so `git add` on the
+  mirror printed nothing and the commit looked complete (fixed in #737).
+- **Fix.** the copy was restored byte for byte, and the ignore that made the
+  omission invisible was removed for the migrations folder only.
+- **Check.** `scripts/guards/r31-migrations-mirror.mjs` in `pnpm check:rules`. Red:
+  deleting one app copy fails with `missing: supabase/migrations/<file> exists and
+  the app copy does not, so the deploy never sees this migration`. It also fails a
+  copy with no root source, which would be a migration nobody can trace.
 
 ### R32 — A price must be possible for the row it sits on
 - **Rule.** A listing's price is refused at the write when it cannot be true for its own mode: a sale below the sale floor is a monthly rent written into a sale row, and a rent above the rent ceiling is a sale price written into a rent row.
