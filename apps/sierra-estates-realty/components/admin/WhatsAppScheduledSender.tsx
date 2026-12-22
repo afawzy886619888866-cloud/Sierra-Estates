@@ -37,7 +37,7 @@ interface GatewayLineItem {
 
 export default function WhatsAppScheduledSender({ lang = 'en' }: { lang?: string }) {
   const isAr = lang === 'ar';
-  const [recipientInput, setRecipientInput] = useState('+201092048333');
+  const [recipientInput, setRecipientInput] = useState('+201133892192');
   const [messageBody, setMessageBody] = useState(
     'أهلاً بحضرتك يا فندم، أنا ليلى من Sierra Estates 🌸\nنود الاستفسار هل الوحدة لا زالت متاحة حالياً؟ وما هي أحدث المواصفات والأسعار المطلوبة؟ معنا عدد من العملاء المهتمين بالتجمع الخامس.\nشكراً جزيلاً لوقت حضرتك 🤝'
   );
@@ -430,7 +430,7 @@ export default function WhatsAppScheduledSender({ lang = 'en' }: { lang?: string
                   <>
                     <option value="line-1">📱 Line 1 (Ahmed Fawzy · +201032206443) [READY]</option>
                     <option value="line-2">📱 Line 2 (+201031622600) [READY]</option>
-                    <option value="line-3">📱 Line 3: Sierra Estates (+201092048333) [READY]</option>
+                    <option value="line-3">📱 Line 3: Sierra Estates (+201133892192) [READY]</option>
                     <option value="line-6">📱 Line 6 (+201061399688) [READY]</option>
                   </>
                 )}
@@ -491,11 +491,11 @@ export default function WhatsAppScheduledSender({ lang = 'en' }: { lang?: string
               <div className="flex flex-wrap gap-1.5 mb-2">
                 <button
                   type="button"
-                  onClick={() => setRecipientInput('+201092048333')}
+                  onClick={() => setRecipientInput('+201133892192')}
                   className="clay-stat-badge bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[10px] py-1 px-2.5 cursor-pointer"
                 >
                   <span>📌</span>
-                  <span>{isAr ? 'رقمي المباشر للتجربة (01092048333)' : 'My Direct Phone (01092048333)'}</span>
+                  <span>{isAr ? 'رقمي المباشر للتجربة (01133892192)' : 'My Direct Phone (01133892192)'}</span>
                 </button>
                 <button
                   type="button"
@@ -512,7 +512,7 @@ export default function WhatsAppScheduledSender({ lang = 'en' }: { lang?: string
                   value={recipientInput}
                   onChange={(e) => setRecipientInput(e.target.value)}
                   rows={2}
-                  placeholder={isAr ? "أدخل رقماً واحداً مثل 01092048333 أو الصق عدة أرقام...\n01xxxxxxxxx, أحمد" : "Enter a single phone number or paste multiple...\n01092048333\n01xxxxxxxxx, Ahmed"}
+                  placeholder={isAr ? "أدخل رقماً واحداً مثل 01133892192 أو الصق عدة أرقام...\n01xxxxxxxxx, أحمد" : "Enter a single phone number or paste multiple...\n01133892192\n01xxxxxxxxx, Ahmed"}
                   className="w-full bg-transparent border-0 text-[var(--tx-s)] font-mono text-xs focus:outline-none resize-none"
                   required
                 />
