@@ -257,58 +257,58 @@ async function safeRecord(label: string, fn: () => Promise<unknown>): Promise<vo
 }
 
 /**
- * How long the dispatcher waits for a handoff to be answered (2026-12-22).
- *
- * A handoff is a request, not the work: the research route answers about a
- * second after it has asked GitHub for the run. Twenty seconds is generous for
- * that and short enough that a stuck route cannot eat the dispatch budget.
+ * How long the dispatcher waits for the runner to accept a handoff (2026-12-22).
  */
 function handoffTimeoutMs(): number {
     return readBound(process.env.DISPATCH_HANDOFF_TIMEOUT_MS, 20_000);
 }
 
 /**
- * Hand a fire-and-forget job to its own route invocation (2026-12-22).
+ * Ask the runner to do a fire-and-forget job's work (2026-12-22).
  *
- * WHY NOT IN-PROCESS. Every fire-and-forget dispatch on 2026-12-22 ended in
- * HTTP 503 with the isolate killed. In-process, the dispatcher's own work and
- * the job's whole module graph share one invocation's budget: research-sweep
- * imports the memory service, which imports the db client and the 900-line
- * collection schema. The route itself is fine - called on its own it answers
- * 401 in 1.0 s, and at 03:39 and 03:48 the same route got its GitHub dispatch
- * out from inside the dispatcher before the isolate died on the way back.
- * Opening the ledger row before the job (b0847e6) spent one more round trip
- * inside that same budget and moved the kill earlier: the run at 04:41:47
- * left a handed_off row and nothing after it, and GitHub was never asked.
+ * TWO EARLIER SHAPES FAILED, BOTH MEASURED:
  *
- * So the dispatcher asks for the job over HTTP, the way the Cloudflare
- * scheduled handler reaches this route, and the job runs in a clean
- * invocation with its own budget.
+ * 1. IN-PROCESS. The dispatcher imported the job's route and ran it inside its
+ *    own invocation. The research route's module graph (memory service -> db
+ *    client -> the 900-line collection schema) then shared one invocation's
+ *    budget with the dispatcher's own sweep and row write. Result: Cloudflare
+ *    1102 kills and a 503 to the caller, while GitHub sometimes got the
+ *    dispatch anyway and the row was later closed by the reaper as "killed".
  *
- * A handoff that cannot be answered is a FAILURE, not a green: the row opened
- * as handed_off is closed with the status the route returned, so handed_off
- * never means "nothing will ever close this".
+ * 2. OVER HTTP, TO OURSELVES. 0008 asked the job route over HTTP instead. The
+ *    06:25 UTC slot proved that shape does not work here: the request to our
+ *    own hostname came back "HTTP 522 - error code: 522" in 284 ms, before the
+ *    route ran at all, and no GitHub run was created. The same kind of fetch
+ *    from the scheduled handler works every 15 minutes; from inside a request
+ *    invocation it does not.
+ *
+ * So the dispatcher asks GitHub directly. That is the whole of a
+ * fire-and-forget job's work - one POST, no module graph, no second invocation,
+ * no self-fetch - and the registry entry names the workflow it asks for
+ * (`handoffWorkflow`). The job's own route stays for a deliberate manual call;
+ * it is not on this path.
+ *
+ * A handoff GitHub refuses is a FAILURE, not a green: the row opened as
+ * handed_off is closed with the reason, so handed_off never means "nothing will
+ * ever close this".
  */
-async function handOffOverHttp(
-    job: string,
-    req: NextRequest,
+async function handOffToRunner(
+    job: AutomationJob,
     triggerSource: string,
     runId: string | null,
     startedAt: Date,
     startedMs: number,
 ): Promise<JobOutcome> {
-    const url = new URL(`/api/cron/${job}`, req.nextUrl.origin);
-    const headers: Record<string, string> = {
-        authorization: req.headers.get('authorization') ?? '',
-        'x-automation-dispatch': job,
-    };
-    if (runId) headers['x-automation-run-id'] = runId;
+    const name = job.name;
+    const workflow = job.handoffWorkflow;
+    const token = process.env.GITHUB_DISPATCH_TOKEN;
+    const repo = process.env.GITHUB_REPOSITORY || 'afawzy886619888866-cloud/Sierra-Estates';
 
     const closeFailed = async (error: string, httpStatus?: number) => {
         const finishedAt = new Date();
         const durationMs = Date.now() - startedMs;
         await safeRecord('handoff-failed-run', () => recordAutomationRun({
-            job,
+            job: name,
             triggerSource,
             status: 'failed',
             startedAt,
@@ -318,38 +318,44 @@ async function handOffOverHttp(
             runId: runId ?? undefined,
         }));
         await safeRecord('handoff-failure-record', () =>
-            recordAutomationFailure(job, error, httpStatus ? { httpStatus } : {}));
+            recordAutomationFailure(name, error, httpStatus ? { httpStatus } : {}));
     };
 
+    if (!workflow) {
+        const error = `Job "${name}" is fire-and-forget but its registry entry names no handoffWorkflow`;
+        await closeFailed(error);
+        return { job: name, status: 'failed', error, durationMs: Date.now() - startedMs };
+    }
+    if (!token) {
+        const error = 'GITHUB_DISPATCH_TOKEN is not configured, so the run was never asked for';
+        await closeFailed(error);
+        return { job: name, status: 'failed', error, durationMs: Date.now() - startedMs };
+    }
+
     try {
-        const res = await fetch(url, {
-            method: 'GET',
-            headers,
+        const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`, {
+            method: 'POST',
+            headers: {
+                authorization: `Bearer ${token}`,
+                accept: 'application/vnd.github+json',
+                'content-type': 'application/json',
+                'user-agent': 'sierra-estates-dispatcher',
+            },
+            body: JSON.stringify({ ref: 'main', ...(runId ? { inputs: { run_id: runId } } : {}) }),
             signal: AbortSignal.timeout(handoffTimeoutMs()),
         });
-        const text = await res.text().catch(() => '');
-        let body: unknown = null;
-        try {
-            body = text ? JSON.parse(text) : null;
-        } catch {
-            body = null;
+        if (res.ok) {
+            logger.info(`[dispatch] ${name}: handed to ${workflow}, row ${runId ?? 'unrecorded'} awaits the runner's report`);
+            return { job: name, status: 'success', httpStatus: res.status, durationMs: Date.now() - startedMs };
         }
-
-        if (isRealSuccess(res.status, body)) {
-            logger.info(`[dispatch] ${job}: handed off over HTTP (${res.status}), row ${runId ?? 'unrecorded'} awaits the runner's report`);
-            return { job, status: 'success', httpStatus: res.status, durationMs: Date.now() - startedMs };
-        }
-
-        const error = extractErrorMessage(
-            body,
-            `Handoff answered HTTP ${res.status}${text ? ` - ${text.slice(0, 200)}` : ''}`,
-        );
+        const detail = (await res.text().catch(() => '')).slice(0, 300);
+        const error = `GitHub refused the dispatch of ${workflow}: HTTP ${res.status}${detail ? ` - ${detail}` : ''}`;
         await closeFailed(error, res.status);
-        return { job, status: 'failed', httpStatus: res.status, error, durationMs: Date.now() - startedMs };
+        return { job: name, status: 'failed', httpStatus: res.status, error, durationMs: Date.now() - startedMs };
     } catch (err) {
-        const error = `Handoff could not be answered: ${err instanceof Error ? err.message : String(err)}`;
+        const error = `Handoff to ${workflow} could not be made: ${err instanceof Error ? err.message : String(err)}`;
         await closeFailed(error);
-        return { job, status: 'failed', error, durationMs: Date.now() - startedMs };
+        return { job: name, status: 'failed', error, durationMs: Date.now() - startedMs };
     }
 }
 
@@ -430,9 +436,9 @@ async function executeJob(
     // handed-off row has no work happening in this Worker to keep alive.
     const stopHeartbeat = fireAndForget ? () => {} : startHeartbeat(runId);
 
-    // A handoff runs in its own invocation (2026-12-22): see handOffOverHttp.
+    // A handoff is one POST to the runner (2026-12-22): see handOffToRunner.
     if (fireAndForget) {
-        return await handOffOverHttp(job.name, req, triggerSource, runId, startedAt, startedMs);
+        return await handOffToRunner(job, triggerSource, runId, startedAt, startedMs);
     }
 
     try {
