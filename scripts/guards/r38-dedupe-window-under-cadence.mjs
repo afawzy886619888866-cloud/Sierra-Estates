@@ -11,16 +11,20 @@
  * The cadence read here is `expectedEveryMinutes`, the same field the staleness
  * guard reads, so a job cannot be scheduled in one place and bounded in another.
  *
- * What this does NOT catch, said plainly: a window that is merely large against
- * the cadence. `memory-consolidation` runs daily with a 12-hour window — half its
- * interval, the same ratio that burned — and passes. The ratios on main are
- * listed in docs/RULES-GAPS.md so the near-misses are visible even though this
- * guard cannot call them wrong.
+ * The cap is a quarter of the cadence, not "less than the cadence" (decided
+ * 2026-12-22): a 20-hour window on a 24-hour job does not skip the job outright,
+ * it leaves a four-hour blind spot in which the next run silently skips - the
+ * same failure as a window longer than the interval. A daily job may carry at
+ * most six hours.
+ *
+ * What it still does not cover: a job with no declared cadence. Those cannot be
+ * bounded here; `sync-master-sheet` carried a 20-hour window with no cadence at
+ * all until 2026-12-22, when it was set to 0 because a manual dispatch must run.
  */
 import { isEntrypoint, lineOf, main, matches, readText } from './lib.mjs';
 
 export const id = 'r38-dedupe-window-under-cadence';
-export const title = 'a dedupe window is shorter than the interval between the runs it guards';
+export const title = 'a dedupe window is at most a quarter of the interval between the runs it guards';
 
 export const JOBS_FILE = 'apps/sierra-estates-realty/lib/server/automation-jobs.ts';
 
@@ -55,13 +59,17 @@ export function check() {
     // bounded here. Those jobs are named in docs/RULES-GAPS.md instead.
     if (job.expectedEveryMinutes === null) continue;
     const windowMinutes = job.dedupeHours * 60;
-    if (windowMinutes >= job.expectedEveryMinutes) {
+    // The cap is a quarter of the cadence, decided 2026-12-22: a window may
+    // collapse a late fallback fire, never reach into the next scheduled run.
+    const cap = job.expectedEveryMinutes / 4;
+    if (windowMinutes > cap) {
       violations.push({
         file: JOBS_FILE,
         line: job.line,
         why:
-          `\`${job.name}\` dedupes for ${job.dedupeHours}h (${windowMinutes} min) but is expected every ` +
-          `${job.expectedEveryMinutes} min — the window outlives the cadence, so the job can skip its own next run`,
+          `\`${job.name}\` dedupes for ${job.dedupeHours}h (${windowMinutes} min) against a ` +
+          `${job.expectedEveryMinutes} min cadence, above the ${cap} min quarter cap - a window that long ` +
+          `can swallow the job's own next run`,
       });
     }
   }

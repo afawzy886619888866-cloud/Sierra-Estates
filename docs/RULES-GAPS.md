@@ -97,21 +97,18 @@ renumbering the file to close it would break every reference and buy nothing.
 - Rules covered by a test rather than a guard: 1 (R15).
 - Guards written and proven, not landed: 1 (R17).
 
-## Near-misses this list cannot call wrong
+## The window cap (decision, 2026-12-22)
 
-R38 refuses a dedupe window as long as the cadence. It cannot refuse a window
-that is merely large against it, and these are the ratios on main:
-
-| Job | Dedupe | Cadence | Share of the interval |
-|---|---|---|---|
-| `memory-consolidation` | 12h | 24h | 50% — the ratio that burned the ingest slot |
-| `maintenance`, `expire-reservations`, `sync-listings`, `client-matches`, `client-followup` | 20h | 24h | 83% |
-| `sync-leads` | 8h | 24h | 33% |
-
-A 20-hour window on a daily job is the intended design (it collapses the two
-schedulers' fires), but it also means a run that lands late makes the next day's
-run skip. Whether that is acceptable is a decision for Ahmed, not a rule I can
-invent.
+The 20-hour windows on daily jobs were the finding, and the decision is main's:
+**a dedupe or cooldown window may cover at most a quarter of the cadence** - six
+hours on a daily job, forty-five minutes on a three-hourly one. A window that
+long does not skip the job outright; it leaves a blind spot in which the next run
+silently skips, which is how the ingest slot disappeared for hours. Applied the
+same day: six jobs at 20h and `memory-consolidation` at 12h came down to 6h,
+`sync-leads` from 8h to 6h, the three 3-hourly jobs from 2h to 45m, and
+`sync-master-sheet` - which carried 20h with no declared cadence at all - to 0,
+because a deliberate manual dispatch must run. r38 now fails above the cap, and
+an 8-hour plant that the old rule would have passed is the red proof.
 
 ## What is still naked, in the order it costs
 
