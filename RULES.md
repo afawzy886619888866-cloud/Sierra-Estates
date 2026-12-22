@@ -296,7 +296,10 @@ seen to fail, because those are different claims.
   It also runs the market benchmark lookup against the real file in
   `ops/research`: a published bucket must return its date and its n, a bucket
   below the minimum sample must refuse rather than quote, an unknown compound
-  must refuse, and Dubizzle must stay absent. Red proof: return the thin row as
+  must refuse, and Dubizzle must stay absent. The sentence shown beside a price
+  is checked too: nothing at the median, the number with its date and n at 30%
+  above it, and silence — not a dash — for a thin bucket and for a compound the
+  benchmark does not cover. Red proof: return the thin row as
   a hit and it fails with `a bucket below the minimum sample returns a number
   instead of refusing, so a thin sample is quoted as an average`.
   It also fingerprints the same unit with two spellings of its district and

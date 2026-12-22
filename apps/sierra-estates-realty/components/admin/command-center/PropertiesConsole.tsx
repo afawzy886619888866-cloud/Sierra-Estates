@@ -64,6 +64,16 @@ interface PropertyRow {
   tag: string | null;
   updatedAt: string | null;
   bucket: string;
+  /** Where the price sits against the compound benchmark; null says nothing. */
+  benchmark?: {
+    direction: 'above' | 'below';
+    pct: number;
+    medianEgp: number;
+    n: number;
+    asOf: string;
+    currency: string;
+    sentence: string;
+  } | null;
 }
 
 interface PropertiesResponse {
@@ -354,6 +364,16 @@ export default function PropertiesConsole() {
                       </td>
                       <td className="cc-num px-4 py-3 text-[#f5f3ec]/85">
                         {formatCurrency(row.price)}
+                        {row.benchmark ? (
+                          <p
+                            className={`mt-0.5 max-w-[260px] text-[0.62rem] leading-snug ${
+                              row.benchmark.direction === 'above' ? 'text-amber-300/80' : 'text-sky-300/80'
+                            }`}
+                            title={`${row.benchmark.sentence} — market benchmark, not a valuation`}
+                          >
+                            {row.benchmark.sentence}
+                          </p>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col items-start gap-1">

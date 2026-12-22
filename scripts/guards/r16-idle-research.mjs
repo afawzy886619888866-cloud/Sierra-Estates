@@ -173,6 +173,17 @@ answers.thinRefused = refused.ok === false && refused.reason === 'thin_bucket' &
 answers.thinSentence = refused.ok ? null : refused.detail;
 const unknown = mod.lookupBenchmark(data, { compound: 'Nowhere Compound', unitType: 'Apartment', deal: 'sale' });
 answers.unknownRefused = unknown.ok === false && unknown.reason === 'unknown_compound';
+// The sentence shown beside a price. Within 25% says nothing; outside it says
+// the number, the date and the n; a thin bucket says nothing at all.
+const atMedian = mod.benchmarkFlag(data, { compound: first.compound, unitType: first.unit_type, deal: first.deal, price: first.median_egp });
+const plusThirty = mod.benchmarkFlag(data, { compound: first.compound, unitType: first.unit_type, deal: first.deal, price: Math.round(first.median_egp * 1.3) });
+answers.flagQuietAtMedian = atMedian === null;
+answers.flagSpeaksAtThirty = Boolean(plusThirty && /30% above/.test(plusThirty.sentence) && plusThirty.n === first.n && plusThirty.asOf === data.as_of);
+answers.flagSentence = plusThirty ? plusThirty.sentence : null;
+const thinFlag = mod.benchmarkFlag(data, { compound: thin.compound, unitType: thin.unit_type, deal: thin.deal, price: thin.median_egp * 3 });
+answers.flagSilentOnThin = thinFlag === null;
+const unknownFlag = mod.benchmarkFlag(data, { compound: 'Nowhere Compound', unitType: 'Apartment', deal: 'sale', price: 1 });
+answers.flagSilentOnUnknown = unknownFlag === null;
 console.log(JSON.stringify(answers));
 `;
   const modPath = new URL(`../../${BENCHMARK_MODULE}`, import.meta.url).pathname;
@@ -394,6 +405,18 @@ export function check() {
       }
       if (!b.unknownRefused) {
         violations.push({ file: BENCHMARK_MODULE, line: 1, why: 'an unknown compound is answered instead of refused, so a price can be invented for a compound we do not cover.' });
+      }
+      if (!b.flagQuietAtMedian) {
+        violations.push({ file: BENCHMARK_MODULE, line: 1, why: 'a price at the median still produces a benchmark sentence, so every unit reads as unusual.' });
+      }
+      if (!b.flagSpeaksAtThirty) {
+        violations.push({ file: BENCHMARK_MODULE, line: 1, why: 'a price 30% above the median does not produce a sentence carrying the number, the date and the n.' });
+      }
+      if (!b.flagSilentOnThin) {
+        violations.push({ file: BENCHMARK_MODULE, line: 1, why: 'a thin bucket produces a benchmark sentence, so a refusal is rendered as a number.' });
+      }
+      if (!b.flagSilentOnUnknown) {
+        violations.push({ file: BENCHMARK_MODULE, line: 1, why: 'a compound the benchmark does not cover produces a sentence instead of silence.' });
       }
       if ((b.sourcesNamed || []).includes('dubizzle')) {
         violations.push({ file: BENCHMARK_DATA, line: 1, why: 'Dubizzle is named as a source; it answers 403 to a plain fetch and its absence must stay declared, not filled in.' });

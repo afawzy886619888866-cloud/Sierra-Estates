@@ -12,8 +12,11 @@
  */
 import data from '../../../../../ops/research/market-benchmark-2026-12-22.json';
 import {
+  benchmarkFlag,
   lookupBenchmark,
   type BenchmarkData,
+  type BenchmarkFlag,
+  type BenchmarkFlagQuery,
   type BenchmarkQuery,
   type BenchmarkHit,
   type BenchmarkRefusal,
@@ -24,4 +27,9 @@ export const MARKET_BENCHMARK = data as unknown as BenchmarkData;
 /** One lookup against the benchmark that shipped with this build. */
 export function marketBenchmark(query: BenchmarkQuery): BenchmarkHit | BenchmarkRefusal {
   return lookupBenchmark(MARKET_BENCHMARK, query);
+}
+
+/** The sentence to show beside a unit's price, or null when there is nothing to say. */
+export function marketBenchmarkFlag(query: BenchmarkFlagQuery): BenchmarkFlag | null {
+  return benchmarkFlag(MARKET_BENCHMARK, query);
 }
