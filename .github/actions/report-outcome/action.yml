@@ -1,0 +1,63 @@
+name: Report the outcome
+description: >
+  Write this workflow's result into the automation ledger, so a scheduled job
+  that runs in GitHub is not invisible to the product. Added 2026-12-22 after
+  nine scheduled workflows were found writing nothing to automation_runs, and
+  inventory-sync failed on its schedule with no trace outside GitHub.
+
+# A composite action cannot read `secrets`, so the caller passes the cron secret
+# in as an input. Callers look like:
+#
+#   - name: Report the outcome
+#     if: always()
+#     uses: ./.github/actions/report-outcome
+#     with:
+#       job: inventory-sync
+#       result: ${{ job.status }}
+#       cron_secret: ${{ secrets.CRON_SECRET }}
+
+inputs:
+  job:
+    description: Ledger job name (a slug, e.g. inventory-sync)
+    required: true
+  result:
+    description: The workflow job's own status, usually ${{ job.status }}
+    required: true
+  cron_secret:
+    description: The CRON_SECRET repo secret, passed in by the caller
+    required: false
+    default: ''
+  error:
+    description: Short failure text, optional
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: POST the outcome to /api/cron/workflow-outcome
+      shell: bash
+      env:
+        JOB: ${{ inputs.job }}
+        RESULT: ${{ inputs.result }}
+        ERROR: ${{ inputs.error }}
+        CRON_SECRET: ${{ inputs.cron_secret }}
+        SITE_URL: https://sierra-estates.net
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -u
+        if [ -z "${CRON_SECRET:-}" ]; then
+          echo "::warning::CRON_SECRET was not passed to this step, so ${JOB} left no ledger row."
+          exit 0
+        fi
+        STATUS=success
+        if [ "${RESULT}" != "success" ]; then STATUS=failed; fi
+        MSG=${ERROR:-workflow concluded ${RESULT}}
+        BODY=$(printf '{"job":"%s","status":"%s","error":"%s","runUrl":"%s"}' \
+          "$JOB" "$STATUS" "$MSG" "$RUN_URL")
+        curl -sS --fail-with-body --show-error --max-time 20 \
+          -X POST "${SITE_URL}/api/cron/workflow-outcome" \
+          -H "Authorization: Bearer ${CRON_SECRET}" \
+          -H 'Content-Type: application/json' \
+          -d "$BODY" \
+          || echo "::warning::could not record the outcome for ${JOB}; this run exists only in GitHub."
