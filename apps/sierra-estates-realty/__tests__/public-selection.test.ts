@@ -19,9 +19,15 @@ const unit = (over: Partial<InventoryUnit> & { id: string }): InventoryUnit => (
   images: ['https://cdn.example.com/a.jpg'],
   hasPhoto: true,
   segment: undefined,
+  // Enough measured weight for the score to exist at all (2026-12-22): value,
+  // location, finishing, furnishing, amenities and recency, in that order of
+  // weight. A fixture with only price and area now carries no score.
+  finishing: 'Fully Finished',
+  furnishing: 'furnished',
+  amenities: ['pool', 'gym', 'security'],
   updatedAt: '2026-12-01T00:00:00Z',
   ...over,
-} as InventoryUnit);
+} as unknown as InventoryUnit);
 
 describe('selectPublicUnits', () => {
   it('never selects a unit without a real photo', () => {
@@ -45,17 +51,18 @@ describe('selectPublicUnits', () => {
   });
 
   it('ranks the rest by the score, and holds an unpriced unmeasured unit last', () => {
-    // The ranking is the unit score (owner decision 2026-12-19): value against
-    // the compound, recorded demand, photos, freshness, completeness, source.
-    // These fixtures share a compound, so the median is theirs: c-many is the
-    // cheapest per m², has the most photos and is fresh; a-sparse has neither
-    // price nor area, so it is unrankable and goes last whatever else it has.
+    // The ranking is the unit score (owner decision 2026-12-19; six measured
+    // components 2026-12-22): value against the compound, location, finishing,
+    // furnishing, amenities, look and recency. These fixtures share a compound
+    // and a deal type, so the median is theirs. c-many is the cheapest per m²
+    // and the best documented, so it leads; a-sparse has neither price nor
+    // area, so it is unrankable and goes last whatever else it has.
     const sparse = unit({ id: 'a-sparse', price: 0, area: 0, beds: 0, images: ['https://cdn.example.com/x.jpg'] });
-    const completeFew = unit({ id: 'b-complete', price: 5_000_000, images: ['https://cdn.example.com/x.jpg'] });
+    const priced = Array.from({ length: 5 }, (_, i) => unit({ id: `b${i}`, price: 5_000_000 }));
     const completeMany = unit({ id: 'c-many', price: 4_000_000, images: Array.from({ length: 6 }, (_, i) => `https://cdn.example.com/${i}.jpg`) });
     const older = unit({ id: 'd-old', price: 5_000_000, updatedAt: '2026-01-01T00:00:00Z' });
     const newer = unit({ id: 'e-new', price: 5_000_000, updatedAt: '2026-12-18T00:00:00Z' });
-    const result = selectPublicUnits([sparse, older, completeFew, newer, completeMany], 10);
+    const result = selectPublicUnits([sparse, older, ...priced, newer, completeMany], 20);
     expect(result.units[result.units.length - 1].id).toBe('a-sparse');
     expect(result.units[0].id).toBe('c-many');
     expect(result.units.slice(0, -1).every((u) => u.id !== 'a-sparse')).toBe(true);

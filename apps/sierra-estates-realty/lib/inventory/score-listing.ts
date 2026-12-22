@@ -24,6 +24,9 @@ export interface ScoreInputRow {
   images?: unknown;
   img?: unknown;
   source_channel?: string | null;
+  finishing_type?: string | null;
+  furnishing_status?: string | null;
+  amenities?: unknown;
   updated_at?: string | null;
 }
 
@@ -66,6 +69,12 @@ function asScoringUnit(row: ScoreInputRow): InventoryUnit {
     img: typeof row.img === 'string' ? row.img : undefined,
     segment: segmentForSource(source.key),
     sourceChannel: channel ?? undefined,
+    // The score reads these three (2026-12-22). Without them a row scored here
+    // would lose 35 of the hundred to the site's score for the same unit, and
+    // the sheet would disagree with the page about the same flat.
+    finishing: row.finishing_type ?? undefined,
+    furnishing: row.furnishing_status ?? undefined,
+    amenities: Array.isArray(row.amenities) ? (row.amenities as string[]) : [],
     updatedAt: row.updated_at ?? null,
   } as unknown as InventoryUnit;
 }
@@ -81,7 +90,7 @@ export function mediansFromRows(rows: ScoreInputRow[]): Map<string, number> {
 export function scoreOf(row: ScoreInputRow, medians: Map<string, number>): ScoredListing {
   const result = scoreUnit(asScoringUnit(row), { medians });
   const flags = result.flags;
-  const evaluable = !(flags.includes('no_price') && flags.includes('no_area')) && result.score > 0;
+  const evaluable = !(flags.includes('no_price') && flags.includes('no_area')) && (result.score ?? 0) > 0;
   return {
     score: evaluable ? result.score : null,
     flags,

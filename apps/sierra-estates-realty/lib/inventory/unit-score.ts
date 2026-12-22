@@ -1,34 +1,44 @@
 import type { InventoryUnit } from '@/lib/inventory/types';
 
 /**
- * THE UNIT SCORE (owner decision, approved 2026-12-19)
- * ────────────────────────────────────────────────────
+ * THE UNIT SCORE (owner decision 2026-12-19; six components set 2026-12-22)
+ * ────────────────────────────────────────────────────────────────────────
  * He asked for "an evaluation on the sheet" for whatever brings a unit in, and
  * for the public selection to pick the most valuable hundred rather than the
  * most complete hundred. This is that evaluation: 100 points, six parts, every
  * input a column we actually hold.
  *
- *   30  VALUE AGAINST THE COMPOUND — unit price/m² vs the median price/m² of
- *       the same compound, computed from our own priced rows. 20% under the
- *       median earns 30, at the median 15, 20% over 0. Needs a compound with
- *       at least five priced rows to have a median at all.
- *   25  RECORDED DEMAND — log-scaled from client_matches (saved 3, viewed 2,
- *       sent 1, rejected -2), client_interactions (1), viewings (2). No
- *       recorded demand scores 0 and says so; it is the sales to-do list, not
- *       a penalty invented here.
- *   15  PHOTOS — 0 → 0, 1-2 → 8, 3-9 → 12, 10+ → 15.
- *   10  FRESHNESS — full inside 7 days, sliding to 0 at 60.
- *   10  COMPLETENESS — 2 each for price, area, bedrooms, compound, photos.
- *   10  SOURCE — owner 10, WhatsApp-owner 8, broker 3, portal 1, sheet or
- *       unrecorded 0.
+ *   40  VALUE AGAINST THE COMPOUND — unit price/m² against the median price/m²
+ *       of the same compound AND the same deal type, from our own priced rows.
+ *       At or below 0.8x the median earns full marks, 1.2x earns none, and the
+ *       line is straight between. Below 0.5x the row is not a bargain, it is a
+ *       price error: it is left unmeasured with the ratio written in the basis.
+ *       Needs a compound with at least five priced rows to have a median at all.
+ *   20  LOCATION — half for a compound in the gazetteer, half for a real pin
+ *       rather than a zone centroid.
+ *   15  FINISHING — ultra super lux down to standard, from finishing_type.
+ *   10  FURNISHING — furnished, half, unfurnished, from the furnishing column or
+ *       from finishing_type, which carries both vocabularies on this data.
+ *   10  AMENITIES — one fifth each, capped at five.
+ *    5  LOOK AND RECENCY — photos first, then how fresh the row is.
  *
- * NOTHING IS IMPUTED. A missing input contributes zero and raises a named
- * flag, and the caller must show both the number and the flags, so a unit that
- * scored 35 because we know three things cannot be mistaken for a unit that
- * scored 35 because it is poor.
+ * RECORDED DEMAND IS NOT IN THE SCORE (2026-12-22). Demand measures exposure,
+ * not quality: a unit nobody has been shown scores zero demand, so weighting it
+ * ranks units by how often they were already shown — a rich-get-richer loop that
+ * entrenches whatever is on top and cannot be measured honestly for a listing
+ * that is new.
+ *
+ * SOURCE IS NOT IN THE SCORE EITHER. It is a tiebreak between equal scores and
+ * it is written on the row, so weighting it here would count it twice.
+ *
+ * NOTHING IS IMPUTED. A component with no input is measured:false and the score
+ * is computed over the weight that WAS measured, rescaled to 100, with the
+ * coverage reported beside it: a 65 at 0.65 coverage is not the same claim as a
+ * 65 at full coverage. Below MIN_MEASURED_WEIGHT there is no number at all,
+ * only the reason there is none.
  *
  * THE ONE GUARD: a unit with no price and no area cannot reach the top of the
- * list on freshness and source alone. It can still be scored; it cannot be
+ * list on freshness and photos alone. It can still be scored; it cannot be
  * ranked above a unit whose value we actually know.
  */
 
@@ -37,65 +47,68 @@ export type ScoreFlag =
   | 'no_area'
   | 'no_compound'
   | 'thin_compound_median'
-  | 'no_demand_recorded'
+  | 'price_flagged'
+  | 'price_implausible_low'
   | 'no_photo'
   | 'stale'
   | 'unknown_source';
 
-export interface ScoreDemand {
-  matchesSaved?: number;
-  matchesViewed?: number;
-  matchesSent?: number;
-  matchesRejected?: number;
-  interactions?: number;
-  viewings?: number;
-}
-
-export interface ScoreBreakdown {
-  value: number;
-  demand: number;
-  photos: number;
-  freshness: number;
-  completeness: number;
-  source: number;
-}
-
-export interface ScoreResult {
-  /** 0-100, rounded to one decimal. */
-  score: number;
-  breakdown: ScoreBreakdown;
-  flags: ScoreFlag[];
-  /** True when the unit has neither a price nor an area: it may be scored, but
-   *  it is held below every unit whose value we know. */
-  unrankable: boolean;
-  /** Demand inputs actually used, for the sheet's breakdown column. */
-  demandUsed: number;
-}
-
+/**
+ * THE SIX COMPONENTS (decision of 2026-12-22).
+ *
+ * Recorded demand is deliberately absent: demand measures exposure, not
+ * quality. A unit nobody has been shown scores zero demand, so a
+ * demand-weighted score ranks units by how often they were already shown —
+ * a rich-get-richer loop that entrenches the top and cannot be measured
+ * honestly for a newly listed unit.
+ *
+ * Source tier is deliberately absent: it is a tiebreak between equal scores
+ * and is written on the row, so weighting it here would count it twice.
+ */
 export const SCORE_WEIGHTS = {
-  value: 30,
-  demand: 25,
-  photos: 15,
-  freshness: 10,
-  completeness: 10,
-  source: 10,
+  value: 40,
+  location: 20,
+  finishing: 15,
+  furnishing: 10,
+  amenities: 10,
+  recency: 5,
 } as const;
 
 /** Minimum priced rows in a compound before its median means anything. */
 export const MIN_COMPOUND_SAMPLE = 5;
 
-/**
- * WHERE A UNIT CAME FROM — one definition, three callers.
- *
- * The studio, the compound sheet and the ranking all have to agree on this or
- * the same unit scores differently in two places. The labels are the owner's
- * own words: an owner, a broker, WhatsApp (its own category because he asked to
- * see those units as WhatsApp), Property Finder named rather than folded into
- * broker so nobody calls a portal row our own sourcing, a sheet import, and the
- * honest remainder.
- *
- * Moved here 2026-12-19 from the studio route, which held the only copy.
- */
+/** Below this share of measured weight a unit gets no number at all. */
+export const MIN_MEASURED_WEIGHT = 40;
+
+export interface ScoreComponent {
+  /** 0..1, or 0 when not measured — never read without `measured`. */
+  points: number;
+  weight: number;
+  measured: boolean;
+  /** Why it scored what it scored, in words an admin can argue with. */
+  basis: string;
+}
+
+export interface ScoreResult {
+  /** 0-100 over the measured weight, or null when too little is measured. */
+  score: number | null;
+  /** Measured weight / 100. A 0.65 score is a 65-point score, not a 100-point one. */
+  coverage: number;
+  components: {
+    value: ScoreComponent;
+    location: ScoreComponent;
+    finishing: ScoreComponent;
+    furnishing: ScoreComponent;
+    amenities: ScoreComponent;
+    recency: ScoreComponent;
+  };
+  /** Component keys that had no input. */
+  unmeasured: string[];
+  flags: ScoreFlag[];
+  /** No price and no area: scored, but held below every unit whose value we know. */
+  unrankable: boolean;
+}
+
 export type SourceKey = 'owner' | 'broker' | 'whatsapp' | 'portal' | 'sheet' | 'other';
 
 const PORTAL_CHANNEL = /property[-_ ]?finder|dubizzle/;
@@ -125,8 +138,8 @@ export function sourceOf(channel: unknown): { key: SourceKey; labelAr: string; l
  * taxonomy. The public ranking already carries a real segment from the snapshot;
  * the studio and the sheet only have the channel, so they derive it here rather
  * than inventing a second rule. A portal row is given the broker segment on
- * purpose: `sourcePoints` then reads its channel and awards the portal's 1
- * point, which is exactly what the ranking does with the same row.
+ * purpose: it is a broker-channel row that came through a portal, and the
+ * channel still says which portal.
  */
 export function segmentForSource(key: SourceKey): string {
   if (key === 'owner') return 'owners_buy';
@@ -223,134 +236,164 @@ export function compoundMedians(units: InventoryUnit[]): Map<string, number> {
   return medians;
 }
 
-function sourcePoints(unit: InventoryUnit): { points: number; flag?: ScoreFlag } {
-  const segment = String(unit.segment ?? '');
-  const channel = String((unit as { sourceChannel?: string }).sourceChannel ?? '').toLowerCase();
-  if (segment === 'owners_rent' || segment === 'owners_buy') {
-    // WhatsApp-owner is an owner unit but not a direct one: 8, not 10.
-    return { points: channel.includes('whatsapp') ? 8 : SCORE_WEIGHTS.source };
-  }
-  if (segment === 'broker_rent' || segment === 'broker_buy') {
-    return { points: channel.includes('property') || channel.includes('dubizzle') ? 1 : 3 };
-  }
-  return { points: 0, flag: 'unknown_source' };
+const FURNISHING_WORDS = ['furnished', 'fully furnished', 'half furnished', 'semi furnished', 'unfurnished'];
+
+/** Finishing vocabulary. Returns null when the value is really a furnishing word
+ *  or is not a finishing value at all — the column carries both. */
+function finishingPoints(raw: unknown): { points: number; basis: string } | null {
+  const v = String(raw ?? '').toLowerCase().trim();
+  if (!v || v === 'unknown') return null;
+  if (FURNISHING_WORDS.includes(v)) return null; // route to furnishing, not here
+  if (v.includes('ultra super lux')) return { points: 1.0, basis: `finishing_type = ${raw}` };
+  if (v.includes('super lux')) return { points: 0.85, basis: `finishing_type = ${raw}` };
+  if (v.includes('fully finished') || v === 'finished') return { points: 0.7, basis: `finishing_type = ${raw}` };
+  if (v.includes('semi finished') || v.includes('half finished')) return { points: 0.45, basis: `finishing_type = ${raw}` };
+  if (v.includes('standard')) return { points: 0.3, basis: `finishing_type = ${raw}` };
+  return { points: 0.4, basis: `finishing_type = ${raw} (unmapped value)` };
+}
+
+function furnishingPoints(unit: InventoryUnit): { points: number; basis: string } | null {
+  const own = String(unit.furnishing ?? '').toLowerCase().trim();
+  const finishing = String((unit as { finishing?: string }).finishing ?? '').toLowerCase().trim();
+  // finishing_type carries furnishing words on this data; accept them there.
+  const v = own && own !== 'unknown' ? own : FURNISHING_WORDS.includes(finishing) ? finishing : '';
+  if (!v) return null;
+  if (v.includes('unfurnished')) return { points: 0.3, basis: `furnishing = ${v}` };
+  if (v.includes('half furnished') || v.includes('semi furnished')) return { points: 0.6, basis: `furnishing = ${v}` };
+  if (v.includes('furnished')) return { points: 1.0, basis: `furnishing = ${v}` };
+  return { points: 0.4, basis: `furnishing = ${v} (unmapped value)` };
 }
 
 export function scoreUnit(
   unit: InventoryUnit,
-  ctx: { medians?: Map<string, number>; demand?: ScoreDemand } = {},
+  ctx: { medians?: Map<string, number> } = {},
 ): ScoreResult {
   const flags: ScoreFlag[] = [];
   const price = num(unit.price);
   const area = num(unit.area);
   const photos = photoCount(unit);
-  const breakdown: ScoreBreakdown = { value: 0, demand: 0, photos: 0, freshness: 0, completeness: 0, source: 0 };
-
-  // 30 — value against the compound.
   const label = canonicalCompound(unit.compound ?? unit.location);
-  if (!label) flags.push('no_compound');
+  const deal = String(unit.dealType ?? '').toLowerCase() === 'rent' ? 'rent' : 'sale';
+
+  // 40 — price against the same compound and the same deal type.
+  let value: ScoreComponent = { points: 0, weight: SCORE_WEIGHTS.value, measured: false, basis: 'no price' };
   if (price <= 0) flags.push('no_price');
-  if (area <= 0) flags.push('no_area');
-  if (price > 0 && area > 0 && label) {
-    const deal = String(unit.dealType ?? '').toLowerCase() === 'rent' ? 'rent' : 'sale';
+  else if (area <= 0) { flags.push('no_area'); value.basis = 'no area — price/sqm cannot be tested'; }
+  else if (!label) { flags.push('no_compound'); value.basis = 'no compound'; }
+  else {
     const median = ctx.medians?.get(`${label}|${deal}`);
     if (!median || median <= 0) {
       flags.push('thin_compound_median');
+      value.basis = `no ${deal} benchmark for ${label} (needs ${MIN_COMPOUND_SAMPLE} priced rows)`;
     } else {
-      const ratio = price / area / median; // 1 = at the median
-      // 0.8 → full 30, 1.0 → 15, 1.2 → 0, clamped both ends.
-      const scaled = (1.2 - ratio) / 0.4;
-      breakdown.value = Math.max(0, Math.min(1, scaled)) * SCORE_WEIGHTS.value;
+      const ratio = price / area / median;
+      if (ratio < 0.5) {
+        // A unit at 3% of its compound's price is a data error, not a bargain.
+        flags.push('price_implausible_low');
+        value.basis = `EGP/sqm ${Math.round(price / area)} is ${ratio.toFixed(2)}x the ${label} median ${Math.round(median)} — not scored`;
+      } else {
+        const points = ratio <= 0.8 ? 1 : ratio <= 1.2 ? (1.2 - ratio) / 0.4 : 0;
+        value = {
+          points: Math.max(0, Math.min(1, points)),
+          weight: SCORE_WEIGHTS.value,
+          measured: true,
+          basis: `EGP/sqm ${Math.round(price / area)} vs ${label} median ${Math.round(median)} (${ratio.toFixed(2)}x)`,
+        };
+      }
     }
   }
 
-  // 25 — recorded demand, log-scaled.
-  const d = ctx.demand;
-  if (d) {
-    const weighted =
-      (d.matchesSaved ?? 0) * 3 +
-      (d.matchesViewed ?? 0) * 2 +
-      (d.matchesSent ?? 0) * 1 +
-      (d.matchesRejected ?? 0) * -2 +
-      (d.interactions ?? 0) * 1 +
-      (d.viewings ?? 0) * 2;
-    const n = Math.max(0, weighted);
-    if (n === 0) flags.push('no_demand_recorded');
-    // ln(1+n)/ln(11): n=1 ≈ 0.42, n=5 ≈ 0.75, n=10 = 1.
-    breakdown.demand = Math.min(1, Math.log(1 + n) / Math.log(11)) * SCORE_WEIGHTS.demand;
-  } else {
-    flags.push('no_demand_recorded');
-  }
+  // 20 — location: a real compound plus a real pin.
+  const inGazetteer = KNOWN_COMPOUNDS.includes(label);
+  const hasPin = Number.isFinite(unit.lat) && Number.isFinite(unit.lng) && (unit.lat !== 0 || unit.lng !== 0) && !unit.approxLocation;
+  const location: ScoreComponent = {
+    points: (inGazetteer ? 0.5 : 0) + (hasPin ? 0.5 : 0),
+    weight: SCORE_WEIGHTS.location,
+    measured: inGazetteer || hasPin,
+    basis: `${inGazetteer ? 'compound in gazetteer' : 'compound not in gazetteer'}; ${hasPin ? 'pin present' : unit.approxLocation ? 'approximate pin only' : 'no pin'}`,
+  };
 
-  // 15 — photos.
+  // 15 / 10 — finishing and furnishing, split explicitly from one dirty column.
+  const fin = finishingPoints((unit as { finishing?: string }).finishing);
+  const finishing: ScoreComponent = fin
+    ? { points: fin.points, weight: SCORE_WEIGHTS.finishing, measured: true, basis: fin.basis }
+    : { points: 0, weight: SCORE_WEIGHTS.finishing, measured: false, basis: 'no finishing value' };
+  const fur = furnishingPoints(unit);
+  const furnishing: ScoreComponent = fur
+    ? { points: fur.points, weight: SCORE_WEIGHTS.furnishing, measured: true, basis: fur.basis }
+    : { points: 0, weight: SCORE_WEIGHTS.furnishing, measured: false, basis: 'no furnishing value' };
+
+  // 10 — amenities.
+  const amenityCount = Array.isArray(unit.amenities) ? unit.amenities.filter(Boolean).length : 0;
+  const amenities: ScoreComponent = amenityCount > 0
+    ? { points: Math.min(amenityCount, 5) / 5, weight: SCORE_WEIGHTS.amenities, measured: true, basis: `${amenityCount} amenities` }
+    : { points: 0, weight: SCORE_WEIGHTS.amenities, measured: false, basis: 'no amenities recorded' };
+
+  // 5 — look and recency: documentation first, then how fresh the row is.
   if (photos === 0) flags.push('no_photo');
-  breakdown.photos = photos === 0 ? 0 : photos <= 2 ? 8 : photos <= 9 ? 12 : SCORE_WEIGHTS.photos;
-
-  // 10 — freshness.
   const age = daysSince(unit.updatedAt);
-  if (age === null) {
-    flags.push('stale');
-  } else if (age <= 7) {
-    breakdown.freshness = SCORE_WEIGHTS.freshness;
-  } else if (age < 60) {
-    breakdown.freshness = SCORE_WEIGHTS.freshness * (1 - (age - 7) / 53);
-  } else {
-    flags.push('stale');
-  }
+  if (age === null || age > 90) flags.push('stale');
+  const recencyPoints =
+    0.6 * (Math.min(photos, 10) / 10) +
+    0.4 * (age === null ? 0.2 : age <= 7 ? 1 : age <= 30 ? 0.7 : age <= 90 ? 0.4 : 0.2);
+  const recency: ScoreComponent = {
+    points: recencyPoints,
+    weight: SCORE_WEIGHTS.recency,
+    measured: true,
+    basis: `${photos} photos; updated ${age === null ? 'unknown' : `${Math.round(age)} days ago`}`,
+  };
 
-  // 10 — completeness, two points each.
-  if (price > 0) breakdown.completeness += 2;
-  if (area > 0) breakdown.completeness += 2;
-  if (num(unit.beds) > 0) breakdown.completeness += 2;
-  if (label) breakdown.completeness += 2;
-  if (photos > 0) breakdown.completeness += 2;
+  const components = { value, location, finishing, furnishing, amenities, recency };
+  const entries = Object.entries(components) as [string, ScoreComponent][];
+  const measuredWeight = entries.filter(([, c]) => c.measured).reduce((n, [, c]) => n + c.weight, 0);
+  const earned = entries.filter(([, c]) => c.measured).reduce((n, [, c]) => n + c.weight * c.points, 0);
+  const unmeasured = entries.filter(([, c]) => !c.measured).map(([k]) => k);
 
-  // 10 — source.
-  const src = sourcePoints(unit);
-  breakdown.source = src.points;
-  if (src.flag) flags.push(src.flag);
-
-  const total =
-    breakdown.value +
-    breakdown.demand +
-    breakdown.photos +
-    breakdown.freshness +
-    breakdown.completeness +
-    breakdown.source;
+  const coverage = measuredWeight / 100;
+  const score = measuredWeight < MIN_MEASURED_WEIGHT
+    ? null
+    : Math.round((earned / measuredWeight) * 1000) / 10;
 
   return {
-    score: Math.round(total * 10) / 10,
-    breakdown: {
-      value: Math.round(breakdown.value * 10) / 10,
-      demand: Math.round(breakdown.demand * 10) / 10,
-      photos: breakdown.photos,
-      freshness: Math.round(breakdown.freshness * 10) / 10,
-      completeness: breakdown.completeness,
-      source: breakdown.source,
-    },
+    score,
+    coverage,
+    components,
+    unmeasured,
     flags,
     unrankable: !(price > 0) && !(area > 0),
-    demandUsed: d ? 1 : 0,
   };
 }
 
+/**
+ * Ranking comparator. Relevance first; a unit with no score is ordered after
+ * every scored unit, never treated as zero — a missing number must not read as
+ * a bad unit. Ties break on id so a rebuild does not reshuffle the list.
+ */
+export function compareByScore(
+  a: { unit: InventoryUnit; score: ScoreResult },
+  b: { unit: InventoryUnit; score: ScoreResult },
+): number {
+  if (a.score.unrankable !== b.score.unrankable) return a.score.unrankable ? 1 : -1;
+  if (a.score.score === null && b.score.score !== null) return 1;
+  if (b.score.score === null && a.score.score !== null) return -1;
+  if (a.score.score !== b.score.score) return (b.score.score ?? 0) - (a.score.score ?? 0);
+  return String(a.unit.id).localeCompare(String(b.unit.id));
+}
+
 /** Scores every unit against the medians computed from the same set. */
-export function scoreUnits(
-  units: InventoryUnit[],
-  demandByUnit?: Map<string, ScoreDemand>,
-): Map<string, ScoreResult> {
+export function scoreUnits(units: InventoryUnit[]): Map<string, ScoreResult> {
   const medians = compoundMedians(units);
   const out = new Map<string, ScoreResult>();
-  for (const unit of units) {
-    out.set(String(unit.id), scoreUnit(unit, { medians, demand: demandByUnit?.get(String(unit.id)) }));
-  }
+  for (const unit of units) out.set(String(unit.id), scoreUnit(unit, { medians }));
   return out;
 }
 
-/** One line for the sheet: the number, then the parts, then the flags. */
+/** One line for the sheet: the number, its coverage, the parts, then what is missing. */
 export function scoreCell(result: ScoreResult): string {
-  const b = result.breakdown;
-  const parts = `value ${b.value} · demand ${b.demand} · photos ${b.photos} · fresh ${b.freshness} · complete ${b.completeness} · source ${b.source}`;
-  const flags = result.flags.length ? ` | ${result.flags.join(', ')}` : '';
-  return `${result.score} (${parts})${flags}`;
+  if (result.score === null) return `no score (${Math.round(result.coverage * 100)} of 100 weight measured: ${result.unmeasured.join(', ')})`;
+  const parts = Object.entries(result.components)
+    .map(([k, c]) => `${k} ${c.measured ? Math.round(c.points * c.weight * 10) / 10 : '—'}`)
+    .join(' · ');
+  const missing = result.unmeasured.length ? ` | unmeasured: ${result.unmeasured.join(', ')}` : '';
+  return `${result.score}/100 over ${Math.round(result.coverage * 100)}% of weight (${parts})${missing}`;
 }
