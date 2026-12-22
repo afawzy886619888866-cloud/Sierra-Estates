@@ -106,6 +106,8 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
   const [hired, setHired] = useState<HiredApplicant[]>([]);
   const [picked, setPicked] = useState<string>('');
   const [teamLead, setTeamLead] = useState<string>('');
+  const [manualName, setManualName] = useState<string>('');
+  const [manualRole, setManualRole] = useState<string>('');
 
   const t = useMemo(
     () => ({
@@ -152,8 +154,13 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
       try {
         const res = await fetch('/api/admin/applicants?status=hired&limit=50', { cache: 'no-store' });
         if (!res.ok) return;
-        const json = (await res.json()) as { applicants?: HiredApplicant[]; data?: HiredApplicant[] };
-        setHired(json.applicants ?? json.data ?? []);
+        // /api/admin/applicants answers { rows, counts, total }.
+        const json = (await res.json()) as {
+          rows?: HiredApplicant[];
+          applicants?: HiredApplicant[];
+          data?: HiredApplicant[];
+        };
+        setHired(json.rows ?? json.applicants ?? json.data ?? []);
       } catch {
         /* the picker is an aid, not a requirement */
       }
@@ -299,20 +306,37 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
               placeholder={isAr ? 'اسم قائد الفريق' : 'Team lead name'}
             />
           </label>
+          <label className="flex min-w-[220px] flex-col gap-1 text-xs text-[#f5f3ec]/50">
+            {isAr ? 'أو اكتب الاسم' : 'Or type a name'}
+            <input
+              value={manualName}
+              onChange={(e) => setManualName(e.target.value)}
+              className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-[#f8f8f8]"
+              placeholder={isAr ? 'اسم الموظف الجديد' : 'New employee name'}
+            />
+          </label>
+          <label className="flex min-w-[180px] flex-col gap-1 text-xs text-[#f5f3ec]/50">
+            {isAr ? 'الدور' : 'Role'}
+            <input
+              value={manualRole}
+              onChange={(e) => setManualRole(e.target.value)}
+              className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-[#f8f8f8]"
+              placeholder={isAr ? 'الدور' : 'Role'}
+            />
+          </label>
           <CcButton
             variant="gold"
             loading={busy === 'enroll'}
-            disabled={!picked}
+            disabled={!picked && !manualName.trim()}
             onClick={() => {
               const applicant = hired.find((a) => a.id === picked);
-              if (!applicant) return;
               void act(
                 {
                   action: 'enroll',
-                  applicantId: applicant.id,
-                  fullName: applicant.name,
-                  phone: applicant.phone,
-                  role: applicant.position,
+                  applicantId: applicant?.id ?? null,
+                  fullName: applicant?.name ?? manualName.trim(),
+                  phone: applicant?.phone ?? null,
+                  role: applicant?.position ?? (manualRole.trim() || null),
                   teamLead: teamLead || null,
                 },
                 'enroll',
