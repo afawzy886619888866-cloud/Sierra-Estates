@@ -64,9 +64,18 @@ describe('normalizeInventoryText', () => {
     expect(normalizeInventoryText(' Mountain View ')).toBe('mountain view');
   });
 
-  it('folds Arabic to the empty string — callers resolve aliases first', () => {
-    expect(normalizeInventoryText('ميفيدا')).toBe('');
-    expect(normalizeUnitType('شقة')).toBe('');
+  it('keeps Arabic, so a compound written in Arabic has an identity', () => {
+    // This used to assert the opposite, that Arabic folded to ''. That was the
+    // defect written down as a rule: a row whose compound is Arabic normalized
+    // to nothing, `isFingerprintable` refused it, and the ingest pipeline could
+    // not write it at all. On 2026-12-22 the research sweep's units were refused
+    // 2 of 2 with "no dedupe fingerprint" for exactly this reason.
+    expect(normalizeInventoryText('ميفيدا')).toBe('ميفيدا');
+    expect(normalizeUnitType('شقة')).toBe('شقة');
+    expect(normalizeInventoryText('وايت ريزدنس')).not.toBe('');
+    // Latin still folds as before: the change widens the class, it does not
+    // change what the class does to Latin text.
+    expect(normalizeInventoryText(' Mountain View ')).toBe('mountain view');
   });
 });
 
