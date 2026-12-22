@@ -19,7 +19,7 @@
  * RLS note: all writes go through the service-role admin client, which
  * bypasses row level security (the tables are SELECT-only for staff).
  */
-import { insertRecord, listRecords, updateRecord } from '@sierra-estates/db';
+import { getRecord, insertRecord, listRecords, updateRecord } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 
 const DLQ_TABLE = 'failed_orchestrations';
@@ -179,7 +179,16 @@ export async function markRunStarted(start: {
     triggerSource: string;
     startedAt: Date;
     attempt?: number;
+    /**
+     * The state the row opens in. `in_flight` for a job that runs in this
+     * Worker; `handed_off` for a job this Worker gives to another runner
+     * (research-sweep hands off to GitHub Actions). A handed_off row is written
+     * BEFORE the response and is never closed by the kill reaper: the handoff
+     * did happen, and only the workflow knows how it ended.
+     */
+    status?: typeof IN_FLIGHT_STATUS | 'handed_off';
 }): Promise<string | null> {
+    const openingStatus = start.status ?? IN_FLIGHT_STATUS;
     const row = {
         job: start.job,
         triggerSource: start.triggerSource,
@@ -192,7 +201,7 @@ export async function markRunStarted(start: {
     try {
         const opened = await insertRecord<RunRow>(RUNS_TABLE, {
             ...row,
-            status: IN_FLIGHT_STATUS,
+            status: openingStatus,
             summary: {},
             heartbeatAt: start.startedAt.toISOString(),
         });
@@ -204,20 +213,21 @@ export async function markRunStarted(start: {
             );
             return null;
         }
-        // Migration 079 is not applied on this database yet. Keep the ledger
+        // The status CHECK on this database does not accept the opening state
+        // yet (migration 079 for in_flight, 099 for handed_off). Keep the ledger
         // honest in the only shape the CHECK allows, and say which shape.
         try {
             const legacy = await insertRecord<RunRow>(RUNS_TABLE, {
                 ...row,
                 status: 'skipped',
-                summary: { reason: IN_FLIGHT_REASON },
+                summary: { reason: openingStatus === 'handed_off' ? 'handed_off' : IN_FLIGHT_REASON },
                 heartbeatAt: start.startedAt.toISOString(),
             });
             if (!legacyInFlightWarned) {
                 legacyInFlightWarned = true;
                 logger.warn(
-                    '[automation-run] automation_runs does not accept status in_flight yet (migration 079 unapplied) — ' +
-                        'opening runs as skipped with summary.reason = in_flight',
+                    `[automation-run] automation_runs does not accept status ${openingStatus} yet (migration unapplied) — ` +
+                        `opening runs as skipped with summary.reason = ${openingStatus}`,
                 );
             }
             return legacy?.id ?? null;
@@ -227,6 +237,49 @@ export async function markRunStarted(start: {
             );
             return null;
         }
+    }
+}
+
+/**
+ * Close a row that was opened as `handed_off`, from the runner's own report.
+ *
+ * The row is the handoff's receipt; this is the outcome. Called by
+ * POST /api/cron/job-outcome when a workflow finishes, with the run id it was
+ * handed. Returns false (and says why) when the row cannot be closed, so the
+ * endpoint can answer non-2xx and the workflow's own log shows the miss.
+ */
+export async function closeHandoffRun(
+    runId: string,
+    outcome: { ok: boolean; error?: string; durationMs?: number },
+): Promise<boolean> {
+    try {
+        const row = await getRecord<{ id: string; job: string; startedAt?: string | null }>(RUNS_TABLE, runId);
+        if (!row) {
+            logger.warn(`[automation-run] no run row ${runId} to close — the handoff was never recorded`);
+            return false;
+        }
+        const finishedAt = new Date();
+        const startedMs = row.startedAt ? new Date(row.startedAt).getTime() : finishedAt.getTime();
+        const durationMs = outcome.durationMs ?? Math.max(0, finishedAt.getTime() - startedMs);
+        const error = outcome.ok ? null : (outcome.error ?? 'the workflow reported a failure');
+        await updateRecord(RUNS_TABLE, runId, {
+            status: outcome.ok ? 'success' : 'failed',
+            finishedAt: finishedAt.toISOString(),
+            durationMs,
+            error,
+            summary: { reportedBy: 'workflow' },
+        });
+        if (outcome.ok) {
+            await resolveAutomationFailures(row.job);
+        } else {
+            await recordAutomationFailure(row.job, error ?? 'the workflow reported a failure', { reportedBy: 'workflow' });
+        }
+        return true;
+    } catch (err) {
+        logger.warn(
+            `[automation-run] could not close handed-off run ${runId}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        return false;
     }
 }
 
