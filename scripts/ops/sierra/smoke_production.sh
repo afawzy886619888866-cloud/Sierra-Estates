@@ -207,6 +207,7 @@ if not isinstance(sel, dict):
 pool = int(sel.get("photographedPool") or 0)
 owner = int(sel.get("ownerDirect") or 0)
 best = int(sel.get("bestOfTheRest") or 0)
+curated = int(sel.get("curatedOnMap") or 0)
 left = int(sel.get("leftOutToSheet") or 0)
 hidden = int(d.get("hiddenWithoutPhoto") or 0)
 rule = str(sel.get("rule") or "")
@@ -223,19 +224,33 @@ if served < 100:
     problems.append("served=%d is below the builder's published floor of 100" % served)
 if count != served:
     problems.append("count=%d but units=%d" % (count, served))
-if owner + best != served:
-    problems.append("ownerDirect+bestOfTheRest=%d but served=%d" % (owner + best, served))
+# 2026-12-22: the rule moved from "serve the curated 112" to "serve the whole
+# available-with-photos surface, curate 112 of them on the map". The payload says
+# so itself (`rule`, `curatedOnMap`, `leftOutToSheet`), and this check kept
+# asserting the old arithmetic, so it failed on a site that was applying the new
+# rule correctly - a guard failing on what it allows. The check now asserts the
+# rule the payload states, and is strictly stronger where it counts: the served
+# set must equal the photographed pool, the curated set must equal its own
+# parts, and every part must still sit inside the pool.
+if served != pool:
+    problems.append("served=%d but the rule serves the whole photographed surface (photographedPool=%d)" % (served, pool))
+if curated <= 0:
+    problems.append("curatedOnMap=%d is empty" % curated)
+if owner + best != curated:
+    problems.append("ownerDirect+bestOfTheRest=%d but curatedOnMap=%d" % (owner + best, curated))
+if curated > served:
+    problems.append("curatedOnMap=%d exceeds served=%d" % (curated, served))
 if owner > pool or best > pool:
     problems.append("owner or best exceeds the photographed pool")
-if left != pool - (owner + best):
-    problems.append("leftOutToSheet=%d but pool-served=%d" % (left, pool - (owner + best)))
+if left != pool - curated:
+    problems.append("leftOutToSheet=%d but pool-curated=%d" % (left, pool - curated))
 if best > 100:
     problems.append("bestOfTheRest=%d exceeds the 100 cap" % best)
 if problems:
     print("bad|selection rule broken: " + "; ".join(problems))
     sys.exit(0)
-print("ok|selection rule applied (%s): served %d = %d owner-direct + %d best-of-rest, from a %d-unit photographed pool, %d left to sheets, %d publish-gated units hidden for having no photo"
-      % (rule or "rule text missing", served, owner, best, pool, left, hidden))
+print("ok|selection rule applied (%s): served %d = the whole %d-unit photographed pool; %d curated on the map (%d owner-direct + %d best-of-rest, cap 100); %d left to sheets; %d publish-gated units hidden for having no photo"
+      % (rule or "rule text missing", served, pool, curated, owner, best, left, hidden))
 PY
 )
   while IFS='|' read -r verdict msg; do
