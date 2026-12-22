@@ -86,6 +86,9 @@ function buildPool(count: number) {
     const price = i % 11 === 0 ? null : 1_000_000 + i * 137_000;
     out.push({
       id: i,
+      // Every listing row carries a code. Since 2026-12-22 it is also the
+      // identity the tier writes back under: the row's `id` never is.
+      code: `SE-BRK-${String(i).padStart(7, '0')}`,
       compound: i % 3 === 0 ? 'Hyde Park' : 'Madinaty',
       property_type: 'Apartment',
       bedrooms: 2 + (i % 3),
@@ -166,9 +169,11 @@ it('hydrates the survivors only, in one read', async () => {
   expect(ids.length).toBeGreaterThanOrEqual(50);
   expect(hydrations[0].select).toMatch(/description/);
 
-  // Hydrated rows come back whole, in ranked order.
+  // Hydrated rows come back whole, in ranked order, identified by their own
+  // code - never by their id, which is what minted a second row per run.
+  const first = rows.find((row) => String(row.id) === String(ids[0]));
   expect(units).toHaveLength(ids.length);
-  expect(units[0].externalId).toBe(String(ids[0]));
+  expect(units[0].externalId).toBe(String(first?.code));
   expect(units[0].description).toBe('x'.repeat(400));
   expect(units[0].syncSource).toBe('tier-broker_top_50');
 });
@@ -177,9 +182,10 @@ it('selects the same top 50 as a single-shot read over the whole pool', async ()
   const source = createBrokerSource(BENCHMARKS);
   const units = await source.fetch();
 
+  const codeById = new Map(rows.map((row) => [String(row.id), String(row.code)]));
   const expected = rankBrokerCandidates(rows.map(candidateOf), BENCHMARKS)
     .slice(0, 50)
-    .map((entry) => entry.candidate.externalId);
+    .map((entry) => codeById.get(String(entry.candidate.externalId)));
 
   expect(units.slice(0, 50).map((unit) => unit.externalId)).toEqual(expected);
 });
@@ -188,7 +194,7 @@ it('never hydrates a row that cannot be scored', async () => {
   const source = createBrokerSource(BENCHMARKS);
   const units = await source.fetch();
 
-  const unpriced = new Set(rows.filter((row) => row.price == null).map((row) => String(row.id)));
+  const unpriced = new Set(rows.filter((row) => row.price == null).map((row) => String(row.code)));
   expect(units.some((unit) => unpriced.has(String(unit.externalId)))).toBe(false);
 });
 
@@ -211,4 +217,17 @@ it('returns nothing and says so when the pool is empty', async () => {
 
   await expect(source.fetch()).resolves.toEqual([]);
   expect(source.lastStats()).toEqual({ considered: 0, selected: 0, hydrated: 0, pages: 0, cap: 50 });
+});
+
+it('never hands the pipeline a row id as the identity it writes back under', async () => {
+  const source = createBrokerSource(BENCHMARKS);
+  const units = await source.fetch();
+  const ids = new Set(rows.map((row) => String(row.id)));
+
+  // The bug this guards: externalId was the pool row's id, so `unitToRow` made
+  // it the new row's code, nothing collided, and every run inserted the same
+  // advert again. 84 of the 141 rows added on 2026-12-22 were that chain.
+  for (const unit of units) {
+    expect(ids.has(String(unit.externalId))).toBe(false);
+  }
 });

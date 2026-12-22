@@ -1,8 +1,11 @@
 /**
  * Tests: a batch insert is idempotent by code, and returns real ids either way.
  *
- * Why (2026-12-21). The broker tier gives each unit the source listing's id as
- * its code, so a row it wrote on a previous run is re-offered on the next one.
+ * Why (2026-12-21). A row the tier wrote on a previous run is re-offered on the
+ * next one, so the batch collides with itself. (On 2026-12-21 that collision
+ * came from the broker tier handing each unit the source row's id as its code;
+ * on 2026-12-22 `brokerIdentity` closed that at the source, and this test still
+ * holds the store's half: a collision must not fail the batch.)
  * A plain insert failed the whole batch on that collision, the ids the caller
  * needed never existed, and the merges that followed addressed phantom ids -
  * the run answered 200 having written nothing.

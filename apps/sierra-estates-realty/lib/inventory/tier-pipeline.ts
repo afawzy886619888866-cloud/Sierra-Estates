@@ -603,6 +603,26 @@ function brokerRowToCandidate(row: Record<string, unknown>): BrokerCandidate {
  * ordered by `updated_at` but the pool never reached its 5,000 cap, so the
  * order never decided which rows were seen. A page by key cannot skip a row.
  */
+/**
+ * The identity a broker-pool row is written back under.
+ *
+ * The broker pool IS `listings`: every row it offers is already a listing, so
+ * its identity is that row's own `code`, never its `id`. Handing the pipeline
+ * the row's `id` minted a NEW row whose code was the id of the row it was built
+ * from — so each run inserted the same advert again under a fresh code and the
+ * next run chained off that. Measured on 2026-12-22: 84 of the 141 rows added
+ * in one day had a `code` that was another row's `id`, all of them
+ * `whatsapp_broker`, one New Cairo 800 m advert held eight times.
+ *
+ * A row with no code returns `undefined`, which lets `unitToRow` fall through
+ * to `syntheticCode` — a hash of the unit's own facts, so it is the same code
+ * on every run and the upsert on `code` skips it the second time.
+ */
+export function brokerIdentity(row: Record<string, unknown>): string | undefined {
+  const code = row.code;
+  return typeof code === 'string' && code.trim() ? code : undefined;
+}
+
 export function createBrokerSource(
   benchmarks?: AvmBenchmarks,
   topN: number = BROKER_TOP_N,
@@ -674,7 +694,7 @@ export function createBrokerSource(
         const row = byId.get(String(entry.candidate.externalId));
         if (!row) continue;
         units.push({
-          externalId: String(row.id),
+          externalId: brokerIdentity(row),
           compound: (row.compound as string | null) ?? null,
           propertyType: (row.property_type as string | null) ?? null,
           bedrooms: (row.bedrooms as number | null) ?? null,
