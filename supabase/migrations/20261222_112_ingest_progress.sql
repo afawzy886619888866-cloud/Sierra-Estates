@@ -20,8 +20,13 @@ LANGUAGE sql
 SECURITY DEFINER
 SET search_path TO 'public'
 AS $function$
+  -- `warnings` is jsonb, not text[]: the first version of this function used
+  -- array_append and the Management API refused it with 42804 (COALESCE types
+  -- jsonb and text[] cannot be matched). The column stays jsonb because the
+  -- report writes it that way; the append is a jsonb || jsonb.
   UPDATE public.tier_ingest_runs
-     SET warnings = array_append(COALESCE(warnings, '{}'::text[]), left(COALESCE(p_line, ''), 500))
+     SET warnings = COALESCE(warnings, '[]'::jsonb)
+                    || to_jsonb(left(COALESCE(p_line, ''), 500))
    WHERE id = p_run_id;
 $function$;
 
