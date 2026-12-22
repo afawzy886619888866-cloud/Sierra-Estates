@@ -54,6 +54,8 @@ describe('hero compound badge', () => {
     expect(page).toContain('<b>{SHEET_TOTALS.compounds}</b>');
     // No public copy may type the compound count as a literal again.
     expect(page).not.toContain('allCompounds.length}</b>');
+    // The 'catalogue we publish' paragraph interpolates the same figure.
+    expect(page).not.toContain('String(allCompounds.length)');
     expect(page).not.toMatch(/<b data-count=\{allCompounds\.length\}>/);
   });
 });
