@@ -20,6 +20,10 @@ on:
         description: 'Maximum rows for the whole-book query (default 20000)'
         type: string
         default: '20000'
+      since:
+        description: 'created_at cutoff for arrivals.json. Fixed on purpose: 2026-12-21T06:06:03.949Z is the window the brief that produced the 141 used, so the count is comparable with it.'
+        type: string
+        default: '2026-12-21T06:06:03.949Z'
 
 permissions:
   contents: read
@@ -47,6 +51,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UNITS_EXPORT_DIR: units-export
           UNITS_EXPORT_LIMIT: ${{ inputs.limit }}
+          UNITS_EXPORT_SINCE: ${{ inputs.since }}
         run: node ops/brain/units-export.mjs
 
       - name: Upload the export
