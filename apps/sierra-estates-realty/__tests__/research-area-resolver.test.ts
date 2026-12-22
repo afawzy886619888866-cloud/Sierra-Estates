@@ -12,7 +12,6 @@
  * nothing so the gate can still refuse it; and the gate accepts what the
  * resolver returns.
  */
-import { describe, expect, it } from 'vitest';
 import {
   addressParts,
   buildAreaIndex,
