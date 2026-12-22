@@ -728,7 +728,15 @@ async function ingestTier(
       // A broker unit is never treated as unchanged: it carries the ranking
       // score this run computed, and the store cannot be asked whether that
       // score differs from the stored one. Writing it is the safe side.
-      if (!isOverride && unit.score == null && sameIdentity(unit, fields, existing)) {
+      // Two different events used to arrive here as one. A row that matches
+      // something written on a PREVIOUS run is a duplicate: nothing new to
+      // store, counted as skippedDuplicate. A row that matches one written
+      // earlier in THIS pass is not a duplicate at all - it is the same unit
+      // seen twice in one crawl, and the second sighting still has to merge
+      // into the provisional row and queue its patch, or the values it carries
+      // are dropped on the floor. The pending map is what tells them apart.
+      const writtenThisPass = pendingByProvisionalId.get(existing.id);
+      if (!isOverride && unit.score == null && !writtenThisPass && sameIdentity(unit, fields, existing)) {
         counters.skippedDuplicate++;
         continue;
       }
