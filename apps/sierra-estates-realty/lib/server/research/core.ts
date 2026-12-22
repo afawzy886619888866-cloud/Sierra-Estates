@@ -805,18 +805,39 @@ export interface Finding extends RawFinding {
   source: string;
 }
 
+/**
+ * What a lane did, as a fact rather than a sentence in a note.
+ *
+ * The distinction that matters: `no_source` and `empty` are both zero findings
+ * and they are not the same thing. A lane with no verified source on the ladder
+ * is dark by design; a lane whose extraction errored did not happen at all. On
+ * 2026-12-22 a run reported `status ok` while the owner-units lane had failed
+ * its extraction, which is the exact report the rule exists to prevent.
+ */
+export type LaneState = 'ok' | 'empty' | 'failed' | 'no_source' | 'not_due';
+
 export interface TargetRun {
   id: ResearchTargetId;
   question: string;
   sources: number;
   fetched: number;
   findings: number;
+  /** What this lane did. `failed` is the only one that can fail a run. */
+  state: LaneState;
   /** Why this rung produced nothing, when it did not run or produced nothing. */
   note?: string;
+  /** The error, when the lane failed. Never a sentence, always the cause. */
+  error?: string;
 }
 
 export interface SweepResult {
-  status: 'ok' | 'failed';
+  /**
+   * `ok` means every lane that was due ran and returned. `partial` means at
+   * least one lane failed and at least one returned; `failed` means none of the
+   * due lanes returned. A run that says `ok` over a dead lane is a lie the
+   * whole rule exists to end.
+   */
+  status: 'ok' | 'partial' | 'failed';
   runAt: string;
   costTier: 'free-$0';
   provider: string | null;
@@ -829,6 +850,24 @@ export interface SweepResult {
 function drop(dropped: Record<string, number>, reason: string | undefined): void {
   const key = reason || 'unknown';
   dropped[key] = (dropped[key] ?? 0) + 1;
+}
+
+/**
+ * The run's status, from what the lanes actually did.
+ *
+ * A lane that was not due (`not_due`) or has no verified source (`no_source`)
+ * is not a failure: the first is the ladder's rotation and the second is a dark
+ * rung the brief shows so it gets fixed. A lane that ran and found nothing
+ * (`empty`) is not a failure either — silence is a valid result. A lane that
+ * failed to read or to extract is, and one of those makes the whole run
+ * `partial` at best.
+ */
+export function runStatus(lanes: ReadonlyArray<Pick<TargetRun, 'state'>>): SweepResult['status'] {
+  const due = lanes.filter((lane) => lane.state !== 'not_due' && lane.state !== 'no_source');
+  const failed = due.filter((lane) => lane.state === 'failed');
+  if (failed.length === 0) return 'ok';
+  if (failed.length === due.length) return 'failed';
+  return 'partial';
 }
 
 export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
@@ -846,7 +885,6 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
   const droppedReasons: Record<string, number> = {};
   let provider: string | null = null;
   let extractCalls = 0;
-  let extractOk = 0;
 
   // A rung with no verified source is reported, not silently skipped: the
   // brief shows which rungs are dark, which is the only way they get fixed.
@@ -861,6 +899,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
       sources,
       fetched: 0,
       findings: 0,
+      state: sources === 0 ? 'no_source' : 'not_due',
       note: sources === 0
         ? 'no verified source on the ladder yet — nothing was searched'
         : 'not this fire: the ladder serves owner units plus one secondary rung per fire, inside the CPU budget',
@@ -882,6 +921,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
           sources: sourcesFor(id).length,
           fetched: 0,
           findings: 0,
+          state: 'not_due',
           note: 'not this fire: the run spends at most two model calls, and the next fire starts here',
         });
       }
@@ -892,7 +932,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
 
     const sources = sourcesFor(id);
     const pages: Array<{ url: string; text: string }> = [];
-    const run: TargetRun = { id, question: target.question, sources: sources.length, fetched: 0, findings: 0 };
+    const run: TargetRun = { id, question: target.question, sources: sources.length, fetched: 0, findings: 0, state: 'empty' };
 
     for (const source of sources) {
       if (source.requires_browser) {
@@ -914,7 +954,21 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
     }
 
     if (pages.length === 0) {
-      run.note = run.note ?? 'no page answered, so there was nothing to extract';
+      // A page that answered with an error, or a fetch that threw, is a lane
+      // that did not happen. A source that needs a browser is a declared skip:
+      // it is reported, but it does not fail the run.
+      const broken = fetched.filter((page) => !page.ok);
+      if (broken.length > 0) {
+        run.state = 'failed';
+        run.error = broken
+          .map((page) => `${page.url} → ${page.error ? page.error : `HTTP ${page.status}`}`)
+          .join('; ')
+          .slice(0, 400);
+        run.note = 'no page answered, so there was nothing to extract';
+      } else {
+        run.state = 'empty';
+        run.note = run.note ?? 'no page answered, so there was nothing to extract';
+      }
       targets.push(run);
       continue;
     }
@@ -939,11 +993,12 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
       pages,
     });
     if (!extracted.ok) {
-      run.note = `extraction failed: ${extracted.error ?? 'unknown'}`;
+      run.state = 'failed';
+      run.error = String(extracted.error ?? 'unknown').slice(0, 400);
+      run.note = `extraction failed: ${run.error}`;
       targets.push(run);
       continue;
     }
-    extractOk += 1;
     provider = extracted.provider || provider;
 
     for (const incoming of extracted.findings) {
@@ -973,6 +1028,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
       });
     }
 
+    run.state = run.findings > 0 ? 'ok' : 'empty';
     if (run.findings === 0 && !run.note) {
       run.note = extracted.findings.length === 0
         ? 'the model found no finding on the pages it was given'
@@ -983,7 +1039,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
 
   const droppedCount = Object.values(droppedReasons).reduce((sum, n) => sum + n, 0);
   return {
-    status: extractOk > 0 ? 'ok' : 'failed',
+    status: runStatus(targets),
     runAt,
     costTier: 'free-$0',
     provider,

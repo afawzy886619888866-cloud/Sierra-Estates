@@ -312,7 +312,12 @@ async function main() {
   console.log(`status ${result.status} — provider ${result.provider ?? 'none'} — findings ${findings.length} — dropped ${result.dropped.count}${result.dropped.count ? ` (${Object.entries(result.dropped.reasons).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}`);
   console.log(`fetched ${result.fetched.filter((f) => f.ok).length}/${result.fetched.length} — digest ${delivery?.ok ? `sent (${delivery.messageId})` : delivery ? `failed: ${delivery.error}` : 'not due'}`);
   for (const target of result.targets) {
-    console.log(`  ${target.id}: ${target.findings} finding(s) from ${target.fetched}/${target.sources} page(s)${target.note ? ` — ${target.note}` : ''}`);
+    console.log(`  ${target.id} [${target.state}]: ${target.findings} finding(s) from ${target.fetched}/${target.sources} page(s)${target.note ? ` — ${target.note}` : ''}`);
+    if (target.state === 'failed') console.log(`    FAILED: ${target.error ?? 'unknown error'}`);
+  }
+  const failedLanes = result.targets.filter((t) => t.state === 'failed');
+  if (failedLanes.length) {
+    console.log(`status ${result.status} — ${failedLanes.length} lane(s) failed: ${failedLanes.map((t) => t.id).join(', ')}`);
   }
   for (const finding of findings) {
     console.log(`• [${finding.target}] ${finding.bullet.split('\n')[0]}`);

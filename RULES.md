@@ -234,7 +234,13 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
   compound, price, size), not by the sentence a model wrote about them, so the
   same unit re-worded fingerprints the same and cannot come back as new after
   he has already received it. No finding, no message: silence is a valid
-  result and a `0 new` line is the honest record of it.
+  result and a `0 new` line is the honest record of it. **A run's `ok` means
+  every lane that was due ran and returned.** A lane whose fetch or extraction
+  failed makes the run `partial` (some lanes returned) or `failed` (none did),
+  and the lane carries its own `state` and `error` in the record. A lane with
+  no verified source (`no_source`) and a lane that ran and found nothing
+  (`empty`) are both zero findings and they are not the same thing: neither
+  fails the run, and the record never lets them read as one another.
 - **Failure.** 2026-12-22 · `app/api/cron/idle-self-improve/route.ts` and
   `workflows/runner.js:1746` · the only job spending free tokens ran daily at
   03:30 **on the operator's PC** and produced four kinds of output, all about
@@ -271,6 +277,13 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
   evidence line, a phone number, and a URL the run never fetched must each be
   dropped for their own reason, the digest and run caps must hold, and the same
   unit re-worded must fingerprint the same while a different price must not.
+  It also runs two lanes through the real `runSweep` with the extraction
+  failing for one: the run must not answer `ok`, the failed lane must carry
+  `state: failed` and its error, a run where every due lane fails must answer
+  `failed`, and a lane with no verified source must read `no_source` rather
+  than a failure. Red proof: put `status: extractOk > 0 ? 'ok' : 'failed'`
+  back and it fails with `a lane whose extraction failed still leaves the run
+  status ok, so a dead lane reports success`.
   Red proof: hash the `claim` first again and it fails with `the same unit
   re-worded fingerprints differently, so a bullet he already received can come
   back as new`; drop the price from the fact basis and it fails with `two units
