@@ -366,7 +366,11 @@ export default function PropertiesConsole() {
                         {formatCurrency(row.price)}
                         {row.benchmark ? (
                           <p
-                            className={`mt-0.5 max-w-[260px] text-[0.62rem] leading-snug ${
+                            /* Two lines, then the full sentence on hover. Six wrapped lines
+                               made every row it touched three times the height of its
+                               neighbours and pushed the price away from the sentence that
+                               explains it. The whole sentence is in the title attribute. */
+                            className={`mt-0.5 line-clamp-2 max-w-[320px] text-[0.62rem] leading-snug ${
                               row.benchmark.direction === 'above' ? 'text-amber-300/80' : 'text-sky-300/80'
                             }`}
                             title={`${row.benchmark.sentence} — market benchmark, not a valuation`}
