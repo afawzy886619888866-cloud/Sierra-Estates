@@ -202,9 +202,18 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     {
         name: 'ingest-tiers',
         window: null,
-        dedupeHours: 12,
+        // 2 h, not 12 (2026-12-22). The job has ONE scheduled slot a day, the
+        // router's 02:05, and a 12-hour guard lets any run after 14:05 the
+        // previous day eat that slot. That is exactly what happened: the 02:05
+        // fire on 22 Dec recorded
+        //   {"reason":"recent_success","within_hours":12}
+        // because a hand-run had succeeded at 22:36 on 21 Dec, 3 h 29 m before.
+        // The day's only scheduled ingest did no work, the row said `skipped`,
+        // and nothing alarmed. The guard exists to stop two clocks firing at
+        // once, which is a minutes-scale race, not a half-day one.
+        dedupeHours: 2,
         expectedEveryMinutes: 1440,
-        scheduleNote: 'daily 02:05 UTC via the router',
+        scheduleNote: 'daily 02:05 and 10:40 UTC via the router',
         // The slowest successful run in the ledger is 22 s, but a run fetches
         // up to 1,666 Property Finder ads and a slow upstream is normal. Two
         // minutes is headroom, not a target.

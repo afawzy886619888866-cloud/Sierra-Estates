@@ -18,7 +18,11 @@ const sample = await get(`listings?select=id,code,owner_phone,broker_phone,owner
 console.log('sample:', JSON.stringify(sample.j).slice(0, 400));
 
 console.log('=== queue shapes now ===');
-await cnt('queue rows pending with no digits', 'whatsapp_queue?select=id&status=eq.pending&recipient_phone=not.ilike.*0*');
+// WITHDRAWN: this line counted pending rows whose number does not contain the
+// digit 0, which is not the same as a number with no digits. It produced the
+// "401 pending with no digits" figure that was reported and then withdrawn.
+// Do not reinstate it: a real check needs the digits stripped, which PostgREST
+// cannot do, so count in code rather than with a filter.
 await cnt('queue rows pending', 'whatsapp_queue?select=id&status=eq.pending');
 await cnt('queue rows with recipient_phone = Via Group DM (any status)', `whatsapp_queue?select=id&recipient_phone=eq.${encodeURIComponent('Via Group DM')}`);
 

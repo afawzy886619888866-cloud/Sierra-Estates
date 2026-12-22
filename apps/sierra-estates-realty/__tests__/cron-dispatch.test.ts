@@ -281,8 +281,10 @@ describe('the router trigger', () => {
 
   it('has a target for every slot the trigger can fire, and none for the rest', () => {
     // The trigger fires 10:05 and 03:05/03:10/02:40/06:40 as well; those are
-    // deliberately unmapped, so the count of mapped slots stays six.
-    expect(Object.keys(ROUTED_JOBS).sort()).toEqual(['02:05', '02:10', '03:40', '06:05', '06:10', '10:10']);
+    // deliberately unmapped, so the count of mapped slots stays fixed.
+    // 10:40 added 2026-12-22: ingest-tiers' second slot, so the day has a
+    // chance that does not depend on someone remembering to re-run it.
+    expect(Object.keys(ROUTED_JOBS).sort()).toEqual(['02:05', '02:10', '03:40', '06:05', '06:10', '10:10', '10:40']);
     expect(Object.values(ROUTED_JOBS).flat()).toContain(SNAPSHOT_TARGET);
     expect(Object.values(ROUTED_JOBS).flat()).toContain(BRAIN_TARGET);
   });
