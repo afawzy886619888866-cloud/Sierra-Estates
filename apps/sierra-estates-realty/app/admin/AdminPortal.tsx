@@ -2604,7 +2604,7 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
     }, []);
 
     return (
-      <div className="fade-up" style={{ paddingTop: 4 }}>
+      <div className="fade-up wa-hub" style={{ paddingTop: 4 }}>
         {/* Bright Clay Diagnostic Bento Header — WhatsApp Station */}
         <div className="station-bento p-5 mb-6 space-y-5">
           {/* Top Diagnostic Bar: Brand + Central Check Station Pill + Quick Launch */}
@@ -2781,8 +2781,8 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               fontWeight: 700,
               cursor: 'pointer',
               border: subTab === 'outreach' ? '1.5px solid #10b981' : '1px solid transparent',
-              background: subTab === 'outreach' ? 'linear-gradient(145deg, #ffffff, #ecfdf5)' : 'transparent',
-              color: subTab === 'outreach' ? '#047857' : 'var(--tx-m)',
+              background: subTab === 'outreach' ? 'linear-gradient(145deg, var(--clay-bg-card-elevated), var(--bg-e2))' : 'transparent',
+              color: subTab === 'outreach' ? 'var(--tx-s)' : 'var(--tx-m)',
               boxShadow: subTab === 'outreach' ? '0 6px 14px -4px rgba(16,185,129,0.25)' : 'none',
               display: 'flex',
               alignItems: 'center',
@@ -2802,8 +2802,8 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               fontWeight: 700,
               cursor: 'pointer',
               border: subTab === 'scan' ? '1.5px solid #c8961a' : '1px solid transparent',
-              background: subTab === 'scan' ? 'linear-gradient(145deg, #ffffff, #f0f9ff)' : 'transparent',
-              color: subTab === 'scan' ? '#0369a1' : 'var(--tx-m)',
+              background: subTab === 'scan' ? 'linear-gradient(145deg, var(--clay-bg-card-elevated), var(--bg-e2))' : 'transparent',
+              color: subTab === 'scan' ? 'var(--tx-s)' : 'var(--tx-m)',
               boxShadow: subTab === 'scan' ? '0 6px 14px -4px rgba(200,150,26,0.25)' : 'none',
               display: 'flex',
               alignItems: 'center',
@@ -2823,8 +2823,8 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               fontWeight: 700,
               cursor: 'pointer',
               border: subTab === 'outbox' ? '1.5px solid #d97706' : '1px solid transparent',
-              background: subTab === 'outbox' ? 'linear-gradient(145deg, #ffffff, #fffbeb)' : 'transparent',
-              color: subTab === 'outbox' ? '#b45309' : 'var(--tx-m)',
+              background: subTab === 'outbox' ? 'linear-gradient(145deg, var(--clay-bg-card-elevated), var(--bg-e2))' : 'transparent',
+              color: subTab === 'outbox' ? 'var(--tx-s)' : 'var(--tx-m)',
               boxShadow: subTab === 'outbox' ? '0 6px 14px -4px rgba(217,119,6,0.22)' : 'none',
               display: 'flex',
               alignItems: 'center',
@@ -2844,8 +2844,8 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               fontWeight: 700,
               cursor: 'pointer',
               border: subTab === 'qr' ? '1.5px solid #6366f1' : '1px solid transparent',
-              background: subTab === 'qr' ? 'linear-gradient(145deg, #ffffff, #eef2ff)' : 'transparent',
-              color: subTab === 'qr' ? '#4338ca' : 'var(--tx-m)',
+              background: subTab === 'qr' ? 'linear-gradient(145deg, var(--clay-bg-card-elevated), var(--bg-e2))' : 'transparent',
+              color: subTab === 'qr' ? 'var(--tx-s)' : 'var(--tx-m)',
               boxShadow: subTab === 'qr' ? '0 6px 14px -4px rgba(99,102,241,0.22)' : 'none',
               display: 'flex',
               alignItems: 'center',
