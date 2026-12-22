@@ -1,7 +1,10 @@
 /* Sierra Estates × Houzez portal — shared styles (light default + dark remix) */
 :root{
   --royal-navy:#002b4b;
-  --gold:#C9A84C;
+  /* Was #C9A84C: a second gold, a different hue from the admin's. The one colour
+     source is app/tokens/colors.css (imported by app/layout.tsx). --gold-lt is the
+     muted gold the owner showed on 18 Dec, so the site and the admin read as one. */
+  --gold:var(--gold-lt,#E9C176);
   --gold-accent:#C9A84C;
   --ivory:#F8F9FA;
   --pri:#00aeff;
@@ -40,7 +43,7 @@
 }
 [data-theme="dark"]{
   --royal-navy:#0A1628;
-  --gold:#C9A84C;
+  --gold:var(--gold-lt,#E9C176);
   --gold-accent:#C9A84C;
   --ivory:#F8F9FA;
   --accent:#C9A84C;
@@ -69,7 +72,7 @@
 [data-theme="dark"] .pcard .price-float{background:rgba(10,22,40,.94);color:#C9A84C;border:1px solid rgba(201,168,76,.25);}
 [data-theme="dark"] .pcard .ai-score{background:rgba(10,22,40,.96);color:#C9A84C;border:1px solid rgba(201,168,76,.25);}
 [data-theme="dark"] .pcard:hover{box-shadow:0 24px 50px -12px rgba(223, 173, 58, 0.25), 0 12px 24px -8px rgba(0,0,0,0.8); border-color:rgba(223, 173, 58, 0.5);}
-[data-theme="dark"] .nav-icon .dot{color:#071523;background:#e9c176;}
+[data-theme="dark"] .nav-icon .dot{color:#071523;background:var(--gold-lt,#E9C176);}
 
 *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased;}
 html{scroll-behavior:smooth;}
@@ -143,7 +146,7 @@ p{text-wrap:pretty;}
 .nav .wrap{display:flex;align-items:center;height:76px;gap:34px;}
 .brand{display:flex;align-items:center;gap:11px;white-space:nowrap;}
 .brand .mark{width:38px;height:38px;border-radius:9px;background:var(--navy);display:grid;place-items:center;color:var(--pri);flex:none;}
-[data-theme="dark"] .brand .mark{background:#221c0d;color:#e9c176;}
+[data-theme="dark"] .brand .mark{background:#221c0d;color:var(--gold-lt,#E9C176);}
 .brand .mark .i{width:22px;height:22px;stroke-width:2.2;}
 .brand .mark.logo{background:#fff;padding:0;overflow:hidden;border:1px solid var(--line);}
 .brand .mark.logo img{width:100%;height:100%;object-fit:cover;}
