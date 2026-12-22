@@ -43,10 +43,12 @@ const KNOWN_BOTS = [
   'property-finder-bot',
   'mass-blast-bot',
   // ── 4-Engine Autonomous Machine Fleet (2026-11) ──
+  // 2026-12-22: harvester-gis-bot, valuation-harness-bot and openclaw-closer-bot
+  // were removed from this list. None of them ever registered a system_status
+  // row, so listing them here made the console show three bots that did not
+  // exist — the only thing behind them was this array. A bot appears when it
+  // registers, not when someone types its name.
   'memory-engine-bot',
-  'harvester-gis-bot',
-  'valuation-harness-bot',
-  'openclaw-closer-bot',
   // ── Guardian fleet (Mission 4, 2026-11-01) ──
   'paced-outreach-bot',
   'scribe-guardian',
@@ -200,7 +202,8 @@ Format output as JSON: { type: "buy|sell|rent", propertyType: "apartment|villa",
 
 const commandSchema = z.object({
   botId: z.string().min(1).max(64),
-  command: z.enum(['start', 'stop', 'restart', 'run_now', 'enable', 'disable']),
+  // `retire` marks a dead bot retired (never deletes it) — added 2026-12-22.
+  command: z.enum(['start', 'stop', 'restart', 'run_now', 'enable', 'disable', 'retire']),
 });
 
 const configUpdateSchema = z.object({
@@ -311,13 +314,18 @@ export async function POST(req: NextRequest) {
       issuedAt: now,
     });
 
-    // Also update the bot's status row to reflect the command
+    // Also update the bot's status row to reflect the command.
+    //
+    // 2026-12-22 — `lastPulse` is NOT touched here any more. A command is the
+    // operator talking, not the bot answering: stamping the pulse on a command
+    // made a bot that had been dead for seven weeks read as "running" the moment
+    // anyone pressed a button. A pulse may only come from the bot itself, and
+    // `bot_fleet_health` (migration 099) now classifies every row by it.
     const statusRow = await getRecord<Record<string, unknown>>('system_status', botId);
     const update: Record<string, unknown> = {
       lastCommand: command,
       lastCommandAt: now,
       lastCommandBy: authResult.uid ?? 'system',
-      lastPulse: now,
     };
 
     if (command === 'enable') update.enabled = true;
@@ -325,6 +333,11 @@ export async function POST(req: NextRequest) {
     if (command === 'stop') update.status = 'idle';
     if (command === 'start' || command === 'restart') update.status = 'active';
     if (command === 'run_now') update.status = 'syncing';
+    if (command === 'retire') {
+      update.status = 'retired';
+      update.enabled = false;
+      update.lastError = `retired ${now} by ${authResult.uid ?? 'system'}: no pulse. Marked, not deleted.`;
+    }
 
     // Dispatch to local Workflow Runner (:2786) when run_now / start / restart is issued
     const BOT_TO_RUNNER_SLUG: Record<string, string> = {

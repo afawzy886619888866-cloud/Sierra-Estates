@@ -1,23 +1,26 @@
 /**
- * POST /api/local/agent/claim — the owner's PC asks for one task to work on.
+ * POST /api/local/agent/claim — the owner's PC asks for one item of work.
  *
- * This is the missing half of "the agent picks up a task from the board". The
- * board is the admin task list (`public.followups`); a task is handed to the
- * agent by `/api/admin/agent/dispatch`, which writes a row into
- * `public.agent_executions` with status `queued`. This route claims the oldest
- * queued row and returns it, flipping it to `claimed` so two runs can never
- * take the same task.
+ * 2026-12-22 — IT CLAIMS FROM THE QUEUE, NOT FROM A SECOND ONE.
  *
- * No schema change: `agent_executions` already has id, agent_name, task_name,
- * status, input_payload, output_payload, latency_ms, tokens_used, cost_usd,
- * created_at — enough for a queue, a result and an audit trail.
+ * This route used to scan `agent_executions` for a row with status `queued` and
+ * flip it to `claimed`. That was a queue with no lease, no stop reason and no
+ * visibility: work put there never appeared on /admin/queue, so the PC could be
+ * working something no one else could see, and a run that died held the row
+ * forever. The owner's order was one queue, one lease, one stop reason.
+ *
+ * So the PC now claims from `public.work_queue` through `work_queue_claim()`
+ * (FOR UPDATE SKIP LOCKED, a lease, a token). The claim is opened in
+ * `agent_executions` too, because that table is the ledger of a run — it is what
+ * proves the work happened — and the result route closes both.
  *
  * Auth: x-heartbeat-key or the agent bearer token (lib/server/local-agent-auth).
  * The PC polls this on its own schedule; nothing here calls the PC.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { listRecords, updateRecord } from '@sierra-estates/db';
+import { insertRecord } from '@sierra-estates/db';
 import { verifyLocalAgent } from '@/lib/server/local-agent-auth';
+import { claimWork } from '@/lib/server/work-queue-store';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -25,14 +28,10 @@ export const dynamic = 'force-dynamic';
 
 const NO_STORE = { 'Cache-Control': 'no-store, no-cache, must-revalidate' };
 
-interface ExecutionRow {
-    id: string;
-    agentName?: string;
-    taskName?: string;
-    status?: string;
-    inputPayload?: Record<string, unknown> | null;
-    createdAt?: string;
-}
+/** The name this worker claims under, so the board shows who holds what. */
+const WORKER = 'pc-agent';
+/** Long enough for a real task, short enough that a dead PC releases it. */
+const LEASE_MINUTES = 45;
 
 export async function POST(req: NextRequest) {
     const auth = await verifyLocalAgent(req);
@@ -41,36 +40,59 @@ export async function POST(req: NextRequest) {
     }
 
     try {
-        const queued = await listRecords<ExecutionRow>('agent_executions', {
-            where: [{ column: 'status', value: 'queued' }],
-            orderBy: { column: 'created_at', ascending: true },
-            limit: 1,
-        });
-        const next = queued[0];
-        if (!next) {
-            return NextResponse.json({ ok: true, task: null }, { headers: NO_STORE });
+        const claimed = await claimWork(WORKER, { limit: 1, leaseMinutes: LEASE_MINUTES });
+        const item = claimed[0];
+        if (!item) {
+            // Empty is an answer, and the queue's own sentence says what
+            // everything else is waiting on.
+            return NextResponse.json({ ok: true, task: null, note: 'Nothing eligible for this worker.' }, { headers: NO_STORE });
         }
 
-        // Claim before answering: a second runner must not get the same task.
-        await updateRecord('agent_executions', next.id, {
+        const executionId = `exec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        await insertRecord('agent_executions', {
+            id: executionId,
+            agentName: WORKER,
+            taskName: item.title,
             status: 'claimed',
+            inputPayload: {
+                workQueueId: item.id,
+                claimToken: item.claim_token,
+                leaseExpiresAt: item.lease_expires_at,
+                source: item.source,
+                sourceRef: item.source_ref,
+                nextAction: item.next_action,
+                // A staff task still closes on its own followups row when the
+                // result lands, exactly as it did before the queue owned the
+                // claim. Without this the task would be done in the queue and
+                // still open on the staff board.
+                ...(item.source === 'staff_task' ? { taskId: item.source_ref } : {}),
+                claimedAt: new Date().toISOString(),
+            },
+            createdAt: new Date().toISOString(),
         });
 
         return NextResponse.json(
             {
                 ok: true,
-                executionId: next.id,
+                executionId,
                 task: {
-                    id: next.id,
-                    agentName: next.agentName ?? 'openclaw',
-                    name: next.taskName ?? '',
-                    ...(next.inputPayload ?? {}),
+                    id: executionId,
+                    agentName: WORKER,
+                    name: item.title,
+                    notes: item.detail,
+                    // What the queue hands over: the id and token it needs to
+                    // report back, and the one step somebody wrote for it.
+                    workQueueId: item.id,
+                    claimToken: item.claim_token,
+                    leaseExpiresAt: item.lease_expires_at,
+                    nextAction: item.next_action,
+                    lane: item.lane,
                 },
             },
             { headers: NO_STORE },
         );
     } catch (err) {
         logger.error('[local-agent] claim failed', err);
-        return NextResponse.json({ ok: false, error: 'could not claim a task' }, { status: 500, headers: NO_STORE });
+        return NextResponse.json({ ok: false, error: 'could not claim work' }, { status: 500, headers: NO_STORE });
     }
 }

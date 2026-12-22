@@ -1,11 +1,16 @@
 /**
  * POST /api/admin/agent/dispatch — hand one admin task to the agent.
  *
- * The first link of the pickup path: an admin task becomes an agent execution.
- * The route reads the task from `public.followups`, refuses anything that is
- * already done, and writes an `agent_executions` row with status `queued`. The
- * owner's PC then claims it through `/api/local/agent/claim` and reports back
- * through `/api/local/agent/result`.
+ * The first link of the pickup path: an admin task becomes a row in THE queue.
+ *
+ * 2026-12-22 — it writes `public.work_queue`, not a queued `agent_executions`
+ * row. There used to be two pickup paths with different rules: this one, which
+ * nobody could see from the queue board and which had no lease and no stop
+ * reason, and the queue itself. The owner's order was one queue, one lease, one
+ * stop reason, so this route now puts the task in the queue with a written next
+ * action, and the PC claims it from there through `/api/local/agent/claim`.
+ * `agent_executions` is now only the ledger of a run, written when a worker
+ * takes the item — never a second queue.
  *
  * Deliberately explicit: nothing auto-queues the 38,000 followups in this
  * table. One call, one task, chosen by a person. If that ever changes it will
@@ -19,6 +24,7 @@ import { z } from 'zod';
 import { getRecord, insertRecord } from '@sierra-estates/db';
 import { verifyAdminRequest } from '@/lib/server/auth-guard';
 import { recordActivity } from '@/lib/server/activity-journal';
+import { putWorkItem } from '@/lib/server/work-queue-store';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -69,28 +75,23 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: 'task is already completed' }, { status: 409 });
     }
 
-    const id = `exec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    let workItemId: string | null = null;
     try {
-        await insertRecord('agent_executions', {
-            id,
-            agentName,
-            taskName: task.title ?? taskId,
-            status: 'queued',
-            inputPayload: {
-                taskId,
-                title: task.title ?? '',
-                notes: task.notes ?? null,
-                priority: task.priority ?? null,
-                dueAt: task.dueAt ?? null,
-                leadId: task.leadId ?? null,
-                instructions: instructions ?? null,
-                queuedBy: auth.method ?? 'admin',
-                queuedAt: new Date().toISOString(),
-            },
-            createdAt: new Date().toISOString(),
+        const written = await putWorkItem({
+            source: 'staff_task',
+            sourceRef: taskId,
+            title: task.title ?? taskId,
+            detail: task.notes ?? null,
+            lane: 'automation',
+            // The instructions ARE the next action. Without one the row lands in
+            // the queue as `no_next_action` with a sentence, which is honest:
+            // nobody has said what the bot should do.
+            nextAction: instructions ?? null,
+            priority: task.priority === 'urgent' ? 50 : task.priority === 'high' ? 20 : 0,
         });
+        workItemId = written.id;
     } catch (err) {
-        logger.error('[agent-dispatch] could not queue the execution', err);
+        logger.error('[agent-dispatch] could not put the task in the queue', err);
         return NextResponse.json({ success: false, error: 'could not queue the task' }, { status: 500 });
     }
 
@@ -98,12 +99,20 @@ export async function POST(req: NextRequest) {
         kind: 'system',
         channel: 'agent',
         actor: 'admin',
-        entity: 'agent_executions',
-        entityId: id,
-        summary: `Task "${task.title ?? taskId}" queued for ${agentName}`,
-        details: { taskId, agentName },
+        entity: 'work_queue',
+        entityId: workItemId ?? taskId,
+        summary: `Task "${task.title ?? taskId}" put in the work queue for ${agentName}`,
+        details: { taskId, agentName, workItemId },
         source: 'agent-dispatch',
     });
 
-    return NextResponse.json({ success: true, executionId: id, taskId, agentName });
+    return NextResponse.json({
+        success: true,
+        workItemId,
+        taskId,
+        agentName,
+        // The old field, kept so an older caller does not crash on undefined. It
+        // is null on purpose: there is no queued execution row any more.
+        executionId: null,
+    });
 }
