@@ -71,3 +71,15 @@
 - **freshness:** Fresh · Aging · Stale · Verification Required · Unknown
 - **availability:** available · pending · no_answer · follow_up · not_available · archived · excluded · unknown
 - **currency:** EGP · USD
+
+## Column warnings
+
+### `public.owner_outreach_status.phone_key`
+
+**`phone_key` is the phone number with its first digit dropped, on 499 of the 500 rows sampled on 2026-12-18.**
+
+Every dedupe and every join on that column has been silently matching the wrong rows. Anything that "worked" was working by luck or by a second filter.
+
+Do not join on it, do not dedupe on it, do not treat a match on it as the same person. If you need a comparable phone, use the normalized digits (`20` + the local number, digits only — the same shape `normalizePhoneCanonical` produces and the same shape `public.suppressed_numbers.digits` uses). If you must read `phone_key`, read it as an opaque identifier that happens to look like a phone number, and say so where you read it.
+
+This is recorded here rather than fixed because the column has been written this way for long enough that other code may already depend on the truncation, and rewriting it is a data change that has to be made deliberately, with the readers found first.
