@@ -73,13 +73,29 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
 
   // 1. The eligible set, through the same gate the agent uses.
-  // select=* on purpose. The first run of this workflow asked for a named
-  // column list and PostgREST answered 42703: `listings.location` does not
-  // exist. That is the same mistake that killed the units export earlier today
-  // (#689): a script that assumes a column name returns nothing, or dies, the
-  // moment the table disagrees with it. Ask for the row and read what is there.
+  // Column discovery, not a guess and not select=*.
+  //
+  // Two failures got this here. The first run named a column list and PostgREST
+  // answered 42703: `listings.location` does not exist (the same mistake that
+  // killed the units export, #689). The second asked for select=* on 1,000 rows
+  // and hit 57014, a statement timeout, because the table is wide and carries
+  // jsonb. So: read one row to learn the real column names, then ask for only
+  // the columns this script uses that actually exist.
+  const probe = await rest<Record<string, unknown>[]>('listings?select=*&limit=1');
+  const columns = Object.keys(probe[0] ?? {});
+  if (columns.length === 0) {
+    throw new Error('listings returned no rows, so the column list cannot be discovered. Nothing was assumed.');
+  }
+  const WANTED = [
+    'id', 'code', 'compound', 'location', 'location_area', 'property_type', 'deal_type',
+    'area_sqm', 'price', 'price_currency', 'images', 'img', 'image_urls', 'media_urls',
+    'owner_phone', 'status', 'publish_status', 'publish_gate', 'bedrooms', 'slug',
+  ];
+  const selected = WANTED.filter((c) => columns.includes(c));
+  const photoColumns = ['images', 'img', 'image_urls', 'media_urls'].filter((c) => columns.includes(c));
+
   const listingRows = await rest<ListingRow[]>(
-    'listings?select=*&status=eq.active&publish_status=eq.PUBLISHABLE&limit=1000',
+    `listings?select=${selected.join(',')}&status=eq.active&publish_status=eq.PUBLISHABLE&limit=500`,
   );
 
   const seen = new Set<string>();
@@ -154,6 +170,8 @@ async function main() {
   const report = {
     generated_at: new Date().toISOString(),
     project: URL_BASE,
+    columns_found: columns,
+    photo_columns_found: photoColumns,
     eligible_units: units.length,
     rows_read: listingRows.length,
     rows_rejected: rejected.length,
