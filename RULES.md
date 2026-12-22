@@ -293,6 +293,12 @@ seen to fail, because those are different claims.
   evidence line, a phone number, and a URL the run never fetched must each be
   dropped for their own reason, the digest and run caps must hold, and the same
   unit re-worded must fingerprint the same while a different price must not.
+  It also runs the market benchmark lookup against the real file in
+  `ops/research`: a published bucket must return its date and its n, a bucket
+  below the minimum sample must refuse rather than quote, an unknown compound
+  must refuse, and Dubizzle must stay absent. Red proof: return the thin row as
+  a hit and it fails with `a bucket below the minimum sample returns a number
+  instead of refusing, so a thin sample is quoted as an average`.
   It also fingerprints the same unit with two spellings of its district and
   requires one hash, and requires `mergePending` to carry an earlier run's
   finding into the next digest ahead of a newer one. Red proof: put the area

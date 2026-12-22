@@ -29,6 +29,38 @@ is marked `requires_browser` and skipped rather than burning one of the six
 fetches every run — and rather than turning the competitors lane permanently
 red, which reads exactly like a permanently green one after a week.
 
+## The market benchmark (2026-12-22)
+
+`market-benchmark-2026-12-22.json` in this folder is the price picture the book
+has never had: 12 compounds, 52 published buckets, 1,731 listings read from 84
+live pages on 2026-12-22, with the sheet and the method beside it in Drive.
+
+Three rules came with the data and the wiring keeps them:
+
+1. **Every number carries its date and its n.** `as_of` and `n` are in every
+   row and in every answer the lookup returns.
+2. **A thin bucket is never published as an average.** The 42 buckets below the
+   minimum sample of 5 sit in `thin`, and `lookupBenchmark` refuses them with
+   `thin_bucket` and the sample size rather than quoting a number.
+3. **Dubizzle is absent on purpose.** It answers 403 to a plain fetch. Nothing
+   fills that gap by inference, and the guard fails if a Dubizzle source appears.
+
+Reading one:
+
+    node --experimental-strip-types scripts/market-benchmark-lookup.mjs Mivida Apartment sale
+    Mivida Apartment sale: median 21,250,000 EGP (n=64, as of 2026-12-22, bayut 18, propertyfinder 46).
+
+    node --experimental-strip-types scripts/market-benchmark-lookup.mjs "Al Rehab" Studio rent
+    Al Rehab Studio rent has n=4, below the minimum of 5, so no average is published.
+
+In code, `lib/server/research/market-benchmark.ts` is the pure lookup and
+`market-benchmark-data.ts` binds it to the file, so a price check calls
+`marketBenchmark({ compound, unitType, deal })` and renders
+`describeBenchmark(...)`. The guard `r16-idle-research` runs the real lookup
+against the real file: every published row must carry its n and its pages, a
+published bucket must return its date and its n, a thin bucket must refuse, an
+unknown compound must refuse, and Dubizzle must stay absent.
+
 ## The five gates, and why each one is checkable
 
 1. **The source was fetched by this run.** Not a search snippet, not a URL the
