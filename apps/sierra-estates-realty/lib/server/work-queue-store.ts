@@ -34,6 +34,9 @@ export interface ClaimedItem {
   claim_token: string;
   lease_expires_at: string;
   attempts: number;
+  /** Why the previous attempt put this row back, and what it produced (migration 109). */
+  last_failure: string | null;
+  last_output: string | null;
 }
 
 export interface CloseOutcome {
@@ -42,6 +45,29 @@ export interface CloseOutcome {
   note?: string | null;
   waitingOn?: string | null;
   evidence?: string | null;
+}
+
+/**
+ * Hand a row back with the reason it failed, and what it produced.
+ *
+ * WHY (2026-12-22): a plain requeue put the row back with no memory, so the next
+ * attempt was identical to the one that just failed. The reason and the output
+ * land on the row (migration 109) and go into the next claim's prompt.
+ */
+export async function requeueWithReason(
+  id: string,
+  token: string,
+  reason: string,
+  output?: string | null,
+): Promise<void> {
+  const db = getSupabaseAdmin();
+  const { error } = await db.rpc('work_queue_requeue_with_reason', {
+    p_id: id,
+    p_token: token,
+    p_reason: reason,
+    p_output: output ?? null,
+  });
+  if (error) throw new Error(`work_queue_requeue_with_reason: ${error.message}`);
 }
 
 /** Claim up to `limit` eligible items for one named worker, with a lease. */
