@@ -73,7 +73,7 @@ jest.mock('@/app/(en)/api/cron/sync-master-sheet/route', () => ({
     GET: (req: unknown) => mockJobHandlers['sync-master-sheet'](req),
 }));
 
-import { GET as dispatch } from '../app/api/cron/dispatch/[job]/route';
+import { GET as dispatch } from '../app/(en)/api/cron/dispatch/[job]/route';
 import {
     AUTOMATION_JOBS,
     resolveDispatchTarget,

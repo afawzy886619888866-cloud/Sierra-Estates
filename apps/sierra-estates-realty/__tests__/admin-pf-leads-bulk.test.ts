@@ -52,7 +52,7 @@ const LEAD_A = 'b96ab72f-258f-43df-bb7e-2fb0e80f1a35';
 const LEAD_B = '0f0b6f5e-6f3a-4a5f-9a0e-6a1f2c3d4e5f';
 
 const loadRoute = async () => {
-  const mod = await import('../app/api/admin/pf-leads/bulk/route');
+  const mod = await import('../app/(en)/api/admin/pf-leads/bulk/route');
   return mod.POST;
 };
 

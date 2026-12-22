@@ -46,9 +46,9 @@ jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
-import { POST as dispatchPOST } from '../app/api/admin/agent/dispatch/route';
-import { POST as claimPOST } from '../app/api/local/agent/claim/route';
-import { POST as resultPOST } from '../app/api/local/agent/result/route';
+import { POST as dispatchPOST } from '../app/(en)/api/admin/agent/dispatch/route';
+import { POST as claimPOST } from '../app/(en)/api/local/agent/claim/route';
+import { POST as resultPOST } from '../app/(en)/api/local/agent/result/route';
 
 const KEY = 'test-heartbeat-key';
 

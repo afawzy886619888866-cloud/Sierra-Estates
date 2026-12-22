@@ -55,7 +55,7 @@ describe('POST /api/admin/whatsapp/direct-send', () => {
   });
 
   const loadRoute = async () => {
-    const mod = await import('../app/api/admin/whatsapp/direct-send/route');
+    const mod = await import('../app/(en)/api/admin/whatsapp/direct-send/route');
     return mod.POST;
   };
 

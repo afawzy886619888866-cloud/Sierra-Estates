@@ -131,7 +131,7 @@ describe('bounded live inventory v2', () => {
     const fs=require('fs');const path=require('path');
     const map=fs.readFileSync(path.join(process.cwd(),'components/Maps/LiveMap.tsx'),'utf8');
     expect(map).toContain('if (sourceInventory !== undefined) return;');
-    for(const file of ['components/site/ListingNetMap.tsx','app/(site)/properties/PropertiesPage.tsx']){
+    for(const file of ['components/site/ListingNetMap.tsx','app/(en)/(site)/properties/PropertiesPage.tsx']){
       expect(fs.readFileSync(path.join(process.cwd(),file),'utf8')).toContain('sourceInventory={allUnits}');
     }
   });

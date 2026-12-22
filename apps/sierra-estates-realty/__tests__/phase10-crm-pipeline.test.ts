@@ -191,7 +191,7 @@ describe('canonical status writers', () => {
   });
 
   test('lead PATCH handler records the actor on stage changes (audit_logs)', () => {
-    const src = fs.readFileSync(path.resolve(__dirname, '../app/api/admin/leads/[id]/route.ts'), 'utf8');
+    const src = fs.readFileSync(path.resolve(__dirname, '../app/(en)/api/admin/leads/[id]/route.ts'), 'utf8');
     expect(src).toMatch(/lead\.stage_change/);
     expect(src).toMatch(/actorUid/);
   });

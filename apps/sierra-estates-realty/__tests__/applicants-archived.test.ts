@@ -18,7 +18,7 @@ jest.mock('@/lib/server/auth-guard', () => ({
 }));
 jest.mock('@/lib/logger', () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 
-import { GET } from '../app/api/admin/applicants/route';
+import { GET } from '../app/(en)/api/admin/applicants/route';
 
 function request(query = '') {
   return new Request(`https://admin.sierra-estates.net/api/admin/applicants${query}`) as never;

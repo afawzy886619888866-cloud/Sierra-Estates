@@ -20,7 +20,7 @@ const read = (rel: string) => fs.readFileSync(path.join(APP, rel), 'utf-8');
 
 describe('hero compound badge', () => {
   it('is told the length of the list the map draws from', () => {
-    const page = read('app/(site)/HomePage.tsx');
+    const page = read('app/(en)/(site)/HomePage.tsx');
     // The map gets the filtered list, which is derived from allCompounds.
     expect(page).toContain('areas={mapAreas}');
     expect(page).toMatch(/const mapAreas = useMemo\(\(\) => \{[\s\S]*?allCompounds\.filter/);
@@ -34,7 +34,7 @@ describe('hero compound badge', () => {
   });
 
   it('has no second, divergent total in the page', () => {
-    const page = read('app/(site)/HomePage.tsx');
+    const page = read('app/(en)/(site)/HomePage.tsx');
     expect(page).not.toContain('allCompounds.length || 38');
     // The stats strip carried its own hardcoded 38 in the text and in the
     // counter attribute. It reads the same list now.

@@ -39,8 +39,8 @@ import {
   unblockOptOut,
 } from '@/lib/whatsapp/opt-out';
 import { LAYLA_SCRIPTS_SEED, loadActiveLaylaScripts } from '@/lib/whatsapp/layla-scripts';
-import { GET as botScriptsGet, PUT as botScriptsPut, POST as botScriptsPost } from '../app/api/admin/bot-scripts/route';
-import { POST as optOutPost, DELETE as optOutDelete } from '../app/api/admin/opt-out/route';
+import { GET as botScriptsGet, PUT as botScriptsPut, POST as botScriptsPost } from '../app/(en)/api/admin/bot-scripts/route';
+import { POST as optOutPost, DELETE as optOutDelete } from '../app/(en)/api/admin/opt-out/route';
 
 // ── Runner-side guard (CommonJS, same normalization contract) ────────────────
 const runnerGuard = require('../../../workflows/lib/opt-out-guard.js');

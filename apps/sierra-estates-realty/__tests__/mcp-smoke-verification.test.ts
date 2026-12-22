@@ -1,15 +1,15 @@
 import crypto from 'crypto';
-import { GET as getAuthMetadata } from '../app/api/well-known/oauth-authorization-server/route';
-import { GET as getResourceMetadata } from '../app/api/well-known/oauth-protected-resource/route';
-import { POST as registerRoute } from '../app/api/mcp/oauth/register/route';
+import { GET as getAuthMetadata } from '../app/(en)/api/well-known/oauth-authorization-server/route';
+import { GET as getResourceMetadata } from '../app/(en)/api/well-known/oauth-protected-resource/route';
+import { POST as registerRoute } from '../app/(en)/api/mcp/oauth/register/route';
 
 // /api/mcp/oauth/register + /authorize are service/staff-gated — the smoke
 // runner authenticates with the runner key.
 process.env.RUNNER_API_KEY = 'test-runner-key';
 const GATE = { 'x-runner-key': 'test-runner-key' };
-import { GET as authorizeRoute } from '../app/api/mcp/oauth/authorize/route';
-import { POST as tokenRoute } from '../app/api/mcp/oauth/token/route';
-import { POST as mcpPostRoute } from '../app/api/mcp/route';
+import { GET as authorizeRoute } from '../app/(en)/api/mcp/oauth/authorize/route';
+import { POST as tokenRoute } from '../app/(en)/api/mcp/oauth/token/route';
+import { POST as mcpPostRoute } from '../app/(en)/api/mcp/route';
 
 // ── Deterministic unit boundary (execution order Section E, 2026-10-27) ──
 // A standard unit test must not require production network availability.

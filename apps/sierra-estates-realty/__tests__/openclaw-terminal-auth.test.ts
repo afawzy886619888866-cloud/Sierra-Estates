@@ -66,7 +66,7 @@ jest.mock('@sierra-estates/db', () => ({
   },
 }));
 
-import { POST } from '../app/api/openclaw-terminal/route';
+import { POST } from '../app/(en)/api/openclaw-terminal/route';
 
 function post(body: unknown = { prompt: 'what is on the map?' }): NextRequest {
   return new NextRequest('https://admin.sierra-estates.net/api/openclaw-terminal', {

@@ -10,7 +10,7 @@ jest.mock('../lib/services/WhatsAppParserService', () => ({
   },
 }));
 
-import { GET } from '../app/api/webhooks/whatsapp/route';
+import { GET } from '../app/(en)/api/webhooks/whatsapp/route';
 import { NextRequest } from 'next/server';
 
 describe('WhatsApp Webhook API Endpoint', () => {

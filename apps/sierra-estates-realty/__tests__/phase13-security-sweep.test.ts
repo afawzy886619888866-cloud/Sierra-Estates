@@ -30,7 +30,7 @@ jest.mock('@/lib/logger', () => ({
 }));
 
 // The route imports the cron handler in-process — mock the module itself.
-jest.mock('../app/api/cron/sync-leads/route', () => ({
+jest.mock('../app/(en)/api/cron/sync-leads/route', () => ({
     GET: (...a: unknown[]) => mockCronSyncLeads(...a),
 }));
 
@@ -76,7 +76,7 @@ jest.mock('@/lib/server/google-ai', () => ({
     GoogleAIService: { generateContent: jest.fn().mockResolvedValue('') },
 }));
 
-import { POST as syncPf } from '../app/api/admin/leads/sync-pf/route';
+import { POST as syncPf } from '../app/(en)/api/admin/leads/sync-pf/route';
 
 const APP_DIR = join(__dirname, '..');
 const REPO_ROOT = join(APP_DIR, '..', '..');
@@ -180,7 +180,7 @@ describe('WhatsApp webhook X-Hub-Signature-256 hardening', () => {
         // Hoisted jest.mock factories above survive resetModules, so the
         // route's whole service graph loads mocked — same pattern the
         // webhook-fail-closed suite uses for this route.
-        const { POST } = await import('../app/api/webhooks/whatsapp/route');
+        const { POST } = await import('../app/(en)/api/webhooks/whatsapp/route');
         const req = new NextRequest('https://sierra-estates.net/api/webhooks/whatsapp', {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-sbr-secret-key': 'bridge-secret', ...headers },

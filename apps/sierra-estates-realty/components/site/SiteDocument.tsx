@@ -164,17 +164,9 @@ export default function SiteDocument({
     >
       <head>
         {/*
-          Runs before the first paint, so the document's language and direction
-          are right on the frame the visitor sees.
-
-          This is a stopgap, not the fix. The server still renders every route
-          with lang="en" dir="ltr" because one root layout serves both trees and
-          a nested layout cannot set html attributes; the Arabic direction was
-          only applied after hydration, which measured at ~1.9s on a phone
-          (2026-12-22) and meant every Arabic page painted LTR first and then
-          flipped. Crawlers and anything without JavaScript still read the
-          Arabic pages as English LTR. The real fix is a root layout per tree,
-          which is a structural change and gets its own change, not this one.
+          Kept from the 2026-12-22 stopgap, and now redundant: the server sends
+          the right lang and dir for each tree. It stays in this change so the
+          client behaviour is unchanged while the document split is proved.
         */}
         <script
           dangerouslySetInnerHTML={{

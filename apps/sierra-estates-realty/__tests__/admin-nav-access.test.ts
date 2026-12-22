@@ -16,7 +16,7 @@ import {
   navItemsForRole,
   navRequiredPermissionsFor,
 } from '../lib/admin-nav-access';
-import { NAV_ITEMS } from '../app/admin/views/data-constants';
+import { NAV_ITEMS } from '../app/(en)/admin/views/data-constants';
 import { ROLE_PERMISSIONS, ADMIN_PORTAL_ROLES } from '../lib/types';
 
 const T = (key: string) => key;

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { POST } from '../app/api/admin/whatsapp/outbox/route';
+import { POST } from '../app/(en)/api/admin/whatsapp/outbox/route';
 import {
   buildWhatsAppApprovalSnapshot,
   fingerprintWhatsAppApproval,

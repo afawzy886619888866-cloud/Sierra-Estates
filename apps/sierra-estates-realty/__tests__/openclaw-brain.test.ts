@@ -16,7 +16,7 @@ import {
 // importing the route module is safe in Jest (same pattern as
 // rag-search-route.test.ts).
 
-const { resolveProviderCandidates } = require('../app/api/openclaw-terminal/route');
+const { resolveProviderCandidates } = require('../app/(en)/api/openclaw-terminal/route');
 
 const ENV_KEYS = [
   'OPENCLAW_PROVIDER',

@@ -9,9 +9,9 @@
  */
 
 import { VoiceBriefingEngine, VideoTeaserEngine, NotebookLMEngine } from '@sierra-estates/agents-core';
-import { GET as getAudioBriefing, POST as postAudioBriefing } from '../app/api/audio-briefing/route';
-import { GET as getDeepHealth } from '../app/api/health/deep/route';
-import ArVirtualTourPage, { metadata as arMetadata } from '../app/ar/virtual-tour/page';
+import { GET as getAudioBriefing, POST as postAudioBriefing } from '../app/(en)/api/audio-briefing/route';
+import { GET as getDeepHealth } from '../app/(en)/api/health/deep/route';
+import ArVirtualTourPage, { metadata as arMetadata } from '../app/(ar)/ar/virtual-tour/page';
 import { NextRequest } from 'next/server';
 
 // M1 hardening: these suites call guarded route handlers directly. The

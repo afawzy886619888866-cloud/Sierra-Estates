@@ -38,7 +38,7 @@ jest.mock('@/lib/server/activity-journal', () => ({
 }));
 jest.mock('@/lib/logger', () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 
-import { POST } from '../app/api/careers/apply/route';
+import { POST } from '../app/(en)/api/careers/apply/route';
 
 function request() {
   return new Request('https://sierra-estates.net/api/careers/apply', {

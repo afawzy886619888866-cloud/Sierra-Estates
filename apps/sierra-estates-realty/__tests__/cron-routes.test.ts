@@ -61,10 +61,10 @@ jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-import { GET as syncLeads } from '../app/api/cron/sync-leads/route';
-import { GET as syncListings } from '../app/api/cron/sync-listings/route';
-import { GET as maintenance } from '../app/api/cron/maintenance/route';
-import { GET as syncMasterSheet } from '../app/api/cron/sync-master-sheet/route';
+import { GET as syncLeads } from '../app/(en)/api/cron/sync-leads/route';
+import { GET as syncListings } from '../app/(en)/api/cron/sync-listings/route';
+import { GET as maintenance } from '../app/(en)/api/cron/maintenance/route';
+import { GET as syncMasterSheet } from '../app/(en)/api/cron/sync-master-sheet/route';
 
 const ORIGINAL_SECRET = process.env.CRON_SECRET;
 const SECRET = 'cron-s3cret';
@@ -333,7 +333,7 @@ describe('/api/cron/sync-master-sheet', () => {
   });
 
   it('declares the nodejs runtime and a 60s budget for the long sync', async () => {
-    const mod = await import('../app/api/cron/sync-master-sheet/route');
+    const mod = await import('../app/(en)/api/cron/sync-master-sheet/route');
 
     expect(mod.runtime).toBe('nodejs');
     expect(mod.dynamic).toBe('force-dynamic');
