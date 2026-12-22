@@ -123,7 +123,10 @@ beforeAll(async () => {
         req.on('end', () => {
             const body = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
             let result: { status: number; payload: unknown };
-            if (url.pathname === '/rest/v1/opt_out') {
+            if (url.pathname === '/rest/v1/suppressed_numbers') {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify([]));
+            } else if (url.pathname === '/rest/v1/opt_out') {
                 result = { status: 200, payload: [{ phone_normalized: OPTED_OUT_NORMALIZED }] };
             } else if (url.pathname === '/rest/v1/whatsapp_queue' && req.method === 'PATCH') {
                 result = handleQueuePatch(url, body);
