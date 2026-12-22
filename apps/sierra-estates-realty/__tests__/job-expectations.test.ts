@@ -1,0 +1,110 @@
+/**
+ * Tests: the staleness guard (lib/server/job-expectations.ts).
+ *
+ * Why (2026-12-22). Every failure tonight ended in the same place: work that did
+ * not happen and said nothing. The guard turns absence into a record. What must
+ * hold: a job that never ran is reported, a job inside its window is not, a job
+ * past its window is reported with how long it has been quiet, and the expected
+ * intervals come from the job registry rather than a second list.
+ */
+import { AUTOMATION_JOBS, getAutomationJob } from '../lib/server/automation-jobs';
+import {
+    GITHUB_JOB_EXPECTATIONS,
+    expectedJobs,
+    findSilentJobs,
+    graceMinutes,
+} from '../lib/server/job-expectations';
+
+const NOW = new Date('2026-12-22T06:00:00.000Z');
+
+function minutesAgo(minutes: number): string {
+    return new Date(NOW.getTime() - minutes * 60_000).toISOString();
+}
+
+describe('expected jobs', () => {
+    it('takes the interval from the job registry, not from a second list', () => {
+        const jobs = expectedJobs();
+        const leadTimers = jobs.find((j) => j.job === 'lead-timers');
+        expect(leadTimers).toMatchObject({ everyMinutes: 180, source: 'worker' });
+        expect(getAutomationJob('lead-timers')?.expectedEveryMinutes).toBe(180);
+    });
+
+    it('leaves manual-only jobs off the clock', () => {
+        const names = expectedJobs().map((j) => j.job);
+        expect(names).not.toContain('apply-migrations');
+        expect(names).not.toContain('sync-master-sheet');
+        expect(getAutomationJob('apply-migrations')?.expectedEveryMinutes).toBeUndefined();
+    });
+
+    it('covers the GitHub-scheduled workflows that report their own outcome', () => {
+        const names = expectedJobs().map((j) => j.job);
+        for (const entry of GITHUB_JOB_EXPECTATIONS) {
+            expect(names).toContain(entry.job);
+        }
+    });
+
+    it('watches itself, so a stopped pump is visible in the view it maintains', () => {
+        // 2026-12-22: the guard lives inside the 15-minute pump. It cannot alarm
+        // on its own death, but its row makes that absence visible to anything
+        // else reading job_last_runs.
+        const self = expectedJobs().find((j) => j.job === 'staleness-guard');
+        expect(self).toMatchObject({ everyMinutes: 60, source: 'worker' });
+    });
+
+    it('gives every expected job a positive interval', () => {
+        for (const job of AUTOMATION_JOBS) {
+            if (job.expectedEveryMinutes !== undefined) {
+                expect(job.expectedEveryMinutes).toBeGreaterThan(0);
+            }
+        }
+    });
+});
+
+describe('findSilentJobs', () => {
+    const expectations = [
+        { job: 'tasks-reminders', everyMinutes: 15, source: 'worker' as const, schedule: 'every 15 minutes' },
+        { job: 'inventory-sync', everyMinutes: 1440, source: 'github' as const, schedule: 'daily' },
+    ];
+
+    it('reports a job that has never recorded a run', () => {
+        const silent = findSilentJobs(NOW, new Map(), expectations);
+
+        expect(silent.map((s) => s.job)).toEqual(['tasks-reminders', 'inventory-sync']);
+        expect(silent[0].silentMinutes).toBeNull();
+        expect(silent[0].message).toContain('never recorded a run');
+    });
+
+    it('leaves a job inside its window alone', () => {
+        const silent = findSilentJobs(
+            NOW,
+            new Map([
+                ['tasks-reminders', minutesAgo(20)],
+                ['inventory-sync', minutesAgo(600)],
+            ]),
+            expectations,
+        );
+
+        expect(silent).toEqual([]);
+    });
+
+    it('reports a job past its window with how long it has been quiet', () => {
+        const silent = findSilentJobs(NOW, new Map([['inventory-sync', minutesAgo(60 * 40)]]), expectations);
+
+        // tasks-reminders never ran, inventory-sync is 40 hours quiet.
+        expect(silent.map((s) => s.job)).toEqual(['tasks-reminders', 'inventory-sync']);
+        const inventory = silent.find((s) => s.job === 'inventory-sync')!;
+        expect(inventory.silentMinutes).toBe(2400);
+        expect(inventory.message).toContain('40 h');
+    });
+
+    it('allows half the interval of grace, never less than an hour', () => {
+        // 15-minute job: 60 minutes of grace, so 74 minutes quiet is fine and 76 is not.
+        const ok = findSilentJobs(NOW, new Map([['tasks-reminders', minutesAgo(74)]]), [expectations[0]]);
+        const late = findSilentJobs(NOW, new Map([['tasks-reminders', minutesAgo(76)]]), [expectations[0]]);
+
+        expect(ok).toEqual([]);
+        expect(late.map((s) => s.job)).toEqual(['tasks-reminders']);
+        expect(graceMinutes(15)).toBe(60);
+        expect(graceMinutes(1440)).toBe(720);
+    });
+});

@@ -24,6 +24,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
+import { raiseStalenessAlarms } from '@/lib/server/job-expectations';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
 
@@ -77,6 +78,27 @@ export async function GET(req: NextRequest) {
     logger.warn('[work-queue] board read failed:', err);
   }
 
+  // 3. Did anything that was supposed to run, not run? (2026-12-22)
+  //
+  // The queue pump rides the 15-minute slot, so it is the one place that can ask
+  // this often without a new trigger. A job that stopped, or a new job that never
+  // fired, is recorded here as a `did_not_run` row plus a DLQ entry, instead of
+  // being noticed a week later by a person. Guard rows are excluded from the
+  // "last run" it reads, so an alarm cannot reset the clock it watches.
+  let silent: Array<{ job: string; silentMinutes: number | null; source: string; message: string }> = [];
+  try {
+    const found = await raiseStalenessAlarms();
+    silent = found.map((entry) => ({
+      job: entry.job,
+      silentMinutes: entry.silentMinutes,
+      source: entry.source,
+      message: entry.message,
+    }));
+  } catch (err) {
+    errors.push(`staleness: ${err instanceof Error ? err.message : String(err)}`);
+    logger.warn('[work-queue] staleness guard failed:', err);
+  }
+
   const ready = Number(board?.ready ?? 0);
   const working = Number(board?.working ?? 0);
   const stalled = ready > 0 && working === 0;
@@ -88,11 +110,19 @@ export async function GET(req: NextRequest) {
     board,
     // The line that matters: work is waiting and nobody is holding it.
     stalled,
-    note: stalled
-      ? `${ready} item(s) are ready and no bot holds one. The queue is not the bottleneck; the pull is.`
-      : working > 0
-        ? `${working} item(s) are being worked on right now.`
-        : 'Nothing is ready and nothing is held.',
+    // Jobs that should have recorded a run and did not.
+    silent,
+    silentCount: silent.length,
+    note: [
+      stalled
+        ? `${ready} item(s) are ready and no bot holds one. The queue is not the bottleneck; the pull is.`
+        : working > 0
+          ? `${working} item(s) are being worked on right now.`
+          : 'Nothing is ready and nothing is held.',
+      silent.length > 0 ? `${silent.length} job(s) did not run when expected: ${silent.map((s) => s.job).join(', ')}.` : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
     errors,
   });
 }
