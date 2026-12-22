@@ -236,3 +236,11 @@ html[lang='ar'] .se-site .hx-eyebrow {
   .se-site .hx-img{height:220px}
   .se-site .hx{padding-bottom:40px}
 }
+
+/* 6. Same class of bug as the careers film: the WhatsApp concierge is fixed to
+   the bottom corner, so on a phone it lands on the hero's own first button
+   (seen at 390, both languages, 2026-12-22). The hero has its own WhatsApp
+   entry in the nav, so on a phone the float is removed rather than nudged. */
+@media(max-width:768px){
+  .se-site:has(.hx) .wa-floating-container{display:none!important}
+}
