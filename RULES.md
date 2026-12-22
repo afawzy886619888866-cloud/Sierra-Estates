@@ -249,7 +249,9 @@ seen to fail, because those are different claims.
   "التجمع الخامس" at 01:27 and "التجمع الخامس, مدينة القاهرة الجديدة, القاهرة"
   later. The area is display. And a finding found after the day's digest is not
   dropped: the ledger keeps what it still owes him (`pending`) and the next
-  digest shows it first. No finding, no message: silence is a valid
+  digest shows it first. A lane that fails says so in its own sentence, and a
+  truncated model answer is named as a truncation: it is not an empty result and
+  it never prints as "0 findings". No finding, no message: silence is a valid
   result and a `0 new` line is the honest record of it. **A run's `ok` means
   every lane that was due ran and returned.** A lane whose fetch or extraction
   failed makes the run `partial` (some lanes returned) or `failed` (none did),

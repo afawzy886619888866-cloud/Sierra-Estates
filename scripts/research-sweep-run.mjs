@@ -74,9 +74,22 @@ const MODEL = 'gemini-helium';
  * gemini-helium or gemini-4-neon at high/xhigh and the JSON closes before the
  * answer does. Google's own guidance is to leave the budget high and lower the
  * thinking level instead of setting a small max_tokens. 4000 costs nothing
- * unless it is used.
+ * unless it is used — and on 2026-12-22 it was used up: the operating-method
+ * lane came back model_truncated_at_max_tokens(4000) on The Point's unit-exit
+ * page, which the lane then reported as "0 findings from 1 page". A truncated
+ * answer is not an empty one. 8000 leaves room for the thinking and the JSON.
  */
-const MAX_OUTPUT_TOKENS = 4000;
+const MAX_OUTPUT_TOKENS = 8000;
+
+/**
+ * How much of one page the model is asked to read, in characters.
+ *
+ * The pages on this ladder run to tens of thousands of characters of boilerplate
+ * around the part that matters, and a thinking model spends its budget on all
+ * of it. The cap is what keeps one long page from eating the output budget the
+ * answer needs.
+ */
+const MAX_PAGE_CHARS_FOR_MODEL = 20000;
 
 const AGENT = 'analytics';
 const CATEGORY = 'research';
@@ -187,7 +200,9 @@ function stripFences(raw) {
 async function extract({ kind, question, pages }) {
   const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim();
   if (!key) return { ok: false, provider: 'none', findings: [], error: 'no free model key in the environment' };
-  const body = pages.map((p, i) => `--- PAGE ${i + 1}: ${p.url}\n${p.text}`).join('\n\n');
+  const body = pages
+    .map((p, i) => `--- PAGE ${i + 1}: ${p.url}\n${p.text.slice(0, MAX_PAGE_CHARS_FOR_MODEL)}`)
+    .join('\n\n');
   const call = () =>
     fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
       method: 'POST',
@@ -344,8 +359,17 @@ async function main() {
   console.log(`status ${result.status} — provider ${result.provider ?? 'none'} — findings ${findings.length} — dropped ${result.dropped.count}${result.dropped.count ? ` (${Object.entries(result.dropped.reasons).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}`);
   console.log(`fetched ${result.fetched.filter((f) => f.ok).length}/${result.fetched.length} — digest ${delivery?.ok ? `sent (${delivery.messageId}, ${sent.length} bullet(s))` : delivery ? `failed: ${delivery.error}` : wantDigest ? 'not sent' : `not due — ${pending.length} finding(s) waiting for the next digest`}`);
   for (const target of result.targets) {
+    // A lane that failed gets its own sentence. "0 findings from 1 page" reads
+    // like an empty result, and a truncated answer is not an empty one.
+    if (target.state === 'failed') {
+      const error = String(target.error ?? 'unknown error');
+      const sentence = /truncat/i.test(error)
+        ? `the model's answer did not fit in ${MAX_OUTPUT_TOKENS} output tokens, so nothing was extracted`
+        : `nothing was extracted: ${error}`;
+      console.log(`  ${target.id} [failed]: ${sentence} (${target.fetched}/${target.sources} page(s) read)`);
+      continue;
+    }
     console.log(`  ${target.id} [${target.state}]: ${target.findings} finding(s) from ${target.fetched}/${target.sources} page(s)${target.note ? ` — ${target.note}` : ''}`);
-    if (target.state === 'failed') console.log(`    FAILED: ${target.error ?? 'unknown error'}`);
   }
   const failedLanes = result.targets.filter((t) => t.state === 'failed');
   if (failedLanes.length) {
