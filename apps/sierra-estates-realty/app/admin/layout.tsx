@@ -13,6 +13,18 @@ import './diagnostic-overview.css';
 import './admin-premium.css';
 
 /**
+ * Admin routes whose copy exists only in English. They keep LTR whatever the
+ * console language is set to; every other admin page follows admin_lang.
+ * Add a route here only when its copy really is English-only.
+ */
+const ENGLISH_ONLY_ADMIN_PAGES = [
+  '/admin/leads',
+  '/admin/pipeline',
+  '/admin/applicants',
+  '/admin/training',
+];
+
+/**
  * Admin Layout — Server-Gated (Defense-in-Depth)
  *
  * All admin routes require a verified admin session cookie (`sierra_sess`).
@@ -45,9 +57,16 @@ export default async function AdminLayout({
     }
   }
 
-  // One identity, mounted once: theme, language and the two switches. Pages
-  // whose copy is English-only keep an LTR layout whatever the console language.
-  const englishOnlyPage = pathname === '/admin/leads' || pathname === '/admin/pipeline';
+  // Direction follows the page, not a global constant. The console's own
+  // language (admin_lang) drives RTL for pages whose copy is Arabic-capable,
+  // and a page whose copy exists only in English keeps LTR whatever the
+  // console language is. The list is explicit because "English-only" is a
+  // property of the copy, not of the route shape — and it is the whole list:
+  // /admin/training and /admin/applicants were rendering right-aligned English
+  // inside an RTL shell because they were missing from it (2026-12-22).
+  const englishOnlyPage = ENGLISH_ONLY_ADMIN_PAGES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
 
   return (
     <div style={{ position: 'relative', minHeight: '100vh' }}>
