@@ -51,7 +51,19 @@ export async function GET(req: NextRequest) {
         );
     }
 
-    const runs = data ?? [];
+    // `warnings` on this table is a progress trail since migration 112: one line
+    // per phase while the run goes, and the dispatcher sweep's reason appended
+    // when a run is killed. A reader that prints the column raw puts six phase
+    // lines in front of Ahmed; the last line is the one that says where the run
+    // got to, and the count says how much came before it.
+    const runs = (data ?? []).map((row) => {
+        const warnings = Array.isArray(row.warnings) ? (row.warnings as string[]) : [];
+        return {
+            ...row,
+            warnings: warnings.length > 0 ? [warnings[warnings.length - 1]] : [],
+            progressLines: warnings.length,
+        };
+    });
     return NextResponse.json({
         count: runs.length,
         // Said out loud so nobody reads an empty list as "the ingest is fine".
