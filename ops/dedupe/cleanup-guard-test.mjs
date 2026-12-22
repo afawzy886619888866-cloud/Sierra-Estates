@@ -26,9 +26,13 @@ async function req(p, init = {}) {
   const t = await res.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch { d = t; }
   return { ok: res.ok, status: res.status, data: d };
 }
-const mine = await req('/rest/v1/leads?select=id,full_name,phone,source,created_at&or=(source.eq.i999999-guard-test,full_name.eq.i999999 guard test,full_name.eq.i999999 guard test 2)&limit=50');
+const IDS = (process.env.IDS || '').split(',').map((s) => s.trim()).filter((s) => /^[0-9a-f-]{36}$/.test(s));
+const q = IDS.length
+  ? `/rest/v1/leads?select=id,full_name,phone,source,created_at&id=in.(${IDS.map((i) => `"${i}"`).join(',')})&limit=50`
+  : '/rest/v1/leads?select=id,full_name,phone,source,created_at&or=(source.eq.i999999-guard-test,full_name.eq.i999999 guard test,full_name.eq.i999999 guard test 2)&limit=50';
+const mine = await req(q);
 const rows = Array.isArray(mine.data) ? mine.data : [];
-const targets = rows.filter((r) => String(r.source || '') === 'i999999-guard-test' || /^i999999 guard test/.test(String(r.full_name || '')) || String(r.full_name || '') === "a' OR 1=1--");
+const targets = rows.filter((r) => IDS.includes(String(r.id)) || String(r.source || '') === 'i999999-guard-test' || /^i999999 guard test/.test(String(r.full_name || '')) || String(r.full_name || '') === "a' OR 1=1--");
 const results = [];
 for (const r of targets) {
   const del = await req(`/rest/v1/leads?id=eq.${encodeURIComponent(r.id)}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
