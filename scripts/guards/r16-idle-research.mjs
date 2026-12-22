@@ -79,6 +79,7 @@ answers.unitNotFetched = core.applyGates(unit, { ...ctx, fetched: new Set() });
 answers.digestCap = core.MAX_DIGEST_BULLETS;
 answers.findingCap = core.MAX_FINDINGS;
 answers.fetchCap = core.MAX_FETCHES;
+answers.modelCallCap = core.MAX_MODEL_CALLS;
 console.log(JSON.stringify(answers));
 `;
   // An absolute path: a relative one is read as a bare package specifier.
@@ -180,8 +181,11 @@ export function check() {
     if (a.findingCap > 10) {
       violations.push({ file: CORE, line: 1, why: `a run may report ${a.findingCap} findings; the cap is 10.` });
     }
-    if (a.fetchCap > 6) {
-      violations.push({ file: CORE, line: 1, why: `a run may fetch ${a.fetchCap} pages; the budget is 6.` });
+    if (a.fetchCap > 4) {
+      violations.push({ file: CORE, line: 1, why: `a run may fetch ${a.fetchCap} pages; the budget is 4 (the Worker answered 503 on 5).` });
+    }
+    if (a.modelCallCap > 2) {
+      violations.push({ file: CORE, line: 1, why: `a run may make ${a.modelCallCap} model calls; the budget is 2.` });
     }
   }
 

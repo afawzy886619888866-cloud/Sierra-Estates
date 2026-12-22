@@ -4,7 +4,12 @@
  *
  *   node --experimental-strip-types scripts/research-sweep-preview.mjs \
  *     [--targets owner-units,competitors] [--max-findings 10] [--max-fetches 6] \
- *     [--json] [--out /tmp/research.json] [--seen /tmp/research-seen.json]
+ *     [--max-calls 2] [--json] [--out /tmp/research.json] [--seen /tmp/research-seen.json]
+ *
+ * A run owns owner units plus one other rung and spends at most four fetches and
+ * two model calls — the same bound the deployed job obeys, because five pages and
+ * three calls is what the Worker answered 503 to on 2026-12-22. --max-calls
+ * raises it when you are deliberately running the whole ladder on a laptop.
  *
  * Runs the SAME sweep the cron route runs (lib/server/research/{sweep,gates,
  * targets}.ts): the same ladder, the same six-fetch budget, the same five
@@ -30,6 +35,7 @@ import fs from 'node:fs';
 import {
   MAX_FETCHES,
   MAX_FINDINGS,
+  MAX_MODEL_CALLS,
   OWNER_LANES,
   TARGET_ORDER,
   extractionSystemPrompt,
@@ -49,6 +55,7 @@ const targets = targetArg
   : undefined;
 const maxFindings = Number(flag('max-findings', MAX_FINDINGS));
 const maxFetches = Number(flag('max-fetches', MAX_FETCHES));
+const maxModelCalls = Number(flag('max-calls', MAX_MODEL_CALLS));
 const seenPath = flag('seen');
 const outPath = flag('out');
 const json = has('json');
@@ -138,6 +145,7 @@ const result = await runSweep({
   targets,
   maxFetches,
   maxFindings,
+  maxModelCalls,
   lanes: OWNER_LANES,
   knownAreas,
 });

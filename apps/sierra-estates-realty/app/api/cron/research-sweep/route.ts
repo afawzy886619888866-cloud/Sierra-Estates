@@ -42,6 +42,7 @@ import { getApiFactoryQuotaSummary, routeWithFreeQuota } from '@/lib/llm/agent-r
 import {
   MAX_FETCHES,
   MAX_FINDINGS,
+  MAX_MODEL_CALLS,
   OWNER_LANES,
   TARGET_ORDER,
   extractionSystemPrompt,
@@ -244,6 +245,33 @@ export async function GET(req: NextRequest) {
   const denied = verifyCronRequest(req);
   if (denied) return denied;
 
+  try {
+    return await runResearchSweep(req);
+  } catch (err) {
+    // The first production run (2026-12-22 02:15 EET) answered 503 and left no
+    // row anywhere, so the failure had to be reconstructed from a workflow log.
+    // A run that throws now writes why it threw before it re-throws.
+    const message = err instanceof Error ? err.message : String(err);
+    const runAt = new Date().toISOString();
+    logger.error('[RESEARCH_SWEEP] run threw', message);
+    await saveLatest({
+      run_at: runAt,
+      status: 'failed',
+      cost_tier: 'free-$0',
+      provider: null,
+      targets: [],
+      fetched: [],
+      findings: [],
+      dropped: { count: 0, reasons: {} },
+      book_scope: 'not reached',
+      error: message.slice(0, 500),
+    }).catch(() => false);
+    return NextResponse.json({ success: false, status: 'failed', error: message, runAt }, { status: 500 });
+  }
+}
+
+async function runResearchSweep(req: NextRequest): Promise<NextResponse> {
+
   const subrequests = beginSubrequestCount();
   const runAt = new Date().toISOString();
   const params = req.nextUrl.searchParams;
@@ -303,6 +331,7 @@ export async function GET(req: NextRequest) {
     targets,
     maxFetches: MAX_FETCHES,
     maxFindings: MAX_FINDINGS,
+    maxModelCalls: MAX_MODEL_CALLS,
     lanes: OWNER_LANES,
     knownAreas: known.areas,
     now: new Date(runAt),
