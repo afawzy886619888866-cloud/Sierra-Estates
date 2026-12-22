@@ -188,14 +188,19 @@ describe('Hormuz — twenty recorded client questions', () => {
     expect(r.decision).toBe('handoff');
   });
 
-  it('26. a junk code and an empty unit type never reach the client', () => {
+  it('26. a unit that cannot say what it is becomes work, not a reply', () => {
     const junk: EligibleUnit[] = [
       { id: 'j1', code: '4A-305', compound: 'Mivida', propertyType: '', dealType: 'sale', areaSqm: 350, price: 200000000, currency: 'EGP', photos: ['https://cdn.example.com/j.jpg'] },
     ];
     const r = answerClientMessage({ message: 'عايز حاجة في ميفيدا', sender: SENDER, units: junk });
-    expect(r.decision).toBe('answer');
+    expect(r.decision).toBe('handoff');
+    expect(r.handoffReason).toBe('undescribable_unit');
+    // The client still gets a holding line - silence looks like a dead line.
+    expect(r.text).toContain('هستأكد');
     expect(r.text).not.toContain('4A-305');
-    expect(r.text).toContain('وحدة');
+    // The gap goes to the queue, naming the code and the field.
+    expect(r.handoffDetail).toContain('4A-305');
+    expect(r.handoffDetail).toContain('no property type');
   });
 
   it('27. no branch returns without the Cairo Plaza notice', () => {
@@ -217,7 +222,7 @@ describe('Hormuz — twenty recorded client questions', () => {
 
   it('29. a placeholder code that is shaped like a code never reaches the client', () => {
     const placeholder: EligibleUnit[] = [
-      { id: 'p1', code: 'UNIT-WA-009', compound: 'Mivida', propertyType: '', dealType: 'sale', areaSqm: 450, price: 38000000, currency: 'EGP', photos: ['https://cdn.example.com/p.jpg'] },
+      { id: 'p1', code: 'UNIT-WA-009', compound: 'Mivida', propertyType: 'apartment', dealType: 'sale', areaSqm: 450, price: 38000000, currency: 'EGP', photos: ['https://cdn.example.com/p.jpg'], bedrooms: 3 },
     ];
     const r = answerClientMessage({ message: 'عايز حاجة في ميفيدا', sender: SENDER, units: placeholder });
     expect(r.decision).toBe('answer');
@@ -269,3 +274,45 @@ describe('Hormuz — the grounding guard', () => {
     expect(checkGrounded(r.text!, UNITS.filter((u) => r.citedUnitIds.includes(u.id))).grounded).toBe(true);
   });
 });
+
+  it('32. a describable row is offered and an undescribable one is not', () => {
+    const mixed: EligibleUnit[] = [
+      { id: 'a', code: 'SE-SL-MIV-201', compound: 'Mivida', propertyType: 'apartment', dealType: 'rent', areaSqm: 180, price: 90000, currency: 'EGP', photos: ['https://cdn.example.com/a.jpg'], bedrooms: 3 },
+      { id: 'b', code: 'SE-SL-MIV-202', compound: 'Mivida', propertyType: '', dealType: 'rent', areaSqm: 200, price: 95000, currency: 'EGP', photos: ['https://cdn.example.com/b.jpg'] },
+    ];
+    const r = answerClientMessage({ message: 'عايز شقة إيجار في ميفيدا', sender: SENDER, units: mixed });
+    expect(r.decision).toBe('answer');
+    expect(r.citedUnitIds).toEqual(['a']);
+    expect(r.text).not.toContain('SE-SL-MIV-202');
+  });
+
+  it('33. the queue line is one line per code and it stops at five', () => {
+    const many: EligibleUnit[] = Array.from({ length: 8 }, (_, i) => ({
+      id: `u${i}`, code: `SE-SL-MIV-30${i}`, compound: 'Mivida', propertyType: '', dealType: 'rent' as const,
+      areaSqm: 180, price: 90000, currency: 'EGP', photos: ['https://cdn.example.com/x.jpg'],
+    }));
+    const r = answerClientMessage({ message: 'عايز شقة إيجار في ميفيدا', sender: SENDER, units: many });
+    expect(r.handoffReason).toBe('undescribable_unit');
+    const lines = (r.handoffDetail || '').split('\n');
+    expect(lines).toHaveLength(6);
+    expect(lines[5]).toContain('and 3 more');
+  });
+
+  it('34. the viewing offer is built and off by default', () => {
+    const typeless: EligibleUnit[] = [
+      { id: 't1', code: 'SE-SL-MIV-401', compound: 'Mivida', propertyType: '', dealType: 'rent', areaSqm: 200, price: 95000, currency: 'EGP', photos: ['https://cdn.example.com/t.jpg'] },
+    ];
+    delete process.env.HORMUZ_OFFER_VIEWING_ON_HANDOVER;
+    const off = answerClientMessage({ message: 'عايز شقة إيجار في ميفيدا', sender: SENDER, units: typeless });
+    expect(off.handoffReason).toBe('undescribable_unit');
+    expect(off.text).not.toContain('معاينة');
+
+    process.env.HORMUZ_OFFER_VIEWING_ON_HANDOVER = '1';
+    try {
+      const on = answerClientMessage({ message: 'عايز شقة إيجار في ميفيدا', sender: SENDER, units: typeless });
+      expect(on.text).toContain('معاينة');
+      expect(on.handoffReason).toBe('undescribable_unit');
+    } finally {
+      delete process.env.HORMUZ_OFFER_VIEWING_ON_HANDOVER;
+    }
+  });

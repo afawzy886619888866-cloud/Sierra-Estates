@@ -135,6 +135,8 @@ async function main() {
     gate_true: 0, gate_false: 0, mirror_checked: 0, mirror_rejected: 0,
     verdict_rows: verdictRows.length, legacy_rows: legacyRows.length,
     placeholder_rejected: 0,
+    describable_true: 0,
+    undescribable: 0,
   };
   for (const row of listingRows) {
     // The database's gate is the authority. When a row carries a verdict, that
@@ -177,7 +179,10 @@ async function main() {
       continue;
     }
     seen.add(code);
-    units.push(toEligibleUnit(row));
+    const unit = toEligibleUnit(row);
+    if (unit.describable) gateCounts.describable_true++;
+    else gateCounts.undescribable++;
+    units.push(unit);
   }
 
   // 2. The real conversations.
@@ -275,6 +280,31 @@ async function main() {
   lines.push('---');
   lines.push('');
   lines.push('');
+  // A run of handovers is not the agent failing. Say it once, at the top, with
+  // the count and the dominant reason, so ten lines of "handed over" read as
+  // the inventory talking rather than as a broken agent.
+  const reasonCounts = new Map<string, number>();
+  for (const c of sample) {
+    if (c.result.decision === 'answer') continue;
+    const key = c.result.handoffReason ?? 'other';
+    reasonCounts.set(key, (reasonCounts.get(key) ?? 0) + 1);
+  }
+  const answered = sample.filter((c) => c.result.decision === 'answer').length;
+  const handed = sample.length - answered;
+  if (handed > 0) {
+    const top = [...reasonCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+    lines.push('## قراءة سريعة');
+    lines.push('');
+    lines.push(`${sample.length} سؤال: **${answered} رد** و**${handed} تسليم**. أكتر سبب: \`${top[0]}\` (${top[1]}).`);
+    if (top[0] === 'undescribable_unit') {
+      lines.push('');
+      lines.push('التسليمات دي مش عطل في هرمز: الوحدات موجودة ومطابقة، بس الصف مش عارف يقول هو إيه (نوع الوحدة أو عدد الغرف ناقص)، فهرمز مابيكتبش رد فيه كلمة «وحدة» بدل «شقة».');
+    }
+    lines.push('');
+    lines.push('---');
+    lines.push('');
+  }
+
   lines.push('| # | قرار | السبب |');
   lines.push('|---|---|---|');
   sample.forEach((c, i) => {

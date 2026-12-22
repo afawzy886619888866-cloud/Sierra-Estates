@@ -6,7 +6,7 @@
  * outcome; this module never sends anything itself.
  */
 
-import type { EligibleUnit, HandoffReason, HormuzRequest, HormuzResult } from './types';
+import type { EligibleUnit, HandoffReason, HormuzRequest, HormuzResult, ParsedRequest } from './types';
 import { looksLikeInstruction, mentionsCairoPlaza, namedCompounds, parseRequest } from './intent';
 import { composeAnswer, composeHolding, selectUnits } from './compose';
 import { checkCitations, checkGrounded, checkNamedPlaces } from './guard';
@@ -51,6 +51,56 @@ export function answerClientMessage(req: HormuzRequest): HormuzResult {
     { name: 'required_notice', ok: true, detail: present ? 'carried by the branch' : 'appended after the branch returned' },
   ];
   return { ...result, text: present ? text : withCairoPlazaNotice(text), checks };
+}
+
+/**
+ * The gate's verdict wins when the row carries one. When it does not, the row
+ * still has to name what it is: a type and a bedroom count.
+ */
+function isDescribableUnit(u: EligibleUnit): boolean {
+  if (u.describable === true) return true;
+  if (u.describable === false) return false;
+  const gate = u.publishGate;
+  if (gate && typeof gate.describable === 'boolean') return gate.describable;
+  return Boolean(u.propertyType && u.propertyType.trim()) && Number(u.bedrooms ?? 0) > 0;
+}
+
+/**
+ * One line per unit code, with the gap. Capped, because a queue entry that
+ * needs scrolling is not an entry.
+ */
+function describeGaps(units: EligibleUnit[], cap = 5): string {
+  const lines = units.slice(0, cap).map((u) => {
+    const gaps = u.describableReasons?.length
+      ? u.describableReasons.join(', ')
+      : [u.propertyType ? '' : 'no property type', Number(u.bedrooms ?? 0) > 0 ? '' : 'no bedroom count']
+          .filter(Boolean)
+          .join(', ');
+    return `cannot describe ${u.code || u.id}: ${gaps || 'not describable'}`;
+  });
+  if (units.length > cap) lines.push(`and ${units.length - cap} more unit(s) with the same problem`);
+  return lines.join('\n');
+}
+
+/**
+ * The third option, built and left off.
+ *
+ * When a match exists but cannot be described, the client currently gets the
+ * bare holding line. That wastes the one moment we have their attention. With
+ * HORMUZ_OFFER_VIEWING_ON_HANDOVER=1 the holding line carries one qualifying
+ * question instead. It is off by default because offering a viewing is the
+ * owner's business decision, not a wording change: he has not said yes yet.
+ */
+function offerViewingOnHandover(): boolean {
+  return process.env.HORMUZ_OFFER_VIEWING_ON_HANDOVER === '1';
+}
+
+function holdingWithOffer(parsed: ParsedRequest): string {
+  const holding = composeHolding(parsed);
+  if (!offerViewingOnHandover()) return holding;
+  return parsed.language === 'en'
+    ? `${holding}\n\nThe unit is available. Would you like me to arrange a viewing, or send you the details first?`
+    : `${holding}\n\nالوحدة متاحة. تحب أحجزلك معاينة، ولا أبعتهالك بالتفاصيل الأول؟`;
 }
 
 function decide(req: HormuzRequest): HormuzResult {
@@ -151,15 +201,71 @@ function decide(req: HormuzRequest): HormuzResult {
   //     had nothing at all.
   const places = checkNamedPlaces(namedCompounds(req.message), candidates.map((u) => u.compound));
   checks.push({ name: 'named_places', ok: places.ok, detail: places.detail });
-  if (!places.ok || candidates.length === 0) {
+  // An empty match is not always an absence. Before calling it "nothing
+  // there", check whether the place has rows we simply cannot describe: that
+  // is a gap Ahmed can close, and the queue should say so instead of implying
+  // the compound is empty.
+  if (candidates.length === 0) {
+    const samePlace = req.units.filter((u) => {
+      if (parsed.compound && !u.compound.toLowerCase().includes(parsed.compound.toLowerCase())) return false;
+      if (parsed.dealType && u.dealType !== parsed.dealType) return false;
+      return true;
+    });
+    const gaps = samePlace.filter((u) => !isDescribableUnit(u));
+    if (gaps.length > 0) {
+      checks.push({ name: 'describable', ok: false, detail: `${gaps.length} row(s) match the place and none can be described` });
+      return {
+        decision: 'handoff',
+        handoffReason: 'undescribable_unit',
+        text: holdingWithOffer(parsed),
+        handoffDetail: describeGaps(gaps),
+        citedUnitIds: [],
+        parsed,
+        checks,
+      };
+    }
     return { decision: 'handoff', handoffReason: 'no_eligible_match', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
   }
 
+  if (!places.ok) {
+    return { decision: 'handoff', handoffReason: 'no_eligible_match', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+  }
+
+  // 7c. A unit that cannot say what it is cannot be offered.
+  //
+  // Contract from the publish gate lane, 22 Dec: eligible means the owner's
+  // rule passes today; describable means the row knows its own property type
+  // and bedroom count. A match on an undescribable row is not a reply, it is
+  // work for Ahmed: one line per code, naming the gap. Not an error, not a
+  // silent skip, and never "unit" where it should say flat or villa.
+  const describable = candidates.filter(isDescribableUnit);
+  const undescribable = candidates.filter((u) => !isDescribableUnit(u));
+  if (undescribable.length > 0) {
+    checks.push({
+      name: 'describable',
+      ok: describable.length > 0,
+      detail: `${describable.length} of ${candidates.length} can be described; ${undescribable.length} cannot`,
+    });
+  }
+  if (describable.length === 0) {
+    return {
+      decision: 'handoff',
+      handoffReason: 'undescribable_unit',
+      // The client is still answered: silence looks like a dead line. The gap
+      // goes to the queue, not to the client.
+      text: holdingWithOffer(parsed),
+      handoffDetail: describeGaps(undescribable),
+      citedUnitIds: [],
+      parsed,
+      checks,
+    };
+  }
+
   // 8. Compose, then verify the words against the rows.
-  const text = composeAnswer(candidates, parsed);
-  const grounded = checkGrounded(text, candidates);
+  const text = composeAnswer(describable, parsed);
+  const grounded = checkGrounded(text, describable);
   checks.push({ name: 'grounded', ok: grounded.grounded, detail: grounded.detail });
-  const citations = checkCitations(text, candidates);
+  const citations = checkCitations(text, describable);
   checks.push({ name: 'citations', ok: citations.ok, detail: citations.detail });
 
   if (!grounded.grounded || !citations.ok) {

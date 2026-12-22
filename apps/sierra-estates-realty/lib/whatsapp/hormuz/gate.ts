@@ -43,7 +43,12 @@ export interface ListingRow {
   status?: string | null;
   publish_status?: string | null;
   publish_to_client?: boolean | null;
-  publish_gate?: { eligible?: boolean; reasons?: string[] } | null;
+  publish_gate?: {
+    eligible?: boolean;
+    reasons?: string[];
+    describable?: boolean;
+    describable_reasons?: string[];
+  } | null;
   bedrooms?: number | null;
   slug?: string | null;
 }
@@ -140,6 +145,34 @@ export function passesMirrorGate(
   return { ok: reasons.length === flags.length, reasons, flags };
 }
 
+/**
+ * Can this row be described to a client?
+ *
+ * The gate's own verdict wins when it carries one. When it does not, the row
+ * has to be able to say what it is: a property type and a bedroom count. A
+ * reply that says "unit" three times is not a description.
+ */
+export function isDescribable(row: ListingRow): boolean {
+  const gate = row.publish_gate;
+  if (gate && typeof gate.describable === 'boolean') return gate.describable;
+  const type = String(row.property_type ?? '').trim();
+  const beds = row.bedrooms;
+  return Boolean(type) && beds !== null && beds !== undefined && Number(beds) > 0;
+}
+
+/** The exact gaps, in the words the queue should quote. */
+export function describableGaps(row: ListingRow): string[] {
+  const gate = row.publish_gate;
+  if (gate && Array.isArray(gate.describable_reasons) && gate.describable_reasons.length > 0) {
+    return gate.describable_reasons.map((r) => String(r));
+  }
+  const gaps: string[] = [];
+  if (!String(row.property_type ?? '').trim()) gaps.push('no property type');
+  const beds = row.bedrooms;
+  if (beds === null || beds === undefined || Number(beds) <= 0) gaps.push('no bedroom count');
+  return gaps;
+}
+
 export function toEligibleUnit(row: ListingRow): EligibleUnit {
   const deal = String(row.deal_type ?? '').toLowerCase() === 'rent' ? 'rent' : 'sale';
   return {
@@ -155,5 +188,7 @@ export function toEligibleUnit(row: ListingRow): EligibleUnit {
     url: row.slug ? `https://sierra-estates.net/property/${row.slug}` : undefined,
     bedrooms: row.bedrooms ?? undefined,
     publishGate: row.publish_gate ?? null,
+    describable: isDescribable(row),
+    describableReasons: describableGaps(row),
   };
 }
