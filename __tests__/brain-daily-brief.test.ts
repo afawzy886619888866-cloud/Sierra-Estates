@@ -246,6 +246,9 @@ describe('supabase mode against a stubbed PostgREST', () => {
     expect(get('demand.client_requests_waiting_24h')).toBe(1);
     expect(get('demand.client_requests_backlog')).toBe(2);
     expect(get('demand.inquiries_24h')).toBe(1);
+    // The timer lane reads `followups` too. It failing used to be invisible:
+    // the section still said ok with the line silently missing.
+    expect(get('demand.ownerless_timer_due')).toBe(3);
   });
 
   it('excludes unsellable rows from supply and keeps unresolved compounds separate', async () => {
