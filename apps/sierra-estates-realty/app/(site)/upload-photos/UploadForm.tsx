@@ -129,10 +129,10 @@ export default function UploadForm() {
       <header className="up-brandbar">
         <div className="wrap up-brandbar-in">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/logo-mark.png" alt="Sierra Estates" />
+          <img src="/assets/logo-mark.png" alt="سيرّا إستيتس" />
           <div>
-            <strong>Sierra Estates</strong>
-            <span>سيرّا إستيتس · القاهرة الجديدة</span>
+            <strong>سيرّا إستيتس</strong>
+            <span>القاهرة الجديدة</span>
           </div>
         </div>
       </header>
