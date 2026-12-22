@@ -3,6 +3,7 @@ import { PriceIndexService } from '@/lib/services/PriceIndexService';
 import PriceIndexClient from './PriceIndexClient';
 import '../../site-styles/pricing.css';
 import '../../site-styles/site-refinements.css';
+import { SHEET_TOTALS } from '@/lib/site/compounds-source';
 
 export const revalidate = 3600; // ISR cache for 1 hour
 
@@ -13,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: `Sierra Price Index (${period}) · New Cairo Real Estate Benchmark`,
-    description: `Official monthly real estate price index for New Cairo compounds (${period}). Average price: ${avg} EGP/m² (+${data.marketSummary.momChangePercent}% MoM). Capital appreciation and rental yields benchmarked across 62 compounds.`,
+    description: `Official monthly real estate price index for New Cairo compounds (${period}). Average price: ${avg} EGP/m² (+${data.marketSummary.momChangePercent}% MoM). Capital appreciation and rental yields benchmarked across ${SHEET_TOTALS.compounds} compounds.`,
     keywords: [
       'New Cairo price index',
       'Egypt real estate prices 2026',

@@ -31,7 +31,9 @@ describe('hero compound badge', () => {
     expect(page).not.toContain('compounds with units');
     // The hero badge still reads the editorial registry; that list is separate
     // and unchanged, and this test pins it so nobody swaps it silently.
-    expect(page).toContain('<HomeHeroEditorial compoundCount={allCompounds.length} />');
+    // Dec 2026: the hero and the stats strip read the sheet total, the same
+    // source the map badge prints, so the page cannot contradict itself.
+    expect(page).toContain('<HomeHeroEditorial compoundCount={SHEET_TOTALS.compounds} />');
   });
 
   it('does not compute a count of its own', () => {
@@ -49,7 +51,9 @@ describe('hero compound badge', () => {
     // The figure still reads the same list; it is no longer animated from zero,
     // because a count-up showed 44 compounds and 70% reviewed for the first
     // second and a half on screen. The invariant is the source, not the attribute.
-    expect(page).toContain('<b>{allCompounds.length}</b>');
+    expect(page).toContain('<b>{SHEET_TOTALS.compounds}</b>');
+    // No public copy may type the compound count as a literal again.
+    expect(page).not.toContain('allCompounds.length}</b>');
     expect(page).not.toMatch(/<b data-count=\{allCompounds\.length\}>/);
   });
 });
