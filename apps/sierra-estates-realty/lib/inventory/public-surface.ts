@@ -57,18 +57,53 @@ export function hasPublicPhoto(row: PhotoBearingRow | null | undefined): boolean
   return listingPhotoLinks(row.img, row.images).length > 0;
 }
 
+/**
+ * A code has to be able to BE a URL (owner report, 2026-12-22 17:14).
+ *
+ * The sitemap listed 364 pages and 22 of them answered 404. Sixteen carried a
+ * space ("Miv R 1 ", "HP22 dd"), five a plus, one a dollar sign. Those are
+ * importer garbage before they are URL defects: a code the site cannot put in a
+ * link is not a code a client can use. So the rule lives here, in the surface
+ * definition, and every surface applies it — the sitemap, the page, the count
+ * and the payload — instead of the sitemap alone.
+ *
+ * Letters, digits, dot, underscore, hyphen. Nothing else, and no surrounding
+ * whitespace (a trailing space is the same defect as an inner one).
+ */
+export const URL_SAFE_CODE = /^[A-Za-z0-9._-]+$/;
+
+/**
+ * Placeholder prefixes the importer writes. THE ONE LIST: lib/whatsapp/hormuz/
+ * compose.ts imports this, so the client-reply lane and the public surface
+ * cannot drift apart. "UNIT-WA-009" is shaped like a code and is not a listing.
+ */
+export const PLACEHOLDER_CODE_PREFIX = /^(unit|test|dummy|sample|placeholder|temp)(-|_)/i;
+
+/** True when a code may appear on the public surface at all. */
+export function isPublishableCode(code: unknown): boolean {
+  const value = String(code ?? '').trim();
+  if (!value) return false;
+  if (!URL_SAFE_CODE.test(value)) return false;
+  if (PLACEHOLDER_CODE_PREFIX.test(value)) return false;
+  return true;
+}
+
 /** Why a row is not on the public surface, for logs and admin copy. */
-export type SurfaceExclusion = 'no-photo' | 'not-publishable' | 'not-available' | null;
+export type SurfaceExclusion = 'no-photo' | 'not-publishable' | 'not-available' | 'unusable-code' | null;
 
 export function surfaceExclusion(row: {
   status?: unknown;
   publish_status?: unknown;
   img?: unknown;
   images?: unknown;
+  code?: unknown;
+  sbr_code?: unknown;
+  ref_id?: unknown;
 } | null | undefined): SurfaceExclusion {
   if (!row) return 'not-publishable';
   if (String(row.publish_status ?? '') !== PUBLIC_SURFACE_PUBLISH_STATUS) return 'not-publishable';
   if (!(PUBLIC_SURFACE_STATUSES as readonly string[]).includes(String(row.status ?? ''))) return 'not-available';
   if (!hasPublicPhoto(row)) return 'no-photo';
+  if (!isPublishableCode(row.code || row.sbr_code || row.ref_id)) return 'unusable-code';
   return null;
 }

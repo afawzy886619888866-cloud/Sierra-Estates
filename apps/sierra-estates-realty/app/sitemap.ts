@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getSupabase } from '@sierra-estates/db';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
-import { hasPublicPhoto } from '@/lib/inventory/public-surface';
+import { hasPublicPhoto, isPublishableCode } from '@/lib/inventory/public-surface';
 
 const SITE_URL = process.env.NEXT_PUBLIC_CLIENT_URL || 'https://sierra-estates.net';
 
@@ -60,6 +60,7 @@ async function listableUnitsFromSnapshot(): Promise<MetadataRoute.Sitemap | null
     // asserted anyway, because a stale snapshot written before this rule must
     // not smuggle unphotographed units back into the sitemap.
     if (!hasPublicPhoto({ img: unit?.img, images: unit?.images })) continue;
+    if (!isPublishableCode(code)) continue;
     if (isPriceImpossible({
       price: unit?.price as number | null,
       areaSqm: unit?.area as number | null,
@@ -110,6 +111,7 @@ async function listableUnitsFromDatabase(): Promise<MetadataRoute.Sitemap> {
       if (!code) continue;
       if (seen.has(code)) continue;
       if (!hasPublicPhoto(row)) continue;
+      if (!isPublishableCode(code)) continue;
       if (isPriceImpossible({ price: row.price, areaSqm: row.area_sqm, currency: row.price_currency })) continue;
       seen.add(code);
       urls.push({

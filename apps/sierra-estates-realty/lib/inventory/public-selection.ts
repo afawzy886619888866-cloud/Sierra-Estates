@@ -1,5 +1,6 @@
 import type { InventoryUnit } from '@/lib/inventory/types';
 import { compareByScore, compoundMedians, scoreUnit } from '@/lib/inventory/unit-score';
+import { isPublishableCode } from '@/lib/inventory/public-surface';
 
 /**
  * WHAT THE INTERFACE SHOWS (owner decision, 2026-12-18 4:35pm)
@@ -120,7 +121,13 @@ interface Ranked {
  * measured — goes after every scored unit, never in as a zero.
  */
 function rankPhotographed(units: InventoryUnit[]): Ranked {
-  const pool = units.filter((unit) => Boolean(unit.hasPhoto));
+  // A code that cannot be a URL is not publishable (owner report 2026-12-22
+  // 17:14): the sitemap listed 22 pages that answered 404 because the code held
+  // a space, a plus or a dollar sign, and six placeholder UNIT-WA-* pages that
+  // should never have existed. The rule is applied here so every surface — the
+  // payload, the snapshot, the count, the sitemap and the page — gets the same
+  // population from one place.
+  const pool = units.filter((unit) => Boolean(unit.hasPhoto) && isPublishableCode(unit.code || unit.id));
   // Medians come from the WHOLE set, not the photographed pool: a compound's
   // benchmark should not move because its units happen to lack photos.
   const medians = compoundMedians(units);

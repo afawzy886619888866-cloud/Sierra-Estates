@@ -108,6 +108,23 @@ describe('selectPublicSurface', () => {
   });
 });
 
+describe('unusable codes', () => {
+  it('never surfaces a unit whose code cannot be a URL or is a placeholder', () => {
+    // Owner report 2026-12-22: the sitemap listed 22 pages that answered 404 —
+    // codes with a space, a plus or a dollar — and six placeholder UNIT-WA-*
+    // pages that should never have existed. The rule is the surface's, not the
+    // sitemap's, so the payload and the count lose them too.
+    const good = unit({ id: 'ok', code: 'MV-101' });
+    const spaced = unit({ id: 'sp', code: 'Miv R 1 ' });
+    const plus = unit({ id: 'pl', code: 'MI-S-4F-38M+G+P' });
+    const dollar = unit({ id: 'dl', code: 'OR2-5R-2M$' });
+    const placeholder = unit({ id: 'ph', code: 'UNIT-WA-009' });
+    const surface = selectPublicSurface([good, spaced, plus, dollar, placeholder]);
+    expect(surface.units.map((u) => u.id)).toEqual(['ok']);
+    expect(surface.curatedIds.size).toBe(1);
+  });
+});
+
 describe('completeness / missingFields', () => {
   it('counts the five client-facing fields and names what is missing', () => {
     const full = unit({ id: 'full' });

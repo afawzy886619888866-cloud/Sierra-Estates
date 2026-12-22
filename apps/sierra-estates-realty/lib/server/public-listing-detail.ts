@@ -3,7 +3,7 @@ import { getSupabase } from '@sierra-estates/db';
 import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
-import { hasPublicPhoto } from '@/lib/inventory/public-surface';
+import { hasPublicPhoto, isPublishableCode } from '@/lib/inventory/public-surface';
 
 // A public read that hangs takes the whole request with it. On the Worker that
 // surfaces as an empty 503 from Cloudflare with no page at all, which is what
@@ -58,6 +58,11 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
     // rejected on purpose: a page that still carries the unit is the catalogue
     // he asked us to stop carrying, only quieter, and it still costs a read.
     if (!hasPublicPhoto(row)) return null;
+    // A code that cannot be a URL has no page either (owner report 2026-12-22):
+    // the sitemap advertised 22 of them and every one answered 404. Now the rule
+    // is applied on both sides, so the sitemap stops listing them and the page
+    // answers the same way if one is reached by hand.
+    if (!isPublishableCode(row.code || row.sbr_code || row.ref_id || row.id)) return null;
     const images = listingPhotoLinks(row.img, row.images);
     return { id: row.id, code: row.code || row.sbr_code || row.ref_id || row.id,
       title: scrubOwnerContactText(row.title), compound: row.compound || row.location_area || '', locationArea: row.location_area || '',

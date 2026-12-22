@@ -8,6 +8,7 @@
  */
 
 import type { EligibleUnit, ParsedRequest } from './types';
+import { PLACEHOLDER_CODE_PREFIX } from '@/lib/inventory/public-surface';
 
 const TYPE_AR: Record<string, string> = {
   apartment: 'شقة',
@@ -26,8 +27,10 @@ export function looksLikeUnitCode(code: string): boolean {
   if (!/^[A-Za-z0-9]+(?:-[A-Za-z0-9+]+){2,}$/.test(code) || !/\d/.test(code)) return false;
   // Shape is not enough. "UNIT-WA-009" is shaped like a code and is a
   // placeholder the importer wrote, not a listing reference; it passed the
-  // shape test and went out. Placeholder prefixes are rejected by name.
-  return !/^(unit|test|dummy|sample|placeholder|temp)(-|_)/i.test(code);
+  // shape test and went out. The prefix list is not repeated here: the public
+  // surface owns it (lib/inventory/public-surface.ts) so the client reply and
+  // the sitemap cannot disagree about which codes are real.
+  return !PLACEHOLDER_CODE_PREFIX.test(code);
 }
 
 export const PRICE_ON_REQUEST_AR = 'السعر عند الطلب';
