@@ -12,7 +12,7 @@
  * ask for every research row without knowing the keys.
  */
 import { MemoryService } from '@/lib/services/memory-service';
-import type { SweepResult } from './core';
+import type { Finding, SweepResult } from './core';
 
 export const RESEARCH_AGENT = 'analytics';
 export const RESEARCH_CATEGORY = 'research';
