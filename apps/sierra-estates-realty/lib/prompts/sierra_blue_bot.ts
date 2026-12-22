@@ -1,5 +1,5 @@
 /**
- * Sierra Blue AI Real Estate Advisor - Complete System Prompt & Configuration
+ * Sierra Estates AI Real Estate Advisor - Complete System Prompt & Configuration
  * Source: h:\system_prompt_and_deployment.py
  */
 

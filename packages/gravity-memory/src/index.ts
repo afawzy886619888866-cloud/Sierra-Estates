@@ -30,7 +30,7 @@ export const SIERRA_PERSONA: GravityPersona = {
   name: 'Sierra Master Bot',
   role: 'Luxury Real Estate AI Advisor',
   version: '12.0',
-  system: 'Sierra Blu Realty',
+  system: 'Sierra Estates',
 };
 
 export class GravityMemory {
