@@ -92,7 +92,8 @@ function stripFences(raw) {
   return (fenced ? fenced[1] : trimmed).trim();
 }
 
-const MODEL = process.env.RESEARCH_PREVIEW_MODEL || 'gemini-2.5-flash';
+/** The free-tier model, the same one the Actions run uses. 2.5-flash is retired for new keys. */
+const MODEL = 'gemini-3.5-flash-lite';
 
 async function extract({ kind, question, pages }) {
   const key = (process.env.GEMINI_API_KEY || '').trim();
