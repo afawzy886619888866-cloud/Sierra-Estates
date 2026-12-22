@@ -24,6 +24,7 @@ import adverts, { INSTRUMENTATION } from '../ops/brain/sections/adverts.mjs';
 import ledger from '../ops/brain/sections/ledger.mjs';
 import { createSupabaseStub, briefFixtures } from './helpers/brain-supabase-stub.mjs';
 import { renderBrief } from '../ops/brain/daily-brief.mjs';
+import { renderShortBrief, DETAIL_LINK } from '../ops/brain/short-brief.mjs';
 
 const COMPOUNDS = [
   { name: 'Hyde Park', zone: '5th Settlement' },
@@ -444,5 +445,94 @@ describe('the audit footer', () => {
     expect(text).toContain('GET /rest/v1/listings?select=id&status=eq.available&limit=10 → 1 row');
     expect(text).toContain('COUNT /rest/v1/owner_outreach_claims → count 1');
     expect(text).toContain('tables read: listings, owner_outreach_claims');
+  });
+});
+
+/**
+ * The one-screen brief (2026-12-22).
+ *
+ * The owner's verdict on the long file was "it is not a brief, it is a dump".
+ * These tests pin the shape he asked for: his four numbers in his order, a
+ * source for every one of them, one link, and no row-level detail in the brief
+ * itself. The long report keeps the rows; this one does not.
+ */
+describe('the one-screen brief', () => {
+  const metric = (key: string, value: number) => ({ key, label: key, value, prov: `${key} prov` });
+  const ledger = {
+    id: 'ledger',
+    title: 'The ledger — who we contacted, and what arrived',
+    status: 'ok',
+    metrics: [
+      metric('ledger.units_received_24h', 141),
+      metric('ledger.people_contacted_24h', 0),
+      metric('ledger.replies_24h', 0),
+      metric('ledger.queued_not_sent_24h', 4),
+      metric('ledger.units_source_unknown_24h', 20),
+    ],
+  };
+  const demand = {
+    id: 'client-demand',
+    title: 'Client demand',
+    status: 'ok',
+    metrics: [
+      metric('demand.leads_in_24h', 12),
+      metric('demand.leads_waiting_24h', 11),
+      metric('demand.leads_backlog', 1051),
+    ],
+  };
+  const adverts = {
+    id: 'adverts',
+    title: 'Adverts by area',
+    status: 'unavailable',
+    metrics: [],
+    notes: ['NOT COMPUTED — nothing in the system records advert performance: no table carries impressions.'],
+  };
+  const render = (sections: any[], deltas: any[] = [], previous: any = null) =>
+    renderShortBrief({ generatedAt: new Date('2026-12-22T06:06:00Z'), sections, deltas, previous });
+
+  it('prints his four numbers, in his order', () => {
+    const text = render([ledger, demand, adverts]);
+    expect(text).toContain('1. 141 units received');
+    expect(text).toContain('2. 0 people contacted');
+    expect(text).toContain('3. 0 replied');
+    expect(text).toContain('4. 1,051 leads still unanswered');
+    expect(text.indexOf('units received')).toBeLessThan(text.indexOf('people contacted'));
+  });
+
+  it('says a number was not computed instead of printing a zero for it', () => {
+    const text = render([demand]);
+    expect(text).toContain('units received: not computed this run');
+    expect(text).not.toContain('0 units received');
+  });
+
+  it('carries the source line, one link, and no row-level detail', () => {
+    const text = render([ledger, demand, adverts], [], { date: '2026-12-21' });
+    expect(text).toContain('Every number carries its source');
+    expect(text).toContain(DETAIL_LINK);
+    expect(text).toContain('adverts by area');
+    expect(text.split('\n').length).toBeLessThan(20);
+  });
+
+  it('leads with the client who is waiting, ahead of our own queue', () => {
+    const text = render([ledger, demand, adverts]);
+    const headline = text.split('\n')[2];
+    expect(headline).toContain('11 of the 12 leads');
+    expect(headline).toContain('still unanswered');
+  });
+
+  it('says nothing needs him rather than inventing a concern', () => {
+    const quiet = {
+      id: 'ledger',
+      title: 'The ledger',
+      status: 'ok',
+      metrics: [
+        metric('ledger.units_received_24h', 0),
+        metric('ledger.people_contacted_24h', 0),
+        metric('ledger.replies_24h', 0),
+        metric('ledger.queued_not_sent_24h', 0),
+        metric('ledger.units_source_unknown_24h', 0),
+      ],
+    };
+    expect(render([quiet])).toContain('Nothing needs you this morning.');
   });
 });
