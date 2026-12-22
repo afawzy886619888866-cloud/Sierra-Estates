@@ -221,21 +221,30 @@ if pool <= 0:
 # serving nothing, or serving a snapshot older than the failure that emptied it.
 if served < 100:
     problems.append("served=%d is below the builder's published floor of 100" % served)
+curated = int(sel.get("curatedOnMap") or 0)
 if count != served:
     problems.append("count=%d but units=%d" % (count, served))
-if owner + best != served:
-    problems.append("ownerDirect+bestOfTheRest=%d but served=%d" % (owner + best, served))
+# THE CONTRACT CHANGED ON 2026-12-22 (owner decision 2026-12-18 3:41pm): the
+# payload is the whole available-with-photos surface the site carries, and the
+# owner's ranking curates what the map shows first. So served == pool, and the
+# curated subset (owner-direct + best of the rest) is owner+best, capped at 100
+# of the rest. The old check asserted served == owner+best, which is the
+# payload this change replaced.
+if served != pool:
+    problems.append("served=%d but photographedPool=%d (the payload must be the whole surface)" % (served, pool))
+if curated != owner + best:
+    problems.append("curatedOnMap=%d but ownerDirect+bestOfTheRest=%d" % (curated, owner + best))
 if owner > pool or best > pool:
     problems.append("owner or best exceeds the photographed pool")
 if left != pool - (owner + best):
-    problems.append("leftOutToSheet=%d but pool-served=%d" % (left, pool - (owner + best)))
+    problems.append("leftOutToSheet=%d but pool-curated=%d" % (left, pool - (owner + best)))
 if best > 100:
     problems.append("bestOfTheRest=%d exceeds the 100 cap" % best)
 if problems:
     print("bad|selection rule broken: " + "; ".join(problems))
     sys.exit(0)
-print("ok|selection rule applied (%s): served %d = %d owner-direct + %d best-of-rest, from a %d-unit photographed pool, %d left to sheets, %d publish-gated units hidden for having no photo"
-      % (rule or "rule text missing", served, owner, best, pool, left, hidden))
+print("ok|selection rule applied (%s): serving the whole %d-unit available-with-photos surface; the map curates %d of them (%d owner-direct + %d best-of-rest); %d left to compound sheets, %d publish-gated units hidden for having no photo"
+      % (rule or "rule text missing", served, owner + best, owner, best, left, hidden))
 PY
 )
   while IFS='|' read -r verdict msg; do
@@ -310,7 +319,14 @@ PY
   fi
 
   # --- 5 (deferred): property detail page -------------------------------------
-  pid=$(python3 -c "import json,sys;us=json.load(open(sys.argv[1])).get('units') or [];print(us[0]['id'] if us else '')" "$INV" 2>/dev/null)
+  # A code the site can put in a URL (2026-12-22): the surface excludes codes
+  # that are not URL-safe, so the smoke picks the first unit whose code is.
+  pid=$(python3 -c "
+import json,re,sys
+us=json.load(open(sys.argv[1])).get('units') or []
+ok=[u.get('code') for u in us if u.get('code') and re.fullmatch(r'[A-Za-z0-9._-]+', str(u.get('code')))]
+print(ok[0] if ok else '')
+" "$INV" 2>/dev/null)
   if [ -n "$pid" ]; then
     code=$(http_code_retry "$BASE_URL/property/$pid" "$TMP/detail.html" 3)
     [ "$code" = "200" ] && ok "GET /property/<live-id> → 200" || bad "GET /property/$pid → $code"
