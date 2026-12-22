@@ -227,10 +227,11 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
   (`lib/server/research/core.ts` > `freeBudgetGate`); `activeReadyCount > 0`
   alone is not the test, because it counts a row whose key env is
   `ANTHROPIC_API_KEY` exactly like a free one. A run spends at most one model
-  call per target, four page fetches and two model calls, and it writes
-  findings, never production rows. A run owns owner units plus one other rung,
-  chosen by the fire, so every rung gets its turn inside the Worker's CPU
-  budget. A finding carries a source URL the run fetched itself, one fact we did
+  call, two page fetches and one model call, and it writes findings, never
+  production rows. A run owns ONE rung: owner units when that rung has anything
+  to give, otherwise the rung the clock picks, so every rung gets its turn
+  inside the Worker's CPU budget — the free plan answered 503 to five pages and
+  three calls on 2026-12-22, twice. A finding carries a source URL the run fetched itself, one fact we did
   not already have, an area resolved against `compounds` or the ladder, and one
   owner lane that can act on it. No finding, no message: silence is a valid
   result and a `0 new` line is the honest record of it.
