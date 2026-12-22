@@ -57,6 +57,7 @@ import { formatCount, formatMoney } from '../../lib/format/money';
 import { fmtTime } from '../../lib/format/datetime';
 import AddListingForm from '@/components/client/AddListingForm';
 import FollowupsQueue from './FollowupsQueue';
+import WhatsAppQrPanel from './whatsapp/WhatsAppQrPanel';
 import DealsKanban from './DealsKanban';
 import { PARTNER_NAV_IDS, isPartnerRole } from '@/lib/partner-access';
 import {
@@ -2603,7 +2604,7 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
     }, []);
 
     return (
-      <div className="fade-up" style={{ paddingTop: 4 }}>
+      <div className="fade-up wa-hub" style={{ paddingTop: 4 }}>
         {/* Bright Clay Diagnostic Bento Header — WhatsApp Station */}
         <div className="station-bento p-5 mb-6 space-y-5">
           {/* Top Diagnostic Bar: Brand + Central Check Station Pill + Quick Launch */}
@@ -2780,8 +2781,8 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               fontWeight: 700,
               cursor: 'pointer',
               border: subTab === 'outreach' ? '1.5px solid #10b981' : '1px solid transparent',
-              background: subTab === 'outreach' ? 'linear-gradient(145deg, #ffffff, #ecfdf5)' : 'transparent',
-              color: subTab === 'outreach' ? '#047857' : 'var(--tx-m)',
+              background: subTab === 'outreach' ? 'linear-gradient(145deg, var(--clay-bg-card-elevated), var(--bg-e2))' : 'transparent',
+              color: subTab === 'outreach' ? 'var(--tx-s)' : 'var(--tx-m)',
               boxShadow: subTab === 'outreach' ? '0 6px 14px -4px rgba(16,185,129,0.25)' : 'none',
               display: 'flex',
               alignItems: 'center',
@@ -2801,8 +2802,8 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               fontWeight: 700,
               cursor: 'pointer',
               border: subTab === 'scan' ? '1.5px solid #c8961a' : '1px solid transparent',
-              background: subTab === 'scan' ? 'linear-gradient(145deg, #ffffff, #f0f9ff)' : 'transparent',
-              color: subTab === 'scan' ? '#0369a1' : 'var(--tx-m)',
+              background: subTab === 'scan' ? 'linear-gradient(145deg, var(--clay-bg-card-elevated), var(--bg-e2))' : 'transparent',
+              color: subTab === 'scan' ? 'var(--tx-s)' : 'var(--tx-m)',
               boxShadow: subTab === 'scan' ? '0 6px 14px -4px rgba(200,150,26,0.25)' : 'none',
               display: 'flex',
               alignItems: 'center',
@@ -2822,8 +2823,8 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               fontWeight: 700,
               cursor: 'pointer',
               border: subTab === 'outbox' ? '1.5px solid #d97706' : '1px solid transparent',
-              background: subTab === 'outbox' ? 'linear-gradient(145deg, #ffffff, #fffbeb)' : 'transparent',
-              color: subTab === 'outbox' ? '#b45309' : 'var(--tx-m)',
+              background: subTab === 'outbox' ? 'linear-gradient(145deg, var(--clay-bg-card-elevated), var(--bg-e2))' : 'transparent',
+              color: subTab === 'outbox' ? 'var(--tx-s)' : 'var(--tx-m)',
               boxShadow: subTab === 'outbox' ? '0 6px 14px -4px rgba(217,119,6,0.22)' : 'none',
               display: 'flex',
               alignItems: 'center',
@@ -2843,8 +2844,8 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               fontWeight: 700,
               cursor: 'pointer',
               border: subTab === 'qr' ? '1.5px solid #6366f1' : '1px solid transparent',
-              background: subTab === 'qr' ? 'linear-gradient(145deg, #ffffff, #eef2ff)' : 'transparent',
-              color: subTab === 'qr' ? '#4338ca' : 'var(--tx-m)',
+              background: subTab === 'qr' ? 'linear-gradient(145deg, var(--clay-bg-card-elevated), var(--bg-e2))' : 'transparent',
+              color: subTab === 'qr' ? 'var(--tx-s)' : 'var(--tx-m)',
               boxShadow: subTab === 'qr' ? '0 6px 14px -4px rgba(99,102,241,0.22)' : 'none',
               display: 'flex',
               alignItems: 'center',
@@ -2864,31 +2865,17 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               borderRadius: 16,
               border: '1px solid var(--bd)',
               padding: 24,
-              textAlign: 'center',
             }}
           >
             <h3 style={{ fontSize: 18, fontWeight: 800, color: 'var(--tx)', marginBottom: 8 }}>
-              {isArabic ? 'بوابة ربط واتساب الحية للهاتف المحمول' : 'Live Mobile WhatsApp Device Gateway'}
+              {isArabic ? 'ربط واتساب بالكود (QR)' : 'Link WhatsApp with a QR code'}
             </h3>
-            <p style={{ fontSize: 13, color: 'var(--tx-m)', maxWidth: 640, margin: '0 auto 20px auto' }}>
+            <p style={{ fontSize: 13, color: 'var(--tx-m)', maxWidth: 640, margin: '0 0 18px 0' }}>
               {isArabic
-                ? 'قم بربط هاتف الواتساب (+201092048333) لاستقبال كافة الرسائل والوسائط والمجموعات لحظياً ومزامنتها مع قاعدة البيانات.'
-                : 'Link your mobile phone (+201092048333) to continuously receive all inbound WhatsApp group messages, media, and owner listings into Sierra Estates in real-time.'}
+                ? 'الكود بييجي من محطة الواتساب نفسها. لو المحطة مش موصولة، الصفحة بتقولك كده بدل ما تعرض كود قديم.'
+                : 'The code comes from the WhatsApp station itself. If the station is not reachable, this panel says so instead of showing an old code.'}
             </p>
-            <iframe
-              src="/whatsapp_qr.html"
-              title="WhatsApp Live QR Gateway"
-              style={{
-                width: '100%',
-                maxWidth: 520,
-                height: 640,
-                border: 'none',
-                borderRadius: 16,
-                boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-                margin: '0 auto',
-                display: 'block',
-              }}
-            />
+            <WhatsAppQrPanel lang={lang} />
           </div>
         )}
         {subTab === 'outreach' && <WhatsAppScheduledSender lang={lang} />}
