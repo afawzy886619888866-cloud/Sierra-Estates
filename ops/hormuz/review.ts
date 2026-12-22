@@ -1,0 +1,260 @@
+/**
+ * HORMOZ — the twenty-reply review file.
+ *
+ * Ahmed's rule before anything goes live to a real client: he reads twenty real
+ * replies from his own past conversations first. This script is how those
+ * twenty get produced without inventing a single one.
+ *
+ * It reads:
+ *   - public.whatsapp_conversations — the real inbound client messages
+ *   - public.listings — the eligible set, through the same gate the agent uses
+ *
+ * It writes, into dedupe-out/:
+ *   - hormuz-review.md   — the twenty, in Arabic, for him to read
+ *   - hormuz-review.json — the same thing with the full record, for the file
+ *
+ * It sends nothing. It cannot send anything: the send path is not imported.
+ *
+ * Run (CI): workflow_dispatch on ops-hormuz-review.yml
+ * Run (local): SUPABASE_URL=… SUPABASE_SECRET_KEY=… npx tsx ops/hormuz/review.ts
+ */
+
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { passesMirrorGate, toEligibleUnit, type ListingRow } from '../../apps/sierra-estates-realty/lib/whatsapp/hormuz/gate';
+import { answerClientMessage } from '../../apps/sierra-estates-realty/lib/whatsapp/hormuz';
+import type { EligibleUnit, HormuzResult } from '../../apps/sierra-estates-realty/lib/whatsapp/hormuz/types';
+
+const OUT = process.env.DEDUPE_OUT || 'dedupe-out';
+const LIMIT = Number(process.env.HORMOZ_SAMPLE || 20);
+
+const URL_BASE = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
+const KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+
+if (!URL_BASE || !KEY) {
+  console.error('SUPABASE_URL and SUPABASE_SECRET_KEY are required. Nothing was read and nothing was written.');
+  process.exit(1);
+}
+
+async function rest<T>(path: string): Promise<T> {
+  const res = await fetch(`${URL_BASE}/rest/v1/${path}`, {
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: 'application/json' },
+  });
+  if (!res.ok) throw new Error(`${path} -> HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  return (await res.json()) as T;
+}
+
+interface ConversationRow {
+  phone_number: string;
+  messages: { role?: string; content?: string; timestamp?: string }[] | null;
+  last_active?: string | null;
+}
+
+interface Candidate {
+  phone: string;
+  text: string;
+  at: string;
+  result: HormuzResult;
+}
+
+function mask(phone: string): string {
+  const d = phone.replace(/\D/g, '');
+  return d.length >= 6 ? `${d.slice(0, 4)}…${d.slice(-4)}` : d;
+}
+
+/** A real question, not an ack, not a forwarded card. */
+function isClientQuestion(text: string): boolean {
+  const t = text.trim();
+  if (t.length < 8 || t.length > 600) return false;
+  if (/^[\p{Emoji}\s]+$/u.test(t)) return false;
+  return /[?؟]/.test(t) || /(بكام|كام|فين|ازاي|إزاي|ممكن|عايز|عاوز|محتاج|متاح|سعر|ايجار|إيجار|تمليك|شقة|فيلا|price|how much|available|looking for|need)/i.test(t);
+}
+
+async function main() {
+  mkdirSync(OUT, { recursive: true });
+
+  // 1. The eligible set, through the same gate the agent uses.
+  const listingRows = await rest<ListingRow[]>(
+    'listings?select=id,code,compound,location,property_type,deal_type,area_sqm,price,price_currency,images,img,owner_phone,status,publish_status,publish_gate,bedrooms,slug' +
+      '&status=eq.active&publish_status=eq.PUBLISHABLE&limit=1000',
+  );
+
+  const seen = new Set<string>();
+  const units: EligibleUnit[] = [];
+  const rejected: { id: string; reasons: string[] }[] = [];
+  for (const row of listingRows) {
+    if (row.publish_gate && row.publish_gate.eligible !== true) {
+      rejected.push({ id: row.id, reasons: ['publish_gate.eligible is not true', ...(row.publish_gate.reasons || [])] });
+      continue;
+    }
+    const mirror = passesMirrorGate(row);
+    if (!mirror.ok) {
+      rejected.push({ id: row.id, reasons: mirror.reasons });
+      continue;
+    }
+    const code = String(row.code ?? '').trim();
+    if (seen.has(code)) {
+      rejected.push({ id: row.id, reasons: ['code shared with another row'] });
+      continue;
+    }
+    seen.add(code);
+    units.push(toEligibleUnit(row));
+  }
+
+  // 2. The real conversations.
+  const conversations = await rest<ConversationRow[]>(
+    'whatsapp_conversations?select=phone_number,messages,last_active&order=last_active.desc&limit=300',
+  );
+
+  const candidates: Candidate[] = [];
+  for (const convo of conversations) {
+    const messages = Array.isArray(convo.messages) ? convo.messages : [];
+    // Every inbound turn is a candidate; the agent's own turns are history.
+    for (let i = 0; i < messages.length; i++) {
+      const m = messages[i];
+      if (!m || (m.role !== 'user' && m.role !== 'client')) continue;
+      const text = String(m.content || '');
+      if (!isClientQuestion(text)) continue;
+
+      const history = messages
+        .slice(Math.max(0, i - 6), i)
+        .filter((x) => x && x.content)
+        .map((x) => ({ role: (x.role === 'user' ? 'client' : 'agent') as 'client' | 'agent', text: String(x.content) }));
+
+      candidates.push({
+        phone: convo.phone_number,
+        text,
+        at: m.timestamp || convo.last_active || '',
+        result: answerClientMessage({ message: text, sender: convo.phone_number, units, history }),
+      });
+    }
+  }
+
+  // Newest first, one per phone so twenty different clients are represented.
+  candidates.sort((a, b) => (a.at < b.at ? 1 : -1));
+  const perPhone = new Map<string, number>();
+  const sample: Candidate[] = [];
+  for (const c of candidates) {
+    const n = perPhone.get(c.phone) || 0;
+    if (n >= 2) continue;
+    perPhone.set(c.phone, n + 1);
+    sample.push(c);
+    if (sample.length >= LIMIT) break;
+  }
+
+  const counts = sample.reduce<Record<string, number>>((acc, c) => {
+    const k = c.result.decision === 'answer' ? 'answer' : `handoff:${c.result.handoffReason}`;
+    acc[k] = (acc[k] || 0) + 1;
+    return acc;
+  }, {});
+
+  const report = {
+    generated_at: new Date().toISOString(),
+    project: URL_BASE,
+    eligible_units: units.length,
+    rows_read: listingRows.length,
+    rows_rejected: rejected.length,
+    rejected_sample: rejected.slice(0, 20),
+    conversations_read: conversations.length,
+    candidates_found: candidates.length,
+    sample_size: sample.length,
+    decisions: counts,
+    sample: sample.map((c) => ({
+      phone: mask(c.phone),
+      asked_at: c.at,
+      message: c.text,
+      decision: c.result.decision,
+      handoff_reason: c.result.handoffReason ?? null,
+      reply: c.result.text ?? null,
+      cited_unit_ids: c.result.citedUnitIds,
+      parsed: c.result.parsed,
+      checks: c.result.checks,
+    })),
+  };
+
+  writeFileSync(`${OUT}/hormuz-review.json`, JSON.stringify(report, null, 2));
+
+  // 3. The file Ahmed reads. Arabic, one block per conversation, nothing else.
+  const lines: string[] = [];
+  lines.push('# هرمز — عشرين رد على محادثات حقيقية');
+  lines.push('');
+  lines.push(`اتولد ${report.generated_at} · الوحدات المؤهلة اللي هرمز شافها: **${report.eligible_units}** من ${report.rows_read} صف · محادثات مقروءة: **${report.conversations_read}**`);
+  lines.push('');
+  lines.push('كل رد تحت واحد من اتنين: **رد** (اتكتب من صف اتقرا) أو **تسليم** (رايح لأحمد). مفيش حالة تالتة.');
+  lines.push('');
+  lines.push('---');
+  lines.push('');
+  lines.push('## سؤال واحد محتاج كلمة منك قبل ما أي رد يخرج');
+  lines.push('');
+  lines.push('في الريبو رقمين مختلفين للخصم، والاتنين مكتوبين كلام معتمد منك:');
+  lines.push('');
+  lines.push('- `lib/server/approved-first-reply.ts` — **خصم 20%** على الخدمة، و«أكتر من 300 شركة تسويق عقاري و300 فري لانس بروكر». النص ده متقفل بـtest في CI وبيتبعت حرفياً لأي عميل بيكتب عربي.');
+  lines.push('- `docs/WHATSAPP_CONVERSATION_FLOW_SCRIPT.md` — **خصم 25%**، و«300+ شركة و1,000+ بروكر».');
+  lines.push('');
+  lines.push('دول مش نسختين من رقم واحد. دول وعدين مختلفين لعميل، وواحد منهم بيتكرر على العملاء دلوقتي.');
+  lines.push('');
+  lines.push('هرمز مش بيقول ولا واحد منهم — مفيش أي وعد في ردوده، بس بيانات صفوف. بس السؤال لازم يتقرر: **أنهي رقم؟** سطر واحد منك وأنا أصلّح التاني.');
+  lines.push('');
+  lines.push('---');
+  lines.push('');
+  lines.push('');
+  lines.push('| # | قرار | السبب |');
+  lines.push('|---|---|---|');
+  sample.forEach((c, i) => {
+    lines.push(`| ${i + 1} | ${c.result.decision === 'answer' ? 'رد' : 'تسليم'} | ${c.result.handoffReason ?? '—'} |`);
+  });
+  lines.push('');
+  lines.push('---');
+  lines.push('');
+
+  sample.forEach((c, i) => {
+    lines.push(`## ${i + 1}. ${mask(c.phone)} — ${c.at || 'بدون وقت'}`);
+    lines.push('');
+    lines.push('**العميل كتب:**');
+    lines.push('');
+    lines.push('> ' + c.text.replace(/\n/g, '\n> '));
+    lines.push('');
+    if (c.result.decision === 'answer') {
+      lines.push('**هرمز هيرد:**');
+      lines.push('');
+      lines.push('```');
+      lines.push(c.result.text || '');
+      lines.push('```');
+      lines.push('');
+      lines.push(`**الصفوف اللي اتكتب منها:** ${c.result.citedUnitIds.join(', ') || '—'}`);
+    } else {
+      lines.push(`**هرمز هيسلّم لأحمد** — السبب: \`${c.result.handoffReason}\``);
+      if (c.result.text) {
+        lines.push('');
+        lines.push('**اللي العميل هيشوفه:**');
+        lines.push('');
+        lines.push('> ' + c.result.text.replace(/\n/g, '\n> '));
+      }
+    }
+    lines.push('');
+    const failed = c.result.checks.filter((x) => !x.ok);
+    if (failed.length) {
+      lines.push(`**الفحوصات اللي ما عدّتش:** ${failed.map((f) => `${f.name} (${f.detail})`).join(' · ')}`);
+      lines.push('');
+    }
+    lines.push('---');
+    lines.push('');
+  });
+
+  writeFileSync(`${OUT}/hormuz-review.md`, lines.join('\n'));
+
+  console.log(`eligible units: ${units.length} of ${listingRows.length} rows read`);
+  console.log(`conversations read: ${conversations.length}, candidate questions: ${candidates.length}`);
+  console.log(`sample written: ${sample.length}`);
+  console.log(`decisions: ${JSON.stringify(counts)}`);
+  console.log(`wrote ${OUT}/hormuz-review.md and ${OUT}/hormuz-review.json`);
+
+  if (sample.length === 0) {
+    console.error('No real client questions were found. Nothing was invented to fill the gap.');
+    process.exit(2);
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
