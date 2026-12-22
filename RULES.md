@@ -730,6 +730,14 @@ Found stated twice, and which version was kept:
 - **Check.** `scripts/guards/r39-no-phantom-counter.mjs`. Red: put `skippedDuplicate: 0,` back in `emptyCounters()` and it answers `FAIL r39-no-phantom-counter - packages/inventory-pipeline/src/orchestrator.ts:247 \`skippedDuplicate\` is initialised to 0 and never written anywhere - a status no code path can produce`.
 - **Why it is narrow.** Widened to every `field: 0` in the tree it flagged 36 fields, nearly all legitimately written through a spread or a map. A guard with 35 exceptions is a guard nobody reads, so this one only reads blocks whose every value is `0`.
 
+### R41 - Gemini refuses requests from Egypt, so a Worker here uses Workers AI
+
+- **Rule.** A model call from this deployment does not go to Gemini. The free path is the account's Cloudflare `AI` binding (keyless, not geo-blocked, ~10k neurons/day). Anything that reaches for Gemini from a Worker in this account will get a 400 and should not be diagnosed as a bad key or a bad model.
+- **Fact.** 2026-12-22, read live from the provider health row: `HTTP 400 ... "User location is not supported for the API use." status: FAILED_PRECONDITION`. The request originates in Egypt, and the Gemini API does not serve it from there. The second enabled provider, Pollinations, answered `HTTP 401 ... A valid API key is required`, so the catalog had no working provider at all while the queue executor was claiming rows.
+- **Fix.** The queue executor tries `runWorkersAi` (lib/server/cloudflare-ai.ts, the `AI` binding) first and treats the provider catalog as the fallback. That is the order for any Worker-side model call here: binding first, catalog second.
+- **Check.** None mechanical. A provider row's `health.lastError` carries the 400 verbatim, which is where this was read; `/api/admin/llm-router` shows it per provider.
+- **What it does not cover.** A machine outside Egypt can use Gemini normally. This is a constraint of where the Worker runs, not of the key or the model.
+
 ## Numbering
 
 R23 does not exist, and R33 was used twice: for migration history (now R37) and for the paging loop. The migration-history rule moved because the paging rule is the one that shipped in a merged pull request; R23 is left as a documented hole, because renumbering the file to close it would break every reference and buy nothing.

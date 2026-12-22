@@ -129,3 +129,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 105 | 20261222_105_failure_queue.sql | #719 | merged |
 | 108 | 20261222_108_queue_executor.sql | - | claimed |
 | 109 | 20261222_109_queue_retry_reason.sql | - | claimed |
+| 113 | 20261222_113_requeue_ceiling.sql | - | claimed |

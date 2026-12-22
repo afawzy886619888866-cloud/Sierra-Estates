@@ -22,9 +22,12 @@ the same silence in a new place." That is still right. This is the named worker.
 2. Claims **one** ready row through the normal `work_queue_claim` path, with a
    15-minute lease. One row per fire is deliberate: the pump fires every 15
    minutes, so the ceiling is four items an hour however many are ready.
-3. Sends the row's title, detail and next action to the model through
-   `routeWithFreeQuota` — the same free-provider catalog the rest of the stack
-   uses — with the per-item output cap.
+3. Sends the row's title, detail and next action to Cloudflare Workers AI first
+   (`runWorkersAi`, the account's `AI` binding: free, keyless, not geo-blocked),
+   and falls back to the free-provider catalog (`routeWithFreeQuota`) only if the
+   binding answers nothing. Order matters: on 2026-12-22 both enabled providers
+   failed — Gemini with "User location is not supported for the API use" (Egypt),
+   Pollinations with 401 needing a key — while the binding worked. See R41.
 4. Closes the row `done` with the answer as its evidence, or requeues it on a
    failure so the attempt counter and the `worker_died` stop reason keep working.
 5. Writes one `agent_executions` row (`agent_name = 'queue-executor'`) with the
