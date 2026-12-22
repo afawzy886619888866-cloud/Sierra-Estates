@@ -82,9 +82,12 @@ async function readServed() {
   let attempt = 0;
   while (Date.now() < deadline) {
     attempt += 1;
-    const bust = `${url.includes('?') ? '&' : '?'}t=${Date.now()}-${attempt}`;
+    // The base URL has to survive the cache-bust: the first version of this
+    // fetched the query string alone and every deploy after it failed with
+    // 'Failed to parse URL from ?t=...' after waiting out the full timeout.
+    const busted = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}-${attempt}`;
     try {
-      const res = await fetch(bust, {
+      const res = await fetch(busted, {
         headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
       });
       if (!res.ok) {
