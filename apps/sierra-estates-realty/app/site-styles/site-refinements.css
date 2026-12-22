@@ -3348,3 +3348,41 @@ html[dir='rtl'] .se-site .nav .brand{gap:8px;}
   html[dir='rtl'] .se-site .nav .menu a{font-size:13px;padding:0 5px;}
   html[dir='rtl'] .se-site .nav .brand b{font-size:13.5px;}
 }
+
+/* ── phone header: the row has to fit ───────────────────────────────────────
+   Measured on production 2026-12-22. At 390 in Arabic: brand 142px + nav-right
+   251px inside 390, so the row overflowed by ~43px and the hamburger sat at
+   x=-43. At 360 the hamburger was at -73 and the green WhatsApp pill was
+   clipped at the left edge. The page itself does not overflow (scrollWidth
+   equals clientWidth); the breakage is inside the nav's own flex row, so the
+   row is what has to change, not one child.
+
+   This block lives here, not in base44-theme.css, because of how the two trees
+   import styles: app/(site)/layout.tsx loads seven site stylesheets and
+   app/ar/layout.tsx loads three (shared.css, site-refinements.css,
+   arabic-typography.css). base44-theme.css is in the English set only, so a
+   rule written there never reaches a single /ar page — the first version of
+   this fix shipped in that file and left the Arabic header exactly as broken
+   as before. shared.css and site-refinements.css are the two files both trees
+   load; site-wide header rules belong in one of them.
+
+   On a phone the bottom bar already carries Map, Compounds, Add Listing and
+   Add Request, and the drawer carries the language switch, so below 640px the
+   header keeps only what a phone header needs: the brand, the theme pill and
+   the hamburger. Measured with this rule applied, on production, before
+   shipping it: 360 Arabic nav-right x=18..112, brand x=204..342, hamburger
+   x=18..62; 360 and 390 English the same shape; nothing clipped, nothing
+   overlapping, scrollWidth equals clientWidth. */
+@media(max-width:640px){
+  .se-site nav.nav .nav-wa-pill,
+  .se-site nav.nav .nav-lang-pill,
+  .se-site nav.nav .add-listing-btn,
+  .se-site nav.nav .req-now-btn{display:none!important}
+  .se-site nav.nav .brand{min-width:0!important;flex-shrink:1!important}
+  .se-site nav.nav .brand img{width:30px!important;height:33px!important}
+  .se-site nav.nav .brand b{font-size:13px!important;letter-spacing:0!important;white-space:nowrap!important}
+  .se-site nav.nav .brand small{display:none!important}
+  .se-site nav.nav .nav-right{gap:6px!important;flex-shrink:0!important}
+  .se-site nav.nav .wrap{padding-inline:10px!important;gap:8px!important;justify-content:space-between!important}
+  .se-site nav.nav .mobile-nav-toggle{flex:none!important;margin-inline-start:0!important}
+}

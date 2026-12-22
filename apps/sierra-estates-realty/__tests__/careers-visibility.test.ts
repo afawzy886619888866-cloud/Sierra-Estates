@@ -72,10 +72,22 @@ describe('careers content visibility contract', () => {
     expect(css).toContain('.wa-floating-container{display:none');
     // 390 header: the language pill was still rendering below 1100px, where it
     // is supposed to live in the drawer, and the row overflowed the viewport.
-    const nav = readFileSync(path.join(process.cwd(), 'app/site-styles/base44-theme.css'), 'utf8');
+    // site-refinements.css, not base44-theme.css: both app/(site)/layout.tsx
+    // and app/ar/layout.tsx import it, so the rule reaches /ar too. base44-theme
+    // is in the English tree's import list only.
+    const nav = readFileSync(path.join(process.cwd(), 'app/site-styles/site-refinements.css'), 'utf8');
     expect(nav).toContain('.se-site nav.nav .nav-wa-pill,');
     expect(nav).toContain('.se-site nav.nav .req-now-btn{display:none!important}');
     expect(nav).toContain('.se-site nav.nav .nav-right{gap:6px!important;flex-shrink:0!important}');
+  });
+
+  it('loads the shared header stylesheet in both locale trees', () => {
+    // The phone-header rule is only site-wide if both layouts import the file
+    // it lives in. English loads seven site stylesheets, Arabic three.
+    const en = readFileSync(path.join(process.cwd(), 'app/(site)/layout.tsx'), 'utf8');
+    const ar = readFileSync(path.join(process.cwd(), 'app/ar/layout.tsx'), 'utf8');
+    expect(en).toContain('site-styles/site-refinements.css');
+    expect(ar).toContain('site-styles/site-refinements.css');
   });
 
   it('links each language to the other one', () => {
