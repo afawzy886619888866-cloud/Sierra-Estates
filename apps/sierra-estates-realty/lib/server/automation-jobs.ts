@@ -70,17 +70,6 @@ export interface AutomationJob {
     expectedEveryMinutes?: number;
     /** Plain-English schedule, for the alarm text. */
     scheduleNote?: string;
-    /**
-     * How long the dispatcher waits for this job before it stops waiting, in ms.
-     *
-     * Default is the dispatcher's 45 s. Some jobs legitimately run for minutes,
-     * and a deadline shorter than the job is not a guard: the dispatcher records
-     * a failure and returns while the job runs on to completion with nobody
-     * recording that it finished. llm-catalog-refresh was observed at 183 s
-     * (2026-12-22), which is four times the default. Set this from an observed
-     * duration, never from a guess.
-     */
-    deadlineMs?: number;
 }
 
 export const AUTOMATION_JOBS: readonly AutomationJob[] = [
