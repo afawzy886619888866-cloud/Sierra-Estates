@@ -39,7 +39,13 @@ interface ResolvedMeta {
  * real 404 status with the site's own not-found state.
  */
 const resolveForMeta = cache(async (id: string): Promise<ResolvedMeta | null> => {
-  try {
+  {
+    // A FAILED READ IS NOT A MISSING LISTING (2026-12-22). This used to catch
+    // every error and return null, so a database hiccup turned a live unit into
+    // a 404: measured that evening, /property/ET-R90-4S-18.5M answered 404 from
+    // the page while /api/listings/ET-R90-4S-18.5M answered 503 "Listing lookup
+    // unavailable" for the same code. The error now travels to the page's error
+    // state, and only a row the database says does not exist is a 404.
     const row = await readPublicListing(id);
     if (!row) return null;
     const images = Array.isArray(row.images)
@@ -64,8 +70,6 @@ const resolveForMeta = cache(async (id: string): Promise<ResolvedMeta | null> =>
       img: String(row.img ?? images[0] ?? ''),
       images,
     };
-  } catch {
-    return null;
   }
 });
 
@@ -73,7 +77,8 @@ export async function generateMetadata(
   { params }: { params: Promise<{ id: string }> }
 ): Promise<Metadata> {
   const { id } = await params;
-  const p = await resolveForMeta(id);
+  // Metadata never takes the page down: a failed read leaves the default title.
+  const p = await resolveForMeta(id).catch(() => null);
   if (!p) return { title: 'Listing' };
 
   // No invented location: when the listing has neither a compound nor a zone
