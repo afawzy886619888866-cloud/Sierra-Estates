@@ -70,9 +70,12 @@ describe('careers content visibility contract', () => {
     expect(config).toContain('sierra-recruitment-poster.jpg');
     const css = readFileSync(path.join(process.cwd(), 'app/site-styles/career.css'), 'utf8');
     expect(css).toContain('.wa-floating-container{display:none');
+    // 390 header: the language pill was still rendering below 1100px, where it
+    // is supposed to live in the drawer, and the row overflowed the viewport.
     const nav = readFileSync(path.join(process.cwd(), 'app/site-styles/base44-theme.css'), 'utf8');
-    expect(nav).toContain('.se-site nav.nav .add-listing-btn,');
+    expect(nav).toContain('.se-site nav.nav .nav-wa-pill,');
     expect(nav).toContain('.se-site nav.nav .req-now-btn{display:none!important}');
+    expect(nav).toContain('.se-site nav.nav .nav-right{gap:6px!important;flex-shrink:0!important}');
   });
 
   it('links each language to the other one', () => {
