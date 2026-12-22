@@ -43,6 +43,7 @@ import {
   quotaFromEnv,
   runSweep,
 } from '../apps/sierra-estates-realty/lib/server/research/core.ts';
+import { buildAreaIndex, resolveArea } from '../apps/sierra-estates-realty/lib/server/research/area-resolver.ts';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback = null) => {
@@ -268,6 +269,7 @@ async function main() {
   const seen = new Set(Array.isArray(seenRow?.value?.fingerprints) ? seenRow.value.fingerprints : []);
   const book = await readBook();
   const known = await readKnownAreas();
+  const areaIndex = buildAreaIndex(known.areas);
 
   const result = await runSweep({
     fetchPage,
@@ -280,6 +282,7 @@ async function main() {
     maxModelCalls: MAX_MODEL_CALLS,
     lanes: OWNER_LANES,
     knownAreas: known.areas,
+    resolveArea: (raw) => resolveArea(raw, areaIndex)?.canonical ?? null,
     now: new Date(runAt),
   });
 
