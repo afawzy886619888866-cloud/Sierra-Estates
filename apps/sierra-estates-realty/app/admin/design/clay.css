@@ -62,31 +62,40 @@ html[data-clay='on'][data-theme='light'] {
    diverged once - tokens went navy and this stayed warm ink - so every page
    reading --bg here stayed warm while the overview went navy, and the console
    changed colour between pages. Same values in both files now. */
+/* 2026-12-22 - the second shell joins the first.
+   Owner direction: one identity, navy ground with the thin gold hairline, both
+   languages. These dark values are the Command Center's own tokens
+   (app/admin/diagnostic-overview.css): --dg-bg #051024, --dg-gold #f1c40f,
+   --dg-line rgba(227,195,125,0.18). The warm-ink palette this block used to
+   carry made the older shell (console, whatsapp_outreach, owner_feedback,
+   listing_waiting_list, inventory_command, workflow_ops, reports/commission)
+   read as a different product next to the Command Center. Nothing else about
+   the block changes: same roles, same names, same contrast relationships. */
 html[data-clay='on'][data-theme='dark'] {
-  --bg: #05133e;
-  --bg-s: #030f30;
-  --bg-e: #061340;
-  --bg-e2: #0a1a4c;
-  --surf: rgba(99, 141, 215, 0.07);
-  --surf2: rgba(99, 141, 215, 0.04);
+  --bg: #051024;
+  --bg-s: #040d1e;
+  --bg-e: #071733;
+  --bg-e2: #0b1e3d;
+  --surf: rgba(227, 195, 125, 0.05);
+  --surf2: rgba(227, 195, 125, 0.03);
   --tx: #f8f8f8;
   --tx-s: #ffffff;
   --tx-m: rgba(168, 176, 200, 0.92);
   --tx-f: rgba(168, 176, 200, 0.55);
-  --bd: rgba(99, 141, 215, 0.55);
-  --bd-s: rgba(99, 141, 215, 0.75);
-  --gold: #d3ae6b;
-  --gold-lt: #e6c98f;
-  --gold-deep: #b08f4d;
-  --gold-hyouz: #d3ae6b;
-  --gold-hyouz-light: #e6c98f;
-  --gold-hyouz-deep: #b08f4d;
-  --gold-hyouz-glow: rgba(211, 174, 107, 0.20);
-  --clay-bg-card: #061340;
-  --clay-bg-card-elevated: #0a1a4c;
-  --clay-bg-card-gold: #0b1a3c;
-  --clay-bg-inset: #030f30;
-  --clay-bg-pill: #0a1a4c;
+  --bd: rgba(227, 195, 125, 0.18);
+  --bd-s: rgba(227, 195, 125, 0.34);
+  --gold: #f1c40f;
+  --gold-lt: #f6d75c;
+  --gold-deep: #c9a30b;
+  --gold-hyouz: #f1c40f;
+  --gold-hyouz-light: #f6d75c;
+  --gold-hyouz-deep: #c9a30b;
+  --gold-hyouz-glow: rgba(241, 196, 15, 0.18);
+  --clay-bg-card: #071733;
+  --clay-bg-card-elevated: #0b1e3d;
+  --clay-bg-card-gold: #0d2140;
+  --clay-bg-inset: #040d1e;
+  --clay-bg-pill: #0b1e3d;
   --clay-card-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.80);
   --clay-card-inset: none;
   --clay-card-gold-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.85);
