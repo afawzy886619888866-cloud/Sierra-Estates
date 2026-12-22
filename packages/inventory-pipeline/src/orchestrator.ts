@@ -146,6 +146,20 @@ export interface StorePort {
   updateMany?(patches: Array<{ id: string; patch: Record<string, unknown> }>): Promise<number>;
   /** Mark a run in the ledger and return its id. */
   startRun(mode: 'live' | 'dry_run', trigger: string): Promise<string>;
+  /**
+   * Append one line to the run's own row while it is still running.
+   *
+   * WHY (2026-12-22). A run that is killed - Cloudflare 1102, isolate gone -
+   * never reaches `finishRun`, so the row it opened carries no report and no
+   * counters: the 13:27 run that day died after 5 min 38 s and the only thing
+   * written about it was the dispatcher sweep's guess. A trail written as the
+   * run goes means the next kill says "died after brokers, 1,453 pool rows
+   * scored" instead of nothing.
+   *
+   * A store that cannot write it must not fail the run: progress is a trail,
+   * not a result.
+   */
+  progress?(runId: string, label: string, detail?: Record<string, unknown>): Promise<void>;
   /** Close the run with the final counters. */
   finishRun(runId: string, report: IngestionReport): Promise<void>;
 }
@@ -806,6 +820,23 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
   step('ledger');
   const runId = mode === 'live' ? await deps.store.startRun('live', deps.trigger ?? 'manual') : '';
 
+  /**
+   * Announce a phase, and write it to the run's row.
+   *
+   * `step` is the caller's subrequest attribution and stays synchronous;
+   * `progress` is the trail a killed run leaves behind. Wrapped so a ledger
+   * that cannot take the line never stops the work it describes.
+   */
+  const mark = async (label: string, detail?: Record<string, unknown>): Promise<void> => {
+    step(label);
+    if (mode !== 'live' || !runId || !deps.store.progress) return;
+    try {
+      await deps.store.progress(runId, label, detail);
+    } catch {
+      // A trail that breaks the run is worse than no trail.
+    }
+  };
+
   const report: IngestionReport = {
     mode,
     startedAt,
@@ -822,7 +853,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     failed: false,
   };
 
-  step('dedupe-index');
+  await mark('dedupe-index');
   // The index read is the one phase outside a tier's try/catch, and it is the
   // one that can die on a statement timeout: it pages 29,000 rows through
   // `rpc_listing_dedupe_index_page`. When it threw, `runIngestion` rejected
@@ -863,10 +894,11 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
 
   // ── Tier 1: owners ────────────────────────────────────────────────────────
   try {
-    step('owners');
+    await mark('owners');
     const ownerUnits = (await deps.owners.fetch()).map(normalizeUnit);
-    step('writes');
+    await mark('writes');
     await ingestTier('owner', 'owner', ownerUnits, ctx, deps, existingIds);
+    await mark('owners-done', { ...report.tiers.owners });
   } catch (error) {
     report.tiers.owner.errors++;
     report.failed = true;
@@ -875,10 +907,11 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
 
   // ── Tier 2: Property Finder, newest first ────────────────────────────────
   try {
-    step('property_finder');
+    await mark('property_finder');
     const pfUnits = sortNewestFirst((await deps.propertyFinder.fetch()).map(normalizeUnit));
-    step('writes');
+    await mark('writes');
     await ingestTier('property_finder', 'property_finder', pfUnits, ctx, deps, existingIds);
+    await mark('property_finder-done', { ...report.tiers.property_finder });
   } catch (error) {
     report.tiers.property_finder.errors++;
     report.failed = true;
@@ -887,7 +920,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
 
   // ── Tier 3: brokers, scored and capped ────────────────────────────────────
   try {
-    step('brokers');
+    await mark('brokers');
     const brokerRaw = (await deps.brokers.fetch()).map(normalizeUnit);
     const brokerStats = deps.brokers.lastStats?.() ?? null;
     const selected = selectTopBrokerUnits(brokerRaw, deps.benchmarks ?? {}, deps.brokerTopN ?? BROKER_TOP_N);
@@ -910,11 +943,16 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
       ...r.candidate,
       score: r.score.score,
     }));
-    step('writes');
+    await mark('writes');
     await ingestTier('broker_top_50', 'broker', scoredUnits, ctx, deps, existingIds);
     // `ingestTier` counted the survivors it walked. The tier's real fetch is
     // the whole pool, so the counter says that.
     if (brokerStats) report.tiers.broker.fetched = brokerStats.considered;
+    await mark('brokers-done', {
+      considered: report.tiers.broker.fetched,
+      scored: scoredUnits.length,
+      ...report.tiers.broker,
+    });
   } catch (error) {
     report.tiers.broker.errors++;
     report.failed = true;
@@ -933,7 +971,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
 
   report.finishedAt = new Date().toISOString();
   if (mode === 'live' && runId) {
-    step('ledger');
+    await mark('ledger');
     try {
       await deps.store.finishRun(runId, report);
     } catch (error) {
