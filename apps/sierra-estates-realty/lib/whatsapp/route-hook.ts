@@ -84,7 +84,7 @@ export async function runHormuz(params: {
         decision: 'handoff',
         handoffReason: 'guard_blocked',
         citedUnitIds: [],
-        parsed: { language: 'ar', intent: 'unknown', wantsPhotos: false, raw: params.message },
+        parsed: { language: 'ar', intent: 'unknown', wantsPhotos: false, unitCodes: [], raw: params.message },
         checks: [{ name: 'runtime', ok: false, detail: String(err).slice(0, 300) }],
       },
     };

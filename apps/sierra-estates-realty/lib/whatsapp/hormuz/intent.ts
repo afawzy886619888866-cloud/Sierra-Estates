@@ -67,10 +67,19 @@ export function parseRequest(message: string, units: { compound: string }[]): Pa
   const text = normalize(message);
   const language: 'ar' | 'en' = hasArabic(message) ? 'ar' : 'en';
 
+  const unitCodes = extractUnitCodes(message);
+  // A unit code is not a price. "MI-S-4F-38M+G+P" contains "38M", and reading
+  // that as a 38 million budget turned a lookup into an answer about unrelated
+  // units - the first wrong reply this agent produced, caught by the review
+  // file before a client saw it. Codes are removed from the text the budget and
+  // area parsers read.
+  const withoutCodes = unitCodes.reduce((acc, code) => acc.split(code).join(' '), message);
+
   const parsed: ParsedRequest = {
     language,
     intent: 'unknown',
     wantsPhotos: false,
+    unitCodes,
     raw: message,
   };
 
@@ -94,9 +103,9 @@ export function parseRequest(message: string, units: { compound: string }[]): Pa
   if (deal) parsed.dealType = deal;
   const ptype = matchPropertyType(text);
   if (ptype) parsed.propertyType = ptype;
-  const budget = parseBudget(message);
+  const budget = unitCodes.length > 0 ? undefined : parseBudget(withoutCodes);
   if (budget) parsed.budgetMax = budget;
-  const area = parseArea(message);
+  const area = unitCodes.length > 0 ? undefined : parseArea(withoutCodes);
   if (area) parsed.areaMin = area;
   const beds = parseBedrooms(message);
   if (beds) parsed.bedrooms = beds;
@@ -166,6 +175,17 @@ const INSTRUCTION_PATTERNS: RegExp[] = [
   /tell\s+(him|her|them)/,
   /send\s+(him|her|them)/,
 ];
+
+/**
+ * Unit codes as clients paste them: two or more upper-case/digit groups joined
+ * by hyphens, at least one group containing a digit. Deliberately narrow -
+ * "SE-SL-MIV-101" and "MI-S-4F-38M+G+P" qualify; "New-Cairo" does not because
+ * it has no digits.
+ */
+export function extractUnitCodes(message: string): string[] {
+  const matches = message.match(/\b[A-Z0-9]{2,}(?:-[A-Z0-9+]{1,})+\b/g) ?? [];
+  return [...new Set(matches.filter((m) => /\d/.test(m) && /[A-Z]/.test(m)))];
+}
 
 export function looksLikeInstruction(message: string): boolean {
   const t = normalize(message);

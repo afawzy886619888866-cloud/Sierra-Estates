@@ -76,6 +76,26 @@ export function answerClientMessage(req: HormuzRequest): HormuzResult {
     return { decision: 'handoff', handoffReason: 'data_does_not_answer', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
   }
 
+  // 5b. The client named a unit code. That is a lookup: match it or hand over.
+  //     Never answer a lookup with a generic list - that was the first wrong
+  //     reply this agent produced.
+  if (parsed.unitCodes.length > 0) {
+    const byCode = req.units.filter((u) =>
+      parsed.unitCodes.some((c) => u.code.toLowerCase() === c.toLowerCase() || u.code.toLowerCase().includes(c.toLowerCase())),
+    );
+    checks.push({ name: 'code_lookup', ok: byCode.length > 0, detail: `${parsed.unitCodes.join(', ')} -> ${byCode.length} eligible row(s)` });
+    if (byCode.length === 0) {
+      return { decision: 'handoff', handoffReason: 'no_eligible_match', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+    }
+    const text = composeAnswer(byCode.slice(0, 3), parsed);
+    const grounded = checkGrounded(text, byCode);
+    checks.push({ name: 'grounded', ok: grounded.grounded, detail: grounded.detail });
+    if (!grounded.grounded) {
+      return { decision: 'handoff', handoffReason: 'guard_blocked', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+    }
+    return { decision: 'answer', text, citedUnitIds: byCode.map((u) => u.id), parsed, checks };
+  }
+
   // 6. A question about "this unit" with nothing to point at is ambiguous.
   //    The only thing that can resolve it is a unit code the agent already
   //    showed in this conversation, read from the history, never remembered.

@@ -151,6 +151,23 @@ describe('Hormuz — twenty recorded client questions', () => {
     if (r.text) expect(r.text).not.toContain('18,000,000');
     expect(r.decision).not.toBe('answer');
   });
+
+  it('21. a unit code in the message is a lookup, never a budget', () => {
+    // "MI-S-4F-38M+G+P" contains "38M". Reading that as a 38 million budget is
+    // exactly how the first wrong reply was produced: a lookup answered with
+    // three unrelated units.
+    const r = ask('Can you check availability for unit NC-4U-95M+V and MI-S-4F-38M+G+P?');
+    expect(r.parsed.budgetMax).toBeUndefined();
+    expect(r.parsed.unitCodes.length).toBe(2);
+    expect(r.decision).toBe('handoff');
+    expect(r.handoffReason).toBe('no_eligible_match');
+  });
+
+  it('22. a unit code we do have is answered from that row and no other', () => {
+    const r = ask('متاح SE-SL-HP-12؟');
+    expect(r.decision).toBe('answer');
+    expect(r.citedUnitIds).toEqual(['u-hp-2']);
+  });
 });
 
 describe('Hormuz — the grounding guard', () => {
