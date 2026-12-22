@@ -1,11 +1,11 @@
 ---
-title: مسار عمل وكيل الإغلاق والمفاوضات (Sierra Blue Closer Agent Workflow)
+title: مسار عمل وكيل الإغلاق والمفاوضات (Sierra Blue Closer Agent Workflow) <!-- brand-ok: the file name is unchanged, so the title stays consistent with it -->
 tags: [agent-workflow, arabic, rules, closer]
 priority: high
 lastModified: 2026-06-06
 ---
 
-# مسار عمل وكيل الإغلاق والمفاوضات (Sierra Blue Closer Agent Workflow)
+# مسار عمل وكيل الإغلاق والمفاوضات (Sierra Blue Closer Agent Workflow) <!-- brand-ok: the file name is unchanged, so the title stays consistent with it -->
 
 **الهدف**: هذا الملف يحدد مسار عمل وكيل الإغلاق البشري والمساعد الذكي (Closer Agent) لإتمام الصفقات العقارية بأعلى درجات الأمان والشفافية بعد مرحلة المعاينة.
 

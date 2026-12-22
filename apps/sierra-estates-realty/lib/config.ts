@@ -17,11 +17,11 @@ const BUSINESS_WHATSAPP = "201133892192";
 export const SiteConfig = {
   branding: {
     // PHASE 1: the active display brand is exactly "Sierra Estates" (was the
-    // blended "Sierra Blu Realty / Sierra Estates"). The legally registered
+    // blended "Sierra Blu Realty / Sierra Estates"). The legally registered  // brand-ok: describes the rename itself
     // entity name stays truthful and separate below — do not alter it
     // without authoritative evidence.
     name: "Sierra Estates",
-    legalName: "Sierra Blu Realty & Sierra Estates Real Estate Investment",
+    legalName: "Sierra Blu Realty & Sierra Estates Real Estate Investment",  // brand-ok: the legally registered entity name; changing it needs authoritative evidence
     tagline: "Beyond Brokerage — Smarter Decisions, AI-Driven.",
     foundedIn: "2026",
     palette: {

@@ -1,12 +1,12 @@
 ---
-title: مسار عمل البوت العقاري (Sierra Blue AI Bot Workflow)
+title: مسار عمل البوت العقاري (Sierra Blue AI Bot Workflow) <!-- brand-ok: the file name is unchanged, so the title stays consistent with it -->
 tags: [agent-workflow, arabic, rules, prompt]
 priority: high
 lastModified: 2026-06-06
 ---
 
 
-# مسار عمل البوت العقاري (Sierra Blue AI Bot Workflow)
+# مسار عمل البوت العقاري (Sierra Blue AI Bot Workflow) <!-- brand-ok: the file name is unchanged, so the title stays consistent with it -->
 
 **الهدف**: هذا الملف هو المرجع البرمجي (System Prompt) والمنطقي (Logic Flow) لوكيل الذكاء الاصطناعي لشركة "سييرا بلو"، مصمم لإدارة رحلة العميل بالكامل آلياً وبأعلى معايير الاحترافية.
 

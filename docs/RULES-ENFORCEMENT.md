@@ -47,7 +47,7 @@ sentence this file exists to keep in front of us.
 | **R17** No number reaches a report before it is read from its source | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |
 | **R18** Nothing he asks for today is re-dated to tomorrow | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |
 | **R19** The number he publishes is 01133892192 | guarded, not yet watched failing | scripts/guards/r19-dead-number.mjs | The guard exists and the rule is written, but nothing shows it failing. The dead-number cleanup owns wiring it into `check:rules`, and it must be shown red against a planted dead number before that counts. |
-| **R20** The brand is Sierra Estates | proven red on a deliberate break | scripts/guards/r20-brand-name.mjs | Red recorded in R20's own Check line: writing `Emerald Estates` in copy. |
+| **R20** The brand is Sierra Estates | proven red on a deliberate break | scripts/guards/r20-brand-name.mjs | Red recorded in R20's own Check line: writing `Emerald Estates` in copy. | <!-- brand-ok: R20's own example of a deliberate break -->
 | **R21** No personal name in a video, a deck cover or a title card | not written yet | - | Its own Check line says not written yet, and names it rather than faking it. |
 | **R22** His words are the words | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |
 | **R24** An explanation of a sheet, a table or a dashboard is a screenshot | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |

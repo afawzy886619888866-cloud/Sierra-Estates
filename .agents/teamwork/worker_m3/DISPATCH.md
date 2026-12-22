@@ -27,7 +27,7 @@ DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results,
 3. In `apps/sierra-estates-realty/app/admin/views/AlertsView.tsx` and `components/admin/AdminPortal.tsx`:
    - Implement the Admin Unanswered Alert banner and dedicated "Unanswered" filter tab for conversations with unhandled client questions or missing replies (>15 mins).
 4. In `apps/sierra-estates-realty/lib/services/branding-service.ts`:
-   - Upgrade watermarking engine to apply strict Sierra Blue Navy gradient (`#0A1628`) + Burnished Gold (`#C9A84C`) watermark overlays to uploaded property media.
+   - Upgrade watermarking engine to apply strict Sierra Blue Navy gradient (`#0A1628`) + Burnished Gold (`#C9A84C`) watermark overlays to uploaded property media. <!-- brand-ok: a historical brief, kept as written -->
 5. In `apps/sierra-estates-realty/app/api/feeds/property-finder/route.ts`:
    - Verify that the Property Finder Atlas v1 XML/API feed returns valid XML and that ALL owner mobile numbers are scrubbed to the company concierge line (`<agency-whatsapp>`).
 6. Run build/test verification:

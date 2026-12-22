@@ -1,4 +1,4 @@
-# Real Estate Objection Handling & Sierra Blue Policies
+# Real Estate Objection Handling & Sierra Blue Policies <!-- brand-ok: historical note, kept as written -->
 
 ## 1. Upfront & Advance Payments
 

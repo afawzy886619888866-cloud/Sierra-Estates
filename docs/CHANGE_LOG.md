@@ -1,4 +1,4 @@
-# CHANGE LOG — Sierra Blu / Sierra Estates
+# CHANGE LOG — Sierra Estates
 
 Format per Master Execution Command §22: date · change · reason · files · DB impact · risk · rollback.
 

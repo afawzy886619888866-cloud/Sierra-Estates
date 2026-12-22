@@ -6,7 +6,7 @@ Investigate the codebase focusing on:
    - `public.unified_memory` seeds and baseline schemas (2026 New Cairo & Hyde Park / MVHP).
    - Automated photo request triggers (< 8-10 photos).
    - Admin Unanswered Alert banner and tab in `admin.sierra-estates.net` / Admin OS.
-   - Watermarking logic (Sierra Blue Navy `#0A1628` + Burnished Gold `#C9A84C`).
+   - Watermarking logic (Sierra Blue Navy `#0A1628` + Burnished Gold `#C9A84C`). <!-- brand-ok: a historical brief, kept as written -->
    - Property Finder Atlas v1 XML/API feed (`/api/feeds/property-finder`), owner phone scrubbing.
 2. R5: Buyer Concierge Bot, Editable Scripts, 25% Discount & Calendar Closing
    - Bot Script & Template Manager in Admin OS Settings.

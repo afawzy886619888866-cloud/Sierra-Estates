@@ -30,7 +30,7 @@ Implement AI Memory Baselines, Automated Photo Request Sweeps, Admin Unanswered 
   1. `packages/db/src/unified-memory-seeds.ts`: Seeds for `public.unified_memory` storing real 2026 New Cairo and Hyde Park / MVHP baseline ranges. Export idempotent `seedUnifiedMemoryBaselines(supabaseClient)`.
   2. `apps/sierra-estates-realty/app/api/inventory/request-photos/route.ts`: Batch sweep logic for active units with <8-10 photos to send Arabic WhatsApp photo requests.
   3. `apps/sierra-estates-realty/app/admin/views/AlertsView.tsx` & `components/admin/AdminPortal.tsx`: Unanswered Alert banner and dedicated "Unanswered" filter tab for conversations >15 mins without replies.
-  4. `apps/sierra-estates-realty/lib/services/branding-service.ts`: Watermarking with Sierra Blue Navy gradient (`#0A1628`) + Burnished Gold (`#C9A84C`) overlays.
+  4. `apps/sierra-estates-realty/lib/services/branding-service.ts`: Watermarking with Sierra Blue Navy gradient (`#0A1628`) + Burnished Gold (`#C9A84C`) overlays. <!-- brand-ok: a historical brief, kept as written -->
   5. `apps/sierra-estates-realty/app/api/feeds/property-finder/route.ts`: Valid XML feed with owner numbers scrubbed to concierge line (`<agency-whatsapp>`).
 - **Success criteria**: All 5 tasks fully implemented and verified via Vitest and Next.js client page type-check.
 - **Interface contracts**: PROJECT.md § Interface Contracts (M3)
