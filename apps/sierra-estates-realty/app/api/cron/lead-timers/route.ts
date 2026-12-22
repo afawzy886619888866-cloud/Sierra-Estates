@@ -48,6 +48,7 @@ import {
 } from '@/lib/server/lead-timers';
 import { logger } from '@/lib/logger';
 import { runLeadTimerDigest } from '@/lib/tasks/lead-timer-digest';
+import { assignDefaultOwnerToNewLeads } from '@/lib/leads/default-owner';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -200,6 +201,15 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    // ── 5: The ownership rule ─────────────────────────────────────────────
+    // Every lead that arrived with no advisor gets the fallback owner within 24
+    // hours, marked metadata.default_owner so it never reads as a deliberate
+    // assignment. Leads that predate the rule are never touched.
+    const ownerRule = await assignDefaultOwnerToNewLeads({ now, dryRun: false }).catch((err: unknown) => {
+      logger.warn(`[cron/lead-timers] default owner rule failed: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    });
+
     return NextResponse.json({
       success: true,
       created: drafts.length,
@@ -220,6 +230,7 @@ export async function GET(req: NextRequest) {
             errors: digest.errors,
           }
         : null,
+      defaultOwner: ownerRule,
     });
   } catch (error) {
     logger.error('[cron/lead-timers] run failed:', error);
