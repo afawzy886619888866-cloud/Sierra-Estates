@@ -78,7 +78,7 @@ export const SHEET_COMPOUNDS: SourceCompound[] = [
   { name: 'The Waterway', nameAr: 'ذا ووتر واي', units: 10, group: 'new-cairo', lat: null, lng: null, verified: false, source: null, flag: 'no source found it, so no pin' },
   { name: 'El Shorouk City', units: 9, group: 'new-cairo', lat: 30.1491507, lng: 31.6291954, verified: true, source: 'OSM (residential: مدينة الشروق, الشروق, القاهرة, مصر)', previous: { lat: 30.128, lng: 31.62, wasOffByM: 2513, previousSource: 'data.ts/HZDATA' } },
   { name: 'Midtown', units: 8, group: 'new-cairo', lat: 30.015, lng: 31.515, verified: true, source: 'stored (compound-stats), OSM agrees within 1386 m' },
-  { name: 'Katameya Dunes', units: 7, group: 'new-cairo', lat: null, lng: null, verified: false, source: null, flag: 'OSM point is a place inside the compound' },
+  { name: 'Katameya Dunes', units: 7, group: 'new-cairo', lat: 30.004072, lng: 31.5146266, verified: true, source: 'stored (compounds-data), and OSM reverse-geocodes that point inside the area named "كمبوند قطامية ديونز" - nominatim, 22 Dec 2026' },
   { name: 'Al Narges', nameAr: 'النرجس', units: 4, group: 'new-cairo', lat: null, lng: null, verified: false, source: null, flag: 'no source found it, so no pin' },
   { name: 'Palm Hills New Cairo', nameAr: 'بالم هيلز', units: 3, group: 'new-cairo', lat: 30.0194949, lng: 31.4930201, verified: true, source: 'OSM (neighbourhood: بالم هيلز, أحياء اللوتس, القاهرة, مصر)', previous: { lat: 30.0583724, lng: 31.6020535, wasOffByM: 11351, previousSource: 'atlas/high' } },
   { name: 'Al Banafsaj', nameAr: 'البنفسج', units: 3, group: 'new-cairo', lat: null, lng: null, verified: false, source: null, flag: 'no source found it, so no pin' },
