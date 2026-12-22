@@ -270,7 +270,7 @@ export async function broadcastToTelegramGeneral(unit: {
     unit.bedrooms ? `🛏 <b>Bedrooms:</b> ${unit.bedrooms}` : null,
     `💰 <b>Price:</b> ${priceFormatted} (${mode})`,
     ``,
-    `🛡️ <i>Sanitizer v3: 100% Verified Availability. Public inquiries routing to concierge: +201092048333</i>`,
+    `🛡️ <i>Sanitizer v3: 100% Verified Availability. Public inquiries routing to concierge: +201133892192</i>`,
     `🔗 https://sierra-estates.net/inventory?code=${encodeURIComponent(unit.code)}`
   ].filter(Boolean).join('\n');
 

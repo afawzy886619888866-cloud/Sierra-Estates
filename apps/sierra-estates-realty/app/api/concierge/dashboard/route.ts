@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
       tier: 'tier_1_ultra_hnw',
       totalPortfolioValueEGP: 145000000,
       assignedCloser: 'Sierra VIP Advisory Desk',
-      conciergeWhatsAppChannel: '+201092048333',
+      conciergeWhatsAppChannel: '+201133892192',
     };
 
     const negotiations: VipNegotiationSummary[] = [

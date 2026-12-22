@@ -207,7 +207,7 @@ export const APPS_CATALOG: AppService[] = [
     name: { en: 'WhatsApp Sender & Mobile Gateway', ar: 'مرسل الواتساب وبوابة الهاتف' },
     category: 'core',
     description: {
-      en: 'Scheduled owner & buyer dispatch, live mobile device pairing (+201092048333), and automated chat scanner.',
+      en: 'Scheduled owner & buyer dispatch, live mobile device pairing (+201133892192), and automated chat scanner.',
       ar: 'حملات إرسال الرسائل المجدولة للملاك والمشترين مع ربط مباشر عبر QR وماسح المحادثات.'
     },
     badge: 'OUTREACH',

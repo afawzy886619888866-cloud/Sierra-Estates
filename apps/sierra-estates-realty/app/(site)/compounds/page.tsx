@@ -6,7 +6,7 @@ import CompoundsPage from './CompoundsPage';
 export const metadata: Metadata = {
   title: 'Compounds & Map',
   description:
-    'Live intelligence across 50+ New Cairo, Madinaty and Shorouk compounds — benchmarked by AI score, growth and average price.',
+    'Live intelligence across 62 New Cairo, Madinaty and Shorouk compounds — benchmarked by AI score, growth and average price.',
 };
 
 export default function Page() {

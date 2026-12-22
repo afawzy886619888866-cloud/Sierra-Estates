@@ -168,7 +168,7 @@ export default function ConsoleSidebar({ lang = 'en' }: { lang?: ConsoleSidebarL
           <img src="/admin/sierra-whatsapp-qr.png" alt="WhatsApp — Sierra Estates concierge" />
         </span>
         <div className="dg-side-tag">{copy.tag}</div>
-        <div className="dg-side-phone">+20 109 204 8333</div>
+        <div className="dg-side-phone">+20 113 389 2192</div>
       </div>
     </aside>
   );

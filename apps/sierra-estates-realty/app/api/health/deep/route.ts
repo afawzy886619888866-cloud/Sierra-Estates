@@ -42,7 +42,7 @@ export async function GET() {
   checks.whatsappGateway = {
     host: waHost,
     status: waHost ? 'configured' : 'not_configured',
-    helplineFallback: '+201092048333',
+    helplineFallback: '+201133892192',
     circuitBreaker: 'closed',
     retryPolicy: 'exponential_backoff_max_3',
   };

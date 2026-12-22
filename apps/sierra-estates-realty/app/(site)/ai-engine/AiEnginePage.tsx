@@ -16,7 +16,7 @@ const MODULES = [
   { k: 'price', href: '/pricing', en: 'AVM Pricing', ar: 'محرك التسعير', dEn: 'Values a unit against comparables by compound, type, area and finishing.', dAr: 'يقيّم الوحدة مقابل المثيل حسب الكمبوند والنوع والمساحة والتشطيب.' },
   { k: 'roi', href: '/roi', en: 'ROI Forecaster', ar: 'توقّع العائد', dEn: 'Projects capital growth plus rental yield across a chosen horizon.', dAr: 'يتوقّع نمو رأس المال والعائد الإيجاري عبر المدة المختارة.' },
   { k: 'dream', href: '/advice', en: 'Dream Home Advisor', ar: 'مستشار المنزل', dEn: 'Shortlists three units from what you say matters most.', dAr: 'يرشّح ثلاث وحدات بناءً على ما يهمّك أكثر.' },
-  { k: 'imap', href: '/compounds', en: 'Compound Intelligence', ar: 'ذكاء الكمبوندات', dEn: 'Benchmarks 50+ compounds by score, growth and average price.', dAr: 'يقارن أكثر من 50 كمبوند بالتقييم والنمو ومتوسط السعر.' },
+  { k: 'imap', href: '/compounds', en: 'Compound Intelligence', ar: 'ذكاء الكمبوندات', dEn: 'Benchmarks 62 compounds by score, growth and average price.', dAr: 'يقارن 62 كمبوند بالتقييم والنمو ومتوسط السعر.' },
   { k: 'tour', href: '/virtual-tour', en: '3D Virtual Tour', ar: 'الجولة ثلاثية الأبعاد', dEn: 'Cinematic walkthroughs you can explore room by room.', dAr: 'جولات سينمائية تتنقل فيها غرفة بغرفة.' },
 ];
 

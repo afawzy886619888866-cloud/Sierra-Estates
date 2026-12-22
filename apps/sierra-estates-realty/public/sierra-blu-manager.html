@@ -773,7 +773,7 @@
 
           <div class="form-group">
             <label class="form-label" for="raw-description">Raw Property Description (Arabic or English)</label>
-            <textarea id="raw-description" class="form-control" placeholder="Paste WhatsApp message, broker chat, or listing specs here...&#10;e.g. فيلا مستقلة للبيع في ميفيدا إعمار مساحة 350 متر 4 غرف نوم و 4 حمامات تشطيب الترا سوبر لوكس مفروشة بالكامل السعر 25 مليون للتواصل 01092048333"></textarea>
+            <textarea id="raw-description" class="form-control" placeholder="Paste WhatsApp message, broker chat, or listing specs here...&#10;e.g. فيلا مستقلة للبيع في ميفيدا إعمار مساحة 350 متر 4 غرف نوم و 4 حمامات تشطيب الترا سوبر لوكس مفروشة بالكامل السعر 25 مليون للتواصل 01133892192"></textarea>
           </div>
 
           <div class="form-grid-2">
@@ -1033,7 +1033,7 @@
               <div class="offer-footer">
                 <div>
                   <div>Private Client Concierge</div>
-                  <div class="offer-phone" id="offer-card-phone">01092048333</div>
+                  <div class="offer-phone" id="offer-card-phone">01133892192</div>
                 </div>
                 <div style="text-align: right;">
                   <div style="color: var(--gold-light); font-weight: 700;">Sierra Blu Realty</div>
@@ -1508,7 +1508,7 @@
       const furnEn = furnished === 'furnished' ? 'Fully Furnished' : (furnished === 'semi' ? 'Semi-Furnished with ACs & Kitchen' : 'Unfurnished');
       
       const finishing = document.getElementById('field-finishing').value;
-      const phone = document.getElementById('input-phone').value || '01092048333';
+      const phone = document.getElementById('input-phone').value || '01133892192';
 
       // 1. WhatsApp Copy
       const waCopy = [
@@ -1529,7 +1529,7 @@
         `🔖 كود الوحدة للرجوع: ${code}`,
         `─────────────────────────`,
         `📞 للحجز والمعاينة الخاصة:`,
-        `واتساب مباشر: https://wa.me/201092048333${phone.replace(/^0+/, '')}?text=تفاصيل_كود_${code}`,
+        `واتساب مباشر: https://wa.me/201133892192${phone.replace(/^0+/, '')}?text=تفاصيل_كود_${code}`,
         `هاتف: ${phone}`,
         `✦ SIERRA BLU ✦`
       ].join('\n');
@@ -1551,7 +1551,7 @@
         `💰 القيمة الاستثمارية: ${priceFormatted}`,
         `──────────────────────────────`,
         `📲 للتواصل وتحديد موعد المعاينة الشخصية:`,
-        `واتساب مباشر: https://wa.me/201092048333${phone.replace(/^0+/, '')}?text=معاينة_كود_${code}`,
+        `واتساب مباشر: https://wa.me/201133892192${phone.replace(/^0+/, '')}?text=معاينة_كود_${code}`,
         `هاتف: ${phone}`,
         ``,
         `#SierraBlu #عقارات_التجمع #${compoundKey.replace(/\s+/g, '_')} #LuxuryRealEstate #NewCairo`
@@ -1590,7 +1590,7 @@
       const area = document.getElementById('field-area').value;
       const price = Number(document.getElementById('field-price').value) || 0;
       const code = document.getElementById('generated-code').innerText;
-      const phone = document.getElementById('input-phone').value || '01092048333';
+      const phone = document.getElementById('input-phone').value || '01133892192';
       const customBadge = document.getElementById('pdf-custom-headline').value || 'READY TO MOVE IN';
       
       const furnished = document.getElementById('field-furnished').value;
@@ -1667,7 +1667,7 @@
       const baths = document.getElementById('field-bathrooms').value;
       const price = Number(document.getElementById('field-price').value) || 0;
       const priceStr = price > 0 ? `${price.toLocaleString()} EGP` : 'Price on Request';
-      const phone = document.getElementById('input-phone').value || '01092048333';
+      const phone = document.getElementById('input-phone').value || '01133892192';
       const notes = document.getElementById('pdf-custom-notes').value;
       const headline = document.getElementById('pdf-custom-headline').value;
 
@@ -1825,7 +1825,7 @@
       const area = document.getElementById('field-area').value;
       const price = Number(document.getElementById('field-price').value) || 0;
       const furnished = document.getElementById('field-furnished').value;
-      const phone = document.getElementById('input-phone').value || '01092048333';
+      const phone = document.getElementById('input-phone').value || '01133892192';
       const image = currentUploadedImageUrl;
 
       // Check if duplicate code exists
@@ -1987,7 +1987,7 @@
           area: 350,
           price: 25000000,
           furnished: 'furnished',
-          phone: '01092048333',
+          phone: '01133892192',
           image: DEFAULT_HERO_IMAGE,
           createdAt: new Date().toISOString()
         },
@@ -2001,7 +2001,7 @@
           area: 260,
           price: 18000000,
           furnished: 'unfurnished',
-          phone: '+201092048333',
+          phone: '+201133892192',
           image: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80',
           createdAt: new Date().toISOString()
         },
@@ -2015,7 +2015,7 @@
           area: 310,
           price: 21500000,
           furnished: 'furnished',
-          phone: '01092048333',
+          phone: '01133892192',
           image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80',
           createdAt: new Date().toISOString()
         },
@@ -2029,7 +2029,7 @@
           area: 155,
           price: 45000,
           furnished: 'furnished',
-          phone: '+201092048333',
+          phone: '+201133892192',
           image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80',
           createdAt: new Date().toISOString()
         },
@@ -2043,7 +2043,7 @@
           area: 200,
           price: 14000000,
           furnished: 'unfurnished',
-          phone: '01092048333',
+          phone: '01133892192',
           image: DEFAULT_HERO_IMAGE,
           createdAt: new Date().toISOString()
         }
@@ -2166,7 +2166,7 @@
 تشطيب ألترا سوبر لوكس مفروشة بالكامل بأرقى أثاث مستورد.
 موقع مميز جداً بحري صريح فيو لاند سكيب.
 السعر المطلوب: 25 مليون جنيه كاش.
-للتواصل والمعاينة: 01092048333`;
+للتواصل والمعاينة: 01133892192`;
       processExtraction();
     }
 
@@ -2186,7 +2186,7 @@
         showToast('Please parse or generate listing content first.');
         return;
       }
-      const phone = prompt('Enter recipient WhatsApp number (e.g. +201092048333):');
+      const phone = prompt('Enter recipient WhatsApp number (e.g. +201133892192):');
       if (!phone || !phone.trim()) return;
       showToast('Simulating human presence & sending via OpenWA...');
       try {
