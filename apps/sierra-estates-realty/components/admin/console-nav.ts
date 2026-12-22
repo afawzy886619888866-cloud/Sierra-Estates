@@ -39,6 +39,10 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   // after Leads because it IS the lead work for the PF intake, and the owner
   // could not find it anywhere on 2026-12-18 — half of that was the nav.
   { href: '/admin/pf-leads', key: 'pf_leads', emoji: '🎯', labels: { en: 'Property Finder Leads', fr: 'Leads Property Finder', ar: 'ليدز Property Finder' } },
+  // 2026-12-22: the training & recruitment cycle was built and
+  // deployed but had no entry anywhere in this list, so nobody could reach it
+  // without typing the URL. Same failure as the units studio and PF leads.
+  { href: '/admin/training', key: 'training', emoji: '🎓', labels: { en: 'Training & Recruitment', fr: 'Formation et recrutement', ar: 'التدريب والتوظيف' } },
   { href: '/admin/bots', key: 'bots', emoji: '🤖', labels: { en: 'AI Agents Workflow', fr: 'Workflow des agents IA', ar: 'سير عمل وكلاء الذكاء' } },
   // /admin/applicants is NOT in this list (owner decision, 2026-12-18): it is
   // reached by URL and from the console portal. The reason first written here —
