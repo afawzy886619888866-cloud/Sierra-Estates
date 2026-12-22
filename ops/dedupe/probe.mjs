@@ -126,7 +126,79 @@ async function followups() {
   write('followups_probe.json', out);
 }
 
-const modes = { schema, listings, leads, followups };
+
+/**
+ * Codes — the three shapes a code-identity bug can take.
+ *
+ * 1. A row whose `code` is its own `id`.
+ * 2. A row whose `code` is another row's `id`. This is the chain the broker
+ *    tier produced: it handed each unit the pool row's id as the identity, so
+ *    every run inserted a row whose code was the id of the row it came from.
+ *    It read green for a week because nothing looked for it.
+ * 3. Two rows sharing one code, which the unique index should have made
+ *    impossible and which means the index is missing or partial.
+ *
+ * Any of the three fails the run. This is a read of id and code only.
+ */
+async function codes() {
+  const all = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const r = await rows('listings', { select: 'id,code', order: 'id.asc', offset });
+    if (!r.ok) {
+      write('codes_probe_error.json', r);
+      process.exitCode = 1;
+      return;
+    }
+    all.push(...r.rows);
+    if (r.rows.length < PAGE) break;
+  }
+
+  const ids = new Set(all.map((r) => String(r.id)));
+  const byCode = new Map();
+  const selfId = [];
+  const chained = [];
+
+  for (const r of all) {
+    const raw = r.code == null ? '' : String(r.code).trim();
+    if (!raw) continue;
+    if (!byCode.has(raw)) byCode.set(raw, []);
+    byCode.get(raw).push(String(r.id));
+    if (raw === String(r.id)) selfId.push({ id: String(r.id), code: raw });
+    else if (ids.has(raw)) chained.push({ id: String(r.id), code: raw });
+  }
+
+  const shared = [];
+  for (const [code, list] of byCode) if (list.length > 1) shared.push({ code, ids: list });
+
+  const report = {
+    read_at: new Date().toISOString(),
+    rows_read: all.length,
+    rows_with_a_code: all.filter((r) => r.code != null && String(r.code).trim() !== '').length,
+    code_equals_own_id: selfId.length,
+    code_equals_another_rows_id: chained.length,
+    code_shared_by_more_than_one_row: shared.length,
+    samples: {
+      code_equals_own_id: selfId.slice(0, 10),
+      code_equals_another_rows_id: chained.slice(0, 10),
+      code_shared_by_more_than_one_row: shared.slice(0, 10),
+    },
+  };
+  write('codes_probe.json', report);
+
+  const broken = selfId.length + chained.length + shared.length;
+  if (broken > 0) {
+    console.error(
+      `FAIL codes probe — ${selfId.length} row(s) with code == own id, ` +
+        `${chained.length} with code == another row's id, ` +
+        `${shared.length} code(s) shared by more than one row`,
+    );
+    process.exitCode = 1;
+    return;
+  }
+  console.log('PASS codes probe — no row carries an id as its code and no code is shared');
+}
+
+const modes = { schema, listings, leads, followups, codes };
 if (!BASE || !KEY) {
   write('error.json', { error: 'missing SUPABASE_URL or SUPABASE_SECRET_KEY', base_set: !!BASE, key_set: !!KEY });
   process.exit(1);

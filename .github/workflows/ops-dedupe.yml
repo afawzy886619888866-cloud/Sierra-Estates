@@ -1,6 +1,13 @@
 name: Ops — duplicate probe and guarded cleanup
 
 on:
+  # The codes probe runs on every merge, not on request. It read green for a
+  # week while the broker tier was inserting a new row per run, because nothing
+  # was looking for the shape it makes.
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       mode:
@@ -9,7 +16,7 @@ on:
         default: probe
         options: [probe, apply]
       what:
-        description: 'probe modes: schema,listings,leads,followups  |  apply: listings,leads'
+        description: 'probe modes: schema,listings,leads,followups,codes  |  apply: listings,leads'
         type: string
         default: 'schema'
       script:
@@ -29,7 +36,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  codes:
+    # Every merge, read-only, and red when any of the three shapes is present.
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Codes probe
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MODE: codes
+          DEDUPE_OUT: dedupe-out
+        run: node ops/dedupe/probe.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: codes-probe
+          path: dedupe-out/
+          retention-days: 14
+          if-no-files-found: warn
+
   run:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
