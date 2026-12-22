@@ -44,6 +44,7 @@ import {
   diffSnapshots,
 } from './lib/snapshot.mjs';
 import { SECTIONS } from './sections/index.mjs';
+import { renderShortBrief } from './short-brief.mjs';
 
 const TZ = process.env.BRAIN_TZ || 'Africa/Cairo';
 
@@ -61,6 +62,8 @@ function parseArgs(argv) {
     else if (a === '--json') args.json = true;
     else if (a === '--trace') args.trace = true;
     else if (a === '--no-snapshot') args.snapshot = false;
+    else if (a === '--short') args.short = true;
+    else if (a === '--short-out') args.shortOut = argv[++i];
     else if (a === '--help' || a === '-h') args.help = true;
   }
   return args;
@@ -340,7 +343,10 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   const args = parseArgs(argv);
   if (args.help) {
     process.stdout.write(
-      'usage: node ops/brain/daily-brief.mjs [--date YYYY-MM-DD] [--out FILE] [--json] [--trace] [--no-snapshot] [--snapshot-dir DIR]\n',
+      'usage: node ops/brain/daily-brief.mjs [--date YYYY-MM-DD] [--out FILE] [--short-out FILE] [--short] [--json] [--trace] [--no-snapshot] [--snapshot-dir DIR]\n' +
+        '  --out FILE        the full report (every section, every row)\n' +
+        '  --short-out FILE  the one-screen brief (four numbers, sources, one link)\n' +
+        '  --short           print the one-screen brief instead of the full report\n',
     );
     return EXIT.OK;
   }
@@ -417,6 +423,16 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     areas,
   });
 
+  // The one-screen brief, from the same run and the same numbers: nothing is
+  // read twice, and the two files can never disagree.
+  const shortBrief = renderShortBrief({
+    generatedAt,
+    tz: TZ,
+    sections: results,
+    deltas,
+    previous,
+  });
+
   if (args.json) {
     const payload = {
       date,
@@ -438,6 +454,8 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
       reads: args.trace ? reader.log : undefined,
     };
     process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+  } else if (args.short) {
+    process.stdout.write(`${shortBrief}\n`);
   } else {
     process.stdout.write(`${brief}\n`);
     if (args.trace) {
@@ -453,6 +471,11 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   if (args.out) {
     await fs.mkdir(path.dirname(path.resolve(args.out)), { recursive: true });
     await fs.writeFile(path.resolve(args.out), `${brief}\n`, 'utf8');
+  }
+
+  if (args.shortOut) {
+    await fs.mkdir(path.dirname(path.resolve(args.shortOut)), { recursive: true });
+    await fs.writeFile(path.resolve(args.shortOut), `${shortBrief}\n`, 'utf8');
   }
 
   if (args.snapshot) {
