@@ -179,8 +179,8 @@ export default function WhatsAppStationView({ lang }: { lang: string }) {
 
         <div style={{ fontSize: 12, opacity: 0.75, lineHeight: 1.7 }}>
           {isAr
-            ? 'مسار USB: وصّل الموبايل بالكيبل وفعّل "نقل الملفات"، صدّر محادثات المجموعات من واتساب (Export chat بدون مرفقات) إلى مجلد يقرأه السيرفر، ثم اضبط STATION_USB_DIR على جهاز الـ runner واضغط "استيراد من الموبايل". الأرقام تُقنّع تلقائياً (***) واتصال العملاء يوحّد على 01092048333.'
-            : 'USB path: plug the phone in with "File transfer" enabled, export the group chats from WhatsApp (Export chat, without media) to a folder the runner can read, set STATION_USB_DIR on the runner host, then press USB phone import. All numbers are auto-masked (***) and client contact is unified on 01092048333.'}
+            ? 'مسار USB: وصّل الموبايل بالكيبل وفعّل "نقل الملفات"، صدّر محادثات المجموعات من واتساب (Export chat بدون مرفقات) إلى مجلد يقرأه السيرفر، ثم اضبط STATION_USB_DIR على جهاز الـ runner واضغط "استيراد من الموبايل". الأرقام تُقنّع تلقائياً (***) واتصال العملاء يوحّد على 01133892192.'
+            : 'USB path: plug the phone in with "File transfer" enabled, export the group chats from WhatsApp (Export chat, without media) to a folder the runner can read, set STATION_USB_DIR on the runner host, then press USB phone import. All numbers are auto-masked (***) and client contact is unified on 01133892192.'}
         </div>
       </div>
 
