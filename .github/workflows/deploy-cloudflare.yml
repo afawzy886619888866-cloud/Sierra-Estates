@@ -200,6 +200,7 @@ jobs:
                 ;;
             esac
             WAITED=0
+            MISSING=0
             RESULT="timeout"
             while :; do
               LINE=$(gh run list --workflow=ci.yml --repo "$REPO" --branch main --commit "$DEPLOY_TARGET" --limit 1 \
@@ -209,6 +210,25 @@ jobs:
               CONCLUSION=$(echo "$LINE" | cut -d' ' -f2)
               RUN_SHA=$(echo "$LINE" | cut -d' ' -f3)
               echo "ci.yml for ${DEPLOY_TARGET}: ${STATUS}/${CONCLUSION}/${RUN_SHA}"
+
+              # 2026-12-22: "no run exists" and "the run is still going" are not
+              # the same wait. A brain-rebuild commit touches only markdown,
+              # ci.yml ignores markdown, so no run is ever created for it — and
+              # this loop sat on that commit for the full 25 minutes before
+              # falling back, on every deploy, while nothing shipped. Two minutes
+              # of no run at all is not a slow run; it is a commit ci.yml will
+              # never see.
+              if [ "$STATUS" = "unknown" ] || [ -z "$RUN_SHA" ]; then
+                MISSING=$((MISSING + 1))
+                if [ "$MISSING" -ge 6 ]; then
+                  RESULT="no-ci-run"
+                  echo "::notice::ci.yml has no run at all for ${DEPLOY_TARGET} after $((MISSING * 20))s — the commit is outside ci.yml's paths (markdown only), so there is nothing to wait for. Falling back to the newest commit on main whose CI passed."
+                  break
+                fi
+              else
+                MISSING=0
+              fi
+
               if [ "$STATUS" = "completed" ] && [ "$RUN_SHA" = "$DEPLOY_TARGET" ]; then
                 RESULT="$CONCLUSION"
                 break
