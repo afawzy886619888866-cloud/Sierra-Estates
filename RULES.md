@@ -236,10 +236,14 @@ seen to fail, because those are different claims.
   call per target and six page fetches, and it writes findings, never production
   rows. A run walks the whole ladder, owner units first. A finding carries a source URL the run fetched itself, one fact we did
   not already have, an area resolved against `compounds` or the ladder, and one
-  owner lane that can act on it. A unit is identified by its facts (area,
-  compound, price, size), not by the sentence a model wrote about them, so the
-  same unit re-worded fingerprints the same and cannot come back as new after
-  he has already received it. No finding, no message: silence is a valid
+  owner lane that can act on it. A unit is identified by its facts — the
+  compound, the price and the size — not by the sentence a model wrote about
+  them and not by the district string it happened to choose: the same flat was
+  reported as new at 09:25 on 2026-12-22 because the model wrote
+  "التجمع الخامس" at 01:27 and "التجمع الخامس, مدينة القاهرة الجديدة, القاهرة"
+  later. The area is display. And a finding found after the day's digest is not
+  dropped: the ledger keeps what it still owes him (`pending`) and the next
+  digest shows it first. No finding, no message: silence is a valid
   result and a `0 new` line is the honest record of it. **A run's `ok` means
   every lane that was due ran and returned.** A lane whose fetch or extraction
   failed makes the run `partial` (some lanes returned) or `failed` (none did),
@@ -283,6 +287,13 @@ seen to fail, because those are different claims.
   evidence line, a phone number, and a URL the run never fetched must each be
   dropped for their own reason, the digest and run caps must hold, and the same
   unit re-worded must fingerprint the same while a different price must not.
+  It also fingerprints the same unit with two spellings of its district and
+  requires one hash, and requires `mergePending` to carry an earlier run's
+  finding into the next digest ahead of a newer one. Red proof: put the area
+  back into the fingerprint basis and it fails with `the same unit fingerprints
+  differently when the model spells the district differently, so he can be sent
+  the same flat twice`; drop `mergePending` and it fails with `a finding found
+  after the last digest is not carried into the next one, so it is never sent`.
   It also runs two lanes through the real `runSweep` with the extraction
   failing for one: the run must not answer `ok`, the failed lane must carry
   `state: failed` and its error, a run where every due lane fails must answer

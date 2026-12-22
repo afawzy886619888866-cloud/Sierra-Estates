@@ -39,6 +39,8 @@ import {
   extractionSystemPrompt,
   fingerprint,
   freeBudgetGate,
+  mergePending,
+  MAX_DIGEST_BULLETS,
   normalizeText,
   quotaFromEnv,
   runSweep,
@@ -289,10 +291,35 @@ async function main() {
   const findings = book.readable ? result.findings : result.findings.filter((f) => f.target !== 'owner-units');
 
   // 5. outputs
+  //
+  // A finding found AFTER today's digest must not wait for a run that happens to
+  // be the next one on a new day and then be dropped because the digest only
+  // ever carried the run's own findings. On 2026-12-22 the 01:27 digest went out
+  // and the 09:25 run's six findings were never sent: the next digest would have
+  // carried that later run's findings only. So the ledger keeps what has not
+  // been delivered yet, and the next digest shows it first.
+  // A ledger written before this change has no `pending` key: its `findings`
+  // are what it owes him, unless the row says they were delivered.
+  const prevValue = previous?.value ?? {};
+  const previousPending = Array.isArray(prevValue.pending)
+    ? prevValue.pending
+    : prevValue.delivered === true
+      ? []
+      : Array.isArray(prevValue.findings)
+        ? prevValue.findings
+        : [];
+  const mergedPending = mergePending(previousPending, findings);
+  const PENDING_LIMIT = 40;
+  const pending = mergedPending.slice(-PENDING_LIMIT);
+  if (mergedPending.length > pending.length) {
+    console.log(`pending capped at ${PENDING_LIMIT}: dropped ${mergedPending.length - pending.length} of the oldest undelivered finding(s)`);
+  }
   const lastDigestAt = previous?.value?.last_digest_at ?? null;
-  const wantDigest = !has('no-digest') && findings.length > 0 && (!lastDigestAt || cairoDay(lastDigestAt) !== cairoDay(runAt));
-  const message = wantDigest ? buildDigest(findings, { runAt, provider: result.provider }) : null;
+  const wantDigest = !has('no-digest') && pending.length > 0 && (!lastDigestAt || cairoDay(lastDigestAt) !== cairoDay(runAt));
+  const message = wantDigest ? buildDigest(pending, { runAt, provider: result.provider }) : null;
   const delivery = message ? await sendDigest(message) : null;
+  const sent = delivery?.ok ? pending.slice(0, MAX_DIGEST_BULLETS) : [];
+  const stillPending = delivery?.ok ? pending.slice(sent.length) : pending;
 
   const value = {
     run_at: runAt,
@@ -307,13 +334,15 @@ async function main() {
     area_scope: known.scope,
     last_digest_at: delivery?.ok ? runAt : lastDigestAt,
     delivered: Boolean(delivery?.ok),
+    pending: stillPending,
+    pending_count: stillPending.length,
     recent_runs: [...(Array.isArray(previous?.value?.recent_runs) ? previous.value.recent_runs : []), runAt].slice(-40),
   };
   await writeMemory(LATEST_KEY, value, LATEST_TTL);
   await writeMemory(SEEN_KEY, { fingerprints: Array.from(seen).slice(-SEEN_LIMIT), count: Math.min(seen.size, SEEN_LIMIT), updated_at: runAt }, SEEN_TTL);
 
   console.log(`status ${result.status} — provider ${result.provider ?? 'none'} — findings ${findings.length} — dropped ${result.dropped.count}${result.dropped.count ? ` (${Object.entries(result.dropped.reasons).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}`);
-  console.log(`fetched ${result.fetched.filter((f) => f.ok).length}/${result.fetched.length} — digest ${delivery?.ok ? `sent (${delivery.messageId})` : delivery ? `failed: ${delivery.error}` : 'not due'}`);
+  console.log(`fetched ${result.fetched.filter((f) => f.ok).length}/${result.fetched.length} — digest ${delivery?.ok ? `sent (${delivery.messageId}, ${sent.length} bullet(s))` : delivery ? `failed: ${delivery.error}` : wantDigest ? 'not sent' : `not due — ${pending.length} finding(s) waiting for the next digest`}`);
   for (const target of result.targets) {
     console.log(`  ${target.id} [${target.state}]: ${target.findings} finding(s) from ${target.fetched}/${target.sources} page(s)${target.note ? ` — ${target.note}` : ''}`);
     if (target.state === 'failed') console.log(`    FAILED: ${target.error ?? 'unknown error'}`);

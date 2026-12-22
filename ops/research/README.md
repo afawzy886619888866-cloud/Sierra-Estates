@@ -38,7 +38,10 @@ red, which reads exactly like a permanently green one after a week.
    2,000) nor on the book we already sell.
 3. **The area is one we can name** — resolved against `compounds` plus the
    ladder's own areas. A unit with an area we cannot place is dropped, never
-   folded into a neighbour.
+   folded into a neighbour. The gate is not to be loosened to make a number look
+   better: on 2026-12-22 three findings were dropped as
+   `area_not_a_known_compound_or_area`, and that is the compound table being
+   thin, not the sweep being wrong.
 4. **One owner lane and one action.** A finding no lane can act on is trivia.
 5. **No phone number anywhere in the payload.** This repository is public and
    the ledger is a row a report can print (R2, R14).

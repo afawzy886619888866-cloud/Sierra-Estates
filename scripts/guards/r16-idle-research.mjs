@@ -103,6 +103,16 @@ answers.allLanesFailStatus = allFail.status;
 const clean = await core.runSweep(sweepDeps(async () => ({ ok: true, provider: 'gemini:x', findings: [] })));
 answers.cleanRunStatus = clean.status;
 answers.cleanMarketingState = clean.targets.find((t) => t.id === 'marketing')?.state ?? null;
+// The same flat, spelled differently. Area is display, not identity: on
+// 2026-12-22 the same unit hashed as new because the model wrote the district
+// one way at 01:27 and another way at 09:25.
+answers.areaSpellingSameFingerprint = core.fingerprint({ ...unit, area: 'التجمع الخامس' })
+  === core.fingerprint({ ...unit, area: 'التجمع الخامس, مدينة القاهرة الجديدة, القاهرة' });
+// A finding found after today's digest must reach the next one.
+const older = { ...unit, fingerprint: 'fp-old', target: 'owner-units', lane: 'listings-growth', bullet: 'old bullet', source: 'https://example.com/unit' };
+const newer = { ...unit, fingerprint: 'fp-new', target: 'competitors', lane: 'listings-growth', bullet: 'new bullet', source: 'https://example.com/x' };
+const merged = typeof core.mergePending === 'function' ? core.mergePending([older], [newer, older]) : [];
+answers.pendingKeepsOlderFirst = merged.length === 2 && merged[0].fingerprint === 'fp-old';
 answers.digestCap = core.MAX_DIGEST_BULLETS;
 answers.findingCap = core.MAX_FINDINGS;
 answers.fetchCap = core.MAX_FETCHES;
@@ -253,6 +263,12 @@ export function check() {
     }
     if (a.cleanMarketingState !== 'no_source') {
       violations.push({ file: CORE, line: 1, why: `a lane with no verified source is recorded as "${a.cleanMarketingState}", so a dark rung looks like a broken one.` });
+    }
+    if (!a.areaSpellingSameFingerprint) {
+      violations.push({ file: CORE, line: 1, why: 'the same unit fingerprints differently when the model spells the district differently, so he can be sent the same flat twice.' });
+    }
+    if (!a.pendingKeepsOlderFirst) {
+      violations.push({ file: CORE, line: 1, why: 'a finding found after the last digest is not carried into the next one, so it is never sent.' });
     }
     if (a.digestCap > 7) {
       violations.push({ file: LEDGER, line: 1, why: `the digest may print ${a.digestCap} bullets; the cap is 7.` });
