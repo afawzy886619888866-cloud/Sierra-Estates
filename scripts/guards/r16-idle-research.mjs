@@ -49,6 +49,9 @@ const LEDGER = 'apps/sierra-estates-realty/lib/server/research/ledger.ts';
 const FLEET = 'agents/fleet.json';
 const JOBS = 'apps/sierra-estates-realty/lib/server/automation-jobs.ts';
 const DISPATCH = 'apps/sierra-estates-realty/lib/server/cron-dispatch.ts';
+const INGEST_ROUTE = 'apps/sierra-estates-realty/app/api/cron/research-ingest/route.ts';
+const SWEEP_SOURCE = 'apps/sierra-estates-realty/lib/inventory/sweep-source.ts';
+const QUEUE_ROUTE = 'apps/sierra-estates-realty/app/api/admin/queue/needs-media/route.ts';
 const BENCHMARK_MODULE = 'apps/sierra-estates-realty/lib/server/research/market-benchmark.ts';
 const BENCHMARK_DATA = 'ops/research/market-benchmark-2026-12-22.json';
 
@@ -374,6 +377,37 @@ export function check() {
     }
     if (!a.freeFromEnv) {
       violations.push({ file: CORE, line: 1, why: 'quotaFromEnv refuses a free-only environment, so the Actions run can never start.' });
+    }
+  }
+
+  // a finding enters the pipeline through the one door, and lands in a queue
+  if (!files.includes(SWEEP_SOURCE) || !files.includes(INGEST_ROUTE)) {
+    violations.push({ file: INGEST_ROUTE, line: 1, why: 'a finding stops at the review file: there is no ingest path from the sweep into inventory.' });
+  } else {
+    const ingest = readText(INGEST_ROUTE);
+    if (!/runIngestion\s*\(/.test(ingest)) {
+      violations.push({ file: INGEST_ROUTE, line: 1, why: 'the sweep findings do not go through runIngestion, so they enter inventory by a second door.' });
+    }
+    if (/from\(\s*['"]listings['"]\s*\)\s*\.\s*(insert|upsert)|insertRecord\(\s*['"]listings['"]/.test(ingest)) {
+      violations.push({ file: INGEST_ROUTE, line: 1, why: 'the ingest route writes listings directly instead of through the pipeline.' });
+    }
+    const source = readText(SWEEP_SOURCE);
+    if (!/advertiser:\s*'advertisement'/.test(source)) {
+      violations.push({ file: SWEEP_SOURCE, line: 1, why: 'a sweep row does not record that it came from an advertisement, so it can read as owner supply.' });
+    }
+    if (!/SWEEP_SOURCE_CHANNEL\s*=\s*'r16-owner-sweep'/.test(source)) {
+      violations.push({ file: SWEEP_SOURCE, line: 1, why: 'a sweep row does not carry its own source channel, so its provenance is lost.' });
+    }
+    if (!files.includes(QUEUE_ROUTE)) {
+      violations.push({ file: QUEUE_ROUTE, line: 1, why: 'a unit that cannot publish has no queue to land in, so it is a report rather than work.' });
+    } else {
+      const queue = readText(QUEUE_ROUTE);
+      if (!/REVIEW_REQUIRED/.test(queue)) {
+        violations.push({ file: QUEUE_ROUTE, line: 1, why: 'the needs-media queue is not limited to rows the gate has held back.' });
+      }
+      if (!/hasPhoto/.test(queue) || !/hasContact/.test(queue)) {
+        violations.push({ file: QUEUE_ROUTE, line: 1, why: 'the needs-media queue does not test for a missing photo and a missing contact.' });
+      }
     }
   }
 

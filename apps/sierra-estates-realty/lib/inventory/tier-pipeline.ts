@@ -95,24 +95,6 @@ async function loadExistingPaged(db: ReturnType<typeof getSupabaseAdmin>): Promi
   return rows;
 }
 
-/** Deterministic, collision-resistant code for a row the source had no code for. */
-function syntheticCode(tier: string, unit: PipelineUnit): string {
-  const seed = [
-    unit.compound ?? '',
-    unit.propertyType ?? unit.unitType ?? '',
-    unit.bedrooms ?? '',
-    unit.areaSqm ?? '',
-    unit.price ?? '',
-    unit.ownerPhone ?? unit.brokerPhone ?? '',
-  ].join('|');
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
-  }
-  const prefix = tier === 'owner' ? 'OWN' : tier === 'property_finder' ? 'PF' : 'BRK';
-  return `SE-${prefix}-${Math.abs(hash).toString(36).toUpperCase().padStart(7, '0')}`;
-}
-
 function asNumber(value: unknown): number | null {
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
@@ -128,9 +110,15 @@ function asStringArray(value: unknown): string[] {
 function unitToRow(unit: PipelineUnit, tier: SourceTier): Record<string, unknown> {
   const area = asNumber(unit.areaSqm);
   const price = asNumber(unit.price);
-  const code = unit.externalId ? String(unit.externalId) : syntheticCode(tier, unit);
+  // The CODE is the database's to mint. Migration 031 installs
+  // `trg_listings_assign_code`: a NULL code becomes SE-{RNT|SL}-{AREA}-{SERIAL}
+  // from a sequence, atomically, and is immutable afterwards. A code hashed in
+  // JavaScript was a second identity that collided and could never be trusted;
+  // it is gone. A source's own reference is provenance, not an identity, and it
+  // is written on `raw_data.source_code` below.
+  const sourceCode = unit.externalId ? String(unit.externalId) : null;
   return {
-    code,
+    ...(sourceCode ? { code: sourceCode } : {}),
     title: unit.title ?? `${unit.propertyType ?? unit.unitType ?? 'Unit'} · ${unit.compound ?? 'Unknown'}`,
     compound: unit.compound ?? null,
     property_type: unit.propertyType ?? unit.unitType ?? null,
@@ -157,7 +145,10 @@ function unitToRow(unit: PipelineUnit, tier: SourceTier): Record<string, unknown
     source_channel: unit.sourceChannel ?? tier,
     sync_source: unit.syncSource ?? `tier-${tier}`,
     last_sync_at: new Date().toISOString(),
-    raw_data: unit.raw ?? {},
+    raw_data: {
+      ...(unit.raw ?? {}),
+      ...(sourceCode ? { source_code: sourceCode } : {}),
+    },
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
@@ -752,9 +743,9 @@ function brokerRowToCandidate(row: Record<string, unknown>): BrokerCandidate {
  * in one day had a `code` that was another row's `id`, all of them
  * `whatsapp_broker`, one New Cairo 800 m advert held eight times.
  *
- * A row with no code returns `undefined`, which lets `unitToRow` fall through
- * to `syntheticCode` — a hash of the unit's own facts, so it is the same code
- * on every run and the upsert on `code` skips it the second time.
+ * A row with no code returns `undefined`, which leaves `code` NULL on the way
+ * in: the database's own sequence trigger mints it (migration 031), and the
+ * upsert on `code` skips the row the second time.
  */
 export function brokerIdentity(row: Record<string, unknown>): string | undefined {
   const code = row.code;
