@@ -101,7 +101,7 @@ async function main() {
   const seen = new Set<string>();
   const units: EligibleUnit[] = [];
   const rejected: { id: string; reasons: string[] }[] = [];
-  const counts = { gate_true: 0, gate_false: 0, mirror_checked: 0, mirror_rejected: 0 };
+  const gateCounts = { gate_true: 0, gate_false: 0, mirror_checked: 0, mirror_rejected: 0 };
   for (const row of listingRows) {
     // The database's gate is the authority. When a row carries a verdict, that
     // verdict decides and the code mirror is not consulted: on the first run of
@@ -112,16 +112,16 @@ async function main() {
     const gate = row.publish_gate as { eligible?: boolean; reasons?: string[] } | null | undefined;
     if (gate && typeof gate.eligible === 'boolean') {
       if (gate.eligible !== true) {
-        counts.gate_false++;
+        gateCounts.gate_false++;
         rejected.push({ id: row.id, reasons: ['publish_gate.eligible=false', ...(gate.reasons || [])] });
         continue;
       }
-      counts.gate_true++;
+      gateCounts.gate_true++;
     } else {
-      counts.mirror_checked++;
+      gateCounts.mirror_checked++;
       const mirror = passesMirrorGate(row);
       if (!mirror.ok) {
-        counts.mirror_rejected++;
+        gateCounts.mirror_rejected++;
         rejected.push({ id: row.id, reasons: mirror.reasons });
         continue;
       }
@@ -190,7 +190,7 @@ async function main() {
     eligible_units: units.length,
     rows_read: listingRows.length,
     rows_rejected: rejected.length,
-    gate_counts: counts,
+    gate_counts: gateCounts,
     rejected_sample: rejected.slice(0, 20),
     conversations_read: conversations.length,
     candidates_found: candidates.length,
