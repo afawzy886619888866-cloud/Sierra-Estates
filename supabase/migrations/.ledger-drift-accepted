@@ -15,3 +15,18 @@
 # still fails the deploy.
 012_workflow_studio.sql
 20261101_041_close_view_rls_bypass_and_pii_columns.sql
+
+# 2026-12-22: 20261221_095_patch_rpc_sync_columns.sql. Added by #617 and edited
+# by #618 twenty-nine minutes later, after the first version had already been
+# recorded as applied. The edit removed the `location = CASE WHEN i.patch ?
+# 'location' ...` assignment from the function body, because `listings` has no
+# `location` column - listing it cost one run with "column l.location does not
+# exist".
+#
+# Checked against production, read-only, 22 December 2026:
+# public.rpc_apply_listing_patches exists (returns integer, plpgsql, search_path
+# public, statement_timeout 30s); a case-insensitive search of its live
+# pg_get_functiondef for "location" returns false; and public.listings has no
+# location, address, lat or lng column. The live function is the corrected one,
+# so the recorded checksum belongs to the pre-fix file and the repo is right.
+20261221_095_patch_rpc_sync_columns.sql
