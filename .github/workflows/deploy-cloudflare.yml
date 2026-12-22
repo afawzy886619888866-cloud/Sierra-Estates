@@ -111,6 +111,11 @@ jobs:
     outputs:
       proceed: ${{ steps.decide.outputs.proceed }}
       deploy_sha: ${{ steps.decide.outputs.deploy_sha }}
+      # main's head AT DISPATCH. R30 proves the deploy shipped the commit it set
+      # out to ship; this proves the commit it set out to ship was main. On
+      # 2026-12-22 the gate authorised 0ff8b31f while main was d2bdb18, and every
+      # check passed because they all compared the served sha with the request.
+      main_head: ${{ steps.decide.outputs.main_head }}
       skip_reason: ${{ steps.decide.outputs.skip_reason }}
     steps:
       - name: Decide deployment authorization
@@ -276,6 +281,9 @@ jobs:
           fi
 
           echo "deploy_sha=${DEPLOY_TARGET}" >> "$GITHUB_OUTPUT"
+          MAIN_HEAD=$(gh api "repos/${REPO}/commits/main" --jq .sha)
+          echo "main_head=${MAIN_HEAD}" >> "$GITHUB_OUTPUT"
+          echo "main_head_at_dispatch=${MAIN_HEAD}"
 
           # Never repeat a deployment that already succeeded for this SHA.
           DEPLOYMENT_IDS=$(gh api --paginate \
@@ -664,12 +672,35 @@ jobs:
         # that cannot be read is a failure to prove, never a pass.
         env:
           REQUESTED: ${{ needs.gate.outputs.deploy_sha || github.sha }}
+          MAIN_HEAD: ${{ needs.gate.outputs.main_head }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          REPO="${{ github.repository }}"
           node scripts/verify-served-commit.mjs \
             --expected "$REQUESTED" \
             --url https://sierra-estates.net/api/version \
             --timeout 300
+
+          # R30's second half. The proof above answers "did it ship what it set
+          # out to ship"; this answers "was that main". A gate that authorises a
+          # green-but-older commit passes the first and fails this one, which is
+          # the failure that cost the afternoon: 0ff8b31f served, d2bdb18 main,
+          # green.
+          if [ -z "${MAIN_HEAD:-}" ]; then
+            echo "::error::main's head at dispatch was not recorded, so whether this deploy shipped main cannot be decided. Cannot decide is not a pass."
+            exit 1
+          fi
+          if [ "${REQUESTED}" != "${MAIN_HEAD}" ]; then
+            ORDER=$(gh api "repos/${REPO}/compare/${REQUESTED}...${MAIN_HEAD}" --jq .status 2>/dev/null || echo unknown)
+            echo "::error::This deploy shipped ${REQUESTED}, which is ${ORDER} main's head ${MAIN_HEAD} at dispatch. The served commit is proven, but it is not main: the gate authorised an older commit and called it a deploy of main."
+            # The newer commit still needs shipping, and failing the run must not
+            # leave it unshipped. Ask for the deploy that main is waiting for.
+            gh workflow run deploy-cloudflare.yml --ref main || \
+              echo "::warning::Could not queue the follow-up deploy for ${MAIN_HEAD}; the next push or schedule will."
+            exit 1
+          fi
+          echo "::notice::Shipped ${REQUESTED}, which was main's head at dispatch. Proven on the served commit and on main." 
 
       - name: Repair custom domains on sierra-estates (explicit opt-in)
         if: ${{ inputs.repair_custom_domains }}
