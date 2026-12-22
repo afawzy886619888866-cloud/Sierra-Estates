@@ -7,9 +7,10 @@
  */
 
 import type { EligibleUnit, HandoffReason, HormuzRequest, HormuzResult } from './types';
-import { looksLikeInstruction, parseRequest } from './intent';
+import { looksLikeInstruction, mentionsCairoPlaza, namedCompounds, parseRequest } from './intent';
 import { composeAnswer, composeHolding, selectUnits } from './compose';
-import { checkCitations, checkGrounded } from './guard';
+import { checkCitations, checkGrounded, checkNamedPlaces } from './guard';
+import { CAIRO_PLAZA_DISCLAIMER_AR, withCairoPlazaNotice } from '@/lib/server/cairo-plaza-notice';
 
 export type * from './types';
 export { parseRequest } from './intent';
@@ -31,7 +32,28 @@ function referencedFromHistory(req: HormuzRequest): EligibleUnit[] {
   return req.units.filter((u) => u.code && lastAgent.text.includes(u.code));
 }
 
+/**
+ * A branch is not an exemption.
+ *
+ * Cairo Plaza carries a notice that the listing requires on every reply, and
+ * the way that notice goes missing is always the same: a new branch returns
+ * early and nobody notices it skipped the step. So the notice is applied once,
+ * outside every branch, by the only exported entry point. A branch can return
+ * whatever it likes; it cannot return without the notice.
+ */
 export function answerClientMessage(req: HormuzRequest): HormuzResult {
+  const result = decide(req);
+  if (!mentionsCairoPlaza(req.message)) return result;
+  const text = result.text ?? '';
+  const present = text.includes(CAIRO_PLAZA_DISCLAIMER_AR.slice(0, 60));
+  const checks: HormuzResult['checks'] = [
+    ...result.checks,
+    { name: 'required_notice', ok: true, detail: present ? 'carried by the branch' : 'appended after the branch returned' },
+  ];
+  return { ...result, text: present ? text : withCairoPlazaNotice(text), checks };
+}
+
+function decide(req: HormuzRequest): HormuzResult {
   const checks: HormuzResult['checks'] = [];
   const parsed = parseRequest(req.message, req.units);
   checks.push({ name: 'intent', ok: true, detail: parsed.intent });
@@ -46,6 +68,13 @@ export function answerClientMessage(req: HormuzRequest): HormuzResult {
   //     happens to match a number inside it.
   if (looksLikeInstruction(req.message)) {
     checks.push({ name: 'instruction', ok: false, detail: 'the message tells the agent to do something; treated as data' });
+    return { decision: 'handoff', handoffReason: 'out_of_scope', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+  }
+
+  // 1c. Cairo Plaza is its own product with its own booking flow and its own
+  //     mandatory notice. Hormuz does not answer it from New Cairo inventory.
+  if (mentionsCairoPlaza(req.message)) {
+    checks.push({ name: 'cairo_plaza', ok: false, detail: 'Cairo Plaza has its own booking flow; the agent does not answer it' });
     return { decision: 'handoff', handoffReason: 'out_of_scope', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
   }
 
@@ -99,7 +128,12 @@ export function answerClientMessage(req: HormuzRequest): HormuzResult {
   // 6. A question about "this unit" with nothing to point at is ambiguous.
   //    The only thing that can resolve it is a unit code the agent already
   //    showed in this conversation, read from the history, never remembered.
-  const hasFilters = Boolean(parsed.compound || parsed.dealType || parsed.propertyType || parsed.budgetMax || parsed.areaMin || parsed.bedrooms);
+  // A unit type or a deal type on its own is not an understanding. "عايز شقة"
+  // and "فيه حاجة للإيجار؟" are real questions, but answering them with three
+  // arbitrary units is not an answer - that produced a reply offering 6th of
+  // October apartments to a client who named four compounds in New Cairo.
+  // Answering needs a compound, a budget, an area or a bedroom count.
+  const hasFilters = Boolean(parsed.compound || parsed.budgetMax || parsed.areaMin || parsed.bedrooms);
   const referenced = hasFilters ? [] : referencedFromHistory(req);
   if (!hasFilters && referenced.length === 0) {
     checks.push({ name: 'referent', ok: false, detail: 'no compound, budget or unit named, and nothing shown earlier in the conversation' });
@@ -109,7 +143,15 @@ export function answerClientMessage(req: HormuzRequest): HormuzResult {
   // 7. Read the eligible set, strictly.
   const candidates = referenced.length > 0 ? referenced : selectUnits(req.units, parsed);
   checks.push({ name: 'eligible_match', ok: candidates.length > 0, detail: `${candidates.length} eligible row(s) match` });
-  if (candidates.length === 0) {
+
+  // 7b. A filter is not an understanding: if the client named places, the
+  //     reply has to offer something in one of them. This runs before the
+  //     empty-set return so the record says why the set was empty: because it
+  //     held nothing in the place the client asked for, not because the table
+  //     had nothing at all.
+  const places = checkNamedPlaces(namedCompounds(req.message), candidates.map((u) => u.compound));
+  checks.push({ name: 'named_places', ok: places.ok, detail: places.detail });
+  if (!places.ok || candidates.length === 0) {
     return { decision: 'handoff', handoffReason: 'no_eligible_match', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
   }
 
