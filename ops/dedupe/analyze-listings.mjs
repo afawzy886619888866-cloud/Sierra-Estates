@@ -1,12 +1,13 @@
 /**
- * Duplicate listings — the analysis pass.
+ * Duplicate listings — the analysis pass, using the pipeline's own probe.
  *
- * Uses the pipeline's own fingerprint (migration 070): compound + unit type +
- * bedrooms + normalised phone, with area banded at 3% and price at 5%. Two rows
- * in the same band are, by the pipeline's own definition, the same unit.
+ * For every listing row created on or after the cutoff, this asks production
+ * `rpc_listing_duplicate_probe` — the same ±3% area / ±5% price window on the
+ * (compound, unit type, bedrooms, normalised phone) bucket that the ingestion
+ * pipeline uses before it inserts. Any row the probe returns that is OLDER than
+ * the arrival is a twin the arrival copied.
  *
- * Read only. Writes a plan: which row is the copy, which row is the original,
- * and the evidence for the pair.
+ * Read only.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,108 +19,89 @@ const CUTOFF = process.env.CUTOFF || '2026-12-20T22:00:00Z';
 fs.mkdirSync(OUT, { recursive: true });
 const write = (n, o) => { fs.writeFileSync(path.join(OUT, n), JSON.stringify(o, null, 2)); console.log(`wrote ${n}`); };
 
-async function req(p) {
-  const res = await fetch(`${BASE}${p}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: 'application/json' } });
+async function req(p, init = {}) {
+  const res = await fetch(`${BASE}${p}`, {
+    ...init,
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: 'application/json', 'Content-Type': 'application/json', ...(init.headers || {}) },
+  });
   const t = await res.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch { d = t; }
   return { ok: res.ok, status: res.status, data: d };
 }
-async function all(table, select, order) {
-  const out = [];
-  for (let off = 0; ; off += 1000) {
-    const r = await req(`/rest/v1/${table}?select=${select}&order=${order}&limit=1000&offset=${off}`);
-    if (!r.ok) throw new Error(`${table}: ${r.status} ${JSON.stringify(r.data).slice(0, 300)}`);
-    out.push(...r.data);
-    if (r.data.length < 1000) return out;
-  }
+const COLS = 'id,code,title,compound,property_type,bedrooms,area_sqm,price,owner_phone,broker_phone,source_tier,status,publish_status,created_at,updated_at,images,description,reference_code,pf_reference_number';
+
+const arr = await req(`/rest/v1/listings?select=${COLS}&created_at=gte.${CUTOFF}&order=created_at.asc&limit=1000`);
+if (!arr.ok) { write('error.json', arr); process.exit(1); }
+const arrivals = arr.data;
+console.log(`arrivals ${arrivals.length}`);
+
+const matches = new Map(); // arrival id -> [match rows]
+for (const a of arrivals) {
+  const body = {
+    p_compound: a.compound, p_type: a.property_type, p_bedrooms: a.bedrooms,
+    p_area: a.area_sqm, p_price: a.price, p_phone: a.owner_phone || a.broker_phone,
+    p_exclude_id: a.id,
+  };
+  const r = await req('/rest/v1/rpc/rpc_listing_duplicate_probe', { method: 'POST', body: JSON.stringify(body) });
+  matches.set(a.id, r.ok ? r.data : { error: r.status, detail: r.data });
 }
 
-const normText = (v) => String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
-const normPhone = (v) => {
-  let d = String(v == null ? '' : v).replace(/[^0-9]/g, '');
-  if (d.length === 13 && d.startsWith('20')) d = d.slice(2);
-  else if (d.length === 12 && d.startsWith('20')) d = d.slice(2);
-  if (d.length === 11 && d.startsWith('01')) return d;
-  if (d.length === 10 && d.startsWith('1')) return '0' + d;
-  return d;
-};
-const band = (r) => {
-  const area = Math.floor(Math.log(Math.max(Number(r.area_sqm) || 0, 1)) / Math.log(1.03));
-  const price = Math.floor(Math.log(Math.max(Number(r.price) || 0, 1)) / Math.log(1.05));
-  return [normText(r.compound), normText(r.property_type), Number(r.bedrooms) || 0, normPhone(r.owner_phone || r.broker_phone), area, price].join('|');
-};
-const rank = (t) => ({ owner: 1, property_finder: 2, broker_top_50: 3, legacy: 4 }[t] ?? 4);
-const hasPhone = (r) => !!normPhone(r.owner_phone || r.broker_phone);
+// created_at for every id the probe returned
+const ids = new Set();
+for (const v of matches.values()) if (Array.isArray(v)) for (const m of v) ids.add(m.id);
+const created = new Map();
+const idList = [...ids];
+for (let i = 0; i < idList.length; i += 100) {
+  const chunk = idList.slice(i, i + 100);
+  const r = await req(`/rest/v1/listings?select=id,code,created_at,source_tier,status,publish_status,images,description&id=in.(${chunk.map((x) => `"${x}"`).join(',')})`);
+  if (r.ok) for (const row of r.data) created.set(row.id, row);
+}
 const photoCount = (r) => {
-  const i = r.images;
+  const i = r && r.images;
   if (Array.isArray(i)) return i.filter(Boolean).length;
   if (typeof i === 'string') { try { const p = JSON.parse(i); return Array.isArray(p) ? p.length : (i ? 1 : 0); } catch { return i ? 1 : 0; } }
   return 0;
 };
-const textLen = (r) => String(r.description || '').length;
 
-const COLS = 'id,code,title,compound,property_type,bedrooms,area_sqm,price,owner_phone,broker_phone,owner_name,source_tier,source_tier_rank,source_channel,sync_source,status,publish_status,listing_status,created_at,updated_at,images,description,reference_code,pf_reference_number,dupe_check_hash,dedupe_exempt,unit_code';
-
-const rows = await all('listings', COLS, 'created_at.asc');
-console.log(`read ${rows.length} listings`);
-
-const groups = new Map();
-for (const r of rows) {
-  if (r.dedupe_exempt === true) continue;
-  const k = band(r);
-  if (!groups.has(k)) groups.set(k, []);
-  groups.get(k).push(r);
-}
-
-const arrivals = rows.filter((r) => r.created_at >= CUTOFF);
-const arrivalIds = new Set(arrivals.map((r) => r.id));
-
-const plans = [];
+const candidates = [];
 const noTwin = [];
-for (const [key, members] of groups) {
-  if (members.length < 2) continue;
-  if (!members.some((m) => arrivalIds.has(m.id))) continue;
-  const sorted = [...members].sort((a, b) => (rank(a.source_tier) - rank(b.source_tier)) || String(a.created_at).localeCompare(String(b.created_at)));
-  const keep = sorted[0];
-  for (const m of members) {
-    if (m.id === keep.id) continue;
-    if (!arrivalIds.has(m.id)) continue; // only today's copies are candidates
-    plans.push({
-      delete_id: m.id,
-      keep_id: keep.id,
-      band: key,
-      delete_row: { code: m.code, created_at: m.created_at, tier: m.source_tier, title: m.title, price: m.price, area: m.area_sqm, phone: normPhone(m.owner_phone || m.broker_phone), photos: photoCount(m), desc_len: textLen(m), status: m.status, publish_status: m.publish_status, ref: m.reference_code, pf: m.pf_reference_number },
-      keep_row: { code: keep.code, created_at: keep.created_at, tier: keep.source_tier, title: keep.title, price: keep.price, area: keep.area_sqm, phone: normPhone(keep.owner_phone || keep.broker_phone), photos: photoCount(keep), desc_len: textLen(keep), status: keep.status, publish_status: keep.publish_status, ref: keep.reference_code, pf: keep.pf_reference_number },
-      same_title: normText(m.title) === normText(keep.title),
-      same_desc: normText(m.description) === normText(keep.description),
-      keep_has_phone: hasPhone(keep),
-      delete_has_phone: hasPhone(m),
-      group_size: members.length,
-    });
-  }
-}
+const errors = [];
 for (const a of arrivals) {
-  const k = band(a);
-  const members = groups.get(k) || [];
-  if (members.length < 2) noTwin.push({ id: a.id, code: a.code, created_at: a.created_at, title: a.title, compound: a.compound, price: a.price, area: a.area_sqm, tier: a.source_tier, phone: normPhone(a.owner_phone || a.broker_phone) });
+  const m = matches.get(a.id);
+  if (!Array.isArray(m)) { errors.push({ id: a.id, probe: m }); continue; }
+  const older = m.filter((x) => {
+    const c = created.get(x.id);
+    return c && c.created_at < a.created_at;
+  });
+  if (older.length === 0) {
+    noTwin.push({ id: a.id, code: a.code, created_at: a.created_at, title: a.title, compound: a.compound, price: a.price, area: a.area_sqm, tier: a.source_tier, probe_matches: m.length });
+    continue;
+  }
+  const keep = older.sort((x, y) => {
+    const cx = created.get(x.id), cy = created.get(y.id);
+    return (x.source_tier_rank - y.source_tier_rank) || String(cx.created_at).localeCompare(String(cy.created_at));
+  })[0];
+  const kc = created.get(keep.id);
+  candidates.push({
+    delete_id: a.id,
+    delete: { code: a.code, created_at: a.created_at, tier: a.source_tier, title: a.title, price: a.price, area: a.area_sqm, phone: a.owner_phone || a.broker_phone, photos: photoCount(a), desc_len: String(a.description || '').length, status: a.status, publish_status: a.publish_status },
+    keep_id: keep.id,
+    keep: { code: kc.code, created_at: kc.created_at, tier: kc.source_tier, photos: photoCount(kc), desc_len: String(kc.description || '').length, status: kc.status, publish_status: kc.publish_status },
+    area_delta_pct: keep.area_delta_pct,
+    price_delta_pct: keep.price_delta_pct,
+    older_twins: older.length,
+  });
 }
-
-// A candidate is safe only when the row kept is older, in the same band, and
-// the copy adds nothing the original lacks.
-const safe = plans.filter((p) => p.keep_row.created_at < p.delete_row.created_at);
-const unsafe = plans.filter((p) => !(p.keep_row.created_at < p.delete_row.created_at));
 
 write('plan_listings.json', {
   generated_at: new Date().toISOString(),
   cutoff: CUTOFF,
-  listings_total: rows.length,
   arrivals: arrivals.length,
-  arrivals_with_a_twin: plans.length,
-  arrivals_without_a_twin: noTwin.length,
-  candidates: safe.length,
-  rejected_not_older: unsafe.length,
-  rule: 'pipeline band (compound + type + bedrooms + normalised phone, area 3%, price 5%): the row created on or after the cutoff is the copy, the older row in the same band is the original',
-  candidates_list: safe,
-  rejected: unsafe,
-  arrivals_without_a_twin_list: noTwin,
+  arrivals_with_an_older_twin: candidates.length,
+  arrivals_without_an_older_twin: noTwin.length,
+  probe_errors: errors.length,
+  rule: 'rpc_listing_duplicate_probe (the pipeline\'s own pre-insert rule): same (compound, unit type, bedrooms, normalised phone) bucket, area within ±3%, price within ±5%. A row created on/after the cutoff that the probe matches to an older row is the copy; the older row is the original.',
+  candidates,
+  arrivals_without_an_older_twin_list: noTwin,
+  errors,
 });
-console.log(`arrivals=${arrivals.length} twins=${plans.length} safe=${safe.length} no-twin=${noTwin.length}`);
+console.log(`arrivals=${arrivals.length} twins=${candidates.length} no-twin=${noTwin.length} errors=${errors.length}`);
