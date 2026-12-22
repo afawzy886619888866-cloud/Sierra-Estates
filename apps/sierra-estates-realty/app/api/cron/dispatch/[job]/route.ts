@@ -647,6 +647,23 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ job:
     const { job: target } = await params;
     const resolved = resolveDispatchTarget(target);
     if (!resolved) {
+        // An unregistered job used to leave NO trace: the dispatcher's per-job
+        // line went to the Worker console, which nobody reads, and the ledger
+        // showed nothing at all. That is how queue-executor failed silently on
+        // every 15-minute fire between 14:16 and 14:45 on 2026-12-22. A job that
+        // was asked for and could not be found is a failed run, and it belongs in
+        // the same table as every other failure.
+        await safeRecord('unknown-target-run', () =>
+            recordAutomationRun({
+                job: target.slice(0, 80),
+                triggerSource: 'scheduled',
+                status: 'failed',
+                startedAt: new Date(),
+                finishedAt: new Date(),
+                durationMs: 0,
+                error: `unknown automation target "${target}": it is scheduled somewhere but not registered in lib/server/automation-jobs.ts`,
+            }),
+        );
         return NextResponse.json(
             {
                 error: 'Unknown automation target',
