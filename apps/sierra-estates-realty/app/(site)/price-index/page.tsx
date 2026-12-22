@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: `Sierra Price Index (${period}) · New Cairo Real Estate Benchmark`,
-    description: `Official monthly real estate price index for New Cairo compounds (${period}). Average price: ${avg} EGP/m² (+${data.marketSummary.momChangePercent}% MoM). Capital appreciation and rental yields benchmarked across 50+ compounds.`,
+    description: `Official monthly real estate price index for New Cairo compounds (${period}). Average price: ${avg} EGP/m² (+${data.marketSummary.momChangePercent}% MoM). Capital appreciation and rental yields benchmarked across 62 compounds.`,
     keywords: [
       'New Cairo price index',
       'Egypt real estate prices 2026',
