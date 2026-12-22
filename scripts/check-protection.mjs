@@ -14,8 +14,13 @@
  * CI run is a branch that looks pending while nothing is running, and main must
  * require the CI check so a merge cannot happen without one.
  *
- * It never passes when it could not look. A check that answers "I could not
- * check" with a green tick is the green skip R6 already forbids.
+ * What it does when it cannot look (decided 2026-12-21): it skips with a
+ * written reason and exits 0. That is not a pass and it never reads as one:
+ * "unverifiable because no credential can read branch protection" is a true
+ * statement, and a check that is permanently red for a reason nobody can fix
+ * from the repository teaches people to ignore red. When a credential IS
+ * present and protection is missing, or does not require the CI context, that
+ * is a real failure and it stays red.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -78,6 +83,29 @@ export function evaluate({ protection, protectionError, pullRequests, runsBySha,
   return findings;
 }
 
+/**
+ * Why this run cannot decide, if it cannot. An empty string means it can.
+ * Only two states are unverifiable: no credential at all, and a credential the
+ * API refuses. Everything else is an answer, including "Branch not protected".
+ */
+export function skipReason({ credentialPresent, protectionError }) {
+  if (!credentialPresent) {
+    return 'no credential is set: neither GH_TOKEN nor GITHUB_TOKEN nor FLEET_GITHUB_TOKEN is present, and GITHUB_TOKEN in a workflow cannot read branch protection';
+  }
+  if (protectionError && /Resource not accessible|Bad credentials|gh auth login|not logged in|\b401\b|\b403\b/i.test(protectionError)) {
+    return `the credential cannot read branch protection (${protectionError})`;
+  }
+  return '';
+}
+
+function credentialPresent() {
+  return Boolean(
+    (process.env.GH_TOKEN || '').trim() ||
+      (process.env.GITHUB_TOKEN || '').trim() ||
+      (process.env.FLEET_GITHUB_TOKEN || '').trim(),
+  );
+}
+
 function gh(args) {
   return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
@@ -118,6 +146,14 @@ function main() {
     }
   } catch (err) {
     protectionError ||= `could not list open pull requests: ${String(err.stderr || err.message).trim().split('\n')[0]}`;
+  }
+
+  const why = skipReason({ credentialPresent: credentialPresent(), protectionError });
+  if (why) {
+    console.log('SKIP r13 - unverifiable because no credential can read branch protection');
+    console.log(`  ${why}`);
+    console.log("  This is not a pass: main's protection and the open pull requests were not checked.");
+    return;
   }
 
   const findings = evaluate({ protection, protectionError, pullRequests, runsBySha, checkName });

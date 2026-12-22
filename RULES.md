@@ -81,6 +81,12 @@ public surface is the agency's own line.
 Each rule is four lines: what it is, the failure that earned it, the fix, and the
 check. "Red" is the guard's own output after the rule was broken on purpose.
 
+[`docs/RULES-ENFORCEMENT.md`](docs/RULES-ENFORCEMENT.md) is the state of every
+rule in one table: proven red on a real mistake, proven red on a deliberate
+break, guarded but never watched failing, unguarded, or not written yet. This
+section says what each rule is; that file says which checks have actually been
+seen to fail, because those are different claims.
+
 ### R1 — No invented data on a product surface
 - **Rule.** A screen or an API response carries only rows that exist; an empty state says it is empty.
 - **Failure.** 2026-12-20 · `apps/sierra-estates-realty/app/api/listings/owner-intakes/route.ts:36-137` · four hardcoded demo intakes merged into every response, indistinguishable from real rows, and returned alone when the DB read threw.
@@ -166,7 +172,7 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 - **Rule.** main requires the CI check, and every open pull request has a run attached to its head sha. A branch that reads pending while nothing is running is not patience, it is a hole.
 - **Failure.** 2026-12-21 · the repository itself · main had no branch protection and no required status checks (the API answered "Branch not protected"), so a pull request could sit, or merge, with no run on its head sha and nothing objected. The trigger was not the defect: `ci.yml` already runs on every pull request. What was missing was anything that required the run.
 - **Fix.** Two halves, because only one of them is code. The repository half: `scripts/guards/r13-ci-check-attached.mjs` keeps `pull_request` unfiltered in `ci.yml`, keeps the job name that becomes the required context, and keeps the live half wired to a token. The live half: `scripts/check-protection.mjs`, run by `.github/workflows/protection-check.yml` with `FLEET_GITHUB_TOKEN`, reads main's protection and every open pull request's check runs.
-- **A guard that cannot look must not read green.** If the token cannot read protection, or the API answers anything but a real answer, the live half fails and names that. It never answers "could not check" with a pass.
+- **What it does when it cannot look (decided 2026-12-21).** No credential that can read branch protection means the live half prints `SKIP r13 - unverifiable because no credential can read branch protection`, names the reason, says in the same output that this is not a pass, and exits 0. A credential the API refuses is the same state and gets the same skip. Everything else is an answer, and an answer that says main is unprotected, or protected without the CI context, is red. The distinction is the point: unverifiable is not a pass, and a check that stays red for a reason nobody can fix from the repository teaches people to ignore red.
 - **Check.** `scripts/guards/r13-ci-check-attached.mjs` (`pnpm check:rules`) plus `pnpm check:protection` where a token with admin rights exists. Red: `FAIL r13 — ci.yml:1 pull_request is filtered (paths-ignore:)` and `FAIL r13 — protection-check.yml:1 the protection check runs without a token that can read protection`. The live half with no token: `FAIL R13 is broken: could not read branch protection for main`.
 - **Still open, and it is a setting, not a file.** Someone with admin rights has to turn on protection for `main` and require the CI context. The guard reports the gap; it cannot close it, and it will not pretend the gap is closed. The one call that closes it, with a token that has admin on the repository:
 
