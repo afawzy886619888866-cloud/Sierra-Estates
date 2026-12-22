@@ -454,6 +454,13 @@ export interface GateContext {
   lanes?: readonly string[];
   /** Areas the system can name: the compounds table plus the ladder's own areas. */
   knownAreas?: Set<string>;
+  /**
+   * Maps a raw area string onto one of those names, or null when no part of it
+   * names a place we hold. Gate 3 prefers this over an exact comparison: the
+   * model writes the address the way the page writes it, and an exact
+   * comparison against that string matched nothing at all.
+   */
+  resolveArea?: (raw: string) => string | null;
   /** The text of every page this run fetched, keyed by normalized URL. */
   pageText?: Map<string, string>;
 }
@@ -583,7 +590,13 @@ export function applyGates(finding: RawFinding, ctx: GateContext): GateResult {
   const area = String(finding.area ?? '').trim();
   if (needsEvidence(finding)) {
     if (!area) return fail('area_unresolved');
-    if (ctx.knownAreas && !ctx.knownAreas.has(area)) return fail('area_not_a_known_compound_or_area');
+    if (ctx.resolveArea) {
+      // A resolver answers in the caller's own vocabulary, so a resolved value
+      // is known by construction; what it refuses is a string naming no place.
+      if (!ctx.resolveArea(area)) return fail('area_not_a_known_compound_or_area');
+    } else if (ctx.knownAreas && !ctx.knownAreas.has(area)) {
+      return fail('area_not_a_known_compound_or_area');
+    }
   }
   // A claim is not tied to an area the way a unit is: "a competitor matches the
   // owner against live buyer requests" is true everywhere. An unknown area on a
@@ -821,6 +834,8 @@ export interface SweepDeps {
   lanes?: readonly string[];
   /** Areas the run can name; the caller resolves them from `compounds`. */
   knownAreas?: Set<string>;
+  /** How a raw area string becomes one of those names; see GateContext.resolveArea. */
+  resolveArea?: (raw: string) => string | null;
   now?: Date;
 }
 
@@ -1010,6 +1025,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
       book: deps.book,
       ...(deps.lanes ? { lanes: deps.lanes } : {}),
       ...(deps.knownAreas ? { knownAreas: deps.knownAreas } : {}),
+      ...(deps.resolveArea ? { resolveArea: deps.resolveArea } : {}),
     };
 
     extractCalls += 1;
