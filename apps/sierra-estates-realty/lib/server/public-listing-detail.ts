@@ -27,10 +27,19 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
   const key = identifier.trim();
   if (!key || key.length > 200) return null;
   const columns = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(key) ? ['id', 'code', 'sbr_code', 'ref_id'] : ['code', 'sbr_code', 'ref_id'];
-  for (const column of columns) {
+  // CODES WITH A PLUS SIGN (2026-12-22). Four of the 365 units on the public
+  // surface carry a '+' in their code ("MI-S-4F-38M+G+P"). A '+' in a URL path
+  // may arrive as '+' or as a space depending on which layer decoded it, and a
+  // space never matches the stored code, so the sitemap advertised four pages
+  // that answered 404 while /api/listings/[id] answered 200 for the same id.
+  // Both readings are tried; the stored value decides.
+  const keys = [key];
+  if (key.includes('+')) keys.push(key.replace(/\+/g, ' '));
+  if (key.includes(' ')) keys.push(key.replace(/ /g, '+'));
+  for (const candidate of keys) for (const column of columns) {
     const { data, error } = await withTimeout(
       supabase.from('listings').select(PUBLIC_COLUMNS)
-        .eq('publish_status', 'PUBLISHABLE').in('status', ['active', 'available']).eq(column, key).limit(1),
+        .eq('publish_status', 'PUBLISHABLE').in('status', ['active', 'available']).eq(column, candidate).limit(1),
       READ_TIMEOUT_MS,
       'public listing read',
     );
