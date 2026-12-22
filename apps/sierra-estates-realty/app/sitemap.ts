@@ -22,6 +22,7 @@ type ListingRow = {
   price_currency: string | null;
   img?: unknown;
   images?: unknown;
+  publish_to_client?: unknown;
 };
 
 /**
