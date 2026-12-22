@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   ExternalLink,
   FileText,
+  GraduationCap,
   Search,
   UserCheck,
   XCircle,
@@ -217,6 +218,11 @@ export default function ApplicantsConsole() {
       actions={
         <>
           <CcRealtimeBadge connected={!error && !loading} />
+          {/* The cycle does not end at "hired": the same person walks straight
+              into the training modules (Ahmed, 18 Dec). */}
+          <Link href="/admin/training" className="cc-btn cc-btn-gold no-underline">
+            <GraduationCap className="h-4 w-4" aria-hidden /> Training
+          </Link>
           <Link href="/admin" className="cc-btn cc-btn-ghost no-underline">
             <ArrowLeft className="h-4 w-4" aria-hidden /> Overview
           </Link>
