@@ -29,13 +29,27 @@ export const dynamic = 'force-dynamic';
 const PAGE = 1000;
 const MAX_ROWS = 50_000;
 
+/**
+ * THE RULE THIS NUMBER IS BUILT FROM. A snapshot carries the rule that produced
+ * it, and a snapshot built by a rule we no longer use is not an answer — it is
+ * the previous answer wearing today's date. On 2026-12-22 this endpoint quoted
+ * 365 while the surface had moved to 337: the object was written before the
+ * URL-safe-code rule existed, and nothing about the number said so.
+ */
+const SURFACE_RULE = 'the whole available-with-photos surface';
+
 async function countFromSnapshot(): Promise<number | null> {
   const snapshot = await readSnapshotJson();
   if (!snapshot || !Array.isArray(snapshot.units)) return null;
   const units = snapshot.units as Array<Record<string, unknown>>;
   if (units.length === 0) return null;
-  // A snapshot written before the surface rule would carry unphotographed
-  // units; count what the rule actually allows rather than trusting the label.
+  const rule = String((snapshot as { selection?: { rule?: string } }).selection?.rule ?? '');
+  // A snapshot produced by a different rule answers a different question. Fall
+  // through to the live read rather than quoting yesterday's population.
+  if (!rule.includes(SURFACE_RULE)) return null;
+  // Even under the right rule, count what the rule allows rather than trusting
+  // the label: a snapshot written between two rule changes is exactly the case
+  // that produced the wrong number.
   return units.filter(
     (unit) => hasPublicPhoto({ img: unit?.img, images: unit?.images }) && isPublishableCode(unit?.code || unit?.id),
   ).length;
