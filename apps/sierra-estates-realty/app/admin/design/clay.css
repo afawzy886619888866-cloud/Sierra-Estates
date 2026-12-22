@@ -438,6 +438,35 @@ html[data-clay='on'][data-theme='dark'] .topbar-pill:not(.on) {
   background: var(--bg-s);
   border-color: rgba(255, 255, 255, 0.16);
 }
+
+/* The WhatsApp hub (AdminPortal > WhatsAppHubWrapper) was written for the light
+   theme: the four station KPI pillars and the scan pill carried a white
+   gradient with white text on top, and a handful of Tailwind *-50 chips stayed
+   light. In dark that read as blank white slabs sitting over the cards. These
+   are the dark values for those same surfaces; geometry is untouched. */
+html[data-clay='on'][data-theme='dark'] .station-kpi-pillar {
+  background: linear-gradient(165deg, var(--bg-e2) 0%, var(--bg-e) 100%);
+  border-color: rgba(211, 174, 107, 0.22);
+  box-shadow: var(--clay-card-shadow);
+}
+html[data-clay='on'][data-theme='dark'] .station-scan-pill {
+  background: linear-gradient(145deg, var(--bg-e2) 0%, var(--bg-e) 100%);
+  border-color: rgba(52, 211, 153, 0.42);
+  color: #6ee7b7;
+}
+html[data-clay='on'][data-theme='dark'] .station-bar-track {
+  background: rgba(255, 255, 255, 0.10);
+  box-shadow: none;
+}
+html[data-clay='on'][data-theme='dark'] .wa-hub .bg-emerald-50 { background: rgba(16, 185, 129, 0.14) !important; }
+html[data-clay='on'][data-theme='dark'] .wa-hub .text-emerald-700 { color: #6ee7b7 !important; }
+html[data-clay='on'][data-theme='dark'] .wa-hub .border-emerald-200 { border-color: rgba(16, 185, 129, 0.35) !important; }
+html[data-clay='on'][data-theme='dark'] .wa-hub .bg-amber-50 { background: rgba(245, 158, 11, 0.14) !important; }
+html[data-clay='on'][data-theme='dark'] .wa-hub .text-amber-700 { color: #fcd34d !important; }
+html[data-clay='on'][data-theme='dark'] .wa-hub .border-amber-200 { border-color: rgba(245, 158, 11, 0.35) !important; }
+html[data-clay='on'][data-theme='dark'] .wa-hub .bg-white { background: var(--bg-e2) !important; }
+html[data-clay='on'][data-theme='dark'] .wa-hub .bg-yellow-50,
+html[data-clay='on'][data-theme='dark'] .wa-hub .bg-gold-50 { background: rgba(211, 174, 107, 0.14) !important; color: #f0e2c4 !important; }
 /* admin-portal.css defines .nav-item.active twice, the second time blue with
    !important. The clay identity has to answer in the same currency. */
 html[data-clay='on'] .nav-item.active,
