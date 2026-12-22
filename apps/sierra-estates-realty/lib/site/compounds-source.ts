@@ -146,10 +146,32 @@ const SHEET_BY_KEY: Record<string, SourceCompound> = (() => {
   return map;
 })();
 
+/**
+ * Same place, different spelling, added by hand because the generated catalog
+ * does not carry these. Each one was decided by the owner, not inferred:
+ *
+ *   Sodic Villette            -> Villette
+ *   Swan Lake Residences      -> Swan Lake Residence
+ *   Mountain View iCity       -> Mountain View
+ *   El Marasem Fifth Square   -> Fifth Square
+ *
+ * Deliberately absent: "Mountain View Hyde Park" is a project inside Hyde Park,
+ * not Hyde Park itself, and collapsing them would file one developer's units
+ * under another's compound. "Sierra Residences" is not a sheet compound at all.
+ */
+const DECIDED_ALIASES: Record<string, string> = {
+  sodicvillette: 'Villette',
+  swanlakeresidences: 'Swan Lake Residence',
+  mountainviewicity: 'Mountain View',
+  elmarasemfifthsquare: 'Fifth Square',
+};
+
 /** The sheet row a name resolves to, following the catalog's aliases, or null. */
 export function sheetRowFor(raw: string): SourceCompound | null {
   const key = compoundKey(raw);
   if (!key) return null;
+  const decided = DECIDED_ALIASES[key];
+  if (decided) return SHEET_BY_KEY[compoundKey(decided)] ?? null;
   return SHEET_BY_KEY[key] ?? SHEET_BY_KEY[ALIAS_TO_CANONICAL[key] ?? ''] ?? null;
 }
 
