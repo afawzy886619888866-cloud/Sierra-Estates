@@ -683,24 +683,30 @@ jobs:
             --timeout 300
 
           # R30's second half. The proof above answers "did it ship what it set
-          # out to ship"; this answers "was that main". A gate that authorises a
-          # green-but-older commit passes the first and fails this one, which is
-          # the failure that cost the afternoon: 0ff8b31f served, d2bdb18 main,
-          # green.
+          # out to ship"; this answers "is what it shipped on main".
+          #
+          # Corrected 2026-12-22 on main's order. The first version required the
+          # served commit to EQUAL main's head at dispatch. Main moves during a
+          # deploy run, so a correct deploy of the commit it was dispatched for
+          # went red the moment anyone merged minutes later - a permanent red
+          # light on a busy evening, which is not a check. The defects worth
+          # catching are a run that serves something it was NOT dispatched for
+          # (proved above) and a commit that is not on main at all. A run
+          # dispatched for a commit older than main's head is normal.
           if [ -z "${MAIN_HEAD:-}" ]; then
-            echo "::error::main's head at dispatch was not recorded, so whether this deploy shipped main cannot be decided. Cannot decide is not a pass."
+            echo "::error::main's head at dispatch was not recorded, so whether the deployed commit is on main cannot be decided. Cannot decide is not a pass."
             exit 1
           fi
-          if [ "${REQUESTED}" != "${MAIN_HEAD}" ]; then
-            ORDER=$(gh api "repos/${REPO}/compare/${REQUESTED}...${MAIN_HEAD}" --jq .status 2>/dev/null || echo unknown)
-            echo "::error::This deploy shipped ${REQUESTED}, which is ${ORDER} main's head ${MAIN_HEAD} at dispatch. The served commit is proven, but it is not main: the gate authorised an older commit and called it a deploy of main."
-            # The newer commit still needs shipping, and failing the run must not
-            # leave it unshipped. Ask for the deploy that main is waiting for.
-            gh workflow run deploy-cloudflare.yml --ref main || \
-              echo "::warning::Could not queue the follow-up deploy for ${MAIN_HEAD}; the next push or schedule will."
-            exit 1
-          fi
-          echo "::notice::Shipped ${REQUESTED}, which was main's head at dispatch. Proven on the served commit and on main." 
+          ORDER=$(gh api "repos/${REPO}/compare/${REQUESTED}...${MAIN_HEAD}" --jq .status 2>/dev/null || echo unknown)
+          case "${ORDER}" in
+            identical|ahead)
+              echo "::notice::Shipped ${REQUESTED}, the commit this run was dispatched for. Main was at ${MAIN_HEAD} at dispatch (${ORDER}), so the shipped commit is on main."
+              ;;
+            *)
+              echo "::error::Shipped ${REQUESTED}, which is ${ORDER} main's head ${MAIN_HEAD} at dispatch: the shipped commit is not on main. That is not a deploy of main."
+              exit 1
+              ;;
+          esac
 
       - name: Repair custom domains on sierra-estates (explicit opt-in)
         if: ${{ inputs.repair_custom_domains }}
