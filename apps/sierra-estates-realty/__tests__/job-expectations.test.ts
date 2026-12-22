@@ -107,4 +107,37 @@ describe('findSilentJobs', () => {
         expect(graceMinutes(15)).toBe(60);
         expect(graceMinutes(1440)).toBe(720);
     });
+
+    // 2026-12-22: a skipped row is not evidence that a job works. sync-leads
+    // recorded three skips on the morning of 22 Dec and did no work at all.
+    it('reports a job that only ever skips, even though its rows are fresh', () => {
+        const silent = findSilentJobs(
+            NOW,
+            new Map([['tasks-reminders', minutesAgo(10)]]),
+            [expectations[0]],
+            new Map([['tasks-reminders', minutesAgo(60 * 30)]]),
+        );
+
+        expect(silent.map((s) => s.job)).toEqual(['tasks-reminders']);
+        expect(silent[0].message).toContain('has not succeeded for');
+    });
+
+    it('names the missing reporter for a GitHub workflow that has no row at all', () => {
+        const silent = findSilentJobs(NOW, new Map(), [expectations[1]], new Map());
+
+        expect(silent.map((s) => s.job)).toEqual(['inventory-sync']);
+        expect(silent[0].message).toContain('reporter step is not posting');
+    });
+
+    it('reports rows but no success when the job has never succeeded', () => {
+        const silent = findSilentJobs(
+            NOW,
+            new Map([['inventory-sync', minutesAgo(120)]]),
+            [expectations[1]],
+            new Map(),
+        );
+
+        expect(silent.map((s) => s.job)).toEqual(['inventory-sync']);
+        expect(silent[0].message).toContain('never a success');
+    });
 });

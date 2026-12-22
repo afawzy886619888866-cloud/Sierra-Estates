@@ -94,6 +94,13 @@ jobs:
 
       - name: Legacy runtime boundary
         run: pnpm check:legacy-runtime
+      - name: Migration numbers - one number, one file, from the ledger
+        # Three collisions in one afternoon (101, 104, 107) because each person
+        # picked the next number from the highest filename they could see, and
+        # nobody can see an open pull request's file. The ledger is the source of
+        # truth and this step is what makes it more than a document.
+        run: node scripts/queue/migration-numbers.mjs
+
       - name: Rules (RULES.md) - every rule's check
         # RULES.md is the single home for how this system must not break. Each
         # rule has a guard under scripts/guards; a broken rule names the file and

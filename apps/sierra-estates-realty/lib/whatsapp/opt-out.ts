@@ -141,7 +141,11 @@ export async function recordOptOut(input: {
 
 export async function gateOutbound(phone: string): Promise<{
   allowed: boolean;
-  reason?: 'blocked_opt_out' | 'opt_out_check_unavailable' | 'invalid_phone';
+  reason?:
+    | 'blocked_opt_out'
+    | 'blocked_suppressed'
+    | 'opt_out_check_unavailable'
+    | 'invalid_phone';
   phoneNormalized: string | null;
 }> {
   const phoneNormalized = normalizePhoneCanonical(phone);
@@ -166,7 +170,24 @@ export async function gateOutbound(phone: string): Promise<{
     const blocked = (data as Array<Record<string, unknown>>).some(
       (row) => String(row.phone_normalized ?? '') === phoneNormalized,
     );
-    if (!blocked) return { allowed: true, phoneNormalized };
+    if (!blocked) {
+      // The suppression registry (public.suppressed_numbers, 2026-12-22): a dead
+      // line or a wrong number, which is not the same thing as a person saying no
+      // but must block the send just the same. Unreadable is not empty.
+      const { data: suppressed, error: suppressedError } = await sb
+        .from('suppressed_numbers')
+        .select('digits')
+        .eq('digits', phoneNormalized)
+        .limit(1);
+      if (suppressedError) {
+        return { allowed: false, reason: 'opt_out_check_unavailable', phoneNormalized };
+      }
+      if (Array.isArray(suppressed) && suppressed.length > 0) {
+        logger.warn(`[opt-out] blocked_suppressed for ${phoneNormalized}`);
+        return { allowed: false, reason: 'blocked_suppressed', phoneNormalized };
+      }
+      return { allowed: true, phoneNormalized };
+    }
 
     logger.warn(`[opt-out] skipped_opt_out for ${phoneNormalized}`);
     return { allowed: false, reason: 'blocked_opt_out', phoneNormalized };

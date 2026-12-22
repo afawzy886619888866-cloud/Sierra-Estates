@@ -185,6 +185,45 @@ export async function GET(req: NextRequest) {
     .filter(([stage]) => !CRM_STAGE_META.some((meta) => meta.id === stage))
     .map(([stage, agg]) => ({ stage, count: agg.count }));
 
+  // ── The watcher itself (2026-12-22) ──────────────────────────────────────
+  // The staleness guard writes a row every ~45 minutes and says nothing when
+  // every job is on time. That silence is the point, and it is also the
+  // weakness: if the guard stops, nothing else reports it. So the board says
+  // out loud when the watcher last ran, in a sentence rather than a badge.
+  const watcherEntry = byJob.get('staleness-guard') ?? null;
+  const watcherLastAt = watcherEntry?.lastAt ?? null;
+  const watcherMs = watcherLastAt ? Date.parse(watcherLastAt) : NaN;
+  const watcherMinutes = Number.isNaN(watcherMs) ? null : Math.max(0, Math.round((now - watcherMs) / 60000));
+  const watcherStale = watcherMinutes === null || watcherMinutes > 120;
+  const watcherClock = (() => {
+    if (Number.isNaN(watcherMs)) return null;
+    try {
+      return new Intl.DateTimeFormat('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Africa/Cairo',
+      }).format(new Date(watcherMs));
+    } catch {
+      return new Date(watcherMs).toISOString().slice(11, 16);
+    }
+  })();
+  const watcher = {
+    job: 'staleness-guard',
+    lastAt: watcherLastAt,
+    minutesAgo: watcherMinutes,
+    stale: watcherStale,
+    sentenceEn: watcherLastAt && watcherClock
+      ? watcherStale
+        ? `The job watcher has not run since ${watcherClock}; it is the thing that tells you when work stops.`
+        : `The job watcher last ran at ${watcherClock}, ${watcherMinutes} minutes ago. It is the thing that tells you when work stops.`
+      : 'The job watcher has never run. Nothing is telling you when work stops.',
+    sentenceAr: watcherLastAt && watcherClock
+      ? watcherStale
+        ? `متابع التشغيل ما اشتغلش من ${watcherClock}؛ ده اللي بيقولك إن الشغل وقف.`
+        : `متابع التشغيل آخر مرة اشتغل ${watcherClock}، قبل ${watcherMinutes} دقيقة. ده اللي بيقولك إن الشغل وقف.`
+      : 'متابع التشغيل ما اشتغلش ولا مرة. مفيش حاجة بتقولك إن الشغل وقف.',
+  };
+
   const webhookErrors24h = webhookErrors.filter((row) => (row.createdAt ?? '') >= dayAgo);
   const lastWebhookError = webhookErrors.length > 0 ? webhookErrors[0] : null;
 
@@ -200,6 +239,7 @@ export async function GET(req: NextRequest) {
       jobs: Array.from(byJob.values()).sort((a, b) => b.runs - a.runs),
     },
     failures,
+    watcher,
     webhooks: {
       read: webhookErrors.length,
       errors24h: webhookErrors24h.length,

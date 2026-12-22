@@ -34,7 +34,7 @@ const path = require('path');
 const { loadWorkflowEnv } = require('../lib/google-sheets');
 loadWorkflowEnv(path.join(__dirname, '..'));
 
-const { getMergedOptOutDigits } = require('../lib/opt-out-guard');
+const { getMergedOptOutDigits, enqueueGate } = require('../lib/opt-out-guard');
 const academy = require('../lib/layla-academy');
 
 const SB_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
@@ -176,6 +176,13 @@ async function run() {
       if (DRY_RUN) {
         console.log(`[layla-academy] DRY: would enqueue lesson ${lesson.lesson_no} (${language}) for ${job.recipient_phone}`);
         summary.enqueued++;
+        continue;
+      }
+
+      const gate = await enqueueGate(job.recipient_phone);
+      if (!gate.ok) {
+        console.warn(`[layla-academy] enqueue refused for enrollment ${enr.id}: ${gate.reason} (${gate.digits})`);
+        summary.suppressedEnqueues = (summary.suppressedEnqueues || 0) + 1;
         continue;
       }
 

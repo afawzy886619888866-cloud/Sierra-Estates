@@ -20,6 +20,7 @@
 
 const { supabase, withBackoff, runGuardian } = require('../lib/guardian-kit');
 const { resolveCanonicalCompound } = require('../lib/compound-canonical');
+const { enqueueGate } = require('../lib/opt-out-guard');
 
 const GEM_DISCOUNT_THRESHOLD = 0.15; // ≥ 15 % below compound average
 const PHOTO_REQUEST_TIMEOUT_H = 12;
@@ -138,7 +139,20 @@ async function scribeGuardian(ctx) {
 
     const toInsert = [];
     for (const unit of photoless || []) {
-      if (!unit.owner_phone) continue;
+      // A recipient must be a number a phone could ring. The sheet's
+      // Contact_Phone column carries the placeholder "Via Group DM" for units
+      // with no owner number, and that sentence travelled into the queue as a
+      // recipient: 7,042 rows carry it, 3,793 of them were pending and
+      // unsendable (archived 2026-12-22, migration 097). A unit with no real
+      // number is skipped and counted, never queued.
+      const recipientDigits = String(unit.owner_phone || '').replace(/[^0-9]/g, '');
+      if (recipientDigits.length < 10) {
+        stats.photoRequestsSkippedNoNumber = (stats.photoRequestsSkippedNoNumber || 0) + 1;
+        if (unit.owner_phone) {
+          ctx.log(`photo request skipped for ${unit.code || unit.id}: "${unit.owner_phone}" is not a phone number`);
+        }
+        continue;
+      }
       const ref = `photo-request:${unit.code || unit.id}`;
       const existing = existingMap.get(ref);
 
@@ -152,6 +166,15 @@ async function scribeGuardian(ctx) {
             `featured=${unit.is_featured_gem ? 'YES 💎' : 'no'}. Owner follow-up needed.`);
           stats.alerts12h++;
         }
+        continue;
+      }
+
+      // A suppressed number is refused here, where the row would be written,
+      // and counted - not written and skipped later by the dispatcher.
+      const gate = await enqueueGate(unit.owner_phone);
+      if (!gate.ok) {
+        ctx.log(`photo request refused for ${unit.code || unit.id}: ${gate.reason} (${gate.digits})`);
+        stats.suppressedEnqueues = (stats.suppressedEnqueues || 0) + 1;
         continue;
       }
 

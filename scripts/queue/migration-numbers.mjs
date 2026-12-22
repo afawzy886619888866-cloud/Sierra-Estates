@@ -1,105 +1,89 @@
 #!/usr/bin/env node
 /**
- * Which migration numbers are claimed, everywhere they can be claimed.
+ * The migration-number ledger, enforced.
  *
- * WHY (2026-12-22). The failure-queue migration was renumbered three times in
- * one day — 101, then 104, then 105 — because each of us looked at main, saw a
- * free number, and was wrong: main does not show what is about to land, and two
- * open PRs can claim the same number without either author knowing. A number
- * guessed wrong is a deploy that fails at the moment it matters most.
+ * Three collisions in one afternoon (101, 104, 107) were not carelessness. Each
+ * person picked the next number from the highest filename they could see, and
+ * nobody could see an open pull request's file. So the number lives in a ledger
+ * that a pull request edits in the same commit as the file, and this script is
+ * what makes the ledger real rather than another document nobody reads.
  *
- *   node scripts/queue/migration-numbers.mjs
+ * It fails when:
+ *   - a migration file exists in either directory with no row in the ledger;
+ *   - a ledger row names a file that is not in either directory;
+ *   - two files claim one number and the rows are not marked `historical`
+ *     (the nine that predate the ledger are, and renumbering them now would
+ *     rewrite applied history to hide it);
+ *   - the two directories disagree: a root file with no app mirror, or a mirror
+ *     with no root file.
  *
- * Prints the highest number on main, every migration claimed by an open PR, and
- * the lowest number free in both places. Exit code 1 when two open PRs claim the
- * same number, so it can run as a check.
- *
- * Uses the public GitHub API; set GITHUB_TOKEN to raise the rate limit.
+ * It prints the highest number in use and the next free one, which is the only
+ * number anyone should pick.
  */
-const REPO = process.env.GITHUB_REPOSITORY || 'afawzy886619888866-cloud/Sierra-Estates';
-const TOKEN = process.env.GITHUB_TOKEN || process.env.GITHUB_DISPATCH_TOKEN || '';
-const MIGRATION_DIR = 'supabase/migrations/';
+import fs from 'node:fs';
+import path from 'node:path';
 
-const headers = { accept: 'application/vnd.github+json', 'user-agent': 'sierra-migration-numbers' };
-if (TOKEN) headers.authorization = `Bearer ${TOKEN}`;
+const ROOT = 'supabase/migrations';
+const APP = 'apps/sierra-estates-realty/supabase/migrations';
+const LEDGER = 'supabase/MIGRATION_NUMBERS.md';
 
-async function api(path) {
-    const res = await fetch(`https://api.github.com/repos/${REPO}${path}`, { headers });
-    if (!res.ok) throw new Error(`GitHub ${path}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
-    return res.json();
+const num = (f) => {
+  const m = String(f).match(/^\d{8}_(\d+)_/);
+  return m ? Number(m[1]) : null;
+};
+
+function files(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.sql'));
 }
 
-/** "20261222_105_failure_queue.sql" -> { date: "20261222", n: 105 } */
-function parse(file) {
-    const m = /^(\d{8})_(\d+)_/.exec(file);
-    return m ? { date: m[1], n: Number(m[2]) } : null;
+const root = files(ROOT);
+const app = files(APP);
+const all = [...new Set([...root, ...app])];
+
+const ledger = fs.readFileSync(LEDGER, 'utf8').split('\n');
+const rows = [];
+for (const line of ledger) {
+  const m = line.match(/^\|\s*(\d+|legacy)\s*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|\s*([^|]*?)\s*\|/);
+  if (!m) continue;
+  const file = m[2].replace(/`/g, '').replace(/\s+historical$/, '').trim();
+  rows.push({ number: m[1] === 'legacy' ? null : Number(m[1]), file, state: m[4].trim(), historical: /`historical`/.test(m[2]) });
 }
 
-/** key -> claims, keyed by date and number: this repo numbers per day. */
-function add(map, claim) {
-    const key = `${claim.date}_${claim.n}`;
-    if (!map.has(key)) map.set(key, []);
-    map.get(key).push(claim);
+const problems = [];
+const byFile = new Map(rows.map((r) => [r.file, r]));
+for (const f of all) {
+  if (!byFile.has(f)) problems.push(`${f} is a migration with no row in ${LEDGER} — add its row in the same commit`);
+}
+for (const r of rows) {
+  if (!all.includes(r.file)) problems.push(`${LEDGER} names ${r.file}, which is not in either migration directory`);
 }
 
-async function mainNumbers() {
-    const files = await api(`/contents/${MIGRATION_DIR}?ref=main`);
-    const out = new Map();
-    for (const f of files) {
-        if (!f.name.endsWith('.sql')) continue;
-        const p = parse(f.name);
-        if (p) add(out, { ...p, where: 'main', file: f.name });
-    }
-    return out;
+const byNumber = new Map();
+for (const f of all) {
+  const n = num(f);
+  if (n === null) continue; // legacy names carry a ledger row and no number
+  if (!byNumber.has(n)) byNumber.set(n, []);
+  byNumber.get(n).push(f);
+}
+for (const [n, group] of byNumber) {
+  if (group.length < 2) continue;
+  const declared = group.every((f) => byFile.get(f)?.historical);
+  if (!declared) problems.push(`number ${n} is claimed by ${group.length} files (${group.join(', ')}) and is not a declared historical collision`);
 }
 
-async function prNumbers() {
-    const out = new Map();
-    const prs = await api('/pulls?state=open&per_page=100');
-    for (const pr of prs) {
-        const files = await api(`/pulls/${pr.number}/files?per_page=100`);
-        for (const f of files) {
-            // Root migrations only: the app copy is a mirror of the same file.
-            if (!f.filename.startsWith(MIGRATION_DIR) || !f.filename.endsWith('.sql')) continue;
-            const name = f.filename.slice(MIGRATION_DIR.length);
-            const p = parse(name);
-            if (p) add(out, { ...p, where: `PR #${pr.number}`, file: name, title: pr.title });
-        }
-    }
-    return out;
+for (const f of root) {
+  if (!app.includes(f)) problems.push(`${f} has no app mirror — the Worker cannot read a repo-root path`);
+}
+for (const f of app) {
+  if (!root.includes(f)) problems.push(`${f} is in the app mirror with no root source`);
 }
 
-const onMain = await mainNumbers();
-const inPrs = await prNumbers();
-const claims = new Map([...onMain, ...inPrs].map(([k, v]) => [k, [...(onMain.get(k) ?? []), ...(inPrs.get(k) ?? [])]]));
-
-// The newest day on main is the lane a new migration goes into.
-const newestDate = [...new Set([...onMain.values()].flat().map((c) => c.date))].sort().pop();
-const lane = [...claims.entries()]
-    .filter(([, v]) => v[0].date === newestDate)
-    .sort((a, b) => a[1][0].n - b[1][0].n);
-
-console.log(`lane: ${newestDate} (the newest date on main)`);
-const collisions = [];
-for (const [, v] of lane) {
-    const { n } = v[0];
-    const onMainAlready = v.some((c) => c.where === 'main');
-    const prs = v.filter((c) => c.where !== 'main');
-    const clash = (onMainAlready && prs.length > 0) || prs.length > 1;
-    if (clash) collisions.push(n);
-    console.log(
-        `${String(n).padStart(3)} ${clash ? 'COLLISION' : '         '} ` +
-            v.map((c) => `${c.where}:${c.file}`).join('  '),
-    );
+const highest = Math.max(...[...byNumber.keys()], 0);
+if (problems.length) {
+  for (const p of problems) console.error(`FAIL ${p}`);
+  console.error(`\nHighest number in use: ${highest}. Read ${LEDGER} before choosing one.`);
+  process.exit(1);
 }
-
-const used = new Set(lane.map(([, v]) => v[0].n));
-let next = 1;
-for (const n of used) if (n >= next) next = n + 1;
-while (used.has(next)) next += 1;
-console.log(`next free in this lane: ${next}`);
-
-if (collisions.length > 0) {
-    console.error(`collisions in ${newestDate}: ${collisions.join(', ')}`);
-    process.exit(1);
-}
+console.log(`migrations: ${all.length} files, ${byNumber.size} numbers, highest ${highest}, next free ${highest + 1}`);
+console.log(`ledger: ${rows.length} rows in ${LEDGER}`);

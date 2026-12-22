@@ -1,3 +1,5 @@
+import { COMPOUND_CATALOG } from '@/lib/site/compound-catalog';
+
 /**
  * THE compound source of truth, derived from the online inventory sheet.
  *
@@ -114,3 +116,77 @@ export const SHEET_TOTALS = {
   unitsPinned: PINNED_COMPOUNDS.reduce((s, c) => s + c.units, 0),
 };
 
+
+/* ── One name for one compound ────────────────────────────────────────────
+ * Three lists used to carry their own compound names: this sheet module, the
+ * map's compounds-data.ts, the atlas, and HZDATA. They spell the same place
+ * differently ("Villette" / "Sodic Villette", "Lake View Residence" / "Lake
+ * View"), so every list now asks this module whether a name is in the sheet
+ * instead of counting its own rows.
+ */
+
+/** Lower-case, letters and digits only. The key every list is joined on. */
+export function compoundKey(raw: string): string {
+  return (raw || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g, '');
+}
+
+/** alias key -> canonical catalog name, built from the generated catalog. */
+const ALIAS_TO_CANONICAL: Record<string, string> = (() => {
+  const map: Record<string, string> = {};
+  for (const row of COMPOUND_CATALOG) {
+    map[compoundKey(row.n)] = compoundKey(row.n);
+    for (const alias of row.a ?? []) map[compoundKey(alias)] = compoundKey(row.n);
+  }
+  return map;
+})();
+
+const SHEET_BY_KEY: Record<string, SourceCompound> = (() => {
+  const map: Record<string, SourceCompound> = {};
+  for (const row of SHEET_COMPOUNDS) map[compoundKey(row.name)] = row;
+  return map;
+})();
+
+/**
+ * Same place, different spelling, added by hand because the generated catalog
+ * does not carry these. Each one was decided by the owner, not inferred:
+ *
+ *   Sodic Villette            -> Villette
+ *   Swan Lake Residences      -> Swan Lake Residence
+ *   Mountain View iCity       -> Mountain View
+ *   El Marasem Fifth Square   -> Fifth Square
+ *
+ * Deliberately absent: "Mountain View Hyde Park" is a project inside Hyde Park,
+ * not Hyde Park itself, and collapsing them would file one developer's units
+ * under another's compound. "Sierra Residences" is not a sheet compound at all.
+ */
+const DECIDED_ALIASES: Record<string, string> = {
+  sodicvillette: 'Villette',
+  swanlakeresidences: 'Swan Lake Residence',
+  mountainviewicity: 'Mountain View',
+  elmarasemfifthsquare: 'Fifth Square',
+};
+
+/** The sheet row a name resolves to, following the catalog's aliases, or null. */
+export function sheetRowFor(raw: string): SourceCompound | null {
+  const key = compoundKey(raw);
+  if (!key) return null;
+  const decided = DECIDED_ALIASES[key];
+  if (decided) return SHEET_BY_KEY[compoundKey(decided)] ?? null;
+  return SHEET_BY_KEY[key] ?? SHEET_BY_KEY[ALIAS_TO_CANONICAL[key] ?? ''] ?? null;
+}
+
+/** Is this name one of the compounds the sheet counts? */
+export function isSheetCompound(raw: string): boolean {
+  return sheetRowFor(raw) !== null;
+}
+
+/**
+ * Split any list of names into the ones the sheet counts and the ones it does
+ * not. Nothing is dropped: the caller keeps both and can say what it has.
+ */
+export function splitBySheet<T>(items: T[], nameOf: (item: T) => string) {
+  const inSheet: T[] = [];
+  const outsideSheet: T[] = [];
+  for (const item of items) (isSheetCompound(nameOf(item)) ? inSheet : outsideSheet).push(item);
+  return { inSheet, outsideSheet };
+}

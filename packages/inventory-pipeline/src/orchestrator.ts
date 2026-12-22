@@ -178,6 +178,27 @@ export interface TierCounters {
   merged: number;
   skippedDuplicate: number;
   skippedLowerTier: number;
+  /**
+   * Rows refused because they carry no compound, area or price, so no dedupe
+   * fingerprint can be built from them.
+   *
+   * This is a counter of its own because it used to be nothing: the gate that
+   * drops these rows incremented no field, so on 2026-12-22 a run fetched 100
+   * Property Finder rows, refused all 100 and recorded `pf_inserted: 0`,
+   * `pf_skipped_owner: 0`, `pf_skipped_dupe: 0` - a run that looked like it
+   * had nothing to do rather than one that threw away everything it read.
+   */
+  skippedUnfingerprintable: number;
+  /**
+   * Rows written without a compound, on their own source code as identity.
+   *
+   * The fingerprint needs a compound; some ads do not have one anywhere in the
+   * source. Refusing them threw away 1,100 new ads a day, so a row with its own
+   * source id, an area and a price is ingested under that id: the code index
+   * keeps a re-crawl from inserting a second row. It cannot be matched across
+   * sources, and that is the cost - named here rather than hidden in `written`.
+   */
+  ingestedWithoutCompound: number;
   errors: number;
   rejectedByCap: number;
 }
@@ -187,6 +208,8 @@ export interface SkippedRow {
   externalId: string | null;
   compound: string | null;
   reason: string;
+  /** Which fingerprint fields were missing, e.g. "compound" or "area+price". */
+  missing?: string;
   matchedId?: string | null;
   matchedTier?: SourceTier | null;
 }
@@ -224,6 +247,8 @@ function emptyCounters(): TierCounters {
     merged: 0,
     skippedDuplicate: 0,
     skippedLowerTier: 0,
+    skippedUnfingerprintable: 0,
+    ingestedWithoutCompound: 0,
     errors: 0,
     rejectedByCap: 0,
   };
@@ -556,21 +581,60 @@ async function ingestTier(
   const pendingByProvisionalId = new Map<string, PendingInsert>();
   const patches: Array<{ id: string; patch: Record<string, unknown> }> = [];
 
+  const unfingerprintable = { total: 0, compound: 0, area: 0, price: 0 };
+
   for (const unit of units) {
     counters.fetched++;
     const fields = toDedupeFields(unit);
 
-    if (!isFingerprintable(fields)) {
+    // Resolve the duplicate BEFORE the fingerprint gate.
+    //
+    // An exact code match is the strongest identity there is: the source row
+    // has been ingested before, whatever its fields look like now. The gate
+    // used to run first, so a re-crawled ad that came back without a compound
+    // was thrown away as unfingerprintable instead of being refreshed - the
+    // row existed, and the pipeline refused to look at it.
+    const match = resolveDuplicate(unit, ctx.indexByBucket, ctx.indexByCode);
+
+    const hasOwnIdentity =
+      Boolean(unit.externalId) && Number(fields.areaSqm) > 0 && Number(fields.price) > 0;
+
+    if (!match.row && match.reason === 'not_fingerprintable' && hasOwnIdentity) {
+      // No compound anywhere in the source, but the ad has its own id, an area
+      // and a price. It has an identity the code index can hold: the same ad
+      // re-crawled matches by code and refreshes, and a second ad cannot land
+      // on the same code. What it loses is cross-source dedupe - this row can
+      // never be matched to an owner or broker row that carries a compound.
+      // That is the price of not throwing it away, and it is counted.
+      counters.ingestedWithoutCompound++;
+    } else if (!match.row && match.reason === 'not_fingerprintable') {
+      // No compound, no area or no price: there is no fingerprint to dedupe on,
+      // so this row cannot be written without guessing. Count it and say which
+      // field was missing. On 2026-12-22 this branch dropped 1,100 of 1,100
+      // Property Finder rows and every counter stayed at zero.
+      const missing = {
+        compound: !String(fields.compound ?? '').trim(),
+        area: !(Number(fields.areaSqm) > 0),
+        price: !(Number(fields.price) > 0),
+      };
+      const missingList = Object.entries(missing)
+        .filter(([, absent]) => absent)
+        .map(([field]) => field)
+        .join('+');
+      unfingerprintable.total++;
+      if (missing.compound) unfingerprintable.compound++;
+      if (missing.area) unfingerprintable.area++;
+      if (missing.price) unfingerprintable.price++;
+      counters.skippedUnfingerprintable++;
       ctx.report.skipped.push({
         tier: counterKey,
         externalId: unit.externalId ?? null,
         compound: unit.compound ?? null,
         reason: 'missing_compound_area_or_price',
+        missing: missingList,
       });
       continue;
     }
-
-    const match = resolveDuplicate(unit, ctx.indexByBucket, ctx.indexByCode);
 
     if (match.row) {
       const existing = match.row;
@@ -645,8 +709,14 @@ async function ingestTier(
       price: parsePrice(unit.price),
       ownerPhone: unit.ownerPhone ?? unit.brokerPhone ?? null,
     };
-    for (const b of bucketsFor(newRow)) {
-      ctx.indexByBucket.set(b, [...(ctx.indexByBucket.get(b) ?? []), newRow]);
+    // A row ingested on its own code has no compound, and `isDuplicate` treats
+    // two empty compounds as the same compound. Putting it in the bucket index
+    // would let the next ad in the same district merge into it, so it is
+    // indexed by code only.
+    if (isFingerprintable(fields)) {
+      for (const b of bucketsFor(newRow)) {
+        ctx.indexByBucket.set(b, [...(ctx.indexByBucket.get(b) ?? []), newRow]);
+      }
     }
     if (unit.externalId) ctx.indexByCode.set(String(unit.externalId), newRow);
     if (ctx.mode === 'live') {
@@ -656,6 +726,32 @@ async function ingestTier(
     } else {
       // A dry run writes nothing, so "written" here means "would write".
       counters.written++;
+    }
+  }
+
+  if (counters.ingestedWithoutCompound > 0) {
+    ctx.report.warnings.push(
+      `${counterKey}: ${counters.ingestedWithoutCompound} of ${counters.fetched} row(s) written on their own source code — no compound in the source, so they cannot be matched across sources`,
+    );
+  }
+
+  if (unfingerprintable.total > 0) {
+    const parts = [
+      unfingerprintable.compound ? `no compound on ${unfingerprintable.compound}` : '',
+      unfingerprintable.area ? `no area on ${unfingerprintable.area}` : '',
+      unfingerprintable.price ? `no price on ${unfingerprintable.price}` : '',
+    ].filter(Boolean).join(', ');
+    ctx.report.warnings.push(
+      `${counterKey}: ${unfingerprintable.total} of ${counters.fetched} row(s) skipped — no dedupe fingerprint (${parts})`,
+    );
+    // A tier that refused every row it read did no work at all. That is not a
+    // quiet run: it is the shape that hid this for two days behind
+    // `inserted: 0`. Say so, so the run answers as a failure.
+    if (unfingerprintable.total === counters.fetched) {
+      ctx.report.failed = true;
+      ctx.report.warnings.push(
+        `${counterKey}: every row this tier read was refused (${counters.fetched} of ${counters.fetched}) — the tier did no work`,
+      );
     }
   }
 
@@ -727,7 +823,33 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
   };
 
   step('dedupe-index');
-  const existing = await deps.store.loadExisting();
+  // The index read is the one phase outside a tier's try/catch, and it is the
+  // one that can die on a statement timeout: it pages 29,000 rows through
+  // `rpc_listing_dedupe_index_page`. When it threw, `runIngestion` rejected
+  // before `finishRun`, so the ledger row stayed `running`, the dispatcher's
+  // sweep closed it as `abandoned`, and the run's report - the only record of
+  // what it did - was never written. On 2026-12-21 that is what every
+  // abandoned ingest row looks like: no report, no counters, no reason.
+  let existing: ExistingRow[];
+  try {
+    existing = await deps.store.loadExisting();
+  } catch (error) {
+    const message = `dedupe index read failed — ${(error as Error).message}`;
+    report.warnings.push(message);
+    report.failed = true;
+    report.finishedAt = new Date().toISOString();
+    if (mode === 'live' && runId) {
+      try {
+        await deps.store.finishRun(runId, report);
+      } catch (ledgerError) {
+        // The original failure is the one worth reporting; the sweep will
+        // close the row either way.
+        report.warnings.push(`ledger: could not record the failed run — ${(ledgerError as Error).message}`);
+      }
+    }
+    (error as Error & { report?: IngestionReport }).report = report;
+    throw error;
+  }
   const ctx: RunContext = {
     report,
     existing,
@@ -803,7 +925,10 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     report.totals.fetched += report.tiers[tier].fetched;
     report.totals.written += report.tiers[tier].written;
     report.totals.merged += report.tiers[tier].merged;
-    report.totals.skipped += report.tiers[tier].skippedDuplicate + report.tiers[tier].skippedLowerTier;
+    report.totals.skipped +=
+      report.tiers[tier].skippedDuplicate +
+      report.tiers[tier].skippedLowerTier +
+      report.tiers[tier].skippedUnfingerprintable;
   }
 
   report.finishedAt = new Date().toISOString();

@@ -142,26 +142,40 @@ export function findSilentJobs(
     now: Date,
     lastRuns: ReadonlyMap<string, string | null>,
     expectations: readonly JobExpectation[] = expectedJobs(),
+    lastSuccess?: ReadonlyMap<string, string | null>,
 ): SilentJob[] {
     const silent: SilentJob[] = [];
     for (const expectation of expectations) {
         const lastStartedAt = lastRuns.get(expectation.job) ?? null;
+        // What counts as life (2026-12-22). A skipped row is not evidence that a
+        // job works: sync-leads recorded three skips on the morning of 22 Dec and
+        // did no work at all, and a reader of last_started_at called it alive. When
+        // the caller supplies successes, the clock runs from the last SUCCESS, and
+        // a job that has only ever skipped or only ever failed is reported.
+        const lastSuccessAt = lastSuccess ? (lastSuccess.get(expectation.job) ?? null) : lastStartedAt;
         const allowed = expectation.everyMinutes + graceMinutes(expectation.everyMinutes);
-        if (!lastStartedAt) {
+
+        if (!lastSuccessAt) {
             silent.push({
                 job: expectation.job,
                 source: expectation.source,
                 schedule: expectation.schedule,
                 everyMinutes: expectation.everyMinutes,
                 silentMinutes: null,
-                lastStartedAt: null,
-                message:
-                    `${expectation.job} has never recorded a run. It is scheduled (${expectation.schedule}) ` +
-                    `but no ledger row exists, so either it has never fired or it never reported.`,
+                lastStartedAt,
+                message: lastStartedAt
+                    ? `${expectation.job} has recorded rows but never a success (newest row ${lastStartedAt}). ` +
+                      `It is scheduled (${expectation.schedule}); a job that only skips or only fails is not a job that works.`
+                    : expectation.source === 'github'
+                        ? `${expectation.job} has no ledger row at all. Its workflow may never have fired, or its ` +
+                          `reporter step is not posting; GitHub's run history is where those two are told apart. ` +
+                          `It is scheduled (${expectation.schedule}).`
+                        : `${expectation.job} has never recorded a run. It is scheduled (${expectation.schedule}) ` +
+                          `but no ledger row exists, so either it has never fired or it never reported.`,
             });
             continue;
         }
-        const startedMs = new Date(lastStartedAt).getTime();
+        const startedMs = new Date(lastSuccessAt).getTime();
         if (!Number.isFinite(startedMs)) continue;
         const silentMinutes = Math.floor((now.getTime() - startedMs) / 60_000);
         if (silentMinutes <= allowed) continue;
@@ -171,11 +185,12 @@ export function findSilentJobs(
             schedule: expectation.schedule,
             everyMinutes: expectation.everyMinutes,
             silentMinutes,
-            lastStartedAt,
+            lastStartedAt: lastSuccessAt,
             message:
-                `${expectation.job} has not recorded a run for ${Math.round(silentMinutes / 60)} h ` +
+                `${expectation.job} has not succeeded for ${Math.round(silentMinutes / 60)} h ` +
                 `(expected at least every ${Math.round(expectation.everyMinutes / 60)} h, ${expectation.schedule}). ` +
-                `Last row ${lastStartedAt}.`,
+                `Last success ${lastSuccessAt}` +
+                `${lastStartedAt && lastStartedAt !== lastSuccessAt ? `, newest row ${lastStartedAt}` : ''}.`,
         });
     }
     return silent;
@@ -189,7 +204,7 @@ export function findSilentJobs(
  * it found, alarmed or already alarmed.
  */
 export async function raiseStalenessAlarms(now: Date = new Date()): Promise<SilentJob[]> {
-    let lastRunRows: Array<{ job: string; lastStartedAt?: string | null }>;
+    let lastRunRows: Array<{ job: string; lastStartedAt?: string | null; lastSuccessAt?: string | null }>;
     try {
         lastRunRows = await listRecords(RUNS_VIEW, { limit: 200 });
     } catch (err) {
@@ -201,8 +216,10 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
 
     // The view already excludes guard rows, so whatever it says is a real run.
     const lastRuns = new Map<string, string | null>();
+    const lastSuccess = new Map<string, string | null>();
     for (const row of lastRunRows) {
         lastRuns.set(row.job, row.lastStartedAt ?? null);
+        lastSuccess.set(row.job, row.lastSuccessAt ?? null);
     }
 
     // Beat first, then look: the guard's own row must not make it look silent, and
@@ -228,7 +245,7 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
 
     // The guard cannot alarm on its own death: if it is running, it is alive, and
     // if it is not running, nothing here executes. Its row above is the evidence.
-    const silent = findSilentJobs(now, lastRuns).filter((entry) => entry.job !== GUARD_JOB);
+    const silent = findSilentJobs(now, lastRuns, expectedJobs(), lastSuccess).filter((entry) => entry.job !== GUARD_JOB);
     if (silent.length === 0) return [];
 
     // One alarm per job per ALARM_REPEAT_MS, so a quiet night is one row, not 96.
@@ -278,4 +295,115 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
 
     logger.warn(`[staleness] ${silent.length} silent job(s): ${silent.map((s) => s.job).join(', ')}`);
     return silent;
+}
+
+/**
+ * How long the guard may be silent before the pump calls it dead (2026-12-22).
+ *
+ * The guard writes a heartbeat row on every run and excludes its own alarm
+ * trigger from everything it checks, which made it the one job in the system
+ * nobody watched: if the guard stopped, no alarm fired, because the alarm lived
+ * inside the thing that stopped. Two cycles of silence is where "it did not run"
+ * stops being a scheduling wobble.
+ */
+const GUARD_SILENT_LIMIT_MS = 2 * 60 * 60 * 1000;
+
+export interface GuardLiveness {
+    lastBeatAt: string | null;
+    silentMinutes: number | null;
+    stale: boolean;
+    alarmed: boolean;
+    message: string;
+}
+
+/**
+ * Watch the watcher.
+ *
+ * Reads the guard's heartbeat straight from automation_runs - the newest
+ * staleness-guard row that SUCCEEDED, which is the row raiseStalenessAlarms
+ * writes at the top of every run - and, when it is older than two cycles,
+ * writes a failed row and a DLQ entry in plain words.
+ *
+ * Called by the work-queue pump, which keeps firing when the guard does not, so
+ * the dependency runs one way: the thing that keeps running watches the thing
+ * that would stop.
+ *
+ * Its own alarm is written with the guard's alarm trigger, so migration 100's
+ * view excludes it and it can never be mistaken for a heartbeat - an alarm that
+ * resets the clock it watches would be the same bug in a new place. Deduped by
+ * ALARM_REPEAT_MS, so a guard that stays dead is one row every six hours.
+ */
+export async function checkGuardLiveness(now: Date = new Date()): Promise<GuardLiveness> {
+    let lastBeatAt: string | null = null;
+    try {
+        const beats = await listRecords<{ startedAt?: string | null }>('automation_runs', {
+            select: 'startedAt',
+            where: [
+                { column: 'job', op: 'eq', value: GUARD_JOB },
+                { column: 'status', op: 'eq', value: 'success' },
+            ],
+            orderBy: { column: 'startedAt', ascending: false },
+            limit: 1,
+        });
+        lastBeatAt = beats[0]?.startedAt ?? null;
+    } catch (err) {
+        logger.warn(
+            `[staleness] could not read the guard's own heartbeat: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        return {
+            lastBeatAt: null,
+            silentMinutes: null,
+            stale: false,
+            alarmed: false,
+            message: 'The guard heartbeat could not be read, so whether the watcher is alive is unknown.',
+        };
+    }
+
+    const beatMs = lastBeatAt ? new Date(lastBeatAt).getTime() : NaN;
+    const silentMinutes = Number.isFinite(beatMs)
+        ? Math.max(0, Math.floor((now.getTime() - beatMs) / 60_000))
+        : null;
+    const stale = !Number.isFinite(beatMs) || now.getTime() - beatMs > GUARD_SILENT_LIMIT_MS;
+    const message = stale
+        ? lastBeatAt
+            ? `The job watcher has not run since ${lastBeatAt}. It is the thing that tells you when work stops.`
+            : 'The job watcher has never recorded a run. Nothing is checking the other jobs.'
+        : `The job watcher last ran ${silentMinutes} minutes ago.`;
+    if (!stale) {
+        return { lastBeatAt, silentMinutes, stale: false, alarmed: false, message };
+    }
+
+    let alarmed = false;
+    try {
+        const since = new Date(now.getTime() - ALARM_REPEAT_MS).toISOString();
+        const recent = await listRecords<{ id?: string }>('automation_runs', {
+            select: 'id',
+            where: [
+                { column: 'job', op: 'eq', value: GUARD_JOB },
+                { column: 'triggerSource', op: 'eq', value: STALENESS_TRIGGER },
+                { column: 'startedAt', op: 'gte', value: since },
+            ],
+            limit: 1,
+        });
+        if (recent.length === 0) {
+            await recordAutomationRun({
+                job: GUARD_JOB,
+                triggerSource: STALENESS_TRIGGER,
+                status: 'failed',
+                startedAt: now,
+                finishedAt: now,
+                durationMs: 0,
+                summary: { reason: 'guard_not_running', lastBeatAt, silentMinutes },
+                error: message,
+            });
+            await recordAutomationFailure(GUARD_JOB, message, { reason: 'guard_not_running' });
+            alarmed = true;
+            logger.warn(`[staleness] watchdog: ${message}`);
+        }
+    } catch (err) {
+        logger.warn(
+            `[staleness] watchdog could not record the alarm: ${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
+    return { lastBeatAt, silentMinutes, stale: true, alarmed, message };
 }

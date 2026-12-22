@@ -90,7 +90,7 @@ export function check() {
 // Run it on its own:  node scripts/guards/<this file>
 // It is not wired into `pnpm check:rules` yet; RULES.md says why and where that
 // wiring belongs.
-if (process.argv[1] && process.argv[1].endsWith('r20-brand-name')) {
+if (process.argv[1] && path.basename(process.argv[1]).replace(/\.mjs$/, '') === 'r20-brand-name') {
   const found = check();
   if (found.length === 0) {
     console.log(`PASS ${id} — ${title}`);

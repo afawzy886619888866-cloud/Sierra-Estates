@@ -574,6 +574,16 @@ jobs:
         # actually receives. A change supplies its own marker in its own PR.
         run: |
           set -euo pipefail
+          # 2026-12-22: a deploy ships the sha whose CI just went green, and that
+          # sha can be older than the commit that added this step. The first two
+          # runs after the check landed died on MODULE_NOT_FOUND, which reads as
+          # a broken pipeline rather than what it is. A tree that predates the
+          # check cannot be vouched for, so it fails with the reason instead of
+          # crashing, and it never reads as a pass.
+          if [ ! -f scripts/check-deploy-markers.mjs ]; then
+            echo "::error::This tree ($(git rev-parse --short HEAD)) predates the marker check: scripts/check-deploy-markers.mjs is not in it, so nothing here can vouch for the served bytes. Not a skip and not a pass - the check cannot run on this commit."
+            exit 1
+          fi
           node scripts/check-deploy-markers.mjs
 
       - name: Verify production serves the commit that was requested
