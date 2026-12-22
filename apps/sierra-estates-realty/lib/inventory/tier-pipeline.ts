@@ -14,6 +14,7 @@
  */
 
 import { getSupabaseAdmin } from '@sierra-estates/db';
+import { listKnownEgyptPfLocations } from '@/lib/property-finder/egypt-locations';
 import {
   BROKER_TOP_N,
   type SourceTier,
@@ -480,6 +481,69 @@ export function createOwnerSource(): TierSource {
 }
 
 /**
+ * The location a Property Finder ad names, as a compound.
+ *
+ * `location.name` is the compound when the ad sits in one, but the v1 payload
+ * carries a `location` object for every ad and only sometimes a name: on
+ * 2026-12-22 every one of the 1,100 PF rows the tier read in 40 hours had
+ * `location.name` empty, so `compound` was null, the dedupe fingerprint could
+ * not be built, and all 1,100 were dropped at the gate in `ingestTier` —
+ * invisibly, because that gate incremented no counter.
+ *
+ * `path` is the same location as a hierarchy, and its last segment is the most
+ * specific name the ad has. The Atlas catalog in
+ * `lib/property-finder/egypt-locations.ts` (extracted from 311 live listings)
+ * maps a compound label to a PF location id, so read backwards it names an id.
+ *
+ * `null` when none of the three resolves: an ad with no location at all cannot
+ * be deduped against anything, and the run reports how many it dropped.
+ */
+export function resolvePfCompound(location: PFLocationLike | undefined | null): {
+  compound: string | null;
+  source: 'name' | 'path' | 'atlas' | null;
+} {
+  const name = typeof location?.name === 'string' ? location.name.trim() : '';
+  if (name) return { compound: name, source: 'name' };
+
+  const segment =
+    typeof location?.path === 'string'
+      ? (location.path
+          .split('/')
+          .map((part) => part.trim())
+          .filter(Boolean)
+          .pop() ?? '')
+      : '';
+  if (segment) return { compound: segment, source: 'path' };
+
+  const atlas = pfLocationLabel(location?.id);
+  if (atlas) return { compound: atlas, source: 'atlas' };
+
+  return { compound: null, source: null };
+}
+
+interface PFLocationLike {
+  id?: number;
+  name?: string;
+  path?: string;
+}
+
+/** id → compound label, built once from the static Atlas catalog. */
+let pfLocationNameById: Map<number, string> | null = null;
+
+function pfLocationLabel(id: number | undefined): string | null {
+  if (typeof id !== 'number' || !Number.isFinite(id)) return null;
+  if (!pfLocationNameById) {
+    pfLocationNameById = new Map();
+    for (const { key, locationId } of listKnownEgyptPfLocations()) {
+      // The catalog is ordered longest-first per compound with the English
+      // label first, so the first label seen for an id is the one kept.
+      if (!pfLocationNameById.has(locationId)) pfLocationNameById.set(locationId, key);
+    }
+  }
+  return pfLocationNameById.get(id) ?? null;
+}
+
+/**
  * Tier 2 — Property Finder, newest ad first.
  *
  * `sort=-updatedAt` is a server-side sort, so "newest first" is true of the
@@ -493,33 +557,44 @@ export function createPropertyFinderSource(): TierSource {
     async fetch(): Promise<PipelineUnit[]> {
       const { pfClient } = await import('@/lib/property-finder-client');
       const result = await pfClient.searchListings({ perPage: '100', sort: '-updatedAt' });
-      return (result.data ?? []).map((listing) => ({
-        externalId: String(listing.id),
-        compound: listing.location?.name ?? null,
-        propertyType: listing.type ?? null,
-        bedrooms:
-          listing.bedrooms === 'studio'
-            ? 0
-            : Number.parseInt(String(listing.bedrooms ?? '0'), 10) || null,
-        bathrooms:
-          listing.bathrooms && listing.bathrooms !== 'none'
-            ? Number.parseInt(String(listing.bathrooms), 10) || null
-            : null,
-        areaSqm: listing.size ?? null,
-        price:
-          listing.price?.amounts?.sale ??
-          listing.price?.amounts?.yearly ??
-          listing.price?.amounts?.monthly ??
-          null,
-        dealType: listing.offeringType === 'rent' ? 'rent' : 'sale',
-        title: listing.title?.en ?? listing.title?.ar ?? null,
-        description: listing.description?.en ?? listing.description?.ar ?? null,
-        images: (listing.media?.images ?? []).map((image) => image.original.url),
-        publishedAt: listing.updatedAt ?? listing.createdAt ?? null,
-        sourceChannel: 'property_finder',
-        syncSource: 'tier-property_finder',
-        raw: { pf_reference: listing.reference ?? null, pf_id: listing.id },
-      }));
+      return (result.data ?? []).map((listing) => {
+        const location = resolvePfCompound(listing.location);
+        return {
+          externalId: String(listing.id),
+          compound: location.compound,
+          propertyType: listing.type ?? null,
+          bedrooms:
+            listing.bedrooms === 'studio'
+              ? 0
+              : Number.parseInt(String(listing.bedrooms ?? '0'), 10) || null,
+          bathrooms:
+            listing.bathrooms && listing.bathrooms !== 'none'
+              ? Number.parseInt(String(listing.bathrooms), 10) || null
+              : null,
+          areaSqm: listing.size ?? null,
+          price:
+            listing.price?.amounts?.sale ??
+            listing.price?.amounts?.yearly ??
+            listing.price?.amounts?.monthly ??
+            null,
+          dealType: listing.offeringType === 'rent' ? 'rent' : 'sale',
+          title: listing.title?.en ?? listing.title?.ar ?? null,
+          description: listing.description?.en ?? listing.description?.ar ?? null,
+          images: (listing.media?.images ?? []).map((image) => image.original.url),
+          publishedAt: listing.updatedAt ?? listing.createdAt ?? null,
+          sourceChannel: 'property_finder',
+          syncSource: 'tier-property_finder',
+          raw: {
+            pf_reference: listing.reference ?? null,
+            pf_id: listing.id,
+            // Which field named the location, so the next run's report says
+            // whether `name`, `path` or the Atlas catalog is doing the work —
+            // and a run that still resolves nothing says so.
+            pf_location_source: location.source,
+            pf_location_id: listing.location?.id ?? null,
+          },
+        };
+      });
     },
   };
 }
