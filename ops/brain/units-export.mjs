@@ -28,15 +28,21 @@ const WANTED = [
 ];
 
 const OUT = process.env.UNITS_EXPORT_DIR || 'units-export';
+/**
+ * The cutoff is an input, not the clock.
+ *
+ * The brief that produced the 141 ran with its window fixed at
+ * 2026-12-21T06:06:03.949Z. An export that recomputes "24 hours before now"
+ * asks a different question every time it runs, so its number can never be
+ * compared with that one. This default is that literal, the workflow passes it
+ * through, and the file records the cutoff it actually used.
+ */
+const CUTOFF = process.env.UNITS_EXPORT_SINCE || '2026-12-21T06:06:03.949Z';
 const BOOK_LIMIT = Number(process.env.UNITS_EXPORT_LIMIT || 20000);
 const PAGE = 1000;
 
 /** Columns this table does not have, discovered from PostgREST's own answer. */
 const dropped = new Set();
-
-function since24h() {
-  return new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-}
 
 /** PostgREST names the column it could not find; take it at its word and retry. */
 function missingColumn(error) {
@@ -74,7 +80,7 @@ async function pageThrough(reader, filter, limit) {
 
 const NOTES = {
   'arrivals.json': [
-    'The filter is created_at >= the timestamp above, nothing else.',
+    'The filter is created_at >= cutoff, nothing else. cutoff is fixed (see cutoff below), not computed from the clock when this ran, so two runs over the same table return the same rows and the number can be compared with the brief that fixed 2026-12-21T06:06:03.949Z.',
     'created_at is rewritten when a row is re-ingested by a sync, so this is NOT a count of units that arrived in the last 24 hours. It is the number of listing rows whose created_at was written or rewritten inside that window: a re-touched old unit counts, and a unit that arrived and has not been touched since counts once.',
     'Use it as a working set to look at. Do not report it as arrivals.',
     'count is the number of rows in this file, as the read returned them. A failed read reports ok:false and a count of whatever it managed to fetch before it failed.',
@@ -89,18 +95,17 @@ const NOTES = {
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const reader = createReader(process.env);
-  const since = since24h();
-
-  const arrivals = await pageThrough(reader, `created_at=gte.${since}`, 5000);
+  const arrivals = await pageThrough(reader, `created_at=gte.${CUTOFF}`, 5000);
   const book = await pageThrough(reader, '', BOOK_LIMIT);
 
-  const write = (name, result, filter) => {
+  const write = (name, result, filter, cutoff) => {
     const file = path.join(OUT, name);
     fs.writeFileSync(file, JSON.stringify({
       generated_at: new Date().toISOString(),
       source: 'supabase PostgREST, GET only',
       table: 'listings',
       filter,
+      cutoff: cutoff ?? null,
       ok: result.ok,
       error: result.ok ? null : result.error,
       count: result.rows.length,
@@ -114,7 +119,7 @@ async function main() {
     return result.ok;
   };
 
-  const a = write('arrivals.json', arrivals, `created_at >= ${since}`);
+  const a = write('arrivals.json', arrivals, `created_at >= ${CUTOFF}`, CUTOFF);
   const b = write('book.json', book, 'whole table, created_at desc');
   if (!a || !b) process.exitCode = 1;
 }
