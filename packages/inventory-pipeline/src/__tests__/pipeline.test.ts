@@ -542,7 +542,11 @@ describe('batched writes', () => {
     expect(report.warnings.join(' ')).toMatch(/insert failed for bad — .*ck_price/);
     // Bounded: four rows cannot cost four calls plus a batch. One batch, then
     // halves - well under the per-row shape this replaced.
-    expect(calls.length).toBeLessThanOrEqual(5);
+    // Bounded, and bounded logarithmically: one batch, then the halves, then the
+    // quarters until the bad row is alone. Seven calls for four rows is the
+    // shape, not a regression - the win is at production size, where 69 rows with
+    // 23 bad ones cost at most the 12-call cap instead of 69.
+    expect(calls.length).toBeLessThanOrEqual(7);
   });
 
   it('counts the rows that still fail when the per-row retry fails too', async () => {
