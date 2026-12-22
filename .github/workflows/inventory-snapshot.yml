@@ -58,9 +58,21 @@ on:
   # PRECONDITION: the Cloudflare path needs the Worker secret
   # GITHUB_DISPATCH_TOKEN. Without it the cron records a skip, and this
   # workflow's only automatic path is GitHub's own cron.
-  schedule:
-    # 03:40 UTC = 05:40 Cairo, 20 minutes after the sheet sync (03:20 UTC).
-    - cron: '40 3 * * *'
+  # NO SCHEDULE HERE (2026-12-22). The Cloudflare router owns this workflow's
+  # clock: ROUTED_JOBS['03:40'] -> SNAPSHOT_TARGET -> this workflow, dispatched
+  # through GITHUB_DISPATCH_TOKEN. It used to ALSO have a GitHub cron at the same
+  # 03:40 minute, and `concurrency` only serialises two runs, it does not dedupe
+  # them — so on a day the token was configured the snapshot read all 14,779 rows
+  # twice. One clock now, and it is the same clock every other job here runs on.
+  #
+  # Why not the other way round (GitHub's cron and no Worker dispatch): GitHub
+  # fired this workflow ZERO times on 2026-12-18 and, measured over a wider
+  # window, 32 of 34 days about nine hours late. A fire that never happens leaves
+  # no trace anywhere; a Worker dispatch that fails writes a failed run into
+  # automation_runs, which the health page shows. Visible failure beats silence.
+  #
+  # workflow_dispatch stays: that is how an operator runs it by hand, and it is
+  # also the API the Worker calls.
 
 concurrency:
   group: inventory-snapshot
