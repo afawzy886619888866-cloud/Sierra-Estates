@@ -1002,7 +1002,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
         <div className="ai-watermark" id="ai-watermark" aria-hidden="true" />
         <div className="wrap">
           <div className="ai-eye rv"><span className="live" /> <span>{t('aiEye')}</span></div>
-          <h2 className="rv">Intelligence<sup>1</sup> Engine<sup>™</sup></h2>
+          <h2 className="rv">Intelligence Engine<sup>™</sup></h2>
           <p className="ai-lead rv">{t('aiSub')}</p>
           <div className="ai-scan" />
           <div className="ai-grid" id="ai-grid">
@@ -1063,7 +1063,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
         <div className="wrap">
           <div className="sec-head rv">
             <div>
-              <h2>Why Sierra<sup>1</sup> Estates<sup>™</sup></h2>
+              <h2>Why Sierra Estates<sup>™</sup></h2>
               <p>{t('whySub')}</p>
             </div>
           </div>
