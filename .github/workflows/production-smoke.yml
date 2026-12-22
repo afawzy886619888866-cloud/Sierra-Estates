@@ -40,3 +40,15 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
+
+      # 2026-12-22: a scheduled workflow that leaves no row is invisible to the
+      # product. This writes the outcome into automation_runs, so the admin
+      # board and the DLQ see GitHub-scheduled jobs the same way they see
+      # dispatched ones.
+      - name: Report the outcome to the ledger
+        if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          job: production-smoke
+          result: ${{ job.status }}
+          cron_secret: ${{ secrets.CRON_SECRET }}
