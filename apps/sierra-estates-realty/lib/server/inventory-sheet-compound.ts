@@ -163,7 +163,34 @@ async function readCompoundRows(compound: string): Promise<{ rows: SheetRow[]; c
         .order('id', { ascending: true })
         .range(from, from + PAGE - 1);
 
-      if (error) throw new Error(error.message);
+      if (error) {
+        // ONE RETRY, THEN FAIL LOUDLY (2026-12-22). A single failed page used to
+        // turn the whole client download into a 503: measured that evening,
+        // Madinaty answered 503 on one call and 200 with 1,079 rows on the next,
+        // and Mivida failed once in six. A retry rides out a saturated database;
+        // a second failure still fails, because a short sheet is worse than none.
+        const retry = await supabase
+          .from('listings')
+          .select(SELECT)
+          .eq('status', 'active')
+          .eq('publish_status', 'PUBLISHABLE')
+          .ilike(column, pattern)
+          .order('id', { ascending: true })
+          .range(from, from + PAGE - 1);
+        if (retry.error) throw new Error(retry.error.message);
+        const retryBatch = (Array.isArray(retry.data) ? retry.data : []) as SheetRow[];
+        for (const row of retryBatch) {
+          const key = String(row.code || row.ref_id || row.sbr_code || '').trim().toUpperCase();
+          if (key && seen.has(key)) continue;
+          if (key) seen.add(key);
+          rows.push(row);
+        }
+        if (retryBatch.length < PAGE) {
+          columnComplete = true;
+          break;
+        }
+        continue;
+      }
       const batch = (Array.isArray(data) ? data : []) as SheetRow[];
       for (const row of batch) {
         const key = String(row.code || row.ref_id || row.sbr_code || '').trim().toUpperCase();
