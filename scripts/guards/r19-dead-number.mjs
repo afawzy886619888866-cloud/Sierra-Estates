@@ -39,6 +39,8 @@ const ALLOW = new Set([
   // where the next person cannot read why it is there. Added 2026-12-22 with
   // migration 20261222_104; the guard's job here is every OTHER file.
   'supabase/migrations/20261222_104_suppressed_numbers.sql',
+  // ...and its required app mirror, byte-identical by test.
+  'apps/sierra-estates-realty/supabase/migrations/20261222_104_suppressed_numbers.sql',
 ]);
 
 const MAX_BYTES = 2 * 1024 * 1024;
