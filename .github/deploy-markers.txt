@@ -1,0 +1,11 @@
+# A marker is a string a change adds to what the browser receives. After a
+# deploy, scripts/check-deploy-markers.mjs fetches the page below, follows the
+# stylesheets it links, and fails the workflow when the marker is absent from
+# those bytes. One assertion per line:
+#
+#   <path on the site>|<marker>
+#
+# Add your line in the pull request that makes the change, and keep it while the
+# change should be live. A change with no marker has no proof it shipped.
+/ar|se-active-home
+/ar/careers|--cr-gold:#E9C176

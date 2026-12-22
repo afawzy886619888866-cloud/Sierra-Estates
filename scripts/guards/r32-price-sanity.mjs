@@ -15,7 +15,7 @@
  */
 import { main, readText, trackedFiles, isEntrypoint } from './lib.mjs';
 
-export const id = 'r30-price-sanity';
+export const id = 'r32-price-sanity';
 export const title = 'a price that contradicts its own row is refused at the write';
 
 const MODULE = 'packages/db/lib/price-sanity.ts';

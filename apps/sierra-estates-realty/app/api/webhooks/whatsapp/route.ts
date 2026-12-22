@@ -68,7 +68,7 @@ function verifyMetaSignature(payload: string, signatureHeader: string, appSecret
 async function sendWhatsAppReply(
   toPhone: string,
   text: string,
-  opts: { bypassOptOutGate?: boolean } = {},
+  opts: { bypassOptOutGate?: boolean; sessionId?: string } = {},
 ): Promise<boolean> {
   if (!opts.bypassOptOutGate) {
     const gate = await gateOutbound(toPhone);
@@ -82,8 +82,17 @@ async function sendWhatsAppReply(
   // graceful simulation last). The legacy inline Meta Graph call only worked
   // with WHATSAPP_META_TOKEN + WHATSAPP_PHONE_NUMBER_ID and silently returned
   // false under the openwa posture — auto-replies died with the bot.
+  // PIN THE REPLY TO THE LINE THE CLIENT WROTE TO.
+  //
+  // Until now this passed no session, so sendViaOpenwaGateway fell through to
+  // openwaPoolCandidatesFromEnv() and round-robined across line-1..line-8. A
+  // client who wrote to line-3 could be answered from line-5: a different
+  // number, a broken thread, and to the client it looks like a stranger
+  // messaging them about a flat they never asked that number about.
   const { sendWhatsApp } = await import('@/lib/server/twilio-client');
-  const result = await sendWhatsApp('', toPhone, text);
+  const result = await sendWhatsApp('', toPhone, text, undefined, {
+    gatewaySessions: opts.sessionId ? [opts.sessionId] : undefined,
+  });
   if (!result.simulated) {
     console.log(`✅ [WhatsApp Webhook] Outbound reply dispatched to ${toPhone.replace(/[\r\n]/g, '')} via ${result.provider}`);
     return true;
@@ -481,7 +490,7 @@ async function handleWhatsAppWebhook(req: NextRequest) {
         }
       }
 
-      await sendWhatsAppReply(sender, botMediaDeclineMessage());
+      await sendWhatsAppReply(sender, botMediaDeclineMessage(), { sessionId: openwaSessionId });
       return NextResponse.json({
         status: 'success',
         type: 'media_declined_text_only_bot',
@@ -613,7 +622,7 @@ async function handleWhatsAppWebhook(req: NextRequest) {
         // two different answers can never reach the same client.
         const hormuzText = hormuz.result.text ?? null;
         if (hormuzText) {
-          await sendWhatsAppReply(sender, hormuzText);
+          await sendWhatsAppReply(sender, hormuzText, { sessionId: openwaSessionId });
         }
         return NextResponse.json({
           status: 'success',
@@ -640,7 +649,7 @@ async function handleWhatsAppWebhook(req: NextRequest) {
       
       // Attempt Outbound Meta Dispatch if configured
       if (replyText && sender) {
-        await sendWhatsAppReply(sender, replyText);
+        await sendWhatsAppReply(sender, replyText, { sessionId: openwaSessionId });
       }
 
       return NextResponse.json({ 
