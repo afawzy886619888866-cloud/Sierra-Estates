@@ -1,0 +1,52 @@
+#!/usr/bin/env node
+/**
+ * Run every rule guard. Exit 1 if any rule is broken.
+ *
+ * `node scripts/guards/run-all.mjs`            all rules
+ * `node scripts/guards/run-all.mjs r03`        one rule, by prefix
+ */
+import * as r01 from './r01-invented-product-data.mjs';
+import * as r02 from './r02-contact-literals.mjs';
+import * as r03 from './r03-ok-true-from-catch.mjs';
+import * as r04 from './r04-derived-identifier.mjs';
+import * as r05 from './r05-bounded-read-as-filter.mjs';
+import * as r06 from './r06-green-skip.mjs';
+import * as r07 from './r07-host-local-read.mjs';
+import * as r08 from './r08-copy-numbers.mjs';
+import * as r09 from './r09-single-backend.mjs';
+import * as r10 from './r10-env-contract.mjs';
+import * as r11 from './r11-status-honesty.mjs';
+import * as r12 from './r12-locale-stylesheets.mjs';
+import * as r13 from './r13-ci-check-attached.mjs';
+import * as r14 from './r14-contact-in-ci.mjs';
+import * as r16 from './r16-idle-research.mjs';
+
+const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16];
+const filter = process.argv[2];
+let failed = 0;
+
+for (const guard of GUARDS) {
+  if (filter && !guard.id.startsWith(filter)) continue;
+  let violations;
+  try {
+    violations = guard.check();
+  } catch (err) {
+    console.error(`FAIL ${guard.id} — ${guard.title}`);
+    console.error(`  guard could not run: ${err instanceof Error ? err.message : String(err)}`);
+    failed += 1;
+    continue;
+  }
+  if (violations.length === 0) {
+    console.log(`PASS ${guard.id} — ${guard.title}`);
+    continue;
+  }
+  failed += 1;
+  console.error(`FAIL ${guard.id} — ${guard.title}`);
+  for (const v of violations) console.error(`  ${v.file}:${v.line}  ${v.why}`);
+}
+
+if (failed > 0) {
+  console.error(`\n${failed} rule(s) broken. RULES.md names each rule and the check that enforces it.`);
+  process.exit(1);
+}
+console.log('\nAll rules hold.');

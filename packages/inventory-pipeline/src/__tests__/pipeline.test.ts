@@ -395,6 +395,35 @@ describe('runIngestion', () => {
     expect(report.tiers.property_finder.fetched).toBe(1);
   });
 
+  it('counts the rows a self-capping source considered, not only the survivors', async () => {
+    // The broker source reads the whole pool and hands over the survivors, so
+    // its `fetch()` length is not the tier's fetch. Without the source's own
+    // counts the ledger would record a pool of 60 rows and a cap that rejected
+    // almost nothing, which reads as "the pool is tiny" rather than "50 of
+    // 1,476 made it".
+    const store = makeStore();
+    const report = await runIngestion({
+      ...deps({ store }),
+      brokers: {
+        name: 'brokers',
+        fetch: async () => [brokerCopy],
+        lastStats: () => ({ considered: 1476, selected: 60, pages: 3 }),
+      },
+    });
+
+    expect(report.tiers.broker.fetched).toBe(1476);
+    // 1,476 considered minus the one row the pipeline kept.
+    expect(report.tiers.broker.rejectedByCap).toBe(1475);
+  });
+
+  it('leaves the broker counts alone when the source reports nothing', async () => {
+    const store = makeStore();
+    const report = await runIngestion({ ...deps({ store }), mode: 'dry_run' });
+
+    expect(report.tiers.broker.fetched).toBe(1);
+    expect(report.tiers.broker.rejectedByCap).toBe(0);
+  });
+
   it('skips a row that cannot be fingerprinted instead of guessing', async () => {
     const store = makeStore();
     const report = await runIngestion({
@@ -406,6 +435,312 @@ describe('runIngestion', () => {
     });
     expect(report.skipped[0].reason).toBe('missing_compound_area_or_price');
     expect(report.tiers.owner.written).toBe(0);
+  });
+});
+
+describe('batched writes', () => {
+  it('writes a tier\'s new rows in one call instead of one per row', async () => {
+    const inserts: string[][] = [];
+    const store = makeStore();
+    const batched = {
+      ...store,
+      insertMany: async (units: unknown[]) => {
+        inserts.push(units.map((u) => (u as { externalId?: string }).externalId ?? 'x'));
+        return units.map((_, i) => `id-${i}`);
+      },
+    };
+    const owners = [
+      { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 200, price: 9_000_000, ownerPhone: '01000000001' },
+      { ...owner, externalId: 'own-2', compound: 'Madinaty', areaSqm: 150, price: 4_000_000, ownerPhone: '01000000002' },
+      { ...owner, externalId: 'own-3', compound: 'Rehab', areaSqm: 180, price: 5_000_000, ownerPhone: '01000000003' },
+    ];
+
+    const report = await runIngestion({
+      ...deps({ store: batched as never }),
+      mode: 'live',
+      owners: { name: 'owners', fetch: async () => owners },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(inserts).toHaveLength(1);
+    expect(inserts[0]).toEqual(['own-1', 'own-2', 'own-3']);
+    expect(report.tiers.owner.written).toBe(3);
+    expect(report.tiers.owner.errors).toBe(0);
+  });
+
+  it('still merges two units for the same property in one tier', async () => {
+    const updates: Array<{ id: string; patch: Record<string, unknown> }> = [];
+    const store = makeStore();
+    const batched = {
+      ...store,
+      insertMany: async () => ['real-1'],
+      update: async (id: string, patch: Record<string, unknown>) => {
+        updates.push({ id, patch });
+      },
+    };
+    const owners = [
+      { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 200, price: 9_000_000, ownerPhone: '01000000009' },
+      { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 200, price: 9_000_000, ownerPhone: '01000000009', title: 'corrected' },
+    ];
+
+    const report = await runIngestion({
+      ...deps({ store: batched as never }),
+      mode: 'live',
+      owners: { name: 'owners', fetch: async () => owners },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    // One row written, the second merged into it, and the merge applied to the
+    // REAL id rather than the provisional one the index held during the flush.
+    expect(report.tiers.owner.written).toBe(1);
+    expect(report.tiers.owner.merged).toBe(1);
+    expect(updates).toHaveLength(1);
+    expect(updates[0].id).toBe('real-1');
+  });
+
+  it('falls back to row-by-row when the batch fails, so one bad row costs one row', async () => {
+    // Production, 2026-12-21 16:30: an eight-row broker batch died on one
+    // duplicate code and took the other seven with it. The fallback is what
+    // makes a batch as safe as the per-row write it replaced.
+    const store = makeStore();
+    const failing = {
+      ...store,
+      insertMany: async () => {
+        throw new Error('duplicate key value violates unique constraint "uq_listings_code"');
+      },
+    };
+
+    const report = await runIngestion({
+      ...deps({ store: failing as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          { ...owner, externalId: 'a', ownerPhone: '01000000011' },
+          { ...owner, externalId: 'b', compound: 'Rehab', ownerPhone: '01000000012' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(report.tiers.owner.written).toBe(2);
+    expect(report.tiers.owner.errors).toBe(0);
+    expect(report.warnings.join(' ')).toMatch(/batched insert failed for 2 row\(s\), retrying row by row/);
+  });
+
+  it('counts the rows that still fail when the per-row retry fails too', async () => {
+    const store = makeStore();
+    const failing = {
+      ...store,
+      insert: async () => {
+        throw new Error('insert failed: duplicate key');
+      },
+      insertMany: async () => {
+        throw new Error('duplicate key value violates unique constraint');
+      },
+    };
+
+    const report = await runIngestion({
+      ...deps({ store: failing as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          { ...owner, externalId: 'a', ownerPhone: '01000000011' },
+          { ...owner, externalId: 'b', compound: 'Rehab', ownerPhone: '01000000012' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(report.tiers.owner.errors).toBe(2);
+    expect(report.tiers.owner.written).toBe(0);
+    expect(report.warnings.join(' ')).toMatch(/insert failed for a/);
+  });
+});
+
+describe('batched updates', () => {
+  it('applies a tier\'s patches in one call instead of one per row', async () => {
+    const batchedPatches: Array<Array<{ id: string }>> = [];
+    let singleUpdates = 0;
+    const store = makeStore();
+    const batched = {
+      ...store,
+      // Both units already exist in the index, so both merge instead of insert.
+      loadExisting: async () => [
+        { id: 'row-1', sourceTier: 'owner' as const, compound: 'Hyde Park', propertyType: 'villa', bedrooms: 5, areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+        { id: 'row-2', sourceTier: 'owner' as const, compound: 'Madinaty', propertyType: 'villa', bedrooms: 4, areaSqm: 300, price: 12_000_000, ownerPhone: '01001234568' },
+      ],
+      update: async () => {
+        singleUpdates += 1;
+      },
+      updateMany: async (patches: Array<{ id: string }>) => {
+        batchedPatches.push(patches);
+        return patches.length;
+      },
+    };
+
+    const report = await runIngestion({
+      ...deps({ store: batched as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+          { ...owner, externalId: 'own-2', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(report.tiers.owner.merged).toBe(2);
+    expect(singleUpdates).toBe(0);
+    expect(batchedPatches).toHaveLength(1);
+    // Both units resolve to row-1, so the batch carries ONE patch for it: the
+    // second write would have made the database report fewer affected rows than
+    // patches sent, and that reads as a failed batch - which sent every patch
+    // back through the row-by-row fallback on 2026-12-21 (28 write subrequests
+    // for 44 rows, then a dead invocation at finishRun).
+    expect(batchedPatches[0]).toHaveLength(1);
+    expect(batchedPatches[0][0]).toMatchObject({ id: 'row-1' });
+  });
+
+  it('merges the patches for one row into the single write it sends', async () => {
+    const batchedPatches: Array<Array<{ id: string; patch: Record<string, unknown> }>> = [];
+    const store = makeStore();
+    const batched = {
+      ...store,
+      loadExisting: async () => [
+        { id: 'row-1', sourceTier: 'owner' as const, compound: 'Hyde Park', propertyType: 'villa', bedrooms: 5, areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+      ],
+      update: async () => {},
+      updateMany: async (patches: Array<{ id: string; patch: Record<string, unknown> }>) => {
+        batchedPatches.push(patches);
+        return patches.length;
+      },
+    };
+
+    await runIngestion({
+      ...deps({ store: batched as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+          { ...owner, externalId: 'own-2', compound: 'Hyde Park', areaSqm: 460, price: 36_000_000, ownerPhone: '01001234567' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(batchedPatches).toHaveLength(1);
+    expect(batchedPatches[0]).toHaveLength(1);
+    // The later patch wins field by field, and the earlier one is not lost.
+    expect(batchedPatches[0][0].patch).toMatchObject({ compound: 'Hyde Park', area_sqm: 460, price: 36_000_000 });
+  });
+
+  it('retries a failed patch batch row by row', async () => {
+    let singleUpdates = 0;
+    const store = makeStore();
+    const failing = {
+      ...store,
+      loadExisting: async () => [
+        { id: 'row-1', sourceTier: 'owner' as const, compound: 'Hyde Park', propertyType: 'villa', bedrooms: 5, areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+      ],
+      update: async () => {
+        singleUpdates += 1;
+      },
+      updateMany: async () => {
+        throw new Error('function public.rpc_apply_listing_patches(jsonb) does not exist');
+      },
+    };
+
+    const report = await runIngestion({
+      ...deps({ store: failing as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(singleUpdates).toBe(1);
+    expect(report.warnings.join(' ')).toMatch(/batched update failed for 1 row\(s\), retrying row by row/);
+  });
+});
+
+describe('dedupe by code', () => {
+  it('merges a unit whose code already exists instead of inserting it again', async () => {
+    const store = makeStore();
+    let inserted = 0;
+    const coded = {
+      ...store,
+      insert: async () => {
+        inserted += 1;
+        return 'new-id';
+      },
+      // The row exists with a DIFFERENT fingerprint - which is exactly the case
+      // that used to become a duplicate-code insert failure.
+      loadExisting: async () => [
+        {
+          id: 'row-1',
+          code: 'own-1',
+          sourceTier: 'broker_top_50' as const,
+          compound: 'Hyde Park',
+          propertyType: 'villa',
+          bedrooms: 5,
+          areaSqm: 450,
+          price: 35_000_000,
+          ownerPhone: '01009999999',
+        },
+      ],
+      update: async () => {},
+      updateMany: async (patches: unknown[]) => patches.length,
+    };
+
+    const report = await runIngestion({
+      ...deps({ store: coded as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          { ...owner, externalId: 'own-1', compound: 'Madinaty', areaSqm: 120, price: 3_000_000, ownerPhone: '01001234567' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(inserted).toBe(0);
+    expect(report.tiers.owner.merged).toBe(1);
+    expect(report.tiers.owner.written).toBe(0);
+  });
+
+  it('still inserts a unit whose code is new', async () => {
+    const store = makeStore();
+    const report = await runIngestion({
+      ...deps({ store }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [{ ...owner, externalId: 'brand-new', ownerPhone: '01007777777' }],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(report.tiers.owner.written).toBe(1);
+    expect(report.tiers.owner.merged).toBe(0);
   });
 });
 
@@ -463,5 +798,40 @@ describe('normalizeUnit', () => {
     expect(unit.dealType).toBe('sale');
     expect(unit.images).toEqual(['a.jpg', 'b.jpg']);
     expect(unit.ownerPhone).toBeNull();
+  });
+});
+
+describe('R15 — a report that cannot be reconciled with its inputs is a failed run', () => {
+  it('marks the run failed when the batch reports fewer applied rows than patches sent', async () => {
+    // 2026-12-21: `updateMany` returned "0 of 42 applied", the pipeline ignored
+    // the number, fell back to per-row updates against the same missing ids, and
+    // the run finished `success` with HTTP 200 having written nothing. A short
+    // count is not a hint; it is the failure.
+    const store = makeStore();
+    const shortStore = {
+      ...store,
+      loadExisting: async () => [
+        { id: 'row-1', sourceTier: 'owner' as const, compound: 'Hyde Park', propertyType: 'villa', bedrooms: 5, areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+      ],
+      updateMany: async () => 0,
+      update: async (id: string) => {
+        throw new Error(`update ${id} matched no row`);
+      },
+    };
+
+    await expect(
+      runIngestion({
+        ...deps({ store: shortStore as never }),
+        mode: 'live',
+        owners: {
+          name: 'owners',
+          fetch: async () => [
+            { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+          ],
+        },
+        propertyFinder: { name: 'pf', fetch: async () => [] },
+        brokers: { name: 'brokers', fetch: async () => [] },
+      }),
+    ).resolves.toMatchObject({ failed: true });
   });
 });

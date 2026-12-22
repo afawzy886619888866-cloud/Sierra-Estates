@@ -7,6 +7,7 @@
  *
  *   node agents/run-agent.mjs --agent analytics --task catalogue-by-source
  *   node agents/run-agent.mjs --agent analytics --task catalogue-by-source --dry-run
+ *   node agents/run-agent.mjs --agent listings-growth --idle
  *   node agents/run-agent.mjs --list
  *
  * WHAT IT REFUSES, AND WHY
@@ -26,6 +27,14 @@
  *      input_payload, output_payload, latency_ms. Written on failure too: a run
  *      that cannot do its work says so and stops, instead of reporting success.
  *   3. last_pulse on the registry row, after a successful run.
+ *
+ * --idle IS R16. An agent with no task in its lane does not sit quiet: it asks
+ * the research-sweep route for the next open target in its own `when_idle`
+ * lane (agents/fleet.json), and the findings land in `unified_memory` key
+ * `research_latest` — the same ledger the scheduled sweep writes, so the same
+ * seen-list stops the same unit being reported twice. It writes no file, so the
+ * lane guard has nothing to refuse; the permission checks (registry row, Brain
+ * read) are the same ones a task run goes through.
  *
  * It never deletes, and it never writes a table other than agents_registry
  * (last_pulse only) and agent_executions (append only).
@@ -181,8 +190,99 @@ export function stampOf(date = new Date()) {
   return date.toISOString().slice(0, 10);
 }
 
+/**
+ * R16 — the idle run.
+ *
+ * One request to the route that owns the ladder, with the agent's own targets.
+ * The route is the only place that knows how to fetch, extract and gate, so an
+ * idle agent and the scheduled sweep can never drift apart.
+ */
+async function runIdle({ agent, dryRun, conn }) {
+  const lane = agent.when_idle;
+  if (!lane || !Array.isArray(lane.targets) || lane.targets.length === 0) {
+    console.log(`${agent.id} has no when_idle lane in agents/fleet.json, so there is nothing for it to research. Nothing ran.`);
+    return 2;
+  }
+  const base = (process.env.SIERRA_BASE_URL || 'https://sierra-estates.net').replace(/\/+$/, '');
+  const url = `${base}/api/cron/research-sweep?lane=${encodeURIComponent(agent.id)}&targets=${encodeURIComponent(lane.targets.join(','))}`;
+  console.log(`${agent.id}: idle lane ${lane.targets.join(', ')} → ${url}`);
+  if (dryRun) {
+    console.log('dry run: nothing requested, nothing written.');
+    return 0;
+  }
+  if (!process.env.CRON_SECRET) {
+    console.log('Needs CRON_SECRET in the environment: the research route is a cron route.');
+    return 2;
+  }
+
+  const startedAt = new Date();
+  const started = Date.now();
+  let status = 'failed';
+  let output = {};
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+    });
+    const body = await res.json().catch(() => ({}));
+    status = res.ok && body?.success !== false ? 'success' : 'failed';
+    output = {
+      http_status: res.status,
+      run_status: body?.status ?? null,
+      findings: typeof body?.findings === 'number' ? body.findings : 0,
+      dropped: body?.dropped?.count ?? null,
+      provider: body?.provider ?? null,
+      bullets: Array.isArray(body?.bullets) ? body.bullets : [],
+      skipped: body?.skipped === true ? body?.reason ?? true : false,
+    };
+  } catch (err) {
+    output = { error: err instanceof Error ? err.message : String(err) };
+  }
+  const latencyMs = Date.now() - started;
+
+  const [execution] = await rest(
+    conn,
+    EXECUTIONS,
+    'POST',
+    '?select=id,agent_name,task_name,status,created_at',
+    executionRow({
+      agentId: agent.id,
+      taskId: 'idle-research',
+      status,
+      input: {
+        registry_row: `agent-${agent.id}`,
+        task: 'idle-research',
+        rule: 'R16',
+        targets: lane.targets,
+        request: url,
+        commit: process.env.GITHUB_SHA ?? null,
+        run: process.env.GITHUB_RUN_ID ?? null,
+      },
+      output,
+      latencyMs,
+    }),
+  );
+
+  if (status === 'success') {
+    await rest(conn, REGISTRY, 'PATCH', `?id=eq.${encodeURIComponent(`agent-${agent.id}`)}`, {
+      last_pulse: new Date().toISOString(),
+    });
+  }
+
+  console.log(`\n${agent.id}/idle-research: ${status} in ${latencyMs}ms`);
+  console.log(`execution row ${EXECUTIONS}.id = ${execution?.id ?? 'NOT WRITTEN'}`);
+  if (output.skipped) console.log(`the route skipped: ${output.skipped}`);
+  if (output.bullets?.length) {
+    console.log('\nfindings:');
+    for (const bullet of output.bullets) console.log(`• ${String(bullet).replace(/\n/g, '\n  ')}`);
+  } else {
+    console.log('0 new findings in this lane.');
+  }
+  return status === 'success' ? 0 : 1;
+}
+
 async function main(argv) {
-  const args = { agent: null, task: null, dryRun: false, list: false };
+  const args = { agent: null, task: null, dryRun: false, list: false, idle: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--agent') args.agent = argv[++i];
@@ -190,6 +290,7 @@ async function main(argv) {
     else if (arg === '--task') args.task = argv[++i];
     else if (arg.startsWith('--task=')) args.task = arg.slice('--task='.length);
     else if (arg === '--dry-run') args.dryRun = true;
+    else if (arg === '--idle') args.idle = true;
     else if (arg === '--list') args.list = true;
     else throw new Error(`unknown flag ${arg}`);
   }
@@ -203,13 +304,41 @@ async function main(argv) {
     return 0;
   }
 
-  if (!args.agent || !args.task) {
+  if (!args.agent || (!args.task && !args.idle)) {
     console.log('usage: node agents/run-agent.mjs --agent <id> --task <id> [--dry-run]');
+    console.log('       node agents/run-agent.mjs --agent <id> --idle [--dry-run]');
     console.log('       node agents/run-agent.mjs --list');
     return 2;
   }
 
   const fleet = loadFleet();
+  if (args.idle) {
+    const idleAgent = (fleet?.agents ?? []).find((a) => a.id === args.agent);
+    if (!idleAgent) {
+      console.log(`"${args.agent}" is not an agent in agents/fleet.json. Nothing ran.`);
+      return 2;
+    }
+    const brain = checkBrain({ agentId: idleAgent.id });
+    if (!brain.ok) {
+      console.log(`brain guard: ${idleAgent.id} has no Brain read on record.`);
+      for (const problem of brain.problems) console.log(`  - ${problem}`);
+      console.log('Nothing ran, nothing was written.');
+      return 5;
+    }
+    const idleConn = supabase(process.env);
+    if (!idleConn) {
+      console.log('Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the environment.');
+      console.log('Without them the registry row cannot be checked, so nothing runs.');
+      return 2;
+    }
+    const idleRow = await registryRow(idleConn, idleAgent.id);
+    if (!idleRow) {
+      console.log(`agent-${idleAgent.id} has no row in ${REGISTRY}. An agent with no row does not run.`);
+      return 3;
+    }
+    return runIdle({ agent: idleAgent, dryRun: args.dryRun, conn: idleConn });
+  }
+
   const resolved = resolveAgent(fleet, args.agent, args.task);
   if (!resolved.ok) {
     console.log(resolved.reason);

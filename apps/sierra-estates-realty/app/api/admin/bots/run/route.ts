@@ -469,6 +469,26 @@ export async function POST(req: NextRequest) {
   const startedAt = Date.now();
   let runId: string | null = null;
 
+  // ── Stage-9 Closer is held shut until it has been proven ────────────────
+  // runCloser() is not a dry run: it writes follow-ups AND enqueues real
+  // WhatsApp messages to up to ten quiet late-stage leads. Nothing has ever
+  // completed a run of it (every system_status row still has lastCommand
+  // null), so a press would be the first live fire on real clients. The desk
+  // disables the button with the reason on the card; this guard is the same
+  // rule enforced where the messaging actually happens, so a direct POST
+  // cannot route around the UI.
+  if (workflow === 'closer') {
+    return NextResponse.json(
+      {
+        error:
+          'Stage-9 Closer is disabled: it queues real WhatsApp messages to clients and has never completed a proven run. Re-enable only after a supervised run against test leads.',
+        workflow,
+        disabled: true,
+      },
+      { status: 409 },
+    );
+  }
+
   // Ledger the run before executing — the desk shows 'running' truthfully.
   try {
     const run = await insertRecord<{ id: string }>('bot_runs', {

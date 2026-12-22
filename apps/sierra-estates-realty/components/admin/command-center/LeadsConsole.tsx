@@ -71,6 +71,8 @@ interface LeadRow {
 interface LeadsResponse {
   leads: LeadRow[];
   count: number;
+  /** Archived rows the API left out of this window (0 when ?includeArchived=1). */
+  archivedCount?: number;
 }
 
 const SOURCE_FILTERS = ['all', 'website', 'whatsapp', 'telegram', 'property-finder', 'property_finder'];
@@ -143,8 +145,12 @@ export default function LeadsConsole() {
     return () => clearTimeout(id);
   }, [q]);
 
+  // Archived leads are a state you ask to see, not one you scroll past. The
+  // dashboard above this table already leaves them out of every figure, so the
+  // default list does too; the toggle is the one way back in.
+  const [showArchived, setShowArchived] = useState(false);
   const { data, loading, error, unauthorized, reload, setData } = useAdminApi<LeadsResponse>(
-    '/api/admin/leads?limit=500&order=recent',
+    `/api/admin/leads?limit=500&order=recent${showArchived ? '&includeArchived=1' : ''}`,
   );
 
   // Refresh without re-reading the whole book. There is no Supabase realtime
@@ -331,6 +337,20 @@ export default function LeadsConsole() {
                   aria-label="Search leads"
                 />
               </div>
+              <button
+                type="button"
+                onClick={() => setShowArchived((v) => !v)}
+                aria-pressed={showArchived}
+                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  showArchived
+                    ? 'border-ruby-soft/50 bg-ruby-soft/15 text-[#ff8b95]'
+                    : 'border-white/10 bg-white/[0.03] text-[#f5f3ec]/55 hover:border-white/25'
+                }`}
+                title="Archived leads are left out of every figure and every audience"
+              >
+                {showArchived ? 'Showing archived' : 'Show archived'}
+                {!showArchived && (data?.archivedCount ?? 0) > 0 ? ` (${data?.archivedCount})` : ''}
+              </button>
               <div className="flex flex-wrap gap-1.5">
                 {SOURCE_FILTERS.map((s) => (
                   <button
@@ -391,6 +411,11 @@ export default function LeadsConsole() {
                           <p className="font-medium text-[#f5f3ec]/90">
                             {lead.name}
                             {lead.hot && <Flame className="ml-1.5 inline h-3.5 w-3.5 text-gold-400" aria-label="Hot lead" />}
+                            {lead.archived && (
+                              <span className="ml-1.5 inline rounded-full border border-ruby-soft/50 bg-ruby-soft/15 px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-[#ff8b95]">
+                                archived
+                              </span>
+                            )}
                           </p>
                           <p className="mt-0.5 text-[0.66rem] text-[#f5f3ec]/40">
                             {lead.phone || lead.email || '—'}

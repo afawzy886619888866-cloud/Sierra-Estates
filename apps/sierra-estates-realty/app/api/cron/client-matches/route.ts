@@ -7,7 +7,8 @@ import { logger } from '@/lib/logger';
 /**
  * CRON: DAILY CLIENT MATCHES QUEUE + OWNER VERIFICATION DISPATCH
  * ─────────────────────────────────────────────────────────
- * Wires the daily client matching (owner directive 2026-12-04): for every
+ * Wires the daily client matching (unconfirmed note 2026-12-04, not his
+ * decision — see engines/clients/daily_matching.py): for every
  * client request still in status 'New'/'Contacted', run the canonical
  * matcher (ClientRequestPipeline.matchInventoryForRequest) and queue the
  * top matches into `client_matches` (migration 061) so the admin command

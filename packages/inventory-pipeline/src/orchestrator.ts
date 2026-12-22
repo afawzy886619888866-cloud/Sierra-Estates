@@ -56,6 +56,16 @@ export interface PipelineUnit {
 /** An inventory row as the store returns it for dedupe. */
 export interface ExistingRow extends DedupeFields {
   id: string;
+  /**
+   * The row's business code, when the store can supply it.
+   *
+   * The broker tier re-reads the same source rows every run and gives each unit
+   * the source listing's id as its code. Without a code match those rows are
+   * attempted as inserts on every run and die on the unique code index - 8 per
+   * run on 2026-12-21, every run, which is why the tier reported errors while
+   * the run still answered 200.
+   */
+  code?: string | null;
   sourceTier: SourceTier;
   status?: string | null;
   publishStatus?: string | null;
@@ -64,19 +74,67 @@ export interface ExistingRow extends DedupeFields {
   updatedAt?: string | null;
 }
 
+/**
+ * What a source read, when it read more than it hands over.
+ *
+ * The broker tier selects its top 50 inside the source, because reading the
+ * whole pool with description and raw payloads to keep 50 of them is the
+ * allocation that kills the run. That means `fetch()` returns 60 rows while the
+ * tier actually looked at ~1,500 — so the source reports the real numbers here
+ * and the report counts what was considered, not what survived. A ledger row
+ * saying "fetched: 60" would be a quiet lie about the pool.
+ */
+export interface TierSourceStats {
+  /** Rows the source read, before any cap. */
+  considered: number;
+  /** Rows it handed to the pipeline. */
+  selected: number;
+  /** Read passes it took, when the source pages. */
+  pages?: number;
+}
+
 export interface TierSource<T = PipelineUnit> {
   /** Human name for the report ("owners", "property_finder", "broker"). */
   name: string;
   fetch(): Promise<T[]>;
+  /** Counts for the run report when the source reads more than it returns. */
+  lastStats?(): TierSourceStats | null;
 }
 
 export interface StorePort {
   /** Load rows the pipeline may dedupe against (id, tier and dedupe fields). */
   loadExisting(): Promise<ExistingRow[]>;
+  /**
+   * Anything the store found that the run must report: a truncated index, a
+   * read that fell back, a code that already existed. The pipeline drains this
+   * into `report.warnings`, so a degraded read is a line in the report instead
+   * of a silence.
+   */
+  takeWarnings?(): string[];
   /** Insert a new unit at the given tier. Returns the stored row id. */
   insert(unit: PipelineUnit, tier: SourceTier, score?: number | null): Promise<string>;
+  /**
+   * Insert several units in ONE call, returning ids in the order given.
+   *
+   * Every write is a subrequest and a Worker invocation gets ~50 of them, so a
+   * per-row insert caps a run at a few dozen rows no matter how much work it has
+   * to do. Measured on ingest-tiers: 51 of the invocation's 63 subrequests were
+   * row writes. A store that can batch should; one that cannot falls back to
+   * `insert` row by row, which is the old behaviour and still correct.
+   */
+  insertMany?(units: PipelineUnit[], tier: SourceTier): Promise<string[]>;
   /** Patch an existing row (owner override / enrichment, refresh). */
   update(id: string, patch: Record<string, unknown>): Promise<void>;
+  /**
+   * Apply several patches in ONE call.
+   *
+   * Same reason as `insertMany`: every call is a subrequest and the invocation
+   * gets ~50. After inserts were batched, 36 of a run's 48 subrequests were
+   * updates - the broker tier merges up to 50 existing rows a run, one call
+   * each. A field absent from a patch must be left untouched, exactly as the
+   * per-row update did.
+   */
+  updateMany?(patches: Array<{ id: string; patch: Record<string, unknown> }>): Promise<number>;
   /** Mark a run in the ledger and return its id. */
   startRun(mode: 'live' | 'dry_run', trigger: string): Promise<string>;
   /** Close the run with the final counters. */
@@ -93,6 +151,16 @@ export interface PipelineDeps {
   brokerTopN?: number;
   mode?: 'live' | 'dry_run';
   trigger?: string;
+  /**
+   * Called before each phase, with a short label ("dedupe-index", "owners",
+   * "brokers", "writes", "ledger").
+   *
+   * The pipeline makes its own network calls through the sources and the store,
+   * so the only place that knows what a phase is *for* is here. A caller that
+   * counts subrequests hangs its attribution off this hook; the pipeline itself
+   * ignores it.
+   */
+  onStep?: (label: string) => void;
 }
 
 export interface TierCounters {
@@ -129,6 +197,15 @@ export interface IngestionReport {
     merged: number;
     skipped: number;
   };
+  /**
+   * True when any tier failed to do its work.
+   *
+   * R15 in RULES.md: a report that cannot be reconciled with its own inputs is
+   * a failed run. One tier's failure does not abort the others - the remaining
+   * tiers still do their work - but the run must not answer as a success, and
+   * the caller turns this into a failed status and a non-2xx response.
+   */
+  failed: boolean;
 }
 
 function emptyCounters(): TierCounters {
@@ -226,9 +303,19 @@ interface RunContext {
   existing: ExistingRow[];
   /** In-memory index for dry runs; live runs also consult the store probe. */
   indexByBucket: Map<string, ExistingRow[]>;
+  /** Business code → row. An exact code match wins before the composite rule. */
+  indexByCode: Map<string, ExistingRow>;
   mode: 'live' | 'dry_run';
   /** Synthetic id counter for rows a dry run would have written. */
   drySeq: number;
+}
+
+function buildCodeIndex(rows: ExistingRow[]): Map<string, ExistingRow> {
+  const map = new Map<string, ExistingRow>();
+  for (const row of rows) {
+    if (row.code) map.set(row.code, row);
+  }
+  return map;
 }
 
 function buildIndex(rows: ExistingRow[]): Map<string, ExistingRow[]> {
@@ -261,8 +348,19 @@ function buildIndex(rows: ExistingRow[]): Map<string, ExistingRow[]> {
 export function resolveDuplicate(
   unit: PipelineUnit,
   index: Map<string, ExistingRow[]>,
+  byCode?: Map<string, ExistingRow>,
 ): { row: ExistingRow | null; reason: string } {
   const fields = toDedupeFields(unit);
+
+  // An exact code match is the strongest identity there is: the source row has
+  // been ingested before, whatever its fields now look like. Checked before the
+  // composite rule because a re-read broker ad does not fingerprint the same way
+  // twice, and treating it as new is what filled the unique code index with
+  // collisions.
+  const code = unit.externalId ? String(unit.externalId) : null;
+  const byCodeMatch = code && byCode ? byCode.get(code) : null;
+  if (byCodeMatch) return { row: byCodeMatch, reason: 'code_match' };
+
   if (!isFingerprintable(fields)) {
     return { row: null, reason: 'not_fingerprintable' };
   }
@@ -285,6 +383,157 @@ export function resolveDuplicate(
     : { row: null, reason: 'no_candidate' };
 }
 
+/** A row that has been decided on but not yet written. */
+interface PendingInsert {
+  unit: PipelineUnit;
+  /** The index row, registered before the write so later units can find it. */
+  row: ExistingRow;
+  /** The provisional id it was registered under. */
+  provisionalId: string;
+  /** Patches a later same-tier unit asked to apply to it. */
+  patches: Record<string, unknown>[];
+}
+
+/**
+ * Write a tier's new rows in batches instead of one at a time.
+ *
+ * The provisional id is what makes this safe: the index registers the row
+ * before the write, exactly as a dry run does, so a second unit for the same
+ * property in the same tier still merges instead of becoming a duplicate. The
+ * real id replaces the provisional one after the flush, and any patch that
+ * landed on the provisional row is applied then - by which time the row exists.
+ */
+async function flushPendingInserts(
+  tier: SourceTier,
+  counterKey: 'owner' | 'property_finder' | 'broker',
+  pending: PendingInsert[],
+  patches: Array<{ id: string; patch: Record<string, unknown> }>,
+  ctx: RunContext,
+  deps: PipelineDeps,
+): Promise<void> {
+  if (ctx.mode !== 'live') {
+    // A dry run writes nothing; the provisional ids are the report's ids.
+    return;
+  }
+
+  const counters = ctx.report.tiers[counterKey];
+  if (pending.length === 0 && patches.length === 0) return;
+
+  try {
+    if (deps.store.insertMany) {
+      const ids = await deps.store.insertMany(
+        pending.map((entry) => entry.unit),
+        tier,
+      );
+      pending.forEach((entry, i) => {
+        const id = ids[i];
+        if (id) entry.row.id = id;
+        else {
+          counters.errors += 1;
+          ctx.report.warnings.push(
+            `${counterKey}: batched insert returned no id for ${entry.unit.externalId ?? entry.unit.compound ?? 'unknown'}`,
+          );
+        }
+      });
+    } else {
+      for (const entry of pending) {
+        entry.row.id = await deps.store.insert(entry.unit, tier, null);
+      }
+    }
+  } catch (error) {
+    // A batch can fail on ONE row - a duplicate code in an eight-row batch took
+    // the other seven with it on the first production run (2026-12-21 16:30).
+    // Retry row by row so a single bad row costs one row, which is what the
+    // per-row write did before batching. The fallback is bounded by the batch
+    // size and only runs when the batch has already failed.
+    ctx.report.warnings.push(
+      `${counterKey}: batched insert failed for ${pending.length} row(s), retrying row by row — ${(error as Error).message}`,
+    );
+    let recovered = 0;
+    for (const entry of pending) {
+      try {
+        entry.row.id = await deps.store.insert(entry.unit, tier, null);
+        recovered += 1;
+      } catch (rowError) {
+        counters.errors += 1;
+        ctx.report.warnings.push(
+          `${counterKey}: insert failed for ${entry.unit.externalId ?? entry.unit.compound ?? 'unknown'} — ${(rowError as Error).message}`,
+        );
+      }
+    }
+    counters.written += recovered;
+    await applyDeferredPatches(pending, deps, patches);
+    await flushPatches(counterKey, patches, ctx, deps);
+    return;
+  }
+
+  counters.written += pending.length;
+  await applyDeferredPatches(pending, deps, patches);
+  await flushPatches(counterKey, patches, ctx, deps);
+}
+
+/**
+ * Apply a tier's patches in one call.
+ *
+ * A batch that fails retries row by row, for the same reason the inserts do: a
+ * single bad row must not cost the rest of the batch.
+ */
+async function flushPatches(
+  counterKey: 'owner' | 'property_finder' | 'broker',
+  patches: Array<{ id: string; patch: Record<string, unknown> }>,
+  ctx: RunContext,
+  deps: PipelineDeps,
+): Promise<void> {
+  if (patches.length === 0 || ctx.mode !== 'live') return;
+
+  // One row can be patched more than once in a tier: several source ads resolve
+  // to the same listing, and the last patch is the one that should survive.
+  // Sending both would make the database report fewer affected rows than
+  // patches sent, which reads as a failed batch and sends every patch back
+  // through the row-by-row fallback - 28 subrequests for 44 rows on
+  // 2026-12-21, when one call would have done. Collapse first, then write.
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const entry of patches) {
+    byId.set(entry.id, { ...(byId.get(entry.id) ?? {}), ...entry.patch });
+  }
+  const collapsed = [...byId.entries()].map(([id, patch]) => ({ id, patch }));
+
+  if (!deps.store.updateMany) {
+    for (const entry of collapsed) await deps.store.update(entry.id, entry.patch);
+    return;
+  }
+  try {
+    // The count is the only evidence that the write happened. A store that
+    // reports fewer applied rows than patches sent has addressed rows that do
+    // not exist - PostgREST calls that success - so it is an error here, and the
+    // row-by-row fallback below will fail on the same rows rather than papering
+    // over it. R15 in RULES.md.
+    const applied = await deps.store.updateMany(collapsed);
+    if (typeof applied === 'number' && applied < collapsed.length) {
+      throw new Error(`applied ${applied} of ${collapsed.length} patch(es) - the rest address rows that do not exist`);
+    }
+  } catch (error) {
+    ctx.report.warnings.push(
+      `${counterKey}: batched update failed for ${collapsed.length} row(s), retrying row by row — ${(error as Error).message}`,
+    );
+    for (const entry of collapsed) await deps.store.update(entry.id, entry.patch);
+  }
+}
+
+/** Patches that landed on a provisional row, queued once it has a real id. */
+async function applyDeferredPatches(
+  pending: PendingInsert[],
+  deps: PipelineDeps,
+  patches: Array<{ id: string; patch: Record<string, unknown> }>,
+): Promise<void> {
+  for (const entry of pending) {
+    for (const patch of entry.patches) {
+      patches.push({ id: entry.row.id, patch });
+    }
+    entry.patches.length = 0;
+  }
+}
+
 async function ingestTier(
   tier: SourceTier,
   counterKey: 'owner' | 'property_finder' | 'broker',
@@ -294,7 +543,9 @@ async function ingestTier(
   existingIds: Set<string>,
 ): Promise<void> {
   const counters = ctx.report.tiers[counterKey];
-  void tier;
+  const pending: PendingInsert[] = [];
+  const pendingByProvisionalId = new Map<string, PendingInsert>();
+  const patches: Array<{ id: string; patch: Record<string, unknown> }> = [];
 
   for (const unit of units) {
     counters.fetched++;
@@ -310,7 +561,7 @@ async function ingestTier(
       continue;
     }
 
-    const match = resolveDuplicate(unit, ctx.indexByBucket);
+    const match = resolveDuplicate(unit, ctx.indexByBucket, ctx.indexByCode);
 
     if (match.row) {
       const existing = match.row;
@@ -337,7 +588,18 @@ async function ingestTier(
       counters.merged++;
       if (ctx.mode === 'live') {
         const patch = buildOverridePatch(unit, tier, isOverride);
-        await deps.store.update(existing.id, patch);
+        const stillPending = pendingByProvisionalId.get(existing.id);
+        if (stillPending) {
+          // The row is decided on but not written yet; the patch waits for the
+          // flush so it can be applied to the real id.
+          stillPending.patches.push(patch);
+        } else if (deps.store.updateMany) {
+          // Buffered and applied with the rest of the tier's patches, in one
+          // call instead of one per row.
+          patches.push({ id: existing.id, patch });
+        } else {
+          await deps.store.update(existing.id, patch);
+        }
       }
       if (isOverride) {
         ctx.report.overrides.push({
@@ -357,20 +619,11 @@ async function ingestTier(
     // in dry-run mode it is registered even though nothing is written. A dry
     // run that did not register the row would report a second copy of the same
     // unit as a fresh insert — exactly the lie a rehearsal must not tell.
-    let newRowId: string;
-    if (ctx.mode === 'live') {
-      try {
-        newRowId = await deps.store.insert(unit, tier, null);
-      } catch (error) {
-        counters.errors++;
-        ctx.report.warnings.push(
-          `${counterKey}: insert failed for ${unit.externalId ?? unit.compound ?? 'unknown'} — ${(error as Error).message}`,
-        );
-        continue;
-      }
-    } else {
-      newRowId = `dry-${tier}-${ctx.drySeq++}`;
-    }
+    // Provisional id: the row is registered in the index now and written on the
+    // flush, so a second unit for the same property in this tier still merges.
+    const newRowId = ctx.mode === 'live'
+      ? `pending:${tier}:${ctx.drySeq++}`
+      : `dry-${tier}-${ctx.drySeq++}`;
 
     existingIds.add(newRowId);
     const newRow: ExistingRow = {
@@ -386,8 +639,18 @@ async function ingestTier(
     for (const b of bucketsFor(newRow)) {
       ctx.indexByBucket.set(b, [...(ctx.indexByBucket.get(b) ?? []), newRow]);
     }
-    counters.written++;
+    if (unit.externalId) ctx.indexByCode.set(String(unit.externalId), newRow);
+    if (ctx.mode === 'live') {
+      const entry: PendingInsert = { unit, row: newRow, provisionalId: newRowId, patches: [] };
+      pending.push(entry);
+      pendingByProvisionalId.set(newRowId, entry);
+    } else {
+      // A dry run writes nothing, so "written" here means "would write".
+      counters.written++;
+    }
   }
+
+  await flushPendingInserts(tier, counterKey, pending, patches, ctx, deps);
 }
 
 /** Fields a higher-tier or same-tier payload is allowed to correct on a row. */
@@ -430,7 +693,9 @@ function buildOverridePatch(
  */
 export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport> {
   const mode = deps.mode ?? 'dry_run';
+  const step = deps.onStep ?? (() => {});
   const startedAt = new Date().toISOString();
+  step('ledger');
   const runId = mode === 'live' ? await deps.store.startRun('live', deps.trigger ?? 'manual') : '';
 
   const report: IngestionReport = {
@@ -446,13 +711,16 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     overrides: [],
     warnings: [],
     totals: { fetched: 0, written: 0, merged: 0, skipped: 0 },
+    failed: false,
   };
 
+  step('dedupe-index');
   const existing = await deps.store.loadExisting();
   const ctx: RunContext = {
     report,
     existing,
     indexByBucket: buildIndex(existing),
+    indexByCode: buildCodeIndex(existing),
     mode,
     drySeq: 1,
   };
@@ -461,27 +729,40 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
 
   // ── Tier 1: owners ────────────────────────────────────────────────────────
   try {
+    step('owners');
     const ownerUnits = (await deps.owners.fetch()).map(normalizeUnit);
+    step('writes');
     await ingestTier('owner', 'owner', ownerUnits, ctx, deps, existingIds);
   } catch (error) {
     report.tiers.owner.errors++;
+    report.failed = true;
     report.warnings.push(`owners: fetch failed — ${(error as Error).message}`);
   }
 
   // ── Tier 2: Property Finder, newest first ────────────────────────────────
   try {
+    step('property_finder');
     const pfUnits = sortNewestFirst((await deps.propertyFinder.fetch()).map(normalizeUnit));
+    step('writes');
     await ingestTier('property_finder', 'property_finder', pfUnits, ctx, deps, existingIds);
   } catch (error) {
     report.tiers.property_finder.errors++;
+    report.failed = true;
     report.warnings.push(`property_finder: fetch failed — ${(error as Error).message}`);
   }
 
   // ── Tier 3: brokers, scored and capped ────────────────────────────────────
   try {
+    step('brokers');
     const brokerRaw = (await deps.brokers.fetch()).map(normalizeUnit);
+    const brokerStats = deps.brokers.lastStats?.() ?? null;
     const selected = selectTopBrokerUnits(brokerRaw, deps.benchmarks ?? {}, deps.brokerTopN ?? BROKER_TOP_N);
-    report.tiers.broker.rejectedByCap = selected.rejected.length;
+    // A source that capped its own read (the broker pool does) hands over only
+    // the survivors, so the rows it considered and dropped never reach
+    // `ingestTier`. Their count belongs in the report all the same, otherwise
+    // the ledger records a pool of 60 and the cap looks like it rejected 10.
+    const cappedInside = brokerStats ? Math.max(0, brokerStats.considered - brokerRaw.length) : 0;
+    report.tiers.broker.rejectedByCap = selected.rejected.length + cappedInside;
     for (const rejected of selected.rejected) {
       report.skipped.push({
         tier: 'broker',
@@ -495,9 +776,14 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
       ...r.candidate,
       score: r.score.score,
     }));
+    step('writes');
     await ingestTier('broker_top_50', 'broker', scoredUnits, ctx, deps, existingIds);
+    // `ingestTier` counted the survivors it walked. The tier's real fetch is
+    // the whole pool, so the counter says that.
+    if (brokerStats) report.tiers.broker.fetched = brokerStats.considered;
   } catch (error) {
     report.tiers.broker.errors++;
+    report.failed = true;
     report.warnings.push(`brokers: fetch failed — ${(error as Error).message}`);
   }
 
@@ -510,7 +796,17 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
 
   report.finishedAt = new Date().toISOString();
   if (mode === 'live' && runId) {
-    await deps.store.finishRun(runId, report);
+    step('ledger');
+    try {
+      await deps.store.finishRun(runId, report);
+    } catch (error) {
+      // The run did its work and died writing the ledger - which is exactly the
+      // failure that told us nothing on 2026-12-21, because the report was
+      // built and then thrown away with the exception. Attach it so the caller
+      // can say what the tiers actually did.
+      (error as Error & { report?: IngestionReport }).report = report;
+      throw error;
+    }
   }
   return report;
 }

@@ -97,6 +97,13 @@ export async function writeSnapshot(dir, snapshot) {
  */
 export function diffSnapshots(previous, current) {
   if (!previous || !current) return [];
+  // Two source modes count two different denominators: the public feed's
+  // publish-gated subset against the whole listings table. A delta between them
+  // is not a change, it is two numbers that are not the same quantity — so it
+  // prints nothing rather than a false "-4,270 vs yesterday".
+  if (previous.source_mode && current.source_mode && previous.source_mode !== current.source_mode) {
+    return [];
+  }
   const out = [];
   for (const [key, value] of Object.entries(current.metrics || {})) {
     if (!(key in (previous.metrics || {}))) continue;

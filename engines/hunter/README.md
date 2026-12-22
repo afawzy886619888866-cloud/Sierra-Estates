@@ -49,7 +49,7 @@ Report: `engines/hunter/state/hunt-report.json` (gitignored — may carry PII).
 | Key | Default | Purpose |
 |---|---|---|
 | `SIERRA_HUNTER_JITTER_MIN_MIN` / `SIERRA_HUNTER_JITTER_MAX_MIN` | 18 / 42 | Random inter-request jitter (minutes) |
-| `SIERRA_HUNTER_QUIET_START` / `SIERRA_HUNTER_QUIET_END` | 2 / 7 | Quiet hours (local time) — no traffic at all |
+| `SIERRA_HUNTER_QUIET_START` / `SIERRA_HUNTER_QUIET_END` | 2 / 7 | Scraping pause (local time) — see "Two different quiet hours" below before changing it |
 | `SIERRA_HUNTER_COOLDOWN_MIN_H` / `SIERRA_HUNTER_COOLDOWN_MAX_H` | 4 / 6 | Circuit-breaker cooldown hours (captcha/403/429) |
 | `SIERRA_HUNTER_PROXY_POOL_URL` | *(empty)* | Residential proxy endpoint; `{session}` placeholder rotates per launch |
 | `SIERRA_HUNTER_FB_GROUP_URLS` | *(empty)* | Comma-separated Facebook group URLs (New Cairo / Fifth Settlement) |
@@ -92,11 +92,31 @@ credentials in code.
 ## Pacing & ToS note | ملاحظة السلوك والشروط
 
 Scrapers run under the owner's own accounts at owner-directed conservative
-pacing: **18–42 min randomized jitter**, **quiet hours 02:00–07:00 Cairo**
-(no traffic at all), and a **circuit breaker** (random 4–6 h cooldown on any
-captcha/403/429, extended by repeat failures). Compliance with each site's
-Terms of Service is the operator's responsibility — this engine only
-implements the conservative behaviour the owner mandated (2026-12-04).
+pacing: **18–42 min randomized jitter**, a **scraping pause 02:00–07:00 Cairo**,
+and a **circuit breaker** (random 4–6 h cooldown on any captcha/403/429,
+extended by repeat failures). Compliance with each site's Terms of Service is
+the operator's responsibility — this engine only implements the conservative
+behaviour the owner mandated (2026-12-04).
+
+### Two different quiet hours — do not merge them
+
+This engine's `SIERRA_HUNTER_QUIET_*` window is **not** the outreach rule, and
+the outreach rule is **not** this window. They protect different people and
+they were decided separately:
+
+| | hours (Cairo) | what it stops | why |
+|---|---|---|---|
+| **Outreach quiet hours** | **21:00–09:00** | messages and calls **to owners** | courtesy to the owner. Reading, research, scraping and internal work are unaffected. |
+| **This engine's scraping pause** | 02:00–07:00 | this scraper's traffic **to third-party sites**, under the owner's own accounts | the owner's 2026-12-04 pacing mandate: an account that browses a property site at 3am looks like what it is, and a ban costs him the source. |
+
+They overlap by accident, not by design. On 2026-12-22 the two were confused:
+the outreach window was read as a blanket "no work at night" ban and blocked a
+benchmark read at 3am, which it was never meant to do. If you are about to stop
+some work because of "quiet hours", the question is **who receives it**:
+if the answer is a person being contacted, it is the 21:00–09:00 rule; if the
+answer is a third-party site being scraped under his account, it is this
+02:00–07:00 pacing; if the answer is nobody, there is no quiet hour and the
+work runs.
 
 المحرك يعمل بحسابات المالك نفسه وبإيقاع متحفظ: تأخير عشوائي ١٨–٤٢ دقيقة،
 ساعات هدوء ٢:٠٠–٧:٠٠ صباحاً بتوقيت القاهرة، وقاطع دائرة يتوقف ٤–٦ ساعات عند

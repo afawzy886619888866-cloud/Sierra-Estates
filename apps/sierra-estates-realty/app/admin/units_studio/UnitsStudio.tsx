@@ -50,6 +50,13 @@ interface Unit {
   photos: number;
   hasPhoto: boolean;
   updatedAt: string | null;
+  /** The 100-point evaluation. null means "cannot be evaluated", which the cell
+   *  says in words - a zero would read as a bad unit instead of an unknown one. */
+  score: number | null;
+  scoreFlags: string[];
+  /** The compound median behind the value points came from fewer than five
+   *  priced rows. Shown in the cell, not only in the data. */
+  thinSample: boolean;
 }
 
 interface Counts {
@@ -116,6 +123,9 @@ const T = {
     beds: 'غرف',
     photos: 'الصور',
     state: 'الحالة',
+    score: 'التقييم',
+    noScore: 'بدون تقييم',
+    thinSample: 'عيّنة صغيرة',
     noPhoto: 'بدون صور',
     notPublished: 'غير متاح للنشر',
     published: 'متاح',
@@ -158,6 +168,9 @@ const T = {
     beds: 'Beds',
     photos: 'Photos',
     state: 'State',
+    score: 'Score',
+    noScore: 'no score',
+    thinSample: 'thin sample',
     noPhoto: 'no photos',
     notPublished: 'not publishable',
     published: 'available',
@@ -361,7 +374,7 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'rgba(255,255,255,0.05)', textAlign: isAr ? 'right' : 'left' }}>
-                {[t.source, t.code, t.compoundCol, t.type, t.deal, t.price, t.area, t.beds, t.photos, t.state].map((h) => (
+                {[t.source, t.code, t.compoundCol, t.type, t.deal, t.price, t.area, t.beds, t.photos, t.state, t.score].map((h) => (
                   <th key={h} style={{ ...cell, color: 'var(--muted, #94a3b8)', fontWeight: 700, position: 'sticky', top: 0, background: 'var(--panel, #0b1626)' }}>
                     {h}
                   </th>
@@ -388,6 +401,20 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
                   </td>
                   <td style={{ ...cell, color: u.available ? '#6ee7b7' : '#fca5a5' }}>
                     {u.available ? t.published : `${t.notPublished} · ${u.status ?? '—'}`}
+                  </td>
+                  <td style={{ ...cell, fontVariantNumeric: 'tabular-nums' }}>
+                    {u.score === null || u.score === undefined ? (
+                      <span style={{ color: 'var(--muted, #94a3b8)' }}>{t.noScore}</span>
+                    ) : (
+                      <span>
+                        {fmt(u.score, isAr)}
+                        {u.thinSample && (
+                          <span title={t.thinSample} style={{ marginInlineStart: 6, color: '#fbbf24', fontWeight: 700 }}>
+                            ≈
+                          </span>
+                        )}
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}

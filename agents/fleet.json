@@ -35,7 +35,15 @@
         "CI is green on the pull request, including the build.",
         "A screenshot of the rendered page is attached to the pull request."
       ],
-      "escalation_rule": "Stop before anything that removes a page, changes a published price, or changes what a form does with a visitor's data. Write it down, ask, and do not ship it in the same change."
+      "escalation_rule": "Stop before anything that removes a page, changes a published price, or changes what a form does with a visitor's data. Write it down, ask, and do not ship it in the same change.",
+      "when_idle": {
+        "targets": [
+          "competitors"
+        ],
+        "why": "What a competitor's site shows a visitor — pages, filters, the owner form — is this lane's product question.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
     },
     {
       "id": "data-core",
@@ -53,7 +61,15 @@
         "A query or a row proves the change landed, and the query is in the pull request.",
         "RLS is checked for every table the change touches: an anon read and a staff read, both recorded."
       ],
-      "escalation_rule": "Every write to production data needs Ahmed's explicit yes relayed by main, except the fleet registry rows this order authorises. A schema change lands as a new migration; an existing migration is never edited."
+      "escalation_rule": "Every write to production data needs Ahmed's explicit yes relayed by main, except the fleet registry rows this order authorises. A schema change lands as a new migration; an existing migration is never edited.",
+      "when_idle": {
+        "targets": [
+          "operating-method"
+        ],
+        "why": "How others source market benchmarks and price indices is data practice, which is this lane's work.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
     },
     {
       "id": "admin-console",
@@ -71,7 +87,15 @@
         "A non-admin role was tried against it and refused, and the refusal is recorded.",
         "CI is green on the pull request."
       ],
-      "escalation_rule": "Stop before anything that widens a role, removes a guard, or changes who can see a lead. Write it down and ask."
+      "escalation_rule": "Stop before anything that widens a role, removes a guard, or changes who can see a lead. Write it down and ask.",
+      "when_idle": {
+        "targets": [
+          "competitors"
+        ],
+        "why": "A competitor's console and CRM flow is the thing this lane builds; reading theirs is cheaper than guessing.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
     },
     {
       "id": "automation",
@@ -110,7 +134,15 @@
         "A job that cannot do its work says so and stops, instead of reporting success.",
         "CI is green on the pull request."
       ],
-      "escalation_rule": "Stop before a job starts sending, publishing or writing to production. A schedule is not permission to act."
+      "escalation_rule": "Stop before a job starts sending, publishing or writing to production. A schedule is not permission to act.",
+      "when_idle": {
+        "targets": [
+          "operating-method"
+        ],
+        "why": "How another operator runs the same jobs is this lane's method question.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
     },
     {
       "id": "whatsapp-channel",
@@ -132,7 +164,15 @@
         "Opt-out is consulted before any outbound message, and the pull request shows it was.",
         "CI is green on the pull request."
       ],
-      "escalation_rule": "The gateway and the bot on his PC are his. Never restart, reconfigure or message through them. Any outbound send needs Ahmed's yes relayed by main, and opt-out is checked first."
+      "escalation_rule": "The gateway and the bot on his PC are his. Never restart, reconfigure or message through them. Any outbound send needs Ahmed's yes relayed by main, and opt-out is checked first.",
+      "when_idle": {
+        "targets": [
+          "operating-method"
+        ],
+        "why": "Owner outreach and intake method: what makes an owner answer, and what a competitor asks for before it can match a unit.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
     },
     {
       "id": "listings-growth",
@@ -152,7 +192,16 @@
         "Every number in the ad copy comes from the listing row, and the pull request says which row.",
         "CI is green on the pull request."
       ],
-      "escalation_rule": "Publishing to Property Finder or Dubizzle is a production write and needs Ahmed's yes relayed by main. Prepare the feed and the copy, do not publish."
+      "escalation_rule": "Publishing to Property Finder or Dubizzle is a production write and needs Ahmed's yes relayed by main. Prepare the feed and the copy, do not publish.",
+      "when_idle": {
+        "targets": [
+          "owner-units",
+          "competitors"
+        ],
+        "why": "A unit we do not hold and a competitor's price in our own areas are the same question for the book.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
     },
     {
       "id": "analytics",
@@ -169,7 +218,15 @@
         "A value that could not be read prints no number and says why.",
         "CI is green on the pull request."
       ],
-      "escalation_rule": "A number that cannot be sourced is not printed. Never widen a read to make a report look complete, and never write to production to fill a gap."
+      "escalation_rule": "A number that cannot be sourced is not printed. Never widen a read to make a report look complete, and never write to production to fill a gap.",
+      "when_idle": {
+        "targets": [
+          "marketing"
+        ],
+        "why": "Channels, cost per lead, what changed. The ladder has no verified marketing source yet, so this lane's idle run reports that gap until one is added.",
+        "route": "/api/cron/research-sweep",
+        "rule": "R16 — a free budget that is idle is spent on the business, not on itself"
+      }
     }
   ]
 }

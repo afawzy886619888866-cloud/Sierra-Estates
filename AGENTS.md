@@ -1,5 +1,10 @@
 # Sierra Estates ΓÇö Agent Guide
 
+
+**The rules live in [RULES.md](RULES.md).** That file is the only home for a rule:
+what must not break, the failure that earned each one, and the check that holds
+it. This file is orientation only - where the two disagree, RULES.md wins, and a
+rule is edited there in the same commit that changes the behaviour.
 ## The Brain comes first
 
 `BRAIN.md` at the repo root is the map of this project: what exists, what is live,
@@ -139,6 +144,41 @@ pnpm lint
 pnpm type-check
 pnpm --filter sierra-estates-client-page test:ci
 pnpm build
+
+## The backend, the host, and the standards we hold
+
+Folded in from `GEMINI.md` on 2026-12-21; that file is now a pointer here.
+
+- **Supabase is the only backend.** Tables, auth, pgvector, queues and media all
+  live in Supabase Postgres. The live project ref is the one RULES.md R9 names;
+  a second ref is a declared exception or it does not exist.
+- **Cloudflare Workers is the only production host.** One Worker,
+  `sierra-estates`, account `22804b3ba513993444a33357d7bca953`, zone
+  `sierra-estates.net` / `e2263fa4159f29a08a8d589d08e9ce8e`, built with
+  `@opennextjs/cloudflare` and deployed only by
+  `.github/workflows/deploy-cloudflare.yml`. It serves `sierra-estates.net`,
+  `www.sierra-estates.net` and `admin.sierra-estates.net` (host-rewritten to
+  `/admin`, behind Cloudflare Zero Trust Access). Never create a second Worker
+  project, and never add a second hosting provider. Firebase hosting is retired.
+- **Secrets** are read server-side from `process.env`; only `NEXT_PUBLIC_*`
+  reaches the browser. The names are in `.github/env-contract.json`; the rule is
+  R10.
+- **Next.js and TypeScript.** Server Components by default; `"use client"` only
+  where hooks or browser events need it. Avoid `any`: type against the Supabase
+  definitions or a Zod model. Verify with
+  `pnpm --filter sierra-estates-client-page type-check` and `pnpm test:ci`.
+- **Design.** Use the `impeccable` and `frontend-design` skills for UI work.
+  Tailwind through the established tokens and component patterns, not ad-hoc
+  utility soup.
+- **Skills.** The four-engine catalogue and what lives in each engine is
+  `docs/SKILLS_REGISTRY.md`.
+
+## Files that exist because an agent looks for them
+
+`CLAUDE.md` and `GEMINI.md` at the root are one-line pointers to this file. The
+MCD protocol that `CLAUDE.md` used to describe is retired: there is no
+`.amphion/` control plane, no board, and no phase gate. An agent that finds a
+pointer reads this file instead of inventing its own rules.
 
 <!-- BEGIN:turborepo-agent-rules -->
 

@@ -71,7 +71,7 @@ export async function POST(request: Request) {
   const phoneNormalized = normalizeEgyptianPhone(inquiryFields.phone);
   if (!phoneNormalized) {
     return NextResponse.json(
-      { error: 'Enter a valid Egyptian mobile number (e.g. 01012345678).' },
+      { error: 'Enter a valid Egyptian mobile number (e.g. 01xxxxxxxxx).' },
       { status: 400 }
     );
   }

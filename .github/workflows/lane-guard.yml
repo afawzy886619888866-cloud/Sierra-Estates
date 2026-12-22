@@ -44,5 +44,30 @@ jobs:
             --paginate -q '.[].filename' > /tmp/changed-files.txt
           echo "changed files: $(wc -l < /tmp/changed-files.txt)"
 
-      - name: Check the lane
-        run: node agents/check-lane.mjs --body /tmp/pr-body.md --files /tmp/changed-files.txt
+      - name: Check the lane against the base branch's rule
+        # The guard runs the BASE branch's copy, never the pull request's own
+        # (2026-12-21). Running the merge ref's copy meant a pull request could
+        # carry a weakened or self-satisfying version of the rule it is being
+        # checked against - and in practice it meant the lane check kept
+        # enforcing a rule main had already changed, because a merge ref
+        # computed yesterday pins yesterday's script. A guard a pull request can
+        # edit is not a guard.
+        #
+        # --author lets the guard recognise the dependency bot, which cannot
+        # write a body line. A dependency pull request is its own lane; every
+        # other author still has to declare one.
+        run: |
+          set -euo pipefail
+          # The base BRANCH, not base.sha: for a pull request that has existed a
+          # while, base.sha is frozen at the merge ref's computation and points
+          # at an old commit, so "the base branch's rule" would still be
+          # yesterday's rule. That is what kept two dependency pull requests red
+          # on a rule main had already changed (2026-12-21).
+          git fetch --depth=1 origin "${{ github.event.pull_request.base.ref }}"
+          BASE="$(git rev-parse FETCH_HEAD)"
+          mkdir -p /tmp/base/agents
+          for f in agents/check-lane.mjs agents/fleet.json agents/lanes.json; do
+            git show "$BASE:$f" > "/tmp/base/$f"
+          done
+          echo "running the guard from $BASE"
+          node /tmp/base/agents/check-lane.mjs --body /tmp/pr-body.md --files /tmp/changed-files.txt --author "${{ github.event.pull_request.user.login }}"

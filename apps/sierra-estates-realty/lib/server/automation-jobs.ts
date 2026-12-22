@@ -139,6 +139,36 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         description: 'Super Broker Memory growth pass: distills the period\'s entries into a digest + durable insights (LLM-routed via the free-provider router when enabled, stats-only otherwise). Dispatched via the 25 */3 automations window or Admin → Super Broker Memory.',
     },
     {
+        // R16. Free capacity that is idle is spent on the business: owner units
+        // first, then competitors, an operating method, marketing. It rides the
+        // existing 3-hourly slot next to lead-timers and the catalog refresh —
+        // no new trigger, no new secret. dedupeHours 6 is two fires of that
+        // slot, so the job runs about four times a day and a retry inside the
+        // window collapses into an honest skip.
+        name: 'research-sweep',
+        window: null,
+        dedupeHours: 6,
+        description: 'Idle research (R16): owner units first, then competitors, operating method, marketing. Free providers only, findings to unified_memory key research_latest, bullets to Telegram once a day.',
+    },
+    {
+        // 2026-12-22 (his question at 02:30: three bots, 58 tasks undone). The
+        // queue is the missing piece, and this job is its pump: it takes back the
+        // claims whose lease ran out and says out loud when work is ready and
+        // nobody holds it. It does NOT start work — a claim belongs to a named
+        // worker that will report back, and the pump inventing one would be the
+        // same silence in a new place.
+        //
+        // It rides the 15-minute Cloudflare slot that already fires
+        // tasks-reminders (cron-dispatch.ts), so the queue costs no new Cron
+        // Trigger, no new secret and no second clock. dedupeHours 0 because the
+        // job is idempotent and cheap: a lease sweep that runs twice sweeps
+        // nothing the second time.
+        name: 'work-queue',
+        window: null,
+        dedupeHours: 0,
+        description: 'Work queue pump: returns expired claims to the queue, stops an item whose claims keep dying (worker_died), and reports "ready but nobody holding it" from work_queue_board (migration 098).',
+    },
+    {
         name: 'client-followup',
         window: null,
         // Once a day is the point. The hourly WhatsApp fire carries it, and the

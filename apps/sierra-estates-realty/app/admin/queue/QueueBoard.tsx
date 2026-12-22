@@ -1,0 +1,254 @@
+'use client';
+/* cspell:disable */
+
+/**
+ * THE QUEUE BOARD (/admin/queue)
+ *
+ * Five lanes, one screen, no report to read:
+ *   Being worked on now · Ready for a bot · Waiting on you · Waiting on
+ *   something else · Finished today
+ *
+ * Every row that is not moving carries the sentence that says why. That is the
+ * whole point: silence is what he has been living with, so a row without a
+ * reason is a bug, not a state.
+ *
+ * Counts are Western digits in both languages (house rule).
+ */
+
+import React, { useCallback, useEffect, useState } from 'react';
+import '../design/tokens.css';
+import '../design/clay.css';
+import './queue.css';
+
+type Lang = 'ar' | 'en';
+
+interface QueueRow {
+  id: string;
+  title: string;
+  lane: string;
+  status: string;
+  stop_reason: string | null;
+  stop_note: string | null;
+  waiting_on: string | null;
+  next_action: string | null;
+  claimed_by: string | null;
+  claimed_at: string | null;
+  lease_expires_at: string | null;
+  attempts: number;
+  evidence: string | null;
+  created_at: string;
+  closed_at: string | null;
+  source: string;
+  source_ref: string;
+}
+
+interface Lane {
+  key: string;
+  count: number;
+  label: { en: string; ar: string };
+}
+
+interface Payload {
+  success: boolean;
+  asOf: string;
+  lanes: Lane[];
+  counts: { blockedStation: number; notActionable: number; runsOnItsOwn: number; total: number; oldestWait: string | null };
+  working: QueueRow[];
+  ready: QueueRow[];
+  waitingOnAhmed: QueueRow[];
+  waitingOnOutside: QueueRow[];
+  finishedToday: QueueRow[];
+  error?: string;
+}
+
+const fmt = (n: number): string => new Intl.NumberFormat('en-US').format(n);
+
+function age(iso: string | null, lang: Lang): string {
+  if (!iso) return '';
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return '';
+  const hours = Math.floor(ms / 3_600_000);
+  const days = Math.floor(hours / 24);
+  if (lang === 'ar') {
+    if (days >= 1) return `${fmt(days)} يوم`;
+    if (hours >= 1) return `${fmt(hours)} ساعة`;
+    return `${fmt(Math.max(1, Math.floor(ms / 60_000)))} دقيقة`;
+  }
+  if (days >= 1) return `${fmt(days)}d`;
+  if (hours >= 1) return `${fmt(hours)}h`;
+  return `${fmt(Math.max(1, Math.floor(ms / 60_000)))}m`;
+}
+
+export default function QueueBoard() {
+  const [lang, setLang] = useState<Lang>('ar');
+  const [data, setData] = useState<Payload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/queue', { cache: 'no-store' });
+      const body = (await res.json()) as Payload;
+      if (!res.ok || !body.success) throw new Error(body.error || `HTTP ${res.status}`);
+      setData(body);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not read the queue');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+    const timer = setInterval(() => void load(), 60_000);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  const t = (en: string, ar: string) => (lang === 'ar' ? ar : en);
+  const lane = (key: string) => data?.lanes.find((l) => l.key === key);
+
+  const card = (key: string, tone: string, hint: { en: string; ar: string }) => {
+    const l = lane(key);
+    return (
+      <div className={`q-card q-${tone}`} key={key}>
+        <div className="q-card-count">{fmt(l?.count ?? 0)}</div>
+        <div className="q-card-label">{lang === 'ar' ? l?.label.ar ?? hint.ar : l?.label.en ?? hint.en}</div>
+        <div className="q-card-hint">{lang === 'ar' ? hint.ar : hint.en}</div>
+      </div>
+    );
+  };
+
+  const rows = (list: QueueRow[] | undefined, empty: string, show: 'question' | 'worker' | 'next' | 'evidence') => {
+    if (!list?.length) return <div className="q-empty">{empty}</div>;
+    return (
+      <ul className="q-list">
+        {list.map((row) => (
+          <li key={row.id} className="q-row">
+            <div className="q-row-main">
+              <span className={`q-chip q-lane-${row.lane}`}>{row.lane}</span>
+              <span className="q-title" dir="auto">{row.title}</span>
+              {row.attempts > 1 && <span className="q-attempts">{t(`try ${row.attempts}`, `محاولة ${row.attempts}`)}</span>}
+            </div>
+            {show === 'question' && row.stop_note && <div className="q-note q-note-ask" dir="auto">{row.stop_note}</div>}
+            {show === 'next' && (row.stop_note || row.next_action) && (
+              <div className="q-note" dir="auto">
+                {row.stop_note ?? row.next_action}
+                {row.waiting_on && <span className="q-waiting">{t(`waiting on ${row.waiting_on}`, `مستني ${row.waiting_on}`)}</span>}
+              </div>
+            )}
+            {show === 'worker' && (
+              <div className="q-note" dir="auto">
+                {row.claimed_by ? t(`${row.claimed_by} · since ${age(row.claimed_at, lang)}`, `${row.claimed_by} · من ${age(row.claimed_at, lang)}`) : null}
+                {row.next_action && <span className="q-next">{row.next_action}</span>}
+              </div>
+            )}
+            {show === 'evidence' && (
+              <div className="q-note q-note-done" dir="auto">
+                {row.evidence}
+                <span className="q-age">{age(row.closed_at, lang)}</span>
+              </div>
+            )}
+            {show !== 'evidence' && <span className="q-age">{age(row.created_at, lang)}</span>}
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  return (
+    <div className="q-page" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+      <header className="q-head">
+        <div>
+          <h1>{t('The work queue', 'طابور الشغل')}</h1>
+          <p className="q-sub">
+            {t(
+              'One queue the bots pull from. Everything not moving carries the reason it is not moving.',
+              'طابور واحد البوتات بتسحب منه. كل حاجة واقفة مكتوب عليها ليه واقفة.',
+            )}
+          </p>
+        </div>
+        <div className="q-head-right">
+          <button type="button" className="q-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>
+            {lang === 'ar' ? 'EN' : 'عربي'}
+          </button>
+          <button type="button" className="q-refresh" onClick={() => void load()}>
+            {t('Refresh', 'تحديث')}
+          </button>
+        </div>
+      </header>
+
+      {error && <div className="q-error">{error}</div>}
+      {loading && !data && <div className="q-empty">{t('Reading the queue…', 'بيقرأ الطابور…')}</div>}
+
+      {data && (
+        <>
+          <section className="q-cards">
+            {card('working', 'blue', { en: 'claimed right now', ar: 'متحجزة دلوقتي' })}
+            {card('ready', 'green', { en: 'a bot can pull these', ar: 'أي بوت يسحبها' })}
+            {card('waiting_on_ahmed', 'amber', { en: 'needs your word', ar: 'مستنية كلمتك' })}
+            {card('waiting_on_outside', 'grey', { en: 'station, third party, or not actionable', ar: 'محطة أو طرف خارجي أو مش جاهزة' })}
+            {card('finished', 'teal', { en: 'closed with evidence today', ar: 'خلصت بإثبات النهاردة' })}
+          </section>
+
+          {(lane('working')?.count ?? 0) === 0 && (lane('ready')?.count ?? 0) > 0 && (
+            <div className="q-stalled">
+              {t(
+                `No bot holds anything right now, and ${fmt(lane('ready')?.count ?? 0)} items are ready. The queue is not the bottleneck; the pull is.`,
+                `مفيش بوت شايل أي حاجة دلوقتي، و${fmt(lane('ready')?.count ?? 0)} حاجة جاهزة مستنية مين يسحبها. المشكلة مش في الطابور، المشكلة في السحب.`,
+              )}
+            </div>
+          )}
+
+          <section className="q-grid">
+            <div className="q-panel q-panel-ask">
+              <h2>
+                {t('Waiting on you', 'مستني منك')} <span>{fmt(lane('waiting_on_ahmed')?.count ?? 0)}</span>
+              </h2>
+              {rows(data.waitingOnAhmed, t('Nothing is waiting on you.', 'مفيش حاجة مستنياك.'), 'question')}
+            </div>
+
+            <div className="q-panel">
+              <h2>
+                {t('Being worked on now', 'بيتشتغل دلوقتي')} <span>{fmt(lane('working')?.count ?? 0)}</span>
+              </h2>
+              {rows(data.working, t('No bot holds an item right now.', 'مفيش بوت شايل حاجة دلوقتي.'), 'worker')}
+            </div>
+
+            <div className="q-panel">
+              <h2>
+                {t('Ready for a bot', 'جاهز لبوت')} <span>{fmt(lane('ready')?.count ?? 0)}</span>
+              </h2>
+              {rows(data.ready, t('Nothing is ready.', 'مفيش حاجة جاهزة.'), 'next')}
+            </div>
+
+            <div className="q-panel">
+              <h2>
+                {t('Waiting on something else', 'مستني حاجة تانية')} <span>{fmt(lane('waiting_on_outside')?.count ?? 0)}</span>
+              </h2>
+              <div className="q-mini">
+                {t('Station down', 'المحطة واقعة')}: {fmt(data.counts.blockedStation)} ·{' '}
+                {t('not actionable', 'مش جاهزة')}: {fmt(data.counts.notActionable)} ·{' '}
+                {t('runs on its own', 'شغالة لوحدها')}: {fmt(data.counts.runsOnItsOwn)}
+              </div>
+              {rows(data.waitingOnOutside, t('Nothing is waiting outside.', 'مفيش حاجة مستنية برة.'), 'next')}
+            </div>
+
+            <div className="q-panel q-panel-done">
+              <h2>
+                {t('Finished today', 'خلص النهاردة')} <span>{fmt(lane('finished')?.count ?? 0)}</span>
+              </h2>
+              {rows(data.finishedToday, t('Nothing closed today yet.', 'مفيش حاجة خلصت النهاردة.'), 'evidence')}
+            </div>
+          </section>
+
+          <footer className="q-foot">
+            {t('As of', 'آخر قراءة')} {new Date(data.asOf).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })} ·{' '}
+            {t('queue total', 'إجمالي الطابور')} {fmt(data.counts.total)}
+            {data.counts.oldestWait ? ` · ${t('oldest wait', 'أقدم استنى')} ${age(data.counts.oldestWait, lang)}` : ''}
+          </footer>
+        </>
+      )}
+    </div>
+  );
+}

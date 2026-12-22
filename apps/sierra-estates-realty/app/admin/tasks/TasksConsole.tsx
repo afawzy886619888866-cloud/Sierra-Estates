@@ -28,6 +28,8 @@ import '../design/clay.css';
 import { fmtTime } from '@/lib/format/datetime';
 import { CONSOLE_NAV } from '../../../components/admin/console-nav';
 import {
+  CAIRO_TZ,
+  cairoDateKey,
   cairoParts,
   cairoWallClockToUtc,
   formatCairo,
@@ -327,6 +329,19 @@ const DICT = {
     waitingOnMe: 'مستنية منك',
     githubEmpty: 'مفيش عناصر GitHub في السجل — الربط مش متوصل، فالعدد ده صفر حقيقي مش تقدير.',
     sharedEmpty: 'مفيش مهام مشتركة لحد الآن.',
+    colTask: 'المهمة',
+    colOwner: 'المسؤول',
+    colDue: 'الموعد',
+    colStatus: 'الحالة',
+    moreActions: 'إجراءات المهمة',
+    changeStatus: 'تغيير الحالة',
+    clearFilters: 'امسح الفلاتر',
+    teamRailHint: 'الحمل والقناة',
+    sheetNewTask: 'مهمة جديدة',
+    showDoneShort: 'المقفولة',
+    closeSheet: 'إغلاق',
+    nextTask: 'أقرب مهمة',
+    noNextTask: 'مفيش مهمة مفتوحة عليه',
     sideFoot: 'صفحة المهام · سييرا إستيتس',
   },
   en: {
@@ -501,6 +516,19 @@ const DICT = {
     waitingOnMe: 'waiting on you',
     githubEmpty: 'No GitHub items in the register — the sync is not connected, so this zero is real, not an estimate.',
     sharedEmpty: 'Nothing shared yet.',
+    colTask: 'Task',
+    colOwner: 'Owner',
+    colDue: 'Due',
+    colStatus: 'Status',
+    moreActions: 'Task actions',
+    changeStatus: 'Change status',
+    clearFilters: 'Clear filters',
+    teamRailHint: 'load and channel',
+    sheetNewTask: 'New task',
+    showDoneShort: 'Closed',
+    closeSheet: 'Close',
+    nextTask: 'Next up',
+    noNextTask: 'Nothing open',
     sideFoot: 'Tasks · Sierra Estates',
   },
 } as const;
@@ -1080,12 +1108,91 @@ export default function TasksConsole() {
     });
   }, [board?.me?.capabilities]);
 
-  const kpis = [
-    { label: t.kpiOverdue, value: board?.counts.overdue ?? 0, hint: t.kpiOverdueHint, tone: 'bad', fill: 'is-peach' },
-    { label: t.kpiToday, value: board?.counts.dueToday ?? 0, hint: t.kpiTodayHint, tone: 'warn', fill: 'is-mint' },
-    { label: t.kpiOpen, value: board?.counts.open ?? 0, hint: t.kpiOpenHint, tone: 'cyan', fill: '' },
-    { label: t.kpiDone, value: board?.counts.doneThisWeek ?? 0, hint: t.kpiDoneHint, tone: 'ok', fill: '' },
+  // Board interaction state. One popover at a time, one open person at a time.
+  const [composer, setComposer] = useState<null | 'new' | 'capture'>(null);
+  const [openStatus, setOpenStatus] = useState<string | null>(null);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [openStaff, setOpenStaff] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!composer) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setComposer(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [composer]);
+
+  const stats = [
+    { key: 'overdue', label: t.kpiOverdue, value: board?.counts.overdue ?? 0, hint: t.kpiOverdueHint, tone: (board?.counts.overdue ?? 0) > 0 ? 'is-bad' : '' },
+    { key: 'today', label: t.kpiToday, value: board?.counts.dueToday ?? 0, hint: t.kpiTodayHint, tone: (board?.counts.dueToday ?? 0) > 0 ? 'is-warn' : '' },
+    { key: 'open', label: t.kpiOpen, value: board?.counts.open ?? 0, hint: t.kpiOpenHint, tone: '' },
+    { key: 'done', label: t.kpiDone, value: board?.counts.doneThisWeek ?? 0, hint: t.kpiDoneHint, tone: (board?.counts.doneThisWeek ?? 0) > 0 ? 'is-ok' : '' },
   ] as const;
+
+  // A short Cairo date for the second line of the due cell. Western digits in
+  // both languages, like every other number on this page.
+  const shortCairoDate = (at: Date): string =>
+    new Intl.DateTimeFormat(isAr ? 'ar-EG-u-nu-latn' : 'en-GB', {
+      timeZone: CAIRO_TZ,
+      day: 'numeric',
+      month: 'short',
+    }).format(at);
+
+  const statusClass = (status: string): string => {
+    if (status === 'in_progress') return 's-progress';
+    if (status === 'waiting') return 's-waiting';
+    if (status === 'deferred') return 's-deferred';
+    if (status === 'completed') return 's-done';
+    if (status === 'cancelled') return 's-cancelled';
+    return 's-pending';
+  };
+
+  // One status control replaces Done · Waiting on · Will be done in · Start ·
+  // Cancel. They were never five actions; they are five values of one field.
+  // The two that need a word from the person keep their prompt, so nothing a
+  // manager could do before is lost.
+  const applyStatus = (task: TaskDto, status: string) => {
+    setOpenStatus(null);
+    if (status === 'waiting') {
+      const who = window.prompt(t.waitPrompt, task.promisedBy ?? '');
+      if (who !== null) void patchTask(task, { status: 'waiting', waitingOn: who || null });
+      return;
+    }
+    if (status === 'deferred') {
+      const days = window.prompt(t.deferPrompt, '3');
+      if (days === null) return;
+      const parsed = Number(days);
+      if (!Number.isFinite(parsed) || parsed < 1 || parsed > 90) return;
+      void patchTask(task, { status: 'deferred', deferDays: parsed });
+      return;
+    }
+    void patchTask(task, { status });
+  };
+
+  const statusOptions: Array<{ value: string; label: string }> = [
+    { value: 'pending', label: t.statusPending },
+    { value: 'in_progress', label: t.statusProgress },
+    { value: 'waiting', label: t.statusWaiting },
+    { value: 'deferred', label: t.statusDeferred },
+    { value: 'completed', label: t.statusDone },
+    { value: 'cancelled', label: t.statusCancelled },
+  ];
+
+  const filtersActive =
+    filters.assignee !== 'all' || filters.status !== 'all' || filters.priority !== 'all' || !!filters.q.trim() || filters.includeDone;
+
+  const teamList = board?.teamLoad ?? board?.staff ?? [];
+  const openTaskFor = (memberId: string): TaskDto | null => {
+    const mine = sortedTasks
+      .filter((task) => task.assigneeId === memberId && !['completed', 'cancelled'].includes(task.status))
+      .sort((a, b) => {
+        const at = a.dueAt ? new Date(a.dueAt).getTime() : Number.MAX_SAFE_INTEGER;
+        const bt = b.dueAt ? new Date(b.dueAt).getTime() : Number.MAX_SAFE_INTEGER;
+        return at - bt;
+      });
+    return mine[0] ?? null;
+  };
 
   return (
     <div className="iq-root" dir={isAr ? 'rtl' : 'ltr'}>
@@ -1133,8 +1240,7 @@ export default function TasksConsole() {
               <span className="iq-chip">{t.lastLoad}: {lastLoad || t.never}</span>
               {/* Light/dark switch. Same keys the console uses (admin_theme,
                   data-theme, data-clay), so the choice follows him between
-                  pages. The clay tokens in design/tokens.css carry both
-                  themes; tasks.css maps them onto the --iq-* palette. */}
+                  pages. */}
               <button
                 type="button"
                 className="iq-lang-btn"
@@ -1181,41 +1287,39 @@ export default function TasksConsole() {
               </div>
             )}
 
-            <section className="iq-row r-4">
-              {kpis.map((kpi) => (
-                <div className={`iq-statcard ${kpi.fill}`} key={kpi.label}>
-                  <div className="iq-stat-label">{kpi.label}</div>
-                  <div className="iq-stat-value">{kpi.value}</div>
-                  <div className={`iq-chip ${kpi.tone}`}>{kpi.hint}</div>
+            {/* Four numbers are one object. They used to be four cards of
+                131px holding a 24px number. */}
+            <section className="tkb-stats" aria-label={t.boardTitle}>
+              {stats.map((stat) => (
+                <div className={`tkb-stat ${stat.tone}`} key={stat.key}>
+                  <span className="tkb-stat-label">{stat.label}</span>
+                  <span className="tkb-stat-value">{fmtCount(stat.value)}</span>
+                  <span className="tkb-stat-hint">{stat.hint}</span>
                 </div>
               ))}
             </section>
 
             {board?.channel && board.channel.staff > 0 && board.channel.reachable < board.channel.staff && (
-              <div className={`tk-banner ${board.channel.reachable === 0 ? 'is-bad' : 'is-info'}`} role="status">
-                <b>
-                  {board.channel.reachable === 0 ? t.channelNoneTitle : t.channelSomeTitle}
-                </b>
-                {' · '}
-                {fmtCount(board.channel.reachable)} {t.channelReachableOf} {fmtCount(board.channel.staff)}{' '}
-                {t.channelCanReceive}
-                <div style={{ marginTop: 4 }}>{t.channelFix}</div>
+              <div className={`tkb-notice ${board.channel.reachable === 0 ? 'is-bad' : ''}`} role="status">
+                <span>
+                  <b>{board.channel.reachable === 0 ? t.channelNoneTitle : t.channelSomeTitle}</b>
+                  {' · '}
+                  {fmtCount(board.channel.reachable)} {t.channelReachableOf} {fmtCount(board.channel.staff)} {t.channelCanReceive}
+                </span>
+                <span className="tkb-notice-fix">{t.channelFix}</span>
               </div>
             )}
 
-            <section className="iq-row r-2a">
-              <div className="iq-panel">
+            <div className="tkb-board">
+              <section className="iq-panel tkb-reg">
                 <div className="iq-panel-inner">
-                  <div className="iq-panel-hd">
-                    <span className="iq-panel-ic">✅</span>
-                    <span className="iq-panel-title">{t.boardTitle}</span>
-                    <span className="iq-panel-meta">
-                      {t.registerMeta}
-                    </span>
-                  </div>
-                  <div className="iq-panel-bd">
-                    <div className="tk-toolbar" style={{ borderBottom: 'none', paddingBottom: 0 }}>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', width: '100%' }}>
+                  <div className="tkb-head">
+                    <div className="tkb-head-title">
+                      {t.boardTitle}
+                      <span className="tkb-head-count">{fmtCount(sortedTasks.length)}</span>
+                    </div>
+                    <div className="tkb-head-actions">
+                      <div className="tkb-views" role="tablist" aria-label={t.boardTitle} title={t.viewHint}>
                         {([
                           ['mine', t.viewMine, scopeCounts.mine],
                           ['shared', t.viewShared, scopeCounts.shared],
@@ -1224,239 +1328,350 @@ export default function TasksConsole() {
                           <button
                             key={key}
                             type="button"
-                            className={`iq-btn iq-btn-sm ${view === key ? 'iq-btn-gold' : 'iq-btn-ghost'}`}
+                            role="tab"
+                            aria-selected={view === key}
+                            className={`tkb-view ${view === key ? 'is-on' : ''}`}
                             onClick={() => setView(key)}
                           >
                             {label}
-                            <span className={`iq-chip ${view === key ? 'gold' : ''}`} style={{ marginInlineStart: 6 }}>{count}</span>
+                            <span className="tkb-view-count">{fmtCount(count)}</span>
                           </button>
                         ))}
-                        <span className="tk-evidence" style={{ alignSelf: 'center' }}>{t.viewHint}</span>
                       </div>
+                      <button
+                        type="button"
+                        className="iq-btn iq-btn-gold iq-btn-sm"
+                        onClick={() => setComposer('new')}
+                        disabled={!canWrite}
+                      >
+                        + {t.newTask}
+                      </button>
                     </div>
-                    <div className="tk-toolbar">
-                      {/* The register is shared, so everyone filters by person,
-                          not only a manager: "what is Amnah on?" is a question a
-                          colleague asks, not a privilege. */}
-                      <label className="tk-field">
-                        <span>{t.filterAssignee}</span>
-                        <select
-                          className="tk-select"
-                          value={filters.assignee}
-                          onChange={(e) => setFilters((f) => ({ ...f, assignee: e.target.value }))}
-                        >
-                          <option value="all">{t.all}</option>
-                          <option value={me?.id ?? 'me'}>{t.me}</option>
-                          <option value="unassigned">{t.unassigned}</option>
-                          {(board?.staff ?? []).map((member) => (
-                            <option key={member.id} value={member.id}>
-                              {member.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                  </div>
 
-                      <label className="tk-field">
-                        <span>{t.filterStatus}</span>
-                        <select
-                          className="tk-select"
-                          value={filters.status}
-                          onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-                        >
-                          <option value="all">{t.all}</option>
-                          <option value="pending">{t.statusPending}</option>
-                          <option value="in_progress">{t.statusProgress}</option>
-                          <option value="overdue">{t.statusOverdue}</option>
-                          <option value="completed">{t.statusDone}</option>
-                        </select>
-                      </label>
+                  <div className="tkb-bar">
+                    {/* The register is shared, so everyone filters by person, not
+                        only a manager: "what is Amnah on?" is a question a
+                        colleague asks, not a privilege. */}
+                    <select
+                      className="tkb-select"
+                      aria-label={t.filterAssignee}
+                      value={filters.assignee}
+                      onChange={(e) => setFilters((f) => ({ ...f, assignee: e.target.value }))}
+                    >
+                      <option value="all">{t.filterAssignee}: {t.all}</option>
+                      <option value={me?.id ?? 'me'}>{t.me}</option>
+                      <option value="unassigned">{t.unassigned}</option>
+                      {(board?.staff ?? []).map((member) => (
+                        <option key={member.id} value={member.id}>{member.name}</option>
+                      ))}
+                    </select>
+                    <select
+                      className="tkb-select"
+                      aria-label={t.filterStatus}
+                      value={filters.status}
+                      onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
+                    >
+                      <option value="all">{t.filterStatus}: {t.all}</option>
+                      <option value="pending">{t.statusPending}</option>
+                      <option value="in_progress">{t.statusProgress}</option>
+                      <option value="waiting">{t.statusWaiting}</option>
+                      <option value="deferred">{t.statusDeferred}</option>
+                      <option value="completed">{t.statusDone}</option>
+                      <option value="cancelled">{t.statusCancelled}</option>
+                    </select>
+                    <select
+                      className="tkb-select"
+                      aria-label={t.filterPriority}
+                      value={filters.priority}
+                      onChange={(e) => setFilters((f) => ({ ...f, priority: e.target.value }))}
+                    >
+                      <option value="all">{t.filterPriority}: {t.all}</option>
+                      <option value="urgent">{t.prioUrgent}</option>
+                      <option value="high">{t.prioHigh}</option>
+                      <option value="medium">{t.prioMedium}</option>
+                      <option value="low">{t.prioLow}</option>
+                    </select>
+                    <input
+                      className="tkb-search"
+                      type="search"
+                      aria-label={t.filterSearch}
+                      placeholder={t.searchPlaceholder}
+                      value={filters.q}
+                      onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
+                    />
+                    <button
+                      type="button"
+                      className={`tkb-toggle ${filters.includeDone ? 'is-on' : ''}`}
+                      aria-pressed={filters.includeDone}
+                      title={t.showDone}
+                      onClick={() => setFilters((f) => ({ ...f, includeDone: !f.includeDone }))}
+                    >
+                      {t.showDoneShort}
+                    </button>
+                    {filtersActive && (
+                      <button
+                        type="button"
+                        className="tkb-clear"
+                        onClick={() => setFilters({ assignee: 'all', status: 'all', priority: 'all', q: '', includeDone: false })}
+                      >
+                        {t.clearFilters}
+                      </button>
+                    )}
+                  </div>
 
-                      <label className="tk-field">
-                        <span>{t.filterPriority}</span>
-                        <select
-                          className="tk-select"
-                          value={filters.priority}
-                          onChange={(e) => setFilters((f) => ({ ...f, priority: e.target.value }))}
-                        >
-                          <option value="all">{t.all}</option>
-                          <option value="urgent">{t.prioUrgent}</option>
-                          <option value="high">{t.prioHigh}</option>
-                          <option value="medium">{t.prioMedium}</option>
-                          <option value="low">{t.prioLow}</option>
-                        </select>
-                      </label>
-
-                      <label className="tk-field tk-grow">
-                        <span>{t.filterSearch}</span>
-                        <input
-                          className="tk-input"
-                          value={filters.q}
-                          placeholder={t.searchPlaceholder}
-                          onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
-                        />
-                      </label>
-
-                      <label className="tk-field" style={{ flex: '0 0 auto' }}>
-                        <span>&nbsp;</span>
-                        <span className="iq-chip">
-                          <input
-                            type="checkbox"
-                            checked={filters.includeDone}
-                            onChange={(e) => setFilters((f) => ({ ...f, includeDone: e.target.checked }))}
-                          />{' '}
-                          {t.showDone}
-                        </span>
-                      </label>
+                  {loading && !board && <div className="tk-empty">{t.loading}</div>}
+                  {!loading && !board && <div className="tk-empty">{t.errLoad}</div>}
+                  {board && sortedTasks.length === 0 && (
+                    <div className="tk-empty">
+                      <b>{t.emptyTitle}</b>
+                      {filtersActive ? t.emptyHint : view === 'shared' ? t.sharedEmpty : t.emptyHint}
                     </div>
+                  )}
 
-                    {loading && !board ? (
-                      <div className="tk-empty">{t.loading}</div>
-                    ) : sortedTasks.length === 0 ? (
-                      <div className="tk-empty">
-                        <div><b>{t.emptyTitle}</b></div>
-                        <div>{t.emptyHint}</div>
+                  {board && sortedTasks.length > 0 && (
+                    <>
+                      <div className="tkb-cols" aria-hidden="true">
+                        <span>{t.colTask}</span>
+                        <span>{t.colDue}</span>
+                        <span>{t.colStatus}</span>
+                        <span />
                       </div>
-                    ) : (
-                      <div className="tk-list">
+
+                      <div className="tkb-rows">
                         {grouped.map((group) => {
                           const late = group.tasks.filter(
                             (task) => task.dueAt && new Date(task.dueAt).getTime() < now.getTime() && !['completed', 'cancelled'].includes(task.status),
                           ).length;
                           return (
-                            <div className="tk-group" key={group.key}>
+                            <div className="tkb-group" key={group.key}>
                               {group.name && (
-                                <div className="tk-group-hd">
+                                <div className="tkb-group-hd">
                                   <span>{group.name}</span>
-                                  <span className="tk-count">{group.tasks.length}</span>
-                                  {group.note && <span className="tk-evidence">{group.note}</span>}
-                                  {late > 0 && <span className="tk-group-late">{late} {t.groupLate}</span>}
+                                  <span className="tkb-group-count">{fmtCount(group.tasks.length)}</span>
+                                  {group.note && <span className="tkb-group-note">{group.note}</span>}
+                                  {late > 0 && <span className="tkb-group-late">{late} {t.groupLate}</span>}
                                 </div>
                               )}
+                              {group.tasks.length === 0 && group.note && <div className="tk-empty">{group.note}</div>}
                               {group.tasks.map((task) => {
                                 const done = ['completed', 'cancelled'].includes(task.status);
                                 const due = task.dueAt ? new Date(task.dueAt) : null;
                                 const isLate = !!due && due.getTime() < now.getTime() && !done;
+                                const isToday = !!due && !done && cairoDateKey(due) === cairoDateKey(now);
                                 const assignee = task.assigneeId ? staffById.get(task.assigneeId) : undefined;
                                 return (
-                                  <article className={`tk-task ${isLate ? 'is-late' : ''} ${done ? 'is-done' : ''}`} key={task.id}>
-                                    <button
-                                      type="button"
-                                      className={`tk-check ${done ? 'is-on' : ''}`}
-                                      aria-label={done ? t.actReopen : t.actDone}
-                                      disabled={!canWrite}
-                                      onClick={() => toggleDone(task)}
-                                    >
-                                      {done ? '✓' : ''}
-                                    </button>
-
-                                    <div className="tk-main">
-                                      <div className="tk-title">{task.title}</div>
-                                      <div className="tk-meta">
-                                        <span className={`iq-chip ${isLate ? 'bad' : due ? 'cyan' : ''}`}>
-                                          {due ? relativeCairoLabel(due, now, lang) : t.noDue}
-                                        </span>
-                                        {due && <span className="iq-chip">{formatCairo(due, lang, true)}</span>}
-                                        <span className={`iq-chip ${task.priority === 'urgent' ? 'bad' : task.priority === 'high' ? 'warn' : ''}`}>
-                                          {t[PRIORITY_LABEL_KEY[task.priority] ?? 'prioMedium']}
-                                        </span>
-                                        <span className="iq-chip">{t[TYPE_LABEL_KEY[task.type] ?? 'typeOther']}</span>
-                                        {task.status !== 'pending' && !done && (
-                                          <span className="iq-chip warn">{t[STATUS_LABEL_KEY[task.status] ?? 'statusPending']}</span>
-                                        )}
-                                        {task.source === 'auto' && <span className="iq-chip gold">{t.sourceAuto}</span>}
-                                        {task.source === 'system' && <span className="iq-chip">{t.sourceSystem}</span>}
-                                        {task.linkedType && (
-                                          <span className="iq-chip">
-                                            {t[LINKED_LABEL_KEY[task.linkedType] ?? 'linkedLead']}
-                                            {task.linkedId ? ` · ${task.linkedId}` : ''}
-                                          </span>
-                                        )}
-                                        {task.assignedByName && (
-                                          <span className="iq-chip gold">
-                                            {t.assignedByChip}: {task.assignedByName}
-                                          </span>
-                                        )}
-                                        {task.createdByName && task.createdByName !== task.assignedByName && (
-                                          <span className="iq-chip">
-                                            {t.addedByChip}: {task.createdByName}
-                                          </span>
-                                        )}
-                                        {done && task.completedByName && (
-                                          <span className="iq-chip ok">
-                                            ✓ {t.doneByChip}: {task.completedByName}
-                                            {task.completedAt ? ` · ${formatCairo(new Date(task.completedAt), lang, true)}` : ''}
-                                          </span>
-                                        )}
-                                        {task.deferDays ? (
-                                          <span className="iq-chip warn">
-                                            {t.promisedChip}: {task.deferDays} {t.days}
-                                          </span>
-                                        ) : null}
-                                        {!canManage && assignee && <span className="iq-chip">{assignee.name}</span>}
-                                        {task.reminderSentAt && <span className="iq-chip ok">🔔 {t.reminded}</span>}
-                                        {!task.reminderSentAt && task.reminderStatus === 'skipped_no_channel' && (
-                                          <span className="iq-chip warn">{t.noChannel}</span>
-                                        )}
+                                  <article
+                                    className={`tkb-row ${isLate ? 'is-late' : ''} ${isToday ? 'is-today' : ''} ${done ? 'is-done' : ''}`}
+                                    key={task.id}
+                                  >
+                                    <div className="tkb-c tkb-c-task">
+                                      <div className="tkb-title-row">
+                                        <button
+                                          type="button"
+                                          className={`tkb-check ${done ? 'is-on' : ''}`}
+                                          aria-label={done ? t.actReopen : t.actDone}
+                                          title={done ? t.actReopen : t.actDone}
+                                          disabled={!canWrite}
+                                          onClick={() => toggleDone(task)}
+                                        >
+                                          {done ? '✓' : ''}
+                                        </button>
+                                        <div style={{ minWidth: 0, flex: 1 }}>
+                                          <div className="tkb-title">{task.title}</div>
+                                          {task.notes && <div className="tkb-note">{task.notes}</div>}
+                                          <div className="tkb-facts">
+                                            <span className={`tkb-fact tkb-fact-owner ${assignee ? '' : 'is-faint'}`}>
+                                              {assignee ? assignee.name : t.unassigned}
+                                            </span>
+                                            {task.priority === 'urgent' && <span className="tkb-fact is-urgent">{t.prioUrgent}</span>}
+                                            {task.priority === 'high' && <span className="tkb-fact is-high">{t.prioHigh}</span>}
+                                            <span className="tkb-fact">{t[TYPE_LABEL_KEY[task.type] ?? 'typeOther']}</span>
+                                            {task.source === 'auto' && <span className="tkb-fact is-gold">{t.sourceAuto}</span>}
+                                            {task.source === 'system' && <span className="tkb-fact">{t.sourceSystem}</span>}
+                                            {task.linkedType && (
+                                              <span className="tkb-fact">
+                                                {t[LINKED_LABEL_KEY[task.linkedType] ?? 'linkedLead']}
+                                                {task.linkedId ? ` · ${task.linkedId}` : ''}
+                                              </span>
+                                            )}
+                                            {task.assignedByName && (
+                                              <span className="tkb-fact is-gold">{t.assignedByChip} <b>{task.assignedByName}</b></span>
+                                            )}
+                                            {task.createdByName && task.createdByName !== task.assignedByName && (
+                                              <span className="tkb-fact">{t.addedByChip} <b>{task.createdByName}</b></span>
+                                            )}
+                                            {task.deferDays ? (
+                                              <span className="tkb-fact is-high">{t.promisedChip}: {task.deferDays} {t.days}</span>
+                                            ) : null}
+                                            {done && task.completedByName && (
+                                              <span className="tkb-fact is-ok">
+                                                ✓ {t.doneByChip} <b>{task.completedByName}</b>
+                                              </span>
+                                            )}
+                                            {task.reminderSentAt && <span className="tkb-fact is-ok">🔔 {t.reminded}</span>}
+                                            {!task.reminderSentAt && task.reminderStatus === 'skipped_no_channel' && (
+                                              <span className="tkb-fact is-urgent">{t.noChannel}</span>
+                                            )}
+                                          </div>
+                                        </div>
                                       </div>
-                                      {task.notes && <div className="tk-note">{task.notes}</div>}
                                     </div>
 
-                                    <div className="tk-actions">
+                                    <div className="tkb-c tkb-c-due">
+                                      <div className="tkb-due">
+                                        <span className="tkb-due-main">
+                                          {done ? t.statusDone : due ? relativeCairoLabel(due, now, lang) : t.noDue}
+                                        </span>
+                                        {due && (
+                                          <span className="tkb-due-sub">
+                                            {shortCairoDate(due)} · {fmtTime(due, isAr ? 'ar' : 'en')}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    <div className="tkb-c tkb-c-status" style={{ position: 'relative' }}>
                                       <button
                                         type="button"
-                                        className="iq-btn iq-btn-ghost iq-btn-sm"
+                                        className={`tkb-status ${statusClass(task.status)}`}
+                                        disabled={!canWrite}
+                                        aria-haspopup="menu"
+                                        aria-expanded={openStatus === task.id}
+                                        title={t.changeStatus}
+                                        onClick={() => setOpenStatus(openStatus === task.id ? null : task.id)}
+                                      >
+                                        <span className="tkb-status-dot" />
+                                        {t[STATUS_LABEL_KEY[task.status] ?? 'statusPending']}
+                                      </button>
+                                      {openStatus === task.id && (
+                                        <>
+                                          <div
+                                            style={{ position: 'fixed', inset: 0, zIndex: 39 }}
+                                            onClick={() => setOpenStatus(null)}
+                                          />
+                                          <div
+                                            className="tkb-pop"
+                                            role="menu"
+                                            style={{ top: 'calc(100% + 4px)', insetInlineEnd: 0 }}
+                                          >
+                                            {statusOptions.map((option) => (
+                                              <button
+                                                key={option.value}
+                                                type="button"
+                                                role="menuitem"
+                                                className={`tkb-pop-item ${task.status === option.value ? 'is-current' : ''}`}
+                                                onClick={() => applyStatus(task, option.value)}
+                                              >
+                                                <span className={`tkb-status-dot ${statusClass(option.value).replace('s-', 'dot-')}`} />
+                                                {option.label}
+                                                {task.status === option.value ? ' ✓' : ''}
+                                              </button>
+                                            ))}
+                                          </div>
+                                        </>
+                                      )}
+                                    </div>
+
+                                    <div className="tkb-rowacts">
+                                      <button
+                                        type="button"
+                                        className="tkb-icon-btn"
+                                        title={t.previewReminder}
+                                        aria-label={t.previewReminder}
                                         onClick={() => void openPreview(task.id)}
                                       >
-                                        🔔 {t.previewReminder}
+                                        🔔
                                       </button>
-                                      {!done && (
-                                        <button type="button" className="iq-btn iq-btn-green iq-btn-sm" disabled={!canWrite} onClick={() => void patchTask(task, { status: 'completed' })}>
-                                          {t.actDoneShort}
-                                        </button>
-                                      )}
-                                      {!done && (
-                                        <button
-                                          type="button"
-                                          className="iq-btn iq-btn-ghost iq-btn-sm"
-                                          disabled={!canWrite}
-                                          onClick={() => {
-                                            const who = window.prompt(t.waitPrompt, '');
-                                            if (who !== null) void patchTask(task, { status: 'waiting', waitingOn: who || null });
-                                          }}
-                                        >
-                                          {t.actWait}
-                                        </button>
-                                      )}
-                                      {!done && (
-                                        <button
-                                          type="button"
-                                          className="iq-btn iq-btn-ghost iq-btn-sm"
-                                          disabled={!canWrite}
-                                          onClick={() => {
-                                            const days = window.prompt(t.deferPrompt, '3');
-                                            if (days === null) return;
-                                            const parsed = Number(days);
-                                            if (!Number.isFinite(parsed) || parsed < 1 || parsed > 90) return;
-                                            void patchTask(task, { status: 'deferred', deferDays: parsed });
-                                          }}
-                                        >
-                                          {t.actDefer}
-                                        </button>
-                                      )}
-                                      {!done && task.status !== 'in_progress' && (
-                                        <button type="button" className="iq-btn iq-btn-ghost iq-btn-sm" disabled={!canWrite} onClick={() => void patchTask(task, { status: 'in_progress' })}>
-                                          {t.actStart}
-                                        </button>
-                                      )}
-                                      {!done && (
-                                        <button type="button" className="iq-btn iq-btn-ghost iq-btn-sm" disabled={!canWrite} onClick={() => void patchTask(task, { status: 'cancelled' })}>
-                                          {t.actCancel}
-                                        </button>
-                                      )}
-                                      {canManage && (
-                                        <button type="button" className="iq-btn iq-btn-ghost iq-btn-sm" onClick={() => void deleteTask(task)}>
-                                          {t.actDelete}
-                                        </button>
+                                      <button
+                                        type="button"
+                                        className="tkb-icon-btn"
+                                        title={t.moreActions}
+                                        aria-label={t.moreActions}
+                                        aria-haspopup="menu"
+                                        aria-expanded={openMenu === task.id}
+                                        onClick={() => setOpenMenu(openMenu === task.id ? null : task.id)}
+                                      >
+                                        ⋯
+                                      </button>
+                                      {openMenu === task.id && (
+                                        <>
+                                          <div
+                                            style={{ position: 'fixed', inset: 0, zIndex: 39 }}
+                                            onClick={() => setOpenMenu(null)}
+                                          />
+                                          <div
+                                            className="tkb-pop"
+                                            role="menu"
+                                            style={{ top: 'calc(100% + 4px)', insetInlineEnd: 0 }}
+                                          >
+                                            <button
+                                              type="button"
+                                              role="menuitem"
+                                              className="tkb-pop-item"
+                                              onClick={() => { setOpenMenu(null); void openPreview(task.id); }}
+                                            >
+                                              🔔 {t.previewReminder}
+                                            </button>
+                                            {!done && (
+                                              <button
+                                                type="button"
+                                                role="menuitem"
+                                                className="tkb-pop-item"
+                                                disabled={!canWrite}
+                                                onClick={() => { setOpenMenu(null); applyStatus(task, 'in_progress'); }}
+                                              >
+                                                {t.actStart}
+                                              </button>
+                                            )}
+                                            {!done && (
+                                              <button
+                                                type="button"
+                                                role="menuitem"
+                                                className="tkb-pop-item"
+                                                disabled={!canWrite}
+                                                onClick={() => { setOpenMenu(null); applyStatus(task, 'waiting'); }}
+                                              >
+                                                {t.actWait}
+                                              </button>
+                                            )}
+                                            {!done && (
+                                              <button
+                                                type="button"
+                                                role="menuitem"
+                                                className="tkb-pop-item"
+                                                disabled={!canWrite}
+                                                onClick={() => { setOpenMenu(null); applyStatus(task, 'deferred'); }}
+                                              >
+                                                {t.actDefer}
+                                              </button>
+                                            )}
+                                            {!done && (
+                                              <button
+                                                type="button"
+                                                role="menuitem"
+                                                className="tkb-pop-item"
+                                                disabled={!canWrite}
+                                                onClick={() => { setOpenMenu(null); applyStatus(task, 'cancelled'); }}
+                                              >
+                                                {t.actCancel}
+                                              </button>
+                                            )}
+                                            {canManage && (
+                                              <>
+                                                <div className="tkb-pop-sep" />
+                                                <button
+                                                  type="button"
+                                                  role="menuitem"
+                                                  className="tkb-pop-item is-danger"
+                                                  onClick={() => { setOpenMenu(null); void deleteTask(task); }}
+                                                >
+                                                  {t.actDelete}
+                                                </button>
+                                              </>
+                                            )}
+                                          </div>
+                                        </>
                                       )}
                                     </div>
                                   </article>
@@ -1466,325 +1681,378 @@ export default function TasksConsole() {
                           );
                         })}
                       </div>
-                    )}
-                  </div>
+                    </>
+                  )}
                 </div>
-              </div>
+              </section>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div className="iq-panel">
-                  <div className="iq-panel-inner">
-                    <div className="iq-panel-hd">
-                      <span className="iq-panel-ic">➕</span>
-                      <span className="iq-panel-title">{t.newTask}</span>
-                    </div>
-                    <div className="iq-panel-bd">
-                      <label className="tk-field">
-                        <span>{t.taskTitle}</span>
-                        <input
-                          className="tk-input"
-                          value={draft.title}
-                          placeholder={t.taskTitlePlaceholder}
-                          onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
-                          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) void createTask(); }}
-                        />
-                      </label>
-                      <label className="tk-field">
-                        <span>{t.taskNotes}</span>
-                        <textarea
-                          className="tk-textarea"
-                          value={draft.notes}
-                          placeholder={t.taskNotesPlaceholder}
-                          onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value }))}
-                        />
-                      </label>
-                      <div className="tk-row-2">
-                        <label className="tk-field">
-                          <span>{t.taskDate}</span>
-                          <input
-                            type="date"
-                            className="tk-input"
-                            value={draft.date}
-                            onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))}
-                          />
-                        </label>
-                        <label className="tk-field">
-                          <span>{t.taskTime}</span>
-                          <input
-                            type="time"
-                            className="tk-input"
-                            value={draft.time}
-                            onChange={(e) => setDraft((d) => ({ ...d, time: e.target.value }))}
-                          />
-                        </label>
-                      </div>
-                      <div className="tk-row-2">
-                        <label className="tk-field">
-                          <span>{t.taskPriority}</span>
-                          <select
-                            className="tk-select"
-                            value={draft.priority}
-                            onChange={(e) => setDraft((d) => ({ ...d, priority: e.target.value }))}
-                          >
-                            <option value="low">{t.prioLow}</option>
-                            <option value="medium">{t.prioMedium}</option>
-                            <option value="high">{t.prioHigh}</option>
-                            <option value="urgent">{t.prioUrgent}</option>
-                          </select>
-                        </label>
-                        <label className="tk-field">
-                          <span>{t.remindLead}</span>
-                          <select
-                            className="tk-select"
-                            value={draft.remindLeadMinutes}
-                            onChange={(e) => setDraft((d) => ({ ...d, remindLeadMinutes: e.target.value }))}
-                          >
-                            <option value="30">{t.lead30}</option>
-                            <option value="60">{t.lead60}</option>
-                            <option value="1440">{t.lead1440}</option>
-                            <option value="0">{t.leadNone}</option>
-                          </select>
-                        </label>
-                        <label className="tk-field">
-                          <span>{t.taskAssignee}</span>
-                          <select
-                            className="tk-select"
-                            value={draft.assigneeId}
-                            disabled={!canManage}
-                            onChange={(e) => setDraft((d) => ({ ...d, assigneeId: e.target.value }))}
-                          >
-                            <option value="">{canManage ? t.me : me?.name ?? t.me}</option>
-                            {(board?.staff ?? []).map((member) => (
-                              <option key={member.id} value={member.id}>
-                                {member.name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      </div>
-                      <button
-                        type="button"
-                        className="iq-btn iq-btn-gold"
-                        disabled={creating || !canWrite || !draft.title.trim()}
-                        onClick={() => void createTask()}
-                      >
-                        {creating ? t.adding : `+ ${t.add}`}
-                      </button>
-                      {!canWrite && <div className="tk-banner is-info">{t.readOnly}</div>}
-                    </div>
+              {/* The rail is a list of people, not a stack of forms. It earns
+                  its 300px by answering "who is carrying what, and can a
+                  reminder reach them" in one pass. */}
+              <section className="iq-panel tkb-team-panel">
+                <div className="iq-panel-inner">
+                  <div className="iq-panel-hd">
+                    <span className="iq-panel-ic">👥</span>
+                    <span className="iq-panel-title">{t.team}</span>
+                    <span className="iq-panel-meta">{t.teamRailHint}</span>
                   </div>
-                </div>
-
-                <div className="iq-panel">
-                  <div className="iq-panel-inner">
-                    <div className="iq-panel-hd">
-                      <span className="iq-panel-ic">🧠</span>
-                      <span className="iq-panel-title">{t.capture}</span>
-                    </div>
-                    <div className="iq-panel-bd">
-                      <div className="tk-evidence">{t.captureHint}</div>
-                      <textarea
-                        className="tk-textarea"
-                        value={noteText}
-                        placeholder={t.capturePlaceholder}
-                        onChange={(e) => { setNoteText(e.target.value); setCaptureRan(false); }}
-                      />
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        <button
-                          type="button"
-                          className="iq-btn iq-btn-ghost"
-                          disabled={capturing || !noteText.trim()}
-                          onClick={() => void analyzeNote()}
-                        >
-                          {capturing ? t.analyzing : t.analyze}
-                        </button>
-                        {proposals.length > 0 && (
-                          <button type="button" className="iq-btn iq-btn-green" disabled={capturing} onClick={() => void addSelectedProposals()}>
-                            + {t.addSelected}
+                  <div className="tkb-team">
+                    {teamList.map((member) => {
+                      const next = openTaskFor(member.id);
+                      const expanded = openStaff === member.id;
+                      return (
+                        <div className="tkb-member" key={member.id}>
+                          <button
+                            type="button"
+                            className="tkb-member-btn"
+                            aria-expanded={expanded}
+                            onClick={() => setOpenStaff(expanded ? null : member.id)}
+                          >
+                            <span
+                              className={`tkb-dot ${member.reachable ? 'ok' : member.laneOnly ? 'lane' : 'none'}`}
+                              title={member.reachable ? t.chProfile : member.laneOnly ? t.chLane : t.chNone}
+                            />
+                            <span className="tkb-member-name">{member.name}</span>
+                            <span className="tkb-member-nums">
+                              <span>{fmtCount(member.open ?? member.openTasks)} {t.openCount}</span>
+                              {(member.overdue ?? 0) > 0 && (
+                                <span className="n-late">· {fmtCount(member.overdue ?? 0)} {t.colOverdue}</span>
+                              )}
+                              {(member.dueToday ?? 0) > 0 && (
+                                <span className="n-today">· {fmtCount(member.dueToday ?? 0)} {t.colToday}</span>
+                              )}
+                            </span>
                           </button>
-                        )}
-                      </div>
-
-                      {captureRan && proposals.length === 0 && (
-                        <div className="tk-banner is-info">{t.noProposals}</div>
-                      )}
-
-                      {proposals.length > 0 && (
-                        <div className="tk-proposals">
-                          {proposals.map((proposal, index) => (
-                            <div className={`tk-proposal ${proposal.selected ? '' : 'is-off'}`} key={proposal.key}>
-                              <div className="tk-proposal-hd">
-                                <input
-                                  type="checkbox"
-                                  checked={proposal.selected}
-                                  onChange={(e) =>
-                                    setProposals((list) =>
-                                      list.map((item, i) => (i === index ? { ...item, selected: e.target.checked } : item)),
-                                    )
-                                  }
-                                />
-                                <span className="iq-chip">{t[TYPE_LABEL_KEY[proposal.type] ?? 'typeOther']}</span>
-                                <span className={`iq-chip ${proposal.confidence >= 0.8 ? 'ok' : proposal.confidence >= 0.5 ? 'warn' : 'bad'}`}>
-                                  {t.confidence} {Math.round(proposal.confidence * 100)}%
-                                </span>
+                          {expanded && (
+                            <div className="tkb-member-body">
+                              <div className="tkb-member-kv">
+                                <span className="tkb-member-role">{member.role}</span>
                               </div>
-                              <input
-                                className="tk-input"
-                                value={proposal.title}
-                                onChange={(e) =>
-                                  setProposals((list) =>
-                                    list.map((item, i) => (i === index ? { ...item, title: e.target.value } : item)),
-                                  )
-                                }
-                              />
-                              <div className="tk-row-2">
-                                <label className="tk-field">
-                                  <span>{t.taskDate}</span>
-                                  <input
-                                    type="date"
-                                    className="tk-input"
-                                    value={proposal.date}
-                                    onChange={(e) =>
-                                      setProposals((list) =>
-                                        list.map((item, i) => (i === index ? { ...item, date: e.target.value } : item)),
-                                      )
-                                    }
-                                  />
-                                </label>
-                                <label className="tk-field">
-                                  <span>{t.taskTime}</span>
-                                  <input
-                                    type="time"
-                                    className="tk-input"
-                                    value={proposal.time}
-                                    onChange={(e) =>
-                                      setProposals((list) =>
-                                        list.map((item, i) => (i === index ? { ...item, time: e.target.value } : item)),
-                                      )
-                                    }
-                                  />
-                                </label>
+                              <div className="tkb-member-kv">
+                                <span>{t.openCount}: <b>{fmtCount(member.open ?? member.openTasks)}</b></span>
+                                <span>· {t.colOverdue}: <b>{fmtCount(member.overdue ?? 0)}</b></span>
+                                <span>· {t.colToday}: <b>{fmtCount(member.dueToday ?? 0)}</b></span>
                               </div>
-                              {proposal.evidence.length > 0 && (
-                                <div className="tk-evidence">
-                                  {t.evidence}: <b>{proposal.evidence.join(' · ')}</b>
+                              {member.nextDueAt && (
+                                <div className="tkb-member-kv">
+                                  <span>{t.colNext}: <b>{formatCairo(new Date(member.nextDueAt), lang, true)}</b></span>
                                 </div>
                               )}
-                              {proposal.assumptions.length > 0 && (
-                                <div className="tk-assume">
-                                  {t.assumptions}: {proposal.assumptions.join(' · ')}
+                              <div className="tkb-member-kv">
+                                <span
+                                  className={`iq-chip ${member.reachable ? 'ok' : member.laneOnly ? 'gold' : 'warn'}`}
+                                  title={member.channelReason ?? ''}
+                                >
+                                  🔔 {member.reachable ? t.chProfile : member.laneOnly ? t.chLane : t.chNone}
+                                </span>
+                                {member.reachable && canManage && (
+                                  <button
+                                    type="button"
+                                    className="iq-btn iq-btn-ghost iq-btn-sm"
+                                    disabled={linkBusy === member.id}
+                                    onClick={() => void saveTelegramChat(member.id, null)}
+                                  >
+                                    {t.linkClear}
+                                  </button>
+                                )}
+                              </div>
+                              {canManage && !member.reachable && (
+                                <>
+                                  <div className="tk-evidence">{t.linkSelfHint}</div>
+                                  <div className="tk-link-row">
+                                    <input
+                                      className="tkb-search"
+                                      inputMode="numeric"
+                                      placeholder={t.linkPlaceholder}
+                                      aria-label={`${t.linkTelegram} — ${member.name}`}
+                                      value={linkDrafts[member.id] ?? ''}
+                                      onChange={(e) =>
+                                        setLinkDrafts((drafts) => ({ ...drafts, [member.id]: e.target.value }))
+                                      }
+                                    />
+                                    <button
+                                      type="button"
+                                      className="iq-btn iq-btn-sm"
+                                      disabled={linkBusy === member.id || !(linkDrafts[member.id] ?? '').trim()}
+                                      onClick={() => void saveTelegramChat(member.id, (linkDrafts[member.id] ?? '').trim())}
+                                    >
+                                      {t.linkTelegram}
+                                    </button>
+                                  </div>
+                                </>
+                              )}
+                              {next ? (
+                                <div className="tkb-member-kv">
+                                  <span>{t.nextTask}: <b>{next.title}</b></span>
+                                  <button
+                                    type="button"
+                                    className="iq-btn iq-btn-ghost iq-btn-sm"
+                                    onClick={() => void openPreview(next.id)}
+                                  >
+                                    {t.previewReminder}
+                                  </button>
                                 </div>
+                              ) : (
+                                <div className="tkb-member-kv">{t.noNextTask}</div>
                               )}
                             </div>
-                          ))}
+                          )}
                         </div>
-                      )}
-                    </div>
+                      );
+                    })}
+                    {teamList.length === 0 && <div className="tk-empty">{t.loading}</div>}
                   </div>
                 </div>
-
-                <div className="iq-panel">
-                  <div className="iq-panel-inner">
-                    <div className="iq-panel-hd">
-                      <span className="iq-panel-ic">👥</span>
-                      <span className="iq-panel-title">{t.team}</span>
-                      <span className="iq-panel-meta">{t.teamHint}</span>
-                    </div>
-                    <div className="iq-panel-bd">
-                      {canManage && <div className="tk-evidence" style={{ marginBottom: 8 }}>{t.linkSelfHint}</div>}
-                      {(board?.teamLoad ?? board?.staff ?? []).map((member) => {
-                        // The most urgent open task for this person, which is the
-                        // one a chase would be about.
-                        const mine = sortedTasks
-                          .filter((task) => task.assigneeId === member.id && !['completed', 'cancelled'].includes(task.status))
-                          .sort((a, b) => {
-                            const at = a.dueAt ? new Date(a.dueAt).getTime() : Number.MAX_SAFE_INTEGER;
-                            const bt = b.dueAt ? new Date(b.dueAt).getTime() : Number.MAX_SAFE_INTEGER;
-                            return at - bt;
-                          });
-                        const next = mine[0] ?? null;
-                        return (
-                          <div className="tk-staff-row" key={member.id} style={{ flexWrap: 'wrap', gap: 6 }}>
-                            <span className="tk-staff-name">{member.name}</span>
-                            <span className="tk-staff-role">{member.role}</span>
-                            <span className="iq-chip">{fmtCount(member.open ?? member.openTasks)} {t.openCount}</span>
-                            {(member.overdue ?? 0) > 0 && (
-                              <span className="iq-chip bad">{fmtCount(member.overdue ?? 0)} {t.colOverdue}</span>
-                            )}
-                            {(member.dueToday ?? 0) > 0 && (
-                              <span className="iq-chip warn">{fmtCount(member.dueToday ?? 0)} {t.colToday}</span>
-                            )}
-                            {member.nextDueAt && (
-                              <span className="iq-chip">{t.colNext}: {formatCairo(new Date(member.nextDueAt), lang, true)}</span>
-                            )}
-                            <span
-                              className={`iq-chip ${member.reachable ? 'ok' : member.laneOnly ? 'gold' : 'warn'}`}
-                              title={member.channelReason ?? ''}
-                            >
-                              🔔 {member.reachable ? t.chProfile : member.laneOnly ? t.chLane : t.chNone}
-                            </span>
-                            {canManage && member.reachable && (
-                              <button
-                                type="button"
-                                className="iq-btn iq-btn-ghost iq-btn-sm"
-                                disabled={linkBusy === member.id}
-                                onClick={() => void saveTelegramChat(member.id, null)}
-                              >
-                                {t.linkClear}
-                              </button>
-                            )}
-                            {canManage && !member.reachable && (
-                              <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-                                <input
-                                  className="tk-input"
-                                  style={{ maxWidth: 132 }}
-                                  inputMode="numeric"
-                                  placeholder={t.linkPlaceholder}
-                                  aria-label={`${t.linkTelegram} — ${member.name}`}
-                                  value={linkDrafts[member.id] ?? ''}
-                                  onChange={(e) =>
-                                    setLinkDrafts((drafts) => ({ ...drafts, [member.id]: e.target.value }))
-                                  }
-                                />
-                                <button
-                                  type="button"
-                                  className="iq-btn iq-btn-sm"
-                                  disabled={linkBusy === member.id || !(linkDrafts[member.id] ?? '').trim()}
-                                  onClick={() =>
-                                    void saveTelegramChat(member.id, (linkDrafts[member.id] ?? '').trim())
-                                  }
-                                >
-                                  {t.linkTelegram}
-                                </button>
-                              </span>
-                            )}
-                            {next && (
-                              <button
-                                type="button"
-                                className="iq-btn iq-btn-ghost iq-btn-sm"
-                                onClick={() => void openPreview(next.id)}
-                              >
-                                {t.previewReminder}
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                      {(board?.staff ?? []).length === 0 && <div className="tk-empty">{t.loading}</div>}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
+              </section>
+            </div>
           </div>
         </div>
       </div>
+
+      {/* ── creation sheet ──────────────────────────────────────────────────
+          A form that lives on the page is always open, so it always competes
+          with the work. This is the same two forms, one click away. */}
+      {composer && (
+        <>
+          <div className="tkb-scrim" onClick={() => setComposer(null)} />
+          <aside className="tkb-sheet" role="dialog" aria-modal="true" aria-label={t.newTask}>
+            <div className="tkb-sheet-hd">
+              <span className="tkb-sheet-title">{t.newTask}</span>
+              <button
+                type="button"
+                className="iq-btn iq-btn-ghost iq-btn-sm"
+                style={{ marginInlineStart: 'auto' }}
+                onClick={() => setComposer(null)}
+              >
+                {t.closeSheet}
+              </button>
+            </div>
+            <div className="tkb-sheet-tabs">
+              <button
+                type="button"
+                className={`tkb-sheet-tab ${composer === 'new' ? 'is-on' : ''}`}
+                onClick={() => setComposer('new')}
+              >
+                {t.sheetNewTask}
+              </button>
+              <button
+                type="button"
+                className={`tkb-sheet-tab ${composer === 'capture' ? 'is-on' : ''}`}
+                onClick={() => setComposer('capture')}
+              >
+                {t.capture}
+              </button>
+            </div>
+
+            <div className="tkb-sheet-bd">
+              {composer === 'new' && (
+                <>
+                  <label className="tk-field">
+                    <span>{t.taskTitle}</span>
+                    <input
+                      className="tk-input"
+                      value={draft.title}
+                      placeholder={t.taskTitlePlaceholder}
+                      autoFocus
+                      onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
+                    />
+                  </label>
+                  <label className="tk-field">
+                    <span>{t.taskNotes}</span>
+                    <textarea
+                      className="tk-textarea"
+                      value={draft.notes}
+                      placeholder={t.taskNotesPlaceholder}
+                      onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value }))}
+                    />
+                  </label>
+                  <div className="tk-row-2">
+                    <label className="tk-field">
+                      <span>{t.taskDate}</span>
+                      <input
+                        type="date"
+                        className="tk-input"
+                        value={draft.date}
+                        onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))}
+                      />
+                    </label>
+                    <label className="tk-field">
+                      <span>{t.taskTime}</span>
+                      <input
+                        type="time"
+                        className="tk-input"
+                        value={draft.time}
+                        onChange={(e) => setDraft((d) => ({ ...d, time: e.target.value }))}
+                      />
+                    </label>
+                  </div>
+                  <div className="tk-row-2">
+                    <label className="tk-field">
+                      <span>{t.taskPriority}</span>
+                      <select
+                        className="tk-select"
+                        value={draft.priority}
+                        onChange={(e) => setDraft((d) => ({ ...d, priority: e.target.value }))}
+                      >
+                        <option value="low">{t.prioLow}</option>
+                        <option value="medium">{t.prioMedium}</option>
+                        <option value="high">{t.prioHigh}</option>
+                        <option value="urgent">{t.prioUrgent}</option>
+                      </select>
+                    </label>
+                    <label className="tk-field">
+                      <span>{t.remindLead}</span>
+                      <select
+                        className="tk-select"
+                        value={draft.remindLeadMinutes}
+                        onChange={(e) => setDraft((d) => ({ ...d, remindLeadMinutes: e.target.value }))}
+                      >
+                        <option value="0">{t.leadNone}</option>
+                        <option value="30">{t.lead30}</option>
+                        <option value="60">{t.lead60}</option>
+                        <option value="1440">{t.lead1440}</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label className="tk-field">
+                    <span>{t.taskAssignee}</span>
+                    <select
+                      className="tk-select"
+                      value={draft.assigneeId}
+                      disabled={!canManage}
+                      onChange={(e) => setDraft((d) => ({ ...d, assigneeId: e.target.value }))}
+                    >
+                      <option value="">{canManage ? t.me : me?.name ?? t.me}</option>
+                      {(board?.staff ?? []).map((member) => (
+                        <option key={member.id} value={member.id}>
+                          {member.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="iq-btn iq-btn-gold"
+                    disabled={creating || !canWrite || !draft.title.trim()}
+                    onClick={() => void createTask()}
+                  >
+                    {creating ? t.adding : `+ ${t.add}`}
+                  </button>
+                  {!canWrite && <div className="tk-banner is-info">{t.readOnly}</div>}
+                </>
+              )}
+
+              {composer === 'capture' && (
+                <>
+                  <div className="tk-evidence">{t.captureHint}</div>
+                  <textarea
+                    className="tk-textarea"
+                    value={noteText}
+                    placeholder={t.capturePlaceholder}
+                    onChange={(e) => { setNoteText(e.target.value); setCaptureRan(false); }}
+                  />
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="iq-btn iq-btn-ghost"
+                      disabled={capturing || !noteText.trim()}
+                      onClick={() => void analyzeNote()}
+                    >
+                      {capturing ? t.analyzing : t.analyze}
+                    </button>
+                    {proposals.length > 0 && (
+                      <button type="button" className="iq-btn iq-btn-green" disabled={capturing} onClick={() => void addSelectedProposals()}>
+                        + {t.addSelected}
+                      </button>
+                    )}
+                  </div>
+
+                  {captureRan && proposals.length === 0 && (
+                    <div className="tk-banner is-info">{t.noProposals}</div>
+                  )}
+
+                  {proposals.length > 0 && (
+                    <div className="tk-proposals">
+                      {proposals.map((proposal, index) => (
+                        <div className={`tk-proposal ${proposal.selected ? '' : 'is-off'}`} key={proposal.key}>
+                          <div className="tk-proposal-hd">
+                            <input
+                              type="checkbox"
+                              checked={proposal.selected}
+                              onChange={(e) =>
+                                setProposals((list) =>
+                                  list.map((item, i) => (i === index ? { ...item, selected: e.target.checked } : item)),
+                                )
+                              }
+                            />
+                            <span className="iq-chip">{t[TYPE_LABEL_KEY[proposal.type] ?? 'typeOther']}</span>
+                            <span className={`iq-chip ${proposal.confidence >= 0.8 ? 'ok' : proposal.confidence >= 0.5 ? 'warn' : 'bad'}`}>
+                              {t.confidence} {Math.round(proposal.confidence * 100)}%
+                            </span>
+                          </div>
+                          <input
+                            className="tk-input"
+                            value={proposal.title}
+                            onChange={(e) =>
+                              setProposals((list) =>
+                                list.map((item, i) => (i === index ? { ...item, title: e.target.value } : item)),
+                              )
+                            }
+                          />
+                          <div className="tk-row-2">
+                            <label className="tk-field">
+                              <span>{t.taskDate}</span>
+                              <input
+                                type="date"
+                                className="tk-input"
+                                value={proposal.date}
+                                onChange={(e) =>
+                                  setProposals((list) =>
+                                    list.map((item, i) => (i === index ? { ...item, date: e.target.value } : item)),
+                                  )
+                                }
+                              />
+                            </label>
+                            <label className="tk-field">
+                              <span>{t.taskTime}</span>
+                              <input
+                                type="time"
+                                className="tk-input"
+                                value={proposal.time}
+                                onChange={(e) =>
+                                  setProposals((list) =>
+                                    list.map((item, i) => (i === index ? { ...item, time: e.target.value } : item)),
+                                  )
+                                }
+                              />
+                            </label>
+                          </div>
+                          {proposal.evidence.length > 0 && (
+                            <div className="tk-evidence">
+                              {t.evidence}: <b>{proposal.evidence.join(' · ')}</b>
+                            </div>
+                          )}
+                          {proposal.assumptions.length > 0 && (
+                            <div className="tk-assume">
+                              {t.assumptions}: {proposal.assumptions.join(' · ')}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </aside>
+        </>
+      )}
 
       {preview && (
         <div className="tk-preview" role="dialog" aria-label={t.previewTitle}>
           <div className="tk-preview-hd">
             <b>{t.previewTitle}</b>
-            {preview.data?.assignee && <span className="tk-staff-role">{preview.data.assignee.name}</span>}
+            {preview.data?.assignee && <span className="tkb-member-role">{preview.data.assignee.name}</span>}
             <button
               type="button"
               className="iq-btn iq-btn-ghost iq-btn-sm"

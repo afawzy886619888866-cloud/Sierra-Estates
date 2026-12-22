@@ -20,7 +20,7 @@ credentials from any of it.
 | `writing-plans` | `obra/superpowers` @ `522986d` | MIT | Plan a multi-step change before touching code. |
 | `webapp-testing` | `anthropics/skills` @ `c82f95b` | Apache 2.0 | Playwright recipes for a local dev server, including `with_server.py` and console/network capture. Needs Playwright installed to be useful; the skill itself installs nothing. |
 
-Provenance is recorded in `skills-lock.json` using the same shape as the
+Provenance is recorded in `config/skills-lock.json` using the same shape as the
 existing `supabase` entries: `source`, `sourceType`, `skillPath`, and
 `computedHash`, where the hash is sha256 of the upstream `SKILL.md` as vendored.
 Each skill directory carries the upstream licence as `LICENSE`.

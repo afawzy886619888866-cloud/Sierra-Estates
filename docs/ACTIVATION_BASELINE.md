@@ -1,5 +1,7 @@
 # ACTIVATION BASELINE — Phase A Freeze & Audit
 
+> **Superseded 2026-12-20.** The live project taking writes is `tyubilswpgmyjiaiyogh`. Everything below that names `gaxfqcietzoonlmatiot` records what was measured on the date it says, against that project. See `docs/SUPABASE_PROJECT_REFS.md` for the full inventory.
+
 ```text
 PHASE:   A — Freeze and Audit Current Head
 STATUS:  VERIFIED

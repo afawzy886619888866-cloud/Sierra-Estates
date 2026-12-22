@@ -1,0 +1,115 @@
+/**
+ * GET /api/admin/queue — the data behind /admin/queue.
+ *
+ * He asked at 02:30 why 58 tasks were not done while three bots were running,
+ * and the honest answer was that nothing was walking the list. This route is
+ * the other half of the fix: the state, in one read, in five lanes, with the
+ * reason written on everything that is not moving.
+ *
+ * Auth: a staff session (verifyAdminRequest), same as the other admin reads.
+ * Nothing here writes; claiming and closing go through /api/queue with the
+ * cron secret, because a worker is an agent, not a browser tab.
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/server/auth-guard';
+import { getSupabaseAdmin } from '@/lib/supabase';
+import { buildBoard, REASON_LABELS, type StopReason } from '@/lib/server/work-queue';
+import { logger } from '@/lib/logger';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+/** Enough to see the shape of a lane without shipping the whole queue. */
+const LANE_LIMIT = 60;
+
+interface QueueRow {
+  id: string;
+  title: string;
+  lane: string;
+  status: string;
+  stop_reason: StopReason | null;
+  stop_note: string | null;
+  waiting_on: string | null;
+  next_action: string | null;
+  claimed_by: string | null;
+  claimed_at: string | null;
+  lease_expires_at: string | null;
+  attempts: number;
+  evidence: string | null;
+  created_at: string;
+  closed_at: string | null;
+  source: string;
+  source_ref: string;
+}
+
+export async function GET(req: NextRequest) {
+  const authResult = await verifyAdminRequest(req);
+  if (!authResult.authenticated) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const db = getSupabaseAdmin();
+  try {
+    const { data: boardRow, error: boardError } = await db.from('work_queue_board').select('*').single();
+    if (boardError) throw new Error(boardError.message);
+
+    const { data: rows, error: rowsError } = await db
+      .from('work_queue')
+      .select(
+        'id,title,lane,status,stop_reason,stop_note,waiting_on,next_action,claimed_by,claimed_at,lease_expires_at,attempts,evidence,created_at,closed_at,source,source_ref',
+      )
+      .order('created_at', { ascending: true })
+      .limit(500);
+    if (rowsError) throw new Error(rowsError.message);
+
+    const all = (rows ?? []) as QueueRow[];
+    const pick = (test: (r: QueueRow) => boolean) => all.filter(test).slice(0, LANE_LIMIT);
+
+    const board = boardRow as Record<string, number | string | null>;
+
+    return NextResponse.json({
+      success: true,
+      asOf: board.as_of ?? new Date().toISOString(),
+      lanes: buildBoard(board as unknown as Record<string, number>),
+      counts: {
+        blockedStation: Number(board.blocked_station ?? 0),
+        notActionable: Number(board.not_actionable ?? 0),
+        runsOnItsOwn: Number(board.runs_on_its_own ?? 0),
+        total: Number(board.total ?? 0),
+        oldestWait: board.oldest_wait ?? null,
+      },
+      // The five lanes as rows, each with the sentence that explains it.
+      working: pick((r) => r.status === 'claimed'),
+      ready: pick((r) => r.status === 'queued'),
+      waitingOnAhmed: pick(
+        (r) => r.status === 'waiting' && (r.stop_reason === 'needs_ahmed_decision' || r.stop_reason === 'worker_died'),
+      ),
+      waitingOnOutside: pick(
+        (r) =>
+          r.status === 'waiting' &&
+          (r.stop_reason === 'blocked_station' || r.stop_reason === 'blocked_third_party' || r.stop_reason === 'no_next_action'),
+      ),
+      finishedToday: pick((r) => r.status === 'done' && !!r.closed_at && r.closed_at >= cairoMidnightUtc()),
+      reasons: REASON_LABELS,
+    });
+  } catch (err) {
+    logger.error('[admin/queue] read failed:', err);
+    return NextResponse.json(
+      { success: false, error: err instanceof Error ? err.message : 'Could not read the queue' },
+      { status: 500 },
+    );
+  }
+}
+
+/** Cairo midnight as a UTC instant — the day boundary he actually lives in. */
+function cairoMidnightUtc(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+  // Africa/Cairo is UTC+2 (no DST since 2015 in practice for this deployment).
+  return `${parts}T00:00:00+02:00`;
+}

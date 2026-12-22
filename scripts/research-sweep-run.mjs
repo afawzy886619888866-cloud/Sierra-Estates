@@ -1,0 +1,316 @@
+#!/usr/bin/env node
+/**
+ * R16 — the research sweep, as the job that runs it.
+ *
+ *   node --experimental-strip-types scripts/research-sweep-run.mjs [--targets a,b] [--no-digest]
+ *
+ * WHERE THIS RUNS, AND WHY NOT IN THE WORKER. The first three production runs
+ * were the cron route itself, and all three answered HTTP 503: 19.35 s, 11.5 s,
+ * 4.6 s as the work shrank. A Worker that answers 401 instantly at the auth door
+ * and dies inside the job is a Worker hitting a hard resource limit, not a slow
+ * one — shaving the work only shortened the wall clock. This repository already
+ * has the answer for that (brain-brief.yml, inventory-snapshot.yml): the work
+ * runs in GitHub Actions, and the cron route only asks for it.
+ *
+ * So: `.github/workflows/research-sweep.yml` runs this file on the 3-hourly
+ * slot, and `app/api/cron/research-sweep` dispatches that workflow. Same ladder,
+ * same five gates, same $0 rule — the ladder is whole again, because a minute of
+ * CPU in Actions costs nothing.
+ *
+ * THE PAID-KEY RULE IS UNCHANGED. `quotaFromEnv()` builds the same quota summary
+ * the Worker's provider table produces, and `freeBudgetGate()` — the one place
+ * the rule lives — decides. Only a free key runs; a paid-only environment is
+ * refused before anything is fetched, and the refusal is written down.
+ *
+ * It writes: `unified_memory` keys `research_latest` and `research_seen`, and at
+ * most one Telegram digest a day. It never writes a production table, never
+ * messages an owner or a client, and never prints a contact.
+ */
+
+import { randomUUID } from 'node:crypto';
+import {
+  MAX_FETCHES,
+  MAX_FINDINGS,
+  MAX_MODEL_CALLS,
+  OWNER_LANES,
+  TARGET_ORDER,
+  buildDigest,
+  cairoDay,
+  extractionSystemPrompt,
+  fingerprint,
+  freeBudgetGate,
+  normalizeText,
+  quotaFromEnv,
+  runSweep,
+} from '../apps/sierra-estates-realty/lib/server/research/core.ts';
+
+const args = process.argv.slice(2);
+const flag = (name, fallback = null) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
+};
+const has = (name) => args.includes(`--${name}`);
+
+const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const TELEGRAM_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
+const TELEGRAM_CHAT = process.env.TELEGRAM_CHAT_ID || process.env.TELEGRAM_ADMIN_CHAT_ID || '';
+/** The free-tier model. A constant, not an env name: a new name here would be a new contract entry (R10). */
+const MODEL = 'gemini-3.5-flash-lite';
+
+const AGENT = 'analytics';
+const CATEGORY = 'research';
+const LATEST_KEY = 'research_latest';
+const SEEN_KEY = 'research_seen';
+const SEEN_LIMIT = 2000;
+const LATEST_TTL = 60 * 60 * 24 * 30;
+const SEEN_TTL = 60 * 60 * 24 * 180;
+
+function rest(path, method = 'GET', body, prefer) {
+  if (!SUPABASE_URL || !SERVICE_KEY) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are both required');
+  return fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: SERVICE_KEY,
+      authorization: `Bearer ${SERVICE_KEY}`,
+      'content-type': 'application/json',
+      accept: 'application/json',
+      ...(prefer ? { prefer: prefer } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+}
+
+async function readMemory(key) {
+  const res = await rest(`unified_memory?select=key,value,updated_at&agent_id=eq.${AGENT}&key=eq.${key}&limit=1`);
+  if (!res.ok) throw new Error(`unified_memory read ${key}: HTTP ${res.status}`);
+  const rows = await res.json();
+  return rows[0] ?? null;
+}
+
+async function writeMemory(key, value, ttlSeconds) {
+  const now = new Date();
+  const row = {
+    id: `${AGENT}:${key}`,
+    agent_id: AGENT,
+    session_id: null,
+    category: CATEGORY,
+    key,
+    value,
+    source: 'scripts/research-sweep-run.mjs',
+    ttl_seconds: ttlSeconds ?? null,
+    expires_at: ttlSeconds ? new Date(now.getTime() + ttlSeconds * 1000).toISOString() : null,
+    updated_at: now.toISOString(),
+  };
+  const res = await rest('unified_memory', 'POST', row, 'resolution=merge-duplicates,return=minimal');
+  if (!res.ok) throw new Error(`unified_memory write ${key}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+}
+
+/** The units we already sell, bounded to the newest 1,000 rows. */
+async function readBook() {
+  const res = await rest('listings?select=location_area,compound,price,area_sqm&order=created_at.desc&limit=1000');
+  if (!res.ok) return { fingerprints: new Set(), scope: 'unreadable', readable: false };
+  const rows = await res.json();
+  const fingerprints = new Set(
+    rows.map((row) =>
+      fingerprint({
+        area: row.location_area ?? null,
+        compound: row.compound ?? null,
+        price_egp: row.price == null ? null : Number(row.price),
+        size_m2: row.area_sqm == null ? null : Number(row.area_sqm),
+      }),
+    ),
+  );
+  return { fingerprints, scope: `listings.location_area+compound+price+area_sqm, newest ${rows.length} rows`, readable: true };
+}
+
+async function readKnownAreas() {
+  const areas = new Set(['التجمع الخامس', 'القاهرة الجديدة', 'التجمع الثالث', 'مدينتي', 'الشيخ زايد']);
+  const res = await rest('compounds?select=name,zone&limit=1000');
+  if (!res.ok) return { areas, scope: 'ladder areas only (compounds unreadable)' };
+  const rows = await res.json();
+  for (const row of rows) {
+    for (const value of [row.name, row.zone]) {
+      const name = String(value ?? '').trim();
+      if (name) areas.add(name);
+    }
+  }
+  return { areas, scope: `compounds(${rows.length} names) + ladder areas` };
+}
+
+async function fetchPage(source) {
+  try {
+    const res = await fetch(source.url, {
+      redirect: 'follow',
+      headers: {
+        'user-agent': 'SierraEstates-ResearchSweep/1.0 (+https://sierra-estates.net)',
+        accept: 'text/html,application/xhtml+xml',
+        'accept-language': 'ar,en;q=0.8',
+      },
+      signal: AbortSignal.timeout(20_000),
+    });
+    const raw = await res.text();
+    const text = raw.slice(0, 400_000);
+    return { url: source.url, finalUrl: res.url || source.url, ok: res.ok && text.length > 0, status: res.status, text, bytes: raw.length };
+  } catch (err) {
+    return { url: source.url, finalUrl: source.url, ok: false, status: 0, text: '', bytes: 0, error: String(err.message || err) };
+  }
+}
+
+function stripFences(raw) {
+  const trimmed = String(raw ?? '').trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  return (fenced ? fenced[1] : trimmed).trim();
+}
+
+/** One free model call per target. Gemini's free tier is the same row the router uses. */
+async function extract({ kind, question, pages }) {
+  const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim();
+  if (!key) return { ok: false, provider: 'none', findings: [], error: 'no free model key in the environment' };
+  const body = pages.map((p, i) => `--- PAGE ${i + 1}: ${p.url}\n${p.text}`).join('\n\n');
+  const call = () =>
+    fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: MODEL,
+        temperature: 0.1,
+        max_tokens: 1600,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: extractionSystemPrompt(kind) },
+          { role: 'user', content: `${question}\n\n${body}` },
+        ],
+      }),
+      signal: AbortSignal.timeout(90_000),
+    });
+
+  let res = await call();
+  if (res.status === 429 || res.status >= 500) {
+    await new Promise((r) => setTimeout(r, 3000));
+    res = await call();
+  }
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    return { ok: false, provider: `gemini:${MODEL}`, findings: [], error: `HTTP ${res.status}: ${detail.slice(0, 200)}` };
+  }
+  const payload = await res.json();
+  const content = payload?.choices?.[0]?.message?.content ?? '';
+  try {
+    const parsed = JSON.parse(stripFences(content));
+    return { ok: true, provider: `gemini:${MODEL}`, findings: Array.isArray(parsed.findings) ? parsed.findings : [] };
+  } catch {
+    return { ok: false, provider: `gemini:${MODEL}`, findings: [], error: 'model_did_not_answer_json' };
+  }
+}
+
+async function sendDigest(text) {
+  if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT) return { ok: false, error: 'telegram not configured' };
+  const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ chat_id: TELEGRAM_CHAT, text, parse_mode: 'HTML', disable_web_page_preview: false }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) return { ok: false, error: `telegram HTTP ${res.status}` };
+  const body = await res.json().catch(() => null);
+  return { ok: true, messageId: body?.result?.message_id ?? null };
+}
+
+async function main() {
+  const runAt = new Date().toISOString();
+  const only = (flag('targets') || '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter((t) => TARGET_ORDER.includes(t));
+
+  // 1. the gate, before anything is spent
+  const decision = freeBudgetGate(quotaFromEnv());
+  if (!decision.ok) {
+    // The refusal is written if the ledger is reachable; if it is not, the
+    // refusal still prints and the run still exits without spending anything.
+    await writeMemory(
+      LATEST_KEY,
+      { run_at: runAt, status: decision.status, cost_tier: 'free-$0', provider: null, targets: [], fetched: [], findings: [], dropped: { count: 0, reasons: {} }, book_scope: 'not read (nothing was spent)', reason: decision.reason },
+      LATEST_TTL,
+    ).catch(() => undefined);
+    console.log(`no free budget — ${decision.reason}`);
+    return 0;
+  }
+  console.log(`budget: ${decision.reason}`);
+
+  // 2-4. the run
+  const previous = await readMemory(LATEST_KEY).catch(() => null);
+  const seenRow = await readMemory(SEEN_KEY).catch(() => null);
+  const seen = new Set(Array.isArray(seenRow?.value?.fingerprints) ? seenRow.value.fingerprints : []);
+  const book = await readBook();
+  const known = await readKnownAreas();
+
+  const result = await runSweep({
+    fetchPage,
+    extract,
+    seen,
+    book: book.fingerprints,
+    targets: only.length ? only : undefined,
+    maxFetches: MAX_FETCHES,
+    maxFindings: MAX_FINDINGS,
+    maxModelCalls: MAX_MODEL_CALLS,
+    lanes: OWNER_LANES,
+    knownAreas: known.areas,
+    now: new Date(runAt),
+  });
+
+  const findings = book.readable ? result.findings : result.findings.filter((f) => f.target !== 'owner-units');
+
+  // 5. outputs
+  const lastDigestAt = previous?.value?.last_digest_at ?? null;
+  const wantDigest = !has('no-digest') && findings.length > 0 && (!lastDigestAt || cairoDay(lastDigestAt) !== cairoDay(runAt));
+  const message = wantDigest ? buildDigest(findings, { runAt, provider: result.provider }) : null;
+  const delivery = message ? await sendDigest(message) : null;
+
+  const value = {
+    run_at: runAt,
+    status: result.status,
+    cost_tier: 'free-$0',
+    provider: result.provider,
+    targets: result.targets,
+    fetched: result.fetched,
+    findings,
+    dropped: result.dropped,
+    book_scope: book.scope,
+    area_scope: known.scope,
+    last_digest_at: delivery?.ok ? runAt : lastDigestAt,
+    delivered: Boolean(delivery?.ok),
+    recent_runs: [...(Array.isArray(previous?.value?.recent_runs) ? previous.value.recent_runs : []), runAt].slice(-40),
+  };
+  await writeMemory(LATEST_KEY, value, LATEST_TTL);
+  await writeMemory(SEEN_KEY, { fingerprints: Array.from(seen).slice(-SEEN_LIMIT), count: Math.min(seen.size, SEEN_LIMIT), updated_at: runAt }, SEEN_TTL);
+
+  console.log(`status ${result.status} — provider ${result.provider ?? 'none'} — findings ${findings.length} — dropped ${result.dropped.count}${result.dropped.count ? ` (${Object.entries(result.dropped.reasons).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}`);
+  console.log(`fetched ${result.fetched.filter((f) => f.ok).length}/${result.fetched.length} — digest ${delivery?.ok ? `sent (${delivery.messageId})` : delivery ? `failed: ${delivery.error}` : 'not due'}`);
+  for (const target of result.targets) {
+    console.log(`  ${target.id}: ${target.findings} finding(s) from ${target.fetched}/${target.sources} page(s)${target.note ? ` — ${target.note}` : ''}`);
+  }
+  for (const finding of findings) {
+    console.log(`• [${finding.target}] ${finding.bullet.split('\n')[0]}`);
+    console.log(`  ${finding.source}`);
+  }
+  if (!findings.length) console.log('0 new — nothing cleared the quality gates.');
+
+  return result.status === 'ok' ? 0 : 1;
+}
+
+main()
+  .then((code) => {
+    process.exitCode = code;
+  })
+  .catch(async (err) => {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`research sweep threw: ${message}`);
+    await writeMemory(
+      LATEST_KEY,
+      { run_at: new Date().toISOString(), status: 'failed', cost_tier: 'free-$0', provider: null, targets: [], fetched: [], findings: [], dropped: { count: 0, reasons: {} }, book_scope: 'not reached', error: message.slice(0, 500) },
+      LATEST_TTL,
+    ).catch(() => undefined);
+    process.exitCode = 1;
+  });

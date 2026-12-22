@@ -8,7 +8,7 @@ Sierra Estates is a real-estate platform for New Cairo and the Fifth Settlement 
 
 Live: <https://sierra-estates.net>. Console: <https://admin.sierra-estates.net>. Supabase (Postgres) is the system of record. Google Sheets, Property Finder and the public pages are mirrors of it, never the other way round.
 
-This file is the brief. Read it once and you know where you are: what the pieces are, how a change reaches production, where each kind of data goes, and the rules that keep us out of trouble. Every claim below was read out of the code at the commit that added this file. Where the code and the intention disagree, the line says so.
+This file is the brief. Read it once and you know where you are: what the pieces are, how a change reaches production, and where each kind of data goes. **The rules that keep us out of trouble are in [RULES.md](RULES.md)** — that file is their only home, and this one points at it rather than restating it. Every claim below was read out of the code at the commit that added this file. Where the code and the intention disagree, the line says so.
 
 ## What the product does
 
@@ -165,7 +165,7 @@ Two things about this pipeline have been wrong this week, and this is the place 
 
 ### The database
 
-`deploy-supabase.yml` is not automatic in the way the Worker is. A push that touches `supabase/**` only validates the migration chain (`--dry-run`). Applying the schema and the migration chain to the live project requires a manual dispatch with `dry_run=false`, and it needs `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_URL`. Migrations are append-only: an existing file is never edited, a correction is a new file.
+`deploy-supabase.yml` is not automatic in the way the Worker is. A push that touches `supabase/**` only validates the migration chain (`--dry-run`). Applying the schema and the migration chain to the live project requires a manual dispatch with `dry_run=false`, and it needs `SUPABASE_ACCESS_TOKEN`: the Management API is the only path that can run DDL, because the Worker has no direct database URL. Migrations are append-only: an existing file is never edited, a correction is a new file.
 
 ### The operator PC
 
@@ -214,16 +214,34 @@ Names only. No value is in this repository, in a commit, or in a message, and no
 
 ## The root of this repository
 
-Six files hold what belongs at the root, plus the machine configuration that has to sit here because the tools look for it by name.
+A person joining should be able to read the root and know what every entry is.
+That is the list below: documents first, then the launchers a person
+double-clicks, then the configuration a tool reads from the root by name. A file
+that is none of those lives in a folder.
 
 | Path | What it is |
 |---|---|
 | `README.md` | This brief. |
-| `AGENTS.md` | The rules for anyone, or anything, writing code here. |
+| `AGENTS.md` | How to work here, what the backend and host are, and the standards. |
+| `RULES.md` | The rules, one home, each with the failure that earned it and the check that holds it. |
+| `BRAIN.md` | The map of the project: what exists, what is live, what is broken, who owns what. Read it before an edit. |
+| `OWNERS.md` | Who has claimed which area right now. |
 | `LICENSE` | The licence. |
+| `CLAUDE.md`, `GEMINI.md` | One-line pointers to `AGENTS.md`, kept because those agents look for those names. |
+| `*.bat`, `*.ps1`, `*.vbs` (21 files) | Windows launchers for the operator PC: setup, the OpenWA lines, the runner, the RAG station, the watchdog, the git push helper. Double-clickable, referenced by the machine's start-up tasks by name. They stay at the root. |
+| `sierra_webhook.py`, `sierra_master.py` | The Python services: the FastAPI engine PM2 runs, and the master process. Entry points, so they stay. |
 | `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml` | The workspace: scripts, packages, the lock CI installs with. |
 | `.env.example` | Every environment variable name, grouped by service. |
-| `tsconfig*.json`, `turbo.json`, `vitest.config.mts`, `eslint.config.mjs`, `tailwind.config.ts`, `cspell.json`, `pyrightconfig.json`, `requirements.txt`, `components.json`, `skills-lock.json` | Tool configuration. Each is read from the root by the tool that owns it. |
+| `ecosystem.config.cjs` | The PM2 process list for the operator PC. |
+| `docker-compose.yml`, `docker-compose.n8n.yml`, `docker-compose.n8n.prod.yml` | The Docker stacks, run from the root. |
+| `ENABLE-ENGINE.flag` | The switch the local heartbeat and the engine read. |
+| `tsconfig*.json`, `turbo.json`, `vitest.config.mts`, `eslint.config.mjs`, `tailwind.config.ts`, `cspell.json`, `pyrightconfig.json`, `requirements.txt`, `components.json` | Tool configuration. Each is read from the root by the tool that owns it. |
+| `config/template.json`, `config/skills-lock.json` | The web-static scaffold template and the skill provenance lock, moved out of the root on 2026-12-21. Nothing reads them by path. |
+
+Two files at the root are neither: `schema.sql` is an older schema export that
+nothing reads (`supabase/schema.sql` is the authoritative one), and it is listed
+here so nobody mistakes it for the schema. Whether it is deleted is Ahmed's
+call, not a tidy's.
 
 | Folder | What is in it |
 |---|---|

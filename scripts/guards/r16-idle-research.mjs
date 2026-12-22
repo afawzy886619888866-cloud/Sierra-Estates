@@ -1,0 +1,279 @@
+/**
+ * R16 — a free budget that is idle is spent on the business, not on itself.
+ *
+ * The failure this exists for (2026-12-22): the only job spending free tokens
+ * was `/api/cron/idle-self-improve`, its four targets were all about the code,
+ * and its schedule lived on the operator's PC — so in six weeks of free
+ * capacity the system never once searched the open web for a unit, an area, a
+ * competitor or a channel, and every owner in the book was one who wrote to us
+ * first.
+ *
+ * What is checked, and why each one is checkable rather than aspirational:
+ *
+ *   1. The sweep exists and spends through `routeWithFreeQuota` — the $0
+ *      rotation. `routeChatCompletion` would spend whatever provider sorts
+ *      first, including a paid one, so its presence is a failure.
+ *   2. No paid provider key is named in the research code. A paid key is his
+ *      money, and R16 says the idle budget is free capacity only.
+ *   3. THE GATE ITSELF IS RUN, not read: the core module is loaded with a
+ *      paid-only quota fixture and must answer "not ready". A gate that says
+ *      ready when the only key that exists is OPENAI_API_KEY would spend his
+ *      money on the first fire, and no amount of reading the source proves it
+ *      does not.
+ *   4. A finding with no `source_url`, and a finding with a price and no
+ *      evidence line, are both dropped by the same run. Same method: fixtures
+ *      through the real gate.
+ *   5. The digest cannot print more than seven bullets.
+ *   6. Every agent in `agents/fleet.json` has an idle lane with real targets —
+ *      an agent with no lane is an agent that sits quiet, which is the state
+ *      R16 was written to end.
+ *   7. The sweep writes no production row: `listings`, `leads` and
+ *      `client_requests` appear in it only as reads, never as a write target.
+ *
+ * Red proof (recorded in RULES.md): delete `source_url` from the finding the
+ * fixture builds → `FAIL r16 — research-sweep builds a finding with no
+ * source_url`; weaken `freeBudgetGate` to ignore paid keys → `FAIL r16 — the
+ * free-budget gate answers ready when the only key is a paid one`.
+ */
+import { spawnSync } from 'node:child_process';
+import { main, readText, trackedFiles, isEntrypoint } from './lib.mjs';
+
+export const id = 'r16-idle-research';
+export const title = 'idle free budget is spent on the business, and never on a paid key';
+
+const ROUTE = 'apps/sierra-estates-realty/app/api/cron/research-sweep/route.ts';
+const RUNNER = 'scripts/research-sweep-run.mjs';
+const WORKFLOW = '.github/workflows/research-sweep.yml';
+const CORE = 'apps/sierra-estates-realty/lib/server/research/core.ts';
+const LEDGER = 'apps/sierra-estates-realty/lib/server/research/ledger.ts';
+const FLEET = 'agents/fleet.json';
+const JOBS = 'apps/sierra-estates-realty/lib/server/automation-jobs.ts';
+const DISPATCH = 'apps/sierra-estates-realty/lib/server/cron-dispatch.ts';
+
+/** Research code: the runner, the module it runs on, and the trigger. */
+const RESEARCH_CODE = [RUNNER, ROUTE, CORE, LEDGER];
+
+const PAID_NAMES = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'DEEPSEEK_API_KEY'];
+
+/** Run the real gate against fixtures. Returns the answers, or an error. */
+function probeCore() {
+  const script = `
+const core = await import(process.argv[1]);
+const ctx = { fetched: new Set(['https://example.com/unit']), seen: new Set(), book: new Set() };
+const unit = { title: 'a unit', area: 'التجمع الخامس', compound: 'Palm Hills', price_egp: 8296000, size_m2: 152,
+  source_url: 'https://example.com/unit', evidence_line: '8,296,000 جنيه', owner_lane: 'listings-growth', action: 'add it' };
+const answers = {};
+answers.paidOnlyReady = core.freeBudgetGate({ activeReadyCount: 1, providers: [
+  { slug: 'openai', enabled: true, hasKey: true, coolingDownUntil: null, apiKeyEnv: 'OPENAI_API_KEY' }] }).ok;
+answers.paidSlugReady = core.freeBudgetGate({ activeReadyCount: 1, providers: [
+  { slug: 'deepseek', enabled: true, hasKey: true, coolingDownUntil: null, apiKeyEnv: null }] }).ok;
+answers.freeReady = core.freeBudgetGate({ activeReadyCount: 1, providers: [
+  { slug: 'gemini-openai', enabled: true, hasKey: true, coolingDownUntil: null, apiKeyEnv: 'GEMINI_API_KEY,GOOGLE_AI_API_KEY' }] }).ok;
+answers.coolingFree = core.freeBudgetGate({ activeReadyCount: 0, providers: [
+  { slug: 'gemini-openai', enabled: true, hasKey: true, coolingDownUntil: '2999-01-01T00:00:00Z', apiKeyEnv: 'GEMINI_API_KEY' }] }).ok;
+answers.noProviderDetail = core.freeBudgetGate({ activeReadyCount: 3 }).ok;
+answers.validUnit = core.applyGates(unit, ctx).ok;
+const noSource = { ...unit }; delete noSource.source_url;
+answers.unitWithoutSource = core.applyGates(noSource, ctx);
+answers.unitWithPriceNoEvidence = core.applyGates({ ...unit, evidence_line: null }, ctx);
+answers.unitWithPhone = core.applyGates({ ...unit, evidence_line: '8,296,000 جنيه — 01000008384' }, ctx);
+answers.unitNotFetched = core.applyGates(unit, { ...ctx, fetched: new Set() });
+answers.paidOnlyFromEnv = core.freeBudgetGate(core.quotaFromEnv({ OPENAI_API_KEY: 'x', ANTHROPIC_API_KEY: 'y' })).ok;
+answers.freeFromEnv = core.freeBudgetGate(core.quotaFromEnv({ GEMINI_API_KEY: 'x' })).ok;
+answers.digestCap = core.MAX_DIGEST_BULLETS;
+answers.findingCap = core.MAX_FINDINGS;
+answers.fetchCap = core.MAX_FETCHES;
+answers.modelCallCap = core.MAX_MODEL_CALLS;
+console.log(JSON.stringify(answers));
+`;
+  // An absolute path: a relative one is read as a bare package specifier.
+  const corePath = new URL(`../../${CORE}`, import.meta.url).pathname;
+  const proc = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', script, corePath], {
+    cwd: new URL('../..', import.meta.url).pathname,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  if (proc.status !== 0) return { error: (proc.stderr || proc.stdout || 'the probe did not run').trim().slice(0, 400) };
+  try {
+    return { answers: JSON.parse(proc.stdout.trim().split('\n').pop()) };
+  } catch {
+    return { error: `the probe did not answer JSON: ${(proc.stdout || '').slice(0, 200)}` };
+  }
+}
+
+export function check() {
+  const violations = [];
+  const files = trackedFiles();
+
+  // ── 1. the route exists, and spends through the free rotation ───────────
+  if (!files.includes(ROUTE)) {
+    violations.push({ file: ROUTE, line: 1, why: 'R16 has no job: the research-sweep route does not exist.' });
+  }
+  if (!files.includes(RUNNER)) {
+    violations.push({ file: RUNNER, line: 1, why: 'R16 has no runner: scripts/research-sweep-run.mjs does not exist.' });
+  }
+  if (files.includes(RUNNER)) {
+    const runner = readText(RUNNER);
+    if (!/freeBudgetGate\s*\(/.test(runner)) {
+      violations.push({ file: RUNNER, line: 1, why: 'the run does not consult freeBudgetGate, so it can spend a paid provider.' });
+    }
+    if (/routeChatCompletion\s*\(/.test(runner)) {
+      violations.push({ file: RUNNER, line: 1, why: 'the run calls routeChatCompletion, which is not the $0 rotation.' });
+    }
+  }
+  if (files.includes(ROUTE)) {
+    const route = readText(ROUTE);
+    // The route is the trigger now: it must ask GitHub, and it must not do the
+    // work itself (three 503s is what doing the work in the Worker cost).
+    if (!/actions\/workflows\/\$\{WORKFLOW\}\/dispatches|actions\/workflows\/research-sweep\.yml\/dispatches/.test(route)) {
+      violations.push({ file: ROUTE, line: 1, why: 'the route does not dispatch research-sweep.yml, so nothing runs the ladder.' });
+    }
+    if (/runSweep\s*\(/.test(route)) {
+      violations.push({ file: ROUTE, line: 1, why: 'the route runs the sweep in the Worker, which answered 503 three times.' });
+    }
+    if (!/GITHUB_DISPATCH_TOKEN/.test(route) || !/status: 500/.test(route)) {
+      violations.push({ file: ROUTE, line: 1, why: 'a dispatch that cannot be made must fail loudly (token check + 500), not answer a green.' });
+    }
+  }
+  if (files.includes(WORKFLOW)) {
+    const wf = readText(WORKFLOW);
+    if (!/research-sweep-run\.mjs/.test(wf)) {
+      violations.push({ file: WORKFLOW, line: 1, why: 'the workflow does not run scripts/research-sweep-run.mjs.' });
+    }
+  } else {
+    violations.push({ file: WORKFLOW, line: 1, why: 'the research workflow is missing, so the trigger has nothing to ask for.' });
+  }
+
+  // ── 2. no paid key named in the research code ───────────────────────────
+  for (const file of RESEARCH_CODE) {
+    if (!files.includes(file)) continue;
+    const text = readText(file);
+    for (const name of PAID_NAMES) {
+      // The gate's own list of paid names is the rule, not a violation.
+      const occurrences = text.split(name).length - 1;
+      const declared = file === CORE && /PAID_KEY_NAMES/.test(text);
+      // core.ts is where the paid-key list lives, so a name there is the rule
+      // itself (the list plus the prose that explains it). Everywhere else a
+      // paid key has no business being named at all.
+      if (occurrences > 0 && !declared) {
+        violations.push({ file, line: 1, why: `names the paid key ${name}; the idle budget is free capacity only.` });
+      }
+    }
+  }
+
+  // ── 3–5. the gate, the finding gates and the caps, run for real ─────────
+  const probe = probeCore();
+  if (probe.error) {
+    violations.push({ file: CORE, line: 1, why: `the R16 probe could not run the gate: ${probe.error}` });
+  } else {
+    const a = probe.answers;
+    if (a.paidOnlyReady) {
+      violations.push({ file: CORE, line: 1, why: 'the free-budget gate answers ready when the only key is a paid one (OPENAI_API_KEY).' });
+    }
+    if (a.paidSlugReady) {
+      violations.push({ file: CORE, line: 1, why: 'the free-budget gate answers ready for a paid slug with no key env.' });
+    }
+    if (!a.freeReady) {
+      violations.push({ file: CORE, line: 1, why: 'the free-budget gate refuses a ready free provider, so the sweep can never run.' });
+    }
+    if (a.coolingFree) {
+      violations.push({ file: CORE, line: 1, why: 'the free-budget gate ignores a cooldown.' });
+    }
+    if (a.noProviderDetail) {
+      violations.push({ file: CORE, line: 1, why: 'the free-budget gate answers ready with no provider detail, so it cannot prove a provider is free.' });
+    }
+    if (!a.validUnit) {
+      violations.push({ file: CORE, line: 1, why: 'a well-formed finding on a fetched page is rejected by the quality gates.' });
+    }
+    // The reason matters, not just the rejection: a finding with no source_url
+    // must fail AS a finding with no source_url, or the rule has quietly become
+    // "some other check happened to catch it".
+    if (a.unitWithoutSource.ok || a.unitWithoutSource.reason !== 'no_source_url') {
+      violations.push({
+        file: CORE,
+        line: 1,
+        why: `research-sweep builds a finding with no source_url and the gates answer "${a.unitWithoutSource.reason ?? 'accepted'}" instead of dropping it.`,
+      });
+    }
+    if (a.unitWithPriceNoEvidence.ok || a.unitWithPriceNoEvidence.reason !== 'number_without_evidence_line') {
+      violations.push({ file: CORE, line: 1, why: 'a price with no evidence line is not dropped for that reason.' });
+    }
+    if (a.unitWithPhone.ok || a.unitWithPhone.reason !== 'phone_in_payload') {
+      violations.push({ file: CORE, line: 1, why: 'a phone number is not dropped for that reason (R2, R14).' });
+    }
+    if (a.unitNotFetched.ok || a.unitNotFetched.reason !== 'source_not_fetched_this_run') {
+      violations.push({ file: CORE, line: 1, why: 'a finding whose URL this run never fetched is not dropped for that reason.' });
+    }
+    if (a.digestCap > 7) {
+      violations.push({ file: LEDGER, line: 1, why: `the digest may print ${a.digestCap} bullets; the cap is 7.` });
+    }
+    if (a.findingCap > 10) {
+      violations.push({ file: CORE, line: 1, why: `a run may report ${a.findingCap} findings; the cap is 10.` });
+    }
+    if (a.fetchCap > 6) {
+      violations.push({ file: CORE, line: 1, why: `a run may fetch ${a.fetchCap} pages; the budget is 6.` });
+    }
+    if (a.modelCallCap > 4) {
+      violations.push({ file: CORE, line: 1, why: `a run may make ${a.modelCallCap} model calls; the budget is one per target, four.` });
+    }
+    if (a.paidOnlyFromEnv) {
+      violations.push({ file: CORE, line: 1, why: 'quotaFromEnv answers ready for a paid-only environment.' });
+    }
+    if (!a.freeFromEnv) {
+      violations.push({ file: CORE, line: 1, why: 'quotaFromEnv refuses a free-only environment, so the Actions run can never start.' });
+    }
+  }
+
+  if (files.includes(CORE) && !/slice\(0,\s*MAX_DIGEST_BULLETS\)/.test(readText(CORE))) {
+    violations.push({ file: CORE, line: 1, why: 'the digest does not slice its bullets to MAX_DIGEST_BULLETS.' });
+  }
+
+  // ── 6. every agent has an idle lane with real targets ───────────────────
+  if (!files.includes(FLEET)) {
+    violations.push({ file: FLEET, line: 1, why: 'agents/fleet.json is missing, so no agent has an idle lane.' });
+  } else {
+    let fleet = null;
+    try {
+      fleet = JSON.parse(readText(FLEET));
+    } catch (err) {
+      violations.push({ file: FLEET, line: 1, why: `agents/fleet.json is not valid JSON: ${err.message}` });
+    }
+    const known = ['owner-units', 'competitors', 'operating-method', 'marketing'];
+    for (const agent of fleet?.agents ?? []) {
+      const lane = agent.when_idle;
+      if (!lane || !Array.isArray(lane.targets) || lane.targets.length === 0) {
+        violations.push({ file: FLEET, line: 1, why: `agent "${agent.id}" has no when_idle lane, so an idle bot sits quiet (R16).` });
+        continue;
+      }
+      for (const target of lane.targets) {
+        if (!known.includes(target)) {
+          violations.push({ file: FLEET, line: 1, why: `agent "${agent.id}" names an unknown research target "${target}".` });
+        }
+      }
+    }
+  }
+
+  // ── 7. the job is registered and dispatched ─────────────────────────────
+  if (files.includes(JOBS) && !/name:\s*'research-sweep'/.test(readText(JOBS))) {
+    violations.push({ file: JOBS, line: 1, why: 'research-sweep is not in AUTOMATION_JOBS, so nothing schedules it.' });
+  }
+  if (files.includes(DISPATCH) && !/jobs:\s*\[[^\]]*'research-sweep'/.test(readText(DISPATCH))) {
+    violations.push({ file: DISPATCH, line: 1, why: 'research-sweep is not on any cron slot, so nothing fires it.' });
+  }
+
+  // ── 8. the sweep writes no production row ───────────────────────────────
+  for (const file of RESEARCH_CODE) {
+    if (!files.includes(file)) continue;
+    const text = readText(file);
+    for (const table of ['listings', 'leads', 'client_requests']) {
+      const write = new RegExp(`(insertRecord|updateRecord|upsert|insert)\\s*\\(\\s*['"\`]${table}['"\`]`);
+      if (write.test(text)) {
+        violations.push({ file, line: 1, why: `writes to ${table}; the sweep reads the book, it never writes it.` });
+      }
+    }
+  }
+
+  return violations;
+}
+
+if (isEntrypoint(import.meta.url)) main({ id, title, check });

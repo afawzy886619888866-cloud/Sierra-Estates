@@ -1,12 +1,723 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    TASKS CONSOLE — /admin/tasks
-   Uses the ITQANE light identity (app/admin/itqane-console.css): porcelain
-   canvas, white clay panels, gold accents. This file only adds the task-board
-   primitives, and every colour comes from the --iq-* tokens so the console
-   follows the site's light theme instead of inventing one.
+   The reference implementation of the admin board language. Every other admin
+   screen follows these rules; they are written down in
+   docs/admin-board-rules.md so the next page does not invent its own.
+
+   WHAT CHANGED AND WHY (owner direction 2026-12-21, "not organised")
+   The old page was a two-column grid of six panels: a register squeezed to
+   476px of content while a rail of forms took the rest of the width, four KPI
+   cards taller than the numbers in them, and seven buttons printed on every
+   row. The register is now the page: one full-width column, a single stat
+   strip, and a rail that is a list of people rather than a stack of forms.
+   Creation moved into a sheet, because a form on the page is always open and
+   therefore always competing with the work.
+
+   TOKENS: every colour comes from --iq-* (itqane-console.css) or --clay-*
+   (design/tokens.css). Nothing here defines a colour of its own, so the page
+   follows the light/dark switch and his navy-and-gold identity without a
+   second palette. Geometry is theme-independent.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── form primitives ────────────────────────────────────────────────────── */
+/* ── board geometry ────────────────────────────────────────────────────────
+   The register gets every pixel that is not the rail. The rail is fixed at
+   300px because it holds names and counts, and 300 is what a name plus three
+   numbers needs; anything wider is spent on the register instead.
+   Below 1240 the rail moves under the register: a 300px rail next to a 600px
+   register is what made the old page unreadable. */
+.tkb-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 1240px) {
+  .tkb-board { grid-template-columns: minmax(0, 1fr) 288px; }
+}
+
+/* One grid template for the column header and every row, so they cannot
+   drift apart. Logical properties, so RTL mirrors without a second rule. */
+.tkb-reg {
+  --tkb-pad: 14px;
+  /* Task · Due · Status · row actions. The owner is not a column: a name in a
+     fixed column either truncates a real person's name or steals width from
+     the task. It is the first fact on the row instead, where it is always
+     readable and costs nothing. */
+  --tkb-cols: minmax(0, 1fr) 118px 88px 60px;
+}
+@media (max-width: 860px) {
+  .tkb-reg { --tkb-cols: minmax(0, 1fr) 104px 76px 56px; }
+}
+
+/* ── stat strip ───────────────────────────────────────────────────────────
+   Four numbers are one object, not four cards. 62px of height instead of
+   four cards of 131px, and the number is the biggest thing in the cell. */
+.tkb-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--iq-panel);
+  border: 1px solid var(--iq-hair);
+  border-radius: 14px;
+  box-shadow: var(--iq-clay-shadow);
+  overflow: hidden;
+}
+.tkb-stat {
+  padding: 11px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  border-inline-start: 1px solid var(--iq-hair);
+}
+.tkb-stat:first-child { border-inline-start: none; }
+.tkb-stat-label {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--iq-dim);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tkb-stat-value {
+  font-family: var(--iq-font-mono);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--iq-text);
+  font-variant-numeric: tabular-nums;
+}
+.tkb-stat-hint {
+  font-size: 10px;
+  color: var(--iq-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tkb-stat.is-bad .tkb-stat-value { color: var(--iq-danger); }
+.tkb-stat.is-warn .tkb-stat-value { color: var(--iq-warn); }
+.tkb-stat.is-ok .tkb-stat-value { color: var(--iq-ok); }
+@media (max-width: 720px) {
+  .tkb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tkb-stat:nth-child(3) { border-inline-start: none; }
+  .tkb-stat:nth-child(n + 3) { border-top: 1px solid var(--iq-hair); }
+}
+
+/* ── the register ─────────────────────────────────────────────────────────*/
+.tkb-reg .iq-panel-inner {
+  gap: 0;
+  /* .iq-panel-inner clips to keep its rounded gradient border. The register's
+     row menus open downward from a row, so it has to let them out. */
+  overflow: visible;
+}
+
+.tkb-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--iq-hair);
+  min-height: 46px;
+  flex-wrap: wrap;
+}
+.tkb-head-title {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.tkb-head-count {
+  font-family: var(--iq-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--iq-dim);
+  background: var(--iq-gold-dim);
+  padding: 1px 7px;
+  border-radius: 99px;
+}
+.tkb-head-actions {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Views sit in the header, as one segmented control: the same three choices
+   the old page printed as three gold buttons in their own block. */
+.tkb-views {
+  display: inline-flex;
+  background: var(--iq-bg-deep);
+  border: 1px solid var(--iq-hair);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+.tkb-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--iq-dim);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease;
+}
+.tkb-view:hover { color: var(--iq-text); }
+.tkb-view.is-on {
+  background: var(--iq-panel);
+  color: var(--iq-text);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+.tkb-view-count {
+  font-family: var(--iq-font-mono);
+  font-size: 9.5px;
+  color: var(--iq-faint);
+  font-variant-numeric: tabular-nums;
+}
+.tkb-view.is-on .tkb-view-count { color: var(--iq-gold-hi); }
+
+/* ── filter bar ───────────────────────────────────────────────────────────
+   One line. Three selects, a search box that takes the slack, and the closed
+   toggle. The old page spent four stacked blocks on the same controls. */
+.tkb-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--iq-hair);
+  flex-wrap: wrap;
+}
+.tkb-select,
+.tkb-search {
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--iq-edge);
+  background: var(--iq-panel);
+  color: var(--iq-text);
+  font-family: inherit;
+  font-size: 11.5px;
+  padding: 0 9px;
+  min-width: 0;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.tkb-select { max-width: 108px; padding-inline: 7px; }
+.tkb-select:focus,
+.tkb-search:focus {
+  border-color: rgba(217, 119, 6, 0.55);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+}
+.tkb-search { flex: 1 1 120px; min-width: 96px; }
+.tkb-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--iq-edge);
+  background: transparent;
+  color: var(--iq-dim);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tkb-toggle.is-on {
+  color: var(--iq-gold-hi);
+  border-color: var(--iq-gold);
+  background: var(--iq-gold-dim);
+}
+.tkb-clear {
+  border: none;
+  background: transparent;
+  color: var(--iq-dim);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 0 2px;
+}
+.tkb-clear:hover { color: var(--iq-text); }
+
+/* ── column header + rows ─────────────────────────────────────────────────*/
+.tkb-cols,
+.tkb-row {
+  display: grid;
+  grid-template-columns: var(--tkb-cols);
+  align-items: center;
+  gap: 10px;
+  padding-inline: var(--tkb-pad);
+}
+.tkb-cols {
+  height: 30px;
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  font-weight: 700;
+  color: var(--iq-faint);
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--iq-hair);
+  position: sticky;
+  top: 0;
+  background: var(--iq-panel);
+  z-index: 2;
+}
+
+.tkb-rows { display: flex; flex-direction: column; }
+
+.tkb-row {
+  position: relative;
+  min-height: 56px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--iq-hair);
+  transition: background 120ms ease;
+}
+.tkb-row:last-child { border-bottom: none; }
+.tkb-row:hover { background: var(--iq-bg-deep); }
+
+/* The overdue signal, without shouting: a 2px edge on the row's leading side,
+   the due cell in red, and nothing else. The old page painted the whole card
+   brown-amber, which on navy read as a warning about the interface rather
+   than about the task. Background colour is never used for state. */
+.tkb-row.is-late::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  background: var(--iq-danger);
+  border-radius: 2px;
+}
+
+.tkb-c { min-width: 0; }
+
+/* Task cell: title, one line of notes, then the facts that qualify it. */
+.tkb-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--iq-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+.tkb-row.is-done .tkb-title {
+  color: var(--iq-faint);
+  text-decoration: line-through;
+  text-decoration-color: var(--iq-faint);
+}
+.tkb-note {
+  margin-top: 1px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--iq-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tkb-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: var(--iq-faint);
+}
+.tkb-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.tkb-fact + .tkb-fact::before {
+  content: '·';
+  color: var(--iq-edge);
+  margin-inline-end: 1px;
+}
+.tkb-fact b { color: var(--iq-dim); font-weight: 600; }
+.tkb-fact.is-urgent { color: var(--iq-danger); font-weight: 600; }
+.tkb-fact.is-high { color: var(--iq-warn); font-weight: 600; }
+.tkb-fact.is-gold { color: var(--iq-gold-hi); font-weight: 600; }
+.tkb-fact.is-ok { color: var(--iq-ok); }
+/* The owner leads the facts line and is the only one in full-strength text:
+   "whose is this" outranks the type and the source. */
+.tkb-fact-owner { color: var(--iq-text); font-weight: 600; }
+.tkb-fact.is-faint { color: var(--iq-faint); font-weight: 500; }
+
+.tkb-owner {
+  display: block;
+  font-size: 11.5px;
+  color: var(--iq-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tkb-owner.is-none { color: var(--iq-faint); }
+
+.tkb-due { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tkb-due-main {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--iq-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tkb-due-sub {
+  font-size: 10px;
+  color: var(--iq-faint);
+  font-family: var(--iq-font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tkb-row.is-late .tkb-due-main { color: var(--iq-danger); }
+.tkb-row.is-today .tkb-due-main { color: var(--iq-warn); }
+.tkb-row.is-done .tkb-due-main { color: var(--iq-faint); font-weight: 500; }
+
+/* Status is the row's one control: the pill states the state and opens the
+   menu that changes it. Five separate buttons became this. */
+.tkb-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--iq-edge);
+  background: transparent;
+  color: var(--iq-dim);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 100%;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.tkb-status:hover:not(:disabled) { border-color: var(--iq-gold); color: var(--iq-text); }
+.tkb-status:disabled { cursor: default; opacity: 0.75; }
+.tkb-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--iq-faint);
+  flex-shrink: 0;
+}
+.tkb-status.s-progress { color: var(--iq-cyan); border-color: rgba(200, 150, 26, 0.45); }
+.tkb-status.s-progress .tkb-status-dot { background: var(--iq-cyan); }
+.tkb-status.s-waiting { color: var(--iq-warn); border-color: rgba(217, 119, 6, 0.45); }
+.tkb-status.s-waiting .tkb-status-dot { background: var(--iq-warn); }
+.tkb-status.s-deferred { color: var(--iq-warn); border-color: rgba(217, 119, 6, 0.3); }
+.tkb-status.s-deferred .tkb-status-dot { background: var(--iq-warn); }
+.tkb-status.s-done { color: var(--iq-ok); border-color: rgba(5, 150, 105, 0.45); }
+.tkb-status.s-done .tkb-status-dot { background: var(--iq-ok); }
+.tkb-status.s-cancelled { color: var(--iq-faint); }
+.tkb-status.s-cancelled .tkb-status-dot { background: var(--iq-faint); }
+
+/* The same dot, used inside the status menu. */
+.tkb-status-dot.dot-progress { background: var(--iq-cyan); }
+.tkb-status-dot.dot-waiting { background: var(--iq-warn); }
+.tkb-status-dot.dot-deferred { background: var(--iq-warn); }
+.tkb-status-dot.dot-done { background: var(--iq-ok); }
+.tkb-status-dot.dot-cancelled { background: var(--iq-faint); }
+
+/* The checkbox is the one action that stays at rest, because "done" is what
+   this board is for. Everything else waits for the row to be looked at. */
+.tkb-check {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--iq-edge);
+  background: transparent;
+  color: transparent;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.tkb-check:hover:not(:disabled) { border-color: var(--iq-ok); color: var(--iq-ok); }
+.tkb-check.is-on { background: var(--iq-ok); border-color: var(--iq-ok); color: #ffffff; }
+.tkb-check:disabled { opacity: 0.4; cursor: default; }
+
+.tkb-title-row { display: flex; align-items: flex-start; gap: 8px; }
+
+/* Row actions: reserved space, revealed on hover or keyboard focus. They
+   never shift the row and never sit on top of its text. */
+.tkb-rowacts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.tkb-row:hover .tkb-rowacts,
+.tkb-row:focus-within .tkb-rowacts { opacity: 1; }
+@media (hover: none) { .tkb-rowacts { opacity: 1; } }
+
+.tkb-icon-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--iq-dim);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.tkb-icon-btn:hover:not(:disabled) {
+  background: var(--iq-panel);
+  border-color: var(--iq-edge);
+  color: var(--iq-text);
+}
+.tkb-icon-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* ── popover menu (status + row actions) ──────────────────────────────────*/
+.tkb-pop {
+  position: absolute;
+  z-index: 40;
+  min-width: 178px;
+  padding: 5px;
+  border-radius: 11px;
+  background: var(--iq-panel);
+  border: 1px solid var(--iq-edge);
+  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.tkb-pop-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--iq-text);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tkb-pop-item:hover:not(:disabled) { background: var(--iq-bg-deep); }
+.tkb-pop-item:disabled { opacity: 0.45; cursor: default; }
+.tkb-pop-item.is-current { font-weight: 700; }
+.tkb-pop-item.is-danger { color: var(--iq-danger); }
+.tkb-pop-sep { height: 1px; background: var(--iq-hair); margin: 4px 2px; }
+
+/* ── group headers (per-person view) ──────────────────────────────────────*/
+.tkb-group + .tkb-group { border-top: 1px solid var(--iq-hair); }
+.tkb-group-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px var(--tkb-pad);
+  background: var(--iq-bg-deep);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--iq-dim);
+  position: sticky;
+  top: 30px;
+  z-index: 1;
+}
+.tkb-group-hd .tkb-group-count {
+  font-family: var(--iq-font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--iq-faint);
+  background: var(--iq-panel);
+  border: 1px solid var(--iq-hair);
+  padding: 0 6px;
+  border-radius: 99px;
+}
+.tkb-group-hd .tkb-group-note {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--iq-faint);
+}
+.tkb-group-hd .tkb-group-late {
+  margin-inline-start: auto;
+  font-family: var(--iq-font-mono);
+  font-size: 9.5px;
+  color: var(--iq-danger);
+}
+
+/* ── team rail ────────────────────────────────────────────────────────────
+   The rail earns its 300px by being a list of people you can read in one
+   pass: name, what they carry, whether a reminder can reach them. It holds no
+   forms. Opening a person is the only interaction. */
+.tkb-team { display: flex; flex-direction: column; }
+.tkb-member {
+  border-bottom: 1px solid var(--iq-hair);
+}
+.tkb-member:last-child { border-bottom: none; }
+/* Two lines per person: the name gets the whole width of the rail and wraps
+   rather than being cut, and the counts sit under it. A person's name is the
+   one thing on this row that must never be truncated. */
+.tkb-member-btn {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  grid-template-areas:
+    'dot name'
+    '.   nums';
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: start;
+  width: 100%;
+  padding: 8px 12px 9px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+.tkb-member-btn:hover { background: var(--iq-bg-deep); }
+.tkb-member-name {
+  grid-area: name;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--iq-text);
+  overflow-wrap: anywhere;
+}
+.tkb-member-nums {
+  grid-area: nums;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--iq-font-mono);
+  font-size: 10.5px;
+  color: var(--iq-faint);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.tkb-member-nums .n-late { color: var(--iq-danger); font-weight: 700; }
+.tkb-member-nums .n-today { color: var(--iq-warn); font-weight: 700; }
+.tkb-dot {
+  grid-area: dot;
+  margin-top: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--iq-faint);
+}
+.tkb-dot.ok { background: var(--iq-ok); }
+.tkb-dot.lane { background: var(--iq-gold); }
+.tkb-dot.none { background: var(--iq-danger); }
+.tkb-member-body {
+  padding: 0 12px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--iq-dim);
+}
+.tkb-member-kv {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tkb-member-kv b { color: var(--iq-text); font-weight: 600; }
+.tkb-member-role {
+  font-family: var(--iq-font-mono);
+  font-size: 9.5px;
+  color: var(--iq-faint);
+  direction: ltr;
+  unicode-bidi: embed;
+}
+.tkb-link-row { display: flex; align-items: center; gap: 6px; }
+.tkb-link-row .tkb-search { height: 28px; flex: 1 1 auto; }
+
+/* ── creation sheet ───────────────────────────────────────────────────────
+   Creation is a place you go, not a panel that is always open. It opens from
+   the register's own header, carries the same two things the old rail carried
+   (a new task, and a message read for tasks), and closes. */
+.tkb-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 18, 40, 0.45);
+  backdrop-filter: blur(1.5px);
+  z-index: 70;
+}
+.tkb-sheet {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(440px, 100vw);
+  z-index: 71;
+  display: flex;
+  flex-direction: column;
+  background: var(--iq-panel);
+  border-inline-start: 1px solid var(--iq-edge);
+  box-shadow: 0 0 60px -10px rgba(8, 18, 40, 0.5);
+}
+.tkb-sheet-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--iq-hair);
+}
+.tkb-sheet-title { font-size: 13px; font-weight: 700; }
+.tkb-sheet-tabs { display: flex; gap: 4px; padding: 10px 14px 0; }
+.tkb-sheet-tab {
+  flex: 1;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--iq-hair);
+  background: transparent;
+  color: var(--iq-dim);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tkb-sheet-tab.is-on {
+  color: var(--iq-gold-hi);
+  border-color: var(--iq-gold);
+  background: var(--iq-gold-dim);
+}
+.tkb-sheet-bd {
+  padding: 12px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* ── form primitives (composer, proposals) ────────────────────────────────*/
 .tk-field {
   display: flex;
   flex-direction: column;
@@ -14,7 +725,7 @@
   min-width: 0;
 }
 .tk-field > span {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--iq-dim);
   font-weight: 600;
 }
@@ -25,11 +736,10 @@
   padding: 8px 10px;
   border-radius: 9px;
   border: 1px solid var(--iq-edge);
-  background: #ffffff;
+  background: var(--iq-panel);
   color: var(--iq-text);
   font-family: inherit;
   font-size: 12.5px;
-  box-shadow: var(--iq-clay-well);
   outline: none;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
@@ -41,7 +751,7 @@
 }
 .tk-textarea {
   resize: vertical;
-  min-height: 66px;
+  min-height: 70px;
   line-height: 1.55;
 }
 .tk-row-2 {
@@ -49,148 +759,35 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
 }
-.tk-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  align-items: flex-end;
-  padding-bottom: 4px;
-  border-bottom: 1px dashed var(--iq-hair);
-}
-.tk-toolbar .tk-field { flex: 1 1 140px; }
-.tk-toolbar .tk-field.tk-grow { flex: 2 1 200px; }
-
-/* ── task list ──────────────────────────────────────────────────────────── */
-.tk-list {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  max-height: 62vh;
-  overflow-y: auto;
-  padding-inline-end: 4px;
-}
-.tk-task {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 11px;
-  padding: 11px 12px;
-  border-radius: 14px;
-  background: linear-gradient(160deg, #ffffff 0%, #f8fbff 100%);
-  border: 1px solid var(--iq-hair);
-  box-shadow: 0 8px 18px -12px rgba(15, 23, 42, 0.18);
-}
-.tk-task.is-late {
-  border-color: rgba(220, 38, 38, 0.34);
-  background: linear-gradient(160deg, #ffffff 0%, #fff6f6 100%);
-}
-.tk-task.is-done { opacity: 0.6; }
-
-.tk-check {
-  width: 24px;
-  height: 24px;
-  margin-top: 1px;
-  border-radius: 50%;
-  border: 1.5px solid var(--iq-edge);
-  background: #ffffff;
-  color: #ffffff;
-  font-size: 12px;
-  line-height: 1;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 140ms ease, border-color 140ms ease;
-}
-.tk-check:hover { border-color: var(--iq-ok); }
-.tk-check.is-on {
-  background: var(--iq-ok);
-  border-color: var(--iq-ok);
+@media (max-width: 620px) {
+  .tk-row-2 { grid-template-columns: minmax(0, 1fr); }
 }
 
-.tk-main { min-width: 0; }
-.tk-title {
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.5;
-  color: var(--iq-text);
-  word-break: break-word;
-}
-.tk-task.is-done .tk-title { text-decoration: line-through; }
-.tk-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-.tk-note {
-  margin-top: 6px;
-  font-size: 11.5px;
-  line-height: 1.6;
-  color: var(--iq-dim);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.tk-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-/* ── group headers (per-person view) ────────────────────────────────────── */
-.tk-group { display: flex; flex-direction: column; gap: 8px; }
-.tk-group + .tk-group { margin-top: 14px; }
-.tk-group-hd {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--iq-text);
-  padding: 2px 2px 4px;
-  border-bottom: 1px solid var(--iq-hair);
-}
-.tk-group-hd .tk-count {
-  font-family: var(--iq-font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--iq-dim);
-  background: rgba(148, 163, 184, 0.14);
-  padding: 1px 7px;
-  border-radius: 99px;
-}
-.tk-group-hd .tk-group-late {
-  font-family: var(--iq-font-mono);
-  font-size: 10px;
-  color: var(--iq-danger);
-}
-
-/* ── states ─────────────────────────────────────────────────────────────── */
+/* ── states ───────────────────────────────────────────────────────────────*/
 .tk-empty {
   text-align: center;
-  padding: 26px 12px;
+  padding: 34px 14px;
   color: var(--iq-dim);
   font-size: 12.5px;
   line-height: 1.7;
 }
+.tk-empty b { display: block; color: var(--iq-text); font-size: 13px; margin-bottom: 4px; }
 .tk-banner {
-  border-radius: 12px;
-  padding: 10px 12px;
-  font-size: 12px;
-  line-height: 1.65;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 11.5px;
+  line-height: 1.6;
   border: 1px solid transparent;
 }
 .tk-banner.is-bad {
-  background: #fff1f2;
+  background: rgba(220, 38, 38, 0.08);
   border-color: rgba(220, 38, 38, 0.3);
-  color: #991b1b;
+  color: var(--iq-danger);
 }
 .tk-banner.is-info {
-  background: #eff6ff;
+  background: rgba(200, 150, 26, 0.08);
   border-color: rgba(200, 150, 26, 0.3);
-  color: #075985;
+  color: var(--iq-gold-hi);
 }
 .tk-banner code {
   font-family: var(--iq-font-mono);
@@ -199,13 +796,31 @@
   unicode-bidi: embed;
 }
 
-/* ── note-capture proposals ─────────────────────────────────────────────── */
+/* The reminder-channel notice is one line on the page, not a banner block:
+   it names the count and the fix, and the rail is where the fix happens. */
+.tkb-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(200, 150, 26, 0.3);
+  background: rgba(200, 150, 26, 0.07);
+  font-size: 11.5px;
+  color: var(--iq-gold-hi);
+  line-height: 1.5;
+}
+.tkb-notice.is-bad { border-color: rgba(220, 38, 38, 0.32); background: rgba(220, 38, 38, 0.07); color: var(--iq-danger); }
+.tkb-notice b { font-weight: 700; }
+.tkb-notice .tkb-notice-fix { color: var(--iq-dim); }
+
+/* ── note-capture proposals ───────────────────────────────────────────────*/
 .tk-proposals { display: flex; flex-direction: column; gap: 8px; }
 .tk-proposal {
   border: 1px solid var(--iq-hair);
-  border-radius: 12px;
+  border-radius: 11px;
   padding: 10px;
-  background: #ffffff;
+  background: var(--iq-panel);
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -218,16 +833,8 @@
   font-size: 10.5px;
   color: var(--iq-dim);
 }
-.tk-assume {
-  font-size: 10.5px;
-  color: var(--iq-warn);
-  line-height: 1.6;
-}
-.tk-evidence {
-  font-size: 10.5px;
-  color: var(--iq-dim);
-  line-height: 1.6;
-}
+.tk-assume { font-size: 10.5px; color: var(--iq-warn); line-height: 1.6; }
+.tk-evidence { font-size: 10.5px; color: var(--iq-dim); line-height: 1.6; }
 .tk-evidence b { color: var(--iq-text); font-weight: 600; }
 
 /* ── team panel ─────────────────────────────────────────────────────────── */
@@ -269,15 +876,49 @@
   border-radius: 10px;
   font-size: 12.5px;
   font-weight: 600;
-  z-index: 60;
+  z-index: 90;
   box-shadow: 0 12px 28px -10px rgba(15, 23, 42, 0.35);
 }
 .tk-toast.is-ok { background: #065f46; color: #ecfdf5; }
 .tk-toast.is-bad { background: #991b1b; color: #fef2f2; }
 
-/* On a phone the console rail wrapped into ~18 rows and pushed the board off
-   the first screen entirely. Keep it as one horizontally scrollable strip so the
-   tasks are what a phone opens to. */
+/* ── reminder preview ─────────────────────────────────────────────────────
+   A colleague's message, shown before anyone sends it. */
+.tk-preview {
+  position: fixed;
+  inset-block-end: 18px;
+  inset-inline-start: 18px;
+  width: min(520px, calc(100vw - 36px));
+  max-height: 70vh;
+  overflow: auto;
+  z-index: 80;
+  background: var(--iq-panel);
+  border: 1px solid var(--iq-edge);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+  color: var(--iq-text);
+}
+.tk-preview-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--iq-hair);
+}
+.tk-preview-bd { padding: 12px 14px 14px; }
+.tk-preview-msg {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--iq-bg-deep);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── phone ────────────────────────────────────────────────────────────────*/
 @media (max-width: 900px) {
   .iq-sidebar {
     flex-wrap: nowrap;
@@ -296,106 +937,40 @@
     white-space: nowrap;
   }
   .iq-side-foot { display: none; }
+  .tkb-cols { display: none; }
+  .tkb-group-hd { position: static; }
+  .tkb-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .tkb-row .tkb-c-due,
+  .tkb-row .tkb-c-status { display: flex; }
+  .tkb-rowacts { opacity: 1; justify-content: flex-start; }
 }
 
-/* The card is three tracks: check, content, actions. The actions track is
-   `auto`, so it takes its max-content width — six buttons in one row, ~456px —
-   and the middle track, a 1fr with min 0, is left with whatever remains. On a
-   1280px screen that was 9px, so the task title wrapped one letter per line and
-   the card read as broken (measured on production 2026-12-21: computed
-   grid-template-columns 24px 9.26px 456.42px). Below 1500px the card cannot
-   hold both, so the actions get their own row, exactly as they already do on a
-   phone. Above it the title keeps its share. No colour or spacing changes. */
-@media (max-width: 1500px) {
-  .tk-task { grid-template-columns: auto minmax(0, 1fr); }
-  .tk-actions { grid-column: 1 / -1; justify-content: flex-start; }
-}
-
-@media (max-width: 620px) {
-  .tk-task { grid-template-columns: auto minmax(0, 1fr); }
-  .tk-actions { grid-column: 1 / -1; justify-content: flex-start; }
-  .tk-list { max-height: none; }
-  .tk-row-2 { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   DARK THEME — the same clay, one token file
-   Owner direction 2026-12-18: one design system, two themes, and a switch on
-   the page itself. The --iq-* palette in itqane-console.css is the light clay
-   definition; here it is remapped onto the --clay-* counterparts that
-   design/tokens.css carries for both themes. Nothing above this block changes,
-   so the light page he approved renders exactly as before.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-/* Dark theme is owned by design/clay.css: same clay, stepped down.
-   Nothing here repaints a theme. */
-
-
-/* ── dark: the same clay, stepped down ─────────────────────────────────────
-   design/clay.css owns the palette; this block only repaints the values this
-   file had written as literal white. Without it, dark mode flips the tokens
-   and leaves white cards and white fields sitting on the dark canvas. */
-html[data-clay='on'][data-theme='dark'] .tk-input,
-html[data-clay='on'][data-theme='dark'] .tk-select,
-html[data-clay='on'][data-theme='dark'] .tk-textarea {
-  background: var(--iq-panel);
-  color: var(--iq-text);
-  box-shadow: var(--iq-clay-well);
-}
-html[data-clay='on'][data-theme='dark'] .tk-task {
-  background: linear-gradient(160deg, #0a1a4c 0%, #061340 100%);
-  border-color: var(--iq-hair);
-  box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.8);
-}
-html[data-clay='on'][data-theme='dark'] .tk-task.is-late {
-  border-color: rgba(217, 138, 128, 0.42);
-  background: linear-gradient(160deg, #241a17 0%, #201715 100%);
-}
-html[data-clay='on'][data-theme='dark'] .tk-check {
-  background: var(--iq-panel);
+/* ── dark theme ───────────────────────────────────────────────────────────
+   design/clay.css and itqane-console.css own the palette. This block only
+   repaints the two places this file names a literal colour (the view control's
+   track and the row hover), so light stays exactly as approved. */
+html[data-clay='on'][data-theme='dark'] .tkb-views {
+  background: var(--iq-bg-deep);
   border-color: var(--iq-edge);
 }
-html[data-clay='on'][data-theme='dark'] .tk-proposal {
+html[data-clay='on'][data-theme='dark'] .tkb-view.is-on {
+  background: var(--iq-panel);
+  box-shadow: 0 0 0 1px rgba(99, 141, 215, 0.35);
+}
+html[data-clay='on'][data-theme='dark'] .tkb-row:hover,
+html[data-clay='on'][data-theme='dark'] .tkb-member-btn:hover,
+html[data-clay='on'][data-theme='dark'] .tkb-pop-item:hover:not(:disabled) {
+  background: rgba(99, 141, 215, 0.10);
+}
+html[data-clay='on'][data-theme='dark'] .tkb-group-hd {
+  background: rgba(99, 141, 215, 0.08);
+}
+html[data-clay='on'][data-theme='dark'] .tkb-cols {
   background: var(--iq-panel);
 }
-
-/* ── Reminder preview ────────────────────────────────────────────────────────
-   A colleague's message, shown before anyone sends it. Sits above the page but
-   inside the same palette: the panel is the console's own surface, the message
-   is a monospace block so the exact text (and its line breaks) is what you see. */
-.tk-preview {
-  position: fixed;
-  inset-block-end: 18px;
-  inset-inline-start: 18px;
-  width: min(520px, calc(100vw - 36px));
-  max-height: 70vh;
-  overflow: auto;
-  z-index: 60;
-  background: var(--iq-panel, #0f1b2d);
-  border: 1px solid var(--iq-line, #1f3350);
-  border-radius: 14px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
-  color: var(--iq-text, #e8eef8);
+html[data-clay='on'][data-theme='dark'] .tkb-pop {
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(99, 141, 215, 0.18);
 }
-
-.tk-preview-hd {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--iq-line, #1f3350);
-}
-
-.tk-preview-bd { padding: 12px 14px 14px; }
-
-.tk-preview-msg {
-  margin: 0 0 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--iq-soft, rgba(255, 255, 255, 0.04));
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12.5px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  word-break: break-word;
+html[data-clay='on'][data-theme='dark'] .tkb-scrim {
+  background: rgba(2, 8, 26, 0.62);
 }

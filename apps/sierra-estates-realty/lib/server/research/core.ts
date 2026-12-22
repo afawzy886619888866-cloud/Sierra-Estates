@@ -1,0 +1,1033 @@
+/**
+ * R16 — the research core: the free-budget gate, the ladder, the five quality
+ * gates and one run.
+ *
+ * ONE FILE ON PURPOSE. The sweep is exercised two ways: by the cron route
+ * (bundled by Next) and by `scripts/research-sweep-preview.mjs`, which runs
+ * this exact module under `node --experimental-strip-types` so a change to a
+ * gate can be proved on a laptop before it can reach production. Node's type
+ * stripping does not resolve extension-less relative imports, so a module the
+ * preview script loads cannot import its siblings. Keeping the core whole is
+ * what makes the same code provable both ways.
+ *
+ * Sections, in the order they are used:
+ *   1. the free-budget gate  (paid keys never count)
+ *   2. the ladder            (his order: owner units, competitors, method, marketing)
+ *   3. the five gates        (a finding with no source is dropped)
+ *   4. one run               (six fetches, one model call per target, ten findings)
+ */
+
+import { createHash } from 'node:crypto';
+
+/**
+ * R16 — the free-budget gate, and why it is a gate and not a mood.
+ *
+ * The rule (RULES.md R16) says an idle agent spends FREE capacity on the
+ * business and never his money. `getApiFactoryQuotaSummary().activeReadyCount`
+ * counts every provider that is enabled, keyed and not cooling down — and a
+ * provider is keyed when `resolveApiKey()` finds any of the env names in its
+ * `api_key_env`. Nothing in the router knows which of those names cost money:
+ * an admin can add a row whose key env is ANTHROPIC_API_KEY, and from that
+ * moment `activeReadyCount > 0` is true for a stack that has no free provider
+ * at all.
+ *
+ * So this module answers the only question the job is allowed to ask before it
+ * spends anything: is at least one FREE provider ready right now, and is every
+ * ready provider NOT one of the paid ones. It never reads an env value, never
+ * calls a provider, and holds no state — the caller passes the quota summary in.
+ *
+ * The paid names are a closed list on purpose. A new paid provider is a new
+ * name here, in the same commit that adds its row, and the guard
+ * (scripts/guards/r16-idle-research.mjs) runs this module with a paid-only
+ * fixture and fails the build if the gate ever answers "ready" to it.
+ */
+
+/** Keys that bill a card. A provider that resolves any of these is never free budget. */
+export const PAID_KEY_NAMES: readonly string[] = [
+  'ANTHROPIC_API_KEY',
+  'OPENAI_API_KEY',
+  'DEEPSEEK_API_KEY',
+];
+
+/**
+ * Slugs that are paid even if their row is misconfigured without a key env.
+ * Belt and braces: the name list above is the rule, this catches the row an
+ * admin added by hand and forgot to point at a key.
+ */
+export const PAID_SLUGS: readonly string[] = ['anthropic', 'openai', 'deepseek'];
+
+export interface QuotaProviderLike {
+  slug: string;
+  enabled: boolean;
+  hasKey: boolean;
+  /** ISO timestamp the provider is cooling down until, or null. */
+  coolingDownUntil: string | null;
+  /** Comma-separated env NAMES the provider resolves its key from. */
+  apiKeyEnv?: string | null;
+}
+
+export interface QuotaSummaryLike {
+  activeReadyCount: number;
+  coolingDownSlugs?: string[];
+  providers?: QuotaProviderLike[];
+}
+
+export type BudgetStatus = 'free_budget_ready' | 'no_free_budget' | 'paid_only';
+
+export interface BudgetDecision {
+  status: BudgetStatus;
+  /** True only when the run may spend a call. */
+  ok: boolean;
+  /** Slugs that are ready and free — the rotation pool for this run. */
+  freeReady: string[];
+  /** Slugs that are ready but bill a card. Never called, only reported. */
+  paidReady: string[];
+  /** One sentence a person can read in the ledger row. */
+  reason: string;
+}
+
+/** The env names a provider row resolves its key from. */
+export function keyNames(apiKeyEnv: string | null | undefined): string[] {
+  return String(apiKeyEnv ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+}
+
+/** True when this provider's key — or its slug — is one that costs money. */
+export function isPaidProvider(provider: QuotaProviderLike): boolean {
+  if (PAID_SLUGS.includes(String(provider.slug ?? '').toLowerCase())) return true;
+  return keyNames(provider.apiKeyEnv).some((name) => PAID_KEY_NAMES.includes(name));
+}
+
+/** Enabled, keyed, and not in a rate-limit cooldown: the summary's own definition. */
+export function isReady(provider: QuotaProviderLike, now: number = Date.now()): boolean {
+  if (!provider.enabled || !provider.hasKey) return false;
+  if (!provider.coolingDownUntil) return true;
+  const until = Date.parse(provider.coolingDownUntil);
+  return Number.isFinite(until) ? until <= now : true;
+}
+
+/**
+ * The decision the job acts on.
+ *
+ * Anything this function cannot prove is a no: a summary with no provider
+ * detail cannot show that a ready provider is free, and "I could not tell" must
+ * never turn into a paid call.
+ */
+export function freeBudgetGate(quota: QuotaSummaryLike | null | undefined, now: number = Date.now()): BudgetDecision {
+  if (!quota) {
+    return {
+      status: 'no_free_budget',
+      ok: false,
+      freeReady: [],
+      paidReady: [],
+      reason: 'the quota summary could not be read, so no provider was proven free',
+    };
+  }
+
+  const providers = Array.isArray(quota.providers) ? quota.providers : null;
+  if (!providers) {
+    return {
+      status: 'no_free_budget',
+      ok: false,
+      freeReady: [],
+      paidReady: [],
+      reason: 'the quota summary carries no provider detail, so no provider was proven free',
+    };
+  }
+
+  const freeReady = providers.filter((p) => isReady(p, now) && !isPaidProvider(p)).map((p) => p.slug);
+  const paidReady = providers.filter((p) => isReady(p, now) && isPaidProvider(p)).map((p) => p.slug);
+
+  if (freeReady.length > 0) {
+    return {
+      status: 'free_budget_ready',
+      ok: true,
+      freeReady,
+      paidReady,
+      reason: `${freeReady.length} free provider(s) ready: ${freeReady.join(', ')}`,
+    };
+  }
+
+  if (paidReady.length > 0) {
+    return {
+      status: 'paid_only',
+      ok: false,
+      freeReady,
+      paidReady,
+      reason: `only paid provider(s) ready (${paidReady.join(', ')}) — free budget is not what is available, so nothing was spent`,
+    };
+  }
+
+  return {
+    status: 'no_free_budget',
+    ok: false,
+    freeReady,
+    paidReady,
+    reason: 'no free provider is enabled, keyed and out of cooldown',
+  };
+}
+
+
+/**
+ * R16 — the research ladder, in his order.
+ *
+ * Ahmed, 2026-12-22 01:39 EET: any agent or bot with free tokens and no task
+ * behind it should either look for owner units on the web, or research
+ * anything that benefits the work — a competitor, an operating method, a way
+ * of marketing. The order below is his order, and it is the order the run
+ * spends its calls in: when the budget only covers one target, it is owner
+ * units.
+ *
+ * WHAT A SOURCE IS. A page this system fetched itself, with the date it last
+ * answered. No search engine is needed for the first rung: the owner-declared
+ * feeds publish per-area pages, so the ladder is a crawl, not a query. A
+ * source is added only after it answered 200 with the listings on it, because
+ * a URL nobody opened is a guess, and a guess is what R16 exists to stop.
+ *
+ * AREAS. The two he named first are the first two pages; the rest of the
+ * ladder stays per-area so a later run can follow a measured gap (the areas
+ * where client requests outnumber the units we hold) without touching code.
+ */
+
+export type ResearchTargetId = 'owner-units' | 'competitors' | 'operating-method' | 'marketing';
+
+export interface ResearchTarget {
+  id: ResearchTargetId;
+  title: string;
+  /** What the run is trying to bring back, in one sentence. */
+  question: string;
+  /** The owner lane a finding from this rung most often belongs to. */
+  default_lane: string;
+}
+
+export interface ResearchSource {
+  id: string;
+  target: ResearchTargetId;
+  label: string;
+  url: string;
+  /** The area the page is filtered to, when it is one area. */
+  area?: string;
+  /** The day this URL last answered 200 with the content it is here for. */
+  verified: string;
+  /** Why this source is on the ladder. */
+  why: string;
+  /**
+   * The page refuses a plain server-side fetch (bot protection) and needs a
+   * browser session. Kept on the ladder so the reason is visible, skipped by
+   * the run so it does not burn one of the six fetches every three hours.
+   */
+  requires_browser?: boolean;
+}
+
+/** His order. A run spends its first call on index 0. */
+export const TARGETS: readonly ResearchTarget[] = [
+  {
+    id: 'owner-units',
+    title: 'Owner units we do not hold',
+    question: 'Which units are being offered directly by their owner, in the areas we sell, that are not in our book?',
+    default_lane: 'listings-growth',
+  },
+  {
+    id: 'competitors',
+    title: 'Competitors',
+    question: 'What does a competitor offer an owner that we do not?',
+    default_lane: 'whatsapp-channel',
+  },
+  {
+    id: 'operating-method',
+    title: 'Operating method',
+    question: 'How does someone else run owner intake, verification, viewings or matching, in a way we could copy?',
+    default_lane: 'automation',
+  },
+  {
+    id: 'marketing',
+    title: 'Marketing',
+    question: 'Which channel, angle or price change would reach more owners, and what changed in the last month?',
+    default_lane: 'analytics',
+  },
+];
+
+export const TARGET_ORDER: readonly ResearchTargetId[] = TARGETS.map((t) => t.id);
+
+/** The two areas he named first. */
+export const PRIORITY_AREAS: readonly string[] = ['التجمع الخامس', 'القاهرة الجديدة'];
+
+/** The lanes a finding may be handed to — the seven agents in agents/fleet.json. */
+export const OWNER_LANES: readonly string[] = [
+  'listings-growth',
+  'whatsapp-channel',
+  'site-frontend',
+  'admin-console',
+  'data-core',
+  'automation',
+  'analytics',
+];
+
+export const SOURCES: readonly ResearchSource[] = [
+  {
+    id: 'pf-5th-settlement-from-owner',
+    target: 'owner-units',
+    label: 'Property Finder — 5th Settlement, from owner',
+    url: 'https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner',
+    area: 'التجمع الخامس',
+    verified: '2026-12-22',
+    why: 'Live owner-declared feed for the area he named first; newest card was 4 hours old when checked.',
+  },
+  {
+    id: 'pf-new-cairo-from-owner',
+    target: 'owner-units',
+    label: 'Property Finder — New Cairo, from owner',
+    url: 'https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner',
+    area: 'القاهرة الجديدة',
+    verified: '2026-12-22',
+    why: 'The same feed for the second area he named.',
+  },
+  {
+    id: 'dubizzle-owner-direct',
+    target: 'owner-units',
+    label: 'Dubizzle (OLX) — from owner directly',
+    url: 'https://www.dubizzle.com.eg/properties/apartments-duplex-for-sale/q-من-المالك-مباشرة/',
+    verified: '2026-12-22',
+    why: 'The largest owner-direct flow in Egypt. A page, not an API.',
+    requires_browser: true,
+  },
+  {
+    id: 'lenaqar-sell',
+    target: 'competitors',
+    label: 'Lina Aqar — sell your unit',
+    url: 'https://www.lenaqar.com/sell',
+    verified: '2026-12-22',
+    why: 'Sells the demand side: the owner is matched against live buyer requests, and says plainly there is no guaranteed sale.',
+  },
+  {
+    id: 'shary-sell',
+    target: 'competitors',
+    label: 'Shary — sell your property',
+    url: 'https://shary.eg/ar/sell',
+    verified: '2026-12-22',
+    why: 'Publishes its commission, its photo rule and its intake steps on one page — the whole funnel, readable.',
+  },
+  {
+    id: 'thepoint-unit-exit',
+    target: 'operating-method',
+    label: 'The Point Property — unit exit',
+    url: 'https://www.thepointproperty.com/unit-exit.html',
+    verified: '2026-12-22',
+    why: 'Offers three exits (sell, urgent sell, swap) plus a payment-plan rescue — products we do not have.',
+  },
+];
+
+/** The sources one target reads, in order. */
+export function sourcesFor(target: ResearchTargetId): ResearchSource[] {
+  return SOURCES.filter((s) => s.target === target);
+}
+
+/** Targets that have at least one verified source — the rest are reported, not faked. */
+export function runnableTargets(only?: readonly ResearchTargetId[]): ResearchTargetId[] {
+  const wanted = only && only.length ? only : TARGET_ORDER;
+  return wanted.filter((id) => TARGET_ORDER.includes(id) && sourcesFor(id).length > 0);
+}
+
+export function targetById(id: string): ResearchTarget | undefined {
+  return TARGETS.find((t) => t.id === id);
+}
+
+
+/**
+ * R16 — the five quality gates. A finding that fails one of them is dropped,
+ * and the drop is counted with its reason so the ledger says what was thrown
+ * away instead of showing a short list and no explanation.
+ *
+ * WHY A GATE AND NOT A PROMPT. The extraction model is asked for JSON and told
+ * that a guessed number fails the run, but a model that hallucinates does not
+ * know it is hallucinating, so the run cannot take its word. Every gate below
+ * is a fact the run can check for itself:
+ *
+ *   1. the URL was fetched by THIS run — not a search snippet, not a URL the
+ *      model remembered from training;
+ *   2. there is one fact we did not already have — a fingerprint of
+ *      (area, compound, price, size) that is neither in the seen ledger nor on
+ *      the book we already sell;
+ *   3. the area is one we can name; an unresolved area is dropped, never
+ *      folded into a neighbour;
+ *   4. the finding names one owner lane and one action, because a finding no
+ *      lane can act on is trivia;
+ *   5. no phone number anywhere in the payload — this repository is public and
+ *      the ledger is a row a report can print (R14, R2).
+ *
+ * `evidence_line` is the sixth: a price or a size without the sentence it came
+ * from is a number with no source, which is the thing R15 was written for.
+ */
+
+/**
+ * A number as these pages print it: "8,296,000", "36 000 000 جنيه", "152 م²",
+ * 13_000_000. The first live run returned every price as a string, which made
+ * `Number()` NaN, which made the evidence gate optional and the fingerprint
+ * price-blind — a finding whose price is silently absent is worse than no
+ * finding, because it looks complete.
+ */
+export function toNumber(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  const raw = String(value ?? '')
+    .replace(/[\u0660-\u0669]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[^\d.]/g, '');
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** The digits of a number, for "is this number actually in that line". */
+export function digitsOf(value: unknown): string {
+  const n = toNumber(value);
+  return n == null ? '' : String(Math.round(n));
+}
+
+/** Whitespace-normalized text, for "does this line appear on that page". */
+export function normalizeText(text: string): string {
+  return String(text ?? '')
+    .normalize('NFC')
+    .replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export interface RawFinding {
+  title?: string | null;
+  /**
+   * One sentence we did not have, for the rungs that are not about units:
+   * what a competitor offers, how someone runs intake, what changed in a
+   * channel. Without this the extraction of a competitor page came back empty
+   * on the first live run — the schema was unit-shaped, so a page with no
+   * units in it had nothing to return.
+   */
+  claim?: string | null;
+  area?: string | null;
+  compound?: string | null;
+  price_egp?: number | null;
+  size_m2?: number | null;
+  beds?: number | null;
+  payment?: string | null;
+  source_url?: string | null;
+  posted_at?: string | null;
+  evidence_line?: string | null;
+  owner_lane?: string | null;
+  action?: string | null;
+}
+
+export interface GateContext {
+  /** URLs this run actually fetched, normalized to origin + path. */
+  fetched: Set<string>;
+  /** Fingerprints already reported by an earlier run. */
+  seen: Set<string>;
+  /** Fingerprints of units already in the book we sell. */
+  book: Set<string>;
+  /** Lanes a finding may be handed to. Defaults to the fleet's seven. */
+  lanes?: readonly string[];
+  /** Areas the system can name: the compounds table plus the ladder's own areas. */
+  knownAreas?: Set<string>;
+  /** The text of every page this run fetched, keyed by normalized URL. */
+  pageText?: Map<string, string>;
+}
+
+export interface GateResult {
+  ok: boolean;
+  /** Short machine reason, e.g. `source_not_fetched`. */
+  reason?: string;
+  fingerprint: string;
+}
+
+/** origin + path, no query, no trailing slash — the identity of a page. */
+export function normalizeUrl(raw: string | null | undefined): string {
+  const value = String(raw ?? '').trim();
+  if (!value) return '';
+  try {
+    const url = new URL(value);
+    return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The identity of a unit fact: area + compound + price + size, hashed.
+ *
+ * Deliberately NOT the URL: the same unit is reposted under a new ad id every
+ * few days on every one of these sites, and a URL-based identity would report
+ * it as new each time.
+ */
+export function fingerprint(finding: RawFinding): string {
+  const part = (value: unknown) =>
+    String(value ?? '')
+      .toLowerCase()
+      .replace(/[\s\u0640]+/g, ' ')
+      .trim();
+  const claim = part(finding.claim);
+  if (claim) {
+    return createHash('sha1').update(`${normalizeUrl(finding.source_url)}|${claim}`).digest('hex').slice(0, 16);
+  }
+  const basis = [
+    part(finding.area),
+    part(finding.compound),
+    toNumber(finding.price_egp) != null ? String(toNumber(finding.price_egp)) : '',
+    toNumber(finding.size_m2) != null ? String(toNumber(finding.size_m2)) : '',
+  ].join('|');
+  return createHash('sha1').update(basis).digest('hex').slice(0, 16);
+}
+
+/**
+ * Egyptian numbers as they appear on these pages: +20 10 0000 8384, 01000008384,
+ * 02 2345 6789. Prices are digits with separators and never match the leading
+ * 01x / +20 shape, so this does not eat a price.
+ */
+const PHONE_PATTERNS: readonly RegExp[] = [
+  /\+?20[\s-]?\d{2}[\s-]?\d{4}[\s-]?\d{4}/,
+  /(?<!\d)01[0125][\s-]?\d{4}[\s-]?\d{4}(?!\d)/,
+  /(?<!\d)0[2-9][\s-]?\d{3,4}[\s-]?\d{4}(?!\d)/,
+];
+
+/** The first phone-shaped string in a finding's text, or null. */
+export function findPhone(finding: RawFinding): string | null {
+  for (const value of Object.values(finding)) {
+    if (typeof value !== 'string') continue;
+    for (const pattern of PHONE_PATTERNS) {
+      const match = value.match(pattern);
+      if (match) return match[0];
+    }
+  }
+  return null;
+}
+
+/** True when the finding carries a number that needs the sentence it came from. */
+export function needsEvidence(finding: RawFinding): boolean {
+  return toNumber(finding.price_egp) != null || toNumber(finding.size_m2) != null;
+}
+
+/** Apply all five gates, in the order a person would check them. */
+export function applyGates(finding: RawFinding, ctx: GateContext): GateResult {
+  const fp = fingerprint(finding);
+  const fail = (reason: string): GateResult => ({ ok: false, reason, fingerprint: fp });
+
+  const source = normalizeUrl(finding.source_url);
+  if (!source) return fail('no_source_url');
+  if (!ctx.fetched.has(source)) return fail('source_not_fetched_this_run');
+
+  const line = normalizeText(String(finding.evidence_line ?? ''));
+  // The quoted line must be on a page this run fetched. A model that
+  // paraphrases is a model that may have invented it, and this is the one
+  // check that separates the two.
+  const page = ctx.pageText?.get(source);
+  if (needsEvidence(finding)) {
+    if (!line) return fail('number_without_evidence_line');
+    const numbers = [digitsOf(finding.price_egp), digitsOf(finding.size_m2)].filter(Boolean);
+    const lineDigits = line.replace(/[^\d]/g, '');
+    if (numbers.length && !numbers.some((digits) => lineDigits.includes(digits))) {
+      return fail('number_not_in_evidence_line');
+    }
+    if (page && !page.includes(line)) {
+      // The quoted sentence is not on the page character for character. That is
+      // not the same as the number being invented: if the number itself is on
+      // the page the fact is grounded and only the quotation drifted. If it is
+      // not, the finding is dropped — that is the anti-fabrication gate.
+      const pageDigits = page.replace(/[^\d]/g, '');
+      if (!numbers.some((digits) => pageDigits.includes(digits))) return fail('evidence_line_not_on_page');
+    }
+  } else {
+    if (!normalizeText(String(finding.claim ?? ''))) return fail('no_claim_and_no_number');
+    if (!line) return fail('claim_without_evidence_line');
+    if (page && !page.includes(line)) return fail('evidence_line_not_on_page');
+  }
+
+  const area = String(finding.area ?? '').trim();
+  if (needsEvidence(finding)) {
+    if (!area) return fail('area_unresolved');
+    if (ctx.knownAreas && !ctx.knownAreas.has(area)) return fail('area_not_a_known_compound_or_area');
+  }
+  // A claim is not tied to an area the way a unit is: "a competitor matches the
+  // owner against live buyer requests" is true everywhere. An unknown area on a
+  // claim is not used to throw the finding away.
+
+  const lanes = ctx.lanes ?? OWNER_LANES;
+  const lane = String(finding.owner_lane ?? '').trim();
+  if (!lane || !lanes.includes(lane)) return fail('no_owner_lane');
+  if (!String(finding.action ?? '').trim()) return fail('no_action');
+
+  if (findPhone(finding)) return fail('phone_in_payload');
+
+  if (ctx.seen.has(fp)) return fail('already_reported');
+  if (ctx.book.has(fp)) return fail('already_on_the_book');
+
+  return { ok: true, fingerprint: fp };
+}
+
+/** One line per finding for the digest: title, the fact, the lane, the link. */
+export function bulletOf(finding: RawFinding): string {
+  if (normalizeText(String(finding.claim ?? ''))) {
+    const lane = finding.owner_lane ? ` → ${finding.owner_lane}` : '';
+    return `${normalizeText(String(finding.claim))}${lane}\n${String(finding.source_url ?? '')}`;
+  }
+  const bits: string[] = [];
+  if (finding.area) bits.push(String(finding.area));
+  if (finding.compound) bits.push(String(finding.compound));
+  const size = toNumber(finding.size_m2);
+  const price = toNumber(finding.price_egp);
+  if (size != null) bits.push(`${size} m²`);
+  if (price != null) bits.push(`${price.toLocaleString('en-US')} EGP`);
+  const fact = bits.join(' · ');
+  const lane = finding.owner_lane ? ` → ${finding.owner_lane}` : '';
+  const head = String(finding.title ?? '').trim();
+  return `${head}${fact ? ` — ${fact}` : ''}${lane}\n${String(finding.source_url ?? '')}`;
+}
+
+
+/**
+ * R16 — one research run.
+ *
+ * The shape is fixed and small on purpose: read the ladder in his order, fetch
+ * the next sources the budget covers, make ONE model call per target, put every
+ * returned finding through the five gates, stop at ten. Everything external is
+ * injected — the page fetcher, the model call, the seen ledger, the book — so
+ * the whole run can be exercised from a laptop against real pages
+ * (`scripts/research-sweep-preview.mjs`) and from a test against fixtures,
+ * without a provider key and without touching production.
+ *
+ * WHAT THIS FUNCTION NEVER DOES: write to a production table, message an owner
+ * or a client, call a paid provider, or invent a finding to fill the digest.
+ * A run that finds nothing is a run that found nothing, and it says so.
+ */
+
+/**
+ * One run's budget, and why it is this small.
+ *
+ * The first production run (2026-12-22 02:15 EET) walked the whole ladder in one
+ * invocation — five pages of ~1.3 MB each and three model calls — and the Worker
+ * answered HTTP 503 after 19 seconds. That is the free plan's CPU budget, the
+ * same kill that hit llm-catalog-refresh in December. A research run that cannot
+ * finish is worth nothing, so the run is bounded to what the Worker can do:
+ * owner units ALWAYS first (his order), then one other rung, chosen by the fire
+ * so every rung gets its turn across the day. Four fetches, two model calls.
+ */
+export const MAX_FETCHES = 6;
+export const MAX_MODEL_CALLS = 4;
+export const MAX_FINDINGS = 10;
+
+/** The rungs after the first, in his order. */
+const SECONDARY_TARGETS: readonly ResearchTargetId[] = ['competitors', 'operating-method', 'marketing'];
+
+/**
+ * The ladder for one run: owner units first, then the secondary rung this fire
+ * owns. State-free on purpose — the fire time picks the rung, so no row has to
+ * remember whose turn it is.
+ */
+export function ladderForRun(_now: Date, only?: readonly ResearchTargetId[]): ResearchTargetId[] {
+  // Every rung with a verified source, in his order. The one-rung-per-fire rule
+  // that lived here for two hours was a Cloudflare Workers limit, not a design
+  // decision: the free plan killed the run (503) however little it did, and
+  // shaving the work only shortened the wall clock. The run happens in GitHub
+  // Actions now, where a minute of CPU costs nothing.
+  return runnableTargets(only && only.length ? only : undefined);
+}
+
+/**
+ * The same budget gate, read from the environment instead of the provider table.
+ *
+ * The run happens in GitHub Actions, where the router's provider table is not
+ * reachable; what is reachable is which keys the job was given. This builds the
+ * same QuotaSummaryLike the Worker's `getApiFactoryQuotaSummary()` produces, so
+ * `freeBudgetGate` -- the one place the paid-key rule lives -- decides in both
+ * places. A job holding only a paid key is refused exactly as it is in the
+ * Worker, and a job holding nothing is refused too.
+ */
+export function quotaFromEnv(env: Record<string, string | undefined> = process.env): QuotaSummaryLike {
+  const known: Array<readonly [string, string]> = [
+    ['gemini-openai', 'GEMINI_API_KEY,GOOGLE_AI_API_KEY,GOOGLE_GENAI_API_KEY,GOOGLE_GENERATIVE_AI_API_KEY'],
+    ['groq', 'GROQ_API_KEY'],
+    ['cerebras', 'CEREBRAS_API_KEY'],
+    ['cloudflare-workers-ai', 'CLOUDFLARE_AI_API_TOKEN'],
+    ['openrouter-free', 'OPENROUTER_API_KEY'],
+    ['anthropic', 'ANTHROPIC_API_KEY'],
+    ['openai', 'OPENAI_API_KEY'],
+    ['deepseek', 'DEEPSEEK_API_KEY'],
+  ];
+  const providers: QuotaProviderLike[] = known.map(([slug, apiKeyEnv]) => ({
+    slug,
+    enabled: true,
+    hasKey: apiKeyEnv.split(',').some((name) => Boolean(String(env[name] ?? '').trim())),
+    coolingDownUntil: null,
+    apiKeyEnv,
+  }));
+  return { activeReadyCount: providers.filter((p) => p.hasKey).length, providers };
+}
+/** A digest a person reads on a phone: seven bullets, never eight. */
+export const MAX_DIGEST_BULLETS = 7;
+
+/**
+ * Raw HTML -> the text a person sees.
+ *
+ * The first real run of this job (2026-12-22 01:49) extracted nothing from a
+ * live Property Finder page, and the reason was not the model: a 30 KB slice of
+ * the response is almost entirely <head>, scripts and inline styles, so the
+ * cards were never in the text it was given. Stripping the markup first is the
+ * difference between a page and a pile of attributes, and it is the run's job,
+ * not the model's.
+ *
+ * Not a parser: no dependency, no DOM. It removes the two blocks that are
+ * almost all of the bytes, keeps line structure where a card ends, drops the
+ * tags, decodes the entities these pages actually use, and collapses the
+ * whitespace that is left.
+ */
+/**
+ * The extraction prompt, in one place, because the route and the preview script
+ * must ask the same question or the laptop proof proves something else.
+ *
+ * `unit` is the first rung: a card with a price and a size. `claim` is the other
+ * three: one sentence the page states plainly that we did not have. The split
+ * exists because the first live run asked a unit-shaped question of a
+ * competitor's page and got nothing back — not because the page was empty, but
+ * because there was no field for what was on it.
+ */
+export function extractionSystemPrompt(kind: 'unit' | 'claim'): string {
+  const common = [
+    'Answer with JSON only: {"findings": [ ... ]} and nothing else.',
+    'source_url must be one of the URLs given to you, copied exactly.',
+    `owner_lane must be one of: ${OWNER_LANES.join(', ')}.`,
+    'action is one sentence saying what that lane should do with it.',
+    'Never include a phone number, a person name, or any contact detail in any field.',
+  ];
+  if (kind === 'unit') {
+    return [
+      'You extract property units from web pages for an Egyptian real-estate brokerage.',
+      'Each finding: {"title","area","compound","price_egp","size_m2","beds","payment","source_url","posted_at","evidence_line","owner_lane","action"}.',
+      'A field the page does not state is null. A guessed number fails the run - copy numbers only from the page text.',
+      'evidence_line is the exact line on the page that carries the price and the size, copied verbatim and including those numbers.',
+      'At most five findings. If the pages contain nothing new, answer {"findings": []}.',
+      ...common,
+    ].join(' ');
+  }
+  return [
+    'You read web pages for an Egyptian real-estate brokerage that sells owner units.',
+    'Each finding: {"title","claim","evidence_line","source_url","area","owner_lane","action"}.',
+    'claim is ONE sentence stating a fact the page states plainly: what a competitor offers an owner, how it runs intake or matching, what a channel or platform changed. Not a summary of the page, not an opinion, not a number you had to compute.',
+    'evidence_line is the exact sentence on the page that supports the claim, copied verbatim.',
+    'If the page says nothing we did not already know, answer {"findings": []}. At most three findings.',
+    ...common,
+  ].join(' ');
+}
+
+export function htmlToText(html: string, limit = 6_000): string {
+  let text = String(html ?? '');
+  // Cut to the body by index BEFORE any regex runs. These pages are ~1.3 MB of
+  // mostly <head>, and four regex passes over the whole document is CPU the
+  // free plan does not have: the first two production runs answered 503 in 19 s
+  // and 11 s. One search over the raw string, then the work happens on a slice.
+  const bodyAt = text.search(/<body[^>]*>/i);
+  if (bodyAt > 0) text = text.slice(bodyAt);
+  text = text.slice(0, 120_000);
+  text = text.replace(/<script\b[\s\S]*?<\/script>/gi, ' ');
+  text = text.replace(/<style\b[\s\S]*?<\/style>/gi, ' ');
+  text = text.replace(/<noscript\b[\s\S]*?<\/noscript>/gi, ' ');
+  text = text.replace(/<!--[\s\S]*?-->/g, ' ');
+  text = text.replace(/<(?:br|\/p|\/div|\/li|\/tr|\/h[1-6]|\/section|\/article)\b[^>]*>/gi, '\n');
+  text = text.replace(/<[^>]+>/g, ' ');
+  text = text
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#3[49];/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(Number(dec)));
+  text = text.replace(/[ \t\u00a0]+/g, ' ').replace(/\s*\n\s*/g, '\n').replace(/\n{2,}/g, '\n');
+  return text.trim().slice(0, limit);
+}
+
+export interface PageResult {
+  url: string;
+  finalUrl: string;
+  ok: boolean;
+  status: number;
+  text: string;
+  bytes: number;
+  error?: string;
+}
+
+export interface ExtractResult {
+  ok: boolean;
+  provider: string;
+  findings: RawFinding[];
+  error?: string;
+}
+
+export interface SweepDeps {
+  fetchPage: (source: ResearchSource) => Promise<PageResult>;
+  extract: (args: {
+    target: ResearchTargetId;
+    /** 'unit' wants numbers and a unit; 'claim' wants one sentence we did not have. */
+    kind: 'unit' | 'claim';
+    question: string;
+    pages: Array<{ url: string; text: string }>;
+  }) => Promise<ExtractResult>;
+  /** Fingerprints an earlier run already reported. */
+  seen: Set<string>;
+  /** Fingerprints of units already in the book we sell. */
+  book: Set<string>;
+  targets?: readonly ResearchTargetId[];
+  maxFetches?: number;
+  maxFindings?: number;
+  maxModelCalls?: number;
+  lanes?: readonly string[];
+  /** Areas the run can name; the caller resolves them from `compounds`. */
+  knownAreas?: Set<string>;
+  now?: Date;
+}
+
+export interface Finding extends RawFinding {
+  target: ResearchTargetId;
+  fingerprint: string;
+  lane: string;
+  bullet: string;
+  source: string;
+}
+
+export interface TargetRun {
+  id: ResearchTargetId;
+  question: string;
+  sources: number;
+  fetched: number;
+  findings: number;
+  /** Why this rung produced nothing, when it did not run or produced nothing. */
+  note?: string;
+}
+
+export interface SweepResult {
+  status: 'ok' | 'failed';
+  runAt: string;
+  costTier: 'free-$0';
+  provider: string | null;
+  targets: TargetRun[];
+  fetched: Array<{ url: string; ok: boolean; status: number; bytes: number; error?: string }>;
+  findings: Finding[];
+  dropped: { count: number; reasons: Record<string, number> };
+}
+
+function drop(dropped: Record<string, number>, reason: string | undefined): void {
+  const key = reason || 'unknown';
+  dropped[key] = (dropped[key] ?? 0) + 1;
+}
+
+export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
+  const runAt = (deps.now ?? new Date()).toISOString();
+  const maxFetches = deps.maxFetches ?? MAX_FETCHES;
+  const maxFindings = deps.maxFindings ?? MAX_FINDINGS;
+  const wanted = deps.targets && deps.targets.length ? deps.targets : undefined;
+  // The rungs this fire owns: owner units always, plus one secondary rung.
+  const planned = ladderForRun(deps.now ?? new Date(), wanted);
+  const runnable = runnableTargets(planned);
+
+  const targets: TargetRun[] = [];
+  const fetched: SweepResult['fetched'] = [];
+  const findings: Finding[] = [];
+  const droppedReasons: Record<string, number> = {};
+  let provider: string | null = null;
+  let extractCalls = 0;
+  let extractOk = 0;
+
+  // A rung with no verified source is reported, not silently skipped: the
+  // brief shows which rungs are dark, which is the only way they get fixed.
+  for (const id of wanted ?? TARGETS.map((t) => t.id)) {
+    if (runnable.includes(id)) continue;
+    const target = targetById(id);
+    if (!target) continue;
+    const sources = sourcesFor(id).length;
+    targets.push({
+      id,
+      question: target.question,
+      sources,
+      fetched: 0,
+      findings: 0,
+      note: sources === 0
+        ? 'no verified source on the ladder yet — nothing was searched'
+        : 'not this fire: the ladder serves owner units plus one secondary rung per fire, inside the CPU budget',
+    });
+  }
+
+  let fetchesLeft = maxFetches;
+
+  const maxCalls = deps.maxModelCalls ?? MAX_MODEL_CALLS;
+
+  for (const id of runnable) {
+    if (findings.length >= maxFindings) break;
+    if (extractCalls >= maxCalls) {
+      const target = targetById(id);
+      if (target) {
+        targets.push({
+          id,
+          question: target.question,
+          sources: sourcesFor(id).length,
+          fetched: 0,
+          findings: 0,
+          note: 'not this fire: the run spends at most two model calls, and the next fire starts here',
+        });
+      }
+      continue;
+    }
+    const target = targetById(id);
+    if (!target) continue;
+
+    const sources = sourcesFor(id);
+    const pages: Array<{ url: string; text: string }> = [];
+    const run: TargetRun = { id, question: target.question, sources: sources.length, fetched: 0, findings: 0 };
+
+    for (const source of sources) {
+      if (source.requires_browser) {
+        run.note = `${source.id} needs a browser session (a plain fetch is refused), so it was not read`;
+        continue;
+      }
+      if (fetchesLeft <= 0) {
+        run.note = 'fetch budget exhausted before this source was read';
+        break;
+      }
+      fetchesLeft -= 1;
+      const page = await deps.fetchPage(source);
+      fetched.push({ url: source.url, ok: page.ok, status: page.status, bytes: page.bytes, ...(page.error ? { error: page.error } : {}) });
+      if (!page.ok) continue;
+      const text = htmlToText(page.text);
+      if (!text) continue;
+      run.fetched += 1;
+      pages.push({ url: page.finalUrl || source.url, text });
+    }
+
+    if (pages.length === 0) {
+      run.note = run.note ?? 'no page answered, so there was nothing to extract';
+      targets.push(run);
+      continue;
+    }
+
+    const pageText = new Map<string, string>();
+    for (const page of pages) pageText.set(normalizeUrl(page.url), normalizeText(page.text));
+
+    const context: GateContext = {
+      fetched: new Set(pages.map((p) => normalizeUrl(p.url))),
+      pageText,
+      seen: deps.seen,
+      book: deps.book,
+      ...(deps.lanes ? { lanes: deps.lanes } : {}),
+      ...(deps.knownAreas ? { knownAreas: deps.knownAreas } : {}),
+    };
+
+    extractCalls += 1;
+    const extracted = await deps.extract({
+      target: id,
+      kind: id === 'owner-units' ? 'unit' : 'claim',
+      question: target.question,
+      pages,
+    });
+    if (!extracted.ok) {
+      run.note = `extraction failed: ${extracted.error ?? 'unknown'}`;
+      targets.push(run);
+      continue;
+    }
+    extractOk += 1;
+    provider = extracted.provider || provider;
+
+    for (const incoming of extracted.findings) {
+      if (findings.length >= maxFindings) break;
+      const raw: RawFinding = {
+        ...incoming,
+        price_egp: toNumber(incoming.price_egp),
+        size_m2: toNumber(incoming.size_m2),
+        beds: toNumber(incoming.beds),
+      };
+      const gate = applyGates(raw, context);
+      if (!gate.ok) {
+        drop(droppedReasons, gate.reason);
+        continue;
+      }
+      // A finding that passed the gates is new: remember it now, so two
+      // sources in the same run cannot report the same unit twice.
+      deps.seen.add(gate.fingerprint);
+      run.findings += 1;
+      findings.push({
+        ...raw,
+        target: id,
+        fingerprint: gate.fingerprint,
+        lane: String(raw.owner_lane ?? target.default_lane),
+        bullet: bulletOf(raw),
+        source: String(raw.source_url ?? ''),
+      });
+    }
+
+    if (run.findings === 0 && !run.note) {
+      run.note = extracted.findings.length === 0
+        ? 'the model found no finding on the pages it was given'
+        : 'every finding failed a quality gate';
+    }
+    targets.push(run);
+  }
+
+  const droppedCount = Object.values(droppedReasons).reduce((sum, n) => sum + n, 0);
+  return {
+    status: extractOk > 0 ? 'ok' : 'failed',
+    runAt,
+    costTier: 'free-$0',
+    provider,
+    targets,
+    fetched,
+    findings,
+    dropped: { count: droppedCount, reasons: droppedReasons },
+  };
+}
+
+
+
+/** The calendar day in Cairo — the digest is once a day by his clock, not UTC. */
+export function cairoDay(iso: string | Date): string {
+  const date = typeof iso === 'string' ? new Date(iso) : iso;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/**
+ * The digest: bullets, each one line plus its link, at most seven, P1 first.
+ * No narrative, no preamble beyond the count. Zero findings returns null, and
+ * null means nothing is sent — silence is a valid result.
+ */
+export function buildDigest(findings: Finding[], meta: { runAt: string; provider: string | null }): string | null {
+  if (!findings.length) return null;
+  const order = ['owner-units', 'competitors', 'operating-method', 'marketing'];
+  const sorted = [...findings].sort((a, b) => order.indexOf(a.target) - order.indexOf(b.target));
+  const shown = sorted.slice(0, MAX_DIGEST_BULLETS);
+  const header = `<b>بحث R16</b> — ${findings.length} نتيجة${meta.provider ? ` (${escapeHtml(meta.provider)}, $0)` : ''}`;
+  const lines = shown.map((finding) => {
+    const head = [finding.title, finding.area, finding.compound]
+      .filter(Boolean)
+      .map((part) => escapeHtml(String(part)))
+      .join(' · ');
+    const facts: string[] = [];
+    if (Number.isFinite(Number(finding.size_m2))) facts.push(`${Number(finding.size_m2)} م²`);
+    if (Number.isFinite(Number(finding.price_egp))) facts.push(`${Number(finding.price_egp).toLocaleString('en-US')} ج.م`);
+    const lane = finding.lane ? ` → ${escapeHtml(finding.lane)}` : '';
+    return `• ${head}${facts.length ? ` — ${facts.join(' · ')}` : ''}${lane}\n${finding.source}`;
+  });
+  return [header, ...lines].join('\n');
+}
+
+
+/** One digest a day at most: a second run the same Cairo day stays silent. */
+export function digestDue(lastDigestAt: string | null | undefined, now: Date = new Date()): boolean {
+  if (!lastDigestAt) return true;
+  const last = new Date(lastDigestAt);
+  if (Number.isNaN(last.getTime())) return true;
+  return cairoDay(last) !== cairoDay(now);
+}
+

@@ -96,6 +96,16 @@ export async function GET(req: NextRequest) {
       rows = rows.filter((row) => leadInScope(row, auth.scope));
     }
 
+    // ?includeArchived=1 — archived rows are opt-in.
+    // Every figure above this list already excludes them (overview.ts computes
+    // activeLeads = total − won − lost − archived; demand filters them out), but
+    // the list itself rendered them anyway, so an advisor scrolled past a row the
+    // dashboard had stopped counting. Archived is a state you ask to see, not one
+    // you discover. The count comes back either way so the toggle can label it.
+    const includeArchived = params.get('includeArchived') === '1';
+    const archivedCount = rows.filter((row) => row.archived === true).length;
+    if (!includeArchived) rows = rows.filter((row) => row.archived !== true);
+
     // Test rows stay in the list — they are evidence that intake works — but
     // they are flagged and never counted as customers.
     const leads = rows.map((row) => ({
@@ -108,6 +118,8 @@ export async function GET(req: NextRequest) {
       leads,
       count: leads.filter((lead) => !lead.isTest).length,
       testCount: leads.filter((lead) => lead.isTest).length,
+      includeArchived,
+      archivedCount,
     });
   } catch (err) {
     logger.error('Error fetching leads:', err);

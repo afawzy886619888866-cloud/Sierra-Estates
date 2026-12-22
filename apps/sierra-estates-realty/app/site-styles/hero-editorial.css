@@ -124,3 +124,42 @@ html[lang='ar'] .se-site .hx-from b {
 html[lang='ar'] .se-site .hx-eyebrow {
   font-family: var(--font-ar);
 }
+
+/* ── the laser line ─────────────────────────────────────────────────────────
+   One thin gold rule, edge to edge, travelling down the hero once on load and
+   then gone. The wrapper is the full hero box and only its transform changes,
+   so the sweep costs no layout and no repaint of the artwork. Hidden entirely
+   when the visitor asks for reduced motion. */
+.hx { position: relative; }
+.hx-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  animation: hx-sweep 1500ms cubic-bezier(.16, 1, .3, 1) 120ms 1 both;
+}
+.hx-sweep i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg,
+    rgba(200, 150, 26, 0) 0%,
+    rgba(200, 150, 26, .55) 12%,
+    #c8961a 32%,
+    #f5d78e 50%,
+    #c8961a 68%,
+    rgba(200, 150, 26, .55) 88%,
+    rgba(200, 150, 26, 0) 100%);
+  box-shadow: 0 0 14px rgba(200, 150, 26, .35);
+}
+@keyframes hx-sweep {
+  from { transform: translate3d(0, -100%, 0); opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  to   { transform: translate3d(0, 100%, 0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-sweep { display: none; }
+}

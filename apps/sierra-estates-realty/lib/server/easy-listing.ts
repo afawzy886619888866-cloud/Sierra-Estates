@@ -726,7 +726,9 @@ export function parseEasyListingText(
   const parsed = parseEasyListing({
     role: metadata?.role || 'OWNER',
     name: metadata?.name || 'صاحب الإعلان',
-    phone: metadata?.phone || '01008821490',
+    // 2026-12-20: a submission with no phone got a hardcoded one, so the row
+    // carried a number the submitter never gave. Empty is the honest value.
+    phone: metadata?.phone || '',
     details: rawText,
     agentInitials: metadata?.agentInitials,
     acquiredAt: metadata?.acquiredAt || metadata?.acquisitionTimestamp,

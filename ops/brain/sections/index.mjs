@@ -14,8 +14,11 @@ import ownerOutreach from './owner-outreach.mjs';
 import clientDemand from './client-demand.mjs';
 import inventory from './inventory.mjs';
 import adverts from './adverts.mjs';
+import research from './research.mjs';
 
 // The ledger is first: the owner reads the rows before the aggregates.
-export const SECTIONS = [ledger, ownerOutreach, clientDemand, inventory, adverts];
+// Research is last: it is what the idle budget found (R16), read after the
+// numbers that say where the gaps are.
+export const SECTIONS = [ledger, ownerOutreach, clientDemand, inventory, adverts, research];
 
 export default SECTIONS;

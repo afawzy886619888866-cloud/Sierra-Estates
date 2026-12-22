@@ -61,6 +61,25 @@ describe('logWebhookReceived', () => {
     expect(meta.headers['x-telegram-bot-api-secret-token']).toBe('[redacted]');
   });
 
+  test('redacts the shared secrets our own endpoints authenticate with', async () => {
+    // Every inbound WhatsApp webhook carries x-sbr-secret-key; before
+    // 2026-12-21 it was stored in clear, which put SBR_SECRET_KEY in
+    // public.webhook_logs on 2,298 rows. The memory-engine runner accepts
+    // x-runner-key as the same credential, so it is redacted too.
+    const req = makeReq(
+      { entry: [{ id: 'wamid.2' }] },
+      { 'x-sbr-secret-key': 'sbr_live_value_that_must_not_be_stored', 'x-runner-key': 'runner_live_value' },
+    );
+    await logWebhookReceived(req, { source: 'whatsapp' });
+
+    const [, values] = insertRecordMock.mock.calls[0] as [string, Record<string, unknown>];
+    const meta = (values.payload as { _sierraMeta: { headers: Record<string, string> } })._sierraMeta;
+    expect(meta.headers['x-sbr-secret-key']).toBe('[redacted]');
+    expect(meta.headers['x-runner-key']).toBe('[redacted]');
+    // Nothing else in the row carries the value either.
+    expect(JSON.stringify(values)).not.toContain('sbr_live_value_that_must_not_be_stored');
+  });
+
   test('does not consume the request body — the handler can still read it', async () => {
     const req = makeReq({ keep: 'intact' });
     await logWebhookReceived(req, { source: 'whatsapp' });

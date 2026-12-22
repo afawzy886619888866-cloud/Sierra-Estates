@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata, Viewport } from 'next';
 import {
+  Instrument_Serif,
   Plus_Jakarta_Sans,
   Inter,
   Cairo,
@@ -84,6 +85,20 @@ const publicSans = Public_Sans({
   display: 'swap',
 });
 
+/*
+ * The theme's display face (--display) is Instrument Serif. It was never
+ * loaded: base44-theme.css still carried a Google Fonts @import for it, but a
+ * bundled CSS file cannot use @import, so it was dropped and the wordmark fell
+ * back to IBM Plex Sans Arabic. Self-host it like the other families.
+ */
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  variable: '--font-instrument',
+  display: 'swap',
+});
+
 const geist = Geist({
   subsets: ['latin'],
   variable: '--font-geist',
@@ -124,6 +139,7 @@ export default function RootLayout({
         notoSerif.variable,
         publicSans.variable,
         geist.variable,
+        instrumentSerif.variable,
       ].join(' ')}
       suppressHydrationWarning
     >

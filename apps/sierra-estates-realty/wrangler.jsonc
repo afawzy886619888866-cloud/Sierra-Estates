@@ -17,11 +17,18 @@
   // and writes the automation_runs ledger row, so a deploy-triggered run and a
   // cron run landing together still collapse to one.
   "triggers": {
+    // 2026-12-21: the whole fleet schedule now lives here. GitHub cron fired on
+    // 32 of 34 days about nine hours late, which puts every job whose window
+    // matters outside its window; the Worker fires on time. Nine fire times fit
+    // five triggers because the fourth one routes by UTC slot (see
+    // lib/server/cron-dispatch.ts). The pair is asserted by
+    // __tests__/cron-dispatch.test.ts, so a trigger cannot exist without a job.
     "crons": [
-      "*/15 * * * *",      // tasks-reminders, every 15 minutes
-      "10 10-17 * * *",    // whatsapp-dispatch, hourly 12:10-19:10 Cairo (inside the send window)
-      "40 3 * * *",        // inventory snapshot: dispatches the GitHub workflow
-      "25 */3 * * *"       // lead-timers + check-availability-sla (2026-12-19: moved off GitHub's schedule)
+      "*/15 * * * *",           // tasks-reminders, every 15 minutes
+      "10 10-17 * * *",         // whatsapp-dispatch + client-followup, 12:10-19:10 Cairo
+      "25 */3 * * *",           // lead-timers + check-availability-sla + llm-catalog-refresh
+      "5,10,40 2,3,6,10 * * *", // router: 02:05 ingest-tiers, 02:10 night, 03:40 snapshot, 06:10 morning, 10:10 sync-leads
+      "15 4 1 * *"              // price-index, monthly on the 1st
     ]
   },
   "name": "sierra-estates",

@@ -5,7 +5,7 @@ import { logger } from '@/lib/logger';
 
 /**
  * ADMIN OWNER-HUNTER STATUS — the "Owner Hunter status" panel of the admin
- * command center (owner directive 2026-12-04 Phase 1).
+ * command center (unconfirmed note 2026-12-04, not his decision).
  *
  * GET /api/admin/hunter-status            → overview (runs + funnel + queue)
  * GET /api/admin/hunter-status?section=runs → the last 20 hunter run rows

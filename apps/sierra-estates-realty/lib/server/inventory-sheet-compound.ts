@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
 import { getSupabase } from '@sierra-estates/db';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
+import { mediansFromRows, scoreOf } from '@/lib/inventory/score-listing';
 import {
   CONCIERGE_CONTACT_NAME,
   CONCIERGE_PHONE,
@@ -49,7 +50,7 @@ const PAGE = 1000;
 const MAX_ROWS = 10_000;
 
 const SELECT =
-  'ref_id,code,sbr_code,title,compound,location_area,city,property_type,deal_type,price,price_currency,area_sqm,bedrooms,bathrooms,finishing_type,status,images,img,updated_at';
+  'ref_id,code,sbr_code,title,compound,location_area,city,property_type,deal_type,price,price_currency,area_sqm,bedrooms,bathrooms,finishing_type,status,images,img,updated_at,source_channel';
 
 interface SheetRow {
   ref_id?: string | null;
@@ -71,6 +72,7 @@ interface SheetRow {
   images?: unknown;
   img?: unknown;
   updated_at?: string | null;
+  source_channel?: string | null;
 }
 
 const HEADERS = [
@@ -306,13 +308,37 @@ export async function serveCompoundInventorySheet(request: NextRequest): Promise
       // appointment, request contact with the responsible person). The action
       // URLs point at the routes that already own those jobs — nothing is
       // invented here, and a row with nothing missing still gets them.
+      // THE SCORE (owner instruction 2026-12-19). Read-only display: it adds a
+      // column and changes no order. This sheet holds the WHOLE compound, so the
+      // medians behind the value points are computed from exactly the rows the
+      // reader is looking at - the same population the ranking builds its
+      // medians from.
+      const medians = mediansFromRows(rows);
+      const scoreFor = (row: SheetRow) =>
+        scoreOf(
+          {
+            price: row.price ?? null,
+            area_sqm: row.area_sqm ?? null,
+            compound: row.compound ?? null,
+            location_area: row.location_area ?? null,
+            city: row.city ?? null,
+            deal_type: row.deal_type ?? null,
+            images: row.images,
+            img: row.img,
+            source_channel: row.source_channel ?? null,
+            updated_at: row.updated_at ?? null,
+          },
+          medians,
+        );
+
+      const scores = rows.map(scoreFor);
       return NextResponse.json(
         {
           compound,
           rows: rows.length,
           complete,
           withPhotos: rows.filter((row) => photoCount(row) > 0).length,
-          units: rows.map((row) => ({
+          units: rows.map((row, i) => ({
             code: String(row.code || row.ref_id || row.sbr_code || ''),
             title: scrubOwnerContactText(row.title ?? ''),
             compound: row.compound ?? '',
@@ -329,6 +355,9 @@ export async function serveCompoundInventorySheet(request: NextRequest): Promise
             status: row.status ?? '',
             updatedAt: row.updated_at ?? '',
             missing: missingSheetFields(row),
+            score: scores[i].score,
+            scoreFlags: scores[i].flags,
+            thinSample: scores[i].thinSample,
             actions: {
               photos: '/api/inventory/request-photos',
               appointment: '/api/viewing-requests',

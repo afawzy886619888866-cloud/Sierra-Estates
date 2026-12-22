@@ -14,16 +14,84 @@
  */
 
 import { getSupabaseAdmin } from '@sierra-estates/db';
-import type {
-  ExistingRow,
-  IngestionReport,
-  PipelineUnit,
-  StorePort,
-  TierSource,
+import {
+  BROKER_TOP_N,
+  type SourceTier,
+  rankBrokerCandidates,
+  type AvmBenchmarks,
+  type BrokerCandidate,
+  type ExistingRow,
+  type IngestionReport,
+  type PipelineUnit,
+  type RankedBroker,
+  type StorePort,
+  type TierSource,
 } from '@sierra-estates/inventory-pipeline';
 
 const DEDUPE_COLUMNS =
-  'id,compound,property_type,bedrooms,area_sqm,price,owner_phone,source_tier,status,publish_status';
+  'id,code,compound,property_type,bedrooms,area_sqm,price,owner_phone,source_tier,status,publish_status';
+
+/** One row of the dedupe index, from either read path. */
+function toExistingRow(row: Record<string, unknown>): ExistingRow {
+  return {
+    id: String(row.id),
+    code: (row.code as string | null) ?? null,
+    compound: (row.compound as string | null) ?? null,
+    propertyType: (row.property_type as string | null) ?? null,
+    bedrooms: (row.bedrooms as number | null) ?? null,
+    areaSqm: (row.area_sqm as number | null) ?? null,
+    price: (row.price as number | null) ?? null,
+    ownerPhone: (row.owner_phone as string | null) ?? null,
+    sourceTier: (row.source_tier as ExistingRow['sourceTier']) ?? 'legacy',
+    status: (row.status as string | null) ?? null,
+    publishStatus: (row.publish_status as string | null) ?? null,
+  };
+}
+
+/** PostgREST's way of saying the function is not deployed yet. */
+function isMissingFunction(error: { code?: string; message?: string }): boolean {
+  const code = String(error.code ?? '');
+  const message = String(error.message ?? '');
+  return (
+    code === 'PGRST202' ||
+    /could not find the function/i.test(message) ||
+    /function .* does not exist/i.test(message)
+  );
+}
+
+/**
+ * The paged read: the fallback for a deploy that lands before migration 086.
+ *
+ * Paged by primary key, not by offset: `range()` over an unordered table can
+ * skip or repeat rows between pages, and a dedupe index that silently misses
+ * rows would let duplicates through - a worse bug than the one being fixed.
+ */
+async function loadExistingPaged(db: ReturnType<typeof getSupabaseAdmin>): Promise<ExistingRow[]> {
+  const pageSize = 1000;
+  const rows: ExistingRow[] = [];
+  let lastId: string | null = null;
+
+  for (;;) {
+    let query = db
+      .from('listings')
+      .select(DEDUPE_COLUMNS)
+      .order('id', { ascending: true })
+      .limit(pageSize);
+    if (lastId) query = query.gt('id', lastId);
+
+    const { data, error } = await query;
+    if (error) throw new Error(`loadExisting failed: ${error.message}`);
+    const page = (data ?? []) as Record<string, unknown>[];
+    if (page.length === 0) break;
+
+    for (const row of page) rows.push(toExistingRow(row));
+
+    lastId = String(page[page.length - 1].id);
+    if (page.length < pageSize) break;
+  }
+
+  return rows;
+}
 
 /** Deterministic, collision-resistant code for a row the source had no code for. */
 function syntheticCode(tier: string, unit: PipelineUnit): string {
@@ -54,74 +122,268 @@ function asStringArray(value: unknown): string[] {
   return [];
 }
 
+/** One unit as a `listings` row. Shared by the single and batched writes. */
+function unitToRow(unit: PipelineUnit, tier: SourceTier): Record<string, unknown> {
+  const area = asNumber(unit.areaSqm);
+  const price = asNumber(unit.price);
+  const code = unit.externalId ? String(unit.externalId) : syntheticCode(tier, unit);
+  return {
+    code,
+    title: unit.title ?? `${unit.propertyType ?? unit.unitType ?? 'Unit'} · ${unit.compound ?? 'Unknown'}`,
+    compound: unit.compound ?? null,
+    property_type: unit.propertyType ?? unit.unitType ?? null,
+    bedrooms: asNumber(unit.bedrooms),
+    bathrooms: asNumber(unit.bathrooms),
+    area_sqm: area,
+    price,
+    price_per_sqm: area && price && area > 0 ? Math.round(price / area) : null,
+    deal_type: unit.dealType ?? 'sale',
+    price_currency: unit.priceCurrency ?? 'EGP',
+    owner_name: unit.ownerName ?? null,
+    owner_phone: unit.ownerPhone ?? null,
+    broker_name: unit.brokerName ?? null,
+    broker_phone: unit.brokerPhone ?? null,
+    images: asStringArray(unit.images),
+    description: unit.description ?? null,
+    finishing_type: unit.finishingType ?? null,
+    floor_number: asNumber(unit.floorNumber),
+    // Automated ingest is never a publish.
+    status: 'pending',
+    publish_status: 'REVIEW_REQUIRED',
+    listing_status: 'Pending Verification',
+    source_tier: tier,
+    source_channel: unit.sourceChannel ?? tier,
+    sync_source: unit.syncSource ?? `tier-${tier}`,
+    last_sync_at: new Date().toISOString(),
+    raw_data: unit.raw ?? {},
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+}
+
+/** Rows per call when the dedupe index is paged through its function. */
+const DEDUPE_PAGE_SIZE = 5000;
+/** A ceiling on the loop, so a page that never advances fails instead of spinning. */
+const DEDUPE_MAX_PAGES = 40;
+
+/**
+ * Read the whole dedupe index through `rpc_listing_dedupe_index_page`.
+ *
+ * Returns null when the function is not deployed, which is the caller's signal
+ * to fall back to the PostgREST paged read.
+ *
+ * Keyset pagination on `id`: an OFFSET over an unordered table skips or repeats
+ * rows, and an index that misses a row manufactures the duplicate it exists to
+ * prevent. A page that does not advance is an error, not a retry.
+ */
+async function loadExistingByRpcPages(
+  db: ReturnType<typeof getSupabaseAdmin>,
+): Promise<ExistingRow[] | null> {
+  const out: ExistingRow[] = [];
+  let after = '';
+
+  for (let page = 0; page < DEDUPE_MAX_PAGES; page++) {
+    const { data, error } = await db.rpc('rpc_listing_dedupe_index_page', {
+      after_id: after,
+      page_size: DEDUPE_PAGE_SIZE,
+    });
+    if (error) {
+      if (isMissingFunction(error)) return null;
+      throw new Error(`loadExisting page failed: ${error.message}`);
+    }
+
+    const rows = (data ?? []) as Record<string, unknown>[];
+    for (const row of rows) out.push(toExistingRow(row));
+
+    // An empty page is the only honest end-of-table signal. A page shorter than
+    // requested is not: a server that caps responses returns short pages in the
+    // middle of the table, and stopping there is exactly the truncation this
+    // loop exists to prevent.
+    if (rows.length === 0) return out;
+
+    const last = String(rows[rows.length - 1].id);
+    if (last === after) {
+      throw new Error(`loadExisting page did not advance past id ${after}`);
+    }
+    after = last;
+  }
+
+  throw new Error(
+    `loadExisting read ${DEDUPE_MAX_PAGES} pages of ${DEDUPE_PAGE_SIZE} and did not reach the end of the table`,
+  );
+}
+
 /** Build a Supabase StorePort over the service-role client. */
 export function createSupabaseStorePort(): StorePort {
+  // Things the store found that the pipeline must not swallow. The route drains
+  // these into the run report, so a degraded read is a sentence in the report
+  // rather than a silence.
+  const portWarnings: string[] = [];
+
   return {
+    takeWarnings(): string[] {
+      return portWarnings.splice(0, portWarnings.length);
+    },
+
+    /**
+     * The dedupe index, read in pages rather than in one response.
+     *
+     * 2026-12-21: this was a single `select(...).limit(20000)`. At 31,288
+     * listings the cap was already being hit, and a 20,000-row JSON response is
+     * parsed into objects in one go inside a 128 MB isolate - the same shape
+     * that kills the other heavy jobs. Reading 1,000 rows at a time keeps the
+     * peak to one page; the index it builds is the same size either way, so the
+     * dedupe behaviour does not change.
+     *
+     * Paged by primary key, not by offset: `range()` over an unordered table
+     * can skip or repeat rows between pages, and a dedupe index that silently
+     * misses rows would let duplicates through.
+     */
     async loadExisting(): Promise<ExistingRow[]> {
       const db = getSupabaseAdmin();
-      const { data, error } = await db.from('listings').select(DEDUPE_COLUMNS).limit(20000);
-      if (error) throw new Error(`loadExisting failed: ${error.message}`);
-      return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
-        id: String(row.id),
-        compound: (row.compound as string | null) ?? null,
-        propertyType: (row.property_type as string | null) ?? null,
-        bedrooms: (row.bedrooms as number | null) ?? null,
-        areaSqm: (row.area_sqm as number | null) ?? null,
-        price: (row.price as number | null) ?? null,
-        ownerPhone: (row.owner_phone as string | null) ?? null,
-        sourceTier: (row.source_tier as ExistingRow['sourceTier']) ?? 'legacy',
-        status: (row.status as string | null) ?? null,
-        publishStatus: (row.publish_status as string | null) ?? null,
-      }));
+
+      // Paged inside the function (migration 093). One call to
+      // `rpc_listing_dedupe_index` returns 31,311 rows in SQL but PostgREST
+      // caps the response at the project's max-rows setting and truncates it
+      // without saying so: on 2026-12-21 the worker was deduping against a
+      // fraction of the table, treated codes that already existed as new, and
+      // 38 duplicate rows reached live inventory in one day.
+      //
+      // Reading the table through PostgREST instead costs 32 subrequests at
+      // 1,000 rows a page, against a Worker ceiling of 50, and the next run
+      // died at `finishRun` for it. So the paging happens in the function,
+      // where a page is 5,000 rows and the whole index is 7 calls. The count
+      // below is the proof that nothing was left behind: a capped response
+      // cannot pass for the whole table any more.
+      const rows = await loadExistingByRpcPages(db);
+      if (rows) {
+        const { count } = await db
+          .from('listings')
+          .select('id', { count: 'exact', head: true });
+        if (typeof count === 'number' && count > rows.length) {
+          portWarnings.push(
+            `dedupe index truncated: rpc_listing_dedupe_index_page returned ${rows.length} of ${count} listing(s) — read the table in pages instead`,
+          );
+          return loadExistingPaged(db);
+        }
+        return rows;
+      }
+
+      portWarnings.push('dedupe index RPC is not deployed — fell back to the paged read');
+      return loadExistingPaged(db);
     },
 
     async insert(unit, tier): Promise<string> {
       const db = getSupabaseAdmin();
-      const area = asNumber(unit.areaSqm);
-      const price = asNumber(unit.price);
-      const code = unit.externalId ? String(unit.externalId) : syntheticCode(tier, unit);
-      const row = {
-        code,
-        title: unit.title ?? `${unit.propertyType ?? unit.unitType ?? 'Unit'} · ${unit.compound ?? 'Unknown'}`,
-        compound: unit.compound ?? null,
-        property_type: unit.propertyType ?? unit.unitType ?? null,
-        bedrooms: asNumber(unit.bedrooms),
-        bathrooms: asNumber(unit.bathrooms),
-        area_sqm: area,
-        price,
-        price_per_sqm: area && price && area > 0 ? Math.round(price / area) : null,
-        deal_type: unit.dealType ?? 'sale',
-        price_currency: unit.priceCurrency ?? 'EGP',
-        owner_name: unit.ownerName ?? null,
-        owner_phone: unit.ownerPhone ?? null,
-        broker_name: unit.brokerName ?? null,
-        broker_phone: unit.brokerPhone ?? null,
-        images: asStringArray(unit.images),
-        description: unit.description ?? null,
-        finishing_type: unit.finishingType ?? null,
-        floor_number: asNumber(unit.floorNumber),
-        // Automated ingest is never a publish.
-        status: 'pending',
-        publish_status: 'REVIEW_REQUIRED',
-        listing_status: 'Pending Verification',
-        source_tier: tier,
-        source_channel: unit.sourceChannel ?? tier,
-        sync_source: unit.syncSource ?? `tier-${tier}`,
-        last_sync_at: new Date().toISOString(),
-        raw_data: unit.raw ?? {},
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-
+      const row = unitToRow(unit, tier);
       const { data, error } = await db.from('listings').insert(row).select('id').single();
-      if (error) throw new Error(`insert ${code} failed: ${error.message}`);
+      if (error) {
+        // A code that already exists is not an insert failure: it is a row this
+        // pipeline has written before. Returning its id keeps the caller's
+        // patches addressed to a row that exists, instead of a provisional id
+        // that never will - which is how 42 merges applied to nothing on
+        // 2026-12-21.
+        if (/duplicate key value violates unique constraint "(uq_listings_code|uq_listings_code_full)"/.test(error.message)) {
+          const { data: existing } = await db
+            .from('listings')
+            .select('id')
+            .eq('code', row.code)
+            .maybeSingle();
+          if (existing?.id) {
+            portWarnings.push(`insert ${row.code} already existed — resolved to the existing row`);
+            return String(existing.id);
+          }
+        }
+        throw new Error(`insert ${row.code} failed: ${error.message}`);
+      }
       return String(data?.id);
+    },
+
+    /**
+     * Write a tier's new rows in one call (2026-12-21).
+     *
+     * Measured on ingest-tiers: 51 of the invocation's 63 subrequests were row
+     * writes, against a ceiling of 50. One call per batch is the whole fix, and
+     * it is the shape client-matches has run on since 18 December.
+     *
+     * Ids come back matched by `code`, which every row carries and which is
+     * what the pipeline keys the row on - PostgREST does not promise that
+     * `insert(...).select()` returns rows in the order they were sent, and a
+     * mis-ordered id would attach the wrong id to the wrong index row.
+     */
+    async insertMany(units, tier): Promise<string[]> {
+      if (units.length === 0) return [];
+      const db = getSupabaseAdmin();
+      const rows = units.map((unit) => unitToRow(unit, tier));
+
+      // Upsert-and-ignore rather than insert: a code that already exists is not
+      // an error, it is a row this pipeline has written before. A plain insert
+      // failed the whole batch on one collision (2026-12-21), and the ids the
+      // caller then needed never existed - which is how 42 merges ended up
+      // addressed to phantom ids and the run wrote nothing at all.
+      const { data, error } = await db
+        .from('listings')
+        .upsert(rows, { onConflict: 'code', ignoreDuplicates: true })
+        .select('id,code');
+      if (error) throw new Error(`insertMany failed for ${rows.length} row(s): ${error.message}`);
+
+      const byCode = new Map<string, string>();
+      for (const row of (data ?? []) as Record<string, unknown>[]) {
+        byCode.set(String(row.code), String(row.id));
+      }
+
+      // The rows the upsert skipped already existed; their ids are what the
+      // caller needs, so read them back rather than returning blanks.
+      const missing = rows.map((row) => String(row.code)).filter((code) => !byCode.has(code));
+      if (missing.length > 0) {
+        const { data: existing, error: readError } = await db
+          .from('listings')
+          .select('id,code')
+          .in('code', missing);
+        if (readError) throw new Error(`insertMany could not resolve ${missing.length} existing code(s): ${readError.message}`);
+        for (const row of (existing ?? []) as Record<string, unknown>[]) {
+          byCode.set(String(row.code), String(row.id));
+        }
+      }
+
+      return rows.map((row) => byCode.get(String(row.code)) ?? '');
     },
 
     async update(id, patch): Promise<void> {
       const db = getSupabaseAdmin();
-      const { error } = await db.from('listings').update(patch).eq('id', id);
+      // `.select('id')` so the row count is visible: PostgREST reports a
+      // zero-row update as a success, and a patch to an id that does not exist
+      // is exactly how writes went missing without an error on 2026-12-21.
+      const { data, error } = await db.from('listings').update(patch).eq('id', id).select('id');
       if (error) throw new Error(`update ${id} failed: ${error.message}`);
+      if (!data || data.length === 0) throw new Error(`update ${id} matched no row`);
+    },
+
+    /**
+     * Apply many patches in one call (2026-12-21).
+     *
+     * After inserts were batched, 36 of a run's 48 subrequests were updates:
+     * the broker tier merges up to 50 existing rows a run and PostgREST cannot
+     * send different values for different rows in one update. The RPC in
+     * migration 090 does it in one statement, and a field absent from a patch
+     * is left untouched - the same contract the per-row update had.
+     */
+    async updateMany(patches): Promise<number> {
+      if (patches.length === 0) return 0;
+      const db = getSupabaseAdmin();
+      const { data, error } = await db.rpc('rpc_apply_listing_patches', { p_patches: patches });
+      if (error) throw new Error(`updateMany failed for ${patches.length} row(s): ${error.message}`);
+      const applied = Number(data ?? 0);
+      // A patch addressed to an id that does not exist updates nothing and
+      // reports success - which is how 42 merges into provisional row ids went
+      // unnoticed on 2026-12-21. Say so instead of returning a number nobody
+      // compares.
+      if (applied < patches.length) {
+        throw new Error(
+          `updateMany applied ${applied} of ${patches.length} patch(es) - the rest address rows that do not exist`,
+        );
+      }
+      return applied;
     },
 
     async startRun(mode, trigger): Promise<string> {
@@ -141,7 +403,7 @@ export function createSupabaseStorePort(): StorePort {
       const { error } = await db
         .from('tier_ingest_runs')
         .update({
-          status: report.warnings.length ? 'partial' : 'completed',
+          status: report.failed ? 'failed' : report.warnings.length ? 'partial' : 'completed',
           finished_at: new Date().toISOString(),
           owner_fetched: t.owner.fetched,
           owner_upserted: t.owner.written,
@@ -263,55 +525,181 @@ export function createPropertyFinderSource(): TierSource {
 }
 
 /**
+ * Columns the broker pool is scored on.
+ *
+ * Exactly what `scoreBrokerCandidate` reads, and nothing else. `description`
+ * and `raw_data` are the bulk of a listing row and neither is scored, so they
+ * are not read for the ~1,500 rows that only exist to be ranked out.
+ */
+const BROKER_SCORE_COLUMNS =
+  'id,compound,property_type,bedrooms,area_sqm,price,owner_phone,broker_phone,images,floor_number,finishing_type,title';
+
+/** Columns the survivors need to become a `PipelineUnit`. */
+const BROKER_UNIT_COLUMNS =
+  'id,compound,property_type,bedrooms,bathrooms,area_sqm,price,owner_name,owner_phone,broker_name,broker_phone,title,description,images,finishing_type,floor_number,source_channel,created_at,updated_at,raw_data';
+
+/** Rows per read while scoring the broker pool. */
+const BROKER_PAGE_SIZE = 500;
+
+/**
+ * How many survivors the source hands over for a top-N run.
+ *
+ * The pipeline caps at N again, so a few extra rows cost nothing and cover the
+ * one gap between the two reads: a row deleted between the scoring pass and the
+ * hydration would otherwise shrink the run below its own cap.
+ */
+const BROKER_HYDRATE_MARGIN = 10;
+
+export interface BrokerPoolStats {
+  /** Rows the pool read held, across every page. */
+  considered: number;
+  /** Rows scored and kept for hydration. */
+  selected: number;
+  /** Hydrated rows handed to the pipeline. */
+  hydrated: number;
+  pages: number;
+  cap: number;
+}
+
+function brokerRowToCandidate(row: Record<string, unknown>): BrokerCandidate {
+  return {
+    externalId: String(row.id),
+    compound: (row.compound as string | null) ?? null,
+    propertyType: (row.property_type as string | null) ?? null,
+    bedrooms: (row.bedrooms as number | null) ?? null,
+    areaSqm: (row.area_sqm as number | null) ?? null,
+    price: (row.price as number | null) ?? null,
+    ownerPhone: (row.owner_phone as string | null) ?? (row.broker_phone as string | null) ?? null,
+    images: Array.isArray(row.images) ? (row.images as string[]) : [],
+    finishingType: (row.finishing_type as string | null) ?? null,
+    floorNumber: (row.floor_number as number | null) ?? null,
+    title: (row.title as string | null) ?? null,
+  };
+}
+
+/**
  * Tier 3 — the broker pool.
  *
  * Brokers are already harvested into `public.listings` by workflow 20
  * (`whatsapp-30d-harvest`). The tier does not re-import them; it scores that
  * pool against the compound AVM and tags the best 50. Rows below the cap keep
  * their existing tier, so a weak broker ad never outranks an owner unit.
+ *
+ * 2026-12-21: the pool is read, scored and capped in pages, and only the
+ * survivors are hydrated. This used to be one `select(...).limit(5000)` that
+ * pulled `description`, `images` and `raw_data` for every broker row in the
+ * pool - 1,476 rows / ~1 MB today - then threw all but 50 away inside the
+ * pipeline. That is the same mistake the dedupe index had: the volume is
+ * small, but it is materialised in one response inside the isolate, and the
+ * work the pipeline then does (1,476 score objects, 1,426 skipped-row records)
+ * is proportional to the pool rather than to the 50 rows that matter.
+ *
+ * The selection is unchanged: the ranking is `rankBrokerCandidates`, the same
+ * function the pipeline's `selectTopBrokerUnits` uses, applied page by page to
+ * a running best-N. A test asserts the paged read selects the same 50 rows as
+ * a single-shot read over the whole pool.
+ *
+ * Ordered and paged by primary key, like `loadExisting()`: the old read was
+ * ordered by `updated_at` but the pool never reached its 5,000 cap, so the
+ * order never decided which rows were seen. A page by key cannot skip a row.
  */
-export function createBrokerSource(): TierSource {
+export function createBrokerSource(
+  benchmarks?: AvmBenchmarks,
+  topN: number = BROKER_TOP_N,
+): TierSource & { lastStats(): BrokerPoolStats | null } {
+  let stats: BrokerPoolStats | null = null;
+
   return {
     name: 'brokers',
+    lastStats: () => stats,
     async fetch(): Promise<PipelineUnit[]> {
       const db = getSupabaseAdmin();
-      const { data, error } = await db
-        .from('listings')
-        .select(
-          'id,code,compound,property_type,bedrooms,bathrooms,area_sqm,price,owner_phone,broker_phone,owner_name,broker_name,title,description,images,finishing_type,floor_number,source_channel,created_at,updated_at,raw_data',
-        )
-        .or(
-          "source_channel.eq.whatsapp_broker,source_channel.eq.broker,owner_type.eq.Broker,sync_source.eq.whatsapp-30d-harvest",
-        )
-        .neq('source_tier', 'owner')
-        .neq('source_tier', 'property_finder')
-        .order('updated_at', { ascending: false })
-        .limit(5000);
-      if (error) throw new Error(`broker pool read failed: ${error.message}`);
+      const avm = benchmarks ?? (await loadAvmBenchmarks());
+      const cap = Math.max(1, topN);
+      const keep = cap + BROKER_HYDRATE_MARGIN;
 
-      return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
-        externalId: String(row.id),
-        compound: (row.compound as string | null) ?? null,
-        propertyType: (row.property_type as string | null) ?? null,
-        bedrooms: (row.bedrooms as number | null) ?? null,
-        bathrooms: (row.bathrooms as number | null) ?? null,
-        areaSqm: (row.area_sqm as number | null) ?? null,
-        price: (row.price as number | null) ?? null,
-        ownerName: (row.owner_name as string | null) ?? null,
-        ownerPhone: (row.owner_phone as string | null) ?? (row.broker_phone as string | null) ?? null,
-        brokerName: (row.broker_name as string | null) ?? null,
-        brokerPhone: (row.broker_phone as string | null) ?? null,
-        title: (row.title as string | null) ?? null,
-        description: (row.description as string | null) ?? null,
-        images: Array.isArray(row.images) ? (row.images as string[]) : [],
-        finishingType: (row.finishing_type as string | null) ?? null,
-        floorNumber: (row.floor_number as number | null) ?? null,
-        publishedAt: (row.created_at as string | null) ?? null,
-        updatedAt: (row.updated_at as string | null) ?? null,
-        sourceChannel: (row.source_channel as string | null) ?? 'whatsapp_broker',
-        syncSource: 'tier-broker_top_50',
-        raw: (row.raw_data as Record<string, unknown>) ?? {},
-      }));
+      let best: RankedBroker[] = [];
+      let considered = 0;
+      let pages = 0;
+      let lastId: string | null = null;
+
+      for (;;) {
+        let query = db
+          .from('listings')
+          .select(BROKER_SCORE_COLUMNS)
+          .or(
+            'source_channel.eq.whatsapp_broker,source_channel.eq.broker,owner_type.eq.Broker,sync_source.eq.whatsapp-30d-harvest',
+          )
+          .neq('source_tier', 'owner')
+          .neq('source_tier', 'property_finder')
+          .order('id', { ascending: true })
+          .limit(BROKER_PAGE_SIZE);
+        if (lastId) query = query.gt('id', lastId);
+
+        const { data, error } = await query;
+        if (error) throw new Error(`broker pool read failed: ${error.message}`);
+
+        const page = (data ?? []) as Record<string, unknown>[];
+        if (page.length === 0) break;
+
+        pages++;
+        considered += page.length;
+        best = rankBrokerCandidates(
+          [...best.map((entry) => entry.candidate), ...page.map(brokerRowToCandidate)],
+          avm,
+        ).slice(0, keep);
+
+        lastId = String(page[page.length - 1].id);
+        if (page.length < BROKER_PAGE_SIZE) break;
+      }
+
+      if (best.length === 0) {
+        stats = { considered, selected: 0, hydrated: 0, pages, cap };
+        return [];
+      }
+
+      // Hydrate only the survivors: one read for `keep` rows, not for the pool.
+      const ids = best.map((entry) => String(entry.candidate.externalId));
+      const { data: hydrated, error: hydrateError } = await db
+        .from('listings')
+        .select(BROKER_UNIT_COLUMNS)
+        .in('id', ids);
+      if (hydrateError) throw new Error(`broker pool hydrate failed: ${hydrateError.message}`);
+
+      const byId = new Map<string, Record<string, unknown>>();
+      for (const row of (hydrated ?? []) as Record<string, unknown>[]) byId.set(String(row.id), row);
+
+      const units: PipelineUnit[] = [];
+      for (const entry of best) {
+        const row = byId.get(String(entry.candidate.externalId));
+        if (!row) continue;
+        units.push({
+          externalId: String(row.id),
+          compound: (row.compound as string | null) ?? null,
+          propertyType: (row.property_type as string | null) ?? null,
+          bedrooms: (row.bedrooms as number | null) ?? null,
+          bathrooms: (row.bathrooms as number | null) ?? null,
+          areaSqm: (row.area_sqm as number | null) ?? null,
+          price: (row.price as number | null) ?? null,
+          ownerName: (row.owner_name as string | null) ?? null,
+          ownerPhone: (row.owner_phone as string | null) ?? (row.broker_phone as string | null) ?? null,
+          brokerName: (row.broker_name as string | null) ?? null,
+          brokerPhone: (row.broker_phone as string | null) ?? null,
+          title: (row.title as string | null) ?? null,
+          description: (row.description as string | null) ?? null,
+          images: Array.isArray(row.images) ? (row.images as string[]) : [],
+          finishingType: (row.finishing_type as string | null) ?? null,
+          floorNumber: (row.floor_number as number | null) ?? null,
+          publishedAt: (row.created_at as string | null) ?? null,
+          updatedAt: (row.updated_at as string | null) ?? null,
+          sourceChannel: (row.source_channel as string | null) ?? 'whatsapp_broker',
+          syncSource: 'tier-broker_top_50',
+          raw: (row.raw_data as Record<string, unknown>) ?? {},
+        });
+      }
+
+      stats = { considered, selected: best.length, hydrated: units.length, pages, cap };
+      return units;
     },
   };
 }

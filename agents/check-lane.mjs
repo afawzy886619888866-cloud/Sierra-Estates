@@ -26,11 +26,36 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 
-export const LANES = ['fleet', 'copilot', 'anti-gravity'];
+export const LANES = ['fleet', 'copilot', 'anti-gravity', 'dependencies'];
 
-/** Read `Lane:` and `Owner:` out of a pull request body, however it is written. */
+/**
+ * Is this pull request opened by a dependency bot rather than by one of us?
+ *
+ * The lane rule exists so two workers do not start the same file at the same
+ * time. A dependency bot is not a worker competing for a lane: it bumps one
+ * package and opens one pull request, and it cannot write a "Lane:" line
+ * because nobody writes its body. Requiring one kept twelve sound bumps red
+ * and made the merge queue permanently full, which is a false red on a rule
+ * about us, not about it.
+ *
+ * So a dependency bot is its own lane. Not an exemption from review: the pull
+ * request still has to pass CI, and a major bump still gets read first.
+ */
+export function isDependencyBot(author) {
+  const login = String(author || '').trim().toLowerCase();
+  return login === 'dependabot[bot]' || login === 'dependabot' || login === 'renovate[bot]';
+}
+
+/**
+ * Read `Lane:` and `Owner:` out of a pull request body, however it is written.
+ *
+ * Fenced code is stripped first (2026-12-21). A fenced example line used to
+ * satisfy the guard: a body containing "Lane: fleet" inside a code block passed
+ * the check without declaring anything, which means anyone could pass the lane
+ * check by pasting an example. Only the prose of the body declares a lane.
+ */
 export function parseDeclaration(body) {
-  const text = String(body || '');
+  const text = stripFencedCode(String(body || ''));
   const pick = (label) => {
     const match = new RegExp(`^\\s*(?:[-*]\\s*)?(?:\\*\\*)?${label}(?:\\*\\*)?\\s*:\\s*(?:\\*\\*)?([^\\n*]+)`, 'im').exec(text);
     return match ? match[1].trim() : null;
@@ -43,20 +68,26 @@ export function parseDeclaration(body) {
   };
 }
 
+/** Remove fenced code blocks, so an example cannot declare a lane. */
+export function stripFencedCode(text) {
+  return String(text).replace(/(^|\n)[ \t]*(```|~~~)[\s\S]*?\n[ \t]*\2/g, '\n');
+}
+
 const inside = (outer, file) => file === outer || file.startsWith(`${outer}/`);
 
 /**
  * @param {{files: string[], body: string, fleet: object, lanes: object}} input
  * @returns {{problems: string[], lane: string|null, owner: string|null, touched: object[]}}
  */
-export function checkLane({ files, body, fleet, lanes }) {
+export function checkLane({ files, body, fleet, lanes, author }) {
   const problems = [];
   const declared = parseDeclaration(body);
-  const lane = declared.lane ? declared.lane.toLowerCase() : null;
-  const owner = declared.owner ? declared.owner.trim().toLowerCase() : null;
+  const bot = isDependencyBot(author);
+  const lane = declared.lane ? declared.lane.toLowerCase() : bot ? 'dependencies' : null;
+  const owner = declared.owner ? declared.owner.trim().toLowerCase() : bot ? 'bot' : null;
 
   if (!lane) {
-    problems.push('no "Lane:" line in the pull request body. One of: fleet, copilot, anti-gravity.');
+    problems.push(`no "Lane:" line in the pull request body. One of: ${LANES.join(', ')}.`);
   } else if (!LANES.includes(lane)) {
     problems.push(`"Lane: ${declared.lane}" is not a lane. One of: ${LANES.join(', ')}.`);
   }
@@ -123,6 +154,8 @@ export function checkLane({ files, body, fleet, lanes }) {
     }
   }
 
+  // The dependency lane owns no path, so no ownership rule can be broken in it.
+  // Everything above still ran: the file list is checked and the lane is known.
   const laneSpec = (lanes?.lanes ?? []).find((entry) => entry.id === lane);
   if (lane && laneSpec) {
     for (const required of laneSpec.pr_must_state ?? []) {
@@ -143,6 +176,7 @@ function main(argv) {
   };
   const bodyPath = arg('--body');
   const filesPath = arg('--files');
+  const author = arg('--author');
   if (!bodyPath || !filesPath) {
     console.error('usage: node agents/check-lane.mjs --body pr-body.md --files changed-files.txt');
     return 2;
@@ -157,7 +191,7 @@ function main(argv) {
   const fleet = JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'fleet.json'), 'utf8'));
   const lanes = JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'lanes.json'), 'utf8'));
 
-  const result = checkLane({ files, body, fleet, lanes });
+  const result = checkLane({ files, body, fleet, lanes, author });
 
   console.log(`lane: ${result.lane ?? '(not stated)'}  owner: ${result.owner ?? '(not stated)'}  files: ${files.length}`);
   if (result.touched.length) {

@@ -10,7 +10,7 @@ import {
   Sun,
   Moon,
   ArrowRight, Radar, TrendingUp, HeartHandshake, BadgeCheck, Search, Map as MapIcon,
-  Star, Send, CheckCircle, Plus, Phone, Mail, RotateCcw, Sparkles, Video, ShieldCheck,
+  Star, Send, CheckCircle, Plus, Phone, Mail, RotateCcw, Sparkles, ShieldCheck,
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
 import PropertyCard, { type CardListing, type PropertyCardVariant } from '@/components/site/PropertyCard';
@@ -200,9 +200,8 @@ export default function HomePage({ initialListingCount = null }: { initialListin
   const [inqMode, setInqMode] = useState<'buy' | 'rent' | 'sell'>('buy');
   const [searchMode, setSearchMode] = useState<'buy' | 'rent' | 'new'>('buy');
   const [search, setSearch] = useState({ compound: '', type: '', beds: '0', price: '', condition: '' });
-  const [selectedMapCompound, setSelectedMapCompound] = useState<string | null>('Mivida');
+  const [selectedMapCompound, setSelectedMapCompound] = useState<string | null>(null);
   const [hoveredMapCompound, setHoveredMapCompound] = useState<string | null>(null);
-  const [xpTab, setXpTab] = useState<'showcase' | 'tour'>('showcase');
   const [sheetModalOpen, setSheetModalOpen] = useState(false);
   const [inspectedMapUnit, setInspectedMapUnit] = useState<CadastralUnitListing | null>(null);
   const [sheetModalCompound, setSheetModalCompound] = useState<string | null>(null);
@@ -1101,59 +1100,37 @@ export default function HomePage({ initialListingCount = null }: { initialListin
         </div>
       </section>
 
-      {/* EXPERIENCE — the weekly showcase reel and the direct 3D walkthrough
-          merged into one tabbed section: two full-bleed blocks become one
-          switcher, trimming page length while keeping both entry points. */}
-      <section className="block well" id="experience">
+      {/* PROPERTY SHOWCASE VIDEO */}
+      <section className="block" id="showcase">
         <div className="wrap">
           <div className="sec-head rv">
             <div>
-              <div className="eyebrow">{isAr ? 'تجربة سيرا' : 'Experience Sierra'}</div>
-              <h2>{isAr ? 'شاهد، تجوّل، ثم قرر' : 'See it. Walk it. Then decide.'}</h2>
-              <p>{isAr ? 'اختيارات حية من شبكة Sierra، أو ادخل مباشرة في جولة ثلاثية الأبعاد غرفة بغرفة داخل وحدتك القادمة.' : 'A live reel of the strongest homes in the Sierra network — or step straight into a room-by-room 3D walkthrough of your next home.'}</p>
+              <div className="eyebrow">{isAr ? 'اختيارات هذا الأسبوع' : 'This week’s edit'}</div>
+              <h2>{isAr ? 'شاهد العقارات الأقرب لك' : 'See the homes worth your time'}</h2>
+              <p>{isAr ? 'جولة سريعة في أفضل العقارات المنتقاة من شبكة Sierra.' : 'A fast, cinematic pass through the strongest homes in the Sierra network.'}</p>
             </div>
-            <div className="xp-tabs" role="tablist" aria-label={isAr ? 'تجربة العقار' : 'Property experience'}>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={xpTab === 'showcase'}
-                className={xpTab === 'showcase' ? 'xp-tab is-active' : 'xp-tab'}
-                onClick={() => setXpTab('showcase')}
-              >
-                <Sparkles className="i" /> {isAr ? 'معرض الأسبوع' : 'This week’s edit'}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={xpTab === 'tour'}
-                className={xpTab === 'tour' ? 'xp-tab is-active' : 'xp-tab'}
-                onClick={() => setXpTab('tour')}
-              >
-                <Video className="i" /> {isAr ? 'جولة ثلاثية الأبعاد' : '3D walkthrough'}
-              </button>
+            <Link href="/properties" className="sec-link">
+              <span>{isAr ? 'كل العقارات' : 'Browse all homes'}</span> <ArrowRight className="i" />
+            </Link>
+          </div>
+          <PropertyShowcaseVideo />
+        </div>
+      </section>
+
+      {/* DIRECT LIVE 3D VIRTUAL TOUR */}
+      <section className="block well" id="tour">
+        <div className="wrap">
+          <div className="sec-head rv">
+            <div>
+              <div className="eyebrow">{isAr ? 'جولة افتراضية مباشرة' : 'Direct Live Walkthrough'}</div>
+              <h2>{isAr ? 'تجوّل في وحدتك ثلاثية الأبعاد الآن' : 'Walk Through Your Next Home in Full 3D'}</h2>
+              <p>{isAr ? 'تجربة تفاعلية مباشرة بدقة سينمائية 4K للتنقل بين الغرف ومطالعة المخطط والتفاصيل فورا.' : 'Direct interactive 4K cinema experience to navigate room-by-room, inspect floor plans, and view finishes.'}</p>
             </div>
+            <Link href="/virtual-tour" className="sec-link">
+              <span>{isAr ? 'افتح الصفحة كاملة' : 'Open full page'}</span> <ArrowRight className="i" />
+            </Link>
           </div>
-          <div className="xp-body rv">
-            {xpTab === 'showcase' ? (
-              <div>
-                <PropertyShowcaseVideo />
-                <div className="xp-foot">
-                  <Link href="/properties" className="sec-link">
-                    <span>{isAr ? 'كل العقارات' : 'Browse all homes'}</span> <ArrowRight className="i" />
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <div>
-                <VirtualTourBanner />
-                <div className="xp-foot">
-                  <Link href="/virtual-tour" className="sec-link">
-                    <span>{isAr ? 'افتح صفحة الجولة كاملة' : 'Open the full tour page'}</span> <ArrowRight className="i" />
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
+          <VirtualTourBanner />
         </div>
       </section>
 

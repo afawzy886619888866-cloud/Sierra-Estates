@@ -19,7 +19,7 @@ const fmtAi = (ai: unknown): string =>
 export default function PropertyShowcaseVideo() {
   const { isAr } = useSite();
   // Phase 4/B3: real units from the public inventory API (no snapshot in bundle)
-  const { units, loading } = usePublicListings(5);
+  const { units } = usePublicListings(5);
   const listings = useMemo(
     () => (units as CardListing[]).filter((u) => Boolean(u && u.id && u.img)).slice(0, 5),
     [units]
@@ -43,67 +43,7 @@ export default function PropertyShowcaseVideo() {
   }, [active, listings.length, playing]);
 
   const current = listings[active];
-  if (!current) {
-    // Honest empty state (Master Rule 5 — never invent units): while the
-    // public inventory has no photo-carrying units to reel through, the
-    // Experience section still stands — a quiet notice instead of a
-    // collapsed block, with the real entry point one click away.
-    return (
-      <div className="showcase-video-empty" aria-live="polite" aria-busy={loading || undefined}>
-        <Sparkles size={15} aria-hidden="true" />
-        <span>
-          {loading
-            ? isAr
-              ? 'جاري تحميل اختيارات الأسبوع…'
-              : 'Loading this week’s edit…'
-            : isAr
-              ? 'لا توجد وحدات مصورة منشورة بعد — المعرض يمتلئ تلقائياً مع نزول المخزون.'
-              : 'No photographed units are published yet — the reel fills in automatically as inventory lands.'}
-        </span>
-        {!loading && (
-          <Link href="/properties" className="showcase-video-empty__link">
-            {isAr ? 'استعرض كل العقارات' : 'Browse all homes'} <ArrowRight size={14} />
-          </Link>
-        )}
-        <style jsx>{`
-          .showcase-video-empty {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: center;
-            gap: 10px 14px;
-            border: 1px dashed rgba(197, 151, 58, 0.45);
-            border-radius: 24px;
-            padding: 44px 28px;
-            text-align: center;
-            color: inherit;
-            opacity: 0.85;
-          }
-          .showcase-video-empty :global(svg) {
-            color: rgba(197, 151, 58, 0.9);
-            flex: none;
-          }
-          .showcase-video-empty span {
-            font-size: 13.5px;
-            line-height: 1.6;
-            max-width: 460px;
-          }
-          .showcase-video-empty__link {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            text-decoration: none;
-            border-bottom: 1px solid currentColor;
-            padding-bottom: 2px;
-          }
-        `}</style>
-      </div>
-    );
-  }
+  if (!current) return null;
 
   return (
     <section className="showcase-video" aria-label={isAr ? 'جولة في العقارات المميزة' : 'Featured property showcase'}>

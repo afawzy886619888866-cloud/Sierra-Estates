@@ -2,15 +2,13 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { insertRecord, updateRecord } from '@sierra-estates/db';
 import { normalizeEgyptianPhone } from '@/lib/utils/phone';
-import {
-  SHEET_TABS,
-  SHEET_HEADERS,
-  appendToManagedTab,
-} from '@/lib/services/GoogleSheetsV4Service';
+import { syncCareerToSheet } from '@/lib/services/CareerSheetSyncService';
 import {
   sendTelegramNotification,
   formatCareerApplicantMessage,
 } from '@/lib/services/TelegramNotifier';
+import { sendCareersAlertEmail } from '@/lib/services/EmailNotifier';
+import { recordActivity } from '@/lib/server/activity-journal';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -34,7 +32,7 @@ const applicationSchema = z.object({
     .min(7)
     .max(40)
     .refine((v) => normalizeEgyptianPhone(v) !== null, {
-      message: 'Enter a valid Egyptian mobile (e.g. 01012345678).',
+      message: 'Enter a valid Egyptian mobile number (11 digits starting 01).',
     }),
   email: z.string().trim().email().max(200),
   role: z.string().trim().min(2).max(160),
@@ -141,26 +139,47 @@ export async function POST(request: Request) {
   }
 
   // 2. Google Sheets `Careers_Applicants` — scorecard columns.
+  //
+  // 2026-12-21: this used to call appendToManagedTab directly, which needs a
+  // service account, and the Worker has no GOOGLE_SERVICE_ACCOUNT_KEY. The
+  // write therefore returned "not configured", the route logged a warning and
+  // answered success, and nothing recorded the miss: the applicant row sat in
+  // Supabase while the sheet said nothing had happened.
+  //
+  // syncCareerToSheet is the provider-aware writer the rest of the app already
+  // uses: Sheets v4 when a service account is configured, the Apps Script
+  // bridge when it is not, and one activity_journal row per attempt either way,
+  // so a broken sheet is visible instead of silent.
   const appCode = `APP-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${applicationId.slice(0, 8).toUpperCase()}`;
-  const sheetSync = await appendToManagedTab({
-    tab: SHEET_TABS.careersApplicants,
-    headers: SHEET_HEADERS.careersApplicants,
-    values: [
-      appCode,
-      new Date().toISOString(),
-      application.fullName,
-      phoneNormalized,
-      application.email,
+  const sheetSync = await syncCareerToSheet(
+    {
+      id: appCode,
+      role: 'sales',
+      fullName: application.fullName,
+      phone: phoneNormalized,
+      email: application.email,
       position,
-      workMode,
-      application.experienceYears ?? '',
-      application.brokerage ?? '',
-      application.cvUrl ?? '',
-      '', // Scorecard_Rating — HR fills during screening
-      'New',
-      applicationNotes.slice(0, 4000),
-    ],
-  }).catch(() => ({ ok: false as const, error: 'Sheet sync unavailable after save' }));
+      experience:
+        application.experience ??
+        (application.experienceYears != null ? `${application.experienceYears}` : '0'),
+      hasVehicle: application.hasVehicle ?? false,
+      biggestAchievements: application.biggestAchievements ?? '',
+      expectedSalary: application.expectedSalary ?? '',
+      realEstateKnowledge: application.realEstateKnowledge ?? '',
+      availability: application.availability ?? 'Immediately',
+      cvUrl: application.cvUrl || '',
+      notes: applicationNotes.slice(0, 4000),
+      status: 'pending_review',
+      createdAt: new Date().toISOString(),
+      source: 'careers_page',
+    },
+    20_000,
+  ).catch((error: unknown) => ({
+    ok: false as const,
+    provider: 'disabled' as const,
+    tab: 'Careers_Applicants',
+    error: `sheet writer threw: ${error instanceof Error ? error.message : String(error)}`,
+  }));
   if (sheetSync.ok) {
     try {
       await updateRecord('career_applications', applicationId, {
@@ -170,10 +189,15 @@ export async function POST(request: Request) {
       /* informational stamp only */
     }
   } else {
-    logger.warn(`[careers/apply] Careers_Applicants sheet sync failed: ${sheetSync.error}`);
+    logger.warn(`[careers/apply] Careers_Applicants sheet sync failed: ${sheetSync.error ?? 'unknown'}`);
   }
 
-  // 3. Instant Telegram HR alert (Module 3 requirement).
+  // 3. Instant HR alert. Telegram first, because that is where the team reads
+  //    it. The HR lane is env-only (TELEGRAM_HR_CHAT_ID) and that variable is
+  //    not set in the Worker, so this lane fails with "no chat id resolved" and
+  //    the candidate is never mentioned to anyone. The email lane is the
+  //    fallback that does exist: Cloudflare's EMAIL binding, then Resend, then
+  //    the Apps Script relay, to the HR inbox or the owner's.
   const telegram = await sendTelegramNotification(
     formatCareerApplicantMessage({
       appId: appCode,
@@ -189,72 +213,56 @@ export async function POST(request: Request) {
     }),
     { role: 'hr' },
   ).catch(() => ({ ok: false as const, error: 'HR notification unavailable after save' }));
-  if (!telegram.ok) {
-    logger.warn(`[careers/apply] Telegram HR alert skipped: ${telegram.error}`);
-  }
 
-  // 4. Optional Resend email lane (kept from the legacy flow).
   let notificationSent = telegram.ok;
-  const resendApiKey = process.env.RESEND_API_KEY;
-  const hrEmail = process.env.HR_NOTIFICATION_EMAIL || process.env.HR_EMAIL;
-  const fromEmail = process.env.CAREERS_FROM_EMAIL || process.env.RESEND_FROM_EMAIL;
+  let alertTransport = telegram.ok ? 'telegram' : '';
+  let alertError = telegram.ok ? '' : telegram.error ?? 'telegram_failed';
 
-  if (resendApiKey && hrEmail && fromEmail) {
-    const safe = Object.fromEntries(
-      Object.entries({
-        role: position,
-        fullName: application.fullName,
-        phone: phoneNormalized,
-        email: application.email,
-        position,
-        experience: application.experience ?? (application.experienceYears != null ? `${application.experienceYears} yrs` : '—'),
-        workMode,
-        brokerage: application.brokerage ?? '—',
-        biggestAchievements: application.biggestAchievements ?? '',
-        expectedSalary: application.expectedSalary ?? '',
-        realEstateKnowledge: application.realEstateKnowledge ?? '',
-        availability: application.availability ?? '',
-        notes: applicationNotes || '',
-      }).map(([key, value]) => [key, escapeHtml(String(value))])
-    );
-
-    try {
-      const emailResponse = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer ' + resendApiKey,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: `Sierra Estates Careers <${fromEmail}>`,
-          to: [hrEmail],
-          reply_to: application.email,
-          subject: `New candidate application — ${position} — ${application.fullName}`,
-          html: `
-            <h2>New Sierra Estates candidate application</h2>
-            <p><strong>App ID:</strong> ${escapeHtml(appCode)}</p>
-            <p><strong>Name:</strong> ${safe.fullName}</p>
-            <p><strong>Phone:</strong> ${safe.phone}</p>
-            <p><strong>Email:</strong> ${safe.email}</p>
-            <p><strong>Role:</strong> ${safe.role}</p>
-            <p><strong>Work mode:</strong> ${safe.workMode}</p>
-            <p><strong>Experience (New Cairo RE):</strong> ${safe.experience}</p>
-            <p><strong>Previous brokerage:</strong> ${safe.brokerage}</p>
-            <p><strong>CV:</strong> ${escapeHtml(application.cvUrl ?? '—')}</p>
-            <p><strong>Pitch:</strong> ${safe.notes}</p>
-          `,
-        }),
-        signal: AbortSignal.timeout(8_000),
-      });
-
-      notificationSent = notificationSent || emailResponse.ok;
-      if (!emailResponse.ok) {
-        console.error('[careers/apply] Resend returned', emailResponse.status);
-      }
-    } catch (error) {
-      console.error('[careers/apply] HR notification failed:', error);
+  if (!telegram.ok) {
+    const emailed = await sendCareersAlertEmail({
+      appCode,
+      fullName: application.fullName,
+      phone: phoneNormalized,
+      email: application.email,
+      role: position,
+      workMode,
+      experienceYears: application.experienceYears ?? null,
+      brokerage: application.brokerage || null,
+      cvUrl: application.cvUrl || null,
+      notes: applicationNotes || null,
+    }).catch(() => ({ ok: false as const, to: '', error: 'careers alert email threw' }));
+    if (emailed.ok) {
+      notificationSent = true;
+      alertTransport = emailed.transport ?? 'email';
+    } else {
+      alertError = `${alertError} | ${emailed.error ?? 'email_failed'}`;
     }
   }
+
+  if (!notificationSent) {
+    logger.warn(`[careers/apply] HR alert not delivered for ${appCode}: ${alertError}`);
+  }
+
+  // The alert is the only thing between a saved application and a person nobody
+  // contacts, so its outcome is journalled next to the sheet's.
+  await recordActivity({
+    kind: 'send',
+    summary: notificationSent
+      ? `Careers alert sent for ${appCode} via ${alertTransport}`
+      : `Careers alert FAILED for ${appCode} (${alertError})`,
+    channel: 'careers',
+    entity: 'career_applications',
+    entityId: applicationId,
+    details: {
+      appCode,
+      delivered: notificationSent,
+      transport: alertTransport || null,
+      error: alertError || null,
+      sheetProvider: sheetSync.provider,
+      sheetOk: sheetSync.ok,
+    },
+    source: 'api/careers/apply',
+  }).catch(() => false);
 
   return NextResponse.json({
     success: true,
@@ -263,6 +271,7 @@ export async function POST(request: Request) {
     persisted: true,
     notificationSent,
     sheetSynced: sheetSync.ok,
+    alertDelivered: notificationSent,
     whatsappInviteUrl: 'https://chat.whatsapp.com/BTjxkLJFO6m7lgaS4dzh1F',
     message: 'Application saved. Keep your reference; you do not need to apply again.',
   });

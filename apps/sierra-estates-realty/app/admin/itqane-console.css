@@ -224,6 +224,35 @@
   flex-direction: column;
 }
 
+/* ── the page scrolls inside the content column, not the document ───────────
+   Owner direction 2026-12-21: at 1280 the nav rail looked cut off at the right
+   edge. Nothing on the page was clipped (measured: document scrollWidth ==
+   clientWidth, and every nav label's scrollWidth == its clientWidth). What he
+   was seeing is the document's own scrollbar: the rail is a full-height sticky
+   column, so the 15px gutter runs the whole height of the page flush against
+   it, and in the dark theme a pale strip beside a dark rail reads as the rail
+   being sliced off.
+
+   Fix: the shell is exactly one viewport tall and the content column does the
+   scrolling, so the gutter sits inside the content area where it belongs.
+
+   Scoped two ways on purpose. Only where .iq-shell exists (a page that does
+   not use this shell keeps scrolling the document, so nothing else changes),
+   and only above 900px (below that the shell is a column with a horizontal
+   rail strip, and taking the document's scroll away there would trap the
+   page). */
+@media (min-width: 901px) {
+  .iq-shell {
+    height: 100vh;
+    height: 100dvh; /* mobile browser chrome: 100vh overshoots */
+    overflow: hidden;
+  }
+  .iq-main {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
 /* ── header ────────────────────────────────────────────────────────────── */
 .iq-header {
   display: flex;

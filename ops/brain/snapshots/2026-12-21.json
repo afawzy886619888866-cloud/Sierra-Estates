@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "date": "2026-12-21",
+  "generated_at": "2026-12-21T16:31:55.568Z",
+  "source_mode": "supabase",
+  "metrics": {
+    "ledger.people_contacted_24h": 0,
+    "ledger.replies_24h": 0,
+    "ledger.units_received_24h": 122,
+    "ledger.units_source_unknown_24h": 3,
+    "ledger.queued_not_sent_24h": 1,
+    "ledger.offers_24h": 0,
+    "ledger.contacted_all_time": 3303,
+    "owner.sends_24h": 0,
+    "owner.contacted_total": 3303,
+    "owner.contacted_7d": 0,
+    "owner.replied_7d": 0,
+    "owner.units_in_24h": 0,
+    "owner.units_published_7d": 0,
+    "owner.units_awaiting_7d": 0,
+    "demand.leads_in_24h": 2,
+    "demand.leads_answered_24h": 1,
+    "demand.leads_waiting_24h": 1,
+    "demand.leads_backlog": 1041,
+    "demand.client_requests_24h": 1,
+    "demand.client_requests_waiting_24h": 1,
+    "demand.client_requests_backlog": 1616,
+    "demand.inquiries_24h": 1,
+    "inventory.sellable_units": 18713,
+    "inventory.unresolved_units": 953,
+    "inventory.demand_30d": 113
+  }
+}
