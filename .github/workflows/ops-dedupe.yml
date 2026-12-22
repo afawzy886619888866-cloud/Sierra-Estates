@@ -1,0 +1,61 @@
+name: Ops — duplicate probe and guarded cleanup
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'probe | apply'
+        type: choice
+        default: probe
+        options: [probe, apply]
+      what:
+        description: 'probe modes: schema,listings,leads,followups  |  apply: listings,leads'
+        type: string
+        default: 'schema'
+      ids:
+        description: 'apply only: comma-separated ids, or "plan" to write the plan without deleting'
+        type: string
+        default: 'plan'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ops-dedupe
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Probe
+        if: inputs.mode == 'probe'
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MODE: ${{ inputs.what }}
+          CUTOFF: '2026-12-21T22:00:00Z'
+          DEDUPE_OUT: dedupe-out
+        run: node ops/dedupe/probe.mjs
+      - name: Apply
+        if: inputs.mode == 'apply'
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          WHAT: ${{ inputs.what }}
+          IDS: ${{ inputs.ids }}
+          CUTOFF: '2026-12-21T22:00:00Z'
+          DEDUPE_OUT: dedupe-out
+        run: node ops/dedupe/apply.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dedupe-out
+          path: dedupe-out/
+          retention-days: 14
+          if-no-files-found: error
