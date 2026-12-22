@@ -20,6 +20,7 @@
 
 const { supabase, withBackoff, runGuardian } = require('../lib/guardian-kit');
 const { resolveCanonicalCompound } = require('../lib/compound-canonical');
+const { enqueueGate } = require('../lib/opt-out-guard');
 
 const GEM_DISCOUNT_THRESHOLD = 0.15; // ≥ 15 % below compound average
 const PHOTO_REQUEST_TIMEOUT_H = 12;
@@ -152,6 +153,15 @@ async function scribeGuardian(ctx) {
             `featured=${unit.is_featured_gem ? 'YES 💎' : 'no'}. Owner follow-up needed.`);
           stats.alerts12h++;
         }
+        continue;
+      }
+
+      // A suppressed number is refused here, where the row would be written,
+      // and counted - not written and skipped later by the dispatcher.
+      const gate = await enqueueGate(unit.owner_phone);
+      if (!gate.ok) {
+        ctx.log(`photo request refused for ${unit.code || unit.id}: ${gate.reason} (${gate.digits})`);
+        stats.suppressedEnqueues = (stats.suppressedEnqueues || 0) + 1;
         continue;
       }
 

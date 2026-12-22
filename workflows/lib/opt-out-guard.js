@@ -168,6 +168,25 @@ function isSuppressedDigits(digits, set) {
   return Boolean(canonical && set && set.has(canonical));
 }
 
+/**
+ * Enqueue gate (2026-12-22). Call before writing a row to whatsapp_queue.
+ *
+ * Refuse and say why - never write a row and hope the dispatcher catches it.
+ * Throws when the registry is unreadable: a writer that cannot tell "not
+ * suppressed" from "could not check" must not write a row that a later drain
+ * will send.
+ *
+ * Returns { ok: true, digits } or { ok: false, reason, digits }.
+ */
+async function enqueueGate(phone) {
+  const digits = normalizePhoneCanonical(phone || '');
+  if (!digits) return { ok: false, reason: 'invalid_phone', digits: '' };
+  const set = await loadSuppressedDigits();
+  if (set === null) throw new Error('suppressed_numbers unreadable - refusing to enqueue');
+  if (set.has(digits)) return { ok: false, reason: 'recipient_suppressed', digits };
+  return { ok: true, reason: '', digits };
+}
+
 /** Union of the local jsonl ledger + Supabase registry (merged, cached). */
 async function getMergedOptOutDigits(localDir) {
   const merged = new Set();
@@ -315,6 +334,7 @@ module.exports = {
   loadSupabaseOptOutDigits,
   loadSuppressedDigits,
   isSuppressedDigits,
+  enqueueGate,
   getMergedOptOutDigits,
   isOptedOutDigits,
   recordOptOutSupabase,

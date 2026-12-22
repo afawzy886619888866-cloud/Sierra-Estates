@@ -189,7 +189,11 @@ async function run() {
     const alert = await notifyTelegramFailure('[whatsapp-dispatch] suppressed_numbers unreadable — queue drain paused rather than risk sending to a suppressed number.');
     summary.alertSent = Boolean(alert && alert.sent);
     console.log(`SUMMARY ${JSON.stringify(summary)}`);
-    process.exit(0);
+    // Exit NON-ZERO. A drain that pauses and reports success is the same shape
+    // this repo spent 2026-12-22 removing: a green tick over something that did
+    // not happen. The run list must show a stopped drain, not a quiet one.
+    console.error('[whatsapp-dispatch] STOPPED: suppressed registry unreadable. Nothing was sent, queue untouched.');
+    process.exit(1);
   }
   summary.suppressedLoaded = suppressed.size;
 
