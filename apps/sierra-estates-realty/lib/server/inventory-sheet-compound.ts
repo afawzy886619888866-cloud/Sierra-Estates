@@ -179,7 +179,8 @@ async function readCompoundRows(compound: string): Promise<{ rows: SheetRow[]; c
           .order('id', { ascending: true })
           .range(from, from + PAGE - 1);
         if (retry.error) throw new Error(retry.error.message);
-        const retryBatch = ((Array.isArray(retry.data) ? retry.data : []) as SheetRow[]).filter(
+        const rawRetry = (Array.isArray(retry.data) ? retry.data : []) as SheetRow[];
+        const retryBatch = rawRetry.filter(
           (row) => (row as { publish_to_client?: unknown }).publish_to_client !== false,
         );
         for (const row of retryBatch) {
@@ -188,7 +189,7 @@ async function readCompoundRows(compound: string): Promise<{ rows: SheetRow[]; c
           if (key) seen.add(key);
           rows.push(row);
         }
-        if (retryBatch.length < PAGE) {
+        if (rawRetry.length < PAGE) {
           columnComplete = true;
           break;
         }
@@ -196,7 +197,8 @@ async function readCompoundRows(compound: string): Promise<{ rows: SheetRow[]; c
       }
       // STAFF MODERATION (2026-12-22): a row switched off for clients is not in
       // a client file either. The sheet is a public surface; the flag applies.
-      const batch = ((Array.isArray(data) ? data : []) as SheetRow[]).filter(
+      const rawBatch = (Array.isArray(data) ? data : []) as SheetRow[];
+      const batch = rawBatch.filter(
         (row) => (row as { publish_to_client?: unknown }).publish_to_client !== false,
       );
       for (const row of batch) {
@@ -205,7 +207,7 @@ async function readCompoundRows(compound: string): Promise<{ rows: SheetRow[]; c
         if (key) seen.add(key);
         rows.push(row);
       }
-      if (batch.length < PAGE) {
+      if (rawBatch.length < PAGE) {
         columnComplete = true;
         break;
       }
