@@ -366,7 +366,7 @@ describe('D. behaviour: a representative message routes where the brief says', (
   const ownerMessage = {
     role: 'OWNER',
     name: 'Ahmed Fawzy',
-    phone: '010 9204 8333',
+    phone: '011 3389 2192',
     details: 'شقة للبيع في ماونتن فيو 3 غرف 120 متر بسعر 4500000',
   };
 
@@ -374,7 +374,7 @@ describe('D. behaviour: a representative message routes where the brief says', (
     // Both copies return the same E.164 string for the same input. The format
     // matters: `leads.phone` and `listings.owner_phone` are matched against each
     // other, so a local-format number on one path would miss the other.
-    const fromForms = normalizeEgyptianPhone('010 9204 8333');
+    const fromForms = normalizeEgyptianPhone('011 3389 2192');
     const fromIntake = parseEasyListing(ownerMessage).uploader_phone;
 
     expect(fromForms).toBe('+201133892192');
