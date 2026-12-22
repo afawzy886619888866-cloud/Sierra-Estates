@@ -60,13 +60,20 @@ async function req(p, { method = 'GET', headers = {}, body } = {}) {
 }
 
 async function allRows(select) {
+  // Keyset paging, not OFFSET. The first apply died at offset 17,000 with
+  // Postgres 57014 (statement timeout): a deep OFFSET makes the database walk
+  // every row it skips. Paging on `id > last` costs the same for the first page
+  // and the last, and it is how the tier pipeline reads the same table.
   const out = [];
-  for (let offset = 0; ; offset += PAGE) {
-    const r = await req(`/rest/v1/listings?select=${select}&order=id.asc&limit=${PAGE}&offset=${offset}`);
-    if (!r.ok) throw new Error(`read failed at offset ${offset}: ${JSON.stringify(r.data)}`);
+  let last = null;
+  for (;;) {
+    const keyset = last ? `&id=gt.${encodeURIComponent(last)}` : '';
+    const r = await req(`/rest/v1/listings?select=${select}&order=id.asc&limit=${PAGE}${keyset}`);
+    if (!r.ok) throw new Error(`read failed after ${out.length} rows: ${JSON.stringify(r.data)}`);
     const page = Array.isArray(r.data) ? r.data : [];
     out.push(...page);
     if (page.length < PAGE) break;
+    last = String(page[page.length - 1].id);
   }
   return out;
 }
