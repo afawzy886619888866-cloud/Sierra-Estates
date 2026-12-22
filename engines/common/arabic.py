@@ -18,7 +18,7 @@ _ARABIC_INDIC = "٠١٢٣٤٥٦٧٨٩"
 _PERSIAN_INDIC = "۰۱۲۳۴۵۶۷۸۹"
 
 # ── Broker rejection keywords (stage-1 rule gate) ──────────────────────────
-# Owner directive 2026-12-04: the three exact phrases plus unambiguous
+# Unconfirmed note 2026-12-04 (recorded here as his instruction; on 2026-12-22 he was asked for the message behind it and there is none - so this is not his decision): the three exact phrases plus unambiguous
 # brokerage self-identifications. Deliberately narrow — a false "broker"
 # verdict silently drops a real owner.
 BROKER_KEYWORDS: tuple = (

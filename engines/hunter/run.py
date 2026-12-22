@@ -3,7 +3,7 @@
 Pipeline: adapters → BrokerFilter (stage 1 rules+history, stage 2 classifier)
 → classification summary + dedup-ready listings JSON → report file.
 
-Doctrine (owner directive 2026-12-04):
+Doctrine (Unconfirmed note 2026-12-04 (recorded here as his instruction; on 2026-12-22 he was asked for the message behind it and there is none - so this is not his decision)):
 
   * DEFAULT IS DRY RUN — no writes anywhere. Network fetching happens ONLY
     with ``--live``; without it adapters run on local fixtures under

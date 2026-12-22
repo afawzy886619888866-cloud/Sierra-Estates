@@ -8,7 +8,7 @@ hunter at all. This module is rebuilt to the EXACT contract pinned by
 ``engines/tests/test_broker_filter.py`` and the adapters' imports
 (``extract_compound`` / ``parse_floor`` / ``parse_finishing``).
 
-Stage 1 — ``passes_rule_gate``: broker keywords (the owner-directed Arabic
+Stage 1 — ``passes_rule_gate``: broker keywords (the Arabic
 phrases «عمولة / تواصل مع شركتنا / متاح لدينا وحدات أخرى» plus unambiguous
 brokerage self-identifications, English included) checked against text AND
 sender name, then the history gate: more than ``max_units`` distinct units

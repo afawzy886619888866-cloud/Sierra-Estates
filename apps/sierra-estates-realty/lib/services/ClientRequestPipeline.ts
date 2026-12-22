@@ -113,7 +113,7 @@ function compoundMatchesRequest(listingCompound: string, compoundZone?: string |
 }
 
 /**
- * Sourcing-tier cascade fill (owner directive 2026-12-11): tier 1 (owner-
+ * Sourcing-tier cascade fill (unconfirmed note 2026-12-11, not his decision): tier 1 (owner-
  * workflow / direct-owner units) first, tier 2 (newest Property Finder ads)
  * second, tier 3 (brokers, capped at 50 by the hybrid RPC / migration 063)
  * last. Mirrors the SQL classifier public.listing_source_tier so this
@@ -270,7 +270,7 @@ export async function matchInventoryForRequestFromPool(
   // (owner-workflow) and tier-2 (Property Finder) rows must still enter
   // before any broker row — the cascade re-orders the ranked picks.
   const ranked = rankMatches(candidates, answers, limit * 3);
-  // Sourcing-tier cascade (owner directive 2026-12-11): re-order the ranked
+  // Sourcing-tier cascade (unconfirmed note 2026-12-11, not his decision): re-order the ranked
   // picks strictly by sourcing tier — owner-workflow units first, newest
   // Property Finder ads second, broker units last — keeping each tier's
   // internal relevance order.

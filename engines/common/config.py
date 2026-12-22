@@ -84,7 +84,8 @@ def env_list(name: str, default: Optional[List[str]] = None) -> List[str]:
 class HunterConfig:
     """Pacing, quiet hours, circuit breaker and target windows."""
 
-    # Randomized inter-request jitter (minutes) — owner directive 2026-12-04.
+    # Randomized inter-request jitter (minutes) — our own conservative default,
+    # not an instruction from him (see the note on quiet_hour_start).
     jitter_min_minutes: int = 18
     jitter_max_minutes: int = 42
     # Quiet hours (Africa/Cairo local time, hour numbers) — no traffic at all.
