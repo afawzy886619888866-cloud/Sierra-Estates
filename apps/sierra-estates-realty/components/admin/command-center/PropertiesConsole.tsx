@@ -403,8 +403,13 @@ export default function PropertiesConsole() {
                       <td className="px-4 py-3 text-[0.7rem] text-[#f5f3ec]/50">
                         {timeAgo(row.updatedAt)}
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap justify-end gap-1.5">
+                      <td className="whitespace-nowrap px-3 py-3">
+                        {/* One row, never wrapped. The three lifecycle actions are a
+                            sequence - a unit is verified, goes stale, is sold - and a
+                            menu would hide two of them behind a click on the screen
+                            whose whole job is moving a unit through that sequence.
+                            The column is kept narrow by the padding instead. */}
+                        <div className="flex flex-nowrap items-center justify-end gap-1">
                           {row.bucket !== 'verified' && row.bucket !== 'sold' && (
                             <CcButton variant="gold" onClick={() => act(row, 'verify')} disabled={busyId === row.id}>
                               Verify
