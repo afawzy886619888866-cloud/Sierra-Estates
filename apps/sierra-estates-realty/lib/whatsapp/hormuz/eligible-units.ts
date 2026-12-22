@@ -22,6 +22,7 @@ import 'server-only';
 import { listRecords } from '@sierra-estates/db';
 import type { EligibleUnit } from './types';
 import { passesMirrorGate, toEligibleUnit, type ListingRow } from './gate';
+import { marketBenchmarkFlag } from '@/lib/server/research/market-benchmark-data';
 
 /**
  * Read the eligible set. Bounded: Hormuz answers a question, it does not
@@ -47,7 +48,15 @@ export async function readEligibleUnits(limit = 400): Promise<EligibleUnit[]> {
     if (gate && typeof gate.eligible === 'boolean') {
       if (gate.eligible !== true) continue;
     } else {
-      const mirror = passesMirrorGate(row);
+      // The benchmark rides along as an advisory flag: it is recorded beside the
+      // other reasons and never blocks. A thin bucket produces no flag at all.
+      const benchmark = marketBenchmarkFlag({
+        compound: row.compound ?? row.location ?? null,
+        unitType: row.property_type ?? null,
+        deal: row.deal_type ?? null,
+        price: row.price ?? null,
+      });
+      const mirror = passesMirrorGate(row, { benchmark: benchmark?.sentence ?? null });
       if (!mirror.ok) continue;
     }
 

@@ -23,6 +23,7 @@ import {
   isInventoryBucket,
   type InventoryBucket,
 } from '@/lib/server/inventory-buckets';
+import { marketBenchmarkFlag } from '@/lib/server/research/market-benchmark-data';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -189,6 +190,15 @@ export async function GET(req: NextRequest) {
         ...row,
         bucket: bucketFor(row),
         price: num(row.price),
+        // The benchmark sentence, or null when there is nothing honest to say
+        // (a thin bucket, a compound we do not cover, or a price within 25% of
+        // the median). A null renders as nothing, never as a dash.
+        benchmark: marketBenchmarkFlag({
+          compound: row.compound ? String(row.compound) : null,
+          unitType: row.propertyType ? String(row.propertyType) : null,
+          deal: row.dealType ? String(row.dealType) : null,
+          price: num(row.price),
+        }),
       })),
       summary: {
         counts,

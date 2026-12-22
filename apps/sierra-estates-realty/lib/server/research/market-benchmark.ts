@@ -181,6 +181,76 @@ export function lookupBenchmark(data: BenchmarkData, query: BenchmarkQuery): Ben
   };
 }
 
+/**
+ * Where a unit's price sits against its compound's benchmark.
+ *
+ * THE THRESHOLD IS THE POINT. A unit within 25% of its compound's median is not
+ * news and says nothing. A unit outside it gets one sentence with the number,
+ * the date and the n, and nothing more: the benchmark describes the market, it
+ * does not overrule a price.
+ *
+ * A THIN OR ABSENT BUCKET SAYS NOTHING AT ALL. Not a dash, not "no data", not
+ * zero. A dash beside a price reads as "fine", which is the one thing a refusal
+ * must never look like in a UI. The lookup refuses and this returns null, so
+ * there is nothing to render.
+ */
+export const BENCHMARK_DEVIATION_PCT = 25;
+
+export interface BenchmarkFlag {
+  direction: 'above' | 'below';
+  /** How far from the median, in percent, rounded to a whole number. */
+  pct: number;
+  medianEgp: number;
+  n: number;
+  asOf: string;
+  currency: string;
+  /** One sentence, with the number, the date and the sample size in it. */
+  sentence: string;
+}
+
+export interface BenchmarkFlagQuery {
+  compound: string | null | undefined;
+  unitType: string | null | undefined;
+  deal: string | null | undefined;
+  price: number | string | null | undefined;
+}
+
+/** The sentence to show beside a price, or null when there is nothing honest to say. */
+export function benchmarkFlag(
+  data: BenchmarkData,
+  query: BenchmarkFlagQuery,
+  thresholdPct: number = BENCHMARK_DEVIATION_PCT,
+): BenchmarkFlag | null {
+  const compound = String(query.compound ?? '').trim();
+  const unitType = String(query.unitType ?? '').replace(/-/g, ' ').trim();
+  const deal = String(query.deal ?? '').toLowerCase() === 'rent' ? 'rent' : 'sale';
+  const price = Number(query.price);
+  if (!compound || !unitType || !Number.isFinite(price) || price <= 0) return null;
+
+  const hit = lookupBenchmark(data, { compound, unitType, deal });
+  if (!hit.ok) return null; // thin, absent, or a compound we do not cover: say nothing.
+  if (!(hit.medianEgp > 0)) return null;
+
+  const pct = ((price - hit.medianEgp) / hit.medianEgp) * 100;
+  if (Math.abs(pct) <= thresholdPct) return null;
+
+  const rounded = Math.round(Math.abs(pct));
+  const direction: 'above' | 'below' = pct > 0 ? 'above' : 'below';
+  const money = `${Math.round(hit.medianEgp).toLocaleString('en-US')} ${hit.currency}`;
+  const sources = Object.entries(hit.sources)
+    .map(([name, count]) => `${name} ${count}`)
+    .join(', ');
+  return {
+    direction,
+    pct: rounded,
+    medianEgp: hit.medianEgp,
+    n: hit.n,
+    asOf: hit.asOf,
+    currency: hit.currency,
+    sentence: `${rounded}% ${direction} the ${hit.compound} ${hit.unitType} ${hit.deal} median of ${money} (n=${hit.n}, as of ${hit.asOf}, ${sources})`,
+  };
+}
+
 /** The sentence a person gets. One line, with the date and the n in it. */
 export function describeBenchmark(result: BenchmarkHit | BenchmarkRefusal): string {
   if (!result.ok) return result.detail;

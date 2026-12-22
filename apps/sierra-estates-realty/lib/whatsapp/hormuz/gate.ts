@@ -97,9 +97,21 @@ export function isPlaceholderCode(code: string): boolean {
   return /^(unit|test|dummy|sample|placeholder|temp)(-|_)/i.test(code.trim());
 }
 
-/** The mirror of the SQL gate. Same conditions, same order. */
-export function passesMirrorGate(row: ListingRow): { ok: boolean; reasons: string[] } {
+/**
+ * The mirror of the SQL gate. Same conditions, same order.
+ *
+ * ADVISORY REASONS. A benchmark sentence can arrive in `options.benchmark` and
+ * is appended to `reasons` with a `flag:` prefix. It never changes `ok`: a
+ * genuinely unusual unit exists, and a gate that blocked on it would be
+ * pretending to know better than the market. A thin bucket produces no flag at
+ * all, because a missing average is not a reason to say anything.
+ */
+export function passesMirrorGate(
+  row: ListingRow,
+  options: { benchmark?: string | null } = {},
+): { ok: boolean; reasons: string[]; flags: string[] } {
   const reasons: string[] = [];
+  const flags: string[] = [];
   const code = codeOf(row);
   if (!code) reasons.push('no code');
   else if (isPlaceholderCode(code)) reasons.push('placeholder code');
@@ -117,7 +129,15 @@ export function passesMirrorGate(row: ListingRow): { ok: boolean; reasons: strin
   if (realPhotos(row).length === 0) reasons.push('no real photo');
   if (!hasRealPhone(row)) reasons.push('no owner contact');
 
-  return { ok: reasons.length === 0, reasons };
+  // Advisory, never blocking: it is in the same list so a reader sees it beside
+  // the other reasons, and it is marked so nothing treats it as a refusal.
+  const benchmark = String(options.benchmark ?? '').trim();
+  if (benchmark) {
+    flags.push(benchmark);
+    reasons.push(`flag: ${benchmark}`);
+  }
+
+  return { ok: reasons.length === flags.length, reasons, flags };
 }
 
 export function toEligibleUnit(row: ListingRow): EligibleUnit {
