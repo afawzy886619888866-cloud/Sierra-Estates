@@ -128,12 +128,30 @@ export function parseArabicCopy(text: string, ids: string[]): ArabicCopy[] {
     if (fence) body = fence[1].trim();
     const start = body.indexOf('[');
     const end = body.lastIndexOf(']');
-    if (start < 0 || end <= start) return [];
+    if (start < 0) return [];
+
     let parsed: unknown;
-    try {
-        parsed = JSON.parse(body.slice(start, end + 1));
-    } catch {
-        return [];
+    if (end > start) {
+        try {
+            parsed = JSON.parse(body.slice(start, end + 1));
+        } catch {
+            parsed = undefined;
+        }
+    }
+    // A batch of Arabic is token-heavy and the model can be cut off mid-array. A
+    // truncated answer is not a wrong answer: salvage the objects that did arrive
+    // instead of throwing the whole batch away, which is what left 68 rows in
+    // English on the first real fire (2026-12-22, 17:31Z).
+    if (!Array.isArray(parsed)) {
+        const salvaged: unknown[] = [];
+        for (const m of body.matchAll(/\{[^{}]*\}/g)) {
+            try {
+                salvaged.push(JSON.parse(m[0]));
+            } catch {
+                // an object cut in half is not usable; the next one might be whole
+            }
+        }
+        parsed = salvaged;
     }
     if (!Array.isArray(parsed)) return [];
 

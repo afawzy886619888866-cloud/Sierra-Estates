@@ -101,3 +101,26 @@ describe('the translation request', () => {
         expect(payload[0]).toMatchObject({ id: 'a', title: real.title, stop_note: real.stop_note });
     });
 });
+
+describe('a truncated answer is salvaged, not thrown away', () => {
+    // The first real backfill fire (2026-12-22, 17:31Z) came back cut off: 25 rows of
+    // Arabic is more than the token cap allowed, the array never closed, and the parse
+    // found nothing, so the board stayed English while the fire reported success.
+    const truncated =
+        '[{"id":"a","title_ar":"عنوان أول","next_action_ar":null,"stop_note_ar":"سبب"},' +
+        '{"id":"b","title_ar":"عنوان تاني","next_action_ar":null,"stop_note_ar":null},' +
+        '{"id":"c","title_ar":"نص مقط';
+
+    it('keeps the objects that arrived whole', () => {
+        const out = parseArabicCopy(truncated, ['a', 'b', 'c']);
+        expect(out.map((o) => o.id)).toEqual(['a', 'b']);
+    });
+
+    it('does not invent the row that was cut in half', () => {
+        expect(parseArabicCopy(truncated, ['a', 'b', 'c']).some((o) => o.id === 'c')).toBe(false);
+    });
+
+    it('still refuses prose', () => {
+        expect(parseArabicCopy('I cannot translate this.', ['a'])).toEqual([]);
+    });
+});
