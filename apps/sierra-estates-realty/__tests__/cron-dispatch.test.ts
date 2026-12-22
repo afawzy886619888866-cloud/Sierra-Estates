@@ -42,7 +42,9 @@ describe('cron → job mapping', () => {
     // trigger the free plan does not have. The reminders stay the primary job.
     expect(jobForCron('*/15 * * * *')).toMatchObject({
       job: 'tasks-reminders',
-      jobs: ['tasks-reminders', 'work-queue'],
+      // 2026-12-22: the executor rides the same slot as the pump. It takes a
+      // claimed row and finishes it; the pump only claims.
+      jobs: ['tasks-reminders', 'work-queue', 'queue-executor'],
     });
   });
 
