@@ -48,8 +48,15 @@ export async function GET(req: NextRequest) {
   const rows = await MemoryService.recallUnified({ agentId: 'analytics', keyPrefix: 'research_latest', limit: 1 }).catch(
     () => [],
   );
-  const value = rows[0]?.value as { run_at?: string; findings?: SweepFinding[] } | undefined;
-  const findings = Array.isArray(value?.findings) ? value.findings : [];
+  const value = rows[0]?.value as { run_at?: string; findings?: SweepFinding[]; pending?: SweepFinding[] } | undefined;
+  // BOTH, because the sweep carries findings forward: `findings` is what this
+  // run found, `pending` is what has not been digested yet. Reading only
+  // `findings` ingested nothing on 2026-12-22 at 18:34Z, when the two owner
+  // units were sitting in `pending` and `findings` was three non-unit rows.
+  const findings = [
+    ...(Array.isArray(value?.findings) ? value.findings : []),
+    ...(Array.isArray(value?.pending) ? value.pending : []),
+  ];
   const runAt = String(value?.run_at ?? new Date().toISOString());
 
   const units = findingsToUnits(findings, runAt);
