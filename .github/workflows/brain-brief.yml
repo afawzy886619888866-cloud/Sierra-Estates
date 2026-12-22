@@ -1,11 +1,15 @@
 name: Daily Brief (the brain)
 
-# One brief every morning, from ops/brain/daily-brief.mjs: who we contacted and
-# what arrived, owner outreach, client demand, inventory against demand by area,
-# and adverts. Every number carries the table.column and the filter behind it on
-# the same line, and a section whose data is not collected prints one line
-# saying why instead of a figure. The run ends with an audit of every read it
-# performed, so any line can be re-run.
+# One brief every morning, from ops/brain/daily-brief.mjs.
+#
+# WHAT THE OWNER GETS. One message that fits a phone screen (ops/brain/
+# short-brief.mjs): four numbers - units received, people contacted, replied,
+# what is stuck - each still carrying the table and filter behind it, one line
+# for a section that could not be computed, and one link to the detail. The full
+# report is still built by the same run, every section and every row; it is
+# attached as a document only when someone asks for it (the full_report input),
+# because the 2026-12-22 verdict on a 67 KB document at 8am was "it is not a
+# brief, it is a dump".
 #
 # SCHEDULE. The Cloudflare Cron Trigger owns it: the router slot 06:05 UTC
 # (08:05 Africa/Cairo) dispatches this workflow through GITHUB_DISPATCH_TOKEN
@@ -17,7 +21,7 @@ name: Daily Brief (the brain)
 #
 # WHY THE LOG IS REDACTED. This repository is public. The real brief names the
 # owners we contacted and prints their numbers, so the real one is delivered to
-# the owner's Telegram chat as a document and never reaches the log. The log
+# the owner's Telegram chat and never reaches the log. The log
 # carries a second run of the same code against the same data with
 # BRAIN_FIXTURE_PHONES=1 — the reserved-placeholder fixture the ledger already
 # uses for its committed samples — so the counts, the sections and the audit in
@@ -33,6 +37,10 @@ on:
     inputs:
       no_deliver:
         description: 'Do not send the brief to Telegram (the run still computes and commits the snapshot)'
+        type: boolean
+        default: false
+      full_report:
+        description: 'Also send the full report as a document (every section, every row)'
         type: boolean
         default: false
   # schedule:
@@ -67,7 +75,9 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set +e
-          node ops/brain/daily-brief.mjs --out /tmp/brief.txt > /tmp/brief-stdout.txt 2>&1
+          # One run, two files: the full report, and the one-screen brief the
+          # owner actually receives. Same numbers, so they cannot disagree.
+          node ops/brain/daily-brief.mjs --out /tmp/brief.txt --short-out /tmp/brief-short.txt > /tmp/brief-stdout.txt 2>&1
           code=$?
           echo "exit=$code" >> "$GITHUB_OUTPUT"
           echo "bytes=$(wc -c < /tmp/brief.txt 2>/dev/null || echo 0)" >> "$GITHUB_OUTPUT"
@@ -97,7 +107,7 @@ jobs:
           BRAIN_FIXTURE_PHONES: '1'
         run: |
           set +e
-          node ops/brain/daily-brief.mjs --no-snapshot --out /tmp/brief-fixture.txt
+          node ops/brain/daily-brief.mjs --no-snapshot --out /tmp/brief-fixture.txt --short-out /tmp/brief-short-fixture.txt
           code=$?
           echo "fixture run exit: $code (2 = DEGRADED, expected while adverts are uninstrumented)"
           if [ ! -s /tmp/brief-fixture.txt ]; then
@@ -105,7 +115,11 @@ jobs:
             exit 0
           fi
           {
-            echo "### Daily brief (contact fixture: numbers and names replaced)"
+            echo "### What the owner received (contact fixture: numbers and names replaced)"
+            echo '```'
+            cat /tmp/brief-short-fixture.txt 2>/dev/null || echo '(the one-screen brief was not built)'
+            echo '```'
+            echo "### The full report behind it"
             echo '```'
             cat /tmp/brief-fixture.txt
             echo '```'
@@ -128,17 +142,37 @@ jobs:
             echo "::error::TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not configured - the brief was built but nobody will receive it"
             exit 1
           fi
-          day=$(TZ=Africa/Cairo date +%Y-%m-%d)
-          caption="Sierra Estates daily brief — ${day}"
+          if [ ! -s /tmp/brief-short.txt ]; then
+            echo "::error::the one-screen brief was not built - see the build step above"
+            exit 1
+          fi
+          # The brief is a message, not a document: it fits one phone screen and
+          # it is read in the chat. The link preview is off so the screen stays
+          # one screen.
           code=$(curl -sS --fail-with-body -o /tmp/telegram.json -w '%{http_code}' \
-            -F "chat_id=${TELEGRAM_CHAT_ID}" \
-            -F "caption=${caption}" \
-            -F "document=@/tmp/brief.txt;filename=brief-${day}.txt" \
-            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument")
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "disable_web_page_preview=true" \
+            --data-urlencode "text@/tmp/brief-short.txt" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage")
           echo "telegram http ${code}: $(head -c 300 /tmp/telegram.json 2>/dev/null)"
           if [ "${code}" -ge 400 ] 2>/dev/null; then
             echo "::error::Telegram refused the brief (HTTP ${code}). If this says \"chat not found\", TELEGRAM_CHAT_ID is not a chat this bot can post to - the brief is built and the snapshot is still committed."
             exit 1
+          fi
+          # The full report still exists and is still built every run. It goes
+          # out only when asked for, so a normal morning is one screen.
+          if [ "${{ inputs.full_report }}" = "true" ]; then
+            day=$(TZ=Africa/Cairo date +%Y-%m-%d)
+            full=$(curl -sS --fail-with-body -o /tmp/telegram-full.json -w '%{http_code}' \
+              -F "chat_id=${TELEGRAM_CHAT_ID}" \
+              -F "caption=Full report - ${day}" \
+              -F "document=@/tmp/brief.txt;filename=brief-${day}.txt" \
+              "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument")
+            echo "telegram full http ${full}: $(head -c 300 /tmp/telegram-full.json 2>/dev/null)"
+            if [ "${full}" -ge 400 ] 2>/dev/null; then
+              echo "::error::Telegram refused the full report (HTTP ${full})"
+              exit 1
+            fi
           fi
 
       # Numbers only, one file, and nothing else may ride along.
