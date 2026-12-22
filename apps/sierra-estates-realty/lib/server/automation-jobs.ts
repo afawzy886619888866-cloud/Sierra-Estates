@@ -58,6 +58,29 @@ export interface AutomationJob {
      * duration, never from a guess.
      */
     deadlineMs?: number;
+    /**
+     * How often this job is supposed to record a row, in minutes.
+     *
+     * Read by the staleness guard (lib/server/job-expectations.ts) to turn "this
+     * did not run" into a ledger row. It lives here, next to the job, so a job
+     * cannot be scheduled in one place and expected in another. A job with no
+     * value is deliberately off the clock: manual-only (apply-migrations) or
+     * superseded (sync-master-sheet).
+     */
+    expectedEveryMinutes?: number;
+    /** Plain-English schedule, for the alarm text. */
+    scheduleNote?: string;
+    /**
+     * How long the dispatcher waits for this job before it stops waiting, in ms.
+     *
+     * Default is the dispatcher's 45 s. Some jobs legitimately run for minutes,
+     * and a deadline shorter than the job is not a guard: the dispatcher records
+     * a failure and returns while the job runs on to completion with nobody
+     * recording that it finished. llm-catalog-refresh was observed at 183 s
+     * (2026-12-22), which is four times the default. Set this from an observed
+     * duration, never from a guess.
+     */
+    deadlineMs?: number;
 }
 
 export const AUTOMATION_JOBS: readonly AutomationJob[] = [
@@ -65,30 +88,40 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'maintenance',
         window: 'night',
         dedupeHours: 20,
+        expectedEveryMinutes: 1440,
+        scheduleNote: 'night window, daily 02:10 UTC',
         description: 'Portfolio hygiene audit — calls flag_stale_listings() and logs the activity feed entry.',
     },
     {
         name: 'expire-reservations',
         window: 'night',
         dedupeHours: 20,
+        expectedEveryMinutes: 1440,
+        scheduleNote: 'night window, daily 02:10 UTC',
         description: 'Releases unit reservations whose hold window has elapsed.',
     },
     {
         name: 'lead-timers',
         window: 'night',
         dedupeHours: 2,
+        expectedEveryMinutes: 180,
+        scheduleNote: '3-hourly, 25 */3',
         description: 'Phase 10 timers — flips overdue followups and drafts SLA followups for stale leads.',
     },
     {
         name: 'check-availability-sla',
         window: 'night',
         dedupeHours: 2,
+        expectedEveryMinutes: 180,
+        scheduleNote: '3-hourly, 25 */3',
         description: 'Availability SLA monitor — sweeps verification sessions (1h SLA) and settles client_matches verify rows (migration 062).',
     },
     {
         name: 'sync-listings',
         window: 'morning',
         dedupeHours: 20,
+        expectedEveryMinutes: 1440,
+        scheduleNote: 'morning window, daily 06:10 UTC',
         description: 'Property Finder ingestion into the listings table.',
     },
     {
@@ -108,18 +141,24 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'sync-leads',
         window: 'morning',
         dedupeHours: 8,
+        expectedEveryMinutes: 1440,
+        scheduleNote: 'morning window 06:10 and 10:10 UTC',
         description: 'Lead sources sync (CRM alignment). The morning fallback plus the 10:10 UTC GCP run both dedupe against this window.',
     },
     {
         name: 'whatsapp-dispatch',
         window: null,
         dedupeHours: 0.5,
+        expectedEveryMinutes: 1440,
+        scheduleNote: 'hourly 10:10-17:10 UTC',
         description: 'Drains queued WhatsApp bot replies inside the Africa/Cairo outreach window (hourly via GCP Cloud Scheduler).',
     },
     {
         name: 'tasks-reminders',
         window: null,
         dedupeHours: 0,
+        expectedEveryMinutes: 15,
+        scheduleNote: 'every 15 minutes, */15',
         description: 'Staff task reminders — sweeps public.followups for rows whose remind_at has passed and sends the assignee exactly one Telegram message (dry run unless TASKS_REMINDERS_LIVE=true). Scheduled every 15 minutes by .github/workflows/tasks-reminders.yml.',
     },
     {
@@ -132,6 +171,8 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'llm-catalog-refresh',
         window: null,
         dedupeHours: 2,
+        expectedEveryMinutes: 180,
+        scheduleNote: '3-hourly, 25 */3',
         // Observed at 183 s on 2026-12-22 while probing every enabled provider;
         // the default 45 s abandoned it mid-run and recorded a failure for a job
         // that then finished its work.
@@ -142,12 +183,16 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'price-index',
         window: null,
         dedupeHours: 6,
+        expectedEveryMinutes: 43200,
+        scheduleNote: 'monthly, 1st 04:15 UTC',
         description: 'Monthly Sierra Price Index snapshot (1st of the month, 04:15 UTC). The monthly cadence lives in the schedule; dedupe only guards dispatch races — recordMonthlySnapshot upserts per YYYY-MM period, so a re-run is idempotent.',
     },
     {
         name: 'client-matches',
         window: 'morning',
         dedupeHours: 20,
+        expectedEveryMinutes: 1440,
+        scheduleNote: 'morning window, daily 06:10 UTC',
         // Per-client matching plus verification pings. Successful runs are
         // about 11 s, but this is the job that was killed at the ten-minute mark
         // on 12-18, so it gets room before the dispatcher gives up on it.
@@ -158,6 +203,8 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'ingest-tiers',
         window: null,
         dedupeHours: 12,
+        expectedEveryMinutes: 1440,
+        scheduleNote: 'daily 02:05 UTC via the router',
         // The slowest successful run in the ledger is 22 s, but a run fetches
         // up to 1,666 Property Finder ads and a slow upstream is normal. Two
         // minutes is headroom, not a target.
@@ -168,6 +215,8 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'memory-consolidation',
         window: null,
         dedupeHours: 12,
+        expectedEveryMinutes: 1440,
+        scheduleNote: 'daily 03:35 UTC (own workflow)',
         description: 'Super Broker Memory growth pass: distills the period\'s entries into a digest + durable insights (LLM-routed via the free-provider router when enabled, stats-only otherwise). Dispatched via the 25 */3 automations window or Admin → Super Broker Memory.',
     },
     {
@@ -180,6 +229,8 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'research-sweep',
         window: null,
         dedupeHours: 6,
+        expectedEveryMinutes: 360,
+        scheduleNote: '3-hourly slot, deduped to 6h',
         fireAndForget: true,
         description: 'Idle research (R16): owner units first, then competitors, operating method, marketing. Free providers only, findings to unified_memory key research_latest, bullets to Telegram once a day.',
     },
@@ -199,6 +250,8 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'work-queue',
         window: null,
         dedupeHours: 0,
+        expectedEveryMinutes: 15,
+        scheduleNote: 'every 15 minutes, */15',
         description: 'Work queue pump: returns expired claims to the queue, stops an item whose claims keep dying (worker_died), and reports "ready but nobody holding it" from work_queue_board (migration 098).',
     },
     {
@@ -207,6 +260,8 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         // Once a day is the point. The hourly WhatsApp fire carries it, and the
         // dedupe guard collapses every later fire that day into an honest skip.
         dedupeHours: 20,
+        expectedEveryMinutes: 1440,
+        scheduleNote: 'once a day via the hourly slot',
         description: 'Daily client follow-up plan (owner order 2026-12-20): reads the leads and /request clients, matches each to a published unit with a real photo and price, drafts the one message, and leaves every row in /admin/client-followup waiting for approval. Plans only — it never sends, and Hermes is served approved rows only.',
     },
 ];
