@@ -279,3 +279,114 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
     logger.warn(`[staleness] ${silent.length} silent job(s): ${silent.map((s) => s.job).join(', ')}`);
     return silent;
 }
+
+/**
+ * How long the guard may be silent before the pump calls it dead (2026-12-22).
+ *
+ * The guard writes a heartbeat row on every run and excludes its own alarm
+ * trigger from everything it checks, which made it the one job in the system
+ * nobody watched: if the guard stopped, no alarm fired, because the alarm lived
+ * inside the thing that stopped. Two cycles of silence is where "it did not run"
+ * stops being a scheduling wobble.
+ */
+const GUARD_SILENT_LIMIT_MS = 2 * 60 * 60 * 1000;
+
+export interface GuardLiveness {
+    lastBeatAt: string | null;
+    silentMinutes: number | null;
+    stale: boolean;
+    alarmed: boolean;
+    message: string;
+}
+
+/**
+ * Watch the watcher.
+ *
+ * Reads the guard's heartbeat straight from automation_runs - the newest
+ * staleness-guard row that SUCCEEDED, which is the row raiseStalenessAlarms
+ * writes at the top of every run - and, when it is older than two cycles,
+ * writes a failed row and a DLQ entry in plain words.
+ *
+ * Called by the work-queue pump, which keeps firing when the guard does not, so
+ * the dependency runs one way: the thing that keeps running watches the thing
+ * that would stop.
+ *
+ * Its own alarm is written with the guard's alarm trigger, so migration 100's
+ * view excludes it and it can never be mistaken for a heartbeat - an alarm that
+ * resets the clock it watches would be the same bug in a new place. Deduped by
+ * ALARM_REPEAT_MS, so a guard that stays dead is one row every six hours.
+ */
+export async function checkGuardLiveness(now: Date = new Date()): Promise<GuardLiveness> {
+    let lastBeatAt: string | null = null;
+    try {
+        const beats = await listRecords<{ startedAt?: string | null }>('automation_runs', {
+            select: 'startedAt',
+            where: [
+                { column: 'job', op: 'eq', value: GUARD_JOB },
+                { column: 'status', op: 'eq', value: 'success' },
+            ],
+            orderBy: { column: 'startedAt', ascending: false },
+            limit: 1,
+        });
+        lastBeatAt = beats[0]?.startedAt ?? null;
+    } catch (err) {
+        logger.warn(
+            `[staleness] could not read the guard's own heartbeat: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        return {
+            lastBeatAt: null,
+            silentMinutes: null,
+            stale: false,
+            alarmed: false,
+            message: 'The guard heartbeat could not be read, so whether the watcher is alive is unknown.',
+        };
+    }
+
+    const beatMs = lastBeatAt ? new Date(lastBeatAt).getTime() : NaN;
+    const silentMinutes = Number.isFinite(beatMs)
+        ? Math.max(0, Math.floor((now.getTime() - beatMs) / 60_000))
+        : null;
+    const stale = !Number.isFinite(beatMs) || now.getTime() - beatMs > GUARD_SILENT_LIMIT_MS;
+    const message = stale
+        ? lastBeatAt
+            ? `The job watcher has not run since ${lastBeatAt}. It is the thing that tells you when work stops.`
+            : 'The job watcher has never recorded a run. Nothing is checking the other jobs.'
+        : `The job watcher last ran ${silentMinutes} minutes ago.`;
+    if (!stale) {
+        return { lastBeatAt, silentMinutes, stale: false, alarmed: false, message };
+    }
+
+    let alarmed = false;
+    try {
+        const since = new Date(now.getTime() - ALARM_REPEAT_MS).toISOString();
+        const recent = await listRecords<{ id?: string }>('automation_runs', {
+            select: 'id',
+            where: [
+                { column: 'job', op: 'eq', value: GUARD_JOB },
+                { column: 'triggerSource', op: 'eq', value: STALENESS_TRIGGER },
+                { column: 'startedAt', op: 'gte', value: since },
+            ],
+            limit: 1,
+        });
+        if (recent.length === 0) {
+            await recordAutomationRun({
+                job: GUARD_JOB,
+                triggerSource: STALENESS_TRIGGER,
+                status: 'failed',
+                startedAt: now,
+                finishedAt: now,
+                durationMs: 0,
+                summary: { reason: 'guard_not_running', lastBeatAt, silentMinutes },
+                error: message,
+            });
+            await recordAutomationFailure(GUARD_JOB, message, { reason: 'guard_not_running' });
+            alarmed = true;
+            logger.warn(`[staleness] watchdog: ${message}`);
+        }
+    } catch (err) {
+        logger.warn(
+            `[staleness] watchdog could not record the alarm: ${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
+    return { lastBeatAt, silentMinutes, stale: true, alarmed, message };
+}

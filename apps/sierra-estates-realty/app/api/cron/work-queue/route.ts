@@ -24,7 +24,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
-import { raiseStalenessAlarms } from '@/lib/server/job-expectations';
+import { checkGuardLiveness, raiseStalenessAlarms } from '@/lib/server/job-expectations';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
 
@@ -99,6 +99,21 @@ export async function GET(req: NextRequest) {
     logger.warn('[work-queue] staleness guard failed:', err);
   }
 
+  // 3b. Watch the watcher (2026-12-22).
+  //
+  // The guard cannot alarm on its own death: if it is running it is alive, and if
+  // it is not running, the code that would alarm never executes. The pump does
+  // not share that blind spot — it keeps firing every 15 minutes either way — so
+  // it reads the guard's own heartbeat and, when it is two cycles old, writes the
+  // failure the guard would have written about anyone else.
+  let guardWatchdog: Awaited<ReturnType<typeof checkGuardLiveness>> | null = null;
+  try {
+    guardWatchdog = await checkGuardLiveness();
+  } catch (err) {
+    errors.push(`guard-watchdog: ${err instanceof Error ? err.message : String(err)}`);
+    logger.warn('[work-queue] guard watchdog failed:', err);
+  }
+
   const ready = Number(board?.ready ?? 0);
   const working = Number(board?.working ?? 0);
   const stalled = ready > 0 && working === 0;
@@ -113,6 +128,8 @@ export async function GET(req: NextRequest) {
     // Jobs that should have recorded a run and did not.
     silent,
     silentCount: silent.length,
+    // Whether the watcher itself is alive, in a sentence a person reads.
+    guardWatchdog,
     note: [
       stalled
         ? `${ready} item(s) are ready and no bot holds one. The queue is not the bottleneck; the pull is.`
@@ -120,6 +137,7 @@ export async function GET(req: NextRequest) {
           ? `${working} item(s) are being worked on right now.`
           : 'Nothing is ready and nothing is held.',
       silent.length > 0 ? `${silent.length} job(s) did not run when expected: ${silent.map((s) => s.job).join(', ')}.` : '',
+      guardWatchdog?.stale ? guardWatchdog.message : '',
     ]
       .filter(Boolean)
       .join(' '),
