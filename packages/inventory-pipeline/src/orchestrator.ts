@@ -354,6 +354,16 @@ interface RunContext {
   mode: 'live' | 'dry_run';
   /** Synthetic id counter for rows a dry run would have written. */
   drySeq: number;
+  /**
+   * Write a line to the run's own row while it is still going.
+   *
+   * Set by `runIngestion`. Used on failure paths as well as phase boundaries,
+   * because a per-row insert error is recorded in `report.warnings` and a run
+   * that is killed never writes that report: the message is collected and then
+   * thrown away with the isolate. On 2026-12-22 the 15:20 run counted five
+   * Property Finder errors and not one of their messages survived.
+   */
+  mark?: (label: string, detail?: Record<string, unknown>) => Promise<void>;
 }
 
 function buildCodeIndex(rows: ExistingRow[]): Map<string, ExistingRow> {
@@ -495,6 +505,10 @@ async function flushPendingInserts(
     ctx.report.warnings.push(
       `${counterKey}: batched insert failed for ${pending.length} row(s), retrying row by row — ${(error as Error).message}`,
     );
+    await ctx.mark?.(`${counterKey}-batch-failed`, {
+      rows: pending.length,
+      error: (error as Error).message.slice(0, 300),
+    });
     let recovered = 0;
     for (const entry of pending) {
       try {
@@ -505,6 +519,10 @@ async function flushPendingInserts(
         ctx.report.warnings.push(
           `${counterKey}: insert failed for ${entry.unit.externalId ?? entry.unit.compound ?? 'unknown'} — ${(rowError as Error).message}`,
         );
+        await ctx.mark?.(`${counterKey}-insert-failed`, {
+          externalId: entry.unit.externalId ?? null,
+          error: (rowError as Error).message.slice(0, 300),
+        });
       }
     }
     counters.written += recovered;
@@ -886,6 +904,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     indexByCode: buildCodeIndex(existing),
     mode,
     drySeq: 1,
+    mark,
   };
 
   const existingIds = new Set(existing.map((r) => r.id));
@@ -921,7 +940,17 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     await mark('brokers');
     const brokerRaw = (await deps.brokers.fetch()).map(normalizeUnit);
     const brokerStats = deps.brokers.lastStats?.() ?? null;
+    await mark('brokers-pool-read', {
+      handedOver: brokerRaw.length,
+      considered: brokerStats?.considered ?? null,
+      pages: brokerStats?.pages ?? null,
+      hydrated: brokerStats?.hydrated ?? null,
+    });
     const selected = selectTopBrokerUnits(brokerRaw, deps.benchmarks ?? {}, deps.brokerTopN ?? BROKER_TOP_N);
+    await mark('brokers-scored', {
+      selected: selected.selected.length,
+      rejected: selected.rejected.length,
+    });
     // A source that capped its own read (the broker pool does) hands over only
     // the survivors, so the rows it considered and dropped never reach
     // `ingestTier`. Their count belongs in the report all the same, otherwise
