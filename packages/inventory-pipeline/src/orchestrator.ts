@@ -51,6 +51,13 @@ export interface PipelineUnit {
   sourceChannel?: string | null;
   syncSource?: string | null;
   raw?: Record<string, unknown>;
+  /**
+   * The broker tier's ranking weight for this unit (0-10), when it has one.
+   *
+   * It is a property of the row, not of the write: an existing row is patched
+   * with it, never duplicated to carry it.
+   */
+  score?: number | null;
 }
 
 /** An inventory row as the store returns it for dedupe. */
@@ -59,10 +66,12 @@ export interface ExistingRow extends DedupeFields {
   /**
    * The row's business code, when the store can supply it.
    *
-   * The broker tier re-reads the same source rows every run and gives each unit
-   * the source listing's id as its code. Without a code match those rows are
-   * attempted as inserts on every run and die on the unique code index - 8 per
-   * run on 2026-12-21, every run, which is why the tier reported errors while
+   * The broker tier re-reads the same source rows every run, so the code is the
+   * identity that makes a re-read a refresh rather than a second listing. It
+   * used to hand each unit the source row's `id` as its code, which never
+   * matched and never collided: the row was inserted again under a new code
+   * every run (84 of the 141 rows added on 2026-12-22 were that chain), and
+   * before that died on the unique code index - 8 per run on 2026-12-21 while
    * the run still answered 200.
    */
   code?: string | null;
@@ -675,6 +684,9 @@ function buildOverridePatch(
     ...(unit.title ? { title: unit.title } : {}),
     ...(unit.description ? { description: unit.description } : {}),
     ...(unit.bathrooms != null ? { bathrooms: parseBedrooms(unit.bathrooms) } : {}),
+    // The broker tier's ranking weight belongs to the row it ranked. It is
+    // written in place; it is never a reason to write a second row.
+    ...(typeof unit.score === 'number' && Number.isFinite(unit.score) ? { ai_score: unit.score } : {}),
     updated_at: new Date().toISOString(),
   };
   if (isOverride) {
