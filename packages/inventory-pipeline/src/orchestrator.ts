@@ -898,7 +898,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     const ownerUnits = (await deps.owners.fetch()).map(normalizeUnit);
     await mark('writes');
     await ingestTier('owner', 'owner', ownerUnits, ctx, deps, existingIds);
-    await mark('owners-done', { ...report.tiers.owners });
+    await mark('owners-done', { ...report.tiers.owner });
   } catch (error) {
     report.tiers.owner.errors++;
     report.failed = true;
