@@ -220,7 +220,20 @@ describe('classifyLedger — the allowlist is a decision, not a hole', () => {
     expect(out.pending).toEqual(['new.sql']);
   });
 
-  it('the shipped allowlist names exactly the two reviewed files', () => {
+  // 2026-12-22: 095 joins the list, and the reason is written here because this
+  // list is a decision and not a hole. 20261221_095 was added by #617 and edited
+  // by #618 twenty-nine minutes later, after the first version had already been
+  // recorded as applied, so the deploy refused every run on a checksum mismatch.
+  // Checked against production read-only on 22 December 2026:
+  // public.rpc_apply_listing_patches exists (returns integer, plpgsql,
+  // search_path public, statement_timeout 30s); a case-insensitive search of its
+  // live pg_get_functiondef for "location" returns false; and public.listings has
+  // no location, address, lat or lng column. The live function is the corrected
+  // one, so the repo file is right and the recorded checksum is the pre-fix file.
+  // Decided by Ahmed on that evidence, relayed by main, 22 December 2026.
+  // A fourth entry is still a decision: change this list deliberately, never to
+  // make a red run green.
+  it('the shipped allowlist names exactly the three reviewed files', () => {
     const listed = fs
       .readFileSync(path.join(MIGRATIONS, '.ledger-drift-accepted'), 'utf8')
       .split('\n')
@@ -229,6 +242,7 @@ describe('classifyLedger — the allowlist is a decision, not a hole', () => {
     expect(listed.sort()).toEqual([
       '012_workflow_studio.sql',
       '20261101_041_close_view_rls_bypass_and_pii_columns.sql',
+      '20261221_095_patch_rpc_sync_columns.sql',
     ]);
   });
 });
