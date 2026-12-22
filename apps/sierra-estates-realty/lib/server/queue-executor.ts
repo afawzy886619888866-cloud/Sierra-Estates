@@ -235,7 +235,13 @@ export interface AnswerOutcome {
     needsPerson: boolean;
 }
 
-const NOTHING_LEFT = /^(nothing|none|n\/a|لا شيء|ولا حاجة|مفيش|لا)\b/i;
+// \b is a word boundary in ASCII: after an Arabic letter it never matches, so
+// /لا شيء\b/ refused to recognise its own alternative and every Arabic "nothing"
+// closed as needs-a-person. The lookahead is the same idea for any script.
+// `لا` on its own is NOT in this list. "لا، محتاج قرار" means "no, this needs a
+// decision", and a bare "لا" would close that row as done - the exact lie the
+// rule exists to prevent. Only the phrases that mean nothing is left count.
+const NOTHING_LEFT = /^(nothing|none|n\/a|لا\s*شيء|ولا حاجة|مفيش)(?![\p{L}])/iu;
 
 export function parseAnswer(content: string): AnswerOutcome {
     const text = (content ?? '').trim();
