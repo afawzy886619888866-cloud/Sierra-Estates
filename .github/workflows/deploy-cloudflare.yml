@@ -126,12 +126,34 @@ jobs:
           # the next green run ships the newer one.
           # Manual dispatch: main's head, waiting for its CI, because a human
           # asked for "deploy whatever is current" and there is no run to inherit.
-          if [ "${EVENT_NAME}" = "workflow_run" ]; then
+          # A workflow_run event with no sha is a broken trigger, not a red
+          # build: eight deploys in a row failed with the sentence
+          # "CI for main's head  is not green" and an empty sha in it, which
+          # nobody could act on. It now takes the manual path instead - main's
+          # head, wait for its CI, fall back to the newest green commit - so the
+          # gate still refuses to ship anything unverified, and the message names
+          # a commit either way.
+          if [ "${EVENT_NAME}" = "workflow_run" ] && [ -n "${EVENT_SHA}" ]; then
             DEPLOY_TARGET="${EVENT_SHA}"
             RESULT="${EVENT_CONCLUSION}"
-            echo "ci.yml finished for ${DEPLOY_TARGET}: ${RESULT}"
-            if [ -z "${DEPLOY_TARGET}" ] || [ "${RESULT}" != "success" ]; then
-              echo "::error::CI for '${DEPLOY_TARGET:-<none>}' concluded '${RESULT:-<none>}'. Production deploy BLOCKED - nothing was deployed."
+            echo "ci.yml finished for ${DEPLOY_TARGET:-<none>}: ${RESULT:-<none>}"
+
+            # 2026-12-22, twice over. Two different failures were reported as
+            # one sentence, and one of them had an empty sha in it:
+            #
+            #   "No production deploy: CI for main's head  is not green"
+            #
+            # That message cannot be acted on by anyone — it does not say which
+            # commit, and it does not distinguish a CI that failed from a CI
+            # event that arrived with no sha at all (a cancelled run, a run on a
+            # pull request, a workflow_run event whose head is null). Eight
+            # deploys in a row failed that way and nothing shipped for two hours.
+            #
+            # A CI that genuinely failed keeps `ci-not-green`, with the sha in
+            # the sentence. An event with no sha is `ci-unresolved`: it is a
+            # broken trigger, not a red build, and the fix is different.
+            if [ "${RESULT}" != "success" ]; then
+              echo "::error::CI for ${DEPLOY_TARGET} concluded '${RESULT:-<none>}'. Production deploy BLOCKED - nothing was deployed. This is a red build (skip_reason=ci-not-green), not a missing sha."
               echo "proceed=false" >> "$GITHUB_OUTPUT"
               echo "skip_reason=ci-not-green" >> "$GITHUB_OUTPUT"
               exit 0
@@ -852,8 +874,13 @@ jobs:
           fi
 
           # Everything else that did not deploy is a failure, loudly.
+          if [ "${SKIP_REASON}" = "ci-unresolved" ]; then
+            echo "::error::No production deploy: the CI run that triggered this deploy carries no sha, so there is no commit to ship. That is a broken trigger, not a red build - check that ci.yml ran on main and not on a pull request."
+            echo "::error::Nothing was shipped to production."
+            exit 1
+          fi
           if [ "${SKIP_REASON}" = "ci-not-green" ]; then
-            echo "::error::No production deploy: CI for main's head ${DEPLOY_SHA} is not green (or did not finish in time). Nothing was shipped to production."
+            echo "::error::No production deploy: CI for ${DEPLOY_SHA:-<none>} did not conclude success. Nothing was shipped to production."
             exit 1
           fi
           echo "::error::No production deploy happened (deploy job: ${DEPLOY_RESULT}, gate: ${GATE_RESULT}, skip reason: ${SKIP_REASON:-none}). This run is NOT a deploy: nothing was shipped to production. Read the gate job's log for why."
