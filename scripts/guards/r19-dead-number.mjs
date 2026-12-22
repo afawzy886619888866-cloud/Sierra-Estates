@@ -98,3 +98,19 @@ export function check() {
   }
   return violations;
 }
+
+
+// Run it on its own:  node scripts/guards/<this file>
+// It is not wired into `pnpm check:rules` yet; RULES.md says why and where that
+// wiring belongs.
+if (process.argv[1] && process.argv[1].endsWith('r19-dead-number')) {
+  const found = check();
+  if (found.length === 0) {
+    console.log(`PASS ${id} — ${title}`);
+  } else {
+    console.error(`FAIL ${id} — ${title}`);
+    for (const v of found) console.error(`  ${v.file}:${v.line}  ${v.why}`);
+    console.error(`\n${found.length} occurrence(s).`);
+    process.exit(1);
+  }
+}
