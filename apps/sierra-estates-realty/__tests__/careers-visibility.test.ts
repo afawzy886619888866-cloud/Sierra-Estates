@@ -49,6 +49,19 @@ describe('careers content visibility contract', () => {
     expect(source).not.toContain('getCareerStats');
   });
 
+  it('uses the site palette, not a page-local gold', () => {
+    // The owner looked at the live page and said the colours were not his
+    // (2026-12-22). The site gold is #E9C176; the page had invented #B8912B,
+    // #E0BF65 and #C9A84C, and carried its own dark background.
+    const css = readFileSync(path.join(process.cwd(), 'app/site-styles/career.css'), 'utf8');
+    expect(css).toContain('--cr-gold:#E9C176');
+    for (const invented of ['#B8912B', '#E0BF65', '#C9A84C', '#D4AF37', '#07101E']) {
+      expect(css.toUpperCase()).not.toContain(invented.toUpperCase());
+    }
+    // and it still has a dark block, so the theme toggle is honoured
+    expect(css).toContain('[data-theme="dark"] .cr-page');
+  });
+
   it('links each language to the other one', () => {
     expect(source).toContain("'/ar/careers'");
     expect(source).toContain("'/careers'");
