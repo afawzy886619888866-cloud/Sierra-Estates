@@ -20,7 +20,10 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'state-'));
 fs.writeFileSync(
   path.join(dir, 'owner-outreach-optouts.jsonl'),
   [
-    JSON.stringify({ phone: '201092048333', e164: '+201092048333', reason: 'already suppressed: dead line', at: '2026-12-20T10:00:00.000Z' }),
+    // r19: the published line is the only real number in the repo, so this
+    // fixture uses a synthetic one. The test is about parsing a suppression
+    // file, not about which number is dead.
+    JSON.stringify({ phone: '201000000001', e164: '+201000000001', reason: 'already suppressed: synthetic', at: '2026-12-20T10:00:00.000Z' }),
     JSON.stringify({ phone: TEST_DIGITS, e164: `+${TEST_DIGITS}`, chatId: 'test', reason: 'synthetic test entry', at: '2026-12-19T09:30:00.000Z' }),
     'not json at all',
     '',

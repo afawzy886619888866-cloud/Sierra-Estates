@@ -121,6 +121,14 @@ export const BRAIN_TARGET = '__brain__';
 /** UTC `HH:MM` → what that fire runs. */
 export const ROUTED_JOBS: Record<string, string[]> = {
     '02:05': ['ingest-tiers'],
+    // 2026-12-22: a second slot. The 02:05 fire is the job's only scheduled
+    // chance, and when it skips on the dedupe guard the day's ingest is gone -
+    // which is what happened on 22 Dec (skipped on a 12 h guard, no run until
+    // someone forced one at 08:30 by hand). 10:40 is a minute the router
+    // already fires in an hour it already owns, so the second chance costs no
+    // new Cron Trigger. With dedupeHours 2 a successful 02:05 does not block
+    // it, and a skipped or failed 02:05 is followed by a real attempt.
+    '10:40': ['ingest-tiers'],
     '02:10': ['night'],
     '03:40': [SNAPSHOT_TARGET],
     // 2026-12-21: the daily brief (ops/brain). 06:05 UTC is 08:05 Africa/Cairo,
