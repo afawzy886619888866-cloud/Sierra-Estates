@@ -77,3 +77,22 @@ describe('R13 — main is gated by a check that can attach', () => {
     expect(checkNameFromCi()).toBe(CHECK);
   });
 });
+
+describe('R13 - the unverifiable states are a skip, not a pass and not a false alarm', () => {
+  it('skips when no credential is set at all', async () => {
+    const { skipReason } = await import('../scripts/check-protection.mjs');
+    expect(skipReason({ credentialPresent: false, protectionError: '' })).toMatch(/no credential is set/);
+  });
+
+  it('skips when the credential is refused, and names the refusal', async () => {
+    const { skipReason } = await import('../scripts/check-protection.mjs');
+    const why = skipReason({ credentialPresent: true, protectionError: 'gh: Bad credentials (HTTP 401)' });
+    expect(why).toMatch(/cannot read branch protection/);
+    expect(why).toMatch(/401/);
+  });
+
+  it('does not skip when the API answered that main is unprotected: that is red', async () => {
+    const { skipReason } = await import('../scripts/check-protection.mjs');
+    expect(skipReason({ credentialPresent: true, protectionError: 'Branch not protected (HTTP 404)' })).toBe('');
+  });
+});

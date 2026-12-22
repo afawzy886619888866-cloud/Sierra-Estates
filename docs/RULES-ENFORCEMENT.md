@@ -1,0 +1,84 @@
+# Which rules are actually enforced
+
+Every rule in RULES.md, and the state of the check behind it. This file exists
+because "we have a guard for that" is a claim, and a claim is worth what has been
+watched. The question is not whether a check exists, but whether anyone has ever
+seen it fail.
+
+| State | Meaning |
+|---|---|
+| proven red on a real mistake | The check failed on something that actually happened, not on a break someone staged. |
+| proven red on a deliberate break | Someone broke the rule on purpose, watched the guard fail, and put it back. The break is recorded. |
+| guarded, not yet watched failing | A guard exists but nothing shows it failing. This is the state that looks like enforcement and is not. |
+| unguarded | No mechanical check: held by a test, by judgement, or not written yet, and the rule says which. |
+| not written yet | The rule names the check it needs and says it does not have it. |
+
+The count, as of 2026-12-22:
+
+- **17 of 28 rules have a guard** (R1 to R14, R16, R19, R20). There is no R23.
+- **16 of those 17 have been watched failing on purpose** (R1 to R14, R16, R20).
+- **1 has never been watched failing** (R19).
+- **2 checks in the whole estate have been watched failing on something real**: R13, and the lane guard, which is not a numbered rule and is listed below.
+- **11 rules have no guard at all** (R15, R17, R18, R21, R22, R24 to R29). Most say so in their own Check line, which is the honest version of the same fact.
+
+A check nobody has watched fail is a check we are trusting on faith. That is the
+sentence this file exists to keep in front of us.
+
+## The rules
+
+| Rule | State | The check | Evidence |
+|---|---|---|---|
+| **R1** No invented data on a product surface | proven red on a deliberate break | scripts/guards/r01-invented-product-data.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R2** A contact detail belongs to the row or the config, never to code | proven red on a deliberate break | scripts/guards/r02-contact-literals.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R3** A write that failed must answer as a failure | proven red on a deliberate break | scripts/guards/r03-ok-true-from-catch.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R4** An identifier that names a stored row comes from the row | proven red on a deliberate break | scripts/guards/r04-derived-identifier.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R5** A bounded read is not a filter | proven red on a deliberate break | scripts/guards/r05-bounded-read-as-filter.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R6** A run that did nothing must not report success, and a deploy ships a commit that is green and still on main | proven red on a deliberate break | scripts/guards/r06-green-skip.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R7** A host-local file is not a data source | proven red on a deliberate break | scripts/guards/r07-host-local-read.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R8** Product copy states only what the data says | proven red on a deliberate break | scripts/guards/r08-copy-numbers.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R9** One canonical backend, named in one place | proven red on a deliberate break | scripts/guards/r09-single-backend.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R10** Every name the code reads is declared, and no value is ever written down | proven red on a deliberate break | scripts/guards/r10-env-contract.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R11** A status a person reads must say what happened | proven red on a deliberate break | scripts/guards/r11-status-honesty.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R12** A locale tree must not silently fall behind its sibling | proven red on a deliberate break | scripts/guards/r12-locale-stylesheets.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R13** A pull request is gated by a check that can attach to it | proven red on a real mistake | scripts/guards/r13-ci-check-attached.mjs | The live half was red on main for the real gap: `FAIL R13 is broken: could not read branch protection for main`. |
+| **R14** A CI job that can print a contact writes to a file, or runs the fixture | proven red on a deliberate break | scripts/guards/r14-contact-in-ci.mjs, __tests__/rules-enforcement.test.ts | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R15** Every number in a report comes from the system that did the work | unguarded (held by a unit test) | packages/inventory-pipeline/src/__tests__/pipeline.test.ts | Held by a unit test, not by a rule guard: `packages/inventory-pipeline/src/__tests__/pipeline.test.ts`. |
+| **R16** A free budget that is idle is spent on the business, not on itself | proven red on a deliberate break | scripts/guards/r16-idle-research.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
+| **R17** No number reaches a report before it is read from its source | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |
+| **R18** Nothing he asks for today is re-dated to tomorrow | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |
+| **R19** The number he publishes is 01133892192 | guarded, not yet watched failing | scripts/guards/r19-dead-number.mjs | The guard exists and the rule is written, but nothing shows it failing. The dead-number cleanup owns wiring it into `check:rules`, and it must be shown red against a planted dead number before that counts. |
+| **R20** The brand is Sierra Estates | proven red on a deliberate break | scripts/guards/r20-brand-name.mjs | Red recorded in R20's own Check line: writing `Emerald Estates` in copy. |
+| **R21** No personal name in a video, a deck cover or a title card | not written yet | - | Its own Check line says not written yet, and names it rather than faking it. |
+| **R22** His words are the words | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |
+| **R24** An explanation of a sheet, a table or a dashboard is a screenshot | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |
+| **R25** Never "waiting on you" | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |
+| **R26** Programming decisions are made here; anything of taste comes back to him | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |
+| **R27** Never change data in bulk to fix a display problem | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |
+| **R28** The admin is Arabic and English together, always | not written yet | - | Its own Check line says not written yet, and names it rather than faking it. |
+| **R29** Never a static image under a live badge | not written yet | - | Its own Check line says not written yet, and names it rather than faking it. |
+
+## Checks that are not numbered rules
+
+| Check | State | Evidence |
+|---|---|---|
+| `.github/workflows/lane-guard.yml`, one lane one owner | proven red on a real mistake | It failed #593, where the agent that wrote the rule declared the wrong owner for the paths it touched. The base-branch copy of the rule caught it, so the pull request could not grade its own homework. |
+| `scripts/check-secrets-presence.mjs`, which declared names the store is missing | unguarded | Operator-run only, because GitHub does not let a workflow list repository secrets. It has not been recorded failing. |
+| `scripts/guards/r13-ci-check-attached.mjs`, the repository half of R13 | proven red on a deliberate break | A `paths-ignore` under `pull_request`, and separately the token removed from the protection workflow. |
+
+## How each state was established
+
+- **Proven red on a real mistake**: the failure is recorded against a real
+  incident, a pull request that really failed or a repository state that really
+  was unprotected. Not a staged break.
+- **Proven red on a deliberate break**: the break is written down, either in the
+  re-proof table in RULES.md section 3 or in the rule's own Check line, with the
+  guard's actual output.
+- **Guarded, not yet watched failing** is the state that flatters a program. It
+  is here so it cannot hide.
+- **Unguarded** is not a criticism when the rule is a judgement call. "The admin
+  is Arabic and English together" cannot be a grep, and pretending otherwise
+  would be worse than saying so.
+
+This file is a record, not a gate. `pnpm check:rules` is the gate; this is the
+account of what the gate has actually caught.
+
