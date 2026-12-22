@@ -82,7 +82,7 @@ async function readServed() {
   let attempt = 0;
   while (Date.now() < deadline) {
     attempt += 1;
-    const bust = `${url.includes('?') ? '&' : '?'}t=${Date.now()}-${attempt}`;
+    const bust = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}-${attempt}`;
     try {
       const res = await fetch(bust, {
         headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
