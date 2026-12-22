@@ -144,9 +144,22 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/*
+          Runs before the first paint, so the document's language and direction
+          are right on the frame the visitor sees.
+
+          This is a stopgap, not the fix. The server still renders every route
+          with lang="en" dir="ltr" because one root layout serves both trees and
+          a nested layout cannot set html attributes; the Arabic direction was
+          only applied after hydration, which measured at ~1.9s on a phone
+          (2026-12-22) and meant every Arabic page painted LTR first and then
+          flipped. Crawlers and anything without JavaScript still read the
+          Arabic pages as English LTR. The real fix is a root layout per tree,
+          which is a structural change and gets its own change, not this one.
+        */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('hzp-theme')||'light';document.documentElement.setAttribute('data-theme',t);if(!localStorage.getItem('hzp-theme')){localStorage.setItem('hzp-theme','light');}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('hzp-theme')||'light';document.documentElement.setAttribute('data-theme',t);if(!localStorage.getItem('hzp-theme')){localStorage.setItem('hzp-theme','light');}var p=location.pathname;var ar=(p==='/ar'||p.indexOf('/ar/')===0);document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';}catch(e){}})();`,
           }}
         />
       </head>
