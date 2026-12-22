@@ -314,7 +314,10 @@ async function executeJob(
     // skip. Before this the two were indistinguishable for ten minutes and
     // every dispatch inside that window recorded skipped/in_flight instead of
     // running (77 such rows for sync-listings against 25 successes).
-    const liveRun = await liveInFlightRun(job.name);
+    // A fire-and-forget job never leaves an open row (see below), so there is
+    // nothing in flight to collide with.
+    const fireAndForget = job.fireAndForget === true;
+    const liveRun = fireAndForget ? null : await liveInFlightRun(job.name);
     if (liveRun) {
         const finishedAt = new Date();
         const durationMs = Date.now() - startedMs;
@@ -334,9 +337,20 @@ async function executeJob(
 
     // Open the ledger row before the job runs, so a worker killed mid-job
     // leaves a trace that sweepKilledRuns() can close as an honest failure.
-    const runId = await markRunStarted({ job: job.name, triggerSource, startedAt });
+    //
+    // NOT for a fire-and-forget job (R16's research-sweep). That row exists to
+    // cover a job running inside this Worker; a fire-and-forget job is over in
+    // seconds and its work runs in GitHub Actions for minutes, so an open row
+    // here is a corpse the reaper reads as "worker killed before the job
+    // reported its outcome" while the run is still going. On 2026-12-22 that
+    // produced eight research-sweep rows, all killed, none success, and one
+    // declared killed eighteen seconds before its run finished. Its row is
+    // written once, at the end, with the outcome of the handoff.
+    const runId = fireAndForget
+        ? null
+        : await markRunStarted({ job: job.name, triggerSource, startedAt });
     // Keep that row's heartbeat fresh for as long as the job is working.
-    const stopHeartbeat = startHeartbeat(runId);
+    const stopHeartbeat = fireAndForget ? () => {} : startHeartbeat(runId);
 
     try {
         const handler = JOB_HANDLERS[job.name];
@@ -437,7 +451,7 @@ async function executeJob(
                 finishedAt,
                 durationMs,
                 summary: { ...summary, reason: skipReason },
-                runId,
+                runId: runId ?? undefined,
             });
             return { job: job.name, status: 'skipped', reason: skipReason, durationMs };
         }
@@ -455,7 +469,7 @@ async function executeJob(
             durationMs,
             summary,
             error,
-            runId,
+            runId: runId ?? undefined,
         });
         await recordAutomationFailure(job.name, error, { httpStatus: response.status });
         return {
@@ -481,7 +495,7 @@ async function executeJob(
             finishedAt,
             durationMs,
             error,
-            runId,
+            runId: runId ?? undefined,
         }));
         await safeRecord('failure-record', () => recordAutomationFailure(job.name, error, {}));
         return { job: job.name, status: 'failed', error, durationMs };
