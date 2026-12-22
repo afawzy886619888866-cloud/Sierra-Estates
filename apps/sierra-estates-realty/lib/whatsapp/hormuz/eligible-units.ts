@@ -40,12 +40,16 @@ export async function readEligibleUnits(limit = 400): Promise<EligibleUnit[]> {
   const out: EligibleUnit[] = [];
 
   for (const row of rows) {
-    // Layer 1: the database's own verdict, when it exists.
-    if (row.publish_gate && row.publish_gate.eligible !== true) continue;
-
-    // Layer 2: the mirror, for rows the column has not reached.
-    const mirror = passesMirrorGate(row);
-    if (!mirror.ok) continue;
+    // The database's gate is the authority. When a row carries a verdict, that
+    // verdict decides: the mirror below is only for rows the column has not
+    // reached yet. It is not a second opinion to overrule the trigger with.
+    const gate = row.publish_gate as { eligible?: boolean } | null | undefined;
+    if (gate && typeof gate.eligible === 'boolean') {
+      if (gate.eligible !== true) continue;
+    } else {
+      const mirror = passesMirrorGate(row);
+      if (!mirror.ok) continue;
+    }
 
     const code = String(row.code ?? '').trim();
     // Two rows sharing a code is a defect; quote neither until it is fixed.
