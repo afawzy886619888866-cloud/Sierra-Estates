@@ -1,0 +1,50 @@
+name: Ops — Hormuz twenty-reply review
+
+# Produces the twenty real replies Ahmed reads before Hormuz is allowed to
+# answer a client. Read-only: it reads conversations and listings and writes
+# two files into the run artifact. It sends nothing and writes nothing to the
+# database.
+#
+# Why it is a workflow and not a local script: the only door to production is
+# the service-role key, and this repo's rule is that the key stays in Actions.
+
+on:
+  workflow_dispatch:
+    inputs:
+      sample:
+        description: 'how many conversations to put in the review file'
+        type: string
+        default: '20'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ops-hormuz-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Install
+        run: npm install --no-audit --no-fund --ignore-scripts
+      - name: Build the review file
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DEDUPE_OUT: hormuz-out
+          HORMOZ_SAMPLE: ${{ inputs.sample }}
+        run: npx tsx ops/hormuz/review.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hormuz-review
+          path: hormuz-out/
+          retention-days: 14
+          if-no-files-found: error
