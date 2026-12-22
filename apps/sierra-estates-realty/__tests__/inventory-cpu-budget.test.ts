@@ -67,20 +67,21 @@ describe('formatPriceEn', () => {
 });
 
 describe('GET /api/inventory full feed', () => {
-  it('serves the ranked selection (owner-direct first, then the best 100) with PII stripped', async () => {
+  it('serves the whole available-with-photos surface, curating owner-direct first and the best 100 of the rest', async () => {
     rows = makeRows(5000);
     const res = await call();
     const body = await res.json();
     expect(res.headers.get('content-type')).toContain('application/json');
-    // PUBLIC VISIBILITY (owner decision 2026-12-18 4:35pm): the feed is a
-    // ranking, not the whole table. Owner-direct units with a photo all appear;
-    // of the rest, only the best 100 do. The cut is deliberate and stated, not
-    // a silent shrink, and every unit shown has a real photo.
+    // PUBLIC SURFACE (owner decision 2026-12-18 3:41pm): the feed carries every
+    // unit that is available now and has a real photo — that is what the site
+    // holds a page for. The 4:35pm ranking still curates the map: owner-direct
+    // units first, then the best 100 of the rest, and that subset travels as
+    // `curated` instead of shrinking the payload.
     const owner = body.units.filter((u: any) => ['owners_rent', 'owners_buy'].includes(u.segment)).length;
     expect(owner).toBeGreaterThan(0);
-    expect(body.units).toHaveLength(owner + 100);
-    expect(body.count).toBe(owner + 100);
     expect(body.units.every((u: any) => u.hasPhoto)).toBe(true);
+    expect(body.count).toBe(body.units.length);
+    expect(body.units.filter((u: any) => u.curated)).toHaveLength(owner + 100);
     expect(body.complete).toBe(true);
     expect(body.source).toBe('supabase');
     const json = JSON.stringify(body);

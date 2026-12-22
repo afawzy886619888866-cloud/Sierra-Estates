@@ -8,7 +8,7 @@ it('has no snapshot fallback for unpublished or missing rows',async()=>{expect(a
 it('answers 404 for an available unit with no real photo (public surface, 2026-12-18 3:41pm)',async()=>{
   limit.mockResolvedValueOnce({data:[{id:'nophoto',code:'MV-1',price:1000000,images:[],img:null}],error:null});
   expect(await readPublicListing('MV-1')).toBeNull();
-  limit.mockResolvedValueOnce({data:[{id:'pending',code:'MV-2',price:1000000,images:['https://cdn.example.com/photo-pending.jpg']}],error:null});
+  limit.mockResolvedValueOnce({data:[{id:'pending',code:'MV-2',price:1000000,images:['https://images.unsplash.com/photo-1.jpg']}],error:null});
   expect(await readPublicListing('MV-2')).toBeNull();
 });
 it('does not turn an outage into a missing listing',async()=>{limit.mockResolvedValueOnce({error:{message:'outage'}});await expect(readPublicListing('real')).rejects.toThrow('unavailable')});

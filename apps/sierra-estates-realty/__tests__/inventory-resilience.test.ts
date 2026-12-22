@@ -146,10 +146,10 @@ describe('GET /api/inventory resilience (2026-11-13 regression)', () => {
     db.__setClient(client);
     const body = await (await get()).json();
     expect(body.source).toBe('supabase');
-    // The public route serves the owner's ranked selection, not every gated
-    // row: owner-direct first, then the best 100 of the rest. These fixtures
-    // carry no source, so every row is "the rest" and the cap is what shows.
-    expect(body.count).toBe(100);
+    // The public route serves the available-with-photos surface (2026-12-22),
+    // not the curated hundred: every fixture row carries a photo, so all 2,005
+    // are on it.
+    expect(body.count).toBe(2005);
     expect(body.complete).toBe(true);
   });
 
@@ -163,7 +163,7 @@ describe('GET /api/inventory resilience (2026-11-13 regression)', () => {
     db.__setClient(client);
     const body = await (await get()).json();
     expect(body.source).toBe('supabase');
-    expect(body.count).toBe(100);
+    expect(body.count).toBe(2003);
     expect(body.complete).toBe(true);
     // page 1 was fetched exactly twice (the retry happened)
     expect(calls.filter((c) => c.from === 1000)).toHaveLength(2);
@@ -180,7 +180,9 @@ describe('GET /api/inventory resilience (2026-11-13 regression)', () => {
     db.__setClient(client);
     const body = await (await get()).json();
     expect(body.source).toBe('supabase');
-    expect(body.count).toBe(100);
+    // The payload is the available-with-photos surface (2026-12-22), not the
+    // curated hundred: one good page of photographed rows is what it holds.
+    expect(body.count).toBe(1000);
     expect(body.complete).toBe(false);
   });
 
@@ -190,7 +192,7 @@ describe('GET /api/inventory resilience (2026-11-13 regression)', () => {
     db.__setClient(good.client);
     const first = await (await get()).json();
     expect(first.source).toBe('supabase');
-    expect(first.count).toBe(100);
+    expect(first.count).toBe(1010);
     expect(first.complete).toBe(true);
 
     // advance perceived time past the 60s cache TTL (Date.now spy — real
@@ -208,7 +210,7 @@ describe('GET /api/inventory resilience (2026-11-13 regression)', () => {
       db.__setClient(bad.client);
       const second = await (await get()).json();
       expect(second.source).toBe('supabase'); // not 'none'
-      expect(second.count).toBe(100); // the stale-but-verified selection (owner-first, best 100)
+      expect(second.count).toBe(1010); // the stale-but-verified surface it last held
       expect(second.complete).toBe(false); // clearly marked degraded
     } finally {
       dateSpy.mockRestore();
