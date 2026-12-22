@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next';
 import { getSupabase } from '@sierra-estates/db';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
+import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
+import { hasPublicPhoto } from '@/lib/inventory/public-surface';
 
 const SITE_URL = process.env.NEXT_PUBLIC_CLIENT_URL || 'https://sierra-estates.net';
 
@@ -18,22 +20,63 @@ type ListingRow = {
   price: number | null;
   area_sqm: number | null;
   price_currency: string | null;
+  img?: unknown;
+  images?: unknown;
 };
 
 /**
- * The listing URLs, from the same table and the same predicate the public page
- * uses. `/api/listings/[id]` serves a row only when it is PUBLISHABLE, active or
- * available, and its price is not impossible (lib/server/public-listing-detail).
- * Anything else answers 404, so listing it in the sitemap advertises a dead page
- * to Google - which is what `/property/ONN170` was doing on 2026-12-22: in the
- * sitemap, a real 404 from the API.
+ * The listing URLs, from the same selection the catalogue serves.
  *
- * Two other things this replaces, both measured on the live sitemap that day:
- * 5,019 entries for 4,781 unique URLs (the snapshot and the WhatsApp-ingested
- * file overlap, and nothing deduped), and one shared lastmod stamped `now` on
- * every listing because the fallback was `now` rather than no date at all.
+ * THE PUBLIC SURFACE (owner decision, 2026-12-18 3:41pm): the site carries only
+ * the units that are available now and have a real photo. A property page
+ * exists for exactly those rows — `readPublicListing()` answers 404 for every
+ * other one — so those are the only URLs a sitemap may advertise. It used to
+ * list every publishable row (14,436 URLs on 2026-12-22) while the catalogue
+ * carried 108, which is advertising pages the site does not stand behind.
+ *
+ * TWO SOURCES, ONE RULE:
+ *   1. The daily KV snapshot, which is built from the same rule and is what the
+ *      catalogue and the map are served from. Reading it costs one KV read and
+ *      no database egress, and it makes the sitemap and the catalogue agree by
+ *      construction rather than by two implementations of the same filter.
+ *   2. The database, when there is no snapshot (local dev, missing binding).
+ *      Same predicate: publish gate, available, real photo, sane price.
+ *
+ * The old note here still holds: never `now` as a shared lastmod, and no entry
+ * for a URL that answers 404.
  */
-async function listableUnits(): Promise<MetadataRoute.Sitemap> {
+async function listableUnitsFromSnapshot(): Promise<MetadataRoute.Sitemap | null> {
+  const snapshot = await readSnapshotJson();
+  if (!snapshot || !Array.isArray(snapshot.units) || snapshot.units.length === 0) return null;
+
+  const seen = new Set<string>();
+  const urls: MetadataRoute.Sitemap = [];
+  for (const unit of snapshot.units as Array<Record<string, unknown>>) {
+    const code = unit?.code || unit?.id;
+    if (!code) continue;
+    const key = String(code);
+    if (seen.has(key)) continue;
+    // The snapshot is built from the surface, so this holds by construction —
+    // asserted anyway, because a stale snapshot written before this rule must
+    // not smuggle unphotographed units back into the sitemap.
+    if (!hasPublicPhoto({ img: unit?.img, images: unit?.images })) continue;
+    if (isPriceImpossible({
+      price: unit?.price as number | null,
+      areaSqm: unit?.area as number | null,
+      currency: (unit?.priceCurrency as string | null) ?? null,
+    })) continue;
+    seen.add(key);
+    urls.push({
+      url: `${SITE_URL}/property/${encodeURIComponent(key)}`,
+      changeFrequency: 'daily',
+      priority: 0.7,
+      ...(unit?.updatedAt ? { lastModified: new Date(String(unit.updatedAt)) } : {}),
+    });
+  }
+  return urls;
+}
+
+async function listableUnitsFromDatabase(): Promise<MetadataRoute.Sitemap> {
   let supabase: ReturnType<typeof getSupabase>;
   try {
     supabase = getSupabase();
@@ -47,7 +90,7 @@ async function listableUnits(): Promise<MetadataRoute.Sitemap> {
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     const { data, error } = await supabase
       .from('listings')
-      .select('code,sbr_code,ref_id,updated_at,price,area_sqm,price_currency')
+      .select('code,sbr_code,ref_id,updated_at,price,area_sqm,price_currency,img,images')
       .eq('publish_status', 'PUBLISHABLE')
       .in('status', ['active', 'available'])
       .order('code', { ascending: true })
@@ -66,6 +109,7 @@ async function listableUnits(): Promise<MetadataRoute.Sitemap> {
       const code = row.code || row.sbr_code || row.ref_id;
       if (!code) continue;
       if (seen.has(code)) continue;
+      if (!hasPublicPhoto(row)) continue;
       if (isPriceImpossible({ price: row.price, areaSqm: row.area_sqm, currency: row.price_currency })) continue;
       seen.add(code);
       urls.push({
@@ -112,5 +156,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/ar/virtual-tour`, changeFrequency: 'monthly', priority: 0.3, lastModified: now },
   ];
 
-  return [...staticRoutes, ...(await listableUnits())];
+  const fromSnapshot = await listableUnitsFromSnapshot();
+  return [...staticRoutes, ...(fromSnapshot ?? (await listableUnitsFromDatabase()))];
 }

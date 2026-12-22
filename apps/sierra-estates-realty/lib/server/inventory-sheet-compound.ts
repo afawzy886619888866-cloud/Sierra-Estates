@@ -89,6 +89,10 @@ const HEADERS = [
   'Bathrooms',
   'Finishing',
   'Photos',
+  // WHAT THIS ROW IS MISSING (owner instruction 2026-12-18: "honest about what
+  // is missing on each row rather than dropping it"). A row with no price or no
+  // photo is kept and labelled, never filtered out of the file.
+  'Missing',
   'Status',
   'UpdatedAt',
 ] as const;
@@ -149,7 +153,14 @@ async function readCompoundRows(compound: string): Promise<{ rows: SheetRow[]; c
         .eq('status', 'active')
         .eq('publish_status', 'PUBLISHABLE')
         .ilike(column, pattern)
-        .order('updated_at', { ascending: false })
+        // STABLE PAGES (2026-12-22). This ordered by updated_at, a column the
+        // ingest pipeline rewrites constantly: rows move between pages while the
+        // read is walking them, so a row lands on two pages (and is dropped by
+        // the dedupe) while another is skipped entirely. Measured on Mivida:
+        // 1,263 rows on one call, 1,231 on the next, same compound, minutes
+        // apart. Ordering by the immutable id makes every page boundary stable;
+        // the newest-first presentation is applied after the read.
+        .order('id', { ascending: true })
         .range(from, from + PAGE - 1);
 
       if (error) throw new Error(error.message);
@@ -167,6 +178,10 @@ async function readCompoundRows(compound: string): Promise<{ rows: SheetRow[]; c
     }
     if (!columnComplete) complete = false;
   }
+
+  // Presentation order: newest first, the same order the client saw before —
+  // but computed over a complete, stable read instead of a moving one.
+  rows.sort((a, b) => String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? '')));
 
   return { rows, complete };
 }
@@ -188,6 +203,7 @@ function buildWorkbook(compound: string, rows: SheetRow[], complete: boolean): A
       safeCell(row.bathrooms ?? ''),
       safeCell(row.finishing_type),
       photoCount(row),
+      safeCell(missingSheetFields(row).join(', ') || 'none'),
       safeCell(row.status),
       safeCell(row.updated_at),
     ]);
@@ -198,7 +214,7 @@ function buildWorkbook(compound: string, rows: SheetRow[], complete: boolean): A
   ws['!cols'] = [
     { wch: 14 }, { wch: 44 }, { wch: 24 }, { wch: 18 }, { wch: 14 },
     { wch: 10 }, { wch: 14 }, { wch: 9 }, { wch: 10 }, { wch: 9 },
-    { wch: 10 }, { wch: 14 }, { wch: 8 }, { wch: 10 }, { wch: 22 },
+    { wch: 10 }, { wch: 14 }, { wch: 8 }, { wch: 22 }, { wch: 10 }, { wch: 22 },
   ];
   XLSX.utils.book_append_sheet(wb, ws, 'Units');
 
@@ -213,6 +229,7 @@ function buildWorkbook(compound: string, rows: SheetRow[], complete: boolean): A
     ['Read complete', complete ? 'yes' : 'no — the read stopped at the row cap, ask us for the rest'],
     ['Source', 'Sierra Estates live inventory, publish-gated rows only'],
     ['Contact details', 'Owner and broker contacts are not published in this file'],
+    ['Missing column', 'Names what each row is missing (price, area, bedrooms, compound, photos). A row is never dropped for being incomplete.'],
     ['Request photos', `${CONCIERGE_CONTACT_NAME} · ${CONCIERGE_PHONE} · ${CONCIERGE_WA_LINK}`],
     ['Note', 'Availability and photos are confirmed with an advisor before any decision.'],
   ];
@@ -249,6 +266,7 @@ function buildCsv(rows: SheetRow[]): string {
         row.bathrooms,
         row.finishing_type,
         photoCount(row),
+        missingSheetFields(row).join(', ') || 'none',
         row.status,
         row.updated_at,
       ]

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
+import { notFound } from 'next/navigation';
 import '../../../site-styles/property.css';
 import '../../../site-styles/site-refinements.css';
 import PropertyDetail from './PropertyDetail';
@@ -26,7 +28,17 @@ interface ResolvedMeta {
   images: string[];
 }
 
-async function resolveForMeta(id: string): Promise<ResolvedMeta | null> {
+/**
+ * One read per request, shared by the metadata and the page.
+ *
+ * The page used to render a client component that fetched the row itself, so a
+ * unit outside the public surface came back as HTTP 200 with a "not found"
+ * screen — a soft 404, which is exactly the thing a crawler indexes. The read
+ * now happens here, `cache()` keeps generateMetadata and the page on one
+ * database round trip, and a row the public surface does not carry answers a
+ * real 404 status with the site's own not-found state.
+ */
+const resolveForMeta = cache(async (id: string): Promise<ResolvedMeta | null> => {
   try {
     const row = await readPublicListing(id);
     if (!row) return null;
@@ -55,7 +67,7 @@ async function resolveForMeta(id: string): Promise<ResolvedMeta | null> {
   } catch {
     return null;
   }
-}
+});
 
 export async function generateMetadata(
   { params }: { params: Promise<{ id: string }> }
@@ -113,5 +125,11 @@ export async function generateMetadata(
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // THE PUBLIC SURFACE (owner decision 2026-12-18 3:41pm): a unit without a real
+  // photo, or one that is not available now, has no page on this site. It is not
+  // served-but-unindexed — it answers 404 here, in the same shape as a listing
+  // that does not exist, and the compound sheet is where its row lives.
+  const resolved = await resolveForMeta(id);
+  if (!resolved) notFound();
   return <PropertyDetail id={id} />;
 }

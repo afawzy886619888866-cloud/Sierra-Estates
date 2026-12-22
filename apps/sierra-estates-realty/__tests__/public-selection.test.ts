@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { selectPublicUnits, completeness, missingFields } from '@/lib/inventory/public-selection';
+import { selectPublicUnits, selectPublicSurface, completeness, missingFields } from '@/lib/inventory/public-selection';
 import type { InventoryUnit } from '@/lib/inventory/types';
 
 /**
@@ -75,6 +75,36 @@ describe('selectPublicUnits', () => {
     const second = selectPublicUnits([a, b], 1).units.map((u) => u.id);
     expect(first).toEqual(second);
     expect(first).toHaveLength(1);
+  });
+});
+
+describe('selectPublicSurface', () => {
+  it('carries every photographed unit, not just the curated hundred', () => {
+    // The site carries the whole available-with-photos surface (owner decision
+    // 2026-12-18 3:41pm). The 4:35pm ranking decides what the map shows first;
+    // it does not decide which units are allowed a page.
+    const rest = Array.from({ length: 250 }, (_, i) => unit({ id: `r${String(i).padStart(3, '0')}` }));
+    const surface = selectPublicSurface(rest);
+    expect(surface.units).toHaveLength(250);
+    expect(surface.curatedIds.size).toBe(100);
+    expect(surface.leftOut).toBe(150);
+    // Every curated unit is on the surface, so the map can never pin a unit the
+    // catalogue does not carry.
+    for (const id of surface.curatedIds) {
+      expect(surface.units.some((u) => u.id === id)).toBe(true);
+    }
+  });
+
+  it('keeps the owner tier whole and first, and still never surfaces an unphotographed unit', () => {
+    const owners = Array.from({ length: 3 }, (_, i) => unit({ id: `own${i}`, segment: 'owners_buy' }));
+    const rest = Array.from({ length: 120 }, (_, i) => unit({ id: `r${String(i).padStart(3, '0')}` }));
+    const noPhoto = unit({ id: 'nophoto', hasPhoto: false, images: [] });
+    const surface = selectPublicSurface([...rest, ...owners, noPhoto]);
+    expect(surface.units).toHaveLength(123);
+    expect(surface.units.slice(0, 3).every((u) => u.segment === 'owners_buy')).toBe(true);
+    expect(surface.units.some((u) => u.id === 'nophoto')).toBe(false);
+    expect(surface.curatedIds.has('nophoto')).toBe(false);
+    expect(surface.curatedIds.size).toBe(103);
   });
 });
 

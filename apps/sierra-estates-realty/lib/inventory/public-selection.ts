@@ -85,6 +85,55 @@ export interface PublicSelection {
 }
 
 /**
+ * THE PUBLIC SURFACE (owner decision 2026-12-18 3:41pm) and the MAP SHOWCASE
+ * (owner decision 2026-12-18 4:35pm) are two different sets, and conflating
+ * them is what left the site advertising 14,436 pages:
+ *
+ *   surface = every available, publish-gated unit with a real photo.
+ *             That is what the site carries: one page each, in the sitemap,
+ *             browsable. Nothing else gets a page.
+ *   curated = the subset the interface puts in front of a visitor first:
+ *             every owner-direct unit, then the best 100 of the rest.
+ *             The map's pins and the home page's deck use this.
+ *
+ * The curated set is always a subset of the surface, ordered identically, so
+ * the map can never show a unit the catalogue does not have.
+ */
+export interface PublicSurfaceResult extends PublicSelection {
+  /** Ids of the units the interface curates (owner-direct + best of the rest). */
+  curatedIds: Set<string>;
+}
+
+interface Ranked {
+  owner: Array<{ unit: InventoryUnit; score: ReturnType<typeof scoreUnit> }>;
+  rest: Array<{ unit: InventoryUnit; score: ReturnType<typeof scoreUnit> }>;
+  scored: Array<{ unit: InventoryUnit; score: ReturnType<typeof scoreUnit> }>;
+}
+
+/**
+ * The owner's ranking applied to the photographed pool.
+ *
+ * The ranking is the score (owner decision 2026-12-19). Two rules sit on top of
+ * it: a unit we know neither the price nor the area of can never outrank a unit
+ * whose value we know, and ties break on id so the same hundred are chosen on
+ * every rebuild. A unit with no score at all — too little of its weight
+ * measured — goes after every scored unit, never in as a zero.
+ */
+function rankPhotographed(units: InventoryUnit[]): Ranked {
+  const pool = units.filter((unit) => Boolean(unit.hasPhoto));
+  // Medians come from the WHOLE set, not the photographed pool: a compound's
+  // benchmark should not move because its units happen to lack photos.
+  const medians = compoundMedians(units);
+  const scored = pool.map((unit) => ({ unit, score: scoreUnit(unit, { medians }) }));
+  const order = compareByScore;
+  return {
+    owner: scored.filter((x) => isOwnerDirect(x.unit)).sort(order),
+    rest: scored.filter((x) => !isOwnerDirect(x.unit)).sort(order),
+    scored,
+  };
+}
+
+/**
  * Applies the owner's ranking to a pool of units. Units without a photo are
  * never selected: they are not what the interface shows, whatever their rank.
  */
@@ -92,29 +141,40 @@ export function selectPublicUnits(
   units: InventoryUnit[],
   bestOfTheRest = BEST_OF_THE_REST,
 ): PublicSelection {
-  const pool = units.filter((unit) => Boolean(unit.hasPhoto));
-  // Medians come from the WHOLE set, not the photographed pool: a compound's
-  // benchmark should not move because its units happen to lack photos.
-  const medians = compoundMedians(units);
-  const scored = pool.map((unit) => ({ unit, score: scoreUnit(unit, { medians }) }));
-
-  // The ranking is the score (owner decision 2026-12-19). Two rules sit on top
-  // of it: a unit we know neither the price nor the area of can never outrank a
-  // unit whose value we know, and ties break on id so the same hundred are
-  // chosen on every rebuild. A unit with no score at all — too little of its
-  // weight measured — goes after every scored unit, never in as a zero.
-  const order = compareByScore;
-
-  const owner = scored.filter((x) => isOwnerDirect(x.unit)).sort(order);
-  const rest = scored.filter((x) => !isOwnerDirect(x.unit)).sort(order);
-
+  const { owner, rest, scored } = rankPhotographed(units);
   const chosenRest = rest.slice(0, bestOfTheRest);
   return {
     units: [...owner.map((x) => x.unit), ...chosenRest.map((x) => x.unit)],
     ownerCount: owner.length,
     bestCount: chosenRest.length,
-    poolCount: pool.length,
+    poolCount: scored.length,
     leftOut: rest.length - chosenRest.length,
+    scores: new Map(scored.map((x) => [String(x.unit.id), x.score])),
+  };
+}
+
+/**
+ * Every available, publish-gated unit with a real photo, in the owner's order.
+ *
+ * This is what the site carries: the sitemap lists exactly these, the property
+ * page serves exactly these, and the catalogue browses exactly these. The
+ * best-of-the-rest cap does not apply — it decides what the map curates, not
+ * what the site is allowed to hold — so a photographed unit that misses the
+ * map's hundred is still a page, not a secret.
+ */
+export function selectPublicSurface(
+  units: InventoryUnit[],
+  bestOfTheRest = BEST_OF_THE_REST,
+): PublicSurfaceResult {
+  const { owner, rest, scored } = rankPhotographed(units);
+  const chosenRest = rest.slice(0, bestOfTheRest);
+  return {
+    units: [...owner.map((x) => x.unit), ...rest.map((x) => x.unit)],
+    curatedIds: new Set([...owner, ...chosenRest].map((x) => String(x.unit.id))),
+    ownerCount: owner.length,
+    bestCount: chosenRest.length,
+    poolCount: scored.length,
+    leftOut: Math.max(0, rest.length - chosenRest.length),
     scores: new Map(scored.map((x) => [String(x.unit.id), x.score])),
   };
 }

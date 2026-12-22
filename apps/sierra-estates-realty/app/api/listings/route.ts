@@ -35,6 +35,7 @@ import type { Listing } from '@/lib/types';
 import { calculateHaversineDistanceKm } from '@/lib/server/spatial-utils';
 import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
+import { hasPublicPhoto } from '@/lib/inventory/public-surface';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -140,7 +141,12 @@ async function readListings(): Promise<Listing[]> {
       .limit(500);
 
     if (!supaErr && supaListings) {
-      return supaListings.map((item: any) => {
+      return supaListings
+        // PUBLIC SURFACE (owner decision 2026-12-18 3:41pm): only units that are
+        // available now AND carry a real photo are published. This feed used to
+        // return every publish-gated row, which is the whole catalogue.
+        .filter((item: any) => hasPublicPhoto(item))
+        .map((item: any) => {
         const price = Number(item.price) || 0;
         const egpM = price > 100000 ? price / 1_000_000 : price;
         const usd = Math.round(price / 50);

@@ -37,7 +37,7 @@ import { hasPendingPhoto } from "@/lib/inventory/normalize";
 import { getSupabase } from "@sierra-estates/db";
 import { scrubOwnerContactText } from "@/lib/server/owner-privacy";
 import { comparePriority, priorityTier } from "@/lib/inventory/priority";
-import { selectPublicUnits } from "@/lib/inventory/public-selection";
+import { selectPublicSurface } from "@/lib/inventory/public-selection";
 import { getCompoundGisData } from "@/lib/gis/compound-polygons";
 import type { InventoryResponse, InventoryUnit } from "@/lib/inventory/types";
 import { classifyParty } from "@/lib/inventory/party";
@@ -399,17 +399,20 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
       };
     });
 
-    // PUBLIC VISIBILITY (owner instruction 2026-12-18, 3:41pm): the site carries
+    // PUBLIC SURFACE (owner instruction 2026-12-18, 3:41pm): the site carries
     // only the units that are available now AND have a real photo. This read is
     // already the available-and-publish-gated set; the photo test is the
     // mapper's own hasPhoto (an https photo URL in img/images that is not a
     // stock or placeholder host), the same test that decides whether the unit
     // can render at all. Everything filtered out here stays in the database and
     // is served per compound by /api/inventory/sheets/compound.
-    // Measured 2026-12-18: 14,777 gated rows, 302 with a real photo.
-    // The owner's ranking (owner-direct first, then the best 100 of the rest),
-    // shared with the daily snapshot builder so the two cannot disagree.
-    const selection = selectPublicUnits(units);
+    //
+    // WHAT THIS RETURNS (2026-12-22): the whole photographed surface, not the
+    // curated hundred. The owner's 4:35pm ranking still decides what the map
+    // puts in front of a visitor first, and that subset travels on each unit as
+    // `curated`. Capping the payload itself is what made the site advertise
+    // 14,436 pages while carrying 108.
+    const selection = selectPublicSurface(units);
     const visibleUnits = selection.units;
     // The score that ordered the selection travels with the unit: the admin and
     // the sheet can then argue with the number instead of trusting it. Units
@@ -417,6 +420,7 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
     // payload says so by leaving the field absent rather than sending a zero.
     for (const unit of visibleUnits) {
       const scored = selection.scores?.get(String(unit.id));
+      unit.curated = selection.curatedIds.has(String(unit.id));
       if (scored) {
         unit.scoreBreakdown = {
           score: scored.score,
@@ -429,8 +433,11 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
 
     // DISPLAY PRIORITY (owner's instruction, 11 Dec 2026): owners with
     // available units first, then premium brokers, then the rest. Within a
-    // tier, photographed rows lead.
-    visibleUnits.sort(comparePriority);
+    // tier, photographed rows lead. The curated set leads everything: it is
+    // the part of the surface the interface actually shows first.
+    visibleUnits.sort(
+      (a, b) => Number(Boolean(b.curated)) - Number(Boolean(a.curated)) || comparePriority(a, b),
+    );
 
     if (visibleUnits.length) {
       const res: InventoryResponse = {
@@ -445,11 +452,12 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
         // whether the read reached its 5,000-row budget was to read this file.
         // A number a client can check is worth more than a number we assert.
         selection: {
-          rule: "owner-direct with a photo first, then the best 100 of the rest",
+          rule: "the whole available-with-photos surface; the map curates owner-direct first, then the best 100 of the rest",
           rowsRead: listingsData.length,
           photographedPool: selection.poolCount,
           ownerDirect: selection.ownerCount,
           bestOfTheRest: selection.bestCount,
+          curatedOnMap: selection.curatedIds.size,
           leftOutToSheet: selection.leftOut,
         },
         hiddenWithoutPhoto: units.length - selection.poolCount,

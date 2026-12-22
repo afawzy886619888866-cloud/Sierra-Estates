@@ -42,7 +42,7 @@ import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 import { buildAtlasLiveData } from '@/lib/atlas/aggregate';
-import { selectPublicUnits } from '@/lib/inventory/public-selection';
+import { selectPublicSurface } from '@/lib/inventory/public-selection';
 
 /** Identical to app/api/inventory/v2/route.ts — the public column set. */
 const COLUMNS =
@@ -239,11 +239,25 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
   //
   // Measured 2026-12-18 before this landed: 14,777 publish-gated rows, 302 with
   // a real photo, 298 of those with three or more.
-  const selection = selectPublicUnits(deduped as never);
+  //
+  // WHAT THE SNAPSHOT CARRIES (2026-12-22): the WHOLE photographed surface, not
+  // the curated hundred. The site carries exactly this set — one page each, in
+  // the sitemap, browsable — so the object every public surface reads has to be
+  // that set, or the sitemap and the catalogue disagree again. The owner's
+  // 4:35pm ranking still decides what the interface shows first, and travels as
+  // `curated` on each unit.
+  const selection = selectPublicSurface(deduped as never);
   const units = selection.units as typeof deduped;
+  for (const unit of units) {
+    (unit as { curated?: boolean }).curated = selection.curatedIds.has(String(unit.id));
+  }
 
-  // Keep the pager's display order for homepage and other limited consumers.
-  units.sort((a, b) => Number(Boolean(b.hasPhoto)) - Number(Boolean(a.hasPhoto)) || (b.price || 0) - (a.price || 0));
+  // Curated first, then the pager's display order, so a limited consumer (the
+  // home page deck) sees the interface's own showcase before the tail.
+  units.sort((a, b) =>
+    Number(Boolean((b as { curated?: boolean }).curated)) - Number(Boolean((a as { curated?: boolean }).curated))
+    || Number(Boolean(b.hasPhoto)) - Number(Boolean(a.hasPhoto))
+    || (b.price || 0) - (a.price || 0));
   const segments: Record<string, number> = { total: units.length, owners_rent: 0, owners_buy: 0, broker_rent: 0, broker_buy: 0, unknown: 0 };
   const compoundCounts: Record<string, number> = {};
   const compoundSheetCounts: Record<string, number> = {};
@@ -266,10 +280,11 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
     observedUniqueTotal: units.length,
     hiddenWithoutPhoto: deduped.length - selection.poolCount,
     selection: {
-      rule: 'owner-direct with a photo first, then the best 100 of the rest',
+      rule: 'the whole available-with-photos surface; the map curates owner-direct first, then the best 100 of the rest',
       photographedPool: selection.poolCount,
       ownerDirect: selection.ownerCount,
       bestOfTheRest: selection.bestCount,
+      curatedOnMap: selection.curatedIds.size,
       leftOutToSheet: selection.leftOut,
     },
     subset: false,
