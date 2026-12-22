@@ -57,6 +57,7 @@ import { formatCount, formatMoney } from '../../lib/format/money';
 import { fmtTime } from '../../lib/format/datetime';
 import AddListingForm from '@/components/client/AddListingForm';
 import FollowupsQueue from './FollowupsQueue';
+import WhatsAppQrPanel from './whatsapp/WhatsAppQrPanel';
 import DealsKanban from './DealsKanban';
 import { PARTNER_NAV_IDS, isPartnerRole } from '@/lib/partner-access';
 import {
@@ -2864,31 +2865,17 @@ function AdminApp({ initialTab }: { initialTab?: string } = {}) {
               borderRadius: 16,
               border: '1px solid var(--bd)',
               padding: 24,
-              textAlign: 'center',
             }}
           >
             <h3 style={{ fontSize: 18, fontWeight: 800, color: 'var(--tx)', marginBottom: 8 }}>
-              {isArabic ? 'بوابة ربط واتساب الحية للهاتف المحمول' : 'Live Mobile WhatsApp Device Gateway'}
+              {isArabic ? 'ربط واتساب بالكود (QR)' : 'Link WhatsApp with a QR code'}
             </h3>
-            <p style={{ fontSize: 13, color: 'var(--tx-m)', maxWidth: 640, margin: '0 auto 20px auto' }}>
+            <p style={{ fontSize: 13, color: 'var(--tx-m)', maxWidth: 640, margin: '0 0 18px 0' }}>
               {isArabic
-                ? 'قم بربط هاتف الواتساب (+201092048333) لاستقبال كافة الرسائل والوسائط والمجموعات لحظياً ومزامنتها مع قاعدة البيانات.'
-                : 'Link your mobile phone (+201092048333) to continuously receive all inbound WhatsApp group messages, media, and owner listings into Sierra Estates in real-time.'}
+                ? 'الكود بييجي من محطة الواتساب نفسها. لو المحطة مش موصولة، الصفحة بتقولك كده بدل ما تعرض كود قديم.'
+                : 'The code comes from the WhatsApp station itself. If the station is not reachable, this panel says so instead of showing an old code.'}
             </p>
-            <iframe
-              src="/whatsapp_qr.html"
-              title="WhatsApp Live QR Gateway"
-              style={{
-                width: '100%',
-                maxWidth: 520,
-                height: 640,
-                border: 'none',
-                borderRadius: 16,
-                boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-                margin: '0 auto',
-                display: 'block',
-              }}
-            />
+            <WhatsAppQrPanel lang={lang} />
           </div>
         )}
         {subTab === 'outreach' && <WhatsAppScheduledSender lang={lang} />}
