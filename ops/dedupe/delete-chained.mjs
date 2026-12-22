@@ -127,6 +127,7 @@ async function main() {
   // The rows that will be restored: what each Direct Owner copy points at,
   // when that row is archived. The copy is the only active record of the unit.
   const restores = [];
+  const stubCounterparts = [];
   const pairs = [];
   const directOwnerWithNoPair = [];
   for (const copy of directOwner) {
@@ -138,7 +139,22 @@ async function main() {
       code_of_the_row_that_comes_back: target.code ?? null,
       compound: target.compound ?? null,
       target_status_now: target.status ?? null,
+      target_price: target.price ?? null,
+      target_has_phone: Boolean(target.owner_phone),
+      verdict: (!Number(target.price) && !target.owner_phone)
+        ? 'delete the stub, keep the copy'
+        : 'delete the copy, restore the counterpart',
     });
+    // Which row is worth keeping is a fact about the two rows, not an
+    // assumption that the older one is better. 56 of the 76 counterparts here
+    // are empty stubs (INV- code, price 0, no phone) while the copy holds the
+    // only real data; restoring the stub and deleting the copy would have put
+    // an empty row into inventory and deleted a real owner unit.
+    const targetIsStub = !Number(target.price) && !target.owner_phone;
+    if (targetIsStub) {
+      stubCounterparts.push({ id: String(target.id), code: target.code, copy_kept: String(copy.id) });
+      continue;
+    }
     if (String(target.status || '') === 'archived') {
       restores.push({ id: String(target.id), from: target.status, code: target.code });
     }
@@ -167,10 +183,16 @@ async function main() {
     direct_owner_copies: directOwner.length,
     other_copies: others.length,
     restores: restores.length,
+    stub_counterparts_to_delete: stubCounterparts.length,
     direct_owner_pairs: pairs,
     gate_readiness_of_the_restored_rows: gateReadiness,
     direct_owner_with_no_pair: directOwnerWithNoPair.length,
-    delete_ids: chained.map((r) => String(r.id)),
+    delete_ids: [
+      ...others.map((r) => String(r.id)),
+      ...directOwner.filter((copy) => !stubCounterparts.some((s2) => s2.copy_kept === String(copy.id))).map((r) => String(r.id)),
+      ...stubCounterparts.map((s2) => s2.id),
+    ],
+    stub_counterpart_ids: stubCounterparts.map((s2) => s2.id),
     restore_ids: restores.map((r) => r.id),
     no_pair_ids: directOwnerWithNoPair.map((r) => String(r.id)),
     conditions: [
@@ -200,16 +222,23 @@ async function main() {
   }
   console.log(`restored ${restored} archived row(s) to active`);
 
+  const keepCopies = new Set(stubCounterparts.map((s2) => s2.copy_kept));
+  const deleteList = [
+    ...others.map((r) => String(r.id)),
+    ...directOwner.filter((r) => !keepCopies.has(String(r.id))).map((r) => String(r.id)),
+    ...stubCounterparts.map((s2) => s2.id),
+  ];
+
   const deleted = [];
   const failed = [];
-  for (let i = 0; i < chained.length; i += BATCH) {
-    const slice = chained.slice(i, i + BATCH);
-    for (const r of slice) {
-      const res = await del(String(r.id));
-      if (!res.ok) { failed.push({ id: String(r.id), error: res.data }); continue; }
-      deleted.push(String(r.id));
+  for (let i = 0; i < deleteList.length; i += BATCH) {
+    const slice = deleteList.slice(i, i + BATCH);
+    for (const id of slice) {
+      const res = await del(id);
+      if (!res.ok) { failed.push({ id, error: res.data }); continue; }
+      deleted.push(id);
     }
-    console.log(`deleted ${deleted.length}/${chained.length}`);
+    console.log(`deleted ${deleted.length}/${deleteList.length}`);
   }
 
   const after = await count();
@@ -224,6 +253,8 @@ async function main() {
     deleted_ids: deleted,
     failed,
     restored_ids: restores.map((r) => r.id),
+    stub_counterpart_ids: stubCounterparts.map((s2) => s2.id),
+    copies_kept: Array.from(keepCopies),
     pairs,
     no_pair_ids: directOwnerWithNoPair.map((r) => String(r.id)),
   });
