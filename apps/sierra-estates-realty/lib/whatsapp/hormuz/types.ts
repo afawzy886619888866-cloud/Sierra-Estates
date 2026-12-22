@@ -79,6 +79,8 @@ export interface ParsedRequest {
   areaMin?: number;
   bedrooms?: number;
   wantsPhotos: boolean;
+  /** Unit codes the client typed. A code is a lookup, never a budget. */
+  unitCodes: string[];
   raw: string;
 }
 
