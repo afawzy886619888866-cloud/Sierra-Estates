@@ -13,7 +13,17 @@
  * with different adapters.
  */
 
-import { bucketsFor, dedupeBucketKey, isDuplicate, isFingerprintable, type DedupeFields } from './dedupe';
+import {
+  bucketsFor,
+  dedupeBucketKey,
+  isDuplicate,
+  isFingerprintable,
+  contentHash,
+  normalizedCompound,
+  normalizedPhone,
+  normalizedType,
+  type DedupeFields,
+} from './dedupe';
 import {
   normalizeDealType,
   normalizePhone,
@@ -81,6 +91,17 @@ export interface ExistingRow extends DedupeFields {
   title?: string | null;
   images?: string[] | null;
   updatedAt?: string | null;
+  /**
+   * What the stored row looks like, when the index carries it (migration 096).
+   *
+   * `undefined` means the index did not supply the field - the migration is not
+   * applied yet - and the comparison skips it rather than reading a missing
+   * value as "unchanged".
+   */
+  imageCount?: number | null;
+  firstImageUrl?: string | null;
+  titleHash?: string | null;
+  descriptionHash?: string | null;
 }
 
 /**
@@ -238,6 +259,46 @@ export interface IngestionReport {
    * the caller turns this into a failed status and a non-2xx response.
    */
   failed: boolean;
+}
+
+/**
+ * True when a re-read says nothing new about a unit's identity.
+ *
+ * Only the fields the dedupe index carries can be compared: compound, type,
+ * bedrooms, phone, area and price. Title, description and images are not in the
+ * index, so an ad whose photos changed but whose identity did not reads as
+ * unchanged here. That is why this is a counter and a warning rather than a
+ * silence: `skippedDuplicate` means "matched an existing row and wrote nothing
+ * because the comparable fields are identical", and it is the first thing that
+ * column has ever meant.
+ */
+function sameIdentity(unit: PipelineUnit, fields: DedupeFields, existing: ExistingRow): boolean {
+  const sameNumbers =
+    normalizedCompound(fields.compound) === normalizedCompound(existing.compound) &&
+    normalizedType(fields) === normalizedType(existing) &&
+    Math.max(0, Math.round(fields.bedrooms ?? 0)) ===
+      Math.max(0, Math.round(existing.bedrooms ?? 0)) &&
+    normalizedPhone(fields) === normalizedPhone(existing) &&
+    Number(fields.areaSqm ?? 0) === Number(existing.areaSqm ?? 0) &&
+    Number(fields.price ?? 0) === Number(existing.price ?? 0);
+  if (!sameNumbers) return false;
+
+  // What the row looks like. Photos are most of what a listing is, so a changed
+  // photo set has to count as a change even when every number is identical.
+  // Only compared when the index supplies them (migration 096): an absent field
+  // means "the index cannot say", not "nothing changed".
+  if (existing.imageCount != null) {
+    const images = Array.isArray(unit.images)
+      ? unit.images.filter((url): url is string => typeof url === 'string' && url.length > 0)
+      : [];
+    if (Number(existing.imageCount) !== images.length) return false;
+    if ((existing.firstImageUrl ?? '') !== (images[0] ?? '')) return false;
+  }
+  if (existing.titleHash != null && existing.titleHash !== contentHash(unit.title)) return false;
+  if (existing.descriptionHash != null && existing.descriptionHash !== contentHash(unit.description)) {
+    return false;
+  }
+  return true;
 }
 
 function emptyCounters(): TierCounters {
@@ -658,6 +719,20 @@ async function ingestTier(
       // Equal tier: the same owner re-sent the unit, or a PF ad was re-crawled.
       // That is a refresh, not an override — non-empty fields win, tier stays.
       const isOverride = incomingRank < existingRank;
+
+      // A re-read that carries nothing new: same compound, type, bedrooms,
+      // phone, area and price, and no tier change to record. Writing it would
+      // spend a subrequest to store the values the row already holds, so it is
+      // not written and it is counted as what it is - a skipped duplicate.
+      //
+      // A broker unit is never treated as unchanged: it carries the ranking
+      // score this run computed, and the store cannot be asked whether that
+      // score differs from the stored one. Writing it is the safe side.
+      if (!isOverride && unit.score == null && sameIdentity(unit, fields, existing)) {
+        counters.skippedDuplicate++;
+        continue;
+      }
+
       counters.merged++;
       if (ctx.mode === 'live') {
         const patch = buildOverridePatch(unit, tier, isOverride);
