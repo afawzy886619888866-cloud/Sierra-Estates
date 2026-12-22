@@ -263,7 +263,7 @@ describe('Gap Workflow 4: 03-owner-contact/contact.js', () => {
       ledgerFile,
       [
         JSON.stringify({ phone: '+201061399688', at: '2026-11-10T10:00:00Z' }),
-        JSON.stringify({ phone: '01092048333', at: '2026-11-11T10:00:00Z' }),
+        JSON.stringify({ phone: '01133892192', at: '2026-11-11T10:00:00Z' }),
       ].join('\n'),
       'utf8',
     );
@@ -271,8 +271,8 @@ describe('Gap Workflow 4: 03-owner-contact/contact.js', () => {
     const contacted = await ownerContactMod.loadContactedPhones({ ledgerFile, skipSupabase: true });
     expect(contacted.has('201061399688')).toBe(true);
     expect(contacted.has('01061399688')).toBe(true);
-    expect(contacted.has('201092048333')).toBe(true);
-    expect(contacted.has('01092048333')).toBe(true);
+    expect(contacted.has('201133892192')).toBe(true);
+    expect(contacted.has('01133892192')).toBe(true);
   });
 });
 

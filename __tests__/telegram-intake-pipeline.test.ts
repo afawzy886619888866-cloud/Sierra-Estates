@@ -121,7 +121,7 @@ describe('Telegram intake pipeline — privacy gate (owner doctrine)', () => {
   });
 
   it('never treats the concierge line as owner material', () => {
-    const phones = redact.extractOwnerPhones('Call the concierge: 01092048333 or +20 109 204 8333');
+    const phones = redact.extractOwnerPhones('Call the concierge: 01133892192 or +20 113 389 2192');
     expect(phones).toEqual([]);
   });
 

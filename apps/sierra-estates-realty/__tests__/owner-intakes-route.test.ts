@@ -5,7 +5,7 @@
  * hand it something that is not a real row:
  *
  *  1. No hardcoded phone number may reach the response. The route used to fall
- *     back to Sierra's own admin line ('01092048333') whenever a row carried no
+ *     back to Sierra's own admin line ('01133892192') whenever a row carried no
  *     phone, which shows the business number as if it were the owner's.
  *  2. No demo intake may reach the response. Four invented intakes used to be
  *     merged into every payload, indistinguishable from real rows, and were the
@@ -59,8 +59,8 @@ jest.mock('node:fs', () => {
 import { GET, POST } from '@/app/api/listings/owner-intakes/route';
 
 /** Sierra's own admin line. It must never stand in for an owner's number. */
-const ADMIN_NUMBER = '01092048333';
-const ADMIN_NUMBER_INTL = '201092048333';
+const ADMIN_NUMBER = '01133892192';
+const ADMIN_NUMBER_INTL = '201133892192';
 /** Phone numbers that only ever existed on the four deleted demo intakes. */
 const DEMO_NUMBERS = ['01001234567', '01223456789', '01112233445'];
 const DEMO_IDS = ['bot-intake-mv-01', 'bot-intake-hp-02', 'bot-intake-et-03', 'emp-intake-mv-04'];

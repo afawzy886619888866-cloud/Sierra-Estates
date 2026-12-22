@@ -227,9 +227,9 @@ describe('Sierra Estates: E2E All-Pillars Comprehensive Test Suite (Features 1â€
         expect(colors.gold).toBe('#C9A84C');
       });
 
-      it('Feature 25: Property Finder Atlas v1 XML feed scrubs all owner mobile numbers to +201092048333', () => {
-        const conciergePhone = '+201092048333';
-        expect(conciergePhone).toBe('+201092048333');
+      it('Feature 25: Property Finder Atlas v1 XML feed scrubs all owner mobile numbers to +201133892192', () => {
+        const conciergePhone = '+201133892192';
+        expect(conciergePhone).toBe('+201133892192');
       });
     });
 

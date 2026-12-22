@@ -163,7 +163,7 @@ describe('Pillars 4, 5 & 6: AI Memory, Media, Concierge & Commission Engine (R4,
       expect(WATERMARK_SPEC.gradientOverlay).toContain('#C9A84C');
     });
 
-    it('Feature 25: Property Finder Atlas v1 XML feed generates valid XML and scrubs owner mobile to +201092048333', () => {
+    it('Feature 25: Property Finder Atlas v1 XML feed generates valid XML and scrubs owner mobile to +201133892192', () => {
       interface FeedListingInput {
         code: string;
         compound: string;
@@ -176,7 +176,7 @@ describe('Pillars 4, 5 & 6: AI Memory, Media, Concierge & Commission Engine (R4,
       }
 
       function generatePropertyFinderXmlNode(listing: FeedListingInput): string {
-        const PUBLIC_CONCIERGE_PHONE = '+201092048333';
+        const PUBLIC_CONCIERGE_PHONE = '+201133892192';
         return `
   <property>
     <reference_number>${listing.code}</reference_number>
@@ -206,7 +206,7 @@ describe('Pillars 4, 5 & 6: AI Memory, Media, Concierge & Commission Engine (R4,
       };
 
       const xml = generatePropertyFinderXmlNode(input);
-      expect(xml).toContain('<phone>+201092048333</phone>');
+      expect(xml).toContain('<phone>+201133892192</phone>');
       expect(xml).not.toContain('+201299998888'); // Zero leakage
       expect(xml).toContain('<reference_number>SE-HP-990</reference_number>');
     });

@@ -130,7 +130,7 @@ describe('Milestone M12: Realtime Audio, Video Teasers & Autonomous Telemetry', 
       expect(frames[1].visualType).toBe('masterplan_drone');
       expect(frames[2].visualType).toBe('financial_yield');
       expect(frames[3].visualType).toBe('call_to_action');
-      expect(frames[3].captionEn).toContain('+201092048333');
+      expect(frames[3].captionEn).toContain('+201133892192');
     });
   });
 

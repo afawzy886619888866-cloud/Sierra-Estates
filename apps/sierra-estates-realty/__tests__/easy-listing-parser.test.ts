@@ -99,7 +99,7 @@ describe('Easy Listing AI Parser API Endpoint', () => {
     expect(flat).not.toContain('5th Settlement');
     expect(flat).not.toContain('10000000');
     expect(flat).not.toContain('8000000');
-    expect(flat).not.toContain('201092048333');
+    expect(flat).not.toContain('201133892192');
     expect(flat).not.toContain('Direct Client Intake');
     expect(flat).not.toContain('Sierra Verified Portfolio');
     // Honest completeness: zero key fields found → confidence 0.

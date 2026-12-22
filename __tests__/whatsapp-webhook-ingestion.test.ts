@@ -23,7 +23,7 @@ describe('WhatsApp Webhook Ingestion & Cryptographic Security Test Suite', () =>
     const secret = 'sierra_test_meta_secret_key_123';
     const payload = JSON.stringify({
       object: 'whatsapp_business_account',
-      entry: [{ id: '1001', changes: [{ value: { messages: [{ from: '201092048333', text: { body: 'Inquiry on Villa' } }] } }] }],
+      entry: [{ id: '1001', changes: [{ value: { messages: [{ from: '201133892192', text: { body: 'Inquiry on Villa' } }] } }] }],
     });
 
     const validSignature = createMetaSignature(payload, secret);
@@ -61,7 +61,7 @@ describe('WhatsApp Webhook Ingestion & Cryptographic Security Test Suite', () =>
     }
 
     const groupPayload = { isGroup: true, from: '12036304@g.us', message: 'فيلا مستقلة للبيع بماونتن فيو' };
-    const directPayload = { isGroup: false, from: '201092048333', message: 'مرحبا اريد تفاصيل الشقة' };
+    const directPayload = { isGroup: false, from: '201133892192', message: 'مرحبا اريد تفاصيل الشقة' };
 
     expect(routeIncomingSignal(groupPayload).handler).toBe('WhatsAppParserService');
     expect(routeIncomingSignal(directPayload).handler).toBe('WhatsAppConversationalService');

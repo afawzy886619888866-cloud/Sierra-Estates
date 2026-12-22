@@ -57,7 +57,7 @@ describe('classifyQrResponse', () => {
   });
 
   it('reports a paired line as connected with its phone number', () => {
-    const payload: QrPayload = { success: true, reachable: true, status: 'ready', hasQr: false, phone: '+201092048333' };
+    const payload: QrPayload = { success: true, reachable: true, status: 'ready', hasQr: false, phone: '+201133892192' };
     expect(classifyQrResponse(payload, 200)).toBe('connected');
     expect(classifyQrResponse({ ...payload, status: 'connected' }, 200)).toBe('connected');
   });

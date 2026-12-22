@@ -269,7 +269,7 @@ const EXTRACTED_UNITS: ExtractedUnit[] = [
   { id: 'UNIT-WA-005', groupName: 'Group Data Owner', groupId: '120363290184719280@g.us', type: 'Apartment', compound: 'Hyde Park', location: 'New Cairo / Golden Square', operation: 'Sale', price: 9200000, currency: 'EGP', area_sqm: 185, bedrooms: 3, bathrooms: 3, furnishing: 'Core & Shell', dateAdded: '2026-07-02T11:00:00.000Z', sender: '+20 122 390 1845 (Owner Group Intake)', description: 'هايد بارك' },
   { id: 'UNIT-WA-006', groupName: 'Owners Project inventory', groupId: '120363384910294811@g.us', type: 'Twinhouse', compound: 'Swan Lake Residences', location: 'New Cairo / First Settlement', operation: 'Sale', price: 38000000, currency: 'EGP', area_sqm: 375, bedrooms: 4, bathrooms: 5, furnishing: 'Ultra Super Lux', dateAdded: '2026-06-21T09:40:00.000Z', sender: '+20 101 993 4401 (Project Admin)', description: 'سوان ليك' },
   { id: 'UNIT-WA-007', groupName: 'Owners Inventory project', groupId: '120363491028471922@g.us', type: 'Townhouse', compound: 'Badya (Palm Hills)', location: '6th of October City', operation: 'Sale', price: 14200000, currency: 'EGP', area_sqm: 240, bedrooms: 3, bathrooms: 4, furnishing: 'Core & Shell', dateAdded: '2025-08-06T16:15:00.000Z', sender: '+20 155 019 4481 (Owner Inventory Archive)', description: 'بادية بالم هيلز' },
-  { id: 'UNIT-WA-008', groupName: 'EasyListing Intake', groupId: '120363999999999999@g.us', type: 'Apartment', compound: 'Villette (SODIC)', location: 'New Cairo / Fifth Settlement', operation: 'Sale', price: 16500000, currency: 'EGP', area_sqm: 220, bedrooms: 3, bathrooms: 3, furnishing: 'Fully Finished', dateAdded: '2026-08-23T12:00:00.000Z', sender: '+20 109 204 8333 (Broker Verified)', description: 'فيلييت سوديك' },
+  { id: 'UNIT-WA-008', groupName: 'EasyListing Intake', groupId: '120363999999999999@g.us', type: 'Apartment', compound: 'Villette (SODIC)', location: 'New Cairo / Fifth Settlement', operation: 'Sale', price: 16500000, currency: 'EGP', area_sqm: 220, bedrooms: 3, bathrooms: 3, furnishing: 'Fully Finished', dateAdded: '2026-08-23T12:00:00.000Z', sender: '+20 113 389 2192 (Broker Verified)', description: 'فيلييت سوديك' },
   { id: 'UNIT-WA-009', groupName: 'Owners Direct Intake', groupId: '120363888888888888@g.us', type: 'Villa', compound: 'Mivida (Emaar)', location: 'New Cairo / Golden Square', operation: 'Sale', price: 38000000, currency: 'EGP', area_sqm: 450, bedrooms: 4, bathrooms: 5, furnishing: 'Ultra Super Lux', dateAdded: '2026-08-23T14:30:00.000Z', sender: '+20 111 234 5678 (Direct Owner)', description: 'لقطة ميفيدا' },
   { id: 'UNIT-WA-010', groupName: 'Group Data Owner (Archived)', groupId: '120363777777777777@g.us', type: 'Penthouse', compound: 'Hyde Park', location: 'New Cairo / Golden Square', operation: 'Sale', price: 16500000, currency: 'EGP', area_sqm: 280, bedrooms: 3, bathrooms: 3, furnishing: 'Semi-Finished', dateAdded: '2026-08-23T15:00:00.000Z', sender: '+20 122 345 6789 (Owner Direct)', description: 'هايد بارك بنتهاوس' },
 ];
@@ -404,7 +404,7 @@ describe('WhatsApp Message Parser — sourceType & archive flags', () => {
   it('tags broker-group messages with sourceType: broker', () => {
     const parsed = agent.parseWhatsAppRealEstateText(
       'شقة للبيع في فيلييت سوديك 3 غرف 220 متر 16.5 مليون',
-      '+20 109 204 8333 (Broker Verified)',
+      '+20 113 389 2192 (Broker Verified)',
       'EasyListing Intake',
       '120363999999999999@g.us',
     );
@@ -605,7 +605,7 @@ describe('Single Message Ingestion', () => {
   it('returns broker sourceType for broker group message', async () => {
     const result = await agent.ingestWhatsAppGroupMessage(
       'شقة للبيع مدينتي 3 غرف 8 مليون',
-      '+20 109 204 8333 (Broker Verified)',
+      '+20 113 389 2192 (Broker Verified)',
       'EasyListing Intake',
       '120363999999999999@g.us',
     );

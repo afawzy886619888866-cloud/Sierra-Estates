@@ -83,8 +83,8 @@ describe('Sierra Estates 5-Phase System Architecture Alignment', () => {
   describe('Phase 1 & 2: Core Normalization, Unit Coding & Deduplication Locks', () => {
     it('normalizes Egyptian phone numbers into 11-digit 01xxxxxxxxx format', () => {
       expect(normalizeEgyptianPhone('+20 101 234 5678')).toBe('01012345678');
-      expect(normalizeEgyptianPhone('00201092048333')).toBe('01092048333');
-      expect(normalizeEgyptianPhone('1092048333')).toBe('01092048333');
+      expect(normalizeEgyptianPhone('00201133892192')).toBe('01133892192');
+      expect(normalizeEgyptianPhone('1133892192')).toBe('01133892192');
     });
 
     it('normalizes Arabic/English compound names and enforces deduplication locks', () => {
@@ -99,14 +99,14 @@ describe('Sierra Estates 5-Phase System Architecture Alignment', () => {
 
       const existing = new Set<string>();
       const first = isDuplicateListing(
-        { compound: 'CFC', mode: 'rent', areaSqm: 202, phone: '+201092048333' },
+        { compound: 'CFC', mode: 'rent', areaSqm: 202, phone: '+201133892192' },
         existing
       );
       expect(first.duplicate).toBe(false);
       existing.add(first.key);
 
       const second = isDuplicateListing(
-        { compound: 'كايرو فيستيفال', mode: 'rent', areaSqm: 201, phone: '01092048333' },
+        { compound: 'كايرو فيستيفال', mode: 'rent', areaSqm: 201, phone: '01133892192' },
         existing
       );
       expect(second.duplicate).toBe(true);
@@ -159,7 +159,7 @@ describe('Sierra Estates 5-Phase System Architecture Alignment', () => {
       expect(matched.matchScore).toBeGreaterThanOrEqual(80);
     });
 
-    it('strips ALL phone numbers from public group replies and forwards owner/broker contacts privately to 01092048333', () => {
+    it('strips ALL phone numbers from public group replies and forwards owner/broker contacts privately to 01133892192', () => {
       const dispatch = runWhatsAppDispatcherDryRun({
         unitCode: 'SE-CFC-S-220-5678',
         compound: 'Cairo Festival City',
@@ -179,9 +179,9 @@ describe('Sierra Estates 5-Phase System Architecture Alignment', () => {
       expect(dispatch.publicGroupMessage).not.toMatch(/01[0125]\d{8}/);
       expect(stripPhoneNumbers('Call 01012345678')).not.toContain('01012345678');
 
-      // Private forward contains full phone and targets 01092048333 exclusively
+      // Private forward contains full phone and targets 01133892192 exclusively
       expect(dispatch.adminRecipient).toBe(AGENCY_HELPLINE);
-      expect(dispatch.adminRecipient).toBe('01092048333');
+      expect(dispatch.adminRecipient).toBe('01133892192');
       expect(dispatch.privateAdminForward).toContain('01012345678');
       expect(formatPublicGroupAutoReply({ unitCode: 'SE-X', compound: 'Hyde Park', unitType: 'Villa', mode: 'sale' })).not.toMatch(/01[0125]\d{8}/);
       expect(formatPrivateAdminContactForward({
@@ -255,7 +255,7 @@ describe('Sierra Estates 5-Phase System Architecture Alignment', () => {
         NEXT_PUBLIC_SUPABASE_URL: 'https://gaxfqcietzoonlmatiot.supabase.co',
         SUPABASE_SERVICE_ROLE_KEY: 'service-key',
         SESSION_SECRET: 'secret',
-        WA_ADMIN_NUMBER: '01092048333',
+        WA_ADMIN_NUMBER: '01133892192',
         WHATSAPP_API_URL: 'http://127.0.0.1:2785',
         INVENTORY_SHEET_ID: 'sheet-id',
         SHEETS_WEBAPP_URL: 'https://script.google.com/macros/s/test/exec',

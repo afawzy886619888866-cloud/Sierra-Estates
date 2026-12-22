@@ -38,11 +38,11 @@ describe('inbox.js — Anti-Ban, Anti-Spam & Group Stealth Hardening', () => {
     expect(res.privateForwardSent).toBe(true);
     expect(res.code).toMatch(/^WA-/);
 
-    // Verified 2 sends: 1 private forward to 201092048333@c.us, 1 group filtered reply to the group chatId
+    // Verified 2 sends: 1 private forward to 201133892192@c.us, 1 group filtered reply to the group chatId
     expect(sendTextSpy).toHaveBeenCalledTimes(2);
     expect(sendTextSpy).toHaveBeenNthCalledWith(
       1,
-      '201092048333@c.us',
+      '201133892192@c.us',
       expect.stringContaining('🔔 *إشعار وحدة جديدة واردة — Sierra Estates*'),
       expect.objectContaining({ allowGroup: false }),
     );
@@ -84,7 +84,7 @@ describe('inbox.js — Anti-Ban, Anti-Spam & Group Stealth Hardening', () => {
     // Only 1 send was dispatched: the private forward with the duplicate warning note!
     expect(sendTextSpy).toHaveBeenCalledTimes(1);
     expect(sendTextSpy).toHaveBeenCalledWith(
-      '201092048333@c.us',
+      '201133892192@c.us',
       expect.stringContaining('ملاحظة نظام (مكافحة السبام والحظر)'),
       expect.objectContaining({ allowGroup: false }),
     );

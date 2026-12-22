@@ -80,7 +80,7 @@ describe('buildEasyListingRequest', () => {
     const a = buildEasyListingRequest(ok) as any;
     expect(a.body.phone).toBeUndefined();
     const b = buildEasyListingRequest({ ...ok, phone: '010 9204-8333', name: ' Ahmed ' }) as any;
-    expect(b.body.phone).toBe('01092048333');
+    expect(b.body.phone).toBe('01133892192');
     expect(b.body.name).toBe('Ahmed');
     expect(b.body.role).toBe('OWNER');
   });

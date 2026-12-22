@@ -26,7 +26,7 @@ import {
 const DIR = path.resolve(process.cwd(), 'apps/sierra-estates-realty/public/downloads');
 const EGYPT_MOBILE = /(?:\+?20)?1[0125][0-9]{8}/g;
 const WA_ME = /https?:\/\/wa\.me\/[0-9]+/gi;
-const CONCIERGE_DIGITS = '201092048333';
+const CONCIERGE_DIGITS = '201133892192';
 
 function readAsText(full: string): string {
   if (/\.xlsx$/i.test(full)) {

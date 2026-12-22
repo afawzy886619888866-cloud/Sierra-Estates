@@ -152,16 +152,16 @@ describe('Owner Rent Workflow & Property Finder Rent Ad Suite', () => {
     const scriptWithPlus20 = generateRentMarketingScript({
       compound: 'Mivida',
       price: 40000,
-      phone: '+201092048333',
+      phone: '+201133892192',
     });
-    expect(scriptWithPlus20.whatsappBroadcast).toContain('https://wa.me/201092048333?text=');
+    expect(scriptWithPlus20.whatsappBroadcast).toContain('https://wa.me/201133892192?text=');
     expect(scriptWithPlus20.whatsappBroadcast).not.toContain('20+20');
 
     const scriptDefault = generateRentMarketingScript({
       compound: 'Villette',
       price: 70000,
     });
-    expect(scriptDefault.whatsappBroadcast).toContain('https://wa.me/201092048333?text=');
+    expect(scriptDefault.whatsappBroadcast).toContain('https://wa.me/201133892192?text=');
   });
 
   it('rejects listings with missing area or bedrooms, and filters placeholder photos', () => {
