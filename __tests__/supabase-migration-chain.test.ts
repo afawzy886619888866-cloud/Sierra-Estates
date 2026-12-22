@@ -231,9 +231,19 @@ describe('classifyLedger — the allowlist is a decision, not a hole', () => {
   // no location, address, lat or lng column. The live function is the corrected
   // one, so the repo file is right and the recorded checksum is the pre-fix file.
   // Decided by Ahmed on that evidence, relayed by main, 22 December 2026.
-  // A fourth entry is still a decision: change this list deliberately, never to
+  // A fifth entry is still a decision: change this list deliberately, never to
   // make a red run green.
-  it('the shipped allowlist names exactly the three reviewed files', () => {
+  //
+  // The fourth, 20261120_052_listing_waiting_list.sql, was added 22 December 2026
+  // on the same evidence standard as the third: applied 2026-12-21 with checksum
+  // 5ee5292ec0d7693d, then edited on 22 December by bcbb676c (#705) in a single
+  // comment line (the dead number -> 01133892192). No DDL changed. Read-only
+  // check of production on 22 December: the live table carries all 17 columns,
+  // six indexes including the ivfflat embedding index, six constraints including
+  // both CHECKs and the listings foreign key, RLS on with both staff policies,
+  // plus whatsapp_station_groups with its four seeded rows and
+  // match_waiting_list_gemini. The live shape is the file's shape.
+  it('the shipped allowlist names exactly the four reviewed files', () => {
     const listed = fs
       .readFileSync(path.join(MIGRATIONS, '.ledger-drift-accepted'), 'utf8')
       .split('\n')
@@ -242,6 +252,7 @@ describe('classifyLedger — the allowlist is a decision, not a hole', () => {
     expect(listed.sort()).toEqual([
       '012_workflow_studio.sql',
       '20261101_041_close_view_rls_bypass_and_pii_columns.sql',
+      '20261120_052_listing_waiting_list.sql',
       '20261221_095_patch_rpc_sync_columns.sql',
     ]);
   });

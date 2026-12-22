@@ -30,3 +30,26 @@
 # location, address, lat or lng column. The live function is the corrected one,
 # so the recorded checksum belongs to the pre-fix file and the repo is right.
 20261221_095_patch_rpc_sync_columns.sql
+
+# 2026-12-22: 20261120_052_listing_waiting_list.sql. Recorded as applied
+# 2026-12-21T08:20:21Z with checksum 5ee5292ec0d7693d, which is the file as of
+# commit 934c7540 (20 November). It was then edited on 22 December by bcbb676c
+# (#705, the dead-number sweep) and the edit is one line, inside a comment:
+#   -- confidential contact 01092048333 survive   ->   01133892192
+# No DDL changed. A byte-for-byte diff of the two versions is that single line.
+#
+# Checked against production, read-only, 22 December 2026: public.listing_waiting_list
+# exists with all 17 columns at their declared types and defaults; the six indexes
+# are there (pkey, code unique, dedup_hash unique, idx_lwl_status, idx_lwl_group and
+# idx_lwl_embedding as ivfflat vector_cosine_ops lists=100); the six constraints are
+# there including both CHECKs and the listing_id foreign key ON DELETE SET NULL; RLS
+# is on with lwl_staff_read and lwl_staff_write both gated on public.is_staff();
+# public.whatsapp_station_groups exists with its six columns and the four seeded
+# groups; public.match_waiting_list_gemini exists. The live shape is the file's
+# shape, so the recorded checksum is the pre-edit file and the repo is right.
+#
+# The alternative - putting the old number back into the comment so the bytes match
+# again - would leave the dead line inside the tree that the r19/r20 number guards
+# scan, and the guard cannot tell history from configuration. This entry is the
+# smaller lie: it says exactly what happened.
+20261120_052_listing_waiting_list.sql

@@ -122,6 +122,71 @@ async function loadSupabaseOptOutDigits(force = false) {
   return supabaseSetCache.digits;
 }
 
+/**
+ * The suppression registry: public.suppressed_numbers (2026-12-22).
+ *
+ * Different from opt_out on purpose. opt_out is a person telling us no.
+ * suppressed_numbers is a number that must not be messaged at all - a dead line,
+ * a wrong number, a complaint. Both are checked before a send; this one is also
+ * the reason a queued message is marked 'suppressed' instead of being sent.
+ *
+ * Returns null when the registry cannot be read, which is NOT the same as an
+ * empty registry: a caller that cannot tell the difference must not send.
+ */
+let suppressedCache = { at: 0, digits: null };
+
+async function loadSuppressedDigits(force = false) {
+  if (!force && suppressedCache.digits && Date.now() - suppressedCache.at < CACHE_TTL_MS) {
+    return suppressedCache.digits;
+  }
+  const sb = sbConfig();
+  if (!sb) return null;
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/suppressed_numbers?select=digits&limit=10000`, {
+      headers: sb.headers,
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const rows = await res.json();
+    const digits = new Set(
+      (Array.isArray(rows) ? rows : [])
+        .map((row) => String((row && row.digits) || '').replace(/\D/g, ''))
+        .filter(Boolean),
+    );
+    suppressedCache = { at: Date.now(), digits };
+    return digits;
+  } catch (err) {
+    console.warn(`[opt-out-guard] suppressed_numbers fetch failed: ${err.message}`);
+    suppressedCache = { at: 0, digits: null };
+    return null;
+  }
+}
+
+/** True when the number is suppressed. Accepts raw phones / JIDs; normalizes. */
+function isSuppressedDigits(digits, set) {
+  const canonical = typeof digits === 'string' ? normalizePhoneCanonical(digits) : digits;
+  return Boolean(canonical && set && set.has(canonical));
+}
+
+/**
+ * Enqueue gate (2026-12-22). Call before writing a row to whatsapp_queue.
+ *
+ * Refuse and say why - never write a row and hope the dispatcher catches it.
+ * Throws when the registry is unreadable: a writer that cannot tell "not
+ * suppressed" from "could not check" must not write a row that a later drain
+ * will send.
+ *
+ * Returns { ok: true, digits } or { ok: false, reason, digits }.
+ */
+async function enqueueGate(phone) {
+  const digits = normalizePhoneCanonical(phone || '');
+  if (!digits) return { ok: false, reason: 'invalid_phone', digits: '' };
+  const set = await loadSuppressedDigits();
+  if (set === null) throw new Error('suppressed_numbers unreadable - refusing to enqueue');
+  if (set.has(digits)) return { ok: false, reason: 'recipient_suppressed', digits };
+  return { ok: true, reason: '', digits };
+}
+
 /** Union of the local jsonl ledger + Supabase registry (merged, cached). */
 async function getMergedOptOutDigits(localDir) {
   const merged = new Set();
@@ -267,6 +332,9 @@ module.exports = {
   normalizePhoneCanonical,
   isOptOutText,
   loadSupabaseOptOutDigits,
+  loadSuppressedDigits,
+  isSuppressedDigits,
+  enqueueGate,
   getMergedOptOutDigits,
   isOptedOutDigits,
   recordOptOutSupabase,

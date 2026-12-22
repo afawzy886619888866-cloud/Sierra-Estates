@@ -22,6 +22,7 @@
 
 const { supabase, withBackoff, runGuardian } = require('../lib/guardian-kit');
 const { resolveCanonicalCompound } = require('../lib/compound-canonical');
+const { enqueueGate } = require('../lib/opt-out-guard');
 
 const CLIENT_REQUEST_FORM_URL = process.env.CLIENT_REQUEST_FORM_URL || 'https://sierra-estates.net/request';
 const WEBSITE_COMMISSION_DISCOUNT = '25%';
@@ -174,7 +175,11 @@ async function closerGuardian(ctx) {
     // Advisory Script reply (logged to the CRM timeline; the send lane is
     // the whatsapp_queue / email lane depending on contact channel).
     const reply = advisoryReply(lead);
-    try {
+    const gate = await enqueueGate(lead.phone || '');
+    if (!gate.ok) {
+      ctx.log(`advisory enqueue refused for lead ${lead.id}: ${gate.reason} (${gate.digits})`);
+      stats.suppressedEnqueues = (stats.suppressedEnqueues || 0) + 1;
+    } else try {
       await withBackoff(() => sb.from('whatsapp_queue').insert({
         recipient_phone: lead.phone || '',
         message_body: reply,

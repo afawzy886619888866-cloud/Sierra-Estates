@@ -10,7 +10,7 @@ const path = require('path');
 const { loadWorkflowEnv } = require('../lib/google-sheets');
 loadWorkflowEnv(path.join(__dirname, '..'));
 const { GatewayClient, requestJson } = require('../lib/gateway-client');
-const { getMergedOptOutDigits } = require('../lib/opt-out-guard');
+const { getMergedOptOutDigits, loadSuppressedDigits, isSuppressedDigits } = require('../lib/opt-out-guard');
 const { toLocalPhone } = require('../lib/phone-utils');
 
 const SB_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
@@ -87,6 +87,7 @@ async function run() {
     failed: 0,
     deferred: 0,
     skippedOptOut: 0,
+    skippedSuppressed: 0,
     skippedHours: false,
     gatewayOffline: false,
     alertSent: false,
@@ -175,6 +176,27 @@ async function run() {
   // (admin manual blocks included) — merged, 60s cached (Phase 2).
   const optedOut = await getMergedOptOutDigits();
 
+  // The suppression registry (public.suppressed_numbers). Loaded ONCE per batch,
+  // before the loop, so a send cannot slip between a check and a read.
+  //
+  // null means the registry could not be read. That is not an empty registry,
+  // and this is the one place where guessing is worse than stopping: the batch is
+  // skipped, an alert goes out, and the queue stays intact for the next cycle.
+  const suppressed = await loadSuppressedDigits();
+  if (suppressed === null) {
+    summary.suppressionUnknown = true;
+    console.error('[whatsapp-dispatch] suppressed_numbers could not be read; not sending this batch.');
+    const alert = await notifyTelegramFailure('[whatsapp-dispatch] suppressed_numbers unreadable — queue drain paused rather than risk sending to a suppressed number.');
+    summary.alertSent = Boolean(alert && alert.sent);
+    console.log(`SUMMARY ${JSON.stringify(summary)}`);
+    // Exit NON-ZERO. A drain that pauses and reports success is the same shape
+    // this repo spent 2026-12-22 removing: a green tick over something that did
+    // not happen. The run list must show a stopped drain, not a quiet one.
+    console.error('[whatsapp-dispatch] STOPPED: suppressed registry unreadable. Nothing was sent, queue untouched.');
+    process.exit(1);
+  }
+  summary.suppressedLoaded = suppressed.size;
+
   for (const job of jobs) {
     const phone = String(job.recipient_phone || '');
     const digits = phone.replace(/\D/g, '');
@@ -189,6 +211,20 @@ async function run() {
         method: 'PATCH',
         headers: sbHeaders({ Prefer: 'return=minimal' }),
         body: { status: 'failed', error_message: 'rejected_group_recipient_safety_guard', updated_at: new Date().toISOString() },
+      }).catch(() => null);
+      continue;
+    }
+
+    if (digits && isSuppressedDigits(digits, suppressed)) {
+      summary.skippedSuppressed++;
+      console.warn(`[whatsapp-dispatch] ⛔ Suppressed number, not sending (job ${job.id}).`);
+      await requestJson(`${SB_URL}/rest/v1/whatsapp_queue?id=eq.${job.id}`, {
+        method: 'PATCH',
+        headers: sbHeaders({ Prefer: 'return=minimal' }),
+        // 'suppressed' is a terminal status the queue constraint allows (migration
+        // 20261222_104). A skip that leaves no trace is the same disease as a
+        // silent pass: this one is countable.
+        body: { status: 'suppressed', error_message: 'recipient_suppressed', updated_at: new Date().toISOString() },
       }).catch(() => null);
       continue;
     }

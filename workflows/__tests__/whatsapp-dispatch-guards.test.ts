@@ -49,6 +49,11 @@ beforeAll(async () => {
         res.end(JSON.stringify([]));
         return;
       }
+      if (url.pathname === '/rest/v1/suppressed_numbers') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify([]));
+        return;
+      }
       if (url.pathname === '/rest/v1/whatsapp_queue' && req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(queueRows));
