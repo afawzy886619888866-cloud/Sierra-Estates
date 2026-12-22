@@ -14,6 +14,7 @@ const mockListRecords = jest.fn();
 const mockInsertRecord = jest.fn();
 const mockUpdateRecord = jest.fn();
 const mockPutFailureOnQueue = jest.fn();
+const mockCountIdenticalFailure = jest.fn();
 
 jest.mock('@sierra-estates/db', () => ({
     listRecords: (...a: unknown[]) => mockListRecords(...a),
@@ -29,6 +30,7 @@ jest.mock('@/lib/logger', () => ({
 jest.mock('@/lib/server/work-queue-store', () => ({
     putFailureOnQueue: (...a: unknown[]) => mockPutFailureOnQueue(...a),
     resolveFailureOnQueue: jest.fn(),
+    countIdenticalFailure: (...a: unknown[]) => mockCountIdenticalFailure(...a),
 }));
 
 import { failureCause, NO_CAUSE, recordAutomationFailure } from '../lib/server/automation-run';
@@ -38,6 +40,7 @@ beforeEach(() => {
     mockInsertRecord.mockReset().mockResolvedValue(undefined);
     mockUpdateRecord.mockReset().mockResolvedValue(undefined);
     mockPutFailureOnQueue.mockReset().mockResolvedValue(undefined);
+    mockCountIdenticalFailure.mockReset().mockResolvedValue(false);
 });
 
 describe('failureCause', () => {
@@ -106,6 +109,33 @@ describe('failureCause', () => {
     expect(mockPutFailureOnQueue).toHaveBeenCalledWith(
       'production-smoke',
       'placeholder prices: 7 suspicious-sale',
+      expect.anything(),
+    );
+  });
+
+  it('counts an identical repeat instead of drafting the same plan again', async () => {
+    mockCountIdenticalFailure.mockResolvedValue(true);
+
+    await recordAutomationFailure('production-smoke', 'placeholder prices: 7 suspicious-sale');
+
+    // The DLQ row still took the attempt - the failure is never hidden - but no new
+    // plan is drafted and the open row keeps its own reason.
+    expect(mockInsertRecord).toHaveBeenCalledWith(
+      'failed_orchestrations',
+      expect.objectContaining({ pipeline: 'cron:production-smoke' }),
+    );
+    expect(mockCountIdenticalFailure).toHaveBeenCalledWith('production-smoke', 'placeholder prices: 7 suspicious-sale');
+    expect(mockPutFailureOnQueue).not.toHaveBeenCalled();
+  });
+
+  it('reopens on a changed cause', async () => {
+    mockCountIdenticalFailure.mockResolvedValue(false);
+
+    await recordAutomationFailure('production-smoke', 'selection rule broken: served=112');
+
+    expect(mockPutFailureOnQueue).toHaveBeenCalledWith(
+      'production-smoke',
+      'selection rule broken: served=112',
       expect.anything(),
     );
   });

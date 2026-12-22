@@ -21,7 +21,7 @@
  */
 import { getRecord, insertRecord, listRecords, updateRecord } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
-import { putFailureOnQueue, resolveFailureOnQueue } from '@/lib/server/work-queue-store';
+import { countIdenticalFailure, putFailureOnQueue, resolveFailureOnQueue } from '@/lib/server/work-queue-store';
 
 const DLQ_TABLE = 'failed_orchestrations';
 const RUNS_TABLE = 'automation_runs';
@@ -745,6 +745,23 @@ export async function recordAutomationFailure(
 
     // The failure also goes on the queue, which is the one place a bot reads.
     // Its own try/catch: a queue problem must never cost the DLQ row above.
+    //
+    // An identical repeat is COUNTED on the row that is already open rather than
+    // reopening it with a fresh draft (the owner's rule, 2026-12-22: visible,
+    // counted, and not repeated for free). The DLQ row above already took the
+    // attempt; this is the queue's copy of the same fact. A changed cause, a
+    // closed row, or an unreadable one falls through to the normal path below.
+    try {
+        if (await countIdenticalFailure(job, cause)) {
+            logger.info(`[automation-run] ${job} failed again with the same cause — counted, not redrafted`);
+            return;
+        }
+    } catch (err) {
+        logger.warn(
+            `[automation-run] could not check for a repeated failure for ${job}: ${err instanceof Error ? err.message : String(err)} — reopening the row instead`,
+        );
+    }
+
     try {
         await putFailureOnQueue(job, cause, planFailure(job, cause));
     } catch (err) {
