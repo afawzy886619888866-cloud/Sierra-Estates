@@ -1,0 +1,737 @@
+{
+ "version": 1,
+ "kind": "sierra-estates-bot-registry",
+ "read_at": "2026-12-22T10:50:00+02:00",
+ "order": "Activate every bot and agent. Ahmed, 2026-12-22 10:49, relayed by main.",
+ "rule": "One row per bot or agent. One job, one time, one measurable output, and whether it pulls from the queue. A bot that does not pull from the queue is a bot with its own schedule and its own opinion.",
+ "evidence": {
+  "runs": "/api/admin/workflow-health (automation_runs, 168h window, read 08:50Z)",
+  "bots": "/api/admin/bots (system_status, read 08:50Z)",
+  "queue": "/api/admin/queue (work_queue, read 08:50Z)",
+  "code": "repo main 1dfeeab, read 08:49Z"
+ },
+ "groups": [
+  {
+   "key": "job",
+   "ar": "الوظايف المجدولة (المُوزِّع)",
+   "en": "Scheduled jobs (the dispatcher)",
+   "note": "19 وظيفة. دي الحاجة الوحيدة اللي الكلاودفلير كرون بيشغّلها.",
+   "rows": [
+    {
+     "id": "tasks-reminders",
+     "what": "رسالة تيليجرام واحدة لكل مهمة موظف وصل ميعادها",
+     "should": "زي ما هو",
+     "when": "كل 15 دقيقة",
+     "out": "رسالة لكل مهمة مستحقة",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "143 تشغيل، 0 فشل، آخر واحد 08:45",
+     "changed": "مفيش"
+    },
+    {
+     "id": "work-queue",
+     "what": "يسحب الريس المحجوزة اللي صاحبها مات، ويقول لو في شغل جاهز ومحدش شايله",
+     "should": "يفضل مجدول، والساحب الوحيد دلوقتي هو الـPC",
+     "when": "كل 15 دقيقة",
+     "out": "عدّاد الطابور + تحذير التعطيل",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "31 تشغيل، 0 فشل · الطابور: 44 جاهز، 0 بيتشتغل",
+     "changed": "اتوصل بالـPC: بقى يسحب من نفس الطابور بدل طابور تاني — بس الـPC مقفول، فالسحب لسه صفر"
+    },
+    {
+     "id": "lead-timers",
+     "what": "يقلب المتابعات المتأخرة ويكتب SLA للعملاء الساكتين",
+     "should": "زي ما هو — التريجر التاني (بعد كل deploy) مقصود",
+     "when": "كل 3 ساعات :25",
+     "out": "صفوف followups متأخرة/جديدة",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "167 تشغيل، 150 منهم skipped، 0 فشل — الـskips حقيقية: كل deploy بيعيد تشغيله والديدوب بيلقطها",
+     "changed": "مفيش — التريجر التاني مقصود، بس بيعمل ضوضاء في السجل (150 صف من 167)"
+    },
+    {
+     "id": "check-availability-sla",
+     "what": "يتابع جلسات التحقق ويقفل صفوف المطابقة",
+     "should": "زي ما هو",
+     "when": "كل 3 ساعات",
+     "out": "صفوف client_matches متسوّاة",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "26 تشغيل، 13 skipped",
+     "changed": "مفيش"
+    },
+    {
+     "id": "ingest-tiers",
+     "what": "يدخل الوحدات على 3 مراحل: ملاك ثم بروبرتي فايندر ثم أفضل 50 بروكر",
+     "should": "يشتغل من غير ما يقع",
+     "when": "02:05 UTC",
+     "out": "وحدات جديدة مكرّرة-منزوعة",
+     "queue": "schedule",
+     "verdict": "fix",
+     "now": "34 تشغيل، 21 فشل (62%)",
+     "changed": "اتشخّص: مش متقطع، أكتره واقع"
+    },
+    {
+     "id": "sync-listings",
+     "what": "يسحب إعلانات بروبرتي فايندر للجدول",
+     "should": "يشتغل من غير ما يقع",
+     "when": "06:10 UTC",
+     "out": "صفوف listings جديدة",
+     "queue": "schedule",
+     "verdict": "fix",
+     "now": "22 تشغيل، 19 فشل (86%)",
+     "changed": "اتشخّص: قيد ck_listings_source_tier_rank"
+    },
+    {
+     "id": "research-sweep",
+     "what": "بحث بالمزوّدين المجانيين: وحدات ملاك ثم منافسين ثم طريقة عمل",
+     "should": "يبلّغ بدل ما يقع على 522",
+     "when": "كل 3 ساعات",
+     "out": "ملاحظات في unified_memory",
+     "queue": "schedule",
+     "verdict": "fix",
+     "now": "10 تشغيل، 7 فشل، آخر خطأ Handoff 522",
+     "changed": "اتشخّص: 522 من الهاندأوف نفسه"
+    },
+    {
+     "id": "whatsapp-dispatch",
+     "what": "يصرّف ردود واتساب المستنية في نافذة الإرسال",
+     "should": "يرجع يشتغل لما المحطة ترجع",
+     "when": "كل ساعة 12:10–19:10 القاهرة",
+     "out": "رسايل متبعتة",
+     "queue": "schedule",
+     "verdict": "blocked",
+     "now": "12 تشغيل، آخر واحد أمس 17:10، والنهاردة مفيش",
+     "changed": "متوقف على المحطة"
+    },
+    {
+     "id": "client-followup",
+     "what": "يخطط متابعة كل عميل كل يوم من ملف المطابقة",
+     "should": "زي ما هو (تخطيط بس، مش إرسال)",
+     "when": "مرة يوميًا على سلوت الواتساب",
+     "out": "صفوف مستنية الموافقة",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "8 تشغيل، 7 skipped (الديدوب شغال)",
+     "changed": "مفيش"
+    },
+    {
+     "id": "maintenance",
+     "what": "يفحص المخزون ويعلّم الإعلانات القديمة",
+     "should": "زي ما هو",
+     "when": "02:10 UTC",
+     "out": "صفوف متعلمة + أثر في activities",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "5 تشغيل، آخر 02:10 النهاردة",
+     "changed": "مفيش"
+    },
+    {
+     "id": "expire-reservations",
+     "what": "يفك حجز الوحدات اللي مدة حجزها خلصت",
+     "should": "زي ما هو",
+     "when": "02:10 UTC",
+     "out": "حجوزات مفكوكة",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "5 تشغيل",
+     "changed": "مفيش"
+    },
+    {
+     "id": "llm-catalog-refresh",
+     "what": "يجرّب مزوّدي الـLLM المجانيين ويحدّث الكتالوج",
+     "should": "زي ما هو",
+     "when": "كل 3 ساعات",
+     "out": "كتالوج + حالة المزوّدين",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "15 تشغيل، 3 فشل",
+     "changed": "مفيش"
+    },
+    {
+     "id": "price-index",
+     "what": "لقطة شهرية لمؤشر أسعار سييرا",
+     "should": "زي ما هو",
+     "when": "1 من كل شهر 04:15 UTC",
+     "out": "صف شهري في المؤشر",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "مفيش تشغيل في نافذة الأسبوع (شهري)",
+     "changed": "مفيش"
+    },
+    {
+     "id": "client-matches",
+     "what": "يزوّج طلبات العملاء بوحدات ويبعت تحقق التوفر",
+     "should": "زي ما هو",
+     "when": "صباح 06:10 UTC",
+     "out": "صفوف client_matches",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "3 تشغيل، آخر نجاح 06:10",
+     "changed": "مفيش"
+    },
+    {
+     "id": "sync-leads",
+     "what": "يزامن مصادر الليدز مع الـCRM",
+     "should": "زي ما هو",
+     "when": "10:10 UTC",
+     "out": "ليدز محدّثة",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "3 تشغيل، 2 skipped",
+     "changed": "مفيش"
+    },
+    {
+     "id": "memory-consolidation",
+     "what": "يقصّر ذاكرة السوبر بروكر لحصيلة + رؤى",
+     "should": "اسم واحد للوظيفة (الوركفلو هو اللي بيشغّلها)",
+     "when": "03:35 UTC على جيتهاب",
+     "out": "digest + insights",
+     "queue": "schedule",
+     "verdict": "merge",
+     "now": "2 تشغيل، الاتنين فشلوا، آخر واحد قبل 68 ساعة",
+     "changed": "اتعلّم إن الوركفلو هو المالك"
+    },
+    {
+     "id": "sync-master-sheet",
+     "what": "كان بيزامن الماستر شيت — اتلغى لصالح inventory-sync",
+     "should": "يتشال من السجل (الكود يفضل)",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retire",
+     "now": "مفيش تشغيل خالص",
+     "changed": "اتشال من سجل الوظايف، الكود باقي"
+    },
+    {
+     "id": "apply-migrations",
+     "what": "يطبّق ملفات الميجريشن المستنية",
+     "should": "يدوي بس، زي ما هو",
+     "when": "يدوي",
+     "out": "ميجريشنز مطبقة",
+     "queue": "manual",
+     "verdict": "running",
+     "now": "1 تشغيل skipped",
+     "changed": "مفيش"
+    }
+   ]
+  },
+  {
+   "key": "workflow",
+   "ar": "وركفلوز جيتهاب",
+   "en": "GitHub workflows",
+   "note": "14 مجدولة. دي بوتات كمان، بس مفيش واحدة بتكتب في سجل التشغيل، عشان كده شاشة الصحة بتقول عنها never ran.",
+   "rows": [
+    {
+     "id": "inventory-sync",
+     "what": "يزامن الماستر شيت للـlistings بـWorkload Identity",
+     "should": "يكتب صف في automation_runs في الآخر",
+     "when": "03:20 UTC",
+     "out": "صفوف listings محدّثة",
+     "queue": "schedule",
+     "verdict": "fix",
+     "now": "بيشتغل على جيتهاب، مش مسجّل في السجل",
+     "changed": "اتعلّم: مش متوقف، السجل هو اللي أعمى"
+    },
+    {
+     "id": "inventory-snapshot",
+     "what": "لقطة كاملة للمخزون (14,779 صف)",
+     "should": "تريجر واحد بس",
+     "when": "03:40 UTC — ساعة واحدة: الكلاودفلير",
+     "out": "ملف اللقطة",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "بيشتغل على جيتهاب؛ مش مسجّل في السجل",
+     "changed": "اتشال الكرون من جيتهاب — كان بيقرا 14,779 صف مرتين في اليوم"
+    },
+    {
+     "id": "brain",
+     "what": "يعيد بناء BRAIN.md من النظام ويلزمه",
+     "should": "زي ما هو",
+     "when": "كل ساعة :17 + كل merge",
+     "out": "BRAIN.md محدّث",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "بيشتغل على جيتهاب",
+     "changed": "مفيش"
+    },
+    {
+     "id": "brain-brief",
+     "what": "بريف الصبح: تواصل، ليدز، مخزون، إعلانات",
+     "should": "يكتب صف في السجل",
+     "when": "06:05 UTC عبر الراوتر",
+     "out": "بريف في تيليجرام",
+     "queue": "schedule",
+     "verdict": "fix",
+     "now": "مش مسجّل في السجل",
+     "changed": "اتعلّم: مش متوقف"
+    },
+    {
+     "id": "agent-fleet",
+     "what": "أسطول الإنتاج + وظيفة المالك inventory 07:00 القاهرة",
+     "should": "زي ما هو",
+     "when": "05:00 و06:45 UTC",
+     "out": "تقرير المالك",
+     "queue": "schedule",
+     "verdict": "fix",
+     "now": "مش مسجّل في السجل",
+     "changed": "اتعلّم: مش متوقف"
+    },
+    {
+     "id": "stack-health",
+     "what": "فحص صحة الستاك مرتين (توقيت صيفي/شتوي)",
+     "should": "يكتب صف في السجل",
+     "when": "06:00 و07:00 UTC",
+     "out": "تقرير صحة",
+     "queue": "schedule",
+     "verdict": "fix",
+     "now": "مش مسجّل",
+     "changed": "اتعلّم"
+    },
+    {
+     "id": "production-smoke",
+     "what": "دخان على الإنتاج",
+     "should": "يكتب صف في السجل",
+     "when": "07:00 UTC",
+     "out": "نتيجة دخان",
+     "queue": "schedule",
+     "verdict": "fix",
+     "now": "مش مسجّل",
+     "changed": "اتعلّم"
+    },
+    {
+     "id": "protection-check",
+     "what": "يفحص حمايات الريبو",
+     "should": "يكتب صف في السجل",
+     "when": "06:17 UTC",
+     "out": "نتيجة الفحص",
+     "queue": "schedule",
+     "verdict": "fix",
+     "now": "مش مسجّل",
+     "changed": "اتعلّم"
+    },
+    {
+     "id": "docs-rag-eval",
+     "what": "تقييم RAG على الدوكيومنتس",
+     "should": "يكتب صف في السجل",
+     "when": "04:00 UTC",
+     "out": "درجة التقييم",
+     "queue": "schedule",
+     "verdict": "fix",
+     "now": "مش مسجّل",
+     "changed": "اتعلّم"
+    },
+    {
+     "id": "cline-automation",
+     "what": "جولة أسبوعية لـcline",
+     "should": "يكتب صف في السجل",
+     "when": "الاثنين 05:00 UTC",
+     "out": "PR أو تقرير",
+     "queue": "schedule",
+     "verdict": "fix",
+     "now": "مش مسجّل",
+     "changed": "اتعلّم"
+    },
+    {
+     "id": "codeql",
+     "what": "فحص أمني للكود",
+     "should": "زي ما هو",
+     "when": "الأحد 03:30 UTC",
+     "out": "تنبيهات أمنية",
+     "queue": "schedule",
+     "verdict": "running",
+     "now": "بيشتغل على جيتهاب",
+     "changed": "مفيش"
+    },
+    {
+     "id": "ci-deploy",
+     "what": "CI والنشر (ci, deploy-cloudflare, deploy-supabase, lane-guard, dependency-review, preview, schema-probe, secrets-check)",
+     "should": "زي ما هي",
+     "when": "على كل push/PR",
+     "out": "فحص أخضر + نشر",
+     "queue": "none",
+     "verdict": "running",
+     "now": "13 وركفلو مش بوتات، دي بوابة",
+     "changed": "مفيش"
+    }
+   ]
+  },
+  {
+   "key": "fleet",
+   "ar": "وكلاء الأسطول (agents/fleet.json)",
+   "en": "Fleet agents",
+   "note": "7 وكلاء، وظيفة معلنة واحدة بينهم (analytics/catalogue-by-source)، وتنفيذ واحد على السجل. يعني الأسطول مش متفعل، هو ورقة.",
+   "rows": [
+    {
+     "id": "analytics",
+     "what": "عدّ الإعلانات حسب المصدر",
+     "should": "يسحب من الطابور بدل وظيفة واحدة ثابتة",
+     "when": "يدوي",
+     "out": "تقرير في docs/kpi-reports",
+     "queue": "none",
+     "verdict": "start",
+     "now": "الوحيد اللي ليه تنفيذ مسجّل",
+     "changed": "اتعلّم إنه الوحيد"
+    },
+    {
+     "id": "site-frontend",
+     "what": "صفحات الموقع العامة",
+     "should": "يسحب شغل الموقع من الطابور",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "start",
+     "now": "مرسوم في الأسطول، مفيش وظايف معلنة",
+     "changed": "اتعلّم: مفيش وظيفة = مفيش تشغيل"
+    },
+    {
+     "id": "data-core",
+     "what": "قاعدة البيانات والميجريشنز",
+     "should": "يسحب شغل الداتا من الطابور",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "start",
+     "now": "زي فوق",
+     "changed": "اتعلّم"
+    },
+    {
+     "id": "admin-console",
+     "what": "شاشات الأدمن والصلاحيات",
+     "should": "يسحب شغل الأدمن من الطابور",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "start",
+     "now": "زي فوق",
+     "changed": "اتعلّم"
+    },
+    {
+     "id": "automation",
+     "what": "الوظايف والمُوزِّع",
+     "should": "يسحب شغل الأتمتة من الطابور",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "start",
+     "now": "زي فوق",
+     "changed": "اتعلّم"
+    },
+    {
+     "id": "whatsapp-channel",
+     "what": "خط الواتساب",
+     "should": "يسحب شغل الواتساب من الطابور",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "start",
+     "now": "زي فوق، والمحطة واقعة",
+     "changed": "اتعلّم"
+    },
+    {
+     "id": "listings-growth",
+     "what": "النمو والإعلانات",
+     "should": "يسحب شغل الإعلانات من الطابور",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "start",
+     "now": "زي فوق",
+     "changed": "اتعلّم"
+    }
+   ]
+  },
+  {
+   "key": "bot",
+   "ar": "البوتات (system_status)",
+   "en": "Bots (system_status)",
+   "note": "21 اسم، ولا واحد فيهم نبض النهاردة. عشرة مجمّدين من 31 أكتوبر وهم بيقولوا active.",
+   "rows": [
+    {
+     "id": "whatsapp_node",
+     "what": "سكريبر الواتساب الحقيقي (بيبعت نبض)",
+     "should": "يرجع لما المحطة ترجع",
+     "when": "كل دقيقة",
+     "out": "نبض + ليدز",
+     "queue": "none",
+     "verdict": "blocked",
+     "now": "آخر نبض 20 ديسمبر 13:42 (يومين)",
+     "changed": "متوقف على المحطة"
+    },
+    {
+     "id": "paced-outreach-bot",
+     "what": "حملات التواصل بوتيرة محددة",
+     "should": "يشتغل من الـPC",
+     "when": "على الـPC",
+     "out": "رسايل متبعتة",
+     "queue": "none",
+     "verdict": "blocked",
+     "now": "آخر نبض 18 ديسمبر 22:56 (4 أيام)",
+     "changed": "متوقف على المحطة/الـPC"
+    },
+    {
+     "id": "scribe-guardian",
+     "what": "حارس السكريبت",
+     "should": "يشتغل من الـPC",
+     "when": "على الـPC",
+     "out": "صفوف مقروءة",
+     "queue": "none",
+     "verdict": "blocked",
+     "now": "آخر نبض 18 ديسمبر 22:31",
+     "changed": "متوقف على المحطة/الـPC"
+    },
+    {
+     "id": "curator-guardian",
+     "what": "حارس التنسيق",
+     "should": "يشتغل من الـPC",
+     "when": "على الـPC",
+     "out": "freshness محدّثة",
+     "queue": "none",
+     "verdict": "blocked",
+     "now": "آخر نبض 18 ديسمبر 22:05",
+     "changed": "متوقف على المحطة/الـPC"
+    },
+    {
+     "id": "atlas-sync-guardian",
+     "what": "حارس مزامنة أطلس",
+     "should": "يشتغل من الـPC",
+     "when": "على الـPC",
+     "out": "مزامنة",
+     "queue": "none",
+     "verdict": "blocked",
+     "now": "آخر نبض 18 ديسمبر 22:50",
+     "changed": "متوقف على المحطة/الـPC"
+    },
+    {
+     "id": "antigravity-closer-guardian",
+     "what": "حارس الكلوزر",
+     "should": "يشتغل من الـPC",
+     "when": "على الـPC",
+     "out": "متابعات",
+     "queue": "none",
+     "verdict": "blocked",
+     "now": "آخر نبض 18 ديسمبر 22:45",
+     "changed": "متوقف على المحطة/الـPC"
+    },
+    {
+     "id": "ops-watchdog",
+     "what": "كلب الحراسة التشغيلي",
+     "should": "يشتغل من الـPC",
+     "when": "على الـPC",
+     "out": "تنبيهات",
+     "queue": "none",
+     "verdict": "blocked",
+     "now": "آخر نبض 18 ديسمبر 22:45",
+     "changed": "متوقف على المحطة/الـPC"
+    },
+    {
+     "id": "memory-engine-bot",
+     "what": "محرك الذاكرة",
+     "should": "يتقفل أو يترجع، مش يفضل مجمّد",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "fix",
+     "now": "آخر نبض 30 نوفمبر (22 يوم)",
+     "changed": "مجمّد، محتاج قرار: يرجع ولا يتقفل"
+    },
+    {
+     "id": "whatsapp-agent",
+     "what": "رد آلي على الواتساب",
+     "should": "يتقفل — مجمّد 7 أسابيع",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "آخر نبض 31 أكتوبر ولسه بيقول active",
+     "changed": "اتقفل retired بسبب مكتوب على الصف"
+    },
+    {
+     "id": "liela-bot",
+     "what": "مستشار استثماري",
+     "should": "يتقفل",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "آخر نبض 31 أكتوبر ولسه active",
+     "changed": "اتقفل retired"
+    },
+    {
+     "id": "whatsapp-scraper",
+     "what": "اسم مكرر لـwhatsapp_node",
+     "should": "اسم واحد بس",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "آخر نبض 31 أكتوبر، والنبض الحقيقي على whatsapp_node",
+     "changed": "اتقفل retired (مكرر)"
+    },
+    {
+     "id": "n8n-orchestrator",
+     "what": "n8n على 5678",
+     "should": "يتقفل",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "آخر نبض 31 أكتوبر",
+     "changed": "اتقفل retired"
+    },
+    {
+     "id": "scribe-agent",
+     "what": "تطبيع الإعلانات بالـAI",
+     "should": "يتقفل — الشغل بقى في /admin/bots/run",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "آخر نبض 31 أكتوبر",
+     "changed": "اتقفل retired (بديله زر في الكونسول)"
+    },
+    {
+     "id": "curator-agent",
+     "what": "تنسيق المخزون",
+     "should": "يتقفل — بديله زر",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "آخر نبض 31 أكتوبر",
+     "changed": "اتقفل retired"
+    },
+    {
+     "id": "closer-agent",
+     "what": "متابعة الليدز",
+     "should": "يتقفل — بديله زر",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "آخر نبض 31 أكتوبر",
+     "changed": "اتقفل retired"
+    },
+    {
+     "id": "matchmaker-agent",
+     "what": "مطابقة العملاء بالوحدات",
+     "should": "يتقفل — بديله زر",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "آخر نبض 31 أكتوبر",
+     "changed": "اتقفل retired"
+    },
+    {
+     "id": "property-finder-bot",
+     "what": "بوت بروبرتي فايندر",
+     "should": "يتقفل",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "آخر نبض 31 أكتوبر",
+     "changed": "اتقفل retired"
+    },
+    {
+     "id": "mass-blast-bot",
+     "what": "بلاست جماعي",
+     "should": "يتقفل — خطر لو رجع",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "آخر نبض 31 أكتوبر",
+     "changed": "اتقفل retired"
+    },
+    {
+     "id": "harvester-gis-bot",
+     "what": "كان اسم في لستة الكود بس، مفيش صف",
+     "should": "يتشال من اللستة",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "مفيش صف أصلاً — الكونسول كان بيخترعه",
+     "changed": "اتشال من لستة البوتات"
+    },
+    {
+     "id": "valuation-harness-bot",
+     "what": "نفس الحالة",
+     "should": "يتشال من اللستة",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "مفيش صف",
+     "changed": "اتشال من اللستة"
+    },
+    {
+     "id": "openclaw-closer-bot",
+     "what": "نفس الحالة",
+     "should": "يتشال من اللستة",
+     "when": "مفيش",
+     "out": "مفيش",
+     "queue": "none",
+     "verdict": "retired",
+     "now": "مفيش صف",
+     "changed": "اتشال من اللستة"
+    }
+   ]
+  },
+  {
+   "key": "console",
+   "ar": "أزرار الكونسول",
+   "en": "Console workflows",
+   "note": "4 وظايف بتشتغل لما حد يدوس، وبينفذوا كود حقيقي على قاعدة البيانات.",
+   "rows": [
+    {
+     "id": "scribe",
+     "what": "يفرّغ صفوف raw_feed غير المراجعة",
+     "should": "ياخد شغله من الطابور",
+     "when": "يدوي",
+     "out": "صفوف متفرغة",
+     "queue": "none",
+     "verdict": "running",
+     "now": "بينفذ من /admin/bots/run",
+     "changed": "مفيش"
+    },
+    {
+     "id": "curator",
+     "what": "يعيد حساب freshness ويعلّم القديم",
+     "should": "ياخد شغله من الطابور",
+     "when": "يدوي",
+     "out": "freshness محدّثة",
+     "queue": "none",
+     "verdict": "running",
+     "now": "بينفذ",
+     "changed": "مفيش"
+    },
+    {
+     "id": "closer",
+     "what": "يلاقي ليدز ساكتة ويعمل متابعة (بحد 10)",
+     "should": "ياخد شغله من الطابور",
+     "when": "يدوي",
+     "out": "followups + طابور واتساب",
+     "queue": "none",
+     "verdict": "running",
+     "now": "بينفذ",
+     "changed": "مفيش"
+    },
+    {
+     "id": "matchmaker",
+     "what": "يشغّل محرك المطابقة على أحدث الليدز",
+     "should": "ياخد شغله من الطابور",
+     "when": "يدوي",
+     "out": "مطابقات",
+     "queue": "none",
+     "verdict": "running",
+     "now": "بينفذ",
+     "changed": "مفيش"
+    }
+   ]
+  }
+ ]
+}
