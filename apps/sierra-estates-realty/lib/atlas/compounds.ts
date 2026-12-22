@@ -18,6 +18,8 @@ import { UNIT_LISTINGS } from '@/components/MasterRegistryMap/registryData';
 
 export type Confidence = 'high' | 'medium' | 'low' | 'estimated';
 
+import { isSheetCompound } from '@/lib/site/compounds-source';
+
 export interface AtlasCompound {
   code: string;
   registryId?: string;
@@ -99,7 +101,9 @@ export function chipsFor(c: AtlasCompound): StockChip[] {
 }
 
 export const ATLAS_TOTALS = {
-  compounds: ATLAS_COMPOUNDS.filter((c) => c.kind === 'compound').length,
+  // Counted the way the business counts: a row is a compound only if the
+  // sheet module recognises its name (exact, or through a catalog alias).
+  compounds: ATLAS_COMPOUNDS.filter((c) => c.kind === 'compound' && isSheetCompound(c.nameEn)).length,
   zones: new Set(ATLAS_COMPOUNDS.map((c) => c.zoneEn)).size,
   stock: Object.values(available).reduce((a, b) => a + b, 0),
 };
@@ -139,3 +143,13 @@ export const ATLAS_ZONES: AtlasZone[] = (() => {
     };
   });
 })();
+
+/**
+ * Atlas rows the sheet does not count as compounds.
+ *
+ * Kept and named rather than deleted: these are places the atlas can still
+ * draw, but their names do not resolve to a sheet compound through an exact
+ * match or a catalog alias. Adding an alias is a data decision, so they are
+ * listed here for a human to look at instead of being guessed at.
+ */
+export const ATLAS_ROWS_NOT_IN_SHEET = ATLAS_COMPOUNDS.filter((c) => !isSheetCompound(c.nameEn));
