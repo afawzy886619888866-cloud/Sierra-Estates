@@ -263,9 +263,9 @@ async function main() {
 
   // 3. The file Ahmed reads. Arabic, one block per conversation, nothing else.
   const lines: string[] = [];
-  lines.push('# هرمز — عشرين رد على محادثات حقيقية');
+  lines.push('# هيرميس — عشرين رد على محادثات حقيقية');
   lines.push('');
-  lines.push(`اتولد ${report.generated_at} · الوحدات المؤهلة اللي هرمز شافها: **${report.eligible_units}** من ${report.rows_read} صف · محادثات مقروءة: **${report.conversations_read}**`);
+  lines.push(`اتولد ${report.generated_at} · الوحدات المؤهلة اللي هيرميس شافها: **${report.eligible_units}** من ${report.rows_read} صف · محادثات مقروءة: **${report.conversations_read}**`);
   lines.push('');
   lines.push('كل رد تحت واحد من اتنين: **رد** (اتكتب من صف اتقرا) أو **تسليم** (رايح لأحمد). مفيش حالة تالتة.');
   lines.push('');
@@ -275,7 +275,7 @@ async function main() {
   lines.push('');
   lines.push('**25% للكل.** الكلام اللي بيوصل للعملاء دلوقتي (`lib/server/approved-first-reply.ts`) بقى 25%، ومعاه الtest بتاعه اللي بيتأكد حرف بحرف، والملف `docs/WHATSAPP_CONVERSATION_FLOW_SCRIPT.md` بقى 25% كمان واتشال منه «1,000+ بروكر». الاتنين في PR واحد عشان ما يبعدوش عن بعض تاني، وإعلان Property Finder بتاعك أصلاً بيقول 25% للأجانب — دلوقتي الاتنين متفقين.');
   lines.push('');
-  lines.push('هرمز نفسه مش بيقول أي رقم خصم في ردوده — مفيش أي وعد جوه رد، بس بيانات صفوف.');
+  lines.push('هيرميس نفسه مش بيقول أي رقم خصم في ردوده — مفيش أي وعد جوه رد، بس بيانات صفوف.');
   lines.push('');
   lines.push('---');
   lines.push('');
@@ -298,7 +298,7 @@ async function main() {
     lines.push(`${sample.length} سؤال: **${answered} رد** و**${handed} تسليم**. أكتر سبب: \`${top[0]}\` (${top[1]}).`);
     if (top[0] === 'undescribable_unit') {
       lines.push('');
-      lines.push('التسليمات دي مش عطل في هرمز: الوحدات موجودة ومطابقة، بس الصف مش عارف يقول هو إيه (نوع الوحدة أو عدد الغرف ناقص)، فهرمز مابيكتبش رد فيه كلمة «وحدة» بدل «شقة».');
+      lines.push('التسليمات دي مش عطل في هيرميس: الوحدات موجودة ومطابقة، بس الصف مش عارف يقول هو إيه (نوع الوحدة أو عدد الغرف ناقص)، فهيرميس مابيكتبش رد فيه كلمة «وحدة» بدل «شقة».');
     }
     lines.push('');
     lines.push('---');
@@ -322,7 +322,7 @@ async function main() {
     lines.push('> ' + c.text.replace(/\n/g, '\n> '));
     lines.push('');
     if (c.result.decision === 'answer') {
-      lines.push('**هرمز هيرد:**');
+      lines.push('**هيرميس هيرد:**');
       lines.push('');
       lines.push('```');
       lines.push(c.result.text || '');
@@ -330,7 +330,7 @@ async function main() {
       lines.push('');
       lines.push(`**الصفوف اللي اتكتب منها:** ${c.result.citedUnitIds.join(', ') || '—'}`);
     } else {
-      lines.push(`**هرمز هيسلّم لأحمد** — السبب: \`${c.result.handoffReason}\``);
+      lines.push(`**هيرميس هيسلّم لأحمد** — السبب: \`${c.result.handoffReason}\``);
       if (c.result.text) {
         lines.push('');
         lines.push('**اللي العميل هيشوفه:**');
