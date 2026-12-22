@@ -25,7 +25,7 @@ for (let i = 0; i < IDS.length; i += 50) {
   const r = await req(`/rest/v1/listings?select=id,code,title,compound,price,area_sqm,owner_phone,created_at,images,description,status,publish_status,source_tier&id=in.(${chunk.map((x) => `"${x}"`).join(',')})`);
   if (r.ok) found.push(...r.data);
 }
-const total = await req('/rest/v1/listings?select=id&limit=1');
+const total = await fetch(`${BASE}/rest/v1/listings?select=id&limit=1`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Prefer: 'count=exact', 'Range-Unit': 'items', Range: '0-0' } }).then((r) => ({ range: r.headers.get('content-range') }));
 write('verify_roots.json', {
   requested: IDS.length,
   found: found.length,
