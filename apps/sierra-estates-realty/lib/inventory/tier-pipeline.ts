@@ -420,6 +420,25 @@ export function createSupabaseStorePort(): StorePort {
       return applied;
     },
 
+    /**
+     * Append one line to the run's own row while it is still going.
+     *
+     * A killed run never reaches `finishRun`, and on 2026-12-22 that meant the
+     * 13:27 run's row said nothing except the dispatcher's guess about how it
+     * died. One RPC per phase is one subrequest, and the trail it leaves is the
+     * difference between "it died somewhere" and "it died after brokers, 1,453
+     * pool rows scored".
+     */
+    async progress(runId: string, label: string, detail?: Record<string, unknown>): Promise<void> {
+      const db = getSupabaseAdmin();
+      const line =
+        detail && Object.keys(detail).length > 0
+          ? `${new Date().toISOString()} ${label} :: ${JSON.stringify(detail)}`
+          : `${new Date().toISOString()} ${label}`;
+      const { error } = await db.rpc('rpc_append_ingest_progress', { p_run_id: runId, p_line: line });
+      if (error) throw new Error(`progress append failed: ${error.message}`);
+    },
+
     async startRun(mode, trigger): Promise<string> {
       const db = getSupabaseAdmin();
       const { data, error } = await db

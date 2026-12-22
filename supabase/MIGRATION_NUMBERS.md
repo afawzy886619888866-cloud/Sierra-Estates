@@ -116,6 +116,7 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 104 | 20261222_104_suppressed_numbers.sql | - | merged |
 | 107 | 20261222_107_training_test_and_signoff.sql | - | merged |
 | 111 | 20261222_111_career_applications_photo_url.sql | - | claimed |
+| 112 | 20261222_112_ingest_progress.sql | - | claimed |
 | legacy | 011_inventory_os_v2.sql | - | merged |
 | legacy | 012_workflow_studio.sql | - | merged |
 | legacy | 20250308_career_application_fields.sql | - | merged |
