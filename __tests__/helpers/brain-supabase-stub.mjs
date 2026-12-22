@@ -26,6 +26,12 @@ function matches(row, params) {
       if (!(String(value) >= expr.slice(4))) return false;
     } else if (expr.startsWith('lte.')) {
       if (!(String(value) <= expr.slice(4))) return false;
+    } else if (expr.startsWith('lt.')) {
+      // Timers are due when due_at < now: a strict comparison, and one the stub
+      // has to model rather than ignore, or a future due date counts as due.
+      if (value == null || !(String(value) < expr.slice(3))) return false;
+    } else if (expr.startsWith('gt.')) {
+      if (value == null || !(String(value) > expr.slice(3))) return false;
     } else if (expr.startsWith('is.')) {
       const want = expr.slice(3);
       if (want === 'false' && value !== false) return false;
@@ -133,6 +139,15 @@ export function briefFixtures() {
       ...Array.from({ length: 5 }, (_, i) => ({ id: `l-new-${i}`, status: 'new', created_at: recent(3), target_compound: 'Hyde Park', zone: null, mode: 'sale' })),
       ...Array.from({ length: 2 }, (_, i) => ({ id: `l-done-${i}`, status: 'contacted', created_at: recent(4), target_compound: 'Mivida', zone: null, mode: 'rent' })),
       ...Array.from({ length: 3 }, (_, i) => ({ id: `l-old-${i}`, status: 'new', created_at: recent(24 * 20), target_compound: 'Taj City', zone: null, mode: 'sale' })),
+    ],
+    // Timers due on leads nobody owns. Three are due now (two pending, one
+    // overdue); the fourth is due tomorrow and must not count, which is what
+    // pins the `due_at=lt.now` comparison rather than a bare status filter.
+    followups: [
+      { id: 'f1', lead_id: 'l-new-0', status: 'pending', due_at: recent(30) },
+      { id: 'f2', lead_id: 'l-new-1', status: 'overdue', due_at: recent(50) },
+      { id: 'f3', lead_id: 'l-old-0', status: 'pending', due_at: recent(24 * 5) },
+      { id: 'f4', lead_id: 'l-new-2', status: 'pending', due_at: new Date(Date.now() + 24 * 3600 * 1000).toISOString() },
     ],
     client_requests: [
       { id: 'r1', status: 'New', created_at: recent(2), compound_zone: 'New Cairo', transaction_type: 'Sale' },
