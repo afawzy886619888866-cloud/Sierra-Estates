@@ -181,11 +181,11 @@ export function check() {
     if (a.findingCap > 10) {
       violations.push({ file: CORE, line: 1, why: `a run may report ${a.findingCap} findings; the cap is 10.` });
     }
-    if (a.fetchCap > 4) {
-      violations.push({ file: CORE, line: 1, why: `a run may fetch ${a.fetchCap} pages; the budget is 4 (the Worker answered 503 on 5).` });
+    if (a.fetchCap > 2) {
+      violations.push({ file: CORE, line: 1, why: `a run may fetch ${a.fetchCap} pages; the budget is 2 (the Worker answered 503 on 5 and on 4).` });
     }
-    if (a.modelCallCap > 2) {
-      violations.push({ file: CORE, line: 1, why: `a run may make ${a.modelCallCap} model calls; the budget is 2.` });
+    if (a.modelCallCap > 1) {
+      violations.push({ file: CORE, line: 1, why: `a run may make ${a.modelCallCap} model calls; the budget is 1.` });
     }
   }
 

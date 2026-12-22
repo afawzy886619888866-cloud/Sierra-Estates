@@ -314,6 +314,23 @@ async function runResearchSweep(req: NextRequest): Promise<NextResponse> {
   }
 
   // -- 2-4. The run ---------------------------------------------------------
+  // A row BEFORE the work, the way the dispatcher opens its ledger row before a
+  // job runs. Two production runs answered 503 and left nothing behind, so the
+  // only record of them was a workflow log. A kill now leaves "started, never
+  // finished" instead of silence.
+  await saveLatest({
+    run_at: runAt,
+    status: 'running',
+    cost_tier: 'free-$0',
+    provider: null,
+    targets: [],
+    fetched: [],
+    findings: [],
+    dropped: { count: 0, reasons: {} },
+    book_scope: 'not reached',
+    ...(lane ? { lane } : {}),
+  }).catch(() => false);
+
   const [seen, book, known] = await Promise.all([loadSeen(), readBook(), readKnownAreas()]);
 
   if (!book.readable) {

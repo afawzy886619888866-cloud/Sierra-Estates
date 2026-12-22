@@ -597,8 +597,8 @@ export function bulletOf(finding: RawFinding): string {
  * owner units ALWAYS first (his order), then one other rung, chosen by the fire
  * so every rung gets its turn across the day. Four fetches, two model calls.
  */
-export const MAX_FETCHES = 4;
-export const MAX_MODEL_CALLS = 2;
+export const MAX_FETCHES = 2;
+export const MAX_MODEL_CALLS = 1;
 export const MAX_FINDINGS = 10;
 
 /** The rungs after the first, in his order. */
@@ -615,7 +615,10 @@ export function ladderForRun(now: Date, only?: readonly ResearchTargetId[]): Res
   const secondary = SECONDARY_TARGETS.filter((id) => withSources(id) && (!available || available.includes(id)));
   const picks: ResearchTargetId[] = [];
   if ((!available || available.includes('owner-units')) && withSources('owner-units')) picks.push('owner-units');
-  if (secondary.length) {
+  // One rung per fire. Owner units is always first because it is his order and
+  // it is the rung that produces units; the other rungs take a fire that owner
+  // units does not need, chosen by the clock so nothing has to remember.
+  if (picks.length === 0 && secondary.length) {
     const slot = Math.floor(now.getTime() / (3 * 60 * 60 * 1000)) % secondary.length;
     picks.push(secondary[slot]);
   }
@@ -677,8 +680,15 @@ export function extractionSystemPrompt(kind: 'unit' | 'claim'): string {
   ].join(' ');
 }
 
-export function htmlToText(html: string, limit = 12_000): string {
+export function htmlToText(html: string, limit = 6_000): string {
   let text = String(html ?? '');
+  // Cut to the body by index BEFORE any regex runs. These pages are ~1.3 MB of
+  // mostly <head>, and four regex passes over the whole document is CPU the
+  // free plan does not have: the first two production runs answered 503 in 19 s
+  // and 11 s. One search over the raw string, then the work happens on a slice.
+  const bodyAt = text.search(/<body[^>]*>/i);
+  if (bodyAt > 0) text = text.slice(bodyAt);
+  text = text.slice(0, 120_000);
   text = text.replace(/<script\b[\s\S]*?<\/script>/gi, ' ');
   text = text.replace(/<style\b[\s\S]*?<\/style>/gi, ' ');
   text = text.replace(/<noscript\b[\s\S]*?<\/noscript>/gi, ' ');
