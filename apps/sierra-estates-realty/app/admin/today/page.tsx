@@ -2,6 +2,7 @@ import '../command-center.css';
 import '../design/tokens.css';
 import '../design/clay.css';
 import '../command-center-clay.css';
+import '../console-header.css';
 import '../diagnostic-overview.css';
 import './morning.css';
 import MorningScreen from '@/components/admin/command-center/MorningScreen';
