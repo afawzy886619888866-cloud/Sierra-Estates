@@ -82,8 +82,18 @@ describe('resolveAgent', () => {
     if (!result.ok) expect(result.reason).toContain('no task');
   });
 
+  it('declares at least one job for every agent in the fleet', () => {
+    for (const agent of FLEET.agents as Array<{ id: string }>) {
+      expect(Object.keys(JOBS[agent.id as keyof typeof JOBS] ?? {}).length).toBeGreaterThan(0);
+    }
+  });
+
   it('refuses an agent with no declared task at all', () => {
-    const result = resolveAgent(FLEET, 'site-frontend', 'anything');
+    const fleet = {
+      ...FLEET,
+      agents: [...FLEET.agents, { id: 'unassigned-agent', owned_paths: ['ops'] }],
+    };
+    const result = resolveAgent(fleet, 'unassigned-agent', 'anything');
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toContain('declares no task');
   });
