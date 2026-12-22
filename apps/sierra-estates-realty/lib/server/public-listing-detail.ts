@@ -4,6 +4,21 @@ import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 
+// A public read that hangs takes the whole request with it. On the Worker that
+// surfaces as an empty 503 from Cloudflare with no page at all, which is what
+// eight property pages did on 2026-12-22 while the database was saturated.
+// The read is bounded instead: a slow database answers "unavailable" (503 from
+// the API, the not-found state on the page) rather than nothing.
+const READ_TIMEOUT_MS = 4000;
+
+function withTimeout<T>(work: PromiseLike<T>, ms: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what} timed out after ${ms}ms`)), ms);
+  });
+  return Promise.race([Promise.resolve(work), deadline]).finally(() => { if (timer) clearTimeout(timer); });
+}
+
 // Public-safe columns only. Never read owner contacts or raw_data on this path.
 const PUBLIC_COLUMNS = 'id,code,sbr_code,ref_id,title,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,deal_type,img,images,description,finishing_type,furnishing_status';
 export async function readPublicListing(identifier: string): Promise<Record<string, unknown> | null> {
@@ -12,8 +27,12 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
   if (!key || key.length > 200) return null;
   const columns = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(key) ? ['id', 'code', 'sbr_code', 'ref_id'] : ['code', 'sbr_code', 'ref_id'];
   for (const column of columns) {
-    const { data, error } = await supabase.from('listings').select(PUBLIC_COLUMNS)
-      .eq('publish_status', 'PUBLISHABLE').in('status', ['active', 'available']).eq(column, key).limit(1);
+    const { data, error } = await withTimeout(
+      supabase.from('listings').select(PUBLIC_COLUMNS)
+        .eq('publish_status', 'PUBLISHABLE').in('status', ['active', 'available']).eq(column, key).limit(1),
+      READ_TIMEOUT_MS,
+      'public listing read',
+    );
     if (error) throw new Error('Public listing lookup unavailable');
     const row = data?.[0];
     if (!row) continue;
