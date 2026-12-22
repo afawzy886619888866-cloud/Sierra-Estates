@@ -344,9 +344,18 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 - **Fix.** `#683` (`ad861e0ef`) — the constant is `01133892192`, the old number
   is out of `DECLARED` in `scripts/guards/r02-contact-literals.mjs` so every
   screen still printing it fails, and the export writes the current line.
-- **Check.** `scripts/guards/r19-dead-number.mjs`. Red: put `0109 204 8333`
-  back in any source file and it fails with `FAIL r19 — <path>:<line> the dead
-  line 01092048333 in a spaced or dashed spelling`.
+- **Check.** `scripts/guards/r19-dead-number.mjs` — it strips every separator
+  before comparing, so a spaced or dashed spelling cannot hide. Red: `+20 109
+  204 8333` in a source file answers `FAIL r19 — src/b.ts:1 the dead line
+  01092048333, in a spelled-out form`.
+- **It is not wired into `pnpm check:rules` yet, and that is deliberate.** Run on
+  main on 2026-12-22 it found **4,465** occurrences: **124 in code and config**
+  (scripts, workflows, admin screens, the deploy workflow's `WA_ADMIN_NUMBER`)
+  and the rest in generated data snapshots (`data/*.json`,
+  `propertyfinder-feed.xml`). A guard wired red on main stops every other pull
+  request, so the cleanup comes first and the wiring is the last commit of it.
+  Until then this rule is red and this line says so rather than pretending the
+  check is holding.
 
 ### R20 — The brand is Sierra Estates
 
@@ -355,8 +364,15 @@ check. "Red" is the guard's own output after the rule was broken on purpose.
 - **Failure.** 2026-12-22 · variants of the name appeared in copy written by an
   agent that had read them in an older draft.
 - **Check.** `scripts/guards/r20-brand-name.mjs`. Red: write `Emerald Estates`
-  into any source file and it fails with `FAIL r20 — <path>:<line> the brand is
+  into a source file and it answers `FAIL r20 — <path>:<line> the brand is
   written as "Emerald Estates"`.
+- **Not wired yet, for the same reason as R19.** Its first run on main found two
+  kinds of hit: real copy (the client property view renders `SIERRA BLU REALTY`)
+  and things that must stay as they are — the registered legal entity name in
+  `lib/config.ts`, the colour name `Sierra Blue Navy`, and tests that assert the
+  legal name. The fix is to correct the copy and mark the rest with `brand-ok:`
+  and a reason, then wire the guard. Until then this rule is red and this line
+  says so.
 
 ### R21 — No personal name in a video, a deck cover or a title card
 
