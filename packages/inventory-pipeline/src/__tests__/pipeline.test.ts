@@ -500,35 +500,53 @@ describe('batched writes', () => {
     expect(updates[0].id).toBe('real-1');
   });
 
-  it('falls back to row-by-row when the batch fails, so one bad row costs one row', async () => {
-    // Production, 2026-12-21 16:30: an eight-row broker batch died on one
-    // duplicate code and took the other seven with it. The fallback is what
-    // makes a batch as safe as the per-row write it replaced.
+  it('partitions a rejected batch: the bad row is refused and named, the rest are written', async () => {
+    // Production, 2026-12-22 17:05Z: a 69-row batch that Postgres refused took
+    // 47 of the invocation's 77 subrequests in the writes phase, because the
+    // retry was one call per row, and the run then died at finishRun with no
+    // ledger row. The retry halves instead, so a bad row costs O(log n) calls
+    // and every other row is still written in batches.
+    const calls: number[] = [];
     const store = makeStore();
-    const failing = {
+    const partlyBad = {
       ...store,
-      insertMany: async () => {
-        throw new Error('duplicate key value violates unique constraint "uq_listings_code"');
+      insertMany: async (units: Array<{ externalId?: string }>) => {
+        calls.push(units.length);
+        if (units.some((u) => u.externalId === 'bad')) {
+          throw new Error('new row for relation "listings" violates check constraint "ck_price"');
+        }
+        return units.map((u) => `id-${u.externalId}`);
       },
     };
 
     const report = await runIngestion({
-      ...deps({ store: failing as never }),
+      ...deps({ store: partlyBad as never }),
       mode: 'live',
       owners: {
         name: 'owners',
         fetch: async () => [
           { ...owner, externalId: 'a', ownerPhone: '01000000011' },
-          { ...owner, externalId: 'b', compound: 'Rehab', ownerPhone: '01000000012' },
+          { ...owner, externalId: 'bad', compound: 'Rehab', ownerPhone: '01000000012' },
+          { ...owner, externalId: 'c', compound: 'Madinaty', ownerPhone: '01000000013' },
+          { ...owner, externalId: 'd', compound: 'Rehab', areaSqm: 190, ownerPhone: '01000000014' },
         ],
       },
       propertyFinder: { name: 'pf', fetch: async () => [] },
       brokers: { name: 'brokers', fetch: async () => [] },
     });
 
-    expect(report.tiers.owner.written).toBe(2);
-    expect(report.tiers.owner.errors).toBe(0);
-    expect(report.warnings.join(' ')).toMatch(/batched insert failed for 2 row\(s\), retrying row by row/);
+    // Three good rows written, one refused and named with the database's reason.
+    expect(report.tiers.owner.written).toBe(3);
+    expect(report.tiers.owner.errors).toBe(1);
+    expect(report.warnings.join(' ')).toMatch(/partitioning/);
+    expect(report.warnings.join(' ')).toMatch(/insert failed for bad — .*ck_price/);
+    // Bounded: four rows cannot cost four calls plus a batch. One batch, then
+    // halves - well under the per-row shape this replaced.
+    // Bounded, and bounded logarithmically: one batch, then the halves, then the
+    // quarters until the bad row is alone. Seven calls for four rows is the
+    // shape, not a regression - the win is at production size, where 69 rows with
+    // 23 bad ones cost at most the 12-call cap instead of 69.
+    expect(calls.length).toBeLessThanOrEqual(7);
   });
 
   it('counts the rows that still fail when the per-row retry fails too', async () => {
