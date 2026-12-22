@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertCanonicalBackendForWrites } from './backend-policy';
 import { getSupabaseAdmin } from './supabase';
 import { priceProblem, PriceSanityError } from './price-sanity';
+import { phoneProblem, PhoneSanityError, PHONE_TABLES } from './phone-sanity';
 
 /**
  * Table-agnostic record access for the Firebase → Supabase migration.
@@ -162,6 +163,13 @@ interface PostgrestFilter<Q> {
     is(column: string, value: boolean | null): Q;
 }
 
+/** Refuse a contact write whose phone cannot be a phone (RULES.md R37). */
+function assertPhoneSane(table: string, values: RecordData): void {
+    if (!PHONE_TABLES.has(table)) return;
+    const problem = phoneProblem(values);
+    if (problem) throw new PhoneSanityError(problem);
+}
+
 /** Refuse a listings write whose price contradicts its own mode (RULES.md R32). */
 function assertPriceSane(table: string, values: RecordData): void {
     if (table !== 'listings') return;
@@ -300,6 +308,7 @@ export async function insertRecord<T = RecordData>(
     values: RecordData
 ): Promise<T> {
     assertPriceSane(table, values);
+    assertPhoneSane(table, values);
     const { data, error } = await writeClient()
         .from(table)
         .insert(toColumns(values))
@@ -364,6 +373,7 @@ export async function upsertRecord<T = RecordData>(
     onConflict = 'id'
 ): Promise<T> {
     assertPriceSane(table, values);
+    assertPhoneSane(table, values);
     const { data, error } = await writeClient()
         .from(table)
         .upsert(toColumns(values), { onConflict })
