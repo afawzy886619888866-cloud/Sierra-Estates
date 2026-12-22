@@ -398,6 +398,9 @@ describe('/api/cron/dispatch/[job]', () => {
             job: 'maintenance',
             triggerSource: 'scheduled',
             startedAt: expect.any(Date),
+            // The row opens in the state the job will be in, named explicitly so
+            // a handed-off job can open as handed_off instead.
+            status: 'in_flight',
         });
         // Completion updates that row instead of inserting a second one.
         expect(mockRecordRun).toHaveBeenCalledTimes(1);
