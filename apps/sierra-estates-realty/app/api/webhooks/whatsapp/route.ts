@@ -600,6 +600,32 @@ async function handleWhatsAppWebhook(req: NextRequest) {
         }
       }
 
+      // 2b. HORMOZ — the agent that answers clients from real inventory.
+      //     Off by default. It does not reach a client until HORMUZ_MODE is
+      //     live, and it does not go live until Ahmed has read twenty real
+      //     replies from his own conversations. In shadow mode it decides and
+      //     records, and the legacy reply below still goes out unchanged.
+      const { runHormuz } = await import('@/lib/whatsapp/route-hook');
+      const hormuz = await runHormuz({ message, sender });
+
+      if (hormuz && hormuz.mode === 'live') {
+        // Live: Hormuz's words, or a handoff line. Never the legacy path, so
+        // two different answers can never reach the same client.
+        const hormuzText = hormuz.result.text ?? null;
+        if (hormuzText) {
+          await sendWhatsAppReply(sender, hormuzText);
+        }
+        return NextResponse.json({
+          status: 'success',
+          handledBy: 'hormuz',
+          decision: hormuz.result.decision,
+          handoffReason: hormuz.result.handoffReason ?? null,
+          citedUnitIds: hormuz.result.citedUnitIds,
+          dispatched: Boolean(hormuzText),
+          processed_at: new Date().toISOString(),
+        });
+      }
+
       // 3. Fall back to standard Conversational AI for Direct Messages (ECC Memory)
       const { WhatsAppConversationalService } = await import('@/lib/services/WhatsAppConversationalService');
       replyText = await WhatsAppConversationalService.processDirectMessage(message, sender);
@@ -621,6 +647,17 @@ async function handleWhatsAppWebhook(req: NextRequest) {
         status: "success", 
         replyMessage: replyText,
         dispatched: true,
+        // Shadow mode only: what Hormuz would have said. Nothing here reached
+        // the client, and nothing here changes what the client received.
+        hormuz: hormuz
+          ? {
+              mode: hormuz.mode,
+              decision: hormuz.result.decision,
+              handoffReason: hormuz.result.handoffReason ?? null,
+              wouldHaveSaid: hormuz.result.text ?? null,
+              citedUnitIds: hormuz.result.citedUnitIds,
+            }
+          : null,
         processed_at: new Date().toISOString()
       });
     }
