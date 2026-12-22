@@ -23,6 +23,7 @@ import * as r16 from './r16-idle-research.mjs';
 import * as r19 from './r19-dead-number.mjs';
 import * as r20 from './r20-brand-name.mjs';
 import * as r32 from './r32-price-sanity.mjs';
+import * as r30 from './r30-deploy-proves-served-commit.mjs';
 import * as r31 from './r31-migrations-mirror.mjs';
 import * as r33 from './r33-page-exit-on-filtered-size.mjs';
 import * as r34 from './r34-cron-records-its-run.mjs';
@@ -31,7 +32,7 @@ import * as r36 from './r36-run-closes.mjs';
 import * as r38 from './r38-dedupe-window-under-cadence.mjs';
 import * as r39 from './r39-no-phantom-counter.mjs';
 
-const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r19, r20, r31, r32, r33, r34, r35, r36, r38, r39];
+const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r19, r20, r30, r31, r32, r33, r34, r35, r36, r38, r39];
 const filter = process.argv[2];
 let failed = 0;
 

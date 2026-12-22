@@ -512,6 +512,26 @@ seen to fail, because those are different claims.
   that adds no line is not asserted, and the notice is the only signal of that.
   Closing it means deriving the marker from the change rather than trusting the
   author to add one.
+- **The served commit (added 2026-12-22, 15:15).** The deploy that finished at
+  15:15 reported `gate=success deploy=success` and shipped `0ff8b31f` while
+  main's head was `d2bdb18`: a commit older than the one it set out to ship,
+  reported as a pass. The read-back that existed asked Cloudflare for the
+  version's tag and, whenever it could not read that tag, printed a warning and
+  exited 0 - the same cannot-fail shape the rule was written about, one layer
+  down. So the proof is now the served bytes: `app/api/version` answers with the
+  sha the artifact was built from (`NEXT_PUBLIC_BUILD_SHA`, inlined by the build
+  in `deploy-cloudflare.yml`), and `scripts/verify-served-commit.mjs` compares
+  it - equal passes; a served commit OLDER than the requested one fails; a
+  served commit NEWER is a later deploy that landed while this one ran, so it is
+  superseded-while-running and not a failure; a commit that cannot be read fails,
+  because "cannot prove" is not a pass.
+- **Check (served commit).** `scripts/guards/r30-deploy-proves-served-commit.mjs`.
+  Red on the historical shape: put the warn-then-`exit 0` branch back in the
+  verification step and it answers `FAIL r30-deploy-proves-served-commit -
+  .github/workflows/deploy-cloudflare.yml:671 a verification step warns and then
+  exits 0, so it passes on the path where it could not verify`. The comparison
+  itself was exercised four ways against a local server: equal (pass), older
+  (exit 1), newer (pass, superseded), `unknown` (exit 1).
 
 ### R31 — The migrations the Worker bundles are the migrations in the repository
 

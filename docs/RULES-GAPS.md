@@ -5,19 +5,41 @@ NONE, and whether that check has ever been seen to fail. The last column is the
 one that matters: a check nobody has watched fail reports as a pass, and that is
 the through-line of 2026-12-22.
 
-**The honest state of the program, in two lines:** 25 guards run in
-`pnpm check:rules`; 2 of them have failed on something that actually happened
-(R10, R13) and 22 have failed only on a planted break. Ten rules have no
-mechanical check at all (R18, R21, R22, R24-R30), one is covered by a unit test
-rather than a guard (R15), and one has a guard written and proven but not landed
-(R17). A green run here means the checks we have hold; it does not mean the
-rules are covered.
+**The honest state of the program, in two lines:** 26 guards run in
+`pnpm check:rules`; 5 of them have failed on something that actually happened
+(R10, R13, R30, R37, the lane guard) and 20 have failed only on a planted break.
+Nine rules have no mechanical check at all (R18, R21, R22, R24-R29), one is
+covered by a unit test rather than a guard (R15), and one has a guard written and
+proven but not landed (R17). A green run here means the checks we have hold; it
+does not mean the rules are covered.
 
 States in the last column:
 
 - **red, real** — it failed on something that actually happened.
 - **red, plant** — someone broke the rule on purpose, watched it fail, put it back.
 - **unproven** — it has only ever been green.
+
+## The worked example: a gate that cannot fail
+
+2026-12-22, 15:15. A deploy finished and reported `gate=success deploy=success`.
+It shipped `0ff8b31f` while main's head was `d2bdb18` - a commit older than the
+one it set out to ship - and two live reads confirmed the old build was serving.
+
+Nothing was lying. The read-back step really did ask Cloudflare which version was
+live. It had two branches for the answer it could not read: no deployment
+returned, or a version with no tag, and both printed a `::warning::` and then
+`exit 0`. On the one day it mattered, the check that exists to prove the deploy
+was the thing that reported it green.
+
+That is the whole thesis of this file in one incident: **a check that cannot fail
+reports as a pass**, and it did it on the one thing that decides whether any of
+the day's work reaches a client. R30 now reads the commit from the served bytes -
+`/api/version` answers with the sha the artifact was built from - and
+`scripts/verify-served-commit.mjs` fails on a mismatch, distinguishes a
+superseded-while-running deploy (a re-run) from a shipped-older-commit (a
+failure), and treats "cannot read it" as a failure to prove. The guard
+`r30-deploy-proves-served-commit` refuses the warn-then-`exit 0` shape by name,
+so it cannot come back the way it arrived.
 
 ## Today's failures
 
@@ -26,7 +48,7 @@ States in the last column:
 | Ingest slot skipped itself on a 12-hour dedupe guard on a once-a-day job | `app/api/cron/dispatch/[job]/route.ts:392` via `hasRecentSuccess` | R38 `r38-dedupe-window-under-cadence` (this change) | red, plant |
 | Research sweep exited 0 with no run_id | `app/api/cron/research-sweep/route.ts` | R34 `r34-cron-records-its-run` (this change) | red, plant |
 | finishRun ran out of budget and wrote nothing | `lib/server/automation-run.ts` | R36 `r36-run-closes` (this change) | red, plant |
-| Deploy gate's empty-sha branch | `.github/workflows/deploy-cloudflare.yml` | R30, which has no guard | unproven |
+| Deploy gate's empty-sha branch, and the 15:15 deploy that shipped `0ff8b31f` while main was `d2bdb18` and called it a pass | `.github/workflows/deploy-cloudflare.yml` | R30 `r30-deploy-proves-served-commit` (this change) | **red, real** (the guard reproduces the historical warn-then-`exit 0` branch) |
 | Phantom `skippedDuplicate` | `packages/inventory-pipeline/src/orchestrator.ts` | R39 `r39-no-phantom-counter` (this change) | red, plant |
 | A post-fetch filter ended a paging loop | paging reads | R33 `r33-page-exit-on-filtered-size` | red, plant |
 | A broker-sheet sentence became a phone number in 7,042 lead rows | `leads` writes | R35 `r35-phone-is-a-number` (this change) | red, plant |
@@ -64,7 +86,7 @@ States in the last column:
 | R27 | never change data in bulk to fix a display | NONE | - |
 | R28 | the admin is Arabic and English together | NONE | - |
 | R29 | never a static image under a live badge | NONE | - |
-| R30 | a deploy is not green until the artifact proves it | NONE | - |
+| R30 | a deploy is not green until the artifact proves it, including which commit it shipped | r30 | **red, real** (15:15: `gate=success deploy=success` on an older commit) |
 | R31 | the bundled migrations are the repo's migrations | r31 | red, plant |
 | R32 | a price must be possible for its row | r32 | red, plant |
 | R33 | a paging loop exits on the raw page size | r33 | red, plant |
@@ -89,11 +111,11 @@ renumbering the file to close it would break every reference and buy nothing.
 
 ## Counts
 
-- Guards in the runner: 25 (`r01`-`r39`, with R23 and R15 absent by design).
-- Failed on something real: 4 (R10, R13, R37, the lane guard).
-- Failed only on a planted break: 22.
+- Guards in the runner: 26 (`r01`-`r39`, with R23 and R15 absent by design).
+- Failed on something real: 5 (R10, R13, R30, R37, the lane guard).
+- Failed only on a planted break: 20.
 - Never seen failing at all: 1 (r20, wired by another lane).
-- Rules with no mechanical check: 10 (R18, R21, R22, R24, R25, R26, R27, R28, R29, R30).
+- Rules with no mechanical check: 9 (R18, R21, R22, R24, R25, R26, R27, R28, R29).
 - Rules covered by a test rather than a guard: 1 (R15).
 - Guards written and proven, not landed: 1 (R17).
 
@@ -112,7 +134,5 @@ an 8-hour plant that the old rule would have passed is the red proof.
 
 ## What is still naked, in the order it costs
 
-1. R30's deploy-artifact check: a deploy gate can pass without an artifact to
-   prove the thing it deployed is the thing that is serving.
-2. The ten rules listed above, none of which has a mechanical check: R18, R21,
-   R22, R24-R30.
+1. The nine rules listed above, none of which has a mechanical check: R18, R21,
+   R22, R24-R29.
