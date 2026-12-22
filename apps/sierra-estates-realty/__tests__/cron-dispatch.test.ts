@@ -37,12 +37,14 @@ function badResponse(status: number, body = 'boom') {
 }
 
 describe('cron → job mapping', () => {
-  it('maps the 15-minute cron to tasks-reminders, then the work queue pump', () => {
+  it('maps the 15-minute cron to tasks-reminders, then the work queue pump, then the executor', () => {
     // 2026-12-22: the queue pump rides this slot instead of taking a sixth
     // trigger the free plan does not have. The reminders stay the primary job.
+    // The executor is third for the same reason: it claims one row a fire, and a
+    // new Cron Trigger for it would be a trigger the plan does not have.
     expect(jobForCron('*/15 * * * *')).toMatchObject({
       job: 'tasks-reminders',
-      jobs: ['tasks-reminders', 'work-queue'],
+      jobs: ['tasks-reminders', 'work-queue', 'queue-executor'],
     });
   });
 
@@ -117,7 +119,7 @@ describe('dispatching a cron fire', () => {
     // `job` is the slot's primary job, not the last one it ran, so a log line
     // always points at the same name for the same trigger.
     expect(result).toMatchObject({ ok: true, job: 'tasks-reminders', status: 200 });
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
     expect(calls[0].url).toBe(`${CRON_DISPATCH_BASE}/api/cron/dispatch/tasks-reminders`);
     expect(calls[1].url).toBe(`${CRON_DISPATCH_BASE}/api/cron/dispatch/work-queue`);
     expect((calls[0].init.headers as Record<string, string>).authorization).toBe('Bearer cron-s3cret');
