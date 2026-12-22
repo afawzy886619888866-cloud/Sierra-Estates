@@ -2,7 +2,7 @@
 /**
  * R19 — the number he publishes is 01133892192.
  *
- * 01133892192 is dead. It must not appear in any file, in any spelling: plain
+ * 01092048333 is dead. It must not appear in any file, in any spelling: plain
  * digits, spaced, dashed, dotted, bracketed, with a +20 prefix or a 0020
  * prefix. A bare-digit grep missed a whole admin widget for a night because the
  * number was stored spaced, so this guard strips every separator before it
@@ -66,9 +66,23 @@ function* walk(dir) {
   }
 }
 
+/**
+ * Write Arabic-Indic (0-9 as ٠-٩) and Persian numerals as ASCII digits.
+ *
+ * 2026-12-22: a test fixture carried the dead line in Arabic-Indic digits, and a
+ * scan that only knew 0-9 walked straight past it. The same number in another
+ * numeral system is the same number; the guard reads it as one.
+ */
+function asciiNumerals(line) {
+  return line.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (c) => {
+    const code = c.charCodeAt(0);
+    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+  });
+}
+
 /** Every digit run in a line, separators removed. */
 function digitRuns(line) {
-  const runs = line.match(/\+?\(?\d[\d\s\-().]{7,}\d/g) || [];
+  const runs = asciiNumerals(line).match(/\+?\(?\d[\d\s\-().]{7,}\d/g) || [];
   return runs.map((r) => r.replace(/\D/g, '')).filter((d) => d.length >= 9);
 }
 
@@ -86,13 +100,13 @@ export function check() {
     const lines = text.split('\n');
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
-      if (!/\d/.test(line)) continue;
-      const hit = digitRuns(line).find((d) => d.includes('1133892192'));
+      if (!/\d/.test(asciiNumerals(line))) continue;
+      const hit = digitRuns(line).find((d) => d.includes('1092048333'));
       if (!hit) continue;
       violations.push({
         file: rel,
         line: i + 1,
-        why: 'the dead line 01133892192, in a spelled-out form — the published number is 01133892192',
+        why: 'the dead line 01092048333, in a spelled-out form — the published number is 01133892192',
       });
     }
   }
@@ -103,7 +117,7 @@ export function check() {
 // Run it on its own:  node scripts/guards/<this file>
 // It is not wired into `pnpm check:rules` yet; RULES.md says why and where that
 // wiring belongs.
-if (process.argv[1] && process.argv[1].endsWith('r19-dead-number')) {
+if (process.argv[1] && path.basename(process.argv[1]).replace(/\.mjs$/, '') === 'r19-dead-number') {
   const found = check();
   if (found.length === 0) {
     console.log(`PASS ${id} — ${title}`);
