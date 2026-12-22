@@ -1189,7 +1189,10 @@
   --dg-card-2: #0a1a4c;
   --dg-cyan: #638dd7;
   --dg-blue: #638dd7;
-  --dg-gold: #f8b028;
+  /* Was #f8b028, a second gold inside the same admin: this block comes after the
+     .dg-root palette at the top of the file, so it overrode the token there and
+     every command-center page painted it. One gold, read from the source. */
+  --dg-gold: var(--gold-lt, #E9C176);
   --dg-tx: #f8f8f8;
   --dg-tx-m: rgba(168, 176, 200, 0.92);
   --dg-tx-s: rgba(168, 176, 200, 0.55);
