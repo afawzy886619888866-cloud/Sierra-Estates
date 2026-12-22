@@ -105,6 +105,42 @@ describe('the translation request', () => {
         expect(messages[0].content).toMatch(/محتاجة بني آدم/);
     });
 
+    // Second pass, same rule: rows that came back in Modern Standard Arabic read like
+    // a form, not like him. The tells are named so the model cannot drift back.
+    it('names the MSA tells it must not use', () => {
+        expect(messages[0].content).toMatch(/Not Modern Standard Arabic/);
+        expect(messages[0].content).toMatch(/يجب أن/);
+        expect(messages[0].content).toMatch(/بلّغ عن مشكلة/);
+    });
+
+    // A rule that bans a word and then uses it in its own "Right:" example is the
+    // failure this file exists to prevent: the model is told never to write ينسخ and
+    // shown ينسخ as correct two lines later. The banned list and the examples must
+    // agree, so the examples are checked against the list rather than read by eye.
+    it('never uses a banned tell inside its own Right: example', () => {
+        // Same list the SQL filter in migration 118 uses, so the prompt and the data
+        // clear agree on what a tell is.
+        const tells = ['يجب أن', 'يتم ', 'الشخص', 'ينسخ', 'الخاص بالفريق'];
+        const content = messages[0].content as string;
+        // The examples sit on lines that carry both halves ("Wrong: … Right: …"), so the
+        // check is on the text after "Right:", not on the whole line.
+        const rightParts = content
+            .split('\n')
+            .map((line) => {
+                const at = line.indexOf('Right:');
+                if (at >= 0) return line.slice(at + 'Right:'.length);
+                const ex = line.indexOf('Example of right');
+                return ex >= 0 ? line.slice(ex + 'Example of right'.length) : null;
+            })
+            .filter((part): part is string => part !== null);
+        expect(rightParts.length).toBeGreaterThan(0);
+        for (const part of rightParts) {
+            for (const tell of tells) {
+                expect(part).not.toContain(tell);
+            }
+        }
+    });
+
     it('sends the id with every row so the answer can be matched back', () => {
         const payload = JSON.parse(messages[1].content) as Array<Record<string, unknown>>;
         expect(payload[0]).toMatchObject({ id: 'a', title: real.title, stop_note: real.stop_note });

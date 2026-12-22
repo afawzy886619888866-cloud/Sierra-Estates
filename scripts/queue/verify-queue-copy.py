@@ -140,5 +140,19 @@ ok("every row keeps its English",
 ok("the gap view shows them again, which is how they get redone",
    int(one("select count(*) from public.work_queue_copy_gap;")) > 0)
 
+# 7. Migration 118 clears only the rows that came back in Modern Standard Arabic.
+q("update public.work_queue set title_ar = 'بلاغ بغل في أداة الـ Sheets للـ team، بموافقته', stop_note_ar = 'الشخص يجب أن ينسخ هذه المسودة' where source_ref = 'seed:pay';")
+q("update public.work_queue set title_ar = 'طابور الشغل', next_action_ar = 'صلّح التحقق' where source_ref = 'seed:done';")
+out, err = psql(path=os.path.join(ROOT, 'supabase/migrations/20261222_118_reclear_msa_copy.sql'))
+ok("migration 118 applies", 'ERROR' not in err, err[:300])
+ok("the MSA row loses its Arabic",
+   one("select count(*) from public.work_queue where source_ref = 'seed:pay' and (title_ar is not null or stop_note_ar is not null);") == '0')
+ok("a row that reads like him keeps its Arabic",
+   one("select title_ar from public.work_queue where source_ref = 'seed:done';") == 'طابور الشغل')
+ok("the cleared row is back in the gap, which is how it gets redone",
+   one("select count(*) from public.work_queue_copy_gap where source_ref = 'seed:pay';") == '1')
+ok("the row that reads like him is NOT dragged back into the gap",
+   one("select count(*) from public.work_queue_copy_gap where source_ref = 'seed:done';") == '0')
+
 print()
 print("FAILURES:", fails if fails else "none")
