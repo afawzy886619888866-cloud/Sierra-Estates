@@ -127,7 +127,14 @@ function rankPhotographed(units: InventoryUnit[]): Ranked {
   // should never have existed. The rule is applied here so every surface — the
   // payload, the snapshot, the count, the sitemap and the page — gets the same
   // population from one place.
-  const pool = units.filter((unit) => Boolean(unit.hasPhoto) && isPublishableCode(unit.code || unit.id));
+  const pool = units.filter(
+    (unit) =>
+      Boolean(unit.hasPhoto)
+      && isPublishableCode(unit.code || unit.id)
+      // The staff moderation switch (2026-12-22): a row a person switched off
+      // is not on the surface, whatever else is true about it.
+      && unit.publishToClient !== false,
+  );
   // Medians come from the WHOLE set, not the photographed pool: a compound's
   // benchmark should not move because its units happen to lack photos.
   const medians = compoundMedians(units);

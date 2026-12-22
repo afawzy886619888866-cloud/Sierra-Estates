@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
-import { hasPublicPhoto, isPublishableCode, PUBLIC_SURFACE_PUBLISH_STATUS, PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
+import { hasPublicPhoto, isClientPublished, isPublishableCode, PUBLIC_SURFACE_PUBLISH_STATUS, PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 
 /**
@@ -55,6 +55,7 @@ async function countFromSnapshot(): Promise<number | null> {
     (unit) =>
       hasPublicPhoto({ img: unit?.img, images: unit?.images })
       && isPublishableCode(unit?.code || unit?.id)
+      && isClientPublished(unit as { publishToClient?: unknown })
       // The price gate is part of the surface: an impossible price has no page,
       // so it cannot be counted either. Measured 2026-12-22: without this the
       // count said 337 while every one of the 336 sitemap URLs answered 200.
@@ -72,7 +73,7 @@ async function countFromDatabase(): Promise<number | null> {
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     const { data, error } = await supabase
       .from('listings')
-      .select('id,code,sbr_code,ref_id,img,images,price,area_sqm,price_currency')
+      .select('id,code,sbr_code,ref_id,img,images,price,area_sqm,price_currency,publish_to_client')
       .eq('publish_status', PUBLIC_SURFACE_PUBLISH_STATUS)
       .in('status', [...PUBLIC_SURFACE_STATUSES])
       .order('id', { ascending: true })
@@ -82,6 +83,7 @@ async function countFromDatabase(): Promise<number | null> {
       const r = row as Record<string, unknown>;
       return hasPublicPhoto(r as { img?: unknown; images?: unknown })
         && isPublishableCode(r.code || r.sbr_code || r.ref_id)
+        && isClientPublished(r)
         && !isPriceImpossible({
           price: r.price as number | null,
           areaSqm: r.area_sqm as number | null,

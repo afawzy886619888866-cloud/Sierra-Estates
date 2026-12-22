@@ -3,7 +3,7 @@ import { getSupabase } from '@sierra-estates/db';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 export const runtime = 'nodejs';
 // Public columns only. RLS and explicit publication predicates both apply.
-const COLUMNS = 'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,updated_at';
+const COLUMNS = 'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,publish_to_client,updated_at';
 const FILTERS = ['compound', 'segment', 'mode', 'status', 'sheetOnly', 'withPhotoOnly'] as const;
 const COMPOUNDS_TTL_MS = 5 * 60 * 1000;
 let compoundCache: { rows: any[]; expiresAt: number } | null = null;
@@ -109,7 +109,10 @@ export async function GET(request: Request) {
       // can therefore come back shorter, or empty, before the feed is finished —
       // which is exactly the semantics already documented below: the cursor
       // derives from raw rows, never from what survived the filter.
-      && Boolean(u.hasPhoto));
+      && Boolean(u.hasPhoto)
+      // Staff moderation (2026-12-22): a row switched off for clients is not
+      // served, whatever the publish gate says.
+      && u.publishToClient !== false);
     const nextCursor = more && raw.length ? Buffer.from(JSON.stringify({ signature, after: raw[raw.length - 1].id })).toString('base64url') : null;
     const body = JSON.stringify({ schemaVersion: 2, source: 'supabase', generatedAt: new Date().toISOString(), units, pageCount: units.length, scannedRows: raw.length, nextCursor, traversalComplete: !more, snapshotConsistent: false, endOfPage: 'inventory-v2-complete' });
     const bytes = new TextEncoder().encode(body).byteLength;

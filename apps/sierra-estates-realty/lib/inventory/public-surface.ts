@@ -79,6 +79,24 @@ export const URL_SAFE_CODE = /^[A-Za-z0-9._-]+$/;
  */
 export const PLACEHOLDER_CODE_PREFIX = /^(unit|test|dummy|sample|placeholder|temp)(-|_)/i;
 
+/**
+ * THE STAFF MODERATION SWITCH (2026-12-22).
+ *
+ * `publish_to_client` false is a decision a person made: do not show this row
+ * to a client. It was stored, granted to the anon role, and read by nothing —
+ * so three live property pages served rows a person had switched off. A flag
+ * nobody reads is worse than no flag: it lets everyone believe the decision
+ * has been made.
+ *
+ * Absence is public. The column only carries a stored value, and an explicit
+ * false is the switch; a null or a missing column is not a decision.
+ */
+export function isClientPublished(row: { publish_to_client?: unknown; publishToClient?: unknown } | null | undefined): boolean {
+  if (!row) return false;
+  const value = row.publish_to_client ?? row.publishToClient;
+  return value !== false && value !== 'false';
+}
+
 /** True when a code may appear on the public surface at all. */
 export function isPublishableCode(code: unknown): boolean {
   const value = String(code ?? '').trim();
@@ -89,7 +107,7 @@ export function isPublishableCode(code: unknown): boolean {
 }
 
 /** Why a row is not on the public surface, for logs and admin copy. */
-export type SurfaceExclusion = 'no-photo' | 'not-publishable' | 'not-available' | 'unusable-code' | null;
+export type SurfaceExclusion = 'no-photo' | 'not-publishable' | 'not-available' | 'unusable-code' | 'moderated' | null;
 
 export function surfaceExclusion(row: {
   status?: unknown;
@@ -105,5 +123,6 @@ export function surfaceExclusion(row: {
   if (!(PUBLIC_SURFACE_STATUSES as readonly string[]).includes(String(row.status ?? ''))) return 'not-available';
   if (!hasPublicPhoto(row)) return 'no-photo';
   if (!isPublishableCode(row.code || row.sbr_code || row.ref_id)) return 'unusable-code';
+  if (!isClientPublished(row as { publish_to_client?: unknown })) return 'moderated';
   return null;
 }
