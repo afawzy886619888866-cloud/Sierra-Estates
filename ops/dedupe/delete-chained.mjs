@@ -109,7 +109,7 @@ async function main() {
   }
 
   const before = await count();
-  const rows = await allRows('id,code,status,source_channel,created_at,owner_phone,compound,area_sqm,price');
+  const rows = await allRows('id,code,status,source_channel,created_at,owner_phone,compound,area_sqm,price,publish_status,publish_to_client,images');
   const byId = new Map(rows.map((r) => [String(r.id), r]));
 
   const chained = [];
@@ -127,11 +127,35 @@ async function main() {
   // The rows that will be restored: what each Direct Owner copy points at,
   // when that row is archived. The copy is the only active record of the unit.
   const restores = [];
+  const pairs = [];
   const directOwnerWithNoPair = [];
   for (const copy of directOwner) {
     const target = byId.get(String(copy.code));
     if (!target) { directOwnerWithNoPair.push(copy); continue; }
-    if (String(target.status || '') === 'archived') restores.push({ id: String(target.id), from: target.status, code: target.code });
+    pairs.push({
+      copy_that_goes: String(copy.id),
+      archived_row_that_comes_back: String(target.id),
+      code_of_the_row_that_comes_back: target.code ?? null,
+      compound: target.compound ?? null,
+      target_status_now: target.status ?? null,
+    });
+    if (String(target.status || '') === 'archived') {
+      restores.push({ id: String(target.id), from: target.status, code: target.code });
+    }
+  }
+
+  // What a publish gate will see on the rows we put back. This does not decide
+  // the gate's answer; it counts the facts a gate reads, so the number is in
+  // front of the reader before the restore rather than after it.
+  const gateReadiness = { restored_rows: restores.length, missing_owner_phone: 0, missing_images: 0, missing_area_or_price: 0, not_approved_for_publish: 0, publish_to_client_false: 0 };
+  for (const r of restores) {
+    const row = byId.get(r.id);
+    if (!row) continue;
+    if (!row.owner_phone) gateReadiness.missing_owner_phone += 1;
+    if (!Array.isArray(row.images) || row.images.length === 0) gateReadiness.missing_images += 1;
+    if (!row.area_sqm || !row.price) gateReadiness.missing_area_or_price += 1;
+    if (String(row.publish_status || '') !== 'approved') gateReadiness.not_approved_for_publish += 1;
+    if (row.publish_to_client === false) gateReadiness.publish_to_client_false += 1;
   }
 
   const plan = {
@@ -143,6 +167,8 @@ async function main() {
     direct_owner_copies: directOwner.length,
     other_copies: others.length,
     restores: restores.length,
+    direct_owner_pairs: pairs,
+    gate_readiness_of_the_restored_rows: gateReadiness,
     direct_owner_with_no_pair: directOwnerWithNoPair.length,
     delete_ids: chained.map((r) => String(r.id)),
     restore_ids: restores.map((r) => r.id),
@@ -198,6 +224,7 @@ async function main() {
     deleted_ids: deleted,
     failed,
     restored_ids: restores.map((r) => r.id),
+    pairs,
     no_pair_ids: directOwnerWithNoPair.map((r) => String(r.id)),
   });
   console.log(`after=${after} deleted=${deleted.length} restored=${restored} failed=${failed.length}`);
