@@ -256,33 +256,6 @@ async function safeRecord(label: string, fn: () => Promise<unknown>): Promise<vo
     }
 }
 
-/**
- * Run `work` after the response has gone out.
- *
- * A fire-and-forget job (R16's research-sweep) hands its work to GitHub
- * Actions; the run writes its own ledger row, so this dispatcher's row is a
- * dispatch record, not the run's outcome. It must not hold the answer. On
- * 2026-12-22 the isolate was killed during that write and the caller read
- * HTTP 503 for a dispatch that had landed and whose run then succeeded.
- *
- * On Cloudflare `ctx.waitUntil` keeps the isolate alive for the work without
- * gating the response; without a Cloudflare context (local dev, tests) the work
- * simply finishes inline, exactly as before.
- */
-async function afterResponse(work: () => Promise<void>, label: string): Promise<void> {
-    const guarded = work().catch((err) => {
-        logger.warn(`[dispatch] ${label} failed after the response: ${(err as Error).message}`);
-    });
-    try {
-        const { getCloudflareContext } = await import('@opennextjs/cloudflare');
-        const ctx = await getCloudflareContext({ async: true });
-        ctx.ctx.waitUntil(guarded);
-        return;
-    } catch {
-        await guarded;
-    }
-}
-
 async function executeJob(
     job: AutomationJob,
     req: NextRequest,
@@ -338,18 +311,26 @@ async function executeJob(
     // Open the ledger row before the job runs, so a worker killed mid-job
     // leaves a trace that sweepKilledRuns() can close as an honest failure.
     //
-    // NOT for a fire-and-forget job (R16's research-sweep). That row exists to
-    // cover a job running inside this Worker; a fire-and-forget job is over in
-    // seconds and its work runs in GitHub Actions for minutes, so an open row
-    // here is a corpse the reaper reads as "worker killed before the job
-    // reported its outcome" while the run is still going. On 2026-12-22 that
-    // produced eight research-sweep rows, all killed, none success, and one
-    // declared killed eighteen seconds before its run finished. Its row is
-    // written once, at the end, with the outcome of the handoff.
-    const runId = fireAndForget
-        ? null
-        : await markRunStarted({ job: job.name, triggerSource, startedAt });
-    // Keep that row's heartbeat fresh for as long as the job is working.
+    // A fire-and-forget job (R16's research-sweep) opens its row HERE TOO, but as
+    // `handed_off` rather than `in_flight` (2026-12-22). Both of the earlier
+    // shapes lied:
+    //   - `in_flight` made the reaper read a live GitHub run as "worker killed
+    //     before the job reported its outcome" (eight research-sweep rows, one
+    //     declared killed eighteen seconds before its run finished).
+    //   - no row at all, written after the response, was lost whenever the
+    //     deferred write did not land: the artifact was rewritten at 03:29:47
+    //     and the ledger held no research-sweep row after 02:07.
+    // `handed_off` says what is true at this instant: the handoff happened and
+    // the outcome is not known yet. The reaper never touches it, and the runner
+    // closes it through POST /api/cron/job-outcome with the id handed to it.
+    const runId = await markRunStarted({
+        job: job.name,
+        triggerSource,
+        startedAt,
+        status: fireAndForget ? 'handed_off' : 'in_flight',
+    });
+    // Keep that row's heartbeat fresh for as long as the job is working. A
+    // handed-off row has no work happening in this Worker to keep alive.
     const stopHeartbeat = fireAndForget ? () => {} : startHeartbeat(runId);
 
     try {
@@ -368,6 +349,9 @@ async function executeJob(
                 // exists (opened above, before the job ran). Without it a job
                 // that writes its own row doubles every run.
                 'x-automation-dispatch': job.name,
+                // The row id, so a job that hands its work to another runner can
+                // pass it along and have that runner report the outcome back.
+                ...(runId ? { 'x-automation-run-id': runId } : {}),
             },
         });
 
@@ -435,7 +419,10 @@ async function executeJob(
                 await resolveAutomationFailures(job.name);
             };
             if (job.fireAndForget) {
-                await afterResponse(bookkeeping, `run row for "${job.name}"`);
+                // The row already says handed_off and the runner owns the
+                // outcome now. Writing success here would claim a result this
+                // Worker never saw; the workflow closes the row when it ends.
+                logger.info(`[dispatch] ${job.name}: handed off, row ${runId ?? 'unrecorded'} awaits the runner's report`);
             } else {
                 await bookkeeping();
             }
