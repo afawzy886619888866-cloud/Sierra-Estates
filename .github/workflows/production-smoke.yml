@@ -45,7 +45,10 @@ jobs:
           # the same row was worked on four consecutive fires and drafted four times.
           # The names of the checks that failed go into the row instead, so the next
           # reader (human or agent) starts from the actual failure.
-          failures=$(grep -E '^   ✗ ' /tmp/smoke.log | sed 's/^   ✗ //' | paste -sd ';' - | cut -c1-500)
+          # `|| true` is load-bearing: GitHub runs this step under `bash -e`, and on an
+          # all-green run grep finds no failed check and exits 1, which killed a green
+          # smoke at 18:03Z on its first outing. A green run must exit green.
+          failures=$(grep -E '^   ✗ ' /tmp/smoke.log | sed 's/^   ✗ //' | paste -sd ';' - | cut -c1-500 || true)
           if [ -n "$failures" ]; then
             echo "failures=$failures" >> "$GITHUB_OUTPUT"
           fi
