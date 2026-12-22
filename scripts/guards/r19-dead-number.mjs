@@ -33,6 +33,12 @@ const TEXT_EXT = new Set([
 const ALLOW = new Set([
   'RULES.md',
   'scripts/guards/r19-dead-number.mjs',
+  // The suppression registry names the dead line on purpose. It is the row that
+  // stops a message being sent to it, and it has to say which number it is -
+  // seeding it from anywhere else would leave the reason only in the database,
+  // where the next person cannot read why it is there. Added 2026-12-22 with
+  // migration 20261222_104; the guard's job here is every OTHER file.
+  'supabase/migrations/20261222_104_suppressed_numbers.sql',
 ]);
 
 const MAX_BYTES = 2 * 1024 * 1024;
