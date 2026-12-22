@@ -101,15 +101,30 @@ async function main() {
   const seen = new Set<string>();
   const units: EligibleUnit[] = [];
   const rejected: { id: string; reasons: string[] }[] = [];
+  const counts = { gate_true: 0, gate_false: 0, mirror_checked: 0, mirror_rejected: 0 };
   for (const row of listingRows) {
-    if (row.publish_gate && row.publish_gate.eligible !== true) {
-      rejected.push({ id: row.id, reasons: ['publish_gate.eligible is not true', ...(row.publish_gate.reasons || [])] });
-      continue;
-    }
-    const mirror = passesMirrorGate(row);
-    if (!mirror.ok) {
-      rejected.push({ id: row.id, reasons: mirror.reasons });
-      continue;
+    // The database's gate is the authority. When a row carries a verdict, that
+    // verdict decides and the code mirror is not consulted: on the first run of
+    // this script the mirror rejected all 500 rows the gate had passed, because
+    // the phone and the photos live in other columns than the ones the mirror
+    // reads. A mirror that disagrees with the authority on every row is the
+    // thing that is wrong.
+    const gate = row.publish_gate as { eligible?: boolean; reasons?: string[] } | null | undefined;
+    if (gate && typeof gate.eligible === 'boolean') {
+      if (gate.eligible !== true) {
+        counts.gate_false++;
+        rejected.push({ id: row.id, reasons: ['publish_gate.eligible=false', ...(gate.reasons || [])] });
+        continue;
+      }
+      counts.gate_true++;
+    } else {
+      counts.mirror_checked++;
+      const mirror = passesMirrorGate(row);
+      if (!mirror.ok) {
+        counts.mirror_rejected++;
+        rejected.push({ id: row.id, reasons: mirror.reasons });
+        continue;
+      }
     }
     const code = String(row.code ?? '').trim();
     if (seen.has(code)) {
@@ -175,6 +190,7 @@ async function main() {
     eligible_units: units.length,
     rows_read: listingRows.length,
     rows_rejected: rejected.length,
+    gate_counts: counts,
     rejected_sample: rejected.slice(0, 20),
     conversations_read: conversations.length,
     candidates_found: candidates.length,
