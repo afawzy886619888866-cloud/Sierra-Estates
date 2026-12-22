@@ -22,6 +22,15 @@ name: Research Sweep (R16)
 
 on:
   workflow_dispatch:
+    inputs:
+      # The dispatcher's ledger row id for this handoff (2026-12-22). The run
+      # reports its own conclusion back to /api/cron/job-outcome with it, so the
+      # row is closed by the runner that actually did the work instead of being
+      # guessed at, or lost, on the response path.
+      run_id:
+        description: 'automation_runs row id to close when this run ends'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -53,3 +62,33 @@ jobs:
         run: |
           set -o pipefail
           node --experimental-strip-types scripts/research-sweep-run.mjs
+
+      # The handoff's receipt is closed here, by the run that did the work.
+      # `always()` so a failed run is reported as failed instead of leaving the
+      # ledger saying `handed_off` forever.
+      - name: Report the outcome to the dispatcher
+        if: always()
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+          JOB_RESULT: ${{ job.status }}
+          SITE_URL: https://sierra-estates.net
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -u
+          if [ -z "${RUN_ID:-}" ]; then
+            echo "No run_id was handed off with this dispatch; nothing to report."
+            exit 0
+          fi
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "::warning::CRON_SECRET is not available, so run ${RUN_ID} stays handed_off in the ledger."
+            exit 0
+          fi
+          STATUS=success
+          if [ "${JOB_RESULT}" != "success" ]; then STATUS=failed; fi
+          BODY=$(printf '{"runId":"%s","status":"%s","error":"workflow concluded %s"}' "$RUN_ID" "$STATUS" "$JOB_RESULT")
+          curl -sS --fail-with-body --show-error --max-time 20 \
+            -X POST "${SITE_URL}/api/cron/job-outcome" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H 'Content-Type: application/json' \
+            -d "$BODY" \
+            || echo "::warning::could not report the outcome for run ${RUN_ID}; the ledger row stays handed_off."
