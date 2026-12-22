@@ -50,19 +50,33 @@ function memoryStorage() {
   };
 }
 
-test('the session folder is explicit, never the repo and never temp', () => {
+test('session directory paths follow the requested platform', () => {
   const fromEnv = store.resolveSessionDir({ env: { WHATSAPP_SESSION_DIR: 'D:\\Sierra\\sessions' }, platform: 'win32' });
   assert.equal(fromEnv.source, 'env:WHATSAPP_SESSION_DIR');
-  assert.match(fromEnv.dir, /Sierra[\\/]sessions$/);
+  assert.equal(fromEnv.dir, path.win32.resolve('D:\\Sierra\\sessions'));
 
   const windowsDefault = store.resolveSessionDir({
     env: { LOCALAPPDATA: 'C:\\Users\\ahmed\\AppData\\Local' },
     platform: 'win32',
   });
-  assert.equal(windowsDefault.dir, path.join('C:\\Users\\ahmed\\AppData\\Local', 'SierraEstates', 'whatsapp-sessions'));
+  assert.equal(
+    windowsDefault.dir,
+    path.win32.join('C:\\Users\\ahmed\\AppData\\Local', 'SierraEstates', 'whatsapp-sessions'),
+  );
 
+  const linuxExplicit = store.resolveSessionDir({
+    env: { WHATSAPP_SESSION_DIR: '/srv/whatsapp-sessions' },
+    platform: 'linux',
+  });
+  assert.equal(linuxExplicit.dir, path.posix.resolve('/srv/whatsapp-sessions'));
   const linuxDefault = store.resolveSessionDir({ env: { HOME: '/home/ahmed' }, platform: 'linux' });
-  assert.equal(linuxDefault.dir, '/home/ahmed/.sierra/whatsapp-sessions');
+  assert.equal(linuxDefault.dir, path.posix.join('/home/ahmed', '.sierra', 'whatsapp-sessions'));
+
+  const macDefault = store.resolveSessionDir({ env: { HOME: '/Users/ahmed' }, platform: 'darwin' });
+  assert.equal(
+    macDefault.dir,
+    path.posix.join('/Users/ahmed', 'Library', 'Application Support', 'SierraEstates', 'whatsapp-sessions'),
+  );
 });
 
 test('a session folder under temp is refused, with a message that says why', () => {

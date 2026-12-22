@@ -40,19 +40,23 @@ const JOURNAL_MAX_BYTES = 512 * 1024;
  * @returns {{dir: string, source: string}}
  */
 function resolveSessionDir({ env = process.env, platform = process.platform, home } = {}) {
+  const platformPath = platform === 'win32' ? path.win32 : path.posix;
   const explicit = String(env.WHATSAPP_SESSION_DIR || '').trim();
-  if (explicit) return { dir: path.resolve(explicit), source: 'env:WHATSAPP_SESSION_DIR' };
+  if (explicit) return { dir: platformPath.resolve(explicit), source: 'env:WHATSAPP_SESSION_DIR' };
 
   const homeDir = home || env.HOME || env.USERPROFILE || os.homedir();
   if (platform === 'win32') {
     const localAppData = String(env.LOCALAPPDATA || env.LocalAppData || '').trim();
-    const base = localAppData || path.join(homeDir, 'AppData', 'Local');
-    return { dir: path.join(base, 'SierraEstates', 'whatsapp-sessions'), source: 'localappdata' };
+    const base = localAppData || platformPath.join(homeDir, 'AppData', 'Local');
+    return { dir: platformPath.join(base, 'SierraEstates', 'whatsapp-sessions'), source: 'localappdata' };
   }
   if (platform === 'darwin') {
-    return { dir: path.join(homeDir, 'Library', 'Application Support', 'SierraEstates', 'whatsapp-sessions'), source: 'app-support' };
+    return {
+      dir: platformPath.join(homeDir, 'Library', 'Application Support', 'SierraEstates', 'whatsapp-sessions'),
+      source: 'app-support',
+    };
   }
-  return { dir: path.join(homeDir, '.sierra', 'whatsapp-sessions'), source: 'home' };
+  return { dir: platformPath.join(homeDir, '.sierra', 'whatsapp-sessions'), source: 'home' };
 }
 
 /**
