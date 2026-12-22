@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
 import { hasPublicPhoto, isPublishableCode, PUBLIC_SURFACE_PUBLISH_STATUS, PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
+import { isPriceImpossible } from '@/lib/server/price-sanity';
 
 /**
  * The one number a public page may print.
@@ -37,7 +38,17 @@ async function countFromSnapshot(): Promise<number | null> {
   // A snapshot written before the surface rule would carry unphotographed
   // units; count what the rule actually allows rather than trusting the label.
   return units.filter(
-    (unit) => hasPublicPhoto({ img: unit?.img, images: unit?.images }) && isPublishableCode(unit?.code || unit?.id),
+    (unit) =>
+      hasPublicPhoto({ img: unit?.img, images: unit?.images })
+      && isPublishableCode(unit?.code || unit?.id)
+      // The price gate is part of the surface: an impossible price has no page,
+      // so it cannot be counted either. Measured 2026-12-22: without this the
+      // count said 337 while every one of the 336 sitemap URLs answered 200.
+      && !isPriceImpossible({
+        price: unit?.price as number | null,
+        areaSqm: unit?.area as number | null,
+        currency: (unit?.priceCurrency as string | null) ?? null,
+      }),
   ).length;
 }
 
@@ -47,17 +58,22 @@ async function countFromDatabase(): Promise<number | null> {
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     const { data, error } = await supabase
       .from('listings')
-      .select('id,code,sbr_code,ref_id,img,images')
+      .select('id,code,sbr_code,ref_id,img,images,price,area_sqm,price_currency')
       .eq('publish_status', PUBLIC_SURFACE_PUBLISH_STATUS)
       .in('status', [...PUBLIC_SURFACE_STATUSES])
       .order('id', { ascending: true })
       .range(from, from + PAGE - 1);
     if (error || !Array.isArray(data)) return null;
-    count += data.filter(
-      (row) =>
-        hasPublicPhoto(row as { img?: unknown; images?: unknown })
-        && isPublishableCode((row as { code?: unknown }).code || (row as { sbr_code?: unknown }).sbr_code || (row as { ref_id?: unknown }).ref_id),
-    ).length;
+    count += data.filter((row) => {
+      const r = row as Record<string, unknown>;
+      return hasPublicPhoto(r as { img?: unknown; images?: unknown })
+        && isPublishableCode(r.code || r.sbr_code || r.ref_id)
+        && !isPriceImpossible({
+          price: r.price as number | null,
+          areaSqm: r.area_sqm as number | null,
+          currency: (r.price_currency as string | null) ?? null,
+        });
+    }).length;
     if (data.length < PAGE) break;
   }
   return count;
