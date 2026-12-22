@@ -75,17 +75,23 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -u
-          if [ -z "${RUN_ID:-}" ]; then
-            echo "No run_id was handed off with this dispatch; nothing to report."
-            exit 0
-          fi
+          # 2026-12-22: a run that failed with no run_id used to exit 0 here and
+          # write NOTHING. Run 51037388822 failed on the operating-method lane and
+          # left no row at all, so it was invisible to every check built today.
+          # A run that fails must leave a record even when it has no handoff to
+          # report against; the route opens and closes the row itself.
           if [ -z "${CRON_SECRET:-}" ]; then
-            echo "::warning::CRON_SECRET is not available, so run ${RUN_ID} stays handed_off in the ledger."
+            echo "::warning::CRON_SECRET is not available, so this run cannot report its outcome to the ledger."
             exit 0
           fi
           STATUS=success
           if [ "${JOB_RESULT}" != "success" ]; then STATUS=failed; fi
-          BODY=$(printf '{"runId":"%s","status":"%s","error":"workflow concluded %s"}' "$RUN_ID" "$STATUS" "$JOB_RESULT")
+          if [ -z "${RUN_ID:-}" ]; then
+            echo "No run_id was handed off with this dispatch; recording the outcome as a standalone row instead of reporting nothing."
+            BODY=$(printf '{"job":"research-sweep","status":"%s","error":"workflow concluded %s with no run_id"}' "$STATUS" "$JOB_RESULT")
+          else
+            BODY=$(printf '{"runId":"%s","status":"%s","error":"workflow concluded %s"}' "$RUN_ID" "$STATUS" "$JOB_RESULT")
+          fi
           curl -sS --fail-with-body --show-error --max-time 20 \
             -X POST "${SITE_URL}/api/cron/job-outcome" \
             -H "Authorization: Bearer ${CRON_SECRET}" \

@@ -41,6 +41,11 @@ on:
           # 15-minute Cloudflare slot; this entry is for a hand-run when someone
           # needs the board refreshed or the leases swept right now.
           - work-queue
+          # 2026-12-22. The read that never existed: tier_ingest_runs has been
+          # written since migration 070 and nothing served it, so the counters
+          # that prove the ingest fix could only be read by someone holding
+          # CRON_SECRET. This target prints them into the job log instead.
+          - ingest-status
       force:
         description: Bypass the dedupe guard (?force=1)
         required: false
@@ -191,6 +196,30 @@ jobs:
           }
 
           for target in ${TARGETS//,/ }; do
+            # ingest-status is a READ, not a dispatch: it answers with the last
+            # rows of tier_ingest_runs so the counters are in the log where
+            # anyone with repo access can see them, rather than behind a secret
+            # only one machine holds.
+            if [ "${target}" = "ingest-status" ]; then
+              echo "── Ingest counters (tier_ingest_runs) ──────────────────────"
+              RESP_FILE="/tmp/ingest-status.json"
+              if curl -sS --fail-with-body --show-error --max-time 30 \
+                   --write-out '\nHTTP %{http_code} in %{time_total}s\n' \
+                   -o "$RESP_FILE" \
+                   "${SITE_URL}/api/cron/ingest-status?limit=${INGEST_STATUS_LIMIT:-3}" \
+                   -H "Authorization: Bearer ${CRON_SECRET}"; then
+                cat "$RESP_FILE"
+                echo ""
+                echo "| \`ingest-status\` | ✅ READ | last ${INGEST_STATUS_LIMIT:-3} row(s) printed above |" >> "$GITHUB_STEP_SUMMARY"
+              else
+                cat "$RESP_FILE" 2>/dev/null || true
+                echo "::warning::Could not read ingest-status."
+                echo "| \`ingest-status\` | ❌ FAIL | the counters could not be read |" >> "$GITHUB_STEP_SUMMARY"
+                status=1
+              fi
+              continue
+            fi
+
             echo "── Dispatching '${target}' ─────────────────────────────────"
             RESP_FILE="/tmp/dispatch-${target}.txt"
             rc=0

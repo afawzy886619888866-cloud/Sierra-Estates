@@ -17,7 +17,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
-import { closeHandoffRun } from '@/lib/server/automation-run';
+import { closeHandoffRun, recordAutomationRun } from '@/lib/server/automation-run';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -26,9 +26,11 @@ export const maxDuration = 30;
 
 interface OutcomeBody {
     runId?: string;
+    job?: string;
     status?: string;
     error?: string;
     durationMs?: number;
+    startedAt?: string;
 }
 
 export async function POST(req: NextRequest) {
@@ -43,7 +45,33 @@ export async function POST(req: NextRequest) {
     }
 
     const runId = typeof body?.runId === 'string' ? body.runId.trim() : '';
+    const job = typeof body?.job === 'string' ? body.job.trim() : '';
     const status = body?.status;
+
+    // 2026-12-22: a run that fails with no run_id used to exit 0 and write
+    // NOTHING — invisible to every check built today, and the exact defect class
+    // the ledger exists to end. There is no row to close, so this opens one and
+    // closes it in the same call: a failed run always leaves a record, even when
+    // it has no handoff to report against.
+    if (!runId && job && (status === 'success' || status === 'failed')) {
+        const startedAt = body?.startedAt ? new Date(body.startedAt) : new Date();
+        const finishedAt = new Date();
+        await recordAutomationRun({
+            job,
+            triggerSource: 'workflow',
+            status: status === 'success' ? 'success' : 'failed',
+            startedAt: Number.isFinite(startedAt.getTime()) ? startedAt : finishedAt,
+            finishedAt,
+            durationMs: Math.max(0, finishedAt.getTime() - startedAt.getTime()),
+            summary: {
+                error: typeof body?.error === 'string' ? body.error.slice(0, 500) : undefined,
+                note: 'reported without a run id: the dispatch carried none, so the row was opened and closed here',
+            },
+        });
+        logger.warn('[job-outcome] run with no run id recorded directly', { job, status });
+        return NextResponse.json({ ok: true, job, status, recordedWithoutRunId: true });
+    }
+
     if (!runId || (status !== 'success' && status !== 'failed')) {
         return NextResponse.json(
             { error: 'runId and status (success|failed) are required', got: { runId: Boolean(runId), status: status ?? null } },
