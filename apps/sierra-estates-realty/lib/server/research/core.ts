@@ -499,9 +499,17 @@ export function fingerprint(finding: RawFinding): string {
       .trim();
   const price = toNumber(finding.price_egp);
   const size = toNumber(finding.size_m2);
+  const compound = part(finding.compound);
+  // The area is display, not identity: the same flat came back as new because
+  // the model wrote "التجمع الخامس" once and "التجمع الخامس, مدينة القاهرة
+  // الجديدة, القاهرة" the next time. A dedupe that depends on how a model
+  // spells a district fails whenever the model is in a different mood, and the
+  // cost is him being sent the same flat twice. The first comma-separated
+  // segment is the district; it is only used when the compound is missing.
+  const district = part(finding.area).split(',')[0].trim();
   const basis = [
     part(finding.area),
-    part(finding.compound),
+    compound,
     price != null ? String(price) : '',
     size != null ? String(size) : '',
   ].join('|');
@@ -514,7 +522,11 @@ export function fingerprint(finding: RawFinding): string {
   // whenever a price identifies the unit (with a size, a compound or an area
   // beside it); the claim is the fallback for the rungs that are not about
   // units, where a sentence is the whole finding.
-  if (price != null && (size != null || part(finding.compound) !== '' || part(finding.area) !== '')) {
+  const identity = compound || district;
+  if (price != null && size != null && identity) {
+    return createHash('sha1').update(`${identity}|${price}|${size}`).digest('hex').slice(0, 16);
+  }
+  if (price != null && (size != null || compound !== '' || district !== '')) {
     return createHash('sha1').update(basis).digest('hex').slice(0, 16);
   }
   const claim = part(finding.claim);
@@ -1115,6 +1127,27 @@ function escapeHtml(text: string): string {
  * No narrative, no preamble beyond the count. Zero findings returns null, and
  * null means nothing is sent — silence is a valid result.
  */
+/**
+ * What the next digest still owes him.
+ *
+ * A finding found after today's digest used to be dropped: the digest was built
+ * from one run's own findings, so the 09:25 run's six findings on 2026-12-22
+ * were never sent, and the next day's digest would only have carried that
+ * day's run. The ledger keeps the undelivered ones, oldest first, and the next
+ * digest shows them before anything newer.
+ */
+export function mergePending(previous: readonly Finding[] | undefined, current: readonly Finding[]): Finding[] {
+  const merged: Finding[] = [];
+  const keys = new Set<string>();
+  for (const finding of [...(previous ?? []), ...current]) {
+    const key = finding?.fingerprint || `${finding?.source}|${finding?.bullet}`;
+    if (!finding || keys.has(key)) continue;
+    keys.add(key);
+    merged.push(finding);
+  }
+  return merged;
+}
+
 export function buildDigest(findings: Finding[], meta: { runAt: string; provider: string | null }): string | null {
   if (!findings.length) return null;
   const order = ['owner-units', 'competitors', 'operating-method', 'marketing'];
