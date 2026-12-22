@@ -93,7 +93,14 @@ function stripFences(raw) {
 }
 
 /** The free-tier model, the same one the Actions run uses. 2.5-flash is retired for new keys. */
-const MODEL = 'gemini-3.5-flash-lite';
+/**
+ * The free-tier model. A constant, not an env name: a new name here would be a
+ * new contract entry (R10). Gemini Helium is the newest general model on the
+ * free tier (AI Studio lists it released 18 Dec 2026) and its default thinking
+ * level is high; the level is pinned below so a change of default cannot move
+ * the run.
+ */
+const MODEL = 'gemini-helium';
 
 /**
  * The output budget, in tokens. Thinking tokens are billed as output and count
@@ -119,6 +126,7 @@ async function extract({ kind, question, pages }) {
       model: MODEL,
       temperature: 0.1,
       max_tokens: MAX_OUTPUT_TOKENS,
+      reasoning_effort: 'high',
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: extractionSystemPrompt(kind) },

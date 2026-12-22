@@ -56,7 +56,14 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const TELEGRAM_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const TELEGRAM_CHAT = process.env.TELEGRAM_CHAT_ID || process.env.TELEGRAM_ADMIN_CHAT_ID || '';
 /** The free-tier model. A constant, not an env name: a new name here would be a new contract entry (R10). */
-const MODEL = 'gemini-3.5-flash-lite';
+/**
+ * The free-tier model. A constant, not an env name: a new name here would be a
+ * new contract entry (R10). Gemini Helium is the newest general model on the
+ * free tier (AI Studio lists it released 18 Dec 2026) and its default thinking
+ * level is high; the level is pinned below so a change of default cannot move
+ * the run.
+ */
+const MODEL = 'gemini-helium';
 
 /**
  * The output budget, in tokens. Thinking tokens are billed as output and count
@@ -186,6 +193,7 @@ async function extract({ kind, question, pages }) {
         model: MODEL,
         temperature: 0.1,
         max_tokens: MAX_OUTPUT_TOKENS,
+        reasoning_effort: 'high',
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: extractionSystemPrompt(kind) },
