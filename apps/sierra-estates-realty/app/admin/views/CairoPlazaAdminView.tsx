@@ -169,8 +169,8 @@ const COMMERCIAL_CREATIVES: CommercialCreative[] = [
     dimensions: '1080 × 1080',
     badgeEn: 'ARABIC LUXURY · SIERRA LOGO',
     badgeAr: 'بانر عربي فاخر · لوجو سييرا',
-    descEn: 'High-end Arabic banner with real office hero, official Sierra Estates gold logo, Cairo calligraphy, 3 real insets, WhatsApp 01092048333, and website link.',
-    descAr: 'بانر عربي فاخر متكامل يجمع صورة المقر الحقيقي ولوجو سييرا الذهبي الرسمي وخطوط أميري وكايرو والواتساب 01092048333 ورابط الموقع.',
+    descEn: 'High-end Arabic banner with real office hero, official Sierra Estates gold logo, Cairo calligraphy, 3 real insets, WhatsApp 01133892192, and website link.',
+    descAr: 'بانر عربي فاخر متكامل يجمع صورة المقر الحقيقي ولوجو سييرا الذهبي الرسمي وخطوط أميري وكايرو والواتساب 01133892192 ورابط الموقع.',
     suggestedCaptionAr: `🌟 صرح كايرو بلازا — مقرات إدارية وتنفيذية فاخرة جاهزة فوراً للتشغيل!
 بموقع استراتيجي فريد أمام محطة مترو المطرية مباشرة | القاهرة.
 💎 تشطيب وتأثيث فندقي راقي متكامل (مكاتب جلدية وتكييفات)
@@ -179,7 +179,7 @@ const COMMERCIAL_CREATIVES: CommercialCreative[] = [
 💎 تسهيلات سداد بدون فوائد مع شركة سييرا
 💎 استلام فوري للمفتاح وعقود موثقة من المالك مباشرة
 
-📲 احجز موعد معاينتك الحية اليوم عبر واتساب: 01092048333
+📲 احجز موعد معاينتك الحية اليوم عبر واتساب: 01133892192
 🌐 الموقع الرسمي: https://sierra-estates.net/ar/cairo-plaza`,
     suggestedCaptionEn: `🌟 Cairo Plaza — Luxury Turnkey Executive Office Suites
 Prime location directly opposite Al-Mataria Metro Station, Central Cairo.
@@ -189,7 +189,7 @@ Prime location directly opposite Al-Mataria Metro Station, Central Cairo.
 💎 Interest-free installment facilities directly from Sierra Estates
 💎 Immediate key handover with notarized contracts
 
-📲 WhatsApp / Inquiries: +201092048333
+📲 WhatsApp / Inquiries: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -202,7 +202,7 @@ Prime location directly opposite Al-Mataria Metro Station, Central Cairo.
     dimensions: '1080 × 1080',
     badgeEn: 'ARABIC COMMERCIAL · 1:1',
     badgeAr: 'بانر تجاري عربي · 1:1',
-    descEn: 'Arabic commercial banner with real street photo and Banque Misr anchor, official Sierra Estates branding, 3 real insets, and WhatsApp 01092048333.',
+    descEn: 'Arabic commercial banner with real street photo and Banque Misr anchor, official Sierra Estates branding, 3 real insets, and WhatsApp 01133892192.',
     descAr: 'تصميم تجاري راقي للواجهة الحقيقية وفرع بنك مصر المتكامل وتدفق المشاة مع لوجو سييرا الذهبي والواتساب ورابط الموقع.',
     suggestedCaptionAr: `🏦 استثمر في أقوى واجهة تجارية بالقاهرة — صرح كايرو بلازا!
 واجهة حيوية مباشرة تضم فرع بنك مصر المتكامل أمام محطة المترو مباشرة:
@@ -211,7 +211,7 @@ Prime location directly opposite Al-Mataria Metro Station, Central Cairo.
 🔥 عقود موثقة وأنظمة تملك أو استئجار مرنة
 🔥 استثمار تجاري يبدأ من 30 ألف ج / شهر
 
-📲 للتواصل والحجز الفوري عبر واتساب: 01092048333
+📲 للتواصل والحجز الفوري عبر واتساب: 01133892192
 🌐 https://sierra-estates.net/ar/cairo-plaza`,
     suggestedCaptionEn: `🏦 Prime Commercial Investment — Real Street Frontage at Cairo Plaza!
 Anchored by an operational flagship Banque Misr branch directly on the high-traffic metro boulevard:
@@ -220,7 +220,7 @@ Anchored by an operational flagship Banque Misr branch directly on the high-traf
 🔥 High projected rental yields up to 22%
 🔥 Flexible purchase and lease arrangements
 
-📲 Call / WhatsApp Sierra Estates: +201092048333
+📲 Call / WhatsApp Sierra Estates: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -242,7 +242,7 @@ Anchored by an operational flagship Banque Misr branch directly on the high-traf
 ✨ أمن وحراسة 24 ساعة
 ✨ فرص التملك تبدأ من 2.8 مليون ج مع خصم للكاش أو تقسيط 3 سنوات
 
-📲 احجز زيارتك ومعاينتك الميدانية: 01092048333
+📲 احجز زيارتك ومعاينتك الميدانية: 01133892192
 🌐 https://sierra-estates.net/ar/cairo-plaza`,
     suggestedCaptionEn: `🏛️ Hotel-Grade Reception & Corporate Suites at Cairo Plaza!
 Italian emerald marble staircases, bespoke ironwork, and modern amenities:
@@ -251,7 +251,7 @@ Italian emerald marble staircases, bespoke ironwork, and modern amenities:
 ✨ Clustered with Alfa Lab, Elite Scan & Banque Misr
 ✨ Ownership starting from EGP 2.8M with installment options
 
-📲 Book a Tour: +201092048333
+📲 Book a Tour: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -264,7 +264,7 @@ Italian emerald marble staircases, bespoke ironwork, and modern amenities:
     dimensions: '1080 × 1080',
     badgeEn: 'ARABIC TRANSIT TOWER',
     badgeAr: 'برج المترو بالعربي',
-    descEn: 'Real high-angle tower photo from the metro pedestrian overpass with Arabic typography, Sierra Estates branding, and hotline 01092048333.',
+    descEn: 'Real high-angle tower photo from the metro pedestrian overpass with Arabic typography, Sierra Estates branding, and hotline 01133892192.',
     descAr: 'تصوير حقيقي من كوبري المترو يبرز البرجين والواجهة الضخمة لنشاطك، مع الخطوط العربية الفاخرة وهوية سييرا والواتساب.',
     suggestedCaptionAr: `🚇 صفر متر من محطة مترو المطرية — كايرو بلازا أقوى موقع تجاري واستثماري!
 واجهة إعلانية ضخمة تضمن أعلى شهرة وسهولة وصول لنشاطك:
@@ -273,7 +273,7 @@ Italian emerald marble staircases, bespoke ironwork, and modern amenities:
 💎 تعاقد واستلام في نفس اليوم من المالك مباشرة
 💎 أسعار إيجار تبدأ من 25 ألف إلى 60 ألف ج شهرياً
 
-📲 اتصل أو تواصل عبر واتساب: 01092048333
+📲 اتصل أو تواصل عبر واتساب: 01133892192
 🌐 https://sierra-estates.net/ar/cairo-plaza`,
     suggestedCaptionEn: `🚇 Zero Meters from Al-Mataria Metro Station — Cairo Plaza!
 The ultimate transit-oriented landmark in Central Cairo:
@@ -282,7 +282,7 @@ The ultimate transit-oriented landmark in Central Cairo:
 💎 Same-day contracting and key handover
 💎 Rental options from EGP 25,000 to 60,000 / month
 
-📲 Inquire Today: +201092048333
+📲 Inquire Today: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -295,15 +295,15 @@ The ultimate transit-oriented landmark in Central Cairo:
     dimensions: '1080 × 1920',
     badgeEn: 'ARABIC STORY / REEL',
     badgeAr: 'ستوري وريلز عربي',
-    descEn: 'Full vertical 9:16 Story ad featuring the real executive office, official Sierra Estates logo, 4 feature cards, 3 real circular insets, and big WhatsApp CTA 01092048333.',
+    descEn: 'Full vertical 9:16 Story ad featuring the real executive office, official Sierra Estates logo, 4 feature cards, 3 real circular insets, and big WhatsApp CTA 01133892192.',
     descAr: 'تصميم رأسي كامل 9:16 مخصص للستوري والريلز والواتساب مع صور حقيقية وزر اتصال مباشر وتفاصيل الأسعار والموقع.',
     suggestedCaptionAr: `🏢 مقرك الإداري الفاخر جاهز فوراً للتشغيل في كايرو بلازا أمام المترو مباشرة!
 إيجار شهري يبدأ من 35 ألف ج | استلام فوري بالمفتاح وتسهيلات سداد بدون فوائد.
-📲 تواصل الآن عبر واتساب: 01092048333
+📲 تواصل الآن عبر واتساب: 01133892192
 🌐 https://sierra-estates.net/ar/cairo-plaza`,
     suggestedCaptionEn: `🏢 Turnkey Executive Office Suite at Cairo Plaza — Directly Opposite Metro!
 Monthly rent from EGP 35,000 | Immediate handover & interest-free installments.
-📲 WhatsApp: +201092048333
+📲 WhatsApp: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -326,7 +326,7 @@ Monthly rent from EGP 35,000 | Immediate handover & interest-free installments.
 ✅ فرع بنك مصر متكامل بالدور الأرضي
 ✅ استلام فوري بالمفتاح وعقود موثقة
 
-📲 احجز موعد معاينتك الحية الآن: 01092048333
+📲 احجز موعد معاينتك الحية الآن: 01133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
     suggestedCaptionEn: `📸 100% Real Site Photograph — Turnkey Executive Office Ready for Immediate Operations!
 Eliminate fit-out downtime and launch at Cairo Plaza, directly opposite Al-Mataria Metro Station:
@@ -336,7 +336,7 @@ Eliminate fit-out downtime and launch at Cairo Plaza, directly opposite Al-Matar
 ✅ Active Banque Misr anchor on-site
 ✅ Immediate key handover with notarized contracts
 
-📲 Schedule In-Person Inspection: +201092048333
+📲 Schedule In-Person Inspection: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -358,7 +358,7 @@ Eliminate fit-out downtime and launch at Cairo Plaza, directly opposite Al-Matar
 🔥 عائد استثماري إيجاري سنوي مجزي يصل إلى 22%
 🔥 تسهيلات سداد مرنة وخيارات تملك أو استئجار
 
-📲 تواصل معنا لمعرفة المساحات المتاحة: 01092048333
+📲 تواصل معنا لمعرفة المساحات المتاحة: 01133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
     suggestedCaptionEn: `🏦 Prime Commercial Investment — Real Street Frontage at Cairo Plaza!
 Anchored by an operational flagship Banque Misr branch directly on the high-traffic metro boulevard:
@@ -367,7 +367,7 @@ Anchored by an operational flagship Banque Misr branch directly on the high-traf
 🔥 High projected rental yields up to 22%
 🔥 Flexible purchase and lease arrangements
 
-📲 Call Sierra Estates: +201092048333
+📲 Call Sierra Estates: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -389,7 +389,7 @@ Anchored by an operational flagship Banque Misr branch directly on the high-traf
 ✨ مقرات إدارية وعيادات طبية متخصصة
 ✨ استثمار يبدأ من 2.8 مليون مع تسهيلات سداد
 
-📲 احجز زيارتك الميدانية: 01092048333
+📲 احجز زيارتك الميدانية: 01133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
     suggestedCaptionEn: `🏛️ Make an Irresistible First Impression — Hotel-Grade Reception at Cairo Plaza!
 Featuring genuine Italian emerald marble staircases, bespoke ironwork, and modern amenities:
@@ -398,7 +398,7 @@ Featuring genuine Italian emerald marble staircases, bespoke ironwork, and moder
 ✨ Corporate suites and specialized medical clinics
 ✨ Ownership starting from EGP 2.8M with installment options
 
-📲 Book a Private Tour: +201092048333
+📲 Book a Private Tour: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -420,7 +420,7 @@ Featuring genuine Italian emerald marble staircases, bespoke ironwork, and moder
 💎 مياه وكهرباء وتكييفات جاهزة فوراً
 💎 تعاقد واستلام في نفس اليوم
 
-📲 للاستفسار والحجز: 01092048333
+📲 للاستفسار والحجز: 01133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
     suggestedCaptionEn: `🚇 Zero Meters from the Metro Station — Cairo Plaza, Central Cairo's Ultimate Address!
 Unmatched accessibility for your clients, patients, and staff across Greater Cairo:
@@ -429,7 +429,7 @@ Unmatched accessibility for your clients, patients, and staff across Greater Cai
 💎 Turnkey utility infrastructure ready for immediate operation
 💎 Same-day contracting and key handover
 
-📲 Inquire Today: +201092048333
+📲 Inquire Today: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -446,10 +446,10 @@ Unmatched accessibility for your clients, patients, and staff across Greater Cai
     descAr: 'تصميم عريض مثالي لهيدر الموقع الإعلاني أو روابط فيسبوك الممولة مع صورة المكتب الحقيقية والصور الدائرية والبادجات الذهبية.',
     suggestedCaptionAr: `🏢 مقرات إدارية وتنفيذية جاهزة فوراً للتسليم في كايرو بلازا — تصوير حقيقي من الموقع!
 مساحات تبدأ من 75 م² بإيجار شهري 35 ألف ج أو بالتمليك مع تسهيلات سداد.
-📲 للتواصل والمعاينة: 01092048333`,
+📲 للتواصل والمعاينة: 01133892192`,
     suggestedCaptionEn: `🏢 Turnkey Executive Office Suites at Cairo Plaza — 100% Real Site Photograph!
 Suites from 75 SQM at EGP 35,000 / month or purchase with installments.
-📲 Inquire: +201092048333`,
+📲 Inquire: +201133892192`,
   },
   {
     id: 'cc-danube-studio',
@@ -470,7 +470,7 @@ Suites from 75 SQM at EGP 35,000 / month or purchase with installments.
 💎 عائد استثماري سنوي مجزي
 💎 خطط سداد وتسهيلات مرنة
 
-📲 تواصل معنا للمعاينة والحجز الفوري: 01092048333
+📲 تواصل معنا للمعاينة والحجز الفوري: 01133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
     suggestedCaptionEn: `✨ Elegant Studio for Rent & Investment at Cairo Plaza — Directly Opposite Al-Mataria Metro!
 Turnkey luxury serviced suite ready for immediate occupancy or high-yield rental:
@@ -479,7 +479,7 @@ Turnkey luxury serviced suite ready for immediate occupancy or high-yield rental
 💎 Rapid ROI in central transit hub
 💎 Flexible payment terms
 
-📲 Inquire & Book Private Viewing: +201092048333
+📲 Inquire & Book Private Viewing: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -501,7 +501,7 @@ Turnkey luxury serviced suite ready for immediate occupancy or high-yield rental
 ✅ مدخل فندقي رخامي ومصاعد سريعة
 ✅ فرع بنك مصر متكامل بالمبنى
 
-📲 احجز معاينتك اليوم: 01092048333
+📲 احجز معاينتك اليوم: 01133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
     suggestedCaptionEn: `🏢 Elevate Your Corporate Presence — Executive Office Suites at Cairo Plaza!
 Eliminate fit-out downtime and launch immediately at Cairo's central transit corridor:
@@ -510,7 +510,7 @@ Eliminate fit-out downtime and launch immediately at Cairo's central transit cor
 ✅ Grand emerald marble lobby & Mitsubishi express elevators
 ✅ Operational Banque Misr anchor on-site
 
-📲 Contact Sierra Estates: +201092048333
+📲 Contact Sierra Estates: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -532,7 +532,7 @@ Eliminate fit-out downtime and launch immediately at Cairo's central transit cor
 🩺 جوار معمل ألفا وإيليت سكان وفرع بنك مصر
 🩺 خطط سداد ميسرة بدون مصاريف تشطيب
 
-📲 لحجز المعاينة الطبية: 01092048333
+📲 لحجز المعاينة الطبية: 01133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
     suggestedCaptionEn: `🏥 Prime Turnkey Medical Suites & Clinics at Cairo Plaza!
 Capitalize on extraordinary daily patient footfall directly opposite Al-Mataria Metro Station:
@@ -541,7 +541,7 @@ Capitalize on extraordinary daily patient footfall directly opposite Al-Mataria 
 🩺 Clustered with Alfa Lab, Elite Scan, and Banque Misr
 🩺 Flexible rental & purchase payment structures
 
-📲 Book Your Inspection: +201092048333
+📲 Book Your Inspection: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -563,7 +563,7 @@ Capitalize on extraordinary daily patient footfall directly opposite Al-Mataria 
 ✨ أعلى عائد إيجاري سنوي مضمون
 ✨ تسهيلات حصرية بالسداد
 
-📲 استفسر عن المساحات المتاحة: 01092048333
+📲 استفسر عن المساحات المتاحة: 01133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
     suggestedCaptionEn: `🛍️ Flagship Ground-Floor Retail & Showrooms at Cairo Plaza!
 Command premier transit footfall directly on the Al-Mataria Metro concourse beside Banque Misr:
@@ -572,7 +572,7 @@ Command premier transit footfall directly on the Al-Mataria Metro concourse besi
 ✨ Unrivaled pedestrian exposure and transit density
 ✨ Flexible lease & ownership terms
 
-📲 Inquire Today: +201092048333
+📲 Inquire Today: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -594,7 +594,7 @@ Command premier transit footfall directly on the Al-Mataria Metro concourse besi
 💎 خطط سداد مرنة مع تسهيلات حصرية من سييرا
 💎 مدخل فندقي، مصاعد ميتسوبيشي، وفرع بنك مصر متكامل
 
-📲 تواصل معنا الآن للمعاينة الفورية: 01092048333
+📲 تواصل معنا الآن للمعاينة الفورية: 01133892192
 🌐 رابط التفاصيل: https://sierra-estates.net/ar/cairo-plaza`,
     suggestedCaptionEn: `🌟 Cairo Plaza — Commercial & Administrative Flagship in Central Cairo
 Strategic transit-oriented address right in front of Al-Mataria Metro Station.
@@ -603,7 +603,7 @@ Strategic transit-oriented address right in front of Al-Mataria Metro Station.
 💎 Flexible payment structures & cash discounts
 💎 Operational Banque Misr anchor branch on-site
 
-📲 Inquire & Schedule Viewings: +201092048333
+📲 Inquire & Schedule Viewings: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -624,14 +624,14 @@ Strategic transit-oriented address right in front of Al-Mataria Metro Station.
 ✅ أنظمة سداد وتسهيلات مرنة واستلام فوري
 ✅ بجوار محطة المترو مباشرة
 
-احجز معاينتك اليوم: 01092048333`,
+احجز معاينتك اليوم: 01133892192`,
     suggestedCaptionEn: `🏢 Elevate Your Business Address — Executive Suites at Cairo Plaza
 Save fit-out capital and downtime — begin operations immediately:
 ✅ Turnkey furnished suites with panoramic glass views
 ✅ Flexible installments & immediate handover
 ✅ Directly on the Metro concourse
 
-Reserve Your Walkthrough Today: +201092048333`,
+Reserve Your Walkthrough Today: +201133892192`,
   },
   {
     id: 'cc-fb-bright-retail',
@@ -649,12 +649,12 @@ Reserve Your Walkthrough Today: +201092048333`,
 مساحات تجارية وعيادات مجهزة بموقع استراتيجي فائق الترافيك أمام المترو مباشرة.
 عائد سنوي مضمون يصل إلى 24%.
 
-تواصل مع فريق مبيعات سييرا: 01092048333`,
+تواصل مع فريق مبيعات سييرا: 01133892192`,
     suggestedCaptionEn: `🏥 Prime Retail Flagships & Medical Suites at Cairo Plaza
 Commercial spaces & clinics in a high-footfall transit hub with Banque Misr anchor.
 Guaranteed annual yields up to 24%.
 
-Contact Sierra Estates: +201092048333`,
+Contact Sierra Estates: +201133892192`,
   },
   {
     id: 'cc-dual',
@@ -674,7 +674,7 @@ Contact Sierra Estates: +201092048333`,
 ✅ خدمات أمن، حراسة، كاميرات مراقبة، وبوابات أمان
 ✅ معاينة حية يومياً واستلام فوري على المفتاح
 
-📲 للتفاصيل والمعاينة الفورية: 01092048333
+📲 للتفاصيل والمعاينة الفورية: 01133892192
 🌐 https://sierra-estates.net/ar/cairo-plaza`,
     suggestedCaptionEn: `🏢 Premium Commercial Opportunity at Cairo Plaza!
 Own or lease your flagship commercial or administrative space with zero fit-out downtime:
@@ -682,7 +682,7 @@ Own or lease your flagship commercial or administrative space with zero fit-out 
 ✅ 24/7 Security, surveillance, and hotel-grade concierge
 ✅ Live daily viewings & immediate turnkey delivery
 
-📲 Inquiries & Viewings: +201092048333
+📲 Inquiries & Viewings: +201133892192
 🌐 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -703,7 +703,7 @@ Own or lease your flagship commercial or administrative space with zero fit-out 
 🔹 تشطيب راقي، مداخل فندقية، ومصاعد سريعة
 🔹 تسهيلات سداد مرنة واستلام فوري
 
-📞 تواصل مع مستشار سييرا: 01092048333
+📞 تواصل مع مستشار سييرا: 01133892192
 🔗 https://sierra-estates.net/ar/cairo-plaza`,
     suggestedCaptionEn: `🚀 Cairo Plaza Integrated Commercial Edifice — Central Cairo
 Prime strategic location right by the Metro Station!
@@ -711,7 +711,7 @@ Prime strategic location right by the Metro Station!
 🔹 Hotel-grade lobbies, rapid elevators, and ready utilities
 🔹 Flexible payment terms & immediate occupancy
 
-📞 Contact Sierra Advisor: +201092048333
+📞 Contact Sierra Advisor: +201133892192
 🔗 https://sierra-estates.net/cairo-plaza`,
   },
   {
@@ -733,14 +733,14 @@ Prime strategic location right by the Metro Station!
 🔑 تشغيل فوري وإدارة احترافية للأصول وعقود إيجار موثقة
 
 اطلب دراسة الجدوى الآن:
-واتساب مباشر: 01092048333`,
+واتساب مباشر: 01133892192`,
     suggestedCaptionEn: `💰 The Highest Yielding Commercial Asset in Cairo!
 Invest in prime retail & commercial units at Cairo Plaza:
 📊 Massive demographic density + Metro footfall = perpetual foot traffic
 🏢 Multi-tenant hub with banking anchor & medical suites
 🔑 Immediate activation, institutional asset management & notarized leases
 
-Request Feasibility Study: WhatsApp +201092048333`,
+Request Feasibility Study: WhatsApp +201133892192`,
   },
   {
     id: 'cc-vip',
@@ -760,14 +760,14 @@ Request Feasibility Study: WhatsApp +201092048333`,
 ✨ مدخل فندقي فاخر ومصاعد ميتسوبيشي ومولدات كهرباء
 ✨ أنظمة تعاقد مرنة واستلام فوري
 
-احجز معاينتك الخاصة اليوم: 01092048333`,
+احجز معاينتك الخاصة اليوم: 01133892192`,
     suggestedCaptionEn: `🏆 Cairo Plaza Commercial & Admin Landmark — Premier Business Address
 Reflect the prestige of your company to clients:
 ✨ Specialized corporate suites, retail flagships, and medical clinics
 ✨ Luxury hotel-grade concourse, Mitsubishi elevators, and backup power
 ✨ Flexible contracts and immediate keys handover
 
-Book Your Private Viewing: +201092048333`,
+Book Your Private Viewing: +201133892192`,
   },
   {
     id: 'cc-5photos',
@@ -787,14 +787,14 @@ Book Your Private Viewing: +201092048333`,
 🔹 مدخل فندقي فخم، مصاعد سريعة، تشطيبات رخام طبيعي
 🔹 استلام فوري للمفتاح وتسهيلات في السداد
 
-احجز موعد معاينتك الحية اليوم: 01092048333`,
+احجز موعد معاينتك الحية اليوم: 01133892192`,
     suggestedCaptionEn: `📸 5 Live Photographs from inside Cairo Plaza!
 Turnkey retail shops, corporate offices, and medical clinics ready for immediate launch:
 🔹 Scalable areas fitting corporate headquarters, retail brands, and clinics
 🔹 Hotel-grade lobby, rapid elevators, natural marble inlays
 🔹 Instant handover with flexible payment structures
 
-Book your on-site walkthrough today: +201092048333`,
+Book your on-site walkthrough today: +201133892192`,
   },
   {
     id: 'cc-turnkey',
@@ -814,14 +814,14 @@ Book your on-site walkthrough today: +201092048333`,
 ⚡ مساحات إدارية ذكية ومستقلة تناسب الشركات والمحامين والاستشاريين
 ⚡ قاعات اجتماعات، خدمات استقبال، وأفراد أمن 24 ساعة
 
-للمعاينة الفورية والحجز: 01092048333`,
+للمعاينة الفورية والحجز: 01133892192`,
     suggestedCaptionEn: `💼 Turnkey Luxury Office Suite Ready at Cairo Plaza!
 Save setup capital and time — start operations today:
 ⚡ Executive furnishings, climate control, and ultra-high-speed internet
 ⚡ Smart private suites tailored for consulting firms, legal, and tech agencies
 ⚡ Meeting rooms, front-desk concierge, and 24/7 building security
 
-Reserve Your Walkthrough: +201092048333`,
+Reserve Your Walkthrough: +201133892192`,
   },
   {
     id: 'cc-hero-square',
@@ -839,12 +839,12 @@ Reserve Your Walkthrough: +201092048333`,
 امتلك وحدتك في أميز موقع تجاري متكامل الخدمات أمام محطة المترو مباشرة.
 عائد استثماري مضمون وتسليم فوري.
 
-📲 استفسر الآن عبر واتساب: 01092048333`,
+📲 استفسر الآن عبر واتساب: 01133892192`,
     suggestedCaptionEn: `🌟 Cairo Plaza — The Premier Commercial Destination
 Secure your unit in Cairo's prime transit-oriented commercial landmark.
 Guaranteed high ROI with turnkey handover.
 
-📲 Inquire via WhatsApp: +201092048333`,
+📲 Inquire via WhatsApp: +201133892192`,
   },
   {
     id: 'cc-story-vertical',
@@ -863,13 +863,13 @@ Guaranteed high ROI with turnkey handover.
 🏢 مكاتب إدارية فاخرة ومحلات تجارية
 🔑 تسليم فوري وتسهيلات سداد
 
-تواصل معنا الآن عبر واتساب: 01092048333`,
+تواصل معنا الآن عبر واتساب: 01133892192`,
     suggestedCaptionEn: `📱 Discover your commercial & executive space at Cairo Plaza!
 📍 Directly opposite the Metro Station
 🏢 High-end executive suites & flagship retail shops
 🔑 Immediate turnkey delivery & flexible financing
 
-Contact us via WhatsApp: +201092048333`,
+Contact us via WhatsApp: +201133892192`,
   },
   {
     id: 'cc-landscape-banner',
@@ -885,10 +885,10 @@ Contact us via WhatsApp: +201092048333`,
     descAr: 'بانر سينمائي عريض يوضح الممشى التجاري والبوليفارد والمقرات الإدارية الفاخرة في وقت الغروب.',
     suggestedCaptionAr: `🏢 مجمع كايرو بلازا التجاري — وجهتك الاستثمارية الأكثر أماناً ونمواً في القاهرة
 محلات تجارية ومقرات شركات بموقع استراتيجي لا يتكرر.
-تواصل مع فريق مبيعات سييرا إستيتس: 01092048333`,
+تواصل مع فريق مبيعات سييرا إستيتس: 01133892192`,
     suggestedCaptionEn: `🏢 Cairo Plaza Commercial Complex — Your Safest & Highest Growth Investment in Cairo
 Prime retail flagships and corporate headquarters in an irreplaceable transit hub.
-Contact Sierra Estates sales desk: +201092048333`,
+Contact Sierra Estates sales desk: +201133892192`,
   },
 ];
 
@@ -1735,7 +1735,7 @@ export default function CairoPlazaAdminView({
 https://sierra-estates.net/ar/cairo-plaza
 
 للحجز والمعاينة الفورية:
-سييرا للتسويق العقاري: 01092048333`}
+سييرا للتسويق العقاري: 01133892192`}
               style={{
                 width: '100%',
                 background: 'rgba(7, 14, 26, 0.8)',
@@ -1755,7 +1755,7 @@ https://sierra-estates.net/ar/cairo-plaza
               <button
                 onClick={() =>
                   handleCopyText(
-                    `🏢 فرصة تجارية استثنائية في مبنى كايرو بلازا التجاري (أمام محطة مترو المطرية مباشرة)!\n\nهل تبحث عن مقر إداري، عيادة، أو محل تجاري جاهز فوراً للتشغيل؟\n✅ موقع استراتيجي حيوي يضمن أعلى ترافيك يومي لنشاطك\n✅ مبنى متكامل بفرع بنك مصر ومعامل طبية ومصاعد سريعة\n✅ مكاتب مجهزة بالكامل ومساحات تجارية مرنة\n✅ استلام فوري على المفتاح وأنظمة سداد وتسهيلات حصرية\n\n📸 شاهد الصور الحية والتفاصيل:\nhttps://sierra-estates.net/ar/cairo-plaza\n\nللحجز والمعاينة الفورية:\nسييرا للتسويق العقاري: 01092048333`,
+                    `🏢 فرصة تجارية استثنائية في مبنى كايرو بلازا التجاري (أمام محطة مترو المطرية مباشرة)!\n\nهل تبحث عن مقر إداري، عيادة، أو محل تجاري جاهز فوراً للتشغيل؟\n✅ موقع استراتيجي حيوي يضمن أعلى ترافيك يومي لنشاطك\n✅ مبنى متكامل بفرع بنك مصر ومعامل طبية ومصاعد سريعة\n✅ مكاتب مجهزة بالكامل ومساحات تجارية مرنة\n✅ استلام فوري على المفتاح وأنظمة سداد وتسهيلات حصرية\n\n📸 شاهد الصور الحية والتفاصيل:\nhttps://sierra-estates.net/ar/cairo-plaza\n\nللحجز والمعاينة الفورية:\nسييرا للتسويق العقاري: 01133892192`,
                     'wa-ar'
                   )
                 }
@@ -1781,7 +1781,7 @@ https://sierra-estates.net/ar/cairo-plaza
 
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(
-                  `🏢 فرصة تجارية استثنائية في كايرو بلازا (أمام محطة المترو مباشرة)!\nتفاصيل ومساحات: https://sierra-estates.net/ar/cairo-plaza\nللمعاينة: 01092048333`
+                  `🏢 فرصة تجارية استثنائية في كايرو بلازا (أمام محطة المترو مباشرة)!\nتفاصيل ومساحات: https://sierra-estates.net/ar/cairo-plaza\nللمعاينة: 01133892192`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1990,7 +1990,7 @@ Sierra Estates Commercial Desk: +20 109 204 8333`}
                       <button
                         onClick={() => {
                           const msg = `مرحباً، أود الاستفسار عن وحدة كايرو بلازا ${u.code} (${u.typeAr}) بمساحة ${u.area}.`;
-                          window.open(`https://wa.me/201092048333?text=${encodeURIComponent(msg)}`, '_blank');
+                          window.open(`https://wa.me/201133892192?text=${encodeURIComponent(msg)}`, '_blank');
                         }}
                         style={{
                           padding: '5px 10px',
@@ -2412,7 +2412,7 @@ Sierra Estates Commercial Desk: +20 109 204 8333`}
 📈 عائد استثماري إيجاري سنوي يصل إلى 22%
 
 💳 تسهيلات سداد بدون فوائد وخصومات حصرية للكاش!
-📲 تواصل معنا لمعاينة الموقع فوراً: 01092048333
+📲 تواصل معنا لمعاينة الموقع فوراً: 01133892192
 🌐 تفاصيل المشروع: https://sierra-estates.net/cairo-plaza`;
                     handleCopyText(caption, 'video-reel-caption');
                   }}

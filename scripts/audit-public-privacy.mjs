@@ -10,8 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import xlsx from 'xlsx';
 
-const ALLOWED_PHONE = '+201092048333';
-const ALLOWED_PHONE_DIGITS = '201092048333';
+const ALLOWED_PHONE = '+201133892192';
+const ALLOWED_PHONE_DIGITS = '201133892192';
 const PUBLIC_DIR = path.resolve(process.cwd(), 'apps/sierra-estates-realty/public');
 
 const PHONE_REGEX = /(?:\+?201|01)[0-9]{8,9}/g;
@@ -48,7 +48,7 @@ function scanFile(filePath) {
             if (matches) {
               for (const m of matches) {
                 const digits = m.replace(/[^0-9]/g, '');
-                if (digits !== ALLOWED_PHONE_DIGITS && digits !== '01092048333') {
+                if (digits !== ALLOWED_PHONE_DIGITS && digits !== '01133892192') {
                   console.error(`🚨 Violation in ${relPath} [Sheet: ${sheetName}, Row: ${r + 1}]: Found ${m}`);
                   violations++;
                 }
@@ -70,7 +70,7 @@ function scanFile(filePath) {
     if (matches) {
       for (const m of matches) {
         const digits = m.replace(/[^0-9]/g, '');
-        if (digits !== ALLOWED_PHONE_DIGITS && digits !== '01092048333') {
+        if (digits !== ALLOWED_PHONE_DIGITS && digits !== '01133892192') {
           console.error(`🚨 Violation in ${relPath}: Found ${m}`);
           violations++;
         }

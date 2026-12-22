@@ -18,9 +18,9 @@ const DECLARED = new Map([
   ['01133892192', 'the business line, display form'],
   ['201133892192', 'the business line, wa.me form'],
   ['+201133892192', 'the business line, display form with country code'],
-  ['01092048333', 'the business admin line, display form'],
-  ['201092048333', 'the business admin line, wa.me form'],
-  ['+201092048333', 'the business admin line, display form with country code'],
+  // 2026-12-22: 01092048333 is a dead line and is no longer a declared literal.
+  // A product screen that still prints it is printing a number nobody answers,
+  // and the guard should say so rather than bless it.
   ['201032206443', 'a WhatsApp line the station runs (line-1)'],
   ['+201032206443', 'a WhatsApp line the station runs (line-1)'],
   ['201031622600', 'a WhatsApp line the station runs (line-2)'],
@@ -38,6 +38,13 @@ const DECLARED = new Map([
  */
 const ALLOW = new Map([
   ['apps/sierra-estates-realty/lib/seed.ts', 'static fallback catalogue; numbers are inside harvested listing descriptions — OPEN under R1'],
+  // 2026-12-22: these two name the WhatsApp SESSION a phone is paired as, not a
+  // number a person reads or calls. The old line is dead as a contact and must
+  // not be printed anywhere; it is still the identity the pairing looks for, and
+  // changing it here would not move the pairing, only stop the code finding it.
+  // Re-pairing the station is a separate decision, and this is not that.
+  ['apps/sierra-estates-realty/lib/openwa-config.ts', 'the paired session identity (VIP_PHONE_DIGITS), not a contact number'],
+  ['apps/sierra-estates-realty/app/api/whatsapp/pairing-code/route.ts', 'the paired session identity (TARGET_PHONE fallback), not a contact number'],
 ]);
 
 /** A reserved placeholder range, so an example can never be a callable stranger. */

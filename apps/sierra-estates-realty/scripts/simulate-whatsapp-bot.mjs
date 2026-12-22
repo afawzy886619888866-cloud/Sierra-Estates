@@ -19,7 +19,7 @@ async function testSimulatedMessage() {
     valuationScore: 90,
     sentiment: "positive",
     matchingKeywords: ["prime", "fully_finished"],
-    phoneNumber: "+201092048333"
+    phoneNumber: "+201133892192"
   };
 
   console.log("📦 Parsed Unit Output (EasyListing Draft):");

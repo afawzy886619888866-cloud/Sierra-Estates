@@ -542,7 +542,7 @@ export default function AppsControlCenter() {
                       <div className="iq-contact-logo" onClick={() => window.open('/', '_blank')} role="button" tabIndex={0}>SE</div>
                       <div className="iq-contact-note">{t.contactNote}</div>
                       <div className="iq-contact-phone">📞 {t.sidePhone}</div>
-                      <button className="iq-btn iq-btn-green" style={{ width: '100%' }} onClick={() => window.open('https://wa.me/201092048333', '_blank')}>
+                      <button className="iq-btn iq-btn-green" style={{ width: '100%' }} onClick={() => window.open('https://wa.me/201133892192', '_blank')}>
                         <span style={{ fontSize: 15 }}>💬</span> {t.contactBtn}
                       </button>
                     </div>
