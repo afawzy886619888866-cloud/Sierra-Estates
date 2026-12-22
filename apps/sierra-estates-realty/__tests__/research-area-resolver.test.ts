@@ -52,8 +52,11 @@ describe('resolveArea', () => {
   it('places every address string from the run that gate 3 used to drop', () => {
     for (const raw of RUN_STRINGS) {
       const match = resolveArea(raw, index);
-      expect(match, raw).not.toBeNull();
-      expect(KNOWN, raw).toContain(match!.canonical);
+      // Jest's expect takes one argument, so the address is carried in the
+      // failure itself rather than as a message argument (which only Vitest
+      // accepts). A failing line names the string that did not resolve.
+      if (match === null) throw new Error(`no place resolved for: ${raw}`);
+      expect(KNOWN).toContain(match.canonical);
     }
   });
 
