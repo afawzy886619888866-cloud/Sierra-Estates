@@ -19,13 +19,25 @@ import 'server-only';
  * visible until it is closed; it is never silently papered over with a guess.
  */
 
+import { insertRecord } from '@sierra-estates/db';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { runWorkersAi } from '@/lib/server/cloudflare-ai';
 import { logger } from '@/lib/logger';
 import { buildCopyMessages, parseArabicCopy, type CopyRow } from '@/lib/queue-copy';
 
-/** How many rows one fire translates. Three fires clear tonight's backlog. */
-export const COPY_BATCH = 25;
+/**
+ * How many rows one fire translates.
+ *
+ * WHY 8 (2026-12-22, the first real fire). 25 rows of Arabic plus JSON framing is
+ * more output than the 1,500-token cap allowed, so the answer came back truncated,
+ * the parse found nothing, and the board stayed English while the fire reported
+ * success. Eight rows fit comfortably; the backfill just takes more fires, and a
+ * fire that moves eight rows is worth more than one that moves none.
+ */
+export const COPY_BATCH = 8;
+
+/** Room for eight rows of Arabic, their ids, and the JSON around them. */
+const COPY_MAX_TOKENS = 2500;
 
 export interface CopyBackfill {
     /** Rows written this fire. */
@@ -54,26 +66,40 @@ export async function translateMissingCopy(limit: number = COPY_BATCH): Promise<
             .from('work_queue_copy_gap')
             .select('id,title,title_ar,next_action,next_action_ar,stop_note,stop_note_ar')
             .limit(limit);
-        if (error) return { translated: 0, remaining: null, reason: `could not read the copy gap: ${error.message}` };
+        if (error) {
+            const failed: CopyBackfill = { translated: 0, remaining: null, reason: `could not read the copy gap: ${error.message}` };
+            await recordBackfill(failed);
+            return failed;
+        }
         rows = (data ?? []) as GapRow[];
     } catch (err) {
-        return { translated: 0, remaining: null, reason: `could not read the copy gap: ${err instanceof Error ? err.message : String(err)}` };
+        const failed: CopyBackfill = { translated: 0, remaining: null, reason: `could not read the copy gap: ${err instanceof Error ? err.message : String(err)}` };
+        await recordBackfill(failed);
+        return failed;
     }
 
     if (!rows.length) return { translated: 0, remaining: 0, reason: 'nothing missing Arabic' };
 
-    const answer = await runWorkersAi(buildCopyMessages(rows), { maxTokens: 1500, temperature: 0.2 });
+    const answer = await runWorkersAi(buildCopyMessages(rows), { maxTokens: COPY_MAX_TOKENS, temperature: 0.2 });
     if (!answer.ok) {
-        return {
+        const failed: CopyBackfill = {
             translated: 0,
             remaining: rows.length,
             reason: `no model answered (${answer.error ?? 'unknown'})`,
         };
+        await recordBackfill(failed);
+        return failed;
     }
 
     const copies = parseArabicCopy(answer.text ?? '', rows.map((r) => r.id));
     if (!copies.length) {
-        return { translated: 0, remaining: rows.length, reason: 'the model answered but not in the shape the board reads' };
+        const failed: CopyBackfill = {
+            translated: 0,
+            remaining: rows.length,
+            reason: `the model answered but not in the shape the board reads (${(answer.text ?? '').slice(0, 120)})`,
+        };
+        await recordBackfill(failed);
+        return failed;
     }
 
     let translated = 0;
@@ -104,7 +130,33 @@ export async function translateMissingCopy(limit: number = COPY_BATCH): Promise<
     }
 
     if (translated > 0) logger.warn(`[queue-copy] wrote Arabic for ${translated} row(s); ${remaining ?? '?'} still without it`);
+    await recordBackfill({ translated, remaining });
     return { translated, remaining };
+}
+
+/**
+ * Leave a trace a person can actually read.
+ *
+ * WHY (2026-12-22). The first backfill failed on its own fire and said nothing
+ * anywhere a human looks: the executor logged "success", the board stayed English,
+ * and the only way to find out why was to guess. agent_executions is the table the
+ * admin console already browses, so the backfill writes one row per attempt with
+ * the numbers and the reason. A silent backfill is the same disease as a silent
+ * queue row.
+ */
+async function recordBackfill(result: CopyBackfill): Promise<void> {
+    try {
+        await insertRecord('agent_executions', {
+            agent_name: 'queue-copy-ar',
+            task_name: 'work_queue.copy_ar',
+            status: result.translated > 0 ? 'success' : 'failed',
+            input_payload: { batch: COPY_BATCH },
+            output_payload: result,
+            latency_ms: 0,
+        });
+    } catch (err) {
+        logger.warn(`[queue-copy] could not record the attempt: ${err instanceof Error ? err.message : String(err)}`);
+    }
 }
 
 /** How many rows would show the owner English on the Arabic board right now. */
