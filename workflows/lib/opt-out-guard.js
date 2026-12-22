@@ -212,18 +212,15 @@ async function importLegacyOptOuts(localDir) {
   }
   result.found = entries.length;
   if (!entries.length) return result;
-  const existing = await loadSuppressedDigits(true);
-  if (existing === null) {
-    result.reason = 'suppressed_numbers unreadable';
-    result.failed = entries.length;
-    return result;
-  }
+
+  // No pre-read. The unique constraint on digits makes the insert idempotent by
+  // construction (resolution=ignore-duplicates), and a failed pre-read must not
+  // block an import that is already safe to repeat.
   const seen = new Set();
   const toInsert = [];
   for (const e of entries) {
     const digits = normalizePhoneCanonical(e.phone || e.e164 || '');
-    if (!digits) continue;
-    if (existing.has(digits) || seen.has(digits)) { result.already += 1; continue; }
+    if (!digits || seen.has(digits)) continue;
     seen.add(digits);
     toInsert.push({
       digits,
@@ -234,18 +231,29 @@ async function importLegacyOptOuts(localDir) {
   }
   for (let i = 0; i < toInsert.length; i += 100) {
     const chunk = toInsert.slice(i, i + 100);
-    try {
-      const res = await fetch(`${sb.url}/rest/v1/suppressed_numbers?on_conflict=digits`, {
-        method: 'POST',
-        headers: { ...sb.headers, Prefer: 'resolution=ignore-duplicates,return=minimal' },
-        body: JSON.stringify(chunk),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text()).slice(0, 120)}`);
-      result.imported += chunk.length;
-    } catch (err) {
-      result.failed += chunk.length;
-      result.reason = err.message;
+    let attempt = 0;
+    for (;;) {
+      attempt += 1;
+      try {
+        const res = await fetch(`${sb.url}/rest/v1/suppressed_numbers?on_conflict=digits`, {
+          method: 'POST',
+          headers: { ...sb.headers, Prefer: 'resolution=ignore-duplicates,return=representation' },
+          body: JSON.stringify(chunk),
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text()).slice(0, 120)}`);
+        const inserted = await res.json();
+        const n = Array.isArray(inserted) ? inserted.length : 0;
+        result.imported += n;
+        result.already += chunk.length - n;
+        break;
+      } catch (err) {
+        if (attempt >= 2) {
+          result.failed += chunk.length;
+          result.reason = err.message;
+          break;
+        }
+      }
     }
   }
   if (result.imported) suppressedCache = { at: 0, digits: null };
