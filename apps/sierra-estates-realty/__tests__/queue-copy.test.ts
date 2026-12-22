@@ -96,6 +96,15 @@ describe('the translation request', () => {
         expect(messages[0].content).toMatch(/Keep every identifier/);
     });
 
+    // The rule that replaced a list of banned words, after «المراحل البشرية» got
+    // through the first batch: a rendering that only makes sense once you translate
+    // it back is wrong. The check is that the prompt still says so, because the
+    // prompt is the only place this rule can live.
+    it('carries the back-translation test and the example that taught it', () => {
+        expect(messages[0].content).toMatch(/only makes sense after you translate it back/);
+        expect(messages[0].content).toMatch(/محتاجة بني آدم/);
+    });
+
     it('sends the id with every row so the answer can be matched back', () => {
         const payload = JSON.parse(messages[1].content) as Array<Record<string, unknown>>;
         expect(payload[0]).toMatchObject({ id: 'a', title: real.title, stop_note: real.stop_note });
