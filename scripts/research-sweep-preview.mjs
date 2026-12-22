@@ -95,6 +95,16 @@ function stripFences(raw) {
 /** The free-tier model, the same one the Actions run uses. 2.5-flash is retired for new keys. */
 const MODEL = 'gemini-3.5-flash-lite';
 
+/**
+ * The output budget, in tokens. Thinking tokens are billed as output and count
+ * against `max_tokens` on a thinking model, so 1600 was a trap: point this at
+ * gemini-helium or gemini-4-neon at high/xhigh and the JSON closes before the
+ * answer does. Google's own guidance is to leave the budget high and lower the
+ * thinking level instead of setting a small max_tokens. 4000 costs nothing
+ * unless it is used.
+ */
+const MAX_OUTPUT_TOKENS = 4000;
+
 async function extract({ kind, question, pages }) {
   const key = (process.env.GEMINI_API_KEY || '').trim();
   if (!key) {
@@ -108,7 +118,7 @@ async function extract({ kind, question, pages }) {
     body: JSON.stringify({
       model: MODEL,
       temperature: 0.1,
-      max_tokens: 1600,
+      max_tokens: MAX_OUTPUT_TOKENS,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: extractionSystemPrompt(kind) },
@@ -130,6 +140,11 @@ async function extract({ kind, question, pages }) {
   }
   const payload = await res.json();
   const content = payload?.choices?.[0]?.message?.content ?? '';
+  // A truncated answer is not a model that cannot write JSON. Name the one that
+  // happened, so a run's error says which.
+  if (payload?.choices?.[0]?.finish_reason === 'length') {
+    return { ok: false, provider: `gemini:${MODEL}`, findings: [], error: `model_truncated_at_max_tokens(${MAX_OUTPUT_TOKENS})` };
+  }
   try {
     const parsed = JSON.parse(stripFences(content));
     return { ok: true, provider: `gemini:${MODEL}`, findings: Array.isArray(parsed.findings) ? parsed.findings : [] };
