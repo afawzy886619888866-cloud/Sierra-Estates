@@ -1,20 +1,27 @@
 import type { Metadata } from 'next';
 import '../../site-styles/career.css';
-import CareerPage from '../career/CareerPage';
-import { getCareerStats } from '@/lib/site/career-stats';
+import CareerPage from './CareerPage';
 
-// The hero numbers are live counts; refresh them every five minutes.
-export const revalidate = 300;
-
+/**
+ * /careers — the English careers page.
+ *
+ * Static on purpose: the only number on it is the cumulative three-year
+ * footprint from SiteConfig, so there is nothing to recount per request.
+ * /career permanently redirects here (next.config.ts).
+ */
 export const metadata: Metadata = {
-  title: 'Careers · Sierra Estates Luxury PropTech',
-  description: 'Careers and opportunities at Sierra Estates in New Cairo.',
+  title: 'Careers · Sierra Estates',
+  description:
+    'Four roles open at Sierra Estates in Fifth Settlement, New Cairo. Watch the film, pick a role, apply in two minutes.',
   alternates: {
     canonical: 'https://sierra-estates.net/careers',
+    languages: {
+      'en-EG': 'https://sierra-estates.net/careers',
+      'ar-EG': 'https://sierra-estates.net/ar/careers',
+    },
   },
 };
 
-export default async function CareersAliasPage() {
-  const stats = await getCareerStats();
-  return <CareerPage stats={stats} />;
+export default function CareersPage() {
+  return <CareerPage />;
 }

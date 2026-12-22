@@ -50,11 +50,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/explore`, changeFrequency: 'monthly', priority: 0.4, lastModified: now },
     { url: `${SITE_URL}/masterplan`, changeFrequency: 'weekly', priority: 0.8, lastModified: now },
     { url: `${SITE_URL}/cairo-plaza`, changeFrequency: 'weekly', priority: 0.7, lastModified: now },
-    { url: `${SITE_URL}/career`, changeFrequency: 'weekly', priority: 0.4, lastModified: now },
+    { url: `${SITE_URL}/careers`, changeFrequency: 'weekly', priority: 0.4, lastModified: now },
     { url: `${SITE_URL}/add-listing`, changeFrequency: 'monthly', priority: 0.5, lastModified: now },
     { url: `${SITE_URL}/notebookllm`, changeFrequency: 'monthly', priority: 0.3, lastModified: now },
     { url: `${SITE_URL}/ar`, changeFrequency: 'daily', priority: 0.8, lastModified: now },
-    { url: `${SITE_URL}/ar/career`, changeFrequency: 'weekly', priority: 0.3, lastModified: now },
+    { url: `${SITE_URL}/ar/careers`, changeFrequency: 'weekly', priority: 0.3, lastModified: now },
     { url: `${SITE_URL}/ar/virtual-tour`, changeFrequency: 'monthly', priority: 0.3, lastModified: now },
   ];
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import CareerPage from '../career/CareerPage';
+import CareerPage from '../careers/CareerPage';
 
 /**
  * First-class landing route for /employees:

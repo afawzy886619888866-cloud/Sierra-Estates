@@ -1,20 +1,26 @@
-export const dynamic = 'force-dynamic';
-
 import { Metadata } from 'next';
 import '../../site-styles/career.css';
-import CareerPage from '../../(site)/career/CareerPage';
-import { getCareerStats } from '@/lib/site/career-stats';
+import CareerPage from '../../(site)/careers/CareerPage';
 
+/**
+ * /ar/careers — the Arabic careers page, same component, full RTL copy.
+ *
+ * Static on purpose, like the English one. /ar/career permanently redirects
+ * here (next.config.ts).
+ */
 export const metadata: Metadata = {
-  title: 'وظائف المبيعات والإدارة العقارية · Sierra Estates Careers',
+  title: 'وظائف · Sierra Estates',
   description:
-    'انضم إلى فريق Sierra Estates في التجمع الخامس. وظائف شاغرة في المبيعات العقارية والشؤون الإدارية والعمليات والـ CRM بعمولات ومزايا مجزية.',
+    'أربع وظائف مفتوحة في سيرا إستيتس، التجمع الخامس. اتفرج على الفيديو، اختار الدور، وقدّم في دقيقتين.',
   alternates: {
     canonical: 'https://sierra-estates.net/ar/careers',
+    languages: {
+      'ar-EG': 'https://sierra-estates.net/ar/careers',
+      'en-EG': 'https://sierra-estates.net/careers',
+    },
   },
 };
 
-export default async function ArCareersAliasPage() {
-  const stats = await getCareerStats();
-  return <CareerPage stats={stats} />;
+export default function ArCareersPage() {
+  return <CareerPage />;
 }
