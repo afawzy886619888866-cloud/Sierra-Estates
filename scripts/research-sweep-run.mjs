@@ -40,6 +40,7 @@ import {
   fingerprint,
   freeBudgetGate,
   mergePending,
+  retryDelaysFor,
   MAX_DIGEST_BULLETS,
   normalizeText,
   quotaFromEnv,
@@ -222,13 +223,24 @@ async function extract({ kind, question, pages }) {
     });
 
   let res = await call();
-  if (res.status === 429 || res.status >= 500) {
-    await new Promise((r) => setTimeout(r, 3000));
+  let attempts = 1;
+  // A 5xx is a spike: two more tries, 5 s then 15 s. A 429 is a rate limit: one
+  // short retry. Anything else is an answer and fails at once.
+  for (const waitMs of retryDelaysFor(res.status)) {
+    await new Promise((r) => setTimeout(r, waitMs));
     res = await call();
+    attempts += 1;
+    if (res.ok) break;
+    if (retryDelaysFor(res.status).length === 0) break;
   }
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
-    return { ok: false, provider: `gemini:${MODEL}`, findings: [], error: `HTTP ${res.status}: ${detail.slice(0, 200)}` };
+    return {
+      ok: false,
+      provider: `gemini:${MODEL}`,
+      findings: [],
+      error: `HTTP ${res.status} after ${attempts} attempt(s): ${detail.slice(0, 200)}`,
+    };
   }
   const payload = await res.json();
   const content = payload?.choices?.[0]?.message?.content ?? '';

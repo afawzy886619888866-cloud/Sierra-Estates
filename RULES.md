@@ -251,7 +251,9 @@ seen to fail, because those are different claims.
   dropped: the ledger keeps what it still owes him (`pending`) and the next
   digest shows it first. A lane that fails says so in its own sentence, and a
   truncated model answer is named as a truncation: it is not an empty result and
-  it never prints as "0 findings". No finding, no message: silence is a valid
+  it never prints as "0 findings". A provider 5xx is a capacity spike and gets
+  two retries (5 s, 15 s) before the lane fails; a 429 gets one short retry; a
+  4xx is an answer and fails at once. No finding, no message: silence is a valid
   result and a `0 new` line is the honest record of it. **A run's `ok` means
   every lane that was due ran and returned.** A lane whose fetch or extraction
   failed makes the run `partial` (some lanes returned) or `failed` (none did),
