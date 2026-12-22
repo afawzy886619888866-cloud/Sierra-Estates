@@ -1730,7 +1730,7 @@ function ListingsHubPage({T}){
                 <button className="btn btn-ghost" onClick={()=>window.open(`/property/${l.code}`, '_blank', 'noopener,noreferrer')} style={{padding:'4px 9px',fontSize:10}}>View</button>
                 <button className="btn btn-green" onClick={()=>{
                   const msg = encodeURIComponent(`مرحباً، تفاصيل الوحدة ${l.code} في ${l.cmp} (${l.type} - ${l.price}): متاحة للمعاينة الآن.`);
-                  window.open(`https://wa.me/201092048333?text=${msg}`, '_blank', 'noopener,noreferrer');
+                  window.open(`https://wa.me/201133892192?text=${msg}`, '_blank', 'noopener,noreferrer');
                 }} style={{padding:'4px 9px',fontSize:10}}>WA</button>
               </div></td>
             </tr>
