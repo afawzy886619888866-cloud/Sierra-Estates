@@ -671,6 +671,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ job:
 
     const budgetMs = dispatchBudgetMs();
     const startedMs = Date.now();
+
+    // 2026-12-22: a dispatch that waits for its job fails whenever the job is
+    // slow, which is whenever it matters. ingest-tiers answers in minutes; the
+    // edge gives a request 100 seconds and then returns 524, so the work ran and
+    // the caller was told it failed. `?async=1` answers 202 with what was
+    // accepted, and the work continues on the runtime's background mechanism
+    // after the response. The ledger row is still the truth either way: a job
+    // that fails writes a failed row, and nothing here reports success on its
+    // behalf.
+    const runJobs = async (): Promise<JobOutcome[]> => {
     const results: JobOutcome[] = [];
     for (const job of jobs) {
         const spentMs = Date.now() - startedMs;
@@ -699,6 +709,40 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ job:
         logger.info(`[dispatch] ${job.name}: ${outcome.status}${outcome.error ? ` — ${outcome.error}` : ''}`);
     }
 
+    return results;
+    };
+
+    if (req.nextUrl.searchParams.get('async') === '1') {
+        const accepted = {
+            accepted: true,
+            target,
+            kind: resolved.kind,
+            triggerSource,
+            force,
+            jobs: jobs.map((j) => j.name),
+            status: 202,
+            note: 'The work runs after this response. Read the run rows for what it did; this response says only that it was accepted.',
+            timestamp: new Date().toISOString(),
+        };
+        const work = runJobs().catch((err) => {
+            logger.error(`[dispatch] ${target}: background run threw — ${err instanceof Error ? err.message : String(err)}`);
+            return [];
+        });
+        try {
+            const { getCloudflareContext } = await import('@opennextjs/cloudflare');
+            const ctx = await getCloudflareContext({ async: true });
+            ctx.ctx.waitUntil(work);
+        } catch {
+            // Not on the Workers runtime (a local run, a test): awaiting is the
+            // only honest option, and the caller gets the real outcome.
+            const results = await work;
+            const failedNow = results.filter((r) => r.status === 'failed').length;
+            return NextResponse.json({ ...accepted, status: failedNow > 0 ? 500 : 200, results }, { status: failedNow > 0 ? 500 : 200 });
+        }
+        return NextResponse.json(accepted, { status: 202 });
+    }
+
+    const results = await runJobs();
     const failed = results.filter((r) => r.status === 'failed').length;
     const payload = {
         target,
