@@ -51,6 +51,23 @@ export function checkGrounded(text: string, units: EligibleUnit[], allowed: numb
 }
 
 /**
+ * A filter is not an understanding.
+ *
+ * If the client named places, the reply must offer something in one of them.
+ * This is the check that would have caught the worst reply of the day: a client
+ * asked for four compounds in New Cairo and was offered apartments in 6th of
+ * October, and every number in that reply was real.
+ */
+export function checkNamedPlaces(named: string[], offered: string[]): { ok: boolean; detail: string } {
+  if (named.length === 0) return { ok: true, detail: 'the client named no place' };
+  const offeredText = offered.map((c) => c.toLowerCase());
+  const hit = named.some((n) => offeredText.some((o) => o.includes(n) || n.includes(o)));
+  return hit
+    ? { ok: true, detail: `offers one of the places named: ${named.join(', ')}` }
+    : { ok: false, detail: `the client named ${named.join(', ')} and the reply offers ${offered.join(', ') || 'nothing'}` };
+}
+
+/**
  * A cited unit must be one of the rows that was read. Catches the case where
  * a code is remembered from an earlier conversation rather than read now.
  */

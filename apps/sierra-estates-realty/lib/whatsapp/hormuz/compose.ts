@@ -21,6 +21,11 @@ const TYPE_AR: Record<string, string> = {
   land: 'أرض',
 };
 
+/** See the note where this is used: a code that is not shaped like one is not shown. */
+export function looksLikeUnitCode(code: string): boolean {
+  return /^[A-Za-z0-9]+(?:-[A-Za-z0-9+]+){2,}$/.test(code) && /\d/.test(code);
+}
+
 export const PRICE_ON_REQUEST_AR = 'السعر عند الطلب';
 export const PRICE_ON_REQUEST_EN = 'Price on request';
 
@@ -74,12 +79,22 @@ export function composeAnswer(units: EligibleUnit[], parsed: ParsedRequest): str
   lines.push('');
 
   units.forEach((u, i) => {
-    const type = ar ? (TYPE_AR[u.propertyType] ?? u.propertyType) : u.propertyType;
+    // A unit type is always shown. An empty property_type on the row must not
+    // silently disappear from the sentence - "Mivida - 220 m" reads like a
+    // mistake, and a client cannot tell what they are being offered.
+    const type = u.propertyType
+      ? (ar ? (TYPE_AR[u.propertyType] ?? u.propertyType) : u.propertyType)
+      : (ar ? 'وحدة' : 'unit');
     const area = u.areaSqm > 0 ? `${u.areaSqm} ${ar ? 'م²' : 'sqm'}` : '';
     const head = [u.compound, type, area].filter(Boolean).join(' — ');
     lines.push(`${i + 1}. ${head}`);
     lines.push(`   ${ar ? 'السعر' : 'Price'}: ${priceText(u, parsed.language)}`);
-    if (u.code) lines.push(`   ${ar ? 'كود الوحدة' : 'Unit code'}: ${u.code}`);
+    // A unit code is an internal reference, and half the codes on this table
+    // are not codes at all ("4A-305", "NEVER-OCCUPIED", "MC257"). Printing one
+    // to a client looks like a mistake and tells them nothing. Only a code that
+    // is shaped like a code goes out: at least two hyphens and a digit, which
+    // keeps SE-SL-MIV-101 and MV-BD-3N-110K and drops the rest.
+    if (looksLikeUnitCode(u.code)) lines.push(`   ${ar ? 'كود الوحدة' : 'Unit code'}: ${u.code}`);
     if (u.url) lines.push(`   ${u.url}`);
     lines.push('');
   });
