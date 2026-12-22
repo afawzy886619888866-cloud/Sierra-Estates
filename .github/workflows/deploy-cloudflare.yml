@@ -35,6 +35,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      sha:
+        description: 'Commit to ship. Empty = main head (the run still waits for its CI). When given, it must be an ancestor of main or the deploy refuses to start.'
+        type: string
+        default: ''
       sync_runtime_secrets:
         description: 'Explicitly refresh runtime secrets from GitHub (otherwise preserve live values)'
         type: boolean
@@ -148,10 +152,31 @@ jobs:
                 ;;
             esac
           else
-            DEPLOY_TARGET=$(gh api "repos/${REPO}/commits/main" --jq .sha) || {
+            PINNED="${{ inputs.sha }}"
+            if [ -n "${PINNED}" ]; then
+              DEPLOY_TARGET="${PINNED}"
+              echo "Pinned commit requested: ${DEPLOY_TARGET}"
+            else
+              DEPLOY_TARGET=$(gh api "repos/${REPO}/commits/main" --jq .sha) || {
+                echo "::error::Could not read main's head from the API."
+                exit 1
+              }
+            fi
+            MAIN_NOW=$(gh api "repos/${REPO}/commits/main" --jq .sha) || {
               echo "::error::Could not read main's head from the API."
               exit 1
             }
+            ANCESTRY=$(gh api "repos/${REPO}/compare/${DEPLOY_TARGET}...${MAIN_NOW}" --jq .status 2>/dev/null || echo unknown)
+            echo "ancestry ${DEPLOY_TARGET}...${MAIN_NOW}: ${ANCESTRY}"
+            case "${ANCESTRY}" in
+              ahead|identical) ;;
+              *)
+                echo "::error::Refusing to deploy ${DEPLOY_TARGET}: it is not an ancestor of main (${MAIN_NOW}) at the moment the deploy started (compare=${ANCESTRY}). Nothing was shipped."
+                echo "proceed=false" >> "$GITHUB_OUTPUT"
+                echo "skip_reason=not-on-main" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+            esac
             WAITED=0
             RESULT="timeout"
             while :; do
@@ -460,7 +485,23 @@ jobs:
           LOCAL_HEARTBEAT_KEY: ${{ secrets.LOCAL_HEARTBEAT_KEY }}
         run: |
           set -euo pipefail
-          npx wrangler deploy --name "$CF_WORKER_NAME" --keep-vars
+          # WHAT IS ACTUALLY BEING BUILT AND SHIPPED
+          # Four deploys on 2026-12-22 reported success while production kept
+          # serving an older commit: the gate authorised one sha, the checkout
+          # took another, and nothing compared the result with the request. The
+          # checks below are that comparison, in the order they can fail.
+          REQUESTED="${{ needs.gate.outputs.deploy_sha }}"
+          CHECKED_OUT=$(git rev-parse HEAD)
+          echo "requested=${REQUESTED:-<none>} checked_out=${CHECKED_OUT}"
+          if [ -z "${REQUESTED}" ]; then
+            echo "::error::No deploy sha was authorised by the gate. Refusing to build an unknown commit."
+            exit 1
+          fi
+          if [ "${CHECKED_OUT}" != "${REQUESTED}" ]; then
+            echo "::error::The tree being built is ${CHECKED_OUT} but the gate authorised ${REQUESTED}. Refusing to ship a commit nobody checked."
+            exit 1
+          fi
+          npx wrangler deploy --name "$CF_WORKER_NAME" --keep-vars --tag "${REQUESTED}"
           if [ "${{ inputs.sync_runtime_secrets }}" != "true" ]; then
             echo "Preserving current runtime secrets; explicit secret sync was not requested."
             exit 0
@@ -517,6 +558,36 @@ jobs:
           ' > /tmp/cf-secrets-clean.json
           npx wrangler secret bulk /tmp/cf-secrets-clean.json --name "$CF_WORKER_NAME"
           rm -f /tmp/cf-secrets-clean.json
+
+      - name: Verify production serves the commit that was requested
+        # THE READ-BACK. A deploy that reports success is not evidence that the
+        # commit shipped; on 2026-12-22 four green deploys shipped an older
+        # build and nothing noticed. The version is tagged with the requested
+        # sha, so production can be asked which commit it is actually running.
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          REQUESTED: ${{ needs.gate.outputs.deploy_sha }}
+        run: |
+          set -euo pipefail
+          API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${CF_WORKER_NAME}"
+          DEP=$(curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "${API}/deployments?per_page=1")
+          VID=$(printf '%s' "$DEP" | jq -r '.result.deployments[0].versions[0].version_id // empty')
+          if [ -z "$VID" ]; then
+            echo "::warning::Could not read the live deployment from Cloudflare, so the tag check did not run. Response: $(printf '%s' "$DEP" | head -c 400)"
+            exit 0
+          fi
+          TAG=$(curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "${API}/versions/${VID}" | jq -r '.result.annotations["workers/tag"] // empty')
+          echo "requested=${REQUESTED:-<none>} live_version=${VID} live_tag=${TAG:-<none>}"
+          if [ -z "$TAG" ]; then
+            echo "::warning::The live version carries no tag, so the shipped commit cannot be verified. The deploy was requested for ${REQUESTED:-<none>}."
+            exit 0
+          fi
+          if [ "${TAG}" != "${REQUESTED}" ]; then
+            echo "::error::Production is serving ${TAG} but this deploy was requested for ${REQUESTED}. It reported success and shipped a different commit."
+            exit 1
+          fi
+          echo "::notice::Production serves ${TAG}, which is the commit this deploy requested."
 
       - name: Repair custom domains on sierra-estates (explicit opt-in)
         if: ${{ inputs.repair_custom_domains }}
