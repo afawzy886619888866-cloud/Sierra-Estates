@@ -84,15 +84,15 @@ export const SHEET_COMPOUNDS: SourceCompound[] = [
   { name: 'Al Banafsaj', nameAr: 'البنفسج', units: 3, group: 'new-cairo', lat: null, lng: null, verified: false, source: null, flag: 'no source found it, so no pin' },
   { name: 'Gardenia City', nameAr: 'جاردينيا سيتي', units: 2, group: 'new-cairo', lat: 29.9802864, lng: 31.4745157, verified: true, source: 'OSM (neighbourhood: حى جاردينيا هايتس 3, أحياء أبو الهول, القاهرة, مصر)', previous: { lat: 30.062, lng: 31.39307, wasOffByM: 12002, previousSource: 'compounds-data/gps' } },
   { name: 'South Academy', nameAr: 'جنوب الأكاديمية', units: 2, group: 'new-cairo', lat: null, lng: null, verified: false, source: null, flag: 'no source found it, so no pin' },
-  { name: 'North 90th', nameAr: 'التسعين الشمالي', units: 2, group: 'new-cairo', lat: null, lng: null, verified: false, source: null, flag: 'no source found it, so no pin' },
+  { name: 'North 90th', nameAr: 'التسعين الشمالي', units: 2, group: 'new-cairo', lat: null, lng: null, verified: false, source: null, flag: 'the point this list used to carry (30.03, 31.47) reverse-geocodes into "البنفسج عمارات" and is identical to The Avenues point - a placeholder, removed 22 Dec 2026; no source has placed this compound, so no pin' },
   { name: 'Al Andalus', nameAr: 'الأندلس', units: 2, group: 'new-cairo', lat: 29.9906641, lng: 31.517644, verified: true, source: 'OSM (neighbourhood: الأندلس 1, القاهرة, مصر)', previous: { lat: 29.97337, lng: 31.51435, wasOffByM: 1949, previousSource: 'compounds-data/gps' } },
   { name: 'Dar Misr El Shorouk', units: 2, group: 'new-cairo', lat: 30.1604357, lng: 31.6381946, verified: true, source: 'OSM (neighbourhood: دار مصر, الشروق, القاهرة, مصر)', previous: { lat: 30.132, lng: 31.635, wasOffByM: 3177, previousSource: 'data.ts/HZDATA' } },
   { name: 'Swan Lake Residence', nameAr: 'سوان ليك', units: 1, group: 'new-cairo', lat: null, lng: null, verified: false, source: null, flag: 'no source found it, so no pin' },
   { name: 'Badya', nameAr: 'بادية', units: 1, group: 'west-cairo', lat: null, lng: null, verified: false, source: null, flag: 'the source returned something that is not this compound, so no pin' },
-  { name: 'Fifth District Villas', units: 1, group: 'new-cairo', lat: null, lng: null, verified: false, source: null, flag: 'no source found it, so no pin' },
-  { name: 'The Avenues', units: 1, group: 'west-cairo', lat: null, lng: null, verified: false, source: null, flag: 'no source found it, so no pin' },
-  { name: 'SODIC East', units: 41, group: 'developer', lat: null, lng: null, verified: false, source: null, flag: 'developer, not a compound: units are counted, no pin is drawn' },
-  { name: 'Mountain View', units: 39, group: 'developer', lat: null, lng: null, verified: false, source: null, flag: 'developer, not a compound: units are counted, no pin is drawn' },
+  { name: 'Fifth District Villas', units: 1, group: 'new-cairo', lat: null, lng: null, verified: false, source: null, flag: 'the point this list used to carry (30.028, 31.455) reverse-geocodes into the OSM area "Lake view Compound", a different compound - removed 22 Dec 2026; no source has placed this compound, so no pin' },
+  { name: 'The Avenues', units: 1, group: 'west-cairo', lat: null, lng: null, verified: false, source: null, flag: 'the point this list used to carry (30.03, 31.47) reverse-geocodes into "البنفسج عمارات", not West Cairo where this compound is - removed 22 Dec 2026; no source has placed this compound, so no pin' },
+  { name: 'SODIC East', units: 41, group: 'developer', lat: null, lng: null, verified: false, source: null, flag: 'developer label, not a compound: the rows behind it say only "SODIC East" (41) and "Sodic" (3) - none names a project, so nothing can be attributed; units stay counted, no pin' },
+  { name: 'Mountain View', units: 39, group: 'developer', lat: null, lng: null, verified: false, source: null, flag: 'developer label, not a compound: the sheet rows say only "Mountain View" - none names iCity, Hyde Park or Executive, so nothing can be attributed; units stay counted, no pin' },
 ];
 
 /** Compounds that get a pin on the map. */
