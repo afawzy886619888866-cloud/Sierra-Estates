@@ -440,6 +440,66 @@ interface PendingInsert {
   patches: Record<string, unknown>[];
 }
 
+/** How many calls one rejected batch may spend isolating its bad rows. */
+const MAX_PARTITION_CALLS = 12;
+
+/**
+ * Write `entries`, halving on failure, until the rows that cannot be written are
+ * isolated and named.
+ *
+ * Returns how many rows were written. A single row that still fails is counted
+ * as an error with its own message - that message is the thing the 43 errors of
+ * 2026-12-22 never carried, because they were written into a report the run then
+ * failed to save.
+ */
+async function partitionInsert(
+  tier: SourceTier,
+  counterKey: 'owner' | 'property_finder' | 'broker',
+  entries: PendingInsert[],
+  ctx: RunContext,
+  deps: PipelineDeps,
+  budget: { calls: number },
+): Promise<number> {
+  if (entries.length === 0) return 0;
+  const counters = ctx.report.tiers[counterKey];
+
+  if (budget.calls >= MAX_PARTITION_CALLS) return 0;
+
+  budget.calls += 1;
+  try {
+    const ids = await deps.store.insertMany!(
+      entries.map((entry) => entry.unit),
+      tier,
+    );
+    let written = 0;
+    entries.forEach((entry, i) => {
+      const id = ids[i];
+      if (id) {
+        entry.row.id = id;
+        written += 1;
+      } else {
+        counters.errors += 1;
+        ctx.report.warnings.push(
+          `${counterKey}: no id returned for ${entry.unit.externalId ?? entry.unit.compound ?? 'unknown'}`,
+        );
+      }
+    });
+    return written;
+  } catch (error) {
+    if (entries.length === 1) {
+      counters.errors += 1;
+      ctx.report.warnings.push(
+        `${counterKey}: insert failed for ${entries[0].unit.externalId ?? entries[0].unit.compound ?? 'unknown'} — ${(error as Error).message}`,
+      );
+      return 0;
+    }
+    const half = Math.ceil(entries.length / 2);
+    const first = await partitionInsert(tier, counterKey, entries.slice(0, half), ctx, deps, budget);
+    const second = await partitionInsert(tier, counterKey, entries.slice(half), ctx, deps, budget);
+    return first + second;
+  }
+}
+
 /**
  * Write a tier's new rows in batches instead of one at a time.
  *
@@ -489,25 +549,31 @@ async function flushPendingInserts(
   } catch (error) {
     // A batch can fail on ONE row - a duplicate code in an eight-row batch took
     // the other seven with it on the first production run (2026-12-21 16:30).
-    // Retry row by row so a single bad row costs one row, which is what the
-    // per-row write did before batching. The fallback is bounded by the batch
-    // size and only runs when the batch has already failed.
+    //
+    // It used to retry the whole batch row by row, which turned one rejected
+    // statement into one subrequest per row: on 2026-12-22 a 69-row batch spent
+    // 47 of the invocation's 77 subrequests in the writes phase and then died at
+    // finishRun without a ledger row. So the retry PARTITIONS instead: half the
+    // batch, then a quarter, and so on, until the rows that fail are isolated.
+    // A bad row costs O(log n) calls rather than one call each, and the rows
+    // around it are still written in batches.
+    //
+    // A cap makes the worst case bounded. If the partitions are still failing
+    // after MAX_PARTITION_CALLS the run stops writing and says so, because at
+    // that point the failure is not per-row data and hammering the database
+    // tells nobody anything.
     ctx.report.warnings.push(
-      `${counterKey}: batched insert failed for ${pending.length} row(s), retrying row by row — ${(error as Error).message}`,
+      `${counterKey}: batched insert failed for ${pending.length} row(s), partitioning — ${(error as Error).message}`,
     );
-    let recovered = 0;
-    for (const entry of pending) {
-      try {
-        entry.row.id = await deps.store.insert(entry.unit, tier, null);
-        recovered += 1;
-      } catch (rowError) {
-        counters.errors += 1;
-        ctx.report.warnings.push(
-          `${counterKey}: insert failed for ${entry.unit.externalId ?? entry.unit.compound ?? 'unknown'} — ${(rowError as Error).message}`,
-        );
-      }
+
+    const budget = { calls: 0 };
+    const written = await partitionInsert(tier, counterKey, pending, ctx, deps, budget);
+    counters.written += written;
+    if (budget.calls >= MAX_PARTITION_CALLS) {
+      ctx.report.warnings.push(
+        `${counterKey}: stopped partitioning after ${budget.calls} call(s) — the remaining rows were not written, and a failure this wide is not per-row data. ${(error as Error).message}`,
+      );
     }
-    counters.written += recovered;
     await applyDeferredPatches(pending, deps, patches);
     await flushPatches(counterKey, patches, ctx, deps);
     return;
