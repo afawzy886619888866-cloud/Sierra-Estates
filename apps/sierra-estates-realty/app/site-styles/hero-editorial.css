@@ -196,7 +196,7 @@ html[lang='ar'] .se-site .hx-eyebrow {
 @media(max-width:980px){
   .se-site .hx{background:#FFFFFF url('/hero/hero-02.webp') center top/cover no-repeat}
   .se-site .hx::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
-    background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.9) 46%,rgba(255,255,255,.97) 100%)}
+    background:linear-gradient(180deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.84) 44%,rgba(255,255,255,.96) 100%)}
   .se-site .hx-wrap{display:flex;flex-direction:column;gap:18px;z-index:2}
   .se-site .hx-copy{display:contents}
   .se-site .hx .hx-badge{order:1;align-self:flex-start;margin-bottom:0}
