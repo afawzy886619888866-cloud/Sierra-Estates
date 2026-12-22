@@ -263,7 +263,7 @@ export default function UploadForm() {
 
       <footer className="up-footer">
         <div className="wrap">
-          <span>Sierra Estates · سيرّا إستيتس</span>
+          <span>سيرّا إستيتس</span>
           <span>الصور بتتضاف للوحدة، والنشر بيتم بعد مراجعة الفريق.</span>
         </div>
       </footer>
