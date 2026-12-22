@@ -172,7 +172,7 @@ Format output as JSON: { type: "buy|sell|rent", propertyType: "apartment|villa",
     cron: '5 * * * *',
     avmScope: 'New Cairo compounds',
     sanitizer: 'v3',
-    conciergeRouting: '+201092048333',
+    conciergeRouting: '+201133892192',
   },
   'atlas-sync-guardian': {
     cron: '*/10 * * * *',
