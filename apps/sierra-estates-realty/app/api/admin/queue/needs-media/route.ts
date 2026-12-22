@@ -18,6 +18,10 @@ import { logger } from '@/lib/logger';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+/** Rows arrive with either casing depending on the read path; read both. */
+type AnyRow = Record<string, unknown>;
+const pick = (row: AnyRow, camel: string, snake: string): unknown => row[camel] ?? row[snake] ?? null;
+
 interface QueueRow {
   id: string;
   code?: string | null;
@@ -36,38 +40,45 @@ interface QueueRow {
   createdAt?: string | null;
 }
 
-const hasPhoto = (row: QueueRow): boolean => {
-  const list = Array.isArray(row.images) ? row.images.filter(Boolean) : [];
-  return list.length > 0 || Boolean(row.img);
+const hasPhoto = (row: AnyRow): boolean => {
+  const images = pick(row, 'images', 'images');
+  const list = Array.isArray(images) ? images.filter(Boolean) : [];
+  return list.length > 0 || Boolean(pick(row, 'img', 'img'));
 };
-const hasContact = (row: QueueRow): boolean =>
-  Boolean(String(row.ownerPhone ?? '').trim() || String(row.brokerPhone ?? '').trim());
+const hasContact = (row: AnyRow): boolean =>
+  Boolean(
+    String(pick(row, 'ownerPhone', 'owner_phone') ?? '').trim() ||
+      String(pick(row, 'brokerPhone', 'broker_phone') ?? '').trim(),
+  );
 
 export async function GET(req: NextRequest) {
   const auth = await verifyAdminRequest(req);
   if (!auth.authenticated) return unauthorizedResponse();
 
   try {
-    const rows = await listRecords<QueueRow>('listings', {
+    const rows = await listRecords<AnyRow>('listings', {
       where: [{ column: 'publishStatus', value: 'REVIEW_REQUIRED' }],
       limit: 400,
     });
     const queue = rows
       .filter((row) => !hasPhoto(row) || !hasContact(row))
-      .map((row) => ({
-        id: row.id,
-        code: row.code ?? null,
-        title: row.title ?? null,
-        compound: row.compound ?? null,
-        propertyType: row.propertyType ?? null,
-        dealType: row.dealType ?? null,
-        price: Number(row.price) || 0,
-        areaSqm: Number(row.areaSqm) || 0,
-        missing: [!hasPhoto(row) ? 'photo' : null, !hasContact(row) ? 'phone' : null].filter(Boolean),
-        sourceChannel: row.sourceChannel ?? null,
-        advertiser: row.sourceChannel === 'r16-owner-sweep' ? 'advertisement' : null,
-        createdAt: row.createdAt ?? null,
-      }));
+      .map((row) => {
+        const sourceChannel = String(pick(row, 'sourceChannel', 'source_channel') ?? '') || null;
+        return {
+          id: String(pick(row, 'id', 'id') ?? ''),
+          code: (pick(row, 'code', 'code') as string | null) ?? null,
+          title: (pick(row, 'title', 'title') as string | null) ?? null,
+          compound: (pick(row, 'compound', 'compound') as string | null) ?? null,
+          propertyType: (pick(row, 'propertyType', 'property_type') as string | null) ?? null,
+          dealType: (pick(row, 'dealType', 'deal_type') as string | null) ?? null,
+          price: Number(pick(row, 'price', 'price')) || 0,
+          areaSqm: Number(pick(row, 'areaSqm', 'area_sqm')) || 0,
+          missing: [!hasPhoto(row) ? 'photo' : null, !hasContact(row) ? 'phone' : null].filter(Boolean),
+          sourceChannel,
+          advertiser: sourceChannel === 'r16-owner-sweep' ? 'advertisement' : null,
+          createdAt: (pick(row, 'createdAt', 'created_at') as string | null) ?? null,
+        };
+      });
 
     return NextResponse.json({
       count: queue.length,
