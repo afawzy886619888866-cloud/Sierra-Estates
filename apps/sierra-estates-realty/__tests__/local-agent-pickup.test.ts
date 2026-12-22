@@ -5,13 +5,17 @@
  * reaches the owner's PC, and comes back with a result the owner can see.
  *
  * Three routes, and what must hold for each:
- *   dispatch  — admin only, refuses a completed task, queues exactly one
- *               execution carrying the task's content.
- *   claim     — local-agent auth only, takes the OLDEST queued row, flips it to
- *               claimed before answering so two runners cannot take one task.
+ *   dispatch  — admin only, refuses a completed task, puts exactly one item in
+ *               THE queue (work_queue) carrying the task's content.
+ *   claim     — local-agent auth only, claims from the queue with a lease and a
+ *               token, and opens the execution row that proves the run.
  *   result    — local-agent auth only, unknown id is a 404, a second report is
  *               idempotent, the execution closes with the output, the task gets
- *               the result appended and is completed on success.
+ *               the result appended and is completed on success, and the queue
+ *               item closes (done) or goes back (requeued).
+ *
+ * 2026-12-22: the claim moved off `agent_executions` and onto `work_queue`, so
+ * two runners can no longer hold work the queue board cannot see.
  */
 import { NextRequest } from 'next/server';
 
@@ -22,6 +26,9 @@ const mockUpdateRecord = jest.fn();
 const mockVerifyAdminRequest = jest.fn();
 const mockVerifyAgentToken = jest.fn();
 const mockRecordActivity = jest.fn();
+const mockPutWorkItem = jest.fn();
+const mockClaimWork = jest.fn();
+const mockCloseWork = jest.fn();
 
 jest.mock('@sierra-estates/db', () => ({
   getRecord: (...a: unknown[]) => mockGetRecord(...a),
@@ -40,6 +47,12 @@ jest.mock('@/lib/server/agent-token-store', () => ({
 
 jest.mock('@/lib/server/activity-journal', () => ({
   recordActivity: (...a: unknown[]) => mockRecordActivity(...a),
+}));
+
+jest.mock('@/lib/server/work-queue-store', () => ({
+  putWorkItem: (...a: unknown[]) => mockPutWorkItem(...a),
+  claimWork: (...a: unknown[]) => mockClaimWork(...a),
+  closeWork: (...a: unknown[]) => mockCloseWork(...a),
 }));
 
 jest.mock('@/lib/logger', () => ({
@@ -68,22 +81,37 @@ beforeEach(() => {
   mockRecordActivity.mockResolvedValue(true);
   mockUpdateRecord.mockResolvedValue(undefined);
   mockInsertRecord.mockResolvedValue({});
+  mockPutWorkItem.mockResolvedValue({ id: 'wq-1' });
+  mockClaimWork.mockResolvedValue([]);
+  mockCloseWork.mockResolvedValue({ id: 'wq-1', status: 'done' });
 });
 
-describe('dispatch: an admin task becomes an execution', () => {
-  it('queues exactly one execution carrying the task', async () => {
+describe('dispatch: an admin task becomes a queue item', () => {
+  it('puts exactly one item in the queue carrying the task', async () => {
     mockGetRecord.mockResolvedValue({ id: 'task-1', title: 'Call the owner', status: 'pending', notes: 'context' });
 
     const res = await dispatchPOST(req('/api/admin/agent/dispatch', { taskId: 'task-1' }));
-    const body = (await res.json()) as { success: boolean; executionId: string };
+    const body = (await res.json()) as { success: boolean; workItemId: string; executionId: null };
 
     expect(body.success).toBe(true);
-    expect(mockInsertRecord).toHaveBeenCalledTimes(1);
-    const [table, row] = mockInsertRecord.mock.calls[0] as [string, Record<string, unknown>];
-    expect(table).toBe('agent_executions');
-    expect(row.status).toBe('queued');
-    expect(row.agentName).toBe('openclaw');
-    expect((row.inputPayload as { taskId: string }).taskId).toBe('task-1');
+    expect(body.workItemId).toBe('wq-1');
+    expect(body.executionId).toBeNull();
+    expect(mockInsertRecord).not.toHaveBeenCalled();
+    expect(mockPutWorkItem).toHaveBeenCalledTimes(1);
+    const item = mockPutWorkItem.mock.calls[0][0] as Record<string, unknown>;
+    expect(item.source).toBe('staff_task');
+    expect(item.sourceRef).toBe('task-1');
+    expect(item.title).toBe('Call the owner');
+  });
+
+  it('carries the instructions as the next action, because that is what a bot pulls on', async () => {
+    mockGetRecord.mockResolvedValue({ id: 'task-2', title: 'Photograph unit 12', status: 'pending', priority: 'high' });
+
+    await dispatchPOST(req('/api/admin/agent/dispatch', { taskId: 'task-2', instructions: 'Take the four photos and upload them' }));
+
+    const item = mockPutWorkItem.mock.calls[0][0] as Record<string, unknown>;
+    expect(item.nextAction).toBe('Take the four photos and upload them');
+    expect(item.priority).toBe(20);
   });
 
   it('refuses a task that is already completed', async () => {
@@ -100,29 +128,49 @@ describe('dispatch: an admin task becomes an execution', () => {
   });
 });
 
-describe('claim: the PC takes the oldest queued task', () => {
-  it('claims before answering so two runners cannot take one task', async () => {
-    mockListRecords.mockResolvedValue([
-      { id: 'exec-1', agentName: 'openclaw', taskName: 'Call the owner', status: 'queued', inputPayload: { taskId: 'task-1' } },
+describe('claim: the PC takes one item from THE queue', () => {
+  it('claims with a lease and a token, and opens the execution row that proves the run', async () => {
+    mockClaimWork.mockResolvedValue([
+      {
+        id: 'wq-1',
+        title: 'Call the owner',
+        detail: 'context',
+        lane: 'automation',
+        next_action: 'Ring the owner and log the answer',
+        source: 'staff_task',
+        source_ref: 'task-1',
+        claim_token: 'tok-1',
+        lease_expires_at: '2026-12-22T12:00:00Z',
+        attempts: 1,
+      },
     ]);
 
     const res = await claimPOST(req('/api/local/agent/claim'));
-    const body = (await res.json()) as { task: { id: string; name: string; taskId: string } };
+    const body = (await res.json()) as {
+      task: { id: string; name: string; workQueueId: string; claimToken: string; nextAction: string };
+    };
 
-    expect(body.task.id).toBe('exec-1');
-    expect(body.task.taskId).toBe('task-1');
-    expect(mockUpdateRecord).toHaveBeenCalledWith('agent_executions', 'exec-1', { status: 'claimed' });
-    // Oldest first.
-    expect((mockListRecords.mock.calls[0][1] as { orderBy: { ascending: boolean } }).orderBy.ascending).toBe(true);
+    expect(mockClaimWork).toHaveBeenCalledWith('pc-agent', { limit: 1, leaseMinutes: 45 });
+    expect(body.task.workQueueId).toBe('wq-1');
+    expect(body.task.claimToken).toBe('tok-1');
+    expect(body.task.name).toBe('Call the owner');
+    expect(body.task.nextAction).toBe('Ring the owner and log the answer');
+    const [table, row] = mockInsertRecord.mock.calls[0] as [string, Record<string, unknown>];
+    expect(table).toBe('agent_executions');
+    expect(row.status).toBe('claimed');
+    expect((row.inputPayload as { workQueueId: string }).workQueueId).toBe('wq-1');
+    expect((row.inputPayload as { claimToken: string }).claimToken).toBe('tok-1');
+    // A staff task keeps closing on its own followups row when the result lands.
+    expect((row.inputPayload as { taskId: string }).taskId).toBe('task-1');
   });
 
-  it('answers with no task when the queue is empty', async () => {
-    mockListRecords.mockResolvedValue([]);
+  it('answers with no task when the queue has nothing eligible', async () => {
+    mockClaimWork.mockResolvedValue([]);
     const res = await claimPOST(req('/api/local/agent/claim'));
     const body = (await res.json()) as { ok: boolean; task: null };
     expect(body.ok).toBe(true);
     expect(body.task).toBeNull();
-    expect(mockUpdateRecord).not.toHaveBeenCalled();
+    expect(mockInsertRecord).not.toHaveBeenCalled();
   });
 
   it('refuses a wrong key', async () => {
@@ -152,6 +200,42 @@ describe('result: the outcome lands where the owner looks', () => {
     expect((taskWrite?.[2] as { status: string }).status).toBe('completed');
     expect(String((taskWrite?.[2] as { notes: string }).notes)).toContain('Called, owner agreed');
     expect(mockRecordActivity).toHaveBeenCalled();
+  });
+
+  it('closes the queue item as done, with the execution row as its evidence', async () => {
+    mockGetRecord.mockImplementation(async (table: string) =>
+      table === 'agent_executions'
+        ? { id: 'exec-9', status: 'claimed', inputPayload: { workQueueId: 'wq-9', claimToken: 'tok-9' } }
+        : null,
+    );
+
+    const res = await resultPOST(
+      req('/api/local/agent/result', { executionId: 'exec-9', status: 'succeeded', output: 'photos uploaded' }),
+    );
+    const body = (await res.json()) as { queue: string };
+
+    expect(body.queue).toBe('done');
+    const [id, token, outcome] = mockCloseWork.mock.calls[0] as [string, string, { outcome: string; evidence: string }];
+    expect(id).toBe('wq-9');
+    expect(token).toBe('tok-9');
+    expect(outcome.outcome).toBe('done');
+    expect(outcome.evidence).toContain('agent_executions/exec-9');
+  });
+
+  it('puts a failed item back in the queue instead of dropping it', async () => {
+    mockGetRecord.mockImplementation(async (table: string) =>
+      table === 'agent_executions'
+        ? { id: 'exec-8', status: 'claimed', inputPayload: { workQueueId: 'wq-8', claimToken: 'tok-8' } }
+        : null,
+    );
+
+    const res = await resultPOST(
+      req('/api/local/agent/result', { executionId: 'exec-8', status: 'failed', error: 'executor exploded' }),
+    );
+    const body = (await res.json()) as { queue: string };
+
+    expect(body.queue).toBe('requeued');
+    expect((mockCloseWork.mock.calls[0][2] as { outcome: string }).outcome).toBe('requeue');
   });
 
   it('leaves the task open when the run failed', async () => {
