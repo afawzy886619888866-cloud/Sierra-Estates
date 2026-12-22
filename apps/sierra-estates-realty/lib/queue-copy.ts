@@ -105,6 +105,49 @@ export function dropUnchangedCopy(
     };
 }
 
+const ARABIC_LETTERS = /[\u0600-\u06FF]/;
+
+/**
+ * Does this field still need work? It does when its source has no Arabic letters at
+ * all: a field already written in Arabic is what the board shows, and asking for a
+ * second Arabic version of it is a loop with no end (the same test migration 121 puts
+ * in the gap view, so the writer and the counter agree).
+ */
+function needsWork(row: CopyRow, field: CopyField): boolean {
+    const prose = proseOf(row, field);
+    if (!prose) return false;
+    if (ARABIC_LETTERS.test(prose)) return false;          // already Arabic: nothing to do
+    const ar = arabicOf(row, field);
+    return !ar || ar.trim() === prose.trim();              // missing, or just the source copied back
+}
+
+/**
+ * What is left to translate on this row.
+ *
+ * WHY (2026-12-23, 01:33 EET). Two rows sat in the gap through three fires: their titles
+ * were written in Arabic to begin with and only the note was English. The model was
+ * handed a half-Arabic row, answered with the Arabic title unchanged, and 119's rule
+ * dropped that as a copy — so the note was never translated and the row came straight
+ * back. Sending only the fields that are still English removes the ambiguity: there is
+ * nothing for the model to echo, and the EN badge then means "this field is untranslated"
+ * rather than "something in this row is".
+ */
+export function fieldsToTranslate(row: CopyRow): CopyRow {
+    // `null` here is the prompt's own "skip this field", and it survives JSON.stringify
+    // as null. CopyRow types title as string because the database column is NOT NULL, so
+    // the cast is the one place that difference lives rather than widening the row type
+    // for every caller.
+    const skip = (value: string | null) => value as unknown as string;
+    return {
+        title: skip(needsWork(row, 'title') ? row.title : null),
+        title_ar: null,
+        next_action: needsWork(row, 'next_action') ? row.next_action ?? null : null,
+        next_action_ar: null,
+        stop_note: needsWork(row, 'stop_note') ? row.stop_note ?? null : null,
+        stop_note_ar: null,
+    };
+}
+
 /** True when this row would show the owner English on the Arabic board. */
 export function hasCopyGap(row: CopyRow): boolean {
     return (['title', 'next_action', 'stop_note'] as CopyField[]).some(
@@ -136,6 +179,7 @@ export function buildCopyMessages(rows: Array<{ id: string } & CopyRow>): Array<
         '- Keep every identifier, code, URL, file name and number exactly as it is (cron:sync-listings, PR #804, 500,000 EGP, WhatsApp).',
         '- Translate what the row says, do not add advice, do not explain, do not summarize away the specifics.',
         '- If a field is null, return null for it. Never invent a sentence for a field that was empty.',
+        '- Only translate the fields that are not null. Some rows already have their Arabic title and only need the note; do not repeat the title back.',
         '',
         'Return ONLY a JSON array, one object per row, in this exact shape:',
         '[{"id":"<the id you were given>","title_ar":"...","next_action_ar":"...","stop_note_ar":"..."}]',

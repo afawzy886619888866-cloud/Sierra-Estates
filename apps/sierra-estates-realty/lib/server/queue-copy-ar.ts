@@ -23,7 +23,7 @@ import { insertRecord } from '@sierra-estates/db';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { runWorkersAi } from '@/lib/server/cloudflare-ai';
 import { logger } from '@/lib/logger';
-import { buildCopyMessages, dropUnchangedCopy, parseArabicCopy, type CopyRow } from '@/lib/queue-copy';
+import { buildCopyMessages, dropUnchangedCopy, fieldsToTranslate, parseArabicCopy, type CopyRow } from '@/lib/queue-copy';
 
 /**
  * How many rows one fire translates.
@@ -80,7 +80,10 @@ export async function translateMissingCopy(limit: number = COPY_BATCH): Promise<
 
     if (!rows.length) return { translated: 0, remaining: 0, reason: 'nothing missing Arabic' };
 
-    const answer = await runWorkersAi(buildCopyMessages(rows), { maxTokens: COPY_MAX_TOKENS, temperature: 0.2 });
+    // Only the fields still in English go to the model: a half-Arabic row made it echo
+    // the Arabic title back and never translate the note (three fires, two rows).
+    const asking = rows.map((row) => ({ ...row, ...fieldsToTranslate(row) }));
+    const answer = await runWorkersAi(buildCopyMessages(asking), { maxTokens: COPY_MAX_TOKENS, temperature: 0.2 });
     if (!answer.ok) {
         const failed: CopyBackfill = {
             translated: 0,

@@ -12,7 +12,7 @@
  * missing. It shows the English and marks it, rather than blending two languages.
  */
 
-import { pickCopy, hasCopyGap, parseArabicCopy, buildCopyMessages, dropUnchangedCopy, type CopyRow } from '@/lib/queue-copy';
+import { pickCopy, hasCopyGap, parseArabicCopy, buildCopyMessages, dropUnchangedCopy, fieldsToTranslate, type CopyRow } from '@/lib/queue-copy';
 
 const real: CopyRow = {
     title: 'Pay scheme decided, so the job posts can go out',
@@ -219,4 +219,37 @@ describe('a copy that is the source sentence is not a copy', () => {
         expect(out.title_ar).toBe('Mivida');
     });
 });
+});
+
+describe('only the fields that are still English are sent', () => {
+    // The two rows that sat in the gap for three fires (2026-12-23, 01:33 EET): Arabic
+    // title, English note. Handed the whole row, the model echoed the Arabic title back
+    // and never translated the note, so the row returned to the gap every fire.
+    const looping: CopyRow = {
+        title: 'قاعدة في الـbrain: أي بوت فاضي بتوكن مجاني',
+        title_ar: null,
+        next_action: 'Prove R16 end to end: run one idle agent',
+        next_action_ar: null,
+        stop_note: null,
+        stop_note_ar: null,
+    };
+
+    it('does not send a title that is already Arabic', () => {
+        expect(fieldsToTranslate(looping).title).toBeNull();
+    });
+
+    it('does send the English note', () => {
+        expect(fieldsToTranslate(looping).next_action).toBe('Prove R16 end to end: run one idle agent');
+    });
+
+    it('sends nothing for a row that is already translated', () => {
+        const done: CopyRow = { title: 'Pay scheme decided', title_ar: 'نظام الأجر اتقرر', next_action: null, stop_note: 'why', stop_note_ar: 'ليه' };
+        const f = fieldsToTranslate(done);
+        expect([f.title, f.next_action, f.stop_note]).toEqual([null, null, null]);
+    });
+
+    it('still sends a field whose Arabic is just the source copied back', () => {
+        const copied: CopyRow = { title: 'Automation blockers: two fixed', title_ar: 'Automation blockers: two fixed' };
+        expect(fieldsToTranslate(copied).title).toBe('Automation blockers: two fixed');
+    });
 });

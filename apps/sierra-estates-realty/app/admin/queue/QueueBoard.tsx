@@ -112,6 +112,7 @@ export default function QueueBoard() {
   }, [load]);
 
   const t = (en: string, ar: string) => (lang === 'ar' ? ar : en);
+  const oldestWaitAge = data?.counts.oldestWait ? age(data.counts.oldestWait, lang) : '';
   const lane = (key: string) => data?.lanes.find((l) => l.key === key);
 
   const card = (key: string, tone: string, hint: { en: string; ar: string }) => {
@@ -267,7 +268,11 @@ export default function QueueBoard() {
           <footer className="q-foot">
             {t('As of', 'آخر قراءة')} {new Date(data.asOf).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })} ·{' '}
             {t('queue total', 'إجمالي الطابور')} {fmt(data.counts.total)}
-            {data.counts.oldestWait ? ` · ${t('oldest wait', 'أقدم استنى')} ${age(data.counts.oldestWait, lang)}` : ''}
+            {/* A label with no number behind it is the same fault as a row with no
+                reason, only quieter: the board's oldest_wait comes back as a bare time
+                of day, which is not an instant, so the age is empty and the label used
+                to render alone. Show it only when there is a real age to show. */}
+            {oldestWaitAge ? ` · ${t('oldest wait', 'أقدم استنى')} ${oldestWaitAge}` : ''}
             {lang === 'ar' && (data.copyGap ?? 0) > 0
               ? ` · ${t(`${fmt(data.copyGap ?? 0)} rows still in English`, `${fmt(data.copyGap ?? 0)} صف لسه بالإنجليزي`)}`
               : ''}
