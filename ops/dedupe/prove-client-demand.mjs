@@ -25,11 +25,29 @@ const reader = {
   },
 };
 
+reader.rows = async (table, { select = 'id', filter = '', order = '', limit = null, offset = null } = {}) => {
+  const params = [`select=${encodeURIComponent(select)}`];
+  if (filter) params.push(filter);
+  if (order) params.push(`order=${encodeURIComponent(order)}`);
+  if (limit) params.push(`limit=${limit}`);
+  if (offset) params.push(`offset=${offset}`);
+  try {
+    const res = await fetch(`${BASE}/rest/v1/${table}?${params.join('&')}`, {
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: 'application/json' },
+    });
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status} ${(await res.text()).slice(0, 200)}` };
+    const data = await res.json();
+    return { ok: true, rows: Array.isArray(data) ? data : [] };
+  } catch (err) {
+    return { ok: false, error: String(err.message || err) };
+  }
+};
+
 const section = (await import('../brain/sections/client-demand.mjs')).default;
 const out = await section.run({ reader, now: new Date() });
 console.log(`section: ${section.id} — status ${out.status}`);
 for (const m of out.metrics) {
-  if (String(m.key).startsWith('demand.leads')) {
+  if (String(m.key).startsWith('demand.leads') || String(m.key).includes('ownerless')) {
     console.log(`  ${m.key} = ${m.value}   [${m.prov}]`);
   }
 }
