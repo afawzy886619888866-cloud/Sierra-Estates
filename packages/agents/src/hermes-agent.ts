@@ -3,6 +3,17 @@
  *
  * WHAT THIS FILE USED TO BE, AND WHY IT IS NOT ANY MORE (22 Dec 2026)
  *
+ * WARNING — READ BEFORE RECONNECTING THIS FILE.
+ *
+ * The numbers this class used to return were invented. Not estimated, not
+ * scraped, not from a sheet: made up. Mivida 85,000 EGP/sqm, Uptown Cairo
+ * 95,000, Villette SODIC 78,000, and 68,000 for any compound it did not
+ * recognise. They were never in the database and no source ever produced them.
+ *
+ * Nothing read this file, which is the only reason it never quoted a client a
+ * fiction. If you reconnect it, or copy those figures out of git history, you
+ * are about to tell a client a price that never existed.
+ *
  * Until today this class returned a hardcoded table of prices it had made up:
  * Mivida 85,000 EGP/sqm, Uptown Cairo 95,000, Villette SODIC 78,000, and a
  * default of 68,000 for any compound it did not recognise, each with an
