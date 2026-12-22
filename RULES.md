@@ -249,11 +249,7 @@ seen to fail, because those are different claims.
   "التجمع الخامس" at 01:27 and "التجمع الخامس, مدينة القاهرة الجديدة, القاهرة"
   later. The area is display. And a finding found after the day's digest is not
   dropped: the ledger keeps what it still owes him (`pending`) and the next
-  digest shows it first. A lane that fails says so in its own sentence, and a
-  truncated model answer is named as a truncation: it is not an empty result and
-  it never prints as "0 findings". A provider 5xx is a capacity spike and gets
-  two retries (5 s, 15 s) before the lane fails; a 429 gets one short retry; a
-  4xx is an answer and fails at once. No finding, no message: silence is a valid
+  digest shows it first. No finding, no message: silence is a valid
   result and a `0 new` line is the honest record of it. **A run's `ok` means
   every lane that was due ran and returned.** A lane whose fetch or extraction
   failed makes the run `partial` (some lanes returned) or `failed` (none did),
@@ -584,6 +580,7 @@ attached, so the break and the red output are recorded here.
 | r03 | a `catch` around `insertRecord` answering `{ ok: true }` | yes |
 | r04 | `id: String(row.id ?? Math.random())` while reading a row | yes |
 | r05 | `listRecords({ limit: 500 })` then `.filter(... Date.now() ...)` | yes |
+| r33 | `data = await fetchPage(from)` (a filtered page) then `if (data.length < PAGE) break` | yes |
 | r06 | the `stale-sha` skip's `proceed=false` removed | yes |
 | r07 | `fs.readFileSync` on the request path with no `existsSync` probe | yes |
 | r08 | `<p>1,234 verified units</p>` in a site component | yes |
@@ -658,3 +655,10 @@ Found stated twice, and which version was kept:
 - The data-path list appeared in `README.md` and, partially and differently, in
   `docs/DATA_DICTIONARY.md`. Kept `README.md`, which was written from the code
   most recently and is checked by `__tests__/data-paths.test.ts`.
+
+### R33 - A paging loop's exit test is the raw page size
+- **Rule.** End-of-data is a short page from the source, never a page a filter thinned. A loop that pages a source decides it has reached the end from the number of rows the source returned, not from the number that survived a filter applied to them.
+- **Failure.** 2026-12-22 - `app/api/inventory/route.ts` - the public listing read paged 1,000 rows at a time up to a 5,000-row budget and dropped each page's price-gated rows before appending it, then asked `data.length < PAGE` whether that was the last page. One gated row in the newest page ended the read after 1,000 of 5,000 rows, so the owner's public selection was ranked over a fifth of its budget while the code said otherwise. Measured on the live project: 14,604 publishable rows, 168 price-gated.
+- **Fix.** `4a62020c6` - page on the raw page size, and report the pool the selection was drawn from (`selection.rowsRead`, `photographedPool`, `hiddenWithoutPhoto`) so the number is checkable from the response instead of from the source. Measured after: `rowsRead` 4,883 of 5,000.
+- **Check.** `scripts/guards/r33-page-exit-on-filtered-size.mjs`. Red: `FAIL r33 - app/api/inventory/route.ts:262 data decides the end of a paged read, but its value is a filtered array`.
+- **Why R5 did not catch it.** R5 asks whether a limited read is filtered for a population predicate. This was the other half of the same shape: a filter changing a loop's exit. Both rules exist because one did not cover the other.
