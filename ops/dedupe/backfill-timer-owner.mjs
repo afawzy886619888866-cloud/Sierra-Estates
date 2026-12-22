@@ -13,7 +13,8 @@ const BASE = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const KEY = process.env.SUPABASE_SECRET_KEY || '';
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: 'application/json' };
 const DRY = process.env.DRY === '1';
-const MARK = 'system:lead-ownership-backfill';
+// assigned_by is a uuid column (a person), so a bulk backfill leaves it null
+// and marks itself in assigned_by_name, which is text and reads on screen.
 const MARK_NAME = 'Backfill 2026-12-22';
 
 async function countTimers(filter) {
@@ -76,7 +77,7 @@ if (DRY) {
       const res = await fetch(`${BASE}/rest/v1/followups?${filter}`, {
         method: 'PATCH',
         headers: { ...H, 'Content-Type': 'application/json', Prefer: 'return=minimal, count=exact' },
-        body: JSON.stringify({ agent_id: agent, assigned_by: MARK, assigned_by_name: MARK_NAME }),
+        body: JSON.stringify({ agent_id: agent, assigned_by_name: MARK_NAME }),
       });
       if (!res.ok) {
         console.log(`  PATCH failed for agent ${agent} chunk ${i}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
