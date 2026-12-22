@@ -20,11 +20,18 @@
  * an unknown execution is a 404, never a silent success.
  *
  * Auth: x-heartbeat-key or the agent bearer token (lib/server/local-agent-auth).
+ *
+ * 2026-12-22 — it also closes the QUEUE item. When the claim came from
+ * `work_queue`, the same result closes it: success is `done` with the execution
+ * row as its evidence, and a failure puts it back in the queue with one more
+ * attempt on it, so a task that keeps failing stops after three with a reason
+ * instead of being retried forever or silently dropped.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getRecord, updateRecord } from '@sierra-estates/db';
 import { verifyLocalAgent } from '@/lib/server/local-agent-auth';
+import { closeWork } from '@/lib/server/work-queue-store';
 import { recordActivity } from '@/lib/server/activity-journal';
 import { logger } from '@/lib/logger';
 
@@ -47,7 +54,13 @@ interface ExecutionRow {
     agentName?: string;
     taskName?: string;
     status?: string;
-    inputPayload?: { taskId?: string; title?: string } | null;
+    inputPayload?: {
+        taskId?: string;
+        title?: string;
+        /** Set when the item was claimed from the queue (2026-12-22 onward). */
+        workQueueId?: string;
+        claimToken?: string;
+    } | null;
     outputPayload?: Record<string, unknown> | null;
 }
 
@@ -107,6 +120,34 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: false, error: 'could not store the result' }, { status: 500, headers: NO_STORE });
     }
 
+    // Close the queue item, if this claim came from the queue.
+    const workQueueId = execution.inputPayload?.workQueueId;
+    const claimToken = execution.inputPayload?.claimToken;
+    let queueClosed: string | null = null;
+    if (workQueueId && claimToken) {
+        try {
+            if (body.status === 'succeeded') {
+                await closeWork(workQueueId, claimToken, {
+                    outcome: 'done',
+                    note: 'The PC agent reported success.',
+                    evidence: `agent_executions/${execution.id}: ${outputText.slice(0, 1_500) || 'no output text'}`,
+                });
+                queueClosed = 'done';
+            } else {
+                // Back in the queue with one more attempt. The lease sweep stops
+                // it as worker_died after three, with a sentence naming the item.
+                await closeWork(workQueueId, claimToken, { outcome: 'requeue' });
+                queueClosed = 'requeued';
+            }
+        } catch (err) {
+            // The execution row is already closed and the result is stored. A
+            // queue close that fails (an expired lease, most likely) must not
+            // turn a reported result into an error the PC retries forever — but
+            // it is logged, and the lease sweep takes the item back anyway.
+            logger.warn('[local-agent] result stored but the queue item could not be closed', err);
+        }
+    }
+
     // Land the result where the owner looks: the task itself.
     const taskId = execution.inputPayload?.taskId;
     let taskUpdated = false;
@@ -151,5 +192,5 @@ export async function POST(req: NextRequest) {
         source: 'local-agent-result',
     });
 
-    return NextResponse.json({ ok: true, status: body.status, taskUpdated }, { headers: NO_STORE });
+    return NextResponse.json({ ok: true, status: body.status, taskUpdated, queue: queueClosed }, { headers: NO_STORE });
 }
