@@ -31,8 +31,9 @@ import * as r35 from './r35-phone-is-a-number.mjs';
 import * as r36 from './r36-run-closes.mjs';
 import * as r38 from './r38-dedupe-window-under-cadence.mjs';
 import * as r39 from './r39-no-phantom-counter.mjs';
+import * as r43 from './r43-normalizer-parity.mjs';
 
-const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r19, r20, r30, r31, r32, r33, r34, r35, r36, r38, r39];
+const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r19, r20, r30, r31, r32, r33, r34, r35, r36, r38, r39, r43];
 const filter = process.argv[2];
 let failed = 0;
 
