@@ -89,7 +89,14 @@ COMMENT ON FUNCTION public.norm_inventory_text(TEXT) IS
 GRANT EXECUTE ON FUNCTION public.norm_inventory_text(TEXT) TO anon, authenticated, service_role;
 
 -- Recompute the stored bucket for the rows whose identity just changed.
--- `IS DISTINCT FROM` keeps this a no-op on a second run.
+--
+-- SCOPE. Only a row whose compound carries a character outside printable ASCII
+-- can have a different answer, because for pure-ASCII compounds the old and new
+-- classes both keep exactly the letters and digits. Touching only those rows is
+-- what makes this fit inside the Management API's statement timeout: the first
+-- attempt recomputed all 29,436 rows and was cancelled with `57014 canceling
+-- statement due to statement timeout`. `IS DISTINCT FROM` then keeps it a no-op
+-- on a second run, so the whole migration is idempotent end to end.
 UPDATE public.listings AS l
 SET dedupe_bucket = public.listing_dedupe_bucket(
       l.compound,
@@ -97,7 +104,8 @@ SET dedupe_bucket = public.listing_dedupe_bucket(
       l.bedrooms,
       COALESCE(l.owner_phone, l.broker_phone)
     )
-WHERE l.dedupe_bucket IS DISTINCT FROM public.listing_dedupe_bucket(
+WHERE l.compound ~ '[^ -~]'
+  AND l.dedupe_bucket IS DISTINCT FROM public.listing_dedupe_bucket(
       l.compound,
       l.property_type,
       l.bedrooms,
