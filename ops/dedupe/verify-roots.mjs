@@ -4,7 +4,8 @@ import path from 'node:path';
 const BASE = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const KEY = process.env.SUPABASE_SECRET_KEY || '';
 const OUT = process.env.DEDUPE_OUT || 'dedupe-out';
-const IDS = (process.env.IDS || '').split(',').map((s) => s.trim()).filter(Boolean);
+const RAW = (process.env.IDS || '').trim();
+const IDS = /^[0-9a-f-]{36}(,[0-9a-f-]{36})*$/.test(RAW) ? RAW.split(',').map((s) => s.trim()).filter(Boolean) : [];
 fs.mkdirSync(OUT, { recursive: true });
 const write = (n, o) => { fs.writeFileSync(path.join(OUT, n), JSON.stringify(o, null, 2)); console.log(`wrote ${n}`); };
 async function req(p) {
