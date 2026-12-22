@@ -99,8 +99,16 @@ export async function GET(req: NextRequest) {
 
       const endpoint = await firstReachableEndpoint();
       if (!endpoint) {
+        // No candidate answered at all: the station is off, or its Cloudflare
+        // tunnel is down (the tunnel answering 530 is not an endpoint). Name it
+        // so the panel can say "station unreachable" instead of "waiting for QR".
         return NextResponse.json(
-          { success: false, reachable: false, error: 'Gateway unreachable — start the local 8-line worker (port 2785) or its Cloudflare tunnel' },
+          {
+            success: false,
+            reachable: false,
+            reason: 'station_unreachable',
+            error: 'Gateway unreachable — start the local 8-line worker (port 2785) or its Cloudflare tunnel',
+          },
           { status: 502 },
         );
       }
@@ -111,14 +119,28 @@ export async function GET(req: NextRequest) {
         cache: 'no-store',
       });
       if (!res.ok) {
+        // A station that answers 401/403 is up and refusing our key — a
+        // different fault from an unreachable station, and the operator can
+        // fix it. Keep the two apart.
+        const authFailure = res.status === 401 || res.status === 403;
         return NextResponse.json(
-          { success: false, reachable: true, error: `Gateway returned HTTP ${res.status} for ${lineId}` },
+          {
+            success: false,
+            reachable: true,
+            reason: authFailure ? 'gateway_auth_error' : 'station_error',
+            error: authFailure
+              ? 'Station rejected OPENWA_ADMIN_API_KEY — the key on the site and the key on the station do not match'
+              : `Gateway returned HTTP ${res.status} for ${lineId}`,
+          },
           { status: 502 },
         );
       }
       const detail = await res.json().catch(() => null);
       if (!detail) {
-        return NextResponse.json({ success: false, reachable: true, error: 'Malformed gateway response' }, { status: 502 });
+        return NextResponse.json(
+        { success: false, reachable: true, reason: 'station_error', error: 'Malformed gateway response' },
+        { status: 502 },
+      );
       }
 
       return NextResponse.json({
