@@ -143,6 +143,12 @@ seen to fail, because those are different claims.
 - **Fix.** the three commits above; the billboard claim replaced with a location line in this branch.
 - **Check.** `scripts/guards/r08-copy-numbers.mjs`. Red: `FAIL r08 — SiteFooter.tsx:10 count written into copy: 1,234 verified units`.
 
+- **Boundary, stated (2026-12-22).** This guard reads JSX text between tags. It
+  does not read a number held in a constant, so `const HEADLINE = "6,111 units"`
+  passes it. Widening it to constants would fire on every legitimate number in
+  the codebase, so the boundary is kept and named here: the guard holds a shape,
+  not the principle. The principle is R1.
+
 ### R9 — One canonical backend, named in one place
 - **Rule.** One Supabase project ref. A second ref is a declared exception with a reason, or it does not exist.
 - **Failure.** 2026-12-19 · scheduled jobs pointed at `tyubilswpgmyjiaiyogh` while the app and `.env.example` named `gaxfqcietzoonlmatiot`, so work landed in a project nobody was reading (`cf6b3aba7`, PR #432).
@@ -477,6 +483,20 @@ seen to fail, because those are different claims.
   rendered page: a live badge must sit on an element whose content comes from a
   read, and a static image inside a live container is a failure. Until that test
   exists this rule is held by the reviewer.
+
+### R30 — A price must be possible for the row it sits on
+- **Rule.** A listing's price is refused at the write when it cannot be true for its own mode: a sale below the sale floor is a monthly rent written into a sale row, and a rent above the rent ceiling is a sale price written into a rent row.
+- **Failure.** 2026-12-22 · `public.listings` · 2,434 rows carried a monthly rent band on a listing whose mode is sale, and the scoring engine could not score price on 228 of 380 units because of it. Every door wrote whatever number the message held; nothing refused the row, and the contradiction surfaced on a page a customer reads.
+- **Fix.** `packages/db/lib/price-sanity.ts`, called from every listings write in `packages/db/lib/records.ts` (insert, insert many, upsert, upsert many). The bands are 500,000 EGP sale floor and 400,000 EGP rent ceiling, the same numbers the Arabic parser already uses, so the read stage and the write stage cannot disagree. No production data was changed: this refuses new contradictions and leaves the 2,434 existing rows for a data decision.
+- **Check.** `scripts/guards/r30-price-sanity.mjs` in `pnpm check:rules`. Red: removing `assertPriceSane` from `insertRecord` fails with `insertRecord writes to listings without calling assertPriceSane`. The refusal itself is proven in `__tests__/price-sanity.test.ts`: a sale row at 40,000 is refused, a sale at 4,500,000 passes, a rent at 5,000,000 is refused, and a row whose mode cannot be read is left alone.
+- **Not done, and named.** The 5,000,000 placeholder is not refused: it is also a plausible villa price, so a rule against it would reject real listings. That is a data decision, not a shape.
+- **Five bands, five values.** While adding this, the guard found the repo already carrying `RENT_PRICE_CEILING_EGP` 400,000, `RENT_RESALE_THRESHOLD_EGP` 1,000,000, `PRICE_PER_SQM_CEILING_EGP` 500,000, `PRICE_GATE_CEILING_EGP` 500,000 and `SALE_PRICE_FLOOR_EGP` 2,000,000 in four files, plus the parser's own pair. They are declared in r01's exception list so they cannot hide, and converging them is open.
+
+### R31 — The migrations the Worker bundles are the migrations in the repository
+- **Rule.** Every file in `supabase/migrations` has a byte-identical copy in `apps/sierra-estates-realty/supabase/migrations`, and every copy has a source at the root. The Worker cannot read a repo-root path, so the copy is what ships.
+- **Failure.** 2026-12-22 · the two trees · one migration existed at the root and not in the app copy, so the deploy never saw it: main went red and every deploy stopped for two hours.
+- **Fix.** the copy was restored byte for byte. This rule is the check that keeps the next one from being missed.
+- **Check.** `scripts/guards/r31-migrations-mirror.mjs` in `pnpm check:rules`. Red: deleting one app copy fails with `missing: supabase/migrations/<file> exists and the app copy does not, so the deploy never sees this migration`. It also fails a copy with no root source, which would be a migration nobody can trace.
 
 ### Rules that are held by an existing check, not by a guard
 - **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.

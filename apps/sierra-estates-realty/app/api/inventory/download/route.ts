@@ -51,11 +51,10 @@ const MAX_SNAPSHOT_AGE_DAYS = 30;
  * current is the exact failure this guard exists to stop: past the window the
  * route refuses and names the fix instead of quietly handing back history.
  */
-function snapshotAgeDays(): number | null {
-  const generatedAt = (snapshot as { generatedAt?: string })?.generatedAt;
+export function snapshotAgeDays(generatedAt: string | undefined, now: number = Date.now()): number | null {
   const ms = Date.parse(String(generatedAt ?? ''));
   if (!Number.isFinite(ms)) return null;
-  return Math.floor((Date.now() - ms) / 86_400_000);
+  return Math.floor((now - ms) / 86_400_000);
 }
 
 /** Datasets that live on the operator's disk, and the file each one is. */
@@ -168,7 +167,7 @@ export async function GET(request: NextRequest) {
   const filterDealType = searchParams.get('dealType')?.toLowerCase();
 
   // ── Staleness gate: a snapshot past the window is refused, not served. ──
-  const ageDays = snapshotAgeDays();
+  const ageDays = snapshotAgeDays((snapshot as { generatedAt?: string })?.generatedAt);
   if (datasetParam !== '9k' && ageDays !== null && ageDays > MAX_SNAPSHOT_AGE_DAYS) {
     logger.error(
       `[inventory/download] refusing a ${ageDays}-day-old snapshot (dataset=${datasetParam}); regenerate lib/inventory/snapshot.json`,
