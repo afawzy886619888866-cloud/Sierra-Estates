@@ -18,11 +18,19 @@ const ACCENT_TO = 'aaaaaaeeeeiiiiooooouuuucnaaaaaaeeeeiiiiooooouuuucn';
 /**
  * Normalize free text (compound names, unit types).
  * Mirrors public.norm_inventory_text: accent-fold, lowercase, replace every
- * non-alphanumeric run with a single space, collapse whitespace, trim.
+ * run of characters that is neither a letter nor a digit with a single space,
+ * collapse whitespace, trim.
  *
- * Arabic names fold to the empty string here on purpose — the SQL helper does
- * the same. Callers resolve Arabic compound aliases through the compound
- * gazetteer BEFORE calling this, so the bucket still separates them.
+ * WHY `\p{L}` AND NOT `a-z`. This used to keep only `[a-z0-9]`, so every Arabic
+ * letter was deleted and a compound written in Arabic normalized to the empty
+ * string. That was documented as safe because callers were meant to resolve
+ * Arabic aliases through the compound gazetteer first, and the tiers that do
+ * are fine. The one that did not, the research sweep, was refused 2 of 2 on
+ * 2026-12-22 with "no dedupe fingerprint": compound, area and price all
+ * present, only the language missing. A normalizer that erases a script is a
+ * trap for every future caller, so the class is now any letter or digit in any
+ * script. The SQL mirror changes in migration 114, and
+ * scripts/guards/r40-normalizer-parity.mjs fails when the two disagree.
  */
 export function normalizeInventoryText(value: string | null | undefined): string {
   if (value == null) return '';
@@ -34,7 +42,7 @@ export function normalizeInventoryText(value: string | null | undefined): string
     .join('')
     .toLowerCase();
   return folded
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
