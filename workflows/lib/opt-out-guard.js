@@ -85,7 +85,9 @@ function isOptOutText(rawText) {
 /** Supabase REST config from env (same contract as inbox.sbConfig). */
 function sbConfig() {
   const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  // Two names for the same secret: the app and the outreach workflow call it
+  // SUPABASE_SERVICE_ROLE_KEY, the ops scripts call it SUPABASE_SECRET_KEY.
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
   if (!url || !key) return null;
   return { url, headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } };
 }
