@@ -21,7 +21,7 @@ inputs:
     description: Ledger job name (a slug, e.g. inventory-sync)
     required: true
   result:
-    description: The workflow job's own status, usually ${{ job.status }}
+    description: The workflow job's own status, usually the caller's job.status (the caller passes it as an expression; it must not appear here)
     required: true
   cron_secret:
     description: The CRON_SECRET repo secret, passed in by the caller
