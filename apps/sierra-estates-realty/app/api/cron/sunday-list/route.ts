@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@sierra-estates/db';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { logger } from '@/lib/logger';
+import { createSheets, loadGoogleServiceAccount } from '@/lib/server/google-sheets-rest';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -180,22 +181,36 @@ export async function GET(req: NextRequest) {
     ['Nothing sends', 'This route has no path that messages anyone.'],
   ];
 
-  for (const [tab, rows] of [['Contacts', contacts], ['Drafts — not sent', drafts], ['Read me', readme]] as const) {
-    const res = await fetch(
-      `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(`${tab}!A1`)}?valueInputOption=RAW`,
-      {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${process.env.GOOGLE_SHEETS_TOKEN ?? ''}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ values: rows }),
-      },
+  // The service account, not a bearer token: a Google OAuth access token lives
+  // about an hour, and a weekly route that needs somebody to mint one at the
+  // right minute is a route that fails on the one Sunday it matters. The Worker
+  // already carries GOOGLE_SERVICE_ACCOUNT_KEY, and the client below mints and
+  // caches its own token from it.
+  const creds = loadGoogleServiceAccount({ tag: 'sunday-list' });
+  if (!creds) {
+    logger.error('[sunday-list] GOOGLE_SERVICE_ACCOUNT_KEY is not set, or is not a usable service-account key');
+    return NextResponse.json(
+      { ok: false, error: 'no Google service-account key: the sheet cannot be written' },
+      { status: 503 },
     );
-    if (!res.ok) {
-      const text = await res.text();
-      logger.error(`[sunday-list] sheet write failed on ${tab}:`, text);
-      return NextResponse.json({ ok: false, error: `sheet write failed on ${tab}: ${text.slice(0, 200)}` }, { status: 500 });
+  }
+  const sheets = createSheets(creds);
+
+  for (const [tab, rows] of [['Contacts', contacts], ['Drafts — not sent', drafts], ['Read me', readme]] as const) {
+    try {
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: sheetId,
+        range: `${tab}!A1`,
+        valueInputOption: 'RAW',
+        resource: { values: rows },
+      });
+    } catch (error) {
+      // The sheet has to be shared with the service account's own address, or
+      // Google answers 403 here. The error carries the tab and Google's reason,
+      // so the fix is readable instead of a bare 500.
+      const message = (error as Error).message.slice(0, 300);
+      logger.error(`[sunday-list] sheet write failed on ${tab}:`, message);
+      return NextResponse.json({ ok: false, error: `sheet write failed on ${tab}: ${message}` }, { status: 500 });
     }
   }
 
