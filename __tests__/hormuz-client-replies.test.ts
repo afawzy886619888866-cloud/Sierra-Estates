@@ -213,6 +213,15 @@ describe('Hormuz — twenty recorded client questions', () => {
     const r = ask('عايز شقة في ميفيدا');
     expect(r.text).not.toContain('الإشعار الملزم');
   });
+
+  it('29. a placeholder code that is shaped like a code never reaches the client', () => {
+    const placeholder: EligibleUnit[] = [
+      { id: 'p1', code: 'UNIT-WA-009', compound: 'Mivida', propertyType: '', dealType: 'sale', areaSqm: 450, price: 38000000, currency: 'EGP', photos: ['https://cdn.example.com/p.jpg'] },
+    ];
+    const r = answerClientMessage({ message: 'عايز حاجة في ميفيدا', sender: SENDER, units: placeholder });
+    expect(r.decision).toBe('answer');
+    expect(r.text).not.toContain('UNIT-WA-009');
+  });
 });
 
 describe('Hormuz — the grounding guard', () => {
