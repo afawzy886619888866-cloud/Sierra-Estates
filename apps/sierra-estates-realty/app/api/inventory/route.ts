@@ -193,7 +193,7 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
     // verified rows — serve them as PARTIAL data (complete:false) rather than
     // dropping the whole inventory.
     let partial = false;
-    const fetchPage = async (from: number): Promise<unknown[]> => {
+    const fetchPage = async (from: number): Promise<{ rows: unknown[]; rawCount: number }> => {
       let lastErr: Error | null = null;
       for (let attempt = 0; attempt < 2; attempt++) {
         // Rebuilt per attempt: supabase-js query builders are effectively
@@ -217,17 +217,22 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
           .order("updated_at", { ascending: false })
           .range(from, from + PAGE - 1);
         if (!pageRes.error) {
+          // rawCount is the size of the page the database returned; rows is what
+          // survives the price gate. The caller must page on rawCount: a page
+          // that lost a row to the gate is not the last page.
+          const raw = (pageRes.data ?? []) as Record<string, unknown>[];
           // Same rule as the detail route: a row above the price-per-sqm
           // ceiling is not public inventory, even when the publish gate let it
           // through before the rule existed.
-          return (pageRes.data ?? []).filter(
-            (r: Record<string, unknown>) =>
+          const rows = raw.filter(
+            (r) =>
               !isPriceImpossible({
                 price: r.price,
                 areaSqm: r.area_sqm,
                 currency: r.price_currency,
               }),
-          ) as unknown[];
+          );
+          return { rows, rawCount: raw.length };
         }
         lastErr = new Error(pageRes.error.message);
         if (attempt === 0) await new Promise((r) => setTimeout(r, 250));
@@ -235,9 +240,9 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
       throw lastErr ?? new Error("inventory page read failed");
     };
     for (let from = 0; from < HARD_CAP; from += PAGE) {
-      let data: unknown[];
+      let page: { rows: unknown[]; rawCount: number };
       try {
-        data = await fetchPage(from);
+        page = await fetchPage(from);
       } catch (err) {
         if (from === 0) throw err; // nothing in hand — outer catch handles cache/stale
         logger.warn(
@@ -258,8 +263,13 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
           compoundsData = compoundsPageRes.data as typeof compoundsData;
         }
       }
-      allListings.push(...data);
-      if (data.length < PAGE) break;
+      allListings.push(...page.rows);
+      // END OF DATA is the RAW page size (2026-12-22). This used to test the
+      // FILTERED length: one price-gated row in the newest page ended the read
+      // after 1,000 of the 5,000-row budget, so the public selection ranked the
+      // newest 1,000 rows while the code said 5,000. A gate is not the end of
+      // the table.
+      if (page.rawCount < PAGE) break;
     }
     const listingsData = allListings as any[];
 
@@ -430,6 +440,19 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
         // PARTIAL HONESTY: complete is false when a later page failed after
         // retry — consumers get the verified rows we do hold, clearly marked.
         complete: !partial,
+        // PROVENANCE (2026-12-22): the pool this selection was drawn from. The
+        // route already computed it and threw it away, so the only way to know
+        // whether the read reached its 5,000-row budget was to read this file.
+        // A number a client can check is worth more than a number we assert.
+        selection: {
+          rule: "owner-direct with a photo first, then the best 100 of the rest",
+          rowsRead: listingsData.length,
+          photographedPool: selection.poolCount,
+          ownerDirect: selection.ownerCount,
+          bestOfTheRest: selection.bestCount,
+          leftOutToSheet: selection.leftOut,
+        },
+        hiddenWithoutPhoto: units.length - selection.poolCount,
         units: visibleUnits,
       };
       if (isAll && !partial) {
@@ -668,6 +691,12 @@ export async function GET(request: Request) {
     // legacy producers that predate the field).
     complete: sourceResponse ? sourceResponse.complete !== false : false,
     segments: sourceResponse?.segments ?? segmentCounts,
+    // Provenance travels with the payload (2026-12-22). Dropped here before,
+    // which is why the live path could not be measured from outside.
+    ...(sourceResponse?.selection ? { selection: sourceResponse.selection } : {}),
+    ...(sourceResponse?.hiddenWithoutPhoto !== undefined
+      ? { hiddenWithoutPhoto: sourceResponse.hiddenWithoutPhoto }
+      : {}),
     compoundCounts,
     compoundSheetCounts,
     compoundSegmentCounts: sourceResponse?.compoundSegmentCounts,
