@@ -53,7 +53,15 @@ export interface CronJob {
  */
 export const JOBS_BY_CRON: Record<string, CronJob> = {
     // Every 15 minutes, exactly as the GitHub cron did.
-    '*/15 * * * *': { job: 'tasks-reminders', description: 'every 15 minutes' },
+    // 2026-12-22: the work queue pump rides this slot. Fifteen minutes is the
+    // right cadence for a lease sweep and a stalled-queue alarm, and a queue
+    // pump on its own trigger would be the second scheduler this was meant to
+    // avoid.
+    '*/15 * * * *': {
+        job: 'tasks-reminders',
+        jobs: ['tasks-reminders', 'work-queue'],
+        description: 'every 15 minutes: staff task reminders, then the work queue pump',
+    },
     // Hourly inside the WhatsApp send window: 12:00-20:00 Cairo is 10:00-18:00 UTC.
     // 2026-12-20: the daily client follow-up plan rides the first fire of the day
     // (dedupeHours 20 in automation-jobs.ts), so a new trigger slot is not
