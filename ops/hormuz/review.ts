@@ -20,7 +20,7 @@
  */
 
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { passesMirrorGate, toEligibleUnit, type ListingRow } from '../../apps/sierra-estates-realty/lib/whatsapp/hormuz/gate';
+import { codeOf, isPlaceholderCode, passesMirrorGate, toEligibleUnit, type ListingRow } from '../../apps/sierra-estates-realty/lib/whatsapp/hormuz/gate';
 import { answerClientMessage } from '../../apps/sierra-estates-realty/lib/whatsapp/hormuz';
 import type { EligibleUnit, HormuzResult } from '../../apps/sierra-estates-realty/lib/whatsapp/hormuz/types';
 
@@ -41,6 +41,16 @@ async function rest<T>(path: string): Promise<T> {
   });
   if (!res.ok) throw new Error(`${path} -> HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
   return (await res.json()) as T;
+}
+
+/** One read that cannot take the whole script down: a bad filter is reported, not fatal. */
+async function readOrEmpty(path: string, label: string): Promise<ListingRow[]> {
+  try {
+    return await rest<ListingRow[]>(path);
+  } catch (e) {
+    console.warn(`[review] ${label} read failed: ${(e as Error).message}`);
+    return [];
+  }
 }
 
 interface ConversationRow {
@@ -89,19 +99,43 @@ async function main() {
   const WANTED = [
     'id', 'code', 'compound', 'location', 'location_area', 'property_type', 'deal_type',
     'area_sqm', 'price', 'price_currency', 'images', 'img', 'image_urls', 'media_urls',
-    'owner_phone', 'status', 'publish_status', 'publish_gate', 'bedrooms', 'slug',
+    'owner_phone', 'broker_phone', 'photos', 'photo_count',
+    'unit_code', 'se_code', 'reference_code', 'sbr_code',
+    'status', 'publish_status', 'publish_gate', 'bedrooms', 'slug',
   ];
   const selected = WANTED.filter((c) => columns.includes(c));
   const photoColumns = ['images', 'img', 'image_urls', 'media_urls'].filter((c) => columns.includes(c));
 
-  const listingRows = await rest<ListingRow[]>(
-    `listings?select=${selected.join(',')}&status=eq.active&publish_status=eq.PUBLISHABLE&limit=500`,
+  // The population, corrected 2026-12-22.
+  //
+  // Filtering on publish_status=PUBLISHABLE and then looking for a verdict was
+  // reading the one population that has none: 14,536 of 14,641 published rows
+  // predate the gate function, which is only written when a row is
+  // REVIEW_REQUIRED at write time. So the script saw gate_true 0, fell through
+  // to the mirror on every row, and the mirror rejected the lot for columns it
+  // was not selecting.
+  //
+  // Two reads now: the rows that carry a verdict, wherever they live, and the
+  // published rows that carry none, which the mirror judges. A null gate on a
+  // published row is no verdict, not a failed one.
+  const cols = selected.join(',');
+  const verdictRows = await readOrEmpty(`listings?select=${cols}&status=eq.active&publish_gate=not.is.null&limit=500`, 'verdict');
+  const legacyRows = await readOrEmpty(
+    `listings?select=${cols}&status=eq.active&publish_status=eq.PUBLISHABLE&publish_gate=is.null&limit=500`,
+    'legacy',
   );
+  const byId = new Map<string, ListingRow>();
+  for (const row of [...verdictRows, ...legacyRows]) if (row?.id && !byId.has(row.id)) byId.set(row.id, row);
+  const listingRows = [...byId.values()];
 
   const seen = new Set<string>();
   const units: EligibleUnit[] = [];
   const rejected: { id: string; reasons: string[] }[] = [];
-  const gateCounts = { gate_true: 0, gate_false: 0, mirror_checked: 0, mirror_rejected: 0 };
+  const gateCounts = {
+    gate_true: 0, gate_false: 0, mirror_checked: 0, mirror_rejected: 0,
+    verdict_rows: verdictRows.length, legacy_rows: legacyRows.length,
+    placeholder_rejected: 0,
+  };
   for (const row of listingRows) {
     // The database's gate is the authority. When a row carries a verdict, that
     // verdict decides and the code mirror is not consulted: on the first run of
@@ -126,7 +160,18 @@ async function main() {
         continue;
       }
     }
-    const code = String(row.code ?? '').trim();
+    const code = codeOf(row);
+    if (!code) {
+      rejected.push({ id: row.id, reasons: ['no code'] });
+      continue;
+    }
+    if (isPlaceholderCode(code)) {
+      // A placeholder is not a reference, and six of them are live pages on
+      // the public site. It cannot be eligible here either.
+      gateCounts.placeholder_rejected++;
+      rejected.push({ id: row.id, reasons: ['placeholder code', code] });
+      continue;
+    }
     if (seen.has(code)) {
       rejected.push({ id: row.id, reasons: ['code shared with another row'] });
       continue;
@@ -221,16 +266,11 @@ async function main() {
   lines.push('');
   lines.push('---');
   lines.push('');
-  lines.push('## سؤال واحد محتاج كلمة منك قبل ما أي رد يخرج');
+  lines.push('## الخصم: اتقرر');
   lines.push('');
-  lines.push('في الريبو رقمين مختلفين للخصم، والاتنين مكتوبين كلام معتمد منك:');
+  lines.push('**25% للكل.** الكلام اللي بيوصل للعملاء دلوقتي (`lib/server/approved-first-reply.ts`) بقى 25%، ومعاه الtest بتاعه اللي بيتأكد حرف بحرف، والملف `docs/WHATSAPP_CONVERSATION_FLOW_SCRIPT.md` بقى 25% كمان واتشال منه «1,000+ بروكر». الاتنين في PR واحد عشان ما يبعدوش عن بعض تاني، وإعلان Property Finder بتاعك أصلاً بيقول 25% للأجانب — دلوقتي الاتنين متفقين.');
   lines.push('');
-  lines.push('- `lib/server/approved-first-reply.ts` — **خصم 20%** على الخدمة، و«أكتر من 300 شركة تسويق عقاري و300 فري لانس بروكر». النص ده متقفل بـtest في CI وبيتبعت حرفياً لأي عميل بيكتب عربي.');
-  lines.push('- `docs/WHATSAPP_CONVERSATION_FLOW_SCRIPT.md` — **خصم 25%**، و«300+ شركة و1,000+ بروكر».');
-  lines.push('');
-  lines.push('دول مش نسختين من رقم واحد. دول وعدين مختلفين لعميل، وواحد منهم بيتكرر على العملاء دلوقتي.');
-  lines.push('');
-  lines.push('هرمز مش بيقول ولا واحد منهم — مفيش أي وعد في ردوده، بس بيانات صفوف. بس السؤال لازم يتقرر: **أنهي رقم؟** سطر واحد منك وأنا أصلّح التاني.');
+  lines.push('هرمز نفسه مش بيقول أي رقم خصم في ردوده — مفيش أي وعد جوه رد، بس بيانات صفوف.');
   lines.push('');
   lines.push('---');
   lines.push('');

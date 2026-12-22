@@ -33,6 +33,13 @@ export interface ListingRow {
   images?: string[] | null;
   img?: string | null;
   owner_phone?: string | null;
+  broker_phone?: string | null;
+  photos?: string[] | null;
+  photo_count?: number | null;
+  unit_code?: string | null;
+  se_code?: string | null;
+  reference_code?: string | null;
+  sbr_code?: string | null;
   status?: string | null;
   publish_status?: string | null;
   publish_to_client?: boolean | null;
@@ -57,14 +64,45 @@ function realPhotos(row: ListingRow): string[] {
 }
 
 function hasRealPhone(row: ListingRow): boolean {
-  const digits = String(row.owner_phone ?? '').replace(/\D/g, '');
-  return digits.length >= 8;
+  // The contact lives in owner_phone on rows the owners desk wrote and in
+  // broker_phone on the imported ones. Reading only the first column rejected
+  // every imported row for "no owner contact" while the number sat right there.
+  const extra = row as unknown as Record<string, unknown>;
+  for (const candidate of [row.owner_phone, extra.broker_phone, extra.contact_phone, extra.whatsapp]) {
+    const digits = String(candidate ?? '').replace(/\D/g, '');
+    if (digits.length >= 8) return true;
+  }
+  return false;
+}
+
+/**
+ * The code a client would be shown, from whichever column the writer used.
+ * `code` is empty on the imported rows; the reference is in unit_code/se_code.
+ */
+export function codeOf(row: ListingRow): string {
+  const extra = row as unknown as Record<string, unknown>;
+  for (const v of [row.code, extra.unit_code, extra.se_code, extra.reference_code, extra.sbr_code]) {
+    const c = String(v ?? '').trim();
+    if (c) return c;
+  }
+  return '';
+}
+
+/**
+ * Placeholder codes are not references. Six of them are live pages on the
+ * public site (UNIT-WA-002 ... UNIT-WA-010), so they must not be eligible in
+ * the first place - the reply-side rule is the second line of defence.
+ */
+export function isPlaceholderCode(code: string): boolean {
+  return /^(unit|test|dummy|sample|placeholder|temp)(-|_)/i.test(code.trim());
 }
 
 /** The mirror of the SQL gate. Same conditions, same order. */
 export function passesMirrorGate(row: ListingRow): { ok: boolean; reasons: string[] } {
   const reasons: string[] = [];
-  if (!row.code || !String(row.code).trim()) reasons.push('no code');
+  const code = codeOf(row);
+  if (!code) reasons.push('no code');
+  else if (isPlaceholderCode(code)) reasons.push('placeholder code');
   if (!row.compound && !row.location) reasons.push('no compound');
   const type = String(row.property_type ?? '').toLowerCase();
   if (!PF_TYPES.has(type)) reasons.push('unmapped property type');
@@ -86,7 +124,7 @@ export function toEligibleUnit(row: ListingRow): EligibleUnit {
   const deal = String(row.deal_type ?? '').toLowerCase() === 'rent' ? 'rent' : 'sale';
   return {
     id: row.id,
-    code: String(row.code ?? ''),
+    code: codeOf(row),
     compound: String(row.compound || row.location || ''),
     propertyType: String(row.property_type ?? '').toLowerCase(),
     dealType: deal,

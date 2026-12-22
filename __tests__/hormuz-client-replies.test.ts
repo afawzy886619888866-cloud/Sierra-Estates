@@ -13,6 +13,7 @@
  */
 
 import { answerClientMessage, checkGrounded, checkCitations } from '../apps/sierra-estates-realty/lib/whatsapp/hormuz';
+import { codeOf, isPlaceholderCode } from '../apps/sierra-estates-realty/lib/whatsapp/hormuz/gate';
 import type { EligibleUnit } from '../apps/sierra-estates-realty/lib/whatsapp/hormuz/types';
 
 const UNITS: EligibleUnit[] = [
@@ -221,6 +222,18 @@ describe('Hormuz — twenty recorded client questions', () => {
     const r = answerClientMessage({ message: 'عايز حاجة في ميفيدا', sender: SENDER, units: placeholder });
     expect(r.decision).toBe('answer');
     expect(r.text).not.toContain('UNIT-WA-009');
+  });
+
+  it('30. the code comes from whichever column the writer used', () => {
+    expect(codeOf({ id: 'x', code: '', unit_code: 'MV-BD-3N-110K' } as never)).toBe('MV-BD-3N-110K');
+    expect(codeOf({ id: 'x', code: 'SE-SL-MIV-101' } as never)).toBe('SE-SL-MIV-101');
+  });
+
+  it('31. a placeholder is not a reference, so it is never eligible', () => {
+    expect(isPlaceholderCode('UNIT-WA-009')).toBe(true);
+    expect(isPlaceholderCode('unit-wa-002')).toBe(true);
+    expect(isPlaceholderCode('MV-BD-3N-110K')).toBe(false);
+    expect(isPlaceholderCode('SE-SL-MIV-101')).toBe(false);
   });
 });
 
