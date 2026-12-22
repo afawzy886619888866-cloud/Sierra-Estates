@@ -96,6 +96,61 @@ export default {
       "leads count, status = 'new', customers only (no seller/owner, no test, not archived)",
     );
 
+    // ── timers due on leads nobody owns ──────────────────────────────────────
+    // The reminder digest no longer sends these one by one
+    // (lib/tasks/lead-timer-digest): a timer whose lead has no advisor is work
+    // nobody owns, and thousands of nudges about it only teach a person to
+    // ignore the channel. One line here instead, every brief.
+    let ownerlessDue = null;
+    let ownerlessOldest = null;
+    try {
+      const unowned = await reader.rows('leads', {
+        select: 'id',
+        filter: 'assigned_agent_id=is.null',
+        limit: 1000,
+      });
+      if (!unowned.ok) throw new Error(unowned.error || 'leads read failed');
+      const ids = unowned.rows.map((r) => String(r.id));
+      const nowIso = new Date(now).toISOString();
+      let due = 0;
+      let oldest = null;
+      for (let i = 0; i < ids.length; i += 40) {
+        const chunk = ids.slice(i, i + 40).map((x) => `"${x}"`).join(',');
+        const filter = `lead_id=in.(${encodeURIComponent(chunk)})&status=in.(pending,overdue)&due_at=lt.${nowIso}`;
+        const res = await reader.count('followups', { filter });
+        if (!res.ok) throw new Error(res.error || 'followups count failed');
+        due += res.count;
+        const first = await reader.rows('followups', {
+          select: 'due_at',
+          filter,
+          order: 'due_at.asc',
+          limit: 1,
+        });
+        if (first.ok && first.rows.length) {
+          const d = String(first.rows[0].due_at);
+          if (!oldest || d < oldest) oldest = d;
+        }
+      }
+      ownerlessDue = due;
+      ownerlessOldest = oldest;
+    } catch (err) {
+      failed.push(`ownerless timers: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (ownerlessDue !== null) {
+      metrics.push({
+        key: 'demand.ownerless_timer_due',
+        label: 'Timers due on leads nobody owns',
+        value: ownerlessDue,
+        prov:
+          'followups (pending/overdue, due_at < now) joined by lead_id to leads with no assigned_agent_id',
+      });
+      notes.push(
+        ownerlessOldest
+          ? `Timers due on leads nobody owns: ${ownerlessDue}, oldest due ${String(ownerlessOldest).slice(0, 10)}. They are not sent as individual reminders; this line is the whole of it until someone owns the lead.`
+          : `Timers due on leads nobody owns: ${ownerlessDue}, and none carries a due date, which should not be possible. Treat the figure as unverified.`,
+      );
+    }
+
     // ── client_requests ──────────────────────────────────────────────────────
     await add(
       'demand.client_requests_24h',
