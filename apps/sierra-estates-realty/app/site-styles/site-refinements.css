@@ -3379,8 +3379,15 @@ html[dir='rtl'] .se-site .nav .brand{gap:8px;}
   .se-site nav.nav .add-listing-btn,
   .se-site nav.nav .req-now-btn{display:none!important}
   .se-site nav.nav .brand{min-width:0!important;flex-shrink:1!important}
-  .se-site nav.nav .brand img{width:30px!important;height:33px!important}
-  .se-site nav.nav .brand b{font-size:13px!important;letter-spacing:0!important;white-space:nowrap!important}
+  /* Id-qualified on purpose: the English tree's base44-theme.css and
+     quiet-system.css set the shield to 32x35 and the wordmark to 19px with
+     2.66px of letter-spacing through selectors that outrank the class-only
+     rules below, so English was drawing a bigger brand than Arabic at the
+     same width. Measured on production at 360: English shield 32x35 and
+     wordmark 19px/2.66px tracking (146px wide); Arabic 30x33 and 13px/0
+     (92px wide). One brand size at phone widths, in both languages. */
+  .se-site nav#main-nav .brand img{width:30px!important;height:33px!important}
+  .se-site nav#main-nav .brand b{font-size:13px!important;letter-spacing:0!important;white-space:nowrap!important}
   .se-site nav.nav .brand small{display:none!important}
   .se-site nav.nav .nav-right{gap:6px!important;flex-shrink:0!important}
   .se-site nav.nav .wrap{padding-inline:10px!important;gap:8px!important;justify-content:space-between!important}
