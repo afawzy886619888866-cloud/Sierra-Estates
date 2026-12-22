@@ -84,9 +84,12 @@ html[data-clay='on'][data-theme='dark'] {
   --tx-f: rgba(168, 176, 200, 0.55);
   --bd: rgba(227, 195, 125, 0.18);
   --bd-s: rgba(227, 195, 125, 0.34);
+  /* --gold reads the token; --gold-lt and --gold-deep are NOT redefined here.
+     Redefining them to var(--gold-sh) and to var(--gold-deep) made a chain to the
+     champagne and a self-reference (a cycle, which is invalid), so the clay surface
+     painted a different gold from the rest of the admin. The token values flow
+     through instead: --gold-lt #E9C176, --gold-deep #A87A12 from app/tokens/colors.css. */
   --gold: var(--gold-lt, #E9C176);
-  --gold-lt: var(--gold-sh, #F5D78E);
-  --gold-deep: var(--gold-deep, #A87A12);
   --gold-hyouz: var(--gold-lt, #E9C176);
   --gold-hyouz-light: var(--gold-sh, #F5D78E);
   --gold-hyouz-deep: var(--gold-deep, #A87A12);
