@@ -27,7 +27,9 @@ export type HandoffReason =
   | 'data_does_not_answer'
   | 'ambiguous'
   | 'guard_blocked'
-  | 'out_of_scope';
+  | 'out_of_scope'
+  /** The row passes today's rule but cannot be described to a client. */
+  | 'undescribable_unit';
 
 export interface EligibleUnit {
   id: string;
@@ -41,8 +43,22 @@ export interface EligibleUnit {
   photos: string[];
   url?: string;
   bedrooms?: number;
-  /** The row's own publish_gate object when the column is present. */
-  publishGate?: { eligible?: boolean; reasons?: string[] } | null;
+  /**
+   * The row's own publish_gate object when the column is present.
+   *
+   * eligible    - passes the owner's rule today, so it may be offered.
+   * describable - the row knows what it is (property type and bedroom count),
+   *               so a message can name it instead of saying "unit".
+   */
+  publishGate?: {
+    eligible?: boolean;
+    reasons?: string[];
+    describable?: boolean;
+    describable_reasons?: string[];
+  } | null;
+  /** Flattened from publish_gate, so callers do not have to know its shape. */
+  describable?: boolean;
+  describableReasons?: string[];
 }
 
 export interface HormuzRequest {
@@ -61,6 +77,11 @@ export interface HormuzResult {
   /** Only set when decision === 'answer'. */
   text?: string;
   handoffReason?: HandoffReason;
+  /**
+   * One line per unit that could not be offered, naming the code and the gap.
+   * This is the queue entry, not client text: it is work Ahmed can do.
+   */
+  handoffDetail?: string;
   /** Unit ids whose rows every number in `text` was copied from. */
   citedUnitIds: string[];
   /** The filters the message was read as. Kept for the review file and for audits. */
