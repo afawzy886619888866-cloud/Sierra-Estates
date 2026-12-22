@@ -41,6 +41,7 @@ import {
   extractionSystemPrompt,
   runSweep,
 } from '../apps/sierra-estates-realty/lib/server/research/core.ts';
+import { buildAreaIndex, resolveArea } from '../apps/sierra-estates-realty/lib/server/research/area-resolver.ts';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback = null) => {
@@ -66,6 +67,7 @@ const seen = new Set(
 
 /** The ladder's own areas — the preview has no compounds table to resolve against. */
 const knownAreas = new Set(['التجمع الخامس', 'القاهرة الجديدة', 'التجمع الثالث', 'مدينتي', 'الشيخ زايد']);
+const areaIndex = buildAreaIndex(knownAreas);
 
 async function fetchPage(source) {
   try {
@@ -172,6 +174,7 @@ const result = await runSweep({
   maxModelCalls,
   lanes: OWNER_LANES,
   knownAreas,
+  resolveArea: (raw) => resolveArea(raw, areaIndex)?.canonical ?? null,
 });
 
 if (outPath) {
