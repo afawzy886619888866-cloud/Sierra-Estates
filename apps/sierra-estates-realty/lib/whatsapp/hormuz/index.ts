@@ -6,7 +6,7 @@
  * outcome; this module never sends anything itself.
  */
 
-import type { EligibleUnit, HandoffReason, HormuzRequest, HormuzResult } from './types';
+import type { EligibleUnit, HandoffReason, HormuzRequest, HormuzResult, ParsedRequest } from './types';
 import { looksLikeInstruction, mentionsCairoPlaza, namedCompounds, parseRequest } from './intent';
 import { composeAnswer, composeHolding, selectUnits } from './compose';
 import { checkCitations, checkGrounded, checkNamedPlaces } from './guard';
