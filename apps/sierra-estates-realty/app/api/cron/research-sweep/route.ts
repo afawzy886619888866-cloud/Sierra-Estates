@@ -56,6 +56,9 @@ export async function GET(req: NextRequest) {
   const runAt = new Date().toISOString();
   const repo = process.env.GITHUB_REPOSITORY || 'afawzy886619888866-cloud/Sierra-Estates';
   const token = process.env.GITHUB_DISPATCH_TOKEN;
+  // The dispatcher's ledger row for this handoff. Passed to the workflow so it
+  // can post its own conclusion back to /api/cron/job-outcome (2026-12-22).
+  const runId = req.headers.get('x-automation-run-id')?.trim() || undefined;
 
   // The row goes in first: the response path then does nothing but answer. On
   // 2026-12-22 03:30 the dispatch itself worked (a research-sweep run started at
@@ -80,7 +83,7 @@ export async function GET(req: NextRequest) {
         'content-type': 'application/json',
         'user-agent': 'sierra-estates-research-sweep',
       },
-      body: JSON.stringify({ ref: 'main' }),
+      body: JSON.stringify({ ref: 'main', ...(runId ? { inputs: { run_id: runId } } : {}) }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) {
@@ -97,6 +100,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, status: 'not_dispatched', error: reason, runAt }, { status: 500 });
   }
 
-  logger.info('[RESEARCH_SWEEP] dispatched', { workflow: WORKFLOW, repo });
-  return NextResponse.json({ success: true, status: 'dispatched', workflow: WORKFLOW, repo, runAt });
+  logger.info('[RESEARCH_SWEEP] dispatched', { workflow: WORKFLOW, repo, runId });
+  return NextResponse.json({ success: true, status: 'dispatched', workflow: WORKFLOW, repo, runAt, runId });
 }
