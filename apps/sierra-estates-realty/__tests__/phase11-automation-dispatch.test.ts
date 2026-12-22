@@ -416,17 +416,21 @@ describe('/api/cron/dispatch/[job]', () => {
             expect(res.status).toBe(500);
 
             const body = await res.json();
-            expect(body.results.find((r: { job: string }) => r.job === 'maintenance')).toMatchObject({
-                status: 'failed',
-                error: 'job "maintenance" exceeded its dispatch deadline of 10ms',
-            });
+            const outcome = body.results.find((r: { job: string }) => r.job === 'maintenance');
+            expect(outcome.status).toBe('failed');
+            expect(outcome.error).toContain('exceeded its dispatch deadline');
+            // 2026-12-22: the row says what actually happened. The dispatcher
+            // stopped waiting; it does not know the job died, and for a job that
+            // runs for minutes that difference matters.
+            expect(outcome.error).toContain('the job may still be running');
             expect(body.summary.succeeded).toBe(listAutomationWindowJobs('night').length - 1);
             const failedRun = mockRecordRun.mock.calls.find((c) => c[0].status === 'failed');
             expect(failedRun?.[0].error).toContain('exceeded its dispatch deadline');
+            expect(failedRun?.[0].summary).toMatchObject({ reason: 'deadline-exceeded' });
             expect(mockRecordFailure).toHaveBeenCalledWith(
                 'maintenance',
-                'job "maintenance" exceeded its dispatch deadline of 10ms',
-                {},
+                expect.stringContaining('exceeded its dispatch deadline'),
+                { reason: 'deadline-exceeded' },
             );
         } finally {
             delete process.env.DISPATCH_JOB_DEADLINE_MS;

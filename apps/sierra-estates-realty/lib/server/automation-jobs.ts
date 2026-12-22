@@ -47,6 +47,17 @@ export interface AutomationJob {
      * failed automation. The job's real outcome is written by the run itself.
      */
     fireAndForget?: boolean;
+    /**
+     * How long the dispatcher waits for this job before it stops waiting, in ms.
+     *
+     * Default is the dispatcher's 45 s. Some jobs legitimately run for minutes,
+     * and a deadline shorter than the job is not a guard: the dispatcher records
+     * a failure and returns while the job runs on to completion with nobody
+     * recording that it finished. llm-catalog-refresh was observed at 183 s
+     * (2026-12-22), which is four times the default. Set this from an observed
+     * duration, never from a guess.
+     */
+    deadlineMs?: number;
 }
 
 export const AUTOMATION_JOBS: readonly AutomationJob[] = [
@@ -121,6 +132,10 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'llm-catalog-refresh',
         window: null,
         dedupeHours: 2,
+        // Observed at 183 s on 2026-12-22 while probing every enabled provider;
+        // the default 45 s abandoned it mid-run and recorded a failure for a job
+        // that then finished its work.
+        deadlineMs: 240_000,
         description: 'freellmapi integration: probes GET /models on every enabled free-LLM provider, stores discovered catalog + health (dispatched via the 25 */3 automations window or Admin → LLM Router).',
     },
     {
@@ -133,12 +148,20 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         name: 'client-matches',
         window: 'morning',
         dedupeHours: 20,
+        // Per-client matching plus verification pings. Successful runs are
+        // about 11 s, but this is the job that was killed at the ten-minute mark
+        // on 12-18, so it gets room before the dispatcher gives up on it.
+        deadlineMs: 120_000,
         description: 'Daily client matching: queues top matches for active client requests into client_matches (migration 061), then dispatches owner-availability verification pings for pending rows through the WhatsApp queue (migration 062, bounded 25/run).',
     },
     {
         name: 'ingest-tiers',
         window: null,
         dedupeHours: 12,
+        // The slowest successful run in the ledger is 22 s, but a run fetches
+        // up to 1,666 Property Finder ads and a slow upstream is normal. Two
+        // minutes is headroom, not a target.
+        deadlineMs: 120_000,
         description: '3-tier unit ingestion (migration 065): owner workflow first, then the newest Property Finder ads, then the best 50 broker units scored against the compound AVM — every tier deduped against the ones before it. Runs at 02:05 UTC, before the night window, so the other syncs read a deduped inventory.',
     },
     {
