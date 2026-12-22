@@ -550,7 +550,7 @@ async function executeJob(
                     runId,
                 });
                 // Self-healing: a fresh success closes the DLQ for this pipeline.
-                await resolveAutomationFailures(job.name);
+                await resolveAutomationFailures(job.name, runId ?? undefined);
             };
             if (job.fireAndForget) {
                 // The row already says handed_off and the runner owns the

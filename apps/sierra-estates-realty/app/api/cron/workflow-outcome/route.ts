@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
     if (status === 'failed') {
         await recordAutomationFailure(job, error ?? 'the workflow reported a failure', { runUrl, reportedBy: 'workflow' });
     } else {
-        await resolveAutomationFailures(job);
+        await resolveAutomationFailures(job, runUrl ?? null);
     }
 
     logger.info('[workflow-outcome] recorded', { job, status });

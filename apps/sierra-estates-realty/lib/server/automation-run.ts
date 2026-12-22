@@ -21,6 +21,7 @@
  */
 import { getRecord, insertRecord, listRecords, updateRecord } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
+import { putFailureOnQueue, resolveFailureOnQueue } from '@/lib/server/work-queue-store';
 
 const DLQ_TABLE = 'failed_orchestrations';
 const RUNS_TABLE = 'automation_runs';
@@ -554,6 +555,78 @@ export async function sweepAbandonedTierRuns(
     }
 }
 
+/**
+ * What a bot (or the owner) should DO about this failure, and whether a bot can
+ * do anything at all.
+ *
+ * WHY (2026-12-22). "Handoff answered HTTP 522" is a symptom, not an
+ * instruction. The queue row is only worth writing if it carries the one line
+ * that turns the symptom into an action, so the mapping lives here, next to the
+ * errors it reads, and is a pure function that can be tested without a database.
+ *
+ * queued  = a bot can fix it (code, data, a missing column, a batch of writes)
+ * waiting = no bot can: the station or the origin is the blocker, and saying
+ *           "queued" would hand a bot a job it cannot do.
+ */
+export interface FailurePlan {
+    status: 'queued' | 'waiting';
+    stopReason: 'blocked_station' | null;
+    nextAction: string;
+}
+
+export function planFailure(job: string, error: string): FailurePlan {
+    const e = error ?? '';
+    const at = `then force one dispatch of ${job} and watch this row close`;
+
+    if (/does not exist/i.test(e)) {
+        return {
+            status: 'queued',
+            stopReason: null,
+            nextAction: `A column or table the job reads is missing in production: apply the migration that adds it, ${at}`,
+        };
+    }
+    if (/Too many subrequests|subrequest ceiling|1102 class|worker killed/i.test(e)) {
+        return {
+            status: 'queued',
+            stopReason: null,
+            nextAction: `The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, ${at}`,
+        };
+    }
+    if (/HTTP 5\d\d|error code: 5\d\d|Handoff answered|fetch failed|ETIMEDOUT|ECONNRESET|isolate was killed/i.test(e)) {
+        return {
+            status: 'waiting',
+            stopReason: 'blocked_station',
+            nextAction: 'The runner, not the job, is the blocker: check the origin and the Cloudflare router, then force one dispatch and watch this row close',
+        };
+    }
+    if (/never recorded a run|has not recorded a run/i.test(e)) {
+        return {
+            status: 'queued',
+            stopReason: null,
+            nextAction: `Nothing recorded a run for ${job}: check the Cron Trigger and the workflow both name it, ${at}`,
+        };
+    }
+    if (/HTTP 4\d\d/.test(e)) {
+        return {
+            status: 'queued',
+            stopReason: null,
+            nextAction: `The runner refused the request: check the route and CRON_SECRET, ${at}`,
+        };
+    }
+    if (/timed? ?out|deadline/i.test(e)) {
+        return {
+            status: 'queued',
+            stopReason: null,
+            nextAction: `The run hit its deadline: shorten the work or raise the limit, ${at}`,
+        };
+    }
+    return {
+        status: 'queued',
+        stopReason: null,
+        nextAction: `Read the last error above and fix ${job}, ${at}`,
+    };
+}
+
 export async function recordAutomationFailure(
     job: string,
     error: string,
@@ -592,13 +665,35 @@ export async function recordAutomationFailure(
             `[automation-run] could not write DLQ entry for ${job}: ${err instanceof Error ? err.message : String(err)}`,
         );
     }
+
+    // The failure also goes on the queue, which is the one place a bot reads.
+    // Its own try/catch: a queue problem must never cost the DLQ row above.
+    try {
+        await putFailureOnQueue(job, error, planFailure(job, error));
+    } catch (err) {
+        logger.warn(
+            `[automation-run] could not put ${job} on the work queue: ${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
 }
 
 /**
  * Self-healing step: a fresh success resolves every open DLQ entry for the
  * same pipeline. Bounded to the most recent 20 open rows for safety.
  */
-export async function resolveAutomationFailures(job: string): Promise<void> {
+export async function resolveAutomationFailures(job: string, evidence?: string | null): Promise<void> {
+    // The queue row closes first and on its own: it is the one a bot sees, and
+    // the DLQ below returns early when there is nothing open, which would skip
+    // this. `evidence` is the success run id (or a GitHub run URL) so the closed
+    // row says which run proved it fixed.
+    try {
+        await resolveFailureOnQueue(job, evidence ?? null);
+    } catch (err) {
+        logger.warn(
+            `[automation-run] could not close the queued failure for ${job}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
+
     const pipeline = dlqPipeline(job);
     try {
         const open = await listRecords<{ id: string }>(DLQ_TABLE, {
