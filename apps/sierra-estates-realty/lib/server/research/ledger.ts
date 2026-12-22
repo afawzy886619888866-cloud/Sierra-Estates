@@ -34,6 +34,8 @@ export interface ResearchLatestValue {
   book_scope: string;
   /** Where the area vocabulary came from: the compounds table, or the ladder alone. */
   area_scope?: string;
+  /** Why the run threw, when it did. A crash with no row is not a record. */
+  error?: string;
   lane?: string;
   last_digest_at?: string | null;
   delivered?: boolean;

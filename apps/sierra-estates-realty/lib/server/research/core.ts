@@ -586,9 +586,41 @@ export function bulletOf(finding: RawFinding): string {
  * A run that finds nothing is a run that found nothing, and it says so.
  */
 
-/** Six fetches and four model calls is the whole budget of one run. */
-export const MAX_FETCHES = 6;
+/**
+ * One run's budget, and why it is this small.
+ *
+ * The first production run (2026-12-22 02:15 EET) walked the whole ladder in one
+ * invocation — five pages of ~1.3 MB each and three model calls — and the Worker
+ * answered HTTP 503 after 19 seconds. That is the free plan's CPU budget, the
+ * same kill that hit llm-catalog-refresh in December. A research run that cannot
+ * finish is worth nothing, so the run is bounded to what the Worker can do:
+ * owner units ALWAYS first (his order), then one other rung, chosen by the fire
+ * so every rung gets its turn across the day. Four fetches, two model calls.
+ */
+export const MAX_FETCHES = 4;
+export const MAX_MODEL_CALLS = 2;
 export const MAX_FINDINGS = 10;
+
+/** The rungs after the first, in his order. */
+const SECONDARY_TARGETS: readonly ResearchTargetId[] = ['competitors', 'operating-method', 'marketing'];
+
+/**
+ * The ladder for one run: owner units first, then the secondary rung this fire
+ * owns. State-free on purpose — the fire time picks the rung, so no row has to
+ * remember whose turn it is.
+ */
+export function ladderForRun(now: Date, only?: readonly ResearchTargetId[]): ResearchTargetId[] {
+  const available = only && only.length ? only : undefined;
+  const withSources = (id: ResearchTargetId) => sourcesFor(id).length > 0;
+  const secondary = SECONDARY_TARGETS.filter((id) => withSources(id) && (!available || available.includes(id)));
+  const picks: ResearchTargetId[] = [];
+  if ((!available || available.includes('owner-units')) && withSources('owner-units')) picks.push('owner-units');
+  if (secondary.length) {
+    const slot = Math.floor(now.getTime() / (3 * 60 * 60 * 1000)) % secondary.length;
+    picks.push(secondary[slot]);
+  }
+  return picks.length ? picks : runnableTargets(available);
+}
 /** A digest a person reads on a phone: seven bullets, never eight. */
 export const MAX_DIGEST_BULLETS = 7;
 
@@ -699,6 +731,7 @@ export interface SweepDeps {
   targets?: readonly ResearchTargetId[];
   maxFetches?: number;
   maxFindings?: number;
+  maxModelCalls?: number;
   lanes?: readonly string[];
   /** Areas the run can name; the caller resolves them from `compounds`. */
   knownAreas?: Set<string>;
@@ -744,7 +777,9 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
   const maxFetches = deps.maxFetches ?? MAX_FETCHES;
   const maxFindings = deps.maxFindings ?? MAX_FINDINGS;
   const wanted = deps.targets && deps.targets.length ? deps.targets : undefined;
-  const runnable = runnableTargets(wanted);
+  // The rungs this fire owns: owner units always, plus one secondary rung.
+  const planned = ladderForRun(deps.now ?? new Date(), wanted);
+  const runnable = runnableTargets(planned);
 
   const targets: TargetRun[] = [];
   const fetched: SweepResult['fetched'] = [];
@@ -757,25 +792,42 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
   // A rung with no verified source is reported, not silently skipped: the
   // brief shows which rungs are dark, which is the only way they get fixed.
   for (const id of wanted ?? TARGETS.map((t) => t.id)) {
-    if (!runnable.includes(id)) {
+    if (runnable.includes(id)) continue;
+    const target = targetById(id);
+    if (!target) continue;
+    const sources = sourcesFor(id).length;
+    targets.push({
+      id,
+      question: target.question,
+      sources,
+      fetched: 0,
+      findings: 0,
+      note: sources === 0
+        ? 'no verified source on the ladder yet — nothing was searched'
+        : 'not this fire: the ladder serves owner units plus one secondary rung per fire, inside the CPU budget',
+    });
+  }
+
+  let fetchesLeft = maxFetches;
+
+  const maxCalls = deps.maxModelCalls ?? MAX_MODEL_CALLS;
+
+  for (const id of runnable) {
+    if (findings.length >= maxFindings) break;
+    if (extractCalls >= maxCalls) {
       const target = targetById(id);
       if (target) {
         targets.push({
           id,
           question: target.question,
-          sources: 0,
+          sources: sourcesFor(id).length,
           fetched: 0,
           findings: 0,
-          note: 'no verified source on the ladder yet — nothing was searched',
+          note: 'not this fire: the run spends at most two model calls, and the next fire starts here',
         });
       }
+      continue;
     }
-  }
-
-  let fetchesLeft = maxFetches;
-
-  for (const id of runnable) {
-    if (findings.length >= maxFindings) break;
     const target = targetById(id);
     if (!target) continue;
 
