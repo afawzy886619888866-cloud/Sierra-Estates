@@ -86,7 +86,10 @@ describe('Phase 2: Session Guardian & Telegram Fallback', () => {
     expect(body.chat_id).toBe('-100999888777');
     expect(body.text).toContain('line-4');
     expect(body.text).toContain('loggedOut');
-    expect(body.text).toContain('ABCD-1234');
+    // 2026-12-22: the QR/pairing payload is no longer carried in the message,
+    // and the owner's personal chat is no longer a fallback recipient.
+    expect(body.text).not.toContain('ABCD-1234');
+    expect(body.text).not.toContain('qr?line=line-4');
   });
 
   test('enqueueOutreachDeadLetter writes to outreach_dead_letter_queue with 1h, 4h, 24h backoff tiers', async () => {
