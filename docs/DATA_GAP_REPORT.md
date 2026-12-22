@@ -1,4 +1,4 @@
-# DATA GAP REPORT — Sierra Blu Master Inventory
+# DATA GAP REPORT — Sierra Estates Master Inventory
 
 **Date:** 2026-09-29 · **Sources inspected:** `data/Sierra_Estates_Consolidated_Master_Inventory_All_Sheets.xlsx` (11,488 rows × 15 cols), `owners_rent_tab_separated.tsv` (298 rows × 17 cols), `owners_rent_with_photos.tsv` (331 rows × 20 cols), committed `apps/sierra-estates-realty/lib/inventory/snapshot.json` (11,017 units).
 

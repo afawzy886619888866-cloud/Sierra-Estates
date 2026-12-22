@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * scripts/data-audit/import-master-inventory.mjs — Sierra Blu Phase 2 importer
+ * scripts/data-audit/import-master-inventory.mjs — Sierra Estates Phase 2 importer
  * ────────────────────────────────────────────────────────────────────────────
  * Consumes the Phase-1 canonical CSV (data/MASTER_INVENTORY_V1.csv — NEVER the
  * raw XLSX/TSVs) and upserts the canonical units into public.listings.
@@ -258,7 +258,7 @@ function writeReport(report) {
 async function main() {
   loadEnv();
   console.log('════════════════════════════════════════════════════════════════');
-  console.log('  SIERRA BLU — PHASE 2 MASTER INVENTORY IMPORT');
+  console.log('  SIERRA ESTATES — PHASE 2 MASTER INVENTORY IMPORT');
   console.log(`  mode=${OPTS.write ? 'WRITE' : 'DRY-RUN'} columns=${OPTS.columns} csv=${path.relative(ROOT, OPTS.csv)}`);
   console.log('════════════════════════════════════════════════════════════════\n');
 

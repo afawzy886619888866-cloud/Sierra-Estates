@@ -103,7 +103,7 @@ This investigation analyzed the architecture, codebase, database schemas, and bu
     * Line 79: `fill="white" fill-opacity="0.5"`.
 - **Missing / Required Implementation**:
   - Upgrade watermark SVG composite in `BrandingService.brandPropertyImage`:
-    * Background: Gradient from Sierra Blue Navy (`#0A1628`) to semi-transparent (`rgba(10, 22, 40, 0.85)`).
+    * Background: Gradient from Sierra Blue Navy (`#0A1628`) to semi-transparent (`rgba(10, 22, 40, 0.85)`). <!-- brand-ok: a historical brief, kept as written -->
     * Accent text / border: Burnished Gold (`#C9A84C`).
     * Reference text: `REF: {propertyCode} | SIERRA ESTATES REALTY` in `#C9A84C` and `#FFFFFF`.
 
@@ -333,7 +333,7 @@ When live external services are unreachable during automated test execution:
 | **R4.2** | PropertyCard Badges | `apps/sierra-estates-realty/components/site/PropertyCard.tsx` | Add GEM badge (<15% below compound avg), AI Valuation badge, ROI, Luxury Index, Freshness Score, and Old Contract badges. |
 | **R4.3** | Automated Photo Request | `apps/sierra-estates-realty/app/api/cron/dispatch/route.ts` | Trigger WhatsApp photo requests for active listings with < 8–10 photos. |
 | **R4.4** | Admin Unanswered Alert | `apps/sierra-estates-realty/app/admin/AdminPortal.tsx`, `AlertsView.tsx` | Add Unanswered Alert banner and live unanswered conversation tab/filter in Admin OS. |
-| **R4.5** | Watermark Colors | `apps/sierra-estates-realty/lib/services/branding-service.ts` | Enforce Sierra Blue Navy (`#0A1628`) + Burnished Gold (`#C9A84C`) watermark gradient and styling. |
+| **R4.5** | Watermark Colors | `apps/sierra-estates-realty/lib/services/branding-service.ts` | Enforce Sierra Blue Navy (`#0A1628`) + Burnished Gold (`#C9A84C`) watermark gradient and styling. | <!-- brand-ok: a historical brief, kept as written -->
 | **R4.6** | Git Weight Fix | `.gitignore`, git index | Untrack oversized draft XMLs (`docs/drafts/propertyfinder/*.xml`) to satisfy data hygiene test. |
 | **R5.1** | Bot Template Manager | `apps/sierra-estates-realty/app/admin/AdminPortal.tsx`, `app/api/admin/bot-templates/route.ts` | Add editable Script & Template Manager in Settings for outreach, qualification, and closing scripts. |
 | **R5.2** | 25% Discount Voucher | `apps/sierra-estates-realty/components/LeadForm.tsx`, `app/api/leads/route.ts` | Link 25% brokerage discount / $100 Elite Voucher to web lead submissions. |

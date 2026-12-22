@@ -61,7 +61,7 @@ Verifies each feature independently against its functional contract:
   - Feature 21: `public.unified_memory` seeded with 2026 New Cairo and Hyde Park / MVHP baseline ranges.
   - Feature 22: Automated WhatsApp photo request sweep for active units with <8–10 photos.
   - Feature 23: Admin Unanswered Alert banner and dedicated filter tab for unhandled questions (>15 mins).
-  - Feature 24: Photo watermarking with Sierra Blue Navy gradient (`#0A1628`) + Burnished Gold (`#C9A84C`).
+  - Feature 24: Photo watermarking with Sierra Blue Navy gradient (`#0A1628`) + Burnished Gold (`#C9A84C`). <!-- brand-ok: archived document, kept as written -->
   - Feature 25: Property Finder Atlas v1 XML/API feed (`/api/feeds/property-finder`) with complete owner phone scrubbing to concierge (`<agency-whatsapp>`).
 - **Pillar 5 (R5 - Buyer Concierge, Scripts & Calendar Closing)**:
   - Feature 26: Admin Bot Script & Template Manager in Admin OS Settings.

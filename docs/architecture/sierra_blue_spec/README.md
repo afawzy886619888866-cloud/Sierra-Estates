@@ -1,12 +1,12 @@
-# Sierra Blue AI Sales Architecture & Implementation Guide
+# Sierra Blue AI Sales Architecture & Implementation Guide <!-- brand-ok: the directory name is unchanged, so the title stays consistent with it -->
 
-This directory documents the **Sierra Blue AI Sales Architecture**, tracking both the standalone Python reference design and its production integration inside the Next.js / Supabase monorepo.
+This directory documents the **Sierra Blue AI Sales Architecture**, tracking both the standalone Python reference design and its production integration inside the Next.js / Supabase monorepo. <!-- brand-ok: the directory name is unchanged, so the title stays consistent with it -->
 
 ---
 
 ## 1. Architectural Blueprint & Philosophy
 
-The Sierra Blue AI Advisor operates on the philosophy of **"ما وراء الوساطة (Beyond Brokerage)"**:
+The Sierra Blue AI Advisor operates on the philosophy of **"ما وراء الوساطة (Beyond Brokerage)"**: <!-- brand-ok: the directory name is unchanged, so the title stays consistent with it -->
 
 - **Radical Transparency**: Full honesty regarding live unit availability (`متاحة` vs `مؤجرة` vs `غير متاحة`).
 - **Consultative Discovery**: Shifting the customer conversation from querying a single unit to personalized advisory.

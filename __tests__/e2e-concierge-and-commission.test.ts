@@ -148,7 +148,7 @@ describe('Pillars 4, 5 & 6: AI Memory, Media, Concierge & Commission Engine (R4,
       expect(alerts[0].conversationId).toBe('chat-1');
     });
 
-    it('Feature 24: Photo Watermarking System adheres to Sierra Blue Navy (#0A1628) and Burnished Gold (#C9A84C)', () => {
+    it('Feature 24: Photo Watermarking System adheres to Sierra Estates Navy (#0A1628) and Burnished Gold (#C9A84C)', () => {
       const WATERMARK_SPEC = {
         primaryColorNavy: '#0A1628',
         accentColorGold: '#C9A84C',
