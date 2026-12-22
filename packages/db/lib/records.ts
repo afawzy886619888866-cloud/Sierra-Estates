@@ -68,8 +68,17 @@ export function toRecord<T = RecordData>(value: unknown): T {
 
 export interface WhereClause {
     column: string;
-    /** Defaults to equality, matching the Firestore `where(x, '==', y)` usage. */
-    op?: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'like' | 'ilike' | 'in' | 'notIn' | 'notLike';
+    /**
+     * Defaults to equality, matching the Firestore `where(x, '==', y)` usage.
+     *
+     * `is` is how a NULL is compared. `eq` with a null value becomes PostgREST's
+     * `column=eq.null`, which is not a null test: for a timestamptz column the
+     * server tries to cast the text "null" and answers 22P02, so the whole read
+     * throws. That is what kept `failed_orchestrations` empty while jobs failed
+     * (see lib/server/automation-run.ts) — the DLQ write never got past its own
+     * "is this already open" read.
+     */
+    op?: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'like' | 'ilike' | 'in' | 'notIn' | 'notLike' | 'is';
     value: unknown;
 }
 
@@ -128,6 +137,9 @@ function applyWhere<Q extends PostgrestFilter<Q>>(query: Q, clause: WhereClause)
             return query.not(column, 'in', value as readonly unknown[]);
         case 'notLike':
             return query.not(column, 'like', String(value));
+        case 'is':
+            // PostgREST's null/boolean test: `.is(column, null)` → `column=is.null`.
+            return query.is(column, value as boolean | null);
         case 'eq':
         default:
             return query.eq(column, value);
@@ -146,6 +158,7 @@ interface PostgrestFilter<Q> {
     ilike(column: string, value: string): Q;
     in(column: string, values: readonly unknown[]): Q;
     not(column: string, operator: string, value: unknown): Q;
+    is(column: string, value: boolean | null): Q;
 }
 
 export async function listRecords<T = RecordData>(
