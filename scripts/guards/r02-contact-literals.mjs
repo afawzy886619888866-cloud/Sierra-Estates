@@ -45,6 +45,11 @@ const ALLOW = new Map([
   // Re-pairing the station is a separate decision, and this is not that.
   ['apps/sierra-estates-realty/lib/openwa-config.ts', 'the paired session identity (VIP_PHONE_DIGITS), not a contact number'],
   ['apps/sierra-estates-realty/app/api/whatsapp/pairing-code/route.ts', 'the paired session identity (TARGET_PHONE fallback), not a contact number'],
+  // 2026-12-22: the Sunday list carries a short list of numbers that must NEVER
+  // be drafted to — junk and placeholder entries that appear in harvested rows.
+  // The literals exist to be refused, and a number nobody can reach is the
+  // opposite of the failure R2 is about: this is not a default, it is a block.
+  ['apps/sierra-estates-realty/app/api/cron/sunday-list/route.ts', 'PLACEHOLDERS: numbers that are refused, never used as a fallback or printed'],
 ]);
 
 /** A reserved placeholder range, so an example can never be a callable stranger. */

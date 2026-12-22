@@ -481,6 +481,13 @@
       ]
     },
     {
+      "name": "NEXTAUTH_SECRET",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ]
+    },
+    {
       "name": "NEXT_PUBLIC_ADMIN_LOGIN_HINT",
       "kind": "secret",
       "where": [
@@ -521,13 +528,6 @@
       "where": [
         "github",
         "github-variable"
-      ]
-    },
-    {
-      "name": "NEXTAUTH_SECRET",
-      "kind": "secret",
-      "where": [
-        "worker"
       ]
     },
     {
@@ -755,20 +755,6 @@
       "note": "signs the admin session cookie. Production refuses to sign without it."
     },
     {
-      "name": "SHEET_CSV_URL",
-      "kind": "secret",
-      "where": [
-        "github"
-      ]
-    },
-    {
-      "name": "SHEET_PUBLIC_TOKEN",
-      "kind": "secret",
-      "where": [
-        "worker"
-      ]
-    },
-    {
       "name": "SHEETS_WEBAPP_SECRET",
       "kind": "secret",
       "where": [
@@ -780,6 +766,20 @@
       "kind": "secret",
       "where": [
         "github"
+      ]
+    },
+    {
+      "name": "SHEET_CSV_URL",
+      "kind": "secret",
+      "where": [
+        "github"
+      ]
+    },
+    {
+      "name": "SHEET_PUBLIC_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
       ]
     },
     {
@@ -817,6 +817,15 @@
       "where": [
         "worker"
       ]
+    },
+    {
+      "name": "SUNDAY_LIST_SHEET_ID",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "the Sunday list's target spreadsheet; empty means the route answers 503 and writes nothing. The sheet must be shared with the service account in GOOGLE_SERVICE_ACCOUNT_KEY."
     },
     {
       "name": "SUPABASE_ACCESS_TOKEN",
