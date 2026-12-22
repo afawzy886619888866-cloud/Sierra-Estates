@@ -807,8 +807,8 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               <Link href="/compounds" className="sec-link" style={{ color: '#8a6a2c', fontWeight: 700, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span>
                   {isAr
-                    ? `${unitsCompoundCount} كمبوند فيه وحدات`
-                    : `${unitsCompoundCount} compounds with units`}
+                    ? `${SHEET_TOTALS.pinned} كمبوند على الخريطة من ${SHEET_TOTALS.compounds} في الشيت`
+                    : `${SHEET_TOTALS.pinned} of ${SHEET_TOTALS.compounds} sheet compounds on the map`}
                 </span>{' '}
                 <ArrowRight className="i" style={{ width: 16, height: 16 }} />
               </Link>

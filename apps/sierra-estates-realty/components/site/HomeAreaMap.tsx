@@ -139,8 +139,17 @@ export default function HomeAreaMap({ areas, selected, onSelect, onHover, height
     draw();
     const valid = areas.filter((a) => Array.isArray(a.c) && a.c.length === 2);
     if (valid.length > 1) {
-      const bounds = L.latLngBounds(L.latLng(valid[0].c[0], valid[0].c[1]), L.latLng(valid[0].c[0], valid[0].c[1]));
-      valid.forEach((a) => bounds.extend(L.latLng(a.c[0], a.c[1])));
+      // Fit the dense core, not the whole set: one compound that genuinely sits
+      // far from the rest (Uptown Cairo is 30 km west) would otherwise pull the
+      // view out until every pin is a dot in the same street pattern.
+      const cLat = valid.reduce((s, a) => s + a.c[0], 0) / valid.length;
+      const cLng = valid.reduce((s, a) => s + a.c[1], 0) / valid.length;
+      const byDistance = [...valid].sort(
+        (a, b) => Math.hypot(a.c[0] - cLat, a.c[1] - cLng) - Math.hypot(b.c[0] - cLat, b.c[1] - cLng),
+      );
+      const core = byDistance.slice(0, Math.max(2, Math.ceil(byDistance.length * 0.85)));
+      const bounds = L.latLngBounds(L.latLng(core[0].c[0], core[0].c[1]), L.latLng(core[0].c[0], core[0].c[1]));
+      core.forEach((a) => bounds.extend(L.latLng(a.c[0], a.c[1])));
       m.fitBounds(bounds, { padding: [34, 34], maxZoom: 14 });
     } else if (valid.length === 1) m.setView(L.latLng(valid[0].c[0], valid[0].c[1]), 14);
     // eslint-disable-next-line react-hooks/exhaustive-deps
