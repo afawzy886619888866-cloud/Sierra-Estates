@@ -5,7 +5,7 @@
 ---
 
 ## Step 1 — First Message Split (Property Finder / Specific Unit Lead — 2 Sequential Messages)
-**Goal:** Send two sequential messages instead of one long block: (1) confirm we are checking unit availability with the owner and ask when the client wants to move in, and (2) ~45s later confirm their exact request details so we immediately send matching available units, while sharing `/request` for the **25% service discount** powered by our **AI + 300+ agencies & 1,000+ freelance brokers** shared inventory.
+**Goal:** Send two sequential messages instead of one long block: (1) confirm we are checking unit availability with the owner and ask when the client wants to move in, and (2) ~45s later confirm their exact request details so we immediately send matching available units, while sharing `/request` for the **25% service discount** powered by our **AI + 300+ real estate agencies** shared inventory.
 
 ### Message 1 (Availability Check & Move-In Date)
 
@@ -21,12 +21,12 @@
 - **Arabic (Default):**
   > "وأستأذن حضرتك نأكد على تفاصيل الطلب اللي محتاجه بالضبط عشان نرسل لحضرتك الوحدات المتاحة المطابقة لطلبك فوراً، وكمان تقدر تسجل طلبك هنا:  
   > https://sierra-estates.net/ar/request  
-  > وبتسجيلك هتاخد خصم 25% على عمولة الخدمة، والـ AI عندنا هيختار لك أفضل وحدة بأفضل قيمة في التجمع الخامس من مخزون مجمع بالتعاون مع أكتر من 300 شركة تسويق عقاري و1000 بروكر."
+  > وبتسجيلك هتاخد خصم 25% على عمولة الخدمة، والـ AI عندنا هيختار لك أفضل وحدة بأفضل قيمة في التجمع الخامس من مخزون مجمع بالتعاون مع أكتر من 300 شركة تسويق عقاري."
 
 - **English:**
   > "To send you the best available units matching your exact requirements right away, please confirm your request details—or submit them directly here:  
   > https://sierra-estates.net/request  
-  > Registering on our page gives you a 25% discount on our service fee, and our AI will match you with the best-value unit across our shared New Cairo inventory from 300+ real estate agencies and 1,000+ freelance brokers."
+  > Registering on our page gives you a 25% discount on our service fee, and our AI will match you with the best-value unit across our shared New Cairo inventory from 300+ real estate agencies."
 
 ---
 

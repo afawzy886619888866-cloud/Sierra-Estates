@@ -3,7 +3,7 @@
  * incoming client leads (Property Finder inquiries + direct WhatsApp
  * inquiries).
  *
- * The copy is compliance-sensitive (20% service discount claim, 300-agency /
+ * The copy is compliance-sensitive (25% service discount claim, 300-agency /
  * 300-freelancer network claim, request-form URL). It is asserted
  * character-for-character so any accidental drift — including a URL change —
  * fails CI. Only an explicit owner instruction may change it.
@@ -22,7 +22,7 @@ const OWNER_APPROVED_COPY = `مساء الخير يا فندم، شكراً لت
 تم التواصل مع المالك بالفعل للتأكيد على إتاحة الوحدة وتنسيق أقرب ميعاد للمعاينة يناسب حضرتك، وهيتم الرد على حضرتك في أسرع وقت.
 
 وحتى نضمن لحضرتك أفضل نتيجة، بنستأذنك تسجل تفاصيل طلبك بالكامل معانا على الرابط ده: https://sierra-estates.net/request
-وبتسجيلك ده هتحصل فوراً على خصم 20% على أي خدمة تُقدَّم من خلالنا.
+وبتسجيلك ده هتحصل فوراً على خصم 25% على أي خدمة تُقدَّم من خلالنا.
 
 الخطوة دي بتساعدنا نوفر لحضرتك الأفضل، لأننا بنعتمد على الذكاء الاصطناعي (AI) وشبكة تعاون بتضم أكتر من 300 شركة تسويق عقاري و300 فري لانس بروكر، وده بيخلينا نمتلك أكبر مخزون (Inventory) للإيجار والريسيل في التجمع الخامس بالكامل، وبتطلّعاتنا لحضرتك إنك تحصل على أفضل وحدة بأفضل قيمة وفق احتياج حضرتك وفي أسرع وقت.`;
 
@@ -35,7 +35,7 @@ describe('approved-first-reply — exact owner copy', () => {
     expect(REQUEST_FORM_URL).toBe('https://sierra-estates.net/request');
     expect(APPROVED_FIRST_REPLY_AR).toContain(REQUEST_FORM_URL);
     expect(APPROVED_FIRST_REPLY_AR).toContain('تم التواصل مع المالك بالفعل');
-    expect(APPROVED_FIRST_REPLY_AR).toContain('خصم 20%');
+    expect(APPROVED_FIRST_REPLY_AR).toContain('خصم 25%');
     expect(APPROVED_FIRST_REPLY_AR).toContain('300 شركة تسويق عقاري');
     expect(APPROVED_FIRST_REPLY_AR).toContain('التجمع الخامس');
     // The approved copy is plain text: no markdown emphasis characters that
