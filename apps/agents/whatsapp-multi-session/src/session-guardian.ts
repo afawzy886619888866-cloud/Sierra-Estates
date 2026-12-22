@@ -136,14 +136,15 @@ export async function handleSocketStateChange(
     };
   }
 
-  const recipientChatId =
-    (
-      process.env.ROLE_MANAGEMENT_CHAT_ID ||
-      process.env.TELEGRAM_CEO_CHAT_ID ||
-      process.env.UNASSIGNED_DISPATCH_FALLBACK ||
-      process.env.TELEGRAM_CHAT_ID ||
-      ''
-    ).trim() || null;
+  // 2026-12-22: this alert goes to the ROLE MANAGEMENT chat and nowhere else.
+  //
+  // It used to fall back through TELEGRAM_CEO_CHAT_ID and TELEGRAM_CHAT_ID,
+  // which is the owner's own chat: every line drop posted a fresh QR/pairing
+  // credential into his personal Telegram. That is the stream he asked to stop,
+  // and a QR payload is a login credential that does not belong in a chat
+  // message at all. The line and its state are enough for whoever maintains the
+  // station to open the admin QR panel and re-link.
+  const recipientChatId = (process.env.ROLE_MANAGEMENT_CHAT_ID || '').trim() || null;
 
   const botToken = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
   if (!recipientChatId || !botToken) {
@@ -158,27 +159,12 @@ export async function handleSocketStateChange(
     };
   }
 
-  const credentialLines: string[] = [];
-  if (event.pairingCode) {
-    credentialLines.push(`Pairing Code: ${event.pairingCode}`);
-  }
-  if (event.qrCode) {
-    credentialLines.push(`QR Payload / Link: ${event.qrCode}`);
-  }
-  if (credentialLines.length === 0) {
-    const baseUrl =
-      process.env.WORKFLOW_RUNNER_URL || 'http://127.0.0.1:2786';
-    credentialLines.push(
-      `Re-link Portal: ${baseUrl}/pair (line=${event.lineId})`,
-    );
-  }
-
   const text = [
-    `URGENT WHATSAPP SESSION ALERT`,
+    `WHATSAPP SESSION ALERT`,
     `Line: ${event.lineId}`,
     `State: ${event.state}`,
     event.reason ? `Reason: ${event.reason}` : null,
-    ...credentialLines,
+    'Re-link from the admin WhatsApp station panel; the QR is never sent by message.',
   ]
     .filter(Boolean)
     .join('\n');
