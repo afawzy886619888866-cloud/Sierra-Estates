@@ -77,6 +77,18 @@ export function continueSubrequestCountAcrossBegin(): void {
     keepNext = true;
 }
 
+/**
+ * The count so far, without starting or resetting anything.
+ *
+ * A component that has to keep a budget of its own - the ingest store reserves
+ * subrequests so `finishRun` can always write - needs to know what the caller
+ * already spent, because the ceiling is per INVOCATION, not per component. The
+ * dispatcher, the sweep and the source fetches all draw from the same 50.
+ */
+export function peekSubrequestTotal(): number {
+    return total;
+}
+
 export function beginSubrequestCount(): SubrequestCounter {
     patchFetch();
     const preserve = keepNext;
