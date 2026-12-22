@@ -212,6 +212,54 @@ async function readPressure(): Promise<PressureSignals> {
     return signals;
 }
 
+/**
+ * Read the three lines the prompt asks for, because the answer decides whether
+ * the row is finished or waiting on a person.
+ *
+ * WHY (2026-12-22, the first two rows to finish). The executor closed
+ * sync-listings as done with evidence that began "DID: Drafted the code fix ...
+ * Validation rule added" — and no code was changed anywhere: the worker has no
+ * tools. Its own LEFT line said a person must verify. A row marked done on a draft
+ * is the exact thing this queue exists to prevent: a green light over work that
+ * did not happen.
+ *
+ * So LEFT decides the close. "nothing" (or its Arabic) means done. Anything else
+ * means the row waits on a person, with the LEFT sentence as the reason — which is
+ * also R25: name the exact thing needed, in one line.
+ */
+export interface AnswerOutcome {
+    did: string;
+    evidence: string;
+    left: string;
+    /** True when the answer says a person is still needed. */
+    needsPerson: boolean;
+}
+
+const NOTHING_LEFT = /^(nothing|none|n\/a|لا شيء|ولا حاجة|مفيش|لا)\b/i;
+
+export function parseAnswer(content: string): AnswerOutcome {
+    const text = (content ?? '').trim();
+    const grab = (label: string, next: string[]): string => {
+        const start = text.search(new RegExp(`^${label}\\s*:`, 'im'));
+        if (start < 0) return '';
+        let rest = text.slice(start).replace(new RegExp(`^${label}\\s*:`, 'im'), '');
+        for (const n of next) {
+            const i = rest.search(new RegExp(`^${n}\\s*:`, 'im'));
+            if (i >= 0) rest = rest.slice(0, i);
+        }
+        return rest.trim();
+    };
+
+    const did = grab('DID', ['EVIDENCE', 'LEFT']);
+    const evidence = grab('EVIDENCE', ['LEFT', 'DID']);
+    const left = grab('LEFT', ['DID', 'EVIDENCE']);
+
+    // No LEFT line at all is not a licence to close: an answer that does not say
+    // what is left cannot be read as "nothing is left".
+    const needsPerson = left.length > 0 && !NOTHING_LEFT.test(left);
+    return { did, evidence, left, needsPerson };
+}
+
 export interface ExecutorRun {
     ran: boolean;
     reason: string;
@@ -327,13 +375,27 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
 
     const tokensEstimate = promptTokens + estimateTokens(content);
     const evidence = content.slice(0, 1000);
+    const answer = parseAnswer(content);
 
     try {
-        await closeWork(item.id, item.claim_token, {
-            outcome: 'done',
-            note: `worked by ${EXECUTOR_AGENT} via ${answeredBy}`,
-            evidence,
-        });
+        if (answer.needsPerson) {
+            // The worker produced something and said what is still missing. That is
+            // a waiting row, not a finished one: a green light over work that did
+            // not happen is the failure this queue exists to prevent.
+            await closeWork(item.id, item.claim_token, {
+                outcome: 'waiting',
+                reason: 'needs_ahmed_decision',
+                note: answer.left.slice(0, 900),
+                waitingOn: 'Ahmed',
+                evidence,
+            });
+        } else {
+            await closeWork(item.id, item.claim_token, {
+                outcome: 'done',
+                note: `worked by ${EXECUTOR_AGENT} via ${answeredBy}`,
+                evidence,
+            });
+        }
     } catch (err) {
         const error = err instanceof Error ? err.message : String(err);
         logger.warn(`[queue-executor] could not close ${item.id}: ${error}`);

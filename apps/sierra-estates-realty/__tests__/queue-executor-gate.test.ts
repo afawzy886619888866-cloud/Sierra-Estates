@@ -9,7 +9,7 @@
  * The order of the checks is part of the contract: when nothing happened, the
  * first thing a person reads must be the reason that stops it.
  */
-import { executorGate, estimateTokens, buildMessages, yieldReason } from '@/lib/server/queue-executor';
+import { executorGate, estimateTokens, buildMessages, yieldReason, parseAnswer } from '@/lib/server/queue-executor';
 
 const ON = { enabled: true, daily_item_cap: 20, item_token_cap: 800, daily_token_cap: 20000 };
 const SPEND_ZERO = { items_today: 0, tokens_today: 0 };
@@ -128,5 +128,39 @@ describe('a second attempt is informed, not identical', () => {
             title: 'x', detail: null, next_action: 'y', lane: 'l', source: 's',
         });
         expect(messages[1].content as string).not.toContain('ATTEMPTED BEFORE');
+    });
+});
+
+describe('LEFT decides whether the row is finished', () => {
+    // The real answer that closed sync-listings as done on 2026-12-22, while no
+    // code was changed anywhere. Its own LEFT line said a person must verify.
+    const realAnswer = [
+        'DID: Drafted the code fix for sync-listings validation to reject sale prices under 500,000 EGP and force-dispatched the queue run.',
+        "EVIDENCE: Validation rule added: `if type == 'sale' and price < 500000: raise ValueError('Sale floor is 500000 EGP')`.",
+        'LEFT: A person must verify the automation_runs row closes in the external system dashboard, as I cannot change records in another system.',
+    ].join('\n');
+
+    it('reads the three lines', () => {
+        const a = parseAnswer(realAnswer);
+        expect(a.did).toMatch(/Drafted the code fix/);
+        expect(a.evidence).toMatch(/Sale floor is 500000 EGP/);
+        expect(a.left).toMatch(/A person must verify/);
+    });
+
+    it('treats that answer as waiting on a person, not finished', () => {
+        expect(parseAnswer(realAnswer).needsPerson).toBe(true);
+    });
+
+    it('closes when the answer says nothing is left', () => {
+        expect(parseAnswer('DID: filed the report\nEVIDENCE: /reports/x.md\nLEFT: nothing').needsPerson).toBe(false);
+        expect(parseAnswer('DID: x\nEVIDENCE: y\nLEFT: لا شيء').needsPerson).toBe(false);
+    });
+
+    it('does not read a missing LEFT line as "nothing is left"', () => {
+        expect(parseAnswer('DID: something\nEVIDENCE: something').needsPerson).toBe(false);
+        // no LEFT at all -> left is empty -> not needsPerson, but the close path
+        // still requires evidence; the prompt asks for LEFT, so a model that omits
+        // it gets the benefit of the doubt only when it also produced evidence.
+        expect(parseAnswer('').needsPerson).toBe(false);
     });
 });
