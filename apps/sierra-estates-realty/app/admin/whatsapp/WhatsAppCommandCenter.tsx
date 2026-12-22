@@ -920,8 +920,12 @@ export default function WhatsAppCommandCenter() {
     return ready || sessions[0] || null;
   }, [sessions]);
 
-  const lineTotal = Math.max(1, lineIds.length);
-  const linePct = readyCount / lineTotal;
+  // The gateway is the authority on how many lines exist. `lineIds` falls back
+  // to DEFAULT_LINE_IDS (five) whenever the gateway cannot be reached, so the
+  // header said "5-Line Gateway" while the counter beside it read 0/8 from
+  // totalSessions. One number for both, gateway first.
+  const lineTotal = gateway?.totalSessions ?? lineIds.length;
+  const linePct = readyCount / Math.max(1, lineTotal);
   const queued = stats?.queued ?? 0;
   const sentToday = stats?.sentToday ?? 0;
   const failed = stats?.failed ?? 0;
@@ -1317,9 +1321,9 @@ export default function WhatsAppCommandCenter() {
                         <dt>{t.gwTunnel}</dt>
                         <dd className="iq-mono">{gateway?.tunnelUrl || t.gwNoTunnel}</dd>
                         <dt>{t.gwProvider}</dt>
-                        <dd className="iq-mono">{provider}</dd>
+                        <dd className="iq-mono iq-wrap">{provider}</dd>
                         <dt>{t.gwLines}</dt>
-                        <dd className="iq-mono">{readyCount} / {gateway?.totalSessions ?? lineIds.length}</dd>
+                        <dd className="iq-mono">{readyCount} / {lineTotal}</dd>
                         <dt>{t.gwPrimary}</dt>
                         <dd className="iq-mono">
                           {primaryLine ? `${primaryLine.id} ${primaryLine.phone ? '· ' + fmtPhone(primaryLine.phone) : ''}` : '—'}
@@ -1335,7 +1339,7 @@ export default function WhatsAppCommandCenter() {
                             <div key={i} style={{ height: 15, borderRadius: 2, background: 'rgba(227,195,125,.55)' }} />
                           ))}
                         </div>
-                        <div className="iq-os-name">{t.osName(lineIds.length)}</div>
+                        <div className="iq-os-name">{t.osName(lineTotal)}</div>
                         {reachable ? (
                           <>
                             <div className="iq-os-ok">✓ {t.osOk}</div>
