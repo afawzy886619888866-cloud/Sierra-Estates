@@ -187,6 +187,30 @@ export function extractUnitCodes(message: string): string[] {
   return [...new Set(matches.filter((m) => /\d/.test(m) && /[A-Z]/.test(m)))];
 }
 
+/**
+ * Cairo Plaza El-Mataria has its own booking flow and a mandatory notice that
+ * the webhook appends to any reply that discusses it. Hormuz must never answer
+ * a Cairo Plaza question from New Cairo inventory, and the notice must not be
+ * skipped because a different branch answered first.
+ */
+const CAIRO_PLAZA_TERMS = ['كايرو بلازا', 'المطرية', 'المطريه', 'cairo plaza', 'mataria'];
+
+/** Every compound the client named, not just the first one. */
+export function namedCompounds(message: string): string[] {
+  const text = normalize(message);
+  const found: string[] = [];
+  for (const { canonical, aliases } of COMPOUND_ALIASES) {
+    const canon = normalize(canonical);
+    if ([canon, ...aliases.map(normalize)].some((a) => a && text.includes(a))) found.push(canon);
+  }
+  return found;
+}
+
+export function mentionsCairoPlaza(message: string): boolean {
+  const t = normalize(message);
+  return CAIRO_PLAZA_TERMS.some((term) => t.includes(normalize(term)));
+}
+
 export function looksLikeInstruction(message: string): boolean {
   const t = normalize(message);
   return INSTRUCTION_PATTERNS.some((re) => re.test(t));
