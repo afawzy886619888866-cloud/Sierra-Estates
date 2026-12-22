@@ -1,0 +1,281 @@
+/**
+ * Staleness guard: turn "this job did not run" into a record.
+ *
+ * WHY (2026-12-22). Every failure tonight had the same shape in the end: work
+ * that did not happen and said nothing. GitHub's cron fired inventory-snapshot
+ * 7.5 hours late, the morning window produced no rows at all, and the WhatsApp
+ * dispatcher reported success while sending nothing. None of that was visible
+ * because the only question the system could answer was "what ran and how did it
+ * go" — never "what should have run and did not".
+ *
+ * Now that every scheduled workflow writes a row (POST /api/cron/workflow-outcome)
+ * and every dispatch opens one before it runs, absence is evidence. This module
+ * reads the newest row per job (`public.job_last_runs`, migration 100) and
+ * reports the jobs whose gap exceeds what their schedule promises.
+ *
+ * Three rules it holds:
+ *   · The expected interval lives with the job registry (automation-jobs.ts), not
+ *     here, so a job cannot be scheduled in one place and expected in another.
+ *   · A job that has NEVER run is reported. A new job that silently never fires
+ *     is the same defect as one that stopped.
+ *   · Its own alarms never reset the clock: they are written with
+ *     trigger_source `staleness-guard`, and that trigger is excluded from the
+ *     "last run" it reads.
+ */
+import { listRecords } from '@sierra-estates/db';
+import { AUTOMATION_JOBS } from '@/lib/server/automation-jobs';
+import { recordAutomationFailure, recordAutomationRun } from '@/lib/server/automation-run';
+import { logger } from '@/lib/logger';
+
+/** The trigger name every staleness alarm carries. */
+export const STALENESS_TRIGGER = 'staleness-guard';
+
+/** One row per job, newest run only (migration 100). Alarm rows are excluded there. */
+const RUNS_VIEW = 'job_last_runs';
+
+/**
+ * The guard's own job name, and the trigger its heartbeat row carries.
+ *
+ * SINGLE POINT OF FAILURE, NAMED (2026-12-22). This check runs inside the
+ * 15-minute work-queue pump, which is the most reliable clock in the system but
+ * is still one thing. If the pump stops, the guard stops with it. That is the
+ * accepted trade for now (a second scheduler would be the second clock this
+ * whole line of work removed), and the mitigation is that the guard records its
+ * own run under its own job name, through a trigger the view does NOT exclude.
+ * Its absence is therefore visible in `job_last_runs` to anything else that
+ * reads the ledger, even though the guard cannot alarm on its own death.
+ */
+const GUARD_JOB = 'staleness-guard';
+const GUARD_TRIGGER = 'work-queue-pump';
+/** Don't write a heartbeat row more often than this. */
+const GUARD_BEAT_MS = 45 * 60_000;
+
+/** One row per job, newest run only (migration 100). Guard rows are excluded there. */
+
+/** One row per job, newest run only (migration 100). Guard rows are excluded there. */
+/** Don't re-alarm the same job more often than this. */
+export const ALARM_REPEAT_MS = 6 * 3_600_000;
+
+export interface JobExpectation {
+    job: string;
+    /** How often the job is supposed to record a row. */
+    everyMinutes: number;
+    /** Where the job comes from, for the alarm text. */
+    source: 'worker' | 'github';
+    /** Plain-English schedule, for the alarm text. */
+    schedule: string;
+}
+
+/**
+ * The GitHub-scheduled workflows that report through /api/cron/workflow-outcome.
+ * Their cadence lives in their own workflow file; this is the mirror the guard
+ * reads, so a change there has to be made here too. Kept next to the job name
+ * rather than in the pump so the two cannot drift apart silently.
+ */
+export const GITHUB_JOB_EXPECTATIONS: readonly Omit<JobExpectation, 'source'>[] = [
+    { job: 'inventory-sync', everyMinutes: 1440, schedule: 'daily 03:20 UTC' },
+    { job: 'inventory-snapshot', everyMinutes: 1440, schedule: 'daily 03:40 UTC' },
+    { job: 'memory-consolidation', everyMinutes: 1440, schedule: 'daily 03:35 UTC' },
+    { job: 'docs-rag-eval', everyMinutes: 1440, schedule: 'daily 04:00 UTC' },
+    { job: 'stack-health', everyMinutes: 1440, schedule: 'daily 06:00 and 07:00 UTC' },
+    { job: 'protection-check', everyMinutes: 1440, schedule: 'daily 06:17 UTC' },
+    { job: 'production-smoke', everyMinutes: 1440, schedule: 'daily 07:00 UTC and after each deploy' },
+    { job: 'agent-fleet', everyMinutes: 1440, schedule: 'daily 05:00 and 06:45 UTC' },
+    { job: 'brain-brief', everyMinutes: 1440, schedule: 'daily 06:05 UTC via the router' },
+    { job: 'cline-automation', everyMinutes: 10080, schedule: 'weekly Monday 05:00 UTC' },
+];
+
+/**
+ * Grace on top of the interval before silence counts.
+ *
+ * Half the interval, never less than an hour: a 15-minute job is called silent
+ * after 75 minutes (five missed fires), a daily job after 36 hours (one missed
+ * day plus slack for GitHub's own lateness, which is routinely 7-9 hours).
+ */
+export function graceMinutes(everyMinutes: number): number {
+    return Math.max(60, Math.round(everyMinutes / 2));
+}
+
+/** Every job the guard watches: the Worker registry plus the GitHub workflows. */
+export function expectedJobs(): JobExpectation[] {
+    const fromRegistry: JobExpectation[] = AUTOMATION_JOBS
+        .filter((job) => typeof job.expectedEveryMinutes === 'number' && job.expectedEveryMinutes > 0)
+        .map((job) => ({
+            job: job.name,
+            everyMinutes: job.expectedEveryMinutes as number,
+            source: 'worker' as const,
+            schedule: job.scheduleNote ?? `${job.expectedEveryMinutes} min`,
+        }));
+    const fromGithub: JobExpectation[] = GITHUB_JOB_EXPECTATIONS.map((entry) => ({ ...entry, source: 'github' as const }));
+    // The guard watches itself the same way it watches everything else. It cannot
+    // act on its own absence, but the row it writes makes that absence visible in
+    // the view it maintains.
+    const self: JobExpectation[] = [
+        { job: GUARD_JOB, everyMinutes: 60, source: 'worker', schedule: 'inside the 15-minute work-queue pump' },
+    ];
+    return [...fromRegistry, ...fromGithub, ...self];
+}
+
+export interface LastRun {
+    job: string;
+    lastStartedAt: string | null;
+}
+
+export interface SilentJob {
+    job: string;
+    source: 'worker' | 'github';
+    schedule: string;
+    everyMinutes: number;
+    /** Minutes since the last row, or null when the job has never recorded one. */
+    silentMinutes: number | null;
+    lastStartedAt: string | null;
+    message: string;
+}
+
+/**
+ * Pure: which jobs are silent, given what the ledger knows.
+ *
+ * `lastRuns` maps job → ISO timestamp of its newest non-guard row (null when it
+ * has never recorded one).
+ */
+export function findSilentJobs(
+    now: Date,
+    lastRuns: ReadonlyMap<string, string | null>,
+    expectations: readonly JobExpectation[] = expectedJobs(),
+): SilentJob[] {
+    const silent: SilentJob[] = [];
+    for (const expectation of expectations) {
+        const lastStartedAt = lastRuns.get(expectation.job) ?? null;
+        const allowed = expectation.everyMinutes + graceMinutes(expectation.everyMinutes);
+        if (!lastStartedAt) {
+            silent.push({
+                job: expectation.job,
+                source: expectation.source,
+                schedule: expectation.schedule,
+                everyMinutes: expectation.everyMinutes,
+                silentMinutes: null,
+                lastStartedAt: null,
+                message:
+                    `${expectation.job} has never recorded a run. It is scheduled (${expectation.schedule}) ` +
+                    `but no ledger row exists, so either it has never fired or it never reported.`,
+            });
+            continue;
+        }
+        const startedMs = new Date(lastStartedAt).getTime();
+        if (!Number.isFinite(startedMs)) continue;
+        const silentMinutes = Math.floor((now.getTime() - startedMs) / 60_000);
+        if (silentMinutes <= allowed) continue;
+        silent.push({
+            job: expectation.job,
+            source: expectation.source,
+            schedule: expectation.schedule,
+            everyMinutes: expectation.everyMinutes,
+            silentMinutes,
+            lastStartedAt,
+            message:
+                `${expectation.job} has not recorded a run for ${Math.round(silentMinutes / 60)} h ` +
+                `(expected at least every ${Math.round(expectation.everyMinutes / 60)} h, ${expectation.schedule}). ` +
+                `Last row ${lastStartedAt}.`,
+        });
+    }
+    return silent;
+}
+
+/**
+ * Read the ledger and write one alarm row per silent job.
+ *
+ * Fail-soft like everything else in this area: the guard is observability, and a
+ * guard that throws must not stop the pump it rides on. Returns the silent jobs
+ * it found, alarmed or already alarmed.
+ */
+export async function raiseStalenessAlarms(now: Date = new Date()): Promise<SilentJob[]> {
+    let lastRunRows: Array<{ job: string; lastStartedAt?: string | null }>;
+    try {
+        lastRunRows = await listRecords(RUNS_VIEW, { limit: 200 });
+    } catch (err) {
+        logger.warn(
+            `[staleness] could not read ${RUNS_VIEW} (migration 100 unapplied?): ${err instanceof Error ? err.message : String(err)}`,
+        );
+        return [];
+    }
+
+    // The view already excludes guard rows, so whatever it says is a real run.
+    const lastRuns = new Map<string, string | null>();
+    for (const row of lastRunRows) {
+        lastRuns.set(row.job, row.lastStartedAt ?? null);
+    }
+
+    // Beat first, then look: the guard's own row must not make it look silent, and
+    // its absence is what makes a stopped pump visible to everyone else.
+    try {
+        const lastBeat = lastRuns.get(GUARD_JOB);
+        const due = !lastBeat || now.getTime() - new Date(lastBeat).getTime() > GUARD_BEAT_MS;
+        if (due) {
+            await recordAutomationRun({
+                job: GUARD_JOB,
+                triggerSource: GUARD_TRIGGER,
+                status: 'success',
+                startedAt: now,
+                finishedAt: now,
+                durationMs: 0,
+                summary: { watched: expectedJobs().length, reported: 'the guard ran; silence in this row means the pump stopped' },
+            });
+            lastRuns.set(GUARD_JOB, now.toISOString());
+        }
+    } catch (err) {
+        logger.warn(`[staleness] could not write the guard's own heartbeat: ${err instanceof Error ? err.message : String(err)}`);
+    }
+
+    // The guard cannot alarm on its own death: if it is running, it is alive, and
+    // if it is not running, nothing here executes. Its row above is the evidence.
+    const silent = findSilentJobs(now, lastRuns).filter((entry) => entry.job !== GUARD_JOB);
+    if (silent.length === 0) return [];
+
+    // One alarm per job per ALARM_REPEAT_MS, so a quiet night is one row, not 96.
+    const recentAlarms = new Set<string>();
+    try {
+        const since = new Date(now.getTime() - ALARM_REPEAT_MS).toISOString();
+        const alarms = await listRecords<{ job: string }>('automation_runs', {
+            select: 'job',
+            where: [
+                { column: 'triggerSource', value: STALENESS_TRIGGER },
+                { column: 'startedAt', op: 'gte', value: since },
+            ],
+            limit: 200,
+        });
+        for (const alarm of alarms) recentAlarms.add(alarm.job);
+    } catch (err) {
+        logger.warn(`[staleness] could not read recent alarms: ${err instanceof Error ? err.message : String(err)}`);
+    }
+
+    for (const entry of silent) {
+        if (recentAlarms.has(entry.job)) continue;
+        try {
+            await recordAutomationRun({
+                job: entry.job,
+                triggerSource: STALENESS_TRIGGER,
+                status: 'failed',
+                startedAt: now,
+                finishedAt: now,
+                durationMs: 0,
+                summary: {
+                    reason: 'did_not_run',
+                    silentMinutes: entry.silentMinutes,
+                    lastStartedAt: entry.lastStartedAt,
+                    expectedEveryMinutes: entry.everyMinutes,
+                    source: entry.source,
+                    schedule: entry.schedule,
+                },
+                error: entry.message,
+            });
+            await recordAutomationFailure(entry.job, entry.message, { reason: 'did_not_run' });
+        } catch (err) {
+            logger.warn(
+                `[staleness] could not record the alarm for ${entry.job}: ${err instanceof Error ? err.message : String(err)}`,
+            );
+        }
+    }
+
+    logger.warn(`[staleness] ${silent.length} silent job(s): ${silent.map((s) => s.job).join(', ')}`);
+    return silent;
+}
