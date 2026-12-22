@@ -29,7 +29,7 @@ and does not restate their contents.
 
 1. [How to work](#1-how-to-work)
 2. [Data: in, stored, out](#2-data-in-stored-out)
-3. [The rules](#3-the-rules) — R1 to R29
+3. [The rules](#3-the-rules) — R1 to R33
 4. [Secrets and variables](#4-secrets-and-variables)
 5. [What this file replaced](#5-what-this-file-replaced)
 
@@ -513,6 +513,22 @@ seen to fail, because those are different claims.
   Closing it means deriving the marker from the change rather than trusting the
   author to add one.
 
+### R31 — The migrations the Worker bundles are the migrations in the repository
+
+- **Rule.** Every file in `supabase/migrations` has a byte-identical copy in
+  `apps/sierra-estates-realty/supabase/migrations`, and every copy has a source at
+  the root. The Worker cannot read a repo-root path, so the copy is what ships.
+- **Failure.** 2026-12-22 · the two trees · one migration existed at the root and
+  not in the app copy, so the deploy never saw it: main went red and every deploy
+  stopped for two hours. The app directory was also gitignored, so `git add` on the
+  mirror printed nothing and the commit looked complete (fixed in #737).
+- **Fix.** the copy was restored byte for byte, and the ignore that made the
+  omission invisible was removed for the migrations folder only.
+- **Check.** `scripts/guards/r31-migrations-mirror.mjs` in `pnpm check:rules`. Red:
+  deleting one app copy fails with `missing: supabase/migrations/<file> exists and
+  the app copy does not, so the deploy never sees this migration`. It also fails a
+  copy with no root source, which would be a migration nobody can trace.
+
 ### R32 — A price must be possible for the row it sits on
 - **Rule.** A listing's price is refused at the write when it cannot be true for its own mode: a sale below the sale floor is a monthly rent written into a sale row, and a rent above the rent ceiling is a sale price written into a rent row.
 - **Failure.** 2026-12-22 · `public.listings` · 2,434 rows carried a monthly rent band on a listing whose mode is sale, and the scoring engine could not score price on 228 of 380 units because of it. Every door wrote whatever number the message held; nothing refused the row, and the contradiction surfaced on a page a customer reads.
@@ -520,6 +536,28 @@ seen to fail, because those are different claims.
 - **Check.** `scripts/guards/r32-price-sanity.mjs` in `pnpm check:rules`. Red: removing `assertPriceSane` from `insertRecord` fails with `insertRecord writes to listings without calling assertPriceSane`. The refusal itself is proven in `__tests__/price-sanity.test.ts`: a sale row at 40,000 is refused, a sale at 4,500,000 passes, a rent at 5,000,000 is refused, and a row whose mode cannot be read is left alone.
 - **Not done, and named.** The 5,000,000 placeholder is not refused: it is also a plausible villa price, so a rule against it would reject real listings. That is a data decision, not a shape.
 - **Five bands, five values.** While adding this, the guard found the repo already carrying `RENT_PRICE_CEILING_EGP` 400,000, `RENT_RESALE_THRESHOLD_EGP` 1,000,000, `PRICE_PER_SQM_CEILING_EGP` 500,000, `PRICE_GATE_CEILING_EGP` 500,000 and `SALE_PRICE_FLOOR_EGP` 2,000,000 in four files, plus the parser's own pair. They are declared in r01's exception list so they cannot hide, and converging them is open.
+
+### R33 — An applied migration is history; never edit it, not even a comment
+
+- **Rule.** A migration file recorded in the live ledger is a record of what ran.
+  It is never edited afterwards: not a comment, not a number, not whitespace. A
+  correction is a new migration. The only exception is a reviewed entry in
+  `supabase/migrations/.ledger-drift-accepted`, which states what was edited and
+  what the live database shows for the objects that file creates.
+- **Failure.** 2026-12-22 — `20261120_052_listing_waiting_list.sql` was applied
+  2026-12-21 (checksum `5ee5292ec0d7693d`). #705 replaced the dead phone number
+  inside one of its comments (commit `bcbb676c`, one line, no DDL).
+  `Deploy Supabase (schema + migrations)` then refused every push that touched
+  `supabase/**` — "re-running an edited, already-applied file is not safe" — so
+  103 and 104 were never applied. 103 was reported as done while the Property
+  Finder admin kept counting 91 sellers as buyer leads. Fixed in #733: 052 joined
+  `.ledger-drift-accepted` with the live-shape evidence, and the chain applied
+  103 and 104 at 12:02 on 2026-12-22.
+- **Check.** `scripts/apply-supabase-migrations.mjs` recomputes every recorded
+  file's checksum and fails the deploy on a mismatch unless the file is named in
+  `.ledger-drift-accepted`; `__tests__/supabase-migration-chain.test.ts` pins
+  that allowlist, so adding an entry is a deliberate change and not a way to make
+  a red run green.
 
 
 ### Rules that are held by an existing check, not by a guard
