@@ -2,7 +2,7 @@
 
 Sources (adapters), two-stage broker filter, availability re-checker and the
 ``python -m engines.hunter.run`` CLI. See engines/hunter/README.md for the
-operating doctrine (dry-run default, owner-directed pacing, ToS note).
+operating doctrine (dry-run default, our own pacing, ToS note).
 """
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 """Daily client matching — the Phase-3 review loop (engines/clients side).
 
-Owner directive 2026-12-04 (Phase 3): every day, for every registered client
+Unconfirmed note 2026-12-04 (recorded here as his instruction; on 2026-12-22 he was asked for the message behind it and there is none - so this is not his decision): every day, for every registered client
 request still in status New/Contacted:
 
   1. Build a natural-language requirement query from the request fields
@@ -138,7 +138,7 @@ def seen_unit_ids(supabase: SupabaseRest, client_key: str) -> Set[str]:
 
 
 def _fill_in_tier_order(matches: List[Dict[str, Any]], quota: int) -> List[Dict[str, Any]]:
-    """Sourcing-tier cascade fill (owner directive 2026-12-11).
+    """Sourcing-tier cascade fill (Unconfirmed note 2026-12-11 (recorded here as his instruction; on 2026-12-22 he was asked for the message behind it and there is none - so this is not his decision)).
 
     The hybrid RPC already orders strictly by tier (migration 063), so the
     incoming list is tier-ascending; this helper only enforces the per-request
@@ -209,7 +209,7 @@ def run_daily_matching(
             continue
         try:
             query_text = build_requirement_query(request)
-            # Sourcing-tier cascade (owner directive 2026-12-11): search wider
+            # Sourcing-tier cascade (Unconfirmed note 2026-12-11 (recorded here as his instruction; on 2026-12-22 he was asked for the message behind it and there is none - so this is not his decision)): search wider
             # than the per-request quota so all three tiers are visible to the
             # fill, then take units strictly in tier order — tier 1 (owner-
             # workflow / direct-owner units) first, tier 2 (newest Property

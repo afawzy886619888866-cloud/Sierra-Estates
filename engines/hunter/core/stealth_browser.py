@@ -6,7 +6,7 @@ RECONSTRUCTION NOTE (2026-12-05): rebuilt to the exact contract pinned by
 ``close()``) after the original ``engines/hunter/core/`` package was
 silently dropped by the root ``.gitignore`` ``core`` pattern.
 
-  * ``PacingScheduler`` — the owner-directed run-loop pacing: randomized
+  * ``PacingScheduler`` — the run-loop pacing we chose: randomized
     18–42 min inter-run jitter, 02:00–07:00 Africa/Cairo quiet hours (NO
     traffic at all) with ``sleep_until_action_allowed()`` deferral.
   * ``CircuitBreaker`` — per-source trip on captcha / 403 / 429 with a

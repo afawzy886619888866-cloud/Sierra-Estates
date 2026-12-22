@@ -285,7 +285,7 @@ if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))
 
 
-# ── sourcing-tier cascade (owner directive 2026-12-11, migration 063) ──
+# ── sourcing-tier cascade (unconfirmed note 2026-12-11, migration 063) ──
 def test_tier_fill_orders_owner_pf_broker_strictly():
     """A high-scoring tier-3 (broker) row must never displace a lower-scoring
     tier-1 (owner-workflow) row: strict tier order, quota enforced after."""
