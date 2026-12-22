@@ -23,7 +23,7 @@ import { insertRecord } from '@sierra-estates/db';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { runWorkersAi } from '@/lib/server/cloudflare-ai';
 import { logger } from '@/lib/logger';
-import { buildCopyMessages, parseArabicCopy, type CopyRow } from '@/lib/queue-copy';
+import { buildCopyMessages, dropUnchangedCopy, parseArabicCopy, type CopyRow } from '@/lib/queue-copy';
 
 /**
  * How many rows one fire translates.
@@ -91,7 +91,17 @@ export async function translateMissingCopy(limit: number = COPY_BATCH): Promise<
         return failed;
     }
 
-    const copies = parseArabicCopy(answer.text ?? '', rows.map((r) => r.id));
+    let copies = parseArabicCopy(answer.text ?? '', rows.map((r) => r.id));
+    // A "translation" that is the source sentence is not a translation. The model
+    // does this when a title is short and technical (2026-12-23, 00:16 EET: three
+    // rows came back with the English unchanged, copyGap read 0, and the board
+    // showed English rows with no marker). Dropping the field keeps the row in the
+    // gap so the next fire tries again, instead of recording a success that hides
+    // the English.
+    const byId = new Map(rows.map((r) => [r.id, r] as const));
+    copies = copies
+        .map((copy) => dropUnchangedCopy(copy, byId.get(copy.id)))
+        .filter((copy) => copy.title_ar || copy.next_action_ar || copy.stop_note_ar);
     if (!copies.length) {
         const failed: CopyBackfill = {
             translated: 0,
