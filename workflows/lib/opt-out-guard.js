@@ -183,8 +183,27 @@ async function importLegacyOptOuts(localDir) {
   if (!sb) { result.reason = 'no supabase config'; return result; }
   let entries = [];
   try {
-    const { loadOptOutEntries } = require('./inbox');
-    entries = loadOptOutEntries(localDir);
+    // Read the file directly rather than through inbox.js: that module pulls in
+    // the sheets and gateway clients, and an import that needs a network client
+    // to read a local file can fail for reasons that have nothing to do with the
+    // ledger.
+    const fs = require('fs');
+    const dir = localDir || process.env.STATE_DIR || path.join(process.cwd(), '.state');
+    const file = path.join(dir, 'owner-outreach-optouts.jsonl');
+    if (fs.existsSync(file)) {
+      entries = fs
+        .readFileSync(file, 'utf8')
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .map((line) => {
+          try {
+            return JSON.parse(line);
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+    }
   } catch (err) {
     result.reason = `ledger unreadable: ${err.message}`;
     return result;
