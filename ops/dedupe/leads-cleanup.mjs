@@ -53,7 +53,7 @@ const phoneKind = (p) => {
   return 'short';
 };
 
-const leads = await all('leads', 'id,full_name,phone,source,channel,origin_channel,created_at,archived,assigned_agent_id,contacted_at,summary_notes', 'created_at.asc');
+const leads = await all('leads', 'id,full_name,phone,source,channel,origin_channel,created_at,archived,assigned_agent_id,contacted_at,summary_notes,lead_type,metadata', 'created_at.asc');
 const followups = await all('followups', 'id,lead_id,title,status', 'created_at.asc');
 const messages = await all('lead_messages', 'id,lead_id', 'created_at.asc');
 const fuByLead = new Map();
@@ -71,8 +71,11 @@ const verdict = (l) => {
   const pk = phoneKind(l.phone);
   if (pk === 'placeholder') reasons.push('placeholder phone');
   if (reasons.length) {
-    // A phone field holding a username is bad data, not a probe.
-    if (pk === 'not-a-number') return { verdict: 'ambiguous', reasons: [...reasons, 'phone is not a number'] };
+    // A bad phone field on an otherwise normal name is bad data, not a probe:
+    // "Razan" with razanmohamed1 in the phone box is a person who typed a
+    // username into the wrong box, and 57 and 63 followups sit behind those two.
+    const nameIsHarness = HS.test(name) || PAY.test(name);
+    if (!nameIsHarness) return { verdict: 'ambiguous', reasons: [...reasons, 'bad phone field, normal name'] };
     return { verdict: 'probe', reasons };
   }
   if (pk === 'session') return { verdict: 'session', reasons: [`phone is a ${String(l.phone).split(':')[0]} session id`] };
@@ -119,6 +122,11 @@ if (MODE !== 'apply') { write('leads_cleanup_result.json', { mode: 'plan', delet
 // for a human, not a side effect of a cleanup.
 const results = [];
 const ordered = [...deleteList].sort((a, b) => a.followups - b.followups);
+const ownedTimers = deleteList.reduce((n, r) => n + r.followups, 0);
+const totalFollowups = () => fetch(`${BASE}/rest/v1/followups?select=id&limit=1`, {
+  headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Prefer: 'count=exact', 'Range-Unit': 'items', Range: '0-0' },
+}).then((x) => Number(String(x.headers.get('content-range') || '*/0').split('/')[1]));
+const followupsAtStart = await totalFollowups();
 for (let i = 0; i < ordered.length; i++) {
   const r = ordered[i];
   const before = await fetch(`${BASE}/rest/v1/followups?select=id&lead_id=eq.${encodeURIComponent(r.id)}&limit=1`, {
@@ -147,5 +155,49 @@ for (let i = 0; i < ordered.length; i++) {
 const remaining = await fetch(`${BASE}/rest/v1/leads?select=id&limit=1`, {
   headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Prefer: 'count=exact', 'Range-Unit': 'items', Range: '0-0' },
 }).then((x) => Number(String(x.headers.get('content-range') || '*/0').split('/')[1]));
-write('leads_cleanup_result.json', { mode: 'apply', deleted: results.filter((r) => r.removed === 1).length, leads_remaining: remaining, results });
-console.log(`deleted=${results.filter((r) => r.removed === 1).length} leads_remaining=${remaining}`);
+const followupsAtEnd = await totalFollowups();
+const followupsRemoved = followupsAtStart - followupsAtEnd;
+
+// The 91 sellers stay unowned: they are the owner side of the business, and who
+// works seller intake is a staffing decision with a name attached. Everything
+// else that is a real lead with no advisor gets the fallback owner, marked
+// default_owner so no later report can call it a deliberate assignment.
+const ownerProfile = await fetch(`${BASE}/rest/v1/profiles?select=id,full_name,status,metadata&limit=200`, {
+  headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: 'application/json' },
+}).then((x) => x.json()).then((rows) => (Array.isArray(rows) ? rows : []).find((p) => {
+  const m = p.metadata || {};
+  return p.status === 'active' && (m.telegram_chat_id || m.telegramChatId);
+}));
+
+const assigned = [];
+const assignmentSkipped = [];
+if (ownerProfile) {
+  const stillThere = await all('leads', 'id,full_name,phone,source,lead_type,assigned_agent_id,archived,metadata', 'created_at.asc');
+  for (const l of stillThere) {
+    if (l.archived || l.assigned_agent_id) continue;
+    const v = verdict(l);
+    if (v.verdict !== 'customer') continue;
+    const isSeller = String(l.lead_type || '') === 'seller' || String(l.source || '') === 'property_finder';
+    if (isSeller) { assignmentSkipped.push({ id: l.id, name: l.full_name, why: 'seller, stays unowned' }); continue; }
+    const metadata = { ...(l.metadata || {}), default_owner: true, default_owner_at: new Date().toISOString() };
+    const patch = await fetch(`${BASE}/rest/v1/leads?id=eq.${encodeURIComponent(l.id)}`, {
+      method: 'PATCH',
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Accept: 'application/json', Prefer: 'return=representation' },
+      body: JSON.stringify({ assigned_agent_id: ownerProfile.id, metadata }),
+    });
+    const body = await patch.json().catch(() => null);
+    assigned.push({ id: l.id, name: l.full_name, source: l.source, ok: Array.isArray(body) && body.length === 1, status: patch.status });
+  }
+}
+
+write('leads_cleanup_result.json', {
+  mode: 'apply',
+  deleted: results.filter((r) => r.removed === 1).length,
+  leads_remaining: remaining,
+  followups: { at_start: followupsAtStart, at_end: followupsAtEnd, removed: followupsRemoved, owned_by_deleted_leads: ownedTimers, matches: followupsRemoved === ownedTimers },
+  assigned_to_default_owner: assigned.filter((a) => a.ok).length,
+  assigned,
+  sellers_left_unowned: assignmentSkipped.length,
+  results,
+});
+console.log(`deleted=${results.filter((r) => r.removed === 1).length} leads_remaining=${remaining} followups_removed=${followupsRemoved}/${ownedTimers} assigned=${assigned.filter((a) => a.ok).length}`);
