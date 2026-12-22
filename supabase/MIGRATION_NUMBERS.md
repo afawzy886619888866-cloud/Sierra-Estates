@@ -124,3 +124,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | legacy | 20261002_019c_baseline_repair_listings_publish_status.sql | - | merged |
 | legacy | 20261003_020a_upsert_target_probe_and_guard.sql | - | merged |
 | legacy | 20261003_020b_baseline_repair_profiles_columns.sql | - | merged |
+| 105 | 20261222_105_failure_queue.sql | #719 | claimed |

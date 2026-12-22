@@ -492,11 +492,11 @@ const SIERRA_COMMUNITY_UNITS = [
     lng: 31.6448,
   },
 
-  // ── 4. Group: New Cairo Trusted Brokers 🤝 (Sierra Blue Realty) (`120363332470232476@g.us`)
+  // ── 4. Group: New Cairo Trusted Brokers 🤝 (Sierra Blue Realty) (`120363332470232476@g.us`)  // brand-ok: the WhatsApp group name as it exists on WhatsApp; changing it would stop matching the real group
   // Internal Sierra Team Units (Karima `01508181814` & Ahmed Fawzy `01133892192`) ──
   {
     id: 18,
-    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',
+    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',  // brand-ok: the WhatsApp group name as it exists on WhatsApp; changing it would stop matching the real group
     groupId: '120363332470232476@g.us',
     postedDate: '2026-10-05 16:45:12',
     sourcedByName: 'Karima (kmehesen hr)',
@@ -525,7 +525,7 @@ const SIERRA_COMMUNITY_UNITS = [
   },
   {
     id: 19,
-    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',
+    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',  // brand-ok: the WhatsApp group name as it exists on WhatsApp; changing it would stop matching the real group
     groupId: '120363332470232476@g.us',
     postedDate: '2026-10-25 18:10:05',
     sourcedByName: 'Karima (kmehesen hr)',
@@ -554,7 +554,7 @@ const SIERRA_COMMUNITY_UNITS = [
   },
   {
     id: 20,
-    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',
+    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',  // brand-ok: the WhatsApp group name as it exists on WhatsApp; changing it would stop matching the real group
     groupId: '120363332470232476@g.us',
     postedDate: '2026-10-25 18:10:12',
     sourcedByName: 'Karima (kmehesen hr)',
@@ -583,7 +583,7 @@ const SIERRA_COMMUNITY_UNITS = [
   },
   {
     id: 21,
-    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',
+    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',  // brand-ok: the WhatsApp group name as it exists on WhatsApp; changing it would stop matching the real group
     groupId: '120363332470232476@g.us',
     postedDate: '2026-10-25 18:10:20',
     sourcedByName: 'Karima (kmehesen hr)',
@@ -612,7 +612,7 @@ const SIERRA_COMMUNITY_UNITS = [
   },
   {
     id: 22,
-    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',
+    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',  // brand-ok: the WhatsApp group name as it exists on WhatsApp; changing it would stop matching the real group
     groupId: '120363332470232476@g.us',
     postedDate: '2026-11-07 14:22:10',
     sourcedByName: 'Ahmed Fawzy (Sierra Estates)',
@@ -643,7 +643,7 @@ const SIERRA_COMMUNITY_UNITS = [
   // ── External Broker Units in `New Cairo Trusted Brokers` (Routed to `Brokers_Inventory`, NOT Owners Master) ──
   {
     id: 14,
-    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',
+    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',  // brand-ok: the WhatsApp group name as it exists on WhatsApp; changing it would stop matching the real group
     groupId: '120363332470232476@g.us',
     postedDate: '2026-09-13 13:15:00',
     sourcedByName: 'Peter Midhat (Vilino Broker)',
@@ -673,7 +673,7 @@ const SIERRA_COMMUNITY_UNITS = [
   },
   {
     id: 15,
-    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',
+    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',  // brand-ok: the WhatsApp group name as it exists on WhatsApp; changing it would stop matching the real group
     groupId: '120363332470232476@g.us',
     postedDate: '2026-09-17 15:20:00',
     sourcedByName: 'Ahmed Villette Broker',
@@ -702,7 +702,7 @@ const SIERRA_COMMUNITY_UNITS = [
   },
   {
     id: 16,
-    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',
+    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',  // brand-ok: the WhatsApp group name as it exists on WhatsApp; changing it would stop matching the real group
     groupId: '120363332470232476@g.us',
     postedDate: '2026-09-17 15:20:05',
     sourcedByName: 'Ahmed Villette Broker',
@@ -731,7 +731,7 @@ const SIERRA_COMMUNITY_UNITS = [
   },
   {
     id: 17,
-    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',
+    sourceGroup: 'New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)',  // brand-ok: the WhatsApp group name as it exists on WhatsApp; changing it would stop matching the real group
     groupId: '120363332470232476@g.us',
     postedDate: '2026-09-17 15:20:10',
     sourcedByName: 'Ahmed Villette Broker',

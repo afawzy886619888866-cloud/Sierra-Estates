@@ -221,7 +221,7 @@ describe('Sierra Estates: E2E All-Pillars Comprehensive Test Suite (Features 1â€
         expect(isAlert).toBe(true);
       });
 
-      it('Feature 24: Photo watermarking system uses Sierra Blue Navy (#0A1628) and Burnished Gold (#C9A84C)', () => {
+      it('Feature 24: Photo watermarking system uses Sierra Estates Navy (#0A1628) and Burnished Gold (#C9A84C)', () => {
         const colors = { navy: '#0A1628', gold: '#C9A84C' };
         expect(colors.navy).toBe('#0A1628');
         expect(colors.gold).toBe('#C9A84C');

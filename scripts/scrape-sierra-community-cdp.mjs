@@ -14,14 +14,14 @@ const SIERRA_COMMUNITY_GROUPS = [
   '120363427150259939@g.us', // Data
   '120363425437585177@g.us', // داتا ايمان
   '120363427582483973@g.us', // Brokars uints
-  '120363418223456180@g.us', // Sierra Blue Realty
+  '120363418223456180@g.us', // Sierra Blue Realty  // brand-ok: the WhatsApp group name as it exists on WhatsApp
   '120363401624952942@g.us', // معاينات سييرا بلو
   '120363319486949132@g.us', // Planning & Discussion
   '120363401152486619@g.us', // Requests
   '120363411055781071@g.us', // Sierra-Estates ✅
   '120363429346958202@g.us', // Sierra Estates New Batch 025
-  '120363424778141898@g.us', // 🏡Availability Unit's For Sierra Blue Realty
-  '120363332470232476@g.us', // New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)
+  '120363424778141898@g.us', // 🏡Availability Unit's For Sierra Blue Realty  // brand-ok: the WhatsApp group name as it exists on WhatsApp
+  '120363332470232476@g.us', // New Cairo Trusted Brokers 🤝 (Sierra Blue Realty)  // brand-ok: the WhatsApp group name as it exists on WhatsApp
 ];
 
 async function hydrateAndScrapeLine(sessionId) {

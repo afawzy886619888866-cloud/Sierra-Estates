@@ -31,7 +31,7 @@
    - `PropertyCard.tsx` (`apps/sierra-estates-realty/components/site/PropertyCard.tsx:44-761`) renders `Direct Owner` and `Verified Fresh` badges, but lacks the GEM badge (<15% below compound avg), AI Valuation badge (Underpriced/Fair Value/Overpriced), Old Contract badge, and Luxury Index.
    - `POST /api/inventory/request-photos` exists for manual requests. Missing an automated background trigger for units with `< 8-10 photos`.
    - `AlertsView.tsx:20` starts empty (`const INITIAL_ALERTS: AlertItem[] = []`), and `AdminPortal.tsx` lacks an Unanswered Alert banner and dedicated live query for unhandled WhatsApp conversations.
-   - `branding-service.ts:57-79` uses gold-ish (`{ r: 184, g: 134, b: 11, alpha: 0.5 }`) and white text instead of strict brand colors (Sierra Blue Navy `#0A1628` + Burnished Gold `#C9A84C`).
+   - `branding-service.ts:57-79` uses gold-ish (`{ r: 184, g: 134, b: 11, alpha: 0.5 }`) and white text instead of strict brand colors (Sierra Blue Navy `#0A1628` + Burnished Gold `#C9A84C`). <!-- brand-ok: a historical brief, kept as written -->
    - `apps/sierra-estates-realty/app/api/feeds/property-finder/route.ts` is fully implemented and tested, selecting publish-gated broker sale units and scrubbing owner phones to the concierge phone `<agency-whatsapp>`.
 
 3. **R5 (Buyer Concierge, Scripts, 25% Discount, Calendar Closing)**:

@@ -3,7 +3,7 @@
  * 
  * Logic Structure: [Location Code]-[Rooms][Status]-[Price][Suffix]+[Feature]
  * Example: MVD-3F-75K+G (Mivida, 3BR Fully Furnished, 75,000 EGP, with Garden)
- * Technical ID Example: WMVD-SB-A8K2 (WhatsApp, Mivida, Sierra Blu, Unique Salt)
+ * Technical ID Example: WMVD-SB-A8K2 (WhatsApp, Mivida, Sierra Estates, Unique Salt)
  */
 
 export type CurrencyCode = 'EGP' | 'USD' | 'EUR' | 'GBP';

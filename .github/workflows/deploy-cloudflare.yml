@@ -58,12 +58,19 @@ permissions:
   deployments: read # avoid repeating a successful automatic deployment for the same SHA
 
 concurrency:
-  # 2026-12-20: one group for every deploy run meant GitHub kept only one PENDING
-  # run per group, so each new CI completion cancelled the deploy that was
-  # waiting to start. Keying the run by commit gives each its own slot; the
-  # deploy job below keeps ONE fixed group so actual deploys still never overlap
-  # and the newest one wins.
-  group: deploy-${{ github.event.workflow_run.head_sha || github.sha }}
+  # 2026-12-22: keying this by commit gave every commit its own run, so with ~177
+  # commits a day several deploys started at once, they fought over the deploy
+  # job's single group, and one of them was cancelled mid-flight — run 51059105329
+  # had its OpenNext job cancelled while it was deploying. A mechanism that
+  # silently declines to run is the same defect as the ingest skip, wherever it
+  # lives.
+  #
+  # One production deploy queue, never cancelled: a deploy that has started
+  # always finishes, and the next one waits behind it. GitHub keeps only one
+  # PENDING run per group, so a newer commit replaces a waiting one rather than
+  # queueing behind it — that is the platform's limit, not a setting, and it is
+  # the right outcome anyway: the newest commit is the one worth shipping.
+  group: deploy-cloudflare-production-run
   cancel-in-progress: false
 
 env:
@@ -126,12 +133,34 @@ jobs:
           # the next green run ships the newer one.
           # Manual dispatch: main's head, waiting for its CI, because a human
           # asked for "deploy whatever is current" and there is no run to inherit.
-          if [ "${EVENT_NAME}" = "workflow_run" ]; then
+          # A workflow_run event with no sha is a broken trigger, not a red
+          # build: eight deploys in a row failed with the sentence
+          # "CI for main's head  is not green" and an empty sha in it, which
+          # nobody could act on. It now takes the manual path instead - main's
+          # head, wait for its CI, fall back to the newest green commit - so the
+          # gate still refuses to ship anything unverified, and the message names
+          # a commit either way.
+          if [ "${EVENT_NAME}" = "workflow_run" ] && [ -n "${EVENT_SHA}" ]; then
             DEPLOY_TARGET="${EVENT_SHA}"
             RESULT="${EVENT_CONCLUSION}"
-            echo "ci.yml finished for ${DEPLOY_TARGET}: ${RESULT}"
-            if [ -z "${DEPLOY_TARGET}" ] || [ "${RESULT}" != "success" ]; then
-              echo "::error::CI for '${DEPLOY_TARGET:-<none>}' concluded '${RESULT:-<none>}'. Production deploy BLOCKED - nothing was deployed."
+            echo "ci.yml finished for ${DEPLOY_TARGET:-<none>}: ${RESULT:-<none>}"
+
+            # 2026-12-22, twice over. Two different failures were reported as
+            # one sentence, and one of them had an empty sha in it:
+            #
+            #   "No production deploy: CI for main's head  is not green"
+            #
+            # That message cannot be acted on by anyone — it does not say which
+            # commit, and it does not distinguish a CI that failed from a CI
+            # event that arrived with no sha at all (a cancelled run, a run on a
+            # pull request, a workflow_run event whose head is null). Eight
+            # deploys in a row failed that way and nothing shipped for two hours.
+            #
+            # A CI that genuinely failed keeps `ci-not-green`, with the sha in
+            # the sentence. An event with no sha is `ci-unresolved`: it is a
+            # broken trigger, not a red build, and the fix is different.
+            if [ "${RESULT}" != "success" ]; then
+              echo "::error::CI for ${DEPLOY_TARGET} concluded '${RESULT:-<none>}'. Production deploy BLOCKED - nothing was deployed. This is a red build (skip_reason=ci-not-green), not a missing sha."
               echo "proceed=false" >> "$GITHUB_OUTPUT"
               echo "skip_reason=ci-not-green" >> "$GITHUB_OUTPUT"
               exit 0
@@ -178,6 +207,7 @@ jobs:
                 ;;
             esac
             WAITED=0
+            MISSING=0
             RESULT="timeout"
             while :; do
               LINE=$(gh run list --workflow=ci.yml --repo "$REPO" --branch main --commit "$DEPLOY_TARGET" --limit 1 \
@@ -187,6 +217,25 @@ jobs:
               CONCLUSION=$(echo "$LINE" | cut -d' ' -f2)
               RUN_SHA=$(echo "$LINE" | cut -d' ' -f3)
               echo "ci.yml for ${DEPLOY_TARGET}: ${STATUS}/${CONCLUSION}/${RUN_SHA}"
+
+              # 2026-12-22: "no run exists" and "the run is still going" are not
+              # the same wait. A brain-rebuild commit touches only markdown,
+              # ci.yml ignores markdown, so no run is ever created for it — and
+              # this loop sat on that commit for the full 25 minutes before
+              # falling back, on every deploy, while nothing shipped. Two minutes
+              # of no run at all is not a slow run; it is a commit ci.yml will
+              # never see.
+              if [ "$STATUS" = "unknown" ] || [ -z "$RUN_SHA" ]; then
+                MISSING=$((MISSING + 1))
+                if [ "$MISSING" -ge 6 ]; then
+                  RESULT="no-ci-run"
+                  echo "::notice::ci.yml has no run at all for ${DEPLOY_TARGET} after $((MISSING * 20))s — the commit is outside ci.yml's paths (markdown only), so there is nothing to wait for. Falling back to the newest commit on main whose CI passed."
+                  break
+                fi
+              else
+                MISSING=0
+              fi
+
               if [ "$STATUS" = "completed" ] && [ "$RUN_SHA" = "$DEPLOY_TARGET" ]; then
                 RESULT="$CONCLUSION"
                 break
@@ -852,8 +901,13 @@ jobs:
           fi
 
           # Everything else that did not deploy is a failure, loudly.
+          if [ "${SKIP_REASON}" = "ci-unresolved" ]; then
+            echo "::error::No production deploy: the CI run that triggered this deploy carries no sha, so there is no commit to ship. That is a broken trigger, not a red build - check that ci.yml ran on main and not on a pull request."
+            echo "::error::Nothing was shipped to production."
+            exit 1
+          fi
           if [ "${SKIP_REASON}" = "ci-not-green" ]; then
-            echo "::error::No production deploy: CI for main's head ${DEPLOY_SHA} is not green (or did not finish in time). Nothing was shipped to production."
+            echo "::error::No production deploy: CI for ${DEPLOY_SHA:-<none>} did not conclude success. Nothing was shipped to production."
             exit 1
           fi
           echo "::error::No production deploy happened (deploy job: ${DEPLOY_RESULT}, gate: ${GATE_RESULT}, skip reason: ${SKIP_REASON:-none}). This run is NOT a deploy: nothing was shipped to production. Read the gate job's log for why."

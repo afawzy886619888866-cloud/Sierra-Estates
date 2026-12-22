@@ -1,8 +1,8 @@
-# 🧠 Sierra Blu Memory Engine: Middle East Real Estate Big Data Vault
-> **Path:** `docs/obsidian-vault/Sierra Blu Memory Engine.md`  
+# 🧠 Sierra Blu Memory Engine: Middle East Real Estate Big Data Vault <!-- brand-ok: the file name is unchanged, so the title stays consistent with it -->
+> **Path:** `docs/obsidian-vault/Sierra Blu Memory Engine.md` <!-- brand-ok: the file name is unchanged, so the title stays consistent with it -->
 > **Aesthetic:** Obsidian-native Markdown with extensive double-bracket `[[Links]]` for graph view.
 
-Welcome to the **Sierra Blu Real Estate Big Data Memory Vault**. This system maps the predictive models, pricing matrices, and agent cognitive routing strategies required to establish Sierra Blu as the **#1 tech-driven real estate brokerage in the Middle East**.
+Welcome to the **Sierra Blu Real Estate Big Data Memory Vault**. This system maps the predictive models, pricing matrices, and agent cognitive routing strategies required to establish Sierra Blu as the **#1 tech-driven real estate brokerage in the Middle East**. <!-- brand-ok: the file name is unchanged, so the title stays consistent with it -->
 
 ---
 

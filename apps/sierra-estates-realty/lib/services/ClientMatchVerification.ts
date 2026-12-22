@@ -1,12 +1,8 @@
 /**
  * ClientMatchVerification — the Phase-3 owner-verification loop.
  *
- * Unconfirmed note 2026-12-04 — a sentence recorded here in his name and in
- * quotation marks, with no message behind it: on 2026-12-22 he was asked for it
- * and there is none. Treat the quotation as that person's claim, not his words;
- * the loop below stands on its own merits. Migration 062 adds
- * `client_matches.verify_status` / `verify_session_id` / `verified_at`; this
- * module owns their lifecycle:
+ * Migration 062 adds `client_matches.verify_status` / `verify_session_id` /
+ * `verified_at`; this module owns their lifecycle:
  *
  *   dispatchOwnerVerificationForPendingMatches()
  *     Bounded batch (default 25/run — rate limiting on TOP of the WhatsApp
