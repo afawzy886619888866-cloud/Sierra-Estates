@@ -316,12 +316,17 @@ export const SOURCES: readonly ResearchSource[] = [
     requires_browser: true,
   },
   {
+    // Answers 200 with ~1,600 words from a residential IP, but the Actions
+    // runner's plain fetch failed on 2026-12-22 03:41Z (the run read 4/5 pages
+    // and this was the miss), so it is marked rather than left to turn the lane
+    // red every fire. Re-check it before trusting it from CI.
     id: 'savills-residential-agency',
     target: 'competitors',
     label: 'Savills Egypt — residential agency',
     url: 'https://www.savills.com.eg/services/residential-agency.aspx',
     verified: '2026-12-22',
-    why: 'An international brand selling to Egyptian owners on process and reach: a named sales team per development, buying/selling/leasing under one roof, valuation and management behind it. A plain fetch answers 200 with about 1,600 words.',
+    why: 'An international brand selling to Egyptian owners on process and reach: a named sales team per development, buying/selling/leasing under one roof, valuation and management behind it.',
+    requires_browser: true,
   },
   {
     id: 'egyptmls-pricing-plans',
