@@ -6,9 +6,10 @@ RECONSTRUCTION NOTE (2026-12-05): rebuilt to the exact contract pinned by
 ``close()``) after the original ``engines/hunter/core/`` package was
 silently dropped by the root ``.gitignore`` ``core`` pattern.
 
-  * ``PacingScheduler`` — the owner-directed run-loop pacing: randomized
-    18–42 min inter-run jitter, 02:00–07:00 Africa/Cairo quiet hours (NO
-    traffic at all) with ``sleep_until_action_allowed()`` deferral.
+  * ``PacingScheduler`` — the run-loop pacing we chose: randomized 18–42 min
+    inter-run jitter, a 02:00–07:00 Africa/Cairo scraping pause (NO traffic at
+    all) with ``sleep_until_action_allowed()`` deferral. The pause is our own
+    precaution against a ban on his account, not an instruction from him.
   * ``CircuitBreaker`` — per-source trip on captcha / 403 / 429 with a
     randomized 4–6 h cooldown, state persisted to JSON so restarts keep the
     cooldown honest; a failure while OPEN extends the cooldown.

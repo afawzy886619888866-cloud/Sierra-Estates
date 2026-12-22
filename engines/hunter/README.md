@@ -91,12 +91,18 @@ credentials in code.
 
 ## Pacing & ToS note | ملاحظة السلوك والشروط
 
-Scrapers run under the owner's own accounts at owner-directed conservative
-pacing: **18–42 min randomized jitter**, a **scraping pause 02:00–07:00 Cairo**,
-and a **circuit breaker** (random 4–6 h cooldown on any captcha/403/429,
-extended by repeat failures). Compliance with each site's Terms of Service is
-the operator's responsibility — this engine only implements the conservative
-behaviour the owner mandated (2026-12-04).
+Scrapers run under the owner's own accounts at conservative pacing we chose:
+**18–42 min randomized jitter**, a **scraping pause 02:00–07:00 Cairo**, and a
+**circuit breaker** (random 4–6 h cooldown on any captcha/403/429, extended by
+repeat failures). Compliance with each site's Terms of Service is the
+operator's responsibility.
+
+The pause is **our precaution, not an instruction from him.** It was recorded
+here for three weeks as "the owner mandated (2026-12-04)"; on 2026-12-22 he was
+asked for that sentence and there is none - no message, no decision entry. The
+reason stands on its own without the attribution: an account crawling a property
+site at 3am looks like what it is, a ban costs him the source, and that is worth
+more than five hours of scraping. Keep the pause; do not attribute it to him.
 
 ### Two different quiet hours — do not merge them
 
@@ -107,7 +113,7 @@ they were decided separately:
 | | hours (Cairo) | what it stops | why |
 |---|---|---|---|
 | **Outreach quiet hours** | **21:00–09:00** | messages and calls **to owners** | courtesy to the owner. Reading, research, scraping and internal work are unaffected. |
-| **This engine's scraping pause** | 02:00–07:00 | this scraper's traffic **to third-party sites**, under the owner's own accounts | the owner's 2026-12-04 pacing mandate: an account that browses a property site at 3am looks like what it is, and a ban costs him the source. |
+| **This engine's scraping pause** | 02:00–07:00 | this scraper's traffic **to third-party sites**, under the owner's own accounts | our own precaution, not his instruction: an account that browses a property site at 3am looks like what it is, and a ban costs him the source. |
 
 They overlap by accident, not by design. On 2026-12-22 the two were confused:
 the outreach window was read as a blanket "no work at night" ban and blocked a
