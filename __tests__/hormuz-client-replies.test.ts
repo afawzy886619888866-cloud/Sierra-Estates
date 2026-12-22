@@ -168,6 +168,51 @@ describe('Hormuz — twenty recorded client questions', () => {
     expect(r.decision).toBe('answer');
     expect(r.citedUnitIds).toEqual(['u-hp-2']);
   });
+
+  it('23. naming a place the reply does not offer is a handoff, not an answer', () => {
+    const mividaOnly: EligibleUnit[] = [UNITS[0]];
+    const r = answerClientMessage({ message: 'عايز شقة في هايد بارك', sender: SENDER, units: mividaOnly });
+    expect(r.decision).toBe('handoff');
+    expect(r.checks.find((c) => c.name === 'named_places')?.ok).toBe(false);
+  });
+
+  it('24. a place the client named and we do have still answers', () => {
+    const r = ask('عايز شقة في هايد بارك');
+    expect(r.decision).toBe('answer');
+    expect(r.checks.find((c) => c.name === 'named_places')?.ok).toBe(true);
+  });
+
+  it('25. a unit type on its own is not an understanding', () => {
+    const r = ask('عايز شقة');
+    expect(r.decision).toBe('handoff');
+  });
+
+  it('26. a junk code and an empty unit type never reach the client', () => {
+    const junk: EligibleUnit[] = [
+      { id: 'j1', code: '4A-305', compound: 'Mivida', propertyType: '', dealType: 'sale', areaSqm: 350, price: 200000000, currency: 'EGP', photos: ['https://cdn.example.com/j.jpg'] },
+    ];
+    const r = answerClientMessage({ message: 'عايز حاجة في ميفيدا', sender: SENDER, units: junk });
+    expect(r.decision).toBe('answer');
+    expect(r.text).not.toContain('4A-305');
+    expect(r.text).toContain('وحدة');
+  });
+
+  it('27. no branch returns without the Cairo Plaza notice', () => {
+    const questions = [
+      'عندي شقة في كايرو بلازا المطرية واريد الاستفسار عن الحجز',
+      'كام سعر الشقة في كايرو بلازا؟',
+      'فين استلم العقد بتاع كايرو بلازا؟',
+    ];
+    for (const q of questions) {
+      const r = ask(q);
+      expect(r.text).toContain('الإشعار الملزم');
+    }
+  });
+
+  it('28. a question that is not Cairo Plaza does not get the notice', () => {
+    const r = ask('عايز شقة في ميفيدا');
+    expect(r.text).not.toContain('الإشعار الملزم');
+  });
 });
 
 describe('Hormuz — the grounding guard', () => {
