@@ -29,7 +29,7 @@ and does not restate their contents.
 
 1. [How to work](#1-how-to-work)
 2. [Data: in, stored, out](#2-data-in-stored-out)
-3. [The rules](#3-the-rules) — R1 to R29
+3. [The rules](#3-the-rules) — R1 to R31
 4. [Secrets and variables](#4-secrets-and-variables)
 5. [What this file replaced](#5-what-this-file-replaced)
 
@@ -506,6 +506,28 @@ seen to fail, because those are different claims.
   that adds no line is not asserted, and the notice is the only signal of that.
   Closing it means deriving the marker from the change rather than trusting the
   author to add one.
+
+### R31 — An applied migration is history; never edit it, not even a comment
+
+- **Rule.** A migration file recorded in the live ledger is a record of what ran.
+  It is never edited afterwards: not a comment, not a number, not whitespace. A
+  correction is a new migration. The only exception is a reviewed entry in
+  `supabase/migrations/.ledger-drift-accepted`, which states what was edited and
+  what the live database shows for the objects that file creates.
+- **Failure.** 2026-12-22 — `20261120_052_listing_waiting_list.sql` was applied
+  2026-12-21 (checksum `5ee5292ec0d7693d`). #705 replaced the dead phone number
+  inside one of its comments (commit `bcbb676c`, one line, no DDL).
+  `Deploy Supabase (schema + migrations)` then refused every push that touched
+  `supabase/**` — "re-running an edited, already-applied file is not safe" — so
+  103 and 104 were never applied. 103 was reported as done while the Property
+  Finder admin kept counting 91 sellers as buyer leads. Fixed in #733: 052 joined
+  `.ledger-drift-accepted` with the live-shape evidence, and the chain applied
+  103 and 104 at 12:02 on 2026-12-22.
+- **Check.** `scripts/apply-supabase-migrations.mjs` recomputes every recorded
+  file's checksum and fails the deploy on a mismatch unless the file is named in
+  `.ledger-drift-accepted`; `__tests__/supabase-migration-chain.test.ts` pins
+  that allowlist, so adding an entry is a deliberate change and not a way to make
+  a red run green.
 
 ### Rules that are held by an existing check, not by a guard
 - **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.
