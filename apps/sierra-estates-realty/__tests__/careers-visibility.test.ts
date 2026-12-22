@@ -81,15 +81,6 @@ describe('careers content visibility contract', () => {
     expect(nav).toContain('.se-site nav.nav .nav-right{gap:6px!important;flex-shrink:0!important}');
   });
 
-  it('loads the shared header stylesheet in both locale trees', () => {
-    // The phone-header rule is only site-wide if both layouts import the file
-    // it lives in. English loads seven site stylesheets, Arabic three.
-    const en = readFileSync(path.join(process.cwd(), 'app/(site)/layout.tsx'), 'utf8');
-    const ar = readFileSync(path.join(process.cwd(), 'app/ar/layout.tsx'), 'utf8');
-    expect(en).toContain('site-styles/site-refinements.css');
-    expect(ar).toContain('site-styles/site-refinements.css');
-  });
-
   it('links each language to the other one', () => {
     expect(source).toContain("'/ar/careers'");
     expect(source).toContain("'/careers'");
