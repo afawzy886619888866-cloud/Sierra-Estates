@@ -217,6 +217,33 @@ function recordOptOut(e164Phone, rawChatId, reasonText) {
   return true;
 }
 
+/**
+ * The ledger as entries, not just digits: the guard imports these into
+ * suppressed_numbers, and a set of numbers alone cannot say when or why.
+ * Shape written by recordOptOut: { phone, e164, chatId, reason, at }.
+ */
+function loadOptOutEntries(stateDir = STATE_DIR) {
+  const file = path.join(stateDir, 'owner-outreach-optouts.jsonl');
+  if (!fs.existsSync(file)) return [];
+  try {
+    return fs
+      .readFileSync(file, 'utf8')
+      .split(/\r?\n/)
+      .filter(Boolean)
+      .map((line) => {
+        try {
+          return JSON.parse(line);
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean);
+  } catch (err) {
+    console.warn(`inbox: failed reading opt-out ledger: ${err.message}`);
+    return [];
+  }
+}
+
 function loadOptOutSet(stateDir = STATE_DIR) {
   const set = new Set();
   const file = path.join(stateDir, 'owner-outreach-optouts.jsonl');
@@ -940,6 +967,7 @@ module.exports = {
   isClientInquiryText,
   normalizeOwnerPhone,
   loadOptOutSet,
+  loadOptOutEntries,
   recordOptOut,
   preview,
   extractMessage,

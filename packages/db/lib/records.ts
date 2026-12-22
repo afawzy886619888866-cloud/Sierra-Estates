@@ -2,6 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertCanonicalBackendForWrites } from './backend-policy';
 import { getSupabaseAdmin } from './supabase';
+import { priceProblem, PriceSanityError } from './price-sanity';
 
 /**
  * Table-agnostic record access for the Firebase → Supabase migration.
@@ -161,6 +162,13 @@ interface PostgrestFilter<Q> {
     is(column: string, value: boolean | null): Q;
 }
 
+/** Refuse a listings write whose price contradicts its own mode (RULES.md R30). */
+function assertPriceSane(table: string, values: RecordData): void {
+    if (table !== 'listings') return;
+    const problem = priceProblem(values);
+    if (problem) throw new PriceSanityError(problem);
+}
+
 export async function listRecords<T = RecordData>(
     table: string,
     options: ListOptions = {}
@@ -260,6 +268,7 @@ export async function insertRecord<T = RecordData>(
     table: string,
     values: RecordData
 ): Promise<T> {
+    assertPriceSane(table, values);
     const { data, error } = await writeClient()
         .from(table)
         .insert(toColumns(values))
@@ -323,6 +332,7 @@ export async function upsertRecord<T = RecordData>(
     values: RecordData,
     onConflict = 'id'
 ): Promise<T> {
+    assertPriceSane(table, values);
     const { data, error } = await writeClient()
         .from(table)
         .upsert(toColumns(values), { onConflict })
@@ -341,6 +351,7 @@ export async function insertRecords<T = RecordData>(
 ): Promise<T[]> {
     const out: T[] = [];
     for (let i = 0; i < rows.length; i += chunkSize) {
+        for (const row of rows.slice(i, i + chunkSize)) assertPriceSane(table, row);
         const chunk = rows.slice(i, i + chunkSize).map((row) => toColumns(row));
         const { data, error } = await writeClient().from(table).insert(chunk).select();
 
@@ -364,6 +375,7 @@ export async function upsertRecords<T = RecordData>(
     onConflict = 'id',
     chunkSize = 500
 ): Promise<T[]> {
+    for (const row of rows) assertPriceSane(table, row);
     const out: T[] = [];
     for (let i = 0; i < rows.length; i += chunkSize) {
         const chunk = rows.slice(i, i + chunkSize).map((row) => toColumns(row));

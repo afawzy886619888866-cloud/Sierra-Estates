@@ -51,6 +51,13 @@ export interface TrainingTrainee {
   started_at: string;
   completed_at: string | null;
   created_at: string;
+  /** The practical test — the thing the hiring pack promises before a client. */
+  test_score?: number | null;
+  test_passed?: boolean | null;
+  test_taken_at?: string | null;
+  /** Who signed them off to speak to a client. Empty means not cleared. */
+  cleared_by?: string | null;
+  cleared_at?: string | null;
 }
 
 export interface TrainingProgressRow {
@@ -62,6 +69,8 @@ export interface TrainingProgressRow {
   verified_by: string | null;
   notes: string | null;
   completed_at: string | null;
+  /** True when this module was ticked before its prerequisites were done. */
+  out_of_order?: boolean;
 }
 
 export interface TrainingBoard {
@@ -168,12 +177,42 @@ export async function setModuleProgress(input: {
   notes?: string | null;
 }): Promise<TrainingProgressRow> {
   const client = sb();
+
+  // Order is guidance, not a gate (decided 2026-12-22): a returning hire may
+  // skip ahead, and the file records that it happened rather than pretending
+  // the order was followed.
+  let outOfOrder = false;
+  if (input.status === 'done') {
+    const mod = await client
+      .from('training_modules')
+      .select('code,prerequisite_codes')
+      .eq('id', input.moduleId)
+      .single();
+    const prereqs = ((mod.data?.prerequisite_codes ?? []) as string[]).filter(Boolean);
+    if (prereqs.length > 0) {
+      const doneRows = await client
+        .from('training_progress')
+        .select('module_id')
+        .eq('trainee_id', input.traineeId)
+        .eq('status', 'done');
+      const doneIds = (doneRows.data ?? []).map((r) => String((r as { module_id: string }).module_id));
+      if (doneIds.length === 0) {
+        outOfOrder = true;
+      } else {
+        const doneMods = await client.from('training_modules').select('code').in('id', doneIds);
+        const doneCodes = new Set(((doneMods.data ?? []) as { code: string }[]).map((m) => m.code));
+        outOfOrder = prereqs.some((code) => !doneCodes.has(code));
+      }
+    }
+  }
+
   const patch: Record<string, unknown> = {
     status: input.status,
     score: input.score ?? null,
     verified_by: input.verifiedBy ?? null,
     notes: input.notes ?? null,
     completed_at: input.status === 'done' ? new Date().toISOString() : null,
+    out_of_order: input.status === 'done' ? outOfOrder : false,
     updated_at: new Date().toISOString(),
   };
 
@@ -189,8 +228,7 @@ export async function setModuleProgress(input: {
   return res.data as TrainingProgressRow;
 }
 
-/** Pause, resume, withdraw or force-complete a trainee. */
-export async function setTraineeStatus(
+/** Pause, resume, withdraw or force-complete a trainee. */export async function setTraineeStatus(
   traineeId: string,
   status: TraineeStatus,
 ): Promise<TrainingTrainee> {
@@ -206,5 +244,40 @@ export async function setTraineeStatus(
     .select('*')
     .single();
   if (res.error) throw new Error(`training_trainees update: ${res.error.message}`);
+  return res.data as TrainingTrainee;
+}
+
+/**
+ * Record the practical test and, when it is passed, who signed the trainee off
+ * to speak to a client. The hiring pack promises «اختبار قبل أول عميل»; this is
+ * where that promise is kept, so the two are written together and never apart:
+ * a pass without a named signer leaves the trainee uncleared.
+ */
+export async function recordTest(input: {
+  traineeId: string;
+  score: number;
+  passed: boolean;
+  signedBy: string;
+}): Promise<TrainingTrainee> {
+  const client = sb();
+  const signedBy = input.signedBy.trim();
+  if (!signedBy) throw new Error('A sign-off needs a name.');
+
+  const now = new Date().toISOString();
+  const patch: Record<string, unknown> = {
+    test_score: input.score,
+    test_passed: input.passed,
+    test_taken_at: now,
+    updated_at: now,
+    ...(input.passed ? { cleared_by: signedBy, cleared_at: now } : {}),
+  };
+
+  const res = await client
+    .from('training_trainees')
+    .update(patch)
+    .eq('id', input.traineeId)
+    .select('*')
+    .single();
+  if (res.error) throw new Error(`training_trainees test: ${res.error.message}`);
   return res.data as TrainingTrainee;
 }

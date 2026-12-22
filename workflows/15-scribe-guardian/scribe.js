@@ -139,7 +139,20 @@ async function scribeGuardian(ctx) {
 
     const toInsert = [];
     for (const unit of photoless || []) {
-      if (!unit.owner_phone) continue;
+      // A recipient must be a number a phone could ring. The sheet's
+      // Contact_Phone column carries the placeholder "Via Group DM" for units
+      // with no owner number, and that sentence travelled into the queue as a
+      // recipient: 7,042 rows carry it, 3,793 of them were pending and
+      // unsendable (archived 2026-12-22, migration 097). A unit with no real
+      // number is skipped and counted, never queued.
+      const recipientDigits = String(unit.owner_phone || '').replace(/[^0-9]/g, '');
+      if (recipientDigits.length < 10) {
+        stats.photoRequestsSkippedNoNumber = (stats.photoRequestsSkippedNoNumber || 0) + 1;
+        if (unit.owner_phone) {
+          ctx.log(`photo request skipped for ${unit.code || unit.id}: "${unit.owner_phone}" is not a phone number`);
+        }
+        continue;
+      }
       const ref = `photo-request:${unit.code || unit.id}`;
       const existing = existingMap.get(ref);
 

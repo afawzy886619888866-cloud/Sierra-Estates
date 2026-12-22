@@ -50,7 +50,9 @@ describe('POST /api/cron/workflow-outcome', () => {
       expect.objectContaining({ job: 'inventory-sync', status: 'success', triggerSource: 'github-actions' }),
     );
     expect(recordAutomationFailure).not.toHaveBeenCalled();
-    expect(resolveAutomationFailures).toHaveBeenCalledWith('inventory-sync');
+    // The success run's URL is the evidence the closed queue row carries, so a
+    // report with no URL closes it with null rather than leaving it unexplained.
+    expect(resolveAutomationFailures).toHaveBeenCalledWith('inventory-sync', null);
   });
 
   it('records a failure and opens a DLQ entry', async () => {
