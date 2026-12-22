@@ -256,6 +256,103 @@ async function safeRecord(label: string, fn: () => Promise<unknown>): Promise<vo
     }
 }
 
+/**
+ * How long the dispatcher waits for a handoff to be answered (2026-12-22).
+ *
+ * A handoff is a request, not the work: the research route answers about a
+ * second after it has asked GitHub for the run. Twenty seconds is generous for
+ * that and short enough that a stuck route cannot eat the dispatch budget.
+ */
+function handoffTimeoutMs(): number {
+    return readBound(process.env.DISPATCH_HANDOFF_TIMEOUT_MS, 20_000);
+}
+
+/**
+ * Hand a fire-and-forget job to its own route invocation (2026-12-22).
+ *
+ * WHY NOT IN-PROCESS. Every fire-and-forget dispatch on 2026-12-22 ended in
+ * HTTP 503 with the isolate killed. In-process, the dispatcher's own work and
+ * the job's whole module graph share one invocation's budget: research-sweep
+ * imports the memory service, which imports the db client and the 900-line
+ * collection schema. The route itself is fine - called on its own it answers
+ * 401 in 1.0 s, and at 03:39 and 03:48 the same route got its GitHub dispatch
+ * out from inside the dispatcher before the isolate died on the way back.
+ * Opening the ledger row before the job (b0847e6) spent one more round trip
+ * inside that same budget and moved the kill earlier: the run at 04:41:47
+ * left a handed_off row and nothing after it, and GitHub was never asked.
+ *
+ * So the dispatcher asks for the job over HTTP, the way the Cloudflare
+ * scheduled handler reaches this route, and the job runs in a clean
+ * invocation with its own budget.
+ *
+ * A handoff that cannot be answered is a FAILURE, not a green: the row opened
+ * as handed_off is closed with the status the route returned, so handed_off
+ * never means "nothing will ever close this".
+ */
+async function handOffOverHttp(
+    job: string,
+    req: NextRequest,
+    triggerSource: string,
+    runId: string | null,
+    startedAt: Date,
+    startedMs: number,
+): Promise<JobOutcome> {
+    const url = new URL(`/api/cron/${job}`, req.nextUrl.origin);
+    const headers: Record<string, string> = {
+        authorization: req.headers.get('authorization') ?? '',
+        'x-automation-dispatch': job,
+    };
+    if (runId) headers['x-automation-run-id'] = runId;
+
+    const closeFailed = async (error: string, httpStatus?: number) => {
+        const finishedAt = new Date();
+        const durationMs = Date.now() - startedMs;
+        await safeRecord('handoff-failed-run', () => recordAutomationRun({
+            job,
+            triggerSource,
+            status: 'failed',
+            startedAt,
+            finishedAt,
+            durationMs,
+            error,
+            runId: runId ?? undefined,
+        }));
+        await safeRecord('handoff-failure-record', () =>
+            recordAutomationFailure(job, error, httpStatus ? { httpStatus } : {}));
+    };
+
+    try {
+        const res = await fetch(url, {
+            method: 'GET',
+            headers,
+            signal: AbortSignal.timeout(handoffTimeoutMs()),
+        });
+        const text = await res.text().catch(() => '');
+        let body: unknown = null;
+        try {
+            body = text ? JSON.parse(text) : null;
+        } catch {
+            body = null;
+        }
+
+        if (isRealSuccess(res.status, body)) {
+            logger.info(`[dispatch] ${job}: handed off over HTTP (${res.status}), row ${runId ?? 'unrecorded'} awaits the runner's report`);
+            return { job, status: 'success', httpStatus: res.status, durationMs: Date.now() - startedMs };
+        }
+
+        const error = extractErrorMessage(
+            body,
+            `Handoff answered HTTP ${res.status}${text ? ` - ${text.slice(0, 200)}` : ''}`,
+        );
+        await closeFailed(error, res.status);
+        return { job, status: 'failed', httpStatus: res.status, error, durationMs: Date.now() - startedMs };
+    } catch (err) {
+        const error = `Handoff could not be answered: ${err instanceof Error ? err.message : String(err)}`;
+        await closeFailed(error);
+        return { job, status: 'failed', error, durationMs: Date.now() - startedMs };
+    }
+}
+
 async function executeJob(
     job: AutomationJob,
     req: NextRequest,
@@ -332,6 +429,11 @@ async function executeJob(
     // Keep that row's heartbeat fresh for as long as the job is working. A
     // handed-off row has no work happening in this Worker to keep alive.
     const stopHeartbeat = fireAndForget ? () => {} : startHeartbeat(runId);
+
+    // A handoff runs in its own invocation (2026-12-22): see handOffOverHttp.
+    if (fireAndForget) {
+        return await handOffOverHttp(job.name, req, triggerSource, runId, startedAt, startedMs);
+    }
 
     try {
         const handler = JOB_HANDLERS[job.name];
