@@ -5,6 +5,14 @@ NONE, and whether that check has ever been seen to fail. The last column is the
 one that matters: a check nobody has watched fail reports as a pass, and that is
 the through-line of 2026-12-22.
 
+**The honest state of the program, in two lines:** 25 guards run in
+`pnpm check:rules`; 2 of them have failed on something that actually happened
+(R10, R13) and 22 have failed only on a planted break. Ten rules have no
+mechanical check at all (R18, R21, R22, R24-R30), one is covered by a unit test
+rather than a guard (R15), and one has a guard written and proven but not landed
+(R17). A green run here means the checks we have hold; it does not mean the
+rules are covered.
+
 States in the last column:
 
 - **red, real** — it failed on something that actually happened.
@@ -15,11 +23,11 @@ States in the last column:
 
 | Mistake | Where | Covered by | Ever seen failing |
 |---|---|---|---|
-| Ingest slot skipped itself on a 12-hour dedupe guard on a once-a-day job | `app/api/cron/dispatch/[job]/route.ts:392` via `hasRecentSuccess` | NONE | - |
+| Ingest slot skipped itself on a 12-hour dedupe guard on a once-a-day job | `app/api/cron/dispatch/[job]/route.ts:392` via `hasRecentSuccess` | R38 `r38-dedupe-window-under-cadence` (this change) | red, plant |
 | Research sweep exited 0 with no run_id | `app/api/cron/research-sweep/route.ts` | R34 `r34-cron-records-its-run` (this change) | red, plant |
 | finishRun ran out of budget and wrote nothing | `lib/server/automation-run.ts` | R36 `r36-run-closes` (this change) | red, plant |
 | Deploy gate's empty-sha branch | `.github/workflows/deploy-cloudflare.yml` | R30, which has no guard | unproven |
-| Phantom `skippedDuplicate` | `packages/inventory-pipeline/src/orchestrator.ts` | NONE | - |
+| Phantom `skippedDuplicate` | `packages/inventory-pipeline/src/orchestrator.ts` | R39 `r39-no-phantom-counter` (this change) | red, plant |
 | A post-fetch filter ended a paging loop | paging reads | R33 `r33-page-exit-on-filtered-size` | red, plant |
 | A broker-sheet sentence became a phone number in 7,042 lead rows | `leads` writes | R35 `r35-phone-is-a-number` (this change) | red, plant |
 | The SQL editor was shared between lanes | pull requests | lane guard | red, real (#593) |
@@ -37,17 +45,17 @@ States in the last column:
 | R7 | host-local file reads | r07 | red, plant |
 | R8 | written-down counts in copy | r08 | red, plant (JSX text only; boundary in RULES.md) |
 | R9 | one canonical backend | r09 | red, plant |
-| R10 | env names declared | r10 | red, real (a route read HERMES_FOLLOWUP_TOKEN undeclared) |
+| R10 | env names declared | r10 | **red, real** (a route read HERMES_FOLLOWUP_TOKEN undeclared) |
 | R11 | honest run status | r11 | red, plant |
 | R12 | locale stylesheets | r12 | red, plant |
-| R13 | a PR gated by a check that can attach | r13 | red, real (main was unprotected) |
+| R13 | a PR gated by a check that can attach | r13 | **red, real** (main was unprotected) |
 | R14 | contacts printed in CI | r14 | red, plant |
 | R15 | a report's number comes from the system that did the work | none (a unit test) | unproven |
-| R16 | idle budget spent on the business | r16 | unproven |
+| R16 | idle budget spent on the business | r16 | red, plant |
 | R17 | a number read before it is reported; the brake | r17 (patch, not landed) | red, plant |
 | R18 | nothing re-dated to tomorrow | NONE | - |
 | R19 | the published number | r19 | red, plant |
-| R20 | the brand name | r20 (exists, wired by another lane) | unproven here |
+| R20 | the brand name | r20 (wired by another lane) | unproven here |
 | R21 | no personal name in a title card | NONE | - |
 | R22 | his words are the words | NONE | - |
 | R24 | an explanation is a screenshot | NONE | - |
@@ -59,32 +67,55 @@ States in the last column:
 | R30 | a deploy is not green until the artifact proves it | NONE | - |
 | R31 | the bundled migrations are the repo's migrations | r31 | red, plant |
 | R32 | a price must be possible for its row | r32 | red, plant |
-| R33 (history) | an applied migration is never edited | NONE | - |
-| R33 (paging) | a paging loop exits on the raw page size | r33 | red, plant |
+| R33 | a paging loop exits on the raw page size | r33 | red, plant |
+| R34 | a cron that answers success wrote its run | r34 | red, plant |
+| R35 | a phone written to a contact column is a number | r35 | red, plant |
+| R36 | a run that opens a row closes it | r36 | red, plant |
+| R37 | an applied migration is never edited | `scripts/apply-supabase-migrations.mjs` + `__tests__/supabase-migration-chain.test.ts` | **red, real** (#705 edited applied migration 052; every push touching `supabase/**` was refused) |
+| R38 | a dedupe window is shorter than its cadence | r38 | red, plant |
+| R39 | a counter that only reads zero is not a status | r39 | red, plant |
 
-Two numbering faults, recorded rather than fixed here: R33 is used twice, for
-migration history and for paging; and R23 does not exist.
+One correction to the earlier version of this table: R37 (then listed as
+"R33 history") was recorded as NONE. It has a check, and that check failed for
+real on 2026-12-22 when #705 edited an applied migration. The real-failure count
+is four, not three.
+
+## Numbering
+
+R23 does not exist. R33 was used twice — migration history and paging loops. The
+migration-history rule is now R37; the paging rule kept R33 because it is the one
+that shipped in a merged pull request (#768). R23 stays a documented hole:
+renumbering the file to close it would break every reference and buy nothing.
 
 ## Counts
 
-- Mistakes with a check that has failed for real: 3 (R10, R13, lane guard).
-- Rules whose check has failed on a planted break: 20.
-- Rules with no mechanical check: 13 (R15, R17 pending, R18, R21, R22, R24-R30,
-  R33-history). R17's guard is written and proven, waiting to land.
-- Today's eight failures: 3 covered by a check proven red (R33, R34, R36), 1
-  covered by a check never proven (R30), 1 covered by a real-failing check (lane
-  guard), and 3 with nothing (the dedupe window, the phantom skippedDuplicate,
-  the phone parse before R35).
+- Guards in the runner: 25 (`r01`-`r39`, with R23 and R15 absent by design).
+- Failed on something real: 4 (R10, R13, R37, the lane guard).
+- Failed only on a planted break: 22.
+- Never seen failing at all: 1 (r20, wired by another lane).
+- Rules with no mechanical check: 10 (R18, R21, R22, R24, R25, R26, R27, R28, R29, R30).
+- Rules covered by a test rather than a guard: 1 (R15).
+- Guards written and proven, not landed: 1 (R17).
 
-## The three checks this list pays for
+## Near-misses this list cannot call wrong
 
-1. R36, a run that opens a row closes it. Silent no-op runs are the most
-   expensive failure we have: a green run that did nothing is worse than a red one.
-2. R35, a phone written to a contact column is a number. One sentence reached
-   7,042 rows before anyone noticed.
-3. R34, a cron that answers success has written its run. A green answer with no
-   run row is indistinguishable from a run that never happened.
+R38 refuses a dedupe window as long as the cadence. It cannot refuse a window
+that is merely large against it, and these are the ratios on main:
 
-Still naked after these three, in order of cost: the dedupe window on a
-once-a-day job (a job that skips itself and says nothing), the phantom
-`skippedDuplicate` in the inventory pipeline, and R30's deploy-artifact check.
+| Job | Dedupe | Cadence | Share of the interval |
+|---|---|---|---|
+| `memory-consolidation` | 12h | 24h | 50% — the ratio that burned the ingest slot |
+| `maintenance`, `expire-reservations`, `sync-listings`, `client-matches`, `client-followup` | 20h | 24h | 83% |
+| `sync-leads` | 8h | 24h | 33% |
+
+A 20-hour window on a daily job is the intended design (it collapses the two
+schedulers' fires), but it also means a run that lands late makes the next day's
+run skip. Whether that is acceptable is a decision for Ahmed, not a rule I can
+invent.
+
+## What is still naked, in the order it costs
+
+1. R30's deploy-artifact check: a deploy gate can pass without an artifact to
+   prove the thing it deployed is the thing that is serving.
+2. The ten rules listed above, none of which has a mechanical check: R18, R21,
+   R22, R24-R30.

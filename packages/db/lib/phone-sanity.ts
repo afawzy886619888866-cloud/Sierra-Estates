@@ -1,5 +1,5 @@
 /**
- * A phone column that holds a sentence (RULES.md R37).
+ * A phone column that holds a sentence (RULES.md R35).
  *
  * The failure (2026-12-22): a broker-sheet sentence became a phone number in
  * 7,042 lead rows. Nothing refused it, because nothing looked: the value was a
