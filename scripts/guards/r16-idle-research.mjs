@@ -154,6 +154,17 @@ export function check() {
       violations.push({ file: RUNNER, line: 1, why: 'the run calls routeChatCompletion, which is not the $0 rotation.' });
     }
   }
+  if (files.includes(RUNNER)) {
+    const runnerText = readText(RUNNER);
+    // A truncated answer is not an empty one. The lane line must say so in its
+    // own sentence instead of "0 findings from 1 page".
+    if (!/\[failed\]:/.test(runnerText)) {
+      violations.push({ file: RUNNER, line: 1, why: 'a failed lane is printed as a findings count, so a truncated extraction reads like an empty result.' });
+    }
+    if (!/truncat/i.test(runnerText)) {
+      violations.push({ file: RUNNER, line: 1, why: 'truncation is not named as its own failure, so it cannot be told apart from a page with nothing on it.' });
+    }
+  }
   if (files.includes(ROUTE)) {
     const route = readText(ROUTE);
     // The route is the trigger now: it must ask GitHub, and it must not do the
