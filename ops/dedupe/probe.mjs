@@ -159,12 +159,17 @@ async function codes() {
   const chained = [];
 
   for (const r of all) {
-    const raw = r.code == null ? '' : String(r.code).trim();
-    if (!raw) continue;
+    // The code is compared as the database holds it. Trimming first invented two
+    // shared codes on the first full run ("Miv 1132", "Miv R 1") that are two
+    // distinct values differing by trailing space: a false red that would have
+    // kept this probe red after the real defect was gone.
+    const raw = r.code == null ? '' : String(r.code);
+    if (!raw.trim()) continue;
     if (!byCode.has(raw)) byCode.set(raw, []);
     byCode.get(raw).push(String(r.id));
-    if (raw === String(r.id)) selfId.push({ id: String(r.id), code: raw });
-    else if (ids.has(raw)) chained.push({ id: String(r.id), code: raw });
+    const trimmed = raw.trim();
+    if (trimmed === String(r.id)) selfId.push({ id: String(r.id), code: raw });
+    else if (ids.has(trimmed)) chained.push({ id: String(r.id), code: raw });
   }
 
   const shared = [];
