@@ -46,6 +46,13 @@ function toExistingRow(row: Record<string, unknown>): ExistingRow {
     sourceTier: (row.source_tier as ExistingRow['sourceTier']) ?? 'legacy',
     status: (row.status as string | null) ?? null,
     publishStatus: (row.publish_status as string | null) ?? null,
+    // Migration 096. Absent on an older index: left undefined on purpose, so
+    // the pipeline skips the comparison instead of reading a missing value as
+    // "nothing changed".
+    imageCount: row.image_count == null ? undefined : Number(row.image_count),
+    firstImageUrl: row.first_image_url == null ? undefined : String(row.first_image_url),
+    titleHash: row.title_hash == null ? undefined : String(row.title_hash),
+    descriptionHash: row.description_hash == null ? undefined : String(row.description_hash),
   };
 }
 
@@ -449,7 +456,11 @@ export function createSupabaseStorePort(): StorePort {
           pf_skipped_dupe: t.property_finder.skippedDuplicate,
           pf_errors: t.property_finder.errors,
           broker_fetched: t.broker.fetched,
-          broker_selected: t.broker.written + t.broker.merged,
+          // A selected broker row is written, refreshed or recognised as
+          // unchanged. All three mean the tier selected it; leaving the
+          // unchanged ones out would make a run that ranked 50 rows look like
+          // it ranked none.
+          broker_selected: t.broker.written + t.broker.merged + t.broker.skippedDuplicate,
           broker_inserted: t.broker.written,
           broker_skipped: t.broker.skippedDuplicate + t.broker.skippedLowerTier + t.broker.rejectedByCap,
           broker_errors: t.broker.errors,
