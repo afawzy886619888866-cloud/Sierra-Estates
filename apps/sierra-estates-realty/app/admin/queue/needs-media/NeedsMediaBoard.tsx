@@ -1,0 +1,84 @@
+'use client';
+
+import { useAdminApi } from '@/components/admin/command-center/ui';
+
+interface QueueRow {
+  id: string;
+  code: string | null;
+  title: string | null;
+  compound: string | null;
+  propertyType: string | null;
+  dealType: string | null;
+  price: number;
+  areaSqm: number;
+  missing: string[];
+  sourceChannel: string | null;
+  advertiser: string | null;
+  createdAt: string | null;
+}
+
+interface QueueResponse {
+  count: number;
+  scanned: number;
+  rule: string;
+  rows: QueueRow[];
+}
+
+const money = (value: number) => (value ? `${Math.round(value).toLocaleString('en-US')} EGP` : '—');
+
+export default function NeedsMediaBoard() {
+  const { data, loading, error } = useAdminApi<QueueResponse>('/api/admin/queue/needs-media');
+
+  if (loading) return <p className="p-6 text-sm text-[#f5f3ec]/60">بيتحمّل…</p>;
+  if (error) return <p className="p-6 text-sm text-red-300">{error}</p>;
+  if (!data) return null;
+
+  return (
+    <div className="p-6">
+      <h1 className="text-xl font-semibold text-[#f5f3ec]">ناقص صور وتليفون</h1>
+      <p className="mt-1 text-sm text-[#f5f3ec]/60">
+        {data.count} وحدة من {data.scanned} في المراجعة. القاعدة: {data.rule}. مش منشورة، ومش على الخريطة، ومش داخلة العدّ.
+      </p>
+
+      {data.count === 0 ? (
+        <p className="mt-6 text-sm text-[#f5f3ec]/50">مفيش حاجة ناقصة دلوقتي.</p>
+      ) : (
+        <table className="mt-6 w-full text-left text-sm">
+          <thead className="text-[0.7rem] uppercase tracking-wide text-[#f5f3ec]/40">
+            <tr>
+              <th className="py-2">الكود</th>
+              <th className="py-2">الوحدة</th>
+              <th className="py-2">الكومباوند</th>
+              <th className="py-2">السعر</th>
+              <th className="py-2">المساحة</th>
+              <th className="py-2">الناقص</th>
+              <th className="py-2">المصدر</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.rows.map((row) => (
+              <tr key={row.id} className="border-t border-white/5">
+                <td className="cc-num py-2 text-[#f5f3ec]/70">{row.code ?? '—'}</td>
+                <td className="py-2 text-[#f5f3ec]/90">{row.title ?? `${row.propertyType ?? 'وحدة'} · ${row.compound ?? ''}`}</td>
+                <td className="py-2 text-[#f5f3ec]/70">{row.compound ?? '—'}</td>
+                <td className="cc-num py-2 text-[#f5f3ec]/85">{money(row.price)}</td>
+                <td className="cc-num py-2 text-[#f5f3ec]/70">{row.areaSqm ? `${row.areaSqm} م²` : '—'}</td>
+                <td className="py-2">
+                  {row.missing.map((item) => (
+                    <span key={item} className="mr-1 rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[0.65rem] text-amber-200">
+                      {item === 'photo' ? 'صورة' : 'تليفون'}
+                    </span>
+                  ))}
+                </td>
+                <td className="py-2 text-[0.7rem] text-[#f5f3ec]/50">
+                  {row.sourceChannel ?? '—'}
+                  {row.advertiser === 'advertisement' ? ' · إعلان' : ''}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
