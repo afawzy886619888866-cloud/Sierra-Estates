@@ -61,4 +61,11 @@ describe('planFailure', () => {
         expect(p.nextAction).toContain('stack-health');
         expect(p.nextAction).toMatch(/force one dispatch/);
     });
+
+    it('a validation failure sends the bot to the data, not to the code', () => {
+        // Real production failure, 2026-12-22T13:15:15Z.
+        const p = planFailure('sync-listings', 'a sale listing cannot carry 35000 EGP: that is a monthly rent band (sale floor is 500000 EGP)');
+        expect(p.status).toBe('queued');
+        expect(p.nextAction).toMatch(/data is wrong, not the code/);
+    });
 });

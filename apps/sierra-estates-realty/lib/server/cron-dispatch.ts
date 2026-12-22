@@ -59,7 +59,7 @@ export const JOBS_BY_CRON: Record<string, CronJob> = {
     // avoid.
     '*/15 * * * *': {
         job: 'tasks-reminders',
-        jobs: ['tasks-reminders', 'work-queue'],
+        jobs: ['tasks-reminders', 'work-queue', 'queue-executor'],
         description: 'every 15 minutes: staff task reminders, then the work queue pump',
     },
     // Hourly inside the WhatsApp send window: 12:00-20:00 Cairo is 10:00-18:00 UTC.
