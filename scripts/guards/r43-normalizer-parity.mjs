@@ -31,15 +31,34 @@ const FIXTURES = [
   { input: '  Palm   Hills  ', expectNonEmpty: true },
 ];
 
+/**
+ * The SQL class is a quoted literal, and it may itself contain brackets
+ * (`[^[:alnum:]]+`), so a naive `[^\]]+` stops inside the POSIX class and the
+ * guard would read the wrong thing — or fall back to an older migration and
+ * compare the new TypeScript against the old SQL. The literal is matched
+ * non-greedily up to its closing `]+'` instead.
+ */
 const classFrom = (text) => {
-  const m = text.match(/\[\^([^\]]+)\]\s*\+/);
+  const m = text.match(/'\[\^(.+?)\]\+\s*'/);
   return m ? m[1] : null;
 };
+
+/**
+ * PostgreSQL has no `\p{...}` escape, so the SQL side spells the same rule with
+ * the POSIX class `[:alnum:]`. Map it to the Unicode property class before the
+ * fixtures are compared: comparing the literal class strings would fail on two
+ * spellings of one rule, and comparing nothing would let them drift.
+ */
+const asJsClass = (classBody) =>
+  classBody
+    .replace(/\[:alnum:\]/g, '\\p{L}\\p{N}')
+    .replace(/\[:alpha:\]/g, '\\p{L}')
+    .replace(/\[:digit:\]/g, '\\p{N}');
 
 const normalizer = (classBody) => (value) =>
   String(value ?? '')
     .toLowerCase()
-    .replace(new RegExp(`[^${classBody}]+`, 'gu'), ' ')
+    .replace(new RegExp(`[^${asJsClass(classBody)}]+`, 'gu'), ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -73,7 +92,7 @@ export function check() {
     return violations;
   }
 
-  if (tsClass !== sqlClass) {
+  if (asJsClass(tsClass) !== asJsClass(sqlClass)) {
     violations.push({
       file: TS_FILE,
       line: 1,

@@ -12,7 +12,13 @@
 -- with "no dedupe fingerprint" — the parenthesis empty, because compound, area
 -- and price were all present and only the language was missing.
 --
--- The class becomes "any letter or digit in any script": `[^\p{L}\p{N}]+`.
+-- The class becomes "any letter or digit in any script". PostgreSQL's regular
+-- expressions have no `\p{...}` escape (the first version of this migration was
+-- refused with `invalid escape \ sequence`), so the SQL side uses the POSIX
+-- class `[[:alnum:]]`, which is locale-aware and matches Arabic letters under
+-- this database's UTF-8 collation. The TypeScript side uses `[^\p{L}\p{N}]+`.
+-- The two are the same rule spelled in the two dialects, and the migration
+-- proves the SQL one works before it is recorded: see the DO block below.
 -- `packages/inventory-pipeline/src/normalize.ts` changes in the same pull
 -- request, and `scripts/guards/r40-normalizer-parity.mjs` fails when the two
 -- implementations disagree on a fixture set.
@@ -49,7 +55,7 @@ AS $$
               'aaaaaaeeeeiiiiooooouuuucnaaaaaaeeeeiiiiooooouuuucn'
             )
           ),
-          '[^\p{L}\p{N}]+', ' ', 'g'
+          '[^[:alnum:]]+', ' ', 'g'
         ),
         '\s+', ' ', 'g'
       ),
@@ -58,6 +64,24 @@ AS $$
     ''
   ));
 $$;
+
+-- Prove it on the real strings before the ledger records this as applied. A
+-- migration that changes an identity function and cannot show that an Arabic
+-- compound survives it has not been tested, and "applied" would be a claim
+-- nobody made good on.
+DO $check$
+DECLARE
+  arabic TEXT := public.norm_inventory_text('وايت ريزدنس');
+  latin  TEXT := public.norm_inventory_text('  Mountain   View  ');
+BEGIN
+  IF arabic IS NULL OR btrim(arabic) = '' THEN
+    RAISE EXCEPTION 'norm_inventory_text still erases Arabic (got %); this database collation does not treat Arabic as alphanumeric, so the SQL class must be widened explicitly', arabic;
+  END IF;
+  IF latin <> 'mountain view' THEN
+    RAISE EXCEPTION 'norm_inventory_text no longer folds Latin text as before (got %)', latin;
+  END IF;
+END
+$check$;
 
 COMMENT ON FUNCTION public.norm_inventory_text(TEXT) IS
   'Lowercase, fold Latin accents, collapse every run of non-letter/non-digit characters to one space. Keeps Arabic letters: a compound written in Arabic has an identity (2026-12-22, migration 116).';
