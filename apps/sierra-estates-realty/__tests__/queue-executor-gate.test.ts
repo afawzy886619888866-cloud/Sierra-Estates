@@ -15,10 +15,14 @@ const ON = { enabled: true, daily_item_cap: 20, item_token_cap: 800, daily_token
 const SPEND_ZERO = { items_today: 0, tokens_today: 0 };
 
 describe('executorGate', () => {
-    it('is off when the environment flag is missing, whatever the row says', () => {
+    it('is off when the environment flag is a hard off, whatever the row says', () => {
+        // The flag is a hard off ("0"), not an arming step: this deploy runs
+        // `wrangler deploy --keep-vars`, so a var declared in wrangler.jsonc never
+        // reaches the Worker, and requiring it would have made the executor
+        // impossible to switch on (it answered "not 1" on every fire, 15:16-15:30).
         const g = executorGate(false, ON, SPEND_ZERO);
         expect(g.run).toBe(false);
-        expect(g.reason).toMatch(/QUEUE_EXECUTOR_ENABLED/);
+        expect(g.reason).toMatch(/hard off/);
     });
 
     it('is off when the kill switch is set, whatever the environment says', () => {

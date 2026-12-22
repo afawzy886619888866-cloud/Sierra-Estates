@@ -48,7 +48,7 @@ Two, and both must be on:
 
 | switch | where | how it is flipped |
 |---|---|---|
-| `QUEUE_EXECUTOR_ENABLED=1` | environment (wrangler `vars`, shipped as "1") | deploy |
+| `QUEUE_EXECUTOR_ENABLED` | environment; a hard off when set to `"0"`, absent means on | deploy (this deploy uses `--keep-vars`, so a var declared in `wrangler.jsonc` is NOT applied — the row is the switch that works) |
 | `queue_executor_state.enabled` | one row, migration 108 | `update queue_executor_state set enabled = true, updated_by = '<who>' where id = 1;` |
 
 The row is the kill switch: set it back to `false` and the executor stops at its

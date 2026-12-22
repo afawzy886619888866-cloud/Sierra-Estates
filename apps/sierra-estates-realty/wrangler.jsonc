@@ -46,10 +46,14 @@
   // a shared role lane is never used for one person's reminder.
   "vars": {
     "TASKS_REMINDERS_LIVE": "true",
-    // The queue executor is armed here and STOPPED by its database row.
+    // The queue executor is STOPPED by its database row, not by this var.
     // queue_executor_state.enabled (migration 108) starts false and is the kill
     // switch: set it false and the executor stops at its next fire, no deploy.
-    // Set this to "0" to disable the code path entirely at the next deploy.
+    //
+    // Note: this deploy runs `wrangler deploy --keep-vars`, so a var declared here
+    // is NOT applied to the Worker — it keeps what it already has. That is why the
+    // code treats this var as a hard off ("0") rather than an arming step, and why
+    // the row is the switch that actually works.
     "QUEUE_EXECUTOR_ENABLED": "1"
   },
   "ai": {

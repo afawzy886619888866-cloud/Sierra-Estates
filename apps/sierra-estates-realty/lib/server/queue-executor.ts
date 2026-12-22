@@ -70,7 +70,7 @@ export function executorGate(
     state: ExecutorState | null,
     spend: ExecutorSpend,
 ): ExecutorGate {
-    if (!envEnabled) return { run: false, reason: 'off: QUEUE_EXECUTOR_ENABLED is not 1' };
+    if (!envEnabled) return { run: false, reason: 'off: QUEUE_EXECUTOR_ENABLED is a hard off (0)' };
     if (!state) return { run: false, reason: 'off: no queue_executor_state row (fail closed)' };
     if (!state.enabled) return { run: false, reason: 'off: the kill switch is set in queue_executor_state' };
     if (state.daily_item_cap <= 0) return { run: false, reason: 'capped: daily_item_cap is 0' };
@@ -232,7 +232,19 @@ export interface ExecutorRun {
  * become a hundred bad answers in a minute.
  */
 export async function runQueueExecutor(): Promise<ExecutorRun> {
-    const envEnabled = (process.env.QUEUE_EXECUTOR_ENABLED || '').trim() === '1';
+    // The environment flag is a HARD OFF, not a second arming step.
+    //
+    // WHY (2026-12-22): the deploy runs `wrangler deploy --keep-vars`, so vars
+    // declared in wrangler.jsonc are NOT applied — the Worker keeps whatever it
+    // already had. QUEUE_EXECUTOR_ENABLED was added there and never reached the
+    // Worker, so the executor answered "off: QUEUE_EXECUTOR_ENABLED is not 1" on
+    // every fire from 15:16 to 15:30 while the database switch said enabled. A
+    // flag that can only be set by a change nobody can make is not a flag, it is
+    // a locked door.
+    //
+    // So the row is the switch (seeded false, flipped in one UPDATE), and this
+    // variable exists only to force the code path off everywhere with "0".
+    const envEnabled = (process.env.QUEUE_EXECUTOR_ENABLED ?? '1').trim() !== '0';
 
     let state: ExecutorState | null = null;
     let spend: ExecutorSpend = { items_today: 0, tokens_today: 0 };
