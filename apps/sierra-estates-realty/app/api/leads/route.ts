@@ -6,6 +6,7 @@ import { applyRateLimit, publicEndpointLimiter } from '@/lib/server/rate-limit';
 import { enqueueWhatsAppJob } from '@/lib/server/whatsapp-queue';
 import { leadCreateSchema, parseRequestBody, isParseFailure } from '@/lib/server/schemas';
 import { logger } from '@/lib/logger';
+import { classifyProbeSubmission } from '@/lib/leads/probe-guard';
 
 export async function POST(req: Request) {
   const rateLimitResponse = await applyRateLimit(req, publicEndpointLimiter);
@@ -16,6 +17,17 @@ export async function POST(req: Request) {
     if (isParseFailure(parseResult)) return parseResult.errorResponse;
 
     const { name, email, phone, message, locale, zone, type, budget, intent, source } = parseResult.data;
+
+    // The door. A submission that is our own test traffic is answered here and
+    // never written to public.leads: on 2026-12-22 that table held 55 rows of
+    // harness output and injection payloads, and every count taken before they
+    // were found was wrong. The response says nothing about which rule fired;
+    // the log keeps the reason.
+    const verdict = classifyProbeSubmission({ name, phone, source });
+    if (verdict.reject) {
+      logger.warn(`[api/leads] rejected a submission at the door: ${verdict.reason}`);
+      return NextResponse.json({ error: 'Invalid submission' }, { status: 400 });
+    }
 
     // Canonical CRM source: the site's home hero form submits the attribution
     // token 'portal_home_inquiry'. Every web-flavored token folds into
