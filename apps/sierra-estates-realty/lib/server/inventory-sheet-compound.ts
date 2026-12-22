@@ -50,7 +50,7 @@ const PAGE = 1000;
 const MAX_ROWS = 10_000;
 
 const SELECT =
-  'ref_id,code,sbr_code,title,compound,location_area,city,property_type,deal_type,price,price_currency,area_sqm,bedrooms,bathrooms,finishing_type,status,images,img,updated_at,source_channel';
+  'ref_id,code,sbr_code,title,compound,location_area,city,property_type,deal_type,price,price_currency,area_sqm,bedrooms,bathrooms,finishing_type,status,images,img,updated_at,source_channel,publish_to_client';
 
 interface SheetRow {
   ref_id?: string | null;
@@ -73,6 +73,7 @@ interface SheetRow {
   img?: unknown;
   updated_at?: string | null;
   source_channel?: string | null;
+  publish_to_client?: boolean | null;
 }
 
 const HEADERS = [
@@ -178,7 +179,9 @@ async function readCompoundRows(compound: string): Promise<{ rows: SheetRow[]; c
           .order('id', { ascending: true })
           .range(from, from + PAGE - 1);
         if (retry.error) throw new Error(retry.error.message);
-        const retryBatch = (Array.isArray(retry.data) ? retry.data : []) as SheetRow[];
+        const retryBatch = ((Array.isArray(retry.data) ? retry.data : []) as SheetRow[]).filter(
+          (row) => (row as { publish_to_client?: unknown }).publish_to_client !== false,
+        );
         for (const row of retryBatch) {
           const key = String(row.code || row.ref_id || row.sbr_code || '').trim().toUpperCase();
           if (key && seen.has(key)) continue;
@@ -191,7 +194,11 @@ async function readCompoundRows(compound: string): Promise<{ rows: SheetRow[]; c
         }
         continue;
       }
-      const batch = (Array.isArray(data) ? data : []) as SheetRow[];
+      // STAFF MODERATION (2026-12-22): a row switched off for clients is not in
+      // a client file either. The sheet is a public surface; the flag applies.
+      const batch = ((Array.isArray(data) ? data : []) as SheetRow[]).filter(
+        (row) => (row as { publish_to_client?: unknown }).publish_to_client !== false,
+      );
       for (const row of batch) {
         const key = String(row.code || row.ref_id || row.sbr_code || '').trim().toUpperCase();
         if (key && seen.has(key)) continue;
