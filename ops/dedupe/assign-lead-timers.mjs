@@ -88,7 +88,7 @@ for (const p of plan) {
   const r = await req(`/rest/v1/followups?id=eq.${encodeURIComponent(p.id)}`, {
     method: 'PATCH',
     headers: { Prefer: 'return=representation' },
-    body: JSON.stringify({ agent_id: p.to_agent, assigned_by: 'lead-timers', assigned_by_name: 'Lead Timers', updated_at: new Date().toISOString() }),
+    body: JSON.stringify({ agent_id: p.to_agent, updated_at: new Date().toISOString() }),
   });
   if (r.ok && Array.isArray(r.data) && r.data.length === 1) patched += 1;
   else failures.push({ id: p.id, status: r.status, error: r.data });
