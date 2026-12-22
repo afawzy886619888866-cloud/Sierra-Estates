@@ -36,19 +36,14 @@ export class RagInventoryService {
       }).catch(() => [] as Unit[]);
 
       units = units.filter((u: any) => {
+        // The database's own verdict, when the row carries it.
         if (u.publishGate && u.publishGate.eligible !== true) return false;
         if (u.publish_gate && u.publish_gate.eligible !== true) return false;
+        // A price that cannot be quoted: zero, missing, or a placeholder.
         const price = Number(u.price);
         if (!Number.isFinite(price) || price <= 0) return false;
         if (price === 999 || price === 5000000) return false;
-        if (u.dealType !== 'rent' && price < 300000) return false;
-        if (!u.compound && !u.location) return false;
-        const photos = [
-          ...(Array.isArray(u.images) ? u.images : []),
-          ...(Array.isArray(u.mediaUrls) ? u.mediaUrls : []),
-          u.featuredImage || '',
-        ].filter((x: any) => typeof x === 'string' && /^https?:\/\//i.test(x.trim()));
-        return photos.length > 0;
+        return true;
       });
 
       // 1. Filter by Property Type (if strict)
