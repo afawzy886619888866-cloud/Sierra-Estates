@@ -1,0 +1,22 @@
+{
+  "agent": "admin-console",
+  "brain_file": "BRAIN.md",
+  "brain_sha": "48566bac519ad35693f82cfcc30c9208436c4d97d22978dabf1ec83b949e3a1e",
+  "brain_rebuilt": "2026-12-22T01:47:10Z",
+  "brain_commit": "`883c4d749777dc969b45b9131d480420d947bbe2` — Merge pull request #569 from afawzy886619888866-cloud/dependabot/npm_and_yarn/resend-6.48.0",
+  "sections": [
+    "What this system is",
+    "Dispatcher jobs",
+    "GitHub workflows",
+    "Agents",
+    "Routes that touch production data",
+    "Schema and migrations",
+    "Decisions and orders",
+    "Known defects",
+    "Blocked"
+  ],
+  "section_count": 9,
+  "read_at": "2026-12-22T01:55:02.991Z",
+  "by": "Sierr",
+  "host": "Ahmed-Fawzy"
+}

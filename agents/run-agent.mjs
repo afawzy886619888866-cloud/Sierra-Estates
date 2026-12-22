@@ -65,6 +65,60 @@ const EXECUTIONS = 'agent_executions';
  * `writes` must sit inside the agent's owned_paths. The runner checks that.
  */
 export const JOBS = {
+  'site-frontend': {
+    'public-surface-audit': {
+      title: 'Public site pages, components, and static assets inventory',
+      why: 'Confirms every public site lane path is present and gives a measured file count before UI work starts.',
+      command: ['agents/lane-audit.mjs', '--agent', 'site-frontend'],
+      writes: 'apps/sierra-estates-realty/public/reports',
+      file: (stamp) => `apps/sierra-estates-realty/public/reports/public-surface-audit-${stamp}.md`,
+    },
+  },
+  'data-core': {
+    'schema-and-registry-audit': {
+      title: 'Supabase migrations, DB package, and fleet registry inventory',
+      why: 'Confirms every data-core lane path is present and gives a measured baseline for schema and registry work.',
+      command: ['agents/lane-audit.mjs', '--agent', 'data-core'],
+      writes: 'agents/reports',
+      file: (stamp) => `agents/reports/schema-and-registry-audit-${stamp}.md`,
+    },
+  },
+  'admin-console': {
+    'admin-surface-audit': {
+      title: 'Admin screens, components, and API routes inventory',
+      why: 'Confirms every admin-console lane path is present and gives a measured baseline for staff console work.',
+      command: ['agents/lane-audit.mjs', '--agent', 'admin-console'],
+      writes: 'apps/sierra-estates-realty/lib/admin/reports',
+      file: (stamp) => `apps/sierra-estates-realty/lib/admin/reports/admin-surface-audit-${stamp}.md`,
+    },
+  },
+  automation: {
+    'workflow-dispatcher-audit': {
+      title: 'Scheduled workflows, n8n templates, and dispatcher inventory',
+      why: 'Confirms every automation lane path is present and gives a measured baseline for dispatcher and job work.',
+      command: ['agents/lane-audit.mjs', '--agent', 'automation'],
+      writes: 'automations/reports',
+      file: (stamp) => `automations/reports/workflow-dispatcher-audit-${stamp}.md`,
+    },
+  },
+  'whatsapp-channel': {
+    'whatsapp-transport-audit': {
+      title: 'WhatsApp gateway, scraper, and dispatch modules inventory',
+      why: 'Confirms every whatsapp-channel lane path is present and gives a measured baseline for line and ingest work.',
+      command: ['agents/lane-audit.mjs', '--agent', 'whatsapp-channel'],
+      writes: 'packages/whatsapp-shared/reports',
+      file: (stamp) => `packages/whatsapp-shared/reports/whatsapp-transport-audit-${stamp}.md`,
+    },
+  },
+  'listings-growth': {
+    'inventory-growth-audit': {
+      title: 'Property Finder syndication, exchange, and ad pipeline inventory',
+      why: 'Confirms every listings-growth lane path is present and gives a measured baseline for syndication work.',
+      command: ['agents/lane-audit.mjs', '--agent', 'listings-growth'],
+      writes: 'announcement/reports',
+      file: (stamp) => `announcement/reports/inventory-growth-audit-${stamp}.md`,
+    },
+  },
   analytics: {
     'catalogue-by-source': {
       title: 'Every listing in production, counted by the source it came from',
