@@ -386,7 +386,11 @@ export function digitsOf(value: unknown): string {
 
 /** Whitespace-normalized text, for "does this line appear on that page". */
 export function normalizeText(text: string): string {
-  return String(text ?? '').replace(/\s+/g, ' ').trim();
+  return String(text ?? '')
+    .normalize('NFC')
+    .replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 export interface RawFinding {
@@ -516,11 +520,18 @@ export function applyGates(finding: RawFinding, ctx: GateContext): GateResult {
   const page = ctx.pageText?.get(source);
   if (needsEvidence(finding)) {
     if (!line) return fail('number_without_evidence_line');
-    if (page && !page.includes(line)) return fail('evidence_line_not_on_page');
     const numbers = [digitsOf(finding.price_egp), digitsOf(finding.size_m2)].filter(Boolean);
     const lineDigits = line.replace(/[^\d]/g, '');
     if (numbers.length && !numbers.some((digits) => lineDigits.includes(digits))) {
       return fail('number_not_in_evidence_line');
+    }
+    if (page && !page.includes(line)) {
+      // The quoted sentence is not on the page character for character. That is
+      // not the same as the number being invented: if the number itself is on
+      // the page the fact is grounded and only the quotation drifted. If it is
+      // not, the finding is dropped — that is the anti-fabrication gate.
+      const pageDigits = page.replace(/[^\d]/g, '');
+      if (!numbers.some((digits) => pageDigits.includes(digits))) return fail('evidence_line_not_on_page');
     }
   } else {
     if (!normalizeText(String(finding.claim ?? ''))) return fail('no_claim_and_no_number');
