@@ -118,6 +118,25 @@ export async function GET(req: NextRequest) {
 async function computeOverview(): Promise<Record<string, unknown>> {
   const now = Date.now();
   try {
+    const startedAt = Date.now();
+    const timings: Record<string, number> = {};
+    /**
+     * Per-section cost, logged and never returned.
+     *
+     * The overview is the first screen anyone opens and it answers in 12 to 26
+     * seconds cold. The suspicion was the deals walk plus a module-level cache
+     * that never hits on a fresh isolate. A suspicion is not a measurement, so
+     * every section below is timed and written to the log — not to the response
+     * body, not to a header, not to the page. Nothing here can reach a browser.
+     */
+    const timed = async <T>(label: string, work: PromiseLike<T>): Promise<T> => {
+      const started = Date.now();
+      try {
+        return await work;
+      } finally {
+        timings[label] = Date.now() - started;
+      }
+    };
     // Heavy columns (pgvector embeddings, photo arrays) are never selected —
     // same optimization contract as /api/admin/dashboard. Every read is also
     // fail-soft: a pending migration degrades that widget to zero instead of
@@ -131,27 +150,27 @@ async function computeOverview(): Promise<Record<string, unknown>> {
     // view, and they are the definition of these figures anyway.
     const [dealsRows, botsRows, activityRows, webhookRows, numbers] =
       await Promise.all([
-        listAllRecords('deals', {
+        timed('deals', listAllRecords('deals', {
           select: 'id,stage,dealValue,commissionAmount,updatedAt',
           orderBy: { column: 'updatedAt', ascending: false },
-        }).catch(() => [] as Record<string, unknown>[]),
-        listRecords('system_status', {
+        }).catch(() => [] as Record<string, unknown>[])),
+        timed('systemStatus', listRecords('system_status', {
           select: 'id,status,lastPulse,enabled,stats',
           limit: 100,
-        }).catch(() => [] as Record<string, unknown>[]),
-        listRecords('activities', {
+        }).catch(() => [] as Record<string, unknown>[])),
+        timed('activities', listRecords('activities', {
           select: 'id,type,actorName,description,text,color,relatedId,relatedType,createdAt',
           limit: 10,
           orderBy: { column: 'createdAt', ascending: false },
-        }).catch(() => [] as Record<string, unknown>[]),
+        }).catch(() => [] as Record<string, unknown>[])),
         // Only the window the widget reports on, and bounded: this used to walk
         // the whole webhook ledger to count 24 hours of it.
-        listAllRecords('webhook_logs', {
+        timed('webhookLogs', listAllRecords('webhook_logs', {
           select: 'id,source,status,createdAt',
           where: [{ column: 'createdAt', op: 'gte', value: new Date(now - DAY_MS).toISOString() }],
           maxRows: 5000,
-        }).catch(() => [] as Record<string, unknown>[]),
-        getCanonicalNumbers(now).catch(() => null),
+        }).catch(() => [] as Record<string, unknown>[])),
+        timed('canonicalNumbers', getCanonicalNumbers(now).catch(() => null)),
       ]);
 
     // ── KPI 1: Total deals value (active pipeline) ─────────────────────────
@@ -199,7 +218,7 @@ async function computeOverview(): Promise<Record<string, unknown>> {
       leadsTotal, leadsWon, leadsLost, leadsArchived,
       hotTotal, hotWon, hotLost, hotArchived,
       newTotal, newWon, newLost, newArchived,
-    ] = await Promise.all([
+    ] = await timed('leadCounts', Promise.all([
       countRecords('leads').catch(() => 0),
       countRecords('leads', [{ column: 'status', op: 'eq' as const, value: 'won' }]).catch(() => 0),
       countRecords('leads', [{ column: 'status', op: 'eq' as const, value: 'lost' }]).catch(() => 0),
@@ -212,7 +231,13 @@ async function computeOverview(): Promise<Record<string, unknown>> {
       countRecords('leads', [...NEW_LEAD, { column: 'status', op: 'eq' as const, value: 'won' }]).catch(() => 0),
       countRecords('leads', [...NEW_LEAD, { column: 'status', op: 'eq' as const, value: 'lost' }]).catch(() => 0),
       countRecords('leads', [...NEW_LEAD, { column: 'archived', op: 'eq' as const, value: true }]).catch(() => 0),
-    ]);
+    ]));
+
+    // One line per cold compute. If these numbers do not add up to the wall
+    // clock the caller saw, the cost is in the round trips or the isolate, not
+    // in the queries — which is the distinction worth having.
+    timings.fetchPhaseMs = Date.now() - startedAt;
+    logger.info('[ADMIN_OVERVIEW_TIMING]', JSON.stringify(timings));
     const activeLeads = Math.max(0, leadsTotal - leadsWon - leadsLost - leadsArchived);
     const hotLeads = Math.max(0, hotTotal - hotWon - hotLost - hotArchived);
     const newLeads7d = Math.max(0, newTotal - newWon - newLost - newArchived);

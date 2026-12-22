@@ -98,6 +98,19 @@ interface HiredApplicant {
   position: string | null;
 }
 
+/**
+ * The pill used to print the raw enum with its underscore replaced, so an
+ * Arabic console showed "in training" in the middle of an Arabic card. The
+ * label follows the console language like everything else on the page, and
+ * every status the database can hold has a word in both languages.
+ */
+const STATUS_LABEL: Record<Trainee['status'], { en: string; ar: string }> = {
+  in_training: { en: 'In training', ar: 'في التدريب' },
+  completed: { en: 'Completed', ar: 'خلّص' },
+  paused: { en: 'Paused', ar: 'موقوف' },
+  withdrawn: { en: 'Withdrawn', ar: 'انسحب' },
+};
+
 const NEXT_STATUS: Record<ProgressStatus, ProgressStatus> = {
   not_started: 'in_progress',
   in_progress: 'done',
@@ -105,8 +118,42 @@ const NEXT_STATUS: Record<ProgressStatus, ProgressStatus> = {
   failed: 'in_progress',
 };
 
-export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
-  const isAr = lang === 'ar';
+/**
+ * The console language lives in localStorage (`admin_lang`), which is what
+ * AdminThemeSync mirrors onto <html dir>. This view was written to take a
+ * `lang` prop and nothing ever passed one, so it rendered English inside an
+ * Arabic console — the exact mixing the owner ruled out on 22 Dec: a page comes
+ * in one language and whoever is using it gets theirs. Reading the same stored
+ * key the theme switcher writes keeps the two in step without threading a prop
+ * through a server component that cannot see localStorage.
+ */
+function useConsoleLang(): 'ar' | 'en' {
+  const [lang, setLang] = useState<'ar' | 'en'>('en');
+  useEffect(() => {
+    const read = () => {
+      try {
+        setLang(window.localStorage.getItem('admin_lang') === 'ar' ? 'ar' : 'en');
+      } catch {
+        /* storage blocked: stay on the default rather than throw */
+      }
+    };
+    read();
+    window.addEventListener('storage', read);
+    // The switcher writes localStorage and flips <html dir> in the same tab,
+    // where no storage event fires. Watching the attribute catches that.
+    const observer = new MutationObserver(read);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'lang'] });
+    return () => {
+      window.removeEventListener('storage', read);
+      observer.disconnect();
+    };
+  }, []);
+  return lang;
+}
+
+export default function TrainingCycleView({ lang }: { lang?: string }) {
+  const consoleLang = useConsoleLang();
+  const isAr = (lang ?? consoleLang) === 'ar';
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -386,14 +433,24 @@ export default function TrainingCycleView({ lang = 'en' }: { lang?: string }) {
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-[#f8f8f8]">{tr.full_name}</span>
                     <CcPill tone={tr.status === 'completed' ? 'green' : tr.status === 'in_training' ? 'azure' : 'neutral'}>
-                      {tr.status.replace('_', ' ')}
+                      {isAr ? STATUS_LABEL[tr.status].ar : STATUS_LABEL[tr.status].en}
                     </CcPill>
+                    {/* This pill records a sign-off; it does not enforce one.
+                        On 2026-12-22 a repo-wide search found test_passed and
+                        cleared_by read only here, in lib/server/training.ts, in
+                        the training route and in the migrations. Nothing in the
+                        CRM, the leads board or the pipeline consults it, so no
+                        screen or action actually stops an uncleared person from
+                        taking a client. Saying "cleared for clients" made a
+                        record look like a lock, which is worse than no badge: a
+                        manager reads it as a control. It now says what it is
+                        until something real gates on it. */}
                     {tr.test_passed && tr.cleared_by ? (
                       <CcPill tone="gold">
-                        {isAr ? 'معتمد للعملاء' : 'Cleared for clients'} · {tr.cleared_by}
+                        {isAr ? 'الاختبار عدّى · اعتمده' : 'Test passed · signed off by'} {tr.cleared_by}
                       </CcPill>
                     ) : (
-                      <CcPill tone="amber">{isAr ? 'مش معتمد للعملاء' : 'Not cleared for clients'}</CcPill>
+                      <CcPill tone="amber">{isAr ? 'مفيش اختبار عملي على الملف' : 'No practical test on file'}</CcPill>
                     )}
                   </div>
                   <div className="mt-1 text-xs text-[#f5f3ec]/40">
