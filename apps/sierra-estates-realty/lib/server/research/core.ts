@@ -597,8 +597,8 @@ export function bulletOf(finding: RawFinding): string {
  * owner units ALWAYS first (his order), then one other rung, chosen by the fire
  * so every rung gets its turn across the day. Four fetches, two model calls.
  */
-export const MAX_FETCHES = 2;
-export const MAX_MODEL_CALLS = 1;
+export const MAX_FETCHES = 6;
+export const MAX_MODEL_CALLS = 4;
 export const MAX_FINDINGS = 10;
 
 /** The rungs after the first, in his order. */
@@ -609,20 +609,44 @@ const SECONDARY_TARGETS: readonly ResearchTargetId[] = ['competitors', 'operatin
  * owns. State-free on purpose — the fire time picks the rung, so no row has to
  * remember whose turn it is.
  */
-export function ladderForRun(now: Date, only?: readonly ResearchTargetId[]): ResearchTargetId[] {
-  const available = only && only.length ? only : undefined;
-  const withSources = (id: ResearchTargetId) => sourcesFor(id).length > 0;
-  const secondary = SECONDARY_TARGETS.filter((id) => withSources(id) && (!available || available.includes(id)));
-  const picks: ResearchTargetId[] = [];
-  if ((!available || available.includes('owner-units')) && withSources('owner-units')) picks.push('owner-units');
-  // One rung per fire. Owner units is always first because it is his order and
-  // it is the rung that produces units; the other rungs take a fire that owner
-  // units does not need, chosen by the clock so nothing has to remember.
-  if (picks.length === 0 && secondary.length) {
-    const slot = Math.floor(now.getTime() / (3 * 60 * 60 * 1000)) % secondary.length;
-    picks.push(secondary[slot]);
-  }
-  return picks.length ? picks : runnableTargets(available);
+export function ladderForRun(_now: Date, only?: readonly ResearchTargetId[]): ResearchTargetId[] {
+  // Every rung with a verified source, in his order. The one-rung-per-fire rule
+  // that lived here for two hours was a Cloudflare Workers limit, not a design
+  // decision: the free plan killed the run (503) however little it did, and
+  // shaving the work only shortened the wall clock. The run happens in GitHub
+  // Actions now, where a minute of CPU costs nothing.
+  return runnableTargets(only && only.length ? only : undefined);
+}
+
+/**
+ * The same budget gate, read from the environment instead of the provider table.
+ *
+ * The run happens in GitHub Actions, where the router's provider table is not
+ * reachable; what is reachable is which keys the job was given. This builds the
+ * same QuotaSummaryLike the Worker's `getApiFactoryQuotaSummary()` produces, so
+ * `freeBudgetGate` -- the one place the paid-key rule lives -- decides in both
+ * places. A job holding only a paid key is refused exactly as it is in the
+ * Worker, and a job holding nothing is refused too.
+ */
+export function quotaFromEnv(env: Record<string, string | undefined> = process.env): QuotaSummaryLike {
+  const known: Array<readonly [string, string]> = [
+    ['gemini-openai', 'GEMINI_API_KEY,GOOGLE_AI_API_KEY,GOOGLE_GENAI_API_KEY,GOOGLE_GENERATIVE_AI_API_KEY'],
+    ['groq', 'GROQ_API_KEY'],
+    ['cerebras', 'CEREBRAS_API_KEY'],
+    ['cloudflare-workers-ai', 'CLOUDFLARE_AI_API_TOKEN'],
+    ['openrouter-free', 'OPENROUTER_API_KEY'],
+    ['anthropic', 'ANTHROPIC_API_KEY'],
+    ['openai', 'OPENAI_API_KEY'],
+    ['deepseek', 'DEEPSEEK_API_KEY'],
+  ];
+  const providers: QuotaProviderLike[] = known.map(([slug, apiKeyEnv]) => ({
+    slug,
+    enabled: true,
+    hasKey: apiKeyEnv.split(',').some((name) => Boolean(String(env[name] ?? '').trim())),
+    coolingDownUntil: null,
+    apiKeyEnv,
+  }));
+  return { activeReadyCount: providers.filter((p) => p.hasKey).length, providers };
 }
 /** A digest a person reads on a phone: seven bullets, never eight. */
 export const MAX_DIGEST_BULLETS = 7;
@@ -943,5 +967,56 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
     findings,
     dropped: { count: droppedCount, reasons: droppedReasons },
   };
+}
+
+
+
+/** The calendar day in Cairo — the digest is once a day by his clock, not UTC. */
+export function cairoDay(iso: string | Date): string {
+  const date = typeof iso === 'string' ? new Date(iso) : iso;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/**
+ * The digest: bullets, each one line plus its link, at most seven, P1 first.
+ * No narrative, no preamble beyond the count. Zero findings returns null, and
+ * null means nothing is sent — silence is a valid result.
+ */
+export function buildDigest(findings: Finding[], meta: { runAt: string; provider: string | null }): string | null {
+  if (!findings.length) return null;
+  const order = ['owner-units', 'competitors', 'operating-method', 'marketing'];
+  const sorted = [...findings].sort((a, b) => order.indexOf(a.target) - order.indexOf(b.target));
+  const shown = sorted.slice(0, MAX_DIGEST_BULLETS);
+  const header = `<b>بحث R16</b> — ${findings.length} نتيجة${meta.provider ? ` (${escapeHtml(meta.provider)}, $0)` : ''}`;
+  const lines = shown.map((finding) => {
+    const head = [finding.title, finding.area, finding.compound]
+      .filter(Boolean)
+      .map((part) => escapeHtml(String(part)))
+      .join(' · ');
+    const facts: string[] = [];
+    if (Number.isFinite(Number(finding.size_m2))) facts.push(`${Number(finding.size_m2)} م²`);
+    if (Number.isFinite(Number(finding.price_egp))) facts.push(`${Number(finding.price_egp).toLocaleString('en-US')} ج.م`);
+    const lane = finding.lane ? ` → ${escapeHtml(finding.lane)}` : '';
+    return `• ${head}${facts.length ? ` — ${facts.join(' · ')}` : ''}${lane}\n${finding.source}`;
+  });
+  return [header, ...lines].join('\n');
+}
+
+
+/** One digest a day at most: a second run the same Cairo day stays silent. */
+export function digestDue(lastDigestAt: string | null | undefined, now: Date = new Date()): boolean {
+  if (!lastDigestAt) return true;
+  const last = new Date(lastDigestAt);
+  if (Number.isNaN(last.getTime())) return true;
+  return cairoDay(last) !== cairoDay(now);
 }
 

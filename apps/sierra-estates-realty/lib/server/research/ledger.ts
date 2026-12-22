@@ -12,7 +12,7 @@
  * ask for every research row without knowing the keys.
  */
 import { MemoryService } from '@/lib/services/memory-service';
-import { MAX_DIGEST_BULLETS, type Finding, type SweepResult } from './core';
+import type { SweepResult } from './core';
 
 export const RESEARCH_AGENT = 'analytics';
 export const RESEARCH_CATEGORY = 'research';
@@ -100,50 +100,6 @@ export async function saveLatest(value: ResearchLatestValue): Promise<boolean> {
   return Boolean(result && result.ok);
 }
 
-/** The calendar day in Cairo — the digest is once a day by his clock, not UTC. */
-export function cairoDay(iso: string | Date): string {
-  const date = typeof iso === 'string' ? new Date(iso) : iso;
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Africa/Cairo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(date);
-}
 
-/** One digest a day at most: a second run the same Cairo day stays silent. */
-export function digestDue(lastDigestAt: string | null | undefined, now: Date = new Date()): boolean {
-  if (!lastDigestAt) return true;
-  const last = new Date(lastDigestAt);
-  if (Number.isNaN(last.getTime())) return true;
-  return cairoDay(last) !== cairoDay(now);
-}
 
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-/**
- * The digest: bullets, each one line plus its link, at most seven, P1 first.
- * No narrative, no preamble beyond the count. Zero findings returns null, and
- * null means nothing is sent — silence is a valid result.
- */
-export function buildDigest(findings: Finding[], meta: { runAt: string; provider: string | null }): string | null {
-  if (!findings.length) return null;
-  const order = ['owner-units', 'competitors', 'operating-method', 'marketing'];
-  const sorted = [...findings].sort((a, b) => order.indexOf(a.target) - order.indexOf(b.target));
-  const shown = sorted.slice(0, MAX_DIGEST_BULLETS);
-  const header = `<b>بحث R16</b> — ${findings.length} نتيجة${meta.provider ? ` (${escapeHtml(meta.provider)}, $0)` : ''}`;
-  const lines = shown.map((finding) => {
-    const head = [finding.title, finding.area, finding.compound]
-      .filter(Boolean)
-      .map((part) => escapeHtml(String(part)))
-      .join(' · ');
-    const facts: string[] = [];
-    if (Number.isFinite(Number(finding.size_m2))) facts.push(`${Number(finding.size_m2)} م²`);
-    if (Number.isFinite(Number(finding.price_egp))) facts.push(`${Number(finding.price_egp).toLocaleString('en-US')} ج.م`);
-    const lane = finding.lane ? ` → ${escapeHtml(finding.lane)}` : '';
-    return `• ${head}${facts.length ? ` — ${facts.join(' · ')}` : ''}${lane}\n${finding.source}`;
-  });
-  return [header, ...lines].join('\n');
-}
+export { buildDigest, cairoDay, digestDue } from './core';

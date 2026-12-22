@@ -1,0 +1,55 @@
+name: Research Sweep (R16)
+
+# One research run, from the ladder in RULES.md R16: owner units we do not hold,
+# then a competitor, then an operating method, then marketing.
+#
+# WHY IT RUNS HERE AND NOT IN THE WORKER. Three production runs from the cron
+# route answered HTTP 503 — 19.35 s, 11.5 s, 4.6 s as the work shrank — while the
+# route's auth path answered 401 instantly. A Worker that is alive at the door
+# and dies inside the job is hitting a hard resource limit, and shaving the work
+# only shortened the wall clock. The repository already runs its heavy reads this
+# way (brain-brief.yml, inventory-snapshot.yml); this is the same shape.
+#
+# SCHEDULE. The Cloudflare Cron Trigger owns it: the 3-hourly 25 slot dispatches
+# the route, the route dispatches this workflow through GITHUB_DISPATCH_TOKEN.
+# Nothing here needs a new secret: the Supabase key and the Telegram token are
+# the ones the daily brief and the reminders already use.
+#
+# THE FREE RULE IS ENFORCED IN THE RUN, not in this file: scripts/research-
+# sweep-run.mjs refuses to spend anything unless a FREE provider key is present
+# (freeBudgetGate). A paid-only environment is written down as `paid_only` and
+# the run stops before it fetches a page.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: research-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: One research run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Run the sweep
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GOOGLE_AI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_ADMIN_CHAT_ID }}
+        run: |
+          set -o pipefail
+          node --experimental-strip-types scripts/research-sweep-run.mjs
