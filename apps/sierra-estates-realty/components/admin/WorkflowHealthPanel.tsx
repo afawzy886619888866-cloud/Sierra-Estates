@@ -46,11 +46,21 @@ interface StageRow {
   stuck: boolean;
 }
 
+interface Watcher {
+  job: string;
+  lastAt: string | null;
+  minutesAgo: number | null;
+  stale: boolean;
+  sentenceEn: string;
+  sentenceAr: string;
+}
+
 interface Health {
   ok: boolean;
   window: { runsHours: number; webhookHours: number; stuckDays: number };
   runs: { read: number; total: number; failed: number; skipped: number; succeeded: number; jobs: JobRun[] };
   failures: Failure[];
+  watcher?: Watcher;
   webhooks: { read: number; errors24h: number; last: { source: string | null; at: string | null; error: string | null } | null };
   stages: { read: number; capped: boolean; rows: StageRow[]; unknown: { stage: string; count: number }[]; stuck: number };
   notAvailable: string[];
@@ -193,6 +203,23 @@ export default function WorkflowHealthPanel({ isAr = true }: { isAr?: boolean })
               </div>
             ))}
           </div>
+
+          {/* The watcher, in a sentence (2026-12-22) */}
+          {data.watcher && (
+            <div
+              style={{
+                fontSize: 12,
+                lineHeight: 1.6,
+                color: data.watcher.stale ? '#fca5a5' : '#94a3b8',
+                background: data.watcher.stale ? 'rgba(239, 68, 68, 0.08)' : '#090d16',
+                border: `1px solid ${data.watcher.stale ? 'rgba(239, 68, 68, 0.3)' : '#1a2234'}`,
+                borderRadius: 8,
+                padding: '9px 12px',
+              }}
+            >
+              {isAr ? data.watcher.sentenceAr : data.watcher.sentenceEn}
+            </div>
+          )}
 
           {/* Failures */}
           <div>
