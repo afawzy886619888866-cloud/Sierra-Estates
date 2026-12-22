@@ -84,12 +84,12 @@ html[data-clay='on'][data-theme='dark'] {
   --tx-f: rgba(168, 176, 200, 0.55);
   --bd: rgba(227, 195, 125, 0.18);
   --bd-s: rgba(227, 195, 125, 0.34);
-  --gold: #f1c40f;
-  --gold-lt: #f6d75c;
-  --gold-deep: #c9a30b;
-  --gold-hyouz: #f1c40f;
-  --gold-hyouz-light: #f6d75c;
-  --gold-hyouz-deep: #c9a30b;
+  --gold: var(--gold-lt, #E9C176);
+  --gold-lt: var(--gold-sh, #F5D78E);
+  --gold-deep: var(--gold-deep, #A87A12);
+  --gold-hyouz: var(--gold-lt, #E9C176);
+  --gold-hyouz-light: var(--gold-sh, #F5D78E);
+  --gold-hyouz-deep: var(--gold-deep, #A87A12);
   --gold-hyouz-glow: rgba(241, 196, 15, 0.18);
   --clay-bg-card: #071733;
   --clay-bg-card-elevated: #0b1e3d;

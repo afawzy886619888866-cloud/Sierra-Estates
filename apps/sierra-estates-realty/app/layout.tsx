@@ -13,6 +13,11 @@ import {
   Geist,
 } from 'next/font/google';
 import './globals.css';
+// The one colour source. app/tokens/colors.css was written to be canonical and
+// nothing imported it; the admin and the public site each carried their own
+// gold, so they drifted (#f1c40f here, #C9A84C there, #e9c176 hardcoded next to
+// both). Imported at the root so every shell reads the same values.
+import './tokens/colors.css';
 import './site-styles/arabic-typography.css';
 
 /*

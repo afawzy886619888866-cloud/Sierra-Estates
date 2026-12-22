@@ -16,7 +16,10 @@
   --dg-cyan: #e3c37d;
   --dg-blue: #c8961a;
   --dg-green: #2ecc71;
-  --dg-gold: #f1c40f;
+  /* Was #f1c40f, a flat yellow that matched nothing else. The muted family is
+     the gold he showed on 18 Dec; --gold-lt comes from app/tokens/colors.css,
+     the one colour source. */
+  --dg-gold: var(--gold-lt, #E9C176);
   --dg-red: #ff5252;
   --dg-amber: #ffb020;
   --dg-tx: #eaf4ff;
