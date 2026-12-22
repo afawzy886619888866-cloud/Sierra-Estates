@@ -128,5 +128,17 @@ ok("a row in both languages is not a gap",
 r = one("select title || ' :: ' || title_ar from public.work_queue where source_ref = 'seed:done';")
 ok("the row carries both languages side by side", ' :: ' in r and 'صف في اللغتين' in r, r)
 
+# 6. Migration 117 clears the first batch so it can be redone under the register
+# rule. It must clear the Arabic and nothing else.
+before_titles = one("select count(*) from public.work_queue where title is not null;")
+out, err = psql(path=os.path.join(ROOT, 'supabase/migrations/20261222_117_reclear_arabic_copy.sql'))
+ok("migration 117 applies", 'ERROR' not in err, err[:300])
+ok("no row keeps Arabic after it",
+   one("select count(*) from public.work_queue where title_ar is not null or next_action_ar is not null or stop_note_ar is not null;") == '0')
+ok("every row keeps its English",
+   one("select count(*) from public.work_queue where title is not null;") == before_titles)
+ok("the gap view shows them again, which is how they get redone",
+   int(one("select count(*) from public.work_queue_copy_gap;")) > 0)
+
 print()
 print("FAILURES:", fails if fails else "none")
