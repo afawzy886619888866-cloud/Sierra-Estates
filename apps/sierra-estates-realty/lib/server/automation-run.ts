@@ -627,12 +627,47 @@ export async function resolveAutomationFailures(job: string): Promise<void> {
  * Keep stored summaries small and JSON-safe: stringify, hard-cap, and if the
  * body was oversized store a marker with its size instead of the payload.
  */
+/**
+ * The small keys that must survive truncation (2026-12-22).
+ *
+ * A body is kept whole up to 2 000 characters and cut to a 500-character
+ * prefix beyond that. `ingest-tiers` answers with its `skipped[]` list, which is
+ * far over the limit, so the `subrequests` count - the number that says how
+ * close the invocation is to the 50-subrequest ceiling - was cut away with it.
+ * The count then existed only in the dispatch response, and nobody reads a
+ * response body after the fact; the ledger is what gets read. These are the
+ * numbers a failure is read against, so they outlive the truncation.
+ */
+const KEPT_WHEN_TRUNCATED = ['subrequests', 'success', 'ok', 'failed', 'error', 'totals'] as const;
+
+/** A kept value has to be small itself, or keeping it undoes the truncation. */
+const KEPT_VALUE_LIMIT = 300;
+
 export function summarizeResponse(body: unknown): Record<string, unknown> {
     if (body === null || body === undefined) return {};
     try {
         const text = JSON.stringify(body);
         if (text.length <= 2_000) return { response: body };
-        return { response: `${text.slice(0, 500)}…`, truncated: true, size: text.length };
+        const summary: Record<string, unknown> = {
+            response: `${text.slice(0, 500)}…`,
+            truncated: true,
+            size: text.length,
+        };
+        if (typeof body === 'object') {
+            const record = body as Record<string, unknown>;
+            const kept: Record<string, unknown> = {};
+            for (const key of KEPT_WHEN_TRUNCATED) {
+                const value = record[key];
+                if (value === undefined) continue;
+                try {
+                    if (JSON.stringify(value).length <= KEPT_VALUE_LIMIT) kept[key] = value;
+                } catch {
+                    // A value that cannot be serialised is not a diagnostic.
+                }
+            }
+            if (Object.keys(kept).length > 0) summary.kept = kept;
+        }
+        return summary;
     } catch {
         return { response: String(body).slice(0, 500) };
     }

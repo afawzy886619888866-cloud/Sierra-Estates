@@ -55,6 +55,7 @@ import { logger } from '@/lib/logger';
 import {
     beginSubrequestCount,
     continueSubrequestCountAcrossBegin,
+    type SubrequestCounter,
 } from '@/lib/server/subrequest-count';
 
 export const runtime = 'nodejs';
@@ -213,6 +214,24 @@ function extractErrorMessage(body: unknown, fallback: string): string {
 /** The diagnostic keys a failing job's body may contribute to the outcome. */
 const DIAGNOSTIC_KEYS = ['subrequests', 'brokerPool', 'totals', 'tiers'] as const;
 
+/**
+ * The invocation's subrequest spend, for the ledger row (2026-12-22).
+ *
+ * The job's own body reports what the job spent. That number is short by
+ * whatever the dispatcher spent before the job started: the dedupe read, the
+ * live-run read, the ledger row it opens, and the killed-run sweep, which costs
+ * two reads plus a write and a DLQ entry for every corpse it closes. A run that
+ * reports 48 against a 50 ceiling has therefore already spent more than 48, and
+ * the row that gets read afterwards carried only the job's number.
+ */
+function withInvocationSpend(
+    summary: Record<string, unknown> | undefined,
+    spend: SubrequestCounter | undefined,
+): Record<string, unknown> | undefined {
+    if (!spend) return summary;
+    return { ...(summary ?? {}), invocationSubrequests: spend.snapshot() };
+}
+
 function pickDiagnostics(body: unknown): Record<string, unknown> | undefined {
     if (!body || typeof body !== 'object') return undefined;
     const source = body as Record<string, unknown>;
@@ -364,6 +383,7 @@ async function executeJob(
     req: NextRequest,
     triggerSource: string,
     force: boolean,
+    spend?: SubrequestCounter,
 ): Promise<JobOutcome> {
     const startedAt = new Date();
     const startedMs = Date.now();
@@ -432,6 +452,7 @@ async function executeJob(
         startedAt,
         status: fireAndForget ? 'handed_off' : 'in_flight',
     });
+    spend?.note('ledger');
     // Keep that row's heartbeat fresh for as long as the job is working. A
     // handed-off row has no work happening in this Worker to keep alive.
     const stopHeartbeat = fireAndForget ? () => {} : startHeartbeat(runId);
@@ -467,6 +488,7 @@ async function executeJob(
         // the running total instead of resetting it, so the number it reports
         // includes what the dispatcher spent getting here.
         continueSubrequestCountAcrossBegin();
+        spend?.note('job');
         const module = await handler();
         // Per-job where the registry names one (a job that really runs for
         // minutes), the dispatcher default otherwise. A deadline shorter than
@@ -524,7 +546,7 @@ async function executeJob(
                     startedAt,
                     finishedAt,
                     durationMs,
-                    summary,
+                    summary: withInvocationSpend(summary, spend),
                     runId,
                 });
                 // Self-healing: a fresh success closes the DLQ for this pipeline.
@@ -566,7 +588,7 @@ async function executeJob(
             startedAt,
             finishedAt,
             durationMs,
-            summary,
+            summary: withInvocationSpend(summary, spend),
             error,
             runId: runId ?? undefined,
         });
@@ -601,7 +623,10 @@ async function executeJob(
             finishedAt,
             durationMs,
             error,
-            summary: timedOut ? { reason: 'deadline-exceeded', deadlineMs: job.deadlineMs ?? dispatchJobDeadlineMs() } : undefined,
+            summary: withInvocationSpend(
+                timedOut ? { reason: 'deadline-exceeded', deadlineMs: job.deadlineMs ?? dispatchJobDeadlineMs() } : undefined,
+                spend,
+            ),
             runId: runId ?? undefined,
         }));
         await safeRecord('failure-record', () => recordAutomationFailure(job.name, error, timedOut ? { reason: 'deadline-exceeded' } : {}));
@@ -638,7 +663,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ job:
     const jobs = resolved.kind === 'window' ? resolved.jobs : [resolved.job];
 
     // Close out any run a killed worker left open before we add more work.
+    // Labelled separately: this sweep is the dispatcher's most variable spend,
+    // and it comes out of the same 50-subrequest budget as the job.
+    dispatchSpend.note('sweep');
     const killedRuns = await sweepKilledRuns();
+    dispatchSpend.note('dispatch');
 
     const budgetMs = dispatchBudgetMs();
     const startedMs = Date.now();
@@ -665,7 +694,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ job:
         }
 
         logger.info(`[dispatch] ${job.name}: starting (source=${triggerSource}${force ? ', force' : ''})`);
-        const outcome = await executeJob(job, req, triggerSource, force);
+        const outcome = await executeJob(job, req, triggerSource, force, dispatchSpend);
         results.push(outcome);
         logger.info(`[dispatch] ${job.name}: ${outcome.status}${outcome.error ? ` — ${outcome.error}` : ''}`);
     }

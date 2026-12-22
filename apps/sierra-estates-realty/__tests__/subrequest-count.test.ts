@@ -124,3 +124,40 @@ it('still resets for a fresh invocation when nothing asked it to carry', async (
 
   expect(second.snapshot()).toEqual({ total: 1, byStep: { job: 1 } });
 });
+
+it('keeps the subrequest count when a body is too large to store whole', async () => {
+  // 2026-12-22. ingest-tiers answers with its `skipped[]` list, far over the
+  // 2 000-character limit, so `subrequests` was truncated out of the ledger row
+  // along with it. The count then lived only in the dispatch response, which
+  // nobody reads after the fact, and a run that reported 48 against a 50
+  // ceiling could not be told apart from one that had spent 54.
+  const { summarizeResponse } = await import('../lib/server/automation-run');
+
+  const body = {
+    success: true,
+    subrequests: { total: 52, by_step: { dispatch: 4, sweep: 9, 'dedupe-index': 1, writes: 38 } },
+    skipped: Array.from({ length: 200 }, (_, i) => ({ tier: 'property_finder', externalId: `id-${i}` })),
+  };
+
+  const summary = summarizeResponse(body) as Record<string, unknown>;
+
+  expect(summary.truncated).toBe(true);
+  expect(summary.kept).toEqual({
+    subrequests: { total: 52, by_step: { dispatch: 4, sweep: 9, 'dedupe-index': 1, writes: 38 } },
+    success: true,
+  });
+});
+
+it('does not keep a diagnostic value that is itself the reason the body was large', async () => {
+  const { summarizeResponse } = await import('../lib/server/automation-run');
+
+  const summary = summarizeResponse({
+    subrequests: { total: 3, by_step: { dispatch: 3 } },
+    totals: { rows: Array.from({ length: 5000 }, (_, i) => i) },
+    skipped: [],
+  }) as Record<string, unknown>;
+
+  const kept = summary.kept as Record<string, unknown>;
+  expect(kept.subrequests).toEqual({ total: 3, by_step: { dispatch: 3 } });
+  expect(kept.totals).toBeUndefined();
+});
