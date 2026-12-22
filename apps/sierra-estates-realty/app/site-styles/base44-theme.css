@@ -256,30 +256,3 @@
   .se-site nav#main-nav .nav-wa-pill{width:38px!important;min-width:38px!important;padding:8px!important;justify-content:center!important}
   .se-site nav#main-nav .nav-wa-pill .pill-text{display:none!important}
 }
-
-/* ── phone header: the row has to fit ────────────────────────────────
-   Measured on production 2026-12-22, Arabic. At 390: brand 142px + nav-right
-   251px inside 390, so the row overflowed by ~43px and the hamburger sat at
-   x=-43. At 360: the hamburger was at -73 and the green WhatsApp pill was
-   clipped at the left edge. The page itself does not overflow (scrollWidth
-   equals clientWidth); the breakage is inside the nav's own flex row, so the
-   row is what has to change, not one child.
-   On a phone the bottom bar already carries Map, Compounds, Add Listing and
-   Add Request, and the drawer carries the language switch, so below 640px the
-   header keeps only what a phone header needs: the brand, the theme pill and
-   the hamburger. Measured with the rule applied, before shipping: at 360
-   nav-right x=18..112 and brand x=204..342; at 390 the same, both inside the
-   viewport with nothing clipped and no overlap. */
-@media(max-width:640px){
-  .se-site nav.nav .nav-wa-pill,
-  .se-site nav.nav .nav-lang-pill,
-  .se-site nav.nav .add-listing-btn,
-  .se-site nav.nav .req-now-btn{display:none!important}
-  .se-site nav.nav .brand{min-width:0!important;flex-shrink:1!important}
-  .se-site nav.nav .brand img{width:30px!important;height:33px!important}
-  .se-site nav.nav .brand b{font-size:13px!important;letter-spacing:0!important;white-space:nowrap!important}
-  .se-site nav.nav .brand small{display:none!important}
-  .se-site nav.nav .nav-right{gap:6px!important;flex-shrink:0!important}
-  .se-site nav.nav .wrap{padding-inline:10px!important;gap:8px!important;justify-content:space-between!important}
-  .se-site nav.nav .mobile-nav-toggle{flex:none!important;margin-inline-start:0!important}
-}
