@@ -112,12 +112,19 @@ export default {
         // clock that may differ from the scheduler's.
         const firedAt = controller.scheduledTime ? new Date(controller.scheduledTime) : new Date();
         const run = runScheduledCron(controller.cron, env, fetch, firedAt).then((result) => {
+            // A slot can own several jobs, so the line names every one of them
+            // with its own outcome. A partial failure is the case that used to be
+            // invisible: the slot ran, most jobs worked, one did not, and the
+            // only trace was a single error string.
+            const perJob = result.results?.length
+                ? ` [${result.results.map((r) => `${r.job}:${r.ok ? 'ok' : 'FAILED'}`).join(' ')}]`
+                : '';
             if (result.ok) {
                 console.log(
-                    `[cron] ${result.cron} → ${result.job ?? 'snapshot'} ok${result.status ? ` (HTTP ${result.status})` : ''}${result.skipped ? ` skipped: ${result.skipped}` : ''}`,
+                    `[cron] ${result.cron} → ${result.job ?? 'snapshot'} ok${result.status ? ` (HTTP ${result.status})` : ''}${result.skipped ? ` skipped: ${result.skipped}` : ''}${perJob}`,
                 );
             } else {
-                console.error(`[cron] ${result.cron} → ${result.job ?? 'snapshot'} FAILED: ${result.error ?? 'unknown'}`);
+                console.error(`[cron] ${result.cron} → ${result.job ?? 'snapshot'} FAILED: ${result.error ?? 'unknown'}${perJob}`);
             }
             return result;
         });

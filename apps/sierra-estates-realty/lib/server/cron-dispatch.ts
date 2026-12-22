@@ -145,13 +145,27 @@ export interface CronEnv {
     GITHUB_REPOSITORY?: string;
 }
 
+/** One job's outcome inside a fire that owns several jobs. */
+export interface CronJobOutcome {
+    job: string;
+    ok: boolean;
+    status?: number;
+    skipped?: string;
+    error?: string;
+}
+
 export interface CronResult {
     cron: string;
     ok: boolean;
+    /** The slot's primary job (the first one), so a log line has one name. */
     job?: string;
     skipped?: string;
     status?: number;
     error?: string;
+    /** Every job the fire owned, in the order they ran, with its own outcome. */
+    results?: CronJobOutcome[];
+    /** The jobs that failed, named. Empty when the whole slot was healthy. */
+    failed?: string[];
 }
 
 /** The job a cron expression maps to, or null when it maps to none. */
@@ -177,12 +191,20 @@ export async function dispatchCronJob(
     const primary = jobsOverride?.[0] ?? target?.job;
     if (!env.CRON_SECRET) return { cron, ok: false, job: primary, error: 'CRON_SECRET is not configured' };
 
-    // One fire can own more than one job (the 3-hourly slot runs the timers and
-    // the availability SLA together, as the GitHub cron did). Each is a plain
-    // dispatcher call; the first failure stops the rest and is reported, so a
-    // broken job cannot hide behind a later success.
+    // One fire can own more than one job (the 3-hourly slot runs the timers, the
+    // availability SLA, the catalog refresh and the idle research together).
+    //
+    // EVERY JOB RUNS, EVEN AFTER ONE FAILS (2026-12-22). This loop used to return
+    // on the first failure, on the reasoning that a broken job must not hide
+    // behind a later success. The effect was the opposite of loud: at 03:25 on
+    // 2026-12-22 llm-catalog-refresh failed, and research-sweep, the fourth job of
+    // the same slot, was never dispatched at all. Nothing recorded that it
+    // had been skipped, so the slot looked like it had run when only part of it
+    // had. A broken job must be visible, not a blocker: run the whole slot,
+    // collect each outcome, and report the slot as failed with the names of the
+    // jobs that failed.
     const jobs = jobsOverride ?? target!.jobs ?? [target!.job];
-    let last: CronResult = { cron, ok: true, job: primary };
+    const results: CronJobOutcome[] = [];
     for (const job of jobs) {
         const url = `${CRON_DISPATCH_BASE}/api/cron/dispatch/${encodeURIComponent(job)}`;
         try {
@@ -195,14 +217,31 @@ export async function dispatchCronJob(
             });
             if (!res.ok) {
                 const detail = await res.text().catch(() => '');
-                return { cron, ok: false, job, status: res.status, error: detail.slice(0, 300) };
+                results.push({ job, ok: false, status: res.status, error: detail.slice(0, 300) });
+                continue;
             }
-            last = { cron, ok: true, job, status: res.status };
+            results.push({ job, ok: true, status: res.status });
         } catch (err) {
-            return { cron, ok: false, job, error: err instanceof Error ? err.message : String(err) };
+            results.push({ job, ok: false, error: err instanceof Error ? err.message : String(err) });
         }
     }
-    return last;
+
+    const failures = results.filter((r) => !r.ok);
+    if (failures.length === 0) {
+        const last = results[results.length - 1];
+        return { cron, ok: true, job: primary, status: last?.status, results };
+    }
+    const first = failures[0];
+    return {
+        cron,
+        ok: false,
+        job: primary,
+        status: first.status,
+        // Named, so one log line says which jobs of the slot are broken.
+        error: `${failures.map((f) => f.job).join(', ')} failed: ${first.error ?? `HTTP ${first.status ?? 'unknown'}`}`,
+        results,
+        failed: failures.map((f) => f.job),
+    };
 }
 
 /**
