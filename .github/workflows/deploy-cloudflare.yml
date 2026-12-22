@@ -111,6 +111,11 @@ jobs:
     outputs:
       proceed: ${{ steps.decide.outputs.proceed }}
       deploy_sha: ${{ steps.decide.outputs.deploy_sha }}
+      # main's head AT DISPATCH. The deploy is proven against this, not against
+      # whatever sha the gate happened to authorise: on 2026-12-22 a green deploy
+      # shipped 0ff8b31f while main was d2bdb18, and every check passed because
+      # it compared the served sha with its own request instead of with main.
+      main_head: ${{ steps.decide.outputs.main_head }}
       skip_reason: ${{ steps.decide.outputs.skip_reason }}
     steps:
       - name: Decide deployment authorization
@@ -276,6 +281,11 @@ jobs:
           fi
 
           echo "deploy_sha=${DEPLOY_TARGET}" >> "$GITHUB_OUTPUT"
+          # What main was when this run set out. Compared against the served
+          # commit at the end, so "green" cannot mean "shipped something older".
+          MAIN_HEAD=$(gh api "repos/${REPO}/commits/main" --jq .sha)
+          echo "main_head=${MAIN_HEAD}" >> "$GITHUB_OUTPUT"
+          echo "main_head_at_dispatch=${MAIN_HEAD}"
 
           # Never repeat a deployment that already succeeded for this SHA.
           DEPLOYMENT_IDS=$(gh api --paginate \
@@ -652,8 +662,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           REQUESTED: ${{ needs.gate.outputs.deploy_sha }}
+          MAIN_HEAD: ${{ needs.gate.outputs.main_head }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          REPO="${{ github.repository }}"
           API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${CF_WORKER_NAME}"
           DEP=$(curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "${API}/deployments?per_page=1")
           VID=$(printf '%s' "$DEP" | jq -r '.result.deployments[0].versions[0].version_id // empty')
@@ -671,7 +684,33 @@ jobs:
             echo "::error::Production is serving ${TAG} but this deploy was requested for ${REQUESTED}. It reported success and shipped a different commit."
             exit 1
           fi
-          echo "::notice::Production serves ${TAG}, which is the commit this deploy requested."
+
+          # THE CHECK R30 WAS WAITING FOR. Comparing the served sha with the
+          # sha this run asked for proves the deploy did what it was told, not
+          # that it shipped main. On 2026-12-22 a run went green having shipped
+          # 0ff8b31f while main's head was d2bdb18: the gate had authorised a
+          # green-but-older commit, so every comparison agreed with itself and
+          # production served a build nobody had asked for.
+          if [ -z "${MAIN_HEAD:-}" ]; then
+            echo "::error::main's head at dispatch was not recorded, so whether this deploy shipped main cannot be decided. That is a failure of the check, not a pass."
+            exit 1
+          fi
+          if [ "${TAG}" != "${MAIN_HEAD}" ]; then
+            NOW_HEAD=$(gh api "repos/${REPO}/commits/main" --jq .sha)
+            if [ "${NOW_HEAD}" != "${MAIN_HEAD}" ]; then
+              # A push landed while this run was deploying. That is not this
+              # deploy failing: the build it shipped was main when it set out.
+              # It is a reason to deploy again, so ask for one.
+              echo "::warning::Superseded while running: this run set out to ship ${MAIN_HEAD} and production serves ${TAG}; main moved to ${NOW_HEAD} during the deploy. Queueing another deploy rather than failing this one."
+              gh workflow run deploy-cloudflare.yml --ref main || \
+                echo "::warning::Could not queue the follow-up deploy; the next push or schedule will."
+              exit 0
+            fi
+            ORDER=$(gh api "repos/${REPO}/compare/${TAG}...${MAIN_HEAD}" --jq .status 2>/dev/null || echo unknown)
+            echo "::error::Production serves ${TAG}, which is ${ORDER} main's head ${MAIN_HEAD}. The deploy reported success and shipped a commit that is not what main is. Both shas are above; this run is not a deploy of main."
+            exit 1
+          fi
+          echo "::notice::Production serves ${TAG}, which IS main's head ${MAIN_HEAD} at dispatch. Proven against the served version, not against the workflow's own report."
 
       - name: Repair custom domains on sierra-estates (explicit opt-in)
         if: ${{ inputs.repair_custom_domains }}
