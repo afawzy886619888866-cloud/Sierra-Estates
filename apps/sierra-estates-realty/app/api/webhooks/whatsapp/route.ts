@@ -614,6 +614,8 @@ async function handleWhatsAppWebhook(req: NextRequest) {
       //     live, and it does not go live until Ahmed has read twenty real
       //     replies from his own conversations. In shadow mode it decides and
       //     records, and the legacy reply below still goes out unchanged.
+      let hormuzSent = false;
+      let legacySent = false;
       const { runHormuz } = await import('@/lib/whatsapp/route-hook');
       const hormuz = await runHormuz({ message, sender });
 
@@ -622,7 +624,11 @@ async function handleWhatsAppWebhook(req: NextRequest) {
         // two different answers can never reach the same client.
         const hormuzText = hormuz.result.text ?? null;
         if (hormuzText) {
-          await sendWhatsAppReply(sender, hormuzText, { sessionId: openwaSessionId });
+          // The boolean means "a message left the building", not "there was
+          // text". A send that failed or degraded to the simulation provider is
+          // a failed send, and it says so in the response instead of reporting
+          // dispatched: true because we had something to say.
+          hormuzSent = hormuzText ? await sendWhatsAppReply(sender, hormuzText, { sessionId: openwaSessionId }) : false;
         }
         return NextResponse.json({
           status: 'success',
@@ -630,7 +636,8 @@ async function handleWhatsAppWebhook(req: NextRequest) {
           decision: hormuz.result.decision,
           handoffReason: hormuz.result.handoffReason ?? null,
           citedUnitIds: hormuz.result.citedUnitIds,
-          dispatched: Boolean(hormuzText),
+          dispatched: hormuzSent,
+          sendFailed: Boolean(hormuzText) && !hormuzSent,
           processed_at: new Date().toISOString(),
         });
       }
@@ -649,13 +656,14 @@ async function handleWhatsAppWebhook(req: NextRequest) {
       
       // Attempt Outbound Meta Dispatch if configured
       if (replyText && sender) {
-        await sendWhatsAppReply(sender, replyText, { sessionId: openwaSessionId });
+        legacySent = await sendWhatsAppReply(sender, replyText, { sessionId: openwaSessionId });
       }
 
       return NextResponse.json({ 
         status: "success", 
         replyMessage: replyText,
-        dispatched: true,
+        dispatched: legacySent,
+        sendFailed: !legacySent,
         // Shadow mode only: what Hormuz would have said. Nothing here reached
         // the client, and nothing here changes what the client received.
         hormuz: hormuz
