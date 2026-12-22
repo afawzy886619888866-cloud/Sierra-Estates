@@ -47,6 +47,7 @@ import {
   type LeadLike,
 } from '@/lib/server/lead-timers';
 import { logger } from '@/lib/logger';
+import { runLeadTimerDigest } from '@/lib/tasks/lead-timer-digest';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -167,12 +168,37 @@ export async function GET(req: NextRequest) {
       logger.warn(`[cron/lead-timers] activity write failed: ${err instanceof Error ? err.message : String(err)}`);
     });
 
+    // ── 4: The reminder a person actually receives ────────────────────────
+    // One digest per assignee per run, never one message per lead. The same
+    // operator switch as the task reminders decides whether it really sends:
+    // TASKS_REMINDERS_LIVE=true (wrangler.jsonc vars). Dry by default, and a
+    // dry run stamps nothing.
+    const remindersLive = (process.env.TASKS_REMINDERS_LIVE ?? '').trim().toLowerCase() === 'true';
+    const digest = await runLeadTimerDigest({ now, dryRun: !remindersLive }).catch((err: unknown) => {
+      logger.warn(`[cron/lead-timers] lead digest failed: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    });
+
     return NextResponse.json({
       success: true,
       created: drafts.length,
       flippedOverdue: flipped,
       staleLeadsConsidered: staleLeads.length,
       durationMs: elapsed(),
+      leadReminders: digest
+        ? {
+            dryRun: digest.dryRun,
+            considered: digest.considered,
+            due: digest.due,
+            unassigned: digest.unassigned,
+            sent: digest.sent,
+            skippedNoChannel: digest.skippedNoChannel,
+            failed: digest.failed,
+            messages: digest.messages,
+            skipped: digest.skipped,
+            errors: digest.errors,
+          }
+        : null,
     });
   } catch (error) {
     logger.error('[cron/lead-timers] run failed:', error);
