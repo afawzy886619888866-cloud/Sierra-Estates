@@ -85,7 +85,9 @@ function isOptOutText(rawText) {
 /** Supabase REST config from env (same contract as inbox.sbConfig). */
 function sbConfig() {
   const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  // Two names for the same secret: the app and the outreach workflow call it
+  // SUPABASE_SERVICE_ROLE_KEY, the ops scripts call it SUPABASE_SECRET_KEY.
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
   if (!url || !key) return null;
   return { url, headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } };
 }
@@ -162,6 +164,108 @@ async function loadSuppressedDigits(force = false) {
   }
 }
 
+/**
+ * Import the legacy JSONL ledger into the database, once per process.
+ *
+ * WHY (2026-12-22): inbox.js writes opt-outs to .state/owner-outreach-optouts.jsonl
+ * and this guard merged that file with the database on every check. Where the
+ * upsert did not happen, a person who said "stop" was invisible to every
+ * database read: opt_out held 0 rows while the file held their number, and a
+ * report of "0 opt-outs" was a report about the database only.
+ *
+ * The file is a seed now, not a source. The first read imports every entry into
+ * suppressed_numbers with the date it was recorded and source 'legacy-jsonl',
+ * and everything after that reads the database alone.
+ *
+ * Idempotent: a digit already present is counted and skipped, never rewritten.
+ */
+async function importLegacyOptOuts(localDir) {
+  const result = { found: 0, imported: 0, already: 0, failed: 0, reason: '' };
+  const sb = sbConfig();
+  if (!sb) { result.reason = 'no supabase config'; return result; }
+  let entries = [];
+  try {
+    // Read the file directly rather than through inbox.js: that module pulls in
+    // the sheets and gateway clients, and an import that needs a network client
+    // to read a local file can fail for reasons that have nothing to do with the
+    // ledger.
+    const fs = require('fs');
+    const dir = localDir || process.env.STATE_DIR || path.join(process.cwd(), '.state');
+    const file = path.join(dir, 'owner-outreach-optouts.jsonl');
+    if (fs.existsSync(file)) {
+      entries = fs
+        .readFileSync(file, 'utf8')
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .map((line) => {
+          try {
+            return JSON.parse(line);
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+    }
+  } catch (err) {
+    result.reason = `ledger unreadable: ${err.message}`;
+    return result;
+  }
+  result.found = entries.length;
+  if (!entries.length) return result;
+
+  // No pre-read. The unique constraint on digits makes the insert idempotent by
+  // construction (resolution=ignore-duplicates), and a failed pre-read must not
+  // block an import that is already safe to repeat.
+  const seen = new Set();
+  const toInsert = [];
+  for (const e of entries) {
+    const digits = normalizePhoneCanonical(e.phone || e.e164 || '');
+    if (!digits || seen.has(digits)) continue;
+    seen.add(digits);
+    toInsert.push({
+      digits,
+      reason: `opted out: ${String(e.reason || 'no reason recorded').slice(0, 160)}`,
+      source: `legacy-jsonl${e.at ? ` ${e.at}` : ''}`,
+      created_at: e.at || new Date().toISOString(),
+    });
+  }
+  for (let i = 0; i < toInsert.length; i += 100) {
+    const chunk = toInsert.slice(i, i + 100);
+    let attempt = 0;
+    for (;;) {
+      attempt += 1;
+      try {
+        const res = await fetch(`${sb.url}/rest/v1/suppressed_numbers?on_conflict=digits`, {
+          method: 'POST',
+          headers: { ...sb.headers, Prefer: 'resolution=ignore-duplicates,return=representation' },
+          body: JSON.stringify(chunk),
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text()).slice(0, 120)}`);
+        const inserted = await res.json();
+        const n = Array.isArray(inserted) ? inserted.length : 0;
+        result.imported += n;
+        result.already += chunk.length - n;
+        break;
+      } catch (err) {
+        if (attempt >= 2) {
+          result.failed += chunk.length;
+          result.reason = err.message;
+          break;
+        }
+      }
+    }
+  }
+  if (result.imported) suppressedCache = { at: 0, digits: null };
+  return result;
+}
+
+let legacyImport = null;
+function importLegacyOptOutsOnce(localDir) {
+  if (!legacyImport) legacyImport = importLegacyOptOuts(localDir);
+  return legacyImport;
+}
+
 /** True when the number is suppressed. Accepts raw phones / JIDs; normalizes. */
 function isSuppressedDigits(digits, set) {
   const canonical = typeof digits === 'string' ? normalizePhoneCanonical(digits) : digits;
@@ -187,18 +291,41 @@ async function enqueueGate(phone) {
   return { ok: true, reason: '', digits };
 }
 
-/** Union of the local jsonl ledger + Supabase registry (merged, cached). */
+/**
+ * The blocked set: one source, the database.
+ *
+ * The legacy file is imported first (importLegacyOptOutsOnce), so a number in
+ * it lands in suppressed_numbers and is then read from there like every other
+ * entry. opt_out and suppressed_numbers are both read, because a person saying
+ * no and a number that must never be messaged both mean "do not send".
+ *
+ * The file is used for this run only if the database could not be read at all.
+ * That is a fail-safe for a dead connection, not a second source: it can only
+ * ever block more, never less.
+ */
 async function getMergedOptOutDigits(localDir) {
   const merged = new Set();
-  // Local ledger lives in inbox.js (kept for zero-regression compatibility).
-  try {
-    // Lazy require to avoid a circular dependency (inbox.js requires this module).
-    const { loadOptOutSet } = require('./inbox');
-    for (const d of loadOptOutSet(localDir)) merged.add(String(d).replace(/\D/g, ''));
-  } catch {
-    // inbox unavailable — Supabase registry still enforced below
+  const imported = await importLegacyOptOutsOnce(localDir);
+  if (imported.found) {
+    console.log(
+      `[opt-out-guard] legacy ledger: ${imported.found} entries, ${imported.imported} imported, ` +
+        `${imported.already} already present${imported.failed ? `, ${imported.failed} failed (${imported.reason})` : ''}`,
+    );
   }
-  for (const d of await loadSupabaseOptOutDigits()) merged.add(d);
+  const dbOptOut = await loadSupabaseOptOutDigits();
+  const dbSuppressed = await loadSuppressedDigits();
+  for (const d of dbOptOut) merged.add(d);
+  if (dbSuppressed) for (const d of dbSuppressed) merged.add(d);
+  if (!dbSuppressed && dbOptOut.size === 0) {
+    try {
+      // Lazy require to avoid a circular dependency (inbox.js requires this module).
+      const { loadOptOutSet } = require('./inbox');
+      for (const d of loadOptOutSet(localDir)) merged.add(String(d).replace(/\D/g, ''));
+      console.warn('[opt-out-guard] database unreadable: blocking from the local ledger for this run only');
+    } catch {
+      // nothing left to try
+    }
+  }
   return merged;
 }
 
@@ -336,6 +463,7 @@ module.exports = {
   isSuppressedDigits,
   enqueueGate,
   getMergedOptOutDigits,
+  importLegacyOptOuts,
   isOptedOutDigits,
   recordOptOutSupabase,
   cancelPendingFollowUps,

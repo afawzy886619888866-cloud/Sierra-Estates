@@ -21,6 +21,7 @@ import {
   enrollTrainee,
   setModuleProgress,
   setTraineeStatus,
+  recordTest,
   type TrainingProgressStatus,
   type TraineeStatus,
 } from '@/lib/server/training';
@@ -115,6 +116,31 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: 'Unknown trainee status.' }, { status: 400 });
       }
       const trainee = await setTraineeStatus(traineeId, status);
+      return NextResponse.json({ success: true, trainee });
+    }
+
+    if (action === 'test') {
+      const traineeId = String(body.traineeId ?? '');
+      const score = Number(body.score);
+      const signedBy = String(body.signedBy ?? '').trim();
+      if (!traineeId) {
+        return NextResponse.json({ success: false, error: 'traineeId is required.' }, { status: 400 });
+      }
+      if (!Number.isFinite(score) || score < 0 || score > 100) {
+        return NextResponse.json({ success: false, error: 'Score must be 0–100.' }, { status: 400 });
+      }
+      if (!signedBy) {
+        return NextResponse.json(
+          { success: false, error: 'A sign-off needs the name of the person signing.' },
+          { status: 400 },
+        );
+      }
+      const trainee = await recordTest({
+        traineeId,
+        score,
+        passed: body.passed === true,
+        signedBy,
+      });
       return NextResponse.json({ success: true, trainee });
     }
 
