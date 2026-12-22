@@ -21,9 +21,16 @@ const read = (rel: string) => fs.readFileSync(path.join(APP, rel), 'utf-8');
 describe('hero compound badge', () => {
   it('is told the length of the list the map draws from', () => {
     const page = read('app/(site)/HomePage.tsx');
-    // The map gets the filtered list, which is derived from allCompounds.
+    // Dec 2026: the map draws only compounds with a verified point, so the map
+    // list comes from PINNED_COMPOUNDS (generated from the sheet), not HZDATA.
     expect(page).toContain('areas={mapAreas}');
-    expect(page).toMatch(/const mapAreas = useMemo\(\(\) => \{[\s\S]*?allCompounds\.filter/);
+    expect(page).toMatch(/const mapAreas = useMemo\(\(\) => \{[\s\S]*?PINNED_COMPOUNDS/);
+    // The section header states the pinned count out of the sheet total, so it
+    // can no longer claim a number the map does not draw.
+    expect(page).toMatch(/SHEET_TOTALS\.pinned\} of \$\{SHEET_TOTALS\.compounds\}/);
+    expect(page).not.toContain('compounds with units');
+    // The hero badge still reads the editorial registry; that list is separate
+    // and unchanged, and this test pins it so nobody swaps it silently.
     expect(page).toContain('<HomeHeroEditorial compoundCount={allCompounds.length} />');
   });
 

@@ -100,3 +100,13 @@
   .hz-pin-halo { animation: none; }
   .hz-pin, .hz-pin:hover, .hz-pin-on { transition: none; transform: none; }
 }
+
+/* Dark edition, carried with the map itself. The tile pane inverts so the map
+   reads as a dark map rather than a white rectangle on a dark page. The
+   English route already gets this from home-gold.css; the Arabic route never
+   loaded that file, so /ar showed light tiles on a dark page (measured: map
+   band mean RGB 183,176,173 in ar-dark vs 51,48,45 in en-dark). This copy
+   travels with the map component so both routes get it. */
+[data-theme="dark"] .home-area-map .leaflet-tile-pane{
+  filter:grayscale(.7) invert(.9) hue-rotate(180deg) brightness(.9) contrast(.95) sepia(.25);
+}

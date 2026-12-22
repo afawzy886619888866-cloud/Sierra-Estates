@@ -32,6 +32,7 @@ import { HZDATA } from '@/lib/site/data';
 import { COMPOUND_CATALOG } from '@/lib/site/compound-catalog';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import type { MapCompound } from '@/components/site/CompoundsMap';
+import { PINNED_COMPOUNDS, UNPINNED_COMPOUNDS, SHEET_TOTALS } from '@/lib/site/compounds-source';
 
 const HomeAreaMap = dynamic(() => import('@/components/site/HomeAreaMap'), {
   ssr: false,
@@ -425,13 +426,14 @@ export default function HomePage({ initialListingCount = null }: { initialListin
     [allCompounds, compoundsWithUnits]
   );
 
+  // The map draws the compounds the sheet says exist, and only the ones a source
+  // could place. `lib/site/compounds-source.ts` is that list: a compound with no
+  // verified point is listed under the map with a reason instead of a pin.
   const mapAreas = useMemo(() => {
     const q = search.compound.trim().toLowerCase();
-    // Only compounds we hold units in reach the map.
-    const mapped = allCompounds.filter((c) => compoundsWithUnits.has(c.n.trim().toLowerCase()));
-    const list = q ? mapped.filter((c) => c.n.toLowerCase().includes(q)) : mapped;
-    return list.map((c) => ({ n: c.n, c: c.c, z: c.z }));
-  }, [allCompounds, compoundsWithUnits, search.compound]);
+    const list = q ? PINNED_COMPOUNDS.filter((c) => c.name.toLowerCase().includes(q)) : PINNED_COMPOUNDS;
+    return list.map((c) => ({ n: c.name, c: [c.lat as number, c.lng as number] as [number, number] }));
+  }, [search.compound]);
 
   useEffect(() => {
     if (!hasActiveFilters) return;
@@ -805,8 +807,8 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               <Link href="/compounds" className="sec-link" style={{ color: '#8a6a2c', fontWeight: 700, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span>
                   {isAr
-                    ? `${unitsCompoundCount} كمبوند فيه وحدات`
-                    : `${unitsCompoundCount} compounds with units`}
+                    ? `${SHEET_TOTALS.pinned} كمبوند على الخريطة من ${SHEET_TOTALS.compounds} في الشيت`
+                    : `${SHEET_TOTALS.pinned} of ${SHEET_TOTALS.compounds} sheet compounds on the map`}
                 </span>{' '}
                 <ArrowRight className="i" style={{ width: 16, height: 16 }} />
               </Link>
@@ -827,6 +829,23 @@ export default function HomePage({ initialListingCount = null }: { initialListin
             />
           
           </div>
+          <p className="map-source-note" style={{ margin: '10px 2px 0', fontSize: 12, lineHeight: 1.6, opacity: 0.72 }}>
+            {isAr
+              ? `${SHEET_TOTALS.pinned} كمبوند على الخريطة بإحداثيات مؤكدة من مصدر، ${SHEET_TOTALS.unpinned} كمبوند في الشيت بدون إحداثي مؤكد فلم تُرسم له علامة.`
+              : `${SHEET_TOTALS.pinned} compounds pinned, each point checked against a source. ${SHEET_TOTALS.unpinned} compounds are in the sheet but have no verified point, so they carry no pin.`}
+            {UNPINNED_COMPOUNDS.length > 0 && (
+              <>
+                {' '}
+                {isAr ? 'بدون علامة: ' : 'Listed without a pin: '}
+                {UNPINNED_COMPOUNDS.map((c, i) => (
+                  <span key={c.name}>
+                    {i > 0 ? ' · ' : ''}
+                    {isAr && c.nameAr ? c.nameAr : c.name} ({c.units})
+                  </span>
+                ))}
+              </>
+            )}
+          </p>
           <div className="map-status" role="status" aria-live="polite">
             {hoveredMapCompound && !selectedMapCompound && (
               <span className="map-hover-hint">
