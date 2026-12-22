@@ -447,6 +447,16 @@
   white-space: nowrap;
 }
 
+/* Values that are names, not numbers: a provider string was cut to
+   "openwa_multisessi…" in the gateway card because every dd ellipsises on one
+   line. Those wrap instead, so the operator reads the whole value. */
+.iq-kv dd.iq-wrap {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
 /* ── chips & badges ────────────────────────────────────────────────────── */
 .iq-chip {
   display: inline-flex;
