@@ -38,6 +38,13 @@ const DECLARED = new Map([
  */
 const ALLOW = new Map([
   ['apps/sierra-estates-realty/lib/seed.ts', 'static fallback catalogue; numbers are inside harvested listing descriptions — OPEN under R1'],
+  // 2026-12-22: these two name the WhatsApp SESSION a phone is paired as, not a
+  // number a person reads or calls. The old line is dead as a contact and must
+  // not be printed anywhere; it is still the identity the pairing looks for, and
+  // changing it here would not move the pairing, only stop the code finding it.
+  // Re-pairing the station is a separate decision, and this is not that.
+  ['apps/sierra-estates-realty/lib/openwa-config.ts', 'the paired session identity (VIP_PHONE_DIGITS), not a contact number'],
+  ['apps/sierra-estates-realty/app/api/whatsapp/pairing-code/route.ts', 'the paired session identity (TARGET_PHONE fallback), not a contact number'],
 ]);
 
 /** A reserved placeholder range, so an example can never be a callable stranger. */
