@@ -174,10 +174,30 @@ jobs:
               WAITED=$((WAITED + 20))
             done
             if [ "$RESULT" != "success" ]; then
-              echo "::error::CI for main's head ${DEPLOY_TARGET} is '${RESULT}'. Production deploy BLOCKED - nothing was deployed."
-              echo "proceed=false" >> "$GITHUB_OUTPUT"
-              echo "skip_reason=ci-not-green" >> "$GITHUB_OUTPUT"
-              exit 0
+              # 2026-12-22: a manual deploy used to wait 25 minutes on main's head
+              # and then fail, because head is very often a brain rebuild that
+              # touches only BRAIN.md and therefore has no ci.yml run at all.
+              # Wait on head first (a merge may still be finishing), then fall
+              # back to the newest commit on main that ci.yml actually passed.
+              echo "::notice::No green ci.yml for main's head ${DEPLOY_TARGET} (${RESULT}); looking for the newest green commit on main."
+              FOUND=""
+              for CANDIDATE in $(gh api "repos/${REPO}/commits?sha=main&per_page=20" --jq '.[].sha'); do
+                LINE=$(gh run list --workflow=ci.yml --repo "$REPO" --branch main --commit "$CANDIDATE" --limit 1 \
+                  --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' 2>/dev/null || echo "none none")
+                ST=$(echo "$LINE" | cut -d' ' -f1)
+                CO=$(echo "$LINE" | cut -d' ' -f2)
+                if [ "$ST" = "completed" ] && [ "$CO" = "success" ]; then FOUND="$CANDIDATE"; break; fi
+              done
+              if [ -n "$FOUND" ]; then
+                echo "::notice::Shipping the newest green commit on main: ${FOUND} (head ${DEPLOY_TARGET} has no green CI)."
+                DEPLOY_TARGET="$FOUND"
+                RESULT="success"
+              else
+                echo "::error::No commit in main's last 20 has a green ci.yml. Production deploy BLOCKED - nothing was deployed."
+                echo "proceed=false" >> "$GITHUB_OUTPUT"
+                echo "skip_reason=ci-not-green" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
             fi
           fi
 
