@@ -114,7 +114,9 @@ describe('dispatching a cron fire', () => {
 
     const result = await dispatchCronJob('*/15 * * * *', ENV, fakeFetch);
 
-    expect(result).toMatchObject({ ok: true, job: 'work-queue', status: 200 });
+    // `job` is the slot's primary job, not the last one it ran, so a log line
+    // always points at the same name for the same trigger.
+    expect(result).toMatchObject({ ok: true, job: 'tasks-reminders', status: 200 });
     expect(calls).toHaveLength(2);
     expect(calls[0].url).toBe(`${CRON_DISPATCH_BASE}/api/cron/dispatch/tasks-reminders`);
     expect(calls[1].url).toBe(`${CRON_DISPATCH_BASE}/api/cron/dispatch/work-queue`);
@@ -129,6 +131,30 @@ describe('dispatching a cron fire', () => {
     expect(result.job).toBe('whatsapp-dispatch');
     expect(result.status).toBe(500);
     expect(result.error).toContain('job exploded');
+  });
+
+  it('runs every job in the slot even after one fails, and names the failures', async () => {
+    // 2026-12-22: a failure used to end the loop. At 03:25 llm-catalog-refresh
+    // failed and research-sweep was never dispatched, with nothing recording the
+    // skip. A broken job has to be loud, not a blocker.
+    const called: string[] = [];
+    const fakeFetch = (async (url: string) => {
+      const job = String(url).split('/').pop()!;
+      called.push(job);
+      return job === 'llm-catalog-refresh' ? badResponse(500, 'catalog exploded') : okResponse(200);
+    }) as unknown as typeof fetch;
+
+    const result = await dispatchCronJob('25 */3 * * *', ENV, fakeFetch);
+
+    expect(called).toEqual(['lead-timers', 'check-availability-sla', 'llm-catalog-refresh', 'research-sweep']);
+    expect(result.ok).toBe(false);
+    expect(result.failed).toEqual(['llm-catalog-refresh']);
+    expect(result.results?.map((r) => `${r.job}:${r.ok}`)).toEqual([
+      'lead-timers:true',
+      'check-availability-sla:true',
+      'llm-catalog-refresh:false',
+      'research-sweep:true',
+    ]);
   });
 
   it('refuses to call anything when the secret is missing', async () => {
