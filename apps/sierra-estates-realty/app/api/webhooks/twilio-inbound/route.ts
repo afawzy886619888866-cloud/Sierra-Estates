@@ -4,7 +4,7 @@ import { OmnichannelChatService } from '@/lib/services/OmnichannelChatService';
 import { logger } from '@/lib/logger';
 import { hermesClientReplyMode, queueHermesInbound } from '@/lib/server/hermes-client-replies';
 import { findActiveOwnerNegotiationByPhone } from '@/lib/server/whatsapp-queue';
-import { isOptOutText, recordOptOut } from '@/lib/whatsapp/opt-out';
+import { cancelPendingFollowUps, isOptOutText, recordOptOut } from '@/lib/whatsapp/opt-out';
 
 /**
  * Inbound WhatsApp webhook for the 4 real Twilio senders (register this URL —
@@ -58,18 +58,30 @@ export async function POST(req: NextRequest) {
 
     // Respect opt-out before queueing or invoking any conversational agent.
     if (isOptOutText(body)) {
-      await recordOptOut({
+      const recorded = await recordOptOut({
         phone: from,
         rawPhone: from,
         triggerMessage: body,
         sourceLine: params.To || 'twilio',
       });
+      if (!recorded.ok) {
+        logger.error('[twilio-inbound] opt-out could not be persisted; refusing further processing');
+        return NextResponse.json({ error: 'Opt-out could not be persisted' }, { status: 503 });
+      }
+      await cancelPendingFollowUps(from).catch(() => undefined);
       return NextResponse.json({ ok: true, actionTaken: 'opt_out_recorded' });
     }
 
     // Owner negotiation replies remain with their existing workflow.
-    const ownerNegotiation = await findActiveOwnerNegotiationByPhone(from).catch(() => null);
-    if (!ownerNegotiation) {
+    let ownerNegotiation: unknown = null;
+    let ownerLookupAvailable = true;
+    try {
+      ownerNegotiation = await findActiveOwnerNegotiationByPhone(from);
+    } catch (error) {
+      ownerLookupAvailable = false;
+      logger.warn('[twilio-inbound] owner negotiation check failed; leaving this message on the existing route', error);
+    }
+    if (ownerLookupAvailable && !ownerNegotiation) {
       const mode = hermesClientReplyMode();
       if (mode !== 'off') {
         const queued = await queueHermesInbound({
