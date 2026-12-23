@@ -128,6 +128,20 @@ export async function queueHermesInbound(input: {
   throw new Error('hermes_inbound_queue_write_failed');
 }
 
+function isDescribableUnit(unit: {
+  describable?: boolean;
+  publishGate?: { describable?: boolean } | null;
+  propertyType?: string;
+  bedrooms?: number;
+}): boolean {
+  if (unit.describable === true) return true;
+  if (unit.describable === false) return false;
+  if (unit.publishGate && typeof unit.publishGate.describable === 'boolean') {
+    return unit.publishGate.describable;
+  }
+  return Boolean(unit.propertyType && unit.propertyType.trim()) && Number(unit.bedrooms ?? 0) > 0;
+}
+
 function historyFrom(messages: unknown, currentMessage: string) {
   const items = Array.isArray(messages) ? messages : [];
   const turns = items
@@ -197,10 +211,22 @@ export async function claimNextHermesClientReply(worker = 'hermes-client-replies
     // this exact request. Hermes writes the natural-language reply; the
     // completion tool independently re-runs the gate and validates all
     // numbers and unit codes before any send.
-    const selectedUnits = units.filter((unit) => decision.citedUnitIds.includes(unit.id));
+    const selectedUnits = units.filter(
+      (unit) => decision.citedUnitIds.includes(unit.id) && isDescribableUnit(unit),
+    );
+    if (selectedUnits.length === 0) {
+      await db().from('hermes_client_reply_queue').update({
+        status: 'needs_human',
+        handoff_reason: 'no_describable_inventory_in_claimed_context',
+        handled_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }).eq('id', row.id).eq('claim_token', row.claim_token);
+      return { ok: true, job: { id: row.id, action: 'handoff', reason: 'no_describable_inventory_in_claimed_context' } };
+    }
+    const selectedUnitIds = selectedUnits.map((unit) => unit.id);
     const { error: allowlistError } = await db()
       .from('hermes_client_reply_queue')
-      .update({ allowed_unit_ids: decision.citedUnitIds, updated_at: new Date().toISOString() })
+      .update({ allowed_unit_ids: selectedUnitIds, updated_at: new Date().toISOString() })
       .eq('id', row.id)
       .eq('claim_token', row.claim_token)
       .eq('status', 'claimed');
@@ -312,8 +338,6 @@ export async function completeHermesClientReply(input: {
 
   const phone = String(row.phone_normalized || '');
   const inbound = String(row.message_body || '');
-  const units = await readEligibleUnits();
-
   let reply = '';
   let finalStatus: 'sent' | 'needs_human' = 'sent';
   let handoffReason: string | null = null;
@@ -327,6 +351,7 @@ export async function completeHermesClientReply(input: {
       : 'تمام يا فندم، هراجع طلب حضرتك مع الفريق ونرجع لحضرتك.';
     if (mentionsCairoPlaza(inbound) || mentionsCairoPlaza(reply)) reply = withCairoPlazaNotice(reply);
   } else {
+    const units = await readEligibleUnits();
     const originallyAllowed = new Set(
       Array.isArray(row.allowed_unit_ids) ? row.allowed_unit_ids.map(String) : [],
     );
@@ -340,11 +365,11 @@ export async function completeHermesClientReply(input: {
     if (requestedIds.some((id) => !originallyAllowed.has(id))) {
       return { ok: false, error: 'unit_not_in_claimed_verified_context' };
     }
-    const currentlyEligible = new Set(units.map((unit) => unit.id));
+    const currentlyEligible = new Set(units.filter(isDescribableUnit).map((unit) => unit.id));
     if (requestedIds.some((id) => !currentlyEligible.has(id))) {
-      return { ok: false, error: 'unit_no_longer_eligible' };
+      return { ok: false, error: 'unit_no_longer_eligible_or_describable' };
     }
-    const citedUnits = units.filter((unit) => requestedIds.includes(unit.id));
+    const citedUnits = units.filter((unit) => requestedIds.includes(unit.id) && isDescribableUnit(unit));
     const grounded = checkGrounded(reply, citedUnits);
     const citations = checkCitations(reply, citedUnits);
     if (!grounded.grounded || !citations.ok) {
