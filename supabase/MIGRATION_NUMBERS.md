@@ -138,3 +138,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 119 | 20261223_119_arabic_must_differ.sql | - | claimed |
 | 120 | 20261223_120_gap_skips_arabic_sources.sql | - | claimed |
 | 121 | 20261223_121_gap_only_english_sources.sql | - | claimed |
+| 122 | 20261223_122_model_malformed_and_real_evidence.sql | #830 | claimed |

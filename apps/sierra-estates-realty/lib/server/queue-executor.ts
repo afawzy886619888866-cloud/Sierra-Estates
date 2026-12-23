@@ -241,7 +241,9 @@ export interface AnswerOutcome {
      * shows up in work_queue_copy_gap until the backfill fills it.
      */
     leftAr: string;
-    /** True when the answer says a person is still needed. */
+    /** True when the answer carried a LEFT line at all. */
+    hasLeft: boolean;
+    /** True when the answer says a person is still needed, including when it never said. */
     needsPerson: boolean;
 }
 
@@ -275,8 +277,104 @@ export function parseAnswer(content: string): AnswerOutcome {
 
     // No LEFT line at all is not a licence to close: an answer that does not say
     // what is left cannot be read as "nothing is left".
-    const needsPerson = left.length > 0 && !NOTHING_LEFT.test(left);
-    return { did, evidence, left, leftAr, needsPerson };
+    //
+    // WHY THIS LINE CHANGED (2026-12-23). It used to be
+    // `left.length > 0 && !NOTHING_LEFT.test(left)`, so a model that returned no
+    // LEFT section at all produced needsPerson = false and the row flowed into
+    // the done branch. Row 5c32db59 closed done that way, stop_reason finished,
+    // status success, with a one-character evidence and a one-character
+    // outputPayload. Silence is not an answer.
+    const hasLeft = left.length > 0;
+    const needsPerson = !hasLeft || !NOTHING_LEFT.test(left);
+    return { did, evidence, left, leftAr, hasLeft, needsPerson };
+}
+
+/**
+ * What a finished answer has to carry before a row may close done.
+ *
+ * WHY (2026-12-23). The only guard was "the content is non-empty", and migration
+ * 098 only asks for evidence that is not blank after trim. A one-character stub
+ * passes both, so a row closed done with nothing another person could open. The
+ * bar is stated here, in code, and again as a check constraint in migration 122
+ * so a second writer cannot put a stub back.
+ */
+const MIN_DONE_FIELD_CHARS = 8;
+
+/** Lowercase, punctuation to spaces: for comparing a field with the row title. */
+function normaliseAnswerText(value: string): string {
+    return (value ?? '')
+        .toLowerCase()
+        .replace(/[\p{P}\p{S}]+/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+/**
+ * True when a field says nothing a person could open: empty, shorter than a
+ * phrase, one character repeated, or the row's own title handed back.
+ */
+export function isTrivialAnswerField(value: string, title: string): boolean {
+    const text = normaliseAnswerText(value);
+    const dense = text.replace(/ /g, '');
+    if (dense.length < MIN_DONE_FIELD_CHARS) return true;
+    if (new Set(dense).size < 3) return true;
+    const t = normaliseAnswerText(title ?? '');
+    if (t && (text === t || t.includes(text))) return true;
+    return false;
+}
+
+/** What the close decision is allowed to be. */
+export type CloseVerdict =
+    | { outcome: 'done' }
+    | { outcome: 'waiting'; reason: 'model_malformed' | 'needs_ahmed_decision'; note: string };
+
+/**
+ * The one place that decides whether an answer finished the row.
+ *
+ * ORDER MATTERS, and the order is the fix.
+ *
+ * A malformed answer is not a decision Ahmed owes. If model failures land in his
+ * lane he learns the lane carries noise and stops reading it, which is the trust
+ * this queue exists to rebuild. So the model's own failures get their own stop
+ * reason, model_malformed: its own badge on the board, never counted as his
+ * decision. Only a readable answer that names what is missing becomes his.
+ *
+ * A retry was the other option and was rejected: work_queue_claim increments
+ * attempts and never refuses, so a model that keeps answering with nothing would
+ * spend the daily item and token caps on the same empty answer. A waiting row
+ * costs nothing more and is visible in one sentence.
+ */
+export function decideClose(answer: AnswerOutcome, item: { title: string }): CloseVerdict {
+    // 1. No LEFT line at all: the model did not say what was left. Silence is
+    //    not "nothing is left", and it is not a decision for a person either.
+    if (!answer.hasLeft) {
+        const did = answer.did ? ` Its DID line was: "${answer.did.slice(0, 200)}".` : ' Its answer was empty.';
+        return {
+            outcome: 'waiting',
+            reason: 'model_malformed',
+            note: `The model did not say what was left: the answer carried no LEFT line.${did} Nothing was verified, so this is not finished.`,
+        };
+    }
+    // 2. It said something is left: a person's decision, as before.
+    if (answer.needsPerson) {
+        return { outcome: 'waiting', reason: 'needs_ahmed_decision', note: answer.left.slice(0, 900) };
+    }
+    // 3. It said "nothing is left" - but did it produce anything? A stub, a
+    //    single character or the row title handed back is not output.
+    const stubs: string[] = [];
+    if (isTrivialAnswerField(answer.did, item.title)) stubs.push('DID');
+    if (isTrivialAnswerField(answer.evidence, item.title)) stubs.push('EVIDENCE');
+    if (stubs.length === 0 && normaliseAnswerText(answer.did) === normaliseAnswerText(answer.evidence)) {
+        stubs.push('DID and EVIDENCE are the same line');
+    }
+    if (stubs.length > 0) {
+        return {
+            outcome: 'waiting',
+            reason: 'model_malformed',
+            note: `The model said nothing was left but produced no real output: ${stubs.join('; ')}. A stub, a single character, or the row title handed back is not something a person can open, so this is not finished.`,
+        };
+    }
+    return { outcome: 'done' };
 }
 
 /**
@@ -293,7 +391,7 @@ export interface ExecutorRun {
     reason: string;
     itemId?: string;
     title?: string;
-    status?: 'done' | 'requeued' | 'none';
+    status?: 'done' | 'waiting' | 'requeued' | 'none';
     provider?: string;
     model?: string;
     tokensEstimate?: number;
@@ -422,18 +520,23 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
     const evidence = content.slice(0, 1000);
     const answer = parseAnswer(content);
 
+    const verdict = decideClose(answer, { title: item.title });
+
     try {
-        if (answer.needsPerson) {
-            // The worker produced something and said what is still missing. That is
-            // a waiting row, not a finished one: a green light over work that did
-            // not happen is the failure this queue exists to prevent.
-            await closeWork(item.id, item.claim_token, {
-                outcome: 'waiting',
-                reason: 'needs_ahmed_decision',
-                note: answer.left.slice(0, 900),
-                waitingOn: 'Ahmed',
+        if (verdict.outcome === 'waiting') {
+            // The answer did not finish the row. Two kinds of waiting, kept apart
+            // on purpose: a readable answer that names what a person must do
+            // (needs_ahmed_decision), and an answer the model got wrong
+            // (model_malformed) - the executor's failure to own, never a question
+            // put to Ahmed.
+            await closeWaitingSafely(
+                item.id,
+                item.claim_token,
+                verdict.reason,
+                verdict.note.slice(0, 900),
+                verdict.reason === 'needs_ahmed_decision' ? 'Ahmed' : null,
                 evidence,
-            });
+            );
             // The board is Arabic-first, so the sentence he acts on is written in
             // Arabic in the same breath as the close. Missing Arabic is not invented
             // here: it falls back to English, visibly, and the backfill fills it.
@@ -462,14 +565,56 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
 
     return {
         ran: true,
-        reason: 'worked',
+        reason: verdict.outcome === 'done' ? 'worked' : `not finished: ${verdict.reason}`,
         itemId: item.id,
         title: item.title,
-        status: 'done',
+        status: verdict.outcome === 'done' ? 'done' : 'waiting',
         provider: answeredBy,
         tokensEstimate,
         evidence: evidence.slice(0, 200),
     };
+}
+
+/**
+ * Close a row waiting, without depending on the database already knowing the
+ * model_malformed reason.
+ *
+ * WHY (2026-12-23). Migration 122 is what teaches the constraints the new
+ * reason, and the deploy that applies migrations is itself stuck behind an
+ * earlier checksum drift, so merged migrations are not live ones. A path that
+ * writes a reason the live constraint refuses does not fail loudly: the close
+ * raises, the catch below requeues the row, and the malformed answer goes round
+ * again - a silent failure in the exact path this change exists to fix. So if
+ * the close is refused because the database does not know the reason yet, the
+ * row is closed with a reason the current constraint accepts and the truth is
+ * carried at the front of the note. Nothing depends on a migration being live;
+ * when 122 lands, the fallback stops being used.
+ */
+async function closeWaitingSafely(
+    id: string,
+    token: string,
+    reason: 'model_malformed' | 'needs_ahmed_decision',
+    note: string,
+    waitingOn: string | null,
+    evidence: string,
+): Promise<void> {
+    try {
+        await closeWork(id, token, { outcome: 'waiting', reason, note, waitingOn, evidence });
+        return;
+    } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        if (reason !== 'model_malformed' || !/model_malformed|needs one of|check constraint/i.test(message)) throw err;
+        logger.warn(
+            `[queue-executor] the database does not accept model_malformed yet (migration 122 not applied); closing ${id} as no_next_action with the reason in the note`,
+        );
+        await closeWork(id, token, {
+            outcome: 'waiting',
+            reason: 'no_next_action',
+            note: `model_malformed: ${note}`.slice(0, 900),
+            waitingOn,
+            evidence,
+        });
+    }
 }
 
 async function safeRequeue(id: string, token: string, reason: string, output?: string | null): Promise<void> {

@@ -134,6 +134,10 @@ describe('the board', () => {
     }
     expect(seen).toEqual(new Set(['finished', 'waiting_on_ahmed', 'waiting_on_outside']));
     expect(laneForReason(null)).toBe('ready');
+    // The executor's own failure is never a decision Ahmed owes (2026-12-23).
+    expect(laneForReason('model_malformed')).toBe('waiting_on_outside');
+    expect(laneForReason('model_malformed')).not.toBe('waiting_on_ahmed');
+    expect(REASON_LABELS.model_malformed.en).toMatch(/Model answered badly/);
   });
 
   it('draws five lanes in a fixed order, finished reading today', () => {
