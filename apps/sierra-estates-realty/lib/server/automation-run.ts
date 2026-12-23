@@ -27,6 +27,8 @@ const DLQ_TABLE = 'failed_orchestrations';
 const RUNS_TABLE = 'automation_runs';
 /** The ingestion pipeline's own run table (migration 065). */
 const TIER_RUNS_TABLE = 'tier_ingest_runs';
+/** The client follow-up job's own run table (migration 077). */
+const CLIENT_FOLLOWUP_RUNS_TABLE = 'client_followup_runs';
 
 /** A DLQ row for cron job `x` lives under this pipeline name. */
 export function dlqPipeline(job: string): string {
@@ -484,32 +486,29 @@ export interface RunArtifact {
 const ARTIFACT_START_SLACK_MS = 60_000;
 const ARTIFACT_START_WINDOW_MS = 120_000;
 
-interface TierRunRow {
-    id: string;
-    status?: string | null;
-    startedAt?: string | null;
-    finishedAt?: string | null;
-    ownerFetched?: number | null;
-    ownerUpserted?: number | null;
-    ownerMerged?: number | null;
-    pfFetched?: number | null;
-    pfInserted?: number | null;
-    brokerFetched?: number | null;
-    brokerSelected?: number | null;
-    brokerInserted?: number | null;
-}
 
 /** A counter column, or zero: a missing number is not a negative one. */
 function countOf(value: unknown): number {
     return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-/** The ingestion pipeline's own ledger, read as the witness for a killed run. */
-async function readTierIngestArtifact(startedAt: string): Promise<RunArtifact | null> {
+/**
+ * The one row a job's own table holds for this execution, or null.
+ *
+ * The link is the clock: `markRunStarted` opens the ledger row, then the
+ * handler is imported and the job opens its own row, so the job's row starts
+ * seconds after the ledger's. The earliest row inside the window is the one
+ * this execution opened; a later one would belong to another dispatch.
+ */
+async function readOwnRunRow(
+    table: string,
+    startedAt: string,
+    select: string,
+): Promise<Record<string, unknown> | null> {
     const openedMs = new Date(startedAt).getTime();
     if (!Number.isFinite(openedMs)) return null;
-    const rows = await listRecords<TierRunRow>(TIER_RUNS_TABLE, {
-        select: 'id,status,started_at,finished_at,owner_fetched,owner_upserted,owner_merged,pf_fetched,pf_inserted,broker_fetched,broker_selected,broker_inserted',
+    const rows = await listRecords<Record<string, unknown>>(table, {
+        select,
         where: [
             { column: 'startedAt', op: 'gte', value: new Date(openedMs - ARTIFACT_START_SLACK_MS).toISOString() },
             { column: 'startedAt', op: 'lte', value: new Date(openedMs + ARTIFACT_START_WINDOW_MS).toISOString() },
@@ -517,9 +516,16 @@ async function readTierIngestArtifact(startedAt: string): Promise<RunArtifact | 
         orderBy: { column: 'startedAt', ascending: true },
         limit: 5,
     });
-    // The earliest row in the window is the one this execution opened. A later
-    // one would be a different dispatch that started while this one was dying.
-    const row = rows[0];
+    return rows[0] ?? null;
+}
+
+/** The ingestion pipeline's own ledger, read as the witness for a killed run. */
+async function readTierIngestArtifact(startedAt: string): Promise<RunArtifact | null> {
+    const row = await readOwnRunRow(
+        TIER_RUNS_TABLE,
+        startedAt,
+        'id,status,started_at,finished_at,owner_fetched,owner_upserted,owner_merged,pf_fetched,pf_inserted,broker_fetched,broker_selected,broker_inserted',
+    );
     if (!row) return null;
     const status = String(row.status ?? '');
     // `running` and `abandoned` are not outcomes the job recorded: the first
@@ -527,9 +533,9 @@ async function readTierIngestArtifact(startedAt: string): Promise<RunArtifact | 
     if (status !== 'completed' && status !== 'partial' && status !== 'failed') return null;
     return {
         table: TIER_RUNS_TABLE,
-        id: row.id,
+        id: String(row.id),
         status: status === 'failed' ? 'failed' : 'success',
-        finishedAt: row.finishedAt ?? null,
+        finishedAt: (row.finishedAt as string | null) ?? null,
         detail: {
             status,
             fetched: countOf(row.ownerFetched) + countOf(row.pfFetched) + countOf(row.brokerFetched),
@@ -545,15 +551,47 @@ async function readTierIngestArtifact(startedAt: string): Promise<RunArtifact | 
 }
 
 /**
+ * The client follow-up job's own ledger, read the same way.
+ *
+ * Same shape, different words: it opens `running` and closes `ok`, `refused`
+ * or `failed`, so `ok` is a run that planned its batch and the other two are
+ * outcomes it chose and explained (a refusal carries `refusal_reason`).
+ */
+async function readClientFollowupArtifact(startedAt: string): Promise<RunArtifact | null> {
+    const row = await readOwnRunRow(
+        CLIENT_FOLLOWUP_RUNS_TABLE,
+        startedAt,
+        'id,status,started_at,finished_at,refusal_reason,counts',
+    );
+    if (!row) return null;
+    const status = String(row.status ?? '');
+    if (status !== 'ok' && status !== 'refused' && status !== 'failed') return null;
+    const counts = (row.counts ?? {}) as Record<string, unknown>;
+    const reason = typeof row.refusalReason === 'string' ? row.refusalReason : 'no reason given';
+    return {
+        table: CLIENT_FOLLOWUP_RUNS_TABLE,
+        id: String(row.id),
+        status: status === 'ok' ? 'success' : 'failed',
+        finishedAt: (row.finishedAt as string | null) ?? null,
+        detail: { status, ...counts },
+        error:
+            status === 'ok'
+                ? undefined
+                : `the run recorded its own ${status} in ${CLIENT_FOLLOWUP_RUNS_TABLE} (${row.id}): ${reason}; the dispatcher's completion write was lost to a worker kill`,
+    };
+}
+
+/**
  * The jobs whose own run table can answer for them. Only jobs that keep one
  * belong here; a job that keeps none falls through to the kill.
  *
- * One entry on purpose: this is the job the defect was measured on. Other jobs
- * of the same shape are named in the pull request rather than given a reader
- * nobody has proved.
+ * Two entries, both proved by the same rule: the job opens its own row before
+ * the kill and closes it with a status that says what it did. Any other job is
+ * added here only with evidence of that shape, not because it looks similar.
  */
 const RUN_ARTIFACT_READERS: Record<string, (startedAt: string) => Promise<RunArtifact | null>> = {
     'ingest-tiers': readTierIngestArtifact,
+    'client-followup': readClientFollowupArtifact,
 };
 
 /** Read the job's own artifact, or null when it has none / cannot be read. */

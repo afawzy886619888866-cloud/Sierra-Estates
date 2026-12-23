@@ -431,4 +431,44 @@ describe('a killed run is closed by what the job recorded, not by the kill', () 
         expect(mockUpdateRecord).not.toHaveBeenCalled();
         expect(mockInsertRecord).not.toHaveBeenCalledWith('failed_orchestrations', expect.anything());
     });
+
+    it('reads the client follow-up job the same way, from client_followup_runs', async () => {
+        // Same shape, different words: the job closes `ok`, `refused` or `failed`.
+        const killedFollowup = {
+            id: 'run-followup',
+            job: 'client-followup',
+            startedAt: '2026-12-23T10:10:00.000Z',
+            heartbeatAt: '2026-12-23T10:10:15.000Z',
+            summary: {},
+        };
+        const followupRow = {
+            id: 'followup-1',
+            status: 'ok',
+            startedAt: '2026-12-23T10:10:04.000Z',
+            finishedAt: '2026-12-23T10:11:20.000Z',
+            counts: { considered: 412, planned: 37 },
+        };
+        mockListRecords.mockImplementation(
+            async (table: string, options?: { where?: Array<{ column: string; value?: unknown }> }) => {
+                const status = options?.where?.find((w) => w.column === 'status')?.value as string | undefined;
+                if (table === 'client_followup_runs') {
+                    return status ? [followupRow].filter((r) => r.status === status) : [followupRow];
+                }
+                if (table !== 'automation_runs') return [];
+                return status === 'in_flight' ? [killedFollowup] : [];
+            },
+        );
+
+        await sweepKilledRuns(now);
+
+        const ledger = ledgerWrite();
+        expect(ledger.status).toBe('success');
+        expect(ledger.summary?.artifact).toEqual({
+            table: 'client_followup_runs',
+            id: 'followup-1',
+            status: 'ok',
+            considered: 412,
+            planned: 37,
+        });
+    });
 });
