@@ -38,6 +38,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   bathrooms: 3,
   finishing_type: 'Finished',
   status: 'active',
+  publish_status: 'PUBLISHABLE',
   img: 'https://cdn.example.com/a.jpg',
   images: ['https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.jpg'],
   updated_at: '2026-12-01',
@@ -113,6 +114,21 @@ describe('serveCompoundInventorySheet', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].Missing).toBe('none');
     expect(rows[1].Missing).toBe('price, bedrooms, photos');
+  });
+
+  it('says why a row did not publish instead of dropping it', async () => {
+    result = {
+      data: [row({ code: 'MV-103', publish_status: 'REVIEW_REQUIRED' }), row({ code: 'MV-104' })],
+      error: null,
+    };
+    const res = await serveCompoundInventorySheet(request('?name=Mivida'));
+    const wb = XLSX.read(Buffer.from(await res.arrayBuffer()), { type: 'buffer' });
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets['Units']);
+    // The sheet is the superset of the site: a held row is still in the file,
+    // and the Missing column is where its publish status is stated.
+    expect(rows).toHaveLength(2);
+    expect(rows[0].Missing).toBe('not published (REVIEW_REQUIRED)');
+    expect(rows[1].Missing).toBe('none');
   });
 
   it('pages on the immutable id so a re-read returns the same rows', async () => {
