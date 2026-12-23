@@ -308,6 +308,55 @@ jobs:
             fi
           done <<< "$DEPLOYMENT_IDS"
 
+          # NEVER SHIP A COMMIT OLDER THAN THE ONE PRODUCTION ALREADY RUNS
+          # (2026-12-23). The automatic path ships the commit the triggering
+          # ci.yml finished on, and main moves while that run is in flight, so
+          # two merges minutes apart produce two deploys whose order is decided
+          # by which CI finished first rather than by which commit is newer.
+          # Run A (older) can be queued behind run B (newer) and land after it,
+          # putting production back on the older tree and reverting whatever B
+          # shipped. Nothing fails, nothing goes red, and a fix everyone
+          # believes is live is not. Measured on 2026-12-23: the deploy that
+          # followed a merge shipped the previous PR's commit, which is how the
+          # lag was found.
+          #
+          # So the gate resolves the newest commit that actually deployed and
+          # refuses to ship anything that is not ahead of it. The skip reads
+          # green through skip_reason=newer-deployed, which the outcome job
+          # already knows how to report: correctly nothing to do.
+          #
+          # A manual dispatch is exempt on purpose. Pinning an older commit
+          # there is a rollback, which is a person asking for it.
+          if [ "${EVENT_NAME}" = "workflow_run" ] && [ -n "${EVENT_SHA}" ]; then
+            LIVE_SHA=""
+            LIVE_LIST=$(gh api \
+              "repos/${REPO}/deployments?environment=Cloudflare%20Production&per_page=20" \
+              --jq '.[] | "\(.id) \(.sha)"') || {
+              echo "::error::Failed to list recent Cloudflare Production deployments, so the gate cannot tell what production runs. Nothing was shipped."
+              exit 1
+            }
+            while read -r LIVE_ID LIVE_CANDIDATE; do
+              [ -n "${LIVE_ID}" ] || continue
+              LIVE_OK=$(gh api "repos/${REPO}/deployments/${LIVE_ID}/statuses?per_page=100" \
+                --jq 'any(.[]; .state == "success")' 2>/dev/null || echo false)
+              if [ "${LIVE_OK}" = "true" ]; then LIVE_SHA="${LIVE_CANDIDATE}"; break; fi
+            done <<< "${LIVE_LIST}"
+
+            if [ -n "${LIVE_SHA}" ] && [ "${LIVE_SHA}" != "${DEPLOY_TARGET}" ]; then
+              ORDER=$(gh api "repos/${REPO}/compare/${LIVE_SHA}...${DEPLOY_TARGET}" --jq .status 2>/dev/null || echo unknown)
+              echo "order live(${LIVE_SHA}) -> target(${DEPLOY_TARGET}): ${ORDER}"
+              case "${ORDER}" in
+                ahead) ;;
+                *)
+                  echo "::notice::Refusing to ship ${DEPLOY_TARGET}: production already runs ${LIVE_SHA}, and the commit this run resolved is ${ORDER} of it. Shipping it would move production backwards and revert whatever is live. Nothing was shipped; the next green CI for a newer commit deploys it."
+                  echo "proceed=false" >> "$GITHUB_OUTPUT"
+                  echo "skip_reason=newer-deployed" >> "$GITHUB_OUTPUT"
+                  exit 0
+                  ;;
+              esac
+            fi
+          fi
+
           echo "::notice::CI gate satisfied for ${DEPLOY_TARGET} - production deploy authorized."
           echo "proceed=true" >> "$GITHUB_OUTPUT"
 
