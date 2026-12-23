@@ -141,4 +141,3 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 122 | 20261223_122_model_malformed_and_real_evidence.sql | #830 | claimed |
 | 123 | 20261223_123_sunday_list_candidates.sql | #833 | claimed |
 | 124 | 20261223_124_viewings_lead_fk_set_null.sql | #827 | claimed |
-| 125 | 20261223_125_mutation_log.sql | #828 | claimed |
