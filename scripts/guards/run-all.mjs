@@ -38,7 +38,10 @@ const filter = process.argv[2];
 let failed = 0;
 
 for (const guard of GUARDS) {
-  if (filter && !guard.id.startsWith(filter)) continue;
+  // A filter may be given as the guard's id or as its file name: r19 and
+  // r19-dead-number both mean the same guard (2026-12-23, when the enforcement
+  // test ran every guard by file name and two of them silently matched nothing).
+  if (filter && !guard.id.startsWith(filter) && !filter.startsWith(guard.id)) continue;
   let violations;
   try {
     violations = guard.check();
