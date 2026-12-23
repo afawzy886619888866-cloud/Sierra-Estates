@@ -41,9 +41,9 @@ module.exports = {
       env: {
         NODE_ENV: 'production',
         PORT: 2785,
-        HEADLESS: 'false',
+        HEADLESS: 'true',
         WA_PERSIST_SESSIONS: 'true',
-        OPENWA_SESSION_IDS: 'line-1,line-2,line-3,line-4,line-6',
+        OPENWA_SESSION_IDS: 'line-2,line-4',
         SIERRA_API_URL: 'https://sierra-estates.net',
       },
       error_file: './.state/pm2-gateway-error.log',
