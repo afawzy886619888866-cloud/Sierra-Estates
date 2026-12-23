@@ -13,7 +13,6 @@
  *   · only owner/admin/superadmin pass the role gate — a partner or viewer
  *     session, which the admin layout admits, does not.
  */
-import { describe, it, expect } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
@@ -32,7 +31,7 @@ describe('pc-jobs: what the console accepts', () => {
   it('resolves every advertised line to its own entry', () => {
     for (const job of PC_JOBS) {
       const resolved = resolveJobLine(job.line);
-      expect(resolved.ok, `line "${job.line}" did not resolve`).toBe(true);
+      expect(resolved.ok).toBe(true);
       if (resolved.ok) expect(resolved.job.key).toBe(job.key);
     }
   });
@@ -65,7 +64,7 @@ describe('pc-jobs: what the console accepts', () => {
       'powershell -enc SQBFAFgA',
     ]) {
       const refused = resolveJobLine(line);
-      expect(refused.ok, `"${line}" was accepted`).toBe(false);
+      expect(refused.ok).toBe(false);
       if (!refused.ok) expect(refused.error).toMatch(/shell|not on the allowlist/i);
     }
   });
@@ -157,7 +156,7 @@ describe('pc-jobs: who may open the console', () => {
       undefined,
       42,
     ]) {
-      expect(isPcConsoleRole(role as unknown), `role ${String(role)} was admitted`).toBe(false);
+      expect(isPcConsoleRole(role as unknown)).toBe(false);
     }
   });
 });
