@@ -1,0 +1,128 @@
+{
+  "$comment": "Output schemas for the brain's decision points. One schema per stage in cases.jsonl. Any model that returns this shape can be scored by run-eval.mjs. Keep these model-agnostic: no vendor, no prompt wording, no temperature.",
+  "version": 1,
+  "stages": {
+    "intent": {
+      "title": "What is this message, and who sent it",
+      "type": "object",
+      "required": ["intent", "advertiser_role"],
+      "additionalProperties": true,
+      "properties": {
+        "intent": { "enum": ["supply", "demand", "availability_update", "chatter"] },
+        "advertiser_role": { "enum": ["owner", "broker", "client", "unknown"] },
+        "unit_count": { "type": "integer", "minimum": 0 },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "needs_human": { "type": "boolean" }
+      }
+    },
+    "mode": {
+      "title": "Sale or rent, and what the price is",
+      "type": "object",
+      "required": ["mode", "price_egp", "needs_confirmation"],
+      "additionalProperties": true,
+      "properties": {
+        "mode": { "enum": ["sale", "rent", null] },
+        "price_egp": { "type": ["number", "null"] },
+        "price_period": { "enum": ["month", "year", "day", "total", null] },
+        "price_per_sqm_egp": { "type": ["number", "null"] },
+        "downpayment_egp": { "type": ["number", "null"] },
+        "area_sqm": { "type": ["number", "null"] },
+        "garden_area_sqm": { "type": ["number", "null"] },
+        "needs_confirmation": { "type": "boolean" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "extract": {
+      "title": "The unit's fields, exactly as stated",
+      "type": "object",
+      "required": ["price_egp"],
+      "additionalProperties": true,
+      "properties": {
+        "compound": { "type": ["string", "null"] },
+        "deal_mode": { "enum": ["sale", "rent", null] },
+        "advertiser_role": { "enum": ["owner", "broker", "client", "unknown", null] },
+        "area_sqm": { "type": ["number", "null"] },
+        "garden_area_sqm": { "type": ["number", "null"] },
+        "bedrooms": { "type": ["integer", "null"] },
+        "bathrooms": { "type": ["integer", "null"] },
+        "floor": { "type": ["integer", "null"] },
+        "price_egp": { "type": ["number", "null"] },
+        "price_period": { "enum": ["month", "year", "day", "total", null] },
+        "price_per_sqm_egp": { "type": ["number", "null"] },
+        "downpayment_egp": { "type": ["number", "null"] },
+        "downpayment_pct": { "type": ["number", "null"] },
+        "deposit_egp": { "type": ["number", "null"] },
+        "daily_rate_egp": { "type": ["number", "null"] },
+        "installment_years": { "type": ["number", "null"] },
+        "finishing": { "type": ["string", "null"] },
+        "phone": { "type": ["string", "null"] },
+        "publishable": { "type": "boolean" },
+        "needs_confirmation": { "type": "boolean" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "canonicalize": {
+      "title": "One canonical compound name, or null",
+      "type": "object",
+      "required": ["canonical_compound"],
+      "additionalProperties": true,
+      "properties": {
+        "canonical_compound": { "type": ["string", "null"] },
+        "needs_confirmation": { "type": "boolean" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "publish": {
+      "title": "May a client see this row",
+      "type": "object",
+      "required": ["publishable"],
+      "additionalProperties": true,
+      "properties": {
+        "publishable": { "type": "boolean" },
+        "failures": {
+          "type": "array",
+          "items": {
+            "enum": ["classification", "availability", "price", "property_type", "location", "contact", "quality", "verification", "photos", "unusable-code", "moderated"]
+          }
+        },
+        "warning": { "type": ["string", "null"] }
+      }
+    },
+    "dedupe": {
+      "title": "Are these two rows the same physical unit",
+      "type": "object",
+      "required": ["duplicate"],
+      "additionalProperties": true,
+      "properties": {
+        "duplicate": { "type": "boolean" },
+        "reason": {
+          "enum": ["composite_match", "compound_mismatch", "unit_type_mismatch", "bedrooms_mismatch", "phone_mismatch", "area_out_of_tolerance", "price_out_of_tolerance", "not_fingerprintable", "no_candidate_in_bucket"]
+        },
+        "needs_human": { "type": "boolean" }
+      }
+    },
+    "match": {
+      "title": "Which unit does this client get",
+      "type": "object",
+      "required": ["top_unit_code"],
+      "additionalProperties": true,
+      "properties": {
+        "top_unit_code": { "type": ["string", "null"] },
+        "alternatives": { "type": "array", "items": { "type": "string" } },
+        "no_match_reason": { "type": ["string", "null"] }
+      }
+    },
+    "owner_reply": {
+      "title": "What the owner just told us",
+      "type": "object",
+      "required": ["availability"],
+      "additionalProperties": true,
+      "properties": {
+        "availability": { "enum": ["available", "unavailable", "unavailable_until", "opt_out", "unknown"] },
+        "unit_code": { "type": ["string", "null"] },
+        "until_month": { "type": ["string", "null"] },
+        "note": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

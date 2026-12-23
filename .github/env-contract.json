@@ -185,6 +185,14 @@
       ]
     },
     {
+      "name": "EVAL_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github"
+      ],
+      "note": "read only by evals/brain-golden/run-eval.mjs, from the shell that runs the eval; never set in the app or the worker, and no value is stored here."
+    },
+    {
       "name": "EVOLUTION_API_KEY",
       "kind": "secret",
       "where": [
