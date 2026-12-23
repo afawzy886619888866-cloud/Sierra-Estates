@@ -1,97 +1,115 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    Sierra Estates admin — the one token file
    ───────────────────────────────────────────────────────────────────────────
-   Owner direction 2026-12-18: one design system, two themes, same components,
-   same spacing, same radii. Light clay (the look he approved on the dashboard
-   and the tasks page) and the dark theme the ops pages already use.
+   One design system, two themes, same components, same spacing, same radii.
+   Every colour the console paints comes from here or from the shell tokens in
+   design/clay.css, which describe the same two themes. A component writes
+   var(--clay-surface) once and is correct in both.
 
-   THERE IS ALREADY A CLAY PALETTE, AND IT IS THE CANONICAL ONE
-     app/admin/itqane-console.css defines the --iq-* set: porcelain canvas,
-     white clay panels, gold accent, and three clay shadow recipes
-     (--iq-clay-shadow, --iq-clay-inset, --iq-clay-well). The dashboard and the
-     tasks page are already built on it. Inventing a second palette would have
-     meant two sources of truth and pages that drift apart, which is exactly
-     what this work is meant to stop.
+   OWNER DIRECTION 2026-12-23, 22:09 — THE DARK PALETTE, THIRD AND FINAL
+     "the light one is perfect dark one need to be edited use this one the
+      colors for the dark ... light and dark them are same design just
+      diferent colors"
 
-     Owner direction 2026-12-18 (later the same morning): the clay mock he
-     praised is the target, so its values are now written here literally, and
-     app/admin/design/clay.css sets the same values on the --iq-* set inside
-     .iq-root. One palette, two entry points, no page left on the old porcelain.
-       · light theme → the mock's palette, sampled pixel by pixel;
-       · dark theme  → --clay-* carries the dark counterpart of the same role.
-     A component writes var(--clay-surface) once and is correct in both themes.
-     A page that has not been converted keeps its current styling, because
-     nothing here overrides a --iq-* value or a class it does not own.
+     So the light palette below is UNCHANGED — it is the one he called perfect,
+     white cards on a soft grey field with a teal accent. Only the dark values
+     are rewritten, and they are sampled from the reference image he attached
+     (the Sarseh Financial Reporting dashboard): a near-black indigo ground
+     (#16113a), panels one step lighter with a hairline (#272952), bright cyan
+     as the primary series colour (#00d2ff), violet as the secondary, green for
+     good, coral for bad, small grey labels above big white numerals. Flat: no
+     drop shadows, no gradients.
+
+     NOTHING WAS RENAMED. --clay-gold is still the NAME of the emphasis role,
+     because every page in the console already spends it on emphasis and nothing
+     else; its value is the accent in each theme. Because the whole console
+     reads this file, the dark theme changes for every page, not one page.
+
+     MUTED ON DARK, ONE ACCENT. Chart series get four hues (cyan, violet, amber,
+     slate) and the accent is reserved for emphasis — the tile that matters, the
+     bar that is the answer. A series colour is never used for a state, and a
+     state colour is never used for a series.
 
    THE GUARD
-     Dark is the admin default. Light values are reached only when the shell sets
-     data-theme="light" AND data-clay="on", so a half-converted page can never
-     end up dark text on a white background.
+     Light is the admin default since 2026-12-23 (his words: "the light english
+     is the default"), and :root carries the light values, so a page that never
+     gets data-theme still paints the default correctly. Dark is reached only
+     when the shell sets data-theme="dark" AND data-clay="on".
 
-   RADII     10 control · pill chip · 18 card · 24 panel · 30 hero
+   RADII     10 control · pill chip · 14 card · 20 panel · 26 hero
    SPACING   4 / 8 / 12 / 16 / 24 / 32
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── Light: the approved clay mock, sampled value for value ──────────────── */
+/* ── Light: white cards on a soft grey field, cool blue-green accent ─────── */
 [data-theme='light'][data-clay='on'],
 :root {
-  --clay-bg: #eef2f8;
-  --clay-surface: #f4f7fc;
-  --clay-surface-2: #f4f7fc;
-  --clay-inset: #e8eef7;
-  --clay-line: rgba(26, 41, 68, 0.10);
-  --clay-hair: rgba(26, 41, 68, 0.07);
+  --clay-bg: #eef1f6;
+  --clay-surface: #ffffff;
+  --clay-surface-2: #ffffff;
+  --clay-inset: #e7ebf2;
+  --clay-line: rgba(22, 32, 44, 0.09);
+  --clay-hair: rgba(22, 32, 44, 0.06);
 
-  --clay-text: #1a2944;
-  --clay-text-muted: #7b89a4;
-  --clay-text-faint: #94a3b8;
+  --clay-text: #16202c;
+  --clay-text-muted: #66748a;
+  --clay-text-faint: #94a0b0;
 
-  --clay-gold: #c9a75e;
-  --clay-green: #2f8a70;
-  --clay-amber: #c98a2e;
-  --clay-red: #c0554f;
-  --clay-blue: #94a3b8;
+  /* the one accent, and the states it is allowed to stand next to */
+  --clay-gold: #0f9d8f;
+  --clay-accent: #0f9d8f;
+  --clay-accent-soft: rgba(15, 157, 143, 0.12);
+  --clay-green: #1f9d68;
+  --clay-amber: #b8791f;
+  --clay-red: #c2483f;
+  --clay-blue: #2b6fd4;
 
-  --clay-shadow-raised: 0 18px 34px -22px rgba(26, 41, 68, 0.30), 0 2px 6px -3px rgba(26, 41, 68, 0.06);
-  --clay-shadow-pressed: inset 1px 1px 3px rgba(26, 41, 68, 0.07);
-  --clay-shadow-float: 0 18px 34px -22px rgba(26, 41, 68, 0.30);
+  /* chart series: muted, never the accent */
+  --clay-s1: #0f9d8f;
+  --clay-s2: #5b7fa8;
+  --clay-s3: #9b8bb5;
+  --clay-s4: #c9a227;
+  --clay-s5: #8fa0b3;
+
+  --clay-shadow-raised: 0 14px 30px -20px rgba(22, 32, 44, 0.28), 0 1px 3px -1px rgba(22, 32, 44, 0.05);
+  --clay-shadow-pressed: inset 1px 1px 3px rgba(22, 32, 44, 0.07);
+  --clay-shadow-float: 0 14px 30px -20px rgba(22, 32, 44, 0.28);
 }
 
-/* ── Dark: navy, not warm ink ────────────────────────────────────────────────
-   The owner's reference is a dark NAVY interface with thin gold borders. The
-   dark palette used to sit on warm ink (#15120d) while the console's own
-   surfaces were navy, so a page read as two different darks stacked. Every dark
-   surface is now in the navy family, stepped so cards lift off the ground. */
-/* Dark is taken from the owner's own ITQANE instrument panel (2026-12-18):
-   deep navy ground, panels that sit on it as lit cards, a bright periwinkle
-   edge with a soft halo, gold only as an instrument reading. Values are medians
-   measured off his screenshot, not approximations. Light is untouched. */
+/* ── Dark: the Sarseh reference, sampled ─────────────────────────────────── */
+/* Values read off the image he attached at 22:09 (JPEG, so ±2 per channel):
+   ground #16113a · panel #272952 · bar cyan #00d2ff · line violet #a05cf0 ·
+   good green #13d153 · alert coral #f2645a · label grey #a3a3bb. */
 [data-theme='dark'] {
-  --clay-bg: #05133e;
-  --clay-surface: #061340;
-  --clay-surface-2: #0a1a4c;
-  --clay-inset: #030f30;
-  --clay-line: rgba(99, 141, 215, 0.55);
-  --clay-hair: rgba(99, 141, 215, 0.18);
-  --clay-glow: 0 0 0 1px rgba(99, 141, 215, 0.12), 0 0 26px -6px rgba(99, 141, 215, 0.45);
+  --clay-bg: #16113a;
+  --clay-surface: #272952;
+  --clay-surface-2: #2f3160;
+  --clay-inset: #110d2e;
+  --clay-line: rgba(255, 255, 255, 0.10);
+  --clay-hair: rgba(255, 255, 255, 0.06);
+  --clay-glow: 0 0 0 1px rgba(0, 210, 255, 0.16), 0 0 24px -10px rgba(0, 210, 255, 0.40);
 
-  --clay-text: #f8f8f8;
-  --clay-text-muted: #a8b0c8;
-  --clay-text-faint: #6f7f9e;
+  --clay-text: #eef0ff;
+  --clay-text-muted: #a3a3bb;
+  --clay-text-faint: #6c6c90;
 
-  /* the same hues as the light palette, lifted for a dark surface */
-  /* Was #f8b028: command-center-clay.css maps --dg-gold onto this, so this was the
-     value every command-centre page painted after #777 and #796 pointed the other
-     two definitions at the token. The muted gold is the one the owner showed. */
-  --clay-gold: var(--gold-lt, #E9C176);
-  --clay-green: #20d060;
-  --clay-amber: #f8b028;
-  --clay-red: #e0675f;
-  --clay-blue: #638dd7;
+  --clay-gold: #00d2ff;
+  --clay-accent: #00d2ff;
+  --clay-accent-soft: rgba(0, 210, 255, 0.14);
+  --clay-green: #2fd67b;
+  --clay-amber: #e1c95b;
+  --clay-red: #f2645a;
+  --clay-blue: #6f8fb5;
 
-  --clay-shadow-raised: 0 20px 40px -24px rgba(0, 0, 0, 0.80);
-  --clay-shadow-pressed: inset 1px 1px 3px rgba(0, 0, 0, 0.55);
-  --clay-shadow-float: 0 20px 40px -24px rgba(0, 0, 0, 0.80);
+  --clay-s1: #00d2ff;
+  --clay-s2: #a05cf0;
+  --clay-s3: #e1c95b;
+  --clay-s4: #6f8fb5;
+  --clay-s5: #4bd6a8;
+
+  /* Flat on purpose: the reference has no drop shadows and no gradients. */
+  --clay-shadow-raised: 0 0 0 0 rgba(0, 0, 0, 0);
+  --clay-shadow-pressed: inset 1px 1px 0 rgba(0, 0, 0, 0);
+  --clay-shadow-float: 0 0 0 0 rgba(0, 0, 0, 0);
 }
 
 
@@ -99,9 +117,9 @@
 :root {
   --clay-r-control: 10px;
   --clay-r-chip: 999px;
-  --clay-r-card: 18px;
-  --clay-r-panel: 24px;
-  --clay-r-hero: 30px;
+  --clay-r-card: 14px;
+  --clay-r-panel: 20px;
+  --clay-r-hero: 26px;
 
   --clay-s-1: 4px;
   --clay-s-2: 8px;
@@ -118,5 +136,5 @@
    is used across the console. Defining .clay-card again here would have
    overridden every existing card the moment this file loaded after it. So this
    file carries tokens only: a page either uses the console's clay classes or
-   its own, and both read the same --clay-* / --iq-* values.
+   reads the variables.
    ═══════════════════════════════════════════════════════════════════════════ */

@@ -11,22 +11,28 @@ import { useEffect, useState } from 'react';
  *
  * It mirrors two stored keys onto `<html>`, which is what the clay tokens in
  * `app/admin/design/tokens.css` read:
- *   admin_theme  'dark' (default) | 'light'   → data-theme, data-clay="on"
+ *   admin_theme  'light' (default) | 'dark'   → data-theme, data-clay="on"
  *   admin_lang   'en'   (default) | 'ar'      → dir="ltr" | "rtl"
  *
- * A first visit gets English and dark, the owner's default. Anything the user
- * chose is stored and always wins over that default.
+ * A first visit gets English and light — the owner's default since 2026-12-23
+ * 22:09 ("the light english is the default"). Anything the user chose is stored
+ * and always wins over that default.
+ *
+ * The language is also written to a cookie, because a server component cannot
+ * read localStorage: /admin/dashboard and /admin/office render ONE language per
+ * request, chosen on the server, instead of shipping both and reflowing on
+ * hydration.
  *
  * Pages whose copy is English-only pass `dir="ltr"` so the console's language
  * choice does not mirror an English layout.
  */
 export default function AdminThemeSync({ dir }: { dir?: 'ltr' | 'rtl' } = {}) {
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [theme, setTheme] = useState<'dark' | 'light'>('light');
   const [lang, setLang] = useState<'ar' | 'en'>('en');
 
   useEffect(() => {
     const apply = () => {
-      const storedTheme = window.localStorage.getItem('admin_theme') === 'light' ? 'light' : 'dark';
+      const storedTheme = window.localStorage.getItem('admin_theme') === 'dark' ? 'dark' : 'light';
       const storedLang = window.localStorage.getItem('admin_lang') === 'ar' ? 'ar' : 'en';
       setTheme(storedTheme);
       setLang(storedLang);
@@ -47,6 +53,14 @@ export default function AdminThemeSync({ dir }: { dir?: 'ltr' | 'rtl' } = {}) {
       window.localStorage.setItem(key, value);
     } catch {
       /* storage blocked: the page still flips for this session */
+    }
+    try {
+      // The server reads this one: a page that renders a single language per
+      // request cannot see localStorage. A year is long enough to be a
+      // preference and short enough to expire on its own.
+      document.cookie = `${key}=${value}; path=/; max-age=31536000; samesite=lax`;
+    } catch {
+      /* cookies blocked: the page keeps its default language */
     }
   };
 

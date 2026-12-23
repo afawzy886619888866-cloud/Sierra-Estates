@@ -139,6 +139,22 @@ export const SYSTEM_MAP: MapEntry[] = [
     warning: 'الحجز مش من هنا: البوت هو اللي بيسحب ويقفل، والشاشة بتوريك النتيجة.',
   },
   {
+    href: '/admin/pc',
+    ar: 'كونسول الجهاز',
+    en: 'PC Console',
+    group: 'morning',
+    nav: ['console'],
+    write: 'write',
+    what: 'كونسول أوامر على جهاز المالك: الأمر بيتحط في الطابور، والجهاز بيسحبه وينفذه ويرجّع كود الخروج والمخرجات. مفيش بورت مفتوح على الجهاز ومفيش حد بيخش من برّه.',
+    edits: ['تشغيل أمر من القائمة المسموحة', 'إيقاف/تشغيل الرانر (المفتاح)'],
+    lands: [
+      { kind: 'table', label: 'public.work_queue', note: 'كل أمر صف واحد بـ command (مفتاح من القائمة) وrequested_by. النتيجة بترجع على نفس الصف: exit_code, stdout, stderr.' },
+      { kind: 'table', label: 'public.pc_runner_state', note: 'صف واحد: المفتاح (enabled) وآخر اتصال من الجهاز (last_seen_at).' },
+      { kind: 'table', label: 'public.activity_journal', note: 'سطر لكل أمر ولكل تغيير في المفتاح.' },
+    ],
+    warning: 'الأمر مش بيتنفذ على السيرفر. لو الجهاز مقفول أو الرانر موقوف، الأمر بيقعد في الطابور ومش بيتنفذ.',
+  },
+  {
     href: '/admin/reports/commission',
     ar: 'تقرير العمولات',
     en: 'Commission report',

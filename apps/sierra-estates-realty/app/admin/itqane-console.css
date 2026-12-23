@@ -828,3 +828,110 @@ html[data-clay='on'][data-theme='dark'] .iq-btn-cyan {
 html[data-clay='on'][data-theme='dark'] .iq-qr-stage {
   background: var(--iq-bg-deep);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2026-12-23, 22:19 — THE SHELL ON THE REFERENCE, AND THE PHONE RAIL
+   ───────────────────────────────────────────────────────────────────────────
+   Two things were still fighting the tokens in this file:
+
+   1. The dark shell painted gradients (sidebar, header, every panel) instead of
+      surfaces. On the reference the ground is flat and the panels are one step
+      lighter with a hairline, so those gradients are gone and every surface
+      reads --clay-surface.
+
+   2. On a phone the rail wrapped thirty sections into a block that filled the
+      first screen, and every label was hidden, so it was a column of glyphs.
+      It is now one horizontally scrollable strip with its labels, which is the
+      same navigation model as the desktop rail, not a second one.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html[data-clay='on'] .iq-panel-inner,
+html[data-clay='on'] .iq-statcard,
+html[data-clay='on'][data-theme='dark'] .iq-panel-inner,
+html[data-clay='on'][data-theme='dark'] .iq-statcard {
+  background: var(--clay-surface);
+  background-image: none;
+}
+
+html[data-clay='on'][data-theme='dark'] .iq-sidebar {
+  background: var(--clay-surface);
+  background-image: none;
+}
+
+html[data-clay='on'][data-theme='dark'] .iq-header {
+  background: transparent;
+  background-image: none;
+}
+
+@media (max-width: 900px) {
+  html[data-clay='on'] .iq-shell { flex-direction: column; }
+  html[data-clay='on'] .iq-sidebar {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--clay-line);
+  }
+  html[data-clay='on'] .iq-brand { padding-bottom: 6px; }
+  html[data-clay='on'] .iq-nav {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  html[data-clay='on'] .iq-nav::-webkit-scrollbar { display: none; }
+  html[data-clay='on'] .iq-nav-item {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 6px 10px;
+  }
+  /* The labels come back: a rail of glyphs is not navigation. */
+  html[data-clay='on'] .iq-nav-label { display: inline-flex; }
+  html[data-clay='on'] .iq-side-foot { display: none; }
+}
+
+/* A section name is never cut. The rail is narrow, so a long name wraps to a
+   second line inside the same item instead of ending in an ellipsis: a label
+   reading "AGENTS & BOTS OFF…" looks unfinished, and the rail is the one place
+   where every section has to be nameable. Same rule both themes and both
+   directions; the line height keeps a two-line item the same height as the
+   rest of the rail so the list does not jump. */
+html[data-clay="on"] .iq-nav-item { min-width: 0; align-items: center; }
+html[data-clay="on"] .iq-nav-label { min-width: 0; line-height: 1.15; }
+html[data-clay="on"] .iq-nav-label > span {
+  display: block;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+}
+
+/* The subtitle under an h1 is a sentence, not an accent: it was inheriting the
+   emphasis colour, which made every page read as a link. Muted, both themes. */
+html[data-clay="on"] .iq-header-title p { color: var(--clay-text-muted); }
+
+/* The brand block is two lines: the name, then the console line. */
+html[data-clay="on"] .iq-brand > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+html[data-clay="on"] .iq-brand > div > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  html[data-clay="on"] .iq-brand-logo { width: 26px; height: 28px; }
+  html[data-clay="on"] .iq-brand strong { font-size: 13px; }
+  html[data-clay="on"] .iq-brand > div > span { font-size: 8.5px; }
+  html[data-clay="on"] .iq-header { padding: 10px 12px 6px; }
+  html[data-clay="on"] .iq-header-title h1 { font-size: 20px; }
+}

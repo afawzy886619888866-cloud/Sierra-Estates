@@ -1485,3 +1485,46 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2026-12-23, 22:17 — THE COMMAND CENTER JOINS THE IDENTITY
+   ───────────────────────────────────────────────────────────────────────────
+   He asked for the reference's colours "hard across the screens, not just the
+   board", with the same tokens and the same two themes. This file was the last
+   screen still painting its own navy (#051024) and its own gold (#f1c40f), so
+   /admin would have stayed navy while every other console page went indigo.
+
+   These rules only re-point the --dg-* roles at the clay tokens and flatten the
+   two gradients that were literals. Nothing about the Command Center's layout,
+   density or behaviour changes: same grid, same panels, same numbers.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html[data-clay='on'] {
+  --dg-bg: var(--clay-bg);
+  --dg-side: var(--clay-surface);
+  --dg-card: var(--clay-surface);
+  --dg-card-2: var(--clay-surface-2);
+  --dg-cyan: var(--clay-accent);
+  --dg-blue: var(--clay-s2);
+  --dg-green: var(--clay-green);
+  --dg-gold: var(--clay-accent);
+  --dg-red: var(--clay-red);
+  --dg-amber: var(--clay-amber);
+  --dg-tx: var(--clay-text);
+  --dg-tx-m: var(--clay-text-muted);
+  --dg-tx-s: var(--clay-text-faint);
+  --dg-line: var(--clay-line);
+  --dg-glow: none;
+}
+
+html[data-clay='on'] .dg-root { background: var(--clay-bg); color: var(--clay-text); }
+
+html[data-clay='on'] .dg-side {
+  background: var(--clay-surface);
+  border-inline-end: 1px solid var(--clay-line);
+}
+
+/* The two literal gradients: a gold band and a gold bar. Flat, from the accent. */
+html[data-clay='on'] .dg-side .dg-brand,
+html[data-clay='on'] .dg-side > div:first-child { background-image: none; }
+html[data-clay='on'] .dg-root [style*='linear-gradient'] { background-image: none; }
