@@ -3,8 +3,9 @@
 import React, { useState } from 'react';
 import { MessageSquare, X, Send, Sparkles, ShieldCheck, ChevronRight } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
+import { SiteConfig } from '@/lib/config';
 
-const DEFAULT_PHONE = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '+201133892192';
+const DEFAULT_PHONE = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || `${SiteConfig.contact.whatsappE164}`;
 
 interface ShortlistItem {
   id: string | number;

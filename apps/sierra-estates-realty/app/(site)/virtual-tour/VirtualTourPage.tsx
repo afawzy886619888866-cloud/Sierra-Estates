@@ -9,6 +9,7 @@ import VirtualTourBanner from '@/components/site/VirtualTourBanner';
 import { Reveal, RevealGroup, revealChild } from '@/components/site/Reveal';
 import { useSite } from '@/lib/site/SiteContext';
 import { motion } from 'framer-motion';
+import { SiteConfig } from '@/lib/config';
 
 const FEATURES = [
   { icon: Video, en: 'Cinematic 4K capture', ar: 'تصوير سينمائي 4K', descEn: 'Every room shot in high dynamic range so materials, light and depth read true.', descAr: 'كل غرفة مصوّرة بمدى ديناميكي عالٍ لتظهر الخامات والإضاءة والعمق على حقيقتها.' },
@@ -80,7 +81,7 @@ function VipBookingSection({ isAr }: { isAr: boolean }) {
 
         <div className="ct-act" style={{ marginTop: 8 }}>
           <a
-            href={`https://wa.me/201133892192?text=${encodeURIComponent(waMessage)}`}
+            href={`https://wa.me/${SiteConfig.contact.whatsapp}?text=${encodeURIComponent(waMessage)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-white"

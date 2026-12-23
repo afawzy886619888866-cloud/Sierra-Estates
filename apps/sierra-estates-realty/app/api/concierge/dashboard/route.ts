@@ -6,6 +6,7 @@ import {
 } from '@sierra-estates/agents-core';
 import { requireStaffOrServiceKey } from '@/lib/server/route-guard';
 import { verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
+import { SiteConfig } from '@/lib/config';
 
 export async function GET(req: NextRequest) {
   const __auth = await verifyRequest(req as import('next/server').NextRequest);
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
       tier: 'tier_1_ultra_hnw',
       totalPortfolioValueEGP: 145000000,
       assignedCloser: 'Sierra VIP Advisory Desk',
-      conciergeWhatsAppChannel: '+201133892192',
+      conciergeWhatsAppChannel: `${SiteConfig.contact.whatsappE164}`,
     };
 
     const negotiations: VipNegotiationSummary[] = [

@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Sparkles,
 } from "lucide-react";
+import { SiteConfig } from '@/lib/config';
 
 export interface SierraBrandLogoProps {
   /** Display variant */
@@ -385,22 +386,22 @@ export default function SierraBrandLogo({
             <div className="mt-6 space-y-2.5">
               {/* WhatsApp Direct Chat */}
               <a
-                href="https://wa.me/201133892192?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D8%B3%D9%8A%D9%8A%D8%B1%D8%A7%20%D8%A5%D9%8A%D8%B3%D8%AA%D9%8A%D8%AA%D8%B3%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA%20%D8%A7%D9%84%D9%85%D8%AA%D8%A7%D8%AD%D8%A9"
+                href={`https://wa.me/${SiteConfig.contact.whatsapp}?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D8%B3%D9%8A%D9%8A%D8%B1%D8%A7%20%D8%A5%D9%8A%D8%B3%D8%AA%D9%8A%D8%AA%D8%B3%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA%20%D8%A7%D9%84%D9%85%D8%AA%D8%A7%D8%AD%D8%A9`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full py-2.5 px-4 rounded-xl bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98]"
               >
                 <MessageSquare className="w-4 h-4" />
-                <span>Chat on Official WhatsApp (+201133892192)</span>
+                <span>Chat on Official WhatsApp ({SiteConfig.contact.whatsappE164})</span>
               </a>
 
               {/* VIP Direct Phone Call */}
               <a
-                href="tel:+201133892192"
+                href={`tel:${SiteConfig.contact.whatsappE164}`}
                 className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-stone-200 font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
               >
                 <Phone className="w-4 h-4 text-amber-400" />
-                <span>Call VIP Desk (+20 113 389 2192)</span>
+                <span>Call VIP Desk ({SiteConfig.contact.whatsappDisplay})</span>
               </a>
 
               {/* Copy Official URL */}

@@ -1,5 +1,6 @@
 'use client';
 import NotAvailable from '@/components/admin/NotAvailable';
+import { SiteConfig } from '@/lib/config';
 
 /**
  * Executive Agent Intelligence OS · Fleet Operations
@@ -187,8 +188,8 @@ const HUMAN_ACTIVITIES = [
   {
     id: 'ev-5',
     agent: 'Leila · VIP Concierge',
-    action: 'Direct WhatsApp link dispatched to verified owner +201133892192',
-    actionAr: 'إرسال رابط المحادثة المباشرة للمالك المعتمد +201133892192',
+    action: `Direct WhatsApp link dispatched to verified owner ${SiteConfig.contact.whatsappE164}`,
+    actionAr: `إرسال رابط المحادثة المباشرة للمالك المعتمد ${SiteConfig.contact.whatsappE164}`,
     compound: 'New Cairo',
     status: 'Outreach Sent',
     time: '52m ago',

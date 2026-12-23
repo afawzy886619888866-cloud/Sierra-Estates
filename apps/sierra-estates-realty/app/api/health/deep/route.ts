@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { brainRAG } from '@sierra-estates/memory-engine';
 import { resolveTableName } from '@sierra-estates/db';
+import { SiteConfig } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,7 @@ export async function GET() {
   checks.whatsappGateway = {
     host: waHost,
     status: waHost ? 'configured' : 'not_configured',
-    helplineFallback: '+201133892192',
+    helplineFallback: `${SiteConfig.contact.whatsappE164}`,
     circuitBreaker: 'closed',
     retryPolicy: 'exponential_backoff_max_3',
   };

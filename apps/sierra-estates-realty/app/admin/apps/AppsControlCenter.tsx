@@ -19,6 +19,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { APPS_CATALOG } from '../views/AppsDirectoryView';
 import '../itqane-console.css';
+import { SiteConfig } from '@/lib/config';
 
 type Lang = 'en' | 'fr' | 'ar';
 
@@ -39,7 +40,7 @@ const DICT = {
     navSectionSwitch: 'Switch',
     sideQrCap: 'Scan to open the mobile pairing portal',
     sideQrOffline: 'Gateway offline — QR unavailable',
-    sidePhone: '+20 113 389 2192',
+    sidePhone: `${SiteConfig.contact.whatsappDisplay}`,
     // status cards
     cardGateway: 'WhatsApp Gateway',
     cardLocal: 'Local Runtime',
@@ -99,7 +100,7 @@ const DICT = {
     navSectionSwitch: 'Navigation',
     sideQrCap: 'Scannez pour ouvrir le portail mobile d’appairage',
     sideQrOffline: 'Passerelle hors ligne — QR indisponible',
-    sidePhone: '+20 113 389 2192',
+    sidePhone: `${SiteConfig.contact.whatsappDisplay}`,
     cardGateway: 'Passerelle WhatsApp',
     cardLocal: 'Exécution locale',
     cardCloud: 'Apps cloud',
@@ -154,7 +155,7 @@ const DICT = {
     navSectionSwitch: 'تنقّل',
     sideQrCap: 'امسح الكود لفتح بوابة الربط على الموبايل',
     sideQrOffline: 'البوابة غير متصلة — الكود غير متاح',
-    sidePhone: '+20 113 389 2192',
+    sidePhone: `${SiteConfig.contact.whatsappDisplay}`,
     cardGateway: 'بوابة الواتساب',
     cardLocal: 'التشغيل المحلي',
     cardCloud: 'تطبيقات السحابة',
@@ -542,7 +543,7 @@ export default function AppsControlCenter() {
                       <div className="iq-contact-logo" onClick={() => window.open('/', '_blank')} role="button" tabIndex={0}>SE</div>
                       <div className="iq-contact-note">{t.contactNote}</div>
                       <div className="iq-contact-phone">📞 {t.sidePhone}</div>
-                      <button className="iq-btn iq-btn-green" style={{ width: '100%' }} onClick={() => window.open('https://wa.me/201133892192', '_blank')}>
+                      <button className="iq-btn iq-btn-green" style={{ width: '100%' }} onClick={() => window.open(`https://wa.me/${SiteConfig.contact.whatsapp}`, '_blank')}>
                         <span style={{ fontSize: 15 }}>💬</span> {t.contactBtn}
                       </button>
                     </div>

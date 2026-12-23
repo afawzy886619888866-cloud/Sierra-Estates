@@ -1,5 +1,6 @@
 'use client';
 import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
+import { SiteConfig } from '@/lib/config';
 
 /** Port of deploy/index.html with direct 3D virtual tour and embedded interactive masterplan map. */
 import React, { useEffect, useMemo, useState } from 'react';
@@ -184,7 +185,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
             agent: isDirectOwner ? (isAr ? 'مالك مباشر موثق' : 'Verified Direct Owner') : 'Sierra Advisor Desk',
             img: (u.img && !isStockPhotoUrl(u.img)) ? u.img : '',
             imgCurated: !u.img || isStockPhotoUrl(u.img) || u.img.includes('placeholder'),
-            whatsapp: 'https://wa.me/201133892192',
+            whatsapp: `https://wa.me/${SiteConfig.contact.whatsapp}`,
             segment: u.segment || (u.mode === 'rent' ? (isDirectOwner ? 'owners_rent' : 'broker_rent') : (isDirectOwner ? 'owners_buy' : 'broker_buy')),
             finishing: u.finishing || u.finishingQuality || u.furnishing || (u.furnished ? 'furnished' : ''),
             tags: Array.isArray(u.tags) ? u.tags : [],
@@ -279,7 +280,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
             agent: isDirectOwner ? (isAr ? 'مالك مباشر موثق' : 'Verified Direct Owner') : 'Sierra Advisor Desk',
             img: (u.img && !isStockPhotoUrl(u.img)) ? u.img : '',
             imgCurated: !u.img || isStockPhotoUrl(u.img) || u.img.includes('placeholder'),
-            whatsapp: 'https://wa.me/201133892192',
+            whatsapp: `https://wa.me/${SiteConfig.contact.whatsapp}`,
             segment: u.segment || (u.mode === 'rent' ? (isDirectOwner ? 'owners_rent' : 'broker_rent') : (isDirectOwner ? 'owners_buy' : 'broker_buy')),
             finishing: u.finishing || u.finishingQuality || u.furnishing || (u.furnished ? 'furnished' : ''),
             isDirectOwner,
@@ -976,7 +977,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                         : `Live units in ${selectedMapCompound} are being synchronized with the advisory desk. Browse our master directory or request an instant portfolio match.`}
                     </p>
                     <a
-                      href={`https://wa.me/201133892192?text=${encodeURIComponent(`Hello Sierra Estates, I am inquiring about available resale & rental units in ${selectedMapCompound}.`)}`}
+                      href={`https://wa.me/${SiteConfig.contact.whatsapp}?text=${encodeURIComponent(`Hello Sierra Estates, I am inquiring about available resale & rental units in ${selectedMapCompound}.`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-pri"
@@ -1336,8 +1337,8 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               <Link href="/easy-listing" className="btn btn-white" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }}>
                 <Plus className="i" /> <span>{t('ctaBtn1')}</span>
               </Link>
-              <a href="https://wa.me/201133892192" target="_blank" rel="noopener noreferrer" className="btn btn-out" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }} onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.95)'} onMouseUp={(e) => e.currentTarget.style.transform = 'scale(1)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-                <Phone className="i" /> <span>+2 01133892192</span>
+              <a href={`https://wa.me/${SiteConfig.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn btn-out" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }} onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.95)'} onMouseUp={(e) => e.currentTarget.style.transform = 'scale(1)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
+                <Phone className="i" /> <span>+2 {SiteConfig.contact.whatsappLocal}</span>
               </a>
             </div>
             <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
@@ -1378,7 +1379,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
             const msg = encodeURIComponent(
               `Hello Sierra Estates, I would like to book a viewing / inquire about unit ${u.unitCode} in ${u.compoundNameEn}.`
             );
-            window.open(`https://wa.me/201133892192?text=${msg}`, '_blank', 'noopener,noreferrer');
+            window.open(`https://wa.me/${SiteConfig.contact.whatsapp}?text=${msg}`, '_blank', 'noopener,noreferrer');
           }}
         />
       )}

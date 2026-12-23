@@ -1,5 +1,6 @@
 "use client";
 import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
+import { SiteConfig } from '@/lib/config';
 
 import React, { useState, useEffect, useMemo } from "react";
 import {
@@ -24,8 +25,8 @@ import {
 import type { InventoryUnit } from "@/lib/inventory/types";
 
 // STRICT SIERRA ESTATES PROTOCOL CONTACT NUMBER (ZERO TOLERANCE FOR ANY OTHER NUMBER)
-export const SIERRA_CONTACT_PHONE = "01133892192";
-export const SIERRA_WHATSAPP_PHONE = "201133892192";
+export const SIERRA_CONTACT_PHONE = SiteConfig.contact.whatsappLocal;
+export const SIERRA_WHATSAPP_PHONE = SiteConfig.contact.whatsapp;
 
 export interface ExcelInventorySheetProps {
   compoundName?: string | null;

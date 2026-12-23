@@ -85,6 +85,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LANG, AGENTS_DATA, LEADS_DATA, COMPOUNDS_DATA, NAV_ITEMS, OPENCLAW_LOGS, NEXUS_INIT, type TranslationFn, type NavItem } from './views/data-constants';
 import { Ic, ShieldLogo, Sparkline, exportCSV } from './views/admin-shared';
+import { SiteConfig } from '@/lib/config';
 
 
 /* ── TRANSLATIONS ─────────────────────────────────────────────────────── */
@@ -1730,7 +1731,7 @@ function ListingsHubPage({T}){
                 <button className="btn btn-ghost" onClick={()=>window.open(`/property/${l.code}`, '_blank', 'noopener,noreferrer')} style={{padding:'4px 9px',fontSize:10}}>View</button>
                 <button className="btn btn-green" onClick={()=>{
                   const msg = encodeURIComponent(`مرحباً، تفاصيل الوحدة ${l.code} في ${l.cmp} (${l.type} - ${l.price}): متاحة للمعاينة الآن.`);
-                  window.open(`https://wa.me/201133892192?text=${msg}`, '_blank', 'noopener,noreferrer');
+                  window.open(`https://wa.me/${SiteConfig.contact.whatsapp}?text=${msg}`, '_blank', 'noopener,noreferrer');
                 }} style={{padding:'4px 9px',fontSize:10}}>WA</button>
               </div></td>
             </tr>
