@@ -1171,6 +1171,22 @@
       ]
     },
     {
+      "name": "HERMES_CLIENT_REPLIES_LIVE_APPROVED",
+      "kind": "variable",
+      "where": [
+        "worker"
+      ],
+      "note": "explicit human approval gate; must be 1 with MODE=live before inbound messages are intercepted."
+    },
+    {
+      "name": "HERMES_CLIENT_REPLIES_MODE",
+      "kind": "variable",
+      "where": [
+        "worker"
+      ],
+      "note": "off, shadow, or live. Defaults to off; shadow records only; live routes client replies to Hermes."
+    },
+    {
       "name": "INVENTORY_KV_NAMESPACE_ID",
       "kind": "variable",
       "where": [
