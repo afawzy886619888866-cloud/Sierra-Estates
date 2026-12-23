@@ -109,14 +109,21 @@ function normPhone(value) {
 
 const md5 = (s) => createHash('md5').update(s, 'utf8').digest('hex');
 
-/** Mirrors public.listing_dedupe_bucket. */
-const bucket = (norm, row) =>
+/**
+ * Mirrors public.listing_dedupe_bucket. The phone input is `owner_phone`
+ * ALONE, because that is what `maintain_listing_dedupe_bucket` passes — a row
+ * with no owner phone is deliberately phoneless, which is what lets a direct
+ * owner adopt a Property Finder ad later. `broker_phone` is never part of the
+ * bucket; migration 116's own UPDATE passes COALESCE(owner_phone,
+ * broker_phone), and this script measures the rows where that differs.
+ */
+const bucket = (norm, row, phoneOf = (r) => r.owner_phone) =>
   md5(
     [
       norm(row.compound),
       norm(row.property_type),
       String(Math.max(0, Math.round(Number(row.bedrooms ?? 0)))),
-      normPhone(row.owner_phone ?? row.broker_phone),
+      normPhone(phoneOf(row)),
     ].join('|'),
   );
 
@@ -179,9 +186,14 @@ function gate(rows, label) {
   for (const row of rows) {
     const oldB = bucket(normOld, row);
     const newB = bucket(normNew, row);
+    // The variant migration 116's UPDATE actually wrote: phone taken from the
+    // owner when present, else the broker.
+    const newBWithBrokerFallback = bucket(normNew, row, (r) => r.owner_phone ?? r.broker_phone);
     const stored = String(row.dedupe_bucket ?? '');
     if (oldB !== newB) changed.push({ row, oldB, newB });
-    if (stored !== newB) drift.push({ row, stored, newB, oldB });
+    if (stored !== newB) {
+      drift.push({ row, stored, newB, oldB, brokerVariant: newBWithBrokerFallback });
+    }
     const oldC = normOld(row.compound);
     const newC = normNew(row.compound);
     if (isArabic(row.compound) && !oldC && newC) {
@@ -235,6 +247,12 @@ function gate(rows, label) {
     collision_samples: pairSamples,
     arabic_rows_newly_identified: arabicNewlyIdentified.length,
     arabic_rows_newly_fingerprintable: arabicNewlyFingerprintable.length,
+    changed_rows_by_source: changed.reduce((acc, c) => {
+      const k = String(c.row.sync_source ?? '(null)');
+      acc[k] = (acc[k] ?? 0) + 1;
+      return acc;
+    }, {}),
+    stored_rows_written_with_the_broker_phone_fallback: drift.filter((d) => d.stored === d.brokerVariant && d.stored !== d.newB).length,
     arabic_rows_without_area_or_price: arabicNewlyIdentified.length - arabicNewlyFingerprintable.length,
     stored_bucket_matches_new_rule: drift.length === 0,
     stored_rows_differing_from_new_rule: drift.length,
@@ -319,6 +337,8 @@ if (AS_JSON) {
     line('stored bucket already equals the new rule', g.stored_bucket_matches_new_rule);
     line('stored rows differing from the new rule', g.stored_rows_differing_from_new_rule);
     line('  of those, still holding the old rule', g.stored_rows_matching_old_rule);
+    line('  of those, written with the broker-phone fallback', g.stored_rows_written_with_the_broker_phone_fallback);
+    line('rows that change bucket, by sync_source', JSON.stringify(g.changed_rows_by_source));
     for (const p of g.collision_samples) {
       console.log(`    pair ${p.bucket_now}: ${p.left.compound} / ${p.left.type} / ${p.left.beds}bd / ${p.left.phone} (${p.left.old_bucket})  ×  ${p.right.compound} / ${p.right.type} / ${p.right.beds}bd / ${p.right.phone} (${p.right.old_bucket})`);
     }
