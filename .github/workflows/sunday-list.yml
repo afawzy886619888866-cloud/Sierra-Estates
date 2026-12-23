@@ -2,16 +2,21 @@ name: Sunday list
 
 # The weekly broker list, every Sunday at 09:00 Africa/Cairo.
 #
-# Why here and not a Cloudflare Cron Trigger: the free plan allows five triggers
-# and all five are spent on the fleet (wrangler.jsonc -> triggers.crons). A
-# GitHub schedule costs nothing and does not depend on the Worker's CPU budget,
-# because the route does its own work in a normal request invocation.
+# Why a workflow: the free plan allows five Cloudflare Cron Triggers and all
+# five are spent on the fleet, so a sixth slot does not exist. A GitHub schedule
+# costs nothing.
+#
+# Why the write happens here and not in the Worker: the Worker has no
+# GOOGLE_SERVICE_ACCOUNT_KEY (deploy-cloudflare.yml passes that secret, but it is
+# not set), so no route running there can write a sheet. This job uses the same
+# keyless Google lane inventory-sync.yml uses - Workload Identity Federation
+# mints a short-lived token - so no new secret is needed.
 #
 # Two fire times, one job: 06:00 and 07:00 UTC are 09:00 in Cairo under summer
 # time and winter time. The route reads the Cairo hour and skips the wrong one,
 # so the list lands at 09:00 in both halves of the year.
 #
-# Nothing here messages a broker. The route writes the sheet and tells the owner
+# Nothing here messages a broker. The job writes the sheet and tells the owner
 # the list is ready; the order to send is his.
 
 on:
@@ -30,14 +35,18 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   sunday-list:
     name: Build the Sunday list
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Call /api/cron/sunday-list
+      - uses: actions/checkout@v7
+
+      - name: Ask the route for the list
+        id: list
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
@@ -49,18 +58,70 @@ jobs:
           url="https://sierra-estates.net/api/cron/sunday-list"
           if [ "${{ inputs.force }}" = "true" ]; then url="$url?force=1"; fi
           code=$(curl -sS -o /tmp/sunday.json -w '%{http_code}' \
-            -H "Authorization: Bearer $CRON_SECRET" \
-            "$url")
-          cat /tmp/sunday.json
+            -H "Authorization: Bearer $CRON_SECRET" "$url")
           echo "HTTP $code"
+          jq -c '{ok, units, asked, shortfall, brokers, owners, sheet_id, error, skipped}' /tmp/sunday.json || cat /tmp/sunday.json
           skipped=$(jq -r '.skipped // empty' /tmp/sunday.json 2>/dev/null || true)
           if [ -n "$skipped" ]; then
             echo "Skipped this fire: $skipped"
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          ok=$(jq -r '.ok // false' /tmp/sunday.json 2>/dev/null || echo false)
-          if [ "$ok" != "true" ]; then
-            echo "::error::The Sunday list did not complete. See the response above."
+          if [ ! -s /tmp/sunday.json ]; then
+            echo "::error::The route returned nothing"
             exit 1
           fi
-          jq -r '"units \(.units)/\(.asked) - \(.brokers) brokers, \(.owners) owners, \(.drafts) drafts, \(.sent) sent, notified=\(.notified) - \(.sheet_url)"' /tmp/sunday.json
+
+      - name: Authenticate to Google Cloud (Workload Identity Federation)
+        if: steps.list.outputs.skipped != 'true'
+        id: gcp-auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/941030513456/locations/global/workloadIdentityPools/github-pool/providers/github-oidc
+          service_account: sierra-sheets-writer@sierra-blu.iam.gserviceaccount.com
+          token_format: access_token
+          # Read and write: this job creates the tabs and writes the three grids.
+          access_token_scopes: https://www.googleapis.com/auth/spreadsheets
+
+      - name: Write the sheet
+        if: steps.list.outputs.skipped != 'true'
+        env:
+          GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
+        run: node scripts/ops/write-sunday-list.mjs /tmp/sunday.json
+
+      - name: Tell him the list is ready
+        if: steps.list.outputs.skipped != 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set -o pipefail
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::error::TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set, so he was not told"
+            exit 1
+          fi
+          jq -r '
+            "Sunday list is ready\n" +
+            "\(.units) of \(.asked) units" + (if .shortfall > 0 then " (\(.shortfall) short - the pool could not fill it, not padded)" else "" end) +
+            ": \(.brokers) brokers, \(.owners) owners.\n" +
+            "A drafted message per unit is on the Messages tab, each about that unit.\n" +
+            "Nothing has been sent to anyone. The order to send is yours.\n" +
+            "https://docs.google.com/spreadsheets/d/\(.sheet_id)/edit"
+          ' /tmp/sunday.json > /tmp/sunday-msg.txt
+          resp=$(curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text@/tmp/sunday-msg.txt" \
+            --data-urlencode "disable_web_page_preview=true")
+          echo "$resp" | jq -c '{ok, result: {message_id: .result.message_id}}' || echo "$resp"
+          [ "$(echo "$resp" | jq -r '.ok')" = "true" ] || { echo "::error::Telegram refused the notice"; exit 1; }
+
+      # A short list is written (better than nothing on a Sunday) and then
+      # fails the job, so the run is visible as a shortfall, not a success.
+      - name: Fail when the list was short
+        if: steps.list.outputs.skipped != 'true'
+        run: |
+          ok=$(jq -r '.ok // false' /tmp/sunday.json)
+          if [ "$ok" != "true" ]; then
+            echo "::error::The Sunday list was short: $(jq -r '.error // "unknown"' /tmp/sunday.json)"
+            exit 1
+          fi

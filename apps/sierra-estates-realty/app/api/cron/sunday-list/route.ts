@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@sierra-estates/db';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { logger } from '@/lib/logger';
-import { createSheets, loadGoogleServiceAccount } from '@/lib/server/google-sheets-rest';
-import { sendTelegramNotification } from '@/lib/services/TelegramNotifier';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -144,10 +142,7 @@ export async function GET(req: NextRequest) {
 
   if (ranked.length === 0) {
     logger.error('[sunday-list] the rule produced no rows at all');
-    await sendTelegramNotification(
-      'Sunday list: <b>nothing to send this week</b>. The rule found no unit that is offerable, contactable and fairly priced against its own compound. Nothing was written to the sheet and nothing went to any broker.',
-    ).catch(() => undefined);
-    return NextResponse.json({ ok: false, error: 'empty list' }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'empty list: no unit is offerable, contactable and fairly priced' }, { status: 500 });
   }
 
   const owners = ranked.filter((r) => r.contact_kind === 'owner').length;
@@ -188,92 +183,32 @@ export async function GET(req: NextRequest) {
     ['Nothing sends', 'This route has no path that messages anyone.'],
   ];
 
-  const creds = loadGoogleServiceAccount({ tag: 'sunday-list' });
-  if (!creds) {
-    logger.error('[sunday-list] GOOGLE_SERVICE_ACCOUNT_KEY is not set, or is not a usable service-account key');
-    return NextResponse.json(
-      { ok: false, error: 'no Google service-account key: the sheet cannot be written' },
-      { status: 503 },
-    );
-  }
-  const sheets = createSheets(creds);
+  logger.info(`[sunday-list] prepared ${ranked.length} units (${owners} owners, ${brokers} brokers) for ${sheetId}`);
 
-  // Create any tab this list needs and the sheet does not have yet. Writing to
-  // a range on a missing tab is a 400, which is how the previous version would
-  // have failed on the sheet it was pointed at.
-  try {
-    const meta = await sheets.spreadsheets.get({ spreadsheetId: sheetId });
-    // The id can be moved, replaced or emptied. A sheet that is not this one
-    // must stop the run, not receive a list in a new empty file.
-    const title = ((meta.data as { properties?: { title?: string } }).properties?.title ?? '');
-    if (!title.toLowerCase().includes(EXPECTED_SHEET_TITLE.toLowerCase())) {
-      logger.error(`[sunday-list] ${sheetId} is "${title}", not the Sunday list: refusing to write`);
-      return NextResponse.json(
-        { ok: false, error: `the spreadsheet at ${sheetId} is "${title}", not the Sunday list; nothing was written` },
-        { status: 500 },
-      );
-    }
-    const have = new Set(((meta.data.sheets ?? []) as { properties?: { title?: string } }[])
-      .map((s) => s.properties?.title ?? ''));
-    const missing = [TAB_BEST, TAB_MESSAGES, TAB_README].filter((t) => !have.has(t));
-    if (missing.length > 0) {
-      await sheets.spreadsheets.batchUpdate({
-        spreadsheetId: sheetId,
-        resource: { requests: missing.map((title) => ({ addSheet: { properties: { title } } })) },
-      });
-      logger.info(`[sunday-list] created tabs: ${missing.join(', ')}`);
-    }
-  } catch (error) {
-    const message = (error as Error).message.slice(0, 300);
-    logger.error('[sunday-list] could not read or extend the sheet:', message);
-    return NextResponse.json({ ok: false, error: `sheet tabs: ${message}` }, { status: 500 });
-  }
-
-  for (const [tab, rows] of [[TAB_BEST, best], [TAB_MESSAGES, messages], [TAB_README, readme]] as const) {
-    try {
-      await sheets.spreadsheets.values.update({
-        spreadsheetId: sheetId,
-        range: `${tab}!A1`,
-        valueInputOption: 'RAW',
-        resource: { values: rows },
-      });
-    } catch (error) {
-      const message = (error as Error).message.slice(0, 300);
-      logger.error(`[sunday-list] sheet write failed on ${tab}:`, message);
-      return NextResponse.json({ ok: false, error: `sheet write failed on ${tab}: ${message}` }, { status: 500 });
-    }
-  }
-
-  // The promise is that he is told, not that a sheet quietly changed.
-  const notice = [
-    '<b>Sunday list is ready</b>',
-    `${ranked.length} of ${TAKE} units${shortfall > 0 ? ` (${shortfall} short - the pool could not fill it, not padded)` : ''}: ${brokers} brokers, ${owners} owners, ${rents} rent and ${ranked.length - rents} sale.`,
-    'A drafted message per unit is on the Messages tab, each about that unit.',
-    'Nothing has been sent to anyone. The order to send is yours.',
-    sheetUrl,
-  ].join('\n');
-  const telegram = await sendTelegramNotification(notice).catch((error: Error) => ({ ok: false, error: error.message }));
-  if (!telegram?.ok) {
-    logger.error('[sunday-list] the list was written but the notice did not go out:', telegram?.error);
-  }
-
-  logger.info(`[sunday-list] wrote ${ranked.length} units (${owners} owners, ${brokers} brokers) to ${sheetId}`);
-
-  // A short list is not ok. It is written (better than nothing on a Sunday),
-  // but it says so here and in the notice, so the run is visible as a shortfall
-  // rather than a success.
-  return NextResponse.json({
-    ok: shortfall === 0,
-    units: ranked.length,
-    asked: TAKE,
-    shortfall,
-    owners,
-    brokers,
-    drafts: ranked.length,
-    sent: 0,
-    notified: telegram?.ok === true,
-    sheet: sheetId,
-    sheet_url: sheetUrl,
-    ...(shortfall > 0 ? { error: `only ${ranked.length} of ${TAKE} units qualified` } : {}),
-  }, { status: shortfall === 0 ? 200 : 500 });
+  // The write is not here. The Worker has no Google service-account key, so a
+  // route running there cannot write a sheet in this deployment; the workflow
+  // (.github/workflows/sunday-list.yml) writes these grids with the keyless
+  // Workload Identity Federation token and then tells him. This route stays the
+  // one place the rule and the drafts are made.
+  return NextResponse.json(
+    {
+      ok: shortfall === 0,
+      units: ranked.length,
+      asked: TAKE,
+      shortfall,
+      owners,
+      brokers,
+      rents,
+      drafts: messages.length - 1,
+      sent: 0,
+      sheet_id: sheetId,
+      sheet_title_expected: EXPECTED_SHEET_TITLE,
+      sheet_url: sheetUrl,
+      best,
+      messages,
+      readme,
+      ...(shortfall > 0 ? { error: `only ${ranked.length} of ${TAKE} units qualified` } : {}),
+    },
+    { status: shortfall === 0 ? 200 : 500 },
+  );
 }

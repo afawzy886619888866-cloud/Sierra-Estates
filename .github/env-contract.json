@@ -819,13 +819,21 @@
       ]
     },
     {
+      "name": "GOOGLE_OAUTH_ACCESS_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github"
+      ],
+      "note": "a short-lived Google access token minted inside a workflow by Workload Identity Federation (google-github-actions/auth). Never stored: the job exports the token it just minted so a script can write a sheet without a service-account key."
+    },
+    {
       "name": "SUNDAY_LIST_SHEET_ID",
       "kind": "secret",
       "where": [
         "github",
         "worker"
       ],
-      "note": "the Sunday list's target spreadsheet; empty means the route answers 503 and writes nothing. The sheet must be shared with the service account in GOOGLE_SERVICE_ACCOUNT_KEY."
+      "note": "the Sunday list's target spreadsheet. Optional: the route defaults to the known sheet id, and the workflow writes it with the keyless Google lane, so no service account is needed. A sheet whose title is not the Sunday list is refused."
     },
     {
       "name": "SUPABASE_ACCESS_TOKEN",
