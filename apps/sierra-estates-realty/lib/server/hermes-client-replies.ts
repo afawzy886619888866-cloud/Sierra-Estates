@@ -29,6 +29,7 @@ export async function queueHermesInbound(input: {
   message: string;
   messageId: string;
   sessionId?: string;
+  businessNumber?: string;
 }): Promise<{ mode: QueueMode; id?: string; duplicate?: boolean }> {
   const mode = hermesClientReplyMode();
   if (mode === 'off') return { mode };
@@ -46,6 +47,7 @@ export async function queueHermesInbound(input: {
     conversation_key: phone,
     message_body: message.slice(0, 4000),
     source_session_id: input.sessionId || null,
+    source_business_number: input.businessNumber || null,
     status: mode === 'live' ? 'queued' : 'shadow',
     received_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -144,6 +146,13 @@ export async function claimNextHermesClientReply(worker = 'hermes-client-replies
     // completion tool independently re-runs the gate and validates all
     // numbers and unit codes before any send.
     const selectedUnits = units.filter((unit) => decision.citedUnitIds.includes(unit.id));
+    const { error: allowlistError } = await db()
+      .from('hermes_client_reply_queue')
+      .update({ allowed_unit_ids: decision.citedUnitIds, updated_at: new Date().toISOString() })
+      .eq('id', row.id)
+      .eq('claim_token', row.claim_token)
+      .eq('status', 'claimed');
+    if (allowlistError) throw allowlistError;
     const phoneDigits = String(row.phone_normalized || '');
     const stakeholderRows = await db()
       .from('stakeholders')
@@ -253,7 +262,6 @@ export async function completeHermesClientReply(input: {
   const phone = String(row.phone_normalized || '');
   const inbound = String(row.message_body || '');
   const units = await readEligibleUnits();
-  const decision = answerClientMessage({ message: inbound, sender: phone, units, history: [] });
 
   let reply = '';
   let finalStatus: 'sent' | 'needs_human' = 'sent';
@@ -266,16 +274,9 @@ export async function completeHermesClientReply(input: {
       ? 'Thank you. Let me confirm this with the team and get back to you.'
       : 'تمام يا فندم، هراجع طلب حضرتك مع الفريق ونرجع لحضرتك.';
   } else {
-    if (decision.decision !== 'answer') {
-      await db().from('hermes_client_reply_queue').update({
-        status: 'needs_human',
-        handoff_reason: decision.handoffReason || 'server_recheck_requires_human',
-        handled_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }).eq('id', row.id).eq('claim_token', input.claimToken);
-      return { ok: false, error: 'server_recheck_requires_human', reason: decision.handoffReason || null };
-    }
-
+    const originallyAllowed = new Set(
+      Array.isArray(row.allowed_unit_ids) ? row.allowed_unit_ids.map(String) : [],
+    );
     reply = String(input.replyBody || '').trim();
     if (!reply || reply.length > 4000) return { ok: false, error: 'reply_body_required_or_too_long' };
 
@@ -283,9 +284,12 @@ export async function completeHermesClientReply(input: {
     if (requestedIds.length === 0 || requestedIds.length > 5) {
       return { ok: false, error: 'cited_unit_ids_required' };
     }
-    const permittedIds = new Set(decision.citedUnitIds);
-    if (requestedIds.some((id) => !permittedIds.has(id))) {
-      return { ok: false, error: 'unit_not_in_current_verified_match' };
+    if (requestedIds.some((id) => !originallyAllowed.has(id))) {
+      return { ok: false, error: 'unit_not_in_claimed_verified_context' };
+    }
+    const currentlyEligible = new Set(units.map((unit) => unit.id));
+    if (requestedIds.some((id) => !currentlyEligible.has(id))) {
+      return { ok: false, error: 'unit_no_longer_eligible' };
     }
     const citedUnits = units.filter((unit) => requestedIds.includes(unit.id));
     const grounded = checkGrounded(reply, citedUnits);
