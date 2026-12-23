@@ -81,6 +81,16 @@ jobs:
           }
           echo "listings rows ${WHEN}: $(count '')"
           echo "listings rows ${WHEN} (sync_source=master-owner-sheet): $(count '&sync_source=eq.master-owner-sheet')"
+          # The sync stamps updated_at on every row it writes, so the newest
+          # stamp is the receipt: it moves to this run's clock when the write
+          # lands, and stays at the previous run's when it does not. The row
+          # COUNT cannot show that, because the upsert is keyed on the unit code
+          # and re-writes rows that already exist.
+          echo "newest updated_at ${WHEN}: $(curl -sS --max-time 30 \
+            "${SUPABASE_URL}/rest/v1/listings?select=updated_at&sync_source=eq.master-owner-sheet&order=updated_at.desc&limit=1" \
+            -H "apikey: ${SUPABASE_SECRET_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+            | sed 's/[][]//g; s/{\"updated_at\":\"//; s/\"}//')"
 
       - name: Sync
         env:
@@ -132,6 +142,16 @@ jobs:
           }
           echo "listings rows ${WHEN}: $(count '')"
           echo "listings rows ${WHEN} (sync_source=master-owner-sheet): $(count '&sync_source=eq.master-owner-sheet')"
+          # The sync stamps updated_at on every row it writes, so the newest
+          # stamp is the receipt: it moves to this run's clock when the write
+          # lands, and stays at the previous run's when it does not. The row
+          # COUNT cannot show that, because the upsert is keyed on the unit code
+          # and re-writes rows that already exist.
+          echo "newest updated_at ${WHEN}: $(curl -sS --max-time 30 \
+            "${SUPABASE_URL}/rest/v1/listings?select=updated_at&sync_source=eq.master-owner-sheet&order=updated_at.desc&limit=1" \
+            -H "apikey: ${SUPABASE_SECRET_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+            | sed 's/[][]//g; s/{\"updated_at\":\"//; s/\"}//')"
 
       - name: Upload report
         if: always()
