@@ -309,13 +309,13 @@ describe('/api/cron/sync-master-sheet', () => {
   // service-account key the Worker cannot hold, so it answered 502 on every
   // call. It is a handoff to .github/workflows/inventory-sync.yml now, and what
   // matters is that a refused dispatch is a failure, never a green.
-  it('asks the inventory-sync workflow to run and answers 202', async () => {
+  it('asks the inventory-sync workflow to run and answers 200', async () => {
     dispatchWorkflowMock.mockResolvedValueOnce({ ok: true, workflow: 'inventory-sync.yml', status: 204 });
 
     const res = await syncMasterSheet(authed());
     const body = await res.json();
 
-    expect(res.status).toBe(202);
+    expect(res.status).toBe(200);
     expect(body).toMatchObject({ success: true, status: 'dispatched', workflow: 'inventory-sync.yml' });
     expect(dispatchWorkflowMock).toHaveBeenCalledWith('inventory-sync.yml');
     expect(Date.parse(body.timestamp)).not.toBeNaN();

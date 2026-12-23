@@ -16,6 +16,9 @@
  * spreadsheets.readonly. It owns the schedule (daily 03:20 UTC). This route asks
  * that workflow to run now, for a deliberate manual call, and is not scheduled.
  *
+ * The success answer is 200 with status 'dispatched' (the same shape
+ * research-sweep answers); the run itself is the workflow's.
+ *
  * IT FAILS LOUDLY. No token, a refused dispatch, a non-2xx: 500 with the reason,
  * so the dispatcher records a failed run instead of a green that means "I could
  * not ask".
@@ -63,6 +66,6 @@ export async function GET(req: NextRequest) {
       runs: workflowRunsUrl(WORKFLOW),
       timestamp,
     },
-    { status: 202 },
+    { status: 200 },
   );
 }
