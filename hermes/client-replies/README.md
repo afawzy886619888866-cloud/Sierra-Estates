@@ -36,7 +36,7 @@ The feature is inert unless the Worker has the following settings:
 | `HERMES_CLIENT_REPLIES_ALLOWED_SESSIONS` | Comma-separated OpenWA session IDs allowed to enter this workflow; required for `WHATSAPP_PROVIDER=openwa` |
 | `HERMES_CLIENT_REPLIES_ALLOWED_NUMBERS` | Comma-separated business WhatsApp sender numbers (digits with country code) allowed for Twilio; required when `WHATSAPP_PROVIDER` is not `openwa` (Twilio inbound sender) |
 
-Never put the token in this repository, source control, a WhatsApp message or a prompt. Store it as a Worker secret and in the active Hermes profile's `.env`.
+Never put the token in this repository, source control, a WhatsApp message or a prompt. Store it as a Worker secret and in the active Hermes home/profile's `.env`.
 
 Apply both migration copies through the repository's normal migration process before using the feature:
 
@@ -47,13 +47,21 @@ The route is fail-closed if the token is missing or the DB migration/RPC is unav
 
 ## Install on Windows
 
+The installer now resolves the Hermes home in this order: explicit `-HermesHome`, existing `HERMES_HOME`, then the native Windows default `%LOCALAPPDATA%\\hermes`. It does not assume the POSIX-style `$HOME\\.hermes` location.
+
 Run from the repository root:
 
 ```powershell
-.\hermes\client-replies\install.ps1
+.\\hermes\\client-replies\\install.ps1
 ```
 
-The script installs the skill under `$HOME\.hermes\skills\sierra-estates-client-replies\SKILL.md`, asks for the bearer token without echoing it, writes it to the Hermes profile `.env`, and adds the narrowly scoped MCP entry to `config.yaml`. It does not start another gateway or create a cron job.
+To target a different drive, pass the intended data directory explicitly:
+
+```powershell
+.\\hermes\\client-replies\\install.ps1 -HermesHome 'D:\\Sierra-Hermes'
+```
+
+The script installs the skill, asks for the bearer token without echoing it, writes it to that Hermes home's `.env`, and adds the narrowly scoped MCP entry to `config.yaml`. It does not start another gateway or create a cron job.
 
 Then test the connection:
 
