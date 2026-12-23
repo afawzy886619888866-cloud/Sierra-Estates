@@ -56,7 +56,7 @@ function isHermesAllowedInboundLine(input: { sessionId?: string; businessNumber?
       .filter(Boolean);
     return Boolean(input.sessionId && allowedSessions.includes(input.sessionId));
   }
-  if (provider === 'twilio') {
+  if (provider !== 'openwa') {
     const allowedNumbers = String(process.env.HERMES_CLIENT_REPLIES_ALLOWED_NUMBERS || '')
       .split(',')
       .map((value) => value.replace(/\D/g, ''))
