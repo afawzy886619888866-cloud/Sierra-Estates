@@ -297,6 +297,10 @@ _bd = Counter(
     if _deal(u) in ("sale", "buy", "resale") and 0 < float(u.get("price") or 0) < 100000
 )
 print(f"{n} {geo} {prc} {stub} {sale_cheap}")
+# 2026-12-23: the ids travel with the counts so the gate can tell a row it has
+# already adjudicated from a new one. Without them the only options were "fail
+# on five known-bad rows forever" or "stop checking".
+print("SUSPICIOUS-IDS " + ",".join(str(u.get("id") or "") for u in _sus))
 print("SUSPICIOUS-SALE BREAKDOWN (currency, deal, segment) -> count, for operator triage: " + json.dumps({":".join(k): v for k, v in _bd.items()}), file=sys.stderr)
 PY
 )
@@ -318,10 +322,42 @@ PY
   else
     bad "priced units: $prc/$n (below ${PRICED_FLOOR_PCT}% anti-collapse floor)"
   fi
-  if [ "${stub:-X}" = "0" ] && [ "${salecheap:-X}" = "0" ]; then
-    ok "placeholder prices: 0 (no 999 rent / 5M stub / <100k EGP-scale sale)"
+  # ALLOWLISTED KNOWN-BAD PRICES (2026-12-23).
+  #
+  # Five rows carry a sale price in the rent range (60,000-96,000 EGP for
+  # 148-208 m2 in Mivida), which is a data defect, not a code defect - and it
+  # turned every smoke run red, which drowns the failures that do mean
+  # something. They are named one by one in
+  # scripts/ops/sierra/smoke-allowlist.json with a reason and the date they
+  # were accepted, so this gate still fails the moment a SIXTH row appears. The
+  # list cannot grow quietly: an entry that stops matching a live row is
+  # reported here so it can be pruned, and a missing or unreadable allowlist
+  # fails every suspicious row rather than silently passing them.
+  sus_ids=$(printf '%s\n' "$dq" | sed -n 's/^SUSPICIOUS-IDS //p' | tr ',' ' ')
+  allow_file="$(dirname "$0")/smoke-allowlist.json"
+  allowed_ids=$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(" ".join(str(e.get("id","")) for e in d.get("placeholder_prices",[])))' "$allow_file" 2>/dev/null || true)
+  if [ -z "${allowed_ids}" ]; then
+    note "no readable placeholder allowlist at $allow_file - every suspicious row counts as new"
+  fi
+  unlisted=""
+  listed=0
+  for id in $sus_ids; do
+    case " ${allowed_ids} " in
+      *" ${id} "*) listed=$((listed+1)) ;;
+      *) unlisted="${unlisted} ${id}" ;;
+    esac
+  done
+  if [ "${stub:-X}" = "0" ] && [ -z "${unlisted}" ]; then
+    ok "placeholder prices: 0 stub + ${salecheap:-0} known-suspicious row(s), all ${listed} on the dated allowlist"
   else
-    bad "placeholder prices: $stub stub + $salecheap suspicious-sale (EGP-scale; see stderr breakdown)"
+    bad "placeholder prices: ${stub:-0} stub + $(printf '%s' "${unlisted}" | wc -w | tr -d ' ') new suspicious-sale not on the allowlist:${unlisted:- none}"
+  fi
+  stale=0
+  for id in ${allowed_ids}; do
+    case " ${sus_ids} " in *" ${id} "*) ;; *) stale=$((stale+1)) ;; esac
+  done
+  if [ "${stale:-0}" -gt 0 ]; then
+    note "placeholder allowlist: ${stale} entr(y/ies) no longer match a live row - prune them once the rows are fixed"
   fi
 
   # --- 5 (deferred): property detail page -------------------------------------

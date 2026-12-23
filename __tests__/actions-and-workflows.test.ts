@@ -107,7 +107,11 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
 
     it('automatic Cloudflare deploys skip SHAs already successfully deployed', () => {
       const deploy = fs.readFileSync(path.join(WORKFLOWS_DIR, 'deploy-cloudflare.yml'), 'utf-8');
-      expect(deploy).toContain('deployments: read');
+      // 2026-12-23: `deployments: read` became `write` because the deploy now
+      // records its own deployment instead of letting a job-level
+      // `environment:` record one for the run's head_sha. See the assertions
+      // below for why that mattered.
+      expect(deploy).toContain('deployments: write');
       // 2026-12-20: the gate ships the commit its own green ci.yml run tested
       // (`workflow_run.head_sha`), not main's head. Chasing the head meant every
       // deploy waited on a target that kept moving and none of them finished.
@@ -128,6 +132,22 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
       expect(deploy).toContain('any(.[]; .state == "success")');
       expect(deploy).toContain('already has a successful Cloudflare Production deployment');
       expect(deploy).toContain('  workflow_dispatch:');
+
+      // 2026-12-23: the deployment record must name the commit the job actually
+      // checked out and built, never the run's head_sha. A job-level
+      // `environment:` made GitHub record the run's head_sha, so on a push where
+      // main moved the record named a commit that was never built - and the
+      // duplicate check then skipped the real commit as "already deployed"
+      // (7d46eba1 recorded, fe8adea1 served, the charts off production for
+      // twenty minutes while every run read green).
+      expect(deploy).toContain('Record the deployment against the sha this job builds');
+      expect(deploy).toContain('Close the deployment record');
+      expect(deploy).toContain('needs.gate.outputs.deploy_sha');
+      expect(deploy).not.toMatch(/\n {4}environment:\n {6}name: Cloudflare Production/);
+      // And the duplicate skip is only taken when the Worker itself agrees it
+      // serves that sha, so a record written before the fix cannot block a
+      // real commit either.
+      expect(deploy).toContain('production serves ${SERVED} (per /api/version)');
     });
 
     it('a production deploy that does not run must not read as a successful run', () => {

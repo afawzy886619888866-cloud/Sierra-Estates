@@ -55,7 +55,7 @@ on:
 permissions:
   contents: read
   actions: read # exact-SHA CI gate queries workflow runs with GITHUB_TOKEN
-  deployments: read # avoid repeating a successful automatic deployment for the same SHA
+  deployments: write # record the deployment against the sha this job actually builds
 
 concurrency:
   # 2026-12-22: keying this by commit gave every commit its own run, so with ~177
@@ -301,10 +301,28 @@ jobs:
               exit 1
             }
             if [ "$HAS_SUCCESSFUL_DEPLOYMENT" = "true" ]; then
-              echo "::notice::${DEPLOY_TARGET} already has a successful Cloudflare Production deployment; nothing to deploy."
-              echo "proceed=false" >> "$GITHUB_OUTPUT"
-              echo "skip_reason=already-deployed" >> "$GITHUB_OUTPUT"
-              exit 0
+              # 2026-12-23: a deployment record is a claim, not proof. Before the
+              # fix in the deploy job below, the record named the RUN's head_sha
+              # (main when the run opened) while the job built the gate's sha, so
+              # a record could be true about a commit that was never built. That
+              # is what blocked 7d46eba1: recorded as deployed, fe8adea1 served,
+              # the charts stayed off production for twenty minutes. Records
+              # written before that fix are still wrong, so this skip is only
+              # taken when the Worker itself agrees it is serving this sha.
+              SERVED=$(curl -fsS --max-time 20 https://sierra-estates.net/api/version 2>/dev/null | jq -r '.commit // empty' 2>/dev/null || true)
+              if [ -z "${SERVED}" ]; then
+                echo "::notice::${DEPLOY_TARGET} has a successful deployment record and /api/version could not be read to confirm it; skipping as before."
+                echo "proceed=false" >> "$GITHUB_OUTPUT"
+                echo "skip_reason=already-deployed" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              if [ "${SERVED}" = "${DEPLOY_TARGET}" ]; then
+                echo "::notice::${DEPLOY_TARGET} already has a successful Cloudflare Production deployment and production serves it (per /api/version); nothing to deploy."
+                echo "proceed=false" >> "$GITHUB_OUTPUT"
+                echo "skip_reason=already-deployed" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "::notice::A successful deployment is recorded for ${DEPLOY_TARGET}, but production serves ${SERVED} (per /api/version). The record does not describe what is running, so this run deploys ${DEPLOY_TARGET}."
             fi
           done <<< "$DEPLOYMENT_IDS"
 
@@ -381,10 +399,44 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    environment:
-      name: Cloudflare Production
-      url: https://sierra-estates.net
+    # NO JOB-LEVEL `environment:` HERE, ON PURPOSE (2026-12-23).
+    #
+    # A job that names an environment makes GitHub write a deployment for the
+    # RUN's head_sha - main's head at the moment the run opened - while this job
+    # checks out and builds the gate's sha. Whenever main moved between the CI
+    # run and this one, the record named a commit that was never built, and the
+    # gate then skipped the real commit as "already deployed". That is exactly
+    # what happened to 7d46eba1: recorded as deployed at 21:11, fe8adea1 served,
+    # and the charts did not reach production for twenty minutes while every run
+    # read green. The environment carries no secrets and no protection rules of
+    # its own (all 96 secrets are repository-level), so nothing is lost by
+    # dropping it, and the deployment is now recorded explicitly - against the
+    # sha this job actually builds.
     steps:
+      - name: Record the deployment against the sha this job builds
+        id: record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ needs.gate.outputs.deploy_sha }}
+        run: |
+          set -euo pipefail
+          REPO="${{ github.repository }}"
+          if [ -z "${DEPLOY_SHA:-}" ]; then
+            echo "::error::The gate produced no deploy_sha, so there is no commit to build, deploy or record. Refusing to run a deploy that cannot name what it ships."
+            exit 1
+          fi
+          # --input with a JSON body: required_contexts must reach the API as an
+          # array. `-f required_contexts='[]'` sends the string "[]" and the
+          # request comes back 422, which would leave every deploy unable to
+          # record itself.
+          BODY=$(printf '{"ref":"%s","environment":"Cloudflare Production","description":"Deploy %s to Cloudflare Production","auto_merge":false,"required_contexts":[]}' "${DEPLOY_SHA}" "${DEPLOY_SHA}")
+          ID=$(printf '%s' "${BODY}" | gh api -X POST "repos/${REPO}/deployments" --input - --jq .id)
+          echo "deployment_id=${ID}" >> "$GITHUB_OUTPUT"
+          gh api -X POST "repos/${REPO}/deployments/${ID}/statuses" \
+            -f state=in_progress \
+            -f description="Building ${DEPLOY_SHA}" >/dev/null
+          echo "::notice::Recorded Cloudflare Production deployment ${ID} for ${DEPLOY_SHA}, the sha this job checks out and builds."
+
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
@@ -921,6 +973,37 @@ jobs:
           # login page (307 preserves the method, which is what Next.js emits).
           # 200 and 302 are the other legitimate outcomes.
           [ "$ADMIN_CODE" = "200" ] || [ "$ADMIN_CODE" = "302" ] || [ "$ADMIN_CODE" = "307" ] || { echo "::error::admin host returned HTTP $ADMIN_CODE"; exit 1; }
+
+      - name: Close the deployment record
+        # Runs even when the deploy failed, so a record is never left open. It
+        # is closed success only if the job - including the read-back that asks
+        # /api/version what is actually served - succeeded.
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ needs.gate.outputs.deploy_sha }}
+          DEPLOYMENT_ID: ${{ steps.record.outputs.deployment_id }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DEPLOYMENT_ID:-}" ]; then
+            echo "::warning::This run opened no deployment record, so there is nothing to close."
+            exit 0
+          fi
+          REPO="${{ github.repository }}"
+          if [ "${JOB_STATUS}" = "success" ]; then
+            STATE=success
+            DESC="Deployed ${DEPLOY_SHA} to Cloudflare Production"
+          else
+            STATE=failure
+            DESC="Deploy of ${DEPLOY_SHA} ended ${JOB_STATUS}"
+          fi
+          gh api -X POST "repos/${REPO}/deployments/${DEPLOYMENT_ID}/statuses" \
+            -f state="${STATE}" \
+            -f description="${DESC}" \
+            -f environment_url="https://sierra-estates.net" \
+            -f log_url="https://github.com/${REPO}/actions/runs/${{ github.run_id }}" >/dev/null
+          echo "::notice::Deployment ${DEPLOYMENT_ID} for ${DEPLOY_SHA} closed as ${STATE}."
 
   # A skipped deploy used to leave the whole run green: on 2026-12-18 two hand
   # dispatches showed "CI gate (production)" success and "OpenNext deploy"
