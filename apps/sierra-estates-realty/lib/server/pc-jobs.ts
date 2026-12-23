@@ -310,6 +310,40 @@ export const PC_JOBS: readonly PcJobSpec[] = [
     timeoutMs: 2 * 60_000,
     readOnly: true,
   },
+
+  // ── Hermes config: one read, one guarded write (2026-12-24) ───────────────
+  // He asked for his Hermes config to be sorted out while he was away. These
+  // two entries are the whole of that: one file, fixed in the script, never
+  // taken from the caller. Read prints it; write replaces it from
+  // config.next.yaml in the same folder after a verified timestamped backup.
+  // The read output lands on the queue row and a config holds API keys, so the
+  // row is the one place it persists — clear it when the work is done.
+  {
+    key: 'hermes-read',
+    line: 'hermes read',
+    label: { en: 'Read the Hermes config', ar: 'قراءة إعدادات هيرميس' },
+    description: {
+      en: 'Prints C:\\Users\\Sierr\\AppData\\Local\\hermes\\config.yaml. Read-only, but it holds API keys and the text lands on the queue row: clear the row when you are done.',
+      ar: 'يطبع ملف إعدادات هيرميس. قراءة فقط، بس الملف فيه مفاتيح والنتيجة بتتخزن في صف الطابور: امسح الصف بعد ما تخلص.',
+    },
+    exe: 'powershell',
+    args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/local/hermes-config.ps1', '-Read'],
+    timeoutMs: 60_000,
+    readOnly: true,
+  },
+  {
+    key: 'hermes-write',
+    line: 'hermes write',
+    label: { en: 'Replace the Hermes config', ar: 'استبدال إعدادات هيرميس' },
+    description: {
+      en: 'Copies the config to a timestamped backup beside it, checks the copy, then replaces the config from config.next.yaml in the same folder. Refuses to write if the backup fails.',
+      ar: 'بيعمل نسخة احتياطية بالتاريخ جانب الملف ويتأكد منها، وبعدين يستبدل الإعدادات من config.next.yaml في نفس المجلد. لو النسخة فشلت بيرفض.',
+    },
+    exe: 'powershell',
+    args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/local/hermes-config.ps1', '-Write'],
+    timeoutMs: 60_000,
+    readOnly: false,
+  },
 ] as const;
 
 const BY_KEY = new Map(PC_JOBS.map((job) => [job.key, job]));

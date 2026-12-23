@@ -306,6 +306,48 @@
       "cwd": ".",
       "timeoutMs": 120000,
       "readOnly": true
+    },
+    {
+      "key": "hermes-read",
+      "line": "hermes read",
+      "aliases": [],
+      "label": {
+        "en": "Read the Hermes config",
+        "ar": "قراءة إعدادات هيرميس"
+      },
+      "exe": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "scripts/local/hermes-config.ps1",
+        "-Read"
+      ],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "readOnly": true
+    },
+    {
+      "key": "hermes-write",
+      "line": "hermes write",
+      "aliases": [],
+      "label": {
+        "en": "Replace the Hermes config",
+        "ar": "استبدال إعدادات هيرميس"
+      },
+      "exe": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "scripts/local/hermes-config.ps1",
+        "-Write"
+      ],
+      "cwd": ".",
+      "timeoutMs": 60000,
+      "readOnly": false
     }
   ]
 }

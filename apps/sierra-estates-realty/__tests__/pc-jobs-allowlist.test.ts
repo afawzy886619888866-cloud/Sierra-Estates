@@ -160,3 +160,43 @@ describe('pc-jobs: who may open the console', () => {
     }
   });
 });
+
+describe('pc-jobs: the Hermes entries stay two narrow operations', () => {
+  const hermes = PC_JOBS.filter((job) => job.key.startsWith('hermes-'));
+
+  it('is a read and a separate write, never one entry with a flag', () => {
+    expect(hermes.map((job) => job.key).sort()).toEqual(['hermes-read', 'hermes-write']);
+    expect(hermes.find((job) => job.key === 'hermes-read')?.readOnly).toBe(true);
+    expect(hermes.find((job) => job.key === 'hermes-write')?.readOnly).toBe(false);
+  });
+
+  it('takes no path from the caller: every argument is a fixed token', () => {
+    for (const job of hermes) {
+      expect(job.args).toContain('scripts/local/hermes-config.ps1');
+      // No -Command: this runs a reviewed script, not a string of PowerShell.
+      expect(job.args).not.toContain('-Command');
+      for (const arg of job.args) {
+        expect(arg).not.toMatch(/\.\./);
+        expect(arg).not.toMatch(/^[A-Za-z]:\\/);
+        expect(arg).not.toMatch(/\s/);
+      }
+      // The working directory stays the repo root; the file it touches lives
+      // outside it and is named inside the script, not here.
+      expect(job.cwd ?? '.').toBe('.');
+    }
+  });
+
+  it('the script behind them pins one file and will not write without a checked backup', () => {
+    const script = fs.readFileSync(path.join(ROOT, 'scripts', 'local', 'hermes-config.ps1'), 'utf8');
+    expect(script).toContain('C:\\Users\\Sierr\\AppData\\Local\\hermes');
+    expect(script).toContain('config.yaml');
+    expect(script).toContain('config.next.yaml');
+    // A backup is copied, then hash-checked against the original, before the
+    // config is replaced. A config with no verified undo is how a working
+    // setup is lost at one in the morning.
+    expect(script).toMatch(/Copy-Item[^\n]*\$backup/);
+    expect(script).toMatch(/Get-FileHash/);
+    // No path parameter: the moment one exists this is a file editor.
+    expect(script).not.toMatch(/\$args\[/);
+  });
+});
