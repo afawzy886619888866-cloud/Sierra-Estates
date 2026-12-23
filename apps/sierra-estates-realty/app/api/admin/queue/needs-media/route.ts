@@ -12,6 +12,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { listRecords } from '@sierra-estates/db';
+import { gateReasonCodes } from '@/lib/admin/gate-reasons';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { logger } from '@/lib/logger';
 
@@ -38,6 +39,8 @@ interface QueueRow {
   ownerPhone?: string | null;
   brokerPhone?: string | null;
   createdAt?: string | null;
+  /** The gate's own reason codes for this row, in the gate's order. */
+  reasons: string[];
 }
 
 const hasPhoto = (row: AnyRow): boolean => {
@@ -74,6 +77,11 @@ export async function GET(req: NextRequest) {
           price: Number(pick(row, 'price', 'price')) || 0,
           areaSqm: Number(pick(row, 'areaSqm', 'area_sqm')) || 0,
           missing: [!hasPhoto(row) ? 'photo' : null, !hasContact(row) ? 'phone' : null].filter(Boolean),
+          // The queue's own rule is photo/phone, which is not the same question
+          // the gate answered: a row can have a photo and still be held for
+          // no_size. The gate's codes go on the row as it wrote them, and the
+          // page translates them from lib/admin/gate-reasons.ts.
+          reasons: gateReasonCodes(pick(row, 'publishGate', 'publish_gate')),
           sourceChannel,
           advertiser: sourceChannel === 'r16-owner-sweep' ? 'advertisement' : null,
           createdAt: (pick(row, 'createdAt', 'created_at') as string | null) ?? null,

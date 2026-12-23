@@ -1,6 +1,7 @@
 'use client';
 
 import { useAdminApi } from '@/components/admin/command-center/ui';
+import { gateReasonLabelsAr } from '@/lib/admin/gate-reasons';
 
 interface QueueRow {
   id: string;
@@ -12,6 +13,8 @@ interface QueueRow {
   price: number;
   areaSqm: number;
   missing: string[];
+  /** The publish gate's own reason codes for this row; [] when it wrote none. */
+  reasons: string[];
   sourceChannel: string | null;
   advertiser: string | null;
   createdAt: string | null;
@@ -67,6 +70,18 @@ export default function NeedsMediaBoard() {
                   {row.missing.map((item) => (
                     <span key={item} className="mr-1 rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[0.65rem] text-amber-200">
                       {item === 'photo' ? 'صورة' : 'تليفون'}
+                    </span>
+                  ))}
+                  {/* The gate's own verdict, next to the queue's rule. Rendered
+                      only when the database wrote codes: a released row, or one
+                      judged before the codes existed, shows nothing at all
+                      rather than an empty chip. */}
+                  {gateReasonLabelsAr(row.reasons ?? []).map((label) => (
+                    <span
+                      key={label}
+                      className="mr-1 rounded border border-rose-400/30 bg-rose-400/10 px-1.5 py-0.5 text-[0.65rem] text-rose-200"
+                    >
+                      {label}
                     </span>
                   ))}
                 </td>
