@@ -60,6 +60,7 @@ if ($configText -match '(?m)^\s{2}sierra_estates_client_replies\s*:') {
   $entry = @(
     '  sierra_estates_client_replies:',
     '    url: "https://sierra-estates.net/api/hermes/client-replies/mcp"',
+    '    protocol: "legacy"',
     '    headers:',
     '      Authorization: "Bearer ${HERMES_CLIENT_REPLIES_TOKEN}"',
     '    tools:',
