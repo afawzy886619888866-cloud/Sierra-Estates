@@ -52,6 +52,7 @@ const mockJobHandlers: Record<string, jest.Mock> = {
     'check-availability-sla': jest.fn(),
     'whatsapp-dispatch': jest.fn(),
     'sync-master-sheet': jest.fn(),
+    'price-index': jest.fn(),
 };
 
 jest.mock('@/app/api/cron/maintenance/route', () => ({
@@ -72,6 +73,9 @@ jest.mock('@/app/api/cron/whatsapp-dispatch/route', () => ({
 jest.mock('@/app/api/cron/sync-master-sheet/route', () => ({
     GET: (req: unknown) => mockJobHandlers['sync-master-sheet'](req),
 }));
+jest.mock('@/app/api/cron/price-index/route', () => ({
+    GET: (req: unknown) => mockJobHandlers['price-index'](req),
+}));
 
 import { GET as dispatch } from '../app/api/cron/dispatch/[job]/route';
 import {
@@ -84,6 +88,30 @@ import {
 
 const APP_DIR = join(__dirname, '..');
 const REPO_ROOT = join(APP_DIR, '..', '..');
+
+/**
+ * A job body that reports doing work: one for every counter its registry entry
+ * declares.
+ *
+ * The dispatcher no longer calls a run green because the route answered. A test
+ * that wants a success has to say the job moved something, which is the point of
+ * the change - a mocked `{ success: true }` is exactly the answer that used to
+ * read as a working job while nothing happened.
+ */
+function bodyDoingWork(jobName: string): Record<string, unknown> {
+    const job = getAutomationJob(jobName);
+    const body: Record<string, any> = { success: true };
+    for (const path of job?.work?.counts ?? []) {
+        const parts = path.split('.');
+        let node = body;
+        for (const part of parts.slice(0, -1)) {
+            node[part] = node[part] ?? {};
+            node = node[part];
+        }
+        node[parts[parts.length - 1]] = 1;
+    }
+    return body;
+}
 
 function dispatchRequest(target: string, query: Record<string, string> = {}, headers: Record<string, string> = {}) {
     const qs = new URLSearchParams(query).toString();
@@ -107,8 +135,8 @@ beforeEach(() => {
     mockLiveRun.mockResolvedValue(null);
     mockStartHeartbeat.mockClear();
     mockStopHeartbeat.mockClear();
-    for (const handler of Object.values(mockJobHandlers)) {
-        handler.mockReset().mockResolvedValue(NextResponse.json({ success: true }));
+    for (const [name, handler] of Object.entries(mockJobHandlers)) {
+        handler.mockReset().mockResolvedValue(NextResponse.json(bodyDoingWork(name)));
     }
 });
 
@@ -236,18 +264,65 @@ describe('/api/cron/dispatch/[job]', () => {
         let capturedAuth: string | null = null;
         mockJobHandlers['maintenance'].mockImplementation(async (req: NextRequest) => {
             capturedAuth = req.headers.get('authorization');
-            return NextResponse.json({ success: true });
+            return NextResponse.json(bodyDoingWork('maintenance'));
         });
 
         await callDispatch('maintenance', {}, { authorization: 'Bearer the-secret' });
         expect(capturedAuth).toBe('Bearer the-secret');
     });
 
+    it('records a job that answered and did nothing as skipped, never as success', async () => {
+        // The whatsapp-dispatch shape of 2026-12-24: a 200 from a job that moved
+        // nothing. It is a distinct state with its counts, not a green run.
+        mockJobHandlers['maintenance'].mockResolvedValue(
+            NextResponse.json({ success: true, flaggedCount: 0, sweptCount: 0, expiredQueueJobs: 0 }),
+        );
+
+        const res = await callDispatch('maintenance');
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.results[0]).toMatchObject({ status: 'skipped' });
+        expect(String(body.results[0].reason)).toContain('nothing-to-do');
+        expect(String(body.results[0].reason)).toContain('flaggedCount=0');
+        expect(mockRecordRun).toHaveBeenCalledWith(
+            expect.objectContaining({
+                status: 'skipped',
+                summary: expect.objectContaining({ reason: expect.stringContaining('nothing-to-do') }),
+            }),
+        );
+        expect(mockRecordRun).not.toHaveBeenCalledWith(expect.objectContaining({ status: 'success' }));
+    });
+
+    it('fails a job whose declared work counter is missing from its answer', async () => {
+        // A body without the counter cannot be read as success: falling back to
+        // green here is the same lie in a new place.
+        mockJobHandlers['maintenance'].mockResolvedValue(NextResponse.json({ success: true }));
+
+        const res = await callDispatch('maintenance');
+        const body = await res.json();
+        expect(body.results[0]).toMatchObject({ status: 'failed' });
+        expect(String(body.results[0].error)).toContain('work counter is missing');
+        expect(mockRecordFailure).toHaveBeenCalled();
+    });
+
+    it('fails a job whose zero is a failure rather than an idle queue', async () => {
+        // price-index declares zeroIsFailure: a monthly snapshot with no
+        // compounds is the work not happening.
+        mockJobHandlers['price-index'].mockResolvedValue(
+            NextResponse.json({ success: true, period: '2026-12', totalCompounds: 0 }),
+        );
+
+        const res = await callDispatch('price-index');
+        const body = await res.json();
+        expect(body.results[0]).toMatchObject({ status: 'failed' });
+        expect(String(body.results[0].error)).toContain('did no work');
+    });
+
     it('calls the job with its own clean /api/cron/<name> URL', async () => {
         let capturedUrl = '';
         mockJobHandlers['maintenance'].mockImplementation(async (req: NextRequest) => {
             capturedUrl = req.nextUrl.pathname + req.nextUrl.search;
-            return NextResponse.json({ success: true });
+            return NextResponse.json(bodyDoingWork('maintenance'));
         });
 
         await callDispatch('maintenance', { source: 'github-actions' }, { authorization: 'Bearer x' });
@@ -443,7 +518,10 @@ describe('/api/cron/dispatch/[job]', () => {
             // First job burns the (1ms) budget so the loop must stop starting work.
             mockJobHandlers['maintenance'].mockImplementation(async () => {
                 await new Promise((resolve) => setTimeout(resolve, 30));
-                return NextResponse.json({ success: true });
+                // A body that reports work: since 2026-12-24 a 200 that moved
+                // nothing is a skipped run, and this test's first job is the one
+                // that has to succeed for the budget assertion to mean anything.
+                return NextResponse.json(bodyDoingWork('maintenance'));
             });
 
             const res = await callDispatch('night');

@@ -110,6 +110,16 @@ async function countSentSince(sinceIso: string): Promise<number> {
 
 export interface WhatsAppDrainSummary {
   skipped?: string;
+  /**
+   * Queue rows this pass actually looked at.
+   *
+   * WHY IT IS HERE (2026-12-24). The dispatcher's idea of success used to be
+   * "the route answered", so a pass that examined nothing - or examined rows and
+   * sent none - recorded a green run. `eligible` is the denominator that makes
+   * "sent 0" readable: 0 of 0 is an idle queue, 0 of 12 is a pass that should
+   * have sent something and did not.
+   */
+  eligible: number;
   processed: number;
   sent: number;
   failed: number;
@@ -263,6 +273,7 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
   if (!isWithinOperatingHours(config)) {
     return {
       skipped: 'outside-operating-hours',
+      eligible: 0,
       processed: 0,
       sent: 0,
       failed: 0,
@@ -286,6 +297,7 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
       );
       return {
         skipped: 'gateway-unreachable',
+        eligible: 0,
         processed: 0,
         sent: 0,
         failed: 0,
@@ -329,6 +341,7 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
       logger.warn(`[whatsapp-drain] gateway quota reached (hour ${sentLastHour}/${hourlyCap}, day ${sentToday}/${dailyCap})`);
       return {
         skipped: 'gateway-quota-reached',
+        eligible: 0,
         processed: 0,
         sent: 0,
         failed: 0,
@@ -560,6 +573,7 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
   }
 
   return {
+    eligible: queued.length,
     processed: sent + failed,
     sent,
     failed,

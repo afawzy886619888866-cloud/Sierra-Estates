@@ -39,6 +39,7 @@ import {
     listAutomationJobNames,
     listAutomationWindowNames,
     type AutomationJob,
+    type AutomationWork,
 } from '@/lib/server/automation-jobs';
 import {
     hasRecentSuccess,
@@ -244,6 +245,61 @@ function pickDiagnostics(body: unknown): Record<string, unknown> | undefined {
         if (source[key] !== undefined) picked[key] = source[key];
     }
     return Object.keys(picked).length > 0 ? picked : undefined;
+}
+
+/**
+ * Did the job do anything, in the job's own terms? (2026-12-24)
+ *
+ * THE GREEN LIGHT THAT LIES. whatsapp-dispatch recorded a success at 17:10 on
+ * 2026-12-24 with zero queue rows created and zero messages sent, because the
+ * gateway answered and `isRealSuccess` only ever asked whether the response was
+ * a 2xx that did not say `failed`. A job whose health is derived from an HTTP
+ * response is green when nothing happens, which is indistinguishable from a job
+ * that is working - and it is the state he had been reading for months.
+ *
+ * So a job that can count what it moved declares the count in the registry, and
+ * this reads it out of the body:
+ *
+ *   - some    → success, as before.
+ *   - none    → `skipped` with the counts and the reason. Not green, not red:
+ *               a distinct state that says the job ran and nothing needed doing.
+ *   - none with zeroIsFailure → `failed`, for a job whose zero means the work
+ *               itself did not happen (a monthly index with no compounds).
+ *   - unreadable → `failed`: the job promised a counter and the body does not
+ *               carry it. Falling back to success here would be the same lie in
+ *               a new place.
+ *   - undeclared → success. The gap is in the registry, and the audit that
+ *               produced this change lists the jobs still in that state.
+ */
+type WorkReading =
+    | { kind: 'undeclared' }
+    | { kind: 'unreadable'; missing: string[] }
+    | { kind: 'none'; detail: string }
+    | { kind: 'some'; total: number; detail: string };
+
+function readWork(body: unknown, work: AutomationWork | undefined): WorkReading {
+    if (!work || !work.counts || work.counts.length === 0) return { kind: 'undeclared' };
+
+    const readPath = (path: string): number | null => {
+        let node: unknown = body;
+        for (const part of path.split('.')) {
+            if (!node || typeof node !== 'object') return null;
+            node = (node as Record<string, unknown>)[part];
+        }
+        if (typeof node === 'number' && Number.isFinite(node)) return node;
+        // A boolean counter is a count of one thing that either happened or did
+        // not (queue-executor's `ran`).
+        if (typeof node === 'boolean') return node ? 1 : 0;
+        return null;
+    };
+
+    const values = work.counts.map((path) => ({ path, value: readPath(path) }));
+    const missing = values.filter((v) => v.value === null).map((v) => v.path);
+    if (missing.length === values.length) return { kind: 'unreadable', missing };
+
+    const detail = values.map((v) => `${v.path}=${v.value === null ? 'missing' : v.value}`).join(' ');
+    const total = values.reduce((sum, v) => sum + (v.value ?? 0), 0);
+    return total > 0 ? { kind: 'some', total, detail } : { kind: 'none', detail };
 }
 
 function isRealSuccess(httpStatus: number, body: unknown): boolean {
@@ -541,7 +597,84 @@ async function executeJob(
                   )
                 : false;
 
+        // A dry run is a configuration, not a result: the job ran, nothing was
+        // allowed to move, and the reason names the setting.
+        const dryRun =
+            body !== null && typeof body === 'object' && (body as Record<string, unknown>).dryRun === true;
+
         if (isRealSuccess(response.status, body)) {
+            const work = readWork(body, job.work);
+
+            if (work.kind === 'unreadable') {
+                const error = `the job answered but its work counter is missing from the response (${work.missing.join(
+                    ', ',
+                )}): this job's health is derived from that number, so a body without it cannot be read as a success`;
+                await safeRecord('work-unreadable-run', () =>
+                    recordAutomationRun({
+                        job: job.name,
+                        triggerSource,
+                        status: 'failed',
+                        startedAt,
+                        finishedAt,
+                        durationMs,
+                        summary: withInvocationSpend(summary, spend),
+                        error,
+                        runId: runId ?? undefined,
+                    }),
+                );
+                await safeRecord('work-unreadable-failure', () => recordAutomationFailure(job.name, error, {}));
+                return { job: job.name, status: 'failed', httpStatus: response.status, error, durationMs };
+            }
+
+            if (work.kind === 'none') {
+                const reason = `${dryRun ? 'dry-run: nothing was sent or written by configuration' : 'nothing-to-do'}: ${work.detail}${
+                    job.work?.idleReason ? ` — ${job.work.idleReason}` : ''
+                }`;
+
+                if (job.work?.zeroIsFailure) {
+                    // The job's own zero means the work did not happen: this is
+                    // the state that must never read as green.
+                    await safeRecord('work-zero-failure', () =>
+                        recordAutomationRun({
+                            job: job.name,
+                            triggerSource,
+                            status: 'failed',
+                            startedAt,
+                            finishedAt,
+                            durationMs,
+                            summary: withInvocationSpend({ ...summary, work: work.detail }, spend),
+                            error: `the job answered but did no work: ${work.detail}`,
+                            runId: runId ?? undefined,
+                        }),
+                    );
+                    await safeRecord('work-zero-dlq', () =>
+                        recordAutomationFailure(job.name, `the job answered but did no work: ${work.detail}`, {}),
+                    );
+                    return {
+                        job: job.name,
+                        status: 'failed',
+                        httpStatus: response.status,
+                        error: `the job answered but did no work: ${work.detail}`,
+                        durationMs,
+                    };
+                }
+
+                await safeRecord('nothing-to-do-run', () =>
+                    recordAutomationRun({
+                        job: job.name,
+                        triggerSource,
+                        status: 'skipped',
+                        startedAt,
+                        finishedAt,
+                        durationMs,
+                        summary: withInvocationSpend({ ...summary, reason, work: work.detail }, spend),
+                        runId: runId ?? undefined,
+                    }),
+                );
+                logger.warn(`[dispatch] ${job.name}: answered but did nothing — ${reason}`);
+                return { job: job.name, status: 'skipped', reason, durationMs };
+            }
+
             const bookkeeping = async () => {
                 await recordAutomationRun({
                     job: job.name,
