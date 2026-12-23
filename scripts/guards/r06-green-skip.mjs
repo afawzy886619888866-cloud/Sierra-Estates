@@ -18,7 +18,9 @@
  *   3. the sha it ships is compared against main's head, and a sha that has
  *      left main is skipped;
  *   4. a CI result that is not success for that sha is skipped;
- *   5. the deploy job runs only when the gate said proceed=true.
+ *   5. the deploy job runs only when the gate said proceed=true;
+ *   6. a commit older than the one production already runs is refused, so an
+ *      out-of-order deploy cannot revert a live fix (2026-12-23).
  * What must never come back: a skip that reads green, and a deploy that ships
  * a commit nobody tested.
  */
@@ -64,6 +66,15 @@ export function check() {
   // 5. The deploy job runs only when the gate said so.
   if (!/needs\.gate\.outputs\.proceed\s*==\s*'true'/.test(text)) {
     violations.push({ file: FILE, line: 1, why: 'the deploy job does not require the gate\'s proceed output' });
+  }
+
+  // 6. Production never moves backwards (2026-12-23). Two merges minutes apart
+  //    can finish CI in either order, so the older commit can deploy last and
+  //    silently revert the newer one. The gate must refuse a commit that is not
+  //    ahead of what production already runs, and say so as newer-deployed,
+  //    which the outcome job reports as a correct no-op rather than a failure.
+  if (!/skip_reason=newer-deployed/.test(text)) {
+    violations.push({ file: FILE, line: 1, why: 'nothing refuses a commit older than the one production already runs, so an out-of-order deploy could revert a live fix' });
   }
   return violations;
 }
