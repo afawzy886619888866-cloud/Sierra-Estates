@@ -37,7 +37,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install-pc-job-runner.ps1
 
 ---
 
-## الأوامر المسموحة (١٧ أمر)
+## الأوامر المسموحة (١٩ أمر)
 
 | المجموعة | الأوامر |
 |---|---|
@@ -45,9 +45,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install-pc-job-runner.ps1
 | المحطة | `station start` · `station stop` · `runner start` · `runner stop` |
 | ملفات الإعداد | `env check` · `env init` |
 | فحص (قراءة بس) | `diag services` · `diag supabase` · `diag lines` · `diag ports` · `diag disk` · `diag procs` · `diag log` |
+| هيرميس | `hermes read` · `hermes write` |
 
 أي حاجة تانية بتترفض، والصفحة بتقولك المسموح. ولو كتبت رموز زي `;` أو `&&`
 أو `|` الأمر بيترفض — مش بيتنضّف.
+
+**هيرميس (٢٤ ديسمبر ٢٠٢٦):** `hermes read` بيطبع ملف الإعدادات، و`hermes write`
+بيعمل نسخة احتياطية بالتاريخ جانب الملف ويتأكد منها بالهاش قبل ما يستبدل
+الإعدادات من `config.next.yaml` في نفس المجلد. المسار جوّه السكربت، ومفيش أي
+أمر بياخد مسار من برّه. **نتيجة القراءة فيها مفاتيح**، وبتتخزن في صف الطابور
+على `/admin/pc` — امسحه بعد ما تخلص.
 
 ---
 

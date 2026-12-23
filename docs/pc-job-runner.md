@@ -55,7 +55,7 @@ Three properties, and they are the reason this exists in this shape:
 `stop_reason = 'job_failed'` and a note — both enforced by CHECK constraints, so
 a job cannot close silently.
 
-## The allowlist (17 commands)
+## The allowlist (19 commands)
 
 Defined once in `apps/sierra-estates-realty/lib/server/pc-jobs.ts`, copied to
 `scripts/local/pc-jobs.allowlist.json` for the PC. A test pins the two together.
@@ -66,9 +66,29 @@ Defined once in `apps/sierra-estates-realty/lib/server/pc-jobs.ts`, copied to
 | station | `station start`, `station stop`, `runner start`, `runner stop` |
 | env | `env check`, `env init` |
 | diagnostics (read-only) | `diag services`, `diag supabase`, `diag lines`, `diag ports`, `diag disk`, `diag procs`, `diag log` |
+| hermes | `hermes read`, `hermes write` |
 
 Anything else is refused with the list of what is allowed. A line containing
 `;`, `&&`, `|`, `>`, backticks, `$()` and friends is refused, not cleaned.
+
+### The two Hermes entries (2026-12-24)
+
+He asked for his Hermes config to be sorted out while he was away, and the
+runner is the only way onto that machine. Both entries run
+`scripts/local/hermes-config.ps1`, which has the path baked in:
+
+- `hermes read` prints `C:\Users\Sierr\AppData\Local\hermes\config.yaml`.
+- `hermes write` copies the config to `config.yaml.bak-<timestamp>` beside it,
+  checks that copy against the original by hash, and only then replaces the
+  config from `config.next.yaml` in the same folder. If the backup or the check
+  fails it refuses and changes nothing. There is no path argument on either
+  entry: the moment one exists, this stops being two narrow operations and
+  becomes a file editor on his PC.
+
+**The read output is a config file, so it holds API keys.** It lands on the
+`work_queue` row (stdout, cut at 20,000 characters) and is shown on `/admin/pc`.
+The runner log records the job id, the line and the exit code, never the output.
+Clear the row when the work is done.
 
 **To add a command:** add an entry to `pc-jobs.ts`, regenerate the JSON copy,
 run the test. That is a code change with a review — on purpose.
