@@ -337,6 +337,14 @@
       "note": "bearer token for /api/hermes/client-followup; empty serves nothing."
     },
     {
+      "name": "HERMES_CLIENT_REPLIES_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ],
+      "note": "dedicated bearer token for /api/hermes/client-replies/mcp; store only as a Worker secret and in the Hermes profile .env."
+    },
+    {
       "name": "HF_TOKEN",
       "kind": "secret",
       "where": [
