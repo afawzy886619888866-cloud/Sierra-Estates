@@ -13,13 +13,13 @@ seen it fail.
 | unguarded | No mechanical check: held by a test, by judgement, or not written yet, and the rule says which. |
 | not written yet | The rule names the check it needs and says it does not have it. |
 
-The count, as of 2026-12-22:
+The count, as of 2026-12-22 (R17 left the unguarded list on 2026-12-23; `docs/RULES-STATE.md` holds the live count):
 
 - **17 of 28 rules have a guard** (R1 to R14, R16, R19, R20). There is no R23.
 - **16 of those 17 have been watched failing on purpose** (R1 to R14, R16, R20).
 - **1 has never been watched failing** (R19).
 - **2 checks in the whole estate have been watched failing on something real**: R13, and the lane guard, which is not a numbered rule and is listed below.
-- **11 rules have no guard at all** (R15, R17, R18, R21, R22, R24 to R29). Most say so in their own Check line, which is the honest version of the same fact.
+- **10 rules have no guard at all** (R15, R18, R21, R22, R24 to R29). Most say so in their own Check line, which is the honest version of the same fact.
 
 A check nobody has watched fail is a check we are trusting on faith. That is the
 sentence this file exists to keep in front of us.
@@ -44,7 +44,7 @@ sentence this file exists to keep in front of us.
 | **R14** A CI job that can print a contact writes to a file, or runs the fixture | proven red on a deliberate break | scripts/guards/r14-contact-in-ci.mjs, __tests__/rules-enforcement.test.ts | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
 | **R15** Every number in a report comes from the system that did the work | unguarded (held by a unit test) | packages/inventory-pipeline/src/__tests__/pipeline.test.ts | Held by a unit test, not by a rule guard: `packages/inventory-pipeline/src/__tests__/pipeline.test.ts`. |
 | **R16** A free budget that is idle is spent on the business, not on itself | proven red on a deliberate break | scripts/guards/r16-idle-research.mjs | Red recorded in the re-proof table in RULES.md section 3, with the guard's output. |
-| **R17** No number reaches a report before it is read from its source | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |
+| **R17** No number reaches a report before it is read from its source | proven red on a deliberate break | scripts/guards/r17-unsourced-figures.mjs | Reads the report directories out of the jobs declared in `agents/run-agent.mjs`. Red on a planted report: it named `1,287` and `280` on the line they sat on. |
 | **R18** Nothing he asks for today is re-dated to tomorrow | unguarded (judgement) | - | Its own Check line says judgement, held by the writer. No mechanical check, none claimed. |
 | **R19** The number he publishes is 01133892192 | guarded, not yet watched failing | scripts/guards/r19-dead-number.mjs | The guard exists and the rule is written, but nothing shows it failing. The dead-number cleanup owns wiring it into `check:rules`, and it must be shown red against a planted dead number before that counts. |
 | **R20** The brand is Sierra Estates | proven red on a deliberate break | scripts/guards/r20-brand-name.mjs | Red recorded in R20's own Check line: writing `Emerald Estates` in copy. | <!-- brand-ok: R20's own example of a deliberate break -->

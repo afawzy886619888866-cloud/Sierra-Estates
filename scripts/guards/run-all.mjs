@@ -20,6 +20,7 @@ import * as r12 from './r12-locale-stylesheets.mjs';
 import * as r13 from './r13-ci-check-attached.mjs';
 import * as r14 from './r14-contact-in-ci.mjs';
 import * as r16 from './r16-idle-research.mjs';
+import * as r17 from './r17-unsourced-figures.mjs';
 import * as r19 from './r19-dead-number.mjs';
 import * as r20 from './r20-brand-name.mjs';
 import * as r32 from './r32-price-sanity.mjs';
@@ -34,7 +35,7 @@ import * as r39 from './r39-no-phantom-counter.mjs';
 import * as r43 from './r43-normalizer-parity.mjs';
 import * as r44 from './r44-mutation-log-covers-delete.mjs';
 
-const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r19, r20, r30, r31, r32, r33, r34, r35, r36, r38, r39, r43, r44];
+const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r17, r19, r20, r30, r31, r32, r33, r34, r35, r36, r38, r39, r43, r44];
 const filter = process.argv[2];
 let failed = 0;
 

@@ -9,8 +9,8 @@ the through-line of 2026-12-22.
 `pnpm check:rules`; 5 of them have failed on something that actually happened
 (R10, R13, R30, R37, the lane guard) and 20 have failed only on a planted break.
 Nine rules have no mechanical check at all (R18, R21, R22, R24-R29), one is
-covered by a unit test rather than a guard (R15), and one has a guard written and
-proven but not landed (R17). A green run here means the checks we have hold; it
+covered by a unit test rather than a guard (R15), and R17's guard landed on
+2026-12-23. A green run here means the checks we have hold; it
 does not mean the rules are covered.
 
 States in the last column:
@@ -74,7 +74,7 @@ so it cannot come back the way it arrived.
 | R14 | contacts printed in CI | r14 | red, plant |
 | R15 | a report's number comes from the system that did the work | none (a unit test) | unproven |
 | R16 | idle budget spent on the business | r16 | red, plant |
-| R17 | a number read before it is reported; the brake | r17 (patch, not landed) | red, plant |
+| R17 | a number read before it is reported; the brake | r17 (landed 2026-12-23) | red, plant |
 | R18 | nothing re-dated to tomorrow | NONE | - |
 | R19 | the published number | r19 | red, plant |
 | R20 | the brand name | r20 (wired by another lane) | unproven here |
@@ -117,7 +117,7 @@ renumbering the file to close it would break every reference and buy nothing.
 - Never seen failing at all: 1 (r20, wired by another lane).
 - Rules with no mechanical check: 9 (R18, R21, R22, R24, R25, R26, R27, R28, R29).
 - Rules covered by a test rather than a guard: 1 (R15).
-- Guards written and proven, not landed: 1 (R17).
+- Guards written and proven, not landed: 0 (R17 landed on 2026-12-23).
 
 ## The window cap (decision, 2026-12-22)
 
