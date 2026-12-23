@@ -337,7 +337,10 @@ export async function POST(req: NextRequest) {
         const sierraCode = listing.extractedData?.sierraCode || null;
         const brokerContact = parsed.brokerPhone || sender.phone || undefined;
 
-        // 1. Maintain entity graph profile for listing broker
+        // 1. Maintain entity graph profile for listing broker. The graph is
+        // durable in the records layer now: hydrate before reading it, so the
+        // price history below is the real history and not this isolate's.
+        await eccMemory.hydrate();
         if (brokerContact) {
           eccMemory.upsertEntity({
             id: brokerContact,
@@ -415,6 +418,11 @@ export async function POST(req: NextRequest) {
           } catch (valErr) {
             logger.warn('[WhatsApp Ingest] Valuation analysis warning:', valErr);
           }
+
+          // The episode and entity writes above are queued, not awaited: wait
+          // for them here so a webhook response cannot drop them with the
+          // isolate. They are durable rows now, not lines in a local file.
+          await eccMemory.flush();
         }
 
         // 4. Publish sanitized real-time opportunity event to SSE stream (HARV-030-003)

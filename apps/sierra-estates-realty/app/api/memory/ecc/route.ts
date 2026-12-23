@@ -15,6 +15,10 @@ export async function GET(req: NextRequest) {
 
   const denied = await requireStaffOrServiceKey(req);
   if (denied) return denied;
+    // The durable tiers live in the records layer, not on a file in the
+    // isolate: read them once per isolate before the first read of this request.
+    await eccMemory.hydrate();
+
     const { searchParams } = new URL(req.url);
     const entityId = searchParams.get('entityId');
     const query = searchParams.get('query');
@@ -71,6 +75,10 @@ export async function POST(req: NextRequest) {
   if (denied) return denied;
     const body = await req.json();
 
+    // Hydrate before a write so it lands on the rows that exist, and flush
+    // before the response so the queued write is not dropped with the isolate.
+    await eccMemory.hydrate();
+
     if (body.action === 'track_price_drop') {
       const { sierraCode, oldPrice, newPrice, source, ownerName } = body;
       const result = eccMemory.trackPriceReduction(
@@ -89,6 +97,7 @@ export async function POST(req: NextRequest) {
         source: source || 'WhatsApp Drop',
       }).catch(() => {});
 
+      await eccMemory.flush();
       return NextResponse.json({ success: true, data: result });
     }
 
@@ -100,6 +109,7 @@ export async function POST(req: NextRequest) {
         recordEccEpisodeViaPythonApi(body.episode).catch(() => {});
       }
 
+      await eccMemory.flush();
       return NextResponse.json({ success: true, episode });
     }
 
