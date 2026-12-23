@@ -50,6 +50,11 @@ const ALLOW = new Map([
   // The literals exist to be refused, and a number nobody can reach is the
   // opposite of the failure R2 is about: this is not a default, it is a block.
   ['apps/sierra-estates-realty/app/api/cron/sunday-list/route.ts', 'PLACEHOLDERS: numbers that are refused, never used as a fallback or printed'],
+  // 2026-12-23: the publish gate carries the list of numbers the DATABASE refuses
+  // as placeholders (migration 126). The literals exist to be refused, never used
+  // as a fallback or printed: a placeholder number on a listing is the failure R2
+  // is about, and the app has to refuse the same list the gate refuses.
+  ['apps/sierra-estates-realty/lib/services/publish-gate.ts', 'PLACEHOLDERS: numbers that are refused, never used as a fallback or printed'],
 ]);
 
 /** A reserved placeholder range, so an example can never be a callable stranger. */

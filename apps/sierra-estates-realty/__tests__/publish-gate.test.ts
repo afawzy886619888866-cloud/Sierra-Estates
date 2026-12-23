@@ -31,7 +31,7 @@ function baseUnit(overrides: Partial<PublishGateUnit> = {}): PublishGateUnit {
     bathrooms: 4,
     compound: 'Mivida',
     ownerType: 'owner',
-    ownerPhone: '+201001234567',
+    ownerPhone: '+201023456789',
     publishStatus: 'PUBLISHABLE',
     availability: 'available',
     priceCurrency: 'EGP',
@@ -52,7 +52,20 @@ describe('PublishGate.evaluate — the 8 C6 conditions', () => {
     const result = PublishGate.evaluate(baseUnit());
     expect(result.eligible).toBe(true);
     expect(result.failures).toHaveLength(0);
-    expect(result.checks).toHaveLength(9); // classification + 8 conditions
+    // Asserted by NAME, not by count: a count is what let a guard pass while
+    // never running. Every condition the gate claims to apply must be present.
+    expect(result.checks.map((c) => c.condition)).toEqual([
+      'classification',
+      'availability',
+      'price',
+      'propertyType',
+      'location',
+      'contact',
+      'quality',
+      'verification',
+      'photos',
+      'availabilityText',
+    ]);
   });
 
   it('9. rejects REVIEW_REQUIRED records (private staging never publishes)', () => {
