@@ -15,6 +15,10 @@
  *      Returns a bare Listing[] filtered by mode/compound/type/beds/maxUsd/q.
  *      Reads Supabase with the same PUBLISH gate. No sheet/snapshot/seed
  *      fallback: when no PUBLISHABLE rows exist the answer is [].
+ *      A FAILED read is 503 {success:false, error:'listings_read_failed'},
+ *      never []. A bare [] means "there are none", and a read that could not
+ *      happen must not be able to say that (2026-12-23). Neither answer is
+ *      cacheable: "no listings" stored at an edge is a false fact with a TTL.
  *
  * POST — create a listing (manager+). Writes to public.listings; if the write
  * fails outside production it returns a demo id so the admin UI flow works.
@@ -193,7 +197,10 @@ function surfaceQuery(supabase: any) {
  * what the count endpoint counts, and a feed that stops early is a second,
  * quieter cap of the same kind the 500-row limit was.
  */
-async function readListings(): Promise<Listing[]> {
+/** What a filter-mode read can answer: rows, or the fact that it could not read. */
+type ListingsRead = { ok: true; listings: Listing[] } | { ok: false };
+
+async function readListings(): Promise<ListingsRead> {
   try {
     const { supabase } = await import('@/lib/supabase');
     const rows: any[] = [];
@@ -202,10 +209,16 @@ async function readListings(): Promise<Listing[]> {
     for (let from = 0; from < FILTER_MAX_ROWS; from += FILTER_PAGE) {
       const { data, error } = await surfaceQuery(supabase).range(from, from + FILTER_PAGE - 1);
       if (error) {
-        logger.warn('[listings] Supabase read failed:', error);
-        return [];
+        // The reason this route could not be diagnosed on 2026-12-23 is that it
+        // logged a warning and answered []. The message and the PostgREST code
+        // go in the line now, so the next empty window leaves a trace that says
+        // which failure it was.
+        logger.error(
+          `[listings] Supabase read failed at rows ${from}-${from + FILTER_PAGE - 1}: ${(error as any)?.message ?? error} (code=${(error as any)?.code ?? 'none'})`,
+        );
+        return { ok: false };
       }
-      if (!Array.isArray(data)) return [];
+      if (!Array.isArray(data)) return { ok: false };
       rows.push(...data);
       if (data.length < FILTER_PAGE) {
         walkedToTheEnd = true;
@@ -218,7 +231,7 @@ async function readListings(): Promise<Listing[]> {
       );
     }
 
-    return rows
+    const listings = rows
         // PUBLIC SURFACE (owner decision 2026-12-18 3:41pm): only units that are
         // available now AND carry a real photo are published. This feed used to
         // return every publish-gated row, which is the whole catalogue.
@@ -272,14 +285,17 @@ async function readListings(): Promise<Listing[]> {
           description: scrubOwnerContactText(item.description) || '',
         } as Listing;
       });
+
+    return { ok: true, listings };
   } catch (supaErr) {
-    logger.warn('[listings] Supabase read failed:', supaErr);
+    logger.error(`[listings] Supabase read threw: ${(supaErr as any)?.message ?? supaErr}`);
   }
 
   // ANTI-FABRICATION (Master Rule 5 + activation plan Phase E): the public
   // path has NO sheet/snapshot/seed fallback. When no PUBLISHABLE rows exist
-  // the honest answer is an empty set.
-  return [];
+  // the honest answer is an empty set. A read that failed is not that answer:
+  // it is `ok: false`, and the route says so with a 503.
+  return { ok: false };
 }
 
 export async function GET(request: Request) {
@@ -493,7 +509,18 @@ export async function GET(request: Request) {
     }
 
     // ── Filter mode (api-client contract): bare Listing[] ──────────────────
-    let items = await readListings();
+    const read = await readListings();
+    // A read that failed is not an empty catalogue (2026-12-23). A bare []
+    // cannot tell a caller which of the two it is holding, so the failure gets
+    // its own status and an error body. The question a client asks here is
+    // whether this company has units; "we could not read" is not "it has none".
+    if (!read.ok) {
+      return NextResponse.json(
+        { success: false, error: 'listings_read_failed', retryable: true },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    let items = read.listings;
     // Excludes archived listings and unreviewed public submissions alike —
     // /api/listings/submit is unauthenticated, so anything it wrote is only
     // a claim until staff verify it.
@@ -525,7 +552,10 @@ export async function GET(request: Request) {
       return String(a.id ?? '').localeCompare(String(b.id ?? ''));
     });
 
-    return NextResponse.json(items);
+    // A real empty answer is still an answer, and still not something an edge
+    // may store: "no listings" with a TTL is a false fact that outlives the
+    // moment that made it true.
+    return NextResponse.json(items, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error: any) {
     logger.error('[LISTINGS_ERROR] Failed to fetch listings:', error?.message || error);
     return NextResponse.json(
