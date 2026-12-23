@@ -25,7 +25,7 @@ import { isEntrypoint, lineOf, main, matches, readText, trackedFiles } from './l
 export const id = 'r44-mutation-log-covers-delete';
 export const title = 'every delete and archive leaves a row in an append-only log';
 
-const MIGRATION = 'supabase/migrations/20261223_123_mutation_log.sql';
+const MIGRATION = 'supabase/migrations/20261223_125_mutation_log.sql';
 const SCHEMA = 'supabase/schema.sql';
 const PROBE = 'scripts/mutation-log-probe.mjs';
 const WORKFLOW = '.github/workflows/mutation-log-guard.yml';

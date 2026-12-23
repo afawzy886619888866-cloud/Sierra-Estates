@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- 123 — every delete and every archive leaves a row behind (R44).
+-- 125 — every delete and every archive leaves a row behind (R44).
 --
 -- WHY (2026-12-23, 04:56 EET). Comparing the daily inventory snapshots of 22 Dec
 -- and 23 Dec showed 1,958 listings gone. 121 were a cleanup I ran and can name.

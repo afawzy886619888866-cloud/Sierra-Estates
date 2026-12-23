@@ -769,7 +769,7 @@ Found stated twice, and which version was kept:
   events, so the database cannot say who deleted 1,761 rows, or when. The
   snapshot pair proves absence and nothing more. The same night, deleting 52
   leads took 9 viewings and 3,300 followups with them, also unlogged.
-- **Fix.** `supabase/migrations/20261223_123_mutation_log.sql`:
+- **Fix.** `supabase/migrations/20261223_125_mutation_log.sql`:
   `public.mutation_log`, `public.log_mutation()` (SECURITY DEFINER, so the
   caller needs no write right on the log) and delete, archive and truncate
   triggers on leads, listings and every FK child of leads. The log refuses

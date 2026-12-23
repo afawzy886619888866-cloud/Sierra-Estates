@@ -8,7 +8,7 @@
  * exactly the state that produced 1,761 unlogged deletions on 2026-12-23.
  *
  * Fails (exit 1) when:
- *   - mutation_log_coverage() does not exist  -> migration 123 is not applied;
+ *   - mutation_log_coverage() does not exist  -> migration 125 is not applied;
  *   - a protected table is missing from the answer;
  *   - any table is missing its delete, archive or truncate trigger, or has one
  *     disabled.
