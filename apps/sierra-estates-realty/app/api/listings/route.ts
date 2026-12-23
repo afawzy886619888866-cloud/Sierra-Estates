@@ -35,7 +35,13 @@ import type { Listing } from '@/lib/types';
 import { calculateHaversineDistanceKm } from '@/lib/server/spatial-utils';
 import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
-import { hasPublicPhoto, isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
+import {
+  PUBLIC_SURFACE_PUBLISH_STATUS,
+  PUBLIC_SURFACE_STATUSES,
+  hasPublicPhoto,
+  isClientPublished,
+  isPublishableCode,
+} from '@/lib/inventory/public-surface';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -120,28 +126,99 @@ function rowToEnvelope(row: Record<string, unknown>) {
 }
 
 /**
- * Filter-mode read — PUBLISH GATE (activation plan Phase D/E):
- * serves ONLY public.listings rows whose publish_status = 'PUBLISHABLE'.
+ * Columns a filter-mode read needs. Least-columns select (2026-11-01 PII
+ * hardening): the anon role only holds column-level SELECT on public-safe
+ * listings columns, so owner/broker contact and raw payloads are not
+ * grantable and this must never become select('*').
+ */
+const FILTER_MODE_COLUMNS =
+  'id,ref_id,code,sbr_code,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,images,featured,is_hot_deal,deal_type,agent_name,status,description,img,tag,ai_score,publish_to_client';
+
+/** Rows per PostgREST page in the filter-mode walk. */
+const FILTER_PAGE = 1000;
+
+/** Ceiling on rows one filter-mode call may read, so a bad predicate cannot loop. */
+const FILTER_MAX_ROWS = 20_000;
+
+/**
+ * THE SET A CLIENT MAY SEE, AS A QUERY (2026-12-23).
+ *
+ * The rule is unchanged and still lives in lib/inventory/public-surface.ts.
+ * What changed is where its PostgREST-expressible parts run: in the query,
+ * before any row count, so a limit lands on the answer instead of on an
+ * arbitrary slice of the table.
+ *
+ *   - available now: status in PUBLIC_SURFACE_STATUSES
+ *   - the publish gate: publish_status = 'PUBLISHABLE'
+ *   - the moderation switch: publish_to_client is not false. NULL stays
+ *     public, because isClientPublished() reads absence as public.
+ *   - a photo-bearing row: an https URL in img, or a non-empty images array.
+ *     A deliberate superset of hasPublicPhoto(), which also requires the URL
+ *     to parse and not be a pending marker; none of that is a PostgREST
+ *     predicate. The same predicate /api/admin/units-studio counts with.
+ *
+ * hasPublicPhoto / isPublishableCode / isClientPublished still run on every
+ * row below. The query narrows the set; those gates are still the rule.
+ *
+ * THE BUG THIS REPLACES (2026-12-23): the read used to be an unordered
+ * .limit(500) over the publish-gated table, with the three gates applied
+ * afterwards in memory. The table carries roughly 13.3k publish-gated
+ * available rows of which about 235 have a photo, so a 500-row slice held
+ * about 9 of them and the feed answered 9 units for a site that carries 234.
+ * Those 9 were themselves part of the 234: an arbitrary 4% of the surface.
+ * A limit that runs before the filters is a limit on a slice, not on the
+ * answer.
+ */
+function surfaceQuery(supabase: any) {
+  return supabase
+    .from('listings')
+    .select(FILTER_MODE_COLUMNS)
+    .in('status', [...PUBLIC_SURFACE_STATUSES])
+    .eq('publish_status', PUBLIC_SURFACE_PUBLISH_STATUS)
+    .not('publish_to_client', 'is', false)
+    .or('img.ilike.https*,images.neq.{}')
+    // Deterministic order, on the immutable id: two calls return the same rows
+    // in the same order, and a page boundary cannot repeat or skip a row the
+    // way it can over an unordered read.
+    .order('id', { ascending: true });
+}
+
+/**
+ * Filter-mode read, PUBLISH GATE (activation plan Phase D/E):
+ * serves ONLY public.listings rows that pass the whole public surface rule.
  * No sheet/snapshot/seed fallback: unverified units must never reach the
  * public surface, and when nothing verified exists the honest answer is [].
+ *
+ * Walks the whole matching set instead of one bounded page. The surface is
+ * what the count endpoint counts, and a feed that stops early is a second,
+ * quieter cap of the same kind the 500-row limit was.
  */
 async function readListings(): Promise<Listing[]> {
   try {
     const { supabase } = await import('@/lib/supabase');
-    const { data: supaListings, error: supaErr } = await supabase
-      .from('listings')
-      // Least-columns select (2026-11-01 PII hardening): the anon role only
-      // holds column-level SELECT on public-safe listings columns — owner/
-      // broker contact and raw payloads are not grantable, so never select('*').
-      .select(
-        'id,ref_id,code,sbr_code,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,images,featured,is_hot_deal,deal_type,agent_name,status,description,img,tag,ai_score,publish_to_client',
-      )
-      .in('status', ['active', 'available'])
-      .eq('publish_status', 'PUBLISHABLE')
-      .limit(500);
+    const rows: any[] = [];
+    let walkedToTheEnd = false;
 
-    if (!supaErr && supaListings) {
-      return supaListings
+    for (let from = 0; from < FILTER_MAX_ROWS; from += FILTER_PAGE) {
+      const { data, error } = await surfaceQuery(supabase).range(from, from + FILTER_PAGE - 1);
+      if (error) {
+        logger.warn('[listings] Supabase read failed:', error);
+        return [];
+      }
+      if (!Array.isArray(data)) return [];
+      rows.push(...data);
+      if (data.length < FILTER_PAGE) {
+        walkedToTheEnd = true;
+        break;
+      }
+    }
+    if (!walkedToTheEnd) {
+      logger.warn(
+        `[listings] filter-mode read stopped at the ${FILTER_MAX_ROWS}-row ceiling; the feed is short of the surface`,
+      );
+    }
+
+    return rows
         // PUBLIC SURFACE (owner decision 2026-12-18 3:41pm): only units that are
         // available now AND carry a real photo are published. This feed used to
         // return every publish-gated row, which is the whole catalogue.
@@ -177,10 +254,6 @@ async function readListings(): Promise<Listing[]> {
           description: scrubOwnerContactText(item.description) || '',
         } as Listing;
       });
-    }
-    if (supaErr) {
-      logger.warn('[listings] Supabase read failed:', supaErr);
-    }
   } catch (supaErr) {
     logger.warn('[listings] Supabase read failed:', supaErr);
   }
@@ -428,7 +501,10 @@ export async function GET(request: Request) {
       const bPhoto = (bImg && !bImg.includes('placeholder')) ? 1 : 0;
       if (aPhoto !== bPhoto) return bPhoto - aPhoto;
       if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
-      return b.aiScore - a.aiScore;
+      if (b.aiScore !== a.aiScore) return b.aiScore - a.aiScore;
+      // Same photo tier and same score: id breaks the tie, so two identical
+      // calls return the same order and the list cannot reshuffle per request.
+      return String(a.id ?? '').localeCompare(String(b.id ?? ''));
     });
 
     return NextResponse.json(items);
