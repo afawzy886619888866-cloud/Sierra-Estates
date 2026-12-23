@@ -26,6 +26,10 @@ on:
           - verify
           - backfill
           - correct
+      chunk:
+        description: 'rows per backfill chunk (5000 hit the statement timeout)'
+        type: string
+        default: '500'
 
 permissions:
   contents: read
@@ -41,6 +45,7 @@ jobs:
           SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ACTION: ${{ inputs.action }}
+          CHUNK: ${{ inputs.chunk }}
         run: |
           set -euo pipefail
           if [ -z "${SUPABASE_SECRET_KEY}" ]; then
@@ -76,8 +81,14 @@ jobs:
               *) echo "::error::migration 129 is not applied (listing_unit_key answered ${out}); refusing to backfill while the claim view still counts the bucket."; exit 1 ;;
             esac
             total=0
-            for i in $(seq 1 12); do
-              res=$(api -X POST "${SUPABASE_URL}/rest/v1/rpc/backfill_listing_dedupe_buckets" -d '{"p_limit":5000}')
+            # 5,000 rows in one UPDATE hit PostgREST's statement timeout
+            # (`57014 canceling statement due to statement timeout`) on
+            # 2026-12-23: each row recomputes md5 over the normalizers and the
+            # bucket index is maintained per row. 500 clears it comfortably and
+            # the loop covers the whole table.
+            LIMIT="${CHUNK:-500}"
+            for i in $(seq 1 200); do
+              res=$(api -X POST "${SUPABASE_URL}/rest/v1/rpc/backfill_listing_dedupe_buckets" -d "{\"p_limit\":${LIMIT}}")
               echo "chunk ${i}: ${res}"
               updated=$(echo "${res}" | sed -E 's/.*"updated":([0-9]+).*/\1/')
               remaining=$(echo "${res}" | sed -E 's/.*"remaining":([0-9]+).*/\1/')
