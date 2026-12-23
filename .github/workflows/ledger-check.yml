@@ -1,0 +1,96 @@
+name: Ledger check (read-only)
+
+# One job, one dispatch, no schedule, no write.
+#
+# WHY THIS EXISTS (2026-12-23). Migration 128 corrected two ingest-tiers rows
+# that the killed-run sweep had closed as failed after the work had finished.
+# The migration's own log cannot prove it landed: the apply path swallows
+# RAISE NOTICE, and the person who merged it had no read path to the live table.
+# A ledger correction nobody verified is how those two false failures became a
+# story in the first place, so the check lives here, where it can be re-run.
+#
+# READ-ONLY BY CONSTRUCTION: the only statements it sends are SELECTs, and it is
+# never scheduled. Dispatch it by hand when a ledger correction needs proving.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Read the two ingest-tiers rows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run the two queries and print the rows
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'tyubilswpgmyjiaiyogh' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN is required to read the live ledger (the Management API is the only path that reaches the database)."
+            exit 1
+          fi
+
+          q() {
+            curl -sS --fail-with-body --max-time 30 \
+              -X POST "https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_REF}/database/query" \
+              -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d "$(jq -n --arg q "$1" '{query:$q}')"
+          }
+
+          # 1. The predicate from PR #858. It selected the two rows to correct,
+          #    so after the correction it must select nothing.
+          echo "=== Query 1: the correction predicate (expect zero rows) ==="
+          q "
+            SELECT ar.id, ar.started_at, t.id AS tier_run_id
+              FROM public.automation_runs ar
+              JOIN LATERAL (
+                     SELECT tr.* FROM public.tier_ingest_runs tr
+                      WHERE tr.started_at >= ar.started_at - interval '60 seconds'
+                        AND tr.started_at <= ar.started_at + interval '120 seconds'
+                        AND tr.status IN ('completed', 'partial')
+                      ORDER BY tr.started_at ASC LIMIT 1
+                   ) t ON true
+             WHERE ar.job = 'ingest-tiers'
+               AND ar.status = 'failed'
+               AND ar.summary->>'killed' = 'true'
+               AND ar.started_at >= timestamptz '2026-12-23 00:00:00+00'
+               AND ar.started_at <  timestamptz '2026-12-24 00:00:00+00'
+             ORDER BY ar.started_at
+          " | jq -r '(["id", "started_at", "tier_run_id"] | @tsv), (.[] | [.id, .started_at, .tier_run_id] | @tsv)'
+
+          # 2. The other side of the same check: the rows that carry the note,
+          #    with the artifact counters and the correction note, column by
+          #    column rather than as a count.
+          echo ""
+          echo "=== Query 2: the corrected rows (expect two) ==="
+          q "
+            SELECT id, status, started_at, finished_at, duration_ms, error,
+                   summary->'artifact'  AS artifact,
+                   summary->'corrected' AS corrected
+              FROM public.automation_runs
+             WHERE job = 'ingest-tiers'
+               AND summary -> 'corrected' IS NOT NULL
+               AND started_at >= timestamptz '2026-12-23 00:00:00+00'
+               AND started_at <  timestamptz '2026-12-24 00:00:00+00'
+             ORDER BY started_at
+          " | jq -r '.[] | "id=\(.id)\n  status=\(.status)\n  started_at=\(.started_at)\n  finished_at=\(.finished_at)\n  duration_ms=\(.duration_ms)\n  error=\(.error)\n  artifact=\(.artifact | tojson)\n  corrected=\(.corrected | tojson)"'
+
+          # 3. The job's own rows for the same day, so the counters in the
+          #    correction can be read against the rows they came from.
+          echo ""
+          echo "=== Query 3: the job's own rows for 2026-12-23 (context for the counters) ==="
+          q "
+            SELECT id, status, mode, trigger, started_at, finished_at,
+                   owner_fetched, owner_upserted, owner_merged,
+                   pf_fetched, pf_inserted,
+                   broker_fetched, broker_selected, broker_inserted
+              FROM public.tier_ingest_runs
+             WHERE started_at >= timestamptz '2026-12-23 00:00:00+00'
+               AND started_at <  timestamptz '2026-12-24 00:00:00+00'
+             ORDER BY started_at
+          " | jq -r '(["id", "status", "mode", "trigger", "started_at", "finished_at", "owner_fetched", "owner_upserted", "owner_merged", "pf_fetched", "pf_inserted", "broker_fetched", "broker_selected", "broker_inserted"] | @tsv), (.[] | [.id, .status, .mode, .trigger, .started_at, .finished_at, .owner_fetched, .owner_upserted, .owner_merged, .pf_fetched, .pf_inserted, .broker_fetched, .broker_selected, .broker_inserted] | @tsv)'
