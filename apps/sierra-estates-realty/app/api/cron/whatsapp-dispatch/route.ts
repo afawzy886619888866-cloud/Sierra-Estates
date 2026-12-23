@@ -40,9 +40,34 @@ export async function GET(req: NextRequest) {
 
   try {
     const summary = await drainWhatsAppQueue();
-    const success = summary.failed === 0;
+
+    // A PASS THAT SENT NOTHING IS NOT A SUCCESS (2026-12-24).
+    //
+    // This route used to answer 200 whenever `failed === 0`, so a pass that
+    // examined twelve approved rows and sent none recorded a green run, and a
+    // pass that could not reach the station at all recorded a green run too.
+    // The dispatcher believed both, and he read a dashboard of successes over
+    // months of silence.
+    //
+    // Three answers now, and only one of them is green:
+    //   · sent > 0                     → success.
+    //   · eligible > 0 and sent === 0  → failure, naming what held the rows
+    //                                    back (approval, quota, or the gateway).
+    //   · eligible === 0               → success with zero work, which the
+    //                                    dispatcher records as `skipped` with
+    //                                    the reason, not as a green run.
+    const gatewayDown = summary.skipped === 'gateway-unreachable';
+    const heldBack = summary.eligible > 0 && summary.sent === 0;
+    const success = summary.failed === 0 && !gatewayDown && !heldBack;
+
+    const error = gatewayDown
+      ? 'the WhatsApp station could not be reached, so nothing was claimed and no row was touched'
+      : heldBack
+        ? `nothing was sent: ${summary.eligible} row(s) were eligible, ${summary.skippedApproval} waiting for approval, ${summary.skippedQuota} quota-skipped, ${summary.deferredScheduled} scheduled for later${summary.aborted ? `, pass stopped early (${summary.aborted})` : ''}`
+        : undefined;
+
     return NextResponse.json(
-      { success, ...summary },
+      { success, ...summary, ...(error ? { error } : {}) },
       { status: success ? 200 : 500 },
     );
   } catch (error: any) {

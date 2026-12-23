@@ -29,6 +29,35 @@
 
 export type AutomationWindowName = 'night' | 'morning';
 
+/**
+ * What "this job did something" means, in the job's own terms (2026-12-24).
+ *
+ * WHY THIS EXISTS. whatsapp-dispatch recorded a success at 17:10 on 2026-12-24
+ * while creating zero queue rows and sending zero messages, because the gateway
+ * answered. The job's definition of success was "the route answered", not "the
+ * work happened", and a green light that means "the HTTP call came back" is the
+ * one failure mode nobody notices: it is a dashboard of successes over a system
+ * that is not doing anything.
+ *
+ * So a job that can count what it moved declares the count here, and the
+ * dispatcher reads it out of the job's own response. Zero is not success: it is
+ * recorded `skipped` with the reason and the counts, which is a distinct state a
+ * reader can see. A job whose zero is genuinely a failure (`zeroIsFailure`) is
+ * recorded `failed`.
+ *
+ * `counts` are dot paths into the response body. A declared path that is absent
+ * from the body is a failure of the job's own contract, and is recorded as one:
+ * silently falling back to "success" is exactly the lie this replaces.
+ */
+export interface AutomationWork {
+    /** Dot paths into the job's JSON body that count what moved. */
+    counts: readonly string[];
+    /** Zero is a failure for this job, not an idle queue. */
+    zeroIsFailure?: boolean;
+    /** What a zero means when it is legitimate, for the ledger line a person reads. */
+    idleReason?: string;
+}
+
 export interface AutomationJob {
     /** Canonical job name — matches the /api/cron/<name> route directory. */
     name: string;
@@ -81,11 +110,18 @@ export interface AutomationJob {
     expectedEveryMinutes?: number;
     /** Plain-English schedule, for the alarm text. */
     scheduleNote?: string;
+    /**
+     * The counts that make this job's run a success rather than an answer.
+     * A job without one still records success on a 2xx, so add it wherever the
+     * body carries a number that moved.
+     */
+    work?: AutomationWork;
 }
 
 export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     {
         name: 'maintenance',
+        work: { counts: ['flaggedCount', 'sweptCount', 'expiredQueueJobs'], idleReason: 'nothing was stale to sweep or expire' },
         window: 'night',
         dedupeHours: 6, // 6h of a 24h cadence: collapses a late fallback fire, cannot swallow tomorrow's run (R38)
         expectedEveryMinutes: 1440,
@@ -94,6 +130,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'expire-reservations',
+        work: { counts: ['expiredCount'], idleReason: 'no reservation reached its hold limit' },
         window: 'night',
         dedupeHours: 6, // 6h of a 24h cadence (R38)
         expectedEveryMinutes: 1440,
@@ -102,6 +139,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'lead-timers',
+        work: { counts: ['created', 'flippedOverdue'], idleReason: 'no lead was due' },
         window: 'night',
         dedupeHours: 0.75, // 45m of a 3h cadence: covers the 35-minute fallback fire, cannot swallow the next slot (R38)
         expectedEveryMinutes: 180,
@@ -110,6 +148,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'check-availability-sla',
+        work: { counts: ['expiredUnitsCount', 'updatedSessions'], idleReason: 'no session or match needed settling' },
         window: 'night',
         dedupeHours: 0.75, // 45m of a 3h cadence: same fallback coverage, quarter cap (R38)
         expectedEveryMinutes: 180,
@@ -131,6 +170,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         // of what a 15-minute worker is for. It costs nothing when it is off: the
         // route answers 200 with a reason and the ledger records that.
         name: 'queue-executor',
+        work: { counts: ['ran'], idleReason: 'the queue had nothing ready, or the executor is switched off' },
         window: null,
         dedupeHours: 0,
         expectedEveryMinutes: 15,
@@ -141,6 +181,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'sync-listings',
+        work: { counts: ['summary.imported', 'summary.updated'], idleReason: 'no listing changed upstream' },
         window: 'morning',
         dedupeHours: 6, // 6h of a 24h cadence (R38)
         expectedEveryMinutes: 1440,
@@ -166,6 +207,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'sync-leads',
+        work: { counts: ['summary.created', 'summary.updated'], idleReason: 'no lead changed upstream' },
         window: 'morning',
         dedupeHours: 6, // 6h of a 24h cadence: was 8h, above the quarter cap (R38)
         expectedEveryMinutes: 1440,
@@ -174,6 +216,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'whatsapp-dispatch',
+        work: { counts: ['sent'], idleReason: 'nothing was approved and inside the window to send' },
         window: null,
         dedupeHours: 0.5,
         expectedEveryMinutes: 1440,
@@ -182,6 +225,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'tasks-reminders',
+        work: { counts: ['summary.sent'], idleReason: 'no reminder was due' },
         window: null,
         dedupeHours: 0,
         expectedEveryMinutes: 15,
@@ -190,12 +234,14 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'apply-migrations',
+        work: { counts: ['appliedNow'], idleReason: 'no migration was pending' },
         window: null,
         dedupeHours: 0,
         description: 'Applies pending migration-ledger files. Deliberately unscheduled — manual dispatch only.',
     },
     {
         name: 'llm-catalog-refresh',
+        work: { counts: ['totalModels'], idleReason: 'no provider returned a catalog' },
         window: null,
         dedupeHours: 0.75, // 45m of a 3h cadence: a run observed at 183s, so the window is only for the double fire (R38)
         expectedEveryMinutes: 180,
@@ -208,6 +254,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'price-index',
+        work: { counts: ['totalCompounds'], zeroIsFailure: true },
         window: null,
         dedupeHours: 6,
         expectedEveryMinutes: 43200,
@@ -216,6 +263,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'client-matches',
+        work: { counts: ['queued', 'requestsTouched'], idleReason: 'no active client request' },
         window: 'morning',
         dedupeHours: 6, // 6h of a 24h cadence (R38)
         expectedEveryMinutes: 1440,
@@ -228,6 +276,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'ingest-tiers',
+        work: { counts: ['totals.written', 'totals.merged'], idleReason: 'no unit was written or merged' },
         window: null,
         // 2 h, not 12 (2026-12-22). The job has ONE scheduled slot a day, the
         // router's 02:05, and a 12-hour guard lets any run after 14:05 the
@@ -249,6 +298,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'memory-consolidation',
+        work: { counts: ['entryCount'], idleReason: 'no memory entry to consolidate' },
         window: null,
         dedupeHours: 6, // 6h of a 24h cadence: 12h was half the interval, the ratio that swallowed the ingest slot (R38)
         expectedEveryMinutes: 1440,
@@ -285,6 +335,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         // job is idempotent and cheap: a lease sweep that runs twice sweeps
         // nothing the second time.
         name: 'work-queue',
+        work: { counts: ['released', 'stopped'], idleReason: 'no claim had expired and no item was stalled' },
         window: null,
         dedupeHours: 0,
         expectedEveryMinutes: 15,
@@ -293,6 +344,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'client-followup',
+        work: { counts: ['considered'], idleReason: 'no client needed a plan' },
         window: null,
         // Once a day is the point. The hourly WhatsApp fire carries it, and the
         // dedupe guard collapses every later fire that day into an honest skip.
