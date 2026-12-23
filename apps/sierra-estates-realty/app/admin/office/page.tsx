@@ -5,6 +5,7 @@ import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { can } from '@/lib/server/role-levels';
 import { loadOffice } from '@/lib/server/agents-office';
 import { CONSOLE_NAV } from '@/components/admin/console-nav';
+import SierraMark from '@/components/brand/SierraMark';
 import Office from './Office';
 import type { Lang } from '../dashboard/Board';
 import '../itqane-console.css';
@@ -54,12 +55,8 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
       <div className="iq-shell">
         <aside className="iq-sidebar">
           <div className="iq-brand">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/brand/sierra-mark-128.png" alt="" />
-            <div>
-              <strong>{ar ? 'سييرا إستيتس' : 'Sierra Estates'}</strong>
-              <span>ADMIN · SIERRA ESTATES</span>
-            </div>
+            {/* One identity, one component: components/brand/SierraMark.tsx */}
+            <SierraMark lang={lang} size={36} withName />
           </div>
           <nav className="iq-nav" aria-label={ar ? 'أقسام الكونسول' : 'Console sections'}>
             {CONSOLE_NAV.map((item) => (
