@@ -38,9 +38,13 @@
   --iq-clay-inset: inset 3px 3px 6px rgba(255, 255, 255, 0.98), inset -3px -3px 6px rgba(148, 163, 184, 0.16);
   --iq-clay-well: inset 3px 3px 6px rgba(148, 163, 184, 0.2), inset -2px -2px 5px rgba(255, 255, 255, 0.96);
 
-  --iq-font-ui: var(--font-inter), 'Segoe UI', Roboto, sans-serif;
-  --iq-font-ar: var(--font-cairo), 'Segoe UI', Tahoma, sans-serif;
-  --iq-font-mono: var(--font-mono), 'Consolas', monospace;
+  /* 2026-12-23 22:54: these pointed at --font-inter / --font-cairo, which nothing
+     in the app defines, so every page fell back to Segoe UI and Tahoma. They now
+     read the identity's stacks, which resolve to the IBM Plex Sans Arabic files
+     the app already ships in public/fonts. See design/tokens.css. */
+  --iq-font-ui: var(--clay-font-ui, 'IBM Plex Sans Arabic', system-ui, sans-serif);
+  --iq-font-ar: var(--clay-font-ar, 'IBM Plex Sans Arabic', system-ui, sans-serif);
+  --iq-font-mono: var(--clay-font-mono, ui-monospace, Menlo, Consolas, monospace);
 
   min-height: 100vh;
   background:
@@ -845,8 +849,6 @@ html[data-clay='on'][data-theme='dark'] .iq-qr-stage {
       same navigation model as the desktop rail, not a second one.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-html[data-clay='on'] .iq-panel-inner,
-html[data-clay='on'] .iq-statcard,
 html[data-clay='on'][data-theme='dark'] .iq-panel-inner,
 html[data-clay='on'][data-theme='dark'] .iq-statcard {
   background: var(--clay-surface);

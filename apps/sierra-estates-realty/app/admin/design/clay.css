@@ -572,10 +572,29 @@ html[data-clay='on'] .iq-nav .iq-nav-item.is-active {
 html[data-clay='on'] .iq-nav .iq-nav-item.is-active .iq-nav-en { color: var(--clay-accent); opacity: 0.72; }
 html[data-clay='on'] .iq-nav .iq-nav-item:hover { background: var(--clay-hair); }
 
-/* Panels: a surface one step up from the ground, a hairline, no glow. */
-html[data-clay='on'] .iq-panel,
-html[data-clay='on'] .iq-panel-inner,
-html[data-clay='on'] .iq-statcard {
+/* Panels — and here the two themes are deliberately NOT the same rule.
+
+   LIGHT IS PUT BACK. When the palette work landed, this rule painted both
+   themes with the dark treatment, and the light board lost three things the
+   owner had already approved at 22:02: the panel fill (a soft #f4f7fc, not
+   pure white), the 22px radius, and the panel's own soft shadow. That is the
+   drift he noticed. Light reads the clay component tokens again, exactly as it
+   did in the version he called perfect.
+
+   DARK is the reference: a surface one step up from the indigo ground, a
+   hairline, flat. */
+html[data-clay='on']:not([data-theme='dark']) .iq-panel,
+html[data-clay='on']:not([data-theme='dark']) .iq-panel-inner,
+html[data-clay='on']:not([data-theme='dark']) .iq-statcard {
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: 22px;
+  box-shadow: var(--c-shadow);
+}
+
+html[data-clay='on'][data-theme='dark'] .iq-panel,
+html[data-clay='on'][data-theme='dark'] .iq-panel-inner,
+html[data-clay='on'][data-theme='dark'] .iq-statcard {
   background: var(--clay-surface);
   border: 1px solid var(--clay-line);
   border-radius: var(--clay-r-card);
