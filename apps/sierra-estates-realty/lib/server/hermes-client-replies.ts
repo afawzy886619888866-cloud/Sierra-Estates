@@ -3,7 +3,6 @@ import 'server-only';
 import { getSupabaseAdmin } from '@sierra-estates/db';
 import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { answerClientMessage, checkGrounded, checkCitations } from '@/lib/whatsapp/hormuz';
-import { withCairoPlazaNotice, mentionsCairoPlaza } from '@/lib/server/cairo-plaza-notice';
 import { readEligibleUnits } from '@/lib/whatsapp/hormuz/eligible-units';
 import { sendWhatsApp, sendViaOpenwaGateway, getTwilioStatusCallbackUrl } from '@/lib/server/twilio-client';
 import { recordActivity } from '@/lib/server/activity-journal';
@@ -235,7 +234,9 @@ async function appendConversationTurn(phone: string, inbound: string, reply: str
 export async function completeHermesClientReply(input: {
   id: string;
   claimToken: string;
-  action: 'send_suggested' | 'handoff';
+  action: 'send_reply' | 'handoff';
+  replyBody?: string;
+  citedUnitIds?: string[];
   note?: string;
 }) {
   if (hermesClientReplyMode() !== 'live') return { ok: false, error: 'hermes_client_replies_not_live_approved' };
@@ -251,14 +252,52 @@ export async function completeHermesClientReply(input: {
 
   const phone = String(row.phone_normalized || '');
   const inbound = String(row.message_body || '');
-  const reply = input.action === 'send_suggested'
-    ? String(row.reply_body || '')
-    : (String(input.note || '').toLowerCase().includes('english')
-      ? 'Thank you. Let me confirm this with the team and get back to you.'
-      : 'تمام يا فندم، هراجع طلب حضرتك مع الفريق ونرجع لحضرتك.');
+  const units = await readEligibleUnits();
+  const decision = answerClientMessage({ message: inbound, sender: phone, units, history: [] });
 
-  if (input.action === 'send_suggested' && !reply) {
-    return { ok: false, error: 'no_server_approved_reply' };
+  let reply = '';
+  let finalStatus: 'sent' | 'needs_human' = 'sent';
+  let handoffReason: string | null = null;
+
+  if (input.action === 'handoff') {
+    finalStatus = 'needs_human';
+    handoffReason = String(input.note || 'hermes_requested_human_handoff').slice(0, 300);
+    reply = decision.parsed.language === 'en'
+      ? 'Thank you. Let me confirm this with the team and get back to you.'
+      : 'تمام يا فندم، هراجع طلب حضرتك مع الفريق ونرجع لحضرتك.';
+  } else {
+    if (decision.decision !== 'answer') {
+      await db().from('hermes_client_reply_queue').update({
+        status: 'needs_human',
+        handoff_reason: decision.handoffReason || 'server_recheck_requires_human',
+        handled_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }).eq('id', row.id).eq('claim_token', input.claimToken);
+      return { ok: false, error: 'server_recheck_requires_human', reason: decision.handoffReason || null };
+    }
+
+    reply = String(input.replyBody || '').trim();
+    if (!reply || reply.length > 4000) return { ok: false, error: 'reply_body_required_or_too_long' };
+
+    const requestedIds = Array.isArray(input.citedUnitIds) ? input.citedUnitIds.map(String) : [];
+    if (requestedIds.length === 0 || requestedIds.length > 5) {
+      return { ok: false, error: 'cited_unit_ids_required' };
+    }
+    const permittedIds = new Set(decision.citedUnitIds);
+    if (requestedIds.some((id) => !permittedIds.has(id))) {
+      return { ok: false, error: 'unit_not_in_current_verified_match' };
+    }
+    const citedUnits = units.filter((unit) => requestedIds.includes(unit.id));
+    const grounded = checkGrounded(reply, citedUnits);
+    const citations = checkCitations(reply, citedUnits);
+    if (!grounded.grounded || !citations.ok) {
+      return {
+        ok: false,
+        error: 'reply_failed_server_grounding',
+        grounding: grounded.detail,
+        citations: citations.detail,
+      };
+    }
   }
 
   const gate = await gateOutbound(phone);
@@ -272,9 +311,8 @@ export async function completeHermesClientReply(input: {
     return { ok: false, error: gate.reason || 'outbound_gate_blocked' };
   }
 
-  // Claim → sending is an atomic one-way transition. If the network outcome
-  // is ambiguous, we never retry automatically: exactly-once WhatsApp delivery
-  // cannot be guaranteed by any client-side retry.
+  // Claim → sending is a one-way transition. If provider delivery is ambiguous,
+  // never auto-retry: WhatsApp does not expose a cross-provider idempotency key.
   const { data: sending, error: transitionError } = await db()
     .from('hermes_client_reply_queue')
     .update({ status: 'sending', reply_body: reply, updated_at: new Date().toISOString() })
@@ -286,24 +324,26 @@ export async function completeHermesClientReply(input: {
   if (transitionError || !sending) return { ok: false, error: 'claim_already_completed' };
 
   try {
-    let sendResult: { sid?: string; simulated?: boolean; provider?: string; error?: string };
+    let sendResult: { sid?: string; simulated?: boolean; provider?: string };
     const sourceSession = String(row.source_session_id || '').trim();
+    const sourceBusinessNumber = String(row.source_business_number || '').replace(/^whatsapp:/i, '').trim();
+
     if (String(process.env.WHATSAPP_PROVIDER || '').toLowerCase() === 'openwa') {
       if (!sourceSession) throw new Error('source_whatsapp_session_missing_refusing_to_change_line');
       const gw = await sendViaOpenwaGateway(phone, reply, [sourceSession]);
       if (!gw.ok) throw new Error(gw.error || 'openwa_send_failed');
       sendResult = { sid: gw.sid, simulated: false, provider: 'openwa' };
     } else {
-      sendResult = await sendWhatsApp('', phone, reply, getTwilioStatusCallbackUrl());
+      sendResult = await sendWhatsApp(sourceBusinessNumber, phone, reply, getTwilioStatusCallbackUrl());
       if (sendResult.simulated) throw new Error('whatsapp_provider_simulated_not_delivered');
     }
 
     await appendConversationTurn(phone, inbound, reply);
     const { error: finishError } = await db().from('hermes_client_reply_queue').update({
-      status: input.action === 'handoff' ? 'needs_human' : 'sent',
+      status: finalStatus,
       send_message_id: sendResult.sid || null,
       provider: sendResult.provider || 'unknown',
-      handoff_reason: input.action === 'handoff' ? String(input.note || 'human_followup_required').slice(0, 300) : null,
+      handoff_reason: handoffReason,
       handled_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }).eq('id', row.id).eq('status', 'sending');
@@ -315,12 +355,14 @@ export async function completeHermesClientReply(input: {
       actor: 'hermes',
       entity: 'client',
       entityId: phone,
-      summary: input.action === 'handoff' ? 'Hermes sent a holding reply and handed the case to a person' : 'Hermes sent a grounded client reply',
-      details: { queueId: row.id, provider: sendResult.provider || 'unknown', handoff: input.action === 'handoff' },
+      summary: finalStatus === 'needs_human'
+        ? 'Hermes sent a holding reply and handed the case to a person'
+        : 'Hermes sent a grounded client reply',
+      details: { queueId: row.id, provider: sendResult.provider || 'unknown', handoff: finalStatus === 'needs_human' },
       source: 'hermes/client-replies',
     }).catch(() => undefined);
 
-    return { ok: true, status: input.action === 'handoff' ? 'needs_human' : 'sent', messageId: sendResult.sid };
+    return { ok: true, status: finalStatus, messageId: sendResult.sid };
   } catch (error) {
     const message = String(error).slice(0, 500);
     await db().from('hermes_client_reply_queue').update({
@@ -334,4 +376,3 @@ export async function completeHermesClientReply(input: {
     return { ok: false, error: 'send_failed_do_not_retry_automatically', detail: message };
   }
 }
-
