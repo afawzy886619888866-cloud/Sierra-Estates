@@ -1,9 +1,22 @@
 [CmdletBinding()]
 param(
-  [string]$HermesHome = (Join-Path $HOME '.hermes')
+  [string]$HermesHome = ''
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Match Hermes native Windows defaults. An explicit -HermesHome wins,
+# then the process/user HERMES_HOME override, then LOCALAPPDATA.
+if ([string]::IsNullOrWhiteSpace($HermesHome)) {
+  if (-not [string]::IsNullOrWhiteSpace($env:HERMES_HOME)) {
+    $HermesHome = $env:HERMES_HOME
+  } elseif (-not [string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
+    $HermesHome = Join-Path $env:LOCALAPPDATA 'hermes'
+  } else {
+    $HermesHome = Join-Path $HOME '.hermes'
+  }
+}
+$HermesHome = [IO.Path]::GetFullPath($HermesHome)
 
 $skillSource = Join-Path $PSScriptRoot 'SKILL.md'
 if (-not (Test-Path -LiteralPath $skillSource)) {
@@ -104,6 +117,7 @@ if ($configText -match '(?m)^\s{2}sierra_estates_client_replies\s*:') {
 }
 
 Write-Host ''
+Write-Host "Hermes home: $HermesHome"
 Write-Host 'Hermes skill and narrow MCP server configuration installed.'
 Write-Host 'Next: hermes mcp test sierra-estates-client-replies'
 Write-Host 'The production feature remains OFF until the Sierra Worker flags are deliberately changed.'
