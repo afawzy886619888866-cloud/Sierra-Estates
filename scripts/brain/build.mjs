@@ -168,15 +168,103 @@ function sectionSummary() {
 }
 
 /** 2. Dispatcher jobs — registry from code, history from automation_runs. */
+/**
+ * The dispatcher registry, read from its own source.
+ *
+ * WHY THIS IS NOT A REGEX OVER THE WHOLE FILE (2026-12-24). It was, and it
+ * demanded `name`, `window`, `dedupeHours: <integer>` and `description` adjacent
+ * and in that order. The registry then grew a decimal dedupe window (0.75 h, a
+ * 45-minute guard on a 3-hour cadence), a comment between every pair of fields,
+ * `expectedEveryMinutes` and `scheduleNote`, and a job whose window is `null`.
+ * The regex matched NOTHING, and the section rendered "Nothing recorded." while
+ * the file it reads held 19 jobs. Sources read was 9 of 9 that night: the count
+ * of sources says nothing about whether their parsers matched.
+ *
+ * So: each object literal inside AUTOMATION_JOBS is read on its own, and each
+ * field is looked for wherever it appears in that object. The shape of the
+ * source is not the contract; the fields are. `records` is how many objects the
+ * array holds, so a section that parses none of them can say so instead of
+ * rendering an empty table that reads as "there are none".
+ */
+function parseJobRegistry(src) {
+  // Find the ASSIGNMENT, not the first bracket after the name: the declaration
+  // is `AUTOMATION_JOBS: readonly AutomationJob[] = [`, and taking the first
+  // '[' landed on the `[]` of the type annotation, so the "array" was empty and
+  // the parser reported 0 of 0 - the same empty section in a new costume.
+  const decl = /AUTOMATION_JOBS\s*:[^=]*=\s*\[/.exec(src);
+  if (!decl) return { jobs: [], records: 0 };
+  const start = decl.index + decl[0].length - 1;
+
+  // The array literal, by bracket depth, so a ']' inside a description cannot
+  // end it early.
+  let depth = 0;
+  let end = -1;
+  for (let i = start; i < src.length; i += 1) {
+    if (src[i] === '[') depth += 1;
+    else if (src[i] === ']') {
+      depth -= 1;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  if (end < 0) return { jobs: [], records: 0 };
+  const body = src.slice(start, end + 1);
+
+  // Each top-level object literal in the array, by brace depth.
+  const blocks = [];
+  depth = 0;
+  let blockStart = -1;
+  for (let i = 0; i < body.length; i += 1) {
+    if (body[i] === '{') {
+      if (depth === 0) blockStart = i;
+      depth += 1;
+    } else if (body[i] === '}') {
+      depth -= 1;
+      if (depth === 0 && blockStart >= 0) {
+        blocks.push(body.slice(blockStart, i + 1));
+        blockStart = -1;
+      }
+    }
+  }
+
+  const str = (block, field) => {
+    const m = new RegExp(`${field}:\\s*'((?:[^'\\\\]|\\\\.)*)'`).exec(block);
+    return m ? m[1].replace(/\\'/g, "'") : null;
+  };
+  const num = (block, field) => {
+    const m = new RegExp(`${field}:\\s*(-?[0-9.]+)`).exec(block);
+    return m ? Number(m[1]) : null;
+  };
+
+  const jobs = [];
+  for (const block of blocks) {
+    const name = str(block, 'name');
+    if (!name) continue;
+    const window = /window:\s*null/.test(block) ? null : str(block, 'window');
+    jobs.push({
+      name,
+      window,
+      dedupeHours: num(block, 'dedupeHours'),
+      expectedEveryMinutes: num(block, 'expectedEveryMinutes'),
+      description: str(block, 'description'),
+    });
+  }
+  return { jobs, records: blocks.length };
+}
+
+/** How a cadence reads in a table cell. */
+function cadence(minutes) {
+  if (minutes === null || minutes === undefined) return 'manual only';
+  if (minutes % 1440 === 0) return `every ${minutes / 1440} d`;
+  if (minutes % 60 === 0) return `every ${minutes / 60} h`;
+  return `every ${minutes} min`;
+}
+
 async function sectionJobs() {
   const registry = read('apps/sierra-estates-realty/lib/server/automation-jobs.ts') || '';
-  const jobs = [];
-  const re =
-    /\{\s*name:\s*'([^']+)',\s*window:\s*'([^']*)',\s*dedupeHours:\s*(\d+),\s*description:\s*'([^']*)'/g;
-  let m;
-  while ((m = re.exec(registry))) {
-    jobs.push({ name: m[1], window: m[2], dedupeHours: Number(m[3]), description: m[4] });
-  }
+  const { jobs, records } = parseJobRegistry(registry);
 
   const runs = await db(
     'automation_runs',
@@ -191,15 +279,20 @@ async function sectionJobs() {
       status: 'unreadable',
       source: 'lib/server/automation-jobs.ts (read) · automation_runs (UNREADABLE)',
       error: runs.error,
-      note: `registry read from the tree: ${jobs.length} jobs; run history could not be read`,
+      note: `registry read from the tree: ${jobs.length} of ${records} job records; run history could not be read`,
       tablesRead: false,
+      sourceRecords: records,
+      matchedRecords: jobs.length,
       items: jobs.map((job) => ({
         name: job.name,
         window: job.window,
         dedupeHours: job.dedupeHours,
+        expectedEveryMinutes: job.expectedEveryMinutes,
         description: job.description,
         runs: null,
         successRate: null,
+        skipped: null,
+        failed: null,
         lastRun: null,
       })),
     };
@@ -207,9 +300,10 @@ async function sectionJobs() {
 
   const byJob = new Map();
   for (const row of runs.rows) {
-    const entry = byJob.get(row.job) ?? { runs: 0, ok: 0, failed: 0, last: null, lastError: null };
+    const entry = byJob.get(row.job) ?? { runs: 0, ok: 0, skipped: 0, failed: 0, last: null, lastError: null };
     entry.runs += 1;
     if (row.status === 'success') entry.ok += 1;
+    if (row.status === 'skipped') entry.skipped += 1;
     if (row.status === 'failed') entry.failed += 1;
     if (!entry.last || new Date(row.started_at) > new Date(entry.last)) {
       entry.last = row.started_at;
@@ -219,15 +313,18 @@ async function sectionJobs() {
   }
 
   const items = jobs.map((job) => {
-    const hist = byJob.get(job.name) ?? { runs: 0, ok: 0, failed: 0, last: null, lastError: null };
+    const hist = byJob.get(job.name) ?? { runs: 0, ok: 0, skipped: 0, failed: 0, last: null, lastError: null };
     const rate = hist.runs ? Math.round((hist.ok / hist.runs) * 100) : null;
     return {
       name: job.name,
       window: job.window,
       dedupeHours: job.dedupeHours,
+      expectedEveryMinutes: job.expectedEveryMinutes,
       description: job.description,
       runs: hist.runs,
       successRate: rate,
+      skipped: hist.skipped,
+      failed: hist.failed,
       lastRun: hist.last,
       lastError: hist.lastError,
     };
@@ -239,7 +336,10 @@ async function sectionJobs() {
     kind: 'measured',
     status: 'ok',
     source: `lib/server/automation-jobs.ts · automation_runs (last ${runs.rows.length} rows, read ${READ_AT})`,
+    note: `${jobs.length} of ${records} job records parsed from the registry`,
     tablesRead: true,
+    sourceRecords: records,
+    matchedRecords: jobs.length,
     items,
   };
 }
@@ -268,6 +368,7 @@ async function sectionWorkflows() {
       source: `.github/workflows (read) · GitHub Actions API (UNREADABLE: ${deliveries.error})`,
       error: deliveries.error,
       note: `schedules read from the tree: ${parsed.length} workflows, ${parsed.filter((w) => w.crons.length).length} with a cron`,
+      sourceRecords: files.length,
       items: parsed,
     };
   }
@@ -289,6 +390,7 @@ async function sectionWorkflows() {
     kind: 'measured',
     status: 'ok',
     source: `.github/workflows (read) · GitHub Actions API (read ${READ_AT})`,
+    sourceRecords: files.length,
     items,
   };
 }
@@ -342,6 +444,7 @@ async function sectionAgents() {
     error: ok ? null : registry.error || executions.error,
     note: `${dirs.length} agent directories on disk, ${registryOnly.length} agents that are registry rows only; ${ok ? `${regByName.size} registered, ${lastBy.size} with at least one execution` : 'runtime tables unreadable'}`,
     tablesRead: ok,
+    sourceRecords: dirs.length,
     items,
   };
 }
@@ -379,6 +482,7 @@ function sectionRoutes() {
     status: 'ok',
     source: `a scan of apps/sierra-estates-realty/app/api/**/route.ts at ${git('rev-parse --short HEAD', 'unknown')}`,
     note: `${routes.length} API routes; ${writers.length} write`,
+    sourceRecords: routes.length,
     items: writers,
   };
 }
@@ -403,6 +507,7 @@ async function sectionSchema() {
       : `supabase/migrations (read) · schema_migrations UNREADABLE: ${ledger.error}`,
     error: ledger.ok ? null : ledger.error,
     note: `${root.length} migrations on disk, ${missingMirror.length} without an app mirror${ledger.ok ? `, ${applied.size} recorded as applied` : ''}`,
+    sourceRecords: root.length,
     items: newest.map((name) => ({
       migration: name,
       mirrored: !missingMirror.includes(name),
@@ -439,6 +544,7 @@ function sectionDecisions() {
     }
   });
   items.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const nonEmpty = raw.split('\n').filter((line) => line.trim()).length;
   return {
     id: 'decisions',
     title: 'Decisions and orders',
@@ -446,6 +552,8 @@ function sectionDecisions() {
     status: bad.length ? 'unreadable' : 'ok',
     source: `brain/decisions.jsonl · ${items.length} lines`,
     error: bad.length ? bad.join('; ') : null,
+    sourceRecords: nonEmpty,
+    matchedRecords: items.length,
     items,
   };
 }
@@ -476,6 +584,7 @@ function sectionDefects() {
       bad.push(`line ${index + 1}: ${err instanceof Error ? err.message : String(err)}`);
     }
   });
+  const nonEmpty = raw.split('\n').filter((line) => line.trim()).length;
   return {
     id: 'defects',
     title: 'Known defects',
@@ -483,6 +592,8 @@ function sectionDefects() {
     status: bad.length ? 'unreadable' : 'ok',
     source: `brain/known-defects.jsonl · ${items.length} lines`,
     error: bad.length ? bad.join('; ') : null,
+    sourceRecords: nonEmpty,
+    matchedRecords: items.length,
     items,
   };
 }
@@ -917,6 +1028,19 @@ function renderMarkdown(sections, meta) {
     out.push('<!-- measured -->');
     if (section.note) out.push(`_${section.note}_`);
     if (section.note) out.push('');
+    // A parser that matched SOME of what the source holds says so too: a table
+    // that silently drops half the records reads exactly like a complete one.
+    if (
+      typeof section.matchedRecords === 'number' &&
+      typeof section.sourceRecords === 'number' &&
+      section.matchedRecords > 0 &&
+      section.matchedRecords < section.sourceRecords
+    ) {
+      out.push(
+        `**PARSER MATCHED ${section.matchedRecords} OF ${section.sourceRecords} records** in the source. The rest are not in the table below, which is a parser gap in \`scripts/brain/build.mjs\`, not an absence of data.`,
+      );
+      out.push('');
+    }
     out.push(...renderItems(section));
     out.push('');
   }
@@ -925,18 +1049,37 @@ function renderMarkdown(sections, meta) {
 
 function renderItems(section) {
   const items = section.items ?? [];
-  if (!items.length) return ['_Nothing recorded._'];
+  if (!items.length) {
+    // A PARSER THAT MATCHES NOTHING IS NOT AN EMPTY SOURCE (2026-12-24).
+    // "Nothing recorded." is a true sentence about a table with no rows and a
+    // false one about a file with nineteen records whose parser broke. The two
+    // read identically, so the file said the dispatcher had no jobs while the
+    // registry held nineteen. When the source holds records and this section
+    // rendered none, say which of the two happened.
+    if (section.sourceRecords > 0) {
+      return [
+        `**PARSER FAILED - 0 of ${section.sourceRecords} records matched.** The source holds ${section.sourceRecords} records and this section rendered none of them. That is a failure of the parser in \`scripts/brain/build.mjs\`, not an absence of data: do not read this section as "there are none".`,
+      ];
+    }
+    return ['_Nothing recorded._'];
+  }
 
   switch (section.id) {
     case 'jobs':
+      // The skipped column is not decoration (2026-12-24). A run that answered
+      // and moved nothing is recorded `skipped` with its reason, so a job that
+      // has been green for months while doing nothing shows a full skipped
+      // column here instead of a success rate that looks healthy.
       return [
-        '| job | window | dedupe | runs | success | last run |',
-        '| --- | --- | --- | --- | --- | --- |',
+        '| job | window | dedupe | cadence | runs | ok | skipped | failed | last run |',
+        '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
         ...items.map(
           (j) =>
-            `| \`${j.name}\` | ${j.window ?? '—'} | ${j.dedupeHours ? `${j.dedupeHours} h` : '—'} | ${
+            `| \`${j.name}\` | ${j.window ?? '—'} | ${j.dedupeHours === null || j.dedupeHours === undefined ? '—' : `${j.dedupeHours} h`} | ${cadence(j.expectedEveryMinutes)} | ${
               j.runs === null ? 'unreadable' : j.runs
-            } | ${j.successRate === null || j.successRate === undefined ? '—' : `${j.successRate}%`} | ${
+            } | ${j.runs === null ? 'unreadable' : j.ok ?? (j.successRate === null || j.successRate === undefined ? '—' : `${j.successRate}%`)} | ${
+              j.runs === null ? 'unreadable' : j.skipped ?? '—'
+            } | ${j.runs === null ? 'unreadable' : j.failed ?? '—'} | ${
               j.runs === null ? 'unreadable' : j.lastRun ? `${j.lastRun} (${ago(j.lastRun)})` : 'never'
             } |`,
         ),
