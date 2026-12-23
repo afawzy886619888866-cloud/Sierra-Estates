@@ -86,8 +86,8 @@ export async function completeViewing(viewingId: string, notes?: string) {
     updatedAt: new Date().toISOString(),
   });
 
-  // A viewing can outlive its lead. Since migration 122
-  // (20261223_122_viewings_lead_fk_set_null.sql) viewings.lead_id is
+  // A viewing can outlive its lead. Since migration 124
+  // (20261223_124_viewings_lead_fk_set_null.sql) viewings.lead_id is
   // ON DELETE SET NULL, so an appointment recorded before its lead was deleted
   // is kept with no stakeholder to advance. updateRecord filters on `id = null`,
   // which matches no row and raises nothing, so without this branch the stage

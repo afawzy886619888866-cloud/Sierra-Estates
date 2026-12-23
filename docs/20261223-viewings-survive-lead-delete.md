@@ -54,7 +54,7 @@ on leads, not viewings.
 
 ## What ships here
 
-- `supabase/migrations/20261223_122_viewings_lead_fk_set_null.sql`: the FK
+- `supabase/migrations/20261223_124_viewings_lead_fk_set_null.sql`: the FK
   becomes `ON DELETE SET NULL`, idempotently, plus a `viewings_orphaned` view
   that lists what was kept so reattaching is a query and not a hunt.
 - The `completeViewing` guard above.

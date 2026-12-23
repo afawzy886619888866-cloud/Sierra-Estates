@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- 122 — a viewing outlives the lead it was booked for.
+-- 124 — a viewing outlives the lead it was booked for.
 --
 -- WHY (2026-12-23, 05:00 EET). Tonight a cleanup deleted 52 leads that were
 -- harness test traffic. Each of them took its appointments with it, because
@@ -60,7 +60,7 @@ END $$;
 
 COMMENT ON COLUMN public.viewings.lead_id IS
   'The lead this viewing was booked for. NULL means the lead was deleted after '
-  'the appointment was recorded (migration 122, ON DELETE SET NULL): the viewing '
+  'the appointment was recorded (migration 124, ON DELETE SET NULL): the viewing '
   'is kept because the appointment is the record that cannot be rebuilt. Reattach '
   'by visitor_phone, not by inventing a lead.';
 
