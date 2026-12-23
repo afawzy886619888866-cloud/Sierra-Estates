@@ -24,7 +24,7 @@ import './units-studio.css';
  *   4. Nothing here deletes or moves anything. It reads.
  */
 
-type Tab = 'owner' | 'broker' | 'whatsapp' | 'portal' | 'sheet' | 'other';
+type Tab = 'owner' | 'broker' | 'whatsapp' | 'sheet' | 'other';
 
 interface Unit {
   id: string;
@@ -63,7 +63,6 @@ interface Counts {
   owner: number;
   broker: number;
   whatsapp: number;
-  portal: number;
   sheet: number;
   other: number;
   total: number;
@@ -99,7 +98,6 @@ const T = {
     owner: 'من المالك',
     broker: 'من البروكر',
     whatsapp: 'من واتساب',
-    portal: 'Property Finder',
     sheet: 'من الشيتات',
     other: 'غير مسجّل المصدر',
     search: 'دور بالكود أو الكومباوند',
@@ -144,7 +142,6 @@ const T = {
     owner: 'From owners',
     broker: 'From brokers',
     whatsapp: 'From WhatsApp',
-    portal: 'Property Finder',
     sheet: 'From sheets',
     other: 'Unrecorded source',
     search: 'Search code or compound',
@@ -263,7 +260,6 @@ export default function UnitsStudio({ lang = 'ar' }: { lang?: 'ar' | 'en' }) {
     { key: 'owner', label: t.owner, count: counts?.owner },
     { key: 'broker', label: t.broker, count: counts?.broker },
     { key: 'whatsapp', label: t.whatsapp, count: counts?.whatsapp },
-    { key: 'portal', label: t.portal, count: counts?.portal },
     { key: 'sheet', label: t.sheet, count: counts?.sheet },
     { key: 'other', label: t.other, count: counts?.other },
   ];

@@ -62,12 +62,16 @@ describe('serveCompoundInventorySheet', () => {
     expect(mockFrom).not.toHaveBeenCalled();
   });
 
-  it('applies the publication gate and reads only public columns', async () => {
+  it('reads the sheet as the superset of the site, and only public columns', async () => {
     result = { data: [row()], error: null };
     await serveCompoundInventorySheet(request('?name=Mivida'));
     const flat = JSON.stringify(calls);
     expect(flat).toContain('active');
-    expect(flat).toContain('PUBLISHABLE');
+    // 2026-12-23: the sheet no longer inherits the site's publish gate. It
+    // carries the available-now rows whether or not they published, and the
+    // Missing column says why each one did not.
+    expect(flat).not.toContain('PUBLISHABLE');
+    expect(flat).toContain('publish_status');
     const select = calls.find((c) => c[0] === 'select')![1] as string;
     expect(select).not.toMatch(/phone|owner|contact|whatsapp|email/i);
   });
