@@ -698,6 +698,40 @@ function repairMojibake(text) {
   return text.split('ΓÇö').join('—');
 }
 
+/**
+ * Claims somebody made and nobody has confirmed. Append-only like the other two
+ * files, and rendered as suggestions and nothing else: his rule is that an
+ * unconfirmed line must never be read back as though it were established, so
+ * the only place these can appear is under a heading that says so.
+ */
+function suggestions() {
+  const text = read('brain/suggestions.jsonl');
+  if (!text) return { items: [], broken: 0 };
+  const items = [];
+  let broken = 0;
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed.claim === 'string' && parsed.claim.trim()) {
+        items.push({
+          at: typeof parsed.at === 'string' ? parsed.at : '',
+          by: typeof parsed.by === 'string' ? parsed.by : 'unknown',
+          claim: parsed.claim.trim(),
+          evidence: typeof parsed.evidence === 'string' ? parsed.evidence.trim() : '',
+          ref: typeof parsed.ref === 'string' ? parsed.ref : null,
+        });
+      } else {
+        broken += 1;
+      }
+    } catch {
+      broken += 1;
+    }
+  }
+  return { items, broken };
+}
+
 /** The instruction half of the export: the rules, the lanes, the checks. */
 function guide() {
   return [
@@ -740,6 +774,7 @@ function renderMarkdown(sections, meta) {
   out.push(`- **Last update (Cairo):** ${meta.cairo.local}`);
   out.push(`- **Version:** \`${meta.version}\``);
   out.push(`- **Content:** \`${meta.contentHash}\``);
+  out.push(`- **Unconfirmed suggestions:** ${meta.suggestions.items.length}`);
   out.push(STAMP_CLOSE);
   out.push('');
 
@@ -763,7 +798,7 @@ function renderMarkdown(sections, meta) {
   );
   out.push('');
   out.push(
-    '**What is authoritative.** `brain/decisions.jsonl` holds his orders, append-only, one JSON object per line: Arabic stays Arabic and English data stays English. `brain/known-defects.jsonl` holds the defect register. This file renders both; it never invents either.',
+    '**What is authoritative.** `brain/decisions.jsonl` holds his orders, append-only, one JSON object per line: Arabic stays Arabic and English data stays English. `brain/known-defects.jsonl` holds the defect register. This file renders both; it never invents either. Anything under a heading that says it is unconfirmed is a suggestion, not a fact, and nothing below may be quoted as his.',
   );
   out.push('');
   out.push(
@@ -804,6 +839,49 @@ function renderMarkdown(sections, meta) {
     '- Branch, pull request, green CI. Nothing in this file overrides a rule in `RULES.md`, which carries the real failure behind each rule.',
   );
   out.push('');
+  out.push('### Adding what you learn');
+  out.push('');
+  out.push(
+    'If you learn something about this project that this file does not already say, add it here. Do not leave it in a conversation: the next reader has no conversation.',
+  );
+  out.push('');
+  out.push('Three tiers. They never mix, and you always say which one you are quoting.');
+  out.push('');
+  out.push(
+    '1. **Measured** - counted from the system at the commit in the stamp, in the `## ` sections below. You do not write these. The generator does, and they are true only until the system moves.',
+  );
+  out.push(
+    '2. **Confirmed** - something he said. It goes in `brain/decisions.jsonl`, one JSON object per line, append-only, and it renders under `## Decisions and orders`. You may append a line you heard from him, with his words and the date. You may not turn your own conclusion into an order.',
+  );
+  out.push(
+    '3. **Suggestion** - everything else you think you have learned: a defect you suspect, a rule that looks wrong, a number you could not verify, a pattern you noticed. It goes in `brain/suggestions.jsonl`, one JSON object per line, with `at`, `by`, `claim` and `evidence`. It renders below this paragraph, marked `[unconfirmed]`.',
+  );
+  out.push('');
+  out.push(
+    '**An unconfirmed suggestion is never read back as though it were established.** When you cite something from this file, cite its tier: measured, his, or unconfirmed. If a suggestion turns out to be wrong it is removed by whoever settles it, not quietly left where the next reader will find it.',
+  );
+  out.push('');
+  out.push(
+    '**Who promotes a suggestion.** He does, and nothing promotes itself. A suggestion becomes a fact in one of two ways: he says it, and it becomes a line in `brain/decisions.jsonl`; or the generator measures it, and it appears in a `## ` section. Until one of those happens it stays a suggestion, however obvious it looks.',
+  );
+  out.push('');
+  if (meta.suggestions && meta.suggestions.items.length) {
+    out.push(`### Suggestions, unconfirmed (${meta.suggestions.items.length})`);
+    out.push('');
+    out.push(
+      '_each line below is a claim somebody made and nobody has confirmed: read it as a question, not as a fact, and never as his words_',
+    );
+    out.push('');
+    for (const s of meta.suggestions.items) {
+      const who = `${s.at ? `${s.at} · ` : ''}${s.by}`;
+      const evidence = s.evidence ? ` — _evidence: ${s.evidence}_` : '';
+      out.push(`- **[unconfirmed]** ${who} · ${s.claim}${evidence}${s.ref ? ` (${s.ref})` : ''}`);
+    }
+    out.push('');
+  } else {
+    out.push('_No unconfirmed suggestions at this build._');
+    out.push('');
+  }
   for (const section of meta.guide ?? []) {
     out.push(`### ${section.title}`);
     out.push('');
@@ -964,6 +1042,7 @@ async function main() {
     cairo,
     evalsPresent: existsSync(path.join(ROOT, 'evals', 'brain-golden')),
     guide: guide(),
+    suggestions: suggestions(),
   };
 
   // Two passes: render once to learn what the content is, hash it, then render
