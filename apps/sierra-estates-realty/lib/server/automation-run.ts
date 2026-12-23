@@ -524,13 +524,16 @@ async function readTierIngestArtifact(startedAt: string): Promise<RunArtifact | 
     const row = await readOwnRunRow(
         TIER_RUNS_TABLE,
         startedAt,
-        'id,status,started_at,finished_at,owner_fetched,owner_upserted,owner_merged,pf_fetched,pf_inserted,broker_fetched,broker_selected,broker_inserted',
+        // `report` is the run's own full report, and its `totals` is the only
+        // place the run states how many rows it MERGED. See mergedCount below.
+        'id,status,started_at,finished_at,owner_fetched,owner_upserted,owner_merged,pf_fetched,pf_inserted,broker_fetched,broker_selected,broker_inserted,report',
     );
     if (!row) return null;
     const status = String(row.status ?? '');
     // `running` and `abandoned` are not outcomes the job recorded: the first
     // means it never reported, the second is this sweep's own word for that.
     if (status !== 'completed' && status !== 'partial' && status !== 'failed') return null;
+    const merged = mergedCount(row);
     return {
         table: TIER_RUNS_TABLE,
         id: String(row.id),
@@ -540,14 +543,53 @@ async function readTierIngestArtifact(startedAt: string): Promise<RunArtifact | 
             status,
             fetched: countOf(row.ownerFetched) + countOf(row.pfFetched) + countOf(row.brokerFetched),
             written: countOf(row.ownerUpserted) + countOf(row.pfInserted) + countOf(row.brokerInserted),
-            merged: countOf(row.ownerMerged),
+            merged: merged.value,
+            // Named, because the two numbers differ: the 2026-12-23 runs have
+            // owner_merged = 0 and report.totals.merged = 144. A reader who
+            // sees 144 next to a zero column needs to know which one this is.
+            mergedFrom: merged.from,
             selected: countOf(row.brokerSelected),
+            // A quirk of the table, stated rather than left to be discovered:
+            // broker_selected is written as broker written PLUS broker merged
+            // (finishRun), so the broker columns cannot be read as written and
+            // merged separately. broker_skipped likewise folds rejectedByCap.
+            note: 'broker_selected is broker written + broker merged, so the columns alone do not separate them',
         },
         error:
             status === 'failed'
                 ? `the run recorded its own failure in ${TIER_RUNS_TABLE} (${row.id}); the dispatcher's completion write was lost to a worker kill`
                 : undefined,
     };
+}
+
+/**
+ * How many rows the run merged, and where the number came from.
+ *
+ * `tier_ingest_runs` has no merged column that means "what this run merged".
+ * It has owner_merged, which covers the owner tier only and is 0 on a run that
+ * merged 144 rows in the broker tier, and it writes broker_selected as broker
+ * written plus broker merged, so the broker half cannot be read back either.
+ * The run's own report carries `totals.merged` across all tiers, and that is
+ * the number a report of the run means. The column is the fallback for a row
+ * written before the report was stored, or by a path that stored no totals.
+ *
+ * WHY IT MATTERS (2026-12-23): the first cut of this reader took owner_merged
+ * and wrote "merged: 0" into two corrected rows whose run had merged 144. A
+ * ledger that says 0 where the run said 144 is wrong in the same way the
+ * failure it replaced was wrong, only quieter.
+ */
+function mergedCount(row: Record<string, unknown>): { value: number; from: 'report.totals' | 'owner_merged' } {
+    const report = row.report;
+    if (report && typeof report === 'object') {
+        const totals = (report as Record<string, unknown>).totals;
+        if (totals && typeof totals === 'object') {
+            const merged = (totals as Record<string, unknown>).merged;
+            if (typeof merged === 'number' && Number.isFinite(merged)) {
+                return { value: merged, from: 'report.totals' };
+            }
+        }
+    }
+    return { value: countOf(row.ownerMerged), from: 'owner_merged' };
 }
 
 /**

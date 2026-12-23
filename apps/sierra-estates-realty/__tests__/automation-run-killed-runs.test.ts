@@ -302,12 +302,15 @@ describe('a killed run is closed by what the job recorded, not by the kill', () 
         finishedAt: '2026-12-23T10:43:31.000Z',
         ownerFetched: 1400,
         ownerUpserted: 0,
-        ownerMerged: 144,
+        // The column covers the owner tier only and is zero on a run that
+        // merged in the broker tier; the run's own report carries the real 144.
+        ownerMerged: 0,
         pfFetched: 153,
         pfInserted: 1,
         brokerFetched: 0,
         brokerSelected: 0,
         brokerInserted: 0,
+        report: { totals: { fetched: 1553, written: 1, merged: 144, skipped: 0 } },
     };
 
     /**
@@ -353,8 +356,12 @@ describe('a killed run is closed by what the job recorded, not by the kill', () 
             status: 'completed',
             fetched: 1553,
             written: 1,
+            // 144 comes from the run's own report, not from owner_merged (0),
+            // and the row says which one it used.
             merged: 144,
+            mergedFrom: 'report.totals',
             selected: 0,
+            note: 'broker_selected is broker written + broker merged, so the columns alone do not separate them',
         });
         // The close is conditional: only a row still in its opening state moves.
         expect(mockUpdateRecordsWhere).toHaveBeenCalledWith(
@@ -430,6 +437,17 @@ describe('a killed run is closed by what the job recorded, not by the kill', () 
         // No blind update, and no failure queued for a row this sweep did not close.
         expect(mockUpdateRecord).not.toHaveBeenCalled();
         expect(mockInsertRecord).not.toHaveBeenCalledWith('failed_orchestrations', expect.anything());
+    });
+
+    it('falls back to owner_merged when the run stored no report totals', async () => {
+        const { report: _dropped, ...noReport } = tierRow1040;
+        answers({ in_flight: [killedAt1040], skipped: [] }, [noReport]);
+
+        await sweepKilledRuns(now);
+
+        const artifact = ledgerWrite().summary?.artifact as Record<string, unknown>;
+        expect(artifact.merged).toBe(0);
+        expect(artifact.mergedFrom).toBe('owner_merged');
     });
 
     it('reads the client follow-up job the same way, from client_followup_runs', async () => {
