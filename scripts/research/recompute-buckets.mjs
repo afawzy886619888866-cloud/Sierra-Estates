@@ -415,6 +415,63 @@ function clusterDetail(rows, target) {
   };
 }
 
+/* ── 3g: the duplicate-ad survey, whole book ───────────────────────────── */
+
+/**
+ * One ad entered many times under many codes is a different defect from a
+ * coarse bucket: the rows are identical on every field the dedupe uses. This
+ * groups by bucket and asks, for each group, how many rows, how many distinct
+ * listing codes, how many distinct owner phones, and whether area and price are
+ * identical across the group.
+ *
+ * Nothing here proposes a deletion. It sizes the shape and says where it sits.
+ */
+function duplicateSurvey(rows) {
+  const byBucket = new Map();
+  for (const r of rows) {
+    const b = String(r.dedupe_bucket ?? '');
+    if (!b) continue;
+    if (!byBucket.has(b)) byBucket.set(b, []);
+    byBucket.get(b).push(r);
+  }
+  const groups = [];
+  for (const [bucket, members] of byBucket) {
+    if (members.length < 2) continue;
+    const areas = new Set(members.map((r) => Number(r.area_sqm ?? 0)));
+    const prices = new Set(members.map((r) => Number(r.price ?? 0)));
+    const phones = new Set(members.map((r) => normPhone(r.owner_phone)).filter(Boolean));
+    groups.push({
+      bucket: bucket.slice(0, 8),
+      compound: String(members[0].compound ?? '').slice(0, 36),
+      type: String(members[0].property_type ?? '').slice(0, 16),
+      beds: members[0].bedrooms ?? null,
+      rows: members.length,
+      distinct_codes: new Set(members.map((r) => String(r.code ?? '')).filter(Boolean)).size,
+      distinct_phones: phones.size,
+      identical_area: areas.size === 1,
+      identical_price: prices.size === 1,
+      area: areas.size === 1 ? [...areas][0] : null,
+      price: prices.size === 1 ? [...prices][0] : null,
+    });
+  }
+  // The shape the owner asked about: identical area AND identical price AND no
+  // phone anywhere in the group.
+  const shaped = groups.filter((g) => g.identical_area && g.identical_price && g.distinct_phones === 0);
+  const rowsInShape = shaped.reduce((n, g) => n + g.rows, 0);
+  const byCompound = new Map();
+  for (const g of shaped) byCompound.set(g.compound, (byCompound.get(g.compound) ?? 0) + g.rows);
+  return {
+    total_rows: rows.length,
+    groups_with_duplicates: groups.length,
+    shape_groups: shaped.length,
+    shape_rows: rowsInShape,
+    shape_share_pct: Number(((rowsInShape / rows.length) * 100).toFixed(2)),
+    shape_compounds: byCompound.size,
+    worst_compounds: [...byCompound.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
+    top_groups: groups.sort((a, b) => b.rows - a.rows).slice(0, 20),
+  };
+}
+
 /* ── 4: what the sweep is holding ──────────────────────────────────────── */
 
 async function sweepState() {
@@ -467,6 +524,7 @@ out.source_subset = gate(
   `sync_source = ${SOURCE}`,
 );
 out.sample = sampleGroups(rows);
+out.survey = duplicateSurvey(rows);
 out.cluster = clusterDetail(rows, { compound: 'Al Rehab', type: 'Apartment', beds: 3 });
 out.sweep = await sweepState();
 
@@ -516,6 +574,14 @@ if (AS_JSON) {
     console.log(`   price min ${cl.price?.min} median ${cl.price?.median} max ${cl.price?.max}`);
     console.log(`   distinct owner phones ${cl.distinct_owner_phones} · distinct codes ${cl.distinct_codes} · distinct buckets inside ${cl.distinct_buckets_inside} · no area ${cl.rows_without_area} · no price ${cl.rows_without_price} · publishable ${cl.rows_publishable}`);
   }
+  const sv = out.survey;
+  console.log('── duplicate survey: top groups by rows ──');
+  for (const g of sv.top_groups) {
+    console.log(`  ${g.rows}r codes=${g.distinct_codes} phones=${g.distinct_phones} sameArea=${g.identical_area} samePrice=${g.identical_price} ${g.compound} / ${g.type} / ${g.beds}bd`);
+  }
+  console.log(`── survey totals ──`);
+  console.log(`  rows ${sv.total_rows} · groups with duplicates ${sv.groups_with_duplicates} · identical area+price+no phone: groups ${sv.shape_groups}, rows ${sv.shape_rows}, share ${sv.shape_share_pct}% · compounds affected ${sv.shape_compounds}`);
+  console.log(`  worst compounds: ${sv.worst_compounds.map(([c, n]) => `${c} ${n}`).join(' | ')}`);
   console.log('── research sweep (unified_memory research_latest) ──');
   if (!out.sweep.present) console.log('  no research_latest value');
   else {
