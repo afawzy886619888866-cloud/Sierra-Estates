@@ -96,7 +96,7 @@ In shadow mode, the existing Hormuz/conversation route continues to answer. In l
 - OpenWA sends are pinned to the inbound session. Twilio sends are pinned to the original Twilio business sender.
 - Simulated sends are not accepted as success.
 - Once a job transitions to `sending`, ambiguous delivery is marked failed and never automatically retried.
-- Handoffs are recorded in the activity journal and queue status `needs_human`.
+- Conversation-level handoffs receive only a fixed server-authored holding reply, then are recorded in the activity journal and queue status `needs_human`. Technical failures and stop/opt-out outcomes are marked for a person without sending.
 
 ## Existing proactive follow-up
 
