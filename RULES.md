@@ -29,7 +29,7 @@ and does not restate their contents.
 
 1. [How to work](#1-how-to-work)
 2. [Data: in, stored, out](#2-data-in-stored-out)
-3. [The rules](#3-the-rules) — R1 to R39
+3. [The rules](#3-the-rules) — R1 to R44
 4. [Secrets and variables](#4-secrets-and-variables)
 5. [What this file replaced](#5-what-this-file-replaced)
 
@@ -752,6 +752,47 @@ Found stated twice, and which version was kept:
 - **Failure.** 2026-12-22, `packages/inventory-pipeline/src/normalize.ts` and `public.norm_inventory_text` both folded with `[^a-z0-9]`. Arabic letters are not `a-z`, so `وايت ريزدنس`, `جولدن سكوير` and `النرجس الجديدة` all normalized to `""`. The research sweep's ingest run answered `offered: 2, written: 0, unfingerprintable: 2`, with the reason parenthesis empty — compound, area and price were all present; only the language was missing. It was never a sweep defect: any row whose compound is written in Arabic had no identity.
 - **Fix.** `[^\p{L}\p{N}]+` with the `u` flag in TypeScript, and `[^\p{L}\p{N}]+` in `public.norm_inventory_text` (migration 116), then a recompute of `dedupe_bucket` that only touches rows whose stored value differs. Measured before applying, over all 29,436 rows: 42 rows change bucket, **0** newly share a bucket with a row they did not share one with before, 20 Arabic-compound rows become fingerprintable for the first time. Zero new merges is the number that makes it safe.
 - **Check.** `scripts/guards/r43-normalizer-parity.mjs` reads the character class out of both implementations, applies both to a fixture set that includes three Arabic compounds, and fails when the classes differ, when the outputs differ, or when any fixture normalizes to the empty string. Red on the old class, green on the new one.
+
+### R44 - A delete or an archive leaves a row behind, or it did not happen
+
+- **Rule.** Every delete, archive and unarchive writes a row to an append-only
+  log the application cannot rewrite: which table, which row, what the row
+  contained, who did it. Every table a lead delete can reach carries the
+  trigger, because a cascade only fires triggers that exist on the child. A
+  mutation with no row in that log is a defect, not a cleanup, and the answer to
+  "who deleted this" must never again be "the snapshot says it is gone".
+- **Failure.** 2026-12-23, 04:56 EET. Comparing the daily snapshots of 22 Dec
+  and 23 Dec: 1,958 listings gone. 121 were a cleanup that can name itself, 76
+  carry another lane's shape, and 1,761 rows created 2026-09-27, already
+  archived, were physically deleted inside the window. `status_history` holds
+  zero archived transitions for any of them and `audit_logs` holds no delete
+  events, so the database cannot say who deleted 1,761 rows, or when. The
+  snapshot pair proves absence and nothing more. The same night, deleting 52
+  leads took 9 viewings and 3,300 followups with them, also unlogged.
+- **Fix.** `supabase/migrations/20261223_123_mutation_log.sql`:
+  `public.mutation_log`, `public.log_mutation()` (SECURITY DEFINER, so the
+  caller needs no write right on the log) and delete, archive and truncate
+  triggers on leads, listings and every FK child of leads. The log refuses
+  UPDATE, DELETE and TRUNCATE by trigger, and anon and authenticated hold no
+  write grant on it. `public.mutation_log_coverage()` answers from the catalog
+  whether each protected table's triggers exist and are enabled.
+- **Check.** `scripts/guards/r44-mutation-log-covers-delete.mjs` reads
+  `supabase/schema.sql`, finds every table that references `public.leads(id)`,
+  and fails when any of them is missing from the migration's covered list. It
+  also fails when the log table, the append-only triggers, the revoke or the
+  SECURITY DEFINER writer is absent, and when a covered name is not a table (a
+  typo silently skips, which reads as coverage). Proven red on 2026-12-23, five
+  ways: the migration removed; a new `references public.leads(id)` child added to
+  schema.sql; `viewings` dropped from the covered list (fails at
+  schema.sql:801); the REVOKE removed; a covered name that is not a table.
+  `scripts/mutation-log-probe.mjs`, run by
+  `.github/workflows/mutation-log-guard.yml`, asks the live database and fails
+  when a protected table is missing a trigger or has one disabled, which is the
+  state a written-but-unapplied migration leaves behind.
+- **Still open.** The log records a delete; it does not undo one. Reversal is the
+  archive rule's job and this rule does not change it. Nor does it prevent a
+  delete performed by a role that can disable triggers: the coverage check
+  catches that on its next run, after the fact, rather than stopping it.
 
 ## Numbering
 
