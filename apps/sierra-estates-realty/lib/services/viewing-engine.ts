@@ -86,6 +86,19 @@ export async function completeViewing(viewingId: string, notes?: string) {
     updatedAt: new Date().toISOString(),
   });
 
+  // A viewing can outlive its lead. Since migration 122
+  // (20261223_122_viewings_lead_fk_set_null.sql) viewings.lead_id is
+  // ON DELETE SET NULL, so an appointment recorded before its lead was deleted
+  // is kept with no stakeholder to advance. updateRecord filters on `id = null`,
+  // which matches no row and raises nothing, so without this branch the stage
+  // change would silently do nothing while the completion looked successful.
+  if (!viewing.leadId) {
+    await sendTelegramMessage(
+      `✅ <b>Viewing Completed</b>\nNo stakeholder attached: this viewing outlived its lead, so it was not advanced to Stage 9. The appointment itself is kept.`
+    );
+    return;
+  }
+
   // Transition to Closing Ready, merging rather than replacing as above.
   const lead = await getRecord<{ orchestrationState?: Record<string, unknown> }>(
     COLLECTIONS.stakeholders,
