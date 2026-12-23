@@ -276,6 +276,84 @@ function gate(rows, label) {
   };
 }
 
+/* ── 3e: the sample — how coarse is the bucket next to the banded key ──── */
+
+/**
+ * For one compound/type/bedrooms group: how many rows, how many distinct
+ * `dedupe_bucket`s, how many distinct units by the banded key, and how big the
+ * largest single probe cluster is. A probe cluster is the pipeline's own rule —
+ * same bucket, then ±3 % area and ±5 % price against the cluster's first row —
+ * approximated greedily so it can be computed without a database round trip.
+ */
+/** Mirrors public.listing_unit_key (migration 129). */
+function unitKey(row) {
+  const area = Number(row.area_sqm);
+  const price = Number(row.price);
+  if (!(area > 0) || !(price > 0)) return `row:${row.id}`;
+  return (
+    'b:' +
+    md5(
+      [
+        normNew(row.compound),
+        normNew(row.property_type),
+        String(Math.max(0, Math.round(Number(row.bedrooms ?? 0)))),
+        normPhone(row.owner_phone),
+        String(Math.round(Math.log(area) / Math.log(1.03))),
+        String(Math.round(Math.log(price) / Math.log(1.05))),
+      ].join('|'),
+    )
+  );
+}
+
+function sampleGroups(rows) {
+  const targets = [
+    { compound: 'New Cairo', type: 'Apartment', beds: 3 },
+    { compound: 'New Cairo', type: 'Apartment', beds: 0 },
+    { compound: 'Mivida', type: 'Apartment', beds: 3 },
+    { compound: 'Al Rehab', type: 'Apartment', beds: 3 },
+  ];
+  return targets.map((t) => {
+    const group = rows.filter(
+      (r) =>
+        normNew(r.compound) === normNew(t.compound) &&
+        normNew(r.property_type) === normNew(t.type) &&
+        Math.max(0, Math.round(Number(r.bedrooms ?? 0))) === t.beds,
+    );
+    const buckets = new Set(group.map((r) => String(r.dedupe_bucket ?? '')).filter(Boolean));
+    const banded = new Set(group.map(unitKey));
+    // Greedy probe clustering: same bucket, then area within 3 % and price
+    // within 5 % of the cluster's first row.
+    const clusters = [];
+    for (const row of [...group].sort((a, b) => Number(a.area_sqm) - Number(b.area_sqm))) {
+      const area = Number(row.area_sqm);
+      const price = Number(row.price);
+      let placed = false;
+      for (const c of clusters) {
+        if (c.bucket !== String(row.dedupe_bucket ?? '')) continue;
+        if (!(area > 0) || !(price > 0)) continue;
+        const da = Math.abs(area - c.area) / area;
+        const dp = Math.abs(price - c.price) / price;
+        if (da <= 0.03 && dp <= 0.05) {
+          c.size += 1;
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) clusters.push({ bucket: String(row.dedupe_bucket ?? ''), area, price, size: 1 });
+    }
+    const sizes = clusters.map((c) => c.size).sort((a, b) => b - a);
+    return {
+      group: `${t.compound} / ${t.type} / ${t.beds}bd`,
+      rows: group.length,
+      distinct_buckets: buckets.size,
+      distinct_units_banded: banded.size,
+      probe_clusters: clusters.length,
+      largest_cluster: sizes[0] ?? 0,
+      rows_without_owner_phone: group.filter((r) => !normPhone(r.owner_phone)).length,
+    };
+  });
+}
+
 /* ── 4: what the sweep is holding ──────────────────────────────────────── */
 
 async function sweepState() {
@@ -327,6 +405,7 @@ out.source_subset = gate(
   rows.filter((r) => String(r.sync_source ?? '') === SOURCE),
   `sync_source = ${SOURCE}`,
 );
+out.sample = sampleGroups(rows);
 out.sweep = await sweepState();
 
 if (AS_JSON) {
@@ -361,6 +440,12 @@ if (AS_JSON) {
     for (const p of g.collision_samples) {
       console.log(`    pair ${p.bucket_now}: ${p.left.compound} / ${p.left.type} / ${p.left.beds}bd / ${p.left.phone} (${p.left.old_bucket})  ×  ${p.right.compound} / ${p.right.type} / ${p.right.beds}bd / ${p.right.phone} (${p.right.old_bucket})`);
     }
+  }
+  console.log('── sample: rows, buckets, banded units, largest probe cluster ──');
+  for (const g of out.sample) {
+    console.log(
+      `  ${g.group}: rows=${g.rows} distinct_buckets=${g.distinct_buckets} banded_units=${g.distinct_units_banded} probe_clusters=${g.probe_clusters} largest_cluster=${g.largest_cluster} no_owner_phone=${g.rows_without_owner_phone}`,
+    );
   }
   console.log('── research sweep (unified_memory research_latest) ──');
   if (!out.sweep.present) console.log('  no research_latest value');
