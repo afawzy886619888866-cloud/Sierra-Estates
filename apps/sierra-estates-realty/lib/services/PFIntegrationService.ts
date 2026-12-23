@@ -381,6 +381,60 @@ export class PFIntegrationService {
   }
 
   /**
+   * The evidence public.listings_publish_gate() reads and this gate cannot see
+   * on its own (migration 126):
+   *
+   *   - the compound as it exists in public.compounds, with the database's own
+   *     predicate: exact name, or a compound name contained in the text;
+   *   - the phone through public.listing_contact_phone(), which reads the
+   *     columns, the owners register by id and by name, the intake that created
+   *     the unit, the broker message, and the chat handle.
+   *
+   * Resolving both here is what makes the app's verdict and the database's
+   * verdict the same verdict. Neither lookup can pass a unit the database holds:
+   * an unresolved compound stays unresolved, an absent phone stays absent.
+   */
+  private static async gateEvidence(unit: PublishGateUnit): Promise<PublishGateUnit> {
+    const db = getSupabaseAdmin();
+    const extra = unit as unknown as {
+      code?: string | null;
+      ownerId?: string | null;
+      ownerName?: string | null;
+      rawData?: Record<string, unknown> | null;
+    };
+
+    const text = String(unit.compound ?? unit.location ?? '').trim();
+    let locationResolved: string | null = null;
+    if (text) {
+      const { data } = await db.from('compounds').select('name').limit(1000);
+      const names = ((data ?? []) as Array<{ name?: string | null }>)
+        .map((row) => String(row.name ?? '').trim())
+        .filter(Boolean);
+      const lower = text.toLowerCase();
+      const exact = names.find((name) => name.toLowerCase() === lower);
+      const contained = names
+        .filter((name) => lower.includes(name.toLowerCase()))
+        .sort((a, b) => b.length - a.length)[0];
+      locationResolved = exact ?? contained ?? null;
+    }
+
+    const { data: phone } = await db.rpc('listing_contact_phone', {
+      p_code: extra.code ?? null,
+      p_owner_phone: unit.ownerPhone ?? null,
+      p_broker_phone: unit.brokerPhone ?? null,
+      p_owner_id: extra.ownerId ?? null,
+      p_owner_name: extra.ownerName ?? null,
+      p_raw: extra.rawData ?? null,
+    });
+
+    return {
+      ...unit,
+      locationResolved,
+      contactPhone: typeof phone === 'string' && phone.trim() !== '' ? phone : null,
+    };
+  }
+
+  /**
    * Evaluate the 8-condition C6 publish gate for a unit WITHOUT any remote
    * calls. Exposed so admin preview queues and tests can show exactly why a
    * record is or is not eligible.
@@ -388,7 +442,7 @@ export class PFIntegrationService {
   static async evaluatePublishGate(unitId: string): Promise<PublishGateResult> {
     const unit = await getRecord<PublishGateUnit>(COLLECTIONS.units, unitId);
     if (!unit) throw new Error('Unit not found');
-    return PublishGate.evaluate(unit);
+    return PublishGate.evaluate(await PFIntegrationService.gateEvidence(unit));
   }
 
   static async publishListing(unitId: string, options: PublishListingOptions = {}): Promise<PublishListingResult> {
@@ -396,7 +450,11 @@ export class PFIntegrationService {
     if (!unit) throw new Error('Unit not found');
 
     // ── PUBLISH GATE (Phase 4) ──
-    const gate = PublishGate.evaluate(unit);
+    // Evaluated against the same evidence the database reads (migration 126):
+    // the compound resolved in public.compounds and the phone resolved through
+    // public.listing_contact_phone(). Two different rules for one record is how
+    // a unit gets published here and held there.
+    const gate = PublishGate.evaluate(await PFIntegrationService.gateEvidence(unit));
     if (!gate.eligible) {
       throw new PublishGateError(gate);
     }

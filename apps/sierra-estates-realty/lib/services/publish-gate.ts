@@ -78,8 +78,54 @@ function countRealPhotos(unit: PublishGateUnit): number {
   return images.filter(isRealPhotoUrl).length;
 }
 
-function phoneDigits(phone: unknown): number {
-  return typeof phone === 'string' ? phone.replace(/\D/g, '').length : 0;
+/**
+ * Phone normalisation — the same three steps as public.listings_publish_gate().
+ * The app and the database must judge a number the same way, or a unit the
+ * database holds is published by the app (or the reverse).
+ */
+export function normalizeGatePhone(phone: unknown): string {
+  let digits = typeof phone === 'string' ? phone.replace(/\D/g, '') : '';
+  if (/^20[0-9]{10}$/.test(digits)) digits = `0${digits.slice(2)}`;
+  else if (/^1[0-2][0-9]{8}$/.test(digits)) digits = `0${digits}`;
+  return digits;
+}
+
+/** Placeholder numbers the database refuses — mirrored from migration 126. */
+export const PUBLISH_PLACEHOLDER_PHONES = new Set([
+  '01020030040', '01223456789', '01112345678', '01001234567',
+  '01555515501', '01111111111', '01000000000', '01200000000', '01011111111',
+]);
+
+/**
+ * Judge one phone the way public.listings_publish_gate() does, in the same
+ * order, so the failure names the same reason the row carries.
+ */
+export function judgeGateContact(phone: unknown): { ok: boolean; code: string; detail: string } {
+  const ph = normalizeGatePhone(phone);
+  if (ph === '') return { ok: false, code: 'no_contact', detail: 'no owner contact' };
+  if (PUBLISH_PLACEHOLDER_PHONES.has(ph)) {
+    return { ok: false, code: 'placeholder_contact', detail: 'owner contact is a placeholder' };
+  }
+  if (/^(.)\1{6,}$/.test(ph.slice(3))) {
+    return { ok: false, code: 'repeated_contact', detail: 'owner contact is a repeated digit run' };
+  }
+  if (!/^01[0-2][0-9]{8}$/.test(ph) && !/^0[2-9][0-9]{7,8}$/.test(ph)) {
+    return { ok: false, code: 'unusable_contact', detail: 'owner contact is not a usable number' };
+  }
+  return { ok: true, code: 'contact_ok', detail: `contact on file (${ph.length} digits)` };
+}
+
+/** Free-text availability that means the unit is no longer for sale. */
+export const SOLD_TEXT_MARKERS =
+  /اتباعت|اتباع|تم البيع|مباع|تم التأجير|تم الايجار|\m(sold|rented|withdrawn)\M/i;
+
+/** Mirrors public.listing_availability_marker(): a reason, or null. */
+export function availabilitySoldMarker(availability: unknown, description: unknown): string | null {
+  const avail = typeof availability === 'string' ? availability : '';
+  const desc = typeof description === 'string' ? description : '';
+  return SOLD_TEXT_MARKERS.test(avail) || SOLD_TEXT_MARKERS.test(desc)
+    ? 'marked sold or withdrawn in the unit text'
+    : null;
 }
 
 /** The unit shape the gate reads — canonical columns come back camelCase. */
@@ -94,6 +140,19 @@ export type PublishGateUnit = Unit & {
   ownerPhone?: string | null;
   brokerPhone?: string | null;
   ownerType?: string | null;
+  /**
+   * Compound name as it exists in public.compounds, resolved by the caller.
+   * Absent means the caller did not look; the gate then falls back to the
+   * local gazetteer (the same list, synced from the same table) and fails
+   * closed when neither resolves it.
+   */
+  locationResolved?: string | null;
+  /**
+   * The phone public.listing_contact_phone() returned for this unit — every
+   * source the database reads, not only the two columns. Absent means the
+   * caller did not look, and the gate reads the columns it has.
+   */
+  contactPhone?: string | null;
 };
 
 export class PublishGateError extends Error {
@@ -169,35 +228,44 @@ export class PublishGate {
         : `propertyType=${rawType ?? 'unset'} — no PF mapping (the old code silently defaulted unknown types to 'apartment')`,
     });
 
-    // 4 — usable, source-backed location (enriched with fuzzy compound resolution).
+    // 4 — location that RESOLVES to a compound that exists (migration 126).
+    // A non-empty string is not a location: "Prime Location" and "For delicate
+    // Cliental only" passed the old presence check. The database resolves
+    // against public.compounds; this resolves against the gazetteer built from
+    // the same table, and against locationResolved when the caller looked.
     const lookup = [unit.compound, unit.location, unit.city]
       .map((v) => (typeof v === 'string' ? v.trim() : ''))
       .filter(Boolean);
     const fuzzyMatch = resolveCanonicalCompoundFuzzy(unit.compound || unit.location || '');
+    const resolvedCompound = unit.locationResolved ?? fuzzyMatch?.name ?? null;
+    const locationOk = lookup.length > 0 && resolvedCompound != null;
     checks.push({
       condition: 'location',
-      label: 'Usable, source-backed location',
-      passed: lookup.length > 0,
-      detail:
-        lookup.length > 0
-          ? `location candidates: ${lookup.join(' | ')}${fuzzyMatch ? ` [gazetteer: ${fuzzyMatch.name}]` : ''}`
-          : 'no compound / location / city on the record',
+      label: 'Location resolves to a known compound',
+      passed: locationOk,
+      detail: locationOk
+        ? `location candidates: ${lookup.join(' | ')} [resolved: ${resolvedCompound}]`
+        : lookup.length === 0
+          ? 'no compound / location / city on the record'
+          : `compound does not resolve to a known compound: ${lookup.join(' | ')}`,
     });
 
-    // 5 — valid contact details and authorized purpose.
-    const contactPhone =
+    // 5 — a usable phone, from every source the database reads (migration 126).
+    // contactPhone is public.listing_contact_phone()'s answer: the columns, the
+    // owners register by id and by name, the intake, the broker message, or the
+    // chat handle. When the caller did not resolve it, the columns are judged —
+    // with the database's rules, so the two can never disagree about a number.
+    const contactCandidate =
+      unit.contactPhone ??
       [unit.ownerPhone, unit.brokerPhone, unit.ownerContact]
-        .map((p) => (typeof p === 'string' ? p : ''))
-        .find((p) => phoneDigits(p) >= 8) ?? null;
+        .find((p) => typeof p === 'string' && p.trim() !== '') ?? null;
+    const contact = judgeGateContact(contactCandidate);
     const ownerType = (unit.ownerType ?? '').toString().trim().toLowerCase() || null;
-    const contactOk = contactPhone != null && ['owner', 'broker', 'internal'].includes(ownerType ?? '');
     checks.push({
       condition: 'contact',
-      label: 'Valid contact details and authorized purpose',
-      passed: contactOk,
-      detail: contactOk
-        ? `contact on file (${phoneDigits(contactPhone)} digits); ownerType=${ownerType}`
-        : `contact=${contactPhone ?? 'none'}; ownerType=${ownerType ?? 'unset'} — a reachable phone and a known listing relationship are required`,
+      label: 'Usable contact phone',
+      passed: contact.ok,
+      detail: contact.ok ? `${contact.detail}; ownerType=${ownerType ?? 'unset'}` : contact.detail,
     });
 
     // 6 — canonical quality score >= 75.
@@ -240,6 +308,17 @@ export class PublishGate {
       detail: photosOk
         ? `${photoCount} real photo URL(s) on the record`
         : `${photoCount} real photo URL(s) — captions, placeholders and photo_count without URLs do not count`,
+    });
+
+    // 9 — a unit whose own text says it is sold is not for sale.
+    // Mirrors public.listing_availability_marker(): availability is free text
+    // and a status column of 'active' cannot be trusted on its own.
+    const soldMarker = availabilitySoldMarker(unit.availability, unit.description);
+    checks.push({
+      condition: 'availabilityText',
+      label: 'Unit text does not say sold or withdrawn',
+      passed: soldMarker == null,
+      detail: soldMarker ?? 'no sold/withdrawn marker in the availability or description text',
     });
 
     const failures = checks.filter((c) => !c.passed).map((c) => `${c.condition}: ${c.detail}`);
