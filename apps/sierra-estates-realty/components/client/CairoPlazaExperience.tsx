@@ -1370,7 +1370,7 @@ export default function CairoPlazaExperience({ lang: initialLang = 'en', section
               </button>
               <a href={`tel:${SiteConfig.contact.whatsappE164}`} className="cp-btn cp-btn-secondary">
                 <Phone className="i" style={{ width: 16, height: 16, display: 'inline', marginInlineEnd: 6 }} />
-                +2 {SiteConfig.contact.whatsappLocal}
+                {`+2 ${SiteConfig.contact.whatsappLocal}`}
               </a>
             </div>
           </div>

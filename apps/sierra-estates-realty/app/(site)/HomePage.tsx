@@ -1338,7 +1338,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                 <Plus className="i" /> <span>{t('ctaBtn1')}</span>
               </Link>
               <a href={`https://wa.me/${SiteConfig.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn btn-out" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }} onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.95)'} onMouseUp={(e) => e.currentTarget.style.transform = 'scale(1)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-                <Phone className="i" /> <span>+2 {SiteConfig.contact.whatsappLocal}</span>
+                <Phone className="i" /> <span>{`+2 ${SiteConfig.contact.whatsappLocal}`}</span>
               </a>
             </div>
             <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>

@@ -102,7 +102,7 @@ export default function SiteFooter() {
             <div className="contact-line">
               <Phone className="i" style={{ color: '#10b981' }} />
               <a href={`https://wa.me/${SiteConfig.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" style={{ color: '#10b981', fontWeight: 600 }}>
-                +2 {SiteConfig.contact.whatsappLocal} (WhatsApp Business)
+                {`+2 ${SiteConfig.contact.whatsappLocal}`} (WhatsApp Business)
               </a>
             </div>
             <div className="contact-line">

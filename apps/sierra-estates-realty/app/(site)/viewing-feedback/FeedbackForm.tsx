@@ -204,7 +204,7 @@ export default function FeedbackForm() {
       <footer className="vf-footer">
         <div className="wrap">
           <span>Sierra Estates — New Cairo, Egypt</span>
-          <a href={`tel:${SiteConfig.contact.whatsappE164}`}>+2 {SiteConfig.contact.whatsappLocal}</a>
+          <a href={`tel:${SiteConfig.contact.whatsappE164}`}>{`+2 ${SiteConfig.contact.whatsappLocal}`}</a>
           <a href="mailto:info@sierra-estates.net">info@sierra-estates.net</a>
         </div>
       </footer>
