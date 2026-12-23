@@ -95,6 +95,25 @@ jobs:
           # exit codes are carried to the last step so the run is red without
           # losing the honest artefact.
 
+      # The two file-backed work adapters (2026-12-24). A Worker cannot read the
+      # repo, so the defects and the open decisions are pushed from here, into
+      # the same queue a bot pulls from. It runs after the build so the folder
+      # and the queue describe the same commit.
+      - name: Push the defects and the open decisions into the queue
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: https://sierra-estates.net
+        run: |
+          set +e
+          node scripts/brain/push-work-items.mjs
+          code=$?
+          echo "push_exit=$code" >> "$GITHUB_OUTPUT"
+          # A missing CRON_SECRET is a configuration fact and exits 0. A refused
+          # batch is a real break: work exists and the queue did not get it.
+          if [ "$code" != "0" ]; then
+            echo "::warning::the queue did not receive the defects and open decisions - see the line above"
+          fi
+
       - name: Path guard - only the generated files may change
         id: guard
         run: |
