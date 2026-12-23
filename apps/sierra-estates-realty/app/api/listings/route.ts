@@ -138,8 +138,19 @@ function rowToEnvelope(row: Record<string, unknown>) {
 const FILTER_MODE_COLUMNS =
   'id,ref_id,code,sbr_code,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,images,featured,is_hot_deal,deal_type,agent_name,status,description,img,tag,ai_score,publish_to_client';
 
-/** Rows per PostgREST page in the filter-mode walk. */
-const FILTER_PAGE = 1000;
+/**
+ * Rows per PostgREST page in the filter-mode walk.
+ *
+ * 500, not 1000 (2026-12-23). Measured on the live feed: with a 1000-row page
+ * the success path took 1.9 to 4.0s and failures answered 503 after 4.3 to
+ * 8.5s, which is the shape of a read running into a server-side timeout rather
+ * than a fast error. Another lane hit the same ceiling on this database from
+ * the other side (commit 70fbc418: "500-row chunks, 5000 hit the statement
+ * timeout") and settled on 500-row chunks. A page the server can answer well
+ * inside its timeout is worth the extra round trip: the walk stops as soon as
+ * it has the answer, and the surface is a few hundred rows, not thousands.
+ */
+const FILTER_PAGE = 500;
 
 /** Ceiling on rows one filter-mode call may read, so a bad predicate cannot loop. */
 const FILTER_MAX_ROWS = 20_000;
