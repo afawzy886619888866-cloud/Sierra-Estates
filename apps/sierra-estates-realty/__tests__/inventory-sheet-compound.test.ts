@@ -114,6 +114,16 @@ describe('serveCompoundInventorySheet', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].Missing).toBe('none');
     expect(rows[1].Missing).toBe('price, bedrooms, photos');
+
+    // The footer must not confuse "passed the gate" with "on the site": the
+    // site also needs a photo, and one of these two rows has none.
+    const about = XLSX.utils.sheet_to_json<Array<string | number>>(wb.Sheets['About this sheet'], {
+      header: 1,
+    });
+    const line = (label: string) => about.find((r) => r[0] === label)?.[1];
+    expect(line('Passed the publish gate')).toBe(2);
+    expect(line('On the public site (gate passed and photographed)')).toBe(1);
+    expect(line('Did not pass the gate (the reason is in the Missing column)')).toBe(0);
   });
 
   it('says why a row did not publish instead of dropping it', async () => {
