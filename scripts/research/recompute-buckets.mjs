@@ -165,7 +165,7 @@ async function readListings() {
   const rows = [];
   for (let offset = 0; ; offset += PAGE) {
     const page = await get('listings', {
-      select: 'id,sync_source,compound,property_type,bedrooms,owner_phone,broker_phone,dedupe_bucket,price,area_sqm,status,publish_status,dedupe_exempt',
+      select: 'id,sync_source,compound,property_type,bedrooms,owner_phone,broker_phone,dedupe_bucket,price,area_sqm,status,publish_status,dedupe_exempt,code',
       order: 'id.asc',
       limit: String(PAGE),
       offset: String(offset),
@@ -354,6 +354,67 @@ function sampleGroups(rows) {
   });
 }
 
+/* ── 3f: the largest cluster, opened up ─────────────────────────────────── */
+
+/**
+ * The count says how many rows one cluster holds; the spread says whether that
+ * is a duplicate ad or an over-merging window. Min / median / max of area and
+ * price, plus the distinct phones and listing codes, is the difference between
+ * "one flat advertised 138 times" and "138 different flats squeezed together".
+ */
+function clusterDetail(rows, target) {
+  const group = rows.filter(
+    (r) =>
+      normNew(r.compound) === normNew(target.compound) &&
+      normNew(r.property_type) === normNew(target.type) &&
+      Math.max(0, Math.round(Number(r.bedrooms ?? 0))) === target.beds,
+  );
+  const clusters = [];
+  for (const row of [...group].sort((a, b) => Number(a.area_sqm) - Number(b.area_sqm))) {
+    const area = Number(row.area_sqm);
+    const price = Number(row.price);
+    let placed = false;
+    for (const c of clusters) {
+      if (c.bucket !== String(row.dedupe_bucket ?? '')) continue;
+      if (!(area > 0) || !(price > 0)) continue;
+      if (Math.abs(area - c.area) / area <= 0.03 && Math.abs(price - c.price) / price <= 0.05) {
+        c.rows.push(row);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) clusters.push({ bucket: String(row.dedupe_bucket ?? ''), area, price, rows: [row] });
+  }
+  clusters.sort((a, b) => b.rows.length - a.rows.length);
+  const big = clusters[0];
+  if (!big) return null;
+  const stat = (values) => {
+    const v = values.filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
+    if (!v.length) return null;
+    const mid = Math.floor(v.length / 2);
+    return { min: Math.round(v[0]), median: Math.round(v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2), max: Math.round(v[v.length - 1]) };
+  };
+  return {
+    group: `${target.compound} / ${target.type} / ${target.beds}bd`,
+    size: big.rows.length,
+    area: stat(big.rows.map((r) => Number(r.area_sqm))),
+    price: stat(big.rows.map((r) => Number(r.price))),
+    distinct_owner_phones: new Set(big.rows.map((r) => normPhone(r.owner_phone)).filter(Boolean)).size,
+    distinct_codes: new Set(big.rows.map((r) => String(r.code ?? '')).filter(Boolean)).size,
+    distinct_buckets_inside: new Set(big.rows.map((r) => String(r.dedupe_bucket ?? ''))).size,
+    rows_without_area: big.rows.filter((r) => !(Number(r.area_sqm) > 0)).length,
+    rows_without_price: big.rows.filter((r) => !(Number(r.price) > 0)).length,
+    // Of the duplicates, how many the public would actually see as separate
+    // listings: publishable and still available. The rest are invisible to the
+    // site, so the banded count is only protecting against these.
+    rows_publishable: big.rows.filter(
+      (r) =>
+        String(r.publish_status ?? '') === 'PUBLISHABLE' &&
+        ['active', 'available'].includes(String(r.status ?? '').toLowerCase()),
+    ).length,
+  };
+}
+
 /* ── 4: what the sweep is holding ──────────────────────────────────────── */
 
 async function sweepState() {
@@ -406,6 +467,7 @@ out.source_subset = gate(
   `sync_source = ${SOURCE}`,
 );
 out.sample = sampleGroups(rows);
+out.cluster = clusterDetail(rows, { compound: 'Al Rehab', type: 'Apartment', beds: 3 });
 out.sweep = await sweepState();
 
 if (AS_JSON) {
@@ -422,7 +484,7 @@ if (AS_JSON) {
   for (const g of [out.all_listings, out.source_subset]) {
     console.log(`── bucket gate: ${g.label} ──`);
     line('rows', g.rows);
-    line('rows flagged dedupe_exempt', g.rows_dedupe_exempt);
+    line('rows flagged dedupe_exempt,code', g.rows_dedupe_exempt);
     line('rows that change bucket', g.rows_change_bucket);
     line('rows that newly collide with another row', g.rows_newly_colliding);
     line('new collision pairs', g.new_collision_pairs);
@@ -446,6 +508,13 @@ if (AS_JSON) {
     console.log(
       `  ${g.group}: rows=${g.rows} distinct_buckets=${g.distinct_buckets} banded_units=${g.distinct_units_banded} probe_clusters=${g.probe_clusters} largest_cluster=${g.largest_cluster} no_owner_phone=${g.rows_without_owner_phone}`,
     );
+  }
+  const cl = out.cluster;
+  if (cl) {
+    console.log(`── largest cluster opened: ${cl.group} — ${cl.size} rows ──`);
+    console.log(`   area  min ${cl.area?.min} median ${cl.area?.median} max ${cl.area?.max}`);
+    console.log(`   price min ${cl.price?.min} median ${cl.price?.median} max ${cl.price?.max}`);
+    console.log(`   distinct owner phones ${cl.distinct_owner_phones} · distinct codes ${cl.distinct_codes} · distinct buckets inside ${cl.distinct_buckets_inside} · no area ${cl.rows_without_area} · no price ${cl.rows_without_price} · publishable ${cl.rows_publishable}`);
   }
   console.log('── research sweep (unified_memory research_latest) ──');
   if (!out.sweep.present) console.log('  no research_latest value');
