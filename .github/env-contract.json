@@ -1176,7 +1176,7 @@
       "where": [
         "worker"
       ],
-      "note": "comma-separated normalized business WhatsApp sender numbers allowed for Hermes when WHATSAPP_PROVIDER=twilio; empty means no interception."
+      "note": "comma-separated normalized business WhatsApp sender numbers allowed for Hermes when WHATSAPP_PROVIDER is not openwa (Twilio inbound sender); empty means no interception."
     },
     {
       "name": "HERMES_CLIENT_REPLIES_ALLOWED_SESSIONS",
