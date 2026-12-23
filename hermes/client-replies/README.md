@@ -34,14 +34,14 @@ The feature is inert unless the Worker has the following settings:
 | `HERMES_CLIENT_REPLIES_MODE` | `off`, `shadow`, or `live`; default `off` |
 | `HERMES_CLIENT_REPLIES_LIVE_APPROVED` | Must equal `1`, in addition to `MODE=live`, before Hermes intercepts inbound messages |
 | `HERMES_CLIENT_REPLIES_ALLOWED_SESSIONS` | Comma-separated OpenWA session IDs allowed to enter this workflow; required for `WHATSAPP_PROVIDER=openwa` |
-| `HERMES_CLIENT_REPLIES_ALLOWED_NUMBERS` | Comma-separated business WhatsApp sender numbers (digits with country code) allowed for Twilio; required for `WHATSAPP_PROVIDER=twilio` |
+| `HERMES_CLIENT_REPLIES_ALLOWED_NUMBERS` | Comma-separated business WhatsApp sender numbers (digits with country code) allowed for Twilio; required when `WHATSAPP_PROVIDER` is not `openwa` (Twilio inbound sender) |
 
 Never put the token in this repository, source control, a WhatsApp message or a prompt. Store it as a Worker secret and in the active Hermes profile's `.env`.
 
 Apply both migration copies through the repository's normal migration process before using the feature:
 
-- `supabase/migrations/20261224_138_hermes_client_reply_queue.sql`
-- `apps/sierra-estates-realty/supabase/migrations/20261224_138_hermes_client_reply_queue.sql`
+- `supabase/migrations/20261224_134_hermes_client_reply_queue.sql`
+- `apps/sierra-estates-realty/supabase/migrations/20261224_134_hermes_client_reply_queue.sql`
 
 The route is fail-closed if the token is missing or the DB migration/RPC is unavailable. It also refuses to queue any inbound line unless that exact OpenWA session ID or Twilio business sender number appears in the corresponding allowlist. An empty allowlist leaves the existing reply workflow in control.
 
@@ -63,6 +63,8 @@ hermes mcp test sierra-estates-client-replies
 
 The MCP configuration allowlists only the two client-reply tools and disables resources/prompts. In an already-open Hermes session, reload MCP with `/reload mcp` if needed.
 
+Before creating the scheduled worker, run `hermes tools`, select the `cron` platform, and enable the dedicated `sierra_estates_client_replies` MCP server for cron runs. A skill attaches instructions; it does not by itself grant a fresh cron session access to MCP tools. Do not enable the broad Sierra MCP server or payment/write tools for this job.
+
 ## Start the worker
 
 Only after database migration, token setup, shadow review and live approval:
@@ -71,7 +73,7 @@ Only after database migration, token setup, shadow review and live approval:
 hermes cron create "every 1m" "Process at most one Sierra Estates inbound client reply using the sierra-estates-client-replies skill. If no job is available, return [SILENT]. Never use any other WhatsApp sender or messaging tool." --skill sierra-estates-client-replies --name "Sierra Estates client replies" --deliver local
 ```
 
-Cron sessions are fresh, so the skill is attached explicitly. The worker processes one inbound message per run. The client-facing message is sent by Sierra's server through the original business WhatsApp line; Hermes's own paired WhatsApp account is not used to message customers.
+Cron sessions are fresh, so the skill is attached explicitly. The worker processes one inbound message per run. The one-minute schedule is a poll: each fresh Hermes run claims at most one queued inbound message; empty polls return `[SILENT]` but still incur a short agent run. The client-facing message is sent by Sierra's server through the original business WhatsApp line; Hermes's own paired WhatsApp account is not used to message customers.
 
 ## Shadow rollout
 
