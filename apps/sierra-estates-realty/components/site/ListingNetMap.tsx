@@ -24,6 +24,7 @@ import { NEW_CAIRO_COMPOUNDS } from '@/components/Maps/compounds-data';
 import type { MapUnitPin } from '@/components/Maps/LiveMap';
 import { unitMatchesCondition } from '@/lib/site/smart-search';
 import { loadInventoryPages, InventoryTraversalError } from '@/lib/client/inventory-pages';
+import { SiteConfig } from '@/lib/config';
 
 // Dynamic import for Leaflet map to ensure 100% SSR safety in Next.js
 const LiveMap = dynamic(() => import('@/components/Maps/LiveMap'), {
@@ -339,7 +340,7 @@ function ListingNetMapContent({
       (u, i) => `${i + 1}. [${u.code}] ${u.compound} - ${u.type} (${u.priceLabel})`
     ).join('\n');
     const msg = `مرحباً سييرا العقارية، أود الاستفسار عن توافر الوحدات التالية (${selectedUnitsList.length} وحدة):\n\n${summaryLines}${selectedUnitsList.length > 15 ? `\n... و ${selectedUnitsList.length - 15} وحدة أخرى` : ''}\n\nبرجاء موافاتي بالتفاصيل والصور المتاحة.`;
-    const url = `https://wa.me/201133892192?text=${encodeURIComponent(msg)}`;
+    const url = `https://wa.me/${SiteConfig.contact.whatsapp}?text=${encodeURIComponent(msg)}`;
     window.open(url, '_blank');
   }, [selectedUnitsList]);
 

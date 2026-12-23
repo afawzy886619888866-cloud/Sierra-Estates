@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { ExecutiveTearSheet } from '@sierra-estates/agents-core/src/memo-generator';
+import { SiteConfig } from '@/lib/config';
 
 interface PropertyTeaserBrochureProps {
   initialData?: Partial<ExecutiveTearSheet>;
@@ -17,7 +18,7 @@ interface PropertyTeaserBrochureProps {
  * required before generation; the API refuses anything incomplete.
  */
 /** The agency's own line: a brochure is published under the business. */
-const CONCIERGE_PHONE = '+201133892192';
+const CONCIERGE_PHONE = SiteConfig.contact.whatsappE164;
 
 const EMPTY_FORM = {
   referenceId: '',

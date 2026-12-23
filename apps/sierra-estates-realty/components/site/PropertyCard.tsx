@@ -35,6 +35,7 @@ import { useSite } from '@/lib/site/SiteContext';
 import { GsapMagnetic } from './GsapAnimations';
 import { getEcoSmartTagMeta } from '@/lib/services/listing-normalize';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
+import { SiteConfig } from '@/lib/config';
 
 // AI scores are optional on public inventory units (anti-fabrication rule 5:
 // hide rather than synthesize). Never dereference an undefined score — render
@@ -184,7 +185,7 @@ export default function PropertyCard({
   const availability = p.availability || '';
 
   // WhatsApp quick inquiry trigger
-  const waInquiry = `https://wa.me/201133892192?text=${encodeURIComponent(
+  const waInquiry = `https://wa.me/${SiteConfig.contact.whatsapp}?text=${encodeURIComponent(
     isAr
       ? `مرحباً سييرا العقارية، أود الاستفسار عن الوحدة [${p.code}] في ${p.cmp || '—'} بسعر (${formattedEgpPrice}). هل هي متاحة للمعاينة الخاصة؟`
       : `Hello Sierra Estates, I would like to inquire about unit [${p.code}] in ${p.cmp || '—'} (${formattedEgpPrice}). Is it available for a private viewing?`

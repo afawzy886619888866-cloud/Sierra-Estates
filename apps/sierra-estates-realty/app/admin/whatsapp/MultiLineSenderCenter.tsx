@@ -19,7 +19,7 @@
  *   - Paced queue  -> POST /api/admin/whatsapp/schedule (assigns preferredSession per job)
  *
  * Safety invariants:
- *   - VIP (line-4 / +201133892192) & Clients 011 (line-3 / +201133892192) are NEVER
+ *   - VIP (line-4 / SiteConfig.contact.whatsappE164) & Clients 011 (line-3 / the same line) are NEVER
  *     auto-selected by "Safe 010 Pool" or "owners" commands. Manual selection warns visibly.
  *   - Zero fabricated data: all stats and dispatch counts come from live API responses.
  */
@@ -28,6 +28,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import Papa from 'papaparse';
 import { getLineRole, type WhatsAppLineRole } from '../../../lib/openwa-config';
 import { normalizeEgyptianPhone } from '../../../lib/utils/phone';
+import { SiteConfig } from '@/lib/config';
 
 export interface SenderLine {
   id: string;
@@ -582,8 +583,8 @@ export default function MultiLineSenderCenter({
               }}
             >
               ⚠ {isAr
-                ? 'تم تحديد خط محمي يدوياً (VIP +201133892192 أو عملاء 011). يُنصح باستخدام خطوط الملاك (010) للحملات الجماعية.'
-                : 'A protected line (VIP +201133892192 or 011 Clients) is manually selected. Use Safe 010 Pool for bulk owner outreach.'}
+                ? `تم تحديد خط محمي يدوياً (VIP ${SiteConfig.contact.whatsappE164} أو عملاء 011). يُنصح باستخدام خطوط الملاك (010) للحملات الجماعية.`
+                : `A protected line (VIP ${SiteConfig.contact.whatsappE164} or 011 Clients) is manually selected. Use Safe 010 Pool for bulk owner outreach.`}
             </div>
           )}
 

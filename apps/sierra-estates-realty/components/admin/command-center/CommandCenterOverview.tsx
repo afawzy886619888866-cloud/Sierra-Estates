@@ -2,6 +2,7 @@
 'use client';
 
 import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
+import { SiteConfig } from '@/lib/config';
 
 /**
  * SIERRA ESTATES — DIAGNOSTIC COMMAND OVERVIEW (/admin)
@@ -18,7 +19,7 @@ import { pollWhileVisible, POLL_FLOOR_MS } from './useVisiblePoll';
  * bar under the status pill is the sweep clock).
  *
  * Privacy doctrine: the ONLY phone number rendered anywhere on this page
- * is the client-facing concierge line +20 113 389 2192 (wa.me/201133892192)
+ * is the client-facing concierge line, SiteConfig.contact.whatsapp in wa.me form
  * — owner mobiles never appear here, and the sidebar QR encodes exactly
  * that wa.me link.
  */
@@ -508,7 +509,7 @@ export default function CommandCenterOverview() {
             <img src="/admin/sierra-whatsapp-qr.png" alt="WhatsApp — Sierra Estates concierge" />
           </span>
           <div className="dg-side-tag">{t('sideTag')}</div>
-          <div className="dg-side-phone">+20 113 389 2192</div>
+          <div className="dg-side-phone">{SiteConfig.contact.whatsappDisplay}</div>
         </div>
       </aside>
 
@@ -1065,10 +1066,10 @@ export default function CommandCenterOverview() {
                 </div>
                 <div className="dg-contact-name">{t('contactName')}</div>
                 <div className="dg-contact-sub">{t('contactSub')}</div>
-                <div className="dg-contact-phone">+20 113 389 2192</div>
+                <div className="dg-contact-phone">{SiteConfig.contact.whatsappDisplay}</div>
                 <a
                   className="dg-contact-btn"
-                  href="https://wa.me/201133892192"
+                  href={`https://wa.me/${SiteConfig.contact.whatsapp}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -1080,7 +1081,7 @@ export default function CommandCenterOverview() {
             </section>
 
             <footer className="dg-foot">
-              {t('footer')} {lastScan} · <b>+20 113 389 2192</b>
+              {t('footer')} {lastScan} · <b>{SiteConfig.contact.whatsappDisplay}</b>
             </footer>
           </>
         )}

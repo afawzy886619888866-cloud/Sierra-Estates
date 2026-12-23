@@ -29,6 +29,7 @@ import { getRecord, insertRecord, listRecords, upsertRecord } from '@sierra-esta
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import { SIERRA_BLUE_SYSTEM_PROMPT } from '@/lib/prompts/sierra_blue_bot';
+import { SiteConfig } from '@/lib/config';
 
 // Known bots. New bots can register themselves by writing to system_status/{botId}.
 const KNOWN_BOTS = [
@@ -174,7 +175,7 @@ Format output as JSON: { type: "buy|sell|rent", propertyType: "apartment|villa",
     cron: '5 * * * *',
     avmScope: 'New Cairo compounds',
     sanitizer: 'v3',
-    conciergeRouting: '+201133892192',
+    conciergeRouting: `${SiteConfig.contact.whatsappE164}`,
   },
   'atlas-sync-guardian': {
     cron: '*/10 * * * *',

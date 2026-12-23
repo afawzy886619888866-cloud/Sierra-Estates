@@ -6,6 +6,7 @@ import { soulContext, soulRemember } from '@/lib/memory/broker-soul';
 import { getNlpPlaybookContext } from '@/lib/services/NlpMemoryService';
 import { buildDocsContext } from '@/lib/rag/docs';
 import { logger } from '@/lib/logger';
+import { SiteConfig } from '@/lib/config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -103,7 +104,7 @@ export async function POST(req: NextRequest) {
             {
                 error: {
                     message:
-                        'Privacy lock: raw phone numbers are not accepted here — use the confidential line (01133892192) and refer to contacts abstractly.',
+                        `Privacy lock: raw phone numbers are not accepted here — use the confidential line (${SiteConfig.contact.whatsappLocal}) and refer to contacts abstractly.`,
                     type: 'privacy_lock',
                 },
             },

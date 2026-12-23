@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, CheckCircle2, Clock, Send, AlertCircle, Phone, User, ShieldCheck, Copy, Check, MessageCircle } from 'lucide-react';
+import { SiteConfig } from '@/lib/config';
 
 interface UnitSummary {
   id: string;
@@ -223,7 +224,7 @@ export default function AvailabilityInquiryModal({
               {/* Direct WhatsApp Concierge Link */}
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <a
-                  href={`https://wa.me/201133892192?text=${encodeURIComponent(`مرحباً سييرا العقارية، أتابع رادار التحقق من الوحدات كود الجلسة: ${successData.sessionId}`)}`}
+                  href={`https://wa.me/${SiteConfig.contact.whatsapp}?text=${encodeURIComponent(`مرحباً سييرا العقارية، أتابع رادار التحقق من الوحدات كود الجلسة: ${successData.sessionId}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-lg"

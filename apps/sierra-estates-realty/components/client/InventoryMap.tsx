@@ -1,5 +1,6 @@
 "use client";
 import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
+import { SiteConfig } from '@/lib/config';
 /**
  * InventoryMap — Sierra Estates Houzez-Style Interactive Spatial GIS Map
  *
@@ -59,8 +60,8 @@ import {
 } from "@/components/Maps/compounds-data";
 import { MapCommanderAgent } from "@/lib/services/MapCommanderAgent";
 
-export const SIERRA_WHATSAPP_PHONE = "201133892192";
-export const SIERRA_CONTACT_PHONE = "01133892192";
+export const SIERRA_WHATSAPP_PHONE = SiteConfig.contact.whatsapp;
+export const SIERRA_CONTACT_PHONE = SiteConfig.contact.whatsappLocal;
 
 /* ── Tile Layer Configurations ─────────────────────────────────────────── */
 export type MapTileStyle = "dark" | "light" | "satellite";
