@@ -107,6 +107,22 @@ It checks node, the runner and the allowlist; asks for `LOCAL_HEARTBEAT_KEY` if
 the runner's self-test; registers the scheduled task **Sierra PC Job Runner**;
 starts it; and prints the task name, the state, the log path and how to stop it.
 
+**No administrator shell is needed (2026-12-24).** The first version registered
+the task with `-RunLevel Highest`, which asks Windows for administrator and
+fails on a normal account at the last step with "Access is denied, 0x80070005" -
+leaving a runner that works tonight and is gone at the next reboot. The task is
+now registered at the user's own level, which is all it ever needed: the runner
+spawns node, docker and allowlisted scripts, and none of that should run with
+administrator rights.
+
+If Task Scheduler still refuses (some machines require elevation for anything in
+the task root), the installer falls back to a shortcut in the current user's
+Startup folder. That never needs elevation, starts the runner immediately, and
+says plainly what it costs: the shortcut starts the runner when you sign in but
+Windows will not restart it if it dies, which the scheduled task would. Pass
+`-Startup` to choose that route deliberately. `-Uninstall` removes whichever of
+the two is installed.
+
 - **Default trigger: at sign-in.** It survives every reboot and starts by
   itself when he signs in. Docker Desktop only runs inside a signed-in session,
   so the station commands need that anyway.
