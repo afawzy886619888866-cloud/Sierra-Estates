@@ -29,6 +29,30 @@ import { readTaskLog, isClaimLive } from '@/lib/tasks/task-claim';
 const DAY_MS = 86_400_000;
 const OPEN_STATUSES = ['pending', 'in_progress', 'overdue', 'waiting', 'deferred'] as const;
 
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * OPEN ITEM — CLOSE THIS THE DAY A SECOND PERSON GETS A LOGIN.
+ *
+ * The view is a filter, not a permission. Today any session that can open
+ * /admin/office can add ?view=manager and see every open task, and ?view=owner
+ * to see his. That is acceptable exactly as long as he is the only account on
+ * the console, and it stops being acceptable the moment someone else has one.
+ *
+ * What it takes, in this order:
+ *   1. viewForRole() stops being advisory: the page must reject a requested
+ *      view the caller's role does not grant, instead of honouring the query
+ *      string. Owner view is owner-only; manager view needs a role that owns
+ *      people; employee view is anyone, and is always narrowed to their own id.
+ *   2. loadTaskBoard() takes the caller as the source of truth for viewerId and
+ *      ignores any id from the request, so ?view= cannot be paired with someone
+ *      else's id.
+ *   3. A test that asks for ?view=manager as an employee and expects 403, so the
+ *      fence cannot be removed quietly later.
+ * Nothing else on this page needs to change for that: every row already carries
+ * its owner, so the fence is a check, not a redesign.
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+
 export type TaskView = 'owner' | 'manager' | 'employee';
 
 export interface BoardRow {

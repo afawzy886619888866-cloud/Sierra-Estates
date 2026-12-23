@@ -167,7 +167,12 @@
    Late, then waiting, then open. Same tokens as the board, so the office and
    the dashboard stay one identity. */
 
+.tb-content { padding-bottom: 0; }
 .tb-panel { margin-bottom: 10px; }
+/* The panel had no inner padding of its own, so the first glyph of every line
+   sat flush on the panel edge and the empty-state sentence lost its N to the
+   clip. Same padding as the dashboard's panels, so the two pages agree. */
+.tb-panel .iq-panel-inner { padding: 12px 14px 14px; gap: 10px; }
 .tb-head {
   display: flex;
   flex-wrap: wrap;

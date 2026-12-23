@@ -112,7 +112,12 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
             </div>
           </header>
 
-          <TaskBoard data={board} lang={lang} />
+          {/* The board sits in the same padded content column as the office list.
+              Rendered as a bare sibling of .iq-content it went full-bleed, and
+              the empty-state sentence lost its first letter off the left edge. */}
+          <div className="iq-content tb-content">
+            <TaskBoard data={board} lang={lang} />
+          </div>
           <Office data={data} lang={lang} showAll={all === '1'} />
         </main>
       </div>
