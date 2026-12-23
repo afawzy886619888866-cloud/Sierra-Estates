@@ -21,6 +21,13 @@
     It opens no port, adds no firewall rule and installs no service. The runner
     only makes outbound HTTPS calls to the site.
 
+.PARAMETER Startup
+    Skip Task Scheduler entirely and put a shortcut in the current user's
+    Startup folder instead. That never needs an administrator shell. The
+    trade-off is stated plainly when it is used: the shortcut starts the runner
+    when you sign in, but Windows will not restart it if it dies, which the
+    scheduled task would.
+
 .PARAMETER Boot
     Start at boot instead of at sign-in. This runs whether or not anyone is
     logged on, so Windows needs your password once (it is stored by Task
@@ -39,6 +46,7 @@
 [CmdletBinding()]
 param(
     [switch]$Boot,
+    [switch]$Startup,
     [switch]$Uninstall
 )
 
@@ -75,6 +83,12 @@ if ($Uninstall) {
         Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
         Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
         Ok "task '$TaskName' stopped and removed"
+    }
+    $startupDir = [Environment]::GetFolderPath('Startup')
+    $lnkPath = Join-Path $startupDir 'Sierra PC Job Runner.lnk'
+    if (Test-Path -LiteralPath $lnkPath) {
+        Remove-Item -LiteralPath $lnkPath -Force
+        Ok "Startup shortcut removed: $lnkPath"
     }
     Say ''
     Say "Nothing else was changed. The log is still at: $LogPath"
@@ -170,22 +184,80 @@ if ($existing) {
 }
 
 $description = 'Sierra Estates PC job runner: pulls allowlisted jobs from the site queue and reports the result. Opens no port.'
-if ($Boot) {
-    $plainPw = $bootCred.GetNetworkCredential().Password
-    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -RunLevel Highest -User $bootCred.UserName -Password $plainPw -Description $description | Out-Null
-    $plainPw = $null
-    $bootCred = $null
-} else {
-    $principal = New-ScheduledTaskPrincipal -UserId $account -LogonType Interactive -RunLevel Highest
-    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description $description | Out-Null
-}
-Ok "task '$TaskName' registered"
 
-Start-ScheduledTask -TaskName $TaskName
-Start-Sleep -Seconds 2
-$task = Get-ScheduledTask -TaskName $TaskName
-$info = Get-ScheduledTaskInfo -TaskName $TaskName
-Ok "task state: $($task.State) · last result: $($info.LastTaskResult)"
+# 2026-12-24: this used to end in Register-ScheduledTask with -RunLevel Highest,
+# which needs an elevated shell. On a normal account that fails at the LAST step
+# with "Access is denied, 0x80070005" and leaves him with a runner that works
+# tonight and is gone at the next reboot - and nobody runs an installer twice.
+#
+# So: register without elevation, and if Windows still refuses, fall back to a
+# shortcut in the current user's Startup folder, which never needs an
+# administrator. -RunLevel Highest is gone on purpose: the runner spawns node,
+# docker and allowlisted scripts, and it has no business doing that with
+# administrator rights.
+$method = $null
+$lnkPath = $null
+
+function Install-StartupShortcut {
+    $startupDir = [Environment]::GetFolderPath('Startup')
+    if (-not $startupDir) { return $null }
+    $lnk = Join-Path $startupDir 'Sierra PC Job Runner.lnk'
+    $shell = New-Object -ComObject WScript.Shell
+    $shortcut = $shell.CreateShortcut($lnk)
+    $shortcut.TargetPath = $node.Source
+    $shortcut.Arguments = '"' + $Runner + '"'
+    $shortcut.WorkingDirectory = $RepoRoot
+    $shortcut.WindowStyle = 7
+    $shortcut.Description = 'Sierra Estates PC job runner'
+    $shortcut.Save()
+    if (-not (Test-Path -LiteralPath $lnk)) { return $null }
+    return $lnk
+}
+
+function Start-RunnerNow {
+    Start-Process -FilePath $node.Source -ArgumentList ('"' + $Runner + '"') -WorkingDirectory $RepoRoot -WindowStyle Hidden
+}
+
+if (-not $Startup) {
+    try {
+        if ($Boot) {
+            $plainPw = $bootCred.GetNetworkCredential().Password
+            Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -User $bootCred.UserName -Password $plainPw -Description $description -ErrorAction Stop | Out-Null
+            $plainPw = $null
+            $bootCred = $null
+        } else {
+            $principal = New-ScheduledTaskPrincipal -UserId $account -LogonType Interactive -RunLevel Limited
+            Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description $description -ErrorAction Stop | Out-Null
+        }
+        $method = 'task'
+        Ok "task '$TaskName' registered"
+    } catch {
+        Warn "Task Scheduler refused it: $($_.Exception.Message)"
+        if ($Boot) {
+            Bad 'at-boot registration needs an administrator shell. Run this again from an elevated PowerShell, or without -Boot for a per-user start.'
+            exit 1
+        }
+        Warn 'falling back to a Startup-folder shortcut, which never needs an administrator'
+    }
+}
+
+if ($method -eq 'task') {
+    Start-ScheduledTask -TaskName $TaskName
+    Start-Sleep -Seconds 2
+    $task = Get-ScheduledTask -TaskName $TaskName
+    $info = Get-ScheduledTaskInfo -TaskName $TaskName
+    Ok "task state: $($task.State) · last result: $($info.LastTaskResult)"
+} else {
+    $lnkPath = Install-StartupShortcut
+    if (-not $lnkPath) {
+        Bad 'could not create the Startup shortcut either. Nothing will start when you sign in.'
+        exit 1
+    }
+    $method = 'startup'
+    Ok "Startup shortcut created: $lnkPath"
+    Start-RunnerNow
+    Ok 'runner started now, hidden'
+}
 
 # ── 5. what now ─────────────────────────────────────────────────────────────
 Write-Host ""
@@ -193,9 +265,16 @@ Write-Host "==============================================================" -For
 Write-Host "  Done. Here is exactly what is on this machine now." -ForegroundColor White
 Write-Host "==============================================================" -ForegroundColor White
 Say ''
-Say "  Task name     : $TaskName"
-Say "  Runs          : node `"$Runner`""
-Say "  Starts        : $(if ($Boot) { 'at boot' } else { 'when you sign in' }) and restarts itself if it stops"
+if ($method -eq 'task') {
+    Say "  Task name     : $TaskName"
+    Say "  Runs          : node `"$Runner`""
+    Say "  Starts        : $(if ($Boot) { 'at boot' } else { 'when you sign in' }) and restarts itself if it stops"
+} else {
+    Say "  Startup link  : $lnkPath"
+    Say "  Runs          : node `"$Runner`""
+    Say "  Starts        : when you sign in - but Windows will NOT restart it if it dies"
+    Say "                  (the scheduled task would; registering that needs an administrator shell once)"
+}
 Say "  Log           : $LogPath"
 Say "  Console       : https://sierra-estates.net/admin/pc"
 Say "  Allowlist     : $Allowlist ($($jobs.jobs.Count) commands)"
@@ -205,7 +284,12 @@ Say "      New-Item -ItemType File -Path `"$StopFlag`""
 Say '      (remove that file to let it work again)'
 Say ''
 Say '  To stop the service completely:'
-Say "      Stop-ScheduledTask -TaskName `"$TaskName`""
+if ($method -eq 'task') {
+    Say "      Stop-ScheduledTask -TaskName `"$TaskName`""
+} else {
+    Say '      Stop-Process -Name node -ErrorAction SilentlyContinue'
+    Say '      (that stops every node process this user started; the runner is one of them)'
+}
 Say ''
 Say '  To remove it:'
 Say '      .\install-pc-job-runner.ps1 -Uninstall'
