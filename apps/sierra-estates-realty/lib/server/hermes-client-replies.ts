@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from '@sierra-estates/db';
 import { gateOutbound } from '@/lib/whatsapp/opt-out';
 import { answerClientMessage, checkGrounded, checkCitations } from '@/lib/whatsapp/hormuz';
 import { readEligibleUnits } from '@/lib/whatsapp/hormuz/eligible-units';
-import { sendWhatsApp, sendViaOpenwaGateway, getTwilioStatusCallbackUrl } from '@/lib/server/twilio-client';
+import { sendViaTwilio, sendViaOpenwaGateway, getTwilioStatusCallbackUrl } from '@/lib/server/twilio-client';
 import { recordActivity } from '@/lib/server/activity-journal';
 import { logger } from '@/lib/logger';
 import { mentionsCairoPlaza, withCairoPlazaNotice } from '@/lib/server/cairo-plaza-notice';
@@ -41,9 +41,7 @@ async function persistHermesInboundTurn(phone: string, message: string, messageI
   ].slice(-200);
   const { error: writeError } = await db().from('whatsapp_conversations').upsert({
     phone_number: phone,
-    phoneNumber: phone,
     last_active: now,
-    lastActive: now,
     messages,
   }, { onConflict: 'phone_number' });
   if (writeError) throw writeError;
@@ -261,9 +259,7 @@ async function appendConversationTurn(phone: string, inbound: string, reply: str
   const messages = [...withInbound, { role: 'model', content: reply, timestamp: now }].slice(-200);
   const { error: writeError } = await db().from('whatsapp_conversations').upsert({
     phone_number: phone,
-    phoneNumber: phone,
     last_active: now,
-    lastActive: now,
     messages,
   }, { onConflict: 'phone_number' });
   if (writeError) throw writeError;
@@ -369,8 +365,8 @@ export async function completeHermesClientReply(input: {
       if (!gw.ok) throw new Error(gw.error || 'openwa_send_failed');
       sendResult = { sid: gw.sid, simulated: false, provider: 'openwa' };
     } else {
-      sendResult = await sendWhatsApp(sourceBusinessNumber, phone, reply, getTwilioStatusCallbackUrl());
-      if (sendResult.simulated) throw new Error('whatsapp_provider_simulated_not_delivered');
+      if (!sourceBusinessNumber) throw new Error('original_whatsapp_business_number_missing_refusing_to_change_line');
+      sendResult = await sendViaTwilio(sourceBusinessNumber, phone, reply, getTwilioStatusCallbackUrl());
     }
 
     await appendConversationTurn(phone, inbound, reply);
