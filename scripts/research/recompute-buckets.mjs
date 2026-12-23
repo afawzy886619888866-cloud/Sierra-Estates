@@ -1,0 +1,338 @@
+#!/usr/bin/env node
+/**
+ * recompute-buckets.mjs — the read-only gate for the Arabic normalizer
+ * (migration 116, `public.norm_inventory_text` + `normalizeInventoryText`).
+ *
+ * WHY THIS EXISTS. Changing the normalizer changes `listings.dedupe_bucket`,
+ * and that column is every row's identity. A change there can merge two
+ * different units into one (a duplicate that hides supply) or split one unit
+ * into two (a duplicate that shows the same flat twice). Neither is visible
+ * from the code, so it has to be measured on the real rows before it is
+ * trusted — and the measurement has to be reproducible, not a number in a
+ * comment.
+ *
+ * WHAT IT ANSWERS, all read-only (GET only; this script writes nothing):
+ *
+ *   1. Does the live `public.norm_inventory_text` keep Arabic? Asks the
+ *      database itself, not the migration file.
+ *   2. Is migration 116 recorded in `public.schema_migrations`?
+ *   3. Over the real rows — all of them, and over one catalogue source
+ *      (`--source`, default `master-owner-sheet`, the 5,829-row sheet):
+ *        a. how many rows change bucket under the new normalizer
+ *        b. how many pairs of rows newly share a bucket they did not share
+ *           before (a new merge), with the pairs themselves when there are few
+ *        c. how many Arabic-compound rows become fingerprintable for the
+ *           first time (identity, area and price all present)
+ *   4. What the research sweep is holding right now (`unified_memory`
+ *      `research_latest`): how many findings carry a source URL and a price,
+ *      and how many would be fingerprintable once Arabic survives.
+ *
+ * The three numbers in (3) are the gate. Zero new merges is what makes the
+ * change safe; many is a reason to stop and look at the pairs, not to apply.
+ *
+ *   SUPABASE_URL=https://<ref>.supabase.co \
+ *   SUPABASE_SECRET_KEY=... \
+ *   node scripts/research/recompute-buckets.mjs [--source master-owner-sheet] [--json]
+ *
+ * No key, no row and no phone is ever printed: phones are masked to their last
+ * three digits and the key is only ever sent in a header.
+ */
+import { createHash } from 'node:crypto';
+
+const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
+const KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+
+const argv = process.argv.slice(2);
+const argOf = (name, fallback = null) => {
+  const i = argv.indexOf(`--${name}`);
+  return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : fallback;
+};
+const SOURCE = argOf('source', 'master-owner-sheet');
+const AS_JSON = argv.includes('--json');
+const PAGE = 1000;
+
+if (!SUPABASE_URL || !KEY) {
+  console.error('Missing SUPABASE_URL or SUPABASE_SECRET_KEY — nothing can be read.');
+  process.exit(2);
+}
+
+const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: 'application/json' };
+
+async function get(path, params) {
+  const qs = new URLSearchParams(params).toString();
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}?${qs}`, { headers });
+  if (!res.ok) throw new Error(`GET ${path} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  return res.json();
+}
+
+async function rpc(fn, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`RPC ${fn} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  return res.json();
+}
+
+/* ── the two normalizers, as the two implementations spell them ─────────── */
+
+const ACCENT_FROM = 'áàâäãåéèêëíìîïóòôöõúùûüçñÁÀÂÄÃÅÉÈÊËÍÌÎÏÓÒÔÖÕÚÙÛÜÇÑ';
+const ACCENT_TO = 'aaaaaaeeeeiiiiooooouuuucnaaaaaaeeeeiiiiooooouuuucn';
+
+const fold = (value) =>
+  Array.from(value ?? '')
+    .map((ch) => {
+      const idx = ACCENT_FROM.indexOf(ch);
+      return idx >= 0 ? ACCENT_TO[idx] : ch;
+    })
+    .join('')
+    .toLowerCase();
+
+/** Before migration 116: everything that is not a-z0-9 becomes a space. */
+const normOld = (value) => fold(value).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** After migration 116: any letter or digit in any script survives. */
+const normNew = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
+
+/** Mirrors public.norm_inventory_phone. */
+function normPhone(value) {
+  let digits = String(value ?? '').replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  if (digits.length > 2 && digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.length === 13 && digits.startsWith('20')) digits = digits.slice(2);
+  else if (digits.length === 12 && digits.startsWith('20')) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('01')) return digits;
+  if (digits.length === 10 && digits.startsWith('1')) return `0${digits}`;
+  return digits;
+}
+
+const md5 = (s) => createHash('md5').update(s, 'utf8').digest('hex');
+
+/** Mirrors public.listing_dedupe_bucket. */
+const bucket = (norm, row) =>
+  md5(
+    [
+      norm(row.compound),
+      norm(row.property_type),
+      String(Math.max(0, Math.round(Number(row.bedrooms ?? 0)))),
+      normPhone(row.owner_phone ?? row.broker_phone),
+    ].join('|'),
+  );
+
+const isArabic = (value) => /[\u0600-\u06FF]/.test(String(value ?? ''));
+const maskPhone = (p) => {
+  const d = normPhone(p);
+  return d ? `***${d.slice(-3)}` : '';
+};
+
+/* ── 1 + 2: what the live database actually does ────────────────────────── */
+
+async function liveNormalizer() {
+  const fixtures = ['وايت ريزدنس', 'جولدن سكوير', 'النرجس الجديدة', 'Mivida', '  Palm   Hills  ', 'شقة ١٢٠ م'];
+  const out = [];
+  for (const input of fixtures) {
+    const value = await rpc('norm_inventory_text', { p: input });
+    out.push({ input, normalizes_to: value, keeps_arabic: isArabic(input) ? String(value ?? '').trim().length > 0 : null });
+  }
+  return out;
+}
+
+async function migrationLedger() {
+  try {
+    const rows = await get('schema_migrations', {
+      select: 'name,checksum,applied_at',
+      name: 'like.*116*',
+      order: 'applied_at.desc',
+      limit: '5',
+    });
+    return { readable: true, rows };
+  } catch (error) {
+    return { readable: false, why: String(error.message).slice(0, 200) };
+  }
+}
+
+/* ── 3: the bucket gate over the real rows ─────────────────────────────── */
+
+async function readListings() {
+  const rows = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const page = await get('listings', {
+      select: 'id,sync_source,compound,property_type,bedrooms,owner_phone,broker_phone,dedupe_bucket,price,area_sqm,status,publish_status,dedupe_exempt',
+      order: 'id.asc',
+      limit: String(PAGE),
+      offset: String(offset),
+    });
+    rows.push(...page);
+    if (page.length < PAGE) break;
+  }
+  return rows;
+}
+
+function gate(rows, label) {
+  const changed = [];
+  const drift = [];
+  const arabicNewlyIdentified = [];
+  const arabicNewlyFingerprintable = [];
+  const groups = new Map();
+
+  for (const row of rows) {
+    const oldB = bucket(normOld, row);
+    const newB = bucket(normNew, row);
+    const stored = String(row.dedupe_bucket ?? '');
+    if (oldB !== newB) changed.push({ row, oldB, newB });
+    if (stored !== newB) drift.push({ row, stored, newB, oldB });
+    const oldC = normOld(row.compound);
+    const newC = normNew(row.compound);
+    if (isArabic(row.compound) && !oldC && newC) {
+      arabicNewlyIdentified.push(row);
+      const area = Number(row.area_sqm);
+      const price = Number(row.price);
+      if (area > 0 && price > 0) arabicNewlyFingerprintable.push(row);
+    }
+    if (!groups.has(newB)) groups.set(newB, []);
+    groups.get(newB).push({ row, oldB });
+  }
+
+  // A new merge is a pair that shares a bucket now and did not share one
+  // before. Rows flagged `dedupe_exempt` are left out, because the duplicate
+  // probe skips them too: counting them would overstate the risk.
+  let newPairs = 0;
+  const pairSamples = [];
+  const mergedRows = new Set();
+  for (const [newB, members] of groups) {
+    const live = members.filter((m) => m.row.dedupe_exempt !== true);
+    if (live.length < 2) continue;
+    const byOld = new Map();
+    for (const m of live) {
+      if (!byOld.has(m.oldB)) byOld.set(m.oldB, []);
+      byOld.get(m.oldB).push(m.row);
+    }
+    if (byOld.size < 2) continue;
+    const buckets = [...byOld.keys()];
+    for (let i = 0; i < buckets.length; i += 1) {
+      for (let j = i + 1; j < buckets.length; j += 1) {
+        newPairs += 1;
+        live.forEach((m) => mergedRows.add(m.row.id));
+        if (pairSamples.length < 10) {
+          pairSamples.push({
+            bucket_now: newB.slice(0, 8),
+            left: { id: byOld.get(buckets[i])[0].id, compound: byOld.get(buckets[i])[0].compound, type: byOld.get(buckets[i])[0].property_type, beds: byOld.get(buckets[i])[0].bedrooms, phone: maskPhone(byOld.get(buckets[i])[0].owner_phone ?? byOld.get(buckets[i])[0].broker_phone), old_bucket: buckets[i].slice(0, 8) },
+            right: { id: byOld.get(buckets[j])[0].id, compound: byOld.get(buckets[j])[0].compound, type: byOld.get(buckets[j])[0].property_type, beds: byOld.get(buckets[j])[0].bedrooms, phone: maskPhone(byOld.get(buckets[j])[0].owner_phone ?? byOld.get(buckets[j])[0].broker_phone), old_bucket: buckets[j].slice(0, 8) },
+          });
+        }
+      }
+    }
+  }
+
+  return {
+    label,
+    rows: rows.length,
+    rows_dedupe_exempt: rows.filter((r) => r.dedupe_exempt === true).length,
+    rows_change_bucket: changed.length,
+    rows_newly_colliding: mergedRows.size,
+    new_collision_pairs: newPairs,
+    collision_samples: pairSamples,
+    arabic_rows_newly_identified: arabicNewlyIdentified.length,
+    arabic_rows_newly_fingerprintable: arabicNewlyFingerprintable.length,
+    arabic_rows_without_area_or_price: arabicNewlyIdentified.length - arabicNewlyFingerprintable.length,
+    stored_bucket_matches_new_rule: drift.length === 0,
+    stored_rows_differing_from_new_rule: drift.length,
+    stored_rows_matching_old_rule: drift.filter((d) => d.stored === d.oldB).length,
+  };
+}
+
+/* ── 4: what the sweep is holding ──────────────────────────────────────── */
+
+async function sweepState() {
+  const rows = await get('unified_memory', {
+    select: 'key,value,updated_at',
+    agent_id: 'eq.analytics',
+    key: 'ilike.research_latest*',
+    order: 'updated_at.desc',
+    limit: '1',
+  }).catch(() => []);
+  const value = rows[0]?.value ?? null;
+  if (!value) return { present: false };
+  const findings = Array.isArray(value.findings) ? value.findings : [];
+  const pending = Array.isArray(value.pending) ? value.pending : [];
+  const all = [...findings, ...pending];
+  const shaped = (f) => ({
+    has_url: Boolean(String(f.source_url ?? '').trim()),
+    has_price: Number(f.price_egp) > 0,
+    has_size: Number(f.size_m2) > 0,
+    has_compound: Boolean(String(f.compound ?? '').trim()),
+    arabic: isArabic(f.compound),
+  });
+  const rowsOut = all.map((f) => ({ title: String(f.title ?? '').slice(0, 80), compound: f.compound ?? null, area: f.area ?? null, ...shaped(f) }));
+  const enterable = rowsOut.filter((f) => f.has_url && f.has_price && f.has_compound);
+  const fingerprintableNow = rowsOut.filter((f) => f.has_url && f.has_price && f.has_compound && f.has_size);
+  return {
+    present: true,
+    run_at: value.run_at ?? rows[0].updated_at ?? null,
+    findings: findings.length,
+    pending: pending.length,
+    rows: rowsOut,
+    with_url_and_price_and_compound: enterable.length,
+    fingerprintable_with_size: fingerprintableNow.length,
+    arabic_compounds: rowsOut.filter((f) => f.arabic).length,
+    arabic_enterable: enterable.filter((f) => f.arabic).length,
+  };
+}
+
+/* ── run ───────────────────────────────────────────────────────────────── */
+
+const out = { read_at: new Date().toISOString(), project: SUPABASE_URL.replace(/^https?:\/\//, '').split('.')[0], source: SOURCE };
+
+out.live_normalizer = await liveNormalizer();
+out.migration_116_ledger = await migrationLedger();
+
+const rows = await readListings();
+out.all_listings = gate(rows, 'all listings');
+out.source_subset = gate(
+  rows.filter((r) => String(r.sync_source ?? '') === SOURCE),
+  `sync_source = ${SOURCE}`,
+);
+out.sweep = await sweepState();
+
+if (AS_JSON) {
+  console.log(JSON.stringify(out, null, 2));
+} else {
+  const line = (k, v) => console.log(`  ${k.padEnd(52)} ${v}`);
+  console.log(`── live normalizer (${out.project}) ──`);
+  for (const f of out.live_normalizer) line(`${f.input} →`, JSON.stringify(f.normalizes_to));
+  console.log(`── migration 116 in public.schema_migrations ──`);
+  line('readable', out.migration_116_ledger.readable);
+  if (out.migration_116_ledger.readable) {
+    for (const r of out.migration_116_ledger.rows) line(r.name, r.applied_at ?? '(no date)');
+  } else line('why', out.migration_116_ledger.why);
+  for (const g of [out.all_listings, out.source_subset]) {
+    console.log(`── bucket gate: ${g.label} ──`);
+    line('rows', g.rows);
+    line('rows flagged dedupe_exempt', g.rows_dedupe_exempt);
+    line('rows that change bucket', g.rows_change_bucket);
+    line('rows that newly collide with another row', g.rows_newly_colliding);
+    line('new collision pairs', g.new_collision_pairs);
+    line('Arabic rows newly identified', g.arabic_rows_newly_identified);
+    line('Arabic rows newly fingerprintable', g.arabic_rows_newly_fingerprintable);
+    line('Arabic rows still missing area or price', g.arabic_rows_without_area_or_price);
+    line('stored bucket already equals the new rule', g.stored_bucket_matches_new_rule);
+    line('stored rows differing from the new rule', g.stored_rows_differing_from_new_rule);
+    line('  of those, still holding the old rule', g.stored_rows_matching_old_rule);
+    for (const p of g.collision_samples) {
+      console.log(`    pair ${p.bucket_now}: ${p.left.compound} / ${p.left.type} / ${p.left.beds}bd / ${p.left.phone} (${p.left.old_bucket})  ×  ${p.right.compound} / ${p.right.type} / ${p.right.beds}bd / ${p.right.phone} (${p.right.old_bucket})`);
+    }
+  }
+  console.log('── research sweep (unified_memory research_latest) ──');
+  if (!out.sweep.present) console.log('  no research_latest value');
+  else {
+    line('run_at', out.sweep.run_at);
+    line('findings / pending', `${out.sweep.findings} / ${out.sweep.pending}`);
+    line('rows with url + price + compound', out.sweep.with_url_and_price_and_compound);
+    line('rows fingerprintable (also have size)', out.sweep.fingerprintable_with_size);
+    line('Arabic compounds', out.sweep.arabic_compounds);
+    for (const r of out.sweep.rows) {
+      console.log(`    - ${r.compound ?? '(no compound)'} / ${r.area ?? '(no area)'} / url=${r.has_url} price=${r.has_price} size=${r.has_size} arabic=${r.arabic}`);
+    }
+  }
+}
