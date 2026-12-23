@@ -213,3 +213,30 @@ a.iq-nav-item { text-decoration: none; }
   overflow-wrap: anywhere;
 }
 .iq-brand-logo img { width: 100%; height: 100%; object-fit: contain; }
+
+/* ── two columns, no hole in the canvas ─────────────────────────────────────
+   By stage always has a row per stage, so it is the tallest of the four; the
+   other three have one row each today. Spanning the tall one over the three
+   rows of the short column keeps the pair level, so the page reads as four
+   panels rather than three panels and a gap. Below 1240 they stack, and the
+   span is inert. */
+@media (min-width: 1240px) {
+  .cmr-grid > .cmr-span {
+    grid-row: span 3;
+    align-self: stretch;
+  }
+}
+
+/* ── the mark in a panel head ───────────────────────────────────────────────
+   A count is not an alert. The first pass put an emoji in each panel head and
+   the red one (🎯, the same glyph the console nav uses for Property Finder
+   leads) read as a problem badge on a report about money. The head now carries
+   one neutral gold mark, the same in every panel, and the count stays in the
+   dim token (measured #a8b0c8) where it belongs. */
+.cmr-mark {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--iq-gold);
+  flex: 0 0 auto;
+}

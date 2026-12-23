@@ -100,7 +100,6 @@ function StatCell({
 }
 
 function BucketTable({
-  icon,
   titleAr,
   titleEn,
   firstAr,
@@ -109,8 +108,8 @@ function BucketTable({
   emptyAr,
   emptyEn,
   isStage,
+  spansRows,
 }: {
-  icon: string;
   titleAr: string;
   titleEn: string;
   firstAr: string;
@@ -119,14 +118,15 @@ function BucketTable({
   emptyAr: string;
   emptyEn: string;
   isStage?: boolean;
+  /** At two columns this panel fills the column, so the short ones beside it
+   *  leave no hole in the canvas. */
+  spansRows?: boolean;
 }) {
   return (
-    <section className="iq-panel">
+    <section className={`iq-panel ${spansRows ? 'cmr-span' : ''}`}>
       <div className="iq-panel-inner">
         <div className="iq-panel-hd">
-          <span className="iq-panel-ic" aria-hidden="true">
-            {icon}
-          </span>
+          <span className="cmr-mark" aria-hidden="true" />
           <span className="iq-panel-title">
             {titleAr} · {titleEn}
           </span>
@@ -315,7 +315,6 @@ export default async function CommissionReportPage() {
 
             <div className="cmr-grid">
               <BucketTable
-                icon="🎯"
                 titleAr="بالمرحلة"
                 titleEn="By stage"
                 firstAr="المرحلة"
@@ -324,9 +323,9 @@ export default async function CommissionReportPage() {
                 emptyAr="مفيش صفقات لسه"
                 emptyEn="No deals yet"
                 isStage
+                spansRows
               />
               <BucketTable
-                icon="🗓️"
                 titleAr="الصفقات المفتوحة بشهر الإغلاق"
                 titleEn="Open deals by closing month"
                 firstAr="الشهر"
@@ -336,7 +335,6 @@ export default async function CommissionReportPage() {
                 emptyEn="No open deals with a date"
               />
               <BucketTable
-                icon="🏠"
                 titleAr="الصفقات المفتوحة بالمالك"
                 titleEn="Open deals by owner"
                 firstAr="المالك"
@@ -346,7 +344,6 @@ export default async function CommissionReportPage() {
                 emptyEn="No open deals"
               />
               <BucketTable
-                icon="🧑‍💼"
                 titleAr="الصفقات المفتوحة بالوكيل"
                 titleEn="Open deals by agent"
                 firstAr="الوكيل"
@@ -360,9 +357,7 @@ export default async function CommissionReportPage() {
             <section className="iq-panel">
               <div className="iq-panel-inner">
                 <div className="iq-panel-hd">
-                  <span className="iq-panel-ic" aria-hidden="true">
-                    📋
-                  </span>
+                  <span className="cmr-mark" aria-hidden="true" />
                   <span className="iq-panel-title">الصفقات · Deals</span>
                   <span className="iq-panel-meta">{fmt(report.deals.length)}</span>
                 </div>
