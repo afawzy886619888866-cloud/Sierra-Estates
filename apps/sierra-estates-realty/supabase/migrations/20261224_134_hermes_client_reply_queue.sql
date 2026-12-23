@@ -1,4 +1,4 @@
--- 138 — Hermes client-reply queue
+-- 134 — Hermes client-reply queue
 -- The cloud webhook stores inbound client turns; Hermes on the owner's PC
 -- claims them over MCP and sends through the existing Sierra WhatsApp provider.
 -- Default posture is inert: the route only uses this queue when the two
