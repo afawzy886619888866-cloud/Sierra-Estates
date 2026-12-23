@@ -328,10 +328,13 @@ seen to fail, because those are different claims.
 
 ### R17 — No number reaches a report before it is read from its source
 
-- **Rule.** A number in a report is read from the system that did the work, at
-  the moment the report is written. Another agent's report is not evidence. A
-  number remembered from an earlier run is not evidence for this one. If the
-  source cannot be read, the report says so instead of carrying a number.
+- **Rule.** A number, a state or a link in a report is read from the system that
+  owns it, today. Another agent's report is a claim, not evidence: it is checked
+  like anything else. A number remembered from an earlier run is not evidence for
+  this one. If the source cannot be read, the report says "not confirmed" instead
+  of carrying a plausible number. And the stronger half, which he pushed to at
+  01:55 on 2026-12-22: when it is known that something will come out wrong, it is
+  stopped before it happens. The report is not the action; the stop is the action.
 - **Why it exists.** He asked for this rule at 02:02 on 2026-12-22. It was
   written down as a todo instead of as a line in this file, and the same class
   of mistake came back three times that night: reports to him carried counts
@@ -339,15 +342,42 @@ seen to fail, because those are different claims.
   re-learned every time somebody new reads it.
 - **Failure.** 2026-12-22 · three times in one night, in reports to him rather
   than in code. There is no file and line to point at: the failure was in what
-  was said, and the record is the conversation of that day.
-- **Fix.** This rule, in the file he reads first, and the machine half of it in
-  R15 — a run's number comes from the thing that did the work, and a report that
-  cannot be reconciled with its own inputs is a failed run.
-- **Check.** None mechanical, and it says so rather than inventing one. A guard
-  can prove a script read its own number (R15 does exactly that); it cannot
-  prove that a sentence a person wrote was read from a source. R23 in an earlier
-  draft of this list repeated this rule in different words; it is not repeated
-  here, and the number is not reused, so a reference to R23 still resolves here.
+  was said, and the record is the conversation of that day. 2026-12-23 · again,
+  and this time the bad numbers came from an agent's report rather than from his
+  own notes: "11,027 failed sends" (an old bulk cancellation; 50 rows failed in
+  seven days) and "34,627 due reminders with no recipient" (the recipient sits on
+  each row as `reminder_chat_id`; 195 went out in the last 24 hours), and a 09:00
+  brief carrying "1,287 sale-at-rent rows came off the site, 280 reclassified",
+  which no diff of two daily snapshots could reproduce under eight definitions.
+  All four figures are forbidden in anything he is sent.
+- **Fix.** This rule, in the file he reads first; the machine half of it in R15 —
+  a run's number comes from the thing that did the work, and a report that
+  cannot be reconciled with its own inputs is a failed run; and, from
+  2026-12-23, the writing half in `scripts/guards/r17-unsourced-figures.mjs`.
+- **Check.** `scripts/guards/r17-unsourced-figures.mjs`, registered in
+  `scripts/guards/run-all.mjs`. It reads the report directories out of the jobs
+  declared in `agents/run-agent.mjs` — one `writes:` per lane — so a lane that
+  starts landing reports is covered without editing the guard. A paragraph of
+  prose that carries a figure and no source beside it fails, naming the figure
+  and the line. A source is one of five and nothing else: a table name
+  (`listings`, `public.listings`, a snake_case token), a URL or a route path, a
+  query (`GET x?select=`, `SELECT … FROM`, `count(*)`), a file path with a line
+  (`scripts/x.mjs:42`), or the words for "not confirmed" (English or Arabic).
+  Red proof: a planted `agents/reports/planted.md` holding "1,287 sale-at-rent
+  rows came off the site overnight, and 280 were reclassified" fails on that
+  line with both figures named; remove it and the guard passes.
+  Boundaries, because a guard that cries wolf is switched off: a figure inside a
+  fenced block or a table row is not checked (a table carries one source line for
+  the block, and demanding one per row would fail every honest machine table); it
+  proves a source is beside the number, never that the source supports it; a
+  year, a date, a clock time, a list ordinal, a rule or PR number, a version, a
+  SQLSTATE and any token mixing digits with letters are not figures; and a bare
+  integer of twenty or less with no unit is read as a count of items in the
+  document. What it cannot see: a report an agent sends as a message instead of
+  landing as a file. That gap is named in `docs/RULES-STATE.md`, not closed.
+  R23 in an earlier draft of this list repeated this rule in different words; it
+  is not repeated here, and the number is not reused, so a reference to R23 still
+  resolves here.
 
 ### R18 — Nothing he asks for today is re-dated to tomorrow
 

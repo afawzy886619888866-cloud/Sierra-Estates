@@ -5,13 +5,13 @@ four states and the evidence for that state. `docs/RULES-GAPS.md` answers the
 other question - which past mistake each rule came from - and this file answers
 what is actually enforced today.
 
-**Counted 2026-12-23, on main `ab57c7e9`.**
+**Counted 2026-12-23, on main `ab57c7e9` plus the r17 guard, which landed the same day.**
 
 - Rules in `RULES.md`: **41** (R1-R22, R24-R39, R41-R43; R23 and R40 do not exist).
-- Enforced by code that runs in CI: **29** (27 guards, R37's migration checksum, R15's unit test).
-- Of those, watched failing on a deliberate break or on something real: **27**.
+- Enforced by code that runs in CI: **30** (28 guards, R37's migration checksum, R15's unit test).
+- Of those, watched failing on a deliberate break or on something real: **28**.
 - Enforced but never red-proved: **2** (R15, R20).
-- Written with no mechanical check: **12** (R17, R18, R21, R22, R24-R29, R41, R42).
+- Written with no mechanical check: **11** (R18, R21, R22, R24-R29, R41, R42).
 - Retired: **0**.
 
 Five of the red proofs are real failures rather than planted ones: R10 (a route
@@ -52,7 +52,7 @@ caught its own author on #593.
 | R14 | A CI job that can print a contact writes to a file, or runs the fixture | Enforced, red-proved | r14; red on a planted contact print |
 | R15 | Every number in a report comes from the system that did the work | Enforced, never red-proved | packages/inventory-pipeline test; no deliberate break recorded |
 | R16 | A free budget that is idle is spent on the business, not on itself | Enforced, red-proved | r16; red on a weakened freeBudgetGate |
-| R17 | No number reaches a report before it is read from its source | No mechanical check | judgement; a guard exists as a patch, not landed |
+| R17 | No number reaches a report before it is read from its source | Enforced, red-proved | r17; red on a planted report carrying "1,287 … 280 were reclassified", named with its line (table rows and fenced output not checked; boundary in RULES.md) |
 | R18 | Nothing he asks for today is re-dated to tomorrow | No mechanical check | judgement, held by the writer |
 | R19 | The number he publishes is 01133892192 | Enforced, red-proved | r19; red on a planted dead number |
 | R20 | The brand is Sierra Estates | Enforced, never red-proved | r20; has only ever been green here |
