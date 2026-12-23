@@ -1,0 +1,33 @@
+name: Mutation log guard (R44)
+
+# Every delete and every archive must leave a row in an append-only log
+# (RULES.md R44). The static half runs in CI with the other rule guards; this
+# asks the live database, because a written-but-unapplied migration or a
+# disabled trigger is exactly the state that lost 1,761 rows on 2026-12-23.
+
+on:
+  schedule:
+    - cron: '10 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-log-guard
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Ask the database
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/mutation-log-probe.mjs
