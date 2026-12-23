@@ -42,6 +42,11 @@ returns table (
 )
 language sql
 stable
+-- The ranking reads the whole offerable inventory twice (pool and benchmark).
+-- PostgREST runs a statement timeout far shorter than that on a cold start, so
+-- the function sets its own: it is a read, and 45s is still well inside the
+-- route's maxDuration of 60.
+set statement_timeout = '45s'
 as $fn$
 with l0 as (
   select l.id, l.code, l.compound, l.deal_type, l.price, l.area_sqm, l.bedrooms, l.finishing_type,
