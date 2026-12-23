@@ -32,9 +32,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22'
+      # No setup-node: the runner's Node is new enough for this script, and
+      # setup-node v5 tries to restore a pnpm cache from packageManager in
+      # package.json, which fails in a job that never installs pnpm.
       - name: Gate
         env:
           SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
