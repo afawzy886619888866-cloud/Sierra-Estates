@@ -16,11 +16,13 @@
 const mockListRecords = jest.fn();
 const mockInsertRecord = jest.fn();
 const mockUpdateRecord = jest.fn();
+const mockUpdateRecordsWhere = jest.fn();
 
 jest.mock('@sierra-estates/db', () => ({
     listRecords: (...a: unknown[]) => mockListRecords(...a),
     insertRecord: (...a: unknown[]) => mockInsertRecord(...a),
     updateRecord: (...a: unknown[]) => mockUpdateRecord(...a),
+    updateRecordsWhere: (...a: unknown[]) => mockUpdateRecordsWhere(...a),
 }));
 
 jest.mock('@/lib/logger', () => ({
@@ -41,6 +43,8 @@ beforeEach(() => {
     jest.clearAllMocks();
     mockInsertRecord.mockResolvedValue({ id: 'row-1' });
     mockUpdateRecord.mockResolvedValue({});
+    // 1 = the row was still open when the sweep wrote it.
+    mockUpdateRecordsWhere.mockResolvedValue(1);
     mockListRecords.mockResolvedValue([]);
 });
 
@@ -157,11 +161,16 @@ describe('sweepKilledRuns', () => {
         const closed = await sweepKilledRuns(now);
 
         expect(closed).toEqual(['client-matches']);
-        expect(mockUpdateRecord).toHaveBeenCalledWith('automation_runs', 'row-killed', expect.objectContaining({
+        // Conditional on the row still being in the state the sweep read: the
+        // update can never land on a row the job has since closed (2026-12-23).
+        expect(mockUpdateRecordsWhere).toHaveBeenCalledWith('automation_runs', [
+            { column: 'id', value: 'row-killed' },
+            { column: 'status', value: 'in_flight' },
+        ], expect.objectContaining({
             status: 'failed',
             summary: expect.objectContaining({ killed: true }),
         }));
-        const error = mockUpdateRecord.mock.calls.find((c) => c[1] === 'row-killed')?.[2]?.error as string;
+        const error = mockUpdateRecordsWhere.mock.calls.find((c) => c[0] === 'automation_runs')?.[2]?.error as string;
         expect(error).toContain('worker killed before the job reported');
         // The kill reaches the DLQ, where failures are actually read.
         expect(mockInsertRecord).toHaveBeenCalledWith('failed_orchestrations', expect.objectContaining({
@@ -173,7 +182,10 @@ describe('sweepKilledRuns', () => {
         byStatus({ in_flight: [], skipped: [killedRow] });
 
         await expect(sweepKilledRuns(now)).resolves.toEqual(['client-matches']);
-        expect(mockUpdateRecord).toHaveBeenCalledWith('automation_runs', 'row-killed', expect.objectContaining({
+        expect(mockUpdateRecordsWhere).toHaveBeenCalledWith('automation_runs', [
+            { column: 'id', value: 'row-killed' },
+            { column: 'status', value: 'skipped' },
+        ], expect.objectContaining({
             status: 'failed',
         }));
     });
@@ -186,6 +198,7 @@ describe('sweepKilledRuns', () => {
 
         await expect(sweepKilledRuns(now)).resolves.toEqual([]);
         expect(mockUpdateRecord).not.toHaveBeenCalled();
+        expect(mockUpdateRecordsWhere).not.toHaveBeenCalled();
     });
 
     it('leaves a long CPU-bound job alone while it is still beating', async () => {
@@ -252,5 +265,170 @@ describe('sweepKilledRuns', () => {
         // row as dead is a claim.
         expect(HEARTBEAT_TTL_MS).toBeLessThan(KILL_SILENCE_MS);
         expect(KILL_SILENCE_MS).toBeLessThanOrEqual(KILLED_AFTER_MS);
+    });
+});
+
+/**
+ * The defect this block exists for (2026-12-23).
+ *
+ * ingest-tiers fired on its own cron at 02:05:46Z and 10:40:47Z and moved real
+ * data both times. The 10:40 run recorded 1,553 fetched, 144 merged and 1
+ * written in its own `tier_ingest_runs` row, and the dispatcher's sweep closed
+ * both `automation_runs` rows FAILED with "worker killed before the job reported
+ * its outcome". Every report in this system reads `automation_runs`, so a job
+ * that worked read as broken.
+ *
+ * The two cases below are the requirement stated as rows a report would read
+ * afterwards: killed after doing its work, and killed with nothing done. The
+ * numbers are the 10:40Z run's own.
+ */
+describe('a killed run is closed by what the job recorded, not by the kill', () => {
+    const now = new Date('2026-12-23T10:52:00.000Z');
+    /** The dispatcher opened this row at 10:40:47Z; the worker died before closing it. */
+    const killedAt1040 = {
+        id: 'run-1040',
+        job: 'ingest-tiers',
+        startedAt: '2026-12-23T10:40:47.000Z',
+        heartbeatAt: '2026-12-23T10:41:02.000Z',
+        summary: {},
+    };
+    /** The same row on a database where migration 079 is not applied yet. */
+    const legacyKilledAt1040 = { ...killedAt1040, summary: { reason: IN_FLIGHT_REASON } };
+    /** The 10:40Z run's own row, as the pipeline's finishRun left it. */
+    const tierRow1040 = {
+        id: 'tier-1040',
+        status: 'completed',
+        startedAt: '2026-12-23T10:40:52.000Z',
+        finishedAt: '2026-12-23T10:43:31.000Z',
+        ownerFetched: 1400,
+        ownerUpserted: 0,
+        ownerMerged: 144,
+        pfFetched: 153,
+        pfInserted: 1,
+        brokerFetched: 0,
+        brokerSelected: 0,
+        brokerInserted: 0,
+    };
+
+    /**
+     * Answer the two tables the sweep reads, the way each would answer: the
+     * automation ledger by status, the job's own table by status when the query
+     * filters on one and unfiltered when it is the artifact read.
+     */
+    const answers = (openRows: Record<string, unknown[]>, tierRows: Array<Record<string, unknown>>) =>
+        mockListRecords.mockImplementation(
+            async (table: string, options?: { where?: Array<{ column: string; value?: unknown }> }) => {
+                const status = options?.where?.find((w) => w.column === 'status')?.value as string | undefined;
+                if (table === 'tier_ingest_runs') {
+                    return status ? tierRows.filter((r) => r.status === status) : tierRows;
+                }
+                if (table !== 'automation_runs') return [];
+                return openRows[status ?? ''] ?? [];
+            },
+        );
+
+    interface LedgerWrite {
+        status?: string;
+        error?: string | null;
+        summary?: { artifact?: Record<string, unknown>; killed?: boolean } & Record<string, unknown>;
+    }
+
+    /** The row the sweep wrote to automation_runs: what a report reads afterwards. */
+    const ledgerWrite = (): LedgerWrite => {
+        const call = mockUpdateRecordsWhere.mock.calls.find((c) => c[0] === 'automation_runs');
+        return (call?.[2] ?? {}) as LedgerWrite;
+    };
+
+    it('reads as success, with what it did, when the job had already recorded its outcome', async () => {
+        answers({ in_flight: [killedAt1040], skipped: [] }, [tierRow1040]);
+
+        const killedClosed = await sweepKilledRuns(now);
+
+        const ledger = ledgerWrite();
+        expect(ledger.status).toBe('success');
+        expect(ledger.error).toBeNull();
+        expect(ledger.summary?.artifact).toEqual({
+            table: 'tier_ingest_runs',
+            id: 'tier-1040',
+            status: 'completed',
+            fetched: 1553,
+            written: 1,
+            merged: 144,
+            selected: 0,
+        });
+        // The close is conditional: only a row still in its opening state moves.
+        expect(mockUpdateRecordsWhere).toHaveBeenCalledWith(
+            'automation_runs',
+            [
+                { column: 'id', value: 'run-1040' },
+                { column: 'status', value: 'in_flight' },
+            ],
+            expect.objectContaining({ status: 'success' }),
+        );
+        // A run that did its work is not a failure anywhere.
+        expect(mockInsertRecord).not.toHaveBeenCalledWith('failed_orchestrations', expect.anything());
+        expect(killedClosed).toEqual([]);
+    });
+
+    it('does the same for a legacy in-flight row, so migration 079 is not required for the fix', async () => {
+        answers({ in_flight: [], skipped: [legacyKilledAt1040] }, [tierRow1040]);
+
+        await sweepKilledRuns(now);
+
+        expect(ledgerWrite().status).toBe('success');
+        expect(mockUpdateRecordsWhere).toHaveBeenCalledWith(
+            'automation_runs',
+            [
+                { column: 'id', value: 'run-1040' },
+                { column: 'status', value: 'skipped' },
+            ],
+            expect.objectContaining({ status: 'success' }),
+        );
+    });
+
+    it('reads as failed when the job recorded nothing, and queues the kill', async () => {
+        // No row in the job's own table at all: the worker died before the
+        // pipeline opened one, so nothing was done.
+        answers({ in_flight: [killedAt1040], skipped: [] }, []);
+
+        const killedClosed = await sweepKilledRuns(now);
+
+        const ledger = ledgerWrite();
+        expect(ledger.status).toBe('failed');
+        expect(ledger.summary?.killed).toBe(true);
+        expect(ledger.summary?.artifact).toBeUndefined();
+        expect(ledger.error).toContain('worker killed before the job reported');
+        expect(mockInsertRecord).toHaveBeenCalledWith(
+            'failed_orchestrations',
+            expect.objectContaining({ pipeline: 'cron:ingest-tiers' }),
+        );
+        expect(killedClosed).toEqual(['ingest-tiers']);
+    });
+
+    it('reads as failed when the job opened its row but never reported an outcome', async () => {
+        // `running` is not an outcome: the run started and said nothing else.
+        answers({ in_flight: [killedAt1040], skipped: [] }, [{ ...tierRow1040, status: 'running', finishedAt: null }]);
+
+        await sweepKilledRuns(now);
+
+        expect(ledgerWrite().status).toBe('failed');
+        expect(mockInsertRecord).toHaveBeenCalledWith(
+            'failed_orchestrations',
+            expect.objectContaining({ pipeline: 'cron:ingest-tiers' }),
+        );
+    });
+
+    it('never overwrites an outcome the job already recorded', async () => {
+        answers({ in_flight: [killedAt1040], skipped: [] }, [tierRow1040]);
+        // The job closed its own row between the sweep's read and its write:
+        // the conditional update matches nothing.
+        mockUpdateRecordsWhere.mockResolvedValue(0);
+
+        const killedClosed = await sweepKilledRuns(now);
+
+        expect(killedClosed).toEqual([]);
+        // No blind update, and no failure queued for a row this sweep did not close.
+        expect(mockUpdateRecord).not.toHaveBeenCalled();
+        expect(mockInsertRecord).not.toHaveBeenCalledWith('failed_orchestrations', expect.anything());
     });
 });
