@@ -147,3 +147,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 128 | 20261223_128_correct_killed_ingest_runs.sql | - | claimed |
 | 129 | 20261223_129_claim_units_banded_key.sql | - | claimed |
 | 130 | 20261223_130_backfill_dedupe_buckets.sql | - | claimed |
+| 131 | 20261223_131_ingest_correction_merged_count.sql | - | claimed |
