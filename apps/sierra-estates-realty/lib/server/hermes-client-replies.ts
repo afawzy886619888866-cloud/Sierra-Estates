@@ -7,6 +7,7 @@ import { readEligibleUnits } from '@/lib/whatsapp/hormuz/eligible-units';
 import { sendWhatsApp, sendViaOpenwaGateway, getTwilioStatusCallbackUrl } from '@/lib/server/twilio-client';
 import { recordActivity } from '@/lib/server/activity-journal';
 import { logger } from '@/lib/logger';
+import { mentionsCairoPlaza, withCairoPlazaNotice } from '@/lib/server/cairo-plaza-notice';
 
 type QueueMode = 'off' | 'shadow' | 'live';
 type QueueRow = Record<string, any>;
@@ -270,9 +271,11 @@ export async function completeHermesClientReply(input: {
   if (input.action === 'handoff') {
     finalStatus = 'needs_human';
     handoffReason = String(input.note || 'hermes_requested_human_handoff').slice(0, 300);
-    reply = decision.parsed.language === 'en'
+    const language = /[\u0600-\u06FF]/.test(inbound) ? 'ar' : 'en';
+    reply = language === 'en'
       ? 'Thank you. Let me confirm this with the team and get back to you.'
       : 'تمام يا فندم، هراجع طلب حضرتك مع الفريق ونرجع لحضرتك.';
+    if (mentionsCairoPlaza(inbound) || mentionsCairoPlaza(reply)) reply = withCairoPlazaNotice(reply);
   } else {
     const originallyAllowed = new Set(
       Array.isArray(row.allowed_unit_ids) ? row.allowed_unit_ids.map(String) : [],
