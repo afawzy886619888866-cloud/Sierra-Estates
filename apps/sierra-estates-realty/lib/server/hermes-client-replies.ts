@@ -25,6 +25,30 @@ export function hermesClientReplyMode(): QueueMode {
   return 'off';
 }
 
+async function persistHermesInboundTurn(phone: string, message: string, messageId: string) {
+  const { data: row, error } = await db()
+    .from('whatsapp_conversations')
+    .select('messages')
+    .eq('phone_number', phone)
+    .maybeSingle();
+  if (error) throw error;
+  const history = Array.isArray(row?.messages) ? row.messages : [];
+  if (history.some((turn: any) => String(turn?.message_id || '') === messageId)) return;
+  const now = new Date().toISOString();
+  const messages = [
+    ...history,
+    { role: 'user', content: message, timestamp: now, message_id: messageId },
+  ].slice(-200);
+  const { error: writeError } = await db().from('whatsapp_conversations').upsert({
+    phone_number: phone,
+    phoneNumber: phone,
+    last_active: now,
+    lastActive: now,
+    messages,
+  }, { onConflict: 'phone_number' });
+  if (writeError) throw writeError;
+}
+
 export async function queueHermesInbound(input: {
   phone: string;
   message: string;
@@ -59,7 +83,10 @@ export async function queueHermesInbound(input: {
     .select('id,status')
     .single();
 
-  if (!error) return { mode, id: data?.id };
+  if (!error) {
+    if (mode === 'live') await persistHermesInboundTurn(phone, message, messageId);
+    return { mode, id: data?.id };
+  }
 
   // Provider retries are normal. A unique source/message key turns them into
   // one durable queue row; do not let a replay fall through to another bot.
@@ -71,6 +98,7 @@ export async function queueHermesInbound(input: {
       .eq('source_message_id', messageId)
       .maybeSingle();
     if (existing.error || !existing.data?.id) throw new Error('hermes_duplicate_lookup_failed');
+    if (mode === 'live') await persistHermesInboundTurn(phone, message, messageId);
     return { mode, id: existing.data.id, duplicate: true };
   }
   logger.error('[HermesClientReplies] inbound queue insert failed', error);
