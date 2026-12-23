@@ -375,7 +375,7 @@ export async function GET(request: Request) {
         // The presentation order is the sort below.
         const PAGE = 200;
         const MAX_SCAN = 5_000;
-        const kept: Listing[] = [];
+        const kept: ReturnType<typeof rowToEnvelope>[] = [];
         let scanned = 0;
         for (let offset = 0; offset < MAX_SCAN && kept.length < limit; offset += PAGE) {
           const rows = await listRecords<Record<string, unknown>>(COLLECTIONS.units, {
