@@ -23,6 +23,7 @@
 .bd-span-5 { grid-column: span 5; }
 .bd-span-6 { grid-column: span 6; }
 .bd-span-7 { grid-column: span 7; }
+.bd-span-8 { grid-column: span 8; }
 .bd-span-12 { grid-column: span 12; }
 
 .bd-panel { min-width: 0; }
@@ -216,12 +217,12 @@
 /* ── phone: the same grid, one column ────────────────────────────────────── */
 
 @media (max-width: 1080px) {
-  .bd-span-4, .bd-span-5, .bd-span-6, .bd-span-7 { grid-column: span 6; }
+  .bd-span-4, .bd-span-5, .bd-span-6, .bd-span-7, .bd-span-8 { grid-column: span 6; }
 }
 
 @media (max-width: 720px) {
   .bd { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 10px 20px; }
-  .bd-span-4, .bd-span-5, .bd-span-6, .bd-span-7, .bd-span-12 { grid-column: span 1; }
+  .bd-span-4, .bd-span-5, .bd-span-6, .bd-span-7, .bd-span-8, .bd-span-12 { grid-column: span 1; }
   .bd-panel .iq-panel-inner { padding: 10px 12px 12px; gap: 8px; }
   .bd-big { font-size: 27px; }
   .bd-funnel-row { grid-template-columns: 76px minmax(0, 1fr) 66px; }
@@ -234,3 +235,167 @@
    allowed to break anywhere rather than run out of the panel. */
 .bd-needs p { overflow-wrap: anywhere; word-break: break-word; }
 .bd-meaning { overflow-wrap: anywhere; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CHARTS (2026-12-23, 23:00) — the four plots in Charts.tsx.
+   Bars compare a value to a maximum; these carry a time axis, a share of a
+   whole, or a count per stage. Server-rendered SVG, so every rule here is a
+   token and nothing knows which theme is on.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.bd-chart { margin-top: 6px; }
+.bd-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.bd-chart svg text { font-family: inherit; }
+
+.bd-chart-grid { stroke: var(--clay-line); stroke-width: 1; }
+.bd-chart-tick {
+  fill: var(--clay-text-faint);
+  font-size: 9px;
+  letter-spacing: 0.02em;
+}
+.bd-chart-value {
+  fill: var(--clay-text-muted);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.bd-chart-note {
+  fill: var(--clay-text-muted);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bd-line { fill: none; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.bd-line-leads { stroke: var(--clay-accent); }
+.bd-line-requests { stroke: var(--clay-amber); }
+.bd-dot-leads { fill: var(--clay-accent); }
+.bd-dot-requests { fill: var(--clay-amber); }
+
+.bd-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--clay-text-muted);
+}
+.bd-chart-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.bd-key {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+  flex: none;
+}
+.bd-key-leads, .bd-key-accent { background: var(--clay-accent); }
+.bd-key-requests, .bd-key-warn { background: var(--clay-amber); }
+.bd-key-bad { background: var(--clay-red); }
+.bd-key-good { background: var(--clay-green); }
+
+.bd-chart-caption {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--clay-text-faint);
+}
+
+/* columns */
+.bd-col { fill: var(--clay-accent); }
+.bd-col-zero { fill: var(--clay-line); }
+
+/* donut */
+.bd-donut {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.bd-donut svg { width: 132px; height: 132px; flex: none; }
+.bd-arc-bad { fill: var(--clay-red); }
+.bd-arc-warn { fill: var(--clay-amber); }
+.bd-arc-accent { fill: var(--clay-accent); }
+.bd-arc-good { fill: var(--clay-green); }
+.bd-donut-center {
+  fill: var(--clay-text);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bd-donut-sub { fill: var(--clay-text-faint); font-size: 8px; letter-spacing: 0.08em; }
+.bd-donut-key {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  flex: 1 1 120px;
+  min-width: 120px;
+}
+.bd-donut-key li {
+  display: grid;
+  grid-template-columns: 8px 1fr auto auto;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--clay-text-muted);
+}
+.bd-donut-key b { color: var(--clay-text); font-variant-numeric: tabular-nums; }
+.bd-donut-key em { color: var(--clay-text-faint); font-style: normal; font-variant-numeric: tabular-nums; min-width: 38px; text-align: end; }
+
+/* funnel with conversion steps */
+.bd-funnel-chart { display: grid; gap: 9px; }
+.bd-funnel-chart .bd-funnel-row { display: grid; gap: 3px; }
+.bd-funnel-head {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--clay-text-muted);
+}
+.bd-funnel-chart .bd-funnel-value {
+  color: var(--clay-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.bd-funnel-step {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--clay-text-faint);
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  text-align: end;
+}
+.bd-funnel-track {
+  height: 9px;
+  border-radius: 999px;
+  background: var(--clay-inset);
+  overflow: hidden;
+}
+.bd-funnel-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--clay-accent);
+}
+
+/* the stated gap, when a series has nothing real to plot */
+.bd-chart-gap {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--clay-line);
+  background: var(--clay-inset);
+}
+.bd-chart-gap-tag {
+  display: inline-block;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--clay-amber);
+  margin-bottom: 4px;
+}
+.bd-chart-gap p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--clay-text-muted);
+}

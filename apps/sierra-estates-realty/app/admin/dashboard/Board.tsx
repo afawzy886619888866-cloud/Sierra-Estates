@@ -1,5 +1,7 @@
 import React from 'react';
 import type { BoardStats, Bar } from '@/lib/server/dashboard-board';
+import type { Trends } from '@/lib/server/dashboard-trends';
+import { TrendChart, PublishedColumns, TaskDonut, DealFunnel, chartSummary } from './Charts';
 
 /**
  * Board — the presentational half of /admin/dashboard.
@@ -40,6 +42,7 @@ export type Lang = 'en' | 'ar';
 
 interface Props {
   stats: BoardStats;
+  trends: Trends;
   lang: Lang;
 }
 
@@ -295,10 +298,32 @@ function NeedsBuilding({ title, why }: { title: string; why: string }) {
   );
 }
 
-export default function Board({ stats, lang }: Props) {
+export default function Board({ stats, trends, lang }: Props) {
   const { publish, readiness, leads, requests, tasks, money: cash, catalogue, fleet, missing } = stats;
   const t = (en: string, ar: string) => (lang === 'ar' ? ar : en);
   const L = (en: string, ar: string) => (lang === 'ar' ? ar : en);
+
+  // The two charts that read off the task board and the CRM rather than a time
+  // series. Both take their counts from the same figures the cards above use,
+  // so a chart and its card can never disagree.
+  const taskSlices = tasks.states.map((bar) => ({
+    label: lang === 'ar' ? bar.labelAr : bar.labelEn,
+    value: bar.value,
+    tone: (/late|overdue/i.test(bar.key)
+      ? 'bad'
+      : /progress|active|work/i.test(bar.key)
+        ? 'accent'
+        : /done|closed/i.test(bar.key)
+          ? 'good'
+          : 'warn') as 'bad' | 'warn' | 'accent' | 'good',
+  }));
+
+  const funnelStages = [
+    { label: t('leads in the book', 'عميل في الدفتر'), value: trends.funnel.leads },
+    { label: t('contacted', 'اتواصلنا معاهم'), value: trends.funnel.contacted },
+    { label: t('viewing', 'اتعملت معاينة'), value: trends.funnel.viewing },
+    { label: t('open deals', 'صفقة مفتوحة'), value: trends.funnel.deals },
+  ];
 
   return (
     <div className="iq-content bd">
@@ -392,6 +417,42 @@ export default function Board({ stats, lang }: Props) {
         />
       </Panel>
 
+      {/* 2b · TREND — the time axis the board did not have. Two dated series,
+          90 days, drawn from the database (see lib/server/dashboard-trends.ts). */}
+      <Panel
+        span={8}
+        label={t('TREND · LEADS AND REQUESTS · 90 DAYS', 'الاتجاه · العملاء والطلبات · ٩٠ يوم')}
+        meta={<span>{chartSummary(trends, t)}</span>}
+      >
+        <TrendChart leads={trends.leadsPerDay} requests={trends.requestsPerDay} lang={lang} t={t} />
+        <Meaning>
+          {t(
+            'The only place on the board with a time axis, so the only place that can answer whether the business is going up or down. Read the two lines against each other: leads keep arriving while requests have stopped, so the funnel is not short of people — it is short of work on them.',
+            'ده المكان الوحيد في اللوحة اللي فيه محور زمن، فهو المكان الوحيد اللي يقدر يجاوب إذا كان الشغل بيزيد ولا بيقل. اقرأ الخطين مع بعض: العملاء لسه بيدخلوا والطلبات وقفت — يعني المشكلة مش نقص ناس، المشكلة مفيش شغل عليهم.',
+          )}
+        </Meaning>
+      </Panel>
+
+      {/* 2c · THE TASK BOARD AS A DONUT — shares of one whole. */}
+      <Panel
+        span={4}
+        label={t('OPEN TASKS · BY STATE', 'المهام المفتوحة · بالحالة')}
+        meta={<span dir="ltr">{money(tasks.open ?? 0)} {t('open', 'مفتوحة')}</span>}
+      >
+        <TaskDonut
+          slices={taskSlices}
+          center={money(tasks.open ?? 0)}
+          caption={t('open tasks by state', 'المهام المفتوحة بالحالة')}
+          t={t}
+        />
+        <Meaning>
+          {t(
+            'One whole, four states, and the largest slice is the one nobody has started. A donut is the right shape here because these four add up to exactly the open board.',
+            'كل واحد وأربع حالات، وأكبر جزء هو اللي محدش بدأ فيه. الشكل الدائري صح هنا لأن الأربعة بيساووا البورد المفتوح بالظبط.',
+          )}
+        </Meaning>
+      </Panel>
+
       {/* 2 · LEADS */}
       <Panel span={4} label={t('LEADS', 'العملاء المحتملون')} meta={<span dir="ltr">{money(leads.total ?? 0)} {t('lifetime', 'إجمالي')}</span>}>
         <Big
@@ -445,6 +506,24 @@ export default function Board({ stats, lang }: Props) {
             `${money(tasks.done7d ?? 0)} مهمة اتقفلت في آخر ٧ أيام. وفوق بورد الناس فيه ${money(tasks.automation ?? 0)} مهمة أوتوماتيك من متابعة العملاء الراكدين — دي تقرير بايبلاين مش شغل حد.`,
           )}
         </Meaning>
+      </Panel>
+
+      {/* 4b · UNITS PUBLISHED PER MONTH — real publish dates, or the stated gap. */}
+      <Panel
+        span={6}
+        label={t('UNITS PUBLISHED · BY MONTH', 'الوحدات المنشورة · شهرياً')}
+        meta={<span>{t('last 12 months', 'آخر ١٢ شهر')}</span>}
+      >
+        <PublishedColumns series={trends.publishedPerMonth} lang={lang} t={t} />
+      </Panel>
+
+      {/* 4c · LEAD → DEAL — real counts at every stage. */}
+      <Panel
+        span={6}
+        label={t('LEAD → DEAL · REAL COUNTS', 'من عميل لصفقة · أعداد حقيقية')}
+        meta={<span dir="ltr">{money(trends.funnel.deals ?? 0)} {t('open deal', 'صفقة مفتوحة')}</span>}
+      >
+        <DealFunnel stages={funnelStages} t={t} />
       </Panel>
 
       {/* 5 · MONEY */}

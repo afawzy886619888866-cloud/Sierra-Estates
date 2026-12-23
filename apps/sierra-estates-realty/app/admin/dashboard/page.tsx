@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { can } from '@/lib/server/role-levels';
 import { loadBoardStats } from '@/lib/server/dashboard-board';
+import { loadDashboardTrends } from '@/lib/server/dashboard-trends';
 import { CONSOLE_NAV } from '@/components/admin/console-nav';
 import Board, { type Lang } from './Board';
 import '../itqane-console.css';
@@ -63,6 +64,9 @@ export default async function DashboardPage({
 
   const { region } = await searchParams;
   const stats = await loadBoardStats();
+  // The four charts read their own dated rows; the funnel's two counts come from
+  // the same book and deal figures the cards above use, so the two cannot drift.
+  const trends = await loadDashboardTrends(new Date(), stats.leads.total, stats.money.openCount);
 
   return (
     <div className="iq-root">
@@ -119,7 +123,7 @@ export default async function DashboardPage({
             </div>
           </header>
 
-          <Board stats={stats} lang={lang} />
+          <Board stats={stats} trends={trends} lang={lang} />
         </main>
       </div>
     </div>
