@@ -21,6 +21,13 @@
  *      `> summary:` so a reader can tell which lines were counted and which
  *      were described.
  *
+ * IT CARRIES ITS OWN DATE. The first block of the file is a stamp: when this
+ * build ran in Cairo time, which commit it describes, and what changed since
+ * the last published brain. Nobody types that stamp - a stamp a person has to
+ * remember to edit is wrong within a week, and a wrong date is worse than no
+ * date because it gets trusted. `--check` compares the content and ignores the
+ * stamp, so a rebuild that changed nothing is still a no-op.
+ *
  * HIS ORDERS ARE DATA. `brain/decisions.jsonl` is append-only, one JSON object
  * per line. The brain renders it; the build job refuses a diff that removes or
  * rewrites an existing line. He never edits the brain — he states an intent,
@@ -33,6 +40,7 @@
 
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -492,19 +500,326 @@ function sectionBlocked(decisions) {
   };
 }
 
+/* ───────────────────────────── the stamp ───────────────────────────── */
+
+// Cairo is his clock. He reads this on a phone at six in the morning, and a UTC
+// stamp names the wrong day for two hours every night. The digits stay Latin
+// because that is how he writes: Arabic words, Latin numbers.
+const CAIRO_TZ = 'Africa/Cairo';
+
+function cairoClock(now) {
+  const day = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+    timeZone: CAIRO_TZ,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(now);
+  const time = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+    timeZone: CAIRO_TZ,
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(now);
+  const date = new Intl.DateTimeFormat('en-CA', {
+    timeZone: CAIRO_TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+  const clock = new Intl.DateTimeFormat('en-GB', {
+    timeZone: CAIRO_TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(now);
+  return {
+    day,
+    time,
+    local: `${date} ${clock}`,
+    slug: `${date.replace(/-/g, '')}-${clock.replace(':', '')}`,
+  };
+}
+
+const STAMP_OPEN = '<!-- BRAIN-STAMP:START -->';
+const STAMP_CLOSE = '<!-- BRAIN-STAMP:END -->';
+
+/** The stamp is the only part of the file that moves when nothing else did. */
+function stripStamp(markdown) {
+  const start = markdown.indexOf(STAMP_OPEN);
+  const end = markdown.indexOf(STAMP_CLOSE);
+  if (start < 0 || end < start) return markdown;
+  return markdown.slice(0, start) + markdown.slice(end + STAMP_CLOSE.length);
+}
+
+/** `## ` sections in order, as a title -> body map. The stamp sits above the
+ *  first heading, so it never shows up here. */
+function sectionsOf(markdown) {
+  const map = new Map();
+  if (!markdown) return map;
+  let title = null;
+  let buf = [];
+  const flush = () => {
+    if (title) map.set(title, buf.join('\n').trim());
+    buf = [];
+  };
+  for (const line of markdown.split('\n')) {
+    const heading = line.match(/^##\s+(.+)$/);
+    if (heading) {
+      flush();
+      title = heading[1].trim();
+      continue;
+    }
+    if (title) buf.push(line);
+  }
+  flush();
+  return map;
+}
+
+function bulletsIn(body) {
+  return body ? (body.match(/^- /gm) ?? []).length : 0;
+}
+
+function shortSha(sha) {
+  return typeof sha === 'string' && sha.length >= 7 ? sha.slice(0, 7) : sha;
+}
+
+/**
+ * What changed since the brain that is committed right now. Everything here is
+ * derived - section bodies compared, decisions counted, commits between the old
+ * and the new - because the alternative is a human writing a change note that
+ * goes stale the first time they are tired.
+ */
+function changeLines(previousMarkdown, currentMarkdown, previousCommit) {
+  if (!previousMarkdown) {
+    return {
+      ar: 'أول إصدار بالختم — مفيش نسخة سابقة أقارن بيها',
+      en: 'first stamped build: there is no previous brain to compare against',
+      previous: null,
+    };
+  }
+  const before = sectionsOf(previousMarkdown);
+  const after = sectionsOf(currentMarkdown);
+  const added = [...after.keys()].filter((t) => !before.has(t));
+  const removed = [...before.keys()].filter((t) => !after.has(t));
+  const changed = [...after.keys()].filter((t) => before.has(t) && before.get(t) !== after.get(t));
+  const decisionDelta =
+    bulletsIn(after.get('Decisions and orders')) - bulletsIn(before.get('Decisions and orders'));
+  const commits = previousCommit ? git(`rev-list --count ${previousCommit}..HEAD`, '') : '';
+
+  const en = [];
+  const ar = [];
+  if (decisionDelta > 0) {
+    en.push(`${decisionDelta} new decision${decisionDelta === 1 ? '' : 's'}`);
+    ar.push(`${decisionDelta} قرار جديد`);
+  }
+  if (decisionDelta < 0) {
+    en.push(`${-decisionDelta} decision${decisionDelta === -1 ? '' : 's'} removed`);
+    ar.push(`${-decisionDelta} قرار اتشال`);
+  }
+  if (added.length) {
+    en.push(`new sections: ${added.join(' · ')}`);
+    ar.push(`أقسام جديدة: ${added.join(' · ')}`);
+  }
+  if (removed.length) {
+    en.push(`sections gone: ${removed.join(' · ')}`);
+    ar.push(`أقسام اتشالت: ${removed.join(' · ')}`);
+  }
+  if (changed.length) {
+    en.push(`sections changed: ${changed.join(' · ')}`);
+    ar.push(`أقسام اتغيّرت: ${changed.join(' · ')}`);
+  }
+  if (commits && commits !== '0') {
+    en.push(`${commits} commit${commits === '1' ? '' : 's'} in the repo since then`);
+    ar.push(`${commits} كوميت في الريبو من ساعتها`);
+  }
+
+  return {
+    ar: ar.length ? ar.join(' · ') : 'مفيش تغيير في المحتوى — إعادة البناء دي حرّكت الساعة بس',
+    en: en.length ? en.join(' · ') : 'nothing changed in the content: this rebuild only moved the clock',
+    previous: {
+      at: (previousMarkdown.match(/^- \*\*Rebuilt:\*\*\s*(.+)$/m) ?? [])[1] ?? null,
+      commit: previousCommit ?? null,
+    },
+  };
+}
+
+function escapeRe(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Whole sections lifted out of a file that already owns them, so the portable
+ * copy cannot drift from the original: `AGENTS.md` owns how to work here and
+ * `OWNERS.md` owns the lanes. Headings are demoted one level on the way in -
+ * a `## ` heading here would become a brain section, and every agent's
+ * brain-read record would go stale for a paragraph that is not new state.
+ */
+function pullSections(relPath, titles) {
+  const text = repairMojibake(read(relPath) ?? '');
+  if (!text) return [];
+  const lines = text.split('\n');
+  const pulled = [];
+  for (const title of titles) {
+    let start = -1;
+    let level = 6;
+    for (let i = 0; i < lines.length; i += 1) {
+      const heading = lines[i].match(/^(#{1,6})\s+(.+?)\s*$/);
+      if (heading && heading[2].trim().toLowerCase() === title.toLowerCase()) {
+        start = i;
+        level = heading[1].length;
+        break;
+      }
+    }
+    if (start < 0) continue;
+    const body = [];
+    for (const line of lines.slice(start + 1)) {
+      const heading = line.match(/^(#{1,6})\s+/);
+      // A heading at the same level or above ends the section. A deeper one
+      // belongs to it and stays.
+      if (heading && heading[1].length <= level) break;
+      body.push(line);
+    }
+    while (body.length && !body[0].trim()) body.shift();
+    while (body.length && !body[body.length - 1].trim()) body.pop();
+    if (body.length) pulled.push({ title, source: relPath, lines: body });
+  }
+  return pulled;
+}
+
+/**
+ * `AGENTS.md` carries six em dashes that were written on Windows and saved
+ * twice-encoded, so the file literally holds the four characters that render
+ * as an em dash. Copying that into a portable document hands a reader garbage,
+ * so the one sequence that occurs is put back to the character it was meant to
+ * be. Nothing else is touched: his words stay his words.
+ */
+function repairMojibake(text) {
+  return text.split('ΓÇö').join('—');
+}
+
+/** The instruction half of the export: the rules, the lanes, the checks. */
+function guide() {
+  return [
+    ...pullSections('AGENTS.md', [
+      'The rules that are not negotiable',
+      'Migrations are one sequence',
+      'Every pull request names its areas',
+      'Ground truth',
+      'Checks before you call it done',
+      'Before you conclude',
+      'Secret Safety',
+    ]),
+    ...pullSections('OWNERS.md', ['Lanes, first', 'Claims']),
+  ];
+}
+
 /* ───────────────────────────── rendering ───────────────────────────── */
+
 
 function renderMarkdown(sections, meta) {
   const out = [];
+
+  // THE STAMP IS THE FIRST BLOCK. Anything above it would be the first thing a
+  // reader sees and the first thing that goes stale.
+  out.push(STAMP_OPEN);
+  out.push(`> **آخر تحديث: ${meta.cairo.day}، الساعة ${meta.cairo.time} (توقيت القاهرة)**`);
+  out.push(`> **${meta.version}** · UTC ${meta.generatedAt} · content \`${meta.contentHash}\``);
+  out.push('>');
+  out.push(`> **اللي اتغيّر في التحديث ده:** ${meta.change.ar}`);
+  out.push(`> **What changed in this update:** ${meta.change.en}`);
+  if (meta.change.previous && meta.change.previous.at) {
+    out.push(
+      `> **النسخة اللي قبله:** ${meta.change.previous.at}${meta.change.previous.commit ? ` · \`${shortSha(meta.change.previous.commit)}\`` : ''}`,
+    );
+  }
+  out.push('');
+  out.push(`- **Rebuilt:** ${meta.generatedAt}`);
+  out.push(`- **Commit:** \`${meta.sourceCommit}\`${meta.sourceSubject ? ` — ${meta.sourceSubject}` : ''}`);
+  out.push(`- **Sources:** ${meta.sourcesOk} of ${meta.sourcesTotal} read${meta.sourcesOk < meta.sourcesTotal ? ' — **some could not be read, see the sections marked UNREADABLE**' : ''}`);
+  out.push(`- **Last update (Cairo):** ${meta.cairo.local}`);
+  out.push(`- **Version:** \`${meta.version}\``);
+  out.push(`- **Content:** \`${meta.contentHash}\``);
+  out.push(STAMP_CLOSE);
+  out.push('');
+
   out.push('# The brain');
   out.push('');
   out.push('> Generated. Nobody types this file. Rebuilt from the system by `scripts/brain/build.mjs`');
   out.push('> and committed by `.github/workflows/brain.yml`. To change it, append a line to');
   out.push('> `brain/decisions.jsonl` and run the rebuild — do not edit this file.');
   out.push('');
-  out.push(`- **Rebuilt:** ${meta.generatedAt}`);
-  out.push(`- **Commit:** \`${meta.sourceCommit}\`${meta.sourceSubject ? ` — ${meta.sourceSubject}` : ''}`);
-  out.push(`- **Sources:** ${meta.sourcesOk} of ${meta.sourcesTotal} read${meta.sourcesOk < meta.sourcesTotal ? ' — **some could not be read, see the sections marked UNREADABLE**' : ''}`);
+
+  // THE MANIFEST: the paragraph set that lets an agent that has never seen this
+  // repo work from this file alone. No `## ` heading on purpose - a heading here
+  // would become a section, and every agent's brain-read record would go stale.
+  out.push('<!-- BRAIN-MANIFEST:START -->');
+  out.push(
+    '**What this file is.** The brain of Sierra Estates in one file: what the system is, every lane and whether it ran, the routes that touch production data, the schema and its migrations, the decisions he has given, the known defects, and what is blocked. It is generated from the system and never typed, so it can be trusted only as far as its stamp is fresh.',
+  );
+  out.push('');
+  out.push(
+    '**How to read it.** The stamp above says when this was rebuilt, in Cairo time, what changed in that rebuild, and which commit it describes. Every `## ` section names its own `source:` - the file or query it was read from. `<!-- measured -->` means the lines under it were counted, not described. `> summary:` is the one line in a section a model wrote. A section marked UNREADABLE names the source that failed and why; the rest of the file is still true.',
+  );
+  out.push('');
+  out.push(
+    '**What is authoritative.** `brain/decisions.jsonl` holds his orders, append-only, one JSON object per line: Arabic stays Arabic and English data stays English. `brain/known-defects.jsonl` holds the defect register. This file renders both; it never invents either.',
+  );
+  out.push('');
+  out.push(
+    '**What it is not.** No secrets, keys or tokens; no customer records. It describes the system, it is not a copy of it.',
+  );
+  out.push('');
+  if (meta.evalsPresent) {
+    out.push(
+      '**The decision pipeline.** The rules of the decision pipeline and the golden set that scores them live in `evals/brain-golden/` in this repo: 56 cases, `run-eval.mjs` scores them, `verify-cases.mjs` checks them against the code. They are not repeated here.',
+    );
+    out.push('');
+  }
+  out.push(
+    '**Is it current?** Compare the stamp to the clock. `node scripts/brain/build.mjs --check` exits 0 when the content matches what this commit would generate and 3 when it would change. To rebuild: `node scripts/brain/build.mjs` - it writes this file and nothing else.',
+  );
+  out.push('<!-- BRAIN-MANIFEST:END -->');
+  out.push('');
+
+  // THE INSTRUCTIONS. He wants one file he can drop into any agent as CLAUDE.md
+  // or AGENTS.md: this is the half that tells a new agent how to work here. The
+  // rules and the lanes are lifted from the files that own them at build time.
+  out.push('<!-- BRAIN-GUIDE:START -->');
+  out.push('### How to work from this file');
+  out.push('');
+  out.push(
+    '- This is the whole brain of Sierra Estates in one document. Dropped in as `CLAUDE.md` or `AGENTS.md`, an agent that has never seen this repo can work from it: the instructions come first, the measured state comes after.',
+  );
+  out.push(
+    '- Read the stamp, then the rules, then the state. The stamp says how current this is; if it is old, say so before you act on it.',
+  );
+  out.push(
+    '- The rules and the lanes below are copied from `AGENTS.md` and `OWNERS.md` at build time, verbatim. They are not restated here: change those files and this one follows on the next rebuild.',
+  );
+  out.push(
+    '- Work one lane at a time. The `## Agents` section below says which lanes exist and when each last ran; `OWNERS.md` says who claimed what.',
+  );
+  out.push(
+    '- Branch, pull request, green CI. Nothing in this file overrides a rule in `RULES.md`, which carries the real failure behind each rule.',
+  );
+  out.push('');
+  for (const section of meta.guide ?? []) {
+    out.push(`### ${section.title}`);
+    out.push('');
+    out.push(`_copied verbatim from \`${section.source}\` at build time_`);
+    out.push('');
+    out.push(...section.lines);
+    out.push('');
+  }
+  out.push('<!-- BRAIN-GUIDE:END -->');
+  out.push('');
+
+  // THE STATE. Everything below is read from the system at the commit in the
+  // stamp: counted, not described. This is the half that goes stale.
+  out.push(
+    '**The state of the system at this commit.** Everything below is read from the system at the commit named in the stamp - counted, not described.',
+  );
   out.push('');
 
   for (const section of sections) {
@@ -631,6 +946,13 @@ async function main() {
 
   const sourcesTotal = sections.length;
   const sourcesOk = sections.filter((s) => s.status === 'ok').length;
+  // The brain that is committed right now is the baseline for "what changed".
+  // On CI that is the last published rebuild; locally it is whatever HEAD holds.
+  const previousMarkdown = git('show HEAD:BRAIN.md', '') || '';
+  const previousCommit =
+    (previousMarkdown.match(/^- \*\*Commit:\*\*\s*`([0-9a-f]{7,40})`/m) ?? [])[1] ?? null;
+
+  const cairo = cairoClock(NOW);
   const meta = {
     generatedAt: READ_AT,
     sourceCommit: git('rev-parse HEAD', 'unknown'),
@@ -639,14 +961,34 @@ async function main() {
     sourcesOk,
     sourcesTotal,
     generator: 'scripts/brain/build.mjs',
+    cairo,
+    evalsPresent: existsSync(path.join(ROOT, 'evals', 'brain-golden')),
+    guide: guide(),
   };
 
-  const markdown = renderMarkdown(sections, meta);
+  // Two passes: render once to learn what the content is, hash it, then render
+  // the stamp that names it. The version is content-addressed, so two rebuilds
+  // that changed nothing share a version and differ only in the clock.
+  const draft = renderMarkdown(sections, {
+    ...meta,
+    version: 'draft',
+    contentHash: 'draft',
+    change: { ar: '', en: '', previous: null },
+  });
+  const contentHash = createHash('sha256').update(stripStamp(draft)).digest('hex').slice(0, 8);
+  const change = changeLines(previousMarkdown, draft, previousCommit);
+  const markdown = renderMarkdown(sections, {
+    ...meta,
+    contentHash,
+    change,
+    version: `brain-${cairo.slug}-${contentHash}`,
+  });
   const mdPath = path.join(ROOT, 'BRAIN.md');
 
   if (CHECK_ONLY) {
     const currentMd = existsSync(mdPath) ? readFileSync(mdPath, 'utf8') : '';
-    const same = currentMd === markdown;
+    // The stamp moves on every run by design, so it is not part of "current".
+    const same = stripStamp(currentMd) === stripStamp(markdown);
     console.log(same ? 'brain: up to date' : 'brain: would change');
     process.exit(same ? 0 : 3);
   }
@@ -659,7 +1001,7 @@ async function main() {
   const unreadable = sections.filter((s) => s.status !== 'ok');
   console.log(`brain: ${sourcesOk}/${sourcesTotal} sources read`);
   for (const s of unreadable) console.log(`  UNREADABLE ${s.id}: ${s.error ?? 'unknown'}`);
-  console.log(`brain: wrote BRAIN.md (${markdown.split('\n').length} lines)`);
+  console.log(`brain: wrote BRAIN.md (${markdown.split('\n').length} lines) · ${cairo.local} Cairo · ${change.en}`);
 
   // Rule 1: a file that tells the truth is still a failed run when a source is missing.
   process.exit(unreadable.length ? 1 : 0);
