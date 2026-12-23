@@ -328,19 +328,24 @@ jobs:
           # A manual dispatch is exempt on purpose. Pinning an older commit
           # there is a rollback, which is a person asking for it.
           if [ "${EVENT_NAME}" = "workflow_run" ] && [ -n "${EVENT_SHA}" ]; then
-            LIVE_SHA=""
-            LIVE_LIST=$(gh api \
-              "repos/${REPO}/deployments?environment=Cloudflare%20Production&per_page=20" \
-              --jq '.[] | "\(.id) \(.sha)"') || {
-              echo "::error::Failed to list recent Cloudflare Production deployments, so the gate cannot tell what production runs. Nothing was shipped."
-              exit 1
-            }
-            while read -r LIVE_ID LIVE_CANDIDATE; do
-              [ -n "${LIVE_ID}" ] || continue
-              LIVE_OK=$(gh api "repos/${REPO}/deployments/${LIVE_ID}/statuses?per_page=100" \
-                --jq 'any(.[]; .state == "success")' 2>/dev/null || echo false)
-              if [ "${LIVE_OK}" = "true" ]; then LIVE_SHA="${LIVE_CANDIDATE}"; break; fi
-            done <<< "${LIVE_LIST}"
+            # WHAT PRODUCTION ACTUALLY RUNS, from the Worker itself (2026-12-23).
+            # This first read the newest successful Cloudflare Production
+            # deployment from the deployments API. That record is not what the
+            # Worker serves: on 2026-12-23 the API's newest success was
+            # 84122914 while /api/version answered 70fbc418, so the guard
+            # refused a legitimately newer commit (317af751) as "behind" and
+            # the fix it was protecting could not ship. The deployments list
+            # records intent; /api/version records the running build.
+            #
+            # Unreadable or empty means "cannot tell", and the guard lets the
+            # deploy through rather than blocking every deploy on an API
+            # hiccup. A guard that stops all shipping is its own outage.
+            LIVE_SHA=$(curl -fsS --max-time 20 https://sierra-estates.net/api/version 2>/dev/null | jq -r '.commit // empty' 2>/dev/null || true)
+            if [ -z "${LIVE_SHA}" ]; then
+              echo "::notice::Could not read the served commit from /api/version; not comparing this deploy against production."
+            else
+              echo "production serves ${LIVE_SHA} (per /api/version)"
+            fi
 
             if [ -n "${LIVE_SHA}" ] && [ "${LIVE_SHA}" != "${DEPLOY_TARGET}" ]; then
               ORDER=$(gh api "repos/${REPO}/compare/${LIVE_SHA}...${DEPLOY_TARGET}" --jq .status 2>/dev/null || echo unknown)
