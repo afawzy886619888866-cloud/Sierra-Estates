@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Arabic normalizer gate
+
+# The bucket-key gate for migration 116, run where the database key lives.
+#
+# Changing the normalizer changes every row's identity, so the numbers have to
+# come off the real rows rather than out of a comment. This runs
+# `scripts/research/recompute-buckets.mjs`, which only reads: it asks the live
+# `norm_inventory_text` what it does with an Arabic compound, reads the
+# migration ledger, recomputes both buckets over `listings` and prints how many
+# rows move, how many newly merge, and how many Arabic rows gain an identity.
+# It writes nothing and prints no phone and no key.
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'sync_source to report as the subset'
+        type: string
+        default: master-owner-sheet
+  push:
+    paths:
+      - 'scripts/research/recompute-buckets.mjs'
+      - '.github/workflows/arabic-normalizer-gate.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Recompute buckets (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      # No setup-node: the runner's Node is new enough for this script, and
+      # setup-node v5 tries to restore a pnpm cache from packageManager in
+      # package.json, which fails in a job that never installs pnpm.
+      - name: Gate
+        env:
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SOURCE: ${{ inputs.source || 'master-owner-sheet' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_SECRET_KEY}" ]; then
+            echo "::error::Neither SUPABASE_SECRET_KEY nor SUPABASE_SERVICE_ROLE_KEY is configured — the gate cannot read the rows."
+            exit 1
+          fi
+          node scripts/research/recompute-buckets.mjs --source "${SOURCE}"
