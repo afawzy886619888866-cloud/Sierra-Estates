@@ -399,3 +399,71 @@
   line-height: 1.55;
   color: var(--clay-text-muted);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   THE DOOR AND THE WAY IN (2026-12-24, 01:43)
+   Every panel is a number and one line. Anything with more behind it gets a
+   .bd-more link, and the whole rest of the console sits behind .bd-door.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.bd-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--clay-accent);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+.bd-more:hover { border-bottom-color: var(--clay-accent); }
+.bd-more span { transition: transform 0.15s ease; }
+.bd-more:hover span { transform: translateX(2px); }
+
+.bd-door {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+  margin-top: 8px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--clay-accent);
+  background: var(--clay-accent-soft);
+  text-decoration: none;
+  color: var(--clay-text);
+}
+.bd-door-title { grid-column: 1; grid-row: 1; font-size: 15px; font-weight: 700; }
+.bd-door-sub { grid-column: 1; grid-row: 2; font-size: 11.5px; line-height: 1.45; color: var(--clay-text-muted); }
+.bd-door-go {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font-size: 20px;
+  color: var(--clay-accent);
+  line-height: 1;
+  justify-self: end;
+}
+.bd-door:hover { filter: brightness(1.02); }
+
+.bd-door-links {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.bd-door-links a {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--clay-line);
+  font-size: 10.5px;
+  color: var(--clay-text-muted);
+  text-decoration: none;
+}
+.bd-door-links a:hover { border-color: var(--clay-accent); color: var(--clay-accent); }
+
+.bd-missing-note { margin: 6px 0 0; font-size: 11px; color: var(--clay-text-faint); }
