@@ -1,0 +1,215 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   COMMISSION AND OWNER REPORT — /admin/reports/commission
+
+   WHAT THIS PAGE WAS (23 December 2026, measured): no stylesheet at all. The
+   heading computed to Times New Roman (the browser default), five bordered
+   tables sat on a white page inside the dark console, and the page carried no
+   header element. It was the only one of the 25 console pages with no design
+   of its own — docs/admin-console-inventory-2026-12-23.md, row 13.
+
+   WHAT IT IS NOW: the console's own shell (the .iq-* family from
+   itqane-console.css, imported by page.tsx), one header, one stat strip, and
+   the five tables read as one register. The page follows
+   docs/admin-board-rules.md §3 (numbers are one object, not four cards), §7
+   (RTL is a property of the stylesheet: logical properties only) and §8
+   (colour comes from the tokens).
+
+   TOKENS ONLY: every colour here is var(--iq-*) or var(--clay-*). Nothing in
+   this file defines a palette, so the page follows the console's light/dark
+   switch and his navy-and-gold identity without a second one. Geometry is
+   theme-independent.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── the rail ───────────────────────────────────────────────────────────────
+   The section list comes from components/admin/console-nav.ts, the one source
+   of truth every console page renders, so this page cannot drift from the
+   console's own navigation. It is an <a> here, not a button: the page ships no
+   client JavaScript. */
+a.iq-nav-item { text-decoration: none; }
+.cmr-nav-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.cmr-nav-en {
+  font-size: 9px;
+  color: var(--iq-faint);
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── stat strip ────────────────────────────────────────────────────────────
+   Four numbers are one object, not four cards (board rules §3): one panel, one
+   row of cells, a hairline between them, the number the biggest thing in the
+   cell and tabular so the digits line up down the strip. */
+.cmr-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--iq-panel);
+  border: 1px solid var(--iq-hair);
+  border-radius: 14px;
+  box-shadow: var(--iq-clay-shadow);
+  overflow: hidden;
+}
+.cmr-stat {
+  padding: 11px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  border-inline-start: 1px solid var(--iq-hair);
+}
+.cmr-stat:first-child { border-inline-start: none; }
+.cmr-stat-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--iq-dim);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.cmr-stat-value {
+  font-family: var(--iq-font-mono);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--iq-text);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: embed;
+}
+.cmr-stat-hint {
+  font-size: 10px;
+  color: var(--iq-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmr-stat.is-warn .cmr-stat-value { color: var(--iq-warn); }
+.cmr-stat.is-ok .cmr-stat-value { color: var(--iq-ok); }
+
+@media (max-width: 900px) {
+  .cmr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cmr-stat:nth-child(3) { border-inline-start: none; }
+  .cmr-stat:nth-child(n + 3) { border-top: 1px solid var(--iq-hair); }
+}
+
+/* ── the four summary tables, and the register they belong to ───────────────
+   One table language for all five: same head, same row height, hairlines
+   instead of boxes, numbers right-aligned and monospaced. A reader should not
+   be able to tell where one table ends and the next begins by its styling. */
+.cmr-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 1240px) {
+  .cmr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.cmr-bd { padding: 4px 6px 6px; gap: 0; }
+.cmr-scroll { overflow-x: auto; }
+
+.cmr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  color: var(--iq-text);
+}
+.cmr-table th {
+  text-align: start;
+  padding: 8px 10px 7px;
+  border-bottom: 1px solid var(--iq-edge);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--iq-dim);
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.cmr-table th .cmr-th-en {
+  display: block;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--iq-faint);
+  text-transform: none;
+}
+.cmr-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--iq-hair);
+  vertical-align: middle;
+}
+.cmr-table tbody tr:last-child td { border-bottom: none; }
+.cmr-table tbody tr:hover td { background: var(--iq-bg-deep); }
+
+.cmr-num,
+.cmr-table th.cmr-num {
+  text-align: end;
+  font-family: var(--iq-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cmr-num { direction: ltr; unicode-bidi: embed; }
+
+.cmr-group { min-width: 0; overflow-wrap: anywhere; }
+.cmr-sub { color: var(--iq-faint); }
+.cmr-flag { color: var(--iq-warn); font-weight: 600; }
+.cmr-empty {
+  margin: 0;
+  padding: 10px 10px 12px;
+  font-size: 12px;
+  color: var(--iq-faint);
+}
+
+/* The register's own head keeps the count visible while the body scrolls. */
+.cmr-reg-table { min-width: 760px; }
+.cmr-reg-table td { padding-top: 9px; padding-bottom: 9px; }
+
+/* A number that the report itself flags: a deal carrying a value and no
+   commission. The row background never changes for state (board rules §5);
+   the cell text carries it. */
+.cmr-table td.cmr-flag { color: var(--iq-warn); }
+
+/* ── the frame's own text ───────────────────────────────────────────────────
+   Arabic leads and English sits beside it, in the same element, with no toggle
+   (RULES.md R28). The English is the smaller, muted half of each pair. */
+.cmr-en {
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--iq-faint);
+  text-transform: none;
+}
+.cmr-lede {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--iq-dim);
+}
+.cmr-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--iq-edge);
+  background: var(--iq-panel);
+  color: var(--iq-warn);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.cmr-code {
+  font-family: var(--iq-font-mono);
+  font-size: 11px;
+  color: var(--iq-dim);
+  overflow-wrap: anywhere;
+}
+.iq-brand-logo img { width: 100%; height: 100%; object-fit: contain; }

@@ -114,3 +114,39 @@ Every action on the old screen must be reachable on the new one. If an action is
 consolidated (five status buttons became one status control, because they were
 five values of one field), say so in the change and say where it went. Deleting a
 button quietly is a regression even when the page looks better.
+
+## 11. The chrome a page uses when it has none of its own
+
+Written 2026-12-23 with the first page that needed the answer,
+`/admin/reports/commission` (`app/admin/reports/commission/page.tsx` +
+`commission.css`). It is the reference for the 24 pages the console inventory
+(`docs/admin-console-inventory-2026-12-23.md`) measured behind it.
+
+The console had four chrome families because every page that arrived without a
+design invented one. There is one answer:
+
+- **Use the `iq-shell` family, whole**: `.iq-root` → `.iq-shell` →
+  `.iq-sidebar` + `.iq-main` → `.iq-header` + `.iq-content`, from
+  `app/admin/itqane-console.css`. Do not build a header, a panel or a stat strip
+  of your own.
+- **The rail is `components/admin/console-nav.ts`**, the single section list
+  every console page reads, with the current route marked `is-active` and
+  `aria-current="page"`. A page that writes its own nav list is how the console
+  got four chromes; adding a section is one line in that file.
+- **One `<header>` element** per page, inside `.iq-main`, carrying the page
+  title and one line of what the page is. Not a div that looks like a header.
+- **The page imports its own CSS graph**: `itqane-console.css`,
+  `design/tokens.css`, `design/clay.css`, then one page stylesheet. The page
+  stylesheet sets geometry only — every colour is `var(--iq-*)` or
+  `var(--clay-*)` (§8), and it uses logical properties only (§7).
+- **Both languages in the frame, at once** (`RULES.md` R28): every label is
+  Arabic with its English beside it, and the frame direction follows
+  `admin_lang` like every other console page. No toggle, and no page-level
+  `dir` attribute.
+- **A read-only page ships no client JavaScript.** The commission report reads
+  its data on the server and renders it; nothing on it can write, so it cannot
+  break another surface.
+
+A page that already follows the rules is not rewritten to match this section.
+It is the answer for a page with no chrome, and the yardstick for the ones the
+inventory named.
