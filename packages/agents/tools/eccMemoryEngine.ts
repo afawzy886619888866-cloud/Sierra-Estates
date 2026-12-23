@@ -8,10 +8,7 @@
  * 3. Semantic Entity Graph (Cold/Durable, entities: Buyers, Owners, Properties, Relationships)
  */
 
-import * as fs from 'node:fs';
-import * as os from 'node:os';
-import * as path from 'node:path';
-import { getSupabaseAdmin, isSupabaseAdminConfigured } from '@sierra-estates/db';
+import { getSupabaseAdmin, isSupabaseAdminConfigured, listRecords, upsertRecord } from '@sierra-estates/db';
 
 // A price drop at or above this percentage is tagged as a hot/distressed
 // deal. Mirrors apps/api/ecc_memory_engine.py — the two are not wired
@@ -267,20 +264,81 @@ export interface WorkingMemorySession {
   ephemeralData: Record<string, any>;
 }
 
+/**
+ * THE DURABLE TIERS LIVE IN THE RECORDS LAYER, NOT ON A LOCAL DISK (2026-12-24).
+ *
+ * The episodic journal and the entity graph were read and written through `fs`
+ * against `obsidian-store.json` in the process working directory. On the Workers
+ * runtime that file is the isolate's own scratch space: created on first write,
+ * thrown away with the isolate, never shared with the next one. So the Episodic
+ * Context Cache held nothing across a cold start, which is the whole of the
+ * cache - the brain's memory read as thin because the store it read was emptied
+ * every few minutes, not because nothing was ever recorded.
+ *
+ * Both tiers now go through `unified_memory` with `@sierra-estates/db`'s record
+ * helpers: `agent_id = 'ecc-memory-engine'` for episodes, `'ecc-entity-graph'`
+ * for entities, keyed `ecc:episode:<id>` / `ecc:entity:<id>`, upserted on
+ * `agent_id,key`. That is the same table and the same key shape the existing
+ * `syncToSupabase`/`loadFromSupabase` pair already used, so nothing is migrated
+ * and both paths read the same rows.
+ *
+ * READS. The public read methods are synchronous (their callers are request
+ * handlers written before this change), so hydration is explicit:
+ * `await eccMemory.hydrate()` once per request before reading. It loads once per
+ * isolate, so the cost is one query per cold start, not one per read.
+ *
+ * WRITES. `recordEpisode` and `upsertEntity` stay synchronous and queue their
+ * write on `persistChain`; `await eccMemory.flush()` waits for it to land. A
+ * write that cannot land is not thrown at the caller - a memory write must not
+ * fail the work that produced it - but it is no longer silently dropped into a
+ * file that disappears either.
+ */
 export class EpisodicContextCache {
   private workingMemory: Map<string, WorkingMemorySession> = new Map();
   private episodicJournal: Episode[] = [];
   private entityGraph: Map<string, EntityProfile> = new Map();
-  private storagePath: string;
+  /** Set once the durable tiers have been read from the records layer. */
+  private hydrated = false;
+  /** The in-flight hydration, so concurrent readers share one query. */
+  private hydration: Promise<void> | null = null;
+  /** Writes queued by recordEpisode/upsertEntity, in order. */
+  private persistChain: Promise<void> = Promise.resolve();
 
-  constructor(customStoragePath?: string) {
-    this.storagePath =
-      customStoragePath ||
-      process.env.ECC_MEMORY_STORAGE_PATH ||
-      (process.env.NODE_ENV === 'test'
-        ? path.join(os.tmpdir(), `sierra-estates-ecc-${process.pid}.json`)
-        : path.resolve(process.cwd(), 'obsidian-store.json'));
-    this.loadFromStorage();
+  /**
+   * @param _customStoragePath accepted and ignored. A filesystem path meant
+   * something when this class wrote a JSON file; there is no file any more, and
+   * the parameter stays only so existing callers (BrainRAGEngine) still compile.
+   */
+  constructor(_customStoragePath?: string) {
+    // Nothing is read here: a constructor cannot await, and a Worker's disk is
+    // not durable. See hydrate().
+  }
+
+  /**
+   * Load the durable tiers from the records layer, once per instance.
+   *
+   * A failed load leaves `hydrated` false so the next call tries again: a
+   * database that was briefly unreachable must not pin this isolate to an empty
+   * memory for its lifetime.
+   */
+  public async hydrate(): Promise<void> {
+    if (this.hydrated) return;
+    if (!this.hydration) {
+      this.hydration = this.hydrateFromRecords()
+        .then((ok) => {
+          if (ok) this.hydrated = true;
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.hydration = null;
+        });
+    }
+    await this.hydration;
+  }
+
+  /** Wait for the writes queued so far to land. */
+  public async flush(): Promise<void> {
+    await this.persistChain;
   }
 
   // --- 1. Working Memory (Hot / In-Memory Session Cache) ---
@@ -317,7 +375,7 @@ export class EpisodicContextCache {
 
     this.episodicJournal.push(fullEpisode);
     this.updateEntityFromEpisode(fullEpisode);
-    this.persistAsync();
+    this.persistEpisode(fullEpisode);
     return fullEpisode;
   }
 
@@ -534,7 +592,7 @@ export class EpisodicContextCache {
     };
 
     this.entityGraph.set(profile.id, updated);
-    this.persistAsync();
+    this.persistEntity(updated);
     return updated;
   }
 
@@ -838,52 +896,95 @@ export class EpisodicContextCache {
     }
   }
 
-  private persistAsync(): void {
-    try {
-      let currentData: Record<string, any> = {};
-      try {
-        currentData = JSON.parse(fs.readFileSync(this.storagePath, 'utf-8'));
-      } catch {
-        currentData = {};
-      }
-
-      currentData['ecc_memory'] = {
-        version: '1.0.0',
-        lastUpdated: new Date().toISOString(),
-        total_episodes: this.episodicJournal.length,
-        total_entities: this.entityGraph.size,
-        recent_episodes: this.episodicJournal.slice(-50),
-        entities: Object.fromEntries(this.entityGraph.entries()),
-      };
-
-      fs.writeFileSync(this.storagePath, JSON.stringify(currentData, null, 2), { encoding: 'utf-8', mode: 0o600 });
-    } catch {
-      // Non-blocking fail-safe in memory
-    }
+  /** Queue one episode's write, in order, without making the caller wait. */
+  private persistEpisode(episode: Episode): void {
+    this.persistChain = this.persistChain
+      .then(async () => {
+        await upsertRecord(
+          'unified_memory',
+          {
+            agentId: 'ecc-memory-engine',
+            sessionId: episode.entityId,
+            category: episode.type,
+            key: `ecc:episode:${episode.id}`,
+            value: {
+              id: episode.id,
+              type: episode.type,
+              entityId: episode.entityId,
+              actor: episode.actor,
+              timestamp: episode.timestamp,
+              summary: episode.summary,
+              data: episode.data,
+              decayWeight: episode.decayWeight,
+            },
+            source: 'ecc-memory-engine',
+            updatedAt: new Date().toISOString(),
+          },
+          'agent_id,key',
+        );
+      })
+      .catch(() => {
+        // A memory write must never fail the work that produced it. The episode
+        // stays in this isolate's journal, and the next write of the same id
+        // retries the row.
+      });
   }
 
-  private loadFromStorage(): void {
+  /** Queue one entity's write, in order, without making the caller wait. */
+  private persistEntity(entity: EntityProfile): void {
+    this.persistChain = this.persistChain
+      .then(async () => {
+        await upsertRecord(
+          'unified_memory',
+          {
+            agentId: 'ecc-entity-graph',
+            sessionId: entity.id,
+            category: entity.type,
+            key: `ecc:entity:${entity.id}`,
+            value: entity,
+            source: 'ecc-entity-graph',
+            updatedAt: new Date().toISOString(),
+          },
+          'agent_id,key',
+        );
+      })
+      .catch(() => {});
+  }
+
+  /**
+   * Read both tiers back from the records layer.
+   *
+   * Returns false when the database is not configured or the read failed, so
+   * the caller tries again on the next request instead of caching an empty
+   * memory for the isolate's lifetime.
+   */
+  private async hydrateFromRecords(limit = 200): Promise<boolean> {
     try {
-      let raw = '';
-      try {
-        raw = fs.readFileSync(this.storagePath, 'utf-8');
-      } catch {
-        return;
-      }
-      const parsed = JSON.parse(raw);
-      if (parsed['ecc_memory']) {
-        const ecc = parsed['ecc_memory'];
-        if (Array.isArray(ecc.recent_episodes)) {
-          this.episodicJournal = ecc.recent_episodes;
-        }
-        if (ecc.entities && typeof ecc.entities === 'object') {
-          for (const [k, v] of Object.entries(ecc.entities)) {
-            this.entityGraph.set(k, v as EntityProfile);
-          }
+      const episodes = await listRecords<{ value?: Episode }>('unified_memory', {
+        select: 'value',
+        where: [{ column: 'agent_id', value: 'ecc-memory-engine' }],
+        orderBy: { column: 'created_at', ascending: false },
+        limit,
+      });
+      for (const row of episodes) {
+        const episode = row.value;
+        if (episode && episode.id && !this.episodicJournal.some((ep) => ep.id === episode.id)) {
+          this.episodicJournal.push(episode);
         }
       }
+
+      const entities = await listRecords<{ value?: EntityProfile }>('unified_memory', {
+        select: 'value',
+        where: [{ column: 'agent_id', value: 'ecc-entity-graph' }],
+        limit,
+      });
+      for (const row of entities) {
+        const entity = row.value;
+        if (entity && entity.id) this.entityGraph.set(entity.id, entity);
+      }
+      return true;
     } catch {
-      // In-memory initialization fallback
+      return false;
     }
   }
 }

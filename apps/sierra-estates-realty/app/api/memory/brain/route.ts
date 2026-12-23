@@ -160,7 +160,9 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    // ECC overview
+    // ECC overview. The durable tiers live in the records layer now, so they
+    // are read once per isolate before the first read of this request.
+    await eccMemory.hydrate();
     const entities = eccMemory.getAllEntities();
     const hotDeals = eccMemory.getHotDeals(10);
     const recentEpisodes = eccMemory.getRecentEpisodes(15);
@@ -270,6 +272,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, stored: true });
     }
 
+    // Both ECC branches below write, and the write is queued rather than
+    // awaited by the model method: hydrate first so the write is applied to the
+    // rows that exist, and flush before answering so the Worker cannot drop it.
+    await eccMemory.hydrate();
+
     // Track price drop in ECC
     if (action === 'ecc_price_drop') {
       const { sierraCode, oldPrice, newPrice, source, ownerName } = body;
@@ -280,6 +287,7 @@ export async function POST(req: NextRequest) {
         source || 'Manual Drop',
         ownerName || 'Direct Owner'
       );
+      await eccMemory.flush();
       return NextResponse.json({ success: true, result: res });
     }
 
@@ -290,6 +298,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: 'Missing entity id or type' }, { status: 400 });
       }
       const updated = eccMemory.upsertEntity(entity);
+      await eccMemory.flush();
       return NextResponse.json({ success: true, entity: updated });
     }
 
