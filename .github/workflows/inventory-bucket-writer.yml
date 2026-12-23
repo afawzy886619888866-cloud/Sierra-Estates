@@ -93,16 +93,40 @@ jobs:
             # bucket index is maintained per row. 500 clears it comfortably and
             # the loop covers the whole table.
             LIMIT="${CHUNK:-500}"
-            for i in $(seq 1 200); do
+            # A contended chunk answers 57014: the rows are locked by a
+            # concurrent writer, which is not a failed run. Retry the same
+            # chunk, and only stop after five contended chunks in a row. The
+            # loop ends when nothing is left, never on one bad chunk — on
+            # 2026-12-23 a single 57014 ended a run with 4,173 rows still to
+            # fill, and a human had to read the arithmetic to find out.
+            total=0
+            contended=0
+            strikes=0
+            for i in $(seq 1 400); do
               res=$(api -X POST "${SUPABASE_URL}/rest/v1/rpc/backfill_listing_dedupe_buckets" -d "{\"p_limit\":${LIMIT}}")
-              echo "chunk ${i}: ${res}"
+              if echo "${res}" | grep -q '57014'; then
+                contended=$((contended + 1))
+                strikes=$((strikes + 1))
+                if [ "${strikes}" -ge 5 ]; then
+                  echo "::error::five contended chunks in a row (${contended} skipped so far); stopping rather than hammering a locked table."
+                  exit 1
+                fi
+                echo "chunk ${i}: contended (57014) — retrying the same chunk"
+                sleep $((strikes * 3))
+                continue
+              fi
+              strikes=0
+              if ! echo "${res}" | grep -q '"updated"'; then
+                echo "::error::unexpected answer from the backfill: ${res}"
+                exit 1
+              fi
               updated=$(echo "${res}" | sed -E 's/.*"updated":([0-9]+).*/\1/')
               remaining=$(echo "${res}" | sed -E 's/.*"remaining":([0-9]+).*/\1/')
               total=$((total + updated))
+              echo "chunk ${i}: ${res}"
               [ "${remaining}" = "0" ] && break
             done
-            echo "rows written: ${total}"
-            echo "rows with no bucket after: $(count)"
+            echo "rows written: ${total} | contended chunks retried: ${contended} | rows with no bucket after: $(count)"
             exit 0
           fi
 
