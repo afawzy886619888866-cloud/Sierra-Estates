@@ -144,3 +144,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 125 | 20261223_125_mutation_log.sql | #828 | claimed |
 | 126 | 20261223_126_publish_gate_v2.sql | - | claimed |
 | 127 | 20261223_127_sunday_list_statement_timeout.sql | #840 | claimed |
+| 128 | 20261223_128_correct_killed_ingest_runs.sql | - | claimed |
