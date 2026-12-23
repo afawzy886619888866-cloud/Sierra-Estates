@@ -237,8 +237,24 @@ function gate(rows, label) {
     }
   }
 
+  const diag = {
+    stored_null: rows.filter((r) => r.dedupe_bucket == null).length,
+    stored_matches_old_rule: rows.filter((r) => String(r.dedupe_bucket ?? '') === bucket(normOld, r)).length,
+    samples: rows.slice(0, 5).map((r) => ({
+      compound: r.compound,
+      type: r.property_type,
+      beds: r.bedrooms,
+      phone: maskPhone(r.owner_phone),
+      broker_phone: maskPhone(r.broker_phone),
+      stored: String(r.dedupe_bucket ?? '').slice(0, 10),
+      computed_old: bucket(normOld, r).slice(0, 10),
+      computed_new: bucket(normNew, r).slice(0, 10),
+    })),
+  };
+
   return {
     label,
+    diag,
     rows: rows.length,
     rows_dedupe_exempt: rows.filter((r) => r.dedupe_exempt === true).length,
     rows_change_bucket: changed.length,
@@ -339,6 +355,9 @@ if (AS_JSON) {
     line('  of those, still holding the old rule', g.stored_rows_matching_old_rule);
     line('  of those, written with the broker-phone fallback', g.stored_rows_written_with_the_broker_phone_fallback);
     line('rows that change bucket, by sync_source', JSON.stringify(g.changed_rows_by_source));
+    line('diagnostic: stored bucket null', g.diag.stored_null);
+    line('diagnostic: stored equals the old rule', g.diag.stored_matches_old_rule);
+    for (const s of g.diag.samples) console.log(`    sample ${JSON.stringify(s)}`);
     for (const p of g.collision_samples) {
       console.log(`    pair ${p.bucket_now}: ${p.left.compound} / ${p.left.type} / ${p.left.beds}bd / ${p.left.phone} (${p.left.old_bucket})  ×  ${p.right.compound} / ${p.right.type} / ${p.right.beds}bd / ${p.right.phone} (${p.right.old_bucket})`);
     }
