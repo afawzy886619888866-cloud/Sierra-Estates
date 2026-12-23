@@ -84,7 +84,8 @@ export async function queueHermesInbound(input: {
     return { mode: 'off' };
   }
   if (phone.length < 8 || !message || !messageId) {
-    throw new Error('hermes_inbound_requires_phone_message_and_provider_message_id');
+    logger.warn('[HermesClientReplies] inbound lacks a usable phone, body, or provider message ID; leaving the existing reply workflow in control');
+    return { mode: 'off' };
   }
 
   const payload = {
@@ -220,6 +221,7 @@ export async function claimNextHermesClientReply(worker = 'hermes-client-replies
       job: {
         id: row.id,
         claim_token: row.claim_token,
+        action: 'draft_reply',
         phone: row.phone_normalized,
         inbound_message: row.message_body,
         received_at: row.received_at,
