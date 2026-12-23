@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS public.hermes_client_reply_queue (
   conversation_key TEXT NOT NULL,
   message_body TEXT NOT NULL,
   source_session_id TEXT,
+  source_business_number TEXT,
+  allowed_unit_ids TEXT[] NOT NULL DEFAULT '{}',
   received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   status TEXT NOT NULL DEFAULT 'queued'
     CHECK (status IN ('queued','shadow','claimed','sending','sent','needs_human','failed')),
