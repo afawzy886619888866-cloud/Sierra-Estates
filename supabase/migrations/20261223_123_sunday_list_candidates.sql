@@ -120,8 +120,8 @@ final as (
 )
 select row_number() over (order by (f.deal_type = 'rent'), f.ratio asc, f.created_at desc nulls last, f.code)::int as rn,
        f.code, f.compound, f.deal_type, f.price, f.area_sqm, f.bedrooms, f.finishing_type,
-       f.cname as contact_name, f.phone, f.kind as contact_kind, round(f.ratio, 3) as ratio,
-       f.comp_n, round(f.med, 0) as bench, f.created_at, s.score as engine_score
+       f.cname as contact_name, f.phone, f.kind as contact_kind, round(f.ratio::numeric, 3) as ratio,
+       f.comp_n, round(f.med::numeric, 0) as bench, f.created_at, s.score as engine_score
 from final f
 left join public.unit_scores s on s.listing_id = f.id
 order by 1
