@@ -23,11 +23,20 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   { href: '/admin/today', key: 'today', emoji: '🌅', labels: { en: 'Morning Screen', fr: 'Ecran du matin', ar: 'شاشة الصباح' } },
   { href: '/admin', key: 'overview', emoji: '📊', labels: { en: 'Overview', fr: "Vue d'ensemble", ar: 'نظرة عامة' } },
   { href: '/admin/dashboard', key: 'dashboard', emoji: '📈', labels: { en: 'Dashboard', fr: 'Tableau de bord', ar: 'لوحة المتابعة' } },
+  // Owner direction 2026-12-23 22:09: the work we are following up on belongs in
+  // an agents and bots office, because he forgets what he set running. It sits
+  // next to the dashboard it reports into, not inside a settings page.
+  { href: '/admin/office', key: 'office', emoji: '🛰️', labels: { en: 'Agents & bots', fr: 'Agents et bots', ar: 'مكتب الوكلاء' } },
   { href: '/admin/tasks', key: 'tasks', emoji: '✅', labels: { en: 'Tasks', fr: 'Tâches', ar: 'المهام' } },
   // Owner question 2026-12-22 02:30: "three bots are running, why do I wake up to
   // 58 tasks that were not done?" The queue is the answer he can look at, so it
   // sits next to the task board rather than inside a report.
   { href: '/admin/queue', key: 'queue', emoji: '🧵', labels: { en: 'Work Queue', fr: 'File de travail', ar: 'طابور الشغل' } },
+  // Owner request 2026-12-23: a PowerShell box on the admin page. It sits next
+  // to the queue it writes into, because that is what it is: a console that puts
+  // one allowlisted command on the queue for his PC to pull. Nothing listens on
+  // the machine.
+  { href: '/admin/pc', key: 'pc', emoji: '🖥️', labels: { en: 'PC Console', fr: 'Console du PC', ar: 'كونسول الجهاز' } },
   { href: '/admin/pipeline', key: 'pipeline', emoji: '🗂️', labels: { en: 'CRM Pipeline', fr: 'Pipeline CRM', ar: 'خط الصفقات' } },
   { href: '/admin/properties', key: 'properties', emoji: '🏢', labels: { en: 'Properties Inventory', fr: 'Inventaire des biens', ar: 'مخزون العقارات' } },
   // Owner instruction 2026-12-18: the studio for the units we brought in from

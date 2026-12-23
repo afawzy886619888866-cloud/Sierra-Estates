@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "generated_from": "apps/sierra-estates-realty/lib/server/pc-jobs.ts",
+  "note": "The PC holds this copy so it never depends on the site being reachable or honest. A test pins it to the TypeScript list; edit both only through that list.",
+  "jobs": [
+    {
+      "key": "sync-units",
+      "line": "sync units",
+      "aliases": [],
+      "label": {
+        "en": "Sync units",
+        "ar": "مزامنة الوحدات"
+      },
+      "exe": "node",
+      "args": [
+        "workflows/08-units-sync/sync.js"
+      ],
+      "cwd": "workflows/08-units-sync",
+      "timeoutMs": 1500000,
+      "readOnly": false
+    },
+    {
+      "key": "sync-sheets",
+      "line": "sync sheets",
+      "aliases": [],
+      "label": {
+        "en": "Sync sheets",
+        "ar": "مزامنة الشيتات"
+      },
+      "exe": "node",
+      "args": [
+        "workflows/14-sheets-supabase-sync/sync.js"
+      ],
+      "cwd": "workflows/14-sheets-supabase-sync",
+      "timeoutMs": 1500000,
+      "readOnly": false
+    },
+    {
+      "key": "sync-phone",
+      "line": "sync phone",
+      "aliases": [],
+      "label": {
+        "en": "Sync phone",
+        "ar": "مزامنة التليفون"
+      },
+      "exe": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "scripts/sync-phone-cable.ps1"
+      ],
+      "cwd": ".",
+      "timeoutMs": 1800000,
+      "readOnly": false
+    },
+    {
+      "key": "sync-obsidian",
+      "line": "sync obsidian",
+      "aliases": [],
+      "label": {
+        "en": "Sync Obsidian",
+        "ar": "مزامنة الأوبسيديان"
+      },
+      "exe": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "scripts/sync-obsidian.ps1"
+      ],
+      "cwd": ".",
+      "timeoutMs": 900000,
+      "readOnly": false
+    },
+    {
+      "key": "station-start",
+      "line": "station start",
+      "aliases": [],
+      "label": {
+        "en": "Start the station",
+        "ar": "تشغيل المحطة"
+      },
+      "exe": "docker",
+      "args": [
+        "compose",
+        "-f",
+        "infra/docker-compose.rag-station.yml",
+        "up",
+        "-d"
+      ],
+      "cwd": ".",
+      "timeoutMs": 900000,
+      "readOnly": false
+    },
+    {
+      "key": "station-stop",
+      "line": "station stop",
+      "aliases": [],
+      "label": {
+        "en": "Stop the station",
+        "ar": "إيقاف المحطة"
+      },
+      "exe": "docker",
+      "args": [
+        "compose",
+        "-f",
+        "infra/docker-compose.rag-station.yml",
+        "down"
+      ],
+      "cwd": ".",
+      "timeoutMs": 300000,
+      "readOnly": false
+    },
+    {
+      "key": "runner-start",
+      "line": "runner start",
+      "aliases": [],
+      "label": {
+        "en": "Start the workflow runner",
+        "ar": "تشغيل الرانر"
+      },
+      "exe": "docker",
+      "args": [
+        "compose",
+        "-f",
+        "infra/docker-compose.runner.yml",
+        "up",
+        "-d"
+      ],
+      "cwd": ".",
+      "timeoutMs": 900000,
+      "readOnly": false
+    },
+    {
+      "key": "runner-stop",
+      "line": "runner stop",
+      "aliases": [],
+      "label": {
+        "en": "Stop the workflow runner",
+        "ar": "إيقاف الرانر"
+      },
+      "exe": "docker",
+      "args": [
+        "compose",
+        "-f",
+        "infra/docker-compose.runner.yml",
+        "down"
+      ],
+      "cwd": ".",
+      "timeoutMs": 300000,
+      "readOnly": false
+    },
+    {
+      "key": "env-check",
+      "line": "env check",
+      "aliases": [],
+      "label": {
+        "en": "Check env files",
+        "ar": "فحص ملفات الإعداد"
+      },
+      "exe": "node",
+      "args": [
+        "scripts/local/env-tool.mjs",
+        "--check"
+      ],
+      "cwd": ".",
+      "timeoutMs": 120000,
+      "readOnly": true
+    },
+    {
+      "key": "env-init",
+      "line": "env init",
+      "aliases": [],
+      "label": {
+        "en": "Create missing env files",
+        "ar": "تجهيز ملفات الإعداد الناقصة"
+      },
+      "exe": "node",
+      "args": [
+        "scripts/local/env-tool.mjs",
+        "--init"
+      ],
+      "cwd": ".",
+      "timeoutMs": 120000,
+      "readOnly": false
+    },
+    {
+      "key": "diag-services",
+      "line": "diag services",
+      "aliases": [],
+      "label": {
+        "en": "Diagnose services",
+        "ar": "فحص الخدمات"
+      },
+      "exe": "node",
+      "args": [
+        "scripts/check-live-services.mjs"
+      ],
+      "cwd": ".",
+      "timeoutMs": 300000,
+      "readOnly": true
+    },
+    {
+      "key": "diag-supabase",
+      "line": "diag supabase",
+      "aliases": [],
+      "label": {
+        "en": "Diagnose Supabase",
+        "ar": "فحص السوبابيز"
+      },
+      "exe": "node",
+      "args": [
+        "scripts/check-supabase-db.mjs"
+      ],
+      "cwd": ".",
+      "timeoutMs": 300000,
+      "readOnly": true
+    },
+    {
+      "key": "diag-lines",
+      "line": "diag lines",
+      "aliases": [],
+      "label": {
+        "en": "Diagnose WhatsApp lines",
+        "ar": "فحص خطوط واتساب"
+      },
+      "exe": "node",
+      "args": [
+        "scripts/local/wa-doctor.mjs"
+      ],
+      "cwd": ".",
+      "timeoutMs": 300000,
+      "readOnly": true
+    },
+    {
+      "key": "diag-ports",
+      "line": "diag ports",
+      "aliases": [],
+      "label": {
+        "en": "Listening ports",
+        "ar": "البورتات المفتوحة"
+      },
+      "exe": "powershell",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "Get-NetTCPConnection -State Listen | Sort-Object LocalPort | Select-Object LocalAddress,LocalPort,OwningProcess | Format-Table -AutoSize"
+      ],
+      "cwd": ".",
+      "timeoutMs": 120000,
+      "readOnly": true
+    },
+    {
+      "key": "diag-disk",
+      "line": "diag disk",
+      "aliases": [],
+      "label": {
+        "en": "Disk space",
+        "ar": "مساحة الهارد"
+      },
+      "exe": "powershell",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "Get-PSDrive -PSProvider FileSystem | Select-Object Name,@{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}},@{n='UsedGB';e={[math]::Round($_.Used/1GB,1)}} | Format-Table -AutoSize"
+      ],
+      "cwd": ".",
+      "timeoutMs": 120000,
+      "readOnly": true
+    },
+    {
+      "key": "diag-procs",
+      "line": "diag procs",
+      "aliases": [],
+      "label": {
+        "en": "Running processes",
+        "ar": "البرامج الشغالة"
+      },
+      "exe": "powershell",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "Get-Process node,docker,cloudflared -ErrorAction SilentlyContinue | Select-Object ProcessName,Id,StartTime | Format-Table -AutoSize"
+      ],
+      "cwd": ".",
+      "timeoutMs": 120000,
+      "readOnly": true
+    },
+    {
+      "key": "diag-log",
+      "line": "diag log",
+      "aliases": [],
+      "label": {
+        "en": "Runner log",
+        "ar": "لوج الرانر"
+      },
+      "exe": "powershell",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "Get-Content -Tail 120 -Path scripts/local/.runner/job-runner.log"
+      ],
+      "cwd": ".",
+      "timeoutMs": 120000,
+      "readOnly": true
+    }
+  ]
+}

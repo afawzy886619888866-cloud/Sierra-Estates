@@ -1,211 +1,236 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   DASHBOARD — /admin/dashboard
-   Same light identity as the tasks console (itqane tokens). This file only adds
-   the dashboard grid; every colour comes from --iq-* so the page follows the
-   console's palette instead of inventing one.
+   /admin/dashboard — geometry only
+   ───────────────────────────────────────────────────────────────────────────
+   No colour is written in this file. Every surface, line, series and state
+   colour is a token from design/tokens.css, so the same rules paint the light
+   board and the dark board and there is nothing here that can drift from the
+   rest of the console.
+
+   The grid is twelve columns at every width and each panel says how many it
+   takes, so the desktop layout and the phone layout are the same layout, not
+   two layouts that have to be kept in step.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-.db-wrap {
-  max-width: 1500px;
-  margin: 0 auto;
-  padding: 18px 22px 40px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.db-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-.db-head h1 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--iq-text);
-}
-.db-head p {
-  margin: 4px 0 0;
-  font-size: 11.5px;
-  color: var(--iq-dim);
-}
-
-.db-section-title {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--iq-text);
-}
-.db-section-title .db-rank {
-  font-family: var(--iq-font-mono);
-  font-size: 10px;
-  color: var(--iq-gold-hi);
-  border: 1px solid rgba(217, 119, 6, 0.35);
-  border-radius: 6px;
-  padding: 1px 6px;
-}
-.db-why {
-  font-size: 11px;
-  color: var(--iq-faint);
-  line-height: 1.7;
-}
-
-.db-kpis {
+.bd {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 16px 28px;
+  align-items: start;
 }
-.db-kpi {
-  /* Follows the identity: the same KPI card in both themes instead of a
-     hardcoded white surface that stayed white inside a dark console. */
-  background: linear-gradient(160deg, var(--clay-surface, #ffffff) 0%, var(--clay-surface-2, #f4f8ff) 100%);
-  border: 1px solid var(--clay-line, rgba(200, 150, 26, 0.22));
-  border-radius: 16px;
-  padding: 13px 14px;
-  box-shadow: var(--iq-clay-shadow), var(--iq-clay-inset);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+
+.bd-span-4 { grid-column: span 4; }
+.bd-span-5 { grid-column: span 5; }
+.bd-span-6 { grid-column: span 6; }
+.bd-span-7 { grid-column: span 7; }
+.bd-span-12 { grid-column: span 12; }
+
+.bd-panel { min-width: 0; }
+.bd-panel .iq-panel-inner { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+
+.bd-panel-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.bd-panel-label {
+  font: 600 9.5px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--clay-text-faint);
 }
-.db-kpi.is-primary {
-  border-color: var(--clay-gold, rgba(217, 119, 6, 0.45));
-  background: linear-gradient(160deg, var(--clay-surface, #fffdf7) 0%, var(--clay-surface-2, #fdf3e3) 100%);
-}
-.db-kpi .db-kpi-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--iq-dim);
-}
-.db-kpi .db-kpi-value {
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--iq-text);
+.bd-panel-meta { font: 500 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--clay-text-faint); }
+.bd-link { font: 600 10px/1.3 inherit; color: var(--clay-accent); text-decoration: none; border-bottom: 1px solid var(--clay-accent-soft); }
+.bd-link:hover { border-bottom-color: var(--clay-accent); }
+
+/* ── the figure ──────────────────────────────────────────────────────────── */
+
+.bd-big-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.bd-big {
+  font: 700 31px/1.02 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  letter-spacing: -0.025em;
+  color: var(--clay-text);
   font-variant-numeric: tabular-nums;
 }
-.db-kpi .db-kpi-sub {
-  font-size: 10.5px;
-  color: var(--iq-faint);
-}
-
-.db-grid-2 {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 16px;
-}
-.db-grid-2-equal {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-/* horizontal share bar */
-.db-bars { display: flex; flex-direction: column; gap: 9px; }
-.db-bar-row { display: flex; flex-direction: column; gap: 4px; }
-.db-bar-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--iq-text);
-}
-.db-bar-head .db-bar-num {
-  font-family: var(--iq-font-mono);
-  font-size: 11px;
-  color: var(--iq-dim);
-}
-.db-bar-track {
-  height: 7px;
-  border-radius: 99px;
-  background: rgba(148, 163, 184, 0.18);
-  overflow: hidden;
-}
-.db-bar-fill {
-  height: 100%;
-  border-radius: 99px;
-  background: linear-gradient(90deg, var(--iq-cyan), var(--iq-gold));
-}
-.db-bar-fill.is-bad { background: linear-gradient(90deg, #dc2626, #f97316); }
-.db-bar-fill.is-ok { background: linear-gradient(90deg, #059669, #16a34a); }
-
-/* per-person table */
-.db-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.db-table th {
-  text-align: start;
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--iq-faint);
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--iq-hair);
+.bd-big em {
+  font: 500 11px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-style: normal;
+  letter-spacing: 0;
+  color: var(--clay-text-muted);
+  margin-inline-start: 8px;
   white-space: nowrap;
 }
-.db-table td {
-  padding: 7px 8px;
-  border-bottom: 1px dashed var(--iq-hair);
-  color: var(--iq-text);
-  vertical-align: middle;
+.bd-big.is-good { color: var(--clay-green); }
+.bd-big.is-bad { color: var(--clay-red); }
+.bd-big.is-accent { color: var(--clay-accent); }
+
+.bd-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font: 600 10px/1.7 system-ui, sans-serif;
+  white-space: nowrap;
 }
-.db-table td.db-num { font-family: var(--iq-font-mono); text-align: end; }
-.db-table tr:last-child td { border-bottom: none; }
-.db-table .db-mini-track {
-  width: 74px;
-  height: 5px;
-  border-radius: 99px;
-  background: rgba(148, 163, 184, 0.18);
-  overflow: hidden;
-  display: inline-block;
-  vertical-align: middle;
+.bd-chip b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.bd-chip.is-accent { background: var(--clay-accent-soft); color: var(--clay-accent); }
+.bd-chip.is-good { color: var(--clay-green); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clay-green) 45%, transparent); }
+.bd-chip.is-bad { color: var(--clay-red); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clay-red) 45%, transparent); }
+.bd-chip.is-warn { color: var(--clay-amber); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clay-amber) 45%, transparent); }
+
+/* ── funnel ──────────────────────────────────────────────────────────────── */
+
+.bd-funnel { display: flex; flex-direction: column; gap: 7px; }
+.bd-funnel-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 78px;
+  align-items: center;
+  gap: 8px;
 }
-.db-table .db-mini-fill {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, var(--iq-gold), var(--iq-cyan));
+.bd-funnel-label { font: 500 10.5px/1.2 system-ui, sans-serif; color: var(--clay-text-muted); }
+.bd-funnel-track { height: 11px; background: var(--clay-inset); border-radius: 3px; overflow: hidden; }
+.bd-funnel-fill { display: block; height: 100%; background: var(--clay-s1); border-radius: 3px; }
+.bd-funnel-fill.is-last { background: var(--clay-accent); }
+.bd-funnel-value {
+  font: 600 10.5px/1.2 ui-monospace, monospace;
+  color: var(--clay-text);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.bd-funnel-value em { display: block; font-style: normal; font-size: 9.5px; color: var(--clay-text-faint); }
+
+/* ── ring ────────────────────────────────────────────────────────────────── */
+
+.bd-ring { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.bd-ring-plot { position: relative; width: 96px; height: 96px; flex: 0 0 auto; }
+.bd-ring-plot svg { width: 100%; height: 100%; display: block; }
+.bd-ring-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 16px/1 system-ui, sans-serif;
+  color: var(--clay-text);
+  font-variant-numeric: tabular-nums;
+}
+.bd-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.bd-legend li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; align-items: center; gap: 6px; font: 500 10.5px/1.3 system-ui, sans-serif; }
+.bd-legend-label { color: var(--clay-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-legend-num { color: var(--clay-text); font-variant-numeric: tabular-nums; }
+.bd-legend-pct { color: var(--clay-text-faint); font-variant-numeric: tabular-nums; }
+.bd-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+/* ── stacked bar ─────────────────────────────────────────────────────────── */
+
+.bd-stack { display: flex; flex-direction: column; gap: 7px; }
+.bd-stack-bar { display: flex; height: 12px; border-radius: 4px; overflow: hidden; background: var(--clay-inset); }
+.bd-stack-part { display: block; height: 100%; }
+.bd-stack-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.bd-stack-legend li { display: flex; align-items: center; gap: 5px; font: 500 10.5px/1.3 system-ui, sans-serif; color: var(--clay-text-muted); }
+.bd-stack-legend b { color: var(--clay-text); font-variant-numeric: tabular-nums; }
+
+/* ── horizontal rows (the one chart that follows the language) ───────────── */
+
+.bd-hbars { display: flex; flex-direction: column; gap: 6px; }
+.bd-hbar { display: grid; grid-template-columns: 104px minmax(0, 1fr) 54px; align-items: center; gap: 8px; }
+.bd-hbar-label { font: 500 10.5px/1.2 system-ui, sans-serif; color: var(--clay-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-hbar-track { height: 9px; background: var(--clay-inset); border-radius: 3px; overflow: hidden; }
+.bd-hbar-fill { display: block; height: 100%; background: var(--clay-s1); border-radius: 3px; }
+.bd-hbar-value { font: 600 10.5px/1.2 ui-monospace, monospace; color: var(--clay-text); text-align: end; font-variant-numeric: tabular-nums; }
+.bd-hbar-value em { font-style: normal; color: var(--clay-text-faint); margin-inline-start: 3px; }
+
+/* ── tall bars ───────────────────────────────────────────────────────────── */
+
+.bd-vbars { display: flex; flex-direction: column; gap: 6px; }
+.bd-vbars-plot { display: flex; align-items: flex-end; gap: 8px; height: 92px; }
+.bd-vbar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: 100%; }
+.bd-vbar-value { font: 600 9.5px/1 ui-monospace, monospace; color: var(--clay-text-muted); font-variant-numeric: tabular-nums; }
+.bd-vbar-track { width: 100%; flex: 1; display: flex; align-items: flex-end; background: var(--clay-inset); border-radius: 3px; }
+.bd-vbar-fill { width: 100%; background: var(--clay-s1); border-radius: 3px; }
+.bd-vbars-axis { display: flex; gap: 8px; }
+.bd-vbars-axis span {
+  flex: 1;
+  text-align: center;
+  font: 500 9.5px/1.25 system-ui, sans-serif;
+  color: var(--clay-text-faint);
 }
 
-.db-missing {
-  font-size: 11.5px;
-  color: var(--iq-dim);
-  line-height: 1.9;
+/* ── meters ──────────────────────────────────────────────────────────────── */
+
+.bd-meters { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bd-meters li { display: grid; grid-template-columns: 78px minmax(0, 1fr) 38px; align-items: center; gap: 8px; }
+.bd-meter-label { font: 500 10.5px/1.2 system-ui, sans-serif; color: var(--clay-text-muted); }
+.bd-meter-track { height: 6px; background: var(--clay-inset); border-radius: 3px; overflow: hidden; }
+.bd-meter-fill { display: block; height: 100%; background: var(--clay-s1); border-radius: 3px; }
+.bd-meter-pct { font: 600 10px/1 ui-monospace, monospace; color: var(--clay-text); text-align: end; font-variant-numeric: tabular-nums; }
+
+/* ── prose under each figure ─────────────────────────────────────────────── */
+
+.bd-meaning { margin: 0; font: 400 11.5px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--clay-text-muted); }
+
+.bd-needs {
+  border-inline-start: 2px solid var(--clay-amber);
+  padding: 2px 0 2px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
-.db-missing li { margin-inline-start: 4px; }
-.db-empty { font-size: 12px; color: var(--iq-dim); padding: 8px 0; }
-.db-foot {
-  font-size: 10.5px;
-  color: var(--iq-faint);
-  font-family: var(--iq-font-mono);
-  direction: ltr;
-  text-align: start;
+.bd-needs-tag {
+  font: 700 9px/1.3 ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--clay-amber);
+}
+.bd-needs p { margin: 0; font: 400 11px/1.5 system-ui, sans-serif; color: var(--clay-text-muted); }
+
+.bd-fleet { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.bd-fleet .bd-ring { flex: 0 1 340px; }
+.bd-fleet .bd-meaning { flex: 1 1 260px; }
+
+/* ── the two strips at the bottom ────────────────────────────────────────── */
+
+.bd-alerts,
+.bd-missing {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 14px;
+  border-radius: var(--clay-r-card);
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-line);
+}
+.bd-alerts { border-inline-start: 2px solid var(--clay-red); }
+.bd-alerts-label,
+.bd-missing-label {
+  flex: 0 0 auto;
+  font: 700 9px/1.9 ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.bd-alerts-label { color: var(--clay-red); }
+.bd-missing-label { color: var(--clay-text-faint); }
+.bd-alerts ul,
+.bd-missing ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.bd-alerts li,
+.bd-missing li { font: 400 11.5px/1.5 system-ui, sans-serif; color: var(--clay-text-muted); }
+.bd-alerts li::before { content: '·'; color: var(--clay-red); margin-inline-end: 6px; }
+.bd-missing li::before { content: '·'; color: var(--clay-text-faint); margin-inline-end: 6px; }
+
+/* ── phone: the same grid, one column ────────────────────────────────────── */
+
+@media (max-width: 1080px) {
+  .bd-span-4, .bd-span-5, .bd-span-6, .bd-span-7 { grid-column: span 6; }
 }
 
-@media (max-width: 1180px) {
-  .db-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .db-grid-2 { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 720px) {
-  .db-wrap { padding: 14px 14px 30px; }
-  .db-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .db-grid-2-equal { grid-template-columns: minmax(0, 1fr); }
-  .db-table { font-size: 11px; }
-  .db-table th:nth-child(4),
-  .db-table td:nth-child(4) { display: none; }
+  .bd { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 10px 20px; }
+  .bd-span-4, .bd-span-5, .bd-span-6, .bd-span-7, .bd-span-12 { grid-column: span 1; }
+  .bd-panel .iq-panel-inner { padding: 10px 12px 12px; gap: 8px; }
+  .bd-big { font-size: 27px; }
+  .bd-funnel-row { grid-template-columns: 76px minmax(0, 1fr) 66px; }
+  .bd-hbar { grid-template-columns: 88px minmax(0, 1fr) 48px; }
+  .bd-ring-plot { width: 82px; height: 82px; }
+  .bd-alerts, .bd-missing { flex-direction: column; gap: 6px; }
 }
 
-
-/* ── DARK: the two KPI gradients, onto the console's own tokens ──────────────
-   Everything else on this page already reads --iq-*, so it follows the theme
-   the moment the page sets one. These two were literal white/cream. */
-html[data-theme='dark'] .db-kpi {
-  background: linear-gradient(160deg, var(--iq-panel) 0%, var(--iq-bg-deep) 100%);
-  border-color: var(--iq-edge);
-}
-
-html[data-theme='dark'] .db-kpi.is-primary {
-  background: linear-gradient(160deg, var(--iq-panel) 0%, rgba(211, 174, 107, 0.10) 100%);
-  border-color: rgba(211, 174, 107, 0.35);
-}
+/* A query inside a statement block has no spaces to break on, so it must be
+   allowed to break anywhere rather than run out of the panel. */
+.bd-needs p { overflow-wrap: anywhere; word-break: break-word; }
+.bd-meaning { overflow-wrap: anywhere; }
