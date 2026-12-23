@@ -48,7 +48,8 @@ It also still spends dispatches on two routes that are retired:
 
 - `ingest-from-sheets` — the route no longer exists in this tree. Every call is a 404
   inside the dispatcher. Nothing we control calls it.
-- `sync-master-sheet` — registered `window: null` (manual only) and superseded by
+- `sync-master-sheet` — registered `window: null` (manual only); the route dispatches
+  `inventory-sync.yml` and never reads the sheet itself. Superseded by
   `inventory-sync.yml`, which authenticates with Workload Identity Federation and
   needs no key. The old route asked the Worker for a service-account key that does
   not exist, so it failed on every fire (HTTP 403 from the Apps Script web app).
