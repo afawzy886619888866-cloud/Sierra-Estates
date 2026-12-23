@@ -404,6 +404,14 @@ function clusterDetail(rows, target) {
     distinct_buckets_inside: new Set(big.rows.map((r) => String(r.dedupe_bucket ?? ''))).size,
     rows_without_area: big.rows.filter((r) => !(Number(r.area_sqm) > 0)).length,
     rows_without_price: big.rows.filter((r) => !(Number(r.price) > 0)).length,
+    // Of the duplicates, how many the public would actually see as separate
+    // listings: publishable and still available. The rest are invisible to the
+    // site, so the banded count is only protecting against these.
+    rows_publishable: big.rows.filter(
+      (r) =>
+        String(r.publish_status ?? '') === 'PUBLISHABLE' &&
+        ['active', 'available'].includes(String(r.status ?? '').toLowerCase()),
+    ).length,
   };
 }
 
@@ -506,7 +514,7 @@ if (AS_JSON) {
     console.log(`── largest cluster opened: ${cl.group} — ${cl.size} rows ──`);
     console.log(`   area  min ${cl.area?.min} median ${cl.area?.median} max ${cl.area?.max}`);
     console.log(`   price min ${cl.price?.min} median ${cl.price?.median} max ${cl.price?.max}`);
-    console.log(`   distinct owner phones ${cl.distinct_owner_phones} · distinct codes ${cl.distinct_codes} · distinct buckets inside ${cl.distinct_buckets_inside} · no area ${cl.rows_without_area} · no price ${cl.rows_without_price}`);
+    console.log(`   distinct owner phones ${cl.distinct_owner_phones} · distinct codes ${cl.distinct_codes} · distinct buckets inside ${cl.distinct_buckets_inside} · no area ${cl.rows_without_area} · no price ${cl.rows_without_price} · publishable ${cl.rows_publishable}`);
   }
   console.log('── research sweep (unified_memory research_latest) ──');
   if (!out.sweep.present) console.log('  no research_latest value');
