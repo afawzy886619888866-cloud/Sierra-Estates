@@ -19,7 +19,7 @@
  * RLS note: all writes go through the service-role admin client, which
  * bypasses row level security (the tables are SELECT-only for staff).
  */
-import { getRecord, insertRecord, listRecords, updateRecord } from '@sierra-estates/db';
+import { getRecord, insertRecord, listRecords, updateRecord, updateRecordsWhere } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 import { countIdenticalFailure, putFailureOnQueue, resolveFailureOnQueue } from '@/lib/server/work-queue-store';
 
@@ -27,6 +27,8 @@ const DLQ_TABLE = 'failed_orchestrations';
 const RUNS_TABLE = 'automation_runs';
 /** The ingestion pipeline's own run table (migration 065). */
 const TIER_RUNS_TABLE = 'tier_ingest_runs';
+/** The client follow-up job's own run table (migration 077). */
+const CLIENT_FOLLOWUP_RUNS_TABLE = 'client_followup_runs';
 
 /** A DLQ row for cron job `x` lives under this pipeline name. */
 export function dlqPipeline(job: string): string {
@@ -441,14 +443,214 @@ export async function liveInFlightRun(
 }
 
 /**
+ * What a job's OWN run table says about the execution a ledger row belongs to.
+ *
+ * WHY THIS EXISTS (2026-12-23). ingest-tiers fired on its own cron twice that
+ * day, 02:05:46Z and 10:40:47Z, and moved real data both times (the 10:40
+ * run: 1,553 fetched, 144 merged, 1 written, all recorded in its own
+ * `tier_ingest_runs` row). Both `automation_runs` rows were then closed FAILED
+ * by this sweep with "worker killed before the job reported its outcome": the
+ * kill landed after the job had finished its work and written its own row, so
+ * only the dispatcher's completion write was lost. Every report in this system
+ * reads `automation_runs`, so a job that worked read as broken, and the same
+ * guess makes a job that did nothing read as if it might have worked.
+ *
+ * The sweep was inferring from the absence of a write in ITS table. The job's
+ * own table is the better witness: the job writes it, before the kill, as part
+ * of doing the work. So the sweep reads the artifact before it decides, and a
+ * terminal outcome there wins over the kill.
+ *
+ * Writing the outcome "as it goes" instead would shrink the window but not
+ * close it: a kill lands in the gap between the work finishing and ANY write
+ * that follows it, which is exactly where the dispatcher's write sits.
+ */
+export interface RunArtifact {
+    /** The job's own run table. */
+    table: string;
+    /** The row in it that belongs to this execution. */
+    id: string;
+    status: 'success' | 'failed';
+    finishedAt: string | null;
+    /** The counters that say what the run actually did. */
+    detail: Record<string, unknown>;
+    /** The job's own words, when it recorded a failure. */
+    error?: string;
+}
+
+/**
+ * How far around the dispatcher's open time the job's own row can still be the
+ * same execution. `markRunStarted` runs, then the handler is imported and the
+ * job calls `startRun`, seconds, not minutes. Anything later belongs to
+ * another dispatch, and matching it would be a guess, not evidence.
+ */
+const ARTIFACT_START_SLACK_MS = 60_000;
+const ARTIFACT_START_WINDOW_MS = 120_000;
+
+
+/** A counter column, or zero: a missing number is not a negative one. */
+function countOf(value: unknown): number {
+    return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * The one row a job's own table holds for this execution, or null.
+ *
+ * The link is the clock: `markRunStarted` opens the ledger row, then the
+ * handler is imported and the job opens its own row, so the job's row starts
+ * seconds after the ledger's. The earliest row inside the window is the one
+ * this execution opened; a later one would belong to another dispatch.
+ */
+async function readOwnRunRow(
+    table: string,
+    startedAt: string,
+    select: string,
+): Promise<Record<string, unknown> | null> {
+    const openedMs = new Date(startedAt).getTime();
+    if (!Number.isFinite(openedMs)) return null;
+    const rows = await listRecords<Record<string, unknown>>(table, {
+        select,
+        where: [
+            { column: 'startedAt', op: 'gte', value: new Date(openedMs - ARTIFACT_START_SLACK_MS).toISOString() },
+            { column: 'startedAt', op: 'lte', value: new Date(openedMs + ARTIFACT_START_WINDOW_MS).toISOString() },
+        ],
+        orderBy: { column: 'startedAt', ascending: true },
+        limit: 5,
+    });
+    return rows[0] ?? null;
+}
+
+/** The ingestion pipeline's own ledger, read as the witness for a killed run. */
+async function readTierIngestArtifact(startedAt: string): Promise<RunArtifact | null> {
+    const row = await readOwnRunRow(
+        TIER_RUNS_TABLE,
+        startedAt,
+        'id,status,started_at,finished_at,owner_fetched,owner_upserted,owner_merged,pf_fetched,pf_inserted,broker_fetched,broker_selected,broker_inserted',
+    );
+    if (!row) return null;
+    const status = String(row.status ?? '');
+    // `running` and `abandoned` are not outcomes the job recorded: the first
+    // means it never reported, the second is this sweep's own word for that.
+    if (status !== 'completed' && status !== 'partial' && status !== 'failed') return null;
+    return {
+        table: TIER_RUNS_TABLE,
+        id: String(row.id),
+        status: status === 'failed' ? 'failed' : 'success',
+        finishedAt: (row.finishedAt as string | null) ?? null,
+        detail: {
+            status,
+            fetched: countOf(row.ownerFetched) + countOf(row.pfFetched) + countOf(row.brokerFetched),
+            written: countOf(row.ownerUpserted) + countOf(row.pfInserted) + countOf(row.brokerInserted),
+            merged: countOf(row.ownerMerged),
+            selected: countOf(row.brokerSelected),
+        },
+        error:
+            status === 'failed'
+                ? `the run recorded its own failure in ${TIER_RUNS_TABLE} (${row.id}); the dispatcher's completion write was lost to a worker kill`
+                : undefined,
+    };
+}
+
+/**
+ * The client follow-up job's own ledger, read the same way.
+ *
+ * Same shape, different words: it opens `running` and closes `ok`, `refused`
+ * or `failed`, so `ok` is a run that planned its batch and the other two are
+ * outcomes it chose and explained (a refusal carries `refusal_reason`).
+ */
+async function readClientFollowupArtifact(startedAt: string): Promise<RunArtifact | null> {
+    const row = await readOwnRunRow(
+        CLIENT_FOLLOWUP_RUNS_TABLE,
+        startedAt,
+        'id,status,started_at,finished_at,refusal_reason,counts',
+    );
+    if (!row) return null;
+    const status = String(row.status ?? '');
+    if (status !== 'ok' && status !== 'refused' && status !== 'failed') return null;
+    const counts = (row.counts ?? {}) as Record<string, unknown>;
+    const reason = typeof row.refusalReason === 'string' ? row.refusalReason : 'no reason given';
+    return {
+        table: CLIENT_FOLLOWUP_RUNS_TABLE,
+        id: String(row.id),
+        status: status === 'ok' ? 'success' : 'failed',
+        finishedAt: (row.finishedAt as string | null) ?? null,
+        detail: { status, ...counts },
+        error:
+            status === 'ok'
+                ? undefined
+                : `the run recorded its own ${status} in ${CLIENT_FOLLOWUP_RUNS_TABLE} (${row.id}): ${reason}; the dispatcher's completion write was lost to a worker kill`,
+    };
+}
+
+/**
+ * The jobs whose own run table can answer for them. Only jobs that keep one
+ * belong here; a job that keeps none falls through to the kill.
+ *
+ * Two entries, both proved by the same rule: the job opens its own row before
+ * the kill and closes it with a status that says what it did. Any other job is
+ * added here only with evidence of that shape, not because it looks similar.
+ */
+const RUN_ARTIFACT_READERS: Record<string, (startedAt: string) => Promise<RunArtifact | null>> = {
+    'ingest-tiers': readTierIngestArtifact,
+    'client-followup': readClientFollowupArtifact,
+};
+
+/** Read the job's own artifact, or null when it has none / cannot be read. */
+async function readRunArtifact(job: string, startedAt: string): Promise<RunArtifact | null> {
+    const reader = RUN_ARTIFACT_READERS[job];
+    if (!reader) return null;
+    try {
+        return await reader(startedAt);
+    } catch (err) {
+        // An unreadable artifact is not evidence of work: fall through to the
+        // kill rather than inventing a success.
+        logger.warn(
+            `[automation-run] could not read the run artifact for ${job}: ${err instanceof Error ? err.message : String(err)}, closing it as killed`,
+        );
+        return null;
+    }
+}
+
+/**
+ * Close a run row only while it is still in the state the sweep read it in.
+ *
+ * Requirement (2026-12-23): a sweep must never overwrite an outcome the job
+ * already recorded. Between the sweep's read and its write, the job (or the
+ * dispatcher's own completion path) can close the row; a blind `updateRecord`
+ * would then replace a success with "worker killed", which is worse than no
+ * sweep at all. The update is conditional on the opening status and returns how
+ * many rows it changed: zero means someone else owns the outcome now, and the
+ * sweep leaves it, and the DLQ, alone.
+ */
+async function closeOpenRun(
+    rowId: string,
+    openingStatus: string,
+    values: Record<string, unknown>,
+): Promise<boolean> {
+    const changed = await updateRecordsWhere(
+        RUNS_TABLE,
+        [
+            { column: 'id', value: rowId },
+            { column: 'status', value: openingStatus },
+        ],
+        values,
+    );
+    return changed > 0;
+}
+
+/**
  * Close out runs whose worker died before they could report.
  *
  * Called at the start of every dispatch: any row still marked in-flight and
- * older than KILLED_AFTER_MS is flipped to `failed` with an explicit "killed"
- * error and pushed to the DLQ, so the kill is visible where failures are read
- * instead of showing up as a job that silently never ran.
+ * older than KILLED_AFTER_MS is closed. What it is closed AS is decided by
+ * evidence, not by the absence of a write here: first the job's own run table
+ * (see RunArtifact above), and only when that records no outcome is the row
+ * closed `failed` with an explicit "killed" error and pushed to the DLQ, so
+ * the kill is visible where failures are read instead of showing up as a job
+ * that silently never ran.
  *
- * Returns the job names it closed (empty when nothing was killed). Never throws.
+ * Returns the job names it closed as killed (empty when nothing was killed).
+ * A row it recovers from the job's own ledger is logged and returned as
+ * nothing, because it was not a failure. Never throws.
  */
 export async function sweepKilledRuns(
     now: Date = new Date(),
@@ -457,13 +659,15 @@ export async function sweepKilledRuns(
     const cutoff = new Date(now.getTime() - maxAgeMs).toISOString();
     const since = new Date(now.getTime() - 24 * 3_600_000).toISOString();
     try {
-        type RunRow = {
+        type OpenRow = {
             id: string;
             job: string;
             startedAt: string;
             heartbeatAt?: string | null;
             summary?: Record<string, unknown>;
         };
+        /** An open row plus the state it was read in, which the close is conditional on. */
+        type RunRow = OpenRow & { openingStatus: string };
         const window = [
             { column: 'startedAt', op: 'gte' as const, value: since },
             { column: 'startedAt', op: 'lt' as const, value: cutoff },
@@ -473,18 +677,23 @@ export async function sweepKilledRuns(
         // is stranded by the migration. Both carry a heartbeat when the writer
         // that opened them did (2026-12-21).
         const [inFlight, legacy] = await Promise.all([
-            listRecords<RunRow>(RUNS_TABLE, {
+            listRecords<OpenRow>(RUNS_TABLE, {
                 where: [{ column: 'status', value: IN_FLIGHT_STATUS }, ...window],
                 orderBy: { column: 'startedAt', ascending: false },
                 limit: 50,
             }),
-            listRecords<RunRow>(RUNS_TABLE, {
+            listRecords<OpenRow>(RUNS_TABLE, {
                 where: [{ column: 'status', value: 'skipped' }, ...window],
                 orderBy: { column: 'startedAt', ascending: false },
                 limit: 50,
             }),
         ]);
-        const rows = [...inFlight, ...legacy.filter((row) => row.summary?.reason === IN_FLIGHT_REASON)];
+        const rows: RunRow[] = [
+            ...inFlight.map((row: OpenRow) => ({ ...row, openingStatus: IN_FLIGHT_STATUS })),
+            ...legacy
+                .filter((row: OpenRow) => row.summary?.reason === IN_FLIGHT_REASON)
+                .map((row: OpenRow) => ({ ...row, openingStatus: 'skipped' })),
+        ];
         // Belt and braces: the query already filters on age, but the age check
         // is repeated here so a backend that ignores the date filter can never
         // turn a live run into a "killed" one.
@@ -499,19 +708,71 @@ export async function sweepKilledRuns(
         if (killed.length === 0) return [];
 
         const closed: string[] = [];
+        const recovered: string[] = [];
         for (const row of killed) {
             const startedMs = new Date(row.startedAt).getTime();
             const error =
                 `worker killed before the job reported its outcome — no completion recorded within ` +
                 `${Math.round(maxAgeMs / 60_000)} min (Cloudflare 1102 class); re-dispatched on the next trigger`;
+            const killedDurationMs = Number.isFinite(startedMs) ? Math.max(0, now.getTime() - startedMs) : 0;
             try {
-                await updateRecord(RUNS_TABLE, row.id, {
+                // The job's own ledger is asked FIRST. A terminal outcome there
+                // is what the run did; the kill only took this table's
+                // completion write, and calling that a failure is the defect
+                // this branch exists to end.
+                const artifact = await readRunArtifact(row.job, row.startedAt);
+                if (artifact) {
+                    const artifactFinishedMs = artifact.finishedAt ? new Date(artifact.finishedAt).getTime() : NaN;
+                    const recorded = {
+                        status: artifact.status,
+                        finishedAt: artifact.finishedAt ?? now.toISOString(),
+                        durationMs:
+                            Number.isFinite(artifactFinishedMs) && Number.isFinite(startedMs)
+                                ? Math.max(0, artifactFinishedMs - startedMs)
+                                : killedDurationMs,
+                        summary: {
+                            ...(row.summary ?? {}),
+                            // Named for what happened: the worker was killed, and
+                            // the job had already recorded what it did.
+                            killedAfterWork: true,
+                            recoveredFrom: `${artifact.table}:${artifact.id}`,
+                            artifact: { table: artifact.table, id: artifact.id, ...artifact.detail },
+                        },
+                        error: artifact.status === 'failed' ? (artifact.error ?? error) : null,
+                    };
+                    if (!(await closeOpenRun(row.id, row.openingStatus, recorded))) {
+                        logger.info(
+                            `[automation-run] ${row.job} run ${row.id} was already closed by the job, the sweep left it alone`,
+                        );
+                        continue;
+                    }
+                    if (artifact.status === 'success') {
+                        recovered.push(row.job);
+                        // The false failure may have opened a queue row and a
+                        // DLQ entry on an earlier sweep; a recorded success is
+                        // the same self-healing signal a live success is.
+                        await resolveAutomationFailures(row.job, `${artifact.table}:${artifact.id}`);
+                    } else {
+                        await recordAutomationFailure(row.job, artifact.error ?? error, {
+                            artifact: { table: artifact.table, id: artifact.id },
+                        });
+                        closed.push(row.job);
+                    }
+                    continue;
+                }
+                const didClose = await closeOpenRun(row.id, row.openingStatus, {
                     status: 'failed',
                     finishedAt: now.toISOString(),
-                    durationMs: Number.isFinite(startedMs) ? Math.max(0, now.getTime() - startedMs) : 0,
+                    durationMs: killedDurationMs,
                     summary: { ...(row.summary ?? {}), killed: true },
                     error,
                 });
+                if (!didClose) {
+                    logger.info(
+                        `[automation-run] ${row.job} run ${row.id} was already closed by the job, the sweep left it alone`,
+                    );
+                    continue;
+                }
                 await recordAutomationFailure(row.job, error, { killed: true });
                 closed.push(row.job);
             } catch (err) {
@@ -522,6 +783,11 @@ export async function sweepKilledRuns(
         }
         if (closed.length > 0) {
             logger.warn(`[automation-run] closed ${closed.length} killed run(s): ${closed.join(', ')}`);
+        }
+        if (recovered.length > 0) {
+            logger.warn(
+                `[automation-run] ${recovered.length} killed run(s) had already recorded their own outcome and are kept as success: ${recovered.join(', ')}`,
+            );
         }
         // The job's OWN ledger can be left open by the same kill. Closing only
         // `automation_runs` left eight `tier_ingest_runs` rows reading `running`
@@ -575,12 +841,22 @@ export async function sweepAbandonedTierRuns(
         let closed = 0;
         for (const row of stale) {
             try {
-                await updateRecord(TIER_RUNS_TABLE, row.id, {
-                    status: 'abandoned',
-                    finished_at: now.toISOString(),
-                    warnings: [...(row.warnings ?? []), reason],
-                });
-                closed += 1;
+                // Conditional on the row still being `running`: a job that
+                // finished between this read and this write has recorded its own
+                // outcome, and `abandoned` must never overwrite it (2026-12-23).
+                const changed = await updateRecordsWhere(
+                    TIER_RUNS_TABLE,
+                    [
+                        { column: 'id', value: row.id },
+                        { column: 'status', value: 'running' },
+                    ],
+                    {
+                        status: 'abandoned',
+                        finished_at: now.toISOString(),
+                        warnings: [...(row.warnings ?? []), reason],
+                    },
+                );
+                if (changed > 0) closed += 1;
             } catch (err) {
                 logger.warn(
                     `[automation-run] could not close abandoned tier run ${row.id}: ${err instanceof Error ? err.message : String(err)}`,
