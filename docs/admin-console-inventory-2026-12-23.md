@@ -1,5 +1,20 @@
 # Console inventory, 23 December 2026
 
+**25 console pages were measured; the brief said 21.** The deployed sidebar
+carries 24 links plus the page you are on, so all 25 were audited rather than
+trimmed to the brief's number.
+
+**The two results that matter, before the detail:**
+
+1. **The console is four chrome families, not one, and the ten rules describe
+   only the first.** That is why the pages nobody notices keep appearing: each
+   family was built by someone who had not read the rules. The families are in
+   the first table below.
+2. **No page fails on width.** `scrollWidth == clientWidth` on all 25 at 1280,
+   so the 21 December scrollbar fix holds. Every failure named below is
+   language, chrome or rule - not overflow. "Every page is broken" would be the
+   easy and wrong summary.
+
 Measured on the deployed build at `admin.sierra-estates.net`, 15:31-15:38 EET,
 viewport 1280x900, signed in as the owner's console user. One pass per page:
 load, wait for hydration, measure the DOM, capture the page. Nothing was
@@ -22,9 +37,7 @@ only the first:
 
 ## The table
 
-25 pages are reachable from the deployed sidebar (the brief said 21; the
-sidebar carries 24 links plus the page you are on, and every one of them was
-measured). Verdicts: **follows** the documented rules, **breaks** them (rule
+Verdicts: **follows** the documented rules, **breaks** them (rule
 named), or **no design**.
 
 | # | Page | Verdict | Rule broken | Evidence from the live page |
