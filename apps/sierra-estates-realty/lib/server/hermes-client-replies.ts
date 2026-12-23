@@ -1,0 +1,305 @@
+import 'server-only';
+
+import { getSupabaseAdmin } from '@sierra-estates/db';
+import { gateOutbound } from '@/lib/whatsapp/opt-out';
+import { answerClientMessage } from '@/lib/whatsapp/hormuz';
+import { readEligibleUnits } from '@/lib/whatsapp/hormuz/eligible-units';
+import { sendWhatsApp, sendViaOpenwaGateway, getTwilioStatusCallbackUrl } from '@/lib/server/twilio-client';
+import { recordActivity } from '@/lib/server/activity-journal';
+import { logger } from '@/lib/logger';
+
+type QueueMode = 'off' | 'shadow' | 'live';
+type QueueRow = Record<string, any>;
+
+function db() {
+  const client = getSupabaseAdmin() as any;
+  if (!client) throw new Error('supabase_admin_unavailable');
+  return client;
+}
+
+export function hermesClientReplyMode(): QueueMode {
+  const configured = String(process.env.HERMES_CLIENT_REPLIES_MODE || 'off').toLowerCase();
+  if (configured === 'shadow') return 'shadow';
+  if (configured === 'live' && process.env.HERMES_CLIENT_REPLIES_LIVE_APPROVED === '1') return 'live';
+  return 'off';
+}
+
+export async function queueHermesInbound(input: {
+  phone: string;
+  message: string;
+  messageId: string;
+  sessionId?: string;
+}): Promise<{ mode: QueueMode; id?: string; duplicate?: boolean }> {
+  const mode = hermesClientReplyMode();
+  if (mode === 'off') return { mode };
+  const phone = String(input.phone || '').replace(/\D/g, '');
+  const messageId = String(input.messageId || '').trim();
+  const message = String(input.message || '').trim();
+  if (phone.length < 8 || !message || !messageId) {
+    throw new Error('hermes_inbound_requires_phone_message_and_provider_message_id');
+  }
+
+  const payload = {
+    source: 'whatsapp',
+    source_message_id: messageId,
+    phone_normalized: phone,
+    conversation_key: phone,
+    message_body: message.slice(0, 4000),
+    source_session_id: input.sessionId || null,
+    status: mode === 'live' ? 'queued' : 'shadow',
+    received_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+  const { data, error } = await db()
+    .from('hermes_client_reply_queue')
+    .insert(payload)
+    .select('id,status')
+    .single();
+
+  if (!error) return { mode, id: data?.id };
+
+  // Provider retries are normal. A unique source/message key turns them into
+  // one durable queue row; do not let a replay fall through to another bot.
+  if (error.code === '23505') {
+    const existing = await db()
+      .from('hermes_client_reply_queue')
+      .select('id,status')
+      .eq('source', 'whatsapp')
+      .eq('source_message_id', messageId)
+      .maybeSingle();
+    if (existing.error || !existing.data?.id) throw new Error('hermes_duplicate_lookup_failed');
+    return { mode, id: existing.data.id, duplicate: true };
+  }
+  logger.error('[HermesClientReplies] inbound queue insert failed', error);
+  throw new Error('hermes_inbound_queue_write_failed');
+}
+
+function historyFrom(messages: unknown, currentMessage: string) {
+  const items = Array.isArray(messages) ? messages : [];
+  const turns = items
+    .filter((m: any) => m && typeof m.content === 'string' && m.content.trim())
+    .slice(-12)
+    .map((m: any) => ({
+      role: m.role === 'model' || m.role === 'assistant' ? 'agent' as const : 'client' as const,
+      text: String(m.content).slice(0, 2000),
+    }));
+  if (turns.at(-1)?.role !== 'client' || turns.at(-1)?.text !== currentMessage) {
+    turns.push({ role: 'client', text: currentMessage });
+  }
+  return turns;
+}
+
+export async function claimNextHermesClientReply(worker = 'hermes-client-replies') {
+  if (hermesClientReplyMode() !== 'live') {
+    return { ok: false, error: 'hermes_client_replies_not_live_approved' };
+  }
+  const { data, error } = await db().rpc('hermes_client_reply_claim', {
+    p_worker: worker.slice(0, 80),
+    p_lease_minutes: 3,
+  });
+  if (error) throw new Error('hermes_client_reply_claim_failed');
+  const row = (Array.isArray(data) ? data[0] : null) as QueueRow | null;
+  if (!row) return { ok: true, job: null };
+
+  try {
+    const { data: conversation, error: conversationError } = await db()
+      .from('whatsapp_conversations')
+      .select('messages')
+      .eq('phone_number', row.phone_normalized)
+      .maybeSingle();
+    if (conversationError) throw conversationError;
+
+    const history = historyFrom(conversation?.messages, row.message_body);
+    const units = await readEligibleUnits();
+    const decision = answerClientMessage({
+      message: row.message_body,
+      sender: row.phone_normalized,
+      units,
+      history: history.slice(0, -1),
+    });
+
+    if (decision.decision !== 'answer' || !decision.text?.trim()) {
+      const reason = decision.handoffReason || 'not_a_client_question';
+      await db().from('hermes_client_reply_queue').update({
+        status: 'needs_human',
+        handoff_reason: reason,
+        handled_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }).eq('id', row.id).eq('claim_token', row.claim_token);
+      await recordActivity({
+        kind: 'reply',
+        channel: 'whatsapp',
+        actor: 'hermes',
+        entity: 'client',
+        entityId: row.phone_normalized,
+        summary: `Hermes handed a client message to a person (${reason})`,
+        details: { queueId: row.id, reason },
+        source: 'hermes/client-replies',
+      }).catch(() => undefined);
+      return { ok: true, job: { id: row.id, action: 'handoff', reason, phone: row.phone_normalized } };
+    }
+
+    const { error: saveError } = await db()
+      .from('hermes_client_reply_queue')
+      .update({ reply_body: decision.text, updated_at: new Date().toISOString() })
+      .eq('id', row.id)
+      .eq('status', 'claimed')
+      .eq('claim_token', row.claim_token);
+    if (saveError) throw saveError;
+
+    return {
+      ok: true,
+      job: {
+        id: row.id,
+        claim_token: row.claim_token,
+        phone: row.phone_normalized,
+        inbound_message: row.message_body,
+        received_at: row.received_at,
+        action: 'send_suggested',
+        approved_reply: decision.text,
+        language: decision.parsed.language,
+        cited_unit_ids: decision.citedUnitIds,
+        checks: decision.checks,
+        note: 'Send approved_reply verbatim using complete_hermes_client_reply. Do not alter it or invent facts.',
+      },
+    };
+  } catch (error) {
+    await db().from('hermes_client_reply_queue').update({
+      status: 'needs_human',
+      handoff_reason: 'claim_context_failed',
+      failure_reason: String(error).slice(0, 500),
+      handled_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }).eq('id', row.id).eq('claim_token', row.claim_token).catch(() => undefined);
+    logger.error('[HermesClientReplies] failed to build a grounded reply', error);
+    return { ok: true, job: { id: row.id, action: 'handoff', reason: 'claim_context_failed' } };
+  }
+}
+
+async function appendConversationTurn(phone: string, inbound: string, reply: string) {
+  const { data: row, error } = await db()
+    .from('whatsapp_conversations')
+    .select('messages')
+    .eq('phone_number', phone)
+    .maybeSingle();
+  if (error) throw error;
+  const history = Array.isArray(row?.messages) ? row.messages : [];
+  const now = new Date().toISOString();
+  const last = history.at(-1);
+  const withInbound = last?.role === 'user' && last?.content === inbound
+    ? history
+    : [...history, { role: 'user', content: inbound, timestamp: now }];
+  const messages = [...withInbound, { role: 'model', content: reply, timestamp: now }].slice(-200);
+  const { error: writeError } = await db().from('whatsapp_conversations').upsert({
+    phone_number: phone,
+    phoneNumber: phone,
+    last_active: now,
+    lastActive: now,
+    messages,
+  }, { onConflict: 'phone_number' });
+  if (writeError) throw writeError;
+}
+
+export async function completeHermesClientReply(input: {
+  id: string;
+  claimToken: string;
+  action: 'send_suggested' | 'handoff';
+  note?: string;
+}) {
+  if (hermesClientReplyMode() !== 'live') return { ok: false, error: 'hermes_client_replies_not_live_approved' };
+
+  const { data: row, error } = await db()
+    .from('hermes_client_reply_queue')
+    .select('*')
+    .eq('id', input.id)
+    .eq('claim_token', input.claimToken)
+    .eq('status', 'claimed')
+    .maybeSingle();
+  if (error || !row) return { ok: false, error: 'claim_expired_or_not_owned' };
+
+  const phone = String(row.phone_normalized || '');
+  const inbound = String(row.message_body || '');
+  const reply = input.action === 'send_suggested'
+    ? String(row.reply_body || '')
+    : (String(input.note || '').toLowerCase().includes('english')
+      ? 'Thank you. Let me confirm this with the team and get back to you.'
+      : 'تمام يا فندم، هراجع طلب حضرتك مع الفريق ونرجع لحضرتك.');
+
+  if (input.action === 'send_suggested' && !reply) {
+    return { ok: false, error: 'no_server_approved_reply' };
+  }
+
+  const gate = await gateOutbound(phone);
+  if (!gate.allowed) {
+    await db().from('hermes_client_reply_queue').update({
+      status: 'needs_human',
+      handoff_reason: gate.reason || 'outbound_gate_blocked',
+      handled_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }).eq('id', row.id).eq('claim_token', input.claimToken);
+    return { ok: false, error: gate.reason || 'outbound_gate_blocked' };
+  }
+
+  // Claim → sending is an atomic one-way transition. If the network outcome
+  // is ambiguous, we never retry automatically: exactly-once WhatsApp delivery
+  // cannot be guaranteed by any client-side retry.
+  const { data: sending, error: transitionError } = await db()
+    .from('hermes_client_reply_queue')
+    .update({ status: 'sending', reply_body: reply, updated_at: new Date().toISOString() })
+    .eq('id', row.id)
+    .eq('status', 'claimed')
+    .eq('claim_token', input.claimToken)
+    .select('id')
+    .maybeSingle();
+  if (transitionError || !sending) return { ok: false, error: 'claim_already_completed' };
+
+  try {
+    let sendResult: { sid?: string; simulated?: boolean; provider?: string; error?: string };
+    const sourceSession = String(row.source_session_id || '').trim();
+    if (String(process.env.WHATSAPP_PROVIDER || '').toLowerCase() === 'openwa') {
+      if (!sourceSession) throw new Error('source_whatsapp_session_missing_refusing_to_change_line');
+      const gw = await sendViaOpenwaGateway(phone, reply, [sourceSession]);
+      if (!gw.ok) throw new Error(gw.error || 'openwa_send_failed');
+      sendResult = { sid: gw.sid, simulated: false, provider: 'openwa' };
+    } else {
+      sendResult = await sendWhatsApp('', phone, reply, getTwilioStatusCallbackUrl());
+      if (sendResult.simulated) throw new Error('whatsapp_provider_simulated_not_delivered');
+    }
+
+    await appendConversationTurn(phone, inbound, reply);
+    const { error: finishError } = await db().from('hermes_client_reply_queue').update({
+      status: input.action === 'handoff' ? 'needs_human' : 'sent',
+      send_message_id: sendResult.sid || null,
+      provider: sendResult.provider || 'unknown',
+      handoff_reason: input.action === 'handoff' ? String(input.note || 'human_followup_required').slice(0, 300) : null,
+      handled_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }).eq('id', row.id).eq('status', 'sending');
+    if (finishError) throw finishError;
+
+    await recordActivity({
+      kind: 'reply',
+      channel: 'whatsapp',
+      actor: 'hermes',
+      entity: 'client',
+      entityId: phone,
+      summary: input.action === 'handoff' ? 'Hermes sent a holding reply and handed the case to a person' : 'Hermes sent a grounded client reply',
+      details: { queueId: row.id, provider: sendResult.provider || 'unknown', handoff: input.action === 'handoff' },
+      source: 'hermes/client-replies',
+    }).catch(() => undefined);
+
+    return { ok: true, status: input.action === 'handoff' ? 'needs_human' : 'sent', messageId: sendResult.sid };
+  } catch (error) {
+    const message = String(error).slice(0, 500);
+    await db().from('hermes_client_reply_queue').update({
+      status: 'failed',
+      failure_reason: message,
+      handoff_reason: 'send_failed_do_not_retry_automatically',
+      handled_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }).eq('id', row.id).eq('status', 'sending');
+    logger.error('[HermesClientReplies] send failed; row will not be retried automatically', { id: row.id, error: message });
+    return { ok: false, error: 'send_failed_do_not_retry_automatically', detail: message };
+  }
+}
+
