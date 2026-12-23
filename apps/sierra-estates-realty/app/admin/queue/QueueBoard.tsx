@@ -64,6 +64,8 @@ interface Payload {
   finishedToday: QueueRow[];
   /** Rows that would still show English on this Arabic board. */
   copyGap: number | null;
+  /** True when that count could not be read — a failure, not a clean zero. */
+  copyGapError?: boolean;
   error?: string;
 }
 
@@ -115,13 +117,24 @@ export default function QueueBoard() {
   const oldestWaitAge = data?.counts.oldestWait ? age(data.counts.oldestWait, lang) : '';
   const lane = (key: string) => data?.lanes.find((l) => l.key === key);
 
+  // A lane the read did not return, or returned without a number, is not a lane
+  // with zero in it. A dash says "not read"; a zero would say "clean".
+  const countText = (key: string): string => {
+    const c = lane(key)?.count;
+    return typeof c === 'number' ? fmt(c) : '—';
+  };
+  const readyCount = lane('ready')?.count;
+
   const card = (key: string, tone: string, hint: { en: string; ar: string }) => {
     const l = lane(key);
+    const unread = typeof l?.count !== 'number';
     return (
-      <div className={`q-card q-${tone}`} key={key}>
-        <div className="q-card-count">{fmt(l?.count ?? 0)}</div>
+      <div className={`q-card q-${tone}${unread ? ' q-card-unread' : ''}`} key={key}>
+        <div className="q-card-count">{countText(key)}</div>
         <div className="q-card-label">{lang === 'ar' ? l?.label.ar ?? hint.ar : l?.label.en ?? hint.en}</div>
-        <div className="q-card-hint">{lang === 'ar' ? hint.ar : hint.en}</div>
+        <div className="q-card-hint">
+          {unread ? t('could not be read', 'مقروءتش') : lang === 'ar' ? hint.ar : hint.en}
+        </div>
       </div>
     );
   };
@@ -214,11 +227,11 @@ export default function QueueBoard() {
             {card('finished', 'teal', { en: 'closed with evidence today', ar: 'خلصت بإثبات النهاردة' })}
           </section>
 
-          {(lane('working')?.count ?? 0) === 0 && (lane('ready')?.count ?? 0) > 0 && (
+          {lane('working')?.count === 0 && typeof readyCount === 'number' && readyCount > 0 && (
             <div className="q-stalled">
               {t(
-                `No bot holds anything right now, and ${fmt(lane('ready')?.count ?? 0)} items are ready. The queue is not the bottleneck; the pull is.`,
-                `مفيش بوت شايل أي حاجة دلوقتي، و${fmt(lane('ready')?.count ?? 0)} حاجة جاهزة مستنية مين يسحبها. المشكلة مش في الطابور، المشكلة في السحب.`,
+                `No bot holds anything right now, and ${fmt(readyCount)} items are ready. The queue is not the bottleneck; the pull is.`,
+                `مفيش بوت شايل أي حاجة دلوقتي، و${fmt(readyCount)} حاجة جاهزة مستنية مين يسحبها. المشكلة مش في الطابور، المشكلة في السحب.`,
               )}
             </div>
           )}
@@ -226,28 +239,28 @@ export default function QueueBoard() {
           <section className="q-grid">
             <div className="q-panel q-panel-ask">
               <h2>
-                {t('Waiting on you', 'مستني منك')} <span>{fmt(lane('waiting_on_ahmed')?.count ?? 0)}</span>
+                {t('Waiting on you', 'مستني منك')} <span>{countText('waiting_on_ahmed')}</span>
               </h2>
               {rows(data.waitingOnAhmed, t('Nothing is waiting on you.', 'مفيش حاجة مستنياك.'), 'question')}
             </div>
 
             <div className="q-panel">
               <h2>
-                {t('Being worked on now', 'بيتشتغل دلوقتي')} <span>{fmt(lane('working')?.count ?? 0)}</span>
+                {t('Being worked on now', 'بيتشتغل دلوقتي')} <span>{countText('working')}</span>
               </h2>
               {rows(data.working, t('No bot holds an item right now.', 'مفيش بوت شايل حاجة دلوقتي.'), 'worker')}
             </div>
 
             <div className="q-panel">
               <h2>
-                {t('Ready for a bot', 'جاهز لبوت')} <span>{fmt(lane('ready')?.count ?? 0)}</span>
+                {t('Ready for a bot', 'جاهز لبوت')} <span>{countText('ready')}</span>
               </h2>
               {rows(data.ready, t('Nothing is ready.', 'مفيش حاجة جاهزة.'), 'next')}
             </div>
 
             <div className="q-panel">
               <h2>
-                {t('Waiting on something else', 'مستني حاجة تانية')} <span>{fmt(lane('waiting_on_outside')?.count ?? 0)}</span>
+                {t('Waiting on something else', 'مستني حاجة تانية')} <span>{countText('waiting_on_outside')}</span>
               </h2>
               <div className="q-mini">
                 {t('Station down', 'المحطة واقعة')}: {fmt(data.counts.blockedStation)} ·{' '}
@@ -259,7 +272,7 @@ export default function QueueBoard() {
 
             <div className="q-panel q-panel-done">
               <h2>
-                {t('Finished today', 'خلص النهاردة')} <span>{fmt(lane('finished')?.count ?? 0)}</span>
+                {t('Finished today', 'خلص النهاردة')} <span>{countText('finished')}</span>
               </h2>
               {rows(data.finishedToday, t('Nothing closed today yet.', 'مفيش حاجة خلصت النهاردة.'), 'evidence')}
             </div>
@@ -273,9 +286,11 @@ export default function QueueBoard() {
                 of day, which is not an instant, so the age is empty and the label used
                 to render alone. Show it only when there is a real age to show. */}
             {oldestWaitAge ? ` · ${t('oldest wait', 'أقدم استنى')} ${oldestWaitAge}` : ''}
-            {lang === 'ar' && (data.copyGap ?? 0) > 0
-              ? ` · ${t(`${fmt(data.copyGap ?? 0)} rows still in English`, `${fmt(data.copyGap ?? 0)} صف لسه بالإنجليزي`)}`
-              : ''}
+            {lang === 'ar' && data.copyGapError
+              ? ` · ${t('could not read how many rows are still in English', 'عدد الصفوف الإنجليزية مقروءش')}`
+              : lang === 'ar' && (data.copyGap ?? 0) > 0
+                ? ` · ${t(`${fmt(data.copyGap ?? 0)} rows still in English`, `${fmt(data.copyGap ?? 0)} صف لسه بالإنجليزي`)}`
+                : ''}
           </footer>
         </>
       )}

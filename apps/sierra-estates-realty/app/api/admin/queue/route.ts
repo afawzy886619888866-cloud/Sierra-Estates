@@ -100,12 +100,22 @@ export async function GET(req: NextRequest) {
 
     // The board is Arabic-first, so this is a defect count, not a statistic: every
     // row here would show the owner English under an Arabic heading.
+    // A count we could not read is a failure the board must show, not a zero it
+    // can print as if the page were clean. copyGapError carries that apart from
+    // a real zero.
     let copyGap: number | null = null;
+    let copyGapError = false;
     try {
-      const { count } = await db.from('work_queue_copy_gap').select('id', { count: 'exact', head: true });
-      copyGap = typeof count === 'number' ? count : null;
-    } catch {
-      copyGap = null;
+      const { count, error } = await db.from('work_queue_copy_gap').select('id', { count: 'exact', head: true });
+      if (error || typeof count !== 'number') {
+        copyGapError = true;
+        logger.warn(`[admin/queue] the copy-gap count could not be read: ${error?.message ?? 'no count returned'}`);
+      } else {
+        copyGap = count;
+      }
+    } catch (err) {
+      copyGapError = true;
+      logger.warn(`[admin/queue] the copy-gap count threw: ${err instanceof Error ? err.message : String(err)}`);
     }
 
     return NextResponse.json({
@@ -133,6 +143,7 @@ export async function GET(req: NextRequest) {
       finishedToday: pick((r) => r.status === 'done' && !!r.closed_at && r.closed_at >= cairoMidnightUtc()),
       reasons: REASON_LABELS,
       copyGap,
+      copyGapError,
     });
   } catch (err) {
     logger.error('[admin/queue] read failed:', err);
