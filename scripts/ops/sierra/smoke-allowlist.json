@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "kind": "sierra-estates-smoke-allowlist",
+  "note": "Known-bad production data that the smoke gate would otherwise report as a code failure. Each entry names one row by id, says why it is accepted, and carries the date it was accepted. The gate fails on any suspicious row NOT listed here, so a new one still turns it red; an entry that stops matching a live row is reported so it can be pruned. Nothing here is a code exemption.",
+  "placeholder_prices": [
+    {
+      "id": "bc9db171-961f-42cf-9df3-b6c3c95a2d4d",
+      "title": "Modern 2-Bedroom Apartment with Prime View",
+      "price": 96000,
+      "area_sqm": 148,
+      "reason": "Sale price sits in the monthly-rent range for this size in Mivida - almost certainly a rent figure stored in the sale price field. Data adjudication, not code.",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "0e4bec60-e2b5-4a05-bfb1-e0ce271e82e6",
+      "title": "A Fully Furnished Gem Awaits You in Mivida",
+      "price": 60000,
+      "area_sqm": 190,
+      "reason": "Sale price sits in the monthly-rent range for this size in Mivida - almost certainly a rent figure stored in the sale price field. Data adjudication, not code.",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "f047acc8-53af-4e7e-9284-49cc99eaa733",
+      "title": "Modern 2-Bedroom Apartment with Pool View",
+      "price": 60000,
+      "area_sqm": 148,
+      "reason": "Sale price sits in the monthly-rent range for this size in Mivida - almost certainly a rent figure stored in the sale price field. Data adjudication, not code.",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "cea4e679-f8c7-4dc5-ae47-d6fe7bd5d11f",
+      "title": "Furnished 3BR Apartment with Pool View in Mivida",
+      "price": 95000,
+      "area_sqm": 202,
+      "reason": "Sale price sits in the monthly-rent range for this size in Mivida - almost certainly a rent figure stored in the sale price field. Data adjudication, not code.",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "622b2fe6-b945-47d9-afef-de28c5c1e174",
+      "title": "Experience modern elegance with this Apt Mivida",
+      "price": 60000,
+      "area_sqm": 208,
+      "reason": "Sale price sits in the monthly-rent range for this size in Mivida - almost certainly a rent figure stored in the sale price field. Data adjudication, not code.",
+      "added": "2026-12-23"
+    }
+  ]
+}
