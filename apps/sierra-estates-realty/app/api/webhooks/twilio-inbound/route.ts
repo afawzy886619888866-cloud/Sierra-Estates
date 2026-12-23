@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isValidTwilioSignature, getTwilioInboundWebhookUrl, twilioConfigured } from '@/lib/server/twilio-client';
 import { OmnichannelChatService } from '@/lib/services/OmnichannelChatService';
 import { logger } from '@/lib/logger';
+import { hermesClientReplyMode, queueHermesInbound } from '@/lib/server/hermes-client-replies';
+import { findActiveOwnerNegotiationByPhone } from '@/lib/server/whatsapp-queue';
+import { isOptOutText, recordOptOut } from '@/lib/whatsapp/opt-out';
 
 /**
  * Inbound WhatsApp webhook for the 4 real Twilio senders (register this URL —
@@ -51,6 +54,40 @@ export async function POST(req: NextRequest) {
 
     if (!from || !body) {
       return NextResponse.json({ ok: true, ignored: 'missing From/Body' });
+    }
+
+    // Respect opt-out before queueing or invoking any conversational agent.
+    if (isOptOutText(body)) {
+      await recordOptOut({
+        phone: from,
+        rawPhone: from,
+        triggerMessage: body,
+        sourceLine: params.To || 'twilio',
+      });
+      return NextResponse.json({ ok: true, actionTaken: 'opt_out_recorded' });
+    }
+
+    // Owner negotiation replies remain with their existing workflow.
+    const ownerNegotiation = await findActiveOwnerNegotiationByPhone(from).catch(() => null);
+    if (!ownerNegotiation) {
+      const mode = hermesClientReplyMode();
+      if (mode !== 'off') {
+        const queued = await queueHermesInbound({
+          phone: from,
+          message: body,
+          messageId: params.MessageSid || '',
+          businessNumber: params.To || '',
+        });
+        if (queued.mode === 'live') {
+          return NextResponse.json({
+            ok: true,
+            status: 'queued',
+            handledBy: 'hermes',
+            queueId: queued.id,
+            duplicate: Boolean(queued.duplicate),
+          });
+        }
+      }
     }
 
     const result = await OmnichannelChatService.handleIncomingMessage({
