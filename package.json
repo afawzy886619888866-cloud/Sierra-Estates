@@ -114,8 +114,9 @@
     "agents": "^0.33.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
+  "//engines": "node >=22.6.0, not >=20: the research entrypoints need --experimental-strip-types, which does not exist on 20, and 22.6 is where it landed. .nvmrc pins 24 because that is what a person installs; this is the floor, the oldest runtime that can do the work, so do not lower it back. The workflows pin 22 deliberately, which is above the floor.",
   "engines": {
-    "node": ">=20.0.0",
+    "node": ">=22.6.0",
     "pnpm": ">=9"
   },
   "pnpm": {
