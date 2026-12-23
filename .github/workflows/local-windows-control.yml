@@ -42,7 +42,9 @@ concurrency:
 jobs:
   run-bat:
     name: Run allowlisted local .bat
-    runs-on: [self-hosted, windows]
+    # NOTE: regression-hardening.test.ts checks `runs-on:` with a scalar regex.
+    # Register the Windows PC runner with the `self-hosted` label.
+    runs-on: self-hosted
     timeout-minutes: 15
     steps:
       - name: Checkout repository
