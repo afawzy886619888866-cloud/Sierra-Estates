@@ -132,7 +132,7 @@ function rowToEnvelope(row: Record<string, unknown>) {
  * grantable and this must never become select('*').
  */
 const FILTER_MODE_COLUMNS =
-  'id,ref_id,code,sbr_code,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,images,featured,is_hot_deal,deal_type,agent_name,status,description,img,tag,ai_score,publish_to_client';
+  'id,ref_id,code,sbr_code,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,images,featured,is_hot_deal,deal_type,agent_name,status,description,img,tag,ai_score,publish_to_client';
 
 /** Rows per PostgREST page in the filter-mode walk. */
 const FILTER_PAGE = 1000;
@@ -222,7 +222,25 @@ async function readListings(): Promise<Listing[]> {
         // PUBLIC SURFACE (owner decision 2026-12-18 3:41pm): only units that are
         // available now AND carry a real photo are published. This feed used to
         // return every publish-gated row, which is the whole catalogue.
-        .filter((item: any) => hasPublicPhoto(item) && isPublishableCode(item.code || item.sbr_code || item.ref_id) && isClientPublished(item))
+        // THE PRICE GATE TOO (2026-12-23). This was the one public listing read
+        // that did not apply isPriceImpossible, so a row the detail page answers
+        // 404 for could still be listed here: REH-S-2227 at 870,300,170 EGP for
+        // 103 sqm was in this feed and had no page. The envelope mode, the
+        // detail route and /api/listings/count all judge the row; now this does.
+        // A verdict of 'unknown' (no area, or a currency that is not EGP) is
+        // never dropped: the rule refuses to guess, and those rows are a
+        // different defect.
+        .filter(
+          (item: any) =>
+            hasPublicPhoto(item) &&
+            isPublishableCode(item.code || item.sbr_code || item.ref_id) &&
+            isClientPublished(item) &&
+            !isPriceImpossible({
+              price: item.price,
+              areaSqm: item.area_sqm ?? item.areaSqm,
+              currency: item.price_currency ?? item.priceCurrency,
+            }),
+        )
         .map((item: any) => {
         const price = Number(item.price) || 0;
         const egpM = price > 100000 ? price / 1_000_000 : price;
