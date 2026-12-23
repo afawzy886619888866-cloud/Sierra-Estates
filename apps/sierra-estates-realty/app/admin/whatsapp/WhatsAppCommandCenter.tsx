@@ -1,5 +1,6 @@
 'use client';
 import NotAvailable from '@/components/admin/NotAvailable';
+import { SiteConfig } from '@/lib/config';
 /* cspell:disable */
 
 /**
@@ -55,7 +56,7 @@ const DICT = {
     navSectionSwitch: 'Switch',
     sideQrCap: 'Scan to open the mobile pairing portal',
     sideQrOffline: 'Gateway offline — QR unavailable',
-    sidePhone: '+20 113 389 2192',
+    sidePhone: `${SiteConfig.contact.whatsappDisplay}`,
     // status cards
     cardActive: 'Active Lines',
     cardQueued: 'Queued',
@@ -121,7 +122,7 @@ const DICT = {
     compLine: 'Dispatch line',
     compAuto: 'Auto (010 owners only)',
     compRecipients: 'Recipients',
-    compRecHint: 'One phone per line — commas or newlines. Names optional: 201133892192, Ahmed',
+    compRecHint: `One phone per line — commas or newlines. Names optional: ${SiteConfig.contact.whatsapp}, Ahmed`,
     compBody: 'Message',
     compBodyHint: '{{name}} is replaced with each recipient name.',
     compWhen: 'Send at',
@@ -165,7 +166,7 @@ const DICT = {
     coldApproveBtn: '1-Click Approve Next 30 Messages',
     coldApproving: 'Releasing 30 Messages…',
     coldApprovedToast: 'Batch approved! 30 messages released to paced outreach queue.',
-    coldDoctrine: '240 msgs/day · 30 msgs/2h (12:00–20:00 Cairo) · 45–55s typing delay · VIP (01133892192) & 011 clients excluded',
+    coldDoctrine: `240 msgs/day · 30 msgs/2h (12:00–20:00 Cairo) · 45–55s typing delay · VIP (${SiteConfig.contact.whatsappLocal}) & 011 clients excluded`,
     coldTo: 'Recipient',
     coldCompound: 'Compound',
     coldDeal: 'Deal',
@@ -218,7 +219,7 @@ const DICT = {
     navSectionSwitch: 'Navigation',
     sideQrCap: 'Scannez pour ouvrir le portail mobile d’appairage',
     sideQrOffline: 'Passerelle hors ligne — QR indisponible',
-    sidePhone: '+20 113 389 2192',
+    sidePhone: `${SiteConfig.contact.whatsappDisplay}`,
     cardActive: 'Lignes actives',
     cardQueued: 'En file',
     cardSentToday: 'Envoyés aujourd’hui',
@@ -279,7 +280,7 @@ const DICT = {
     compLine: 'Ligne d’envoi',
     compAuto: 'Auto (lignes 010 propriétaires)',
     compRecipients: 'Destinataires',
-    compRecHint: 'Un numéro par ligne — virgules ou retours. Nom optionnel : 201133892192, Ahmed',
+    compRecHint: `Un numéro par ligne — virgules ou retours. Nom optionnel : ${SiteConfig.contact.whatsapp}, Ahmed`,
     compBody: 'Message',
     compBodyHint: '{{name}} est remplacé par le nom de chaque destinataire.',
     compWhen: 'Envoyer à',
@@ -357,7 +358,7 @@ const DICT = {
     navSectionSwitch: 'تنقّل',
     sideQrCap: 'امسح الكود لفتح بوابة الربط على الموبايل',
     sideQrOffline: 'البوابة غير متصلة — الكود غير متاح',
-    sidePhone: '+20 113 389 2192',
+    sidePhone: `${SiteConfig.contact.whatsappDisplay}`,
     cardActive: 'الخطوط النشطة',
     cardQueued: 'في الطابور',
     cardSentToday: 'أُرسلت اليوم',
@@ -418,7 +419,7 @@ const DICT = {
     compLine: 'خط الإرسال',
     compAuto: 'تلقائي (خطوط 010 للملاك فقط)',
     compRecipients: 'المستلمون',
-    compRecHint: 'رقم واحد في كل سطر — فواصل أو أسطر. الاسم اختياري: 201133892192, أحمد',
+    compRecHint: `رقم واحد في كل سطر — فواصل أو أسطر. الاسم اختياري: ${SiteConfig.contact.whatsapp}, أحمد`,
     compBody: 'نص الرسالة',
     compBodyHint: 'يُستبدل {{name}} باسم كل مستلم.',
     compWhen: 'وقت الإرسال',
@@ -1578,7 +1579,7 @@ export default function WhatsAppCommandCenter() {
                         style={{ minHeight: 74 }}
                         value={recipients}
                         onChange={(e) => setRecipients(e.target.value)}
-                        placeholder="201133892192, Ahmed&#10;201031622600"
+                        placeholder={`${SiteConfig.contact.whatsapp}, Ahmed&#10;201031622600`}
                       />
                       <span style={{ fontSize: 9.5, color: 'var(--iq-faint)', fontFamily: 'var(--iq-font-mono)' }}>{t.compRecHint}</span>
                     </div>
@@ -1745,7 +1746,7 @@ export default function WhatsAppCommandCenter() {
                       <div className="iq-contact-logo" onClick={() => window.open('/', '_blank')} role="button" tabIndex={0}>SE</div>
                       <div className="iq-contact-note">{t.contactNote}</div>
                       <div className="iq-contact-phone">📞 {t.sidePhone}</div>
-                      <button className="iq-btn iq-btn-green" style={{ width: '100%' }} onClick={() => window.open('https://wa.me/201133892192', '_blank')}>
+                      <button className="iq-btn iq-btn-green" style={{ width: '100%' }} onClick={() => window.open(`https://wa.me/${SiteConfig.contact.whatsapp}`, '_blank')}>
                         <span style={{ fontSize: 15 }}>💬</span> {t.contactBtn}
                       </button>
                     </div>

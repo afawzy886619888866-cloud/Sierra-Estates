@@ -16,9 +16,10 @@ import {
   MessageCircle,
   Eye
 } from 'lucide-react';
+import { SiteConfig } from '@/lib/config';
 
-export const SIERRA_WHATSAPP_NUMBER = '201133892192';
-export const SIERRA_DISPLAY_PHONE = '01133892192';
+export const SIERRA_WHATSAPP_NUMBER = SiteConfig.contact.whatsapp;
+export const SIERRA_DISPLAY_PHONE = SiteConfig.contact.whatsappLocal;
 
 interface UnitComparisonModalProps {
   units: UnitListing[];

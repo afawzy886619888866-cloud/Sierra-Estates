@@ -19,6 +19,7 @@
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import Image from 'next/image';
 import { HyouzCard, HyouzCounter, HyouzBeacon, HyouzMagneticButton } from '@/components/admin/HyouzMotion';
+import { SiteConfig } from '@/lib/config';
 
 interface GatewaySession {
   id: string;
@@ -138,11 +139,11 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [activeQrModal, setActiveQrModal] = useState<GatewaySession | null>(null);
   const [testBoxOpen, setTestBoxOpen] = useState<string | null>(null);
-  const [testPhone, setTestPhone] = useState('201133892192');
+  const [testPhone, setTestPhone] = useState(`${SiteConfig.contact.whatsapp}`);
   const [testMsg, setTestMsg] = useState('Sierra Estates Luxury Property Ping');
   const [showGuide, setShowGuide] = useState(true);
   const [quickSessionId, setQuickSessionId] = useState('line-1');
-  const [quickPhone, setQuickPhone] = useState('201133892192');
+  const [quickPhone, setQuickPhone] = useState(`${SiteConfig.contact.whatsapp}`);
   const [quickText, setQuickText] = useState('مرحباً بك من سييرا استيتس — التحقق من جاهزية خط البوابة الذكية');
 
   const showToast = (msg: string, type: 'ok' | 'err' = 'ok') => {
@@ -640,7 +641,7 @@ export default function WhatsAppOutboxView({ lang }: { lang: string }) {
                 type="text"
                 value={quickPhone}
                 onChange={(e) => setQuickPhone(e.target.value)}
-                placeholder="01133892192 or +2010... or 00966..."
+                placeholder={`${SiteConfig.contact.whatsappLocal} or +2010... or 00966...`}
                 style={{
                   width: '100%',
                   background: '#111827',

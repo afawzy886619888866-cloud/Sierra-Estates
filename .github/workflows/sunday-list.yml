@@ -1,0 +1,66 @@
+name: Sunday list
+
+# The weekly broker list, every Sunday at 09:00 Africa/Cairo.
+#
+# Why here and not a Cloudflare Cron Trigger: the free plan allows five triggers
+# and all five are spent on the fleet (wrangler.jsonc -> triggers.crons). A
+# GitHub schedule costs nothing and does not depend on the Worker's CPU budget,
+# because the route does its own work in a normal request invocation.
+#
+# Two fire times, one job: 06:00 and 07:00 UTC are 09:00 in Cairo under summer
+# time and winter time. The route reads the Cairo hour and skips the wrong one,
+# so the list lands at 09:00 in both halves of the year.
+#
+# Nothing here messages a broker. The route writes the sheet and tells the owner
+# the list is ready; the order to send is his.
+
+on:
+  schedule:
+    - cron: '0 6,7 * * 0'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Run now, even if it is not 09:00 in Cairo (for proving the job by hand)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: sunday-list
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sunday-list:
+    name: Build the Sunday list
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call /api/cron/sunday-list
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -o pipefail
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET is not set, so the route would answer 503"
+            exit 1
+          fi
+          url="https://sierra-estates.net/api/cron/sunday-list"
+          if [ "${{ inputs.force }}" = "true" ]; then url="$url?force=1"; fi
+          code=$(curl -sS -o /tmp/sunday.json -w '%{http_code}' \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$url")
+          cat /tmp/sunday.json
+          echo "HTTP $code"
+          skipped=$(jq -r '.skipped // empty' /tmp/sunday.json 2>/dev/null || true)
+          if [ -n "$skipped" ]; then
+            echo "Skipped this fire: $skipped"
+            exit 0
+          fi
+          ok=$(jq -r '.ok // false' /tmp/sunday.json 2>/dev/null || echo false)
+          if [ "$ok" != "true" ]; then
+            echo "::error::The Sunday list did not complete. See the response above."
+            exit 1
+          fi
+          jq -r '"units \(.units)/\(.asked) - \(.brokers) brokers, \(.owners) owners, \(.drafts) drafts, \(.sent) sent, notified=\(.notified) - \(.sheet_url)"' /tmp/sunday.json

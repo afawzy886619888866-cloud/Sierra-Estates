@@ -38,6 +38,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import { CONSOLE_NAV } from '../console-nav';
+import { SiteConfig } from '@/lib/config';
 
 export type ConsoleSidebarLang = 'en' | 'ar';
 
@@ -168,7 +169,7 @@ export default function ConsoleSidebar({ lang = 'en' }: { lang?: ConsoleSidebarL
           <img src="/admin/sierra-whatsapp-qr.png" alt="WhatsApp — Sierra Estates concierge" />
         </span>
         <div className="dg-side-tag">{copy.tag}</div>
-        <div className="dg-side-phone">+20 113 389 2192</div>
+        <div className="dg-side-phone">{SiteConfig.contact.whatsappDisplay}</div>
       </div>
     </aside>
   );

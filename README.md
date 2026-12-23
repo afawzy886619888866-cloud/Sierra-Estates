@@ -171,6 +171,47 @@ Two things about this pipeline have been wrong this week, and this is the place 
 
 Nothing in this repo deploys to the PC. The four PM2 daemons in `ecosystem.config.cjs` (workflow runner, OpenWA gateway, admin bridge, FastAPI) are restarted by hand on the machine, and the Windows launchers at the root are what the machine's start-up tasks call.
 
+## Running it on your own machine
+
+Node 24 (`.nvmrc`) and pnpm, from the root:
+
+```bash
+pnpm install
+cp .env.example .env    # fill in what your work needs; .env is git-ignored
+pnpm dev                # the site and the console, one Next dev server
+```
+
+`pnpm dev` is `next dev --webpack` inside `apps/sierra-estates-realty`, so the public site is at `/` and the console at `/admin` on the same server. The data comes from Supabase, so the values in `.env` are what make a page show anything.
+
+What CI runs, and therefore what to run before you push:
+
+```bash
+pnpm lint
+pnpm type-check
+pnpm --filter sierra-estates-client-page test:ci
+pnpm test:root
+```
+
+`pnpm check:rules` runs the check behind every rule in `RULES.md`. `pnpm build` is the full Next build. `pnpm hooks:install` points git at `.githooks`, the pre-push hook. `pnpm test:rls` runs the row-level-security tests and needs a database.
+
+## What a careless change breaks
+
+Three things, and each one is enforced rather than asked for.
+
+**The migration ledger.** `supabase/migrations/` is one numbered sequence that everyone shares: `YYYYMMDD_NNN_slug.sql`. The number is the next free one in the whole folder on `main`, not the next of the day and not the one in your notes. A number that is free on `main` but already taken by an open branch is taken, so look at the open pull requests before you pick one. CI fails a duplicate in the step named "Migration numbers - one number, one file, from the ledger" (`node scripts/queue/migration-numbers.mjs`). Five numbers are already used twice on `main` - 026, 059, 063, 071, 075 - and two files with one number sort against each other in an arbitrary order, so do not add a sixth. A migration that has merged is never edited or renumbered: a correction is a new file.
+
+**The lines a pull request body carries.** These three, as prose at the top of the body:
+
+```text
+Areas: app, migrations
+Lane: fleet
+Owner: admin-console
+```
+
+`Areas:` comes first because `AGENTS.md` asks for it there: it is what the next person reads to see the collision before the merge. `.github/workflows/lane-guard.yml` reads `Lane:` and `Owner:` on every pull request and goes red without them. `Lane` is one of `fleet`, `copilot`, `anti-gravity`, `dependencies`; a `fleet` pull request also names `Owner:` with one of the seven agent ids in `agents/fleet.json` (the lane guard's list), and may not touch a path that agent does not own unless a `Cross-lane:` line names the other agent and says why. The guard reads the body's prose only, so an example inside a fenced block declares nothing, and it runs the base branch's copy of the rule, so editing the checker in your own branch does not help.
+
+**The guards that run.** `ci.yml` is the list above. Around it: `lane-guard.yml` (the lane and owner lines), `protection-check.yml` nightly (`main` still requires the CI check, and every open pull request has a run on its head), `codeql.yml` and `dependency-review.yml` (the security scans), and `__tests__/data-paths.test.ts`, which fails when a receiver starts writing somewhere the data-paths table above does not name.
+
 ## How we work
 
 The rules that actually prevent damage, in the order they bite:

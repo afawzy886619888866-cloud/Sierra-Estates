@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireStaffOrServiceKey } from '@/lib/server/route-guard';
+import { SiteConfig } from '@/lib/config';
 
 /**
  * Gateway configuration is read per-request (not captured at module load) so
@@ -16,7 +17,7 @@ function gatewayConfig(): { host: string; port: string; apiKey: string } {
 }
 
 let currentSessionId = process.env.OPENWA_SESSION_ID || 'session-default';
-const TARGET_PHONE = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, '') || '201133892192';
+const TARGET_PHONE = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, '') || `${SiteConfig.contact.whatsapp}`;
 
 function gatewayConfigured(): boolean {
   const { host, apiKey } = gatewayConfig();

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import styles from "./CartographicMap.module.css";
 import { fetchInventory } from "@/lib/client/inventory-fetch";
 import { getCompoundGisData } from "@/lib/gis/compound-polygons";
+import { SiteConfig } from '@/lib/config';
 
 const InventoryMap = dynamic(() => import("@/components/client/InventoryMap"), {
   ssr: false,
@@ -1337,7 +1338,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                                 ? `مرحباً سييرا استيتس، أود الاستفسار عن وحدات متاحة في مشروع ${compound.nameAr} (${compound.nameEn})`
                                 : `Hello Sierra Estates, I would like to inquire about available units in ${compound.nameEn}`;
                               window.open(
-                                `https://wa.me/201133892192?text=${encodeURIComponent(text)}`,
+                                `https://wa.me/${SiteConfig.contact.whatsapp}?text=${encodeURIComponent(text)}`,
                                 "_blank",
                               );
                             }}
@@ -1761,7 +1762,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
 
             <div className={styles.qrModalActions}>
               <a
-                href="https://wa.me/201133892192?text=Hello%20Sierra%20Estates"
+                href={`https://wa.me/${SiteConfig.contact.whatsapp}?text=Hello%20Sierra%20Estates`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.qrChatBtn}
@@ -1769,8 +1770,8 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                 <MessageCircle style={{ width: 18, height: 18 }} />
                 <span>
                   {isAr
-                    ? "بدء المحادثة على واتساب (+20 113 389 2192)"
-                    : "Open WhatsApp (+20 113 389 2192)"}
+                    ? `بدء المحادثة على واتساب (${SiteConfig.contact.whatsappDisplay})`
+                    : `Open WhatsApp (${SiteConfig.contact.whatsappDisplay})`}
                 </span>
                 <ExternalLink style={{ width: 14, height: 14 }} />
               </a>

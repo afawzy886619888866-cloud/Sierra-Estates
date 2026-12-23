@@ -15,6 +15,7 @@ import {
 } from "@/components/MasterRegistryMap/registryData";
 import { FileText, FileSpreadsheet, Moon, Sun, X } from "lucide-react";
 import CompoundRequestSheet from "./CompoundRequestSheet";
+import { SiteConfig } from '@/lib/config';
 
 export { SIERRA_CONTACT_PHONE, SIERRA_WHATSAPP_PHONE };
 
@@ -206,7 +207,7 @@ export default function CompoundExcelSheetModal({
             const msg = encodeURIComponent(
               `Hello Sierra Estates, I would like to book a viewing / inquire about unit ${u.unitCode} in ${u.compoundNameEn}.`
             );
-            window.open(`https://wa.me/201133892192?text=${msg}`, "_blank", "noopener,noreferrer");
+            window.open(`https://wa.me/${SiteConfig.contact.whatsapp}?text=${msg}`, "_blank", "noopener,noreferrer");
           }}
         />
       )}

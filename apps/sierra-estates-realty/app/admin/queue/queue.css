@@ -214,3 +214,8 @@
   color: var(--clay-muted, #8b93a7);
   border: 1px solid var(--clay-line, rgba(139, 147, 167, 0.35));
 }
+
+/* A lane whose count could not be read shows a dash, not a zero. */
+.q-card-unread .q-card-count {
+  opacity: 0.45;
+}

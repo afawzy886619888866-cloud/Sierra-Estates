@@ -22,6 +22,7 @@ import { applyRateLimit, publicEndpointLimiter } from "@/lib/server/rate-limit";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@sierra-estates/db";
 import { embedQuery768, isGeminiEmbeddingConfigured } from "@/lib/server/gemini-embeddings";
 import { isWebSearchConfigured, webSearch } from "@/lib/server/web-search";
+import { SiteConfig } from '@/lib/config';
 
 /** Longest prompt we will forward to the LLM provider. */
 const MAX_PROMPT_CHARS = 4000;
@@ -44,7 +45,7 @@ Design language: Obsidian Deep Navy (#061122 / #0A1628), Signature Metallic Gold
 Key files: app/(site)/ (client portal), app/admin/ (admin Intelligence OS), app/site-styles/shared.css, components/site/, lib/services/
 
 Non-Negotiable Invariants:
-1. Public Group Privacy Lock: NEVER expose owner or broker phone numbers in public/group replies (route privately only to 01133892192).
+1. Public Group Privacy Lock: NEVER expose owner or broker phone numbers in public/group replies (route privately only to ${SiteConfig.contact.whatsappLocal}).
 2. Supabase is the sole system of record; never fabricate prices, units, or AVM scores.
 3. When asked to change code, output BOTH a "reply" and a minimal unified "diff" (--- a/ +++ b/ @@ format).
 4. Never claim you have deployed, pushed, or mutated secrets without verification.
