@@ -21,13 +21,18 @@ import { logger } from '@/lib/logger';
  * If they then ask for photos, that is /api/inventory/request-photos, which
  * already exists and is not duplicated here.
  *
- * WHAT IS IN THE SHEET
- *   Every publish-gated unit of that compound — status 'active' and
- *   publish_status 'PUBLISHABLE', the same gate every public surface uses —
- *   whether or not it has a photo. That is the point: the sheet is where the
- *   unphotographed units live now that the site stopped carrying them. A
- *   Photos column says how many real photo URLs each row has, so the client can
- *   see what is photographed and what needs requesting.
+ * WHAT IS IN THE SHEET (corrected 2026-12-23)
+ *   THE SUPERSET OF THE SITE, not a copy of it. The site carries only the
+ *   units that are available now AND have photos; this sheet carries the
+ *   compound's available-now units WHETHER OR NOT THEY PUBLISHED and whether
+ *   or not they have a photo. It used to filter on publish_status
+ *   'PUBLISHABLE' — the site's own gate — which made the file the same rows as
+ *   the site in another format: a row refused for a missing contact, a low
+ *   quality score or a stale verification was in neither place, and the sheet
+ *   implemented nothing. The Missing column now also carries the publish
+ *   status when the row is not published, so the file says why each row is
+ *   where it is. A Photos column says how many real photo URLs each row has,
+ *   so the client can see what is photographed and what needs requesting.
  *
  * WHAT IS NOT IN IT
  *   Owner and broker contact details. This route never selects those columns,
@@ -50,7 +55,7 @@ const PAGE = 1000;
 const MAX_ROWS = 10_000;
 
 const SELECT =
-  'ref_id,code,sbr_code,title,compound,location_area,city,property_type,deal_type,price,price_currency,area_sqm,bedrooms,bathrooms,finishing_type,status,images,img,updated_at,source_channel,publish_to_client';
+  'ref_id,code,sbr_code,title,compound,location_area,city,property_type,deal_type,price,price_currency,area_sqm,bedrooms,bathrooms,finishing_type,status,images,img,updated_at,source_channel,publish_status,publish_to_client';
 
 interface SheetRow {
   ref_id?: string | null;
@@ -73,6 +78,7 @@ interface SheetRow {
   img?: unknown;
   updated_at?: string | null;
   source_channel?: string | null;
+  publish_status?: string | null;
   publish_to_client?: boolean | null;
 }
 
@@ -130,6 +136,13 @@ function missingSheetFields(row: SheetRow): string[] {
   if (!(Number(row.bedrooms) > 0)) missing.push('bedrooms');
   if (!String(row.compound ?? '').trim()) missing.push('compound');
   if (photoCount(row) === 0) missing.push('photos');
+  // WHY THIS ROW IS NOT ON THE SITE. The sheet is the superset, so a row the
+  // publish gate holds back is still in the file and says so here instead of
+  // being silently absent from both places.
+  const publishStatus = String(row.publish_status ?? '').trim();
+  if (publishStatus !== 'PUBLISHABLE') {
+    missing.push(publishStatus ? `not published (${publishStatus})` : 'not published');
+  }
   return missing;
 }
 
@@ -151,8 +164,7 @@ async function readCompoundRows(compound: string): Promise<{ rows: SheetRow[]; c
         .from('listings')
         .select(SELECT)
         // PUBLISH GATE: the same two predicates every public surface serves from.
-        .eq('status', 'active')
-        .eq('publish_status', 'PUBLISHABLE')
+        .in('status', ['active', 'available'])
         .ilike(column, pattern)
         // STABLE PAGES (2026-12-22). This ordered by updated_at, a column the
         // ingest pipeline rewrites constantly: rows move between pages while the
@@ -173,8 +185,7 @@ async function readCompoundRows(compound: string): Promise<{ rows: SheetRow[]; c
         const retry = await supabase
           .from('listings')
           .select(SELECT)
-          .eq('status', 'active')
-          .eq('publish_status', 'PUBLISHABLE')
+          .in('status', ['active', 'available'])
           .ilike(column, pattern)
           .order('id', { ascending: true })
           .range(from, from + PAGE - 1);
@@ -257,10 +268,13 @@ function buildWorkbook(compound: string, rows: SheetRow[], complete: boolean): A
   // The second sheet is the honest footer: what this file is, what it is not,
   // and how to ask for the photos the Photos column shows as 0.
   const withPhotos = rows.filter((row) => photoCount(row) > 0).length;
+  const published = rows.filter((row) => String(row.publish_status ?? '') === 'PUBLISHABLE').length;
   const notes: Array<Array<string | number>> = [
     ['Compound', compound],
     ['Units in this sheet', rows.length],
     ['With photos on file', withPhotos],
+    ['Published on the site', published],
+    ['Not published (the reason is in the Missing column)', rows.length - published],
     ['Without photos (request them)', rows.length - withPhotos],
     ['Read complete', complete ? 'yes' : 'no — the read stopped at the row cap, ask us for the rest'],
     ['Source', 'Sierra Estates live inventory, publish-gated rows only'],

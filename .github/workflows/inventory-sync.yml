@@ -1,9 +1,10 @@
 name: Inventory Sync (master sheet → Supabase)
 
-# The canonical inventory pipeline. The in-app version runs inside the
-# Cloudflare Worker on the free plan (10 ms CPU) and has never completed a
-# write; GitHub Actions has no CPU ceiling and already holds both credentials
-# as repository secrets, so the sync runs here.
+# The one writer of public.listings from the master sheet. The in-app version
+# (lib/services/master-sheet-sync.ts) was retired on 2026-12-23: it read the
+# sheet in-process with a Google service-account key the Worker cannot hold, so
+# it never completed a write. /api/cron/sync-master-sheet and the admin console
+# now dispatch THIS workflow instead of reading the sheet themselves.
 
 on:
   schedule:
@@ -57,6 +58,30 @@ jobs:
           # ACCESS_TOKEN_SCOPE_INSUFFICIENT. The sync only ever reads.
           access_token_scopes: https://www.googleapis.com/auth/spreadsheets.readonly
 
+      # PROOF OF WRITE (2026-12-23). "The sheet did not sync" was reported for
+      # three days while this workflow was writing 5,829 rows a night, because
+      # nothing in the run said how many rows the table holds. Two numbers, same
+      # predicate, either side of the write: if they do not move, or the run
+      # fails, the next person reading this log knows it without a database
+      # console.
+      - name: Row count before
+        env:
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          WHEN: before
+        run: |
+          set -euo pipefail
+          count() {
+            curl -sS -o /dev/null -D - --max-time 30 \
+              "${SUPABASE_URL}/rest/v1/listings?select=id&limit=1${1}" \
+              -H "apikey: ${SUPABASE_SECRET_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+              -H "Prefer: count=exact" \
+              | tr -d '\r' | awk -F/ 'tolower($1) ~ /^content-range/ {print $2}'
+          }
+          echo "listings rows ${WHEN}: $(count '')"
+          echo "listings rows ${WHEN} (sync_source=master-owner-sheet): $(count '&sync_source=eq.master-owner-sheet')"
+
       - name: Sync
         env:
           MASTER_SHEET_ID: ${{ secrets.MASTER_SHEET_ID }}
@@ -83,6 +108,30 @@ jobs:
             ARGS="$ARGS --limit ${LIMIT}"
           fi
           node scripts/inventory/sync-master-sheet.mjs $ARGS
+
+      # PROOF OF WRITE (2026-12-23). "The sheet did not sync" was reported for
+      # three days while this workflow was writing 5,829 rows a night, because
+      # nothing in the run said how many rows the table holds. Two numbers, same
+      # predicate, either side of the write: if they do not move, or the run
+      # fails, the next person reading this log knows it without a database
+      # console.
+      - name: Row count after
+        env:
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          WHEN: after
+        run: |
+          set -euo pipefail
+          count() {
+            curl -sS -o /dev/null -D - --max-time 30 \
+              "${SUPABASE_URL}/rest/v1/listings?select=id&limit=1${1}" \
+              -H "apikey: ${SUPABASE_SECRET_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+              -H "Prefer: count=exact" \
+              | tr -d '\r' | awk -F/ 'tolower($1) ~ /^content-range/ {print $2}'
+          }
+          echo "listings rows ${WHEN}: $(count '')"
+          echo "listings rows ${WHEN} (sync_source=master-owner-sheet): $(count '&sync_source=eq.master-owner-sheet')"
 
       - name: Upload report
         if: always()

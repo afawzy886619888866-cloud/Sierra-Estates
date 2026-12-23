@@ -11,6 +11,13 @@
 
 export const MASTER_TAB_NAME = 'Master_Inventory';
 export const MASTER_TAB_GID_DEFAULT = '586486576';
+
+/**
+ * The master workbook: the native Google Sheet converted from the .xlsx the
+ * owner shared (16 Dec 2026). Read by .github/workflows/inventory-sync.yml;
+ * there is no in-process reader any more.
+ */
+export const MASTER_SHEET_ID_DEFAULT = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 /** A1 range for the Sheets API: explicit tab, never "the first tab". */
 export const MASTER_RANGE = `'${MASTER_TAB_NAME}'!A:Y`;
 

@@ -38,6 +38,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   bathrooms: 3,
   finishing_type: 'Finished',
   status: 'active',
+  publish_status: 'PUBLISHABLE',
   img: 'https://cdn.example.com/a.jpg',
   images: ['https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.jpg'],
   updated_at: '2026-12-01',
@@ -62,12 +63,16 @@ describe('serveCompoundInventorySheet', () => {
     expect(mockFrom).not.toHaveBeenCalled();
   });
 
-  it('applies the publication gate and reads only public columns', async () => {
+  it('reads the sheet as the superset of the site, and only public columns', async () => {
     result = { data: [row()], error: null };
     await serveCompoundInventorySheet(request('?name=Mivida'));
     const flat = JSON.stringify(calls);
     expect(flat).toContain('active');
-    expect(flat).toContain('PUBLISHABLE');
+    // 2026-12-23: the sheet no longer inherits the site's publish gate. It
+    // carries the available-now rows whether or not they published, and the
+    // Missing column says why each one did not.
+    expect(flat).not.toContain('PUBLISHABLE');
+    expect(flat).toContain('publish_status');
     const select = calls.find((c) => c[0] === 'select')![1] as string;
     expect(select).not.toMatch(/phone|owner|contact|whatsapp|email/i);
   });
@@ -109,6 +114,21 @@ describe('serveCompoundInventorySheet', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].Missing).toBe('none');
     expect(rows[1].Missing).toBe('price, bedrooms, photos');
+  });
+
+  it('says why a row did not publish instead of dropping it', async () => {
+    result = {
+      data: [row({ code: 'MV-103', publish_status: 'REVIEW_REQUIRED' }), row({ code: 'MV-104' })],
+      error: null,
+    };
+    const res = await serveCompoundInventorySheet(request('?name=Mivida'));
+    const wb = XLSX.read(Buffer.from(await res.arrayBuffer()), { type: 'buffer' });
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets['Units']);
+    // The sheet is the superset of the site: a held row is still in the file,
+    // and the Missing column is where its publish status is stated.
+    expect(rows).toHaveLength(2);
+    expect(rows[0].Missing).toBe('not published (REVIEW_REQUIRED)');
+    expect(rows[1].Missing).toBe('none');
   });
 
   it('pages on the immutable id so a re-read returns the same rows', async () => {

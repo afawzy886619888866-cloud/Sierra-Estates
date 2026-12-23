@@ -852,13 +852,12 @@ export default function InventoryCommandView({
                   body: JSON.stringify({ sheetId: '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY' }),
                 });
                 const data = await res.json().catch(() => ({}));
-                // A count of 0 used to print as "✓ 0 units synced", which reads
-                // as a success. Only a positive count is a success; anything
-                // else reports the failure and says the count is unknown.
-                if (res.ok && data.success && typeof data.count === 'number' && data.count > 0) {
-                  setSheetSyncMsg(`✓ ${data.count} units synced from Google Sheet`);
-                  await fetchInventoryResponse('/api/inventory', { method: 'DELETE', headers: { 'x-admin-secret': '' } }).catch(() => {});
-                  loadLive();
+                // The sync runs in GitHub Actions now (one writer, keyless
+                // Google auth), so the honest answer is "queued", never a row
+                // count this request did not produce. A count of 0 used to print
+                // as a success; it no longer exists on this path.
+                if (res.ok && data.success && data.queued) {
+                  setSheetSyncMsg(`→ Sync queued in GitHub Actions (${data.workflow || 'inventory-sync'}). Rows land in about 3 minutes.`);
                 } else {
                   const why = data.error || res.statusText || 'no detail returned';
                   const count = typeof data.count === 'number' ? ` (count ${data.count})` : ' (no count returned)';

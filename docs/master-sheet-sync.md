@@ -12,16 +12,23 @@ native Google Sheet, converted from the uploaded `.xlsx` Ahmed shared:
 Both workbooks carry the same 27 `Master_Inventory` columns in the same order, and the
 converted sheet holds the same rows: 5,830 non-empty rows (header + 5,829 units).
 
-## Two writers, one table
+## One writer, one table
 
 | Path | Credential it needs | Status |
 | --- | --- | --- |
-| `.github/workflows/inventory-sync.yml` → `scripts/inventory/sync-master-sheet.mjs` | `GOOGLE_SERVICE_ACCOUNT_JSON` shared on the sheet, plus `SUPABASE_SERVICE_ROLE_KEY` | Runs, but the service account must be shared on the new sheet or the Sheets read fails |
-| `apps-script/master-sheet-sync.gs`, bound to the new sheet | `SUPABASE_SERVICE_ROLE_KEY` in Script Properties only | Avoids the Google share entirely; runs as the sheet owner |
+| `.github/workflows/inventory-sync.yml` -> `scripts/inventory/sync-master-sheet.mjs` | None of its own: OIDC -> Workload Identity Federation -> `sierra-sheets-writer` with `spreadsheets.readonly`, plus `SUPABASE_SECRET_KEY` already in CI | The writer. Daily 03:20 UTC, plus a manual dispatch |
+| `apps-script/master-sheet-sync.gs`, bound to the new sheet | `SUPABASE_SERVICE_ROLE_KEY` in Script Properties only | A port kept as a reference. Do not enable its trigger while inventory-sync runs: two writers of the same rows |
 
-Only one of them should be enabled at a time. They write the same rows through the same
-mapping, so a second writer only doubles the work; a disagreement between them would be a
-mapping bug, not a data problem.
+### What was retired on 2026-12-23
+
+`apps/sierra-estates-realty/lib/services/master-sheet-sync.ts` read `Master_Inventory`
+inside the Cloudflare Worker using a Google service-account key. The Worker has no such
+key and must not have one, so the route `GET /api/cron/sync-master-sheet` and the admin
+console's `POST /api/sync/master-sheet` answered `502 Private Google Sheets credentials are
+not configured` on every call, and the fix we asked the owner for was a credential that
+should never exist. Both routes now dispatch `inventory-sync.yml` through
+`lib/server/dispatch-workflow.ts` (the `GITHUB_DISPATCH_TOKEN` the snapshot and the daily
+brief already use). One writer, no key, and a manual call still works.
 
 ## The Apps Script
 
@@ -71,8 +78,8 @@ left alone deliberately; each one needs a decision rather than a search-and-repl
 
 ## What the owner must do
 
-1. Set the `MASTER_SHEET_ID` repository secret to `1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY`
-   (or disable `inventory-sync.yml` if the Apps Script becomes the only writer).
-2. Share the new sheet with the Google service account, or keep the Apps Script as the
-   writer and skip this step.
-3. Add `SUPABASE_SERVICE_ROLE_KEY` to the bound script's Script Properties.
+Nothing, for the sync to keep running: the workflow is keyless and green (5,829 rows
+written on 23 Dec 2026). Two optional items remain, both about the Apps Script, not the
+pipeline: set `MASTER_SHEET_ID` to `1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY` if that
+variable is still used elsewhere, and keep the bound script's trigger off while
+inventory-sync is the writer.
