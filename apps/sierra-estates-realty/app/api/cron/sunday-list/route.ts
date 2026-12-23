@@ -121,8 +121,9 @@ export async function GET(req: NextRequest) {
   // 09:00 Africa/Cairo is 07:00 UTC in winter and 06:00 UTC in summer. The
   // workflow fires at both hours and this guard keeps only the right one, so
   // the list never lands an hour early or late across the DST switch.
+  const force = req.nextUrl.searchParams.get('force') === '1';
   const hour = cairoHour(new Date());
-  if (hour !== 9) {
+  if (hour !== 9 && !force) {
     return NextResponse.json({ ok: true, skipped: `Cairo hour is ${hour}, not 09:00` });
   }
 
