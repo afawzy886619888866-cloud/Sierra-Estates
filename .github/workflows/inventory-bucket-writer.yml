@@ -26,6 +26,11 @@ on:
           - verify
           - backfill
           - correct
+          - show
+      ids:
+        description: 'show: comma-separated listing ids to read back'
+        type: string
+        default: ''
       chunk:
         description: 'rows per backfill chunk (5000 hit the statement timeout)'
         type: string
@@ -46,6 +51,7 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ACTION: ${{ inputs.action }}
           CHUNK: ${{ inputs.chunk }}
+          IDS: ${{ inputs.ids }}
         run: |
           set -euo pipefail
           if [ -z "${SUPABASE_SECRET_KEY}" ]; then
@@ -97,6 +103,15 @@ jobs:
             done
             echo "rows written: ${total}"
             echo "rows with no bucket after: $(count)"
+            exit 0
+          fi
+
+          if [ "${ACTION}" = "show" ]; then
+            # Read the rows back from the live table: the stored bucket is the
+            # evidence, not the migration's expectation.
+            if [ -z "${IDS}" ]; then echo "::error::show needs ids"; exit 1; fi
+            api -o /tmp/rows.json "${SUPABASE_URL}/rest/v1/listings?select=id,compound,property_type,bedrooms,dedupe_bucket&id=in.(${IDS})&order=id.asc"
+            node -e 'const r=require("/tmp/rows.json");for(const x of r)console.log(`${x.id} | ${x.compound} | ${x.property_type} | ${x.bedrooms}bd | ${x.dedupe_bucket}`);console.log("rows:",r.length)'
             exit 0
           fi
 
