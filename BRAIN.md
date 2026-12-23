@@ -1,17 +1,17 @@
 <!-- BRAIN-STAMP:START -->
-> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 1:30 ص (توقيت القاهرة)**
-> **brain-20261224-0130-2840a812** · UTC 2026-12-23T23:30:20Z · content `2840a812`
+> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 1:54 ص (توقيت القاهرة)**
+> **brain-20261224-0154-965542ec** · UTC 2026-12-23T23:54:39Z · content `965542ec`
 >
 > **اللي اتغيّر في التحديث ده:** أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · 2 كوميت في الريبو من ساعتها
 > **What changed in this update:** sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · 2 commits in the repo since then
-> **النسخة اللي قبله:** 2026-12-23T23:08:51Z · `c56b2c3`
+> **النسخة اللي قبله:** 2026-12-23T23:30:20Z · `723bc6e`
 
-- **Rebuilt:** 2026-12-23T23:30:20Z
-- **Commit:** `723bc6eace733f3c56b889586dcb6dd201ee82e5` — brain: one portable document, and three tiers that never mix (#885)
+- **Rebuilt:** 2026-12-23T23:54:39Z
+- **Commit:** `50834ae41e293eb09bbdaa484d7b33c1fd393d7e` — feat(board): six numbers and one door, not a wall of lists (#888)
 - **Sources:** 9 of 9 read
-- **Last update (Cairo):** 2026-12-24 01:30
-- **Version:** `brain-20261224-0130-2840a812`
-- **Content:** `2840a812`
+- **Last update (Cairo):** 2026-12-24 01:54
+- **Version:** `brain-20261224-0154-965542ec`
+- **Content:** `965542ec`
 - **Unconfirmed suggestions:** 0
 <!-- BRAIN-STAMP:END -->
 
@@ -233,37 +233,37 @@ Areas are the ones in [`AGENTS.md`](AGENTS.md): app, migrations, ops scripts, lo
 
 ## Dispatcher jobs
 
-`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-23T23:30:20Z)`
+`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-23T23:54:39Z)`
 
 <!-- measured -->
 _Nothing recorded._
 
 ## GitHub workflows
 
-`source: .github/workflows (read) · GitHub Actions API (read 2026-12-23T23:30:20Z)`
+`source: .github/workflows (read) · GitHub Actions API (read 2026-12-23T23:54:39Z)`
 
 <!-- measured -->
 | workflow | cron | last delivery | status |
 | --- | --- | --- | --- |
 | Production agent fleet | `45 6 * * *`, `0 5 * * *` | never seen | never seen |
 | Run one fleet agent | — | never seen | never seen |
-| Arabic normalizer gate | — | 2026-12-23T20:54:11Z (3 h ago) | completed/success |
-| Automations | — | 2026-12-23T23:20:44Z (10 min ago) | completed/success |
+| Arabic normalizer gate | — | never seen | never seen |
+| Automations | — | 2026-12-23T23:39:30Z (15 min ago) | completed/success |
 | Daily Brief (the brain) | — | never seen | never seen |
-| Brain | `17 * * * *` | 2026-12-23T23:29:54Z (just now) | in_progress/- |
-| CI | — | 2026-12-23T23:29:54Z (just now) | in_progress/- |
+| Brain | `17 * * * *` | 2026-12-23T23:54:15Z (just now) | in_progress/- |
+| CI | — | 2026-12-23T23:54:15Z (just now) | in_progress/- |
 | Cline CLI automation | `0 5 * * 1` | never seen | never seen |
-| CodeQL Security Scan | `30 3 * * 0` | 2026-12-23T23:29:54Z (just now) | in_progress/- |
-| Dependency Review | — | never seen | never seen |
-| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-23T23:15:38Z (15 min ago) | completed/success |
+| CodeQL Security Scan | `30 3 * * 0` | 2026-12-23T23:54:15Z (just now) | in_progress/- |
+| Dependency Review | — | 2026-12-23T23:48:46Z (6 min ago) | completed/success |
+| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-23T23:35:16Z (19 min ago) | completed/success |
 | Deploy Supabase (schema + migrations) | — | never seen | never seen |
 | docs-rag-eval | `0 4 * * *` | never seen | never seen |
 | Impossible-price sweep | — | never seen | never seen |
 | Inventory bucket writer | — | never seen | never seen |
 | Inventory Snapshot (database → Workers KV) | — | never seen | never seen |
 | Inventory Sync (master sheet → Supabase) | `20 3 * * *` | never seen | never seen |
-| Jira Sync | — | 2026-12-23T23:29:54Z (just now) | completed/success |
-| Lane guard | — | 2026-12-23T23:18:23Z (12 min ago) | completed/success |
+| Jira Sync | — | 2026-12-23T23:54:15Z (just now) | completed/success |
+| Lane guard | — | 2026-12-23T23:53:48Z (1 min ago) | completed/success |
 | Ledger check (read-only) | — | never seen | never seen |
 | Local Windows Control | — | never seen | never seen |
 | Memory Consolidation | `35 3 * * *` | never seen | never seen |
@@ -273,9 +273,9 @@ _Nothing recorded._
 | Photo audit | — | never seen | never seen |
 | Photo-count repair | — | never seen | never seen |
 | Preview Cloudflare (branch) | — | never seen | never seen |
-| production-smoke | — | 2026-12-23T23:20:44Z (10 min ago) | completed/success |
+| production-smoke | — | 2026-12-23T23:39:30Z (15 min ago) | completed/success |
 | Branch protection (R13) | `17 6 * * *` | never seen | never seen |
-| Research Sweep (R16) | — | 2026-12-23T21:25:39Z (2 h ago) | completed/success |
+| Research Sweep (R16) | — | never seen | never seen |
 | Data probe | — | never seen | never seen |
 | Sierra Evolution Engine | — | never seen | never seen |
 | stack-health | — | never seen | never seen |
@@ -287,7 +287,7 @@ _Nothing recorded._
 
 ## Agents
 
-`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-23T23:30:20Z)`
+`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-23T23:54:39Z)`
 
 <!-- measured -->
 _5 agent directories on disk, 13 agents that are registry rows only; 13 registered, 9 with at least one execution_
@@ -315,7 +315,7 @@ _5 agent directories on disk, 13 agents that are registry rows only; 13 register
 
 ## Routes that touch production data
 
-`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at 723bc6eac`
+`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at 50834ae41`
 
 <!-- measured -->
 _303 API routes; 109 write_
@@ -434,7 +434,7 @@ _303 API routes; 109 write_
 
 ## Schema and migrations
 
-`source: supabase/migrations (read) · schema_migrations (read 2026-12-23T23:30:20Z)`
+`source: supabase/migrations (read) · schema_migrations (read 2026-12-23T23:54:39Z)`
 
 <!-- measured -->
 _137 migrations on disk, 0 without an app mirror, 137 recorded as applied_
