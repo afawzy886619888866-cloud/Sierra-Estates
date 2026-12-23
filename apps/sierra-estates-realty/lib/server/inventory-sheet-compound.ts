@@ -269,17 +269,25 @@ function buildWorkbook(compound: string, rows: SheetRow[], complete: boolean): A
   // and how to ask for the photos the Photos column shows as 0.
   const withPhotos = rows.filter((row) => photoCount(row) > 0).length;
   const published = rows.filter((row) => String(row.publish_status ?? '') === 'PUBLISHABLE').length;
+  // ON THE SITE IS NOT THE SAME AS PASSED THE GATE. The site also needs a real
+  // photo, so a row can be publish-gated and still have no page. The two lines
+  // are separate for that reason: a file that called all 846 of Mivida's gated
+  // rows "on the site" would be wrong about 830 of them.
+  const onSite = rows.filter(
+    (row) => String(row.publish_status ?? '') === 'PUBLISHABLE' && photoCount(row) > 0,
+  ).length;
   const notes: Array<Array<string | number>> = [
     ['Compound', compound],
     ['Units in this sheet', rows.length],
     ['With photos on file', withPhotos],
-    ['Published on the site', published],
-    ['Not published (the reason is in the Missing column)', rows.length - published],
+    ['Passed the publish gate', published],
+    ['Did not pass the gate (the reason is in the Missing column)', rows.length - published],
+    ['On the public site (gate passed and photographed)', onSite],
     ['Without photos (request them)', rows.length - withPhotos],
     ['Read complete', complete ? 'yes' : 'no — the read stopped at the row cap, ask us for the rest'],
-    ['Source', 'Sierra Estates live inventory, publish-gated rows only'],
+    ['Source', 'Sierra Estates live inventory — every available-now unit of this compound, published or not'],
     ['Contact details', 'Owner and broker contacts are not published in this file'],
-    ['Missing column', 'Names what each row is missing (price, area, bedrooms, compound, photos). A row is never dropped for being incomplete.'],
+    ['Missing column', 'Names what each row is missing (price, area, bedrooms, compound, photos) and, when the row did not pass the publish gate, the status that held it back. A row is never dropped for being incomplete.'],
     ['Request photos', `${CONCIERGE_CONTACT_NAME} · ${CONCIERGE_PHONE} · ${CONCIERGE_WA_LINK}`],
     ['Note', 'Availability and photos are confirmed with an advisor before any decision.'],
   ];
