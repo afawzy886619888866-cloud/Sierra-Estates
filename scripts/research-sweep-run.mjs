@@ -222,16 +222,27 @@ async function extract({ kind, question, pages }) {
       signal: AbortSignal.timeout(90_000),
     });
 
-  let res = await call();
+  let res;
   let attempts = 1;
-  // A 5xx is a spike: two more tries, 5 s then 15 s. A 429 is a rate limit: one
-  // short retry. Anything else is an answer and fails at once.
-  for (const waitMs of retryDelaysFor(res.status)) {
-    await new Promise((r) => setTimeout(r, waitMs));
+  try {
     res = await call();
-    attempts += 1;
-    if (res.ok) break;
-    if (retryDelaysFor(res.status).length === 0) break;
+    // A 5xx is a spike: two more tries, 5 s then 15 s. A 429 is a rate limit: one
+    // short retry. Anything else is an answer and fails at once.
+    for (const waitMs of retryDelaysFor(res.status)) {
+      await new Promise((r) => setTimeout(r, waitMs));
+      res = await call();
+      attempts += 1;
+      if (res.ok) break;
+      if (retryDelaysFor(res.status).length === 0) break;
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      provider: `gemini:${MODEL}`,
+      findings: [],
+      error: `request failed on attempt ${attempts}: ${message.slice(0, 200)}`,
+    };
   }
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
