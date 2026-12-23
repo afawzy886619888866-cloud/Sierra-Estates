@@ -47,6 +47,26 @@ async function persistHermesInboundTurn(phone: string, message: string, messageI
   if (writeError) throw writeError;
 }
 
+function isHermesAllowedInboundLine(input: { sessionId?: string; businessNumber?: string }): boolean {
+  const provider = String(process.env.WHATSAPP_PROVIDER || '').toLowerCase();
+  if (provider === 'openwa') {
+    const allowedSessions = String(process.env.HERMES_CLIENT_REPLIES_ALLOWED_SESSIONS || '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    return Boolean(input.sessionId && allowedSessions.includes(input.sessionId));
+  }
+  if (provider === 'twilio') {
+    const allowedNumbers = String(process.env.HERMES_CLIENT_REPLIES_ALLOWED_NUMBERS || '')
+      .split(',')
+      .map((value) => value.replace(/\D/g, ''))
+      .filter(Boolean);
+    const businessNumber = String(input.businessNumber || '').replace(/\D/g, '');
+    return Boolean(businessNumber && allowedNumbers.includes(businessNumber));
+  }
+  return false;
+}
+
 export async function queueHermesInbound(input: {
   phone: string;
   message: string;
@@ -59,6 +79,10 @@ export async function queueHermesInbound(input: {
   const phone = String(input.phone || '').replace(/\D/g, '');
   const messageId = String(input.messageId || '').trim();
   const message = String(input.message || '').trim();
+  if (!isHermesAllowedInboundLine(input)) {
+    logger.warn('[HermesClientReplies] inbound line is not allowlisted; leaving the existing reply workflow in control');
+    return { mode: 'off' };
+  }
   if (phone.length < 8 || !message || !messageId) {
     throw new Error('hermes_inbound_requires_phone_message_and_provider_message_id');
   }
