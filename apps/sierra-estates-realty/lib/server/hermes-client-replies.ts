@@ -188,23 +188,36 @@ export async function claimNextHermesClientReply(worker = 'hermes-client-replies
 
     if (decision.decision !== 'answer') {
       const reason = decision.handoffReason || 'not_answerable_by_agent';
+
+      // A stop verdict is never answered. Other handoffs remain claimed so
+      // Hermes can ask Sierra to send only the fixed, server-authored holding
+      // line and mark the conversation for a person.
+      if (decision.decision === 'stop') {
+        await db().from('hermes_client_reply_queue').update({
+          status: 'needs_human',
+          handoff_reason: 'stop_guard',
+          handled_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }).eq('id', row.id).eq('claim_token', row.claim_token);
+        return { ok: true, job: { id: row.id, action: 'manual_handoff', reason: 'stop_guard', phone: row.phone_normalized } };
+      }
+
       await db().from('hermes_client_reply_queue').update({
-        status: 'needs_human',
         handoff_reason: reason,
-        handled_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      }).eq('id', row.id).eq('claim_token', row.claim_token);
-      await recordActivity({
-        kind: 'reply',
-        channel: 'whatsapp',
-        actor: 'hermes',
-        entity: 'client',
-        entityId: row.phone_normalized,
-        summary: `Hermes handed a client message to a person (${reason})`,
-        details: { queueId: row.id, reason },
-        source: 'hermes/client-replies',
-      }).catch(() => undefined);
-      return { ok: true, job: { id: row.id, action: 'handoff', reason, phone: row.phone_normalized } };
+      }).eq('id', row.id).eq('claim_token', row.claim_token).eq('status', 'claimed');
+
+      return {
+        ok: true,
+        job: {
+          id: row.id,
+          claim_token: row.claim_token,
+          action: 'handoff',
+          reason,
+          phone: row.phone_normalized,
+          note: 'Use hermes_client_reply_complete with action handoff. Sierra sends only its fixed holding reply and flags a person to follow up.',
+        },
+      };
     }
 
     // Only return rows that the deterministic inventory gate selected for
@@ -216,12 +229,19 @@ export async function claimNextHermesClientReply(worker = 'hermes-client-replies
     );
     if (selectedUnits.length === 0) {
       await db().from('hermes_client_reply_queue').update({
-        status: 'needs_human',
         handoff_reason: 'no_describable_inventory_in_claimed_context',
-        handled_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      }).eq('id', row.id).eq('claim_token', row.claim_token);
-      return { ok: true, job: { id: row.id, action: 'handoff', reason: 'no_describable_inventory_in_claimed_context' } };
+      }).eq('id', row.id).eq('claim_token', row.claim_token).eq('status', 'claimed');
+      return {
+        ok: true,
+        job: {
+          id: row.id,
+          claim_token: row.claim_token,
+          action: 'handoff',
+          reason: 'no_describable_inventory_in_claimed_context',
+          phone: row.phone_normalized,
+        },
+      };
     }
     const selectedUnitIds = selectedUnits.map((unit) => unit.id);
     const { error: allowlistError } = await db()
