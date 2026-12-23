@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Inventory bucket writer
+
+# The only job in this repository that writes `listings.dedupe_bucket`, and it
+# only runs when a person asks it to. Two actions, both idempotent, both defined
+# in migrations 130:
+#
+#   backfill  fills the rows whose bucket is NULL (29,373 of 29,439 on
+#             2026-12-23) in chunks of 5,000, looping until none remain.
+#   correct   rewrites the rows migration 116 bucketed with the broker-phone
+#             fallback while the trigger uses owner_phone alone (10 rows).
+#
+# PRECONDITION for `backfill`: migration 129 must already be applied. The public
+# claim view counted DISTINCT dedupe_bucket; filling 29,373 buckets while that
+# definition was live would have reported 3,272 units instead of 13,305. 128
+# counts on listing_unit_key instead, and this job checks the function exists
+# before it writes anything.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'backfill | correct | verify'
+        type: choice
+        default: verify
+        options:
+          - verify
+          - backfill
+          - correct
+
+permissions:
+  contents: read
+
+jobs:
+  write:
+    name: dedupe_bucket (${{ inputs.action }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Guard and write
+        env:
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_SECRET_KEY}" ]; then
+            echo "::error::No Supabase key configured — nothing can be read or written."
+            exit 1
+          fi
+          api() { curl -sS --max-time 60 -H "apikey: ${SUPABASE_SECRET_KEY}" -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" -H 'Content-Type: application/json' "$@"; }
+          count() {
+            api -o /dev/null -D - "${SUPABASE_URL}/rest/v1/listings?select=id&dedupe_bucket=is.null" \
+              -H 'Prefer: count=exact' -H 'Range-Unit: items' -H 'Range: 0-0' \
+              | tr -d '\r' | awk -F': ' 'tolower($1)=="content-range"{print $2}' | awk -F/ '{print $2}'
+          }
+          echo "rows with no bucket before: $(count)"
+
+          if [ "${ACTION}" = "verify" ]; then
+            # Does the banded key exist? That is migration 129 being applied, and
+            # it is the precondition for the backfill.
+            out=$(api -X POST "${SUPABASE_URL}/rest/v1/rpc/listing_unit_key" \
+              -d '{"p_compound":"Mivida","p_type":"Apartment","p_bedrooms":3,"p_phone":null,"p_area":175,"p_price":8000000,"p_row_id":"probe"}')
+            echo "listing_unit_key: ${out}"
+            case "${out}" in
+              '"b:'*) echo "migration 129 is applied — the backfill is safe to run." ;;
+              *) echo "::error::listing_unit_key is missing or unexpected (${out}) — migration 129 is not applied; do not backfill."; exit 1 ;;
+            esac
+            exit 0
+          fi
+
+          if [ "${ACTION}" = "backfill" ]; then
+            out=$(api -X POST "${SUPABASE_URL}/rest/v1/rpc/listing_unit_key" \
+              -d '{"p_compound":"Mivida","p_type":"Apartment","p_bedrooms":3,"p_phone":null,"p_area":175,"p_price":8000000,"p_row_id":"probe"}')
+            case "${out}" in
+              '"b:'*) ;;
+              *) echo "::error::migration 129 is not applied (listing_unit_key answered ${out}); refusing to backfill while the claim view still counts the bucket."; exit 1 ;;
+            esac
+            total=0
+            for i in $(seq 1 12); do
+              res=$(api -X POST "${SUPABASE_URL}/rest/v1/rpc/backfill_listing_dedupe_buckets" -d '{"p_limit":5000}')
+              echo "chunk ${i}: ${res}"
+              updated=$(echo "${res}" | sed -E 's/.*"updated":([0-9]+).*/\1/')
+              remaining=$(echo "${res}" | sed -E 's/.*"remaining":([0-9]+).*/\1/')
+              total=$((total + updated))
+              [ "${remaining}" = "0" ] && break
+            done
+            echo "rows written: ${total}"
+            echo "rows with no bucket after: $(count)"
+            exit 0
+          fi
+
+          if [ "${ACTION}" = "correct" ]; then
+            res=$(api -X POST "${SUPABASE_URL}/rest/v1/rpc/correct_broker_phone_buckets" -d '{}')
+            echo "corrected: ${res}"
+            exit 0
+          fi
+
+          echo "::error::unknown action ${ACTION}"
+          exit 1
