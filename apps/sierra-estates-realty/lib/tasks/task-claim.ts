@@ -1,7 +1,15 @@
 /**
  * task-claim.ts — the protocol that lets a bot take a task, without a migration.
  *
- * THE DESIGN HE APPROVED (2026-12-24, 01:43, relayed)
+ * WHOSE DECISION THIS SHAPE IS (2026-12-24)
+ * Not his. What he asked for was smaller and plainer: the tasks should live on
+ * the admin page, managers should be able to follow them up, it should get
+ * levels later, and the agent should look at the best free tool on GitHub and
+ * either use it or build on its ideas. The claim protocol below - notes lines,
+ * a lease computed from the stamp, a conditional write - is the shape the agent
+ * coordinating that work chose, and it is the coordinating agent's call to
+ * defend, not a decision he made. Do not read it as his.
+ *
  * The queue already exists: it is the task store (public.followups). A second
  * queue table would be the fourth version of the same idea. What was missing is
  * a protocol, not a schema. So a claim is a line appended to the row's own
