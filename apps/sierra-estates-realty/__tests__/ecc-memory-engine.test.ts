@@ -192,6 +192,26 @@ describe('Episodic Context Cache (ECC) Memory Engine', () => {
         }),
       };
 
+      // This test used to inherit its data from the test above through
+      // obsidian-store.json: beforeEach builds a fresh instance, and the old
+      // constructor re-read the file the previous test had written. There is no
+      // file any more (2026-12-24), and a test that depended on another test's
+      // side effects through a shared disk was proving the disk, not the batch.
+      // So it seeds its own two rows.
+      ecc.recordEpisode({
+        type: 'price_drop',
+        entityId: 'SE-BATCH-001',
+        actor: 'Broker Batch',
+        summary: 'Batch sync fixture',
+        data: { dropAmount: 100000 },
+      });
+      ecc.upsertEntity({
+        id: 'owner-batch-1',
+        type: 'owner',
+        tags: ['VERIFIED_OWNER'],
+        lastUpdated: new Date().toISOString(),
+      });
+
       const res = await ecc.syncToSupabase({ client: mockClient });
       expect(res.success).toBe(true);
       expect(res.syncedEpisodes).toBeGreaterThanOrEqual(1);
