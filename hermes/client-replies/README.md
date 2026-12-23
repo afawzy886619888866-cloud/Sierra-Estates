@@ -33,6 +33,8 @@ The feature is inert unless the Worker has the following settings:
 | `HERMES_CLIENT_REPLIES_TOKEN` | Long random bearer secret; same value on Worker and Hermes PC |
 | `HERMES_CLIENT_REPLIES_MODE` | `off`, `shadow`, or `live`; default `off` |
 | `HERMES_CLIENT_REPLIES_LIVE_APPROVED` | Must equal `1`, in addition to `MODE=live`, before Hermes intercepts inbound messages |
+| `HERMES_CLIENT_REPLIES_ALLOWED_SESSIONS` | Comma-separated OpenWA session IDs allowed to enter this workflow; required for `WHATSAPP_PROVIDER=openwa` |
+| `HERMES_CLIENT_REPLIES_ALLOWED_NUMBERS` | Comma-separated business WhatsApp sender numbers (digits with country code) allowed for Twilio; required for `WHATSAPP_PROVIDER=twilio` |
 
 Never put the token in this repository, source control, a WhatsApp message or a prompt. Store it as a Worker secret and in the active Hermes profile's `.env`.
 
@@ -41,7 +43,7 @@ Apply both migration copies through the repository's normal migration process be
 - `supabase/migrations/20261224_138_hermes_client_reply_queue.sql`
 - `apps/sierra-estates-realty/supabase/migrations/20261224_138_hermes_client_reply_queue.sql`
 
-The route is fail-closed if the token is missing or the DB migration/RPC is unavailable.
+The route is fail-closed if the token is missing or the DB migration/RPC is unavailable. It also refuses to queue any inbound line unless that exact OpenWA session ID or Twilio business sender number appears in the corresponding allowlist. An empty allowlist leaves the existing reply workflow in control.
 
 ## Install on Windows
 
