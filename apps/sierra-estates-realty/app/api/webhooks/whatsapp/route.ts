@@ -24,6 +24,7 @@ import {
   recordOptOut,
 } from '@/lib/whatsapp/opt-out';
 import { laylaScriptBody } from '@/lib/whatsapp/layla-scripts';
+import { hermesClientReplyMode, queueHermesInbound } from '@/lib/server/hermes-client-replies';
 
 /**
  * SIERRA ESTATES WEBHOOK ENTRY POINT
@@ -609,11 +610,35 @@ async function handleWhatsAppWebhook(req: NextRequest) {
         }
       }
 
-      // 2b. HORMOZ — the agent that answers clients from real inventory.
-      //     Off by default. It does not reach a client until HORMUZ_MODE is
-      //     live, and it does not go live until Ahmed has read twenty real
-      //     replies from his own conversations. In shadow mode it decides and
-      //     records, and the legacy reply below still goes out unchanged.
+      // 2b. HERMES — optional owner-PC reply agent. Existing opt-out,
+      // owner-reply and viewing handlers above retain priority. Shadow only
+      // records inbound work; live intercepts here so no second bot answers.
+      const hermesMode = hermesClientReplyMode();
+      if (hermesMode !== 'off') {
+        const providerMessageId =
+          openwaMessageId ||
+          (typeof metaMessageObj?.id === 'string' ? metaMessageObj.id : '') ||
+          String(body.MessageSid || body.messageId || body.message_id || body.id || '');
+        const queued = await queueHermesInbound({
+          phone: String(sender),
+          message,
+          messageId: providerMessageId,
+          sessionId: openwaSessionId,
+          businessNumber: String(body.to || body.To || body.phone_number_id || ''),
+        });
+        if (queued.mode === 'live') {
+          return NextResponse.json({
+            status: 'queued',
+            handledBy: 'hermes',
+            queueId: queued.id,
+            duplicate: Boolean(queued.duplicate),
+            processed_at: new Date().toISOString(),
+          });
+        }
+      }
+
+      // 2c. HORMUZ — legacy grounded reply agent. Hermes live mode returns
+      // above, preventing two agents from answering the same client.
       let hormuzSent = false;
       let legacySent = false;
       const { runHormuz } = await import('@/lib/whatsapp/route-hook');
