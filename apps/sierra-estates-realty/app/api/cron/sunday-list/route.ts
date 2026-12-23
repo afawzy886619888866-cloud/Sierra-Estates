@@ -23,6 +23,9 @@ const TAB_BEST = 'Best 50';
 const TAB_MESSAGES = 'Messages';
 const TAB_README = 'Read me';
 
+/** The sheet this route is allowed to write into. */
+const EXPECTED_SHEET_TITLE = 'Sunday list';
+
 const money = (v: number | null, currency = 'EGP') =>
   typeof v === 'number' && v > 0 ? `${currency} ${Math.round(v).toLocaleString('en-US')}` : '';
 
@@ -200,6 +203,16 @@ export async function GET(req: NextRequest) {
   // have failed on the sheet it was pointed at.
   try {
     const meta = await sheets.spreadsheets.get({ spreadsheetId: sheetId });
+    // The id can be moved, replaced or emptied. A sheet that is not this one
+    // must stop the run, not receive a list in a new empty file.
+    const title = ((meta.data as { properties?: { title?: string } }).properties?.title ?? '');
+    if (!title.toLowerCase().includes(EXPECTED_SHEET_TITLE.toLowerCase())) {
+      logger.error(`[sunday-list] ${sheetId} is "${title}", not the Sunday list: refusing to write`);
+      return NextResponse.json(
+        { ok: false, error: `the spreadsheet at ${sheetId} is "${title}", not the Sunday list; nothing was written` },
+        { status: 500 },
+      );
+    }
     const have = new Set(((meta.data.sheets ?? []) as { properties?: { title?: string } }[])
       .map((s) => s.properties?.title ?? ''));
     const missing = [TAB_BEST, TAB_MESSAGES, TAB_README].filter((t) => !have.has(t));
