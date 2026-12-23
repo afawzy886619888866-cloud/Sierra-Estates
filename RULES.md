@@ -50,6 +50,10 @@ and does not restate their contents.
 - **A fact about the business goes to `unified_memory` in the same session**, with
   its source and whether it is an owner-stated figure or a measured one. Never a
   secret. A correction replaces the old value under the same key.
+- **What you learn about this project goes into the brain, not into a conversation.**
+  A fact the system can measure is the generator's; something Ahmed said is a line in
+  `brain/decisions.jsonl`; everything else is a suggestion in `brain/suggestions.jsonl`,
+  unconfirmed until he says it or the generator measures it.
 
 ## 2. Data: in, stored, out
 

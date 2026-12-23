@@ -18,9 +18,10 @@ name: Brain
 #
 # THREE GUARDS, because this job has write access to main:
 #   1. PATH GUARD - the commit may touch only BRAIN.md. Anything else in the
-#      diff fails the job before the commit. brain/decisions.jsonl and
-#      brain/known-defects.jsonl are hand-appended data and must never appear in
-#      a rebuild diff.
+#      diff fails the job before the commit. brain/decisions.jsonl,
+#      brain/known-defects.jsonl and brain/suggestions.jsonl are hand-appended
+#      data and must never appear in a rebuild diff: a rebuild that edits what
+#      somebody claimed would erase the difference between a fact and a guess.
 #   2. NO-OP GUARD - identical output commits nothing, so a scheduled run
 #      leaves no trace in history.
 #   3. HONEST RED - a source that cannot be read is rendered as UNREADABLE in
@@ -93,10 +94,12 @@ jobs:
           set -euo pipefail
           changed=$(git status --porcelain | awk '{print $2}' | sort)
           echo "changed:"; echo "$changed"
-          if echo "$changed" | grep -q 'brain/decisions.jsonl'; then
-            echo "::error::the rebuild modified brain/decisions.jsonl - that file is append-only and hand-written"
-            exit 1
-          fi
+          for data_file in brain/decisions.jsonl brain/known-defects.jsonl brain/suggestions.jsonl; do
+            if echo "$changed" | grep -qx "$data_file"; then
+              echo "::error::the rebuild modified $data_file - that file is append-only and hand-written"
+              exit 1
+            fi
+          done
           allowed=$(printf '%s\n' "BRAIN.md")
           stray=$(comm -23 <(echo "$changed") <(echo "$allowed") | sed '/^$/d')
           if [ -n "$stray" ]; then
