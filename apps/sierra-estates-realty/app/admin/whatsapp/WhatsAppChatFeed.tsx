@@ -17,6 +17,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getLineRole, type WhatsAppLineRole } from '../../../lib/openwa-config';
 import { normalizeEgyptianPhone } from '../../../lib/utils/phone';
+import { SiteConfig } from '@/lib/config';
 
 interface ChatLine {
   id: string;
@@ -413,7 +414,7 @@ export default function WhatsAppChatFeed({ lines, isAr, onNotify, onExpandLineSc
           </div>
           {replyLineRole === 'vip' && (
             <div style={{ fontSize: 10, color: '#f0c040' }}>
-              ⚠ {isAr ? 'أنت على وشك الإرسال من رقمك الـ VIP (+201133892192)' : 'Sending from VIP line (+201133892192)'}
+              ⚠ {isAr ? `أنت على وشك الإرسال من رقمك الـ VIP (${SiteConfig.contact.whatsappE164})` : `Sending from VIP line (${SiteConfig.contact.whatsappE164})`}
             </div>
           )}
           <div style={{ display: 'flex', gap: 8 }}>

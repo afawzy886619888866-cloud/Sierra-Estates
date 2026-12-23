@@ -3,10 +3,11 @@
 import React from 'react';
 import dynamic from 'next/dynamic';
 import './client-portal.css';
+import { SiteConfig } from '@/lib/config';
 
 // STRICT SIERRA PROTOCOL: SOLE AUTHORIZED CONTACT PHONE & WHATSAPP
-const _SIERRA_CONTACT_PHONE = '01133892192';
-const _SIERRA_WHATSAPP_PHONE = '201133892192';
+const _SIERRA_CONTACT_PHONE = SiteConfig.contact.whatsappLocal;
+const _SIERRA_WHATSAPP_PHONE = SiteConfig.contact.whatsapp;
 
 const SierraMasterRegistryApp = dynamic(
   () => import('@/components/MasterRegistryMap/SierraMasterRegistryApp'),

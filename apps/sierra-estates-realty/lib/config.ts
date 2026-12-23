@@ -14,6 +14,18 @@
  */
 const BUSINESS_WHATSAPP = "201133892192";
 
+/**
+ * The same line in the three other shapes the site needs, all derived from the
+ * one constant above so a change of number is still a one-line edit:
+ *
+ *   local    the Egyptian local form a person dials        01133892192
+ *   e164     the international form a tel: link carries    +201133892192
+ *   display  the spaced form printed on a page             +20 113 389 2192
+ */
+const BUSINESS_WHATSAPP_LOCAL = `0${BUSINESS_WHATSAPP.slice(2)}`;
+const BUSINESS_WHATSAPP_E164 = `+${BUSINESS_WHATSAPP}`;
+const BUSINESS_WHATSAPP_DISPLAY = `+${BUSINESS_WHATSAPP.slice(0, 2)} ${BUSINESS_WHATSAPP_LOCAL.slice(1, 4)} ${BUSINESS_WHATSAPP_LOCAL.slice(4, 7)} ${BUSINESS_WHATSAPP_LOCAL.slice(7)}`;
+
 export const SiteConfig = {
   branding: {
     // PHASE 1: the active display brand is exactly "Sierra Estates" (was the
@@ -59,6 +71,9 @@ export const SiteConfig = {
   },
   contact: {
     whatsapp: process.env.CONTACT_WHATSAPP || BUSINESS_WHATSAPP,
+    whatsappLocal: BUSINESS_WHATSAPP_LOCAL,
+    whatsappE164: BUSINESS_WHATSAPP_E164,
+    whatsappDisplay: BUSINESS_WHATSAPP_DISPLAY,
     mainOffice: process.env.CONTACT_MAIN_OFFICE ?? "Cairo, Egypt",
   },
   links: {
@@ -128,3 +143,14 @@ export const FEATURE_FLAGS = {
   ENABLE_UNIT_RESERVATIONS: process.env.ENABLE_UNIT_RESERVATIONS === 'true',
 };
 
+
+/**
+ * A wa.me link for the business line, with an optional prefilled message.
+ *
+ * Screens build the link here instead of carrying the number, so the digits
+ * live in exactly one place (R2) and a change of number reaches every link.
+ */
+export function whatsappLink(text?: string): string {
+  const digits = SiteConfig.contact.whatsapp.replace(/\D/g, "");
+  return text ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : `https://wa.me/${digits}`;
+}

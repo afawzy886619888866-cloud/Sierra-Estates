@@ -18,12 +18,13 @@
 import { NextResponse } from 'next/server';
 import { getSupabase } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
+import { SiteConfig } from '@/lib/config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** The agency's own line: this feed is published under the business, never an owner. */
-const CONCIERGE_PHONE = process.env.PF_AGENT_PHONE || '+201133892192';
+const CONCIERGE_PHONE = process.env.PF_AGENT_PHONE || `${SiteConfig.contact.whatsappE164}`;
 
 const CONTACT = {
   name: process.env.PF_AGENT_NAME || 'Sierra Estates Advisory',

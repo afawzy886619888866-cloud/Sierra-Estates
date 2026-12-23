@@ -24,6 +24,7 @@ import { insertRecord, listRecords, updateRecord, type WhereClause } from '@sier
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { applyRateLimit, publicEndpointLimiter } from '@/lib/server/rate-limit';
 import { logger } from '@/lib/logger';
+import { SiteConfig } from '@/lib/config';
 
 const requestSchema = z.object({
   propertyCode: z.string().min(1).max(64),
@@ -148,7 +149,7 @@ export async function POST(request: NextRequest) {
           success: false,
           error: 'request_not_stored',
           message:
-            'We could not save your request. Please call or WhatsApp us on +20 113 389 2192 so it is not lost.',
+            `We could not save your request. Please call or WhatsApp us on ${SiteConfig.contact.whatsappDisplay} so it is not lost.`,
         },
         { status: 502 },
       );
@@ -396,7 +397,7 @@ export async function POST(request: NextRequest) {
         requestId: viewing.id,
         leadId,
         message: 'Viewing request received — our team will confirm shortly.',
-        whatsappConfirmUrl: `https://wa.me/201133892192?text=${waText}`,
+        whatsappConfirmUrl: `https://wa.me/${SiteConfig.contact.whatsapp}?text=${waText}`,
         calendarLink,
         goldenHourFollowupAt: goldenHourAt,
         calendarDispatch: dispatchResults,

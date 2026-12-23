@@ -11,6 +11,7 @@ import { ArrowRight } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
 import { Reveal } from '@/components/site/Reveal';
 import { useSite } from '@/lib/site/SiteContext';
+import { SiteConfig } from '@/lib/config';
 
 export default function AiToolPage({
   crumb,
@@ -56,7 +57,7 @@ export default function AiToolPage({
             </div>
             <div className="ct-act">
               <a
-                href="https://wa.me/201133892192"
+                href={`https://wa.me/${SiteConfig.contact.whatsapp}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-white"

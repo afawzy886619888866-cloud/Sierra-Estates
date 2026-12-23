@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger';
 import { isInternalForward } from '@/lib/server/agent-forward';
 import { sendViaOpenwaGateway } from '@/lib/server/twilio-client';
 import { isLineAllowedForOwnerAuto } from '@/lib/openwa-config';
+import { SiteConfig } from '@/lib/config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -145,7 +146,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Resolve safe owner-only pool lazily (only after group/opt-out guardrails pass)
-    // so VIP (+201133892192 / line-4) and 011 client lines are NEVER picked by round-robin.
+    // so VIP (SiteConfig.contact.whatsappE164 / line-4) and 011 client lines are NEVER picked by round-robin.
     let explicitPool: string[] | undefined =
       requestedSessionIds.length > 0
         ? requestedSessionIds
@@ -182,7 +183,7 @@ export async function POST(req: NextRequest) {
           .map((s) => String(s.id));
         if (safeOwners.length === 0) {
           return {
-            error: 'No ready 010 owner/scraping line available for auto dispatch (VIP +201133892192 and 011 client lines are protected)',
+            error: `No ready 010 owner/scraping line available for auto dispatch (VIP ${SiteConfig.contact.whatsappE164} and 011 client lines are protected)`,
           };
         }
         explicitPool = safeOwners;

@@ -1,5 +1,6 @@
 'use client';
 import { loadInventoryPages, InventoryTraversalError } from '@/lib/client/inventory-pages';
+import { SiteConfig } from '@/lib/config';
 
 /**
  * Sierra Estates · Luxury Properties & Interactive Map Portal
@@ -242,7 +243,7 @@ function sanitizeUnit(raw: any, index: number): RealListing {
     ago: raw.ago || '',
     img: getCuratedListingImage(raw, index),
     imgCurated: !raw.img,
-    whatsapp: 'https://wa.me/201133892192',
+    whatsapp: `https://wa.me/${SiteConfig.contact.whatsapp}`,
     lat: Number(raw.lat) || 0,
     lng: Number(raw.lng) || 0,
     segment: raw.segment,
@@ -1035,7 +1036,7 @@ export default function PropertiesPage() {
                   <div className="props-cards-subgrid">
                     {paginatedListings.map((p) => {
                       const isSelected = activeUnit?.id === p.id;
-                      const waLink = `https://wa.me/201133892192?text=${encodeURIComponent(
+                      const waLink = `https://wa.me/${SiteConfig.contact.whatsapp}?text=${encodeURIComponent(
                         `مرحباً سييرا العقارية، أود الاستفسار عن الوحدة [${p.code}] في ${p.compound} (${p.priceLabel}). هل هي متاحة للمعاينة؟`
                       )}`;
 
@@ -1253,7 +1254,7 @@ export default function PropertiesPage() {
               <div className="props-full-grid">
                 {paginatedListings.map((p) => {
                   const isSelected = activeUnit?.id === p.id;
-                  const waLink = `https://wa.me/201133892192?text=${encodeURIComponent(
+                  const waLink = `https://wa.me/${SiteConfig.contact.whatsapp}?text=${encodeURIComponent(
                     `مرحباً سييرا العقارية، أود الاستفسار عن الوحدة [${p.code}] في ${p.compound} (${p.priceLabel}). هل هي متاحة للمعاينة؟`
                   )}`;
 

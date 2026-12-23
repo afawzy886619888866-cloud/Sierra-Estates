@@ -9,7 +9,7 @@
  * The order of the checks is part of the contract: when nothing happened, the
  * first thing a person reads must be the reason that stops it.
  */
-import { executorGate, estimateTokens, buildMessages, yieldReason, parseAnswer } from '@/lib/server/queue-executor';
+import { executorGate, estimateTokens, buildMessages, yieldReason, parseAnswer, decideClose } from '@/lib/server/queue-executor';
 
 const ON = { enabled: true, daily_item_cap: 20, item_token_cap: 800, daily_token_cap: 20000 };
 const SPEND_ZERO = { items_today: 0, tokens_today: 0 };
@@ -156,12 +156,79 @@ describe('LEFT decides whether the row is finished', () => {
         expect(parseAnswer('DID: x\nEVIDENCE: y\nLEFT: لا شيء').needsPerson).toBe(false);
     });
 
+    // THE BUG (2026-12-23). This case used to assert the opposite of its own
+    // title: it expected a missing LEFT to read as "nothing is left", which is
+    // how row 5c32db59 closed done with a one-character evidence and a
+    // one-character outputPayload. The test was asserting the bug.
     it('does not read a missing LEFT line as "nothing is left"', () => {
-        expect(parseAnswer('DID: something\nEVIDENCE: something').needsPerson).toBe(false);
-        // no LEFT at all -> left is empty -> not needsPerson, but the close path
-        // still requires evidence; the prompt asks for LEFT, so a model that omits
-        // it gets the benefit of the doubt only when it also produced evidence.
-        expect(parseAnswer('').needsPerson).toBe(false);
+        const answer = parseAnswer('DID: something\nEVIDENCE: something');
+        expect(answer.hasLeft).toBe(false);
+        expect(answer.needsPerson).toBe(true);
+        expect(parseAnswer('').needsPerson).toBe(true);
+    });
+
+    it('never closes a row done when the model returned nothing at all', () => {
+        const answer = parseAnswer('');
+        expect(answer.hasLeft).toBe(false);
+        const verdict = decideClose(answer, { title: 'إعلانات Property Finder بمستوى المنافسين' });
+        expect(verdict.outcome).toBe('waiting');
+        if (verdict.outcome !== 'waiting') throw new Error('unreachable');
+        expect(verdict.reason).toBe('model_malformed');
+        expect(verdict.note).toMatch(/did not say what was left/);
+    });
+
+    it('never closes a row done on one-character content', () => {
+        // The shape of the row that closed empty: one character, marked success.
+        for (const content of ['x', '.', 'ok', 'DID: x']) {
+            const verdict = decideClose(parseAnswer(content), { title: 'إعلانات Property Finder بمستوى المنافسين' });
+            expect(verdict.outcome).toBe('waiting');
+            if (verdict.outcome !== 'waiting') throw new Error('unreachable');
+            expect(verdict.reason).toBe('model_malformed');
+        }
+    });
+
+    it('never puts a malformed answer in front of Ahmed as a decision', () => {
+        // model_malformed, not needs_ahmed_decision: the lane he reads must not
+        // fill with the model's own failures.
+        const verdict = decideClose(parseAnswer('x'), { title: 'anything at all' });
+        if (verdict.outcome !== 'waiting') throw new Error('expected a waiting verdict');
+        expect(verdict.reason).not.toBe('needs_ahmed_decision');
+    });
+
+    it('closes a well-formed answer as done', () => {
+        const answer = parseAnswer([
+            'DID: Drafted the three-tier Property Finder ad copy for the competitor tier.',
+            'EVIDENCE: /reports/property-finder-ads-2026-12-23.md, 3 tiers, 9 headlines.',
+            'LEFT: nothing',
+            'LEFT_AR: لا شيء',
+        ].join('\n'));
+        expect(answer.hasLeft).toBe(true);
+        expect(answer.needsPerson).toBe(false);
+        expect(decideClose(answer, { title: 'إعلانات Property Finder بمستوى المنافسين' })).toEqual({ outcome: 'done' });
+    });
+
+    it('refuses a "nothing left" answer whose output is a stub or the row title handed back', () => {
+        const title = 'إعلانات Property Finder بمستوى المنافسين';
+        const stubs = [
+            'DID: Drafted the ad copy for the three tiers\nEVIDENCE: x\nLEFT: nothing',
+            'DID: ok\nEVIDENCE: done\nLEFT: nothing',
+            `DID: ${title}\nEVIDENCE: ${title}\nLEFT: nothing`,
+            'DID: Drafted the ad copy for the three tiers\nEVIDENCE: Drafted the ad copy for the three tiers\nLEFT: nothing',
+        ];
+        for (const content of stubs) {
+            const verdict = decideClose(parseAnswer(content), { title });
+            expect(verdict.outcome).toBe('waiting');
+            if (verdict.outcome !== 'waiting') throw new Error('unreachable');
+            expect(verdict.reason).toBe('model_malformed');
+        }
+    });
+
+    it('still routes a readable "what is left" answer to a person', () => {
+        const verdict = decideClose(parseAnswer(realAnswer), { title: 'sync-listings validation' });
+        expect(verdict.outcome).toBe('waiting');
+        if (verdict.outcome !== 'waiting') throw new Error('unreachable');
+        expect(verdict.reason).toBe('needs_ahmed_decision');
+        expect(verdict.note).toMatch(/A person must verify/);
     });
 });
 

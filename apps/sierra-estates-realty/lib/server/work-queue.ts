@@ -45,6 +45,10 @@ export type StopReason =
   | 'no_next_action'
   | 'worker_died'
   | 'standing_job'
+  // The executor's own failure: the model answered with nothing usable. It is a
+  // stop reason of its own so it shows as its own badge and is never counted as
+  // a decision Ahmed owes (2026-12-23).
+  | 'model_malformed'
   | 'finished';
 
 /** The lanes a row can belong to — the agent ids in agents/fleet.json. */
@@ -111,11 +115,20 @@ export const WAITING_REASONS: readonly StopReason[] = [
   'no_next_action',
   'worker_died',
   'standing_job',
+  // 'model_malformed' is deliberately NOT here. It is the executor's failure,
+  // not a decision Ahmed owes: putting it in his lane teaches him the lane
+  // carries noise, and then he stops reading it.
 ];
 
 /** The lane on the board a reason falls into. */
-export function laneForReason(reason: StopReason | null): 'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'finished' {
+export function laneForReason(reason: StopReason | null): 'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'malformed' | 'finished' {
   if (reason === 'finished') return 'finished';
+  // The executor's own failure, drawn in the "waiting on something else" lane
+  // because the board renders a fixed five lanes and a sixth key would be a row
+  // nobody sees. It is NOT in waiting_on_ahmed: the badge (REASON_LABELS) says
+  // "Model answered badly", and the count of it is its own column in
+  // work_queue_board once migration 122 is live.
+  if (reason === 'model_malformed') return 'waiting_on_outside';
   if (reason === 'needs_ahmed_decision' || reason === 'worker_died') return 'waiting_on_ahmed';
   if (reason === 'blocked_station' || reason === 'blocked_third_party' || reason === 'no_next_action' || reason === 'standing_job') {
     return 'waiting_on_outside';
@@ -253,20 +266,22 @@ export const REASON_LABELS: Record<StopReason, { en: string; ar: string }> = {
   no_next_action: { en: 'Not actionable yet', ar: 'مش جاهز للتنفيذ' },
   worker_died: { en: 'Bots kept dying on it', ar: 'البوتات بتقع عليه' },
   standing_job: { en: 'Runs on its own', ar: 'شغال لوحده' },
+  model_malformed: { en: 'Model answered badly', ar: 'الموديل رد رد ناقص' },
   finished: { en: 'Finished', ar: 'خلص' },
 };
 
-export const LANE_LABELS: Record<'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'finished', { en: string; ar: string }> = {
+export const LANE_LABELS: Record<'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'malformed' | 'finished', { en: string; ar: string }> = {
   working: { en: 'Being worked on now', ar: 'بيتشتغل دلوقتي' },
   ready: { en: 'Ready for a bot', ar: 'جاهز لبوت' },
   waiting_on_ahmed: { en: 'Waiting on you', ar: 'مستني منك' },
   waiting_on_outside: { en: 'Waiting on something else', ar: 'مستني حاجة تانية' },
+  malformed: { en: 'The model answered badly', ar: 'الموديل رد رد ناقص' },
   finished: { en: 'Finished', ar: 'خلص' },
 };
 
 /** The board shape the admin page renders. One row per lane. */
 export interface BoardLane {
-  key: 'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'finished';
+  key: 'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'malformed' | 'finished';
   count: number;
   label: { en: string; ar: string };
 }

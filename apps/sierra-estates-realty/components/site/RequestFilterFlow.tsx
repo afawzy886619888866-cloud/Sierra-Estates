@@ -16,6 +16,7 @@ import { useSite } from '@/lib/site/SiteContext';
 import { passCode as mintPassCode } from '@/lib/reference-code';
 import { COMPOUND_CATALOG, type CompoundCatalogEntry } from '@/lib/site/compound-catalog';
 import { ArrowRight, BedDouble, Check, Loader2, MapPin, MessageCircle, Phone, RotateCcw, Search, Sparkles, Wallet, CalendarDays } from 'lucide-react';
+import { SiteConfig } from '@/lib/config';
 
 type Mode = 'sale' | 'rent';
 
@@ -349,7 +350,7 @@ export default function RequestFilterFlow() {
         <div className="srf-done-actions">
           <a
             className="srf-wa"
-            href={`https://wa.me/201133892192?text=${encodeURIComponent(
+            href={`https://wa.me/${SiteConfig.contact.whatsapp}?text=${encodeURIComponent(
               isAr ? `مرحبا، بعت طلب رقم ${done.code}` : `Hello, I just sent request ${done.code}`
             )}`}
             target="_blank"

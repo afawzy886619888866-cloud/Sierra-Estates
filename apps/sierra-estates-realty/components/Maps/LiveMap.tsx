@@ -1,5 +1,6 @@
 'use client';
 import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
+import { SiteConfig } from '@/lib/config';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
@@ -1267,7 +1268,7 @@ export default function LiveMap({
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       <a
                         className="se-wa-btn"
-                        href={`https://wa.me/201133892192?text=${waMsg}`}
+                        href={`https://wa.me/${SiteConfig.contact.whatsapp}?text=${waMsg}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{

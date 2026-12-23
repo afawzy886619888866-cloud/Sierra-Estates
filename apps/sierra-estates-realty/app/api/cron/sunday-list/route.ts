@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '@sierra-estates/db';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { logger } from '@/lib/logger';
 import { createSheets, loadGoogleServiceAccount } from '@/lib/server/google-sheets-rest';
+import { sendTelegramNotification } from '@/lib/services/TelegramNotifier';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,21 +11,20 @@ export const maxDuration = 60;
 
 const TAKE = 50;
 
-const PLACEHOLDERS = new Set([
-  '01020030040', '01223456789', '01112345678', '01001234567', '01555515501',
-]);
+/**
+ * The sheet the list is written to. It is not a secret: it is a spreadsheet id,
+ * and defaulting it here means the route works without a new repository secret.
+ * SUNDAY_LIST_SHEET_ID still wins when it is set.
+ */
+const DEFAULT_SHEET_ID = '1JeHfxiXed9ZFEsN79Mk2ebBxmGD3-ukOEujOTHOvIVs';
 
-/** Egyptian mobile, normalised. Mirrors the gate's contact check. */
-function usableMobile(raw: string | null | undefined): string | null {
-  const d = String(raw ?? '').replace(/[^0-9]/g, '');
-  const local =
-    /^20[0-9]{10}$/.test(d) ? `0${d.slice(2)}`
-    : /^1[0-2][0-9]{8}$/.test(d) ? `0${d}`
-    : d;
-  if (!/^01[0-2][0-9]{8}$/.test(local)) return null;
-  if (PLACEHOLDERS.has(local)) return null;
-  return local;
-}
+/** Tab names. They are the tabs the sheet actually has. */
+const TAB_BEST = 'Best 50';
+const TAB_MESSAGES = 'Messages';
+const TAB_README = 'Read me';
+
+/** The sheet this route is allowed to write into. */
+const EXPECTED_SHEET_TITLE = 'Sunday list';
 
 const money = (v: number | null, currency = 'EGP') =>
   typeof v === 'number' && v > 0 ? `${currency} ${Math.round(v).toLocaleString('en-US')}` : '';
@@ -32,8 +32,9 @@ const money = (v: number | null, currency = 'EGP') =>
 const firstName = (name: string | null) => {
   const n = (name ?? '').trim();
   if (!n) return null;
-  if (/^(direct owner|not recorded|master sheet direct drop|owner)$/i.test(n)) return null;
-  if (/^[a-z-]+$/.test(n)) return null;
+  if (/^[+~@#]/.test(n) || /^[0-9]/.test(n)) return null;
+  if (/^(direct owner|owner|not recorded|master sheet direct drop)$/i.test(n)) return null;
+  if (!/^[\w\u0600-\u06FF]/.test(n.split(/\s+/)[0])) return null;
   return n.split(/\s+/)[0];
 };
 
@@ -45,33 +46,37 @@ const firstName = (name: string | null) => {
  * it. Four bodies rotate so fifty rows do not read like a mail merge, and the
  * facts are the row's own.
  */
-function buildDraft(row: {
-  code: string; compound: string; deal: string; price: number | null;
-  area: number | null; beds: number | null; name: string | null;
-}, i: number): string {
-  const who = firstName(row.name);
+function buildDraft(
+  row: {
+    code: string; compound: string; deal_type: string; price: number | null;
+    area_sqm: number | null; bedrooms: number | null; contact_name: string | null;
+  },
+  i: number,
+): string {
+  const who = firstName(row.contact_name);
   const hello = who ? `مرحباً ${who} 👋` : 'مرحباً 👋';
+  const rent = row.deal_type === 'rent';
   const facts = [
-    row.area ? `${Math.round(row.area)} م²` : null,
-    row.beds ? `${row.beds} غرف` : null,
-    money(row.price),
+    row.area_sqm ? `${Math.round(row.area_sqm)} م²` : null,
+    row.bedrooms ? `${row.bedrooms} غرف` : null,
+    rent ? (row.price ? `${Math.round(row.price).toLocaleString('en-US')} جنيه شهرياً` : null) : money(row.price, 'جنيه'),
   ].filter(Boolean).join(' · ');
 
-  const bodies = row.deal === 'rent'
+  const bodies = rent
     ? [
-        `الوحدة ${row.code} في ${row.compound} (${facts}) طلعت من أقوى الوحدات في قايمة المستأجرين بتاعتنا الأسبوع ده.`,
-        `عندنا مستأجرين بيدوروا على ${row.compound}، ووحدتكم ${row.code} (${facts}) من أقرب اللي عندنا للي بيدوروا عليه.`,
-        `وحدتكم ${row.code} في ${row.compound} (${facts}) داخلة في شورت ليست المستأجرين الأسبوع ده.`,
+        `وحدتك ${row.code} في ${row.compound} (${facts}) داخلة في قايمة أقوى وحدات الإيجار عندنا الأسبوع ده.`,
+        `عندنا مستأجرين بيدوروا على ${row.compound}، ووحدتك ${row.code} (${facts}) من أقرب اللي عندنا للي بيدوروا عليه.`,
+        `وحدتك ${row.code} في ${row.compound} (${facts}) داخلة في شورت ليست المستأجرين الأسبوع ده.`,
       ]
     : [
-        `الوحدة ${row.code} في ${row.compound} (${facts}) طلعت من أقوى الوحدات في قايمة المشترين بتاعتنا الأسبوع ده.`,
+        `وحدتك ${row.code} في ${row.compound} (${facts}) داخلة في قايمة أقوى وحدات البيع عندنا الأسبوع ده.`,
         `المشترين اللي بيتابعوا ${row.compound} الأسبوع ده بيدوروا على وحدة زي ${row.code} (${facts})، وهي من أقرب اللي عندنا لطلبهم.`,
-        `وحدتكم ${row.code} في ${row.compound} (${facts}) داخلة في قايمة المشترين الجادة الأسبوع ده.`,
+        `وحدتك ${row.code} في ${row.compound} (${facts}) داخلة في قايمة المشترين الجادة الأسبوع ده.`,
       ];
 
-  const ask = row.deal === 'rent'
-    ? 'قبل ما نعرضها على حد: هل لسه فاضية بنفس الإيجار؟'
-    : 'قبل ما نعرضها على حد: هل لسه متاحة بنفس السعر؟';
+  const ask = rent
+    ? 'قبل ما نعرضها على مستأجر: هل لسه فاضية بنفس الإيجار؟'
+    : 'قبل ما نعرضها على مستأجر أو مشتري: هل لسه متاحة بنفس السعر؟';
 
   const close = [
     'لو السعر أو التشطيب اتغير، قولّي وأنا أعدّل الملف قبل ما يتبعت أي حاجة.',
@@ -79,113 +84,110 @@ function buildDraft(row: {
     'سطر واحد رد يكفي، وأنا أخلّي الملف مطابق للواقع.',
   ][i % 3];
 
-  return [`[مسودة — لم تُرسل]`, hello, `معاك Sierra Estates بخصوص وحدتكم.`, bodies[i % bodies.length], ask, close].join('\n');
+  return ['[مسودة — لم تُرسل]', hello, 'معاك Sierra Estates بخصوص وحدتك.', bodies[i % bodies.length], ask, close].join('\n');
 }
+
+/** The Cairo wall-clock hour, so the schedule can fire twice a year and still be 09:00 there. */
+function cairoHour(now: Date): number {
+  const hh = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hour12: false }).format(now);
+  return Number(hh);
+}
+
+interface CandidateRow {
+  rn: number;
+  code: string;
+  compound: string;
+  deal_type: string;
+  price: number | string | null;
+  area_sqm: number | string | null;
+  bedrooms: number | null;
+  finishing_type: string | null;
+  contact_name: string | null;
+  phone: string;
+  contact_kind: string;
+  ratio: number | string;
+  comp_n: number | string;
+  bench: number | string;
+  engine_score: number | string | null;
+}
+
+const num = (v: number | string | null): number | null => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
 
 export async function GET(req: NextRequest) {
   const denied = verifyCronRequest(req);
   if (denied) return denied;
 
-  const sheetId = process.env.SUNDAY_LIST_SHEET_ID;
-  if (!sheetId) {
-    logger.error('[sunday-list] SUNDAY_LIST_SHEET_ID is not set');
-    return NextResponse.json({ ok: false, error: 'SUNDAY_LIST_SHEET_ID is not set' }, { status: 503 });
+  // 09:00 Africa/Cairo is 07:00 UTC in winter and 06:00 UTC in summer. The
+  // workflow fires at both hours and this guard keeps only the right one, so
+  // the list never lands an hour early or late across the DST switch.
+  const force = req.nextUrl.searchParams.get('force') === '1';
+  const hour = cairoHour(new Date());
+  if (hour !== 9 && !force) {
+    return NextResponse.json({ ok: true, skipped: `Cairo hour is ${hour}, not 09:00` });
   }
 
+  const sheetId = process.env.SUNDAY_LIST_SHEET_ID || DEFAULT_SHEET_ID;
   const db = getSupabaseAdmin();
 
-  const { data: scored, error: scoreErr } = await db
-    .from('unit_scores')
-    .select('listing_id, score, components')
-    .not('score', 'is', null)
-    .eq('components->price->>measured', 'true')
-    .order('score', { ascending: false })
-    .limit(2000);
-  if (scoreErr) {
-    logger.error('[sunday-list] unit_scores read failed:', scoreErr);
-    return NextResponse.json({ ok: false, error: `unit_scores: ${scoreErr.message}` }, { status: 500 });
+  const { data, error } = await db.rpc('sunday_list_candidates', { p_limit: TAKE });
+  if (error) {
+    logger.error('[sunday-list] sunday_list_candidates failed:', error);
+    return NextResponse.json({ ok: false, error: `sunday_list_candidates: ${error.message}` }, { status: 500 });
   }
 
-  const ids = (scored ?? []).map((s: any) => String(s.listing_id));
-  const { data: listings, error: listErr } = await db
-    .from('listings')
-    .select('id, code, compound, deal_type, price, area_sqm, bedrooms, finishing_type, owner_name, owner_phone, broker_name, broker_phone, publish_status, status')
-    .in('id', ids);
-  if (listErr) {
-    logger.error('[sunday-list] listings read failed:', listErr);
-    return NextResponse.json({ ok: false, error: `listings: ${listErr.message}` }, { status: 500 });
-  }
-  const byId = new Map((listings ?? []).map((l: any) => [String(l.id), l]));
-  const missing = ids.filter((id) => !byId.has(id));
-  if (missing.length > 0) {
-    logger.error(`[sunday-list] ${missing.length} scored units have no listing row`, missing.slice(0, 5));
-    return NextResponse.json(
-      { ok: false, error: `${missing.length} scored units have no listing row`, sample: missing.slice(0, 5) },
-      { status: 500 },
-    );
-  }
-
-  // Contactable and sanely priced, best score first.
-  const ranked = (scored ?? [])
-    .map((s: any) => {
-      const l: any = byId.get(String(s.listing_id));
-      const owner = usableMobile(l.owner_phone);
-      const broker = owner ? null : usableMobile(l.broker_phone);
-      return {
-        s, l,
-        phone: owner ?? broker,
-        kind: owner ? 'owner' : broker ? 'broker' : null,
-        name: owner ? l.owner_name : l.broker_name,
-      };
-    })
-    .filter((r) => r.phone && Number(r.s.components?.price?.score ?? 0) > 0)
-    .slice(0, TAKE);
+  const ranked = (data ?? []) as CandidateRow[];
+  const shortfall = Math.max(0, TAKE - ranked.length);
 
   if (ranked.length === 0) {
-    logger.error('[sunday-list] no unit is both contactable and sanely priced');
-    return NextResponse.json({ ok: false, error: 'empty list: no contactable, sanely priced unit' }, { status: 500 });
+    logger.error('[sunday-list] the rule produced no rows at all');
+    await sendTelegramNotification(
+      'Sunday list: <b>nothing to send this week</b>. The rule found no unit that is offerable, contactable and fairly priced against its own compound. Nothing was written to the sheet and nothing went to any broker.',
+    ).catch(() => undefined);
+    return NextResponse.json({ ok: false, error: 'empty list' }, { status: 500 });
   }
 
-  const owners = ranked.filter((r) => r.kind === 'owner').length;
-  const brokers = ranked.filter((r) => r.kind === 'broker').length;
+  const owners = ranked.filter((r) => r.contact_kind === 'owner').length;
+  const brokers = ranked.length - owners;
+  const rents = ranked.filter((r) => r.deal_type === 'rent').length;
 
-  const contacts = [
-    ['Rank', 'Code', 'Compound', 'Deal', 'Price (EGP)', 'Size (m2)', 'Beds', 'Score /100', 'Price component', 'Finishing', 'Contact name on file', 'Phone on file', 'Contact is', 'Contact check'],
-    ...ranked.map((r, i) => [
-      i + 1, r.l.code, r.l.compound, r.l.deal_type, r.l.price, r.l.area_sqm ?? '',
-      r.l.bedrooms ?? '', r.s.score, Number(r.s.components?.price?.score ?? 0).toFixed(2),
-      r.l.finishing_type ?? '', r.name ?? '', r.phone,
-      r.kind === 'owner' ? 'owner' : 'broker',
-      `usable ${r.kind} mobile, from the row`,
+  const best: (string | number)[][] = [
+    ['Rank', 'Code', 'Compound', 'Deal', 'Price (EGP)', 'Size (m2)', 'Beds', 'Finishing',
+      'Contact name on file', 'Phone on file', 'Contact is', 'Price vs compound median',
+      'Draft message prepared', 'Engine score (if scored)'],
+    ...ranked.map((r) => [
+      r.rn, r.code, r.compound, r.deal_type, num(r.price) ?? '', num(r.area_sqm) ?? '',
+      r.bedrooms ?? '', r.finishing_type ?? '', r.contact_name ?? '', r.phone,
+      r.contact_kind, num(r.ratio) ?? '', 'yes', num(r.engine_score) ?? '',
     ]),
   ];
 
-  const drafts = [
-    ['Rank', 'Code', 'Compound', 'Contact name', 'Phone', 'Contact is', 'Draft message (not sent)'],
-    ...ranked.map((r, i) => [
-      i + 1, r.l.code, r.l.compound, r.name ?? '', r.phone,
-      r.kind === 'owner' ? 'owner' : 'broker',
-      buildDraft({ code: r.l.code, compound: r.l.compound, deal: r.l.deal_type, price: r.l.price, area: r.l.area_sqm, beds: r.l.bedrooms, name: r.name }, i),
+  const messages: (string | number)[][] = [
+    ['Rank', 'Code', 'Compound', 'Deal', 'Price (EGP)', 'Contact name', 'Phone', 'Prepared message (NOT sent)'],
+    ...ranked.map((r) => [
+      r.rn, r.code, r.compound, r.deal_type, num(r.price) ?? '', r.contact_name ?? '', r.phone,
+      buildDraft({
+        code: r.code, compound: r.compound, deal_type: r.deal_type,
+        price: num(r.price), area_sqm: num(r.area_sqm), bedrooms: r.bedrooms, contact_name: r.contact_name,
+      }, r.rn),
     ]),
   ];
 
-  const readme = [
-    ['Sierra Estates - Sunday list'],
-    [''],
-    ['Generated', new Date().toISOString()],
-    ['Units on the list', String(ranked.length)],
-    ['Pool', `${ids.length} units have a measurable price; ${ranked.length} of them are contactable and priced above zero`],
-    ['Who the contacts are', `${owners} owner${owners === 1 ? '' : 's'} and ${brokers} broker${brokers === 1 ? '' : 's'}. These are the contacts recorded on the units, not a broker book: broker_listings holds 2,618 rows with no link to a listing and no sender phone, so it cannot supply them.`],
-    ['Price shown', 'Every unit here has its price component measured and above zero: price/sqm between 0.5x and 1.2x its own compound benchmark, or rent against the compound rent median.'],
-    ['Drafts', 'One drafted message per contact on the Drafts tab, in Arabic, marked [مسودة — لم تُرسل]. Nothing has been sent. The order to send is his, every week.'],
+  const sheetUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/edit`;
+  const readme: (string | number)[][] = [
+    ['Sierra Estates - Sunday list', ''],
+    ['Run', `${new Date().toISOString()} (UTC), produced by the scheduled job`],
+    ['', ''],
+    ['The picking rule',
+      'Every unit we can actually offer and contact: status active or available, publish_status PUBLISHABLE, a price above zero and an area, a compound with at least 10 comparable units of the same deal type, and a usable Egyptian mobile on the row (the broker number first, then the owner, then either through listing_contact_phone()). Each unit is priced against its own compound: rent against the compound median monthly rent, sale and resale against the compound median price per m2. Only units between 0.80x and 1.00x of that median are kept, so a rent recorded as 5 EGP or a sale at 3% of the median cannot enter. Ranked by that ratio, lowest first. One unit per phone number, so the rows are that many different people. Up to 25 sale and 25 rent, topped up from the other side.'],
+    ['Rows this run', `${ranked.length} of ${TAKE}${shortfall > 0 ? ` - ${shortfall} short: the pool could not fill it, and the list was not padded` : ''}. ${rents} rent, ${ranked.length - rents} sale/resale. ${brokers} brokers, ${owners} owners.`],
+    ['Drafts', 'One drafted message per row on the Messages tab, in Arabic, each about that row own unit, each marked as a draft. Nothing has been sent and nothing sends from here. The order to send is Ahmed.'],
     ['Nothing sends', 'This route has no path that messages anyone.'],
   ];
 
-  // The service account, not a bearer token: a Google OAuth access token lives
-  // about an hour, and a weekly route that needs somebody to mint one at the
-  // right minute is a route that fails on the one Sunday it matters. The Worker
-  // already carries GOOGLE_SERVICE_ACCOUNT_KEY, and the client below mints and
-  // caches its own token from it.
   const creds = loadGoogleServiceAccount({ tag: 'sunday-list' });
   if (!creds) {
     logger.error('[sunday-list] GOOGLE_SERVICE_ACCOUNT_KEY is not set, or is not a usable service-account key');
@@ -196,7 +198,38 @@ export async function GET(req: NextRequest) {
   }
   const sheets = createSheets(creds);
 
-  for (const [tab, rows] of [['Contacts', contacts], ['Drafts — not sent', drafts], ['Read me', readme]] as const) {
+  // Create any tab this list needs and the sheet does not have yet. Writing to
+  // a range on a missing tab is a 400, which is how the previous version would
+  // have failed on the sheet it was pointed at.
+  try {
+    const meta = await sheets.spreadsheets.get({ spreadsheetId: sheetId });
+    // The id can be moved, replaced or emptied. A sheet that is not this one
+    // must stop the run, not receive a list in a new empty file.
+    const title = ((meta.data as { properties?: { title?: string } }).properties?.title ?? '');
+    if (!title.toLowerCase().includes(EXPECTED_SHEET_TITLE.toLowerCase())) {
+      logger.error(`[sunday-list] ${sheetId} is "${title}", not the Sunday list: refusing to write`);
+      return NextResponse.json(
+        { ok: false, error: `the spreadsheet at ${sheetId} is "${title}", not the Sunday list; nothing was written` },
+        { status: 500 },
+      );
+    }
+    const have = new Set(((meta.data.sheets ?? []) as { properties?: { title?: string } }[])
+      .map((s) => s.properties?.title ?? ''));
+    const missing = [TAB_BEST, TAB_MESSAGES, TAB_README].filter((t) => !have.has(t));
+    if (missing.length > 0) {
+      await sheets.spreadsheets.batchUpdate({
+        spreadsheetId: sheetId,
+        resource: { requests: missing.map((title) => ({ addSheet: { properties: { title } } })) },
+      });
+      logger.info(`[sunday-list] created tabs: ${missing.join(', ')}`);
+    }
+  } catch (error) {
+    const message = (error as Error).message.slice(0, 300);
+    logger.error('[sunday-list] could not read or extend the sheet:', message);
+    return NextResponse.json({ ok: false, error: `sheet tabs: ${message}` }, { status: 500 });
+  }
+
+  for (const [tab, rows] of [[TAB_BEST, best], [TAB_MESSAGES, messages], [TAB_README, readme]] as const) {
     try {
       await sheets.spreadsheets.values.update({
         spreadsheetId: sheetId,
@@ -205,24 +238,42 @@ export async function GET(req: NextRequest) {
         resource: { values: rows },
       });
     } catch (error) {
-      // The sheet has to be shared with the service account's own address, or
-      // Google answers 403 here. The error carries the tab and Google's reason,
-      // so the fix is readable instead of a bare 500.
       const message = (error as Error).message.slice(0, 300);
       logger.error(`[sunday-list] sheet write failed on ${tab}:`, message);
       return NextResponse.json({ ok: false, error: `sheet write failed on ${tab}: ${message}` }, { status: 500 });
     }
   }
 
+  // The promise is that he is told, not that a sheet quietly changed.
+  const notice = [
+    '<b>Sunday list is ready</b>',
+    `${ranked.length} of ${TAKE} units${shortfall > 0 ? ` (${shortfall} short - the pool could not fill it, not padded)` : ''}: ${brokers} brokers, ${owners} owners, ${rents} rent and ${ranked.length - rents} sale.`,
+    'A drafted message per unit is on the Messages tab, each about that unit.',
+    'Nothing has been sent to anyone. The order to send is yours.',
+    sheetUrl,
+  ].join('\n');
+  const telegram = await sendTelegramNotification(notice).catch((error: Error) => ({ ok: false, error: error.message }));
+  if (!telegram?.ok) {
+    logger.error('[sunday-list] the list was written but the notice did not go out:', telegram?.error);
+  }
+
   logger.info(`[sunday-list] wrote ${ranked.length} units (${owners} owners, ${brokers} brokers) to ${sheetId}`);
+
+  // A short list is not ok. It is written (better than nothing on a Sunday),
+  // but it says so here and in the notice, so the run is visible as a shortfall
+  // rather than a success.
   return NextResponse.json({
-    ok: true,
+    ok: shortfall === 0,
     units: ranked.length,
-    pool: ids.length,
+    asked: TAKE,
+    shortfall,
     owners,
     brokers,
     drafts: ranked.length,
     sent: 0,
+    notified: telegram?.ok === true,
     sheet: sheetId,
-  });
+    sheet_url: sheetUrl,
+    ...(shortfall > 0 ? { error: `only ${ranked.length} of ${TAKE} units qualified` } : {}),
+  }, { status: shortfall === 0 ? 200 : 500 });
 }

@@ -23,6 +23,7 @@ import { MapContainer, TileLayer, Marker, Tooltip, useMap } from 'react-leaflet'
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Moon, Sun, X, ExternalLink, MessageCircle } from 'lucide-react';
+import { SiteConfig } from '@/lib/config';
 
 import { CompoundLocation, NEW_CAIRO_COMPOUNDS } from './compounds-data';
 import { normalizeCompoundKey, type MapUnitPin } from './LiveMap';
@@ -101,7 +102,7 @@ const TOP_TIER = new Set([
 ]);
 
 const NEW_CAIRO_CENTER: [number, number] = [30.0131, 31.4989];
-const WHATSAPP_NUMBER = '201133892192'; // real site VIP broker line
+const WHATSAPP_NUMBER = SiteConfig.contact.whatsapp; // real site VIP broker line
 
 const HEADER_COPY: Record<MapLang, string> = {
   en: 'New Cairo City (Fifth Settlement) — Interactive Spatial Masterplan',
