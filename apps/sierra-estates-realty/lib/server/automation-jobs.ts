@@ -152,13 +152,17 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         // 2026-12-20: moved out of the morning window. The canonical pipeline
         // is .github/workflows/inventory-sync.yml (scripts/inventory/
         // sync-master-sheet.mjs), which authenticates to Google with Workload
-        // Identity Federation and needs no key. This route asked the Worker for
-        // a private service-account key that does not exist anywhere in the
-        // repository, so it failed on every fire. It stays registered for a
-        // deliberate manual call, and no window runs it.
+        // Identity Federation and needs no key.
+        //
+        // 2026-12-23: the route no longer reads the sheet itself. It read it
+        // in-process with a private service-account key the Worker cannot hold,
+        // so every call answered 502 and the fix we asked the owner for was a
+        // credential that must not exist. The route now asks the workflow to run
+        // (lib/server/dispatch-workflow.ts), so a manual call works and still
+        // leaves one writer. No window runs it: the workflow owns the clock.
         window: null,
         dedupeHours: 0, // manual-only and superseded: a deliberate dispatch must run, and 20h was a window with no cadence at all (R38)
-        description: 'Master spreadsheet sync — SUPERSEDED by the Inventory Sync workflow (Workload Identity Federation, no key). Kept for a manual call only.',
+        description: 'Master spreadsheet sync. One writer: the Inventory Sync workflow (Workload Identity Federation, no key, daily 03:20 UTC). This job hands a manual call off to it and never reads the sheet itself.',
     },
     {
         name: 'sync-leads',

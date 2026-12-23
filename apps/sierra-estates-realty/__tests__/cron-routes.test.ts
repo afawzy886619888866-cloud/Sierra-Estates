@@ -22,7 +22,7 @@ import { NextRequest } from 'next/server';
 const syncIncomingLeads = jest.fn();
 const syncIncomingListings = jest.fn();
 const flagStaleListings = jest.fn();
-const syncMasterOwnerSheet = jest.fn();
+const dispatchWorkflowMock = jest.fn();
 const activitiesAdd = jest.fn();
 
 jest.mock('@/lib/services/PFIntegrationService', () => ({
@@ -44,8 +44,9 @@ jest.mock('@/lib/services/MaintenanceMonitor', () => ({
   },
 }));
 
-jest.mock('@/lib/services/master-sheet-sync', () => ({
-  syncMasterOwnerSheet: (...args: unknown[]) => syncMasterOwnerSheet(...args),
+jest.mock('@/lib/server/dispatch-workflow', () => ({
+  dispatchWorkflow: (...args: unknown[]) => dispatchWorkflowMock(...args),
+  workflowRunsUrl: (w: string) => `https://github.com/owner/repo/actions/workflows/${w}`,
 }));
 
 jest.mock('@sierra-estates/db', () => ({
@@ -304,35 +305,46 @@ describe('/api/cron/maintenance', () => {
 });
 
 describe('/api/cron/sync-master-sheet', () => {
-  it('returns the synced unit count', async () => {
-    syncMasterOwnerSheet.mockResolvedValueOnce({ success: true, count: 128 });
+  // 2026-12-23: the route used to read the sheet in-process with a Google
+  // service-account key the Worker cannot hold, so it answered 502 on every
+  // call. It is a handoff to .github/workflows/inventory-sync.yml now, and what
+  // matters is that a refused dispatch is a failure, never a green.
+  it('asks the inventory-sync workflow to run and answers 202', async () => {
+    dispatchWorkflowMock.mockResolvedValueOnce({ ok: true, workflow: 'inventory-sync.yml', status: 204 });
 
     const res = await syncMasterSheet(authed());
     const body = await res.json();
 
-    expect(res.status).toBe(200);
-    expect(body).toMatchObject({ success: true, count: 128 });
+    expect(res.status).toBe(202);
+    expect(body).toMatchObject({ success: true, status: 'dispatched', workflow: 'inventory-sync.yml' });
+    expect(dispatchWorkflowMock).toHaveBeenCalledWith('inventory-sync.yml');
     expect(Date.parse(body.timestamp)).not.toBeNaN();
   });
 
-  it('returns 502 when the sheet sync reports failure', async () => {
-    // 502 rather than 500: the failure is upstream (Google Sheets), and the
-    // cron bridge retries 5xx.
-    syncMasterOwnerSheet.mockResolvedValueOnce({ success: false, error: 'sheet not found' });
+  it('answers 500 when the dispatch is refused: "I could not ask" is not a success', async () => {
+    dispatchWorkflowMock.mockResolvedValueOnce({
+      ok: false,
+      workflow: 'inventory-sync.yml',
+      status: 401,
+      detail: 'GitHub refused the dispatch: HTTP 401 Bad credentials',
+    });
 
     const res = await syncMasterSheet(authed());
+    const body = await res.json();
 
-    expect(res.status).toBe(502);
-    await expect(res.json()).resolves.toEqual({ success: false, error: 'sheet not found' });
+    expect(res.status).toBe(500);
+    expect(body.success).toBe(false);
+    expect(body.status).toBe('not_dispatched');
+    expect(body.error).toContain('401');
   });
 
-  it('does not call the sync when unauthorised', async () => {
+  it('does not ask GitHub when unauthorised', async () => {
     await syncMasterSheet(request());
 
-    expect(syncMasterOwnerSheet).not.toHaveBeenCalled();
+    expect(dispatchWorkflowMock).not.toHaveBeenCalled();
   });
 
-  it('declares the nodejs runtime and a 60s budget for the long sync', async () => {
+  it('declares the nodejs runtime and a 60s budget', async () => {
     const mod = await import('../app/api/cron/sync-master-sheet/route');
 
     expect(mod.runtime).toBe('nodejs');
