@@ -285,6 +285,26 @@ function gate(rows, label) {
  * same bucket, then ±3 % area and ±5 % price against the cluster's first row —
  * approximated greedily so it can be computed without a database round trip.
  */
+/** Mirrors public.listing_unit_key (migration 129). */
+function unitKey(row) {
+  const area = Number(row.area_sqm);
+  const price = Number(row.price);
+  if (!(area > 0) || !(price > 0)) return `row:${row.id}`;
+  return (
+    'b:' +
+    md5(
+      [
+        normNew(row.compound),
+        normNew(row.property_type),
+        String(Math.max(0, Math.round(Number(row.bedrooms ?? 0)))),
+        normPhone(row.owner_phone),
+        String(Math.round(Math.log(area) / Math.log(1.03))),
+        String(Math.round(Math.log(price) / Math.log(1.05))),
+      ].join('|'),
+    )
+  );
+}
+
 function sampleGroups(rows) {
   const targets = [
     { compound: 'New Cairo', type: 'Apartment', beds: 3 },
