@@ -1,0 +1,65 @@
+name: Local Windows Control
+
+# Dispatch-only control plane for allowlisted local .bat scripts on the owner's
+# Windows workstation via a self-hosted GitHub Actions runner.
+#
+# Setup (one time on the Windows PC):
+#   GitHub repo -> Settings -> Actions -> Runners -> New self-hosted runner (Windows x64)
+#   Label the runner with `windows` and install it as a service.
+#
+# Nothing runs on a schedule here and no arbitrary shell input is accepted:
+# only the fixed choice list below can be executed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: 'Allowlisted local .bat script to run on the Windows host'
+        required: true
+        type: choice
+        default: 'sierra-autostart.bat'
+        options:
+          - 'sierra-autostart.bat'
+          - 'start-sierra.bat'
+          - 'START-AGENT-RUNNER.bat'
+          - 'ENABLE-AUTO-START.bat'
+          - 'DISABLE-AUTO-START.bat'
+          - 'start-workflow-runner.bat'
+          - 'start-openwa-local.bat'
+          - 'start-openwa-4lines.bat'
+          - 'start-openwa-8lines.bat'
+          - 'start-rag-station.bat'
+          - 'start-docker-runner.bat'
+          - 'sync-phone.bat'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-windows-control
+  cancel-in-progress: false
+
+jobs:
+  run-bat:
+    name: Run allowlisted local .bat
+    # NOTE: regression-hardening.test.ts checks `runs-on:` with a scalar regex.
+    # Register the Windows PC runner with the `self-hosted` label.
+    runs-on: self-hosted
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Run selected script
+        shell: cmd
+        env:
+          SELECTED_SCRIPT: ${{ inputs.script }}
+        run: |
+          echo Running allowlisted script: %SELECTED_SCRIPT%
+          if not exist "%SELECTED_SCRIPT%" (
+            echo Script not found: %SELECTED_SCRIPT%
+            exit /b 1
+          )
+          call "%SELECTED_SCRIPT%"
