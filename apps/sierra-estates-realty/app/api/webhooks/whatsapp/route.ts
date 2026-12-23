@@ -624,7 +624,12 @@ async function handleWhatsAppWebhook(req: NextRequest) {
           message,
           messageId: providerMessageId,
           sessionId: openwaSessionId,
-          businessNumber: String(body.to || body.To || body.phone_number_id || ''),
+          businessNumber: String(
+            body.to ||
+            body.To ||
+            body.entry?.[0]?.changes?.[0]?.value?.metadata?.display_phone_number ||
+            '',
+          ),
         });
         if (queued.mode === 'live') {
           return NextResponse.json({
