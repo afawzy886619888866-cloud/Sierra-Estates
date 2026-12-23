@@ -37,8 +37,13 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** The source tabs. The taxonomy itself lives in lib/inventory/unit-score.ts so
- *  the studio, the compound sheet and the ranking cannot drift apart. */
-type Tab = SourceKey;
+ *  the studio, the compound sheet and the ranking cannot drift apart.
+ *
+ *  PROPERTY FINDER IS NOT A TAB (owner instruction 2026-12-18 3:41pm): the
+ *  studio is "units we got from owners and brokers, not Property Finder". The
+ *  taxonomy still names the portal so every other surface can label it, but no
+ *  tab here serves its rows, and the 'other' tab never matched them either. */
+type Tab = Exclude<SourceKey, 'portal'>;
 
 /** The columns the studio shows. No owner or broker contact columns: this page
  *  is about inventory, and a phone number on screen is a leak with no upside. */
@@ -101,10 +106,6 @@ function tabFilters(tab: Tab): Filter[] {
       return [{ kind: 'or', value: 'source_channel.ilike.*broker*,source_channel.ilike.*agent*' }];
     case 'whatsapp':
       return [{ kind: 'or', value: 'source_channel.ilike.*whatsapp*' }];
-    case 'portal':
-      return [
-        { kind: 'or', value: 'source_channel.ilike.*property-finder*,source_channel.ilike.*property_finder*,source_channel.ilike.*propertyfinder*,source_channel.ilike.*dubizzle*' },
-      ];
     case 'sheet':
       return [{ kind: 'or', value: 'source_channel.ilike.*sheet*,source_channel.ilike.*xlsx*' }];
     default:
@@ -194,7 +195,7 @@ export async function GET(req: NextRequest) {
 
   const params = new URL(req.url).searchParams;
   const tabParam = (params.get('tab') ?? 'owner').toLowerCase();
-  const tab: Tab = (['owner', 'broker', 'whatsapp', 'portal', 'sheet', 'other'] as const).includes(tabParam as Tab)
+  const tab: Tab = (['owner', 'broker', 'whatsapp', 'sheet', 'other'] as const).includes(tabParam as Tab)
     ? (tabParam as Tab)
     : 'owner';
   const availableOnly = params.get('available') === '1';
@@ -255,16 +256,17 @@ export async function GET(req: NextRequest) {
     // Every badge is its own head-only count over its own tab predicate, and the
     // current tab's own count decides how many pages there are - so "page 2 of
     // 24" and the badge above it can never disagree.
-    const [owner, broker, whatsapp, portal, sheet, other, total] = await Promise.all([
+    const [owner, broker, whatsapp, sheet, other] = await Promise.all([
       countFor(tabFilters('owner')),
       countFor(tabFilters('broker')),
       countFor(tabFilters('whatsapp')),
-      countFor(tabFilters('portal')),
       countFor(tabFilters('sheet')),
       countFor(tabFilters('other')),
-      countFor([]),
     ]);
-    const byTab: Record<Tab, number> = { owner, broker, whatsapp, portal, sheet, other };
+    // The header total is the sum of the tabs, not the whole table: a count that
+    // includes rows no tab can show is a number about nothing.
+    const total = owner + broker + whatsapp + sheet + other;
+    const byTab: Record<Tab, number> = { owner, broker, whatsapp, sheet, other };
     const tabTotal = byTab[tab];
     const totalPages = Math.max(1, Math.ceil(tabTotal / limit));
     const page = Math.min(requestedPage, totalPages);
@@ -344,7 +346,6 @@ export async function GET(req: NextRequest) {
         owner,
         broker,
         whatsapp,
-        portal,
         sheet,
         other,
         total,
