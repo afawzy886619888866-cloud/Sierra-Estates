@@ -65,7 +65,10 @@ BEGIN
   END IF;
 END $$;
 
+REVOKE ALL ON public.hermes_client_reply_queue FROM anon;
+REVOKE INSERT, UPDATE, DELETE ON public.hermes_client_reply_queue FROM authenticated;
 GRANT SELECT ON public.hermes_client_reply_queue TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.hermes_client_reply_queue TO service_role;
 
 CREATE OR REPLACE FUNCTION public.hermes_client_reply_claim(
   p_worker TEXT DEFAULT 'hermes-client-replies',
