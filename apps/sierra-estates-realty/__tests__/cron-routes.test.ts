@@ -85,7 +85,7 @@ beforeEach(() => {
   syncIncomingLeads.mockResolvedValue({ created: 0, updated: 0, skipped: 0 });
   syncIncomingListings.mockResolvedValue({ imported: 0, updated: 0 });
   flagStaleListings.mockResolvedValue(0);
-  syncMasterOwnerSheet.mockResolvedValue({ success: true, count: 0 });
+  dispatchWorkflowMock.mockResolvedValue({ ok: true, workflow: 'inventory-sync.yml', status: 204 });
 });
 
 afterEach(() => {
