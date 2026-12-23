@@ -113,7 +113,7 @@ describe('GET /api/listings?limit= — envelope mode', () => {
     expect(body.listings[0].purpose).toBe('for-sale');
   });
 
-  it('filters status AND publish_status inside the query, and orders newest-first', async () => {
+  it('filters status AND publish_status inside the query, and pages by id', async () => {
     listMock.mockResolvedValueOnce([]);
 
     await GET(new Request('http://localhost/api/listings?limit=24'));
@@ -129,8 +129,33 @@ describe('GET /api/listings?limit= — envelope mode', () => {
       // units may reach the public surface — status alone is not enough.
       { column: 'publish_status', op: 'eq', value: 'PUBLISHABLE' },
     ]);
-    expect(options.orderBy).toEqual({ column: 'updatedAt', ascending: false });
-    expect(options.limit).toBe(24);
+    // Ordered by the immutable id: the walk spans several pages now, and a
+    // page boundary over a mutable column can repeat or skip rows.
+    expect(options.orderBy).toEqual({ column: 'id', ascending: true });
+    expect(options.limit).toBe(200);
+    expect(options.offset).toBe(0);
+  });
+
+  it('pages until ?limit counts publishable rows, not raw rows', async () => {
+    // 199 rows the gates refuse plus one that passes: the old read fetched
+    // `limit` raw rows, applied the gates afterwards, and answered with what
+    // survived. ?limit=2 used to answer 1 row here.
+    const refused = Array.from({ length: 199 }, (_, i) =>
+      liveRow({ id: `archived-${i}`, status: 'archived' })
+    );
+    listMock.mockResolvedValueOnce([...refused, liveRow({ id: 'passing-1' })]);
+    listMock.mockResolvedValueOnce([liveRow({ id: 'passing-2' })]);
+
+    const res = await GET(new Request('http://localhost/api/listings?limit=2'));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+
+    expect(body.success).toBe(true);
+    expect(body.count).toBe(2);
+    expect(body.listings).toHaveLength(2);
+    expect(listMock).toHaveBeenCalledTimes(2);
+    const [, second] = listMock.mock.calls[1] as [string, Record<string, unknown>];
+    expect(second.offset).toBe(200);
   });
 
   it('hides a row whose raw_data parks publishToClient=false (moderation off-switch)', async () => {

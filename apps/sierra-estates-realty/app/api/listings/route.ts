@@ -374,24 +374,42 @@ export async function GET(request: Request) {
         // submit), so this stays the moderation gate. PUBLISH GATE: only
         // publish_status = 'PUBLISHABLE' rows are served (activation plan
         // Phase D — the public client must never see unverified inventory).
-        const rows = await listRecords<Record<string, unknown>>(COLLECTIONS.units, {
-          limit,
-          orderBy: { column: 'updatedAt', ascending: false },
-          where: [
-            { column: 'status', op: 'in', value: ['active', 'available'] },
-            { column: 'publish_status', op: 'eq', value: 'PUBLISHABLE' },
-          ],
-        });
-        // publishToClient remains a moderation off-switch (an explicit false
-        // hides the row), but the live table has no publish_to_client column
-        // — it parks in raw_data at best — so requiring === true hid every
-        // live row and the envelope consumers fell back to static data.
-        const listings = rows
-          // The grid feed and the detail route judge a row the same way, so a
-          // price the detail page refuses can never be listed here either.
-          .filter(
-            (row) =>
-              !isPriceImpossible({
+        // THE LIMIT COUNTS PUBLISHABLE ROWS (2026-12-23). This used to fetch
+        // `limit` rows and then drop the ones the gates refuse, so the caller
+        // got fewer than it asked for: measured live, ?limit=5 answered 1 row,
+        // ?limit=20 answered 5, ?limit=50 answered 11 and ?limit=100 answered
+        // 11. A limit applied before the filters limits a slice, not the
+        // answer, which is the same defect the filter-mode read had.
+        //
+        // So the read pages until `limit` rows have passed the gates. The
+        // status and publish predicates stay in the query: the live table
+        // mixes ~9.7k archived rows in with the active ones, and public
+        // submissions land as 'pending' (see /api/listings/submit).
+        //
+        // Ordered by id, not updatedAt: a page boundary over a mutable column
+        // can repeat or skip rows between pages, and this walk spans several.
+        // The presentation order is the sort below.
+        const PAGE = 200;
+        const MAX_SCAN = 5_000;
+        const kept: ReturnType<typeof rowToEnvelope>[] = [];
+        let scanned = 0;
+        for (let offset = 0; offset < MAX_SCAN && kept.length < limit; offset += PAGE) {
+          const rows = await listRecords<Record<string, unknown>>(COLLECTIONS.units, {
+            limit: PAGE,
+            offset,
+            orderBy: { column: 'id', ascending: true },
+            where: [
+              { column: 'status', op: 'in', value: ['active', 'available'] },
+              { column: 'publish_status', op: 'eq', value: 'PUBLISHABLE' },
+            ],
+          });
+          if (rows.length === 0) break;
+          scanned += rows.length;
+          for (const row of rows) {
+            // The grid feed and the detail route judge a row the same way, so
+            // a price the detail page refuses cannot be listed here either.
+            if (
+              isPriceImpossible({
                 price: (row as Record<string, unknown>).price,
                 areaSqm:
                   (row as Record<string, unknown>).areaSqm ??
@@ -400,17 +418,30 @@ export async function GET(request: Request) {
                   (row as Record<string, unknown>).priceCurrency ??
                   (row as Record<string, unknown>).price_currency,
               })
-          )
-          .map(rowToEnvelope)
-          .filter(
-            (l) => l.publishToClient !== false && isPubliclyVisibleListingStatus(l.status)
-          )
-          .sort((a: any, b: any) => {
-            const aPhoto = Boolean(a.img || (Array.isArray(a.images) && a.images.length > 0)) ? 1 : 0;
-            const bPhoto = Boolean(b.img || (Array.isArray(b.images) && b.images.length > 0)) ? 1 : 0;
-            if (aPhoto !== bPhoto) return bPhoto - aPhoto;
-            return (b.aiScore || 0) - (a.aiScore || 0);
-          });
+            ) {
+              continue;
+            }
+            const listing = rowToEnvelope(row);
+            // publishToClient remains a moderation off-switch (an explicit
+            // false hides the row); absence is public.
+            if (listing.publishToClient === false) continue;
+            if (!isPubliclyVisibleListingStatus(listing.status)) continue;
+            kept.push(listing);
+            if (kept.length >= limit) break;
+          }
+          if (rows.length < PAGE) break;
+        }
+        if (scanned >= MAX_SCAN && kept.length < limit) {
+          logger.warn(
+            `[listings] envelope mode scanned ${scanned} rows and kept ${kept.length} of the ${limit} asked for; stopped at the scan ceiling`,
+          );
+        }
+        const listings = kept.sort((a: any, b: any) => {
+          const aPhoto = Boolean(a.img || (Array.isArray(a.images) && a.images.length > 0)) ? 1 : 0;
+          const bPhoto = Boolean(b.img || (Array.isArray(b.images) && b.images.length > 0)) ? 1 : 0;
+          if (aPhoto !== bPhoto) return bPhoto - aPhoto;
+          return (b.aiScore || 0) - (a.aiScore || 0);
+        });
         if (listings.length > 0) {
           return NextResponse.json({ success: true, listings, count: listings.length });
         }
