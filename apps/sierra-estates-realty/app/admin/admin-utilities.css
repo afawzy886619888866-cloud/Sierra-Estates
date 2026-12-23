@@ -1,0 +1,17 @@
+/* ────────────────────────────────────────────────────────────────────────────
+   ADMIN UTILITIES — Tailwind's utility layer, without its base reset.
+
+   The console had no global Tailwind entry. `admin-portal.css` and
+   `command-center.css` each carry `@import "tailwindcss"` and are imported by
+   hand, by the components that want them, so the compiled utilities rode the
+   route module graph and 16 of the 33 admin routes reached neither entry
+   (docs/admin-tailwind-blast-radius-2026-12-23.md).
+
+   Importing `admin-portal.css` from app/admin/layout.tsx instead would also put
+   Tailwind's preflight on those 16 routes: it zeroes margins, padding and
+   borders on every element and flattens heading sizes, which is why
+   app/globals.css deliberately never imports Tailwind. This file takes only the
+   utility layer, in the same `utilities` cascade layer Tailwind v4 uses, so
+   unlayered page CSS still wins wherever it sets the same property.
+   ──────────────────────────────────────────────────────────────────────────── */
+@import "tailwindcss/utilities.css" layer(utilities);

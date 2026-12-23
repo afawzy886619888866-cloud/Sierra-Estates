@@ -11,6 +11,9 @@ import AdminThemeSync from '@/components/admin/AdminThemeSync';
 // premium refinements win the cascade where both style the same selectors.
 import './diagnostic-overview.css';
 import './admin-premium.css';
+// Tailwind's utility layer only (no preflight) so the routes that never
+// imported a Tailwind entry stop silently dropping utility classes.
+import './admin-utilities.css';
 
 /**
  * Admin routes whose copy exists only in English. They keep LTR whatever the
