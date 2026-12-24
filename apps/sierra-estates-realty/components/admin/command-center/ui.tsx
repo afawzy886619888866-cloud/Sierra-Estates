@@ -13,7 +13,7 @@
  * deterministic, typed and dependency-free.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import ConsoleHeader, { type ConsoleStatus } from '@/components/admin/console/ConsoleHeader';
+import type { ConsoleStatus } from '@/components/admin/console/ConsoleHeader';
 import { AlertTriangle, Inbox, Loader2, RefreshCw, Wifi, WifiOff } from 'lucide-react';
 
 // ─── Formatting ────────────────────────────────────────────────────────────
@@ -152,32 +152,31 @@ export function CcPageShell({
   status?: ConsoleStatus;
   children: React.ReactNode;
 }) {
+  /**
+   * ONE CHROME, NOT TWO (owner, 2026-12-24 02:00: "the whole admin page should
+   * be one"). This used to render a second full page chrome: its own 100dvh
+   * wrapper, its own ConsoleHeader band and its own <h1> with the section title
+   * — on top of the console shell that already draws a rail and a header. That
+   * is why an old section looked like a different product from the board.
+   *
+   * It is a content wrapper now. The title, the subtitle and the status line
+   * live in components/admin/console-sections.ts, so the shell's header says
+   * them once; what stays here is the section's own controls, in a subordinate
+   * toolbar row, because a section's buttons belong to that section and a shared
+   * header must not change as you move.
+   *
+   * `eyebrow`, `title`, `subtitle` and `status` stay in the signature so no
+   * caller has to change: they are simply not rendered any more.
+   */
+  void eyebrow;
+  void title;
+  void subtitle;
+  void status;
+
   return (
-    <div className="cc-page-shell min-h-[100dvh] font-sans">
-      <ConsoleHeader tagline={eyebrow} status={status} />
-      <div
-        className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 py-6 lg:py-10"
-        style={{ fontFamily: "'Cairo', 'Segoe UI', system-ui, sans-serif" }}
-      >
-        <header className="mb-6 lg:mb-10">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              {/* White, not gold: in his panel gold is an instrument reading,
-                  never a heading. */}
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-[#f8f8f8]">
-                {title}
-              </h1>
-              {subtitle && (
-                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#f5f3ec]/60">
-                  {subtitle}
-                </p>
-              )}
-            </div>
-            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-          </div>
-        </header>
-        {children}
-      </div>
+    <div className="cc-page-shell is-in-shell">
+      {actions ? <div className="cc-toolbar">{actions}</div> : null}
+      {children}
     </div>
   );
 }
