@@ -11,7 +11,7 @@ name: Research Sweep (R16)
 # way (brain-brief.yml, inventory-snapshot.yml); this is the same shape.
 #
 # SCHEDULE. The Cloudflare Cron Trigger owns it: the 3-hourly 25 slot dispatches
-# the route, the route dispatches this workflow through GITHUB_DISPATCH_TOKEN.
+# the route, the route dispatches this workflow through DISPATCH_TOKEN.
 # Nothing here needs a new secret: the Supabase key and the Telegram token are
 # the ones the daily brief and the reminders already use.
 #

@@ -12,7 +12,7 @@ name: Daily Brief (the brain)
 # brief, it is a dump".
 #
 # SCHEDULE. The Cloudflare Cron Trigger owns it: the router slot 06:05 UTC
-# (08:05 Africa/Cairo) dispatches this workflow through GITHUB_DISPATCH_TOKEN
+# (08:05 Africa/Cairo) dispatches this workflow through DISPATCH_TOKEN
 # (lib/server/cron-dispatch.ts, ROUTED_JOBS). GitHub's own cron is left as the
 # commented backstop below for the reason measured on 2026-12-18: it delivered
 # 4 of 96 fires, and 32 of 34 daily fires about nine hours late — a morning

@@ -23,7 +23,7 @@ name: Memory Consolidation
 # late-fire problem that emptied the inventory sync's schedule applies here.
 # The router's 03:35 UTC slot (apps/sierra-estates-realty/wrangler.jsonc +
 # lib/server/cron-dispatch.ts) now dispatches this workflow through
-# GITHUB_DISPATCH_TOKEN, the same way it dispatches inventory-snapshot.yml and
+# DISPATCH_TOKEN, the same way it dispatches inventory-snapshot.yml and
 # brain-brief.yml. The cron line below stays commented, not deleted;
 # workflow_dispatch stays, so Admin -> Super Broker Memory keeps its on-demand
 # path.

@@ -11,7 +11,7 @@ name: Inventory Sync (master sheet → Supabase)
 # failed - the sync it was promising was not happening. The router's 03:20 UTC
 # slot (apps/sierra-estates-realty/wrangler.jsonc +
 # lib/server/cron-dispatch.ts) now dispatches this workflow through
-# GITHUB_DISPATCH_TOKEN, the same way it has dispatched inventory-snapshot.yml
+# DISPATCH_TOKEN, the same way it has dispatched inventory-snapshot.yml
 # at 03:40 since 2026-12-21. The cron line below stays commented, not deleted;
 # workflow_dispatch stays, so /api/cron/sync-master-sheet and the admin console
 # keep their on-demand path.
