@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-24T12:39:14Z",
-  "generated_at_cairo": "24 Dec 2026, 14:39",
-  "commit": "9225bdc5a",
+  "generated_at": "2026-12-24T12:45:17Z",
+  "generated_at_cairo": "24 Dec 2026, 14:45",
+  "commit": "341034300",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "26 jobs, window back to 2026-12-22T17:15:59.296+00:00"
+      "detail": "26 jobs, window back to 2026-12-22T17:16:02.28+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3166,13 +3166,13 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-24T12:34:09.509+00:00",
+      "started_at": "2026-12-24T12:44:12.731+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-24T12:34:04.694+00:00",
+      "started_at": "2026-12-24T12:43:37.731+00:00",
       "error": null
     },
     {
@@ -3260,16 +3260,16 @@
       "error": null
     },
     {
-      "job": "stack-health",
-      "status": "failed",
-      "started_at": "2026-12-24T06:31:02.435+00:00",
-      "error": "stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC)."
-    },
-    {
       "job": "cline-automation",
       "status": "failed",
       "started_at": "2026-12-24T06:31:02.435+00:00",
       "error": "cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC)."
+    },
+    {
+      "job": "stack-health",
+      "status": "failed",
+      "started_at": "2026-12-24T06:31:02.435+00:00",
+      "error": "stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC)."
     },
     {
       "job": "client-matches",
