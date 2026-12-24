@@ -46,6 +46,33 @@ export function migrateMediaUrls(urls: readonly string[]): string[] {
  * Used by the photo-availability checks so a migration gap is visible instead
  * of being counted as a photo.
  */
+/**
+ * Hosts whose images are not a photograph of the unit (2026-12-24).
+ *
+ * The photo gate counted a URL that returns 200. Sixteen units were carrying one
+ * of two Unsplash stock pictures, and three carried a Google Drive folder link -
+ * a client who asks about a unit they have seen a picture of has seen someone
+ * else's apartment. A stock photo is worse than no photo, so it is not a photo:
+ * the row falls back to its compound's image exactly like a row with no image at
+ * all. The bare "https://" values some rows carry never parse and are dropped by
+ * the same rule that drops any malformed link.
+ */
+const NOT_A_UNIT_PHOTO_HOSTS = new Set([
+  'images.unsplash.com',
+  'drive.google.com',
+  'drive.usercontent.google.com',
+  'docs.google.com',
+]);
+
+export function isNotAUnitPhoto(url?: string | null): boolean {
+  if (typeof url !== 'string' || url.length === 0) return false;
+  try {
+    return NOT_A_UNIT_PHOTO_HOSTS.has(new URL(url).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
 export function isForeignMediaUrl(url?: string | null): boolean {
   if (typeof url !== 'string' || url.length === 0) return false;
   return url.startsWith('https://static.shared.propertyfinder.eg/')
