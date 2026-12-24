@@ -1,21 +1,9 @@
 # Decisions
 
-> Generated 24 Dec 2026, 04:25 Cairo · commit `ae28e814f`. The open questions come from the queue;
+> Generated 24 Dec 2026, 04:34 Cairo · commit `62d6de184`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
-
-### lead-timers
-
-- **The question:** A developer must modify the automation code to apply the batching logic, deploy the change, and manually trigger the forced dispatch of the lead‑timers job.
-- **Lane:** automation · **waiting:** 23h · **source:** automation_runs cron:lead-timers
-- **Next action after his answer:** The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of lead-timers and watch this row close
-
-### ECC cannot persist on Cloudflare Workers
-
-- **The question:** a developer must apply the diff to the repository, ensure the corresponding PostgREST table/endpoint exists (e.g., `ecc_store`), run the test suite, and deploy the updated worker.
-- **Lane:** automation · **waiting:** 2h · **source:** brain/known-defects 279cddd8264c75de
-- **Next action after his answer:** move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained
 
 ### PR #462 والـmerge queue
 
