@@ -413,6 +413,33 @@ export interface ExecutorRun {
 }
 
 /**
+ * THE ATTEMPT CEILING (owner's rule, 2026-12-24).
+ *
+ * The loop was burning about one attempt an hour per stuck row: cline-automation
+ * reached 18 attempts and a second row 19, both with a code change as their next
+ * action. A sixth attempt at a row that five attempts could not finish is not
+ * work, it is a heartbeat, and it hides the fact that a person is needed.
+ *
+ * So a row that arrives with this many attempts is not worked again: it closes as
+ * needs_a_person, carrying the change it needs at the front of the note, and it
+ * stops consuming the daily quota.
+ */
+export const ATTEMPT_CEILING = 5;
+
+/** The proposed change, taken from the row itself rather than invented. */
+function proposedChange(item: { next_action: string | null; last_failure: string | null; detail: string | null }): string {
+    const next = (item.next_action ?? '').trim();
+    const failure = (item.last_failure ?? '').trim();
+    const detail = (item.detail ?? '').trim();
+    const parts = [
+        next ? `Proposed change: ${next}` : '',
+        failure ? `Last failure: ${failure}` : '',
+        !next && detail ? `Detail: ${detail}` : '',
+    ].filter(Boolean);
+    return parts.join(' | ') || 'No next action was recorded on the row.';
+}
+
+/**
  * One fire: claim at most one row, work it, close it.
  *
  * One row per fire is deliberate. The pump fires every 15 minutes, so the ceiling
@@ -488,6 +515,29 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
     if (!item) return { ran: false, reason: 'nothing ready to claim', copyArabic: copy ?? undefined };
 
     const startedAt = Date.now();
+
+    // A row past the ceiling is closed, not worked again (2026-12-24).
+    if (item.attempts >= ATTEMPT_CEILING) {
+        const note = `Stopped after ${item.attempts} attempts: this needs a person. ${proposedChange(item)}`;
+        try {
+            await closeWork(item.id, item.claim_token, {
+                outcome: 'waiting',
+                reason: 'needs_a_person',
+                note: note.slice(0, 900),
+                waitingOn: 'a person',
+                evidence: (item.last_output ?? item.last_failure ?? '').slice(0, 1000),
+            });
+            await logRun(item, 'waiting', { attempts: item.attempts }, { closed: 'needs_a_person', note }, Date.now() - startedAt);
+            return { ran: true, reason: `closed after ${item.attempts} attempts: needs a person`, itemId: item.id, title: item.title, status: 'waiting' };
+        } catch (err) {
+            const error = err instanceof Error ? err.message : String(err);
+            logger.warn(`[queue-executor] could not close ${item.id} as needs_a_person: ${error}`);
+            // Do not claim a requeue that did not happen. The row stays claimed
+            // until its lease expires and the run says exactly that.
+            return { ran: true, reason: `past the attempt ceiling but the close was refused: ${error}`, itemId: item.id, title: item.title, status: 'none', error };
+        }
+    }
+
     const messages = buildMessages(item);
     const promptTokens = messages.reduce((n, m) => n + estimateTokens(m.content), 0);
 
@@ -570,7 +620,11 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
     } catch (err) {
         const error = err instanceof Error ? err.message : String(err);
         logger.warn(`[queue-executor] could not close ${item.id}: ${error}`);
-        return { ran: true, reason: 'worked but could not close', itemId: item.id, title: item.title, status: 'requeued', error };
+        // This used to report status 'requeued' without requeueing anything: the
+        // row stayed claimed until its lease ran out and the run claimed a requeue
+        // that never happened. A refused close is a person's problem, and it is
+        // reported as one (2026-12-24).
+        return { ran: true, reason: 'worked but could not close', itemId: item.id, title: item.title, status: 'none', error };
     }
 
     await logRun(
@@ -611,7 +665,7 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
 async function closeWaitingSafely(
     id: string,
     token: string,
-    reason: 'model_malformed' | 'needs_ahmed_decision',
+    reason: 'model_malformed' | 'needs_ahmed_decision' | 'needs_a_person',
     note: string,
     waitingOn: string | null,
     evidence: string,
