@@ -1,9 +1,15 @@
 # Decisions
 
-> Generated 25 Dec 2026, 00:54 Cairo · commit `40c7079ff`. The open questions come from the queue;
+> Generated 25 Dec 2026, 01:02 Cairo · commit `723fbbb81`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
+
+### memory-consolidation
+
+- **The question:** A person must execute the plan: access the logs, apply the fix, run the job, and confirm closure.
+- **Lane:** automation · **waiting:** 2d 5h · **source:** automation_runs cron:memory-consolidation
+- **Next action after his answer:** Read the last error above and fix memory-consolidation, then force one dispatch of memory-consolidation and watch this row close
 
 ### PR #462 والـmerge queue
 
