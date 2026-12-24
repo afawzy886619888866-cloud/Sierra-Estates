@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 04:34 Cairo · commit `62d6de184` · read 2026-12-24T02:34:25Z.
+> Generated 24 Dec 2026, 04:41 Cairo · commit `2ac1c4dcc` · read 2026-12-24T02:41:10Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**54 waiting on him · 0 blocked on a system · 2 queued with nobody on them · 17 finished in the last 24h**
+**54 waiting on him · 0 blocked on a system · 3 queued with nobody on them · 17 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -81,6 +81,7 @@ Queued for more than an hour. Any bot may pull these.
 
 | What | Lane | Waiting | Next action |
 |---|---|---|---|
+| ECC cannot persist on Cloudflare Workers | automation | 2h | move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained |
 | cline-automation has failed twice in a row | automation | 2h | Open the last failed run of cline-automation (2026-12-24T00:16:04.316+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 | stack-health has failed twice in a row | automation | 2h | Open the last failed run of stack-health (2026-12-24T00:16:04.316+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
@@ -90,9 +91,9 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| lead-timers | automation | 3m | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T02:31:03.600Z) |
-| work-queue | automation | 48m | automation_runs stopped reporting cron:work-queue as a repeated failure (ingest 2026-12-24T01:45:57.408Z) |
-| tasks-reminders | automation | 48m | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T01:45:57.408Z) |
+| lead-timers | automation | 10m | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T02:31:03.600Z) |
+| work-queue | automation | 55m | automation_runs stopped reporting cron:work-queue as a repeated failure (ingest 2026-12-24T01:45:57.408Z) |
+| tasks-reminders | automation | 55m | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T01:45:57.408Z) |
 | llm-catalog-refresh | automation | 2h | automation_runs stopped reporting cron:llm-catalog-refresh as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
 | ingest-tiers | automation | 2h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
 | cline-automation | automation | 2h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
@@ -126,15 +127,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 3m ago | success | — |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
-| staleness-guard | 18m ago | success | — |
-| lead-timers | 23m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| expire-reservations | 23m ago | skipped | — |
-| maintenance | 24m ago | skipped | — |
-| ingest-tiers | 29m ago | success | — |
-| production-smoke | 29m ago | success | — |
+| queue-executor | 10m ago | success | — |
+| work-queue | 10m ago | skipped | — |
+| tasks-reminders | 10m ago | skipped | — |
+| staleness-guard | 25m ago | success | — |
+| lead-timers | 30m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| expire-reservations | 30m ago | skipped | — |
+| maintenance | 30m ago | skipped | — |
+| ingest-tiers | 35m ago | success | — |
+| production-smoke | 36m ago | success | — |
 | research-sweep | 2h ago | skipped | — |
 | llm-catalog-refresh | 2h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | check-availability-sla | 2h ago | skipped | — |
@@ -145,7 +146,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | agent-fleet | 12h ago | failed | the job reported failure with no cause |
 | docs-rag-eval | 12h ago | success | — |
 | inventory-sync | 12h ago | success | — |
-| protection-check | 12h ago | success | — |
+| protection-check | 13h ago | success | — |
 | memory-consolidation | 15h ago | success | — |
 | sync-leads | 16h ago | skipped | — |
 | client-matches | 20h ago | skipped | — |
