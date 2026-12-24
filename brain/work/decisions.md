@@ -1,39 +1,15 @@
 # Decisions
 
-> Generated 24 Dec 2026, 02:27 Cairo · commit `a0efc9365`. The open questions come from the queue;
+> Generated 24 Dec 2026, 02:34 Cairo · commit `9e1446a5e`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
 
-### lead-timers
+### ECC cannot persist on Cloudflare Workers
 
-- **The question:** A developer must apply the batching changes to the automation code, redeploy, manually trigger the lead‑timers dispatch, and confirm the row closes.
-- **Lane:** automation · **waiting:** 21h · **source:** automation_runs cron:lead-timers
-- **Next action after his answer:** The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of lead-timers and watch this row close
-
-### cline-automation
-
-- **The question:** Obtain the latest error log from the GitHub Actions run for cline‑automation to determine why the workflow didn’t post, then a developer can apply the fix and manually trigger a dispatch.
-- **Lane:** automation · **waiting:** 1d 6h · **source:** automation_runs cron:cline-automation
-- **Next action after his answer:** Read the last error above and fix cline-automation, then force one dispatch of cline-automation and watch this row close
-
-### stack-health
-
-- **The question:** A person must retrieve the latest error log from the automation_runs system, apply the identified fix to the workflow or reporter, and then manually dispatch the “stack-health” workflow to confirm resolution.
-- **Lane:** automation · **waiting:** 1d 6h · **source:** automation_runs cron:stack-health
-- **Next action after his answer:** Read the last error above and fix stack-health, then force one dispatch of stack-health and watch this row close
-
-### agent-fleet
-
-- **The question:** Need the last error details from automation_runs for agent-fleet to diagnose and fix.
-- **Lane:** automation · **waiting:** 1d 9h · **source:** automation_runs cron:agent-fleet
-- **Next action after his answer:** Read the last error above and fix agent-fleet, then force one dispatch of agent-fleet and watch this row close
-
-### ingest-tiers
-
-- **The question:** A person must provide a valid Pollinations.ai API key in the environment or configuration for `ingest-tiers` before this automation run can succeed.
-- **Lane:** automation · **waiting:** 1d 10h · **source:** automation_runs cron:ingest-tiers
-- **Next action after his answer:** The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of ingest-tiers and watch this row close
+- **The question:** a developer must apply the patch to the codebase, add the required PostgREST view/function, run the test suite, and deploy the updated worker.
+- **Lane:** automation · **waiting:** 26m · **source:** brain/known-defects 279cddd8264c75de
+- **Next action after his answer:** move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained
 
 ### PR #462 والـmerge queue
 

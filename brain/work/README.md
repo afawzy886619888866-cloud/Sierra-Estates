@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 02:27 Cairo · commit `a0efc9365` · read 2026-12-24T00:27:12Z.
+> Generated 24 Dec 2026, 02:34 Cairo · commit `9e1446a5e` · read 2026-12-24T00:34:21Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**59 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 9 finished in the last 24h**
+**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 15 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,11 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 1d 23h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 1d 23h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 1d 23h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| ingest-tiers | A person must provide a valid Pollinations.ai API key in the environment or configuration for `ingest-tiers` before this automation run can succeed. | automation | 1d 10h | The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of ingest-tiers and watch this row close |
-| agent-fleet | Need the last error details from automation_runs for agent-fleet to diagnose and fix. | automation | 1d 9h | Read the last error above and fix agent-fleet, then force one dispatch of agent-fleet and watch this row close |
-| stack-health | A person must retrieve the latest error log from the automation_runs system, apply the identified fix to the workflow or reporter, and then manually dispatch the “stack-health” workflow to confirm resolution. | automation | 1d 6h | Read the last error above and fix stack-health, then force one dispatch of stack-health and watch this row close |
-| cline-automation | Obtain the latest error log from the GitHub Actions run for cline‑automation to determine why the workflow didn’t post, then a developer can apply the fix and manually trigger a dispatch. | automation | 1d 6h | Read the last error above and fix cline-automation, then force one dispatch of cline-automation and watch this row close |
-| lead-timers | A developer must apply the batching changes to the automation code, redeploy, manually trigger the lead‑timers dispatch, and confirm the row closes. | automation | 21h | The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of lead-timers and watch this row close |
+| ECC cannot persist on Cloudflare Workers | a developer must apply the patch to the codebase, add the required PostgREST view/function, run the test suite, and deploy the updated worker. | automation | 26m | move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained |
 
 ## 2. Blocked on a system
 
@@ -92,11 +88,17 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
+| llm-catalog-refresh | automation | 3m | automation_runs stopped reporting cron:llm-catalog-refresh as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| ingest-tiers | automation | 3m | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| stack-health | automation | 3m | automation_runs stopped reporting cron:stack-health as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| agent-fleet | automation | 3m | automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| lead-timers | automation | 3m | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| cline-automation | automation | 3m | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
 | production-smoke | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51450674574 |
 | research-sweep | automation | 3h | success run |
 | memory-consolidation | automation | 13h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51313079324 |
-| inventory-sync | automation | 13h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51309045877 |
-| إعلانات Property Finder بمستوى المنافسين | listings-growth | 16h | D |
+| inventory-sync | automation | 14h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51309045877 |
+| إعلانات Property Finder بمستوى المنافسين | listings-growth | 17h | D |
 | brain-brief | automation | 18h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] |
 | One identity across the admin and the public site: navy and gold, as he showed it | site-frontend | 19h | DID: Drafted CSS token definitions for navy and gold and a step‑by‑step guide to apply them to the admin shell and public header, plus instructions to capture screenshots at 390 px and 1280 px. EVIDENCE: ```css /* Color tokens */ :root { --navy: #001f3f; /* navy */ --gold: #ffb400; /* gold */ } /* Admin shell */ .admin-shell { background-color: var(--navy); color: var(--gold); } /* Public header */ .site-header { background-color: var(--navy); border-bottom: 4px solid var(--gold); } ``` Instructions: 1. Add the above CSS to the site’s main stylesheet. 2. Verify admin shell and public header reflect navy background with gold accents. 3. Open the pages in a browser, set viewport width to 390 px, take a screenshot of each area |
 | sync-listings | automation | 20h | fbd503e9-db36-43bd-b9af-46b82ab16ec7 |
@@ -120,19 +122,19 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| research-sweep | 1m ago | skipped | — |
-| llm-catalog-refresh | 1m ago | in_flight | — |
-| check-availability-sla | 2m ago | skipped | — |
-| lead-timers | 2m ago | skipped | — |
-| production-smoke | 4m ago | success | — |
-| queue-executor | 11m ago | success | — |
-| staleness-guard | 11m ago | success | — |
-| stack-health | 11m ago | failed | stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC). |
-| cline-automation | 11m ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| expire-reservations | 16m ago | skipped | — |
-| maintenance | 16m ago | skipped | — |
+| queue-executor | 3m ago | success | — |
+| work-queue | 3m ago | skipped | — |
+| tasks-reminders | 3m ago | skipped | — |
+| research-sweep | 9m ago | skipped | — |
+| llm-catalog-refresh | 9m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 9m ago | skipped | — |
+| lead-timers | 9m ago | skipped | — |
+| production-smoke | 11m ago | success | — |
+| stack-health | 18m ago | failed | stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC). |
+| staleness-guard | 18m ago | success | — |
+| cline-automation | 18m ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
+| expire-reservations | 24m ago | skipped | — |
+| maintenance | 24m ago | skipped | — |
 | client-followup | 7h ago | skipped | — |
 | whatsapp-dispatch | 7h ago | success | — |
 | agent-fleet | 10h ago | failed | the job reported failure with no cause |
@@ -159,7 +161,7 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 
 | Source | Read | Detail |
 |---|---|---|
-| work_queue | ok | 76 rows |
-| automation_runs | ok | 26 jobs, window back to 2026-12-22T08:01:01.924+00:00 |
+| work_queue | ok | 79 rows |
+| automation_runs | ok | 26 jobs, window back to 2026-12-22T08:07:37.711+00:00 |
 | brain/known-defects.jsonl | ok | 1 lines |
 | brain/decisions.jsonl | ok | 21 lines |
