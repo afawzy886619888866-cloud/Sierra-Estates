@@ -1,0 +1,111 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   THE WHATSAPP STATION IN THE CONSOLE'S NAVY AND GOLD
+
+   Owner, 2026-12-24 17:00: the station is the page he will be looking at most
+   while the QR work runs, and it was white porcelain inside a navy frame - the
+   clearest case of "it does not come with our identity".
+
+   WHY THIS IS A PAGE-SCOPED FILE AND NOT A CHANGE TO itqane-console.css
+   Five other routes read that stylesheet (applications, the board, the office,
+   the commission report, the tasks page). Converting it in place would restyle
+   all of them in one commit, unreviewed, and three of them are next in line for
+   their own pass. This file changes only what renders inside the shell's content
+   column, so it lands as the station's conversion and nothing else moves.
+
+   The palette is the frame's: navy #0A192F on the ground, #102542 on a raised
+   surface, gold #D4AF37 for edges and the accent, ivory #F5F3EC for text. The
+   station's own state colours (ok / warn / danger) keep their meaning.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.iq-six-content .iq-root {
+  /* the console's own tokens, re-pointed */
+  --iq-bg: #0a192f;
+  --iq-bg-deep: #05133e;
+  --iq-panel: #102542;
+  --iq-card: #102542;
+  --iq-edge: rgba(212, 175, 55, 0.24);
+  --iq-hair: rgba(212, 175, 55, 0.14);
+
+  --iq-text: #f5f3ec;
+  --iq-dim: rgba(245, 243, 236, 0.66);
+  --iq-faint: rgba(245, 243, 236, 0.42);
+
+  --iq-gold: #d4af37;
+  --iq-gold-hi: #e9c176;
+  --iq-gold-dim: rgba(212, 175, 55, 0.14);
+  --iq-cyan: #d4af37;
+
+  --iq-ok: #34d399;
+  --iq-warn: #e1c95b;
+  --iq-danger: #f2645a;
+  --iq-wa: #34d399;
+
+  /* the clay shadows read as light-theme embossing on a navy ground */
+  --iq-clay-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.55);
+  --iq-clay-inset: inset 0 0 0 1px rgba(212, 175, 55, 0.08);
+  --iq-clay-well: inset 0 0 0 1px rgba(212, 175, 55, 0.1);
+
+  background: #0a192f;
+  color: var(--iq-text);
+}
+
+/* The stylesheet hard-codes a white gradient on these surfaces; variables cannot
+   reach a literal, so each one is restated here for this page only. */
+.iq-six-content .iq-root .iq-header {
+  background: linear-gradient(180deg, rgba(16, 37, 66, 0.96), rgba(10, 25, 47, 0.7));
+  border-bottom: 1px solid var(--iq-hair);
+}
+
+.iq-six-content .iq-root .iq-scan-widget {
+  background: linear-gradient(145deg, #102542 0%, #0d1f3a 100%);
+  border-color: var(--iq-edge);
+}
+
+.iq-six-content .iq-root .iq-panel-inner {
+  background: linear-gradient(160deg, #102542 0%, #0d1f3a 70%, #0b1b33 100%);
+}
+
+.iq-six-content .iq-root .iq-panel {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.5), rgba(212, 175, 55, 0.2) 48%, rgba(212, 175, 55, 0.34));
+}
+
+.iq-six-content .iq-root .iq-statcard {
+  background: linear-gradient(160deg, #102542 0%, #0d1f3a 100%);
+  border-color: var(--iq-edge);
+}
+
+.iq-six-content .iq-root .iq-bar {
+  background: rgba(212, 175, 55, 0.12);
+  color: var(--iq-gold-hi);
+}
+
+.iq-six-content .iq-root .iq-line {
+  background: linear-gradient(160deg, #102542 0%, #0d1f3a 100%);
+  border-color: var(--iq-edge);
+}
+
+.iq-six-content .iq-root .iq-qr-stage {
+  background: #0b1b33;
+}
+
+/* The QR frame stays light on purpose: a pairing code is read by a phone camera
+   and a gold-on-navy QR does not scan. This is the one surface that keeps a
+   light ground, and it keeps it because of what it is for. */
+.iq-six-content .iq-root .iq-qr-frame {
+  background: #ffffff;
+}
+
+.iq-six-content .iq-root .iq-table th {
+  background: rgba(212, 175, 55, 0.1);
+  color: var(--iq-gold-hi);
+}
+
+.iq-six-content .iq-root .iq-seg {
+  background: #0b1b33;
+  border-color: var(--iq-edge);
+}
+
+.iq-six-content .iq-root .iq-btn-ghost {
+  color: var(--iq-text);
+  border-color: var(--iq-edge);
+}
