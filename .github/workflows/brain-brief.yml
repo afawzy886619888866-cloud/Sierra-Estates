@@ -178,6 +178,8 @@ jobs:
       # Numbers only, one file, and nothing else may ride along.
       - name: Commit the snapshot
         if: always() && steps.brief.outputs.exit != '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -203,8 +205,18 @@ jobs:
             fi
             sleep 5
           done
-          echo "::error::could not push the snapshot after 3 attempts"
-          exit 1
+          # 2026-12-24: main is protected, so a direct push answers GH006 and the
+          # three attempts above all fail. The run then ended red with the
+          # snapshot built and nowhere to put it. The snapshot is a record, not a
+          # decision, so it goes up as a pull request instead of being lost.
+          echo "::warning::the direct push was refused (a protected branch); putting the snapshot up as a pull request"
+          branch="brain/snapshot-$(TZ=Africa/Cairo date +%Y%m%d-%H%M%S)"
+          git checkout -b "$branch"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "brain: snapshot $(TZ=Africa/Cairo date +%Y-%m-%d)" \
+            --body "Areas: docs. The daily brief snapshot. Nobody typed this: it is what the brief read at this commit. Review the numbers, not the prose."
+          echo "opened ${branch}" 
 
       # Loud last: the brief was built, the snapshot was written, and nobody got
       # it. That is a failed run, not a quiet one.
