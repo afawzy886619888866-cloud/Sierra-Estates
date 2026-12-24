@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 14:39 Cairo · commit `9225bdc5a` · read 2026-12-24T12:39:14Z.
+> Generated 24 Dec 2026, 14:45 Cairo · commit `341034300` · read 2026-12-24T12:45:17Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -125,24 +125,24 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 8m ago | success | — |
-| work-queue | 8m ago | failed | Job reported an unsuccessful result (HTTP 200) |
-| tasks-reminders | 8m ago | skipped | — |
-| research-sweep | 13m ago | success | — |
-| llm-catalog-refresh | 13m ago | success | — |
-| check-availability-sla | 14m ago | skipped | — |
-| agent-fleet | 26m ago | success | — |
-| client-followup | 29m ago | success | — |
-| whatsapp-dispatch | 29m ago | skipped | — |
-| staleness-guard | 38m ago | success | — |
+| production-smoke | 1m ago | success | — |
+| lead-timers | 2m ago | skipped | — |
+| queue-executor | 14m ago | success | — |
+| work-queue | 14m ago | failed | Job reported an unsuccessful result (HTTP 200) |
+| tasks-reminders | 14m ago | skipped | — |
+| research-sweep | 19m ago | success | — |
+| llm-catalog-refresh | 20m ago | success | — |
+| check-availability-sla | 20m ago | skipped | — |
+| agent-fleet | 32m ago | success | — |
+| client-followup | 35m ago | success | — |
+| whatsapp-dispatch | 35m ago | skipped | — |
+| staleness-guard | 44m ago | success | — |
 | inventory-snapshot | 1h ago | success | — |
 | docs-rag-eval | 1h ago | success | — |
-| ingest-tiers | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| ingest-tiers | 2h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 2h ago | skipped | — |
-| stack-health | 6h ago | failed | stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC). |
 | cline-automation | 6h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
+| stack-health | 6h ago | failed | stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC). |
 | client-matches | 6h ago | skipped | — |
 | sync-listings | 6h ago | skipped | — |
 | brain-brief | 6h ago | failed | the job reported failure with no cause |
@@ -165,6 +165,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 86 rows |
-| automation_runs | ok | 26 jobs, window back to 2026-12-22T17:15:59.296+00:00 |
+| automation_runs | ok | 26 jobs, window back to 2026-12-22T17:16:02.28+00:00 |
 | brain/known-defects.jsonl | ok | 1 lines |
 | brain/decisions.jsonl | ok | 42 lines |
