@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 24 Dec 2026, 22:39 Cairo · commit `c65569d9e`. The open questions come from the queue;
+> Generated 24 Dec 2026, 22:48 Cairo · commit `1e173f1ac`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -333,6 +333,7 @@
 
 | When | Decision | Area | Why |
 |---|---|---|---|
+| 2026-12-24 | a number you cannot recompute is an opinion with a date on it | ops | The photo-coverage and publish-gate numbers quoted about the inventory were measured once by hand and could not be reproduced; wiring the two auditors that already exist makes them recomputable on demand without any new code that writes. |
 | 2026-12-24 | a golden set nobody runs is a document, not a check | ops | The 56-case golden set landed on 2026-12-23 and nothing ran it, so a change to the price reader or the dedupe rule could move the brain's decisions with no number attached. verify-cases needs no model and no secret, which is what makes it gateable. |
 | 2026-12-24 | a source that says no is not a mirror that broke | ops | The run at 13:19Z copied 43 of 51 photos and failed on 8 that static.shared.propertyfinder.eg answers 403 for. Those files are not ours to fetch, so the job would fail every run for work it cannot do, and the red said nothing about the mirror being broken. |
 | 2026-12-24 | ask about the head you are about to merge, not about nothing | ops | #1013 moved the retry into waitForGreen and dropped the sha on the way: mergeOne still computed head, but the reader received undefined, so every candidate pull request died on GET /commits/undefined/check-runs with a 422. Auto-merge on green has merged nothing since 15:13Z. |
@@ -347,4 +348,3 @@
 | 2026-12-24 | A closed row may not assert a fix nobody checked | admin-console | cron:research-sweep was closed as finished at 09:31:01Z with the evidence that automation_runs had stopped reporting it, while research-sweep was still broken. A finished count built that way reads as progress that never happened. |
 | 2026-12-24 | a secret the platform refuses to store is not a secret anyone can set | ops | GitHub rejects any Actions secret name beginning with GITHUB_ ('Secret names must not start with GITHUB_', HTTP 422), so the secret both workflows asked for could never exist. Every run fell back to GITHUB_TOKEN, which starts no workflow: merges shipped nothing and the brain rebuild opened pull requests whose checks could never attach. |
 | 2026-12-24 | A counter that cannot be read stops the run, not allows it | ops | daily_item_cap is 20 and items_today stood at 42. The check runs and the counter is a view, so a missing run or a reset are excluded; the remaining cause is the read, which was wrapped in a try/catch that logged and continued with items_today = 0, passing the gate on every fire all day. |
-| 2026-12-24 | a generated pull request has to be able to merge, or it is just noise on the board | ops | Nine rebuild pull requests accumulated between 07:58Z and 10:13Z, none of them mergeable: a pull request opened by GITHUB_TOKEN starts no workflow, so neither required check ever attached, and a new one appeared every hour. One branch, one pull request, opened as a real identity. |
