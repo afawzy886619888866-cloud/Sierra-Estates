@@ -157,3 +157,5 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 138 | 20261224_138_queue_needs_a_person.sql | - | open |
 | 139 | 20261224_139_atomic_whatsapp_sender_claim.sql | - | claimed |
 | 140 | 20261224_140_queue_close_needs_a_person.sql | - | open |
+| 141 | 20261224_141_automation_runs_no_evidence.sql | - | claimed |
+| 142 | 20261224_142_repair_malformed_listing_media_urls.sql | - | open |
