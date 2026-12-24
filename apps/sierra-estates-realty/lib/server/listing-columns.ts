@@ -1,4 +1,5 @@
 import 'server-only';
+import { migrateMediaUrl, migrateMediaUrls } from '@/lib/media/remote-media';
 
 /**
  * Column mapping for public.listings.
@@ -155,6 +156,18 @@ export function toListingRecord(row: Record<string, unknown>): Record<string, un
         if (record[appKey] === undefined && rest[column] !== undefined) {
             record[appKey] = rest[column];
         }
+    }
+
+    // Media host translation lives here, at the boundary where a stored row
+    // becomes an app record, so every reader gets it: /api/listings, matches,
+    // inquiries and the client pipeline. It is applied on read rather than
+    // written into the table because the daily sheet sync rewrites `img` and
+    // `images` from Master_Inventory, which still carries the old CDN URLs.
+    if (typeof record.img === 'string') {
+        record.img = migrateMediaUrl(record.img) ?? record.img;
+    }
+    if (Array.isArray(record.images)) {
+        record.images = migrateMediaUrls(record.images.filter((value): value is string => typeof value === 'string'));
     }
     return record;
 }
