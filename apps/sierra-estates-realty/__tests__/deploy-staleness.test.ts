@@ -1,4 +1,5 @@
 import { classifyDeployLag, STALE_AFTER_MINUTES } from '@/lib/server/deploy-staleness';
+import { jobForCron } from '@/lib/server/cron-dispatch';
 import { getAutomationJob } from '@/lib/server/automation-jobs';
 
 /**
@@ -89,12 +90,16 @@ describe('deploy staleness', () => {
     expect(STALE_AFTER_MINUTES).toBeGreaterThan(10);
   });
 
-  it('is registered as a job whose counter is lagMinutes, so R46 can read it', () => {
-    // A checker that declares no counter would be recorded as `no_evidence` by
-    // the dispatcher - the watcher itself becoming the thing it watches for.
+  it('is paused: out of the registry and out of the slot until it is re-registered', () => {
+    // 2026-12-24: the job was taken out of the registry and the */15 slot while
+    // its reads were fixed, so job-liveness stopped counting a job that was
+    // failing every fire. It is re-registered after that deploy, and when it
+    // returns it must carry the counter R46 reads - a checker that declares no
+    // counter is recorded as `no_evidence`, the watcher becoming the thing it
+    // watches for. This test is the other half of that: it fails if the job is
+    // re-registered without the counter, and it fails today if it is still here.
     const job = getAutomationJob('deploy-staleness');
-    expect(job).toBeDefined();
-    expect(job?.work?.counts).toEqual(['lagMinutes']);
-    expect(job?.expectedEveryMinutes).toBe(15);
+    expect(job).toBeUndefined();
+    expect(jobForCron('*/15 * * * *').jobs).not.toContain('deploy-staleness');
   });
 });
