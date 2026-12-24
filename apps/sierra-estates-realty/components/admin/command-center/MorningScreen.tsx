@@ -281,14 +281,14 @@ export default function MorningScreen() {
   useEffect(() => {
     const render = () => {
       const now = new Date();
-      const date = new Intl.DateTimeFormat('ar-EG', {
+      const date = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
         timeZone: 'Africa/Cairo',
         weekday: 'long',
         day: 'numeric',
         month: 'long',
         year: 'numeric',
       }).format(now);
-      const time = new Intl.DateTimeFormat('ar-EG', {
+      const time = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
         timeZone: 'Africa/Cairo',
         hour: '2-digit',
         minute: '2-digit',

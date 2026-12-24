@@ -318,7 +318,7 @@ export default function QueueBoard() {
           </section>
 
           <footer className="q-foot">
-            {t('As of', 'آخر قراءة')} {new Date(data.asOf).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })} ·{' '}
+            {t('As of', 'آخر قراءة')} {new Date(data.asOf).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { timeZone: 'Africa/Cairo' })} ·{' '}
             {t('queue total', 'إجمالي الطابور')} {fmt(data.counts.total)}
             {/* A label with no number behind it is the same fault as a row with no
                 reason, only quieter: the board's oldest_wait comes back as a bare time

@@ -393,7 +393,7 @@ export default function WorkflowHealthPanel({ isAr = true }: { isAr?: boolean })
           </details>
 
           <div style={{ fontSize: 10, color: '#475569' }}>
-            {new Date(data.generatedAt).toLocaleString(isAr ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })}
+            {new Date(data.generatedAt).toLocaleString(isAr ? 'ar-EG-u-nu-latn' : 'en-GB', { timeZone: 'Africa/Cairo' })}
           </div>
         </>
       )}

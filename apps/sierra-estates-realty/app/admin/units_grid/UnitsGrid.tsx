@@ -74,7 +74,7 @@ const PAGE_SIZE = 25;
 const POLL_MS = 4000;
 
 const numFmt = (lang: Lang, digits = 0) =>
-  new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { maximumFractionDigits: digits });
+  new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { maximumFractionDigits: digits });
 
 // The component passes `isAr` at most call sites and `lang` at one, so the
 // formatters accept either and resolve it once here.
@@ -87,7 +87,7 @@ const fmtNumber = (value: number | null, langOrIsAr: LangLike, digits = 0): stri
 const fmtTime = (iso: string, langOrIsAr: LangLike): string => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString(isArabic(langOrIsAr) ? 'ar-EG' : 'en-GB', {
+  return d.toLocaleString(isArabic(langOrIsAr) ? 'ar-EG-u-nu-latn' : 'en-GB', {
     timeZone: 'Africa/Cairo',
     day: '2-digit',
     month: '2-digit',

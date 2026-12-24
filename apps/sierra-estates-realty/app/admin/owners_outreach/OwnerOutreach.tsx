@@ -78,7 +78,7 @@ const PARTY_LABEL: Record<string, { ar: string; en: string }> = {
 };
 
 const fmt = (n: number, isAr: boolean) =>
-  new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-GB', { maximumFractionDigits: 0 }).format(n);
+  new Intl.NumberFormat(isAr ? 'ar-EG-u-nu-latn' : 'en-GB', { maximumFractionDigits: 0 }).format(n);
 
 /** wa.me wants digits only, with the country code. The key arrives from the
  *  API already normalised; anything that is not an Egyptian mobile gets no link
