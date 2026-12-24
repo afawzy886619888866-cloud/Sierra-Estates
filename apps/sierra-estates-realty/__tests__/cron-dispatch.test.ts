@@ -46,7 +46,7 @@ describe('cron → job mapping', () => {
     // new Cron Trigger for it would be a trigger the plan does not have.
     expect(jobForCron('*/15 * * * *')).toMatchObject({
       job: 'tasks-reminders',
-      jobs: ['tasks-reminders', 'work-queue', 'queue-executor', 'deploy-staleness'],
+      jobs: ['tasks-reminders', 'work-queue', 'queue-executor'],
     });
   });
 
@@ -121,7 +121,7 @@ describe('dispatching a cron fire', () => {
     // `job` is the slot's primary job, not the last one it ran, so a log line
     // always points at the same name for the same trigger.
     expect(result).toMatchObject({ ok: true, job: 'tasks-reminders', status: 200 });
-    expect(calls).toHaveLength(4);
+    expect(calls).toHaveLength(3);
     expect(calls[0].url).toBe(`${CRON_DISPATCH_BASE}/api/cron/dispatch/tasks-reminders`);
     expect(calls[1].url).toBe(`${CRON_DISPATCH_BASE}/api/cron/dispatch/work-queue`);
     expect((calls[0].init.headers as Record<string, string>).authorization).toBe('Bearer cron-s3cret');
