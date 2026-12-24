@@ -45,3 +45,42 @@ A count on a screen is not a diagnosis. "50 failed" next to a live WhatsApp
 station reads as fifty people who never heard back; the data says it was one
 cancelled sweep, before dispatch, with no line and no attempt. The difference
 matters to the person deciding whether to apologise to anyone.
+
+---
+
+# Why a job with no row is not always a stopped job (2026-12-24 17:06)
+
+Written because the same day produced the counter-example, and because it changes
+what "silent" means for every job in the registry.
+
+`cline-automation` is weekly, Monday 05:00 UTC. Its reporter step landed on
+2026-12-22; its last run was 2026-12-21. So for six days the ledger could only say
+nothing about it, and the staleness guard read that nothing as "no ledger row at
+all" and called the job silent - every hour, through job-liveness answering 503.
+The guard was right about the row and wrong about the meaning: a reporter that
+has not had a chance to run is not a job that stopped.
+
+**The rule now (owner's decision, 2026-12-24 17:05).** A job may carry
+`watchingSince` in the registry: the moment its reporter began existing. While a
+job has no row that counts as life and its `watchingSince` plus one interval plus
+grace has not yet passed, it is **not-yet-due**, not silent. It delays the alarm;
+it never cancels it.
+
+Two conditions, and they are the whole safety of the rule:
+
+1. **The exemption expires on its own.** It only applies while the job has no
+   row that counts as life. The first success (or a skip that means "ran, nothing
+   to do") ends it for good - there is no flag to clear by hand.
+2. **A job that was instrumented and then misses a run still goes red.** Once a
+   row exists, the ordinary clock runs from it, and silence past one interval
+   plus grace is reported exactly as before.
+
+It is deliberately narrow: only a job that has never recorded a row can use it,
+and only for one interval past its instrumentation. A job that has always
+reported leaves `watchingSince` out and keeps the hard rule that a job with no
+row is reported.
+
+**Where it lives:** `lib/server/job-expectations.ts` - `JobExpectation.watchingSince`
+and the guard in `findSilentJobs`. `cline-automation` carries
+`watchingSince: '2026-12-22T04:48:06Z'`; its first post-instrumentation run is
+Monday 2026-12-28 05:00 UTC, and from that row onward the normal clock applies.
