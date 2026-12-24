@@ -38,6 +38,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: GET /api/cron/job-liveness
+        id: liveness
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SITE_URL: https://sierra-estates.net
@@ -53,6 +54,18 @@ jobs:
             "${SITE_URL}/api/cron/job-liveness" || echo 000)
           echo "HTTP ${code}"
           cat "$body"; echo
+          # THE LEDGER GETS THE CAUSE, NOT JUST THE STATUS (2026-12-24 17:03).
+          # The body names the silent job(s) and the reason; before this, the run
+          # printed it and threw it away, so every hourly failure was stored as
+          # "the job reported failure with no cause" and the screen could not say
+          # which job had stopped. Written before the exit so a failing run still
+          # reports why.
+          echo "code=${code}" >> "$GITHUB_OUTPUT"
+          cause=""
+          if [ -s "$body" ]; then
+            cause=$(jq -r 'if .ok then "ok" else ((.reason // "no reason given") + (if ((.silent // []) | length) > 0 then ": " + ([.silent[].job] | join(", ")) else "" end)) end' "$body" 2>/dev/null | tr '\n' ' ' || true)
+          fi
+          echo "cause=${cause}" >> "$GITHUB_OUTPUT"
           if [ "$code" != "200" ]; then
             echo "::error::job-liveness answered ${code}: at least one scheduled job is silent, or the guard itself is not beating. The body above names it."
             exit 1
@@ -73,4 +86,5 @@ jobs:
         with:
           job: job-liveness
           result: ${{ job.status }}
+          error: ${{ steps.liveness.outputs.cause }}
           cron_secret: ${{ secrets.CRON_SECRET }}
