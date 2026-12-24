@@ -92,7 +92,16 @@ jobs:
             # 2026-12-23: each row recomputes md5 over the normalizers and the
             # bucket index is maintained per row. 500 clears it comfortably and
             # the loop covers the whole table.
+            # 2026-12-24: the dispatch input allows any number, and the run that
+            # passed 2000 lost a chunk to the 60s cap below while the file's own
+            # note says 500 is what clears the statement timeout. Clamp instead
+            # of trusting the caller: a larger chunk does not make the backfill
+            # faster, it only makes it likelier to be cut off mid-flight.
             LIMIT="${CHUNK:-500}"
+            if [ "${LIMIT}" -gt 500 ]; then
+              echo "::warning::chunk ${LIMIT} is above the 500 the statement timeout allows; using 500"
+              LIMIT=500
+            fi
             # A contended chunk answers 57014: the rows are locked by a
             # concurrent writer, which is not a failed run. Retry the same
             # chunk, and only stop after five contended chunks in a row. The
@@ -103,7 +112,25 @@ jobs:
             contended=0
             strikes=0
             for i in $(seq 1 400); do
-              res=$(api -X POST "${SUPABASE_URL}/rest/v1/rpc/backfill_listing_dedupe_buckets" -d "{\"p_limit\":${LIMIT}}")
+              # A chunk that never answers is the same class of event as a
+              # contended one: the rows are still there, the run is still fine.
+              # On 2026-12-23 a chunk passed the 60s cap on a 2000-row chunk,
+              # curl exited 28 under `set -e`, and the run died with 4,173 rows
+              # unfilled - the loop's own retry logic never got a say. So the
+              # transport failure is caught here and counted as a strike, and
+              # the chunk halves so the retry is smaller than the one that
+              # timed out.
+              if ! res=$(api -X POST "${SUPABASE_URL}/rest/v1/rpc/backfill_listing_dedupe_buckets" -d "{\"p_limit\":${LIMIT}}"); then
+                strikes=$((strikes + 1))
+                if [ "${strikes}" -ge 5 ]; then
+                  echo "::error::five chunks in a row got no answer; stopping with the table part-filled (the function is idempotent, so re-running finishes it)."
+                  exit 1
+                fi
+                if [ "${LIMIT}" -gt 100 ]; then LIMIT=$((LIMIT / 2)); fi
+                echo "chunk ${i}: no answer within the cap - retrying with ${LIMIT} rows"
+                sleep $((strikes * 3))
+                continue
+              fi
               if echo "${res}" | grep -q '57014'; then
                 contended=$((contended + 1))
                 strikes=$((strikes + 1))
