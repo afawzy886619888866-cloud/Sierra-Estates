@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 16:21 Cairo · commit `a6e548863` · read 2026-12-24T14:21:30Z.
+> Generated 24 Dec 2026, 16:32 Cairo · commit `084968176` · read 2026-12-24T14:32:47Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,22 +87,22 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| work-queue | automation | 36m | 03d5373e-bc32-4962-affb-09a78eb58248 |
-| client-followup has failed twice in a row | whatsapp-channel | 36m | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
-| research-sweep has failed twice in a row | analytics | 36m | automation_runs stopped reporting research-sweep as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
-| stack-health has failed twice in a row | automation | 36m | automation_runs stopped reporting stack-health as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
-| cline-automation | automation | 36m | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
+| agent-fleet | automation | 2m | automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T14:31:09.322Z). Missing: any check that the condition is actually false. |
+| work-queue | automation | 47m | 03d5373e-bc32-4962-affb-09a78eb58248 |
+| client-followup has failed twice in a row | whatsapp-channel | 47m | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
+| research-sweep has failed twice in a row | analytics | 47m | automation_runs stopped reporting research-sweep as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
+| stack-health has failed twice in a row | automation | 47m | automation_runs stopped reporting stack-health as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
+| cline-automation | automation | 47m | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] |
 | client-followup | automation | 3h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) |
 | ingest-tiers | automation | 3h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
-| research-sweep | automation | 4h | automation_runs stopped reporting cron:research-sweep as a repeated failure (ingest 2026-12-24T09:31:01.075Z) |
+| research-sweep | automation | 5h | automation_runs stopped reporting cron:research-sweep as a repeated failure (ingest 2026-12-24T09:31:01.075Z) |
 | check-availability-sla | automation | 5h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
 | tasks-reminders | automation | 6h | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T07:45:57.915Z) |
 | brain-brief | automation | 8h | automation_runs stopped reporting cron:brain-brief as a repeated failure (ingest 2026-12-24T06:15:57.252Z) |
 | lead-timers | automation | 10h | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T04:00:57.484Z) |
-| llm-catalog-refresh has failed twice in a row | automation | 10h | automation_runs stopped reporting llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:31:07.412Z) |
+| llm-catalog-refresh has failed twice in a row | automation | 11h | automation_runs stopped reporting llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:31:07.412Z) |
 | llm-catalog-refresh | automation | 11h | automation_runs stopped reporting cron:llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:16:01.804Z) |
-| agent-fleet | automation | 13h | automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
 | production-smoke | automation | 16h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51450674574 |
 
 ## Malformed rows
@@ -123,23 +123,23 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 1m ago | success | — |
-| lead-timers | 1m ago | skipped | — |
-| queue-executor | 6m ago | success | — |
-| work-queue | 6m ago | skipped | — |
-| tasks-reminders | 6m ago | skipped | — |
-| client-followup | 11m ago | skipped | — |
-| whatsapp-dispatch | 11m ago | skipped | — |
-| staleness-guard | 21m ago | success | — |
-| protection-check | 36m ago | success | — |
-| mutation-log-guard | 40m ago | success | — |
-| queue-closed-unverified-move | 45m ago | success | — |
-| llm-catalog-refresh | 56m ago | skipped | — |
-| check-availability-sla | 56m ago | skipped | — |
+| queue-executor | 2m ago | success | — |
+| work-queue | 2m ago | skipped | — |
+| tasks-reminders | 2m ago | skipped | — |
+| production-smoke | 3m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| agent-fleet | 7m ago | failed | the job reported failure with no cause |
+| client-followup | 22m ago | skipped | — |
+| whatsapp-dispatch | 22m ago | skipped | — |
+| staleness-guard | 32m ago | success | — |
+| protection-check | 47m ago | success | — |
+| mutation-log-guard | 51m ago | success | — |
+| queue-closed-unverified-move | 56m ago | success | — |
+| llm-catalog-refresh | 1h ago | skipped | — |
+| check-availability-sla | 1h ago | skipped | — |
 | stack-health | 1h ago | success | — |
 | cline-automation | 1h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
-| research-sweep | 1h ago | success | — |
-| agent-fleet | 2h ago | success | — |
+| research-sweep | 2h ago | success | — |
 | inventory-snapshot | 3h ago | success | — |
 | docs-rag-eval | 3h ago | success | — |
 | ingest-tiers | 3h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
@@ -163,6 +163,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 86 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-22T20:00:56.661+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-22T20:31:02.502+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions.jsonl | ok | 42 lines |
