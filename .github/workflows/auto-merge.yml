@@ -1,90 +1,145 @@
 name: Auto-merge on green
 
 # Green means merged (owner, 2026-12-24 05:13: "أي حاجة تخلص يتعمل لها دمج").
-# This turns that into a setting instead of a judgment call: every non-draft
-# pull request against main asks GitHub for auto-merge, and the merge happens the
-# moment the required checks pass.
+# This turns that into a rule instead of a judgment call.
 #
-# IT ASKS AS THE PAT, NOT AS GITHUB_TOKEN (2026-12-24). A merge made through
-# GITHUB_TOKEN produces a push that starts no workflow at all, so it starts no
-# CI, so the deploy that watches CI never fires: between 06:06Z and 06:33Z ten
-# pull requests auto-merged and production stayed on 4d1073a3 for an hour while
-# main moved through the RERA removal and the units_studio fix. The earlier note
-# here said GitHub did the merging so the push still counted; the run history
-# says otherwise, and the run history is the one that ships.
+# WHY THIS MERGES ITSELF INSTEAD OF ASKING GITHUB FOR AUTO-MERGE (2026-12-24).
+# GitHub's auto-merge does merge on green, and every merge it performed between
+# 06:06Z and 06:53Z started no workflow at all: no CI on main, so no deploy, so
+# production sat on 4d1073a3 for an hour while main took the RERA removal and
+# the units_studio fix. Arming it with the repository token and then with the PAT
+# made no difference, so it is the mechanism and not the credentials. A merge
+# made through the API with the PAT does fire the push events: every merge made
+# that way between 03:13Z and 03:56Z started CI and deployed.
 #
-# A red check never merges: the required checks are enforced by branch
-# protection on main (Realty app + packages, One lane one owner), and this
-# workflow never bypasses, force-merges or admin-overrides them.
+# So this merges through the API, as the PAT, and only when every required check
+# on that exact commit is green. It never bypasses, force-merges or overrides
+# branch protection: the merge call fails if the required checks are not
+# satisfied, which is the same gate auto-merge used.
 #
 # It does not merge drafts, and it does not merge a pull request whose base is
 # not main.
 
 on:
-  # pull_request, not pull_request_target: the target variant failed at startup
-  # on this repository (startup_failure, no job created, no log) on every pull
-  # request, so it never enabled anything. Nothing here reads or checks out the
-  # pull request's code, so it does not need the target variant's base-branch
-  # script resolution.
-  pull_request:
-    types: [opened, reopened, ready_for_review, synchronize]
-  # Manual trigger, kept so the next person can prove the workflow starts
-  # without waiting for a pull request.
+  # Both workflows that carry a required context, so whichever finishes last is
+  # the one that finds every check green.
+  workflow_run:
+    workflows: ["CI", "Lane guard"]
+    types: [completed]
+  # A person's lever: sweep every open pull request and merge the green ones.
+  # Also the recovery path when a merge event was missed.
   workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: write
+  checks: read
+  actions: read
 
 concurrency:
-  group: auto-merge-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  # One merge at a time. Two merges racing each other on main is how a branch
+  # ends up behind the commit the next check was computed against.
+  group: merge-on-green
+  cancel-in-progress: false
 
 jobs:
-  enable:
-    if: >-
-      github.event.pull_request.draft == false &&
-      github.event.pull_request.base.ref == 'main'
+  merge:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Ask GitHub to merge this pull request when its checks pass
+      - name: Merge the pull requests whose required checks are green
         uses: actions/github-script@v7
         with:
           # The PAT, so the merge is a real user's push to main and the CI run
-          # and deploy behind it actually happen. Falls back to the workflow
-          # token when the secret is absent, which is the old behaviour: it
-          # merges, and nothing ships.
+          # and deploy behind it actually happen. Without it the fallback still
+          # merges correctly, and nothing ships.
           github-token: ${{ secrets.GITHUB_DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
           script: |
-            const pr = context.payload.pull_request;
             const { owner, repo } = context.repo;
 
-            // Already merged or closed: nothing to do.
-            if (pr.state !== 'open') {
-              core.info(`#${pr.number} is ${pr.state}; nothing to enable.`);
-              return;
+            // The contexts branch protection on main requires. Kept here as the
+            // list this job reads; branch protection remains the enforcement, so
+            // a name that drifts here makes this job refuse to merge rather than
+            // merge something unprotected.
+            const REQUIRED = [
+              'Realty app + packages · Type-check + Lint · Test + Build',
+              'One lane, one owner',
+            ];
+
+            const isSuccess = (run) => run && run.status === 'completed' && run.conclusion === 'success';
+
+            /** Every required context green on this exact commit, by name. */
+            async function greenOn(sha) {
+              const checks = await github.paginate(github.rest.checks.listForRef, {
+                owner, repo, ref: sha, per_page: 100,
+              });
+              const byName = new Map();
+              for (const run of checks) {
+                const seen = byName.get(run.name);
+                // A name can appear more than once; the newest run is the one
+                // that counts.
+                if (!seen || new Date(run.started_at || 0) >= new Date(seen.started_at || 0)) {
+                  byName.set(run.name, run);
+                }
+              }
+              const missing = [];
+              const red = [];
+              for (const name of REQUIRED) {
+                const run = byName.get(name);
+                if (!run) missing.push(name);
+                else if (!isSuccess(run)) red.push(`${name} (${run.status}/${run.conclusion})`);
+              }
+              return { ok: missing.length === 0 && red.length === 0, missing, red };
             }
 
-            // A pull request that is already green still has to ask GitHub for
-            // auto-merge; GitHub merges it as soon as the queue allows.
-            try {
-              // The variable is $mergeMethod, not $method: octokit's graphql
-              // helper reserves `method` for itself and rejects the call with
-              // '"method" cannot be used as variable name' (2026-12-24).
-              const query = `
-                mutation($pullRequestId: ID!, $mergeMethod: PullRequestMergeMethod!) {
-                  enablePullRequestAutoMerge(input: { pullRequestId: $pullRequestId, mergeMethod: $mergeMethod }) {
-                    pullRequest { number autoMergeRequest { enabledAt } }
-                  }
-                }`;
-              const res = await github.graphql(query, {
-                pullRequestId: pr.node_id,
-                mergeMethod: 'SQUASH',
+            async function mergeOne(pr) {
+              if (pr.draft) { core.info(`#${pr.number} is a draft; not merging.`); return false; }
+              if (pr.base.ref !== 'main') { core.info(`#${pr.number} targets ${pr.base.ref}; not merging.`); return false; }
+              const head = pr.head.sha;
+              const verdict = await greenOn(head);
+              if (!verdict.ok) {
+                core.info(`#${pr.number} is not green: missing [${verdict.missing.join(', ')}] red [${verdict.red.join(', ')}]`);
+                return false;
+              }
+              try {
+                const res = await github.rest.pulls.merge({
+                  owner, repo, pull_number: pr.number,
+                  merge_method: 'squash',
+                  sha: head, // merge exactly the commit whose checks were read
+                });
+                core.info(`merged #${pr.number} as ${res.data.sha}: ${res.data.message}`);
+                return true;
+              } catch (err) {
+                // Already merged, or the branch moved under us. Both are fine:
+                // the next check completion will look again.
+                core.warning(`could not merge #${pr.number}: ${err.message}`);
+                return false;
+              }
+            }
+
+            let candidates = [];
+            if (context.eventName === 'workflow_run') {
+              const sha = context.payload.workflow_run.head_sha;
+              const prs = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit, {
+                owner, repo, commit_sha: sha, per_page: 100,
               });
-              core.info(`auto-merge enabled on #${pr.number}: ${JSON.stringify(res.enablePullRequestAutoMerge.pullRequest.autoMergeRequest)}`);
-            } catch (err) {
-              // The common benign case is "auto-merge is already enabled".
-              // Anything else is reported and left for a person; this workflow
-              // never merges by hand.
-              core.warning(`could not enable auto-merge on #${pr.number}: ${err.message}`);
+              candidates = prs.filter((pr) => pr.state === 'open');
+              core.info(`check completed for ${sha.slice(0, 8)}: ${candidates.length} open pull request(s)`);
+            } else {
+              candidates = await github.paginate(github.rest.pulls.list, {
+                owner, repo, state: 'open', base: 'main', per_page: 100,
+              });
+              core.info(`sweep: ${candidates.length} open pull request(s) against main`);
+            }
+
+            let merged = 0;
+            for (const pr of candidates) {
+              // A merge can make the next candidate's checks stale; each one is
+              // re-read at its own head, and the merge call carries that sha.
+              if (await mergeOne(pr)) merged += 1;
+            }
+            core.info(`merged ${merged} of ${candidates.length}`);
+            if (context.eventName === 'workflow_run' && candidates.length > 0 && merged === 0) {
+              core.notice('no pull request was mergeable on this event; a later check completion will look again');
             }
