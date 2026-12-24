@@ -23,8 +23,13 @@
 -- cover and no listing changes its photo count. A client sees a working image
 -- where a broken frame used to be, and nothing else.
 --
--- BLAST RADIUS: 56 listings, no overlap between the two groups — 46 carry one
--- of the five truncated values and 10 carry the bare host. 6 statements.
+-- BLAST RADIUS: 150 listings, no overlap between the two groups — 46 carry one
+-- of the five truncated values and 104 carry the bare host. 6 statements.
+--
+-- CORRECTED 2026-12-24 16:01 EET, against the live database: the bare host value
+-- is 'https://static.shared.propertyfinder' with no trailing slash, and 104 rows
+-- carry it, not the 10 the rendered-payload read suggested. The first version of
+-- statement 6 used the trailing-slash literal and matched nothing at all.
 --
 -- PROVENANCE: the 46 were read from public.listings directly (img/images on the
 -- 355 photo-bearing public rows, 2026-12-24 15:17 EET). The 10 bare-host rows
@@ -128,7 +133,7 @@ update public.listings
 -- bare host with no path, carried as an extra gallery entry (10 listings).
 -- The entry is removed; every other entry on these rows is untouched.
 update public.listings
-   set images = array_remove(images, 'https://static.shared.propertyfinder/')
+   set images = array_remove(images, 'https://static.shared.propertyfinder')
  where code in (
         'MAD-S-2131',
         'MAD-S-2279',
