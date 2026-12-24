@@ -11,6 +11,7 @@ import Image from 'next/image';
 import '../design/tokens.css';
 import '../design/clay.css';
 import styles from './LoginForm.module.css';
+import { BRAND } from '@/components/brand/brand-assets';
 
 // ssr:false — Next.js was otherwise generating BOTH a static prerendered shell
 // AND a dynamic serverless function for this route despite
@@ -43,15 +44,15 @@ const LoginForm = dynamic(() => import('./LoginForm'), {
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <div className={styles.logoFrame}>
             <Image
-              src="/assets/brand/sierra-mark-128.png"
-              alt="Sierra Estates"
+              src={BRAND.mark}
+              alt={BRAND.nameEn}
               width={56}
               height={56}
               priority
               style={{ borderRadius: 12, objectFit: 'contain', display: 'block' }}
             />
           </div>
-          <div className={styles.brand}>SIERRA ESTATES 3.0</div>
+          <div className={styles.brand}>{BRAND.nameEn.toUpperCase()}</div>
           <div
             style={{
               fontFamily: "'JetBrains Mono', monospace",

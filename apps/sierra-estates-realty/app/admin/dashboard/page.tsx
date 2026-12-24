@@ -6,6 +6,7 @@ import { can } from '@/lib/server/role-levels';
 import { loadBoardStats } from '@/lib/server/dashboard-board';
 import { loadDashboardTrends } from '@/lib/server/dashboard-trends';
 import { CONSOLE_NAV } from '@/components/admin/console-nav';
+import SierraMark from '@/components/brand/SierraMark';
 import Board, { type Lang } from './Board';
 import '../itqane-console.css';
 import '../design/tokens.css';
@@ -73,12 +74,8 @@ export default async function DashboardPage({
       <div className="iq-shell">
         <aside className="iq-sidebar">
           <div className="iq-brand">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/brand/sierra-mark-128.png" alt="" />
-            <div>
-              <strong>{ar ? 'سييرا إستيتس' : 'Sierra Estates'}</strong>
-              <span>ADMIN · SIERRA ESTATES</span>
-            </div>
+            {/* One identity, one component: components/brand/SierraMark.tsx */}
+            <SierraMark lang={lang} size={36} withName />
           </div>
           <nav className="iq-nav" aria-label={ar ? 'أقسام الكونسول' : 'Console sections'}>
             {CONSOLE_NAV.map((item) => (
