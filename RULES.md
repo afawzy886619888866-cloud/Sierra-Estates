@@ -854,6 +854,36 @@ Found stated twice, and which version was kept:
   person reading this line. The failure is loud (the suite goes red naming the
   line), never silent, which is why a guard is not urgent.
 
+### R46 - A green names what it changed, and a red names why
+
+- **Rule.** A run's verdict comes from evidence of the effect, not from the fact
+  that something answered. Three shapes, all static: a cron route whose `success`
+  is computed must also carry an `error` field, because a computed success can be
+  false and the dispatcher reads `error` first; a worker that could not finish its
+  item must not return a run-level success (`ran: true` with a status that means
+  "nothing was closed"); and a deploy probe must name the commit it tested, or
+  its green is about whatever happened to be serving.
+- **Failure.** 2026-12-24, three at once. The queue executor's attempt ceiling
+  closed a row as `needs_a_person`, `work_queue_close()` refused the reason (its
+  own list still held migration 122's reasons), the executor caught that and
+  returned `ran: true, status: 'none'` - a green run that had closed nothing. The
+  row stayed claimed, the lease expired, the pump requeued it, and the same wall
+  was hit every fifteen minutes: attempts 22 to 24 in an hour with the board
+  showing working=1 and nothing moving. The work-queue pump answered 200 with
+  `success: false` and no error field, so the ledger recorded "Job reported an
+  unsuccessful result (HTTP 200)" eight times and the step that failed lived in a
+  response nobody kept. production-smoke passed a deploy it had not tested: it
+  probes the live site and never asks which commit is served.
+- **Fix.** The close is fixed by migration 139 (the function's half of the reason
+  list); the pump now writes its `errors[]` into `error`; the probe still has to
+  learn to name the commit, which is the one of the three not yet done.
+- **Check.** `scripts/guards/r46-a-green-names-its-evidence.mjs`. The three known
+  violations are named in its baseline, with the sentence that says what each is,
+  so a new one fails the build and the inherited ones do not redden main. The
+  run-time half of this rule - the dispatcher recording a green without evidence
+  as `no_evidence` rather than as success - is not something a static check can
+  see, and is tracked separately.
+
 ## Numbering
 
 R23 does not exist, and R33 was used twice: for migration history (now R37) and for the paging loop. The migration-history rule moved because the paging rule is the one that shipped in a merged pull request; R23 is left as a documented hole, because renumbering the file to close it would break every reference and buy nothing.
