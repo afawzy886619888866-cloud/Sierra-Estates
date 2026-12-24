@@ -142,6 +142,12 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     success: errors.length === 0,
+    // 2026-12-24: this body said success:false and named nothing, so the ledger
+    // recorded "Job reported an unsuccessful result (HTTP 200)" on every fire
+    // from 12:30Z - eight of them - and the cause lived only in a response
+    // nobody kept. The dispatcher reads `error` first, so the steps that failed
+    // go here in their own words; `errors` stays as the structured copy.
+    ...(errors.length ? { error: `work-queue pump failed: ${errors.join(' | ')}`.slice(0, 900) } : {}),
     released,
     stopped,
     board,
