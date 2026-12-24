@@ -1,17 +1,17 @@
 <!-- BRAIN-STAMP:START -->
-> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 12:40 م (توقيت القاهرة)**
-> **brain-20261224-1240-877aec1b** · UTC 2026-12-24T10:40:40Z · content `877aec1b`
+> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 2:24 م (توقيت القاهرة)**
+> **brain-20261224-1424-e3532c50** · UTC 2026-12-24T12:24:54Z · content `e3532c50`
 >
-> **اللي اتغيّر في التحديث ده:** 12 قرار جديد · أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Decisions and orders · 47 كوميت في الريبو من ساعتها
-> **What changed in this update:** 12 new decisions · sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Decisions and orders · 47 commits in the repo since then
-> **النسخة اللي قبله:** 2026-12-24T03:21:23Z · `a93daa3`
+> **اللي اتغيّر في التحديث ده:** 9 قرار جديد · أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Decisions and orders · 23 كوميت في الريبو من ساعتها
+> **What changed in this update:** 9 new decisions · sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Decisions and orders · 23 commits in the repo since then
+> **النسخة اللي قبله:** 2026-12-24T10:40:40Z · `53f6c42`
 
-- **Rebuilt:** 2026-12-24T10:40:40Z
-- **Commit:** `53f6c4227356da4c7952e6bb08d3aa61bd3503d2` — fix(brain): one rebuild pull request, opened as an identity whose checks attach (#949)
+- **Rebuilt:** 2026-12-24T12:24:54Z
+- **Commit:** `f5d15c62dde7e28bee088fb49d7a89845d5f67fa` — fix(brain): the Commit step keeps the identity the push needs (#976)
 - **Sources:** 9 of 9 read
-- **Last update (Cairo):** 2026-12-24 12:40
-- **Version:** `brain-20261224-1240-877aec1b`
-- **Content:** `877aec1b`
+- **Last update (Cairo):** 2026-12-24 14:24
+- **Version:** `brain-20261224-1424-e3532c50`
+- **Content:** `e3532c50`
 - **Unconfirmed suggestions:** 0
 <!-- BRAIN-STAMP:END -->
 
@@ -234,63 +234,64 @@ Areas are the ones in [`AGENTS.md`](AGENTS.md): app, migrations, ops scripts, lo
 
 ## Dispatcher jobs
 
-`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-24T10:40:40Z)`
+`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-24T12:24:54Z)`
 
 <!-- measured -->
 _19 of 19 job records parsed from the registry_
 
 | job | window | dedupe | cadence | runs | ok | skipped | failed | last run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `maintenance` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:49.537+00:00 (9 h ago) |
-| `expire-reservations` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:57.75+00:00 (9 h ago) |
-| `lead-timers` | night | 0.75 h | every 3 h | 80 | 14% | 65 | 4 | 2026-12-24T10:22:16.853+00:00 (18 min ago) |
-| `check-availability-sla` | night | 0.75 h | every 3 h | 13 | 38% | 6 | 2 | 2026-12-24T09:25:34.31+00:00 (1 h ago) |
-| `queue-executor` | — | 0 h | every 15 min | 84 | 100% | 0 | 0 | 2026-12-24T10:31:03.758+00:00 (10 min ago) |
-| `sync-listings` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:04.727+00:00 (5 h ago) |
+| `maintenance` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:49.537+00:00 (10 h ago) |
+| `expire-reservations` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:57.75+00:00 (10 h ago) |
+| `lead-timers` | night | 0.75 h | every 3 h | 83 | 11% | 70 | 4 | 2026-12-24T12:21:28.582+00:00 (3 min ago) |
+| `check-availability-sla` | night | 0.75 h | every 3 h | 12 | 33% | 6 | 2 | 2026-12-24T09:25:34.31+00:00 (3 h ago) |
+| `queue-executor` | — | 0 h | every 15 min | 84 | 100% | 0 | 0 | 2026-12-24T12:16:01.951+00:00 (9 min ago) |
+| `sync-listings` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:04.727+00:00 (6 h ago) |
 | `sync-master-sheet` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `sync-leads` | morning | 6 h | every 1 d | 4 | 25% | 3 | 0 | 2026-12-24T10:10:04.573+00:00 (31 min ago) |
-| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 5 | 80% | 1 | 0 | 2026-12-24T10:10:35.04+00:00 (30 min ago) |
-| `tasks-reminders` | — | 0 h | every 15 min | 86 | 49% | 42 | 2 | 2026-12-24T10:30:56.364+00:00 (10 min ago) |
+| `sync-leads` | morning | 6 h | every 1 d | 4 | 25% | 3 | 0 | 2026-12-24T10:10:04.573+00:00 (2 h ago) |
+| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 5 | 40% | 3 | 0 | 2026-12-24T12:10:35.283+00:00 (14 min ago) |
+| `tasks-reminders` | — | 0 h | every 15 min | 85 | 40% | 49 | 2 | 2026-12-24T12:15:55.736+00:00 (9 min ago) |
 | `apply-migrations` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 12 | 67% | 2 | 2 | 2026-12-24T09:25:36.13+00:00 (1 h ago) |
+| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 11 | 64% | 2 | 2 | 2026-12-24T09:25:36.13+00:00 (3 h ago) |
 | `price-index` | — | 6 h | every 30 d | 0 | — | 0 | 0 | never |
-| `client-matches` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:05.949+00:00 (5 h ago) |
-| `ingest-tiers` | — | 2 h | every 1 d | 2 | 50% | 0 | 0 | 2026-12-24T10:40:05.358+00:00 (1 min ago) |
+| `client-matches` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:05.949+00:00 (6 h ago) |
+| `ingest-tiers` | — | 2 h | every 1 d | 2 | 50% | 0 | 1 | 2026-12-24T10:40:05.358+00:00 (2 h ago) |
 | `memory-consolidation` | — | 6 h | every 1 d | 0 | — | 0 | 0 | never |
-| `research-sweep` | — | 6 h | every 6 h | 9 | 11% | 2 | 6 | 2026-12-24T09:25:37.62+00:00 (1 h ago) |
-| `work-queue` | — | 0 h | every 15 min | 86 | 49% | 42 | 2 | 2026-12-24T10:30:59.118+00:00 (10 min ago) |
-| `client-followup` | — | 6 h | every 1 d | 5 | 20% | 3 | 1 | 2026-12-24T10:10:38.79+00:00 (30 min ago) |
+| `research-sweep` | — | 6 h | every 6 h | 8 | 13% | 1 | 6 | 2026-12-24T09:25:37.62+00:00 (3 h ago) |
+| `work-queue` | — | 0 h | every 15 min | 85 | 40% | 48 | 3 | 2026-12-24T12:15:57.343+00:00 (9 min ago) |
+| `client-followup` | — | 6 h | every 1 d | 5 | 40% | 1 | 2 | 2026-12-24T12:10:37.515+00:00 (14 min ago) |
 
 ## GitHub workflows
 
-`source: .github/workflows (read) · GitHub Actions API (read 2026-12-24T10:40:40Z)`
+`source: .github/workflows (read) · GitHub Actions API (read 2026-12-24T12:24:54Z)`
 
 <!-- measured -->
 | workflow | cron | last delivery | status |
 | --- | --- | --- | --- |
-| Production agent fleet | `45 6 * * *`, `0 5 * * *` | never seen | never seen |
+| Production agent fleet | `45 6 * * *`, `0 5 * * *` | 2026-12-24T12:11:36Z (13 min ago) | completed/success |
 | Run one fleet agent | — | never seen | never seen |
 | Arabic normalizer gate | — | never seen | never seen |
-| Auto-merge on green | — | 2026-12-24T10:40:32Z (just now) | queued/- |
-| Automations | — | 2026-12-24T10:22:05Z (19 min ago) | completed/success |
+| Auto-merge on green | — | 2026-12-24T12:24:28Z (just now) | completed/success |
+| Automations | — | 2026-12-24T12:21:16Z (4 min ago) | completed/success |
 | Daily Brief (the brain) | — | never seen | never seen |
-| Brain | `17 * * * *` | 2026-12-24T10:40:14Z (just now) | in_progress/- |
-| CI | — | 2026-12-24T10:40:15Z (just now) | in_progress/- |
+| Brain | `17 * * * *` | 2026-12-24T12:24:29Z (just now) | in_progress/- |
+| CI | — | 2026-12-24T12:24:09Z (1 min ago) | in_progress/- |
 | Cline CLI automation | `0 5 * * 1` | never seen | never seen |
 | CodeQL Security Scan | `30 3 * * 0` | never seen | never seen |
 | Dependency Review | — | never seen | never seen |
-| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-24T10:36:17Z (4 min ago) | completed/success |
-| Deploy Supabase (schema + migrations) | — | never seen | never seen |
+| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-24T12:20:53Z (4 min ago) | in_progress/- |
+| Deploy Supabase (schema + migrations) | — | 2026-12-24T11:49:02Z (36 min ago) | completed/failure |
 | docs-rag-eval | `0 4 * * *` | never seen | never seen |
 | Impossible-price sweep | — | never seen | never seen |
 | Inventory bucket writer | — | never seen | never seen |
 | Inventory Snapshot (database → Workers KV) | — | never seen | never seen |
 | Inventory Sync (master sheet → Supabase) | — | never seen | never seen |
-| Jira Sync | — | 2026-12-24T10:40:15Z (just now) | in_progress/- |
+| Jira Sync | — | 2026-12-24T12:24:09Z (1 min ago) | completed/success |
 | Job liveness | `7 * * * *` | never seen | never seen |
-| Lane guard | — | 2026-12-24T10:40:15Z (just now) | completed/success |
+| Lane guard | — | 2026-12-24T12:24:09Z (1 min ago) | completed/success |
 | Ledger check (read-only) | — | never seen | never seen |
 | Local Windows Control | — | never seen | never seen |
+| Media mirror | — | 2026-12-24T12:11:45Z (13 min ago) | in_progress/- |
 | Memory Consolidation | — | never seen | never seen |
 | Mutation log guard (R44) | `10 6 * * *` | never seen | never seen |
 | Ops — duplicate probe and guarded cleanup | — | never seen | never seen |
@@ -298,7 +299,7 @@ _19 of 19 job records parsed from the registry_
 | Photo audit | — | never seen | never seen |
 | Photo-count repair | — | never seen | never seen |
 | Preview Cloudflare (branch) | — | never seen | never seen |
-| production-smoke | — | 2026-12-24T10:22:05Z (19 min ago) | completed/success |
+| production-smoke | — | 2026-12-24T12:21:16Z (4 min ago) | completed/success |
 | Branch protection (R13) | `17 6 * * *` | never seen | never seen |
 | R2 migrate | — | never seen | never seen |
 | R2 probe | — | never seen | never seen |
@@ -314,7 +315,7 @@ _19 of 19 job records parsed from the registry_
 
 ## Agents
 
-`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-24T10:40:40Z)`
+`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-24T12:24:54Z)`
 
 <!-- measured -->
 _5 agent directories on disk, 13 agents that are registry rows only; 13 registered, 9 with at least one execution_
@@ -342,7 +343,7 @@ _5 agent directories on disk, 13 agents that are registry rows only; 13 register
 
 ## Routes that touch production data
 
-`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at 53f6c4227`
+`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at f5d15c62d`
 
 <!-- measured -->
 _305 API routes; 109 write_
@@ -461,23 +462,23 @@ _305 API routes; 109 write_
 
 ## Schema and migrations
 
-`source: supabase/migrations (read) · schema_migrations (read 2026-12-24T10:40:40Z)`
+`source: supabase/migrations (read) · schema_migrations (read 2026-12-24T12:24:54Z)`
 
 <!-- measured -->
-_139 migrations on disk, 0 without an app mirror, 138 recorded as applied_
+_141 migrations on disk, 0 without an app mirror, 139 recorded as applied_
 
 | migration | mirrored in app | recorded applied |
 | --- | --- | --- |
-| `20261223_130_backfill_dedupe_buckets.sql` | yes | yes |
-| `20261223_131_ingest_correction_merged_count.sql` | yes | yes |
 | `20261223_132_backfill_owns_its_budget.sql` | yes | yes |
 | `20261223_133_pc_job_runner.sql` | yes | yes |
 | `20261224_134_public_inventory_cursor_index.sql` | yes | yes |
-| `20261224_136_admin_run_requests.sql` | yes | **no** |
+| `20261224_136_admin_run_requests.sql` | yes | yes |
+| `20261224_137_queue_closed_unverified.sql` | yes | **no** |
+| `20261224_138_queue_needs_a_person.sql` | yes | **no** |
 
 ## Decisions and orders
 
-`source: brain/decisions.jsonl · 33 lines`
+`source: brain/decisions.jsonl · 42 lines`
 
 <!-- measured -->
 - **2026-12-20** · ahmed · The nine-section structure is the one to use across the three departments
@@ -509,10 +510,19 @@ _139 migrations on disk, 0 without an app mirror, 138 recorded as applied_
 - **2026-12-24** · automation · An honest skip is life, a dedupe skip is not, and a fifteen-minute job never reads "every 0 h" — _The clock ran from the last success row. work-queue and tasks-reminders succeeded at 00:00Z, skipped every fire after it because there was nothing to do, and the guard wrote a failure row for each at 07:31Z: fifteen phantom failures that the queue turned into work and the board showed as a fleet-wide outage._ (fix/guard-liveness-skips)
 - **2026-12-24** · automation · An append-only log merges as a union — _Every lane appends one line to that file, so every rebase of a branch that adds a line conflicted with whatever landed meanwhile. Three rebases today were spent resolving the same conflict by hand, on work that had nothing to do with the file._ (chore/union-merge-decisions)
 - **2026-12-24** · automation · Ask the account whether R2 exists before moving 335 hotlinked images onto it — _335 images on the public site are hotlinked from Property Finder's CDN and from a locked Supabase project that answers 402. Whether they can move to R2 depends on whether R2 is enabled on the account, and that cannot be answered from the repository or the dashboard without a token._ (probe/r2-buckets)
+- **2026-12-24** · automation · a failed job's row says why it failed, and a provider outage says so — _Every red sweep wrote the same sentence - 'workflow concluded failure with no run_id' - so the admin board could not tell a provider saying 'high demand, try again later' from a sweep that is broken. The cause was in the lane errors and died with the job log._ (fix/sweep-outcome-carries-its-cause)
 - **2026-12-24** · automation · a provider that says try again later gets more than twenty seconds — _The 09:25Z sweep lost two lanes to 503 UNAVAILABLE on gemini-helium ('This model is currently experiencing high demand. Spikes in demand are usually temporary.') after three attempts twenty seconds apart. The retry policy is pinned by a guard precisely so a change to it is deliberate; this is that deliberate change, and a provider that is out for minutes still fails the run._ (fix/sweep-503-ladder)
 - **2026-12-24** · automation · green means merged, and the merge bot has to look for the check that actually runs — _greenOn() looks up each required name in the head's check runs. A name that no workflow produces is always missing, so the bot answered 'not green: missing [...]' on heads where every check was completed/success and merged nothing - #935, #937 and #938 piled up behind it._ (fix/auto-merge-required-check-name)
 - **2026-12-24** · site-frontend · Write the move before the door opens, and make a half-done move degrade to today's behaviour — _335 photos are hotlinked from Property Finder's CDN and from a Supabase project that answers 402. R2 is not enabled on the account (403, code 10042), so the move cannot run; the owner wanted it ready as one dispatch for the day it can. A photo absent from the map keeps its current host, so a partial upload cannot produce a broken image._ (feat/r2-media-plan)
 - **2026-12-24** · automation · a generated pull request has to be able to merge, or it is just noise on the board — _Nine rebuild pull requests accumulated between 07:58Z and 10:13Z, none of them mergeable: a pull request opened by GITHUB_TOKEN starts no workflow, so neither required check ever attached, and a new one appeared every hour. One branch, one pull request, opened as a real identity._ (fix/brain-rebuild-one-pr-that-can-merge)
+- **2026-12-24** · automation · A counter that cannot be read stops the run, not allows it — _daily_item_cap is 20 and items_today stood at 42. The check runs and the counter is a view, so a missing run or a reset are excluded; the remaining cause is the read, which was wrapped in a try/catch that logged and continued with items_today = 0, passing the gate on every fire all day._ (fix/executor-fails-closed)
+- **2026-12-24** · automation · a secret the platform refuses to store is not a secret anyone can set — _GitHub rejects any Actions secret name beginning with GITHUB_ ('Secret names must not start with GITHUB_', HTTP 422), so the secret both workflows asked for could never exist. Every run fell back to GITHUB_TOKEN, which starts no workflow: merges shipped nothing and the brain rebuild opened pull requests whose checks could never attach._ (fix/dispatch-token-name)
+- **2026-12-24** · admin-console · A closed row may not assert a fix nobody checked — _cron:research-sweep was closed as finished at 09:31:01Z with the evidence that automation_runs had stopped reporting it, while research-sweep was still broken. A finished count built that way reads as progress that never happened._ (fix/closed-unverified)
+- **2026-12-24** · automation · if the push has to be a person, the push has to be a person — _actions/checkout stores GITHUB_TOKEN in that header and git prefers it to the URL credentials, so the push was attributed to github-actions[bot] even with DISPATCH_TOKEN in the URL. The pull request it updated then got a CI run stuck at action_required instead of a real run, so the rebuild still could not merge itself._ (fix/brain-push-as-the-pat)
+- **2026-12-24** · site-frontend · The gate counts a photo of the unit, not a URL that returns 200 — _16 units carried one of two Unsplash stock photos and 3 carried a Google Drive folder link; a client who asks about a unit they saw a picture of has seen someone else's apartment, which is worse than no photo. 6 more carried a bare 'https://'._ (fix/gate-counts-a-photo)
+- **2026-12-24** · automation · when a credential cannot be removed, replace it rather than guess again — _Two runs tried to unset actions/checkout's credential header and the 11:54Z run reported it survived every scope, so the push stayed the bot's and the pull request it updated got no usable checks. A command-line `-c` value overrides the config files, so the header is replaced with the token's Basic auth and the push is the token's owner._ (fix/brain-push-header-override)
+- **2026-12-24** · automation · when the working copy will not speak for you, use one that will — _Four attempts to push as the token from the checkout failed: the credential header survived every scope, and overriding it sent two Authorization headers and got a 400. A fresh clone has none of that config, so the token in its URL is the only credential._ (fix/brain-push-from-fresh-clone)
+- **2026-12-24** · automation · a step that inherits code also inherits the identity that code needs — _The fresh-clone push replaced the pull-request step that held those two variables, so the first run after that merge died at 'GH_TOKEN: unbound variable' before it cloned anything. With `set -u` and no `-e`, a refused push would also have left the step green whenever the pull request already existed._ (fix/brain-commit-env)
 
 ## Known defects
 
