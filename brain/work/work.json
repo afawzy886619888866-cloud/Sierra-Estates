@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-24T23:19:04Z",
-  "generated_at_cairo": "25 Dec 2026, 01:19",
-  "commit": "aaf7d9f38",
+  "generated_at": "2026-12-24T23:27:47Z",
+  "generated_at_cairo": "25 Dec 2026, 01:27",
+  "commit": "3b1d6d2b6",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T12:45:06.382+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T12:45:57.389+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3151,6 +3151,18 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-24T23:22:18.072+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-24T23:22:04.485+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "success",
       "started_at": "2026-12-24T23:16:06.48+00:00",
@@ -3175,22 +3187,10 @@
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-24T23:13:32.698+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-24T23:13:12.447+00:00",
-      "error": null
-    },
-    {
       "job": "memory-consolidation",
       "status": "failed",
       "started_at": "2026-12-24T23:01:00.01+00:00",
-      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00."
+      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00."
     },
     {
       "job": "research-sweep",
