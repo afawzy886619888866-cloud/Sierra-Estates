@@ -1,0 +1,151 @@
+name: R2 migrate
+
+# One dispatch, when R2 is enabled on the account (2026-12-24).
+#
+# WHY IT EXISTS READY. 335 photos on the public site are hotlinked from Property
+# Finder's CDN and from a Supabase project that answers 402. Moving them to R2
+# needs the account owner to enable R2 in the dashboard first (the API answers
+# 403 / code 10042 until then), and the last thing that should happen after that
+# click is a day of writing a migration. So the migration is written now and
+# tested as far as it can be without the bucket: the plan step reads the real
+# listings and prints the real keys.
+#
+# It never runs on a schedule and never on a push. Dispatch only, and its first
+# step refuses to go further when R2 is not enabled, so a mistaken dispatch today
+# writes nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'List what would move and touch nothing'
+        type: boolean
+        default: true
+      create_bucket:
+        description: 'Create the bucket if it does not exist (needs R2 enabled)'
+        type: boolean
+        default: false
+      bucket:
+        description: 'Bucket name'
+        type: string
+        default: 'sierra-estates-media'
+      limit:
+        description: 'Upload at most this many photos (0 = all)'
+        type: string
+        default: '0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Refuse to continue unless R2 is enabled
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -uo pipefail
+          code=$(curl -sS -o /tmp/buckets.json -w '%{http_code}' \
+            -H "Authorization: Bearer ${CF_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/r2/buckets")
+          echo "buckets: http ${code}"
+          head -c 1000 /tmp/buckets.json; echo
+          if [ "$code" = "403" ] && grep -q '10042' /tmp/buckets.json; then
+            echo "::error::R2 is not enabled on this account (code 10042). Enable it in the Cloudflare dashboard, then dispatch this again."
+            exit 1
+          fi
+          if [ "$code" != "200" ]; then
+            echo "::error::could not list buckets (http ${code}) - read the body above; an authentication error means the token lacks the R2 scope"
+            exit 1
+          fi
+
+      - name: Create the bucket when asked
+        if: inputs.create_bucket && !inputs.dry_run
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          BUCKET: ${{ inputs.bucket }}
+        run: |
+          set -uo pipefail
+          if grep -q "\"name\":\"${BUCKET}\"" /tmp/buckets.json; then
+            echo "bucket ${BUCKET} already exists"
+            exit 0
+          fi
+          code=$(curl -sS -o /tmp/create.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer ${CF_TOKEN}" -H 'Content-Type: application/json' \
+            --data "{\"name\":\"${BUCKET}\"}" \
+            "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/r2/buckets")
+          echo "create: http ${code}"; head -c 1000 /tmp/create.json; echo
+          [ "$code" = "200" ] || { echo "::error::bucket creation failed"; exit 1; }
+
+      - name: Plan the move
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          node ops/r2/plan.mjs > /tmp/plan.jsonl
+          echo "photos to move: $(wc -l < /tmp/plan.jsonl)"
+          head -3 /tmp/plan.jsonl
+
+      - name: Upload and write the map
+        if: ${{ !inputs.dry_run }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          BUCKET: ${{ inputs.bucket }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          set -uo pipefail
+          n=0; ok=0; failed=0
+          : > /tmp/uploaded.json
+          echo '{' >> /tmp/uploaded.json
+          first=1
+          while IFS= read -r line; do
+            if [ "${LIMIT}" != "0" ] && [ "$n" -ge "${LIMIT}" ]; then break; fi
+            n=$((n+1))
+            source=$(printf '%s' "$line" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).source))')
+            key=$(printf '%s' "$line" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).key))')
+            file="/tmp/photo-${n}"
+            if ! curl -sSfL --max-time 60 -o "$file" "$source"; then
+              echo "download failed: ${source}"; failed=$((failed+1)); continue
+            fi
+            if npx --yes wrangler@4 r2 object put "${BUCKET}/${key}" --file "$file" --remote >/dev/null 2>&1; then
+              ok=$((ok+1))
+              if [ "$first" = "1" ]; then first=0; else echo ',' >> /tmp/uploaded.json; fi
+              node -e 'const s=process.argv[1],k=process.argv[2];process.stdout.write(JSON.stringify(s)+":"+JSON.stringify(k))' "$source" "$key" >> /tmp/uploaded.json
+            else
+              echo "upload failed: ${source}"; failed=$((failed+1))
+            fi
+          done < /tmp/plan.jsonl
+          echo '}' >> /tmp/uploaded.json
+          echo "uploaded ${ok}, failed ${failed}, attempted ${n}"
+          node -e 'const m=require("/tmp/uploaded.json");console.log("map entries:",Object.keys(m).length)'
+          {
+            echo "### R2 migrate"
+            echo "uploaded ${ok}, failed ${failed}, attempted ${n}"
+            echo "Copy this into apps/sierra-estates-realty/lib/media/uploaded.json:"
+            echo '```json'
+            cat /tmp/uploaded.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the map as an artifact
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: uploaded-json
+          path: /tmp/uploaded.json
