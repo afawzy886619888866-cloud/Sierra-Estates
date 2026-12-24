@@ -5,6 +5,10 @@ import WhatsAppShell from './WhatsAppShell';
 // the page stayed light no matter what data-theme said. Verified on the live
 // page: zero rules mentioning data-clay were loaded before this import.
 import '../design/clay.css';
+// The station in the console's navy and gold. Page-scoped on purpose: five other
+// routes read itqane-console.css and three of them are next in line for their own
+// pass. See the header of that file.
+import './whatsapp-identity.css';
 
 export const dynamic = 'force-dynamic';
 
