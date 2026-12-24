@@ -73,6 +73,15 @@ export interface JobExpectation {
     source: 'worker' | 'github';
     /** Plain-English schedule, for the alarm text. */
     schedule: string;
+    /**
+     * When this job started reporting to the ledger (2026-12-24).
+     *
+     * A job whose reporter step is younger than its last run cannot have a row
+     * yet, and "no row" is not the same as "never fired". Only set this where
+     * that is true; a job that has always reported leaves it out and keeps the
+     * hard rule that a job with no row is reported.
+     */
+    watchingSince?: string;
 }
 
 /**
@@ -94,7 +103,15 @@ export const GITHUB_JOB_EXPECTATIONS: readonly Omit<JobExpectation, 'source'>[] 
     { job: 'production-smoke', everyMinutes: 1440, schedule: 'daily 07:00 UTC and after each deploy' },
     { job: 'agent-fleet', everyMinutes: 1440, schedule: 'daily 05:00 and 06:45 UTC' },
     { job: 'brain-brief', everyMinutes: 1440, schedule: 'daily 06:05 UTC via the router' },
-    { job: 'cline-automation', everyMinutes: 10080, schedule: 'weekly Monday 05:00 UTC' },
+    // cline-automation reports from 2026-12-22 (commit 3701e537 added its reporter
+    // step), but its last fire was 2026-12-21 and the next is 2026-12-28: for that
+    // gap the ledger could only say nothing, and the guard said "never fired".
+    {
+        job: 'cline-automation',
+        everyMinutes: 10080,
+        schedule: 'weekly Monday 05:00 UTC',
+        watchingSince: '2026-12-22T04:48:06Z',
+    },
 ];
 
 /**
@@ -211,6 +228,16 @@ export function findSilentJobs(
         // a job that has only ever skipped or only ever failed is reported.
         const lastSuccessAt = lastSuccess ? (lastSuccess.get(expectation.job) ?? null) : lastStartedAt;
         const allowed = expectation.everyMinutes + graceMinutes(expectation.everyMinutes);
+
+        // A reporter younger than the job (2026-12-24). A job that began reporting
+        // after its last run cannot have a row yet, and calling it silent says
+        // "never fired" about a job that did fire. The window is the one a running
+        // job gets - one interval plus grace - measured from the moment the
+        // reporter existed, so this delays the alarm and never cancels it.
+        if (!lastSuccessAt && expectation.watchingSince) {
+            const watchingMs = new Date(expectation.watchingSince).getTime();
+            if (Number.isFinite(watchingMs) && now.getTime() < watchingMs + allowed * 60_000) continue;
+        }
 
         if (!lastSuccessAt) {
             silent.push({

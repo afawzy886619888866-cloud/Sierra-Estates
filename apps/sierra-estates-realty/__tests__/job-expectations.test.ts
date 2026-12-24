@@ -146,3 +146,33 @@ describe('findSilentJobs', () => {
         expect(silent[0].message).toContain('none that count as a run');
     });
 });
+
+describe('findSilentJobs - a reporter younger than the job', () => {
+    // 2026-12-24: cline-automation's reporter step landed on 22 Dec, after its last
+    // weekly fire on 21 Dec, and its next fire is 28 Dec. For that gap the ledger
+    // could only say nothing, and the guard read nothing as "never fired".
+    const weekly = {
+        job: 'cline-automation',
+        everyMinutes: 10080,
+        source: 'github' as const,
+        schedule: 'weekly Monday 05:00 UTC',
+        watchingSince: '2026-12-22T04:48:06Z',
+    };
+
+    it('stays quiet while the first report could not exist yet', () => {
+        const silent = findSilentJobs(new Date('2026-12-24T14:46:44Z'), new Map(), [weekly], new Map());
+        expect(silent).toEqual([]);
+    });
+
+    it('reports it once its own first window has passed with no row', () => {
+        // 22 Dec + 10080 min + grace 5040 min = 2027-01-01T16:48Z.
+        const silent = findSilentJobs(new Date('2027-01-03T00:00:00Z'), new Map(), [weekly], new Map());
+        expect(silent.map((s) => s.job)).toEqual(['cline-automation']);
+    });
+
+    it('still reports a job with no watchingSince and no row', () => {
+        const { watchingSince: _drop, ...noBootstrap } = weekly;
+        const silent = findSilentJobs(new Date('2026-12-24T14:46:44Z'), new Map(), [noBootstrap], new Map());
+        expect(silent.map((s) => s.job)).toEqual(['cline-automation']);
+    });
+});
