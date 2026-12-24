@@ -1,15 +1,9 @@
 # Decisions
 
-> Generated 24 Dec 2026, 20:27 Cairo · commit `3a65b5915`. The open questions come from the queue;
+> Generated 24 Dec 2026, 20:40 Cairo · commit `3fbb3231c`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
-
-### brain-brief
-
-- **The question:** Need the actual error message from the latest failed run to determine the specific fix, and a person to run the commands and confirm the row closes.
-- **Lane:** automation · **waiting:** 2d 0h · **source:** automation_runs cron:brain-brief
-- **Next action after his answer:** Read the last error above and fix brain-brief, then force one dispatch of brain-brief and watch this row close
 
 ### PR #462 والـmerge queue
 
