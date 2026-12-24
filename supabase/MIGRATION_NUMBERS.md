@@ -152,3 +152,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 133 | 20261223_133_pc_job_runner.sql | - | merged |
 | 134 | 20261224_134_public_inventory_cursor_index.sql | #898 | merged |
 | 136 | 20261224_136_admin_run_requests.sql | #909 | merged |
+| 137 | 20261224_137_queue_closed_unverified.sql | #951 | merged |

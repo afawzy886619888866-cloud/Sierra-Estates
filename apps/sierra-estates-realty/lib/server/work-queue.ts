@@ -36,7 +36,12 @@ export type QueueStatus = 'queued' | 'claimed' | 'waiting' | 'done';
  * `no_next_action`        nobody has written a step a bot can take; it needs splitting
  * `worker_died`           claims on it kept dying; how to approach it is his call
  * `standing_job`          it is a schedule, not a task — it runs itself
- * `finished`              done, with evidence somebody else can open
+ * `finished`              done, with evidence somebody else can open, because a
+ *                         worker checked and wrote down what it checked
+ * `closed_unverified`     closed because the only thing available was the
+ *                         absence of a report. The row says what was never
+ *                         checked, and it is never counted as finished
+ *                         (2026-12-24)
  */
 export type StopReason =
   | 'needs_ahmed_decision'
@@ -49,7 +54,11 @@ export type StopReason =
   // stop reason of its own so it shows as its own badge and is never counted as
   // a decision Ahmed owes (2026-12-23).
   | 'model_malformed'
-  | 'finished';
+  | 'finished'
+  // Closing a row because a failure record stopped is not the same as closing it
+  // because the condition was re-checked and found false. The first kind gets its
+  // own reason so it can never be counted as progress (2026-12-24).
+  | 'closed_unverified';
 
 /** The lanes a row can belong to — the agent ids in agents/fleet.json. */
 export const QUEUE_LANES = [
@@ -121,8 +130,11 @@ export const WAITING_REASONS: readonly StopReason[] = [
 ];
 
 /** The lane on the board a reason falls into. */
-export function laneForReason(reason: StopReason | null): 'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'malformed' | 'finished' {
+export function laneForReason(reason: StopReason | null): 'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'malformed' | 'finished' | 'closed_unverified' {
   if (reason === 'finished') return 'finished';
+  // Its own lane, never the finished one: a row closed on absence of a report is
+  // not progress and must not inflate the number that reads as progress.
+  if (reason === 'closed_unverified') return 'closed_unverified';
   // The executor's own failure, drawn in the "waiting on something else" lane
   // because the board renders a fixed five lanes and a sixth key would be a row
   // nobody sees. It is NOT in waiting_on_ahmed: the badge (REASON_LABELS) says
@@ -155,6 +167,22 @@ export function decide(item: QueueItemInput): Decision {
   // 1. A curated stop, honoured only when it is complete. An incomplete one
   //    (a reason with no sentence) is not a decision, it is the silence this
   //    queue exists to end, so it is dropped and re-derived below.
+  // A row closed because the failure record stopped, with nothing re-checked.
+  // It is done in the sense that nobody is working it, and it carries the
+  // sentence naming what was never checked. It is never `finished`.
+  if (item.stopReason === 'closed_unverified') {
+    const why = clean(item.stopNote) ?? 'closed because a failure record stopped; nothing re-checked the condition';
+    return {
+      status: 'done',
+      stopReason: 'closed_unverified',
+      stopNote: why,
+      waitingOn: null,
+      nextAction,
+      lane,
+      eligible: false,
+    };
+  }
+
   if (item.stopReason === 'finished') {
     const evidence = clean(item.evidence);
     if (evidence) {
@@ -260,6 +288,7 @@ export function isEligible(item: QueueItemInput): boolean {
 
 /** Board copy, in the two languages the console speaks. */
 export const REASON_LABELS: Record<StopReason, { en: string; ar: string }> = {
+  closed_unverified: { en: 'Closed without proof', ar: 'اتقفل من غير دليل' },
   needs_ahmed_decision: { en: 'Needs your decision', ar: 'مستني قرارك' },
   blocked_station: { en: 'Station is down', ar: 'المحطة واقعة' },
   blocked_third_party: { en: 'Third party', ar: 'طرف خارجي' },

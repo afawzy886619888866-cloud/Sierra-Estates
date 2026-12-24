@@ -109,9 +109,20 @@ export async function upsertItems(
                 .from('work_queue')
                 .update({
                     status: 'done',
-                    stop_reason: 'finished',
-                    stop_note: 'No longer failing: the ledger no longer carries this job as a repeated failure.',
-                    evidence: `automation_runs stopped reporting ${row.source_ref} as a repeated failure (ingest ${now})`,
+                    // NOT `finished` (2026-12-24). This branch closes a row
+                    // because the ledger stopped carrying the job, and that is
+                    // the absence of a report, not a check: research-sweep was
+                    // closed as finished at 09:31:01Z on exactly this evidence
+                    // while it was still broken. Only a worker that reports what
+                    // it did may write `finished`; the ingest writes
+                    // `closed_unverified` and says what was never checked.
+                    stop_reason: 'closed_unverified',
+                    stop_note:
+                        'Closed because the ledger stopped reporting this job as a repeated failure. ' +
+                        'Nothing re-checked the condition: no success row, no live read, no served sha.',
+                    evidence:
+                        `automation_runs stopped reporting ${row.source_ref} as a repeated failure (ingest ${now}). ` +
+                        'Missing: any check that the condition is actually false.',
                     claimed_by: null,
                     claim_token: null,
                     claimed_at: null,
