@@ -57,6 +57,7 @@ sentence this file exists to keep in front of us.
 | **R28** The admin is Arabic and English together, always | not written yet | - | Its own Check line says not written yet, and names it rather than faking it. |
 | **R29** Never a static image under a live badge | not written yet | - | Its own Check line says not written yet, and names it rather than faking it. |
 | **R46** A green names what it changed, and a red names why | proven red on a real mistake | scripts/guards/r46-a-green-names-its-evidence.mjs | Run against main as it stood on 2026-12-24, before the rule had fixed anything, it failed on the three real incidents: `apps/sierra-estates-realty/app/api/cron/work-queue/route.ts:144 conditional-success-without-error`, `queue-executor.ts:537 run-green-after-refused-close`, and `probe-names-no-commit` in `.github/workflows/production-smoke.yml` and `scripts/ops/sierra/smoke_production.sh`. Four violations, no staged break. |
+| **R47** A merge that is not deployed has to say so | written, **not yet run** | `apps/sierra-estates-realty/app/api/cron/deploy-staleness/route.ts` and `lib/server/deploy-staleness.ts` | Its unit test proves the reading in each state, including the unreadable one. The check itself has not run against production yet: it needs the deploy that carries it. The first ledger row it writes is its proof, and until that row exists this line must not claim one. |
 
 Rows R30 to R45 are not in this table yet. The guards exist and pass; the
 accounting has not caught up, and that gap is the next pass over this file.
