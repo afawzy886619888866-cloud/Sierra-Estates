@@ -224,24 +224,38 @@ async function extract({ kind, question, pages }) {
 
   let res;
   let attempts = 1;
-  try {
-    res = await call();
-    // A 5xx is a spike: two more tries, 5 s then 15 s. A 429 is a rate limit: one
-    // short retry. Anything else is an answer and fails at once.
-    for (const waitMs of retryDelaysFor(res.status)) {
-      await new Promise((r) => setTimeout(r, waitMs));
-      res = await call();
-      attempts += 1;
-      if (res.ok) break;
-      if (retryDelaysFor(res.status).length === 0) break;
+  let lastError = '';
+  // 2026-12-24: a call that never answered was fatal on its first attempt, while
+  // a 5xx got three. Three lanes died that way in one run - "The operation was
+  // aborted due to timeout" on attempt 1 - and the sweep reported nothing for
+  // the morning. A timeout is the same kind of event the comment below already
+  // describes: the request left, the answer did not come back. So it is carried
+  // as status 0 and given the 5xx ladder, and only then does it fail.
+  const callOnce = async () => {
+    try {
+      return await call();
+    } catch (err) {
+      lastError = (err instanceof Error ? err.message : String(err)).slice(0, 200);
+      return { ok: false, status: 0 };
     }
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+  };
+  const retriesFor = (r) => retryDelaysFor(r.status === 0 ? 500 : r.status);
+  res = await callOnce();
+  // A 5xx is a spike: two more tries, 5 s then 15 s. A 429 is a rate limit: one
+  // short retry. Anything else is an answer and fails at once.
+  for (const waitMs of retriesFor(res)) {
+    await new Promise((r) => setTimeout(r, waitMs));
+    res = await callOnce();
+    attempts += 1;
+    if (res.ok) break;
+    if (retriesFor(res).length === 0) break;
+  }
+  if (!res.ok && res.status === 0) {
     return {
       ok: false,
       provider: `gemini:${MODEL}`,
       findings: [],
-      error: `request failed on attempt ${attempts}: ${message.slice(0, 200)}`,
+      error: `request failed on attempt ${attempts}: ${lastError}`,
     };
   }
   if (!res.ok) {
