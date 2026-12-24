@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 22:48 Cairo · commit `1e173f1ac` · read 2026-12-24T20:48:37Z.
+> Generated 24 Dec 2026, 22:58 Cairo · commit `1ed8b25cb` · read 2026-12-24T20:58:46Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -121,14 +121,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 3m ago | skipped | — |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
-| docs-rag-eval | 6m ago | success | — |
-| production-smoke | 12m ago | success | — |
-| lead-timers | 13m ago | skipped | — |
-| job-liveness | 14m ago | failed | 3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief |
-| staleness-guard | 18m ago | success | — |
+| production-smoke | 0m ago | success | — |
+| lead-timers | 1m ago | skipped | — |
+| docs-rag-eval | 7m ago | success | — |
+| queue-executor | 13m ago | skipped | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| job-liveness | 24m ago | failed | 3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief |
+| staleness-guard | 28m ago | success | — |
 | llm-catalog-refresh | 1h ago | skipped | — |
 | check-availability-sla | 1h ago | skipped | — |
 | expire-reservations | 1h ago | failed | expire-reservations has not run for 40.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
@@ -163,6 +163,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 92 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T09:16:01.958+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T09:25:47.956+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
-| brain/decisions.jsonl | ok | 49 lines |
+| brain/decisions.jsonl | ok | 50 lines |
