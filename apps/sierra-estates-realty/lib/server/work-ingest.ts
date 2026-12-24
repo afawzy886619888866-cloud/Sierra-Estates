@@ -91,7 +91,7 @@ export async function upsertItems(
     const sources = Array.from(new Set(rows.map((r) => r.source)));
     const { data: existing, error: readError } = await db
         .from('work_queue')
-        .select('id,source,source_ref,status,stop_reason,attempts')
+        .select('id,source,source_ref,status,stop_reason,evidence,attempts')
         .in('source', sources);
     if (readError) throw new Error(`read existing: ${readError.message}`);
 
@@ -101,6 +101,7 @@ export async function upsertItems(
         source_ref: string;
         status: string;
         stop_reason: string | null;
+        evidence: string | null;
         attempts: number | null;
     }>;
     const byKey = new Map(existingRows.map((r) => [`${r.source}::${r.source_ref}`, r]));
@@ -168,6 +169,20 @@ export async function upsertItems(
             // Not verified. The row stays open, in its own state, with the run
             // that was actually found written on it - and with one next action a
             // bot or a person can take.
+            //
+            // AN UNCHANGED READ IS NOT AN ATTEMPT (2026-12-24). A row with no
+            // plain twin - cron:agent-fleet and cron:work-queue are the two on
+            // production - is never in the batch the pump builds, so every pass
+            // re-reads its job, gets the same answer, and used to rewrite the row
+            // and add one to its attempt count. That made two parked rows climb
+            // 11 and 12 by doing nothing, and it made a person reading "tried 12
+            // times" believe twelve attempts had happened. When the answer is the
+            // one already written on the row, there is nothing to say and nothing
+            // to count: leave it exactly as it is.
+            const sentenceNow = verdict.sentence;
+            if (row.stop_reason === 'needs_a_person' && row.evidence === sentenceNow) {
+                continue;
+            }
             const attempts = (row.attempts ?? 0) + 1;
             const exhausted = attempts >= 2;
             const nextAction = `Read the last run of ${row.source_ref} in automation_runs and decide whether the failure is gone. The ingest last saw: ${verdict.sentence}`;
@@ -180,7 +195,7 @@ export async function upsertItems(
                         ? `Reported no longer failing, not verified, and two reads have not settled it. ${verdict.sentence}`
                         : `Reported no longer failing, not verified. ${verdict.sentence}`,
                     next_action: nextAction,
-                    evidence: verdict.sentence,
+                    evidence: sentenceNow,
                     attempts,
                     claimed_by: null,
                     claim_token: null,
