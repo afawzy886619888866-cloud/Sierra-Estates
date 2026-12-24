@@ -5,8 +5,6 @@ import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { can } from '@/lib/server/role-levels';
 import { loadOffice } from '@/lib/server/agents-office';
 import { loadTaskBoard, viewForRole, type TaskView } from '@/lib/server/task-board';
-import { CONSOLE_NAV } from '@/components/admin/console-nav';
-import SierraMark from '@/components/brand/SierraMark';
 import Office from './Office';
 import TaskBoard from './TaskBoard';
 import type { Lang } from '../dashboard/Board';
@@ -62,56 +60,7 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
   const data = await loadOffice();
 
   return (
-    <div className="iq-root">
-      <div className="iq-shell">
-        <aside className="iq-sidebar">
-          <div className="iq-brand">
-            {/* One identity, one component: components/brand/SierraMark.tsx */}
-            <SierraMark lang={lang} size={36} withName />
-          </div>
-          <nav className="iq-nav" aria-label={ar ? 'أقسام الكونسول' : 'Console sections'}>
-            {CONSOLE_NAV.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className={`iq-nav-item ${item.href === '/admin/office' ? 'is-active' : ''}`}
-                aria-current={item.href === '/admin/office' ? 'page' : undefined}
-              >
-                <span className="iq-nav-emoji" aria-hidden="true">
-                  {item.emoji}
-                </span>
-                <span className="iq-nav-label">
-                  <span>{ar ? item.labels.ar : item.labels.en}</span>
-                </span>
-              </a>
-            ))}
-          </nav>
-          <div className="iq-side-foot">{ar ? 'قراءة فقط' : 'READ ONLY'}</div>
-        </aside>
-
-        <main className="iq-main">
-          <header className="iq-header">
-            <div className="iq-header-title">
-              <h1>
-                {ar ? 'مكتب الوكلاء والبوتات' : 'Agents & bots office'} <span className="iq-sep">·</span>{' '}
-                {ar ? 'Office' : 'مكتب الوكلاء والبوتات'}
-              </h1>
-              <p>
-                {ar
-                  ? 'كل وكيل وبوت بنشغّله، مسؤول عن إيه، آخر مرة اشتغل امتى، وآخر حاجة طلّعها.'
-                  : 'Every agent and bot we run, what it is responsible for, when it last ran, and what it last produced.'}
-              </p>
-            </div>
-            <div className="iq-header-meta">
-              <span>
-                {ar ? 'اتولّد' : 'generated'} <b dir="ltr">{data.generatedAt.slice(0, 16).replace('T', ' ')}</b>
-              </span>
-              <a className="iq-btn iq-btn-ghost" href="/admin/dashboard">
-                {ar ? 'لوحة المتابعة' : 'Dashboard'}
-              </a>
-            </div>
-          </header>
-
+    <>
           {/* The board sits in the same padded content column as the office list.
               Rendered as a bare sibling of .iq-content it went full-bleed, and
               the empty-state sentence lost its first letter off the left edge. */}
@@ -119,8 +68,6 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
             <TaskBoard data={board} lang={lang} />
           </div>
           <Office data={data} lang={lang} showAll={all === '1'} />
-        </main>
-      </div>
-    </div>
+    </>
   );
 }

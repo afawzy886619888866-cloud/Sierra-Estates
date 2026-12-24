@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { isAdminPortalRole } from '@/lib/types';
 import AdminThemeSync from '@/components/admin/AdminThemeSync';
+import ConsoleShell from '@/components/admin/ConsoleShell';
 // Command-center chrome (`.dg-*` diagnostic layout: dg-root grid, sidebar,
 // topbar). Lives at the layout level so EVERY admin route that renders the
 // shared CcPageShell / ConsoleSidebar has the instrument styles, not just
@@ -73,6 +74,14 @@ export default async function AdminLayout({
     (route) => pathname === route || pathname.startsWith(`${route}/`),
   );
 
+  // THE ONE SHELL (owner, 2026-12-24 02:00: "the whole admin page should be one").
+  // The rail, the header and the brand are mounted HERE, once, and never
+  // unmount: a section change swaps the content column and nothing else moves.
+  // The pages under it return content only - no .iq-root, no .iq-shell, no
+  // second header - so there is exactly one of each in the document.
+  const consoleLang: 'en' | 'ar' =
+    !englishOnlyPage && (await cookies()).get('admin_lang')?.value === 'ar' ? 'ar' : 'en';
+
   return (
     <div style={{ position: 'relative', minHeight: '100vh' }}>
       {!isLoginPage && <AdminThemeSync dir={englishOnlyPage ? 'ltr' : undefined} />}
@@ -95,7 +104,9 @@ export default async function AdminLayout({
         }}
       />
       {/* Admin shell rendered above the watermark */}
-      <div style={{ position: 'relative', zIndex: 1 }}>{children}</div>
+      <div style={{ position: 'relative', zIndex: 1 }}>
+        {isLoginPage ? children : <ConsoleShell lang={consoleLang}>{children}</ConsoleShell>}
+      </div>
     </div>
   );
 }
