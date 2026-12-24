@@ -1,15 +1,9 @@
 # Decisions
 
-> Generated 24 Dec 2026, 02:48 Cairo · commit `3d5fff64a`. The open questions come from the queue;
+> Generated 24 Dec 2026, 02:55 Cairo · commit `991ab9f1e`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
-
-### ECC cannot persist on Cloudflare Workers
-
-- **The question:** a developer must apply the code changes, create the PostgREST table/schema, run migrations, run tests, and deploy the updated worker.
-- **Lane:** automation · **waiting:** 40m · **source:** brain/known-defects 279cddd8264c75de
-- **Next action after his answer:** move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained
 
 ### PR #462 والـmerge queue
 
