@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 18:46 Cairo · commit `ca5aae7c3` · read 2026-12-24T16:46:12Z.
+> Generated 24 Dec 2026, 18:54 Cairo · commit `b3816d9d5` · read 2026-12-24T16:54:22Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -89,7 +89,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 18m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51624732411 |
+| production-smoke | automation | 26m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51624732411 |
 | client-followup has failed twice in a row | whatsapp-channel | 3h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | research-sweep has failed twice in a row | analytics | 3h | automation_runs stopped reporting research-sweep as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health has failed twice in a row | automation | 3h | automation_runs stopped reporting stack-health as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
@@ -123,18 +123,18 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| deploy-staleness | 0m ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
-| queue-executor | 0m ago | success | — |
-| staleness-guard | 0m ago | success | — |
-| work-queue | 0m ago | skipped | — |
-| tasks-reminders | 0m ago | skipped | — |
 | production-smoke | 2m ago | success | — |
 | lead-timers | 2m ago | skipped | — |
-| llm-catalog-refresh | 20m ago | skipped | — |
-| check-availability-sla | 20m ago | skipped | — |
-| client-followup | 36m ago | skipped | — |
-| whatsapp-dispatch | 36m ago | skipped | — |
-| job-liveness | 40m ago | failed | 1 scheduled job did not run inside the window its own registry promises: deploy-staleness |
+| deploy-staleness | 8m ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
+| queue-executor | 8m ago | success | — |
+| staleness-guard | 8m ago | success | — |
+| work-queue | 8m ago | skipped | — |
+| tasks-reminders | 8m ago | skipped | — |
+| llm-catalog-refresh | 28m ago | skipped | — |
+| check-availability-sla | 28m ago | skipped | — |
+| client-followup | 44m ago | skipped | — |
+| whatsapp-dispatch | 44m ago | skipped | — |
+| job-liveness | 48m ago | failed | 1 scheduled job did not run inside the window its own registry promises: deploy-staleness |
 | research-sweep | 1h ago | skipped | — |
 | stack-health | 2h ago | success | — |
 | agent-fleet | 2h ago | failed | the job reported failure with no cause |
@@ -152,7 +152,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | expire-reservations | 14h ago | skipped | — |
 | maintenance | 14h ago | skipped | — |
 | inventory-sync | 1d 3h ago | success | — |
-| memory-consolidation | 1d 5h ago | success | — |
+| memory-consolidation | 1d 6h ago | success | — |
 
 ## Known defects
 
@@ -165,6 +165,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 90 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T01:30:57.646+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T01:45:55.433+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions.jsonl | ok | 47 lines |
