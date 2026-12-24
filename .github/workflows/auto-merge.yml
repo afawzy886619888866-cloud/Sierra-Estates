@@ -57,15 +57,18 @@ jobs:
             // A pull request that is already green still has to ask GitHub for
             // auto-merge; GitHub merges it as soon as the queue allows.
             try {
+              // The variable is $mergeMethod, not $method: octokit's graphql
+              // helper reserves `method` for itself and rejects the call with
+              // '"method" cannot be used as variable name' (2026-12-24).
               const query = `
-                mutation($pullRequestId: ID!, $method: PullRequestMergeMethod!) {
-                  enablePullRequestAutoMerge(input: { pullRequestId: $pullRequestId, mergeMethod: $method }) {
+                mutation($pullRequestId: ID!, $mergeMethod: PullRequestMergeMethod!) {
+                  enablePullRequestAutoMerge(input: { pullRequestId: $pullRequestId, mergeMethod: $mergeMethod }) {
                     pullRequest { number autoMergeRequest { enabledAt } }
                   }
                 }`;
               const res = await github.graphql(query, {
                 pullRequestId: pr.node_id,
-                method: 'SQUASH',
+                mergeMethod: 'SQUASH',
               });
               core.info(`auto-merge enabled on #${pr.number}: ${JSON.stringify(res.enablePullRequestAutoMerge.pullRequest.autoMergeRequest)}`);
             } catch (err) {
