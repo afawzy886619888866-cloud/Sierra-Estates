@@ -28,6 +28,7 @@ import { z } from 'zod';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { decide, isQueueLane, type QueueItemInput } from '@/lib/server/work-queue';
+import { untouchedByIngest } from '@/lib/server/work-queue-park';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -157,21 +158,23 @@ async function ingest(db: AdminClient, items: IngestInput[], pruneMissing: boole
   });
 
   // A claim is never overwritten by an ingest: the bot holding an item keeps
-  // it. Every other row takes the classification.
+  // it. Neither is a park - a row waiting with a reason is a decision, and
+  // re-queuing it is how the executor's attempt ceiling got undone 24 times on
+  // 2026-12-24. untouchedByIngest() holds the rule for both callers.
   const { data: existing, error: readError } = await db
     .from('work_queue')
-    .select('id,source,source_ref,status')
+    .select('id,source,source_ref,status,stop_reason')
     .in('source', Array.from(new Set(rows.map((r) => r.source))));
   if (readError) throw new Error(`read existing: ${readError.message}`);
 
-  const existingRows = (existing ?? []) as Array<{ id: string; source: string; source_ref: string; status: string }>;
+  const existingRows = (existing ?? []) as Array<{ id: string; source: string; source_ref: string; status: string; stop_reason: string | null }>;
   const byKey = new Map(existingRows.map((r) => [`${r.source}::${r.source_ref}`, r]));
   let written = 0;
   let kept = 0;
 
   for (const row of rows) {
     const prior = byKey.get(`${row.source}::${row.source_ref}`);
-    if (prior?.status === 'claimed') {
+    if (prior && untouchedByIngest(prior)) {
       kept += 1;
       continue;
     }
