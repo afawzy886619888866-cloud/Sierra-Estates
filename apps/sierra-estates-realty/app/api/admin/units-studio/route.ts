@@ -86,28 +86,35 @@ type Filter = { kind: 'ilike' | 'like' | 'or'; value: string };
  *  row whose source_channel is NULL. Expressed as one or() tree so the badge and
  *  the rows come from exactly the same predicate; a plain negation would drop
  *  the NULL rows, because `NULL NOT ILIKE` is NULL. */
+/** Every channel needle the studio knows, in one place: the tabs, the "other"
+ *  subtraction and the union count all read this list, so a needle cannot be
+ *  added to one and forgotten in another. */
+const CHANNEL_NEEDLES = [
+  'owner', 'مالك', 'broker', 'agent', 'whatsapp',
+  'property-finder', 'property_finder', 'propertyfinder', 'dubizzle',
+  'sheet', 'xlsx',
+] as const;
+
 const OTHER_OR =
   'source_channel.is.null,and(' +
-  [
-    'owner', 'مالك', 'broker', 'agent', 'whatsapp',
-    'property-finder', 'property_finder', 'propertyfinder', 'dubizzle',
-    'sheet', 'xlsx',
-  ]
-    .map((needle) => `source_channel.not.ilike.*${needle}*`)
-    .join(',') +
+  CHANNEL_NEEDLES.map((needle) => `source_channel.not.ilike.%${needle}%`).join(',') +
   ')';
+
+/** One predicate that matches every row any tab would claim. Used to compute
+ *  "other" by subtraction, so the tabs' own overlaps cannot inflate a count. */
+const ANY_TAB_OR = CHANNEL_NEEDLES.map((needle) => `source_channel.ilike.%${needle}%`).join(',');
 
 /** The SQL predicates that select one tab's rows, so counts and rows agree. */
 function tabFilters(tab: Tab): Filter[] {
   switch (tab) {
     case 'owner':
-      return [{ kind: 'or', value: 'source_channel.ilike.*owner*,source_channel.like.*مالك*' }];
+      return [{ kind: 'or', value: 'source_channel.ilike.%owner%,source_channel.ilike.%مالك%' }];
     case 'broker':
-      return [{ kind: 'or', value: 'source_channel.ilike.*broker*,source_channel.ilike.*agent*' }];
+      return [{ kind: 'or', value: 'source_channel.ilike.%broker%,source_channel.ilike.%agent%' }];
     case 'whatsapp':
-      return [{ kind: 'or', value: 'source_channel.ilike.*whatsapp*' }];
+      return [{ kind: 'or', value: 'source_channel.ilike.%whatsapp%' }];
     case 'sheet':
-      return [{ kind: 'or', value: 'source_channel.ilike.*sheet*,source_channel.ilike.*xlsx*' }];
+      return [{ kind: 'or', value: 'source_channel.ilike.%sheet%,source_channel.ilike.%xlsx%' }];
     default:
       return [{ kind: 'or', value: OTHER_OR }];
   }
@@ -256,16 +263,22 @@ export async function GET(req: NextRequest) {
     // Every badge is its own head-only count over its own tab predicate, and the
     // current tab's own count decides how many pages there are - so "page 2 of
     // 24" and the badge above it can never disagree.
-    const [owner, broker, whatsapp, sheet, other] = await Promise.all([
+    // 2026-12-24: the header total is the TABLE, and "other" is the table minus
+    // every row any tab claims. It used to be the sum of the five tab counts,
+    // which double-counted every row whose channel matches two tabs - a
+    // whatsapp_broker row was in broker and in whatsapp - and could print a
+    // total larger than the table itself (34,373 against 29,439 rows). One
+    // number, and it is the database's.
+    const [owner, broker, whatsapp, sheet, matchedAny, tableTotal] = await Promise.all([
       countFor(tabFilters('owner')),
       countFor(tabFilters('broker')),
       countFor(tabFilters('whatsapp')),
       countFor(tabFilters('sheet')),
-      countFor(tabFilters('other')),
+      countFor([{ kind: 'or', value: ANY_TAB_OR }]),
+      countFor([]),
     ]);
-    // The header total is the sum of the tabs, not the whole table: a count that
-    // includes rows no tab can show is a number about nothing.
-    const total = owner + broker + whatsapp + sheet + other;
+    const other = Math.max(0, tableTotal - matchedAny);
+    const total = tableTotal;
     const byTab: Record<Tab, number> = { owner, broker, whatsapp, sheet, other };
     const tabTotal = byTab[tab];
     const totalPages = Math.max(1, Math.ceil(tabTotal / limit));
@@ -368,9 +381,18 @@ export async function GET(req: NextRequest) {
       ],
     });
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
     logger.error('[units-studio] table read failed', err);
+    // The detail carries the database's own words to an admin-only route: the
+    // page has been returning a bare 503 while the real cause stayed in a log
+    // nobody could read from the screen (2026-12-24).
     return NextResponse.json(
-      { ok: false, error: 'studio_unavailable', detail: 'The inventory table did not answer. Nothing is shown rather than a partial list.' },
+      {
+        ok: false,
+        error: 'studio_unavailable',
+        detail: 'The inventory table did not answer. Nothing is shown rather than a partial list.',
+        cause: message,
+      },
       { status: 503 },
     );
   }
