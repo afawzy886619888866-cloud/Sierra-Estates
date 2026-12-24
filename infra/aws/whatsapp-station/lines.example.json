@@ -1,0 +1,16 @@
+{
+  "hosts": {
+    "aws": "the AWS instance (one reader line; see docs/WHATSAPP_STATION_AWS_RUNBOOK.md section 2)",
+    "pc": "the owner's PC (the sender lines live here)"
+  },
+  "lines": [
+    {
+      "id": "line-1",
+      "phone": "+201000000000",
+      "host": "aws",
+      "role": "reader",
+      "canSend": false,
+      "note": "example row: copy this file to lines.json, then replace the phone with the number the gateway actually reports for the session (node scraper/lines-from-gateway.cjs on PR #724, or the pairing screen). +201000000000 is the reserved placeholder handle: 0100 000 0000 is not an assigned line. A reader line may never send."
+    }
+  ]
+}

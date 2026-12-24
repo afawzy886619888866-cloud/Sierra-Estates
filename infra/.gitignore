@@ -17,6 +17,11 @@ secrets/
 !openwa/plugins/*.json
 # Don't ignore EC2 instance profile
 !aws/ec2-instance-profile.json
+# Don't ignore the WhatsApp station's lines EXAMPLE (install.sh and
+# scraper/line-guard.cjs both tell the operator to copy it; the blanket *.json
+# above silently ate it, so the file the runbook points at did not exist in a
+# fresh clone. The real lines.json stays ignored: it carries live numbers.)
+!aws/whatsapp-station/lines.example.json
 
 # 📦 n8n data (workflows + credentials)
 n8n-data/
