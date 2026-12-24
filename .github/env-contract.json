@@ -337,6 +337,14 @@
       "note": "bearer token for /api/hermes/client-followup; empty serves nothing."
     },
     {
+      "name": "HERMES_CLIENT_REPLIES_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ],
+      "note": "dedicated bearer token for /api/hermes/client-replies/mcp; store only as a Worker secret and in the Hermes profile .env."
+    },
+    {
       "name": "HF_TOKEN",
       "kind": "secret",
       "where": [
@@ -1161,6 +1169,38 @@
         "also-read-as-secret",
         "github-variable"
       ]
+    },
+    {
+      "name": "HERMES_CLIENT_REPLIES_ALLOWED_NUMBERS",
+      "kind": "variable",
+      "where": [
+        "worker"
+      ],
+      "note": "comma-separated normalized business WhatsApp sender numbers allowed for Hermes when WHATSAPP_PROVIDER is not openwa (Twilio inbound sender); empty means no interception."
+    },
+    {
+      "name": "HERMES_CLIENT_REPLIES_ALLOWED_SESSIONS",
+      "kind": "variable",
+      "where": [
+        "worker"
+      ],
+      "note": "comma-separated OpenWA session IDs allowed for Hermes when WHATSAPP_PROVIDER=openwa; empty means no interception."
+    },
+    {
+      "name": "HERMES_CLIENT_REPLIES_LIVE_APPROVED",
+      "kind": "variable",
+      "where": [
+        "worker"
+      ],
+      "note": "explicit human approval gate; must be 1 with MODE=live before inbound messages are intercepted."
+    },
+    {
+      "name": "HERMES_CLIENT_REPLIES_MODE",
+      "kind": "variable",
+      "where": [
+        "worker"
+      ],
+      "note": "off, shadow, or live. Defaults to off; shadow records only; live routes client replies to Hermes."
     },
     {
       "name": "INVENTORY_KV_NAMESPACE_ID",

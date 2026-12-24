@@ -419,6 +419,48 @@ function toWhatsApp(addr: string): string {
  *                   (names or UUIDs) — typically system_config
  *                   whatsapp_outreach.gatewaySessions threaded from the drain.
  */
+/**
+ * Sends through the exact Twilio WhatsApp sender that received an inbound
+ * message. Unlike sendWhatsApp(), this never switches to OpenWA or a shared
+ * Messaging Service pool, so a reply cannot jump to another business number.
+ */
+export async function sendViaTwilio(
+  fromPhone: string,
+  toPhone: string,
+  body: string,
+  statusCallback?: string,
+): Promise<TwilioSendResult> {
+  if (!twilioConfigured) throw new Error('twilio_not_configured');
+  const from = String(fromPhone || '').trim();
+  const to = String(toPhone || '').trim();
+  if (!from || !to) throw new Error('twilio_reply_requires_original_from_and_to_numbers');
+
+  const form = new URLSearchParams();
+  form.set('To', toWhatsApp(to));
+  form.set('From', toWhatsApp(from));
+  form.set('Body', body);
+  if (statusCallback) form.set('StatusCallback', statusCallback);
+
+  const auth = Buffer.from(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`).toString('base64');
+  const res = await fetch(
+    `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: form.toString(),
+      signal: AbortSignal.timeout(10000),
+    },
+  );
+  const data = (await res.json().catch(() => ({}))) as { sid?: string; message?: string; code?: number };
+  if (!res.ok || !data.sid) {
+    throw new Error(`twilio_exact_sender_send_failed_${res.status}: ${data.message || 'unknown error'}`);
+  }
+  return { sid: data.sid, simulated: false, provider: 'twilio' };
+}
+
 export async function sendWhatsApp(
   fromPhone: string,
   toPhone: string,
