@@ -74,6 +74,14 @@ function signJwt(creds, scope) {
 
 /** Exchange the JWT for an access token (cached until 60 s before expiry). */
 async function getAccessToken(creds, scope) {
+  // An access token that someone else minted (Workload Identity Federation in a
+  // GitHub workflow) is used as it is: there is no private key to sign with, and
+  // caching it here would outlive the run that produced it. This is the keyless
+  // lane inventory-sync.yml already uses; callers reach it by passing
+  // { access_token } instead of service-account credentials.
+  if (creds && typeof creds.access_token === 'string' && creds.access_token) {
+    return creds.access_token;
+  }
   const cached = tokenCache.get(scope);
   if (cached && cached.expiryMs > Date.now() + 60_000) return cached.token;
 
