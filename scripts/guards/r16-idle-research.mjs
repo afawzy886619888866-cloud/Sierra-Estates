@@ -36,6 +36,7 @@
  * free-budget gate answers ready when the only key is a paid one`.
  */
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { main, readText, trackedFiles, isEntrypoint } from './lib.mjs';
 
 export const id = 'r16-idle-research';
@@ -63,7 +64,8 @@ const PAID_NAMES = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'DEEPSEEK_API_KEY'];
 /** Run the real gate against fixtures. Returns the answers, or an error. */
 function probeCore() {
   const script = `
-const core = await import(process.argv[1]);
+import { pathToFileURL } from 'node:url';
+const core = await import(pathToFileURL(process.argv[1]).href);
 const ctx = { fetched: new Set(['https://example.com/unit']), seen: new Set(), book: new Set() };
 const unit = { title: 'a unit', area: 'التجمع الخامس', compound: 'Palm Hills', price_egp: 8296000, size_m2: 152,
   source_url: 'https://example.com/unit', evidence_line: '8,296,000 جنيه', owner_lane: 'listings-growth', action: 'add it' };
@@ -130,9 +132,9 @@ answers.modelCallCap = core.MAX_MODEL_CALLS;
 console.log(JSON.stringify(answers));
 `;
   // An absolute path: a relative one is read as a bare package specifier.
-  const corePath = new URL(`../../${CORE}`, import.meta.url).pathname;
+  const corePath = fileURLToPath(new URL(`../../${CORE}`, import.meta.url));
   const proc = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', script, corePath], {
-    cwd: new URL('../..', import.meta.url).pathname,
+    cwd: fileURLToPath(new URL('../..', import.meta.url)),
     encoding: 'utf8',
     timeout: 60_000,
   });
@@ -154,8 +156,9 @@ console.log(JSON.stringify(answers));
  */
 function probeBenchmark() {
   const script = `
+import { pathToFileURL } from 'node:url';
 const fs = await import('node:fs');
-const mod = await import(process.argv[1]);
+const mod = await import(pathToFileURL(process.argv[1]).href);
 const data = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const answers = {};
 answers.asOf = data.as_of ?? null;
@@ -189,10 +192,10 @@ const unknownFlag = mod.benchmarkFlag(data, { compound: 'Nowhere Compound', unit
 answers.flagSilentOnUnknown = unknownFlag === null;
 console.log(JSON.stringify(answers));
 `;
-  const modPath = new URL(`../../${BENCHMARK_MODULE}`, import.meta.url).pathname;
-  const dataPath = new URL(`../../${BENCHMARK_DATA}`, import.meta.url).pathname;
+  const modPath = fileURLToPath(new URL(`../../${BENCHMARK_MODULE}`, import.meta.url));
+  const dataPath = fileURLToPath(new URL(`../../${BENCHMARK_DATA}`, import.meta.url));
   const proc = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', script, modPath, dataPath], {
-    cwd: new URL('../..', import.meta.url).pathname,
+    cwd: fileURLToPath(new URL('../..', import.meta.url)),
     encoding: 'utf8',
     timeout: 60_000,
   });

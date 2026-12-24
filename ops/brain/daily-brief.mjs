@@ -35,6 +35,7 @@
 
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { createReader } from './lib/sources.mjs';
 import { buildAreaIndex, PRIORITY_ZONE_NAMES } from './lib/areas.mjs';
 import {
@@ -487,7 +488,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
 }
 
 /* Importing this module (tests, another job) must never run the brief. */
-const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isDirectRun) {
   main()

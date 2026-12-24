@@ -22,8 +22,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MARKERS = path.join(ROOT, '.github', 'deploy-markers.txt');
 const ORIGIN = process.env.DEPLOY_ORIGIN || 'https://sierra-estates.net';
 // A second vantage point on the same Worker. The zone can answer a WAF challenge

@@ -115,6 +115,15 @@ export function checkBrain({ agentId, root = ROOT, now = Date.now() } = {}) {
         `the record covers ${read.length} of ${sections.length} sections, so it is not a full read. Missing: ${missing.join(' · ')}. Run node agents/read-brain.mjs --agent ${agentId}`,
       );
     }
+    // AGENTS.md: a record is stale when the Brain gains OR loses a section.
+    // A section that disappeared since the read is as much a stale map as one
+    // that appeared, so the set has to match in both directions.
+    const removed = read.filter((title) => !sections.includes(title));
+    if (removed.length > 0) {
+      problems.push(
+        `the record names ${removed.length} section(s) that ${BRAIN_FILE} no longer has, so it is stale. Removed: ${removed.join(' · ')}. Run node agents/read-brain.mjs --agent ${agentId}`,
+      );
+    }
 
     const readAt = Date.parse(String(ack.read_at ?? ''));
     const ageDays = Number.isFinite(readAt) ? (now - readAt) / 86_400_000 : Number.POSITIVE_INFINITY;

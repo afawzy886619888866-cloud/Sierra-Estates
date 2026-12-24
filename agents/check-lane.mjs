@@ -138,6 +138,9 @@ export function checkLane({ files, body, fleet, lanes, author }) {
     if (!declared.order) {
       problems.push('an anti-gravity pull request must name its one order: "Order: <the order>".');
     }
+    if (owner && !agents.some((agent) => agent.id === owner)) {
+      problems.push(`"Owner: ${declared.owner}" is not one of the seven agents.`);
+    }
     // Its order may live inside a domain path, but only by naming that
     // domain's agent: one owner per path, even when the worker is not the owner.
     if (touched.length > 0) {
@@ -145,7 +148,7 @@ export function checkLane({ files, body, fleet, lanes, author }) {
         problems.push(
           'this pull request edits a domain path, so it must say "Owner: <agent id>": anti-gravity works inside a domain only by naming whose it is.',
         );
-      } else {
+      } else if (agents.some((agent) => agent.id === owner)) {
         const foreign = touched.filter((entry) => entry.agent !== owner);
         for (const entry of foreign) {
           problems.push(`${entry.file} belongs to ${entry.agent}, not to ${owner}. One owner per path.`);
