@@ -71,10 +71,21 @@ export function executorGate(
     envEnabled: boolean,
     state: ExecutorState | null,
     spend: ExecutorSpend,
+    /**
+     * False when today's counter could not be read (2026-12-24).
+     *
+     * The read used to be wrapped in a try/catch that logged and carried on with
+     * items_today = 0, so a failed read passed the gate on every fire for the rest
+     * of the day: the cap is 20 and the counter stood at 42. A counter that cannot
+     * be read must stop the run, not allow it.
+     */
+    counterReadable: boolean = true,
 ): ExecutorGate {
     if (!envEnabled) return { run: false, reason: 'off: QUEUE_EXECUTOR_ENABLED is a hard off (0)' };
     if (!state) return { run: false, reason: 'off: no queue_executor_state row (fail closed)' };
     if (!state.enabled) return { run: false, reason: 'off: the kill switch is set in queue_executor_state' };
+    // Before the caps: an unreadable counter is not "zero items today".
+    if (!counterReadable) return { run: false, reason: 'capped: counter unreadable (fail closed)' };
     if (state.daily_item_cap <= 0) return { run: false, reason: 'capped: daily_item_cap is 0' };
     if (spend.items_today >= state.daily_item_cap) {
         return { run: false, reason: `capped: ${spend.items_today}/${state.daily_item_cap} items today` };
@@ -431,6 +442,9 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
     } catch (err) {
         logger.warn(`[queue-executor] state read failed: ${err instanceof Error ? err.message : String(err)}`);
     }
+    // A read that fails leaves the counter unknown, and unknown is not zero: the
+    // gate below refuses the run and says why in the run reason (2026-12-24).
+    let counterReadable = false;
     try {
         const { data } = await getSupabaseAdmin().from('queue_executor_today').select('*').single();
         if (data) {
@@ -438,12 +452,16 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
                 items_today: Number((data as Record<string, unknown>).items_today ?? 0),
                 tokens_today: Number((data as Record<string, unknown>).tokens_today ?? 0),
             };
+            counterReadable = Number.isFinite(spend.items_today) && Number.isFinite(spend.tokens_today);
+        }
+        if (!counterReadable) {
+            logger.warn('[queue-executor] spend read returned no usable row; the gate will refuse this run (fail closed)');
         }
     } catch (err) {
-        logger.warn(`[queue-executor] spend read failed: ${err instanceof Error ? err.message : String(err)}`);
+        logger.warn(`[queue-executor] spend read failed: ${err instanceof Error ? err.message : String(err)} - the gate will refuse this run (fail closed)`);
     }
 
-    const gate = executorGate(envEnabled, state, spend);
+    const gate = executorGate(envEnabled, state, spend, counterReadable);
     // Off means off, including the copy backfill: a kill switch that still spends
     // model calls is not a kill switch.
     if (!gate.run && gate.reason.startsWith('off')) return { ran: false, reason: gate.reason };
