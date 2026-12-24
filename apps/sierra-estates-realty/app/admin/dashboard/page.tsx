@@ -5,8 +5,6 @@ import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { can } from '@/lib/server/role-levels';
 import { loadBoardStats } from '@/lib/server/dashboard-board';
 import { loadDashboardTrends } from '@/lib/server/dashboard-trends';
-import { CONSOLE_NAV } from '@/components/admin/console-nav';
-import SierraMark from '@/components/brand/SierraMark';
 import Board, { type Lang } from './Board';
 import '../itqane-console.css';
 import '../design/tokens.css';
@@ -70,59 +68,8 @@ export default async function DashboardPage({
   const trends = await loadDashboardTrends(new Date(), stats.leads.total, stats.money.openCount);
 
   return (
-    <div className="iq-root">
-      <div className="iq-shell">
-        <aside className="iq-sidebar">
-          <div className="iq-brand">
-            {/* One identity, one component: components/brand/SierraMark.tsx */}
-            <SierraMark lang={lang} size={36} withName />
-          </div>
-          <nav className="iq-nav" aria-label={ar ? 'أقسام الكونسول' : 'Console sections'}>
-            {CONSOLE_NAV.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className={`iq-nav-item ${item.href === '/admin/dashboard' ? 'is-active' : ''}`}
-                aria-current={item.href === '/admin/dashboard' ? 'page' : undefined}
-              >
-                <span className="iq-nav-emoji" aria-hidden="true">
-                  {item.emoji}
-                </span>
-                <span className="iq-nav-label">
-                  <span>{ar ? item.labels.ar : item.labels.en}</span>
-                </span>
-              </a>
-            ))}
-          </nav>
-          <div className="iq-side-foot">{ar ? 'قراءة فقط' : 'READ ONLY'}</div>
-        </aside>
-
-        <main className="iq-main">
-          <header className="iq-header">
-            <div className="iq-header-title">
-              <h1>
-                {ar ? 'لوحة المتابعة' : 'Dashboard'} <span className="iq-sep">·</span>{' '}
-                {ar ? 'Board' : 'لوحة المتابعة'}
-              </h1>
-              <p>
-                {ar
-                  ? 'كل رقم هنا محسوب من الداتابيز أو من الكتالوج المنشور، واللي مش موجود مكتوب إنه مش موجود.'
-                  : 'Every figure here is computed from the database or the published catalogue, and what is missing says so.'}
-              </p>
-            </div>
-            <div className="iq-header-meta">
-              <span>
-                {ar ? 'اتولّد' : 'generated'} <b dir="ltr">{stats.generatedAt.slice(0, 16).replace('T', ' ')}</b>
-              </span>
-              <a className="iq-btn iq-btn-ghost" href="/admin/office">
-                {ar ? 'مكتب الوكلاء والبوتات' : 'Agents & bots office'}
-              </a>
-            </div>
-          </header>
-
+    <>
           <Board stats={stats} trends={trends} lang={lang} />
-        </main>
-      </div>
-    </div>
+    </>
   );
 }

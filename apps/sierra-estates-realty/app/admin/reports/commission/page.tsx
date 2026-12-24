@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { listRecords, type RecordData } from '@sierra-estates/db';
 import { buildCommissionReport, type CommissionBucket } from '@/lib/server/commission-report';
-import { CONSOLE_NAV } from '@/components/admin/console-nav';
 import { fmtDateTime } from '@/lib/format/datetime';
 import '../../itqane-console.css';
 import '../../design/tokens.css';
@@ -206,62 +205,7 @@ export default async function CommissionReportPage() {
   const { totals } = report;
 
   return (
-    <div className="iq-root">
-      <div className="iq-shell">
-        <aside className="iq-sidebar">
-          <div className="iq-brand">
-            <div className="iq-brand-logo">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/assets/brand/sierra-mark-128.png" alt="" />
-            </div>
-            <div>
-              <div className="iq-brand-name">سييرا إستيتس</div>
-              <div className="iq-brand-sub">SIERRA ESTATES · ADMIN</div>
-            </div>
-          </div>
-
-          <nav className="iq-nav" aria-label="أقسام الكونسول · Console sections">
-            <div className="iq-nav-label">الأقسام · SECTIONS</div>
-            {CONSOLE_NAV.map((item) => {
-              const active = item.href === '/admin/reports/commission';
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`iq-nav-item ${active ? 'is-active' : ''}`}
-                  aria-current={active ? 'page' : undefined}
-                >
-                  <span className="iq-nav-ic" aria-hidden="true">
-                    {item.emoji}
-                  </span>
-                  <span className="cmr-nav-label">
-                    <span>{item.labels.ar}</span>
-                    <span className="cmr-nav-en">{item.labels.en}</span>
-                  </span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="iq-side-foot">
-            <div className="iq-side-cap">قراءة فقط · READ ONLY</div>
-          </div>
-        </aside>
-
-        <div className="iq-main">
-          <header className="iq-header">
-            <div className="iq-header-title">
-              <h1>
-                تقرير العمولات والملاك<span className="iq-sep">·</span>Commission and owner report
-              </h1>
-              <p>قراءة فقط — مفيش حاجة هنا بتغيّر صفقة ولا مرحلة ولا عمولة</p>
-            </div>
-            <span className="iq-chip">اتولّد · generated {fmtDateTime(report.generatedAt, 'ar')}</span>
-            <Link href="/admin" className="iq-btn iq-btn-ghost iq-btn-sm">
-              الكوماند سنتر · Console
-            </Link>
-          </header>
-
+    <>
           <div className="iq-content">
             <p className="cmr-lede">
               المبالغ زي ما هي مسجّلة على كل صفقة، والصفقة ملهاش خانة عملة فمفيش عملة معروضة. كل حاجة على
@@ -420,8 +364,6 @@ export default async function CommissionReportPage() {
               </div>
             </section>
           </div>
-        </div>
-      </div>
-    </div>
+    </>
   );
 }
