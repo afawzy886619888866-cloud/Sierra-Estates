@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 23:24 Cairo · commit `0091834f0` · read 2026-12-24T21:24:28Z.
+> Generated 24 Dec 2026, 23:31 Cairo · commit `276d2e85b` · read 2026-12-24T21:31:00Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**54 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 15 finished in the last 24h**
+**54 waiting on him · 0 blocked on a system · 2 queued with nobody on them · 13 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -79,7 +79,10 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-_Nothing here._
+| What | Lane | Waiting | Next action |
+|---|---|---|---|
+| research-sweep | automation | 2d 6h | Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close |
+| llm-catalog-refresh | automation | 21h | The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of llm-catalog-refresh and watch this row close |
 
 ## 4. Finished in the last 24h
 
@@ -87,7 +90,6 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh | automation | 1h | 3dd49792-7e0e-4aff-b13f-fd354a019913 |
 | production-smoke | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
 | deploy-staleness | automation | 4h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
 | client-followup has failed twice in a row | whatsapp-channel | 7h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
@@ -97,11 +99,10 @@ Closed with evidence another person can open.
 | stack-health | automation | 8h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] |
 | client-followup | automation | 10h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] |
 | ingest-tiers | automation | 10h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
-| research-sweep | automation | 11h | automation_runs stopped reporting cron:research-sweep as a repeated failure (ingest 2026-12-24T09:31:01.075Z) [merged into work_queue row c5d27fa3-edd2-4e56-ac16-9e7ace54849b on 2026-12-24] [merged into work_queue row c5d27fa3-edd2-4e56-ac16-9e7ace54849b on 2026-12-24] |
 | check-availability-sla | automation | 12h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
 | tasks-reminders | automation | 13h | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T07:45:57.915Z) |
 | lead-timers | automation | 17h | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T04:00:57.484Z) |
-| llm-catalog-refresh has failed twice in a row | automation | 17h | automation_runs stopped reporting llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:31:07.412Z) |
+| llm-catalog-refresh has failed twice in a row | automation | 18h | automation_runs stopped reporting llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:31:07.412Z) |
 
 ## Malformed rows
 
@@ -121,25 +122,25 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 6m ago | success | — |
-| lead-timers | 7m ago | skipped | — |
-| queue-executor | 8m ago | skipped | — |
-| staleness-guard | 8m ago | success | — |
-| work-queue | 8m ago | skipped | — |
-| tasks-reminders | 9m ago | skipped | — |
-| docs-rag-eval | 33m ago | success | — |
-| job-liveness | 50m ago | failed | 3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief |
-| llm-catalog-refresh | 1h ago | skipped | — |
-| check-availability-sla | 1h ago | skipped | — |
+| work-queue | 0m ago | in_flight | — |
+| tasks-reminders | 0m ago | skipped | — |
+| production-smoke | 0m ago | success | — |
+| lead-timers | 1m ago | skipped | — |
+| research-sweep | 5m ago | no_evidence | no evidence: research-sweep declares no work counter in lib/server/automation-jobs.ts, so its answer proves only that something responded. Owner: the registry entry - add counts: [...] naming the fields in this job's body that say what moved. |
+| llm-catalog-refresh | 5m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 5m ago | skipped | — |
+| queue-executor | 15m ago | skipped | — |
+| staleness-guard | 15m ago | success | — |
+| docs-rag-eval | 39m ago | success | — |
+| job-liveness | 56m ago | failed | 3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief |
 | expire-reservations | 2h ago | failed | expire-reservations has not run for 40.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
 | maintenance | 2h ago | failed | maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00. |
-| research-sweep | 2h ago | skipped | — |
 | brain-brief | 3h ago | failed | brain-brief has not run for 36.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
 | client-followup | 4h ago | skipped | — |
 | whatsapp-dispatch | 4h ago | skipped | — |
 | deploy-staleness | 4h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
 | stack-health | 6h ago | success | — |
-| agent-fleet | 6h ago | failed | the job reported failure with no cause |
+| agent-fleet | 7h ago | failed | the job reported failure with no cause |
 | protection-check | 7h ago | success | — |
 | mutation-log-guard | 7h ago | success | — |
 | queue-closed-unverified-move | 7h ago | success | — |
@@ -163,6 +164,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 92 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T10:16:01.515+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T10:45:57.056+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
