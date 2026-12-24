@@ -1164,6 +1164,24 @@ export function retryDelaysFor(status: number): number[] {
   return [];
 }
 
+/**
+ * A delay with jitter (2026-12-24).
+ *
+ * The ladder above was fixed, and every lane that failed last night failed at the
+ * same offsets: three attempts at the same model, seconds apart, all answered 503
+ * UNAVAILABLE. A retry that waits exactly as long as the last one samples the
+ * same moment of a demand spike. This spreads each wait by ±25% so two lanes
+ * starting together do not hit the provider together, and so a lane's third
+ * attempt is not the third attempt of every other lane.
+ *
+ * `rand` is a parameter so a test can pin it; production passes nothing.
+ */
+export function jitteredDelay(ms: number, rand: () => number = Math.random): number {
+  const spread = 0.25;
+  const factor = 1 - spread + rand() * spread * 2;
+  return Math.max(0, Math.round(ms * factor));
+}
+
 export function mergePending(previous: readonly Finding[] | undefined, current: readonly Finding[]): Finding[] {
   const merged: Finding[] = [];
   const keys = new Set<string>();
