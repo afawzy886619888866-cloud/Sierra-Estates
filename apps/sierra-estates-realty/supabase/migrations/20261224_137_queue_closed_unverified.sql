@@ -75,21 +75,17 @@ WITH moved AS (
      AND evidence LIKE 'automation_runs stopped reporting % as a repeated failure%'
   RETURNING id, source_ref
 )
--- Recording the move must never abort the migration: the ledger's shape is not
--- this migration's business, and a NOT NULL added later would otherwise roll the
--- whole thing back.
-DO $$
-DECLARE moved_count int;
-BEGIN
-  SELECT count(*) INTO moved_count FROM moved;
-  BEGIN
-    INSERT INTO public.automation_runs (job, status, started_at, error, summary)
-    VALUES ('queue-closed-unverified-move', 'success', now(), NULL,
-            jsonb_build_object('moved', moved_count, 'source', 'migration 137'));
-  EXCEPTION WHEN OTHERS THEN
-    RAISE NOTICE 'moved % row(s); could not record it in automation_runs: %', moved_count, SQLERRM;
-  END;
-END $$;
+-- Recording the move is telemetry, so it rides the same statement as the move:
+-- a DO block here would need its own statement, and `moved` is not visible
+-- outside this one. This also fixes a real defect: the CTE had no terminating
+-- semicolon, so the applier sent `WITH moved AS (…) DO $$` as one statement and
+-- Postgres answered `syntax error at or near "DO"`. That failed apply is why
+-- migration 138 never reached the database and needs_a_person could never close
+-- a row.
+INSERT INTO public.automation_runs (job, status, started_at, error, summary)
+SELECT 'queue-closed-unverified-move', 'success', now(), NULL,
+       jsonb_build_object('moved', count(*), 'source', 'migration 137')
+  FROM moved;
 
 --    b. Reopen the ones whose job is still failing right now, as queued work with
 --       their attempts preserved — not as a fresh row. The condition is the
