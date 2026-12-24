@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 00:16 Cairo · commit `579f6e648` · read 2026-12-24T22:16:48Z.
+> Generated 25 Dec 2026, 00:24 Cairo · commit `9d128fcfe` · read 2026-12-24T22:24:30Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -119,15 +119,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| staleness-guard | 1m ago | success | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| production-smoke | 12m ago | success | — |
-| lead-timers | 13m ago | skipped | — |
-| research-sweep | 46m ago | failed | research-sweep has not run for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-24T21:25:46.524+00:00. |
-| llm-catalog-refresh | 51m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 51m ago | skipped | — |
+| production-smoke | 7m ago | success | — |
+| lead-timers | 7m ago | skipped | — |
+| queue-executor | 8m ago | skipped | — |
+| staleness-guard | 8m ago | success | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| research-sweep | 53m ago | failed | research-sweep has not run for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-24T21:25:46.524+00:00. |
+| llm-catalog-refresh | 59m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 59m ago | skipped | — |
 | docs-rag-eval | 1h ago | success | — |
 | job-liveness | 1h ago | failed | 3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief |
 | expire-reservations | 3h ago | failed | expire-reservations has not run for 40.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
@@ -160,6 +160,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 92 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-23T11:33:32.52+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-23T11:46:01.149+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
