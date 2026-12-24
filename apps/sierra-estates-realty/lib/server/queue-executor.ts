@@ -581,7 +581,26 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
     if (!content) {
         await safeRequeue(item.id, item.claim_token, `no model answered: ${errorText.slice(0, 300)}`);
         await logRun(item, 'failed', { promptTokens }, { error: errorText }, Date.now() - startedAt);
-        return { ran: true, reason: 'no model answered', itemId: item.id, title: item.title, status: 'requeued', error: errorText };
+        // NOT A RUN (2026-12-24). This used to return ran: true, and the
+        // dispatcher reads `ran` as the work counter - so a fire that claimed a
+        // row, got no answer from the model, put the row back and did nothing was
+        // recorded as a success. The ledger then showed an executor working every
+        // fifteen minutes while two ready rows sat with attempts at 0: the same
+        // green-that-names-nothing as everything else today, in the one job that
+        // is supposed to move the queue.
+        //
+        // A requeue is a no-op, so it reports as one: ran false, with the reason
+        // naming what happened. The dispatcher records it as skipped with this
+        // sentence, which is the honest state for "the loop is alive and nothing
+        // moved".
+        return {
+            ran: false,
+            reason: `no model answered, so the row was requeued and nothing was done: ${errorText.slice(0, 200)}`,
+            itemId: item.id,
+            title: item.title,
+            status: 'requeued',
+            error: errorText,
+        };
     }
 
     const tokensEstimate = promptTokens + estimateTokens(content);
