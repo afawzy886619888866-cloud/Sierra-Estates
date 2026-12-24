@@ -200,7 +200,14 @@ export async function upsertItems(
  * shared window across every job, so "not in my window" is not a fact about this
  * job - that is the bug this replaces.
  */
-async function readJobRuns(db: AdminClient, job: string): Promise<{ runs: RunRow[]; scheduled: boolean }> {
+async function readJobRuns(db: AdminClient, sourceRef: string): Promise<{ runs: RunRow[]; scheduled: boolean }> {
+    // A queue row's source_ref is `cron:<job>` (or `workflow:<job>`), while the
+    // registry and automation_runs.job both hold the bare name. Reading the
+    // prefixed ref straight into both lookups made every cron job look
+    // unscheduled with no runs at all: on 2026-12-24 the deploy-staleness row
+    // said "Nothing is scheduled to run this job any more" while the ledger had
+    // it failing minutes earlier. Strip the prefix; keep the ref for logs.
+    const job = sourceRef.replace(/^(cron|workflow):/, '');
     const scheduled = Boolean(getAutomationJob(job)) || expectedJobs().some((e) => e.job === job);
     try {
         const { data, error } = await db
@@ -214,7 +221,7 @@ async function readJobRuns(db: AdminClient, job: string): Promise<{ runs: RunRow
     } catch (err) {
         // A read that failed is not a recovered job. Report it as unverified with
         // no runs, which keeps the row open and says why.
-        logger.warn(`[work-ingest] could not read runs for ${job}: ${err instanceof Error ? err.message : String(err)}`);
+        logger.warn(`[work-ingest] could not read runs for ${sourceRef}: ${err instanceof Error ? err.message : String(err)}`);
         return { runs: [], scheduled };
     }
 }
