@@ -120,3 +120,32 @@ describe('mergeOne', () => {
         expect(ok).toBe(false);
     });
 });
+
+describe('the sha the checks are read on', () => {
+    it('gives waitForGreen\'s reader the sha it was asked about', async () => {
+        const seen = [];
+        await waitForGreen({
+            sha: 'abc123',
+            readChecks: async (sha) => { seen.push(sha); return [green(REALTY), green(LANE)]; },
+            sleep: async () => {},
+        });
+        expect(seen).toEqual(['abc123']);
+    });
+
+    it('reads the checks on the same head it merges (the 16:03Z 422)', async () => {
+        // mergeOne computed `head` and then asked for checks on `undefined`:
+        // "GET /commits/undefined/check-runs -> 422 No commit found for SHA:
+        // undefined", once per pull request, on every run of Auto-merge on green.
+        const seen = [];
+        const merged = [];
+        const ok = await mergeOne({
+            pr: PR,
+            readChecks: async (sha) => { seen.push(sha); return [green(REALTY), green(LANE)]; },
+            merge: async (number, sha) => { merged.push([number, sha]); return { sha: 'squashed' }; },
+            sleep: async () => {},
+        });
+        expect(ok).toBe(true);
+        expect(seen).toEqual(['abc123']);
+        expect(merged).toEqual([[944, 'abc123']]);
+    });
+});
