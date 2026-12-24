@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 20:19 Cairo · commit `cd4d0aaef` · read 2026-12-24T18:19:46Z.
+> Generated 24 Dec 2026, 20:27 Cairo · commit `3a65b5915` · read 2026-12-24T18:27:41Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -92,7 +92,7 @@ Closed with evidence another person can open.
 |---|---|---|---|
 | job-liveness | automation | 1h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row 643538b6-f0e7-4b59-9475-43788580bf9e on 2026-12-24] [merged into work_queue row 643538b6-f0e7-4b59-9475-43788580bf9e on 2026-12-24] |
 | deploy-staleness | automation | 1h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
-| production-smoke | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51624732411 |
+| production-smoke | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51624732411 |
 | client-followup has failed twice in a row | whatsapp-channel | 4h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | research-sweep has failed twice in a row | analytics | 4h | automation_runs stopped reporting research-sweep as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health has failed twice in a row | automation | 4h | automation_runs stopped reporting stack-health as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
@@ -125,22 +125,22 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 0m ago | success | — |
-| lead-timers | 0m ago | skipped | — |
-| queue-executor | 4m ago | success | — |
-| brain-brief | 4m ago | failed | brain-brief has not run for 36.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
-| work-queue | 4m ago | skipped | — |
-| tasks-reminders | 4m ago | skipped | — |
-| staleness-guard | 34m ago | success | — |
+| research-sweep | 2m ago | skipped | — |
+| llm-catalog-refresh | 2m ago | in_flight | — |
+| check-availability-sla | 2m ago | skipped | — |
+| production-smoke | 2m ago | success | — |
+| lead-timers | 2m ago | skipped | — |
+| queue-executor | 12m ago | success | — |
+| brain-brief | 12m ago | failed | brain-brief has not run for 36.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
+| work-queue | 12m ago | skipped | — |
+| tasks-reminders | 12m ago | skipped | — |
+| staleness-guard | 42m ago | success | — |
 | client-followup | 1h ago | skipped | — |
 | whatsapp-dispatch | 1h ago | skipped | — |
 | deploy-staleness | 1h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
-| llm-catalog-refresh | 1h ago | skipped | — |
-| check-availability-sla | 1h ago | skipped | — |
 | job-liveness | 2h ago | failed | 1 scheduled job did not run inside the window its own registry promises: deploy-staleness |
-| research-sweep | 2h ago | skipped | — |
 | stack-health | 3h ago | success | — |
-| agent-fleet | 3h ago | failed | the job reported failure with no cause |
+| agent-fleet | 4h ago | failed | the job reported failure with no cause |
 | protection-check | 4h ago | success | — |
 | mutation-log-guard | 4h ago | success | — |
 | queue-closed-unverified-move | 4h ago | success | — |
@@ -167,6 +167,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 90 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T04:11:11.324+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T04:25:56.225+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions.jsonl | ok | 47 lines |

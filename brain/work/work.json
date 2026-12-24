@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-24T18:19:46Z",
-  "generated_at_cairo": "24 Dec 2026, 20:19",
-  "commit": "cd4d0aaef",
+  "generated_at": "2026-12-24T18:27:41Z",
+  "generated_at_cairo": "24 Dec 2026, 20:27",
+  "commit": "3a65b5915",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T04:11:11.324+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T04:25:56.225+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3320,15 +3320,33 @@
   },
   "ledger": [
     {
+      "job": "research-sweep",
+      "status": "skipped",
+      "started_at": "2026-12-24T18:25:47.75+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "in_flight",
+      "started_at": "2026-12-24T18:25:40.289+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-24T18:25:37.401+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-24T18:19:28.846+00:00",
+      "started_at": "2026-12-24T18:25:31.005+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-24T18:19:19.438+00:00",
+      "started_at": "2026-12-24T18:25:29.113+00:00",
       "error": null
     },
     {
@@ -3380,28 +3398,10 @@
       "error": "main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: \r\nRequest forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass."
     },
     {
-      "job": "llm-catalog-refresh",
-      "status": "skipped",
-      "started_at": "2026-12-24T16:25:56.598+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-24T16:25:55.886+00:00",
-      "error": null
-    },
-    {
       "job": "job-liveness",
       "status": "failed",
       "started_at": "2026-12-24T16:06:31.371+00:00",
       "error": "1 scheduled job did not run inside the window its own registry promises: deploy-staleness"
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2026-12-24T15:25:41.77+00:00",
-      "error": null
     },
     {
       "job": "stack-health",
