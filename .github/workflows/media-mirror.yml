@@ -1,0 +1,61 @@
+name: Media mirror
+
+# Copy the listing photos the public site still serves from a host we do not
+# control into our own storage, and emit the map that points each old URL at the
+# new object.
+#
+# WHY (2026-12-24). The first migration copied 378 images; counted in the
+# database, the 263 publish-gated rows hold 1,165 distinct Property Finder URLs.
+# The site kept serving their CDN for the difference. This enumerates from the
+# database, which is the only place the complete set exists.
+#
+# DRY RUN BY DEFAULT. `apply` is false unless it is asked for, and a dry run
+# copies nothing and writes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Copy the files (false = enumerate and report only)'
+        type: boolean
+        default: false
+      limit:
+        description: 'Copy at most this many URLs (0 = all of them)'
+        type: string
+        default: '0'
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    name: Mirror the remaining photos
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Mirror
+        env:
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APPLY: ${{ inputs.apply && '--apply' || '' }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_SECRET_KEY}" ]; then
+            echo "::error::Neither SUPABASE_SECRET_KEY nor SUPABASE_SERVICE_ROLE_KEY is configured."
+            exit 1
+          fi
+          node scripts/media/mirror-media.mjs ${APPLY} --limit "${LIMIT}" --out media-map.json
+
+      - name: Keep the map
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: media-map
+          path: media-map.json
+          if-no-files-found: ignore
