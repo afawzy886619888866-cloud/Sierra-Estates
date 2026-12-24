@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-24T21:24:28Z",
-  "generated_at_cairo": "24 Dec 2026, 23:24",
-  "commit": "0091834f0",
+  "generated_at": "2026-12-24T21:31:00Z",
+  "generated_at_cairo": "24 Dec 2026, 23:31",
+  "commit": "276d2e85b",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
-    "finished_24h": 15,
+    "queued_unclaimed": 2,
+    "finished_24h": 13,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T10:16:01.515+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T10:45:57.056+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2303,8 +2303,49 @@
       }
     ],
     "blocked": [],
-    "queued": [],
-    "finished": [
+    "queued": [
+      {
+        "id": "66c1a910-823c-472b-9a43-4dbe97068a7b",
+        "source": "automation_runs",
+        "source_ref": "cron:research-sweep",
+        "title": "research-sweep",
+        "detail": "no evidence: research-sweep declares no work counter in lib/server/automation-jobs.ts, so its answer proves only that something responded. Owner: the registry entry - add counts: [...] naming the fields in this job's body that say what moved.",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close",
+        "priority": 50,
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 5,
+        "evidence": null,
+        "created_at": "2026-12-22T15:27:12.706629+00:00",
+        "updated_at": "2026-12-24T21:26:46.41019+00:00",
+        "closed_at": null,
+        "failure_count": 12,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "مسح بحث",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح research-sweep، وبعدين شغّل research-sweep مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "استخرج سجل الخطأ الأخير لتشغيل research‑sweep من سجلات automation_runs أو نظام المراقبة حتى يمكن تحليله وإصلاح المشكلة.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close"
+      },
       {
         "id": "842aec4b-9858-4635-9817-6a4c9597cbfb",
         "source": "automation_runs",
@@ -2312,22 +2353,22 @@
         "title": "llm-catalog-refresh",
         "detail": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger",
         "lane": "automation",
-        "next_action": "Read the last run of cron:llm-catalog-refresh in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-24T18:25:40.289+00:00 (run 0539cdca-83c2-4aef-9fa1-b4a7faad2c28) — worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger. It has not reported a success since, so the failure is not shown to be gone.",
+        "next_action": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of llm-catalog-refresh and watch this row close",
         "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 3 failures by a success run: 3dd49792-7e0e-4aff-b13f-fd354a019913",
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
         "waiting_on": null,
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 2,
-        "evidence": "3dd49792-7e0e-4aff-b13f-fd354a019913",
+        "evidence": null,
         "created_at": "2026-12-24T00:30:55.082498+00:00",
-        "updated_at": "2026-12-24T19:25:57.332319+00:00",
-        "closed_at": "2026-12-24T19:25:57.332319+00:00",
-        "failure_count": 3,
+        "updated_at": "2026-12-24T21:30:56.605429+00:00",
+        "closed_at": null,
+        "failure_count": 4,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
@@ -2345,8 +2386,10 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Read the last run of cron:llm-catalog-refresh in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-24T18:25:40.289+00:00 (run 0539cdca-83c2-4aef-9fa1-b4a7faad2c28) — worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger. It has not reported a success since, so the failure is not shown to be gone."
-      },
+        "nextAction": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of llm-catalog-refresh and watch this row close"
+      }
+    ],
+    "finished": [
       {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
         "source": "automation_runs",
@@ -2724,48 +2767,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of ingest-tiers and watch this row close"
-      },
-      {
-        "id": "66c1a910-823c-472b-9a43-4dbe97068a7b",
-        "source": "automation_runs",
-        "source_ref": "cron:research-sweep",
-        "title": "research-sweep",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "merged",
-        "stop_note": "Merged into the row for this job without the cron: prefix, which is the name the ledger writes now (migration 144). This row is kept as a record, not as work: the surviving row is the one to read.",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 5,
-        "evidence": "automation_runs stopped reporting cron:research-sweep as a repeated failure (ingest 2026-12-24T09:31:01.075Z) [merged into work_queue row c5d27fa3-edd2-4e56-ac16-9e7ace54849b on 2026-12-24] [merged into work_queue row c5d27fa3-edd2-4e56-ac16-9e7ace54849b on 2026-12-24]",
-        "created_at": "2026-12-22T15:27:12.706629+00:00",
-        "updated_at": "2026-12-24T17:21:53.537906+00:00",
-        "closed_at": "2026-12-24T09:31:01.075+00:00",
-        "failure_count": 11,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "مسح بحث",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح research-sweep، وبعدين شغّل research-sweep مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "استخرج سجل الخطأ الأخير لتشغيل research‑sweep من سجلات automation_runs أو نظام المراقبة حتى يمكن تحليله وإصلاح المشكلة.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close"
       },
       {
         "id": "7bee5ab5-fd27-45cc-976f-107784b10f9a",
@@ -3193,15 +3194,45 @@
   },
   "ledger": [
     {
+      "job": "work-queue",
+      "status": "in_flight",
+      "started_at": "2026-12-24T21:30:59+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-24T21:30:56.729+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-24T21:18:07.52+00:00",
+      "started_at": "2026-12-24T21:30:38.427+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-24T21:17:53.088+00:00",
+      "started_at": "2026-12-24T21:30:19.666+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "no_evidence",
+      "started_at": "2026-12-24T21:25:46.524+00:00",
+      "error": "no evidence: research-sweep declares no work counter in lib/server/automation-jobs.ts, so its answer proves only that something responded. Owner: the registry entry - add counts: [...] naming the fields in this job's body that say what moved."
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "failed",
+      "started_at": "2026-12-24T21:25:40.011+00:00",
+      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-24T21:25:36.762+00:00",
       "error": null
     },
     {
@@ -3217,18 +3248,6 @@
       "error": null
     },
     {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-24T21:15:59.893+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-24T21:15:56.418+00:00",
-      "error": null
-    },
-    {
       "job": "docs-rag-eval",
       "status": "success",
       "started_at": "2026-12-24T20:51:36.337+00:00",
@@ -3241,18 +3260,6 @@
       "error": "3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief"
     },
     {
-      "job": "llm-catalog-refresh",
-      "status": "skipped",
-      "started_at": "2026-12-24T19:25:59.294+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-24T19:25:57.274+00:00",
-      "error": null
-    },
-    {
       "job": "expire-reservations",
       "status": "failed",
       "started_at": "2026-12-24T19:01:04.275+00:00",
@@ -3263,12 +3270,6 @@
       "status": "failed",
       "started_at": "2026-12-24T18:46:00.703+00:00",
       "error": "maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00."
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2026-12-24T18:25:47.75+00:00",
-      "error": null
     },
     {
       "job": "brain-brief",
