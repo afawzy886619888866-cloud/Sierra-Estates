@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-24T21:39:18Z",
-  "generated_at_cairo": "24 Dec 2026, 23:39",
-  "commit": "a317cad75",
+  "generated_at": "2026-12-24T21:46:41Z",
+  "generated_at_cairo": "24 Dec 2026, 23:46",
+  "commit": "97d35673b",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-23T11:00:57.852+00:00"
+      "detail": "29 jobs, window back to 2026-12-23T11:10:35.903+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3109,21 +3109,33 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-24T21:46:02.843+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-24T21:45:58.877+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-24T21:45:56.27+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-24T21:34:55.693+00:00",
+      "started_at": "2026-12-24T21:42:36.969+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-24T21:34:44.315+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-24T21:31:04.735+00:00",
+      "started_at": "2026-12-24T21:42:26.237+00:00",
       "error": null
     },
     {
@@ -3131,18 +3143,6 @@
       "status": "failed",
       "started_at": "2026-12-24T21:31:02.332+00:00",
       "error": "research-sweep has not run for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-24T21:25:46.524+00:00."
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-24T21:30:59+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-24T21:30:56.729+00:00",
-      "error": null
     },
     {
       "job": "llm-catalog-refresh",
