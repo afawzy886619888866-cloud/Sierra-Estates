@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 15:28 Cairo · commit `e38148e9d` · read 2026-12-24T13:28:46Z.
+> Generated 24 Dec 2026, 15:38 Cairo · commit `b153dd635` · read 2026-12-24T13:38:23Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**56 waiting on him · 0 blocked on a system · 4 queued with nobody on them · 12 finished in the last 24h**
+**56 waiting on him · 0 blocked on a system · 3 queued with nobody on them · 12 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -69,7 +69,7 @@ Each row carries the question. Nothing here moves without his word.
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 2d 12h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 2d 12h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
 | cline-automation | A person must (a) open the GitHub Actions run history for “cline‑automation”, copy the most recent error message, (b) implement the fix indicated by that error, (c) run a manual dispatch of the workflow, and (d) verify that a ledger row is created and the issue closes. | automation | 1d 19h | Read the last error above and fix cline-automation, then force one dispatch of cline-automation and watch this row close |
-| work-queue | Obtain the last error message from the automation run logs so the fix can be implemented and the dispatch forced. | automation | 11h | Read the last error above and fix work-queue, then force one dispatch of work-queue and watch this row close |
+| work-queue | Obtain the last error message from the automation run logs so the fix can be implemented and the dispatch forced. | automation | 12h | Read the last error above and fix work-queue, then force one dispatch of work-queue and watch this row close |
 
 ## 2. Blocked on a system
 
@@ -83,9 +83,8 @@ Queued for more than an hour. Any bot may pull these.
 
 | What | Lane | Waiting | Next action |
 |---|---|---|---|
-| cline-automation has failed twice in a row | automation | 12h | Open the last failed run of cline-automation (2026-12-24T12:46:00.025+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
-| stack-health has failed twice in a row | automation | 12h | Open the last failed run of stack-health (2026-12-24T12:46:00.025+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
-| research-sweep has failed twice in a row | analytics | 6h | Open the last failed run of research-sweep (2026-12-24T09:25:37.62+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| stack-health has failed twice in a row | automation | 13h | Open the last failed run of stack-health (2026-12-24T12:46:00.025+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| research-sweep has failed twice in a row | analytics | 7h | Open the last failed run of research-sweep (2026-12-24T09:25:37.62+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 | client-followup has failed twice in a row | whatsapp-channel | 2h | Open the last failed run of client-followup (2026-12-24T11:10:37.731+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
 ## 4. Finished in the last 24h
@@ -94,17 +93,17 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| stack-health | automation | 16m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] |
+| stack-health | automation | 26m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] |
 | client-followup | automation | 2h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) |
 | ingest-tiers | automation | 2h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
-| research-sweep | automation | 3h | automation_runs stopped reporting cron:research-sweep as a repeated failure (ingest 2026-12-24T09:31:01.075Z) |
+| research-sweep | automation | 4h | automation_runs stopped reporting cron:research-sweep as a repeated failure (ingest 2026-12-24T09:31:01.075Z) |
 | check-availability-sla | automation | 4h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
 | tasks-reminders | automation | 5h | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T07:45:57.915Z) |
 | brain-brief | automation | 7h | automation_runs stopped reporting cron:brain-brief as a repeated failure (ingest 2026-12-24T06:15:57.252Z) |
 | lead-timers | automation | 9h | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T04:00:57.484Z) |
-| llm-catalog-refresh has failed twice in a row | automation | 9h | automation_runs stopped reporting llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:31:07.412Z) |
+| llm-catalog-refresh has failed twice in a row | automation | 10h | automation_runs stopped reporting llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:31:07.412Z) |
 | llm-catalog-refresh | automation | 10h | automation_runs stopped reporting cron:llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:16:01.804Z) |
-| agent-fleet | automation | 12h | automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| agent-fleet | automation | 13h | automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
 | production-smoke | automation | 15h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51450674574 |
 
 ## Malformed rows
@@ -125,18 +124,19 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| llm-catalog-refresh | 3m ago | skipped | — |
-| check-availability-sla | 3m ago | skipped | — |
-| lead-timers | 3m ago | skipped | — |
-| production-smoke | 5m ago | success | — |
-| queue-executor | 13m ago | success | — |
-| work-queue | 13m ago | failed | Job reported an unsuccessful result (HTTP 200) |
-| tasks-reminders | 13m ago | skipped | — |
-| stack-health | 16m ago | success | — |
-| client-followup | 18m ago | skipped | — |
-| whatsapp-dispatch | 18m ago | skipped | — |
-| staleness-guard | 28m ago | success | — |
-| cline-automation | 43m ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
+| queue-closed-unverified-move | 2m ago | success | — |
+| production-smoke | 7m ago | success | — |
+| queue-executor | 7m ago | success | — |
+| work-queue | 7m ago | failed | Job reported an unsuccessful result (HTTP 200) |
+| tasks-reminders | 7m ago | skipped | — |
+| lead-timers | 8m ago | skipped | — |
+| llm-catalog-refresh | 13m ago | skipped | — |
+| check-availability-sla | 13m ago | skipped | — |
+| stack-health | 26m ago | success | — |
+| client-followup | 28m ago | skipped | — |
+| whatsapp-dispatch | 28m ago | skipped | — |
+| staleness-guard | 37m ago | success | — |
+| cline-automation | 52m ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 | research-sweep | 1h ago | success | — |
 | agent-fleet | 1h ago | success | — |
 | inventory-snapshot | 2h ago | success | — |
@@ -165,6 +165,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 86 rows |
-| automation_runs | ok | 26 jobs, window back to 2026-12-22T18:14:00.196+00:00 |
+| automation_runs | ok | 27 jobs, window back to 2026-12-22T18:24:46.476+00:00 |
 | brain/known-defects.jsonl | ok | 1 lines |
 | brain/decisions.jsonl | ok | 42 lines |
