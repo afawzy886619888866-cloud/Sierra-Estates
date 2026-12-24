@@ -247,6 +247,35 @@ function group(queue) {
     };
 }
 
+/**
+ * A phone number never leaves this file (2026-12-24).
+ *
+ * The queue rows are real work about real people, and some of them name a phone
+ * number: "find every old line in the site tree and replace it" is a task, and
+ * the digits in it are somebody's line. This file is committed to a public
+ * repository, so a row rendered as-is publishes it. r19 caught exactly that on
+ * the first CI rebuild - the dead line and the current one both - which is the
+ * guard doing its job one step later than the renderer should have. It caught
+ * this comment too, which is the same mistake in the same file: do not write a
+ * real number here either.
+ *
+ * Every rendered string goes through here: markdown and JSON alike. A number is
+ * masked rather than dropped, because the row still has to make sense to whoever
+ * works it; they can open the queue row for the digits.
+ */
+const PHONE = /(?:\+?20[\s-]?)?0?1[0125][\s-]?\d{4}[\s-]?\d{4}/g;
+
+function redactPhones(value) {
+    if (typeof value === 'string') return value.replace(PHONE, '[number hidden]');
+    if (Array.isArray(value)) return value.map(redactPhones);
+    if (value && typeof value === 'object') {
+        const out = {};
+        for (const [k, v] of Object.entries(value)) out[k] = redactPhones(v);
+        return out;
+    }
+    return value;
+}
+
 function table(rows, columns, unreadable = null) {
     // AN UNREADABLE SOURCE IS NOT AN EMPTY ONE (2026-12-24). This page exists to
     // answer "what is stopped and why", and its worst possible answer is a calm
@@ -483,10 +512,12 @@ async function main() {
         baseline = true;
     }
 
+    // Every string in every artefact goes through the redaction: a queue row
+    // can name a phone number, and this folder is published.
     const files = {
-        'README.md': renderReadme({ groups, ledger, defects, sources: SOURCES, malformedCount: groups.malformed.length }),
-        'work.json': renderJson({ groups, ledger, defects, sources: SOURCES }),
-        'decisions.md': renderDecisions({ queue, decisions }),
+        'README.md': redactPhones(renderReadme({ groups, ledger, defects, sources: SOURCES, malformedCount: groups.malformed.length })),
+        'work.json': redactPhones(renderJson({ groups, ledger, defects, sources: SOURCES })),
+        'decisions.md': redactPhones(renderDecisions({ queue, decisions })),
     };
 
     if (CHECK_ONLY) {

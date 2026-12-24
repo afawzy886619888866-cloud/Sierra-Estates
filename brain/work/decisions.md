@@ -263,13 +263,13 @@
 - **Lane:** admin-console · **waiting:** 1d 22h · **source:** instinct_todo todo-01M9A6ER40PTMPP005XYHR8XJH
 - **Next action after his answer:** none written
 
-### Site shows his new number 01133892192 everywhere, no old one left
+### Site shows his new number [number hidden] everywhere, no old one left
 
 - **The question:** A person must run the replacement script on the live site and take the three screenshots, then confirm the changes.
 - **Lane:** site-frontend · **waiting:** 1d 22h · **source:** instinct_todo todo-01MA1QTN2RT0EMCDVNJGEET5A1
-- **Next action after his answer:** Find every 01092048333 in the site tree, replace it, and screenshot the header, the contact page and one listing.
+- **Next action after his answer:** Find every [number hidden] in the site tree, replace it, and screenshot the header, the contact page and one listing.
 
-### Every Property Finder listing carries his 01133892192 number
+### Every Property Finder listing carries his [number hidden] number
 
 - **The question:** Bulk contact-phone change on 107 live listings. It needs his yes and it needs credits, so it waits for both.
 - **Lane:** listings-growth · **waiting:** 1d 22h · **source:** instinct_todo todo-01M9Z8T497T7AW31ZFTQA89GK8
