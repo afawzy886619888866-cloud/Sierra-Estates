@@ -110,6 +110,11 @@ describe('findSilentJobs', () => {
 
     // 2026-12-22: a skipped row is not evidence that a job works. sync-leads
     // recorded three skips on the morning of 22 Dec and did no work at all.
+    //
+    // 2026-12-24: the message names what it is measuring now. A skip with no
+    // recorded reason still does not count as a run (countsAsLife), so this job
+    // is still reported; only the sentence changed, from "has not succeeded for"
+    // to "has not run for", because a job can be alive without a success row.
     it('reports a job that only ever skips, even though its rows are fresh', () => {
         const silent = findSilentJobs(
             NOW,
@@ -119,7 +124,7 @@ describe('findSilentJobs', () => {
         );
 
         expect(silent.map((s) => s.job)).toEqual(['tasks-reminders']);
-        expect(silent[0].message).toContain('has not succeeded for');
+        expect(silent[0].message).toContain('has not run for');
     });
 
     it('names the missing reporter for a GitHub workflow that has no row at all', () => {
@@ -138,6 +143,6 @@ describe('findSilentJobs', () => {
         );
 
         expect(silent.map((s) => s.job)).toEqual(['inventory-sync']);
-        expect(silent[0].message).toContain('never a success');
+        expect(silent[0].message).toContain('none that count as a run');
     });
 });
