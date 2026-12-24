@@ -50,7 +50,7 @@ jobs:
             echo "::error::Neither SUPABASE_SECRET_KEY nor SUPABASE_SERVICE_ROLE_KEY is configured."
             exit 1
           fi
-          node scripts/media/mirror-media.mjs ${APPLY} --limit "${LIMIT}" --out media-map.json
+          node scripts/media/mirror-media.mjs --from scripts/media/media-enumeration.tsv ${APPLY} --limit "${LIMIT}" --out media-map.json
 
       - name: Keep the map
         if: always()

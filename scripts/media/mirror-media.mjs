@@ -20,6 +20,9 @@
  *   node scripts/media/mirror-media.mjs --apply --out media-map.json
  */
 
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const BUCKET = process.env.MEDIA_BUCKET || 'property-media';
@@ -33,9 +36,11 @@ const flag = (name, fallback = null) => {
 const APPLY = args.includes('--apply');
 const LIMIT = Number(flag('limit', '0')) || 0;
 const OUT = flag('out', 'media-map.json');
+const FROM = flag('from', null);
+const MAP_PATH = flag('map', 'apps/sierra-estates-realty/lib/media/media-migration-map.json');
 
-if (!SUPABASE_URL || !KEY) {
-  console.error('SUPABASE_URL and SUPABASE_SECRET_KEY are both required');
+if (APPLY && (!SUPABASE_URL || !KEY)) {
+  console.error('SUPABASE_URL and SUPABASE_SECRET_KEY are both required to copy');
   process.exit(2);
 }
 
@@ -76,7 +81,44 @@ function storageKey(url) {
   return `${PUBLIC_PREFIX}${parsed.pathname.startsWith('/') ? '' : '/'}${parsed.pathname}`;
 }
 
+/**
+ * The image lane's enumeration (2026-12-24): url, host, listing count, one row
+ * per distinct URL across the photo-bearing public rows. Preferred over a query
+ * of our own because it was produced by walking the pages, galleries included,
+ * and so carries URLs the stored rows do not.
+ */
+async function fromTsv(path) {
+  const { readFileSync } = await import('node:fs');
+  const lines = readFileSync(path, 'utf8').split('\n').filter(Boolean);
+  const rows = [];
+  for (const line of lines.slice(1)) {
+    const [url, host, listings] = line.split('\t');
+    if (url) rows.push({ url, host: host === 'None' ? '' : host, listings: Number(listings) || 0 });
+  }
+  return rows;
+}
+
 async function main() {
+  const existing = (() => {
+    try { return JSON.parse(require('node:fs').readFileSync(MAP_PATH, 'utf8')); } catch { return {}; }
+  })();
+  if (FROM) {
+    const rows = await fromTsv(FROM);
+    const onCdn = rows.filter((r) => /propertyfinder/i.test(r.host));
+    const dead = rows.filter((r) => /gaxfqcietzoonlmatiot/.test(r.host));
+    const notImages = rows.filter((r) => !/propertyfinder/i.test(r.host) && !/gaxfqcietzoonlmatiot/.test(r.host));
+    const todo = onCdn.filter((r) => !existing[r.url] && !existing[r.url.split('?')[0]]);
+    console.log(`enumeration rows ${rows.length} — propertyfinder ${onCdn.length} — retired project ${dead.length} — not images ${notImages.length}`);
+    console.log(`already mapped ${onCdn.length - todo.length} — to copy ${todo.length}`);
+    console.log('not images (dirty data, not migration work):');
+    for (const r of notImages) console.log(`  ${r.host || '(none)'} ${r.url.slice(0, 90)} x${r.listings}`);
+    const list = LIMIT ? todo.slice(0, LIMIT) : todo;
+    if (!APPLY) {
+      console.log(`dry run: would copy ${list.length} url(s). Nothing was written. Re-run with --apply.`);
+      return 0;
+    }
+    return copyAll(list.map((r) => r.url), existing);
+  }
   const { rowCount, urls } = await surfaceUrls();
   const foreign = [...urls.keys()].filter((u) => {
     try {
@@ -98,8 +140,11 @@ async function main() {
     console.log(`dry run: would copy ${work.length} url(s). Nothing was written. Re-run with --apply.`);
     return 0;
   }
+  return copyAll(work, existing);
+}
 
-  const map = {};
+async function copyAll(work, existing) {
+  const map = { ...existing };
   const failed = [];
   let copied = 0;
   for (const url of work) {
