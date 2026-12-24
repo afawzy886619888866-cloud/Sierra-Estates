@@ -56,4 +56,4 @@ jobs:
           GH_TOKEN: ${{ secrets.DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: node agents/merge-on-green.cjs
+        run: node .github/scripts/merge-on-green.cjs

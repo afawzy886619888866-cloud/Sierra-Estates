@@ -11,7 +11,7 @@
  * can schedule.
  */
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { verdict, waitForGreen, mergeOne, newestByName, REQUIRED } = require('../../../agents/merge-on-green.cjs');
+const { verdict, waitForGreen, mergeOne, newestByName, REQUIRED } = require('../../../.github/scripts/merge-on-green.cjs');
 
 const REALTY = REQUIRED[0];
 const LANE = REQUIRED[1];
