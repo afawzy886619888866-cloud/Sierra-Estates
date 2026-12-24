@@ -17,8 +17,9 @@ name: Brain
 # schedule leaves no trail in history.
 #
 # THREE GUARDS, because this job has write access to main:
-#   1. PATH GUARD - the commit may touch only BRAIN.md. Anything else in the
-#      diff fails the job before the commit. brain/decisions.jsonl,
+#   1. PATH GUARD - the commit may touch only the generated artefacts (BRAIN.md
+#      and the three files under brain/work). Anything else in the diff fails
+#      the job before the commit. brain/decisions.jsonl,
 #      brain/known-defects.jsonl and brain/suggestions.jsonl are hand-appended
 #      data and must never appear in a rebuild diff: a rebuild that edits what
 #      somebody claimed would erase the difference between a fact and a guess.
@@ -84,15 +85,44 @@ jobs:
           set +e
           node scripts/brain/build.mjs
           echo "brain_exit=$?" >> "$GITHUB_OUTPUT"
-          # The build writes the file even when a source is unreadable; its exit
-          # code is carried to the last step so the run is red without losing
-          # the honest artefact.
+          # The work folder is generated from the same clock and the same
+          # database, in the same run (2026-12-24). It is a second artefact of
+          # one build, not a second job: two jobs would drift apart, and the
+          # first thing to drift would be the date.
+          node scripts/brain/build-work.mjs
+          echo "work_exit=$?" >> "$GITHUB_OUTPUT"
+          # The build writes its files even when a source is unreadable; the
+          # exit codes are carried to the last step so the run is red without
+          # losing the honest artefact.
+
+      # The two file-backed work adapters (2026-12-24). A Worker cannot read the
+      # repo, so the defects and the open decisions are pushed from here, into
+      # the same queue a bot pulls from. It runs after the build so the folder
+      # and the queue describe the same commit.
+      - name: Push the defects and the open decisions into the queue
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: https://sierra-estates.net
+        run: |
+          set +e
+          node scripts/brain/push-work-items.mjs
+          code=$?
+          echo "push_exit=$code" >> "$GITHUB_OUTPUT"
+          # A missing CRON_SECRET is a configuration fact and exits 0. A refused
+          # batch is a real break: work exists and the queue did not get it.
+          if [ "$code" != "0" ]; then
+            echo "::warning::the queue did not receive the defects and open decisions - see the line above"
+          fi
 
       - name: Path guard - only the generated files may change
         id: guard
         run: |
           set -euo pipefail
-          changed=$(git status --porcelain | awk '{print $2}' | sort)
+          # -uall, because the first rebuild creates brain/work: plain
+          # --porcelain reports an untracked DIRECTORY as "brain/work/", which
+          # matches none of the allowed paths and would fail the guard on the
+          # one run that has nothing wrong with it.
+          changed=$(git status --porcelain -uall | awk '{print $2}' | sort)
           echo "changed:"; echo "$changed"
           for data_file in brain/decisions.jsonl brain/known-defects.jsonl brain/suggestions.jsonl; do
             if echo "$changed" | grep -qx "$data_file"; then
@@ -100,7 +130,7 @@ jobs:
               exit 1
             fi
           done
-          allowed=$(printf '%s\n' "BRAIN.md")
+          allowed=$(printf '%s\n' "BRAIN.md" "brain/work/README.md" "brain/work/work.json" "brain/work/decisions.md" | sort)
           stray=$(comm -23 <(echo "$changed") <(echo "$allowed") | sed '/^$/d')
           if [ -n "$stray" ]; then
             echo "::error::the rebuild touched files it must not touch:"
@@ -114,7 +144,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: brain
-          path: BRAIN.md
+          path: |
+            BRAIN.md
+            brain/work
           if-no-files-found: warn
           retention-days: 14
 
@@ -124,7 +156,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add BRAIN.md
+          git add BRAIN.md brain/work
           git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
           # Push to the ref this run was dispatched from: a rebuild on main
           # updates main, a rebuild dispatched on a branch updates that branch.
@@ -140,7 +172,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add BRAIN.md
+          git add BRAIN.md brain/work
           git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
           git push origin "$branch"
           gh pr create --base main --head "$branch" \
@@ -151,8 +183,13 @@ jobs:
         if: always()
         run: |
           code="${{ steps.build.outputs.brain_exit }}"
-          echo "build exit: ${code:-unknown}"
+          work="${{ steps.build.outputs.work_exit }}"
+          echo "build exit: ${code:-unknown} · work folder exit: ${work:-unknown}"
           if [ "${code:-1}" != "0" ]; then
             echo "::error::at least one brain source could not be read - see the UNREADABLE sections in BRAIN.md"
+            exit 1
+          fi
+          if [ "${work:-1}" != "0" ]; then
+            echo "::error::the work folder could not be built honestly - see the UNREADABLE table or the malformed rows in brain/work/README.md"
             exit 1
           fi

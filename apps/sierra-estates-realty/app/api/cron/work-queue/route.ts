@@ -25,6 +25,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { checkGuardLiveness, raiseStalenessAlarms } from '@/lib/server/job-expectations';
+import { ingestLedgerFailures } from '@/lib/server/work-ingest';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
 
@@ -78,6 +79,27 @@ export async function GET(req: NextRequest) {
     logger.warn('[work-queue] board read failed:', err);
   }
 
+  // 2b. A failing job becomes an item (2026-12-24).
+  //
+  // The ledger has recorded every run since October and the queue has had a
+  // claim since 22 December, and nothing joined them: a job could fail every
+  // fifteen minutes and never appear as work. This is that join. Two failures in
+  // a row opens one item; a failure caused by something we run being down stops
+  // as `blocked_station` instead of pretending to be a code defect; and a job
+  // that recovers closes its own row with that fact as the evidence.
+  //
+  // It runs after the board read and before the alarms, so an item written here
+  // shows on the board from the next fire rather than this one - the alternative
+  // was reading the board twice per pump to make one number one cycle fresher.
+  let ingest: Awaited<ReturnType<typeof ingestLedgerFailures>> | null = null;
+  try {
+    ingest = await ingestLedgerFailures(db);
+    if (ingest.error) errors.push(`ingest: ${ingest.error}`);
+  } catch (err) {
+    errors.push(`ingest: ${err instanceof Error ? err.message : String(err)}`);
+    logger.warn('[work-queue] ledger ingest failed:', err);
+  }
+
   // 3. Did anything that was supposed to run, not run? (2026-12-22)
   //
   // The queue pump rides the 15-minute slot, so it is the one place that can ask
@@ -123,6 +145,8 @@ export async function GET(req: NextRequest) {
     released,
     stopped,
     board,
+    // Failing jobs turned into work, this cycle.
+    ingest,
     // The line that matters: work is waiting and nobody is holding it.
     stalled,
     // Jobs that should have recorded a run and did not.
@@ -136,6 +160,9 @@ export async function GET(req: NextRequest) {
         : working > 0
           ? `${working} item(s) are being worked on right now.`
           : 'Nothing is ready and nothing is held.',
+      ingest && ingest.built > 0
+        ? `${ingest.built} failing job(s) are on the queue now (${ingest.written} written, ${ingest.closed} closed as recovered).`
+        : '',
       silent.length > 0 ? `${silent.length} job(s) did not run when expected: ${silent.map((s) => s.job).join(', ')}.` : '',
       guardWatchdog?.stale ? guardWatchdog.message : '',
     ]
