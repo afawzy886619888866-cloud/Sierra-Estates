@@ -76,6 +76,10 @@ WITH pairs AS (
     ON t.source = p.source
    AND t.source_ref = substring(p.source_ref FROM 6)
   WHERE p.source_ref LIKE 'cron:%'
+    -- A closed_unverified row is a person's dismissal with their name on it, and
+    -- migration 143's CHECK re-checks it if it is ever updated, so it is not a
+    -- pair member at all: its attempts are not carried and it is not closed.
+    AND p.stop_reason IS DISTINCT FROM 'closed_unverified'
 )
 UPDATE public.work_queue w
    SET attempts   = pairs.attempts,
