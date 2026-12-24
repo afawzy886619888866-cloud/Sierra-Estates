@@ -40,7 +40,7 @@ jobs:
       - name: GET /api/cron/job-liveness
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          SITE: ${{ vars.SITE_ORIGIN || 'https://sierra-estates.net' }}
+          SITE_URL: https://sierra-estates.net
         run: |
           set -euo pipefail
           if [ -z "${CRON_SECRET:-}" ]; then
@@ -50,7 +50,7 @@ jobs:
           body=$(mktemp)
           code=$(curl -sS -o "$body" -w '%{http_code}' --max-time 45 \
             -H "Authorization: Bearer ${CRON_SECRET}" \
-            "${SITE}/api/cron/job-liveness" || echo 000)
+            "${SITE_URL}/api/cron/job-liveness" || echo 000)
           echo "HTTP ${code}"
           cat "$body"; echo
           if [ "$code" != "200" ]; then
