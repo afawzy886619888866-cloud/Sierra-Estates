@@ -1,17 +1,17 @@
 <!-- BRAIN-STAMP:START -->
-> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 12:40 م (توقيت القاهرة)**
-> **brain-20261224-1240-877aec1b** · UTC 2026-12-24T10:40:40Z · content `877aec1b`
+> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 1:12 م (توقيت القاهرة)**
+> **brain-20261224-1312-719bcd36** · UTC 2026-12-24T11:12:54Z · content `719bcd36`
 >
-> **اللي اتغيّر في التحديث ده:** 12 قرار جديد · أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Decisions and orders · 47 كوميت في الريبو من ساعتها
-> **What changed in this update:** 12 new decisions · sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Decisions and orders · 47 commits in the repo since then
-> **النسخة اللي قبله:** 2026-12-24T03:21:23Z · `a93daa3`
+> **اللي اتغيّر في التحديث ده:** 3 قرار جديد · أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Decisions and orders · 9 كوميت في الريبو من ساعتها
+> **What changed in this update:** 3 new decisions · sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Decisions and orders · 9 commits in the repo since then
+> **النسخة اللي قبله:** 2026-12-24T10:40:40Z · `53f6c42`
 
-- **Rebuilt:** 2026-12-24T10:40:40Z
-- **Commit:** `53f6c4227356da4c7952e6bb08d3aa61bd3503d2` — fix(brain): one rebuild pull request, opened as an identity whose checks attach (#949)
+- **Rebuilt:** 2026-12-24T11:12:54Z
+- **Commit:** `6f33c9bbd634d6d9e3f7f50da81635c861f8d9fe` — fix(ci): the sheets library accepts a federated access token, so whatsapp-outreach needs no key (#961)
 - **Sources:** 9 of 9 read
-- **Last update (Cairo):** 2026-12-24 12:40
-- **Version:** `brain-20261224-1240-877aec1b`
-- **Content:** `877aec1b`
+- **Last update (Cairo):** 2026-12-24 13:12
+- **Version:** `brain-20261224-1312-719bcd36`
+- **Content:** `719bcd36`
 - **Unconfirmed suggestions:** 0
 <!-- BRAIN-STAMP:END -->
 
@@ -234,7 +234,7 @@ Areas are the ones in [`AGENTS.md`](AGENTS.md): app, migrations, ops scripts, lo
 
 ## Dispatcher jobs
 
-`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-24T10:40:40Z)`
+`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-24T11:12:54Z)`
 
 <!-- measured -->
 _19 of 19 job records parsed from the registry_
@@ -243,27 +243,27 @@ _19 of 19 job records parsed from the registry_
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `maintenance` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:49.537+00:00 (9 h ago) |
 | `expire-reservations` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:57.75+00:00 (9 h ago) |
-| `lead-timers` | night | 0.75 h | every 3 h | 80 | 14% | 65 | 4 | 2026-12-24T10:22:16.853+00:00 (18 min ago) |
-| `check-availability-sla` | night | 0.75 h | every 3 h | 13 | 38% | 6 | 2 | 2026-12-24T09:25:34.31+00:00 (1 h ago) |
-| `queue-executor` | — | 0 h | every 15 min | 84 | 100% | 0 | 0 | 2026-12-24T10:31:03.758+00:00 (10 min ago) |
+| `lead-timers` | night | 0.75 h | every 3 h | 79 | 13% | 65 | 4 | 2026-12-24T11:12:15.914+00:00 (1 min ago) |
+| `check-availability-sla` | night | 0.75 h | every 3 h | 13 | 38% | 6 | 2 | 2026-12-24T09:25:34.31+00:00 (2 h ago) |
+| `queue-executor` | — | 0 h | every 15 min | 85 | 100% | 0 | 0 | 2026-12-24T11:01:11.354+00:00 (12 min ago) |
 | `sync-listings` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:04.727+00:00 (5 h ago) |
 | `sync-master-sheet` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `sync-leads` | morning | 6 h | every 1 d | 4 | 25% | 3 | 0 | 2026-12-24T10:10:04.573+00:00 (31 min ago) |
-| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 5 | 80% | 1 | 0 | 2026-12-24T10:10:35.04+00:00 (30 min ago) |
-| `tasks-reminders` | — | 0 h | every 15 min | 86 | 49% | 42 | 2 | 2026-12-24T10:30:56.364+00:00 (10 min ago) |
+| `sync-leads` | morning | 6 h | every 1 d | 4 | 25% | 3 | 0 | 2026-12-24T10:10:04.573+00:00 (1 h ago) |
+| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 6 | 67% | 2 | 0 | 2026-12-24T11:10:34.665+00:00 (2 min ago) |
+| `tasks-reminders` | — | 0 h | every 15 min | 87 | 47% | 44 | 2 | 2026-12-24T11:01:00.67+00:00 (12 min ago) |
 | `apply-migrations` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 12 | 67% | 2 | 2 | 2026-12-24T09:25:36.13+00:00 (1 h ago) |
+| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 12 | 67% | 2 | 2 | 2026-12-24T09:25:36.13+00:00 (2 h ago) |
 | `price-index` | — | 6 h | every 30 d | 0 | — | 0 | 0 | never |
 | `client-matches` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:05.949+00:00 (5 h ago) |
-| `ingest-tiers` | — | 2 h | every 1 d | 2 | 50% | 0 | 0 | 2026-12-24T10:40:05.358+00:00 (1 min ago) |
+| `ingest-tiers` | — | 2 h | every 1 d | 2 | 50% | 0 | 1 | 2026-12-24T10:40:05.358+00:00 (33 min ago) |
 | `memory-consolidation` | — | 6 h | every 1 d | 0 | — | 0 | 0 | never |
-| `research-sweep` | — | 6 h | every 6 h | 9 | 11% | 2 | 6 | 2026-12-24T09:25:37.62+00:00 (1 h ago) |
-| `work-queue` | — | 0 h | every 15 min | 86 | 49% | 42 | 2 | 2026-12-24T10:30:59.118+00:00 (10 min ago) |
-| `client-followup` | — | 6 h | every 1 d | 5 | 20% | 3 | 1 | 2026-12-24T10:10:38.79+00:00 (30 min ago) |
+| `research-sweep` | — | 6 h | every 6 h | 9 | 11% | 2 | 6 | 2026-12-24T09:25:37.62+00:00 (2 h ago) |
+| `work-queue` | — | 0 h | every 15 min | 87 | 47% | 44 | 2 | 2026-12-24T11:01:05.108+00:00 (12 min ago) |
+| `client-followup` | — | 6 h | every 1 d | 6 | 17% | 3 | 2 | 2026-12-24T11:10:37.731+00:00 (2 min ago) |
 
 ## GitHub workflows
 
-`source: .github/workflows (read) · GitHub Actions API (read 2026-12-24T10:40:40Z)`
+`source: .github/workflows (read) · GitHub Actions API (read 2026-12-24T11:12:54Z)`
 
 <!-- measured -->
 | workflow | cron | last delivery | status |
@@ -271,24 +271,24 @@ _19 of 19 job records parsed from the registry_
 | Production agent fleet | `45 6 * * *`, `0 5 * * *` | never seen | never seen |
 | Run one fleet agent | — | never seen | never seen |
 | Arabic normalizer gate | — | never seen | never seen |
-| Auto-merge on green | — | 2026-12-24T10:40:32Z (just now) | queued/- |
-| Automations | — | 2026-12-24T10:22:05Z (19 min ago) | completed/success |
+| Auto-merge on green | — | 2026-12-24T11:12:10Z (1 min ago) | completed/success |
+| Automations | — | 2026-12-24T11:12:05Z (1 min ago) | completed/success |
 | Daily Brief (the brain) | — | never seen | never seen |
-| Brain | `17 * * * *` | 2026-12-24T10:40:14Z (just now) | in_progress/- |
-| CI | — | 2026-12-24T10:40:15Z (just now) | in_progress/- |
+| Brain | `17 * * * *` | 2026-12-24T11:12:17Z (1 min ago) | in_progress/- |
+| CI | — | 2026-12-24T11:12:31Z (just now) | completed/action_required |
 | Cline CLI automation | `0 5 * * 1` | never seen | never seen |
 | CodeQL Security Scan | `30 3 * * 0` | never seen | never seen |
 | Dependency Review | — | never seen | never seen |
-| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-24T10:36:17Z (4 min ago) | completed/success |
+| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-24T11:07:27Z (5 min ago) | completed/success |
 | Deploy Supabase (schema + migrations) | — | never seen | never seen |
-| docs-rag-eval | `0 4 * * *` | never seen | never seen |
+| docs-rag-eval | `0 4 * * *` | 2026-12-24T11:10:48Z (2 min ago) | completed/success |
 | Impossible-price sweep | — | never seen | never seen |
 | Inventory bucket writer | — | never seen | never seen |
-| Inventory Snapshot (database → Workers KV) | — | never seen | never seen |
+| Inventory Snapshot (database → Workers KV) | — | 2026-12-24T11:12:39Z (just now) | in_progress/- |
 | Inventory Sync (master sheet → Supabase) | — | never seen | never seen |
-| Jira Sync | — | 2026-12-24T10:40:15Z (just now) | in_progress/- |
+| Jira Sync | — | 2026-12-24T11:12:32Z (just now) | completed/action_required |
 | Job liveness | `7 * * * *` | never seen | never seen |
-| Lane guard | — | 2026-12-24T10:40:15Z (just now) | completed/success |
+| Lane guard | — | 2026-12-24T11:12:31Z (just now) | completed/action_required |
 | Ledger check (read-only) | — | never seen | never seen |
 | Local Windows Control | — | never seen | never seen |
 | Memory Consolidation | — | never seen | never seen |
@@ -298,7 +298,7 @@ _19 of 19 job records parsed from the registry_
 | Photo audit | — | never seen | never seen |
 | Photo-count repair | — | never seen | never seen |
 | Preview Cloudflare (branch) | — | never seen | never seen |
-| production-smoke | — | 2026-12-24T10:22:05Z (19 min ago) | completed/success |
+| production-smoke | — | 2026-12-24T11:12:05Z (1 min ago) | completed/success |
 | Branch protection (R13) | `17 6 * * *` | never seen | never seen |
 | R2 migrate | — | never seen | never seen |
 | R2 probe | — | never seen | never seen |
@@ -314,7 +314,7 @@ _19 of 19 job records parsed from the registry_
 
 ## Agents
 
-`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-24T10:40:40Z)`
+`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-24T11:12:54Z)`
 
 <!-- measured -->
 _5 agent directories on disk, 13 agents that are registry rows only; 13 registered, 9 with at least one execution_
@@ -342,7 +342,7 @@ _5 agent directories on disk, 13 agents that are registry rows only; 13 register
 
 ## Routes that touch production data
 
-`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at 53f6c4227`
+`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at 6f33c9bbd`
 
 <!-- measured -->
 _305 API routes; 109 write_
@@ -461,7 +461,7 @@ _305 API routes; 109 write_
 
 ## Schema and migrations
 
-`source: supabase/migrations (read) · schema_migrations (read 2026-12-24T10:40:40Z)`
+`source: supabase/migrations (read) · schema_migrations (read 2026-12-24T11:12:54Z)`
 
 <!-- measured -->
 _139 migrations on disk, 0 without an app mirror, 138 recorded as applied_
@@ -477,7 +477,7 @@ _139 migrations on disk, 0 without an app mirror, 138 recorded as applied_
 
 ## Decisions and orders
 
-`source: brain/decisions.jsonl · 33 lines`
+`source: brain/decisions.jsonl · 36 lines`
 
 <!-- measured -->
 - **2026-12-20** · ahmed · The nine-section structure is the one to use across the three departments
@@ -509,10 +509,13 @@ _139 migrations on disk, 0 without an app mirror, 138 recorded as applied_
 - **2026-12-24** · automation · An honest skip is life, a dedupe skip is not, and a fifteen-minute job never reads "every 0 h" — _The clock ran from the last success row. work-queue and tasks-reminders succeeded at 00:00Z, skipped every fire after it because there was nothing to do, and the guard wrote a failure row for each at 07:31Z: fifteen phantom failures that the queue turned into work and the board showed as a fleet-wide outage._ (fix/guard-liveness-skips)
 - **2026-12-24** · automation · An append-only log merges as a union — _Every lane appends one line to that file, so every rebase of a branch that adds a line conflicted with whatever landed meanwhile. Three rebases today were spent resolving the same conflict by hand, on work that had nothing to do with the file._ (chore/union-merge-decisions)
 - **2026-12-24** · automation · Ask the account whether R2 exists before moving 335 hotlinked images onto it — _335 images on the public site are hotlinked from Property Finder's CDN and from a locked Supabase project that answers 402. Whether they can move to R2 depends on whether R2 is enabled on the account, and that cannot be answered from the repository or the dashboard without a token._ (probe/r2-buckets)
+- **2026-12-24** · automation · a failed job's row says why it failed, and a provider outage says so — _Every red sweep wrote the same sentence - 'workflow concluded failure with no run_id' - so the admin board could not tell a provider saying 'high demand, try again later' from a sweep that is broken. The cause was in the lane errors and died with the job log._ (fix/sweep-outcome-carries-its-cause)
 - **2026-12-24** · automation · a provider that says try again later gets more than twenty seconds — _The 09:25Z sweep lost two lanes to 503 UNAVAILABLE on gemini-helium ('This model is currently experiencing high demand. Spikes in demand are usually temporary.') after three attempts twenty seconds apart. The retry policy is pinned by a guard precisely so a change to it is deliberate; this is that deliberate change, and a provider that is out for minutes still fails the run._ (fix/sweep-503-ladder)
 - **2026-12-24** · automation · green means merged, and the merge bot has to look for the check that actually runs — _greenOn() looks up each required name in the head's check runs. A name that no workflow produces is always missing, so the bot answered 'not green: missing [...]' on heads where every check was completed/success and merged nothing - #935, #937 and #938 piled up behind it._ (fix/auto-merge-required-check-name)
 - **2026-12-24** · site-frontend · Write the move before the door opens, and make a half-done move degrade to today's behaviour — _335 photos are hotlinked from Property Finder's CDN and from a Supabase project that answers 402. R2 is not enabled on the account (403, code 10042), so the move cannot run; the owner wanted it ready as one dispatch for the day it can. A photo absent from the map keeps its current host, so a partial upload cannot produce a broken image._ (feat/r2-media-plan)
 - **2026-12-24** · automation · a generated pull request has to be able to merge, or it is just noise on the board — _Nine rebuild pull requests accumulated between 07:58Z and 10:13Z, none of them mergeable: a pull request opened by GITHUB_TOKEN starts no workflow, so neither required check ever attached, and a new one appeared every hour. One branch, one pull request, opened as a real identity._ (fix/brain-rebuild-one-pr-that-can-merge)
+- **2026-12-24** · automation · A counter that cannot be read stops the run, not allows it — _daily_item_cap is 20 and items_today stood at 42. The check runs and the counter is a view, so a missing run or a reset are excluded; the remaining cause is the read, which was wrapped in a try/catch that logged and continued with items_today = 0, passing the gate on every fire all day._ (fix/executor-fails-closed)
+- **2026-12-24** · automation · a secret the platform refuses to store is not a secret anyone can set — _GitHub rejects any Actions secret name beginning with GITHUB_ ('Secret names must not start with GITHUB_', HTTP 422), so the secret both workflows asked for could never exist. Every run fell back to GITHUB_TOKEN, which starts no workflow: merges shipped nothing and the brain rebuild opened pull requests whose checks could never attach._ (fix/dispatch-token-name)
 
 ## Known defects
 
