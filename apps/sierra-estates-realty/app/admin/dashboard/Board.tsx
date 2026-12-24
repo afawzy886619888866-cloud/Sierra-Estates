@@ -164,7 +164,13 @@ export default function Board({ stats, trends, lang }: Props) {
       <Panel
         span={4}
         label={t('UNITS IN THE BOOK', 'الوحدات في الكتاب')}
-        meta={<span>{t('all time', 'إجمالي')}</span>}
+        meta={
+          /* The label says what the number counts (owner's note, 2026-12-24
+             17:00). "All time" beside "231 published" invites the reading that
+             all 29,439 units are in play; this card counts every row in the
+             table, archived ones included, and now says so. */
+          <span>{t('every row, archived included', 'كل صف، بما فيه المؤرشف')}</span>
+        }
         href="/admin/properties"
         hrefLabel={t('the catalogue', 'الكتالوج')}
       >
