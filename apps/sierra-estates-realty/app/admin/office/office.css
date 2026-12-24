@@ -162,3 +162,115 @@
 @media (max-width: 900px) {
   .of-verdict { gap: 12px; }
 }
+
+/* ── THE TASK BOARD, INSIDE THE OFFICE (2026-12-24, 01:48) ──────────────────
+   Late, then waiting, then open. Same tokens as the board, so the office and
+   the dashboard stay one identity. */
+
+.tb-content { padding-bottom: 0; }
+.tb-panel { margin-bottom: 10px; }
+/* The panel had no inner padding of its own, so the first glyph of every line
+   sat flush on the panel edge and the empty-state sentence lost its N to the
+   clip. Same padding as the dashboard's panels, so the two pages agree. */
+.tb-panel .iq-panel-inner { padding: 12px 14px 14px; gap: 10px; }
+.tb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.tb-label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--clay-text-faint);
+  margin-bottom: 4px;
+}
+.tb-verdict { display: flex; align-items: baseline; gap: 8px; }
+.tb-verdict b {
+  font-size: 34px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--clay-text);
+}
+.tb-verdict span { font-size: 12px; color: var(--clay-text-muted); }
+
+.tb-views { display: flex; flex-wrap: wrap; gap: 6px; }
+.tb-view {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--clay-line);
+  font-size: 11px;
+  color: var(--clay-text-muted);
+  text-decoration: none;
+}
+.tb-view.is-active { border-color: var(--clay-accent); color: var(--clay-accent); background: var(--clay-accent-soft); }
+
+.tb-lanes { display: grid; gap: 10px; }
+/* The grid follows the lanes that have rows. An empty lane gives its width to
+   the lanes that are carrying work, instead of holding a third of the screen to
+   say "0". */
+.tb-lanes-1 { grid-template-columns: minmax(0, 1fr); }
+.tb-lanes-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tb-lanes-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .tb-lanes { grid-template-columns: minmax(0, 1fr) !important; } }
+
+.tb-empty-lanes { grid-column: 1 / -1; display: grid; gap: 4px; }
+.tb-empty-line {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 11px;
+  color: var(--clay-text-faint);
+  padding: 5px 2px;
+  border-top: 1px solid var(--clay-line);
+}
+.tb-empty-line b { font-size: 10px; letter-spacing: 0.08em; font-weight: 600; }
+.tb-finding {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--clay-text-muted);
+  max-width: 70ch;
+}
+
+.tb-lane {
+  border-radius: 12px;
+  border: 1px solid var(--clay-line);
+  padding: 9px 11px;
+  background: var(--clay-inset);
+}
+.tb-lane-hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  color: var(--clay-text-faint);
+  margin-bottom: 7px;
+}
+.tb-lane-hd b { font-size: 13px; color: var(--clay-text); font-variant-numeric: tabular-nums; }
+.tb-lane-late .tb-lane-hd span { color: var(--clay-red); }
+.tb-lane-waiting .tb-lane-hd span { color: var(--clay-amber); }
+
+.tb-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.tb-row { display: grid; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--clay-line); }
+.tb-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.tb-row-title { font-size: 12px; line-height: 1.35; color: var(--clay-text); }
+.tb-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 10px;
+  color: var(--clay-text-faint);
+}
+.tb-row-meta em { font-style: normal; color: var(--clay-text-muted); }
+.tb-claim { color: var(--clay-accent); }
+.tb-report.is-done { color: var(--clay-green); }
+.tb-report.is-open { color: var(--clay-amber); }
+.tb-empty { margin: 0; font-size: 11px; color: var(--clay-text-faint); line-height: 1.45; }
+.tb-more { font-size: 10px; color: var(--clay-text-faint); }
+.tb-note { margin: 0; font-size: 12px; color: var(--clay-text-muted); }
