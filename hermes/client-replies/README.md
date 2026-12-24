@@ -40,8 +40,8 @@ Never put the token in this repository, source control, a WhatsApp message or a 
 
 Apply both migration copies through the repository's normal migration process before using the feature:
 
-- `supabase/migrations/20261224_134_hermes_client_reply_queue.sql`
-- `apps/sierra-estates-realty/supabase/migrations/20261224_134_hermes_client_reply_queue.sql`
+- `supabase/migrations/20261224_135_hermes_client_reply_queue.sql`
+- `apps/sierra-estates-realty/supabase/migrations/20261224_135_hermes_client_reply_queue.sql`
 
 The route is fail-closed if the token is missing or the DB migration/RPC is unavailable. It also refuses to queue any inbound line unless that exact OpenWA session ID or Twilio business sender number appears in the corresponding allowlist. An empty allowlist leaves the existing reply workflow in control.
 
