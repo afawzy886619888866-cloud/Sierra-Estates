@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-24T00:09:09Z",
-  "generated_at_cairo": "24 Dec 2026, 02:09",
-  "commit": "e49c0f281",
+  "generated_at": "2026-12-24T00:27:12Z",
+  "generated_at_cairo": "24 Dec 2026, 02:27",
+  "commit": "a0efc9365",
   "counts": {
-    "waiting_on_him": 58,
+    "waiting_on_him": 59,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 10,
+    "finished_24h": 9,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "26 jobs, window back to 2026-12-22T07:00:58.124+00:00"
+      "detail": "26 jobs, window back to 2026-12-22T08:01:01.924+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2293,9 +2293,9 @@
         "attempts": 1,
         "evidence": null,
         "created_at": "2026-12-22T17:46:07.351111+00:00",
-        "updated_at": "2026-12-23T18:16:06.222+00:00",
+        "updated_at": "2026-12-24T00:16:05.867+00:00",
         "closed_at": null,
-        "failure_count": 5,
+        "failure_count": 6,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
@@ -2333,9 +2333,9 @@
         "attempts": 1,
         "evidence": null,
         "created_at": "2026-12-22T17:46:09.439984+00:00",
-        "updated_at": "2026-12-23T18:16:07.25+00:00",
+        "updated_at": "2026-12-24T00:16:06.776+00:00",
         "closed_at": null,
-        "failure_count": 5,
+        "failure_count": 6,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
@@ -2352,6 +2352,46 @@
         "output_truncated": false,
         "duration_ms": null,
         "nextAction": "Read the last error above and fix cline-automation, then force one dispatch of cline-automation and watch this row close"
+      },
+      {
+        "id": "54accc41-7550-461d-83a7-72b71587cc03",
+        "source": "automation_runs",
+        "source_ref": "cron:lead-timers",
+        "title": "lead-timers",
+        "detail": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger",
+        "lane": "automation",
+        "next_action": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of lead-timers and watch this row close",
+        "priority": 50,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A developer must apply the batching changes to the automation code, redeploy, manually trigger the lead‑timers dispatch, and confirm the row closes.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 2,
+        "evidence": null,
+        "created_at": "2026-12-23T02:30:57.812677+00:00",
+        "updated_at": "2026-12-24T00:16:27.22006+00:00",
+        "closed_at": null,
+        "failure_count": 3,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "موقتات الليد",
+        "next_action_ar": "التشغيل مات على حد الـsubrequests أو الـCPU: جمّع الكتابات عشان الطلب الواحد يفضل تحت 50، وبعدين شغّل lead-timers مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "شخص يجب أن يطبق تغييرات التجميع على كود الأتمتة، يطلق الإرسال، ويراقب إغلاق الصف.  \n\n---  \n**Implementation Plan**  \n\n1. **Assess Current Write Pattern**  \n   - Locate the function handling lead‑timer writes (e.g., `processLeadTimers`).  \n   - Identify all sub‑requests (API calls, DB writes) generated per invocation.  \n\n2. **Introduce Batching Logic**  \n   - Add a buffer array `batch = []`.  \n   - For each lead‑timer record, push to `batch`.  \n   - When `batch.length` reaches **50** or the loop ends, execute a single bulk sub‑request (e.g., `bulkInsertLeadTimers(batch)`).  \n   - Reset `batch` and continue.  \n\n3. **Guard CPU Ceiling**  \n   - Wrap the processing loop in a `setTimeout` check; if execution time",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "nextAction": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of lead-timers and watch this row close"
       }
     ],
     "blocked": [],
@@ -2716,46 +2756,6 @@
         "output_truncated": false,
         "duration_ms": null,
         "nextAction": "Build the revenue model from the Property Finder history (September to December excluded) and our own book, with the 1%, 1.5%, 3% and 4% scenarios, and show it as one table."
-      },
-      {
-        "id": "54accc41-7550-461d-83a7-72b71587cc03",
-        "source": "automation_runs",
-        "source_ref": "cron:lead-timers",
-        "title": "lead-timers",
-        "detail": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger",
-        "lane": "automation",
-        "next_action": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of lead-timers and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved by a success run: 9c95d9ec-fcc6-4d1a-800d-61f27bc0ce2c",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 1,
-        "evidence": "9c95d9ec-fcc6-4d1a-800d-61f27bc0ce2c",
-        "created_at": "2026-12-23T02:30:57.812677+00:00",
-        "updated_at": "2026-12-23T02:57:51.290586+00:00",
-        "closed_at": "2026-12-23T02:57:51.290586+00:00",
-        "failure_count": 1,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "موقتات الليد",
-        "next_action_ar": "التشغيل مات على حد الـsubrequests أو الـCPU: جمّع الكتابات عشان الطلب الواحد يفضل تحت 50، وبعدين شغّل lead-timers مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "مطور يحتاج إلى تطبيق تغييرات التجميع على كود الأتمتة، نشر العامل المحدث، وتشغيل أمر الإرسال القسري للتحقق من إغلاق الصف.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "nextAction": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of lead-timers and watch this row close"
       }
     ],
     "malformed": [
@@ -3003,70 +3003,82 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-24T00:06:10.674+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
+      "job": "research-sweep",
       "status": "skipped",
-      "started_at": "2026-12-24T00:05:50.22+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-24T00:00:59.505+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "success",
-      "started_at": "2026-12-24T00:00:56.603+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "success",
-      "started_at": "2026-12-24T00:00:54.717+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-23T23:30:57.928+00:00",
+      "started_at": "2026-12-24T00:25:50.349+00:00",
       "error": null
     },
     {
       "job": "llm-catalog-refresh",
-      "status": "skipped",
-      "started_at": "2026-12-23T22:25:47.023+00:00",
+      "status": "in_flight",
+      "started_at": "2026-12-24T00:25:44.958+00:00",
       "error": null
     },
     {
       "job": "check-availability-sla",
       "status": "skipped",
-      "started_at": "2026-12-23T22:25:45.755+00:00",
+      "started_at": "2026-12-24T00:25:42.088+00:00",
       "error": null
     },
     {
-      "job": "research-sweep",
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-24T00:25:30.27+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-23T21:25:37.554+00:00",
+      "started_at": "2026-12-24T00:23:12.137+00:00",
       "error": null
     },
     {
-      "job": "cline-automation",
-      "status": "failed",
-      "started_at": "2026-12-23T18:16:03.977+00:00",
-      "error": "cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC)."
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-24T00:16:08.071+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-24T00:16:04.316+00:00",
+      "error": null
     },
     {
       "job": "stack-health",
       "status": "failed",
-      "started_at": "2026-12-23T18:16:03.977+00:00",
+      "started_at": "2026-12-24T00:16:04.316+00:00",
       "error": "stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC)."
+    },
+    {
+      "job": "cline-automation",
+      "status": "failed",
+      "started_at": "2026-12-24T00:16:04.316+00:00",
+      "error": "cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC)."
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-24T00:16:03.451+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-24T00:16:00.098+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-reservations",
+      "status": "skipped",
+      "started_at": "2026-12-24T00:10:49.96+00:00",
+      "error": null
+    },
+    {
+      "job": "maintenance",
+      "status": "skipped",
+      "started_at": "2026-12-24T00:10:46.682+00:00",
+      "error": null
     },
     {
       "job": "client-followup",
@@ -3144,18 +3156,6 @@
       "job": "inventory-snapshot",
       "status": "success",
       "started_at": "2026-12-23T03:41:45.529+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-reservations",
-      "status": "success",
-      "started_at": "2026-12-23T02:10:56.772+00:00",
-      "error": null
-    },
-    {
-      "job": "maintenance",
-      "status": "success",
-      "started_at": "2026-12-23T02:10:48.512+00:00",
       "error": null
     }
   ],
