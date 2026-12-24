@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 02:34 Cairo · commit `9e1446a5e` · read 2026-12-24T00:34:21Z.
+> Generated 24 Dec 2026, 02:42 Cairo · commit `e13be386d` · read 2026-12-24T00:42:14Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 15 finished in the last 24h**
+**54 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 15 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,7 +68,6 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 1d 23h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 1d 23h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 1d 23h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| ECC cannot persist on Cloudflare Workers | a developer must apply the patch to the codebase, add the required PostgREST view/function, run the test suite, and deploy the updated worker. | automation | 26m | move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained |
 
 ## 2. Blocked on a system
 
@@ -88,12 +87,12 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh | automation | 3m | automation_runs stopped reporting cron:llm-catalog-refresh as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
-| ingest-tiers | automation | 3m | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
-| stack-health | automation | 3m | automation_runs stopped reporting cron:stack-health as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
-| agent-fleet | automation | 3m | automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
-| lead-timers | automation | 3m | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
-| cline-automation | automation | 3m | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| llm-catalog-refresh | automation | 11m | automation_runs stopped reporting cron:llm-catalog-refresh as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| ingest-tiers | automation | 11m | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| stack-health | automation | 11m | automation_runs stopped reporting cron:stack-health as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| agent-fleet | automation | 11m | automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| lead-timers | automation | 11m | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| cline-automation | automation | 11m | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
 | production-smoke | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51450674574 |
 | research-sweep | automation | 3h | success run |
 | memory-consolidation | automation | 13h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51313079324 |
@@ -122,32 +121,32 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 3m ago | success | — |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
-| research-sweep | 9m ago | skipped | — |
-| llm-catalog-refresh | 9m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 9m ago | skipped | — |
-| lead-timers | 9m ago | skipped | — |
-| production-smoke | 11m ago | success | — |
-| stack-health | 18m ago | failed | stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC). |
-| staleness-guard | 18m ago | success | — |
-| cline-automation | 18m ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
-| expire-reservations | 24m ago | skipped | — |
-| maintenance | 24m ago | skipped | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
+| queue-executor | 11m ago | success | — |
+| work-queue | 11m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| research-sweep | 16m ago | skipped | — |
+| llm-catalog-refresh | 16m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 17m ago | skipped | — |
+| stack-health | 26m ago | failed | stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC). |
+| staleness-guard | 26m ago | success | — |
+| cline-automation | 26m ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
+| expire-reservations | 31m ago | skipped | — |
+| maintenance | 31m ago | skipped | — |
 | client-followup | 7h ago | skipped | — |
 | whatsapp-dispatch | 7h ago | success | — |
 | agent-fleet | 10h ago | failed | the job reported failure with no cause |
 | docs-rag-eval | 10h ago | success | — |
 | inventory-sync | 10h ago | success | — |
-| protection-check | 10h ago | success | — |
+| protection-check | 11h ago | success | — |
 | memory-consolidation | 13h ago | success | — |
-| ingest-tiers | 13h ago | success | — |
+| ingest-tiers | 14h ago | success | — |
 | sync-leads | 14h ago | skipped | — |
 | client-matches | 18h ago | skipped | — |
 | sync-listings | 18h ago | skipped | — |
 | brain-brief | 18h ago | success | — |
-| inventory-snapshot | 20h ago | success | — |
+| inventory-snapshot | 21h ago | success | — |
 
 ## Known defects
 
@@ -162,6 +161,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 79 rows |
-| automation_runs | ok | 26 jobs, window back to 2026-12-22T08:07:37.711+00:00 |
+| automation_runs | ok | 26 jobs, window back to 2026-12-22T08:11:15.61+00:00 |
 | brain/known-defects.jsonl | ok | 1 lines |
 | brain/decisions.jsonl | ok | 21 lines |

@@ -1,17 +1,17 @@
 <!-- BRAIN-STAMP:START -->
-> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 2:34 ص (توقيت القاهرة)**
-> **brain-20261224-0234-31376ad2** · UTC 2026-12-24T00:34:17Z · content `31376ad2`
+> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 2:42 ص (توقيت القاهرة)**
+> **brain-20261224-0242-69a8820f** · UTC 2026-12-24T00:42:07Z · content `69a8820f`
 >
 > **اللي اتغيّر في التحديث ده:** أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · 2 كوميت في الريبو من ساعتها
 > **What changed in this update:** sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · 2 commits in the repo since then
-> **النسخة اللي قبله:** 2026-12-24T00:27:08Z · `a0efc93`
+> **النسخة اللي قبله:** 2026-12-24T00:34:17Z · `9e1446a`
 
-- **Rebuilt:** 2026-12-24T00:34:17Z
-- **Commit:** `9e1446a5ee46ffc6dc7deb12e0444e3e1a4aac77` — feat(tasks): claim protocol, deploy-proven runner token, updateRecordsWhere order (#891)
+- **Rebuilt:** 2026-12-24T00:42:07Z
+- **Commit:** `e13be386d423e40ab3039c3c1a6f2c5cc173c9d2` — feat(tasks): the task board lives in the office (#892)
 - **Sources:** 9 of 9 read
-- **Last update (Cairo):** 2026-12-24 02:34
-- **Version:** `brain-20261224-0234-31376ad2`
-- **Content:** `31376ad2`
+- **Last update (Cairo):** 2026-12-24 02:42
+- **Version:** `brain-20261224-0242-69a8820f`
+- **Content:** `69a8820f`
 - **Unconfirmed suggestions:** 0
 <!-- BRAIN-STAMP:END -->
 
@@ -233,36 +233,36 @@ Areas are the ones in [`AGENTS.md`](AGENTS.md): app, migrations, ops scripts, lo
 
 ## Dispatcher jobs
 
-`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-24T00:34:17Z)`
+`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-24T00:42:07Z)`
 
 <!-- measured -->
 _19 of 19 job records parsed from the registry_
 
 | job | window | dedupe | cadence | runs | ok | skipped | failed | last run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `maintenance` | night | 6 h | every 1 d | 2 | 0% | 2 | 0 | 2026-12-24T00:10:46.682+00:00 (24 min ago) |
-| `expire-reservations` | night | 6 h | every 1 d | 2 | 0% | 2 | 0 | 2026-12-24T00:10:49.96+00:00 (23 min ago) |
-| `lead-timers` | night | 0.75 h | every 3 h | 72 | 24% | 53 | 2 | 2026-12-24T00:25:30.27+00:00 (9 min ago) |
-| `check-availability-sla` | night | 0.75 h | every 3 h | 13 | 77% | 3 | 0 | 2026-12-24T00:25:42.088+00:00 (9 min ago) |
-| `queue-executor` | — | 0 h | every 15 min | 86 | 100% | 0 | 0 | 2026-12-24T00:30:59.973+00:00 (3 min ago) |
-| `sync-listings` | morning | 6 h | every 1 d | 2 | 50% | 1 | 0 | 2026-12-23T06:10:47.204+00:00 (18 h ago) |
+| `maintenance` | night | 6 h | every 1 d | 2 | 0% | 2 | 0 | 2026-12-24T00:10:46.682+00:00 (31 min ago) |
+| `expire-reservations` | night | 6 h | every 1 d | 2 | 0% | 2 | 0 | 2026-12-24T00:10:49.96+00:00 (31 min ago) |
+| `lead-timers` | night | 0.75 h | every 3 h | 73 | 23% | 54 | 2 | 2026-12-24T00:36:38.664+00:00 (5 min ago) |
+| `check-availability-sla` | night | 0.75 h | every 3 h | 13 | 77% | 3 | 0 | 2026-12-24T00:25:42.088+00:00 (16 min ago) |
+| `queue-executor` | — | 0 h | every 15 min | 85 | 100% | 0 | 0 | 2026-12-24T00:30:59.973+00:00 (11 min ago) |
+| `sync-listings` | morning | 6 h | every 1 d | 2 | 50% | 1 | 0 | 2026-12-23T06:10:47.204+00:00 (19 h ago) |
 | `sync-master-sheet` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `sync-leads` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-23T10:10:47.007+00:00 (14 h ago) |
-| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 8 | 100% | 0 | 0 | 2026-12-23T17:10:35.374+00:00 (7 h ago) |
-| `tasks-reminders` | — | 0 h | every 15 min | 85 | 98% | 2 | 0 | 2026-12-24T00:30:55.311+00:00 (3 min ago) |
+| `sync-leads` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-23T10:10:47.007+00:00 (15 h ago) |
+| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 8 | 100% | 0 | 0 | 2026-12-23T17:10:35.374+00:00 (8 h ago) |
+| `tasks-reminders` | — | 0 h | every 15 min | 85 | 98% | 2 | 0 | 2026-12-24T00:30:55.311+00:00 (11 min ago) |
 | `apply-migrations` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 13 | 77% | 2 | 1 | 2026-12-24T00:25:44.958+00:00 (9 min ago) |
+| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 13 | 77% | 2 | 1 | 2026-12-24T00:25:44.958+00:00 (16 min ago) |
 | `price-index` | — | 6 h | every 30 d | 0 | — | 0 | 0 | never |
-| `client-matches` | morning | 6 h | every 1 d | 2 | 50% | 1 | 0 | 2026-12-23T06:10:49.073+00:00 (18 h ago) |
+| `client-matches` | morning | 6 h | every 1 d | 2 | 50% | 1 | 0 | 2026-12-23T06:10:49.073+00:00 (19 h ago) |
 | `ingest-tiers` | — | 2 h | every 1 d | 1 | 100% | 0 | 0 | 2026-12-23T10:40:47.052+00:00 (14 h ago) |
 | `memory-consolidation` | — | 6 h | every 1 d | 3 | 33% | 0 | 2 | 2026-12-23T10:47:52.7+00:00 (14 h ago) |
-| `research-sweep` | — | 6 h | every 6 h | 10 | 20% | 4 | 4 | 2026-12-24T00:25:50.349+00:00 (8 min ago) |
-| `work-queue` | — | 0 h | every 15 min | 86 | 98% | 2 | 0 | 2026-12-24T00:30:57.026+00:00 (3 min ago) |
-| `client-followup` | — | 6 h | every 1 d | 8 | 25% | 6 | 0 | 2026-12-23T17:10:40.327+00:00 (7 h ago) |
+| `research-sweep` | — | 6 h | every 6 h | 10 | 20% | 4 | 4 | 2026-12-24T00:25:50.349+00:00 (16 min ago) |
+| `work-queue` | — | 0 h | every 15 min | 85 | 98% | 2 | 0 | 2026-12-24T00:30:57.026+00:00 (11 min ago) |
+| `client-followup` | — | 6 h | every 1 d | 8 | 25% | 6 | 0 | 2026-12-23T17:10:40.327+00:00 (8 h ago) |
 
 ## GitHub workflows
 
-`source: .github/workflows (read) · GitHub Actions API (read 2026-12-24T00:34:17Z)`
+`source: .github/workflows (read) · GitHub Actions API (read 2026-12-24T00:42:07Z)`
 
 <!-- measured -->
 | workflow | cron | last delivery | status |
@@ -270,22 +270,22 @@ _19 of 19 job records parsed from the registry_
 | Production agent fleet | `45 6 * * *`, `0 5 * * *` | never seen | never seen |
 | Run one fleet agent | — | never seen | never seen |
 | Arabic normalizer gate | — | never seen | never seen |
-| Automations | — | 2026-12-24T00:22:41Z (12 min ago) | completed/success |
+| Automations | — | 2026-12-24T00:36:25Z (6 min ago) | completed/success |
 | Daily Brief (the brain) | — | never seen | never seen |
-| Brain | `17 * * * *` | 2026-12-24T00:33:42Z (1 min ago) | in_progress/- |
-| CI | — | 2026-12-24T00:33:48Z (just now) | in_progress/- |
+| Brain | `17 * * * *` | 2026-12-24T00:41:33Z (1 min ago) | in_progress/- |
+| CI | — | 2026-12-24T00:41:38Z (just now) | in_progress/- |
 | Cline CLI automation | `0 5 * * 1` | never seen | never seen |
-| CodeQL Security Scan | `30 3 * * 0` | 2026-12-24T00:33:42Z (1 min ago) | in_progress/- |
-| Dependency Review | — | 2026-12-23T23:48:46Z (46 min ago) | completed/success |
-| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-24T00:32:55Z (1 min ago) | in_progress/- |
+| CodeQL Security Scan | `30 3 * * 0` | 2026-12-24T00:41:33Z (1 min ago) | in_progress/- |
+| Dependency Review | — | never seen | never seen |
+| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-24T00:39:50Z (2 min ago) | in_progress/- |
 | Deploy Supabase (schema + migrations) | — | never seen | never seen |
 | docs-rag-eval | `0 4 * * *` | never seen | never seen |
 | Impossible-price sweep | — | never seen | never seen |
 | Inventory bucket writer | — | never seen | never seen |
 | Inventory Snapshot (database → Workers KV) | — | never seen | never seen |
 | Inventory Sync (master sheet → Supabase) | `20 3 * * *` | never seen | never seen |
-| Jira Sync | — | 2026-12-24T00:33:48Z (just now) | completed/success |
-| Lane guard | — | 2026-12-24T00:33:48Z (just now) | completed/success |
+| Jira Sync | — | 2026-12-24T00:41:38Z (just now) | completed/success |
+| Lane guard | — | 2026-12-24T00:41:38Z (just now) | in_progress/- |
 | Ledger check (read-only) | — | never seen | never seen |
 | Local Windows Control | — | never seen | never seen |
 | Memory Consolidation | `35 3 * * *` | never seen | never seen |
@@ -295,7 +295,7 @@ _19 of 19 job records parsed from the registry_
 | Photo audit | — | never seen | never seen |
 | Photo-count repair | — | never seen | never seen |
 | Preview Cloudflare (branch) | — | never seen | never seen |
-| production-smoke | — | 2026-12-24T00:22:41Z (12 min ago) | completed/success |
+| production-smoke | — | 2026-12-24T00:36:25Z (6 min ago) | completed/success |
 | Branch protection (R13) | `17 6 * * *` | never seen | never seen |
 | Research Sweep (R16) | — | never seen | never seen |
 | Data probe | — | never seen | never seen |
@@ -309,7 +309,7 @@ _19 of 19 job records parsed from the registry_
 
 ## Agents
 
-`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-24T00:34:17Z)`
+`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-24T00:42:07Z)`
 
 <!-- measured -->
 _5 agent directories on disk, 13 agents that are registry rows only; 13 registered, 9 with at least one execution_
@@ -337,7 +337,7 @@ _5 agent directories on disk, 13 agents that are registry rows only; 13 register
 
 ## Routes that touch production data
 
-`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at 9e1446a5e`
+`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at e13be386d`
 
 <!-- measured -->
 _304 API routes; 109 write_
@@ -456,7 +456,7 @@ _304 API routes; 109 write_
 
 ## Schema and migrations
 
-`source: supabase/migrations (read) · schema_migrations (read 2026-12-24T00:34:17Z)`
+`source: supabase/migrations (read) · schema_migrations (read 2026-12-24T00:42:07Z)`
 
 <!-- measured -->
 _137 migrations on disk, 0 without an app mirror, 137 recorded as applied_

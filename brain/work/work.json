@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-24T00:34:21Z",
-  "generated_at_cairo": "24 Dec 2026, 02:34",
-  "commit": "9e1446a5e",
+  "generated_at": "2026-12-24T00:42:14Z",
+  "generated_at_cairo": "24 Dec 2026, 02:42",
+  "commit": "e13be386d",
   "counts": {
-    "waiting_on_him": 55,
+    "waiting_on_him": 54,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 15,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "26 jobs, window back to 2026-12-22T08:07:37.711+00:00"
+      "detail": "26 jobs, window back to 2026-12-22T08:11:15.61+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2192,46 +2192,6 @@
         "output_truncated": false,
         "duration_ms": null,
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
-      },
-      {
-        "id": "bbfd81a1-676c-4b48-8c79-ad7529f9d143",
-        "source": "brain/known-defects",
-        "source_ref": "279cddd8264c75de",
-        "title": "ECC cannot persist on Cloudflare Workers",
-        "detail": "Where: packages/agents/tools/eccMemoryEngine.ts:274-282 (obsidian-store.json via fs)\nImpact: the Episodic Context Cache starts empty on every isolate and loses what it learns, which is why the Brain page shows thin memory",
-        "lane": "automation",
-        "next_action": "move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained",
-        "priority": 0,
-        "status": "waiting",
-        "stop_reason": "needs_ahmed_decision",
-        "stop_note": "a developer must apply the patch to the codebase, add the required PostgREST view/function, run the test suite, and deploy the updated worker.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 1,
-        "evidence": null,
-        "created_at": "2026-12-24T00:08:35.991698+00:00",
-        "updated_at": "2026-12-24T00:31:26.691038+00:00",
-        "closed_at": null,
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "ECC مش قادر يثبت على Cloudflare Workers",
-        "next_action_ar": "حط الـ store ورا طبقة سجلات PostgREST اللي كل جدول تاني بيستعملها؛ نقاط القراءة والكتابة في الـ engine هي 3 نداءات fs، فالتغيير هيكون محصور",
-        "stop_note_ar": "مطور لازم يطبق الباتش على المستودع، يضيف الـ view/function في PostgREST، يشغّل اختبارات الوحدة، وينشر التغييرات.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "nextAction": "move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained"
       }
     ],
     "blocked": [],
@@ -3083,6 +3043,18 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-24T00:36:51.925+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-24T00:36:38.664+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "success",
       "started_at": "2026-12-24T00:30:59.973+00:00",
@@ -3116,18 +3088,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2026-12-24T00:25:42.088+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-24T00:25:30.27+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-24T00:23:12.137+00:00",
       "error": null
     },
     {
