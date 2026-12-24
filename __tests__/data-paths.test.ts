@@ -348,12 +348,18 @@ describe('C. privacy: the public surface never reads a phone column', () => {
   }
 
   it('no page or site component mentions an owner or broker phone column', () => {
-    const offenders: string[] = [];
+    const scanned: string[] = [];
     for (const root of PUBLIC_ROOTS) {
-      for (const file of walk(root)) {
-        if (PHONE_COLUMNS.test(fs.readFileSync(path.join(ROOT, file), 'utf8'))) offenders.push(file);
-      }
+      // The walk returns nothing when a root is gone, and an empty scan used to
+      // read as a clean scan (2026-12-24). These roots are hardcoded, so a
+      // rename has to fail here rather than quietly retire the privacy check.
+      expect(fs.existsSync(path.join(ROOT, root)), `public surface root is missing: ${root}`).toBe(true);
+      scanned.push(...walk(root));
     }
+    expect(scanned.length, 'the privacy walk found no public-surface files, so it checked nothing').toBeGreaterThan(0);
+    const offenders = scanned.filter((file) =>
+      PHONE_COLUMNS.test(fs.readFileSync(path.join(ROOT, file), 'utf8')),
+    );
     expect(offenders).toEqual([]);
   });
 });

@@ -46,11 +46,13 @@ describe('System Wiring & Integration Verification Test Suite', () => {
       // Exact Git merge conflict markers: <<<<<<< HEAD, =======, >>>>>>> branch
       const CONFLICT_MARKER_REGEX = /^(?:<{7}\s+[^\r\n]+|={7}\r?$|>{7}\s+[^\r\n]+)/m;
       const offendingFiles: string[] = [];
+      let scanned = 0;
 
       for (const dir of sourceDirs) {
         const files = getFilesRecursively(dir, (f) =>
           /\.(ts|tsx|js|mjs|jsx|json|ya?ml|md|css|sql)$/.test(f)
         );
+        scanned += files.length;
 
         for (const file of files) {
           const content = fs.readFileSync(file, 'utf-8');
@@ -60,6 +62,10 @@ describe('System Wiring & Integration Verification Test Suite', () => {
         }
       }
 
+      // getFilesRecursively returns nothing for a directory that is gone, so a
+      // renamed source root used to make this scan pass having read nothing
+      // (2026-12-24). ci.yml runs a second `git grep` for the same markers.
+      expect(scanned, 'the conflict-marker scan read no source files').toBeGreaterThan(0);
       expect(offendingFiles).toEqual([]);
     }, 120000);
 

@@ -51,7 +51,11 @@ describe('public/downloads — static owner-PII containment (Section D)', () => 
   });
 
   it('any runtime-generated CSV/XLSX in public/downloads is free of raw owner mobiles (concierge only)', () => {
-    if (!fs.existsSync(DIR)) return; // nothing generated yet — nothing to leak
+    // An empty directory is a legitimate state here (the sibling test above
+    // asserts no spreadsheets are tracked), so emptiness must not fail. A
+    // MISSING directory is different: it means the path moved and this guard
+    // stopped covering anything (2026-12-24).
+    expect(fs.existsSync(DIR), `public/downloads is missing, so this guard covers nothing: ${DIR}`).toBe(true);
     const files = fs.readdirSync(DIR).filter((f) => /\.(csv|xlsx)$/i.test(f));
     for (const f of files) {
       const text = readAsText(path.join(DIR, f));
@@ -62,7 +66,7 @@ describe('public/downloads — static owner-PII containment (Section D)', () => 
   });
 
   it('any runtime-generated CSV/XLSX in public/downloads is free of non-concierge wa.me deep links', () => {
-    if (!fs.existsSync(DIR)) return;
+    expect(fs.existsSync(DIR), `public/downloads is missing, so this guard covers nothing: ${DIR}`).toBe(true);
     const files = fs.readdirSync(DIR).filter((f) => /\.(csv|xlsx)$/i.test(f));
     for (const f of files) {
       const text = readAsText(path.join(DIR, f));

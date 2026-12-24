@@ -98,7 +98,13 @@ if (!REAL_CSV_PATH) {
   );
 }
 
-describeRealInventory('Phase 13 — master inventory data QA (Phase 1 pipeline invariants)', () => {
+// A skipped suite is a green tick that means "not checked" (2026-12-24). The
+// name carries the reason, so the report says what did not run.
+const REAL_INVENTORY_TITLE = REAL_CSV_PATH
+    ? 'Phase 13 — master inventory data QA (Phase 1 pipeline invariants)'
+    : 'Phase 13 — master inventory data QA — SKIPPED, nothing checked: '
+        + 'MASTER_INVENTORY_V1.csv is not on this machine';
+describeRealInventory(REAL_INVENTORY_TITLE, () => {
     const rows = loadInventory();
     const unitIds = new Set(rows.map((r) => r.unitId));
     const duplicates = rows.filter((r) => r.publishStatus === 'DUPLICATE');

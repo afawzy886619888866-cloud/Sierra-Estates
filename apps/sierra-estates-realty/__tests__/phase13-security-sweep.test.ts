@@ -100,13 +100,17 @@ describe('B12 — cron secret never crosses to the browser', () => {
     });
 
     it('no source file anywhere references NEXT_PUBLIC_CRON_SECRET (client-inlined secrets are banned)', () => {
+        const scan = { scanned: 0 };
         const offenders = walkFor(
             [join(APP_DIR, 'app'), join(APP_DIR, 'lib'), join(REPO_ROOT, 'packages')],
             (content, file) =>
                 content.includes('NEXT_PUBLIC_CRON_SECRET') && !file.includes('__tests__')
                     ? file
                     : null,
+            scan,
         );
+        // Zero files read means the guard did not run, not that the code is clean.
+        expect(scan.scanned, 'the cron-secret scan read no source files').toBeGreaterThan(0);
         expect(offenders).toEqual([]);
     });
 });
@@ -303,6 +307,7 @@ describe('§21 no-fabrication — runtime sources carry no invented defaults', (
 
     it('finds no invented fallback defaults in runtime sources', () => {
         const offenders: string[] = [];
+        const scan = { scanned: 0 };
         offenders.push(
             ...walkFor(RUNTIME_ROOTS, (content, file) => {
                 if (file.includes('__tests__') || file.includes('.test.') || file.includes('__mocks__')) {
@@ -312,8 +317,9 @@ describe('§21 no-fabrication — runtime sources carry no invented defaults', (
                     if (pattern.test(content)) return `${file}: ${label}`;
                 }
                 return null;
-            }),
+            }, scan),
         );
+        expect(scan.scanned, 'the fabrication scan read no source files').toBeGreaterThan(0);
         expect(offenders).toEqual([]);
     });
 });
@@ -331,6 +337,7 @@ describe('secrets scan — no credential-shaped literals in committed source', (
 
     it('finds no hardcoded credentials (test fixtures and .env files excluded)', () => {
         const offenders: string[] = [];
+        const scan = { scanned: 0 };
         for (const root of [join(APP_DIR, 'app'), join(APP_DIR, 'lib'), join(REPO_ROOT, 'packages')]) {
             // walkFor takes an ARRAY of roots — a bare string would be
             // iterated character-by-character ('/' exists, so it would
@@ -344,9 +351,10 @@ describe('secrets scan — no credential-shaped literals in committed source', (
                         }
                     }
                     return null;
-                }),
+                }, scan),
             );
         }
+        expect(scan.scanned, 'the credential scan read no source files').toBeGreaterThan(0);
         expect(offenders).toEqual([]);
     });
 });
@@ -355,10 +363,16 @@ describe('secrets scan — no credential-shaped literals in committed source', (
 function walkFor(
     roots: string[],
     predicate: (content: string, file: string) => string | null,
+    stats: { scanned: number } = { scanned: 0 },
 ): string[] {
     const hits: string[] = [];
     for (const root of roots) {
-        if (!existsSync(root)) continue;
+        // A missing root is a broken guard, not an empty result (2026-12-24).
+        // Every caller passes directories that must exist, so a renamed path
+        // fails here instead of scanning nothing and reading green.
+        if (!existsSync(root)) {
+            throw new Error(`walkFor: root does not exist, so nothing was scanned: ${root}`);
+        }
         walk(root);
     }
     return hits;
@@ -380,6 +394,7 @@ function walkFor(
             } else if (/\.(ts|tsx|js|jsx)$/.test(name)) {
                 try {
                     const content = readFileSync(full, 'utf8');
+                    stats.scanned += 1;
                     const hit = predicate(content, full);
                     if (hit) hits.push(hit);
                 } catch {

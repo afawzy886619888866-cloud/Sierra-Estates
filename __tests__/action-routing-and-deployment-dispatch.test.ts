@@ -42,6 +42,11 @@ describe('Action Routing & Deployment Dispatch Test Suite', () => {
 
     it('Client pages must not expose SUPABASE_SERVICE_ROLE_KEY to the browser', () => {
       const componentsDir = path.join(CLIENT_APP_DIR, 'components');
+      // The recursive guard below is right for a subdirectory that is not there,
+      // but it also swallowed a renamed components/ and the whole
+      // SERVICE_ROLE_KEY check passed having read nothing (2026-12-24).
+      expect(fs.existsSync(componentsDir), `client components directory is missing: ${componentsDir}`).toBe(true);
+      let scanned = 0;
       function checkClientDirectory(dir: string) {
         if (!fs.existsSync(dir)) return;
         const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -51,6 +56,7 @@ describe('Action Routing & Deployment Dispatch Test Suite', () => {
             checkClientDirectory(fullPath);
           } else if (entry.name.endsWith('.tsx') || entry.name.endsWith('.ts')) {
             const content = fs.readFileSync(fullPath, 'utf-8');
+            scanned += 1;
             if (content.includes('"use client"') || content.includes("'use client'")) {
               expect(
                 content.includes('process.env.SUPABASE_SERVICE_ROLE_KEY'),
@@ -61,6 +67,7 @@ describe('Action Routing & Deployment Dispatch Test Suite', () => {
         }
       }
       checkClientDirectory(componentsDir);
+      expect(scanned, 'the service-role-key scan read no client component files').toBeGreaterThan(0);
     });
   });
 
