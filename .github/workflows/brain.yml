@@ -225,6 +225,7 @@ jobs:
               --body "Areas: docs
 Lane: anti-gravity
 Order: keep the generated brain current with main
+Owner: automation
 Generated rebuild of BRAIN.md at ${GITHUB_SHA:0:8}. Nobody typed this: it is what the system says about itself at this commit. Review the diff, not the prose."
           fi
 
