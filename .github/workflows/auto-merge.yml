@@ -63,7 +63,7 @@ jobs:
             // a name that drifts here makes this job refuse to merge rather than
             // merge something unprotected.
             const REQUIRED = [
-              'Realty app + packages · Type-check + Lint · Test + Build',
+              'Realty app + packages · Type-check + Lint + Test + Build',
               'One lane, one owner',
             ];
 
