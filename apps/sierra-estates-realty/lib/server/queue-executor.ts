@@ -765,6 +765,11 @@ async function safeRequeue(id: string, token: string, reason: string, output?: s
  * The status must be one the table allows. 'waiting' was not, and the CHECK
  * rejected every ceiling close for exactly that reason; migration 145 adds
  * 'parked' rather than widening the list to accept a status that reads as work.
+ *
+ * From the lane that watched it happen: the executor's run log being empty since
+ * 15:46 was the loudest signal in the system, and it looked exactly like quiet.
+ * A swallowed CHECK rejection is the most expensive kind of failure because it
+ * produces silence, not an error.
  */
 async function logRun(
     item: { id: string; title: string; source: string; source_ref: string },

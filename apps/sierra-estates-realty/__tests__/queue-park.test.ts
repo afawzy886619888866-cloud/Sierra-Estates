@@ -1,4 +1,5 @@
 import { untouchedByIngest } from '@/lib/server/work-queue-park';
+import { REASON_LABELS } from '@/lib/server/work-queue';
 
 /**
  * The pump and the executor took turns on cline-automation 24 times on
@@ -23,5 +24,12 @@ describe('a park is a decision, not a state the pump may overwrite', () => {
   it('rewrites a done row, so a job that fails again comes back as work', () => {
     expect(untouchedByIngest({ status: 'done', stop_reason: 'finished' })).toBeNull();
     expect(untouchedByIngest({ status: 'done', stop_reason: 'merged' })).toBeNull();
+  });
+});
+
+describe('a merged row has a home on the page', () => {
+  it('has a label in both languages, because a badge with no label reads as unmapped', () => {
+    expect(REASON_LABELS.merged.en).toBe('Merged into another row');
+    expect(REASON_LABELS.merged.ar.length).toBeGreaterThan(0);
   });
 });
