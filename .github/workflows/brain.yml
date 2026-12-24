@@ -185,22 +185,45 @@ jobs:
             echo "pushed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # 2026-12-24, second pass. The first version of this step opened a pull
+      # request with the workflow token, and by 10:21 there were nine of them,
+      # none able to merge: a pull request created by GITHUB_TOKEN starts no
+      # workflow, so no CI and no lane check ever attached, and branch
+      # protection requires both. Nine green-looking pull requests that were
+      # unmergeable by construction, and a tenth every hour.
+      #
+      # So two things change. The push and the pull request are made as the PAT
+      # when it exists, because a push by a real identity does start the
+      # workflows - the same reason auto-merge.yml asks as the PAT. And there is
+      # ONE branch, force-pushed, so each rebuild updates the same pull request
+      # instead of opening another.
       - name: Open a pull request instead
         if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true && steps.commit.outputs.pushed == 'false'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
+          HAS_PAT: ${{ secrets.GITHUB_DISPATCH_TOKEN != '' }}
         run: |
           set -euo pipefail
-          branch="brain/rebuild-$(date -u +%Y%m%d-%H%M%S)"
+          branch="brain/rebuild"
+          if [ "${HAS_PAT}" != "true" ]; then
+            echo "::warning::GITHUB_DISPATCH_TOKEN is not set, so this pull request is opened by the workflow token and its checks will not attach. It will not be able to merge."
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
+          git checkout -B "$branch"
           git add BRAIN.md brain/work
           git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
-          git push origin "$branch"
-          gh pr create --base main --head "$branch" \
-            --title "brain: rebuild from ${GITHUB_SHA:0:8}" \
-            --body "Areas: docs. Generated rebuild of BRAIN.md at ${GITHUB_SHA:0:8}. Nobody typed this: it is what the system says about itself at this commit. Review the diff, not the prose."
+          # Pushed with the token as the identity, not through the checkout's
+          # credential helper: a push by GITHUB_TOKEN starts no workflow either.
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "HEAD:refs/heads/${branch}"
+          if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "the open rebuild pull request was updated in place"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "brain: rebuild from ${GITHUB_SHA:0:8}" \
+              --body "Areas: docs. Generated rebuild of BRAIN.md at ${GITHUB_SHA:0:8}. Nobody typed this: it is what the system says about itself at this commit. Review the diff, not the prose."
+          fi
 
       - name: Fail the run if a source was unreadable
         if: always()
