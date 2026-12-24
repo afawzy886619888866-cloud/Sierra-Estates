@@ -1,5 +1,6 @@
 'use client';
 import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
+import { migrateMediaUrl } from '@/lib/media/remote-media';
 import { SiteConfig } from '@/lib/config';
 
 /** Port of deploy/index.html with direct 3D virtual tour and embedded interactive masterplan map. */
@@ -372,7 +373,19 @@ export default function HomePage({ initialListingCount = null }: { initialListin
     () => COMPOUND_PICKS.flatMap((n) => {
       const compound = SITE_COMPOUNDS.find((item) => item.n === n);
       return compound
-        ? [{ n, c: compound, img: (HZDATA.compoundImgs as Record<string, string>)[n] }]
+        ? [
+            {
+              n,
+              c: compound,
+              // THE LAST FOREIGN HOST ON THIS PAGE (2026-12-24). Every other
+              // photo here goes through the media map; these eight compound
+              // tiles read the hero image straight out of the static data, so
+              // the homepage still served Property Finder's CDN after the site
+              // had moved its listing photography to our own storage. They are
+              // all in the map, so mapping them is a lookup, not a copy.
+              img: migrateMediaUrl((HZDATA.compoundImgs as Record<string, string>)[n]) ?? '',
+            },
+          ]
         : [];
     }),
     []
