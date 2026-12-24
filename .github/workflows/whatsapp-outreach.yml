@@ -44,6 +44,9 @@ on:
 
 permissions:
   contents: read
+  # The OIDC token the Workload Identity Federation step exchanges for a Google
+  # access token. Without it that step fails and this job has no Google auth.
+  id-token: write
 
 concurrency:
   group: whatsapp-owner-outreach
@@ -60,6 +63,20 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: false
+
+      # Keyless Google auth (2026-12-24), the same lane inventory-sync.yml uses:
+      # GitHub's own OIDC identity is exchanged for a short-lived Google access
+      # token, so this job reads and writes the sheet without a service-account
+      # key. It used to fall back to GOOGLE_SERVICE_ACCOUNT_JSON/_KEY, and
+      # neither name has ever existed in this repository.
+      - name: Authenticate to Google (Workload Identity Federation)
+        id: gcp-auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/941030513456/locations/global/workloadIdentityPools/github-pool/providers/github-oidc
+          service_account: sierra-sheets-writer@sierra-blu.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/spreadsheets
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6.1.1
@@ -96,7 +113,7 @@ jobs:
           UNITS_SHEET_GID: ${{ vars.UNITS_SHEET_GID || '1127958606' }}
           WF_SHEET_WRITE_URL: ${{ secrets.WF_SHEET_WRITE_URL || vars.WF_SHEET_WRITE_URL }}
           WF_SHEET_WRITE_SECRET: ${{ secrets.WF_SHEET_WRITE_SECRET }}
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON || secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
+          GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
 
           # Supabase Dedupe & Audit Ledger
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL || 'https://tyubilswpgmyjiaiyogh.supabase.co' }}

@@ -65,6 +65,14 @@ function parseJsonOrBase64(raw) {
 }
 
 function resolveGoogleCredentials() {
+  // The keyless lane first (2026-12-24): a GitHub workflow can mint a
+  // short-lived Google access token from its own OIDC identity through Workload
+  // Identity Federation, and that token needs no key stored anywhere. When it
+  // is present it wins, because the key it would otherwise fall back to has
+  // never existed in this repository.
+  const accessToken = (process.env.GOOGLE_OAUTH_ACCESS_TOKEN || '').trim();
+  if (accessToken) return { access_token: accessToken };
+
   const inlineJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON || '';
   if (inlineJson.trim()) {
     try {
