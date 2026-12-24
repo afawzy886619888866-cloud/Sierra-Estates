@@ -67,15 +67,18 @@ export interface JobExpectation {
 }
 
 /**
- * The GitHub-scheduled workflows that report through /api/cron/workflow-outcome.
- * Their cadence lives in their own workflow file; this is the mirror the guard
- * reads, so a change there has to be made here too. Kept next to the job name
- * rather than in the pump so the two cannot drift apart silently.
+ * The GitHub-runner workflows that report through /api/cron/workflow-outcome.
+ * Since 2026-12-24 every one of them is dispatched by the Cloudflare router
+ * (or, for the GitHub-native guards, kept on GitHub cron deliberately) —
+ * their cadence lives in cron-dispatch.ts or their own workflow file; this is
+ * the mirror the guard reads, so a change there has to be made here too.
+ * Kept next to the job name rather than in the pump so the two cannot drift
+ * apart silently.
  */
 export const GITHUB_JOB_EXPECTATIONS: readonly Omit<JobExpectation, 'source'>[] = [
-    { job: 'inventory-sync', everyMinutes: 1440, schedule: 'daily 03:20 UTC' },
+    { job: 'inventory-sync', everyMinutes: 1440, schedule: 'daily 03:20 UTC via the router' },
     { job: 'inventory-snapshot', everyMinutes: 1440, schedule: 'daily 03:40 UTC' },
-    { job: 'memory-consolidation', everyMinutes: 1440, schedule: 'daily 03:35 UTC' },
+    { job: 'memory-consolidation', everyMinutes: 1440, schedule: 'daily 03:35 UTC via the router' },
     { job: 'docs-rag-eval', everyMinutes: 1440, schedule: 'daily 04:00 UTC' },
     { job: 'stack-health', everyMinutes: 1440, schedule: 'daily 06:00 and 07:00 UTC' },
     { job: 'protection-check', everyMinutes: 1440, schedule: 'daily 06:17 UTC' },

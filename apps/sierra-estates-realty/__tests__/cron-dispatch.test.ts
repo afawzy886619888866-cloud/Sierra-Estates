@@ -19,6 +19,8 @@ import {
   SNAPSHOT_CRON,
   SNAPSHOT_TARGET,
   BRAIN_TARGET,
+  INVENTORY_SYNC_TARGET,
+  MEMORY_CONSOLIDATION_TARGET,
   dispatchBrainWorkflow,
   dispatchCronJob,
   dispatchSnapshotWorkflow,
@@ -268,6 +270,34 @@ describe('the router trigger', () => {
     expect(called).toBe(false);
   });
 
+  it('sends the 03:20 slot to the inventory-sync workflow, not the dispatcher', async () => {
+    // 2026-12-24: the master-sheet sync's own GitHub cron delivered seven
+    // hours late and failed 11 of 12 fires; the router slot is its schedule.
+    const calls: string[] = [];
+    const fakeFetch = (async (url: string) => {
+      calls.push(url);
+      return okResponse(204);
+    }) as unknown as typeof fetch;
+    const result = await runScheduledCron(ROUTER_CRON, { GITHUB_DISPATCH_TOKEN: 'gh' }, fakeFetch, fire('2026-12-24T03:20:00Z'));
+    expect(result.ok).toBe(true);
+    expect(calls[0]).toContain('/actions/workflows/inventory-sync.yml/dispatches');
+    expect(calls[0]).not.toContain('/api/cron/dispatch/');
+  });
+
+  it('sends the 03:35 slot to the memory-consolidation workflow, not the dispatcher', async () => {
+    // 2026-12-24: the consolidation runs minutes of LLM work on a runner; the
+    // router's 03:35 slot asks for it, 25 minutes before the 03:40 snapshot.
+    const calls: string[] = [];
+    const fakeFetch = (async (url: string) => {
+      calls.push(url);
+      return okResponse(204);
+    }) as unknown as typeof fetch;
+    const result = await runScheduledCron(ROUTER_CRON, { GITHUB_DISPATCH_TOKEN: 'gh' }, fakeFetch, fire('2026-12-24T03:35:00Z'));
+    expect(result.ok).toBe(true);
+    expect(calls[0]).toContain('/actions/workflows/memory-consolidation.yml/dispatches');
+    expect(calls[0]).not.toContain('/api/cron/dispatch/');
+  });
+
   it('is an honest no-op in a slot that owns nothing, not an error', async () => {
     let called = false;
     const fakeFetch = (async () => {
@@ -286,9 +316,23 @@ describe('the router trigger', () => {
     // deliberately unmapped, so the count of mapped slots stays fixed.
     // 10:40 added 2026-12-22: ingest-tiers' second slot, so the day has a
     // chance that does not depend on someone remembering to re-run it.
-    expect(Object.keys(ROUTED_JOBS).sort()).toEqual(['02:05', '02:10', '03:40', '06:05', '06:10', '10:10', '10:40']);
+    // 03:20 and 03:35 added 2026-12-24: the inventory sync and the memory
+    // consolidation moved off their own (seven-hours-late) GitHub crons.
+    expect(Object.keys(ROUTED_JOBS).sort()).toEqual([
+      '02:05',
+      '02:10',
+      '03:20',
+      '03:35',
+      '03:40',
+      '06:05',
+      '06:10',
+      '10:10',
+      '10:40',
+    ]);
     expect(Object.values(ROUTED_JOBS).flat()).toContain(SNAPSHOT_TARGET);
     expect(Object.values(ROUTED_JOBS).flat()).toContain(BRAIN_TARGET);
+    expect(Object.values(ROUTED_JOBS).flat()).toContain(INVENTORY_SYNC_TARGET);
+    expect(Object.values(ROUTED_JOBS).flat()).toContain(MEMORY_CONSOLIDATION_TARGET);
   });
 });
 
