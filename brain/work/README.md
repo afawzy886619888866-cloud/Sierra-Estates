@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 05:14 Cairo · commit `486e90a2f` · read 2026-12-24T03:14:22Z.
+> Generated 24 Dec 2026, 05:21 Cairo · commit `a93daa30e` · read 2026-12-24T03:21:28Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**55 waiting on him · 0 blocked on a system · 2 queued with nobody on them · 15 finished in the last 24h**
+**55 waiting on him · 0 blocked on a system · 2 queued with nobody on them · 17 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,7 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 2d 2h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 2d 2h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 2d 2h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| llm-catalog-refresh | A person must (a) pull the error details from the automation logs, (b) apply the identified fix (e.g., adjust a config, restart a service, or patch code), (c) run the forced dispatch command, and (d) confirm the row is closed. | automation | 2h | Read the last error above and fix llm-catalog-refresh, then force one dispatch of llm-catalog-refresh and watch this row close |
+| ECC cannot persist on Cloudflare Workers | a developer must apply the drafted changes to the repository, run unit/integration tests, migrate any existing `obsidian-store.json` data into the new PostgREST table, and deploy the updated worker. | automation | 3h | move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained |
 
 ## 2. Blocked on a system
 
@@ -91,11 +91,13 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| lead-timers | automation | 43m | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T02:31:03.600Z) |
+| check-availability-sla | automation | 5m | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T03:16:01.804Z) |
+| llm-catalog-refresh | automation | 5m | automation_runs stopped reporting cron:llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:16:01.804Z) |
+| lead-timers | automation | 50m | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T02:31:03.600Z) |
 | work-queue | automation | 1h | automation_runs stopped reporting cron:work-queue as a repeated failure (ingest 2026-12-24T01:45:57.408Z) |
 | tasks-reminders | automation | 1h | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T01:45:57.408Z) |
-| ingest-tiers | automation | 2h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
 | stack-health | automation | 2h | automation_runs stopped reporting cron:stack-health as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| ingest-tiers | automation | 2h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
 | agent-fleet | automation | 2h | automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
 | cline-automation | automation | 2h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
 | production-smoke | automation | 5h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51450674574 |
@@ -125,20 +127,20 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 13m ago | success | — |
-| check-availability-sla | 13m ago | failed | check-availability-sla has not succeeded for 5 h (expected at least every 3 h, 3-hourly, 25 */3). Last success 2026-12-23T22:25:36.359+00:00, newest row 2026-12-24T00:25:42.088+00:00. |
-| llm-catalog-refresh | 13m ago | failed | llm-catalog-refresh has not succeeded for 5 h (expected at least every 3 h, 3-hourly, 25 */3). Last success 2026-12-23T22:25:37.353+00:00, newest row 2026-12-24T00:25:44.958+00:00. |
-| work-queue | 13m ago | skipped | — |
-| tasks-reminders | 13m ago | skipped | — |
-| staleness-guard | 58m ago | success | — |
+| queue-executor | 5m ago | success | — |
+| staleness-guard | 5m ago | success | — |
+| work-queue | 5m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| check-availability-sla | 21m ago | failed | check-availability-sla has not succeeded for 5 h (expected at least every 3 h, 3-hourly, 25 */3). Last success 2026-12-23T22:25:36.359+00:00, newest row 2026-12-24T00:25:42.088+00:00. |
+| llm-catalog-refresh | 21m ago | failed | llm-catalog-refresh has not succeeded for 5 h (expected at least every 3 h, 3-hourly, 25 */3). Last success 2026-12-23T22:25:37.353+00:00, newest row 2026-12-24T00:25:44.958+00:00. |
 | lead-timers | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | expire-reservations | 1h ago | skipped | — |
 | maintenance | 1h ago | skipped | — |
 | ingest-tiers | 1h ago | success | — |
 | production-smoke | 1h ago | success | — |
 | research-sweep | 2h ago | skipped | — |
-| cline-automation | 2h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
-| stack-health | 2h ago | failed | stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC). |
+| stack-health | 3h ago | failed | stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC). |
+| cline-automation | 3h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 | client-followup | 10h ago | skipped | — |
 | whatsapp-dispatch | 10h ago | success | — |
 | agent-fleet | 12h ago | failed | the job reported failure with no cause |
@@ -164,7 +166,7 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 
 | Source | Read | Detail |
 |---|---|---|
-| work_queue | ok | 82 rows |
-| automation_runs | ok | 26 jobs, window back to 2026-12-22T10:01:00.207+00:00 |
+| work_queue | ok | 83 rows |
+| automation_runs | ok | 26 jobs, window back to 2026-12-22T10:10:42.489+00:00 |
 | brain/known-defects.jsonl | ok | 1 lines |
 | brain/decisions.jsonl | ok | 21 lines |

@@ -1,15 +1,15 @@
 # Decisions
 
-> Generated 24 Dec 2026, 05:14 Cairo · commit `486e90a2f`. The open questions come from the queue;
+> Generated 24 Dec 2026, 05:21 Cairo · commit `a93daa30e`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
 
-### llm-catalog-refresh
+### ECC cannot persist on Cloudflare Workers
 
-- **The question:** A person must (a) pull the error details from the automation logs, (b) apply the identified fix (e.g., adjust a config, restart a service, or patch code), (c) run the forced dispatch command, and (d) confirm the row is closed.
-- **Lane:** automation · **waiting:** 2h · **source:** automation_runs cron:llm-catalog-refresh
-- **Next action after his answer:** Read the last error above and fix llm-catalog-refresh, then force one dispatch of llm-catalog-refresh and watch this row close
+- **The question:** a developer must apply the drafted changes to the repository, run unit/integration tests, migrate any existing `obsidian-store.json` data into the new PostgREST table, and deploy the updated worker.
+- **Lane:** automation · **waiting:** 3h · **source:** brain/known-defects 279cddd8264c75de
+- **Next action after his answer:** move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained
 
 ### PR #462 والـmerge queue
 
