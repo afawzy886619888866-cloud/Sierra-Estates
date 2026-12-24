@@ -33,6 +33,13 @@ describe('verdict', () => {
         expect(v.red[0]).toContain('One lane, one owner (completed/failure)');
     });
 
+    it('treats a running context as pending, not as red', () => {
+        const v = verdict([running(REALTY), green(LANE)]);
+        expect(v.ok).toBe(false);
+        expect(v.red).toEqual([]);
+        expect(v.pending[0]).toContain('in_progress');
+    });
+
     it('counts the newest run for a name, not the first one seen', () => {
         const old = { ...red(REALTY), started_at: '2026-12-24T09:00:00Z' };
         const fresh = { ...green(REALTY), started_at: '2026-12-24T10:00:00Z' };

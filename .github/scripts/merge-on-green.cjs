@@ -44,12 +44,15 @@ function verdict(checkRuns, required = REQUIRED) {
   const byName = newestByName(checkRuns);
   const missing = [];
   const red = [];
+  const pending = [];
   for (const name of required) {
     const run = byName.get(name);
     if (!run) missing.push(name);
+    // Present but not finished is not red: it is a reason to look again.
+    else if (run.status !== 'completed') pending.push(`${name} (${run.status})`);
     else if (!isSuccess(run)) red.push(`${name} (${run.status}/${run.conclusion})`);
   }
-  return { ok: missing.length === 0 && red.length === 0, missing, red };
+  return { ok: missing.length === 0 && red.length === 0 && pending.length === 0, missing, red, pending };
 }
 
 /**
@@ -71,13 +74,15 @@ async function waitForGreen({
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   log = () => {},
 } = {}) {
-  let last = { ok: false, missing: [...required], red: [] };
+  let last = { ok: false, missing: [...required], red: [], pending: [] };
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     last = verdict(await readChecks(), required);
+    // Red is believed at once: waiting does not fix a failed check.
     if (last.red.length > 0) return last;
     if (last.ok) return last;
     if (attempt < attempts) {
-      log(`waiting for ${last.missing.join(', ')} (attempt ${attempt} of ${attempts})`);
+      const waiting = [...last.missing, ...last.pending];
+      log(`waiting for ${waiting.join(', ')} (attempt ${attempt} of ${attempts})`);
       await sleep(sleepMs);
     }
   }
@@ -91,7 +96,7 @@ async function mergeOne({ pr, readChecks, merge, log = () => {}, ...rest }) {
   const head = pr.head.sha;
   const result = await waitForGreen({ readChecks, log, ...rest });
   if (!result.ok) {
-    log(`#${pr.number} is not green: missing [${result.missing.join(', ')}] red [${result.red.join(', ')}]`);
+    log(`#${pr.number} is not green: missing [${result.missing.join(', ')}] pending [${(result.pending ?? []).join(', ')}] red [${result.red.join(', ')}]`);
     return false;
   }
   try {
