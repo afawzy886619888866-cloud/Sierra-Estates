@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 14:32 Cairo · commit `70d698375` · read 2026-12-24T12:32:05Z.
+> Generated 24 Dec 2026, 14:39 Cairo · commit `9225bdc5a` · read 2026-12-24T12:39:14Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -125,18 +125,18 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | success | — |
-| work-queue | 1m ago | failed | Job reported an unsuccessful result (HTTP 200) |
-| tasks-reminders | 1m ago | skipped | — |
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| research-sweep | 6m ago | success | — |
-| llm-catalog-refresh | 6m ago | success | — |
-| check-availability-sla | 6m ago | skipped | — |
-| agent-fleet | 19m ago | success | — |
-| client-followup | 21m ago | success | — |
-| whatsapp-dispatch | 22m ago | skipped | — |
-| staleness-guard | 31m ago | success | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| queue-executor | 8m ago | success | — |
+| work-queue | 8m ago | failed | Job reported an unsuccessful result (HTTP 200) |
+| tasks-reminders | 8m ago | skipped | — |
+| research-sweep | 13m ago | success | — |
+| llm-catalog-refresh | 13m ago | success | — |
+| check-availability-sla | 14m ago | skipped | — |
+| agent-fleet | 26m ago | success | — |
+| client-followup | 29m ago | success | — |
+| whatsapp-dispatch | 29m ago | skipped | — |
+| staleness-guard | 38m ago | success | — |
 | inventory-snapshot | 1h ago | success | — |
 | docs-rag-eval | 1h ago | success | — |
 | ingest-tiers | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
@@ -149,7 +149,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | expire-reservations | 10h ago | skipped | — |
 | maintenance | 10h ago | skipped | — |
 | inventory-sync | 22h ago | success | — |
-| protection-check | 22h ago | success | — |
+| protection-check | 23h ago | success | — |
 | memory-consolidation | 1d 1h ago | success | — |
 
 ## Known defects
@@ -165,6 +165,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 86 rows |
-| automation_runs | ok | 26 jobs, window back to 2026-12-22T17:13:07.068+00:00 |
+| automation_runs | ok | 26 jobs, window back to 2026-12-22T17:15:59.296+00:00 |
 | brain/known-defects.jsonl | ok | 1 lines |
 | brain/decisions.jsonl | ok | 42 lines |
