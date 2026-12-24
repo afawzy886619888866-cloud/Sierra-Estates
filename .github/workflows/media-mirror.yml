@@ -57,5 +57,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: media-map
-          path: media-map.json
+          # The refusals travel with the map: a photo the source will not serve
+          # is a gap somebody has to see, not a failure of this job (2026-12-24).
+          path: |
+            media-map.json
+            media-map-refused.json
           if-no-files-found: ignore

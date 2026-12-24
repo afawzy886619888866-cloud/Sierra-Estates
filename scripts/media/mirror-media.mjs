@@ -143,9 +143,19 @@ async function main() {
   return copyAll(work, existing);
 }
 
+/**
+ * The source statuses that mean "not ours to fetch", as opposed to "try again".
+ *
+ * 429 and 408 are deliberately absent: those are the source asking for patience,
+ * which the next run can honour. 401/403/404/405/410/451 are the source saying
+ * the file will never be served to us.
+ */
+const PERMANENT_SOURCE_STATUS = new Set([400, 401, 403, 404, 405, 410, 451]);
+
 async function copyAll(work, existing) {
   const map = { ...existing };
   const failed = [];
+  const refused = [];
   let copied = 0;
   // Six at a time (2026-12-24). One at a time, 1,776 files at three requests each
   // outlived the job's hour and the run was cancelled with most of the list still
@@ -165,6 +175,16 @@ async function copyAll(work, existing) {
     try {
       const src = await fetch(url, { redirect: 'follow' });
       if (!src.ok) {
+        // A source that says no is not a mirror that broke (2026-12-24). The
+        // Property Finder CDN answers 403 for eight of the remaining photos and
+        // will keep answering 403: the file is not ours to fetch, and retrying
+        // it every run turned the whole job red over work that cannot be done.
+        // It is recorded and counted instead, in its own file, so the gap is
+        // visible without pretending it is a fault of this script.
+        if (PERMANENT_SOURCE_STATUS.has(src.status)) {
+          refused.push({ url, status: src.status });
+          return;
+        }
         failed.push({ url, status: src.status });
         return;
       }
@@ -208,8 +228,17 @@ async function copyAll(work, existing) {
   await Promise.all(Array.from({ length: Math.min(WORKERS, work.length || 1) }, () => runWorker()));
   const { writeFileSync } = await import('node:fs');
   writeFileSync(OUT, JSON.stringify(map, null, 2));
-  console.log(`copied ${copied} — failed ${failed.length} — map written to ${OUT}`);
+  const { writeFileSync: writeRefused } = await import('node:fs');
+  const refusedOut = OUT.replace(/\.json$/, '') + '-refused.json';
+  writeRefused(refusedOut, JSON.stringify(refused, null, 2));
+  console.log(
+    `copied ${copied} — refused ${refused.length} (the source will not serve them) — ` +
+      `failed ${failed.length} — map written to ${OUT}, refusals to ${refusedOut}`,
+  );
+  for (const r of refused.slice(0, 20)) console.log(`  REFUSED ${r.status} ${r.url}`);
   for (const f of failed.slice(0, 20)) console.log(`  FAILED ${f.status ?? ''} ${f.url} ${f.detail ?? ''}`);
+  // Red is for what this job could have done and did not. A 403 from somebody
+  // else's CDN is a fact about the source, and it is in the refusals file.
   return failed.length ? 1 : 0;
 }
 
