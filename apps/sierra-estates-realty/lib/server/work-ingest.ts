@@ -179,11 +179,21 @@ export async function upsertItems(
             // times" believe twelve attempts had happened. When the answer is the
             // one already written on the row, there is nothing to say and nothing
             // to count: leave it exactly as it is.
+            // A PARKED ROW'S ATTEMPT COUNT IS FINISHED (2026-12-24). The first
+            // version of this skipped the write when the sentence had not
+            // changed, and that only held for a job that was quiet: a job that
+            // runs every fifteen minutes produces a new sentence every pass, so
+            // cron:work-queue still climbed 13 -> 14 at 18:31 while
+            // cron:agent-fleet sat still at 12. An ingest read is not an attempt,
+            // whatever the read says. Once a row is parked as needing a person,
+            // the read keeps the evidence and the next action fresh and leaves
+            // the count alone.
             const sentenceNow = verdict.sentence;
-            if (row.stop_reason === 'needs_a_person' && row.evidence === sentenceNow) {
+            const alreadyParked = row.stop_reason === 'needs_a_person';
+            if (alreadyParked && row.evidence === sentenceNow) {
                 continue;
             }
-            const attempts = (row.attempts ?? 0) + 1;
+            const attempts = alreadyParked ? row.attempts ?? 0 : (row.attempts ?? 0) + 1;
             const exhausted = attempts >= 2;
             const nextAction = `Read the last run of ${row.source_ref} in automation_runs and decide whether the failure is gone. The ingest last saw: ${verdict.sentence}`;
             const { error } = await db
