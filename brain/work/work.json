@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T12:24:59Z",
-  "generated_at_cairo": "24 Dec 2026, 14:24",
-  "commit": "f5d15c62d",
+  "generated_at": "2026-12-24T12:32:05Z",
+  "generated_at_cairo": "24 Dec 2026, 14:32",
+  "commit": "70d698375",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
-    "queued_unclaimed": 5,
+    "queued_unclaimed": 4,
     "finished_24h": 13,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "26 jobs, window back to 2026-12-22T17:01:00.185+00:00"
+      "detail": "26 jobs, window back to 2026-12-22T17:13:07.068+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2213,9 +2213,9 @@
         "attempts": 1,
         "evidence": null,
         "created_at": "2026-12-24T01:31:02.01875+00:00",
-        "updated_at": "2026-12-24T12:16:06.232577+00:00",
+        "updated_at": "2026-12-24T12:30:57.588+00:00",
         "closed_at": null,
-        "failure_count": 3,
+        "failure_count": 4,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
@@ -2237,46 +2237,6 @@
     "blocked": [],
     "queued": [
       {
-        "id": "bbfd81a1-676c-4b48-8c79-ad7529f9d143",
-        "source": "brain/known-defects",
-        "source_ref": "279cddd8264c75de",
-        "title": "ECC cannot persist on Cloudflare Workers",
-        "detail": "Where: packages/agents/tools/eccMemoryEngine.ts:274-282 (obsidian-store.json via fs)\nImpact: the Episodic Context Cache starts empty on every isolate and loses what it learns, which is why the Brain page shows thin memory",
-        "lane": "automation",
-        "next_action": "move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained",
-        "priority": 0,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 22,
-        "evidence": null,
-        "created_at": "2026-12-24T00:08:35.991698+00:00",
-        "updated_at": "2026-12-24T12:23:57.461+00:00",
-        "closed_at": null,
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "ECC مش قادر يثبت على Cloudflare Workers",
-        "next_action_ar": "حط الـ store ورا طبقة سجلات PostgREST اللي كل جدول تاني بيستعملها؛ نقاط القراءة والكتابة في الـ engine هي 3 نداءات fs، فالتغيير هيكون محصور",
-        "stop_note_ar": "مطور يجب أن يطبق التغييرات، يشغّل الاختبارات، ويدمج طلب السحب.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "nextAction": "move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained"
-      },
-      {
         "id": "b945d9ba-29d3-4644-a5ff-878c581ea6fb",
         "source": "automation_runs",
         "source_ref": "cline-automation",
@@ -2296,7 +2256,7 @@
         "attempts": 18,
         "evidence": null,
         "created_at": "2026-12-24T00:30:57.965214+00:00",
-        "updated_at": "2026-12-24T12:15:57.971+00:00",
+        "updated_at": "2026-12-24T12:30:56.387+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -2336,7 +2296,7 @@
         "attempts": 0,
         "evidence": null,
         "created_at": "2026-12-24T00:30:58.036012+00:00",
-        "updated_at": "2026-12-24T12:15:57.971+00:00",
+        "updated_at": "2026-12-24T12:30:56.387+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -3204,33 +3164,51 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-24T12:21:44.608+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-24T12:21:28.582+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "success",
-      "started_at": "2026-12-24T12:16:01.951+00:00",
+      "started_at": "2026-12-24T12:30:57.84+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "failed",
-      "started_at": "2026-12-24T12:15:57.343+00:00",
+      "started_at": "2026-12-24T12:30:55.69+00:00",
       "error": "Job reported an unsuccessful result (HTTP 200)"
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-24T12:15:55.736+00:00",
+      "started_at": "2026-12-24T12:30:54.744+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-24T12:26:19.758+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-24T12:26:06.486+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "success",
+      "started_at": "2026-12-24T12:25:52.589+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-24T12:25:45.282+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-24T12:25:40.769+00:00",
       "error": null
     },
     {
@@ -3279,24 +3257,6 @@
       "job": "sync-leads",
       "status": "skipped",
       "started_at": "2026-12-24T10:10:04.573+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "failed",
-      "started_at": "2026-12-24T09:25:37.62+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-24T09:25:36.13+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-24T09:25:34.31+00:00",
       "error": null
     },
     {

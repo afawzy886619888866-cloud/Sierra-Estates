@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 24 Dec 2026, 14:24 Cairo · commit `f5d15c62d`. The open questions come from the queue;
+> Generated 24 Dec 2026, 14:32 Cairo · commit `70d698375`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### work-queue
 
 - **The question:** Obtain the last error message from the automation run logs so the fix can be implemented and the dispatch forced.
-- **Lane:** automation · **waiting:** 10h · **source:** automation_runs cron:work-queue
+- **Lane:** automation · **waiting:** 11h · **source:** automation_runs cron:work-queue
 - **Next action after his answer:** Read the last error above and fix work-queue, then force one dispatch of work-queue and watch this row close
 
 ### PR #462 والـmerge queue
