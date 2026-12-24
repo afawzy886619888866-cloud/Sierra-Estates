@@ -99,6 +99,10 @@ async function readMainHead(): Promise<{ sha: string | null; ageMinutes: number 
         const read = (auth: boolean) => fetch(`https://api.github.com/repos/${repo()}/commits/main`, {
             headers: {
                 accept: 'application/vnd.github+json',
+                // GitHub refuses a Worker request with no User-Agent (403,
+                // "Request forbidden by administrative rules"). The header names
+                // this job, so their logs say which caller we were (2026-12-24).
+                'user-agent': 'sierra-estates-deploy-staleness (Worker cron; github.com/afawzy886619888866-cloud/Sierra-Estates)',
                 ...(auth && token ? { authorization: `Bearer ${token}` } : {}),
             },
             signal: AbortSignal.timeout(15_000),
@@ -150,7 +154,10 @@ async function readDeployQueue(): Promise<{ queued: boolean | null; queuedForMin
         const res = await fetch(
             `https://api.github.com/repos/${repo()}/actions/workflows/${DEPLOY_WORKFLOW}/runs?branch=main&per_page=20`,
             {
-                headers: { accept: 'application/vnd.github+json' },
+                headers: {
+                    accept: 'application/vnd.github+json',
+                    'user-agent': 'sierra-estates-deploy-staleness (Worker cron; github.com/afawzy886619888866-cloud/Sierra-Estates)',
+                },
                 signal: AbortSignal.timeout(15_000),
             },
         );
