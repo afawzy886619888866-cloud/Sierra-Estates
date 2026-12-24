@@ -24,7 +24,7 @@
 -- where a broken frame used to be, and nothing else.
 --
 -- BLAST RADIUS: 150 listings, no overlap between the two groups — 46 carry one
--- of the five truncated values and 104 carry the bare host. 6 statements.
+-- of the five truncated values and 104 carry the bare host. 7 statements.
 --
 -- CORRECTED 2026-12-24 16:01 EET, against the live database: the bare host value
 -- is 'https://static.shared.propertyfinder' with no trailing slash, and 104 rows
@@ -147,5 +147,20 @@ update public.listings
         'REH-S-2414'
        )
    and array_position(images, 'https://static.shared.propertyfinder/') is not null;
+
+-- 7. One truncated path in a folder that is gone at the source.
+--
+--   'https://static.shared.propertyfinder.eg/media/images/listing/01K8BX34ETN'
+--
+-- The file behind it returns 403 to every request (default agent, browser
+-- user-agent, and with a propertyfinder.eg referer), so its own original cannot
+-- be fetched and there is nothing to restore. The slot is dropped rather than
+-- filled from a sibling photo: a sibling is a different photograph, and putting
+-- it in a slot meant for another image makes the gallery claim something that is
+-- not true. The listing keeps its other real photos, so nothing a client can see
+-- is lost, and this is the only option that adds no claim.
+update public.listings
+   set images = array_remove(images, 'https://static.shared.propertyfinder.eg/media/images/listing/01K8BX34ETN')
+ where array_position(images, 'https://static.shared.propertyfinder.eg/media/images/listing/01K8BX34ETN') is not null;
 
 commit;
