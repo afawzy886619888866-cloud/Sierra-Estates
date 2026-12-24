@@ -887,10 +887,16 @@ Found stated twice, and which version was kept:
   learn to name the commit, which is the one of the three not yet done.
 - **Check.** `scripts/guards/r46-a-green-names-its-evidence.mjs`. The three known
   violations are named in its baseline, with the sentence that says what each is,
-  so a new one fails the build and the inherited ones do not redden main. The
-  run-time half of this rule - the dispatcher recording a green without evidence
-  as `no_evidence` rather than as success - is not something a static check can
-  see, and is tracked separately.
+  so a new one fails the build and the inherited ones do not redden main. A
+  static check cannot see a run-time green, so the rule has a second half:
+  `automation_runs.status` takes `no_evidence` (migration 141), and both writers
+  use it - the dispatcher when a job's registry entry declares no work counter,
+  and `/api/cron/job-outcome` when a handed-off workflow reports success for such
+  a job. The state is counted apart from success in `/api/admin/workflow-health`,
+  listed beside the failures with its owner, and opens the same DLQ row a failure
+  opens. `__tests__/no-evidence-is-not-success.test.ts` names the two jobs that
+  declare no counter today, and fails if a third appears or if one is fixed
+  without updating the list.
 - **The twelve, and when they are paid.** The baseline names twelve violations
   in twelve files, each with the sentence that says what the file is and what
   its green should name. They are paid inside the R46 run-time work - each route

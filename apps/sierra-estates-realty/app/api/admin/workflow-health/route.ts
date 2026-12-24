@@ -121,16 +121,27 @@ export async function GET(req: NextRequest) {
   // ── Runs, per job ────────────────────────────────────────────────────────
   const byJob = new Map<
     string,
-    { job: string; runs: number; failed: number; skipped: number; lastAt: string | null; lastStatus: string | null; lastError: string | null }
+    {
+      job: string;
+      runs: number;
+      failed: number;
+      skipped: number;
+      /** R46: greens that named no effect. Counted apart from success on purpose. */
+      noEvidence: number;
+      lastAt: string | null;
+      lastStatus: string | null;
+      lastError: string | null;
+    }
   >();
   for (const run of runs) {
     const job = String(run.job ?? 'unknown');
     const entry =
       byJob.get(job) ??
-      { job, runs: 0, failed: 0, skipped: 0, lastAt: null, lastStatus: null, lastError: null };
+      { job, runs: 0, failed: 0, skipped: 0, noEvidence: 0, lastAt: null, lastStatus: null, lastError: null };
     entry.runs += 1;
     if (run.status === 'failed') entry.failed += 1;
     if (run.status === 'skipped') entry.skipped += 1;
+    if (run.status === 'no_evidence') entry.noEvidence += 1;
     // runs are ordered newest first, so the first sighting of a job is its latest
     if (entry.lastAt === null) {
       entry.lastAt = run.startedAt ?? null;
@@ -148,6 +159,30 @@ export async function GET(req: NextRequest) {
       at: run.startedAt ?? null,
       error: (run.error ?? '').slice(0, 400) || null,
       durationMs: run.durationMs ?? null,
+      trigger: run.triggerSource ?? null,
+    }));
+
+  /**
+   * R46 (2026-12-24): the greens that named no evidence, listed here and not
+   * folded into `failures`.
+   *
+   * A `no_evidence` run is not a failure - nothing here says the job broke - and
+   * it is not a success either, which is why it cannot stay out of this list.
+   * Before this change these runs were recorded as `success` and counted in the
+   * number that says how much of the system ran, so the board was green about
+   * jobs whose answers prove nothing. Listing them beside the failures is the
+   * whole point: the state has to be as visible as failed, or the rule changes
+   * nothing. The owner is named in the row because "somebody should look at
+   * this" is how a state becomes amber that nobody reads.
+   */
+  const noEvidenceRuns = runs
+    .filter((run) => run.status === 'no_evidence')
+    .slice(0, 25)
+    .map((run) => ({
+      job: String(run.job ?? 'unknown'),
+      at: run.startedAt ?? null,
+      owner: 'the registry entry in lib/server/automation-jobs.ts: add counts: [...] naming the fields in this job\'s body that say what moved',
+      sentence: (run.error ?? '').slice(0, 400) || null,
       trigger: run.triggerSource ?? null,
     }));
 
@@ -236,9 +271,20 @@ export async function GET(req: NextRequest) {
       failed: runs.filter((run) => run.status === 'failed').length,
       skipped: runs.filter((run) => run.status === 'skipped').length,
       succeeded: runs.filter((run) => run.status === 'success').length,
+      // Not in `succeeded`: a green that names no effect is not a run that did
+      // anything this system can check (R46).
+      noEvidence: runs.filter((run) => run.status === 'no_evidence').length,
       jobs: Array.from(byJob.values()).sort((a, b) => b.runs - a.runs),
     },
     failures,
+    noEvidence: {
+      count: runs.filter((run) => run.status === 'no_evidence').length,
+      rows: noEvidenceRuns,
+      sentenceEn:
+        'These jobs answered green and named nothing they changed. They are not counted as runs that worked until their registry entry says what to count.',
+      sentenceAr:
+        'الوظائف دي ردّت بنجاح من غير ما تقول إنها غيّرت حاجة. مش محسوبة كشغل ناجح لحد ما سجلها في الكود يقول تعدّ إيه.',
+    },
     watcher,
     webhooks: {
       read: webhookErrors.length,
