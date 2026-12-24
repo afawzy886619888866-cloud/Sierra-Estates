@@ -29,7 +29,7 @@ and does not restate their contents.
 
 1. [How to work](#1-how-to-work)
 2. [Data: in, stored, out](#2-data-in-stored-out)
-3. [The rules](#3-the-rules) — R1 to R44
+3. [The rules](#3-the-rules) — R1 to R45
 4. [Secrets and variables](#4-secrets-and-variables)
 5. [What this file replaced](#5-what-this-file-replaced)
 
@@ -827,6 +827,32 @@ Found stated twice, and which version was kept:
   archive rule's job and this rule does not change it. Nor does it prevent a
   delete performed by a role that can disable triggers: the coverage check
   catches that on its next run, after the fact, rather than stopping it.
+
+### R45 - A test's message argument belongs to its runner
+
+- **Rule.** The same test file can run under Jest or Vitest depending on which
+  directory it lives in. `expect(value, 'message')` is house style under Vitest
+  and fatal under Jest: it throws `Expect takes at most one argument` before the
+  assertion runs, so the test fails on the message rather than on the thing it
+  guards. Root suites (`__tests__/` at the repository root) run under Vitest.
+  App suites (`apps/*/__tests__/`) run under Jest. When you want a message,
+  throw an `Error` instead.
+- **Failure.** 2026-12-24, 05:19 UTC, pull request #902. Three assertions added
+  to `apps/sierra-estates-realty/__tests__/phase13-security-sweep.test.ts` with
+  a message argument. Jest failed all three with `Expect takes at most one
+  argument` and none of the three assertions ran, so the guard read as broken
+  while the code it guards was fine. The identical form is the house style in
+  the root suites (`__tests__/public-downloads-privacy.test.ts` has used
+  `expect(files, 'public/downloads still carries tracked spreadsheets: ...')`
+  since 2026-11-01) and passes there, which is exactly why the mistake was easy
+  to make: the line is correct in one directory and fatal in the other.
+- **Fix.** The message became `if (scan.scanned === 0) throw new Error('...')`
+  and the assertion stayed plain: `expect(scan.scanned).toBeGreaterThan(0)`.
+- **Check.** The two runners hold this, not a guard. A guard could scan
+  app-side test files for `expect(` carrying a second string argument; it does
+  not exist, and until it does this rule rests on the two runners and on the
+  person reading this line. The failure is loud (the suite goes red naming the
+  line), never silent, which is why a guard is not urgent.
 
 ## Numbering
 
