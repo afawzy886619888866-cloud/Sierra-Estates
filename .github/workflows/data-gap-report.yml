@@ -1,0 +1,91 @@
+name: Data gap report
+
+# WHY (2026-12-24). Three numbers keep being quoted about this inventory - how
+# many publish-gated rows carry a real photo, how the publish gate's provenance
+# looks, and where owner/broker identity is missing - and each one was measured
+# once, by hand, in a session nobody can repeat. A number you cannot recompute
+# is an opinion with a date on it.
+#
+# This runs the two read-only auditors that already live in the repository and
+# uploads what they print. It is a measurement, not a fix:
+#
+#   scripts/inventory/photo-audit.mjs             the card image per unit: 2xx
+#                                                 image, placeholder, dead,
+#                                                 forbidden, unreachable
+#   scripts/data-audit/audit-publish-provenance-live.mjs
+#                                                 publish_status distribution,
+#                                                 provenance per status, and the
+#                                                 photos-coverage line for
+#                                                 PUBLISHABLE rows
+#
+# NEITHER WRITES. photo-audit fetches URLs and counts; the provenance auditor
+# only SELECTs through the Management API. No row is inserted, updated or
+# deleted, and nothing here can change what the site serves.
+#
+# A missing credential is a red, not a skip: an unasked question is not a pass.
+
+on:
+  workflow_dispatch:
+    inputs:
+      concurrency:
+        description: 'How many image URLs to check at once'
+        required: false
+        default: '16'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-gap-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Recompute the quoted numbers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Photos on the public cards
+        env:
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CONCURRENCY: ${{ inputs.concurrency }}
+        run: |
+          set -uo pipefail
+          if [ -z "${SUPABASE_SECRET_KEY}" ]; then
+            echo "::error::SUPABASE_SECRET_KEY is not configured, so photo coverage cannot be read."
+            exit 1
+          fi
+          node scripts/inventory/photo-audit.mjs --csv photo-audit.csv
+
+      - name: Publish gate provenance and coverage
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: tyubilswpgmyjiaiyogh
+        run: |
+          set -uo pipefail
+          if [ -z "${SUPABASE_ACCESS_TOKEN}" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN is not configured, so the publish gate cannot be read."
+            exit 1
+          fi
+          node scripts/data-audit/audit-publish-provenance-live.mjs
+
+      - name: Keep the numbers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-gap-report
+          path: |
+            photo-audit.csv
+          if-no-files-found: ignore
