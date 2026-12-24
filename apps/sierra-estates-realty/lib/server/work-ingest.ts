@@ -37,7 +37,17 @@
 
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { decide, type QueueItemInput } from '@/lib/server/work-queue';
-import { LEDGER_SOURCE, LEDGER_WINDOW, buildLedgerItems, type IngestOutcome, type LedgerRow } from '@/lib/server/work-ingest-rules';
+import {
+    LEDGER_SOURCE,
+    LEDGER_WINDOW,
+    buildLedgerItems,
+    verification,
+    type IngestOutcome,
+    type LedgerRow,
+    type RunRow,
+} from '@/lib/server/work-ingest-rules';
+import { getAutomationJob } from '@/lib/server/automation-jobs';
+import { expectedJobs } from '@/lib/server/job-expectations';
 import { logger } from '@/lib/logger';
 
 type AdminClient = ReturnType<typeof getSupabaseAdmin>;
@@ -79,11 +89,17 @@ export async function upsertItems(
     const sources = Array.from(new Set(rows.map((r) => r.source)));
     const { data: existing, error: readError } = await db
         .from('work_queue')
-        .select('id,source,source_ref,status')
+        .select('id,source,source_ref,status,attempts')
         .in('source', sources);
     if (readError) throw new Error(`read existing: ${readError.message}`);
 
-    const existingRows = (existing ?? []) as Array<{ id: string; source: string; source_ref: string; status: string }>;
+    const existingRows = (existing ?? []) as Array<{
+        id: string;
+        source: string;
+        source_ref: string;
+        status: string;
+        attempts: number | null;
+    }>;
     const byKey = new Map(existingRows.map((r) => [`${r.source}::${r.source_ref}`, r]));
 
     let written = 0;
@@ -105,38 +121,102 @@ export async function upsertItems(
         const gone = existingRows.filter((r) => r.status !== 'done' && !seen.has(`${r.source}::${r.source_ref}`));
         const now = new Date().toISOString();
         for (const row of gone) {
+            // ONE READ PER ROW, of the job's own runs (2026-12-24).
+            //
+            // The old block closed every row whose job was missing from the batch
+            // it had just built, wrote "no success row, no live read" as its note,
+            // and read nothing. Six rows closed that way in one day; two of them
+            // six and fourteen minutes after their own failure, with the failure
+            // still open in failed_orchestrations. The ingest already had what it
+            // needed - the ledger and the DLQ - and read neither.
+            //
+            // So: read this job's last few runs, newest first, and let
+            // verification() decide. Exactly one outcome closes a row, and it is
+            // the one with a success in hand.
+            const { runs, scheduled } = await readJobRuns(db, row.source_ref);
+            const verdict = verification(runs, scheduled);
+
+            if (verdict.kind === 'verified') {
+                const { error } = await db
+                    .from('work_queue')
+                    .update({
+                        status: 'done',
+                        // finished, not closed_unverified: something checked, and
+                        // the check is written on the row. closed_unverified is now
+                        // reachable only when a person dismisses a row.
+                        stop_reason: 'finished',
+                        stop_note:
+                            'The job recovered: its newest ledger run succeeded after the failure this row was opened for. ' +
+                            'The ingest read automation_runs for this job alone, not a shared window.',
+                        evidence: `${verdict.sentence} Checked by the queue ingest at ${now}.`,
+                        claimed_by: null,
+                        claim_token: null,
+                        claimed_at: null,
+                        lease_expires_at: null,
+                        closed_at: now,
+                        updated_at: now,
+                    })
+                    .eq('id', row.id);
+                if (error) throw new Error(`close ${row.source_ref}: ${error.message}`);
+                closed += 1;
+                continue;
+            }
+
+            // Not verified. The row stays open, in its own state, with the run
+            // that was actually found written on it - and with one next action a
+            // bot or a person can take.
+            const attempts = (row.attempts ?? 0) + 1;
+            const exhausted = attempts >= 2;
+            const nextAction = `Read the last run of ${row.source_ref} in automation_runs and decide whether the failure is gone. The ingest last saw: ${verdict.sentence}`;
             const { error } = await db
                 .from('work_queue')
                 .update({
-                    status: 'done',
-                    // NOT `finished` (2026-12-24). This branch closes a row
-                    // because the ledger stopped carrying the job, and that is
-                    // the absence of a report, not a check: research-sweep was
-                    // closed as finished at 09:31:01Z on exactly this evidence
-                    // while it was still broken. Only a worker that reports what
-                    // it did may write `finished`; the ingest writes
-                    // `closed_unverified` and says what was never checked.
-                    stop_reason: 'closed_unverified',
-                    stop_note:
-                        'Closed because the ledger stopped reporting this job as a repeated failure. ' +
-                        'Nothing re-checked the condition: no success row, no live read, no served sha.',
-                    evidence:
-                        `automation_runs stopped reporting ${row.source_ref} as a repeated failure (ingest ${now}). ` +
-                        'Missing: any check that the condition is actually false.',
+                    status: 'waiting',
+                    stop_reason: exhausted ? 'needs_a_person' : 'recovery_unverified',
+                    stop_note: exhausted
+                        ? `Reported no longer failing, not verified, and two reads have not settled it. ${verdict.sentence}`
+                        : `Reported no longer failing, not verified. ${verdict.sentence}`,
+                    next_action: nextAction,
+                    evidence: verdict.sentence,
+                    attempts,
                     claimed_by: null,
                     claim_token: null,
                     claimed_at: null,
                     lease_expires_at: null,
-                    closed_at: now,
                     updated_at: now,
                 })
                 .eq('id', row.id);
-            if (error) throw new Error(`close ${row.source_ref}: ${error.message}`);
-            closed += 1;
+            if (error) throw new Error(`keep open ${row.source_ref}: ${error.message}`);
         }
     }
 
     return { written, kept, closed };
+}
+
+/**
+ * One job's own recent runs, newest first, and whether anything still runs it.
+ *
+ * The read is per job on purpose. The batch read at the top of the pump is a
+ * shared window across every job, so "not in my window" is not a fact about this
+ * job - that is the bug this replaces.
+ */
+async function readJobRuns(db: AdminClient, job: string): Promise<{ runs: RunRow[]; scheduled: boolean }> {
+    const scheduled = Boolean(getAutomationJob(job)) || expectedJobs().some((e) => e.job === job);
+    try {
+        const { data, error } = await db
+            .from('automation_runs')
+            .select('id,status,started_at,error')
+            .eq('job', job)
+            .order('started_at', { ascending: false })
+            .limit(5);
+        if (error) throw new Error(error.message);
+        return { runs: (data ?? []) as RunRow[], scheduled };
+    } catch (err) {
+        // A read that failed is not a recovered job. Report it as unverified with
+        // no runs, which keeps the row open and says why.
+        logger.warn(`[work-ingest] could not read runs for ${job}: ${err instanceof Error ? err.message : String(err)}`);
+        return { runs: [], scheduled };
+    }
 }
 
 /** The whole ledger adapter: read, build, upsert. Never throws. */

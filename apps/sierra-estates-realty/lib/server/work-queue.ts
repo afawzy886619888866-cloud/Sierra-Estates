@@ -62,7 +62,11 @@ export type StopReason =
   // Closing a row because a failure record stopped is not the same as closing it
   // because the condition was re-checked and found false. The first kind gets its
   // own reason so it can never be counted as progress (2026-12-24).
-  | 'closed_unverified';
+  | 'closed_unverified'
+  // The job stopped appearing as a failure and nothing has verified that it
+  // recovered: the ingest found no success run to point at. The row stays open
+  // with the run it did find, and one read settles it (2026-12-24).
+  | 'recovery_unverified';
 
 /** The lanes a row can belong to — the agent ids in agents/fleet.json. */
 export const QUEUE_LANES = [
@@ -129,6 +133,7 @@ export const WAITING_REASONS: readonly StopReason[] = [
   'no_next_action',
   'worker_died',
   'standing_job',
+  'recovery_unverified',
   // 'model_malformed' is deliberately NOT here. It is the executor's failure,
   // not a decision Ahmed owes: putting it in his lane teaches him the lane
   // carries noise, and then he stops reading it.
@@ -150,6 +155,9 @@ export function laneForReason(reason: StopReason | null): 'working' | 'ready' | 
   // Somebody other than the owner has to make the change, so it is not his
   // decision and it is not finished.
   if (reason === 'needs_a_person') return 'waiting_on_outside';
+  // A recovery nobody verified is work, not a decision: it belongs where a bot
+  // or a person can pick it up, and never in the finished lane (2026-12-24).
+  if (reason === 'recovery_unverified') return 'waiting_on_outside';
   if (reason === 'blocked_station' || reason === 'blocked_third_party' || reason === 'no_next_action' || reason === 'standing_job') {
     return 'waiting_on_outside';
   }
@@ -307,6 +315,7 @@ export const REASON_LABELS: Record<StopReason, { en: string; ar: string }> = {
   worker_died: { en: 'Bots kept dying on it', ar: 'البوتات بتقع عليه' },
   standing_job: { en: 'Runs on its own', ar: 'شغال لوحده' },
   model_malformed: { en: 'Model answered badly', ar: 'الموديل رد رد ناقص' },
+  recovery_unverified: { en: 'Recovered? Not checked', ar: 'اتصلح؟ مش متأكد' },
   finished: { en: 'Finished', ar: 'خلص' },
 };
 

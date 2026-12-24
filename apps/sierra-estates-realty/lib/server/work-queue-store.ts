@@ -103,6 +103,26 @@ export async function closeWork(id: string, token: string, outcome: CloseOutcome
 }
 
 /**
+ * Dismiss a row: the only way a row becomes closed_unverified (2026-12-24).
+ *
+ * The queue ingest used to write that state itself, for rows it had never
+ * checked - six in one day, two of them minutes after the row's own failure with
+ * the failure still open. closed_unverified now means "a person decided this does
+ * not need doing", so it carries the person's name, the database refuses it
+ * without one, and this is the call that supplies it.
+ */
+export async function dismissWork(id: string, by: string, note: string): Promise<Record<string, unknown>> {
+  const db = getSupabaseAdmin();
+  const { data, error } = await db.rpc('work_queue_dismiss', {
+    p_id: id,
+    p_by: by,
+    p_note: note,
+  });
+  if (error) throw new Error(`work_queue_dismiss: ${error.message}`);
+  return data as Record<string, unknown>;
+}
+
+/**
  * Write the Arabic copy of a row (migration 115).
  *
  * WHY. The board is Arabic-first and the owner's rule at 16:44 is that a page comes

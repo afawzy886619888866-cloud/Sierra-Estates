@@ -44,6 +44,9 @@ interface QueueRow {
   closed_at: string | null;
   source: string;
   source_ref: string;
+  /** Set only on a dismissed row (migration 143): who said it does not need doing. */
+  dismissed_by?: string | null;
+  dismissed_at?: string | null;
 }
 
 interface Lane {
@@ -184,6 +187,16 @@ export default function QueueBoard() {
             {show === 'evidence' && (
               <div className="q-note q-note-done" dir="auto">
                 {row.evidence}
+                {/* A dismissal is a person's decision, so the board says whose
+                    (migration 143). A row here with no name is a defect, and it
+                    says that out loud rather than showing an empty space. */}
+                {row.stop_reason === 'closed_unverified' && (
+                  <span className="q-waiting">
+                    {row.dismissed_by
+                      ? t(`dismissed by ${row.dismissed_by}`, `قفلها ${row.dismissed_by}`)
+                      : t('no name on this dismissal', 'مفيش اسم على القفل ده')}
+                  </span>
+                )}
                 <span className="q-age">{age(row.closed_at, lang)}</span>
               </div>
             )}
@@ -292,8 +305,8 @@ export default function QueueBoard() {
               </h2>
               <div className="q-mini">
                 {t(
-                  'Closed because a report stopped, not because anything was checked. Not counted as finished.',
-                  'اتقفلت لأن التقرير وقف، مش لأن حد اتأكد. مش محسوبة ضمن اللي خلص.',
+                  'Dismissed by a person, with their name on the row. Nothing automatic may close a row this way any more.',
+                  'اتقفلت بقرار من حد، واسمه على الصف. مفيش حاجة أوتوماتيك بتقفل كده تاني.',
                 )}
               </div>
               {rows(
