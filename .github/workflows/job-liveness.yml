@@ -1,0 +1,60 @@
+name: Job liveness
+
+# One question, hourly: has every scheduled job run inside the window its own
+# registry promises?
+#
+# WHY (2026-12-24). On 23 December the 05:20 Cairo inventory sync did not fire.
+# The staleness guard already knew how to name a job that went quiet
+# (lib/server/job-expectations.ts, migration 100), but its only reader was the
+# work-queue pump, and what it produced was a row on the admin board. The run
+# history looked quiet, not broken, and nobody was told.
+#
+# So this workflow asks the same question and turns the answer into a red run:
+# GET /api/cron/job-liveness answers 200 when every job with an expectation has
+# run inside its window, and 503 naming the ones that have not.
+#
+# WHAT IT DOES NOT DO: it starts nothing, retries nothing and fixes nothing. A
+# watchdog that also kicks the machine hides the fault it was built to show.
+# This is a new schedule in the GitHub sense, but it schedules no work - it only
+# reads - so it is not a second clock for any job.
+on:
+  schedule:
+    # Hourly, a few minutes past the hour so it does not compete with the
+    # Cloudflare slots that fire on :00, :10, :15, :25, :40.
+    - cron: '7 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: job-liveness
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Ask the dispatcher whether any scheduled job is silent
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: GET /api/cron/job-liveness
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE: ${{ vars.SITE_ORIGIN || 'https://sierra-estates.net' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "::error::CRON_SECRET is not configured, so liveness cannot be read. That is a red, not a skip: an unasked question is not a pass."
+            exit 1
+          fi
+          body=$(mktemp)
+          code=$(curl -sS -o "$body" -w '%{http_code}' --max-time 45 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${SITE}/api/cron/job-liveness" || echo 000)
+          echo "HTTP ${code}"
+          cat "$body"; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::job-liveness answered ${code}: at least one scheduled job is silent, or the guard itself is not beating. The body above names it."
+            exit 1
+          fi
+          echo "every scheduled job has run inside its window"
