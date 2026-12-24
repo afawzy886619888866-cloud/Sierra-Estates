@@ -239,10 +239,17 @@
       "name": "GITHUB_DISPATCH_TOKEN",
       "kind": "secret",
       "where": [
-        "github",
         "worker"
       ],
-      "note": "asks GitHub to run a workflow from the Worker: the inventory snapshot, the daily brief, and the research sweep (R16). Without it those slots record a skip instead of a run."
+      "note": "asks GitHub to run a workflow from the Worker: the inventory snapshot, the daily brief, and the research sweep (R16). Without it those slots record a skip instead of a run. The GitHub-side copy of the same token is called DISPATCH_TOKEN, because GitHub refuses to store a secret whose name starts with GITHUB_."
+    },
+    {
+      "name": "DISPATCH_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github"
+      ],
+      "note": "The GitHub-side copy of the dispatch token: a personal access token used by auto-merge and the brain rebuild to push a branch and open a pull request as a real identity, so the pull-request workflows actually start. GitHub reserves the GITHUB_ prefix for secret names, so this side cannot be called GITHUB_DISPATCH_TOKEN; the Worker's copy keeps that name."
     },
     {
       "name": "GITHUB_TOKEN",

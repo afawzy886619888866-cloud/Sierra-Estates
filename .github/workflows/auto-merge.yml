@@ -54,7 +54,7 @@ jobs:
           # The PAT, so the merge is a real user's push to main and the CI run
           # and deploy behind it actually happen. Without it the fallback still
           # merges correctly, and nothing ships.
-          github-token: ${{ secrets.GITHUB_DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
           script: |
             const { owner, repo } = context.repo;
 
