@@ -45,6 +45,10 @@ export type QueueStatus = 'queued' | 'claimed' | 'waiting' | 'done';
  */
 export type StopReason =
   | 'needs_ahmed_decision'
+  // A person has to change something before this can move, and the loop has
+  // stopped trying (2026-12-24). Distinct from needs_ahmed_decision: that one is
+  // a question only the owner can answer, this one is work somebody must do.
+  | 'needs_a_person'
   | 'blocked_station'
   | 'blocked_third_party'
   | 'no_next_action'
@@ -119,6 +123,7 @@ const clean = (value: string | null | undefined): string | null => {
 /** Reasons that mean "a person, not a bot, is holding this". */
 export const WAITING_REASONS: readonly StopReason[] = [
   'needs_ahmed_decision',
+  'needs_a_person',
   'blocked_station',
   'blocked_third_party',
   'no_next_action',
@@ -142,6 +147,9 @@ export function laneForReason(reason: StopReason | null): 'working' | 'ready' | 
   // work_queue_board once migration 122 is live.
   if (reason === 'model_malformed') return 'waiting_on_outside';
   if (reason === 'needs_ahmed_decision' || reason === 'worker_died') return 'waiting_on_ahmed';
+  // Somebody other than the owner has to make the change, so it is not his
+  // decision and it is not finished.
+  if (reason === 'needs_a_person') return 'waiting_on_outside';
   if (reason === 'blocked_station' || reason === 'blocked_third_party' || reason === 'no_next_action' || reason === 'standing_job') {
     return 'waiting_on_outside';
   }
@@ -267,11 +275,13 @@ export function decide(item: QueueItemInput): Decision {
   };
 }
 
-function defaultWaitingOn(reason: StopReason): string | null {
+export function defaultWaitingOn(reason: StopReason): string | null {
   switch (reason) {
     case 'needs_ahmed_decision':
     case 'worker_died':
       return 'Ahmed';
+    case 'needs_a_person':
+      return 'a person';
     case 'blocked_station':
       return 'the station';
     case 'blocked_third_party':
@@ -290,6 +300,7 @@ export function isEligible(item: QueueItemInput): boolean {
 export const REASON_LABELS: Record<StopReason, { en: string; ar: string }> = {
   closed_unverified: { en: 'Closed without proof', ar: 'اتقفل من غير دليل' },
   needs_ahmed_decision: { en: 'Needs your decision', ar: 'مستني قرارك' },
+  needs_a_person: { en: 'Needs a person', ar: 'محتاج حد يشتغل عليه' },
   blocked_station: { en: 'Station is down', ar: 'المحطة واقعة' },
   blocked_third_party: { en: 'Third party', ar: 'طرف خارجي' },
   no_next_action: { en: 'Not actionable yet', ar: 'مش جاهز للتنفيذ' },
