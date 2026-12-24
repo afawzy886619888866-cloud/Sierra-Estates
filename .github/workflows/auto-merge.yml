@@ -49,103 +49,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Merge the pull requests whose required checks are green
-        uses: actions/github-script@v7
-        with:
+        env:
           # The PAT, so the merge is a real user's push to main and the CI run
           # and deploy behind it actually happen. Without it the fallback still
           # merges correctly, and nothing ships.
-          github-token: ${{ secrets.DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
-          script: |
-            const { owner, repo } = context.repo;
-
-            // The contexts branch protection on main requires. Kept here as the
-            // list this job reads; branch protection remains the enforcement, so
-            // a name that drifts here makes this job refuse to merge rather than
-            // merge something unprotected.
-            const REQUIRED = [
-              'Realty app + packages · Type-check + Lint + Test + Build',
-              'One lane, one owner',
-            ];
-
-            const isSuccess = (run) => run && run.status === 'completed' && run.conclusion === 'success';
-
-            /** Every required context green on this exact commit, by name. */
-            async function greenOn(sha) {
-              // listForRef answers an object ({total_count, check_runs}), not an
-              // array, so paginate() hands back page objects and every lookup
-              // misses: on 2026-12-24 the first sweep called #931 and #932 "not
-              // green: missing [Realty app + packages ...]" while both contexts
-              // were completed/success on the head. Read the array directly.
-              const res = await github.rest.checks.listForRef({
-                owner, repo, ref: sha, per_page: 100,
-              });
-              const checks = res.data.check_runs ?? [];
-              const byName = new Map();
-              for (const run of checks) {
-                const seen = byName.get(run.name);
-                // A name can appear more than once; the newest run is the one
-                // that counts.
-                if (!seen || new Date(run.started_at || 0) >= new Date(seen.started_at || 0)) {
-                  byName.set(run.name, run);
-                }
-              }
-              const missing = [];
-              const red = [];
-              for (const name of REQUIRED) {
-                const run = byName.get(name);
-                if (!run) missing.push(name);
-                else if (!isSuccess(run)) red.push(`${name} (${run.status}/${run.conclusion})`);
-              }
-              return { ok: missing.length === 0 && red.length === 0, missing, red };
-            }
-
-            async function mergeOne(pr) {
-              if (pr.draft) { core.info(`#${pr.number} is a draft; not merging.`); return false; }
-              if (pr.base.ref !== 'main') { core.info(`#${pr.number} targets ${pr.base.ref}; not merging.`); return false; }
-              const head = pr.head.sha;
-              const verdict = await greenOn(head);
-              if (!verdict.ok) {
-                core.info(`#${pr.number} is not green: missing [${verdict.missing.join(', ')}] red [${verdict.red.join(', ')}]`);
-                return false;
-              }
-              try {
-                const res = await github.rest.pulls.merge({
-                  owner, repo, pull_number: pr.number,
-                  merge_method: 'squash',
-                  sha: head, // merge exactly the commit whose checks were read
-                });
-                core.info(`merged #${pr.number} as ${res.data.sha}: ${res.data.message}`);
-                return true;
-              } catch (err) {
-                // Already merged, or the branch moved under us. Both are fine:
-                // the next check completion will look again.
-                core.warning(`could not merge #${pr.number}: ${err.message}`);
-                return false;
-              }
-            }
-
-            let candidates = [];
-            if (context.eventName === 'workflow_run') {
-              const sha = context.payload.workflow_run.head_sha;
-              const prs = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit, {
-                owner, repo, commit_sha: sha, per_page: 100,
-              });
-              candidates = prs.filter((pr) => pr.state === 'open');
-              core.info(`check completed for ${sha.slice(0, 8)}: ${candidates.length} open pull request(s)`);
-            } else {
-              candidates = await github.paginate(github.rest.pulls.list, {
-                owner, repo, state: 'open', base: 'main', per_page: 100,
-              });
-              core.info(`sweep: ${candidates.length} open pull request(s) against main`);
-            }
-
-            let merged = 0;
-            for (const pr of candidates) {
-              // A merge can make the next candidate's checks stale; each one is
-              // re-read at its own head, and the merge call carries that sha.
-              if (await mergeOne(pr)) merged += 1;
-            }
-            core.info(`merged ${merged} of ${candidates.length}`);
-            if (context.eventName === 'workflow_run' && candidates.length > 0 && merged === 0) {
-              core.notice('no pull request was mergeable on this event; a later check completion will look again');
-            }
+          GH_TOKEN: ${{ secrets.DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: node .github/scripts/merge-on-green.cjs
