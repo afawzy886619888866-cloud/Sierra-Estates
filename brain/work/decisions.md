@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 24 Dec 2026, 20:48 Cairo · commit `6ee1977f7`. The open questions come from the queue;
+> Generated 24 Dec 2026, 20:55 Cairo · commit `35d57f69c`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### maintenance
 
 - **The question:** A person must execute the log review, apply the fix, run the forced dispatch, and verify the row closes.
-- **Lane:** automation · **waiting:** 3m · **source:** automation_runs cron:maintenance
+- **Lane:** automation · **waiting:** 9m · **source:** automation_runs cron:maintenance
 - **Next action after his answer:** Read the last error above and fix maintenance, then force one dispatch of maintenance and watch this row close
 
 ### PR #462 والـmerge queue
