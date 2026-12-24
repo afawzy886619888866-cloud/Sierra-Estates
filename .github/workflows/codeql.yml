@@ -5,8 +5,10 @@ name: CodeQL Security Scan
 # an explicit permissions block).
 
 on:
-  push:
-    branches: [main]
+  # Push trigger removed 2026-12-24: docs/GITHUB_ACTIONS_SPENDING_LIMIT_GUIDE.md
+  # already records the decision (weekly + dispatch only, ~85% fewer SAST
+  # minutes). The file had drifted from it. A manual dispatch runs the scan on
+  # any commit; the weekly run is the standing baseline.
   workflow_dispatch:
   schedule:
     # Weekly, Sunday 03:30 UTC — off-peak for the Cairo working day.
