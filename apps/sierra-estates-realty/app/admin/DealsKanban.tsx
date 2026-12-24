@@ -91,7 +91,7 @@ function fmtDate(iso: string | null, ar: boolean): string {
   if (!iso) return '—';
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString(ar ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' });
+  return d.toLocaleDateString(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short' });
 }
 
 /* ── component ─────────────────────────────────────────────────────────── */
@@ -232,7 +232,7 @@ export default function DealsKanban({ T }: { T: any }) {
           {loading
             ? ar ? 'جارٍ تحميل الصفقات…' : 'Loading deals…'
             : lastSync
-              ? `${ar ? 'تمت المزامنة' : 'synced'} ${lastSync.toLocaleTimeString(ar ? 'ar-EG' : 'en-GB')} · public.deals`
+              ? `${ar ? 'تمت المزامنة' : 'synced'} ${lastSync.toLocaleTimeString(ar ? 'ar-EG-u-nu-latn' : 'en-GB')} · public.deals`
               : ''}
         </span>
       </div>

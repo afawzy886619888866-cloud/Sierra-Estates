@@ -469,7 +469,7 @@ export default function PfLeadsConsole() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = (await res.json()) as Payload;
       setData(payload);
-      setLastLoad(new Date().toLocaleTimeString(isAr ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' }));
+      setLastLoad(new Date().toLocaleTimeString(isAr ? 'ar-EG-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' }));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'error');
     } finally {

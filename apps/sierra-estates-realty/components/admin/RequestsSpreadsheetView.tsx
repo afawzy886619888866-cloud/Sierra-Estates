@@ -697,7 +697,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
               {sync.configured
                 ? sync.lastOkAt
                   ? isAr
-                    ? `آخر كتابة ناجحة: ${new Date(sync.lastOkAt).toLocaleString('ar-EG')}`
+                    ? `آخر كتابة ناجحة: ${new Date(sync.lastOkAt).toLocaleString('ar-EG-u-nu-latn')}`
                     : `Last successful write: ${new Date(sync.lastOkAt).toLocaleString()}`
                   : isAr
                   ? 'لسه مفيش كتابة ناجحة'
@@ -952,7 +952,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
                         {row.id}
                       </td>
                       <td style={{ padding: '10px 14px', whiteSpace: 'nowrap', color: '#64748b', fontSize: 11.5 }}>
-                        {row.createdAt ? new Date(row.createdAt).toLocaleDateString(isAr ? 'ar-EG' : 'en-US') : '—'}
+                        {row.createdAt ? new Date(row.createdAt).toLocaleDateString(isAr ? 'ar-EG-u-nu-latn' : 'en-US') : '—'}
                       </td>
                       <td style={{ padding: '10px 14px' }}>
                         <div style={{ fontWeight: 700, color: '#0f172a' }}>{row.clientName}</div>
@@ -1113,7 +1113,7 @@ export default function RequestsSpreadsheetView({ lang = 'ar' }: { lang?: string
                         {row.id}
                       </td>
                       <td style={{ padding: '10px 14px', whiteSpace: 'nowrap', color: '#64748b', fontSize: 11.5 }}>
-                        {row.createdAt ? new Date(row.createdAt).toLocaleDateString(isAr ? 'ar-EG' : 'en-US') : '—'}
+                        {row.createdAt ? new Date(row.createdAt).toLocaleDateString(isAr ? 'ar-EG-u-nu-latn' : 'en-US') : '—'}
                       </td>
                       <td style={{ padding: '10px 14px' }}>
                         <div style={{ fontWeight: 700, color: '#0f172a' }}>{row.fullName}</div>

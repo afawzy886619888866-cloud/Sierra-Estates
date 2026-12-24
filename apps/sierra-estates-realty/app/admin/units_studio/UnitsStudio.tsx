@@ -89,7 +89,7 @@ interface Payload {
 }
 
 const fmt = (n: number | null | undefined, isAr: boolean): string =>
-  n === null || n === undefined ? '—' : new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-GB', { maximumFractionDigits: 0 }).format(n);
+  n === null || n === undefined ? '—' : new Intl.NumberFormat(isAr ? 'ar-EG-u-nu-latn' : 'en-GB', { maximumFractionDigits: 0 }).format(n);
 
 const T = {
   ar: {
