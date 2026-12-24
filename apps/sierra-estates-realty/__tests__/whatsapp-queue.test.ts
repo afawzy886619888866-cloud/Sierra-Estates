@@ -11,6 +11,41 @@ function makeFakeStore(initial: Record<string, any>) {
   const store: Record<string, any> = { ...initial };
 
   const db = {
+    getSupabaseAdmin: jest.fn(() => ({
+      rpc: jest.fn(async (name: string, args: Record<string, number>) => {
+        if (name !== 'claim_whatsapp_sender') return { data: null, error: { message: 'unexpected rpc' } };
+        const rows = Object.entries(store)
+          .map(([id, data]) => ({ id, ...(data as object) }))
+          .filter((row: any) => row.status === 'active')
+          .sort((a: any, b: any) =>
+            (a.windowSentCount ?? 0) - (b.windowSentCount ?? 0) ||
+            (a.dailySentCount ?? 0) - (b.dailySentCount ?? 0) ||
+            a.id.localeCompare(b.id)
+          );
+        const now = Date.now();
+        for (const row of rows as any[]) {
+          const windowReset = row.windowResetAt ? Date.parse(row.windowResetAt) : NaN;
+          const dailyReset = row.dailyResetAt ? Date.parse(row.dailyResetAt) : NaN;
+          const windowCount = !Number.isFinite(windowReset) || windowReset <= now ? 0 : row.windowSentCount ?? 0;
+          const dailyCount = !Number.isFinite(dailyReset) || dailyReset <= now ? 0 : row.dailySentCount ?? 0;
+          if (windowCount >= args.p_window_limit || dailyCount >= args.p_daily_limit) continue;
+          Object.assign(store[row.id], {
+            windowSentCount: windowCount + 1,
+            windowResetAt: Number.isFinite(windowReset) && windowReset > now
+              ? row.windowResetAt
+              : new Date(now + args.p_window_minutes * 60_000).toISOString(),
+            dailySentCount: dailyCount + 1,
+            dailyResetAt: Number.isFinite(dailyReset) && dailyReset > now
+              ? row.dailyResetAt
+              : new Date(now + 24 * 60 * 60_000).toISOString(),
+            lastSentAt: new Date(now).toISOString(),
+            updatedAt: new Date(now).toISOString(),
+          });
+          return { data: [{ id: row.id, e164_phone: row.e164Phone }], error: null };
+        }
+        return { data: [], error: null };
+      }),
+    })),
     listRecords: jest.fn(async () =>
       Object.entries(store).map(([id, data]) => ({ id, ...(data as object) }))
     ),
@@ -49,13 +84,13 @@ describe('claimEligibleNumber load balancing', () => {
     jest.isolateModules(() => {
       mod = require('@/lib/server/whatsapp-queue');
     });
-    return { claimEligibleNumber: mod!.claimEligibleNumber, store };
+    return { claimEligibleNumber: mod!.claimEligibleNumber, store, db };
   }
 
   const future = Date.now() + 60 * 60 * 1000; // 1hr from now — window/day not elapsed
 
   test('prefers the least-loaded number, not document order', async () => {
-    const { claimEligibleNumber } = setup({
+    const { claimEligibleNumber, db } = setup({
       numA: { e164Phone: '+201032206443', status: 'active', windowSentCount: 10, dailySentCount: 50, windowResetAt: new Date(future).toISOString(), dailyResetAt: new Date(future).toISOString() },
       numB: { e164Phone: '+201133892192', status: 'active', windowSentCount: 5, dailySentCount: 20, windowResetAt: new Date(future).toISOString(), dailyResetAt: new Date(future).toISOString() },
       numC: { e164Phone: '+201061399688', status: 'active', windowSentCount: 29, dailySentCount: 100, windowResetAt: new Date(future).toISOString(), dailyResetAt: new Date(future).toISOString() },
@@ -64,6 +99,7 @@ describe('claimEligibleNumber load balancing', () => {
 
     const claimed = await claimEligibleNumber(config as any);
     expect(claimed?.e164Phone).toBe('+201031622700'); // numD: lowest windowSentCount
+    expect(db.getSupabaseAdmin).toHaveBeenCalled();
   });
 
   test('distributes successive claims round-robin-style across all 4 senders', async () => {
@@ -105,6 +141,17 @@ describe('claimEligibleNumber load balancing', () => {
     expect(claimed?.e164Phone).toBe('+1A-stale-window');
   });
 
+  test('propagates database claim errors instead of returning a usable sender', async () => {
+    const { claimEligibleNumber, db } = setup({});
+    db.getSupabaseAdmin.mockImplementationOnce(() => ({
+      rpc: jest.fn().mockResolvedValue({ data: null, error: { message: 'database unavailable' } }),
+    }) as any);
+
+    await expect(claimEligibleNumber(config as any)).rejects.toThrow(
+      'claim_whatsapp_sender: database unavailable',
+    );
+  });
+
   test('returns null when every number is exhausted', async () => {
     const { claimEligibleNumber } = setup({
       numA: { e164Phone: '+1A', status: 'active', windowSentCount: 30, dailySentCount: 120, windowResetAt: new Date(future).toISOString(), dailyResetAt: new Date(future).toISOString() },
@@ -112,6 +159,57 @@ describe('claimEligibleNumber load balancing', () => {
 
     const claimed = await claimEligibleNumber(config as any);
     expect(claimed).toBeNull();
+  });
+
+  test('passes the configured caps to the atomic database claim', async () => {
+    const { claimEligibleNumber, db } = setup({
+      numA: { e164Phone: '+1A', status: 'active', windowSentCount: 0, dailySentCount: 0, windowResetAt: new Date(future).toISOString(), dailyResetAt: new Date(future).toISOString() },
+    });
+
+    await claimEligibleNumber(config as any);
+
+    const adminClient = db.getSupabaseAdmin.mock.results[0].value;
+    expect(adminClient.rpc).toHaveBeenCalledWith('claim_whatsapp_sender', {
+      p_window_limit: config.batchSizePerNumber,
+      p_window_minutes: config.windowMinutes,
+      p_daily_limit: config.dailyCapPerNumber,
+    });
+  });
+
+  test('concurrent claims never exceed a sender quota', async () => {
+    const { claimEligibleNumber, store } = setup({
+      numA: { e164Phone: '+1A', status: 'active', windowSentCount: 0, dailySentCount: 0, windowResetAt: new Date(future).toISOString(), dailyResetAt: new Date(future).toISOString() },
+    });
+    const smallQuota = { ...config, batchSizePerNumber: 7, dailyCapPerNumber: 7 };
+
+    const claims = await Promise.all(
+      Array.from({ length: 20 }, () => claimEligibleNumber(smallQuota as any)),
+    );
+
+    expect(claims.filter(Boolean)).toHaveLength(7);
+    expect(store.numA.windowSentCount).toBe(7);
+    expect(store.numA.dailySentCount).toBe(7);
+  });
+});
+
+describe('atomic sender claim migration contract', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const repoRoot = path.resolve(__dirname, '../../..');
+  const migrationPath = 'supabase/migrations/20261224_139_atomic_whatsapp_sender_claim.sql';
+
+  test('ships the same RPC in both migration bundles with row locking and service-role-only execution', () => {
+    const rootSql = fs.readFileSync(path.join(repoRoot, migrationPath), 'utf8');
+    const appSql = fs.readFileSync(
+      path.join(repoRoot, 'apps/sierra-estates-realty', migrationPath),
+      'utf8',
+    );
+    expect(appSql).toBe(rootSql);
+    expect(rootSql).toContain('FOR UPDATE OF n SKIP LOCKED');
+    expect(rootSql).toContain('window_sent_count = v_window_count + 1');
+    expect(rootSql).toContain('daily_sent_count = v_daily_count + 1');
+    expect(rootSql).toContain('REVOKE ALL ON FUNCTION public.claim_whatsapp_sender');
+    expect(rootSql).toContain('TO service_role');
   });
 });
 
