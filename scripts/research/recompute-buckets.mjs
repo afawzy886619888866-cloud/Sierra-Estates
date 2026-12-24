@@ -164,18 +164,37 @@ async function migrationLedger() {
 async function readListings() {
   const rows = [];
   let lastId = null;
+  // 2026-12-24: the gate's one run on main died on `GET listings 500:
+  // canceling statement due to statement timeout` (57014) reading a
+  // 1,000-row page. The page size is a knob, not a contract: this function
+  // only reads, and a smaller page returns exactly the same rows in more
+  // steps. So a timed-out page is retried at half the size instead of
+  // failing the gate, down to a floor where the answer stops being "too
+  // big" and starts being "the table is gone".
+  let pageSize = PAGE;
   for (;;) {
     const params = {
       select: 'id,sync_source,compound,property_type,bedrooms,owner_phone,broker_phone,dedupe_bucket,price,area_sqm,status,publish_status,dedupe_exempt,code',
       order: 'id.asc',
-      limit: String(PAGE),
+      limit: String(pageSize),
     };
     if (lastId !== null) params.id = `gt.${lastId}`;
-    const page = await get('listings', params);
+    let page;
+    try {
+      page = await get('listings', params);
+    } catch (error) {
+      const timedOut = /57014|canceling statement due to statement timeout/i.test(String(error.message));
+      if (timedOut && pageSize > 50) {
+        pageSize = Math.max(50, Math.floor(pageSize / 2));
+        console.error(`listings page timed out; retrying at ${pageSize} rows`);
+        continue;
+      }
+      throw error;
+    }
     if (page.length === 0) break;
     rows.push(...page);
     lastId = page[page.length - 1].id;
-    if (page.length < PAGE) break;
+    if (page.length < pageSize) break;
   }
   return rows;
 }
