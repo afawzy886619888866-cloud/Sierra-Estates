@@ -1,0 +1,389 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SIERRA ESTATES — THE ADMIN SHELL · navy and gold
+
+   One frame around every admin page. The rail carries the identity and the six
+   sections; the content column is whatever that page already renders.
+
+   WHY THIS FILE EXISTS SEPARATELY FROM itqane-console.css
+   itqane-console.css is the light porcelain console with a teal accent, and it
+   is still what the pages inside use. This file is the frame only: it paints
+   the rail, the breadcrumb bar and the page ground in the brand's deep navy
+   (#0B1A2E) and gold (#C8961A) — the same values as app/tokens/colors.css, so
+   the console and the public site are one identity. Nothing here restyles a
+   page's own panels.
+
+   Every rule is scoped to .ss-*, except the four suppression rules at the
+   bottom, which exist so a page that still draws its own rail does not end up
+   with two of them.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.ss-shell {
+  --ss-navy: #0b1a2e;
+  --ss-navy-deep: #081526;
+  --ss-navy-raised: #102238;
+  --ss-gold: #c8961a;
+  --ss-gold-lt: #e9c176;
+  --ss-ivory: #f0ede5;
+  --ss-ivory-muted: rgba(240, 237, 229, 0.62);
+  --ss-ivory-faint: rgba(240, 237, 229, 0.38);
+  --ss-hair: rgba(200, 150, 26, 0.18);
+  --ss-hair-soft: rgba(240, 237, 229, 0.08);
+
+  display: flex;
+  align-items: stretch;
+  min-height: 100vh;
+  background: var(--ss-navy);
+  color: var(--ss-ivory);
+}
+
+/* ── the rail ──────────────────────────────────────────────────────────── */
+.ss-rail {
+  flex: 0 0 264px;
+  width: 264px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--ss-navy) 0%, var(--ss-navy-deep) 100%);
+  border-inline-end: 1px solid var(--ss-hair);
+}
+
+.ss-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid var(--ss-hair-soft);
+  color: var(--ss-ivory);
+  text-decoration: none;
+}
+
+.ss-brand-text {
+  display: grid;
+  gap: 2px;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.ss-brand-text strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ss-ivory);
+}
+
+.ss-brand-text span {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--ss-gold);
+}
+
+/* ── six sections ──────────────────────────────────────────────────────── */
+.ss-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 10px 6px;
+}
+
+.ss-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.ss-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px 9px 13px;
+  border-radius: 9px;
+  color: var(--ss-ivory-muted);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.ss-item:hover {
+  color: var(--ss-ivory);
+  background: rgba(240, 237, 229, 0.045);
+}
+
+.ss-item.is-active {
+  color: var(--ss-gold-lt);
+  background: linear-gradient(90deg, rgba(200, 150, 26, 0.16), rgba(200, 150, 26, 0.03));
+}
+
+.ss-item.is-active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--ss-gold);
+}
+
+.ss-glyph {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--ss-gold);
+  opacity: 0.85;
+}
+
+.ss-item.is-active .ss-glyph {
+  opacity: 1;
+}
+
+.ss-item-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the open section's own pages */
+.ss-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0 8px;
+  padding-inline-start: 30px;
+  border-inline-start: 1px solid var(--ss-hair-soft);
+  margin-inline-start: 19px;
+}
+
+.ss-sub-item {
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ss-ivory-faint);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ss-sub-item:hover {
+  color: var(--ss-ivory);
+  background: rgba(240, 237, 229, 0.04);
+}
+
+.ss-sub-item.is-on {
+  color: var(--ss-ivory);
+  background: rgba(200, 150, 26, 0.1);
+}
+
+/* ── platform utilities, at the foot ───────────────────────────────────── */
+.ss-foot {
+  margin-top: auto;
+  padding: 14px 14px 18px;
+  border-top: 1px solid var(--ss-hair-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ss-foot-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--ss-ivory-faint);
+  padding: 0 6px 6px;
+}
+
+.ss-foot-item {
+  padding: 5px 6px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  color: var(--ss-ivory-faint);
+  text-decoration: none;
+}
+
+.ss-foot-item:hover {
+  color: var(--ss-gold-lt);
+}
+
+.ss-foot-item.is-on {
+  color: var(--ss-gold-lt);
+  background: rgba(200, 150, 26, 0.1);
+}
+
+/* ── the content column ────────────────────────────────────────────────── */
+.ss-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ss-navy);
+}
+
+.ss-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--ss-hair);
+  background: var(--ss-navy);
+}
+
+.ss-crumb {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.ss-crumb-section {
+  color: var(--ss-gold);
+  font-weight: 700;
+}
+
+.ss-crumb-sep {
+  color: var(--ss-ivory-faint);
+}
+
+.ss-crumb-page {
+  color: var(--ss-ivory-muted);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ss-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+}
+
+.ss-clock {
+  font-size: 11px;
+  color: var(--ss-ivory-faint);
+  white-space: nowrap;
+}
+
+.ss-clock b {
+  color: var(--ss-ivory-muted);
+  font-weight: 600;
+}
+
+.ss-langs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ss-hair);
+  border-radius: 999px;
+}
+
+.ss-lang {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ss-ivory-faint);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.ss-lang:hover {
+  color: var(--ss-ivory);
+}
+
+.ss-lang.is-on {
+  background: var(--ss-gold);
+  color: #12233a;
+  cursor: default;
+}
+
+.ss-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ONE RAIL, NOT TWO
+   The shell wraps every admin route now, including the pages that still draw
+   their own rail (the itqane .iq-sidebar on tasks / pf-leads / apps / whatsapp,
+   the .dg-side on the overview and the morning screen). Those pages keep their
+   content, their buttons and their refresh controls; only the second rail goes,
+   and the grid that reserved a column for it collapses.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.ss-main .iq-sidebar,
+.ss-main .dg-side {
+  display: none !important;
+}
+
+.ss-main .dg-root {
+  grid-template-columns: 1fr !important;
+}
+
+.ss-main .iq-shell {
+  display: block !important;
+}
+
+/* The page masthead (ch-band) repeats the product name and the language switch
+   the shell already carries. It is the only chrome removed from a page. */
+.ss-main .ch-band {
+  display: none !important;
+}
+
+/* A page that assumed it owned the viewport must not force a second full-height
+   scroll inside the shell's content column. */
+.ss-main .iq-root,
+.ss-main .dg-root {
+  min-height: 0 !important;
+}
+
+/* ── narrow screens: the rail becomes a strip above the content ─────────── */
+@media (max-width: 960px) {
+  .ss-shell {
+    flex-direction: column;
+  }
+
+  .ss-rail {
+    position: static;
+    width: 100%;
+    flex: 0 0 auto;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--ss-hair);
+  }
+
+  .ss-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 10px 10px 8px;
+  }
+
+  .ss-item {
+    white-space: nowrap;
+  }
+
+  .ss-sub,
+  .ss-foot {
+    display: none;
+  }
+}

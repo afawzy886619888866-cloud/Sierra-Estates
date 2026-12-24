@@ -23,6 +23,10 @@ import './itqane-console.css';
 // Tailwind's utility layer only (no preflight) so the routes that never
 // imported a Tailwind entry stop silently dropping utility classes.
 import './admin-utilities.css';
+// THE SHELL'S IDENTITY — navy and gold rail, breadcrumb bar and ground, plus the
+// four rules that keep a page which still draws its own rail from showing two.
+// Imported here because the shell mounts here; every selector is .ss-* scoped.
+import './console-shell.css';
 
 /**
  * Admin routes whose copy exists only in English. They keep LTR whatever the
