@@ -1,19 +1,13 @@
 # Decisions
 
-> Generated 24 Dec 2026, 03:18 Cairo · commit `ed9d6695f`. The open questions come from the queue;
+> Generated 24 Dec 2026, 03:55 Cairo · commit `7c543c1ea`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
 
-### cline-automation has failed twice in a row
-
-- **The question:** A person must open the GitHub Actions run for 2026‑12‑24T00:16:04.316+00:00, review the logs to determine why no ledger row was created, apply the fix (e.g., ensure the workflow triggers or the reporter step posts), and then confirm the next scheduled Monday 05:00 UTC run succeeds.
-- **Lane:** automation · **waiting:** 47m · **source:** automation_runs cline-automation
-- **Next action after his answer:** Open the last failed run of cline-automation (2026-12-24T00:16:04.316+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
-
 ### ECC cannot persist on Cloudflare Workers
 
-- **The question:** a developer must add the `ecc_store` table schema, integrate the new functions into the codebase, run unit/integration tests, and deploy the updated worker.
+- **The question:** A developer must apply the code changes to the repository, run the migration, verify functionality, and merge the PR.
 - **Lane:** automation · **waiting:** 1h · **source:** brain/known-defects 279cddd8264c75de
 - **Next action after his answer:** move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained
 
