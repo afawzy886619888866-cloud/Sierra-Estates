@@ -1,24 +1,24 @@
 {
-  "generated_at": "2026-12-24T14:32:47Z",
-  "generated_at_cairo": "24 Dec 2026, 16:32",
-  "commit": "084968176",
+  "generated_at": "2026-12-24T16:46:12Z",
+  "generated_at_cairo": "24 Dec 2026, 18:46",
+  "commit": "ca5aae7c3",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
-    "finished_24h": 17,
+    "queued_unclaimed": 1,
+    "finished_24h": 15,
     "malformed": 6
   },
   "sources": [
     {
       "name": "work_queue",
       "ok": true,
-      "detail": "86 rows"
+      "detail": "90 rows"
     },
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-22T20:31:02.502+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T01:30:57.646+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -28,7 +28,7 @@
     {
       "name": "brain/decisions.jsonl",
       "ok": true,
-      "detail": "42 lines"
+      "detail": "47 lines"
     }
   ],
   "items": {
@@ -71,6 +71,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Decide PR #462 (land it or close it with a reason), then clear the rest of the merge queue one PR at a time."
       },
       {
@@ -111,6 +113,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Cost the cheapest real fallback for the production project and write the one-page recommendation with the numbers."
       },
       {
@@ -151,6 +155,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Write R17 into RULES.md with a check that fails when a report cites a number nobody read from its source."
       },
       {
@@ -191,6 +197,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Prove R16 end to end: run one idle agent through /api/cron/research-sweep and attach the finding it produced."
       },
       {
@@ -231,6 +239,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Keep the first map, drop the other two from the home page, verify each compound's coordinates and screenshot the hero with a filter applied."
       },
       {
@@ -271,6 +281,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Audit /admin/tasks against his four asks (module, reminders, stats dashboard, role levels) and list only the gaps that are real."
       },
       {
@@ -311,6 +323,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Assign the 858 Property Finder leads to his profile and build the distribute screen. Sending waits on the station."
       },
       {
@@ -351,6 +365,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Build the area card template with real units from one area (photo, price, size, bedrooms) and screenshot the render."
       },
       {
@@ -391,6 +407,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Stop the eight writers that still point at the restricted project, one at a time, and record where each one lived."
       },
       {
@@ -431,6 +449,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Build the photo-request message per broker with the exact missing unit refs, and leave each one staged for his send."
       },
       {
@@ -471,6 +491,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Automate the next one of the 8 human-step stages that needs no decision, and record in the item which stage number moved."
       },
       {
@@ -511,6 +533,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Write the follow-up plan for tomorrow from the matching file with real units and prices, and leave every row waiting for approval."
       },
       {
@@ -551,6 +575,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Filter the public grid to available units with photos, count it, and produce one Excel per compound for the rest."
       },
       {
@@ -591,6 +617,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Read the Property Finder credit email thread, write the exact ask and the name on the latest email, and leave the reply staged for his one tap."
       },
       {
@@ -631,6 +659,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Cut the 9:16 and the 16:9 from the source clip with his audio untouched, and put both files where he can play them."
       },
       {
@@ -671,6 +701,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Rebuild /admin/tasks on the reference layout and screenshot it in English dark mode at 390 and 1280."
       },
       {
@@ -711,6 +743,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Verify the coordinates of the first 20 compounds against the maps and record which ones are wrong."
       },
       {
@@ -751,6 +785,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Finish the queue: migration 098, the pump on the 15-minute slot, /admin/queue, and the seed of his own list."
       },
       {
@@ -791,6 +827,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Produce the one-file-per-section plan with the real file counts per section, and move the first section."
       },
       {
@@ -831,6 +869,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Put the screenshot rule in the house rules, and give every bot run page its own failure list."
       },
       {
@@ -871,6 +911,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Get PR #482 green and merged, then show one guard failing on purpose to prove it bites."
       },
       {
@@ -911,6 +953,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Build the consolidation map (file to section) and archive the first duplicate group, nothing deleted."
       },
       {
@@ -951,6 +995,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Publish the 226 photo units to the site (his 11:57pm instruction is the yes) and screenshot the listing grid before and after."
       },
       {
@@ -991,6 +1037,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Create the plan folder inside Sierra System with the four sub-folders he named and move the plan files in, nothing deleted."
       },
       {
@@ -1031,6 +1079,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Collect asking prices per compound from the listing sites and write the benchmark table, with the source URL on every row."
       },
       {
@@ -1071,6 +1121,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Check README.md and /admin/system-map against his three parts and fix the first thing that is missing."
       },
       {
@@ -1111,6 +1163,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Walk every CRM screen, record live or dead with the route, and screenshot the set as one sheet."
       },
       {
@@ -1151,6 +1205,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Compare the listings and leads pages to Property Finder and list the differences that matter, then fix the first."
       },
       {
@@ -1191,6 +1247,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Check /request against his spec part by part and fix the first gap: the shared filter panel."
       },
       {
@@ -1231,6 +1289,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "List the rules that still have no failing check, then write the check for the first one."
       },
       {
@@ -1271,6 +1331,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Prove the daily brief on production: open the 06:05 UTC run in automation_runs, read its output, and attach the screenshot of the brief."
       },
       {
@@ -1311,6 +1373,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Assemble the three drafts into one cut plus a one-minute intro, and leave both files playable for him."
       },
       {
@@ -1351,6 +1415,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — One question stands in front of the cut: is this the recruitment video, a units ad, or something else?"
       },
       {
@@ -1391,6 +1457,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — Two fixes are safe and done. Two need his yes, and they are named in the item so he can answer them together."
       },
       {
@@ -1431,6 +1499,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Read the queue's waiting-on-Ahmed lane, send it as one message with the board screenshot, and ask nothing else."
       },
       {
@@ -1471,6 +1541,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "File the bug report with the failing cell, the empty-value behaviour and the false success on clear-range."
       },
       {
@@ -1511,6 +1583,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Produce the workflow audit from automation_runs (job, cadence, last success, why it stopped) as a screenshot, then fix the first broken one."
       },
       {
@@ -1551,6 +1625,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "List the duplicate and dead files with a reason each (nothing deleted) and start the first NotebookLM notebook from its folder."
       },
       {
@@ -1591,6 +1667,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — Which pay scheme is the real offer: base only, base plus commission, or commission only? The job posts are written and wait on that one answer."
       },
       {
@@ -1631,6 +1709,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Find every [number hidden] in the site tree, replace it, and screenshot the header, the contact page and one listing."
       },
       {
@@ -1671,6 +1751,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — Bulk contact-phone change on 107 live listings. It needs his yes and it needs credits, so it waits for both."
       },
       {
@@ -1711,6 +1793,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — Needs his re-auth on the two work mailboxes before anything can be secured or split."
       },
       {
@@ -1751,6 +1835,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Review the training material on the Drive, write the module list, and build module 1 end to end."
       },
       {
@@ -1791,6 +1877,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Open /admin/today on production and fix the first gap against his three asks: clients, matching units, WhatsApp button."
       },
       {
@@ -1831,6 +1919,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Screenshot the admin screens on production and list the ones that are dead or empty, as one sheet."
       },
       {
@@ -1871,6 +1961,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — 6,161 messages are queued and none is approved. How does he want to approve: a sample of 20, a whole batch by rule, or line by line?"
       },
       {
@@ -1911,6 +2003,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — 38 rows the ingest bug created today: archive them (never delete) and add the check that refuses the next one? One yes."
       },
       {
@@ -1951,6 +2045,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Build the six 1080x1920 posters in the card identity and screenshot the set as one sheet."
       },
       {
@@ -1991,6 +2087,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — He is exporting the chats himself from the phone. The parser is ready and has nothing to read until the exports land."
       },
       {
@@ -2031,6 +2129,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — Everything that needs no account is done. It stops on the AWS credential only he can create, and the page that says where it goes."
       },
       {
@@ -2071,6 +2171,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — A or B: does the top-corner shading stop at the badge or run behind it? Two renders are ready."
       },
       {
@@ -2111,6 +2213,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired."
       },
       {
@@ -2151,6 +2255,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done."
       },
       {
@@ -2191,41 +2297,42 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       }
     ],
     "blocked": [],
-    "queued": [],
-    "finished": [
+    "queued": [
       {
-        "id": "ad99cf80-2875-492a-8751-322b2bc1bbde",
+        "id": "e55e6777-3e70-4344-98f3-43b51a68e239",
         "source": "automation_runs",
-        "source_ref": "cron:agent-fleet",
-        "title": "agent-fleet",
-        "detail": "the job reported failure with no cause",
+        "source_ref": "deploy-staleness",
+        "title": "deploy-staleness has failed twice in a row",
+        "detail": "Last failure 2026-12-24T16:31:11.611+00:00. Ledger says: main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: \r\nRequest forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass.",
         "lane": "automation",
-        "next_action": "Read the last error above and fix agent-fleet, then force one dispatch of agent-fleet and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "closed_unverified",
-        "stop_note": "Closed because the ledger stopped reporting this job as a repeated failure. Nothing re-checked the condition: no success row, no live read, no served sha.",
+        "next_action": "Open the last failed run of deploy-staleness (2026-12-24T16:31:11.611+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
         "waiting_on": null,
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 2,
-        "evidence": "automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T14:31:09.322Z). Missing: any check that the condition is actually false.",
-        "created_at": "2026-12-22T14:40:18.124976+00:00",
-        "updated_at": "2026-12-24T14:31:09.322+00:00",
-        "closed_at": "2026-12-24T14:31:09.322+00:00",
-        "failure_count": 3,
+        "attempts": 0,
+        "evidence": null,
+        "created_at": "2026-12-24T15:30:58.42926+00:00",
+        "updated_at": "2026-12-24T16:46:00.309+00:00",
+        "closed_at": null,
+        "failure_count": 0,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
-        "title_ar": "أسطول الوكلاء",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح agent-fleet، وبعدين شغّل agent-fleet مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "نحتاج تفاصيل الخطأ الأخير من automation_runs لـ agent-fleet لتشخيص وإصلاح المشكلة.",
+        "title_ar": "deploy-staleness فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل لـ deploy-staleness (2026-12-24T15:16:22.232+00:00)، صلح السبب، وخلي التشغيل الجاي المتجدول يثبت إن المشكلة اتحلت. لو مش قادر تصلحه دلوقتي، اقفل الموضوع كـ waiting مع السبب.",
+        "stop_note_ar": null,
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2235,37 +2342,41 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
-        "nextAction": "Read the last error above and fix agent-fleet, then force one dispatch of agent-fleet and watch this row close"
-      },
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Open the last failed run of deploy-staleness (2026-12-24T16:31:11.611+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+      }
+    ],
+    "finished": [
       {
-        "id": "569496ef-65c1-4747-8229-19742b102359",
+        "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
         "source": "automation_runs",
-        "source_ref": "cron:work-queue",
-        "title": "work-queue",
-        "detail": "work-queue has not run for 1.7 h (expected at least every 15 min, every 15 minutes, */15). Last real run 2026-12-24T12:00:59.783+00:00, newest row 2026-12-24T13:45:55.037+00:00.",
+        "source_ref": "cron:production-smoke",
+        "title": "production-smoke",
+        "detail": "the job reported failure with no cause",
         "lane": "automation",
-        "next_action": "Read the last error above and fix work-queue, then force one dispatch of work-queue and watch this row close",
+        "next_action": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close",
         "priority": 50,
         "status": "done",
         "stop_reason": "finished",
-        "stop_note": "resolved after 9 failures by a success run: 03d5373e-bc32-4962-affb-09a78eb58248",
+        "stop_note": "resolved after 78 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51624732411",
         "waiting_on": null,
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 1,
-        "evidence": "03d5373e-bc32-4962-affb-09a78eb58248",
-        "created_at": "2026-12-24T01:31:02.01875+00:00",
-        "updated_at": "2026-12-24T13:45:56.530054+00:00",
-        "closed_at": "2026-12-24T13:45:56.530054+00:00",
-        "failure_count": 9,
-        "last_failure": null,
-        "last_failure_at": null,
+        "attempts": 6,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51624732411",
+        "created_at": "2026-12-22T13:37:55.391291+00:00",
+        "updated_at": "2026-12-24T16:27:56.723145+00:00",
+        "closed_at": "2026-12-24T16:27:56.723145+00:00",
+        "failure_count": 78,
+        "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
+        "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
         "last_output": null,
-        "title_ar": "قائمة الشغل",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح work-queue، وبعدين شغّل work-queue مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "احصل على رسالة الخطأ الأخيرة من سجلات تشغيل الأتمتة حتى يمكن تنفيذ الإصلاح وإجبار الإرسال.",
+        "title_ar": "اختبار الدخان في الإنتاج",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح production-smoke، وبعدين شغّل production-smoke مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "اتحل بعد 26 فشل بتشغيل ناجح: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden]",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2275,7 +2386,9 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
-        "nextAction": "Read the last error above and fix work-queue, then force one dispatch of work-queue and watch this row close"
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close"
       },
       {
         "id": "b4577f12-557e-45b4-ba8d-a86f7056a046",
@@ -2315,6 +2428,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Open the last failed run of client-followup (2026-12-24T11:10:37.731+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       },
       {
@@ -2355,6 +2470,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Open the last failed run of research-sweep (2026-12-24T09:25:37.62+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       },
       {
@@ -2395,6 +2512,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Open the last failed run of stack-health (2026-12-24T12:46:00.025+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       },
       {
@@ -2435,6 +2554,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Read the last error above and fix cline-automation, then force one dispatch of cline-automation and watch this row close"
       },
       {
@@ -2475,6 +2596,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Read the last error above and fix stack-health, then force one dispatch of stack-health and watch this row close"
       },
       {
@@ -2515,6 +2638,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Read the last error above and fix client-followup, then force one dispatch of client-followup and watch this row close"
       },
       {
@@ -2555,6 +2680,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of ingest-tiers and watch this row close"
       },
       {
@@ -2595,6 +2722,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close"
       },
       {
@@ -2635,6 +2764,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Read the last error above and fix check-availability-sla, then force one dispatch of check-availability-sla and watch this row close"
       },
       {
@@ -2675,6 +2806,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Read the last error above and fix tasks-reminders, then force one dispatch of tasks-reminders and watch this row close"
       },
       {
@@ -2715,6 +2848,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Read the last error above and fix brain-brief, then force one dispatch of brain-brief and watch this row close"
       },
       {
@@ -2755,6 +2890,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Read the last error above and fix lead-timers, then force one dispatch of lead-timers and watch this row close"
       },
       {
@@ -2795,6 +2932,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-24T03:00:56.774+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       },
       {
@@ -2835,47 +2974,9 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "Read the last error above and fix llm-catalog-refresh, then force one dispatch of llm-catalog-refresh and watch this row close"
-      },
-      {
-        "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
-        "source": "automation_runs",
-        "source_ref": "cron:production-smoke",
-        "title": "production-smoke",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 77 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51450674574",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 6,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51450674574",
-        "created_at": "2026-12-22T13:37:55.391291+00:00",
-        "updated_at": "2026-12-23T22:14:17.259382+00:00",
-        "closed_at": "2026-12-23T22:14:17.259382+00:00",
-        "failure_count": 77,
-        "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
-        "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
-        "last_output": null,
-        "title_ar": "اختبار الدخان في الإنتاج",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح production-smoke، وبعدين شغّل production-smoke مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "اتحل بعد 26 فشل بتشغيل ناجح: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden]",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "nextAction": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close"
       }
     ],
     "malformed": [
@@ -2917,6 +3018,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "MALFORMED — no next action and no reason"
       },
       {
@@ -2957,6 +3060,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "MALFORMED — no next action and no reason"
       },
       {
@@ -2997,6 +3102,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "MALFORMED — no next action and no reason"
       },
       {
@@ -3037,6 +3144,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "MALFORMED — no next action and no reason"
       },
       {
@@ -3077,6 +3186,8 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "MALFORMED — no next action and no reason"
       },
       {
@@ -3117,39 +3228,95 @@
         "stderr": null,
         "output_truncated": false,
         "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
         "nextAction": "MALFORMED — no next action and no reason"
       }
     ]
   },
   "ledger": [
     {
+      "job": "deploy-staleness",
+      "status": "failed",
+      "started_at": "2026-12-24T16:46:09.051+00:00",
+      "error": "main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: \r\nRequest forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass."
+    },
+    {
       "job": "queue-executor",
       "status": "success",
-      "started_at": "2026-12-24T14:31:13.853+00:00",
+      "started_at": "2026-12-24T16:46:05.809+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-24T16:46:03.15+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-24T14:31:05.713+00:00",
+      "started_at": "2026-12-24T16:45:58.446+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-24T14:30:57.475+00:00",
+      "started_at": "2026-12-24T16:45:55.631+00:00",
       "error": null
     },
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-24T14:29:38.021+00:00",
+      "started_at": "2026-12-24T16:44:33.866+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-24T14:29:22.333+00:00",
+      "started_at": "2026-12-24T16:43:43.247+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "skipped",
+      "started_at": "2026-12-24T16:25:56.598+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-24T16:25:55.886+00:00",
+      "error": null
+    },
+    {
+      "job": "client-followup",
+      "status": "skipped",
+      "started_at": "2026-12-24T16:10:36.074+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-24T16:10:34.622+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-24T16:06:31.371+00:00",
+      "error": "1 scheduled job did not run inside the window its own registry promises: deploy-staleness"
+    },
+    {
+      "job": "research-sweep",
+      "status": "skipped",
+      "started_at": "2026-12-24T15:25:41.77+00:00",
+      "error": null
+    },
+    {
+      "job": "stack-health",
+      "status": "success",
+      "started_at": "2026-12-24T14:32:57.407+00:00",
       "error": null
     },
     {
@@ -3157,24 +3324,6 @@
       "status": "failed",
       "started_at": "2026-12-24T14:25:54.81+00:00",
       "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "client-followup",
-      "status": "skipped",
-      "started_at": "2026-12-24T14:10:39.77+00:00",
-      "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "skipped",
-      "started_at": "2026-12-24T14:10:35.353+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-24T14:00:58.957+00:00",
-      "error": null
     },
     {
       "job": "protection-check",
@@ -3195,34 +3344,10 @@
       "error": null
     },
     {
-      "job": "llm-catalog-refresh",
-      "status": "skipped",
-      "started_at": "2026-12-24T13:25:51.849+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-24T13:25:50.666+00:00",
-      "error": null
-    },
-    {
-      "job": "stack-health",
-      "status": "success",
-      "started_at": "2026-12-24T13:12:42.919+00:00",
-      "error": null
-    },
-    {
       "job": "cline-automation",
       "status": "failed",
       "started_at": "2026-12-24T12:46:00.025+00:00",
       "error": "cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC)."
-    },
-    {
-      "job": "research-sweep",
-      "status": "success",
-      "started_at": "2026-12-24T12:25:52.589+00:00",
-      "error": null
     },
     {
       "job": "inventory-snapshot",
