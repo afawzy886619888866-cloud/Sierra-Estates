@@ -30,7 +30,16 @@ name: Daily Brief (the brain)
 #
 # THE SNAPSHOT. The brief reads the most recent earlier snapshot back to say
 # what changed, so the file it writes (ops/brain/snapshots/<date>.json, numbers
-# only, no contacts) is committed. A path guard refuses to commit anything else.
+# only, no contacts) is kept. It lives on the `brain-snapshots` branch, not on
+# main: main is protected, so a direct push answers GH006 (2026-12-24), and a
+# snapshot commit on main bought a full CI run and a production deploy every
+# morning for a file no page serves. The job reads the branch back before it
+# builds, so "what changed since yesterday" still works.
+#
+# A snapshot that fails to land may not fail the run. The brief was built and
+# delivered or it was not; that is the verdict. The snapshot's own outcome goes
+# to the ledger as `brain-brief-snapshot` and to the run page, where it can be
+# read without turning a delivered brief red.
 
 on:
   workflow_dispatch:
@@ -64,6 +73,21 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+
+      # Yesterday's numbers, before anything is built. They live on their own
+      # branch (see THE SNAPSHOT at the top of this file), so they are fetched
+      # into the working tree first: the brief compares against what it finds
+      # here, and finds nothing if this step is missing.
+      - name: Read back the snapshot history
+        run: |
+          set -uo pipefail
+          if git fetch --depth=1 origin brain-snapshots 2>/dev/null; then
+            git checkout FETCH_HEAD -- ops/brain/snapshots 2>/dev/null || true
+            git reset -q
+            echo "read $(ls ops/brain/snapshots 2>/dev/null | wc -l) snapshot(s) back from brain-snapshots"
+          else
+            echo "no brain-snapshots branch yet - this run starts the history"
+          fi
 
       # The real run. Its output goes to a file, never to stdout: stdout is the
       # log, and the log is public.
@@ -175,15 +199,15 @@ jobs:
             fi
           fi
 
-      # Numbers only, one file, and nothing else may ride along.
-      - name: Commit the snapshot
+      # Numbers only, one file, and nothing else may ride along. This guard is
+      # about the brief, not about git: a brief that wrote outside its snapshot
+      # is a wrong brief, so it still turns the run red. Everything after it is
+      # bookkeeping, and bookkeeping may not decide the verdict.
+      - name: Guard the snapshot's footprint
+        id: footprint
         if: always() && steps.brief.outputs.exit != '1'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add ops/brain/snapshots
           changed=$(git status --porcelain | awk '{print $2}' | sort)
           echo "changed:"; echo "${changed:-none}"
@@ -191,32 +215,102 @@ jobs:
           if [ -n "$stray" ]; then
             echo "::error::the brief touched files it must not touch:"
             echo "$stray"
+            printf 'the brief wrote outside ops/brain/snapshots: %s' "$(echo "$stray" | tr '\n' ' ')" \
+              | tr -d '"\\`$' | cut -c1-240 > /tmp/snapshot-error.txt
             exit 1
           fi
           if [ -z "$changed" ]; then
             echo "snapshot unchanged - nothing to commit"
+          fi
+
+      # 2026-12-24. This step may not decide the run's status, and it is marked
+      # so. Today's run was recorded as "the job reported failure with no cause"
+      # with the brief built, delivered, and the delivery gate skipped - the
+      # board read "failed" about a brief that arrived, because a `git push` to
+      # a protected main answered GH006 three times.
+      #
+      # It went to main yesterday because main was not protected yesterday:
+      # branch protection was applied at 03:28Z today, with #903. Not a push
+      # race - a one-time change, and it will answer GH006 every morning.
+      #
+      # So the snapshot now lands where nothing gates it. A pull request would
+      # not work either: a PR opened with this job's GITHUB_TOKEN starts no
+      # workflow, so its required checks never report and it can never merge.
+      - name: Commit the snapshot
+        id: snapshot
+        if: always() && steps.brief.outputs.exit != '1' && steps.footprint.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          day=$(TZ=Africa/Cairo date +%Y-%m-%d)
+          file="ops/brain/snapshots/${day}.json"
+          fail() {
+            msg=$(printf '%s' "$1" | tr -d '"\\`$' | tr '\n' ' ' | cut -c1-240)
+            printf '%s' "$msg" > /tmp/snapshot-error.txt
+            echo "::warning::the snapshot did not land - ${msg}"
+            echo "error=${msg}" >> "$GITHUB_OUTPUT"
+            exit 1
+          }
+          if [ ! -f "$file" ]; then
+            echo "no snapshot at $file - nothing to commit"
             exit 0
           fi
-          git commit -m "brain: snapshot $(TZ=Africa/Cairo date +%Y-%m-%d)"
-          for attempt in 1 2 3; do
-            if git pull --rebase --autostash origin main && git push origin HEAD:main; then
-              echo "pushed on attempt ${attempt}"
-              exit 0
+          if git fetch --depth=1 origin brain-snapshots 2>/dev/null; then
+            base=$(git rev-parse FETCH_HEAD)
+            echo "snapshot branch found at ${base:0:8}"
+          else
+            base=$(git rev-parse origin/main)
+            echo "no brain-snapshots branch yet - seeding it from main"
+          fi
+          rm -rf /tmp/snap
+          git worktree add --detach /tmp/snap "$base" >/dev/null 2>&1 \
+            || fail "could not open a worktree at ${base:0:8}"
+          mkdir -p /tmp/snap/ops/brain/snapshots
+          cp ops/brain/snapshots/*.json /tmp/snap/ops/brain/snapshots/
+          cd /tmp/snap
+          git add ops/brain/snapshots
+          if git diff --cached --quiet; then
+            echo "the snapshot branch already carries these numbers - nothing to push"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "brain: snapshot ${day}"
+          if git push origin HEAD:refs/heads/brain-snapshots 2>/tmp/snapshot-push.log; then
+            echo "pushed $(git rev-parse --short HEAD) to brain-snapshots"
+            exit 0
+          fi
+          fail "the snapshot did not reach the brain-snapshots branch: $(tr '\n' ' ' < /tmp/snapshot-push.log | cut -c1-200)"
+
+      # The snapshot's outcome, said out loud without being the verdict: a line
+      # on the run page, and its own ledger row. A row that fails here names its
+      # cause, so the board never reads a cause-less failure.
+      - name: Put the snapshot outcome on the run page
+        if: always() && steps.brief.outputs.exit != '1'
+        run: |
+          {
+            echo "### The snapshot"
+            if [ "${{ steps.snapshot.outcome }}" = "success" ]; then
+              echo "Committed to the \`brain-snapshots\` branch. This does not change the run's status."
+            else
+              echo "**Not committed.** The brief was still built and delivered; only the snapshot record is missing. Cause:"
+              echo
+              echo '```'
+              cat /tmp/snapshot-error.txt 2>/dev/null || echo "(the snapshot step recorded no message)"
+              echo '```'
             fi
-            sleep 5
-          done
-          # 2026-12-24: main is protected, so a direct push answers GH006 and the
-          # three attempts above all fail. The run then ended red with the
-          # snapshot built and nowhere to put it. The snapshot is a record, not a
-          # decision, so it goes up as a pull request instead of being lost.
-          echo "::warning::the direct push was refused (a protected branch); putting the snapshot up as a pull request"
-          branch="brain/snapshot-$(TZ=Africa/Cairo date +%Y%m%d-%H%M%S)"
-          git checkout -b "$branch"
-          git push origin "$branch"
-          gh pr create --base main --head "$branch" \
-            --title "brain: snapshot $(TZ=Africa/Cairo date +%Y-%m-%d)" \
-            --body "Areas: docs. The daily brief snapshot. Nobody typed this: it is what the brief read at this commit. Review the numbers, not the prose."
-          echo "opened ${branch}" 
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Record the snapshot outcome
+        if: always() && steps.brief.outputs.exit != '1'
+        uses: ./.github/actions/report-outcome
+        with:
+          job: brain-brief-snapshot
+          result: ${{ steps.snapshot.outcome == 'success' && 'success' || 'failed' }}
+          error: ${{ steps.snapshot.outputs.error }}
+          cron_secret: ${{ secrets.CRON_SECRET }}
 
       # Loud last: the brief was built, the snapshot was written, and nobody got
       # it. That is a failed run, not a quiet one.
