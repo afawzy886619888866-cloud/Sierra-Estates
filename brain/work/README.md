@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 00:46 Cairo · commit `75273a24b` · read 2026-12-24T22:46:04Z.
+> Generated 25 Dec 2026, 00:54 Cairo · commit `40c7079ff` · read 2026-12-24T22:54:36Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -119,16 +119,16 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 0m ago | skipped | — |
-| work-queue | 0m ago | skipped | — |
-| tasks-reminders | 0m ago | skipped | — |
-| production-smoke | 4m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| staleness-guard | 30m ago | success | — |
+| production-smoke | 6m ago | success | — |
+| lead-timers | 7m ago | skipped | — |
+| queue-executor | 9m ago | skipped | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| staleness-guard | 39m ago | success | — |
 | research-sweep | 1h ago | failed | research-sweep has not run for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-24T21:25:46.524+00:00. |
 | llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | check-availability-sla | 1h ago | skipped | — |
-| docs-rag-eval | 1h ago | success | — |
+| docs-rag-eval | 2h ago | success | — |
 | job-liveness | 2h ago | failed | 3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief |
 | expire-reservations | 3h ago | failed | expire-reservations has not run for 40.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
 | maintenance | 4h ago | failed | maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00. |
@@ -160,6 +160,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 92 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-23T12:14:34.583+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-23T12:15:57.683+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
