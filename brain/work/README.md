@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 21:35 Cairo · commit `ff5d4f881` · read 2026-12-24T19:35:08Z.
+> Generated 24 Dec 2026, 21:44 Cairo · commit `8b87c39fc` · read 2026-12-24T19:44:03Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,8 +87,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh | automation | 9m | 3dd49792-7e0e-4aff-b13f-fd354a019913 |
-| production-smoke | automation | 23m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
+| llm-catalog-refresh | automation | 18m | 3dd49792-7e0e-4aff-b13f-fd354a019913 |
+| production-smoke | automation | 32m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
 | deploy-staleness | automation | 2h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
 | job-liveness | automation | 2h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row 643538b6-f0e7-4b59-9475-43788580bf9e on 2026-12-24] [merged into work_queue row 643538b6-f0e7-4b59-9475-43788580bf9e on 2026-12-24] |
 | client-followup has failed twice in a row | whatsapp-channel | 5h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
@@ -122,16 +122,16 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 3m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| queue-executor | 4m ago | skipped | — |
-| staleness-guard | 4m ago | success | — |
-| work-queue | 4m ago | skipped | — |
-| tasks-reminders | 4m ago | skipped | — |
-| llm-catalog-refresh | 9m ago | skipped | — |
-| check-availability-sla | 9m ago | skipped | — |
-| expire-reservations | 34m ago | failed | expire-reservations has not run for 40.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
-| maintenance | 49m ago | failed | maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00. |
+| production-smoke | 8m ago | success | — |
+| lead-timers | 8m ago | skipped | — |
+| queue-executor | 13m ago | skipped | — |
+| staleness-guard | 13m ago | success | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| llm-catalog-refresh | 18m ago | skipped | — |
+| check-availability-sla | 18m ago | skipped | — |
+| expire-reservations | 43m ago | failed | expire-reservations has not run for 40.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
+| maintenance | 58m ago | failed | maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00. |
 | research-sweep | 1h ago | skipped | — |
 | brain-brief | 1h ago | failed | brain-brief has not run for 36.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
 | client-followup | 2h ago | skipped | — |
@@ -141,12 +141,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | stack-health | 5h ago | success | — |
 | agent-fleet | 5h ago | failed | the job reported failure with no cause |
 | protection-check | 5h ago | success | — |
-| mutation-log-guard | 5h ago | success | — |
-| queue-closed-unverified-move | 5h ago | success | — |
+| mutation-log-guard | 6h ago | success | — |
+| queue-closed-unverified-move | 6h ago | success | — |
 | cline-automation | 6h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 | inventory-snapshot | 8h ago | success | — |
 | docs-rag-eval | 8h ago | success | — |
-| ingest-tiers | 8h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| ingest-tiers | 9h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 9h ago | skipped | — |
 | client-matches | 13h ago | skipped | — |
 | sync-listings | 13h ago | skipped | — |
@@ -164,6 +164,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 92 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T06:31:14.349+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T06:45:58.915+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions.jsonl | ok | 47 lines |
