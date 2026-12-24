@@ -1,0 +1,291 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   /properties — the filter bar.
+
+   Colours are the owner-approved tokens from app/site-styles/sierra-light-tokens.css
+   (navy #0a192f, gold #d4af37, ink #1e293b, muted #64748b, surface #f8fafc,
+   border #e2e8f0), each with its literal as a fallback. RTL uses logical
+   properties only.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.pfx-main {
+  --pfx-navy: var(--sierra-navy, #0a192f);
+  --pfx-gold: var(--sierra-gold, #d4af37);
+  --pfx-gold-dark: var(--sierra-gold-dark, #b8912b);
+  --pfx-ink: var(--sierra-ink, #1e293b);
+  --pfx-muted: var(--sierra-muted, #64748b);
+  --pfx-surface: var(--sierra-surface, #f8fafc);
+  --pfx-border: var(--sierra-border, #e2e8f0);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 16px 64px;
+  color: var(--pfx-ink);
+}
+
+.pfx-head {
+  margin-bottom: 18px;
+}
+
+.pfx-eyebrow {
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pfx-gold-dark);
+}
+
+.pfx-head h1 {
+  margin: 0 0 6px;
+  font-size: clamp(24px, 4.4vw, 36px);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--pfx-navy);
+}
+
+.pfx-sub {
+  margin: 0;
+  max-width: 640px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--pfx-muted);
+}
+
+/* ─── controls ────────────────────────────────────────────────────────────── */
+.pfx-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 18px;
+  border: 1px solid var(--pfx-border);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 14px 34px -30px rgba(10, 25, 47, 0.5);
+}
+
+.pfx-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.pfx-row-end {
+  align-items: center;
+  border-top: 1px solid var(--pfx-border);
+  padding-top: 10px;
+}
+
+.pfx-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--pfx-muted);
+  align-self: center;
+}
+
+.pfx-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--pfx-surface);
+  border: 1px solid var(--pfx-border);
+}
+
+.pfx-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--pfx-ink);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 8px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  min-height: 38px;
+}
+
+.pfx-seg-btn.on {
+  background: var(--pfx-navy);
+  color: #f8fafc;
+}
+
+.pfx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--pfx-muted);
+  min-width: 132px;
+  flex: 1 1 132px;
+}
+
+.pfx-field-inline {
+  flex: 0 1 190px;
+}
+
+.pfx-field input,
+.pfx-field select {
+  border: 1px solid var(--pfx-border);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--pfx-ink);
+  font-size: 13.5px;
+  font-family: inherit;
+  padding: 10px 11px;
+  min-height: 42px;
+  width: 100%;
+}
+
+.pfx-field input:focus-visible,
+.pfx-field select:focus-visible {
+  outline: 2px solid var(--pfx-gold);
+  outline-offset: 1px;
+}
+
+.pfx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.pfx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--pfx-border);
+  background: #ffffff;
+  color: var(--pfx-ink);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  min-height: 40px;
+}
+
+.pfx-chip small {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--pfx-muted);
+  background: var(--pfx-surface);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+.pfx-chip.on {
+  background: var(--pfx-gold);
+  border-color: var(--pfx-gold);
+  color: #1a1206;
+}
+
+.pfx-chip.on small {
+  background: rgba(0, 0, 0, 0.12);
+  color: #1a1206;
+}
+
+.pfx-chip.dim {
+  opacity: 0.55;
+}
+
+.pfx-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--pfx-ink);
+  min-height: 40px;
+}
+
+.pfx-toggle input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--pfx-gold);
+}
+
+.pfx-clear {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--pfx-border);
+  background: transparent;
+  color: var(--pfx-ink);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  min-height: 40px;
+}
+
+.pfx-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--pfx-muted);
+}
+
+.pfx-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--pfx-gold-dark);
+}
+
+.pfx-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--pfx-muted);
+}
+
+.pfx-spin {
+  animation: pfx-spin 0.9s linear infinite;
+}
+
+@keyframes pfx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pfx-error {
+  max-width: 720px;
+  margin: 40px auto;
+  padding: 18px;
+  border: 1px solid #e2c9a0;
+  border-radius: 14px;
+  background: #fffaf2;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #7c3a06;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfx-spin {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .pfx-main {
+    padding: 18px 12px 48px;
+  }
+  .pfx-field {
+    flex: 1 1 45%;
+  }
+  .pfx-row-selects .pfx-field {
+    flex: 1 1 100%;
+  }
+  .pfx-clear {
+    margin-inline-start: 0;
+    width: 100%;
+    justify-content: center;
+  }
+}

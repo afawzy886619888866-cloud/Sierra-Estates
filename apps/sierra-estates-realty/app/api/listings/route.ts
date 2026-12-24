@@ -34,6 +34,7 @@ import { logger } from '@/lib/logger';
 // unverified units must not reach the public surface (activation plan Phase E).
 import { getRecord, insertRecord, listRecords } from '@sierra-estates/db';
 import { toListingColumns, toListingRecord } from '@/lib/server/listing-columns';
+import { migrateMediaUrl } from '@/lib/media/remote-media';
 import { requireRole } from '@/lib/auth';
 import type { Listing } from '@/lib/types';
 import { calculateHaversineDistanceKm } from '@/lib/server/spatial-utils';
@@ -291,7 +292,7 @@ async function readListings(): Promise<ListingsRead> {
           tag: item.tag || (item.featured ? 'Featured' : item.is_hot_deal ? 'Hot Deal' : ''),
           mode: item.deal_type === 'rent' ? 'rent' : 'sale',
           agent: item.agent_name || '',
-          img: item.img || (item.images && item.images[0]) || '',
+          img: migrateMediaUrl(item.img || (item.images && item.images[0])) || '',
           status: item.status || 'available',
           description: scrubOwnerContactText(item.description) || '',
         } as Listing;
@@ -436,6 +437,14 @@ export async function GET(request: Request) {
             // publishToClient remains a moderation off-switch (an explicit
             // false hides the row); absence is public.
             if (listing.publishToClient === false) continue;
+            // THE PHOTO GATE (owner decision: the site shows only units that
+            // carry a photo). This was the last public feed without it, so
+            // ?limit=50 answered fifty rows with "images": [] on 2026-12-24.
+            // Measured on the live table the same day: of 9,883 publish-gated
+            // available rows, 263 carry a photo. That 263 is the whole public
+            // surface this path may return, and it is what the grid feed
+            // already returns.
+            if (!hasPublicPhoto(listing)) continue;
             if (!isPubliclyVisibleListingStatus(listing.status)) continue;
             kept.push(listing);
             if (kept.length >= limit) break;
@@ -512,7 +521,7 @@ export async function GET(request: Request) {
               tag: item.tag || (item.featured ? 'Featured' : item.is_hot_deal ? 'Hot Deal' : ''),
               mode: item.deal_type === 'rent' ? 'rent' : 'sale',
               agent: item.agent_name || '',
-              img: item.img || (item.images && item.images[0]) || '',
+              img: migrateMediaUrl(item.img || (item.images && item.images[0])) || '',
               status: item.status || 'available',
               description: scrubOwnerContactText(item.description) || '',
               distanceKm: dist,

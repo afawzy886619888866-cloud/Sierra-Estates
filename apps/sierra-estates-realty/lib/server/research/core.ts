@@ -1140,15 +1140,46 @@ function escapeHtml(text: string): string {
  * How long to wait before trying a model call again, by the status it returned.
  *
  * A provider 5xx is a capacity spike, not a verdict: one 503 in the middle of a
- * run should not cost the lane its work, so it gets two more tries (5 s, then
- * 15 s). A 429 is a rate limit rather than a spike, and anything else — a 4xx,
- * a refusal — is an answer, so it fails fast. On 2026-12-22 the competitors
- * lane failed on a 503 that a single 3 s retry did not ride out.
+ * run should not cost the lane its work. A 429 is a rate limit rather than a
+ * spike, and anything else — a 4xx, a refusal — is an answer, so it fails fast.
+ *
+ * The ladder was two tries (5 s, then 15 s) and on 2026-12-24 that was not
+ * enough: two lanes came back
+ *
+ *   503 {"message":"This model is currently experiencing high demand. Spikes in
+ *        demand are usually temporary. Please try again later.","status":"UNAVAILABLE"}
+ *
+ * after all three attempts, twenty seconds apart in total, and the run went red
+ * with 0 findings. "Please try again later" is the provider saying the window is
+ * longer than twenty seconds, so the ladder is 5 s, 20 s and 60 s: still short
+ * enough that four lanes fit inside the workflow's twenty minutes, long enough
+ * to outlast a demand spike rather than to sample it three times.
+ *
+ * It still ends in a failure when the provider is out for minutes, and that is
+ * on purpose: a lane that produced nothing has to be visible.
  */
 export function retryDelaysFor(status: number): number[] {
-  if (status >= 500) return [5_000, 15_000];
+  if (status >= 500) return [5_000, 20_000, 60_000];
   if (status === 429) return [3_000];
   return [];
+}
+
+/**
+ * A delay with jitter (2026-12-24).
+ *
+ * The ladder above was fixed, and every lane that failed last night failed at the
+ * same offsets: three attempts at the same model, seconds apart, all answered 503
+ * UNAVAILABLE. A retry that waits exactly as long as the last one samples the
+ * same moment of a demand spike. This spreads each wait by ±25% so two lanes
+ * starting together do not hit the provider together, and so a lane's third
+ * attempt is not the third attempt of every other lane.
+ *
+ * `rand` is a parameter so a test can pin it; production passes nothing.
+ */
+export function jitteredDelay(ms: number, rand: () => number = Math.random): number {
+  const spread = 0.25;
+  const factor = 1 - spread + rand() * spread * 2;
+  return Math.max(0, Math.round(ms * factor));
 }
 
 export function mergePending(previous: readonly Finding[] | undefined, current: readonly Finding[]): Finding[] {

@@ -1,0 +1,58 @@
+name: R2 probe
+
+# One question, one read (2026-12-24): is R2 enabled on the Cloudflare account
+# that serves sierra-estates.net, and what buckets exist?
+#
+# It lives here because the API token is a repository secret and this is the only
+# place it can be used without reading it: the token stays in the runner's
+# environment and only the API's answer is printed. It is a diagnostic, not a
+# job: workflow_dispatch only, no schedule, no push trigger.
+#
+# What the answer means:
+#   200 with a bucket list        R2 is enabled on the account.
+#   403 saying R2 must be enabled R2 is not enabled.
+#   403 "Authentication error"    the token lacks the R2 scope. That proves
+#                                 nothing either way about R2.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: GET the account's R2 buckets
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -uo pipefail
+          if [ -z "${CF_TOKEN:-}" ] || [ -z "${ACCOUNT:-}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN secret or CLOUDFLARE_ACCOUNT_ID variable is missing"
+            exit 1
+          fi
+          echo "account: ${ACCOUNT}"
+          code=$(curl -sS -o /tmp/r2.json -w '%{http_code}' \
+            -H "Authorization: Bearer ${CF_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/r2/buckets")
+          echo "http ${code}"
+          # The token is never printed. The answer is.
+          head -c 4000 /tmp/r2.json
+          echo
+          {
+            echo "### R2 probe"
+            echo "http ${code}"
+            echo '```json'
+            head -c 4000 /tmp/r2.json
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            200) echo "verdict: R2 is enabled on this account" ;;
+            403) echo "verdict: 403 - read the message above: it either says R2 must be enabled, or it is an authentication error (token scope, proves nothing)" ;;
+            *)   echo "verdict: unexpected status ${code}" ;;
+          esac

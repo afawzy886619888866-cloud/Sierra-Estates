@@ -41,6 +41,7 @@ import {
   freeBudgetGate,
   mergePending,
   retryDelaysFor,
+  jitteredDelay,
   MAX_DIGEST_BULLETS,
   normalizeText,
   quotaFromEnv,
@@ -68,6 +69,11 @@ const TELEGRAM_CHAT = process.env.TELEGRAM_CHAT_ID || process.env.TELEGRAM_ADMIN
  * the run.
  */
 const MODEL = 'gemini-helium';
+/** Free-tier models to try, in order, when MODEL is unavailable. Override with SWEEP_FALLBACK_MODELS. */
+const FALLBACK_MODELS = (process.env.SWEEP_FALLBACK_MODELS || 'gemini-2.5-flash,gemini-flash-latest')
+  .split(',')
+  .map((m) => m.trim())
+  .filter(Boolean);
 
 /**
  * The output budget, in tokens. Thinking tokens are billed as output and count
@@ -99,6 +105,26 @@ const SEEN_KEY = 'research_seen';
 const SEEN_LIMIT = 2000;
 const LATEST_TTL = 60 * 60 * 24 * 30;
 const SEEN_TTL = 60 * 60 * 24 * 180;
+
+/**
+ * The reason this run failed, in the file the workflow's reporting step reads.
+ *
+ * WHY (2026-12-24). This was written on the normal return path only, so every
+ * throw before it - a missing Supabase key, a read that answered 500, anything
+ * the sweep could not survive - left no file at all. The reporting step then
+ * posted "workflow concluded failure" with an empty cause, the ledger normalized
+ * that to "the job reported failure with no cause", and the admin board showed
+ * the same row for a provider outage and for a broken sweep. The queue opened
+ * four attempts on research-sweep and not one of them named the cause.
+ *
+ * Now every exit that fails writes it, including the one that throws.
+ */
+async function writeOutcome(payload) {
+  const file = process.env.SWEEP_OUTCOME_FILE;
+  if (!file) return;
+  const { writeFile } = await import('node:fs/promises');
+  await writeFile(file, JSON.stringify(payload)).catch(() => undefined);
+}
 
 function rest(path, method = 'GET', body, prefer) {
   if (!SUPABASE_URL || !SERVICE_KEY) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are both required');
@@ -222,64 +248,129 @@ async function extract({ kind, question, pages }) {
       signal: AbortSignal.timeout(90_000),
     });
 
-  let res;
-  let attempts = 1;
-  let lastError = '';
-  // 2026-12-24: a call that never answered was fatal on its first attempt, while
-  // a 5xx got three. Three lanes died that way in one run - "The operation was
-  // aborted due to timeout" on attempt 1 - and the sweep reported nothing for
-  // the morning. A timeout is the same kind of event the comment below already
-  // describes: the request left, the answer did not come back. So it is carried
-  // as status 0 and given the 5xx ladder, and only then does it fail.
-  const callOnce = async () => {
+  /**
+   * One model, one retry ladder (2026-12-24).
+   *
+   * A 5xx or a timeout is capacity, not an answer: the ladder waits with jitter
+   * and tries again. What comes back says whether trying a different model could
+   * help - a 5xx or a timeout could, a 4xx or a bad JSON answer could not.
+   */
+  const callModel = async (model) => {
+    const call = () =>
+      fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          temperature: 0.1,
+          max_tokens: MAX_OUTPUT_TOKENS,
+          reasoning_effort: 'high',
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: extractionSystemPrompt(kind) },
+            { role: 'user', content: `${question}\n\n${body}` },
+          ],
+        }),
+        signal: AbortSignal.timeout(90_000),
+      });
+
+    let res;
+    let attempts = 1;
+    let lastError = '';
+    // 2026-12-24: a call that never answered was fatal on its first attempt,
+    // while a 5xx got three. Three lanes died that way in one run - "The
+    // operation was aborted due to timeout" on attempt 1. A timeout is the same
+    // kind of event: the request left, the answer did not come back. So it is
+    // carried as status 0 and given the 5xx ladder.
+    const callOnce = async () => {
+      try {
+        return await call();
+      } catch (err) {
+        lastError = (err instanceof Error ? err.message : String(err)).slice(0, 200);
+        return { ok: false, status: 0 };
+      }
+    };
+    const retriesFor = (r) => retryDelaysFor(r.status === 0 ? 500 : r.status);
+    res = await callOnce();
+    for (const waitMs of retriesFor(res)) {
+      await new Promise((r) => setTimeout(r, jitteredDelay(waitMs)));
+      res = await callOnce();
+      attempts += 1;
+      if (res.ok) break;
+      if (retriesFor(res).length === 0) break;
+    }
+    if (!res.ok && res.status === 0) {
+      return {
+        ok: false,
+        retryable: true,
+        provider: `gemini:${model}`,
+        findings: [],
+        error: `request failed on attempt ${attempts}: ${lastError}`,
+      };
+    }
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      return {
+        ok: false,
+        retryable: res.status >= 500 || res.status === 429,
+        provider: `gemini:${model}`,
+        findings: [],
+        error: `HTTP ${res.status} after ${attempts} attempt(s): ${detail.slice(0, 200)}`,
+      };
+    }
+    const payload = await res.json();
+    const content = payload?.choices?.[0]?.message?.content ?? '';
+    // A truncated answer is not a model that cannot write JSON. Name the one
+    // that happened, so a run's error says which.
+    if (payload?.choices?.[0]?.finish_reason === 'length') {
+      return {
+        ok: false,
+        retryable: false,
+        provider: `gemini:${model}`,
+        findings: [],
+        error: `model_truncated_at_max_tokens(${MAX_OUTPUT_TOKENS})`,
+      };
+    }
     try {
-      return await call();
-    } catch (err) {
-      lastError = (err instanceof Error ? err.message : String(err)).slice(0, 200);
-      return { ok: false, status: 0 };
+      const parsed = JSON.parse(stripFences(content));
+      return {
+        ok: true,
+        retryable: false,
+        provider: `gemini:${model}`,
+        findings: Array.isArray(parsed.findings) ? parsed.findings : [],
+      };
+    } catch {
+      return {
+        ok: false,
+        retryable: false,
+        provider: `gemini:${model}`,
+        findings: [],
+        error: 'model_did_not_answer_json',
+      };
     }
   };
-  const retriesFor = (r) => retryDelaysFor(r.status === 0 ? 500 : r.status);
-  res = await callOnce();
-  // A 5xx is a spike: two more tries, 5 s then 15 s. A 429 is a rate limit: one
-  // short retry. Anything else is an answer and fails at once.
-  for (const waitMs of retriesFor(res)) {
-    await new Promise((r) => setTimeout(r, waitMs));
-    res = await callOnce();
-    attempts += 1;
-    if (res.ok) break;
-    if (retriesFor(res).length === 0) break;
+
+  // One provider outage took two nightly jobs down on 2026-12-24 without either
+  // of them saying so: three attempts at one model, seconds apart, all 503
+  // UNAVAILABLE. Another model on the same free tier is a different capacity
+  // pool, so the lane walks the list instead of failing on the first one. The
+  // models are free-tier Gemini on the same key - a paid provider is never
+  // added here without the owner saying so.
+  const models = [MODEL, ...FALLBACK_MODELS.filter((m) => m !== MODEL)];
+  let last = null;
+  for (const model of models) {
+    const outcome = await callModel(model);
+    if (outcome.ok) {
+      if (model !== MODEL) console.log(`  answered by fallback model ${model} after ${MODEL} was unavailable`);
+      return outcome;
+    }
+    last = outcome;
+    if (!outcome.retryable) return outcome;
+    if (models.length > 1 && model !== models[models.length - 1]) {
+      console.log(`  ${model} unavailable (${outcome.error.slice(0, 120)}); trying the next free model`);
+    }
   }
-  if (!res.ok && res.status === 0) {
-    return {
-      ok: false,
-      provider: `gemini:${MODEL}`,
-      findings: [],
-      error: `request failed on attempt ${attempts}: ${lastError}`,
-    };
-  }
-  if (!res.ok) {
-    const detail = await res.text().catch(() => '');
-    return {
-      ok: false,
-      provider: `gemini:${MODEL}`,
-      findings: [],
-      error: `HTTP ${res.status} after ${attempts} attempt(s): ${detail.slice(0, 200)}`,
-    };
-  }
-  const payload = await res.json();
-  const content = payload?.choices?.[0]?.message?.content ?? '';
-  // A truncated answer is not a model that cannot write JSON. Name the one that
-  // happened, so a run's error says which.
-  if (payload?.choices?.[0]?.finish_reason === 'length') {
-    return { ok: false, provider: `gemini:${MODEL}`, findings: [], error: `model_truncated_at_max_tokens(${MAX_OUTPUT_TOKENS})` };
-  }
-  try {
-    const parsed = JSON.parse(stripFences(content));
-    return { ok: true, provider: `gemini:${MODEL}`, findings: Array.isArray(parsed.findings) ? parsed.findings : [] };
-  } catch {
-    return { ok: false, provider: `gemini:${MODEL}`, findings: [], error: 'model_did_not_answer_json' };
-  }
+  return last;
 }
 
 async function sendDigest(text) {
@@ -418,6 +509,28 @@ async function main() {
   }
   if (!findings.length) console.log('0 new — nothing cleared the quality gates.');
 
+  // 2026-12-24: the ledger row this workflow writes said only "failed", so the
+  // admin board could not tell a provider outage from a broken sweep. The reason
+  // is known here, in the lane errors, and it is thrown away with the log. It
+  // goes to a file the reporting step reads, with a flag for the case that
+  // matters most: every failed lane failed because the provider said no.
+  const outcomeFile = process.env.SWEEP_OUTCOME_FILE;
+  if (outcomeFile) {
+    const failed = result.targets.filter((t) => t.state === 'failed');
+    const cause = failed
+      .map((t) => `${t.id}: ${String(t.error ?? 'unknown').replace(/\s+/g, ' ').slice(0, 120)}`)
+      .join(' | ');
+    const providerOutage = failed.length > 0 && failed.every((t) =>
+      /HTTP (429|5\d\d)|UNAVAILABLE|high demand|rate limit|aborted due to timeout/i.test(String(t.error ?? '')));
+    await writeOutcome({
+      status: result.status,
+      provider: result.provider,
+      lanes_failed: failed.map((t) => t.id),
+      provider_outage: providerOutage,
+      cause: cause.slice(0, 400),
+    });
+  }
+
   return result.status === 'ok' ? 0 : 1;
 }
 
@@ -428,6 +541,16 @@ main()
   .catch(async (err) => {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`research sweep threw: ${message}`);
+    // The throw is the case that reported nothing (2026-12-24): no cause file, so
+    // the workflow posted a blank failure and the board could not say why. The
+    // message that was only printed is now also written where the reporter reads.
+    await writeOutcome({
+      status: 'threw',
+      provider: null,
+      lanes_failed: [],
+      provider_outage: /HTTP (429|5\d\d)|UNAVAILABLE|high demand|rate limit|aborted due to timeout/i.test(message),
+      cause: message.slice(0, 400),
+    });
     await writeMemory(
       LATEST_KEY,
       { run_at: new Date().toISOString(), status: 'failed', cost_tier: 'free-$0', provider: null, targets: [], fetched: [], findings: [], dropped: { count: 0, reasons: {} }, book_scope: 'not reached', error: message.slice(0, 500) },

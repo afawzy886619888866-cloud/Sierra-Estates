@@ -53,6 +53,14 @@ export default function PropertyIntelligenceDossier({
   // 1. Deterministic Financial Metrics
   const estimatedRent = isRent ? priceEGP : Math.round((priceEGP * 0.075) / 12);
   const annualServiceCharge = Math.round(priceEGP * 0.01);
+  // No intelligence factors are passed, on purpose (2026-12-24). They used to be
+  // a hardcoded `{ standard: 'luxury', condition: 'good', localityScore: 4 }`,
+  // and the appraised value was the asking price multiplied by 1.3 x 0.9 x 1.12
+  // - 1.31, every time, for every unit. On the 25,000,000 EGP listing the owner
+  // looked at that printed "Fair Appraised Value EGP 32.8M" beside a 25,000,000
+  // asking price, which reads as 31% below market and is manufactured from three
+  // constants. A valuation needs a benchmark for the compound; this page has
+  // none, so it does not print one.
   const metrics = computeFullMetrics(
     {
       purchasePrice: priceEGP,
@@ -61,7 +69,6 @@ export default function PropertyIntelligenceDossier({
       annualServiceCharge,
     },
     area,
-    { standard: 'luxury', condition: 'good', localityScore: 4 }
   );
 
   // 2. Legal Risk Profile
@@ -256,6 +263,9 @@ export default function PropertyIntelligenceDossier({
               <span style={{ color: 'var(--muted)', display: 'block', fontSize: 11 }}>{isAr ? 'العائد الإيجاري الصافي' : 'Net Cap Rate (Yield)'}</span>
               <strong style={{ fontSize: 15, color: '#10B981', fontFamily: 'var(--mono)' }}>
                 {metrics.netYield}%
+                <span style={{ fontSize: 15, color: 'var(--muted)', fontWeight: 400, display: 'block' }}>
+                  {isAr ? 'عائد إيجار مفترض ٧٫٥٪' : '7.5% assumed rent yield'}
+                </span>
               </strong>
             </div>
 
@@ -263,23 +273,24 @@ export default function PropertyIntelligenceDossier({
               <span style={{ color: 'var(--muted)', display: 'block', fontSize: 11 }}>{isAr ? 'فترة استرداد رأس المال' : 'Payback Period'}</span>
               <strong style={{ fontSize: 15, color: '#38BDF8', fontFamily: 'var(--mono)' }}>
                 {metrics.paybackPeriodYears > 0 ? `${metrics.paybackPeriodYears} ${isAr ? 'سنوات' : 'Years'}` : '—'}
+                <span style={{ fontSize: 15, color: 'var(--muted)', fontWeight: 400, display: 'block' }}>
+                  {isAr ? 'عائد إيجار مفترض ٧٫٥٪' : '7.5% assumed rent yield'}
+                </span>
               </strong>
             </div>
 
-            <div style={{ padding: 12, borderRadius: 10, background: 'rgba(2, 6, 23, 0.6)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <span style={{ color: 'var(--muted)', display: 'block', fontSize: 11 }}>{isAr ? 'القيمة العادلة المقيّمة' : 'Fair Appraised Value'}</span>
-              <strong style={{ fontSize: 15, color: '#FCD34D', fontFamily: 'var(--mono)' }}>
-                {formatCompactEGP(metrics.appraisedValue)}
-              </strong>
-            </div>
+            {/* The appraised value is not rendered here. See computeFullMetrics
+                above: without a compound benchmark there is no valuation to
+                print, and a fabricated one is a number a buyer carries into a
+                negotiation (2026-12-24). */}
           </div>
 
           <div style={{ marginTop: 14, fontSize: 11.5, color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ color: '#10B981' }}>✓</span>
             <span>
               {isAr
-                ? 'الحسابات مبنية على معادلات سييرا المعيارية لمعدل الطلب بالقاهرة الجديدة والتكاليف الدورية للخدمات.'
-                : 'Deterministic calculations grounded in New Cairo rental turnover rates and verified developer maintenance fees.'}
+                ? 'سعر المتر هو السعر المطلوب مقسوماً على المساحة المسجّلة. العائد المفترض إيجار بنسبة ٧٫٥٪ من السعر سنوياً ومصاريف خدمة ١٪ — دي افتراضات، مش أرقام من المطوّر.'
+                : 'Price per m² is the asking price over the recorded area. The yield assumes rent at 7.5% of the asking price a year and service charges at 1%. Both are assumptions, not figures from the developer.'}
             </span>
           </div>
         </div>

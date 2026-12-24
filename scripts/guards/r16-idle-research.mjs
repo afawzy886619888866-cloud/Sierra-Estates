@@ -351,8 +351,11 @@ export function check() {
     if (!a.pendingKeepsOlderFirst) {
       violations.push({ file: CORE, line: 1, why: 'a finding found after the last digest is not carried into the next one, so it is never sent.' });
     }
-    if (JSON.stringify(a.retry5xx) !== '[5000,15000]') {
-      violations.push({ file: CORE, line: 1, why: `a provider 5xx gets ${JSON.stringify(a.retry5xx)} of retry, not the two capacity retries (5 s, 15 s), so one spike fails the lane.` });
+    // 2026-12-24: the ladder is three waits now (5 s, 20 s, 60 s). The pinned
+    // value moved with core.ts in the same commit, which is the point of pinning
+    // it: a change to the retry policy is a decision, and it leaves a diff.
+    if (JSON.stringify(a.retry5xx) !== '[5000,20000,60000]') {
+      violations.push({ file: CORE, line: 1, why: `a provider 5xx gets ${JSON.stringify(a.retry5xx)} of retry, not the three capacity retries (5 s, 20 s, 60 s), so one spike fails the lane.` });
     }
     if (!Array.isArray(a.retry429) || a.retry429.length !== 1) {
       violations.push({ file: CORE, line: 1, why: `a rate limit gets ${JSON.stringify(a.retry429)} of retry, not exactly one short one.` });

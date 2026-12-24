@@ -239,10 +239,17 @@
       "name": "GITHUB_DISPATCH_TOKEN",
       "kind": "secret",
       "where": [
-        "github",
         "worker"
       ],
-      "note": "asks GitHub to run a workflow from the Worker: the inventory snapshot, the daily brief, and the research sweep (R16). Without it those slots record a skip instead of a run."
+      "note": "asks GitHub to run a workflow from the Worker: the inventory snapshot, the daily brief, and the research sweep (R16). Without it those slots record a skip instead of a run. The GitHub-side copy of the same token is called DISPATCH_TOKEN, because GitHub refuses to store a secret whose name starts with GITHUB_."
+    },
+    {
+      "name": "DISPATCH_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github"
+      ],
+      "note": "The GitHub-side copy of the dispatch token: a personal access token used by auto-merge and the brain rebuild to push a branch and open a pull request as a real identity, so the pull-request workflows actually start. GitHub reserves the GITHUB_ prefix for secret names, so this side cannot be called GITHUB_DISPATCH_TOKEN; the Worker's copy keeps that name."
     },
     {
       "name": "GITHUB_TOKEN",
@@ -328,6 +335,14 @@
         "worker"
       ],
       "note": "bearer token for /api/hermes/client-followup; empty serves nothing."
+    },
+    {
+      "name": "HERMES_CLIENT_REPLIES_TOKEN",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ],
+      "note": "dedicated bearer token for /api/hermes/client-replies/mcp; store only as a Worker secret and in the Hermes profile .env."
     },
     {
       "name": "HF_TOKEN",
@@ -1154,6 +1169,38 @@
         "also-read-as-secret",
         "github-variable"
       ]
+    },
+    {
+      "name": "HERMES_CLIENT_REPLIES_ALLOWED_NUMBERS",
+      "kind": "variable",
+      "where": [
+        "worker"
+      ],
+      "note": "comma-separated normalized business WhatsApp sender numbers allowed for Hermes when WHATSAPP_PROVIDER is not openwa (Twilio inbound sender); empty means no interception."
+    },
+    {
+      "name": "HERMES_CLIENT_REPLIES_ALLOWED_SESSIONS",
+      "kind": "variable",
+      "where": [
+        "worker"
+      ],
+      "note": "comma-separated OpenWA session IDs allowed for Hermes when WHATSAPP_PROVIDER=openwa; empty means no interception."
+    },
+    {
+      "name": "HERMES_CLIENT_REPLIES_LIVE_APPROVED",
+      "kind": "variable",
+      "where": [
+        "worker"
+      ],
+      "note": "explicit human approval gate; must be 1 with MODE=live before inbound messages are intercepted."
+    },
+    {
+      "name": "HERMES_CLIENT_REPLIES_MODE",
+      "kind": "variable",
+      "where": [
+        "worker"
+      ],
+      "note": "off, shadow, or live. Defaults to off; shadow records only; live routes client replies to Hermes."
     },
     {
       "name": "INVENTORY_KV_NAMESPACE_ID",

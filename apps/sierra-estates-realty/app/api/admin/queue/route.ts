@@ -140,7 +140,23 @@ export async function GET(req: NextRequest) {
           r.status === 'waiting' &&
           (r.stop_reason === 'blocked_station' || r.stop_reason === 'blocked_third_party' || r.stop_reason === 'no_next_action'),
       ),
-      finishedToday: pick((r) => r.status === 'done' && !!r.closed_at && r.closed_at >= cairoMidnightUtc()),
+      // Only rows a worker closed with a check count as finished (2026-12-24).
+      // A row closed because a failure record stopped is listed separately and
+      // never adds to this number.
+      finishedToday: pick(
+        (r) =>
+          r.status === 'done' &&
+          r.stop_reason === 'finished' &&
+          !!r.closed_at &&
+          r.closed_at >= cairoMidnightUtc(),
+      ),
+      closedUnverifiedToday: pick(
+        (r) =>
+          r.status === 'done' &&
+          r.stop_reason === 'closed_unverified' &&
+          !!r.closed_at &&
+          r.closed_at >= cairoMidnightUtc(),
+      ),
       reasons: REASON_LABELS,
       copyGap,
       copyGapError,

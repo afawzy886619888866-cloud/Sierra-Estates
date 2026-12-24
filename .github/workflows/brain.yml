@@ -163,44 +163,67 @@ jobs:
       - name: Commit
         id: commit
         if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true
+        # Both values were step-local to the pull-request step this one absorbed
+        # (2026-12-24), and neither came with the code: the first run after that
+        # merge died on `GH_TOKEN: unbound variable` at line 14, before it
+        # cloned anything. The identity and the branch belong to the push, so
+        # they belong here.
+        env:
+          GH_TOKEN: ${{ secrets.DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
+          BRANCH: brain/rebuild
+          HAS_PAT: ${{ secrets.DISPATCH_TOKEN != '' }}
         run: |
           set -uo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add BRAIN.md brain/work
-          git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
-          if [ "${{ inputs.open_pr }}" = "true" ]; then
-            echo "pushed=false" >> "$GITHUB_OUTPUT"
-            exit 0
+          if [ "${HAS_PAT}" != "true" ]; then
+            echo "::warning::DISPATCH_TOKEN is not set, so this push is the workflow token's: it starts no workflow and its checks will not attach."
           fi
-          # Push to the ref this run was dispatched from: a rebuild on main
-          # updates main, a rebuild dispatched on a branch updates that branch.
-          if git push origin "HEAD:${GITHUB_REF_NAME}"; then
-            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          # 2026-12-24, fifth pass: stop fighting this checkout.
+          #
+          # Every attempt to make THIS working copy push as the token failed. The
+          # header survived --local/--worktree/--global unset, and overriding it
+          # with `-c` produced `remote: Duplicate header: "Authorization"` and a
+          # 400 - both credentials were sent, so neither was trusted.
+          #
+          # So the push happens from a fresh clone, which carries none of the
+          # checkout's git config: the token in its URL is the only credential and
+          # the push is the token's owner. The files are copied across, not
+          # re-built, so what lands is byte-identical to what the guard passed.
+          tmp=$(mktemp -d)
+          if ! git clone --quiet --depth=1 \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$tmp/repo"; then
+            echo "::error::the fresh clone could not authenticate with the token - nothing was pushed"
+            exit 1
+          fi
+          cp BRAIN.md "$tmp/repo/BRAIN.md"
+          mkdir -p "$tmp/repo/brain/work"
+          cp -r brain/work/. "$tmp/repo/brain/work/"
+          cd "$tmp/repo"
+          git checkout -B "${BRANCH}"
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "brain: rebuild from ${GITHUB_SHA:0:8}"
+          # The whole point of the fresh clone is that this push is the token's
+          # owner. If it is refused, say so and go red: with `set -u` and no `-e`,
+          # a failed push used to leave the step green whenever the pull request
+          # already existed, which is a loop that looks closed and is not.
+          if ! git push --force origin "HEAD:refs/heads/${BRANCH}"; then
+            echo "::error::the rebuild branch could not be pushed as the token's owner"
+            exit 1
+          fi
+          cd - >/dev/null
+          if gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "the open rebuild pull request was updated in place"
           else
-            echo "::warning::the direct push was refused (a protected branch). The rebuild goes up as a pull request instead of failing the run."
-            # Undo the local commit so the pull-request step can make its own on
-            # a branch; the generated files stay in the working tree.
-            git reset --soft HEAD~1
-            echo "pushed=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Open a pull request instead
-        if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true && steps.commit.outputs.pushed == 'false'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          branch="brain/rebuild-$(date -u +%Y%m%d-%H%M%S)"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
-          git add BRAIN.md brain/work
-          git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
-          git push origin "$branch"
-          gh pr create --base main --head "$branch" \
+          # The body states the lane, the order and the owner the guard requires,
+          # built on one line with printf: a literal block here would need every
+          # continuation line indented inside the YAML block scalar, and getting
+          # that wrong is what made this file invalid YAML on the first try.
+          body=$(printf 'Areas: docs\nLane: anti-gravity\nOrder: keep the generated brain current with main\nOwner: automation\n\nGenerated rebuild of BRAIN.md at %s. Nobody typed this: it is what the system says about itself at this commit. Review the diff, not the prose.' "${GITHUB_SHA:0:8}")
+          gh pr create --base main --head "${BRANCH}" \
             --title "brain: rebuild from ${GITHUB_SHA:0:8}" \
-            --body "Areas: docs. Generated rebuild of BRAIN.md at ${GITHUB_SHA:0:8}. Nobody typed this: it is what the system says about itself at this commit. Review the diff, not the prose."
+            --body "$body"
+          fi
 
       - name: Fail the run if a source was unreadable
         if: always()
