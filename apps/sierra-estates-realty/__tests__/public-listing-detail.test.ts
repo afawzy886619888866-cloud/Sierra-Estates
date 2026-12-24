@@ -5,10 +5,22 @@ beforeEach(()=>{jest.clearAllMocks();from.mockReturnValue(chain);select.mockRetu
 it('resolves a public legacy code without querying uuid with a non-uuid value',async()=>{limit.mockResolvedValueOnce({data:[{id:'real-id',code:'PF-REAL',price:1000000,images:['https://cdn.example.com/a.jpg'],owner_phone:'private'}],error:null});const row=await readPublicListing('PF-REAL');expect(row?.id).toBe('real-id');expect(eq).toHaveBeenCalledWith('code','PF-REAL');expect(eq).toHaveBeenCalledWith('publish_status','PUBLISHABLE');expect(chain.in).toHaveBeenCalledWith('status',['active','available']);expect(row).not.toHaveProperty('owner_phone');expect(select.mock.calls[0][0]).not.toMatch(/owner|raw_data|phone/)});
 it('supports canonical UUID links and falls back to known code columns only',async()=>{await readPublicListing('000b38cf-94bd-4cff-99f9-b6fbf7acd839');expect(eq).toHaveBeenCalledWith('id','000b38cf-94bd-4cff-99f9-b6fbf7acd839');expect(limit).toHaveBeenCalledTimes(4)});
 it('has no snapshot fallback for unpublished or missing rows',async()=>{expect(await readPublicListing('missing')).toBeNull()});
-it('answers 404 for an available unit with no real photo (public surface, 2026-12-18 3:41pm)',async()=>{
-  limit.mockResolvedValueOnce({data:[{id:'nophoto',code:'MV-1',price:1000000,images:[],img:null}],error:null});
-  expect(await readPublicListing('MV-1')).toBeNull();
-  limit.mockResolvedValueOnce({data:[{id:'pending',code:'MV-2',price:1000000,images:['https://images.unsplash.com/photo-1.jpg']}],error:null});
-  expect(await readPublicListing('MV-2')).toBeNull();
+// THE PHOTO RULE RUNS AFTER THE FALLBACK (2026-12-24). It used to run on the raw
+// row first, so a listing whose only photo was dead answered 404 instead of
+// falling back to its compound's photo, and /property/OSA540-D2 went from 200 to
+// 404 on deploy. A listing vanishing is worse than a listing with a compound
+// photo, so a photo-less row is served with the curated image, and the page is
+// refused only when there is neither.
+it('serves a listing with no photo using the curated compound image',async()=>{
+  limit.mockResolvedValueOnce({data:[{id:'nophoto',code:'MV-1',price:1000000,images:[],img:null,compound:'Mivida'}],error:null});
+  const row=await readPublicListing('MV-1');
+  expect(row).not.toBeNull();
+  expect((row?.images as string[]).length).toBeGreaterThan(0);
+});
+it('does not count a stock photo as the unit photo, and still serves the page',async()=>{
+  limit.mockResolvedValueOnce({data:[{id:'stock',code:'MV-2',price:1000000,images:['https://images.unsplash.com/photo-1.jpg'],compound:'Mivida'}],error:null});
+  const row=await readPublicListing('MV-2');
+  expect(row).not.toBeNull();
+  expect((row?.images as string[]).some((u)=>u.includes('unsplash'))).toBe(false);
 });
 it('does not turn an outage into a missing listing',async()=>{limit.mockResolvedValueOnce({error:{message:'outage'}});await expect(readPublicListing('real')).rejects.toThrow('unavailable')});

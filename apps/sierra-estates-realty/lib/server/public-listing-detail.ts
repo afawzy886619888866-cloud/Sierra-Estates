@@ -3,8 +3,9 @@ import { getSupabase } from '@sierra-estates/db';
 import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
-import { hasPublicPhoto, isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
+import { isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
 import { getCuratedListingImage } from '@/lib/site/luxury-images';
+import { migrateMediaUrl } from '@/lib/media/remote-media';
 
 // A public read that hangs takes the whole request with it. On the Worker that
 // surfaces as an empty 503 from Cloudflare with no page at all, which is what
@@ -58,7 +59,6 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
     // Same answer as a missing listing: 404, no page. Serving it unindexed was
     // rejected on purpose: a page that still carries the unit is the catalogue
     // he asked us to stop carrying, only quieter, and it still costs a read.
-    if (!hasPublicPhoto(row)) return null;
     // A code that cannot be a URL has no page either (owner report 2026-12-22):
     // the sitemap advertised 22 of them and every one answered 404. Now the rule
     // is applied on both sides, so the sitemap stops listing them and the page
@@ -69,11 +69,13 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
     // by nothing, so three live pages served rows that had been switched off.
     if (!isClientPublished(row)) return null;
     const images = listingPhotoLinks(row.img, row.images);
-    // Every photo this listing carries is a source URL we already know is dead
-    // (two WhatsApp units, one Eastown cover as of 2026-12-24). The site's rule
-    // is that a listing is shown with a photo, so take the curated compound
-    // photo instead of publishing an empty gallery. This is the same curated
-    // image the list pages already use for a unit with no photo of its own.
+    // THE PHOTO RULE, APPLIED AFTER THE FALLBACK (2026-12-24). The rule is that
+    // a listing is served with a real photo. It used to be checked on the raw
+    // row before anything else ran, which was fine while every stored URL was
+    // presumed alive: once a dead URL stopped counting as a photo, a listing
+    // whose only photo was dead answered 404 instead of falling back, and
+    // /property/OSA540-D2 went from 200 to 404 on deploy. The check now runs on
+    // the resolved list, after the curated compound photo has had its chance.
     if (images.length === 0) {
       const curated = getCuratedListingImage({
         id: row.id ?? undefined,
@@ -81,8 +83,11 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
         compound: row.compound || row.location_area || '',
         type: row.property_type ?? undefined,
       });
-      if (curated) images.push(curated);
+      const migrated = migrateMediaUrl(curated);
+      if (migrated) images.push(migrated);
     }
+    // No stored photo and no curated photo for this compound: not a page.
+    if (images.length === 0) return null;
     return { id: row.id, code: row.code || row.sbr_code || row.ref_id || row.id,
       title: scrubOwnerContactText(row.title), compound: row.compound || row.location_area || '', locationArea: row.location_area || '',
       propertyType: row.property_type, type: row.property_type, bedrooms: row.bedrooms, beds: row.bedrooms,

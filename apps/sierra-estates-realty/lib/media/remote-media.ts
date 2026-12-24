@@ -78,8 +78,23 @@ export const DEAD_MEDIA_URLS: readonly string[] = [
 
 const DEAD_MEDIA = new Set(DEAD_MEDIA_URLS);
 
-/** True when this source URL is known to be unrecoverable (see DEAD_MEDIA_URLS). */
+/**
+ * Hosts that are dead as a whole, not file by file.
+ *
+ * The retired project answers 402 to every request, so enumerating its files
+ * was the wrong shape: the first list named the eight photos that appeared in
+ * a page's HTML and missed the seventeen that only appear in a gallery. A host
+ * that is gone is gone for every path under it.
+ */
+const DEAD_MEDIA_HOSTS: readonly string[] = ['gaxfqcietzoonlmatiot.supabase.co'];
+
+/** True when this source URL is known to be unrecoverable. */
 export function isDeadMediaUrl(url?: string | null): boolean {
   if (typeof url !== 'string' || url.length === 0) return false;
-  return DEAD_MEDIA.has(url);
+  if (DEAD_MEDIA.has(url)) return true;
+  try {
+    return DEAD_MEDIA_HOSTS.includes(new URL(url).hostname);
+  } catch {
+    return false;
+  }
 }
