@@ -1,56 +1,62 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   SIERRA ESTATES — THE ADMIN SHELL · navy and gold
+   SIERRA ESTATES — THE ADMIN SHELL · six sections, one frame
 
-   One frame around every admin page. The rail carries the identity and the six
-   sections; the content column is whatever that page already renders.
+   The frame every admin page sits in: the rail, the breadcrumb bar and the
+   ground. It is the console's own chrome family (docs/admin-board-rules.md §11
+   — .iq-root → .iq-shell → .iq-sidebar + .iq-main), with this file changing the
+   colours of those classes and adding the six-section rail.
 
-   WHY THIS FILE EXISTS SEPARATELY FROM itqane-console.css
-   itqane-console.css is the light porcelain console with a teal accent, and it
-   is still what the pages inside use. This file is the frame only: it paints
-   the rail, the breadcrumb bar and the page ground in the brand's deep navy
-   (#0B1A2E) and gold (#C8961A) — the same values as app/tokens/colors.css, so
-   the console and the public site are one identity. Nothing here restyles a
-   page's own panels.
+   THE PALETTE IS NOT NEW. It is the navy and gold the console already ships on
+   its command-center pages (app/admin/command-center.css, "Luxury Minimal":
+   Deep Navy #0A192F + Royal Gold #D4AF37). Those are the pages behind Dashboard,
+   CRM and Inventory, so the frame and the page inside it are the same two
+   colours instead of two looks stacked on each other.
 
-   Every rule is scoped to .ss-*, except the four suppression rules at the
-   bottom, which exist so a page that still draws its own rail does not end up
-   with two of them.
+   What this file does NOT do: it does not adopt the public site's pair
+   (#0B1A2E / #C8961A from app/tokens/colors.css), and it does not touch the
+   clay dark palette (#16113A ground + #00D2FF accent, the owner's 2026-12-23
+   22:09 direction) that the pages themselves still read. If the colour sheet he
+   was sent on 18 Dec is approved, the four values at the top of this block are
+   the only place the frame's colours are written.
+
+   Every rule is scoped to .iq-six-*, plus the suppression rules at the bottom
+   that keep a page from showing a second rail inside this one.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-.ss-shell {
-  --ss-navy: #0b1a2e;
-  --ss-navy-deep: #081526;
-  --ss-navy-raised: #102238;
-  --ss-gold: #c8961a;
+.iq-six {
+  --ss-navy: #0a192f;
+  --ss-navy-deep: #05133e;
+  --ss-navy-raised: #102542;
+  --ss-gold: #d4af37;
   --ss-gold-lt: #e9c176;
-  --ss-ivory: #f0ede5;
-  --ss-ivory-muted: rgba(240, 237, 229, 0.62);
-  --ss-ivory-faint: rgba(240, 237, 229, 0.38);
-  --ss-hair: rgba(200, 150, 26, 0.18);
-  --ss-hair-soft: rgba(240, 237, 229, 0.08);
+  --ss-ivory: #f5f3ec;
+  --ss-ivory-muted: rgba(245, 243, 236, 0.62);
+  --ss-ivory-faint: rgba(245, 243, 236, 0.4);
+  --ss-hair: rgba(212, 175, 55, 0.22);
+  --ss-hair-soft: rgba(245, 243, 236, 0.08);
 
-  display: flex;
-  align-items: stretch;
-  min-height: 100vh;
   background: var(--ss-navy);
   color: var(--ss-ivory);
+  min-height: 100vh;
 }
 
 /* ── the rail ──────────────────────────────────────────────────────────── */
-.ss-rail {
-  flex: 0 0 264px;
-  width: 264px;
+.iq-six .iq-six-rail {
+  width: 268px;
+  flex: 0 0 268px;
   position: sticky;
   top: 0;
   height: 100vh;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  padding: 0;
   background: linear-gradient(180deg, var(--ss-navy) 0%, var(--ss-navy-deep) 100%);
   border-inline-end: 1px solid var(--ss-hair);
+  box-shadow: none;
 }
 
-.ss-brand {
+.iq-six-brand {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -60,66 +66,69 @@
   text-decoration: none;
 }
 
-.ss-brand-text {
+.iq-six-brand-text {
   display: grid;
-  gap: 2px;
-  line-height: 1.15;
+  gap: 1px;
+  line-height: 1.2;
   min-width: 0;
 }
 
-.ss-brand-text strong {
-  font-size: 12.5px;
+.iq-six-brand-text strong {
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.06em;
   color: var(--ss-ivory);
 }
 
-.ss-brand-text span {
+.iq-six-brand-text span {
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--ss-gold);
 }
 
+.iq-six-brand-text em {
+  font-size: 9.5px;
+  font-style: normal;
+  color: var(--ss-ivory-faint);
+  white-space: nowrap;
+}
+
 /* ── six sections ──────────────────────────────────────────────────────── */
-.ss-nav {
+.iq-six .iq-six-nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 14px 10px 6px;
 }
 
-.ss-group {
+.iq-six-group {
   display: flex;
   flex-direction: column;
 }
 
-.ss-item {
+.iq-six-item {
   position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px 9px 13px;
+  padding: 8px 12px 8px 13px;
   border-radius: 9px;
   color: var(--ss-ivory-muted);
   text-decoration: none;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
   transition: color 0.12s ease, background 0.12s ease;
 }
 
-.ss-item:hover {
+.iq-six-item:hover {
   color: var(--ss-ivory);
-  background: rgba(240, 237, 229, 0.045);
+  background: rgba(245, 243, 236, 0.045);
 }
 
-.ss-item.is-active {
+.iq-six-item.is-active {
   color: var(--ss-gold-lt);
-  background: linear-gradient(90deg, rgba(200, 150, 26, 0.16), rgba(200, 150, 26, 0.03));
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.03));
 }
 
-.ss-item.is-active::before {
+.iq-six-item.is-active::before {
   content: '';
   position: absolute;
   inset-inline-start: 0;
@@ -130,59 +139,91 @@
   background: var(--ss-gold);
 }
 
-.ss-glyph {
+.iq-six-glyph {
   font-size: 13px;
   line-height: 1;
   color: var(--ss-gold);
   opacity: 0.85;
 }
 
-.ss-item.is-active .ss-glyph {
+.iq-six-item.is-active .iq-six-glyph {
   opacity: 1;
 }
 
-.ss-item-label {
+.iq-six-labels {
+  display: grid;
+  gap: 0;
   min-width: 0;
+}
+
+.iq-six-ar {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.iq-six-en {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  opacity: 0.55;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* the open section's own pages */
-.ss-sub {
+.iq-six-sub {
   display: flex;
   flex-direction: column;
   gap: 1px;
   margin: 2px 0 8px;
-  padding-inline-start: 30px;
+  padding-inline-start: 10px;
   border-inline-start: 1px solid var(--ss-hair-soft);
   margin-inline-start: 19px;
 }
 
-.ss-sub-item {
-  padding: 6px 10px;
+.iq-six-sub-item {
+  display: grid;
+  gap: 0;
+  padding: 5px 10px;
   border-radius: 7px;
-  font-size: 12px;
-  font-weight: 500;
   color: var(--ss-ivory-faint);
   text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
 }
 
-.ss-sub-item:hover {
-  color: var(--ss-ivory);
-  background: rgba(240, 237, 229, 0.04);
+.iq-six-sub-item .iq-six-ar {
+  font-size: 11.5px;
+  font-weight: 500;
 }
 
-.ss-sub-item.is-on {
+.iq-six-sub-item .iq-six-en {
+  font-size: 9px;
+  opacity: 0.45;
+}
+
+.iq-six-sub-item:hover {
   color: var(--ss-ivory);
-  background: rgba(200, 150, 26, 0.1);
+  background: rgba(245, 243, 236, 0.04);
+}
+
+.iq-six-sub-item.is-on {
+  background: rgba(212, 175, 55, 0.1);
+  color: var(--ss-ivory);
+}
+
+.iq-six-sub-item.is-on .iq-six-en {
+  opacity: 0.7;
 }
 
 /* ── platform utilities, at the foot ───────────────────────────────────── */
-.ss-foot {
+.iq-six-foot {
   margin-top: auto;
   padding: 14px 14px 18px;
   border-top: 1px solid var(--ss-hair-soft);
@@ -191,33 +232,45 @@
   gap: 1px;
 }
 
-.ss-foot-label {
+.iq-six-foot-label {
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
   color: var(--ss-ivory-faint);
   padding: 0 6px 6px;
 }
 
-.ss-foot-item {
-  padding: 5px 6px;
+.iq-six-foot-item {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 4px 6px;
   border-radius: 6px;
-  font-size: 11.5px;
   color: var(--ss-ivory-faint);
   text-decoration: none;
 }
 
-.ss-foot-item:hover {
+.iq-six-foot-item .iq-six-ar {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.iq-six-foot-item .iq-six-en {
+  font-size: 9px;
+  opacity: 0.45;
+}
+
+.iq-six-foot-item:hover,
+.iq-six-foot-item.is-on {
   color: var(--ss-gold-lt);
 }
 
-.ss-foot-item.is-on {
-  color: var(--ss-gold-lt);
-  background: rgba(200, 150, 26, 0.1);
+.iq-six-foot-item.is-on {
+  background: rgba(212, 175, 55, 0.1);
 }
 
 /* ── the content column ────────────────────────────────────────────────── */
-.ss-main {
+.iq-six .iq-six-main {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
@@ -225,7 +278,7 @@
   background: var(--ss-navy);
 }
 
-.ss-bar {
+.iq-six-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -236,89 +289,65 @@
   background: var(--ss-navy);
 }
 
-.ss-crumb {
+.iq-six-crumb {
   display: flex;
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
 }
 
-.ss-crumb-section {
-  color: var(--ss-gold);
+.iq-six-crumb-section {
+  font-size: 12px;
   font-weight: 700;
+  color: var(--ss-gold);
 }
 
-.ss-crumb-sep {
+.iq-six-crumb-en {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ss-gold);
+  opacity: 0.7;
+}
+
+.iq-six-crumb-sep {
+  font-size: 11px;
   color: var(--ss-ivory-faint);
 }
 
-.ss-crumb-page {
+.iq-six-crumb-page {
+  font-size: 11.5px;
   color: var(--ss-ivory-muted);
-  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.ss-bar-right {
+.iq-six-bar-right {
   display: flex;
   align-items: center;
   gap: 14px;
   flex: 0 0 auto;
 }
 
-.ss-clock {
+.iq-six-clock {
   font-size: 11px;
   color: var(--ss-ivory-faint);
   white-space: nowrap;
 }
 
-.ss-clock b {
+.iq-six-clock b {
   color: var(--ss-ivory-muted);
   font-weight: 600;
 }
 
-.ss-langs {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--ss-hair);
-  border-radius: 999px;
-}
-
-.ss-lang {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--ss-ivory-faint);
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.ss-lang:hover {
-  color: var(--ss-ivory);
-}
-
-.ss-lang.is-on {
-  background: var(--ss-gold);
-  color: #12233a;
-  cursor: default;
-}
-
-.ss-content {
+.iq-six .iq-six-content {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
+  padding: 0;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -329,39 +358,39 @@
    content, their buttons and their refresh controls; only the second rail goes,
    and the grid that reserved a column for it collapses.
    ═══════════════════════════════════════════════════════════════════════════ */
-.ss-main .iq-sidebar,
-.ss-main .dg-side {
+.iq-six-content .iq-sidebar,
+.iq-six-content .dg-side {
   display: none !important;
 }
 
-.ss-main .dg-root {
+.iq-six-content .dg-root {
   grid-template-columns: 1fr !important;
 }
 
-.ss-main .iq-shell {
+.iq-six-content .iq-shell {
   display: block !important;
 }
 
-/* The page masthead (ch-band) repeats the product name and the language switch
-   the shell already carries. It is the only chrome removed from a page. */
-.ss-main .ch-band {
+/* The page masthead (ch-band) repeats the product name the rail already carries.
+   It is the only chrome removed from a page. */
+.iq-six-content .ch-band {
   display: none !important;
 }
 
 /* A page that assumed it owned the viewport must not force a second full-height
    scroll inside the shell's content column. */
-.ss-main .iq-root,
-.ss-main .dg-root {
+.iq-six-content .iq-root,
+.iq-six-content .dg-root {
   min-height: 0 !important;
 }
 
 /* ── narrow screens: the rail becomes a strip above the content ─────────── */
 @media (max-width: 960px) {
-  .ss-shell {
+  .iq-six .iq-shell {
     flex-direction: column;
   }
 
-  .ss-rail {
+  .iq-six .iq-six-rail {
     position: static;
     width: 100%;
     flex: 0 0 auto;
@@ -372,18 +401,18 @@
     border-bottom: 1px solid var(--ss-hair);
   }
 
-  .ss-nav {
+  .iq-six .iq-six-nav {
     flex-direction: row;
     overflow-x: auto;
     padding: 10px 10px 8px;
   }
 
-  .ss-item {
+  .iq-six-item {
     white-space: nowrap;
   }
 
-  .ss-sub,
-  .ss-foot {
+  .iq-six-sub,
+  .iq-six-foot {
     display: none;
   }
 }

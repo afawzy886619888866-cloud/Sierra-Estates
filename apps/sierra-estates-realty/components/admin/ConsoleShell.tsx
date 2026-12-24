@@ -16,24 +16,28 @@ import SierraMark from '@/components/brand/SierraMark';
  * Inventory - Dashboard - What's app station - workflows and agents".
  *
  * Two complaints, one cause. The shell existed but only wrapped four routes
- * (the MIGRATED list below used to gate it), so most of the console drew its own
- * chrome and the product read as several products. And the chrome it did draw
- * was the light clay console with a teal accent, which is not the identity.
+ * (the MIGRATED allow-list is gone), so most of the console drew its own chrome
+ * and the product read as several products. And the chrome it did draw was the
+ * light clay console with a teal accent, which is not the identity.
  *
- * WHAT CHANGED, AND WHY IT IS SAFE TO WRAP EVERYTHING NOW
- * The shell wraps every admin route. Pages that still draw their own rail are
- * not edited one by one: console-shell.css hides a second rail inside the shell
- * (.iq-sidebar, .dg-side) and lets the page keep its own content, its own
- * buttons and its own refresh controls. That is the "consistent frame around
- * uneven content" trade: the frame is the identity, the page inside is the page.
+ * THE CHROME FAMILY IS THE CONSOLE'S OWN (docs/admin-board-rules.md §11)
+ * .iq-root → .iq-shell → .iq-sidebar + .iq-main → .iq-content, from
+ * app/admin/itqane-console.css. This file adds a rail and a breadcrumb bar to
+ * that family rather than inventing a second one; console-shell.css changes the
+ * colours of those same classes and nothing else.
  *
  * THE RAIL IS SIX ROWS
- * Dashboard, CRM, Inventory, WhatsApp station, Workflows, Agents - his order,
+ * Dashboard, CRM, Inventory, WhatsApp station, Workflows, Agents — his order,
  * from console-six.ts. The open section lists its own pages beneath it; the
  * others stay closed, so the rail is six lines rather than the twenty-eight it
  * was. Nothing was deleted to make the six work: the pages that are not a
  * section (keys, the system map, the Brain, settings, access approvals) sit in
  * the footer cluster, still one click away.
+ *
+ * BOTH LANGUAGES IN THE FRAME (RULES.md R28)
+ * Every label is Arabic with its English beside it, in the frame itself. The
+ * language preference still decides what the pages inside render; it does not
+ * decide whether a reader can find their way around the rail.
  *
  * WHY Link AND NOT <a>
  * An <a> reloads the document, which is exactly the complaint. Link asks the
@@ -49,125 +53,95 @@ export default function ConsoleShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || '/admin/dashboard';
-  const ar = lang === 'ar';
   const { section: activeSection, child: activeChild } = sectionForPath(pathname);
 
   return (
-    <div className="ss-shell">
-      <aside className="ss-rail">
-        <Link href="/admin/dashboard" className="ss-brand" aria-label={ar ? 'سييرا إستيتس' : 'Sierra Estates'}>
-          <SierraMark lang={lang} size={40} />
-          <span className="ss-brand-text">
-            <strong>{ar ? 'سييرا إستيتس' : 'SIERRA ESTATES'}</strong>
-            <span>{ar ? 'كونسول الإدارة' : 'ADMIN CONSOLE'}</span>
-          </span>
-        </Link>
-
-        <nav className="ss-nav" aria-label={ar ? 'أقسام الأدمن' : 'Admin sections'}>
-          {SIX_SECTIONS.map((section) => {
-            const isActive = section.key === activeSection.key;
-            const open = isActive;
-            return (
-              <div key={section.key} className={`ss-group${isActive ? ' is-active' : ''}`}>
-                <Link
-                  href={section.href}
-                  className={`ss-item${isActive ? ' is-active' : ''}`}
-                  aria-current={isActive ? 'true' : undefined}
-                >
-                  <span className="ss-glyph" aria-hidden="true">{section.glyph}</span>
-                  <span className="ss-item-label">{ar ? section.ar : section.en}</span>
-                </Link>
-                {open ? (
-                  <div className="ss-sub">
-                    {section.children.map((child) => {
-                      const on = pathname === child.href;
-                      return (
-                        <Link
-                          key={child.href}
-                          href={child.href}
-                          className={`ss-sub-item${on ? ' is-on' : ''}`}
-                          aria-current={on ? 'page' : undefined}
-                        >
-                          {ar ? child.ar : child.en}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </nav>
-
-        <div className="ss-foot">
-          <div className="ss-foot-label">{ar ? 'المنصة' : 'PLATFORM'}</div>
-          {PLATFORM_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`ss-foot-item${pathname === link.href ? ' is-on' : ''}`}
-            >
-              {ar ? link.ar : link.en}
-            </Link>
-          ))}
-        </div>
-      </aside>
-
-      <div className="ss-main">
-        <div className="ss-bar">
-          <div className="ss-crumb">
-            <span className="ss-crumb-section">{ar ? activeSection.ar : activeSection.en}</span>
-            {activeChild ? (
-              <>
-                <span className="ss-crumb-sep" aria-hidden="true">/</span>
-                <span className="ss-crumb-page">{ar ? activeChild.ar : activeChild.en}</span>
-              </>
-            ) : null}
-          </div>
-          <div className="ss-bar-right">
-            <ShellClock lang={lang} />
-            <span className="ss-langs">
-              <LangButton code="en" current={lang} label="EN" />
-              <LangButton code="ar" current={lang} label="ع" />
+    <div className="iq-root iq-six">
+      <div className="iq-shell">
+        <aside className="iq-sidebar iq-six-rail">
+          <Link href="/admin/dashboard" className="iq-six-brand" aria-label="سييرا إستيتس · Sierra Estates">
+            <SierraMark lang={lang} size={40} />
+            <span className="iq-six-brand-text">
+              <strong>سييرا إستيتس</strong>
+              <span>SIERRA ESTATES</span>
+              <em>كونسول الإدارة · Admin console</em>
             </span>
+          </Link>
+
+          <nav className="iq-nav iq-six-nav" aria-label="أقسام الأدمن · Admin sections">
+            {SIX_SECTIONS.map((section) => {
+              const isActive = section.key === activeSection.key;
+              return (
+                <div key={section.key} className={`iq-six-group${isActive ? ' is-active' : ''}`}>
+                  <Link
+                    href={section.href}
+                    className={`iq-six-item${isActive ? ' is-active' : ''}`}
+                    aria-current={isActive ? 'true' : undefined}
+                  >
+                    <span className="iq-six-glyph" aria-hidden="true">{section.glyph}</span>
+                    <span className="iq-six-labels">
+                      <span className="iq-six-ar">{section.ar}</span>
+                      <span className="iq-six-en">{section.en}</span>
+                    </span>
+                  </Link>
+                  {isActive ? (
+                    <div className="iq-six-sub">
+                      {section.children.map((child) => {
+                        const on = pathname === child.href;
+                        return (
+                          <Link
+                            key={child.href}
+                            href={child.href}
+                            className={`iq-six-sub-item${on ? ' is-on' : ''}`}
+                            aria-current={on ? 'page' : undefined}
+                          >
+                            <span className="iq-six-ar">{child.ar}</span>
+                            <span className="iq-six-en">{child.en}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </nav>
+
+          <div className="iq-six-foot">
+            <div className="iq-six-foot-label">المنصة · Platform</div>
+            {PLATFORM_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`iq-six-foot-item${pathname === link.href ? ' is-on' : ''}`}
+              >
+                <span className="iq-six-ar">{link.ar}</span>
+                <span className="iq-six-en">{link.en}</span>
+              </Link>
+            ))}
           </div>
-        </div>
-        <div className="ss-content">{children}</div>
+        </aside>
+
+        <main className="iq-main iq-six-main">
+          <div className="iq-six-bar">
+            <div className="iq-six-crumb">
+              <span className="iq-six-crumb-section">{activeSection.ar}</span>
+              <span className="iq-six-crumb-en">{activeSection.en}</span>
+              {activeChild ? (
+                <>
+                  <span className="iq-six-crumb-sep" aria-hidden="true">/</span>
+                  <span className="iq-six-crumb-page">{activeChild.ar}</span>
+                </>
+              ) : null}
+            </div>
+            <div className="iq-six-bar-right">
+              <ShellClock lang={lang} />
+            </div>
+          </div>
+          <div className="iq-content iq-six-content">{children}</div>
+        </main>
       </div>
     </div>
-  );
-}
-
-/**
- * The language switch lives in the shell, once, instead of in each page's header.
- * It writes the same admin_lang cookie the layout reads on the server, then
- * reloads so the direction, the copy and the server-rendered pages all change
- * together. A client-only toggle would leave the Arabic pages LTR until the next
- * navigation.
- */
-function LangButton({ code, current, label }: { code: 'en' | 'ar'; current: 'en' | 'ar'; label: string }) {
-  if (code === current) {
-    return <span className="ss-lang is-on">{label}</span>;
-  }
-  return (
-    <button
-      type="button"
-      className="ss-lang"
-      onClick={() => {
-        try {
-          // Both stores, because two readers exist: the layout reads the cookie on
-          // the server, AdminThemeSync reads localStorage on the client to set
-          // dir. Writing only one of them renders English inside an RTL page.
-          window.localStorage.setItem('admin_lang', code);
-        } catch {
-          /* storage blocked: the cookie still flips the server copy */
-        }
-        document.cookie = `admin_lang=${code}; path=/; max-age=31536000; samesite=lax`;
-        window.location.reload();
-      }}
-    >
-      {label}
-    </button>
   );
 }
 
@@ -191,7 +165,7 @@ function ShellClock({ lang }: { lang: 'en' | 'ar' }) {
     return () => window.clearInterval(id);
   }, []);
   return (
-    <span className="ss-clock">
+    <span className="iq-six-clock">
       {lang === 'ar' ? 'اتولّد' : 'generated'} <b dir="ltr">{stamp}</b>
     </span>
   );

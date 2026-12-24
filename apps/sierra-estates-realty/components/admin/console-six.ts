@@ -180,7 +180,9 @@ export function sectionForPath(pathname: string): SectionMatch {
   for (const section of SIX_SECTIONS) {
     for (const child of section.children) {
       const exact = pathname === child.href;
-      const nested = pathname.startsWith(`${child.href}/`);
+      // '/admin' is the overview and the prefix of every other admin route, so
+      // it only ever matches itself.
+      const nested = child.href !== '/admin' && pathname.startsWith(`${child.href}/`);
       if (!exact && !nested) continue;
       const length = child.href.length;
       if (!best || length > best.length) best = { section, child, length };

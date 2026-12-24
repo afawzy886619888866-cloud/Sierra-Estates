@@ -25,18 +25,29 @@ import './itqane-console.css';
 import './admin-utilities.css';
 // THE SHELL'S IDENTITY — navy and gold rail, breadcrumb bar and ground, plus the
 // four rules that keep a page which still draws its own rail from showing two.
-// Imported here because the shell mounts here; every selector is .ss-* scoped.
+// Imported here because the shell mounts here; every selector is .iq-six-* scoped.
 import './console-shell.css';
 
 /**
  * Admin routes whose copy exists only in English. They keep LTR whatever the
  * console language is set to; every other admin page follows admin_lang.
  * Add a route here only when its copy really is English-only.
+ *
+ * 2026-12-24 16:10 — the English-in-an-Arabic-frame pass, page by page rather
+ * than as a blanket rule. Counted the Arabic characters in each page's own
+ * component: bots 9, properties 0, leads 0, pipeline 7 against training 507,
+ * apps 730, whatsapp 2,422. A page with no Arabic in it was rendering English
+ * right-aligned inside an RTL frame, so bots and properties join leads and
+ * pipeline here. Training, applications and the WhatsApp station carry real
+ * Arabic and follow admin_lang like every other console page; translating them
+ * is not the fix, they are already translated.
  */
 const ENGLISH_ONLY_ADMIN_PAGES = [
   '/admin/leads',
   '/admin/pipeline',
   '/admin/applicants',
+  '/admin/bots',
+  '/admin/properties',
 ];
 
 /**
