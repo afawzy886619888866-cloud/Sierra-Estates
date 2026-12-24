@@ -41,6 +41,9 @@ module.exports = {
       env: {
         NODE_ENV: 'production',
         PORT: 2785,
+        // Baileys (WebSocket) driver: no Chrome, so no initializer timeout and
+        // no wmic.exe ENOENT. WA_ENGINE=openwa restores the browser engine.
+        WA_ENGINE: 'baileys',
         HEADLESS: 'true',
         WA_PERSIST_SESSIONS: 'true',
         OPENWA_SESSION_IDS: 'line-2,line-4',

@@ -1,0 +1,115 @@
+/* ============================================================================
+   WhatsApp Lines & QR Pairing — page-scoped to /admin/client-followup
+   ----------------------------------------------------------------------------
+   A compact strip at the top of the approval desk: one card per configured
+   line, its state, and the pairing QR when the line is waiting for a scan.
+   Everything here is scoped to .wa-lines so the shared clay stylesheets and the
+   other admin pages are untouched. Palette comes from design/tokens.css.
+   ========================================================================== */
+
+.wa-lines {
+  border: 1px solid var(--clay-line, rgba(255, 255, 255, 0.08));
+  background: var(--clay-surface, rgba(11, 18, 32, 0.72));
+  border-radius: var(--clay-r-panel, 18px);
+}
+
+.wa-lines__toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  text-align: start;
+}
+
+.wa-lines__title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--clay-text, #f5f3ec);
+}
+
+.wa-lines__title-ar {
+  font-family: var(--clay-font-ar, inherit);
+  font-size: 0.9rem;
+  color: var(--clay-text-muted, rgba(245, 243, 236, 0.6));
+}
+
+.wa-lines__body {
+  border-top: 1px solid var(--clay-hair, rgba(255, 255, 255, 0.06));
+  padding-top: 0.85rem;
+}
+
+.wa-lines__offline {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--clay-r-chip, 10px);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.08);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--clay-text-muted, rgba(245, 243, 236, 0.75));
+}
+
+.wa-lines__offline-en {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--clay-text-faint, rgba(245, 243, 236, 0.45));
+}
+
+.wa-lines__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.75rem;
+}
+
+.wa-lines__line {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--clay-line, rgba(255, 255, 255, 0.08));
+  border-radius: var(--clay-r-card, 14px);
+  background: var(--clay-inset, rgba(0, 0, 0, 0.22));
+}
+
+.wa-lines__line-hd {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.wa-lines__id {
+  font-family: var(--clay-font-mono, ui-monospace, monospace);
+  font-size: 0.8rem;
+  color: var(--clay-gold, #c9a227);
+}
+
+.wa-lines__phone {
+  font-size: 0.72rem;
+  color: var(--clay-text-faint, rgba(245, 243, 236, 0.45));
+}
+
+/* The QR is a data URL from the gateway proxy: fixed box so the strip never
+   jumps while a new code arrives. */
+.wa-lines__qr {
+  width: 168px;
+  height: 168px;
+  padding: 6px;
+  border-radius: 10px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.wa-lines__hint {
+  font-size: 0.75rem;
+  color: var(--clay-text-muted, rgba(245, 243, 236, 0.6));
+  text-align: center;
+}

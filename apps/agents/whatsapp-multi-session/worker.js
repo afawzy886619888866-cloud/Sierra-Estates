@@ -25,6 +25,14 @@ process.on('uncaughtException', (err) => {
  *  - Compatible with Sierra Estates GatewayClient API contract
  *  - Persistent authentication saved under ./whatsapp-auth/<sessionId>
  *  - Per-line anti-spam queue & jitter pacing
+ *
+ * Engine: WA_ENGINE chooses the driver behind every route below.
+ *  - baileys (default): @whiskeysockets/baileys over its own WebSocket. No
+ *    browser, no Chrome profile, no wmic.exe, no dashboard to go blank. See
+ *    src/baileys-adapter.js.
+ *  - openwa: @open-wa/wa-automate driving WhatsApp Web in a browser, kept as a
+ *    fallback for the browser-only routes (screenshots, page-scraped
+ *    harvesters), which answer 501 under baileys instead of throwing.
  */
 
 const fs = require('fs');
@@ -76,12 +84,36 @@ for (const p of envPaths) {
 
 const { harvesterInstance } = require('./harvester');
 const appBridge = require('./app-bridge');
+const { buildPairStatusPayload } = require('./src/pair-status');
 
 const PORT = parseInt(process.env.WHATSAPP_GATEWAY_PORT || process.env.PORT || '2785', 10);
 // Fail-closed: no hardcoded admin key literals. OPENWA_ADMIN_API_KEY (or
 // WHATSAPP_API_KEY) MUST be configured, otherwise every mutation returns 401.
 const ADMIN_API_KEY = process.env.OPENWA_ADMIN_API_KEY || process.env.WHATSAPP_API_KEY || '';
 const OPERATOR_KEY = process.env.OPENWA_OPERATOR_KEY || process.env.WHATSAPP_API_TOKEN || ADMIN_API_KEY;
+
+// ── Engine selection ────────────────────────────────────────────────────────
+// 'baileys' is the default because the browser engine never emitted a QR on the
+// Windows 11 station: 4.76.0 dies on its own 30s initializer timeout and on a
+// wmic.exe ENOENT from the launcher, and 5.15.2 parks the line in STARTING with
+// a null runtimeId (upstream #3617) and a blank dashboard (#3619). 'openwa'
+// keeps the old driver reachable behind the same routes.
+const WA_ENGINE = String(process.env.WA_ENGINE || 'baileys').toLowerCase() === 'openwa' ? 'openwa' : 'baileys';
+const isBaileysEngine = () => WA_ENGINE === 'baileys';
+
+// Routes that drive the WhatsApp Web page inside a browser. They exist for the
+// openwa engine; under baileys there is no page to read, so they answer 501
+// with the engine named instead of failing on a missing page object.
+const CHROME_ONLY_ROUTES = [
+  { feature: 'session-screenshot', re: /^\/api\/sessions\/[^/]+\/screenshot\.png$/ },
+  { feature: 'pair-screenshot', re: /^\/api\/pair\/screenshot\/[^/]+\.png$/ },
+  { feature: 'session-debug-keys', re: /^\/api\/sessions\/[^/]+\/debug-keys$/ },
+  { feature: 'owner-contacts-scan', re: /^\/(api\/sessions\/owner-contacts\/all|api\/contacts\/owners)$/ },
+  { feature: 'named-group-scrape', re: /^\/api\/scrape-named-groups$/ },
+  { feature: 'harvester-archive-scan', re: /^\/api\/harvester\/scrape-archived$/ },
+  { feature: 'harvester-owner-replies', re: /^\/api\/harvester\/harvest-owner-replies$/ },
+  { feature: 'harvester-30d', re: /^\/api\/harvester\/harvest-30d$/ },
+];
 
 // Session definitions: default to line-1 .. line-8 or OPENWA_SESSION_IDS
 const rawSessionIds = process.env.OPENWA_SESSION_IDS || '';
@@ -112,6 +144,7 @@ for (const id of SESSION_IDS) {
     qrAscii: null,
     lastActive: null,
     engineLoaded: false,
+    engine: WA_ENGINE,
     client: null,
     messageQueue: [],
     webhooks: [],
@@ -203,6 +236,31 @@ function checkAuth(req, res, next) {
 }
 
 /**
+ * Is this the operator at the workstation, or a caller holding a configured key?
+ *
+ * Same rule checkAuth uses: true loopback with no proxy headers, or a valid
+ * key. The pairing-code route needs it because /api/pair/* is public by design,
+ * and a pairing code lets whoever asks attach a phone to this line.
+ */
+function isOperatorRequest(req) {
+  const cleanIp = String(req.ip || '').replace(/^::ffff:/, '');
+  const proxied = Boolean(req.headers['cf-connecting-ip'] || req.headers['cf-ray'] || req.headers['x-forwarded-for']);
+  if (!proxied && (cleanIp === '127.0.0.1' || cleanIp === '::1')) return true;
+
+  const provided = String(
+    req.headers['x-api-key'] ||
+    req.headers['apikey'] ||
+    (req.headers['authorization'] || '').replace(/^Bearer\s+/i, '') ||
+    req.query.key ||
+    ''
+  );
+  if (!provided) return false;
+  return [ADMIN_API_KEY, OPERATOR_KEY, process.env.OPENWA_API_KEY, process.env.WHATSAPP_API_KEY, process.env.RUNNER_API_KEY]
+    .filter(Boolean)
+    .includes(provided);
+}
+
+/**
  * Initialize a single OpenWA session
  */
 async function saveSessionQr(sid, qrCode) {
@@ -261,7 +319,59 @@ function ensureCliSink(waAutomate) {
   });
 }
 
+/**
+ * Kill a Chrome process still holding this line's profile.
+ *
+ * Windows 11 no longer ships wmic.exe, and a locked-down machine may have no
+ * PowerShell on PATH either. A missing helper must never take a line down, so
+ * every failure here is swallowed on purpose: the profile-lock cleanup that
+ * follows and the engine's own launch are what actually matter.
+ *
+ * @returns {boolean} true when a helper ran
+ */
+function terminateStaleBrowser(sessionId) {
+  const safeId = String(sessionId).replace(/[^a-zA-Z0-9_-]/g, '');
+  let execFileSync;
+  try {
+    ({ execFileSync } = require('child_process'));
+  } catch (_) {
+    return false;
+  }
+
+  const attempts = [];
+  if (process.platform === 'win32') {
+    const psScript = `Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" | Where-Object { $_.CommandLine -like '*profile-${safeId}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+    attempts.push(['powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', psScript]]);
+    // wmic.exe was removed from Windows 11; it is a last resort, not the first.
+    attempts.push(['wmic.exe', ['process', 'where', `CommandLine like '%profile-${safeId}%'`, 'call', 'terminate']]);
+  } else {
+    attempts.push(['pkill', ['-f', `profile-${safeId}`]]);
+  }
+
+  for (const [bin, args] of attempts) {
+    try {
+      execFileSync(bin, args, { stdio: 'ignore', windowsHide: true, timeout: 10000 });
+      return true;
+    } catch (err) {
+      const code = err && err.code;
+      if (code === 'ENOENT') {
+        // Helper not installed on this machine (the Windows 11 wmic case):
+        // try the next one, never fail the line over it.
+        continue;
+      }
+      if (code === 'EINVAL' || code === 'EPERM' || code === 'EACCES' || code === 'ETIMEDOUT') continue;
+      // A non-zero exit only means no matching process was found.
+      return true;
+    }
+  }
+  return false;
+}
+
 async function initSession(sessionId) {
+  // One entry point for every caller — startup, restart, pair reload, error
+  // recovery — so the engine decides which driver a line gets.
+  if (isBaileysEngine()) return initBaileysSession(sessionId);
+
   let waAutomate;
   try {
     waAutomate = require('@open-wa/wa-automate');
@@ -282,21 +392,8 @@ async function initSession(sessionId) {
 
   console.log(`[${sessionId}] Starting WhatsApp client instance...`);
 
-  // Forcefully terminate any lingering Chrome process locking this profile (hidden, no terminal window)
-  try {
-    const { execFileSync } = require('child_process');
-    if (process.platform === 'win32') {
-      const safeId = String(sessionId).replace(/[^a-zA-Z0-9_-]/g, '');
-      const psScript = `Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" | Where-Object { $_.CommandLine -like '*profile-${safeId}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
-      execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', psScript], {
-        stdio: 'ignore',
-        windowsHide: true,
-        timeout: 10000
-      });
-    } else {
-      execFileSync('pkill', ['-f', `profile-${sessionId}`], { stdio: 'ignore', timeout: 5000 });
-    }
-  } catch (_) {}
+  // Forcefully terminate any lingering Chrome process locking this profile (hidden, no terminal window).
+  terminateStaleBrowser(sessionId);
 
   // Remove stale singleton locks from this profile dir
   try {
@@ -615,6 +712,118 @@ async function initSession(sessionId) {
         s.status = 'INITIALIZING';
         s.error = null;
         s.qrDataUrl = null;
+        initSession(sessionId);
+      }
+    }, backoffMs);
+  }
+}
+
+/**
+ * Initialize one line on the Baileys WebSocket driver (WA_ENGINE=baileys).
+ *
+ * Nothing here touches Chrome: no profile lock, no browser preflight, no
+ * screenshot, no wmic. The adapter owns the socket, the QR strings, the
+ * exponential-backoff reconnect and the credential folder; this function keeps
+ * the same session bookkeeping initSession() does for the browser engine, so
+ * every route above reads the line exactly as it always did.
+ */
+async function initBaileysSession(sessionId) {
+  const s = sessions.get(sessionId);
+  if (!s) return;
+
+  let createBaileysClient;
+  try {
+    ({ createBaileysClient } = require('./src/baileys-adapter'));
+  } catch (err) {
+    console.error(`\n[ERROR] Failed to load the Baileys driver in ${__dirname}:`, err.message);
+    s.status = 'ERROR';
+    s.error = `Baileys driver load failure: ${err.message}`;
+    return;
+  }
+
+  if (s.client) {
+    try { await s.client.kill(); } catch (_) {}
+    s.client = null;
+  }
+
+  s.status = 'STARTING';
+  s.error = null;
+  s.qrDataUrl = null;
+  s.qrAscii = null;
+  s.engine = 'baileys';
+
+  console.log(`[${sessionId}] Starting WhatsApp line on the Baileys WebSocket driver (no browser)...`);
+
+  const client = createBaileysClient({
+    sessionId,
+    authBaseDir: AUTH_BASE_DIR,
+    onQr: (qr) => {
+      saveSessionQr(sessionId, qr);
+    },
+    onStateChanged: ({ status, reason }) => {
+      // A manual sign-out is the only state change the operator's own request
+      // may not override.
+      if (s.manualLogout && status !== 'SIGNED_OUT') return;
+      if (status === 'READY') {
+        s.status = 'READY';
+        s.retryCount = 0;
+        s.qrDataUrl = null;
+        s.lastActive = new Date().toISOString();
+      } else if (['AWAITING_QR', 'AUTHENTICATING', 'DISCONNECTED', 'SIGNED_OUT', 'ERROR', 'STARTING'].includes(status)) {
+        s.status = status;
+      }
+      if (reason) s.lastDisconnectReason = reason;
+    },
+    onLog: (level, message) => {
+      const line = `[${sessionId}] [baileys] ${message}`;
+      if (level === 'warn' || level === 'error') console.warn(line);
+      else console.log(line);
+    },
+    onError: (err) => {
+      console.warn(`[${sessionId}] [baileys] ${(err && err.message) || err}`);
+    },
+  });
+
+  s.client = client;
+  s.engineLoaded = true;
+
+  // The same two consumers the browser engine fed: the app/runner bridge and
+  // the group harvester. The adapter already emits the open-wa message shape.
+  client.onMessage(async (msg) => {
+    s.lastActive = new Date().toISOString();
+    appBridge.forwardMessage(sessionId, msg, s.webhooks);
+    harvesterInstance.handleIncomingMessage(sessionId, msg).catch((err) => {
+      console.error(`[harvester] Error processing message on ${sessionId}:`, err.message);
+    });
+  });
+
+  client.onStateChanged((event) => {
+    const word = event && event.status ? event.status : event;
+    console.log(`[${sessionId}] State changed: ${word}`);
+  });
+
+  try {
+    await client.start();
+    const me = await client.getMe().catch(() => null);
+    if (me && me.user) {
+      s.phone = me.user;
+      s.pushName = me.pushname || `Line ${sessionId}`;
+    }
+    // A line that has not reached READY is waiting for a scan (or a pairing
+    // code); that is what /pair and the admin strip should show.
+    if (s.status === 'STARTING' || s.status === 'AUTHENTICATING') s.status = 'AWAITING_QR';
+    s.lastActive = new Date().toISOString();
+  } catch (err) {
+    console.error(`[${sessionId}] Failed to initialize on Baileys:`, err.message);
+    s.status = 'ERROR';
+    s.error = err.message;
+    s.retryCount = (s.retryCount || 0) + 1;
+    const backoffMs = Math.min(12000 * Math.pow(2, s.retryCount - 1), 120000);
+    setTimeout(() => {
+      if (s.status === 'ERROR') {
+        console.log(`[${sessionId}] Auto-recovering Baileys line (attempt #${s.retryCount}, backoff ${Math.round(backoffMs / 1000)}s)...`);
+        s.status = 'INITIALIZING';
+        s.error = null;
         initSession(sessionId);
       }
     }, backoffMs);
@@ -962,6 +1171,29 @@ app.use((req, res, next) => {
 app.use(checkAuth);
 
 /**
+ * Chrome-only routes under the WebSocket engine.
+ *
+ * Screenshots, page-store scans and the evaluate-based harvesters exist because
+ * the browser engine exposes a WhatsApp Web page to read. Baileys has no page,
+ * so these answer 501 with the engine named — a clean JSON answer a caller can
+ * show — instead of a TypeError from a missing page object.
+ */
+app.use((req, res, next) => {
+  if (!isBaileysEngine()) return next();
+  const hit = CHROME_ONLY_ROUTES.find((route) => route.re.test(String(req.path || '')));
+  if (!hit) return next();
+  return res.status(501).json({
+    ok: false,
+    error: 'chrome_engine_required',
+    engine: WA_ENGINE,
+    feature: hit.feature,
+    message:
+      'This route drives WhatsApp Web inside a browser. It is not available while WA_ENGINE=baileys; ' +
+      'start the station with WA_ENGINE=openwa to use it.',
+  });
+});
+
+/**
  * GET /api/health
  */
 app.get('/api/health', (req, res) => {
@@ -969,6 +1201,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     uptime: process.uptime(),
+    engine: WA_ENGINE,
     totalSessions: SESSION_IDS.length,
     activeSessions: activeCount,
     browser: describeBrowser(),
@@ -2272,14 +2505,9 @@ app.get('/api/sessions/:sessionId/qr.png', (req, res) => {
  * GET /api/pair/status — minimal public status for the portal page.
  */
 app.get('/api/pair/status', (req, res) => {
-  res.json({
-    ok: true,
-    lines: SESSION_IDS.map((id) => {
-      const s = sessions.get(id);
-      const st = !s ? 'starting' : (s.status === 'READY' ? 'ready' : (s.status === 'AWAITING_QR' ? 'await_qr' : String(s.status || 'starting').toLowerCase()));
-      return { id, status: st, hasQr: Boolean(s && s.qrDataUrl) };
-    })
-  });
+  // Contract (id / status / hasQr) lives in src/pair-status.js so the portal,
+  // the admin strip and the tests all read the same definition.
+  res.json(buildPairStatusPayload(SESSION_IDS, sessions));
 });
 
 /**
@@ -2465,6 +2693,55 @@ app.post('/api/pair/reload', async (req, res) => {
     }
   }
   res.json({ ok: true, reloaded });
+});
+
+/**
+ * POST /api/pair/code/:sessionId — pair by 8-digit code instead of a QR.
+ *
+ * Body: { phone } in international form (digits only is fine). Baileys asks
+ * WhatsApp for a pairing code for that number and the operator types it on the
+ * phone (WhatsApp → Linked devices → Link with phone number). This is the
+ * backup path for a phone whose camera cannot read the QR.
+ *
+ * /api/pair/* is public by design in checkAuth, and a pairing code would let a
+ * stranger attach their own phone to this line. So this one route asks for the
+ * operator: true loopback, or a configured gateway key.
+ */
+app.post('/api/pair/code/:sessionId', async (req, res) => {
+  if (!isOperatorRequest(req)) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized: pairing a line by code requires the operator key' });
+  }
+  if (!isBaileysEngine()) {
+    return res.status(501).json({
+      ok: false,
+      error: 'pairing_code_requires_baileys',
+      engine: WA_ENGINE,
+      message: 'Pairing codes come from the Baileys driver. The openwa engine pairs with a QR only.',
+    });
+  }
+  const s = sessions.get(req.params.sessionId);
+  if (!s) return res.status(404).json({ ok: false, error: 'Session not found' });
+  if (!s.client || typeof s.client.requestPairingCode !== 'function') {
+    return res.status(503).json({ ok: false, error: `Session ${s.id} is not ready for a pairing code (status: ${s.status})` });
+  }
+  const phone = req.body && (req.body.phone || req.body.number);
+  if (!phone) return res.status(400).json({ ok: false, error: 'Missing required parameter: phone' });
+
+  try {
+    const code = await s.client.requestPairingCode(phone);
+    console.log(`[${s.id}] Pairing code issued for +${String(phone).replace(/\D/g, '')}`);
+    return res.json({
+      ok: true,
+      sessionId: s.id,
+      engine: WA_ENGINE,
+      phone: String(phone).replace(/\D/g, ''),
+      code,
+      instructions:
+        'On the phone: WhatsApp → Settings → Linked devices → Link with phone number, then type this code.',
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: `Pairing code failed: ${err.message}` });
+  }
 });
 
 /**
@@ -3294,6 +3571,17 @@ app.post('/api/sessions/:sessionId/logout', async (req, res) => {
     } catch (_) {}
   }
 
+  // The Baileys driver keeps its credentials in its own folder, and an explicit
+  // sign-out is the only thing allowed to clear it.
+  if (isBaileysEngine()) {
+    try {
+      const { baileysAuthDir, clearBaileysAuth } = require('./src/baileys-adapter');
+      clearBaileysAuth(baileysAuthDir(AUTH_BASE_DIR, s.id));
+    } catch (err) {
+      console.warn(`[${s.id}] Could not clear Baileys credentials:`, err.message);
+    }
+  }
+
   if (req.body?.reinit === true) {
     s.manualLogout = false;
     initSession(s.id);
@@ -3951,6 +4239,9 @@ function verifyBrowserBeforeStart() {
 
 /** What /api/health reports about the browser the station is driving. */
 function describeBrowser() {
+  // No browser is launched under the WebSocket engine, so there is nothing
+  // honest to report here; /api/health carries the engine name instead.
+  if (isBaileysEngine()) return null;
   const runtime = browserRuntimeState;
   if (!runtime) return null;
   return {
@@ -3974,13 +4265,22 @@ function describeBrowser() {
   };
 }
 
-verifyBrowserBeforeStart();
+// The Chrome version gate is the openwa engine's business: baileys launches no
+// browser, so there is nothing to check and nothing to refuse.
+if (isBaileysEngine()) {
+  console.log('[startup-check] Engine: baileys (WebSocket) — no browser is launched, so the Chrome version gate does not apply.');
+} else {
+  verifyBrowserBeforeStart();
+}
 const server = app.listen(PORT, () => {
   console.log(`\n═══════════════════════════════════════════════════════════════`);
   console.log(`  Sierra Estates — 8-Line WhatsApp Gateway Active`);
   console.log(`  Dashboard URL: http://localhost:${PORT}`);
   console.log(`  Gateway REST:  http://127.0.0.1:${PORT}/api/sessions`);
   console.log(`  Active Pool:   ${SESSION_IDS.join(', ')}`);
+  console.log(
+    `  Engine:        ${WA_ENGINE}${isBaileysEngine() ? ' (WebSocket, no browser)' : ' (openwa, WhatsApp Web in Chrome)'}`,
+  );
   console.log(`  App Bridge:    ${appBridge.status().enabled ? 'ON' : 'OFF'} → ${appBridge.status().webhookUrl}`);
   console.log(`═══════════════════════════════════════════════════════════════\n`);
 

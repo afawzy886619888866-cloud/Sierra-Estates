@@ -198,8 +198,13 @@ function readVersion({ binPath, platform = process.platform, spawn = spawnSync }
       timeout: 20000,
       windowsHide: true,
     });
-    const parsed = parseVersion(out && out.stdout);
-    if (parsed) return { ok: true, via: 'windows-file-version', ...parsed };
+    // A machine with no PowerShell on PATH (or a policy that removed it) is not
+    // a browser failure: skip this probe and let the CLI probe answer.
+    const helperMissing = Boolean(out && out.error && (out.error.code === 'ENOENT' || out.error.code === 'EINVAL'));
+    if (!helperMissing) {
+      const parsed = parseVersion(out && out.stdout);
+      if (parsed) return { ok: true, via: 'windows-file-version', ...parsed };
+    }
   }
 
   const out = spawn(binPath, ['--version'], { encoding: 'utf8', timeout: 20000, windowsHide: true });
