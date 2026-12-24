@@ -379,6 +379,29 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         scheduleNote: 'once a day via the hourly slot',
         description: 'Daily client follow-up plan (owner order 2026-12-20): reads the leads and /request clients, matches each to a published unit with a real photo and price, drafts the one message, and leaves every row in /admin/client-followup waiting for approval. Plans only — it never sends, and Hermes is served approved rows only.',
     },
+    {
+        // 2026-12-24 (R47). The fourth shape of the same failure R46 names: a
+        // green merge is not a deployment. Three merges landed in a row and the
+        // deploy queue kept only the newest pending run, so main sat ahead of
+        // production for minutes with every light green - a run that never
+        // started cannot fail, and a merge that was never deployed still reads
+        // as merged. No static check can see it, because there is no wrong line:
+        // it is a comparison between main's head and the commit production says
+        // it is serving.
+        //
+        // It rides the */15 Cloudflare slot behind the queue jobs (cron-dispatch.ts)
+        // rather than adding a trigger: fifteen minutes is well inside the
+        // twenty-minute threshold, so a stuck queue is caught the same hour.
+        // lagMinutes is the counter, so R46's run-time half reads this job like
+        // any other and a silent checker cannot be a green one.
+        name: 'deploy-staleness',
+        work: { counts: ['lagMinutes'], idleReason: 'production is serving main\'s head; nothing is waiting to ship' },
+        window: null,
+        dedupeHours: 0,
+        expectedEveryMinutes: 15,
+        scheduleNote: 'every 15 minutes, */15, behind the queue jobs',
+        description: 'Deploy staleness (R47): compares main\'s head with the commit /api/version says production serves, and fails with a sentence naming the undeployed commit, how long it has waited, and whether a deploy is queued or nothing is queued at all.',
+    },
 ];
 
 export function getAutomationJob(name: string): AutomationJob | undefined {

@@ -907,6 +907,41 @@ Found stated twice, and which version was kept:
   the guard prints a `paid` line for any entry that no longer violates, so the
   list cannot keep claiming debt the tree does not have.
 
+### R47 - A merge that is not deployed has to say so
+
+- **Rule.** Production is what the site serves, not what main contains. A commit
+  on main that production is not serving, for longer than a deploy takes, is a
+  failure that names the undeployed commit, how long it has waited, and which of
+  the two situations it is in: a deploy is queued and slow, or nothing is queued
+  and the merge is not going to ship on its own. Those need different actions,
+  so the alarm says which one it observed instead of saying "stale".
+- **Failure.** 2026-12-24. Three merges landed within minutes.
+  deploy-cloudflare.yml keeps one production queue and never cancels a deploy
+  that has started (`cancel-in-progress: false`, the fix for a run cancelled
+  mid-flight on 2026-12-22), and GitHub keeps only one PENDING run per group -
+  so the third merge replaced the second before it ever started. Main sat ahead
+  of production with every light green: a run that never began cannot fail, and
+  a merge that was never deployed still reads as merged. Nothing was red because
+  there was nothing to be red.
+- **Fix.** Nothing in a file was wrong, which is the point: the queue is correct
+  and the end state converges. What was missing was a signal. Two halves were
+  added. `r06-green-skip.mjs` now asserts the static half - no
+  `cancel-in-progress: true` anywhere, every `concurrency:` block stating
+  `cancel-in-progress: false`, and the served-commit read-back step present,
+  running `verify-served-commit.mjs --expected`, and carrying no `if:` and no
+  `continue-on-error`. The temporal half is `deploy-staleness`.
+- **Check.** `apps/sierra-estates-realty/app/api/cron/deploy-staleness/route.ts`
+  and the pure reading in `lib/server/deploy-staleness.ts`, on the `*/15`
+  Cloudflare slot behind the queue jobs. It reads the commit `/api/version` says
+  production serves and compares it with main's head; past `STALE_AFTER_MINUTES`
+  (20, a number in the code, comfortably longer than a deploy) it also asks
+  GitHub whether a deploy for main is queued or running, so the sentence can say
+  which case it is. It runs as a dispatched job, so the ledger row is written on
+  every run including the pass, and its counter is `lagMinutes` - a silent
+  checker cannot be a green one. `__tests__/deploy-staleness.test.ts` proves the
+  reading in each state, including the one where the queue cannot be read: that
+  reports "could not be read" rather than the reassuring half.
+
 ## Numbering
 
 R23 does not exist, and R33 was used twice: for migration history (now R37) and for the paging loop. The migration-history rule moved because the paging rule is the one that shipped in a merged pull request; R23 is left as a documented hole, because renumbering the file to close it would break every reference and buy nothing.

@@ -59,8 +59,12 @@ export const JOBS_BY_CRON: Record<string, CronJob> = {
     // avoid.
     '*/15 * * * *': {
         job: 'tasks-reminders',
-        jobs: ['tasks-reminders', 'work-queue', 'queue-executor'],
-        description: 'every 15 minutes: staff task reminders, then the work queue pump',
+        // 2026-12-24 (R47): deploy-staleness rides this slot. It compares main's
+        // head with what production says it serves, and it belongs behind the
+        // queue jobs because a queue that is not moving is one of the two things
+        // it has to be able to tell apart from a slow deploy.
+        jobs: ['tasks-reminders', 'work-queue', 'queue-executor', 'deploy-staleness'],
+        description: 'every 15 minutes: staff task reminders, the work queue pump, then the deploy staleness check',
     },
     // Hourly inside the WhatsApp send window: 12:00-20:00 Cairo is 10:00-18:00 UTC.
     // 2026-12-20: the daily client follow-up plan rides the first fire of the day

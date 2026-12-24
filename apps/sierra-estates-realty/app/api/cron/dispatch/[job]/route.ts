@@ -150,6 +150,10 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
     // R16: idle research. Free providers only; writes unified_memory, never a
     // production row.
     'research-sweep': () => import('../../research-sweep/route'),
+    // R47 (2026-12-24): the deploy staleness check. It is dispatched like any
+    // other job, so its ledger row is written by the dispatcher on every run,
+    // pass or fail - the check that watches for silence must not be silent.
+    'deploy-staleness': () => import('../../deploy-staleness/route'),
     // The work queue pump (migration 098, 2026-12-22). Sweeps dead leases and
     // reports "ready but nobody holding it"; it starts no work of its own.
     'work-queue': () => import('../../work-queue/route'),
