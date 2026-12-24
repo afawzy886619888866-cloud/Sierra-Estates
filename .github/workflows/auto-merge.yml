@@ -1,0 +1,68 @@
+name: Auto-merge on green
+
+# Green means merged (owner, 2026-12-24 05:13: "أي حاجة تخلص يتعمل لها دمج").
+# This turns that into a setting instead of a judgment call: every non-draft
+# pull request against main asks GitHub for auto-merge, and GitHub performs the
+# merge the moment the required checks pass. GitHub does the merging, not a
+# token here, so the push to main still starts CI and the deploy that watches
+# it - a merge made with GITHUB_TOKEN would silently skip both.
+#
+# A red check never merges: the required checks are enforced by branch
+# protection on main (Realty app + packages, One lane one owner), and this
+# workflow never bypasses, force-merges or admin-overrides them.
+#
+# It does not merge drafts, and it does not merge a pull request whose base is
+# not main.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  enable:
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask GitHub to merge this pull request when its checks pass
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const { owner, repo } = context.repo;
+
+            // Already merged or closed: nothing to do.
+            if (pr.state !== 'open') {
+              core.info(`#${pr.number} is ${pr.state}; nothing to enable.`);
+              return;
+            }
+
+            // A pull request that is already green still has to ask GitHub for
+            // auto-merge; GitHub merges it as soon as the queue allows.
+            try {
+              const query = `
+                mutation($pullRequestId: ID!, $method: PullRequestMergeMethod!) {
+                  enablePullRequestAutoMerge(input: { pullRequestId: $pullRequestId, mergeMethod: $method }) {
+                    pullRequest { number autoMergeRequest { enabledAt } }
+                  }
+                }`;
+              const res = await github.graphql(query, {
+                pullRequestId: pr.node_id,
+                method: 'SQUASH',
+              });
+              core.info(`auto-merge enabled on #${pr.number}: ${JSON.stringify(res.enablePullRequestAutoMerge.pullRequest.autoMergeRequest)}`);
+            } catch (err) {
+              // The common benign case is "auto-merge is already enabled".
+              // Anything else is reported and left for a person; this workflow
+              // never merges by hand.
+              core.warning(`could not enable auto-merge on #${pr.number}: ${err.message}`);
+            }
