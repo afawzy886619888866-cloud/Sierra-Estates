@@ -110,7 +110,8 @@ describe('B12 — cron secret never crosses to the browser', () => {
             scan,
         );
         // Zero files read means the guard did not run, not that the code is clean.
-        expect(scan.scanned, 'the cron-secret scan read no source files').toBeGreaterThan(0);
+        if (scan.scanned === 0) throw new Error('the cron-secret scan read no source files');
+        expect(scan.scanned).toBeGreaterThan(0);
         expect(offenders).toEqual([]);
     });
 });
@@ -319,7 +320,8 @@ describe('§21 no-fabrication — runtime sources carry no invented defaults', (
                 return null;
             }, scan),
         );
-        expect(scan.scanned, 'the fabrication scan read no source files').toBeGreaterThan(0);
+        if (scan.scanned === 0) throw new Error('the fabrication scan read no source files');
+        expect(scan.scanned).toBeGreaterThan(0);
         expect(offenders).toEqual([]);
     });
 });
@@ -354,7 +356,8 @@ describe('secrets scan — no credential-shaped literals in committed source', (
                 }, scan),
             );
         }
-        expect(scan.scanned, 'the credential scan read no source files').toBeGreaterThan(0);
+        if (scan.scanned === 0) throw new Error('the credential scan read no source files');
+        expect(scan.scanned).toBeGreaterThan(0);
         expect(offenders).toEqual([]);
     });
 });
