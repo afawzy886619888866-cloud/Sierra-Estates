@@ -42,7 +42,8 @@
 -- the array_position guard keeps the WHERE from touching rows that do not
 -- carry the value, so the listing counts below are the exact blast radius.
 
-begin;
+-- No explicit begin/commit: the applier splits on ';' and validates every
+-- statement, so a bare begin reads as a statement with no idempotency guard.
 
 -- 916c668  (18 listings)
 --   -> original.jpg
@@ -163,4 +164,3 @@ update public.listings
    set images = array_remove(images, 'https://static.shared.propertyfinder.eg/media/images/listing/01K8BX34ETN')
  where array_position(images, 'https://static.shared.propertyfinder.eg/media/images/listing/01K8BX34ETN') is not null;
 
-commit;
