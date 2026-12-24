@@ -15,8 +15,16 @@ name: Auto-merge on green
 # not main.
 
 on:
-  pull_request_target:
+  # pull_request, not pull_request_target: the target variant failed at startup
+  # on this repository (startup_failure, no job created, no log) on every pull
+  # request, so it never enabled anything. Nothing here reads or checks out the
+  # pull request's code, so it does not need the target variant's base-branch
+  # script resolution.
+  pull_request:
     types: [opened, reopened, ready_for_review, synchronize]
+  # Manual trigger, kept so the next person can prove the workflow starts
+  # without waiting for a pull request.
+  workflow_dispatch:
 
 permissions:
   contents: write
