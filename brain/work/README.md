@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 20:55 Cairo · commit `35d57f69c` · read 2026-12-24T18:55:25Z.
+> Generated 24 Dec 2026, 21:02 Cairo · commit `70a628667` · read 2026-12-24T19:02:42Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -68,7 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 2d 17h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 2d 17h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 2d 17h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| maintenance | A person must execute the log review, apply the fix, run the forced dispatch, and verify the row closes. | automation | 9m | Read the last error above and fix maintenance, then force one dispatch of maintenance and watch this row close |
+| expire-reservations | Obtain the latest error log for the expire‑reservations job, apply the necessary code/config fix, and manually dispatch the job to verify the row closes. | automation | 2m | Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close |
 
 ## 2. Blocked on a system
 
@@ -97,11 +97,11 @@ Closed with evidence another person can open.
 | cline-automation | automation | 5h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health | automation | 5h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] |
 | client-followup | automation | 7h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] |
-| ingest-tiers | automation | 7h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
+| ingest-tiers | automation | 8h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
 | research-sweep | automation | 9h | automation_runs stopped reporting cron:research-sweep as a repeated failure (ingest 2026-12-24T09:31:01.075Z) [merged into work_queue row c5d27fa3-edd2-4e56-ac16-9e7ace54849b on 2026-12-24] [merged into work_queue row c5d27fa3-edd2-4e56-ac16-9e7ace54849b on 2026-12-24] |
 | check-availability-sla | automation | 9h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
 | tasks-reminders | automation | 11h | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T07:45:57.915Z) |
-| lead-timers | automation | 14h | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T04:00:57.484Z) |
+| lead-timers | automation | 15h | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T04:00:57.484Z) |
 | llm-catalog-refresh has failed twice in a row | automation | 15h | automation_runs stopped reporting llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:31:07.412Z) |
 
 ## Malformed rows
@@ -122,17 +122,18 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
+| queue-executor | 2m ago | success | — |
+| expire-reservations | 2m ago | failed | expire-reservations has not run for 40.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
+| work-queue | 2m ago | skipped | — |
+| tasks-reminders | 2m ago | skipped | — |
 | production-smoke | 3m ago | success | — |
-| lead-timers | 3m ago | skipped | — |
-| queue-executor | 9m ago | success | — |
-| maintenance | 9m ago | failed | maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00. |
-| work-queue | 9m ago | skipped | — |
-| tasks-reminders | 9m ago | skipped | — |
-| staleness-guard | 24m ago | success | — |
-| research-sweep | 30m ago | skipped | — |
-| llm-catalog-refresh | 30m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 30m ago | skipped | — |
-| brain-brief | 39m ago | failed | brain-brief has not run for 36.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
+| lead-timers | 4m ago | skipped | — |
+| maintenance | 17m ago | failed | maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00. |
+| staleness-guard | 32m ago | success | — |
+| research-sweep | 37m ago | skipped | — |
+| llm-catalog-refresh | 37m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 37m ago | skipped | — |
+| brain-brief | 47m ago | failed | brain-brief has not run for 36.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
 | client-followup | 1h ago | skipped | — |
 | whatsapp-dispatch | 1h ago | skipped | — |
 | deploy-staleness | 2h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
@@ -149,7 +150,6 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-leads | 8h ago | skipped | — |
 | client-matches | 12h ago | skipped | — |
 | sync-listings | 12h ago | skipped | — |
-| expire-reservations | 16h ago | skipped | — |
 | inventory-sync | 1d 5h ago | success | — |
 | memory-consolidation | 1d 8h ago | success | — |
 
@@ -163,7 +163,7 @@ _Nothing here._
 
 | Source | Read | Detail |
 |---|---|---|
-| work_queue | ok | 91 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T05:30:59.506+00:00 |
+| work_queue | ok | 92 rows |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T06:01:01.639+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions.jsonl | ok | 47 lines |
