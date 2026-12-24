@@ -59,6 +59,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GOOGLE_AI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_ADMIN_CHAT_ID }}
+          # Where the sweep leaves the reason it failed, for the ledger row below.
+          SWEEP_OUTCOME_FILE: /tmp/research-sweep-outcome.json
         run: |
           set -o pipefail
           node --experimental-strip-types scripts/research-sweep-run.mjs
@@ -86,11 +88,21 @@ jobs:
           fi
           STATUS=success
           if [ "${JOB_RESULT}" != "success" ]; then STATUS=failed; fi
+          # 2026-12-24: the row used to say only "workflow concluded failure",
+          # which is the same row for a provider outage and for a broken sweep.
+          # The sweep leaves its own reason in SWEEP_OUTCOME_FILE; this reads it
+          # and puts it in the row, with the outage called by its name.
+          CAUSE=""
+          if [ -f /tmp/research-sweep-outcome.json ]; then
+            CAUSE=$(jq -r 'if .provider_outage then "provider outage — " + (.cause // "") else (.cause // "") end' /tmp/research-sweep-outcome.json 2>/dev/null || true)
+            [ -n "${CAUSE}" ] && echo "cause: ${CAUSE}"
+          fi
+          # jq builds the body so a cause containing a quote cannot break the JSON.
           if [ -z "${RUN_ID:-}" ]; then
             echo "No run_id was handed off with this dispatch; recording the outcome as a standalone row instead of reporting nothing."
-            BODY=$(printf '{"job":"research-sweep","status":"%s","error":"workflow concluded %s with no run_id"}' "$STATUS" "$JOB_RESULT")
+            BODY=$(jq -nc --arg status "$STATUS" --arg error "workflow concluded ${JOB_RESULT} with no run_id${CAUSE:+ — ${CAUSE}}" '{job:"research-sweep",status:$status,error:$error}')
           else
-            BODY=$(printf '{"runId":"%s","status":"%s","error":"workflow concluded %s"}' "$RUN_ID" "$STATUS" "$JOB_RESULT")
+            BODY=$(jq -nc --arg runId "$RUN_ID" --arg status "$STATUS" --arg error "workflow concluded ${JOB_RESULT}${CAUSE:+ — ${CAUSE}}" '{runId:$runId,status:$status,error:$error}')
           fi
           curl -sS --fail-with-body --show-error --max-time 20 \
             -X POST "${SITE_URL}/api/cron/job-outcome" \
