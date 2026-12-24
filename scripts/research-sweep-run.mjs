@@ -241,8 +241,8 @@ async function extract({ kind, question, pages }) {
   };
   const retriesFor = (r) => retryDelaysFor(r.status === 0 ? 500 : r.status);
   res = await callOnce();
-  // A 5xx is a spike: two more tries, 5 s then 15 s. A 429 is a rate limit: one
-  // short retry. Anything else is an answer and fails at once.
+  // A 5xx is a spike: three more tries, 5 s, 20 s then 60 s. A 429 is a rate
+  // limit: one short retry. Anything else is an answer and fails at once.
   for (const waitMs of retriesFor(res)) {
     await new Promise((r) => setTimeout(r, waitMs));
     res = await callOnce();
