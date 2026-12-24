@@ -67,6 +67,7 @@ function verdict(checkRuns, required = REQUIRED) {
  * hang.
  */
 async function waitForGreen({
+  sha,
   readChecks,
   required = REQUIRED,
   attempts = 5,
@@ -76,7 +77,7 @@ async function waitForGreen({
 } = {}) {
   let last = { ok: false, missing: [...required], red: [], pending: [] };
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    last = verdict(await readChecks(), required);
+    last = verdict(await readChecks(sha), required);
     // Red is believed at once: waiting does not fix a failed check.
     if (last.red.length > 0) return last;
     if (last.ok) return last;
@@ -94,7 +95,10 @@ async function mergeOne({ pr, readChecks, merge, log = () => {}, ...rest }) {
   if (pr.draft) { log(`#${pr.number} is a draft; not merging.`); return false; }
   if (pr.base?.ref !== 'main') { log(`#${pr.number} targets ${pr.base?.ref}; not merging.`); return false; }
   const head = pr.head.sha;
-  const result = await waitForGreen({ readChecks, log, ...rest });
+  // The head goes with the question (2026-12-24). It was computed here and then
+  // not passed, so readChecks received `undefined` and every candidate died on
+  // `No commit found for SHA: undefined` - one 422 per pull request, every run.
+  const result = await waitForGreen({ sha: head, readChecks, log, ...rest });
   if (!result.ok) {
     log(`#${pr.number} is not green: missing [${result.missing.join(', ')}] pending [${(result.pending ?? []).join(', ')}] red [${result.red.join(', ')}]`);
     return false;
