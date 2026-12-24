@@ -37,6 +37,7 @@ const DECLARED_PRICE_CONSTANTS = new Map([
   ['SALE_PRICE_FLOOR_EGP', 'a feed floor: below it a sale price is not publishable, not a price'],
   ['RENT_PRICE_CEILING_EGP', 'a sheet-import ceiling: above it a monthly rent is a sale price, not a price'],
   ['RENT_RESALE_THRESHOLD_EGP', 'a sheet-import threshold between rent and resale, not a price'],
+  ['RENT_SCALE_CEILING', 'a boundary in lib/server/properties-query.ts: a price below it is rent-scale, so a sale label on such a row is the defect this names. It is a threshold, not a price, and the page says how many rows it reclassified'],
   ['PRICE_PER_SQM_CEILING_EGP', 'a grid ceiling for a price per square metre, not a price'],
   ['PRICE_GATE_CEILING_EGP', 'a publication gate ceiling, not a price'],
   ['DEFAULT_PRICE', 'a documented default for an ABSENT input in the ROI calculator, with the contract stated in the file: absent falls back, present is used as given'],
