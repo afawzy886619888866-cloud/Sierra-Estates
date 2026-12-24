@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 23:17 Cairo · commit `a2561799d` · read 2026-12-24T21:17:23Z.
+> Generated 24 Dec 2026, 23:24 Cairo · commit `0091834f0` · read 2026-12-24T21:24:28Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -121,14 +121,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| staleness-guard | 1m ago | success | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
 | production-smoke | 6m ago | success | — |
 | lead-timers | 7m ago | skipped | — |
-| docs-rag-eval | 26m ago | success | — |
-| job-liveness | 43m ago | failed | 3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief |
+| queue-executor | 8m ago | skipped | — |
+| staleness-guard | 8m ago | success | — |
+| work-queue | 8m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| docs-rag-eval | 33m ago | success | — |
+| job-liveness | 50m ago | failed | 3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief |
 | llm-catalog-refresh | 1h ago | skipped | — |
 | check-availability-sla | 1h ago | skipped | — |
 | expire-reservations | 2h ago | failed | expire-reservations has not run for 40.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
@@ -163,6 +163,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 92 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T10:10:47.007+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T10:16:01.515+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
