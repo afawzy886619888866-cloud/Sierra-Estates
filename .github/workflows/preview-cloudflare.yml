@@ -11,12 +11,9 @@ on:
         description: 'Why this preview was built'
         required: false
         default: 'branch preview'
-  push:
-    branches:
-      - 'feat/atlas-map-page'
-      - 'feat/inventory-pipeline'
-      - 'feat/atlas-dual-theme'
-      - 'feat/admin-tasks-crm'
+  # Push triggers removed 2026-12-24: all four named branches were deleted from
+  # the remote and no longer exist, so these triggers could never fire. Dispatch
+  # is the only way in, which is what README.md now says.
 
 permissions:
   contents: read
