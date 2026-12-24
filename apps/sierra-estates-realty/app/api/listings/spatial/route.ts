@@ -13,6 +13,7 @@ import { isPriceImpossible } from '@/lib/server/price-sanity';
 import { z } from 'zod';
 import { applyRateLimit, publicEndpointLimiter } from '@/lib/server/rate-limit';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
+import { migrateMediaUrl, migrateMediaUrls } from '@/lib/media/remote-media';
 import { logger } from '@/lib/logger';
 import {
   calculateHaversineDistanceKm,
@@ -149,12 +150,13 @@ export async function GET(request: Request) {
               // images[1] in SQL = first element); raw_data is no longer
               // grantable to the anon role. Surface it through the images
               // array the processor reads.
-              images:
+              images: migrateMediaUrls(
                 Array.isArray(r.images) && r.images.length > 0
                   ? r.images
                   : r.img
                     ? [r.img]
                     : [],
+              ),
             }));
           isLive = true;
         } else if (liveErr) {
@@ -244,7 +246,7 @@ export async function GET(request: Request) {
         tag: item.tag || (item.featured ? 'Featured' : item.is_hot_deal ? 'Hot Deal' : ''),
         mode: itemMode,
         agent: scrubOwnerContactText(item.agent_name || ''),
-        img: item.img || (item.images && item.images[0]) || '',
+        img: migrateMediaUrl(item.img || (item.images && item.images[0])) || '',
         status,
         description: scrubOwnerContactText(item.description) || '',
         distanceKm,
@@ -275,7 +277,7 @@ export async function GET(request: Request) {
         priceUsd: item.usd,
         mode: item.mode,
         distanceKm: item.distanceKm,
-        img: item.img,
+        img: migrateMediaUrl(item.img) || '',
       })
     );
 
