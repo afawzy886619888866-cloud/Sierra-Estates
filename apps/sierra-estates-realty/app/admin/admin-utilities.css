@@ -15,3 +15,10 @@
    unlayered page CSS still wins wherever it sets the same property.
    ──────────────────────────────────────────────────────────────────────────── */
 @import "tailwindcss/utilities.css" layer(utilities);
+
+/* Tailwind v4 only scans sources declared with `@source` (there is no `@config`
+   here, so the `content` globs in tailwind.config.js are inert). Without these the
+   utility layer above emits nothing and every admin class falls back to the
+   unlayered page CSS. */
+@source ".";
+@source "../../components/admin";
