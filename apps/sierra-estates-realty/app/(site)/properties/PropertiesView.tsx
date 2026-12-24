@@ -19,6 +19,7 @@ import { useSite } from '@/lib/site/SiteContext';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import {
   DEFAULT_SHOW,
+  effectiveDealMode,
   filtersToQuery,
   hasAnyFilter,
   type PropertyFilters,
@@ -41,11 +42,24 @@ function photoLinks(unit: InventoryUnit): string[] {
   ];
 }
 
+/** A UUID is an internal id, never a reference a client should read. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The reference printed on a card: the listing code, and nothing when there is none. */
+function cardReference(unit: InventoryUnit): string | null {
+  const code = (unit.code || '').trim();
+  if (code && !UUID_RE.test(code)) return code;
+  return null;
+}
+
 function priceText(unit: InventoryUnit, isAr: boolean): string {
   if (!unit.price || unit.price <= 0) return isAr ? 'السعر عند الطلب' : 'Price on request';
   const value = unit.price.toLocaleString(isAr ? 'ar-EG' : 'en-US');
   const currency = unit.priceCurrency || 'EGP';
-  return unit.mode === 'rent' ? `${value} ${currency} / ${isAr ? 'شهر' : 'mo'}` : `${value} ${currency}`;
+  // The same deal the filter matched on: a rent must not print as a sale price.
+  return effectiveDealMode(unit) === 'rent'
+    ? `${value} ${currency} / ${isAr ? 'شهر' : 'mo'}`
+    : `${value} ${currency}`;
 }
 
 function Card({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
@@ -64,7 +78,7 @@ function Card({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
             <small>{isAr ? 'لا نستخدم صور وحدات أخرى' : 'No substitute property photos'}</small>
           </div>
         )}
-        <span className="au-deal">{unit.mode === 'rent' ? (isAr ? 'للإيجار' : 'For rent') : (isAr ? 'للبيع' : 'For sale')}</span>
+        <span className="au-deal">{effectiveDealMode(unit) === 'rent' ? (isAr ? 'للإيجار' : 'For rent') : (isAr ? 'للبيع' : 'For sale')}</span>
       </div>
       <div className="au-card-body">
         <p className="au-price">{priceText(unit, isAr)}</p>
@@ -78,7 +92,7 @@ function Card({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
           {!unit.beds && !unit.area ? <span>{isAr ? 'المواصفات عند الطلب' : 'Specs on request'}</span> : null}
         </div>
         <div className="au-card-bottom">
-          <span title={unit.code || unit.id}>{unit.code || unit.id}</span>
+          {cardReference(unit) ? <span title={cardReference(unit) as string}>{cardReference(unit)}</span> : <span />}
           <Link href={`/property/${encodeURIComponent(unit.id)}`}>{isAr ? 'التفاصيل ↗' : 'Details ↗'}</Link>
         </div>
       </div>
@@ -234,17 +248,19 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
         </div>
 
         <div className="pfx-row pfx-row-selects">
-          <label className="pfx-field">
-            <span>{isAr ? 'الكمبوند' : 'Compound'}</span>
-            <select value={f.compound ?? ''} onChange={(e) => set({ compound: e.target.value || null })}>
-              <option value="">{isAr ? 'كل الكمبوندات' : 'All compounds'}</option>
-              {result.facets.compounds.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.value} ({c.count})
-                </option>
-              ))}
-            </select>
-          </label>
+          {result.facets.compounds.length > 0 && (
+            <label className="pfx-field">
+              <span>{isAr ? 'الكمبوند' : 'Compound'}</span>
+              <select value={f.compound ?? ''} onChange={(e) => set({ compound: e.target.value || null })}>
+                <option value="">{isAr ? 'كل الكمبوندات' : 'All compounds'}</option>
+                {result.facets.compounds.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.value} ({c.count})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="pfx-field">
             <span>{isAr ? 'نوع العقار' : 'Property type'}</span>
             <select value={f.type ?? ''} onChange={(e) => set({ type: e.target.value || null })}>
@@ -302,14 +318,26 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
           )}
         </div>
 
-        {result.unavailable.length > 0 && (
-          <p className="pfx-note">
-            <SlidersHorizontal aria-hidden style={{ width: 12, height: 12 }} />
-            {isAr
+        {result.reclassified > 0 && (
+        <p className="pfx-note">
+          {isAr
+            ? `${result.reclassified.toLocaleString('ar-EG')} وحدة مسجلة "بيع" وسعرها في نطاق الإيجار، فبنحسبها إيجار.`
+            : `${result.reclassified.toLocaleString('en-US')} units are labelled for sale at a rent-scale price, so they are counted as rent.`}
+        </p>
+      )}
+
+      {Array.from(new Set(result.unavailable.map((key) => (key === 'compound' ? 'compound' : 'records')))).map((kind) => (
+        <p className="pfx-note" key={kind}>
+          <SlidersHorizontal aria-hidden style={{ width: 12, height: 12 }} />
+          {kind === 'compound'
+            ? isAr
+              ? 'فلتر الكمبوند مش معروض دلوقتي: قايمة الكمبوندات مش متقرية من الداتابيز. مش بنعرض اختيار مش هيفلتر حاجة.'
+              : 'The compound filter is not offered right now: the compounds catalogue could not be read. No control that cannot actually filter.'
+            : isAr
               ? 'فلتر التسليم (جاهز / تحت الإنشاء) وخطط التقسيط مش معروضين، لأن بيانات الوحدات المنشورة مش بتشيلهم. مش بنعرض اختيار مش هيفلتر حاجة.'
               : 'Delivery (ready / off-plan) and payment plans are not offered, because the published unit records do not carry them. No control that cannot actually filter.'}
-          </p>
-        )}
+        </p>
+      ))}
       </section>
 
       <div className="au-results" aria-live="polite">

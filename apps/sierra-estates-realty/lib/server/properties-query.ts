@@ -28,6 +28,35 @@ const COLUMNS =
 /** Placeholder prices the ingest pipelines used; the public mapper drops them too. */
 const STUB_PRICES = new Set([999, 5_000_000]);
 
+/** Labels that name an area rather than a compound. */
+const AREA_ONLY = new Set([
+  'new cairo',
+  'new-cairo',
+  '5th settlement',
+  'fifth settlement',
+  'unknown',
+  'other',
+  'new cairo (general)',
+  'cairo',
+]);
+
+/**
+ * One spelling for a label, so two rows that mean the same compound compare
+ * equal: case, spacing and the different dash characters the ingest sources
+ * use are all normalised away.
+ */
+export function normLabel(value: string | null | undefined): string {
+  return String(value ?? '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\u2010-\u2015]/g, '-')
+    // "twin-house" and "Twin House" are one property type, and the filter
+    // matches both, so the option list must not show them as two.
+    .replace(/-/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export type SortKey = 'newest' | 'price-asc' | 'price-desc' | 'area-desc';
 
 export interface PropertyFilters {
@@ -62,6 +91,8 @@ export interface PropertyQueryResult {
   total: number;
   /** Units in the published catalogue before filtering, for an honest "of N". */
   catalogue: number;
+  /** Units whose deal_type contradicted their price and were read by price. */
+  reclassified: number;
   facets: {
     compounds: FacetValue[];
     types: FacetValue[];
@@ -154,13 +185,50 @@ export function filtersToQuery(f: PropertyFilters): string {
   return p.toString();
 }
 
+/**
+ * DEAL TYPE, SANITY-CHECKED AGAINST PRICE.
+ *
+ * Four rows in the published catalogue are labelled for sale while their
+ * asking price is rent-scale: 100,000 EGP (4-bed villa), 120,000 (3-bed
+ * apartment), 125,000 (5-bed villa) and 130,000 (3-bed villa). Two of the four
+ * carry "For Rent" in their own title, and the 120,000 row's own description
+ * reads "EGP 50,000/Month". A sale filter that shows a 120,000 EGP three-bedroom
+ * in Mivida is worse than no filter: the client sees a rent presented as a sale.
+ *
+ * The boundary is measured, not guessed: in this catalogue no rent-labelled row
+ * asks more than 225,000 EGP, and the cheapest sale that is not one of those
+ * four is 1,850,000. 1,000,000 sits inside that empty band, which is also the
+ * boundary the public mapper already applies when deal_type is missing.
+ *
+ * What it moved is counted, so the page can say how many units were read by
+ * price instead of by label — not hide it.
+ */
+const RENT_SCALE_CEILING = 1_000_000;
+
+/**
+ * The deal a unit is actually offered on. Exported so the card's badge and its
+ * price line read the same deal the filter matched on: a unit counted as rent
+ * must not be drawn as a sale.
+ */
+export function effectiveDealMode(unit: InventoryUnit): 'sale' | 'rent' {
+  const price = priceOf(unit);
+  if (unit.mode === 'rent') return 'rent';
+  if (price > 0 && price < RENT_SCALE_CEILING) return 'rent';
+  return 'sale';
+}
+
+function dealModeOf(unit: InventoryUnit): { mode: 'sale' | 'rent'; reclassified: boolean } {
+  const mode = effectiveDealMode(unit);
+  return { mode, reclassified: mode === 'rent' && unit.mode !== 'rent' };
+}
+
 function priceOf(unit: InventoryUnit): number {
   const raw = Number(unit.price) || 0;
   return STUB_PRICES.has(raw) ? 0 : raw;
 }
 
 function matches(unit: InventoryUnit, f: PropertyFilters): boolean {
-  if (f.mode !== 'all' && unit.mode !== f.mode) return false;
+  if (f.mode !== 'all' && dealModeOf(unit).mode !== f.mode) return false;
 
   const price = priceOf(unit);
   if (f.priceMin !== null || f.priceMax !== null) {
@@ -186,22 +254,20 @@ function matches(unit: InventoryUnit, f: PropertyFilters): boolean {
   }
 
   if (f.compound) {
-    const label = (unit.compound || unit.location || '').trim().toLowerCase();
-    if (label !== f.compound.trim().toLowerCase()) return false;
+    const label = normLabel(unit.compound || unit.location);
+    if (label !== normLabel(f.compound)) return false;
   }
 
   if (f.type) {
-    if ((unit.propertyType || '').trim().toLowerCase() !== f.type.trim().toLowerCase()) return false;
+    if (normLabel(unit.propertyType) !== normLabel(f.type)) return false;
   }
 
   if (f.finishing) {
-    const value = (unit.finishing || unit.finishingQuality || '').trim().toLowerCase();
-    if (value !== f.finishing.trim().toLowerCase()) return false;
+    if (normLabel(unit.finishing || unit.finishingQuality) !== normLabel(f.finishing)) return false;
   }
 
   if (f.furnished) {
-    const value = (unit.furnishing || unit.furnished || '').trim().toLowerCase();
-    if (value !== f.furnished.trim().toLowerCase()) return false;
+    if (normLabel(unit.furnishing || unit.furnished) !== normLabel(f.furnished)) return false;
   }
 
   if (f.photosOnly && listingPhotoLinks(unit.img, unit.images).length === 0) return false;
@@ -227,23 +293,91 @@ function sortUnits(units: InventoryUnit[], sort: SortKey): InventoryUnit[] {
   }
 }
 
-function facetCount(units: InventoryUnit[], pick: (u: InventoryUnit) => string | null | undefined): FacetValue[] {
-  const counts = new Map<string, number>();
+/**
+ * Options and their counts.
+ *
+ * `groupKey` folds spellings that mean the same thing ("Apartment" and
+ * "apartment" are one type, and the filter already matches both), so the count
+ * beside an option is the number of cards picking it actually returns. The
+ * label shown is the spelling the data uses most, with a capitalised form
+ * winning a tie — the data's own words, not a relabelling of them.
+ */
+function facetCount(
+  units: InventoryUnit[],
+  pick: (u: InventoryUnit) => string | null | undefined,
+  groupKey: (value: string) => string = (value) => value,
+): FacetValue[] {
+  const groups = new Map<string, Map<string, number>>();
   for (const unit of units) {
     const raw = pick(unit);
     if (!raw) continue;
     const value = raw.trim();
     if (!value) continue;
-    counts.set(value, (counts.get(value) ?? 0) + 1);
+    const key = groupKey(value);
+    const forms = groups.get(key) ?? new Map<string, number>();
+    forms.set(value, (forms.get(value) ?? 0) + 1);
+    groups.set(key, forms);
   }
-  return [...counts.entries()]
-    .map(([value, count]) => ({ value, count }))
-    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
+
+  const out: FacetValue[] = [];
+  for (const forms of groups.values()) {
+    let label = '';
+    let count = 0;
+    let score = -1;
+    for (const [form, n] of forms) {
+      count += n;
+      const s = n * 2 + (/^[A-Z]/.test(form) ? 1 : 0);
+      if (s > score) {
+        score = s;
+        label = form;
+      }
+    }
+    out.push({ value: label, count });
+  }
+  return out.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
 }
 
 /** 60-second memo on the catalogue read: a filter change must feel instant. */
 const CACHE_TTL_MS = 60_000;
 let cache: { units: InventoryUnit[]; expiresAt: number } | null = null;
+
+/**
+ * THE COMPOUNDS CATALOGUE, AS THE COMPOUND OPTIONS.
+ *
+ * The `compound` column on a listing is free text: alongside real compounds it
+ * holds area labels ("New Cairo (General)") and pasted listing titles ("Indulge
+ * in the Mivida community", "A Cozy Family Twin house Mivida For only 2000$!!").
+ * Offering those as compounds in a dropdown would be the four-things-in-one-
+ * column mistake this data already has, so an option is only offered when the
+ * label matches a compound that exists in `public.compounds`.
+ *
+ * Returns a map from normalised name to the catalogue's own spelling. `null`
+ * means the catalogue could not be read — the page then says the compound
+ * filter is unavailable instead of showing an empty dropdown that looks like
+ * "this city has no compounds".
+ */
+let compoundCache: { names: Map<string, string>; expiresAt: number } | null = null;
+
+async function readCompoundNames(): Promise<Map<string, string> | null> {
+  if (compoundCache && compoundCache.expiresAt > Date.now()) return compoundCache.names;
+  try {
+    const db = getSupabase(); // anonymous client; the same read /api/inventory/v2 makes
+    const result = await db.from('compounds').select('name').limit(1000);
+    if (result.error || !Array.isArray(result.data)) return null;
+    const names = new Map<string, string>();
+    for (const row of result.data as Array<{ name?: string | null }>) {
+      const name = (row?.name ?? '').trim();
+      const key = normLabel(name);
+      if (key && !names.has(key)) names.set(key, name);
+    }
+    // An empty catalogue is not a verdict about this city; treat it as unreadable.
+    if (names.size === 0) return null;
+    compoundCache = { names, expiresAt: Date.now() + CACHE_TTL_MS };
+    return names;
+  } catch {
+    return null;
+  }
+}
 
 async function readCatalogue(): Promise<{ units: InventoryUnit[] } | { error: string }> {
   if (cache && cache.expiresAt > Date.now()) return { units: cache.units };
@@ -281,6 +415,7 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
       units: [],
       total: 0,
       catalogue: 0,
+      reclassified: 0,
       facets: { compounds: [], types: [], finishing: [], furnished: [], beds: [], priceBounds: null, areaBounds: null },
       unavailable: [],
     };
@@ -288,6 +423,8 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
 
   const all = catalogue.units;
   const matched = sortUnits(all.filter((u) => matches(u, filters)), filters.sort);
+  const reclassified = all.filter((u) => dealModeOf(u).reclassified).length;
+  const compoundNames = await readCompoundNames();
 
   // Facets are counted on the whole published catalogue: an option that exists
   // but has nothing under the current filter is still a true option, and the
@@ -295,17 +432,35 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
   const prices = all.map(priceOf).filter((p) => p > 0);
   const areas = all.map((u) => u.area ?? 0).filter((a) => a > 0);
 
+  const unavailable: string[] = ['delivery', 'payment_plan'];
+  if (!compoundNames) unavailable.push('compound');
+
   return {
     ok: true,
     filters,
     units: matched,
     total: matched.length,
     catalogue: all.length,
+    reclassified,
     facets: {
-      compounds: facetCount(all, (u) => u.compound || u.location),
-      types: facetCount(all, (u) => u.propertyType),
-      finishing: facetCount(all, (u) => u.finishing || u.finishingQuality),
-      furnished: facetCount(all, (u) => u.furnishing || u.furnished),
+      // A compound option is a compound: a name that exists in the compounds
+      // catalogue, spelled the way that catalogue spells it. Area labels and
+      // pasted titles stay visible on the cards, but they do not become an
+      // option — they are not compounds, and a filter that offers them is a
+      // filter that lies about what it can narrow to.
+      compounds: compoundNames
+        ? facetCount(all, (u) => {
+            const label = (u.compound || u.location || '').trim();
+            const key = normLabel(label);
+            if (!key || AREA_ONLY.has(key)) return null;
+            return compoundNames.get(key) ?? null;
+          })
+        : [],
+      // "Apartment" and "apartment" are one type, and the filter matches both,
+      // so they are one option with one count.
+      types: facetCount(all, (u) => u.propertyType, normLabel),
+      finishing: facetCount(all, (u) => u.finishing || u.finishingQuality, normLabel),
+      furnished: facetCount(all, (u) => u.furnishing || u.furnished, normLabel),
       beds: facetCount(all, (u) => (u.beds && u.beds > 0 ? String(u.beds >= 5 ? 5 : u.beds) : null)),
       priceBounds: prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null,
       areaBounds: areas.length ? { min: Math.min(...areas), max: Math.max(...areas) } : null,
@@ -313,6 +468,6 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
     // The public payload carries no delivery year and no payment plan, so the
     // ready / off-plan and installment filters Property Finder offers are NOT
     // shown here rather than being faked. Named so the page can say why.
-    unavailable: ['delivery', 'payment_plan'],
+    unavailable,
   };
 }
