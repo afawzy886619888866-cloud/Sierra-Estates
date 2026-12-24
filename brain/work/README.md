@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 20:48 Cairo · commit `6ee1977f7` · read 2026-12-24T18:48:32Z.
+> Generated 24 Dec 2026, 20:55 Cairo · commit `35d57f69c` · read 2026-12-24T18:55:25Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -68,7 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 2d 17h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 2d 17h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 2d 17h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| maintenance | A person must execute the log review, apply the fix, run the forced dispatch, and verify the row closes. | automation | 3m | Read the last error above and fix maintenance, then force one dispatch of maintenance and watch this row close |
+| maintenance | A person must execute the log review, apply the fix, run the forced dispatch, and verify the row closes. | automation | 9m | Read the last error above and fix maintenance, then force one dispatch of maintenance and watch this row close |
 
 ## 2. Blocked on a system
 
@@ -122,17 +122,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 2m ago | success | — |
-| lead-timers | 2m ago | skipped | — |
-| queue-executor | 2m ago | success | — |
-| maintenance | 3m ago | failed | maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00. |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
-| staleness-guard | 17m ago | success | — |
-| research-sweep | 23m ago | skipped | — |
-| llm-catalog-refresh | 23m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 23m ago | skipped | — |
-| brain-brief | 33m ago | failed | brain-brief has not run for 36.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
+| production-smoke | 3m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| queue-executor | 9m ago | success | — |
+| maintenance | 9m ago | failed | maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00. |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| staleness-guard | 24m ago | success | — |
+| research-sweep | 30m ago | skipped | — |
+| llm-catalog-refresh | 30m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 30m ago | skipped | — |
+| brain-brief | 39m ago | failed | brain-brief has not run for 36.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
 | client-followup | 1h ago | skipped | — |
 | whatsapp-dispatch | 1h ago | skipped | — |
 | deploy-staleness | 2h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
@@ -164,6 +164,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 91 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T05:16:08.594+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T05:30:59.506+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions.jsonl | ok | 47 lines |
