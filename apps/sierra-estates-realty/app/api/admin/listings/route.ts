@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { verifyPortalRequest, verifyInventoryAgentOrAdmin } from '@/lib/server/auth-guard';
-import { listRecords, insertRecord, getRecord, type RecordData } from '@sierra-estates/db';
+import { listRecords, insertRecord, getRecord, getSupabaseAdmin, type RecordData } from '@sierra-estates/db';
 import { mapListingToSpa, mapSpaToListingPatch } from '@/lib/server/admin-spa-mappers';
 import { toListingColumns } from '@/lib/server/listing-columns';
 import { listingInScope } from '@/lib/server/partner-scope';
@@ -95,7 +95,29 @@ export async function GET(req: NextRequest) {
 
     const listings = rows.map((row) => mapListingToSpa(String(row.id), rowToListingDoc(row)));
 
-    return NextResponse.json({ success: true, listings, count: listings.length });
+    // The table's own counts, not the page's length. `limit` caps how many rows a
+    // caller may read, and the console asked for 500 and then printed that cap as
+    // the inventory total ("TOTAL ACTIVE UNITS 500", "500 total units"). Two
+    // head-only counts answer "how many are there" without reading the rows.
+    // Partner accounts get no counts: their scope is a subset of the table, and a
+    // table-wide number beside their own rows would contradict them.
+    let totals: { total: number; active: number } | null = null;
+    if (auth.access !== 'partner') {
+      const sb = getSupabaseAdmin();
+      const totalQuery = includeArchived
+        ? sb.from('listings').select('id', { count: 'exact', head: true })
+        : sb.from('listings').select('id', { count: 'exact', head: true }).neq('status', 'archived');
+      const [totalRes, activeRes] = await Promise.all([
+        totalQuery,
+        sb.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+      ]);
+      if (totalRes.error || activeRes.error) {
+        throw new Error(totalRes.error?.message || activeRes.error?.message || 'listing counts failed');
+      }
+      totals = { total: totalRes.count ?? 0, active: activeRes.count ?? 0 };
+    }
+
+    return NextResponse.json({ success: true, listings, count: listings.length, ...(totals ? { totals } : {}) });
   } catch (err) {
     logger.error('Error fetching admin listings:', err);
     return NextResponse.json(
