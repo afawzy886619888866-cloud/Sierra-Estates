@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     template: '%s · Sierra Estates',
   },
   description:
-    `AI-curated rent and resale inventory across New Cairo — ${SHEET_TOTALS.compounds} compounds, every listing with its own record, photos attached wherever the record has one, RERA-licensed brokers.`,
+    `AI-curated rent and resale inventory across New Cairo — ${SHEET_TOTALS.compounds} compounds, every listing with its own record, photos attached wherever the record has one.`,
   icons: { icon: '/assets/logo-mark-96.png' },
   robots: { index: true, follow: true },
   openGraph: {

@@ -328,14 +328,20 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
       const hasPhoto = Boolean(primaryImg);
 
       const compGis = getCompoundGisDataMemo(label);
-      const benchmarkPriceSqm = compGis?.avgPriceSqmEgp || 78000;
+      // The benchmark is only a benchmark when it comes from the compound's own
+      // GIS figures. It used to fall back to a hardcoded 78,000 EGP/m², which
+      // turned "area × 78,000" into something rendered as an appraised value and
+      // into a "below market" discount - a number a buyer could carry into a
+      // negotiation, manufactured from a constant (2026-12-24, owner decision).
+      // No real rate, no valuation and no discount: undefined and 0, not a guess.
+      const benchmarkPriceSqm = Number(compGis?.avgPriceSqmEgp) > 0 ? Number(compGis?.avgPriceSqmEgp) : null;
       const unitArea = Number(listing.area_sqm) || 0;
       const unitPriceSqm = unitArea > 0 && price > 0 ? Math.round(price / unitArea) : 0;
-      const discountPct = unitPriceSqm > 0 && benchmarkPriceSqm > 0 && mode === "sale"
+      const discountPct = benchmarkPriceSqm !== null && unitPriceSqm > 0 && mode === "sale"
         ? Math.round(((benchmarkPriceSqm - unitPriceSqm) / benchmarkPriceSqm) * 100)
         : 0;
       const isGem = Boolean(listing.is_hot_deal) || (mode === "sale" && discountPct >= 15);
-      const aiFairPrice = unitArea > 0 ? unitArea * benchmarkPriceSqm : undefined;
+      const aiFairPrice = benchmarkPriceSqm !== null && unitArea > 0 ? unitArea * benchmarkPriceSqm : undefined;
 
       return {
         id: listing.id,
