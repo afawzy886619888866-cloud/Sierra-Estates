@@ -17,7 +17,13 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
-import { closeHandoffRun, recordAutomationRun } from '@/lib/server/automation-run';
+import {
+    closeHandoffRun,
+    declaresEvidence,
+    noEvidenceSentence,
+    recordAutomationFailure,
+    recordAutomationRun,
+} from '@/lib/server/automation-run';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -56,20 +62,30 @@ export async function POST(req: NextRequest) {
     if (!runId && job && (status === 'success' || status === 'failed')) {
         const startedAt = body?.startedAt ? new Date(body.startedAt) : new Date();
         const finishedAt = new Date();
+        // A success for a job with no declared counter is not a success: it is
+        // the green-with-no-evidence state, recorded with its own status so it
+        // is as visible as a failure and closes itself when the counter exists.
+        const evidence = status !== 'success' || declaresEvidence(job);
+        const recorded = status === 'success' ? (evidence ? 'success' : 'no_evidence') : 'failed';
+        const recordedError = recorded === 'no_evidence' ? noEvidenceSentence(job) : undefined;
         await recordAutomationRun({
             job,
             triggerSource: 'workflow',
-            status: status === 'success' ? 'success' : 'failed',
+            status: recorded,
             startedAt: Number.isFinite(startedAt.getTime()) ? startedAt : finishedAt,
             finishedAt,
             durationMs: Math.max(0, finishedAt.getTime() - startedAt.getTime()),
+            error: recordedError,
             summary: {
                 error: typeof body?.error === 'string' ? body.error.slice(0, 500) : undefined,
                 note: 'reported without a run id: the dispatch carried none, so the row was opened and closed here',
             },
         });
-        logger.warn('[job-outcome] run with no run id recorded directly', { job, status });
-        return NextResponse.json({ ok: true, job, status, recordedWithoutRunId: true });
+        if (recorded === 'no_evidence') {
+            await recordAutomationFailure(job, recordedError ?? noEvidenceSentence(job), { reportedBy: 'workflow' });
+        }
+        logger.warn('[job-outcome] run with no run id recorded directly', { job, status: recorded });
+        return NextResponse.json({ ok: true, job, status: recorded, recordedWithoutRunId: true });
     }
 
     if (!runId || (status !== 'success' && status !== 'failed')) {
@@ -81,6 +97,8 @@ export async function POST(req: NextRequest) {
 
     const closed = await closeHandoffRun(runId, {
         ok: status === 'success',
+        // A success report for a job with no declared counter closes as
+        // `no_evidence` inside closeHandoffRun, which reads the job from the row.
         error: typeof body?.error === 'string' ? body.error.slice(0, 500) : undefined,
         durationMs: typeof body?.durationMs === 'number' && Number.isFinite(body.durationMs) ? body.durationMs : undefined,
     });

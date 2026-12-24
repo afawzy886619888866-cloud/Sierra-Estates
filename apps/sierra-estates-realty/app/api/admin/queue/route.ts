@@ -46,6 +46,58 @@ interface QueueRow {
   source_ref: string;
 }
 
+/**
+ * Which lane a row belongs to. Exhaustive on purpose (2026-12-24): three stop
+ * reasons had no array at all - needs_a_person, standing_job, model_malformed -
+ * so a row that closed into one of them was returned to nobody and vanished from
+ * the board while the view's total still counted it. Every row now lands in
+ * exactly one lane, and anything the map does not know lands in `unmapped`,
+ * which is returned rather than dropped.
+ */
+export type QueueLaneKey =
+  | 'working'
+  | 'ready'
+  | 'waitingOnAhmed'
+  | 'waitingOnOutside'
+  | 'needsRepair'
+  | 'runsOnItsOwn'
+  | 'finishedToday'
+  | 'closedUnverifiedToday'
+  | 'closedEarlier'
+  | 'unmapped';
+
+export function laneFor(row: QueueRow, sinceCairoMidnight: string): QueueLaneKey {
+  if (row.status === 'claimed') return 'working';
+  if (row.status === 'queued') return 'ready';
+  if (row.status === 'waiting') {
+    switch (row.stop_reason) {
+      case 'needs_ahmed_decision':
+      case 'needs_a_person':
+      case 'worker_died':
+        return 'waitingOnAhmed';
+      case 'blocked_station':
+      case 'blocked_third_party':
+      case 'no_next_action':
+        return 'waitingOnOutside';
+      case 'model_malformed':
+        return 'needsRepair';
+      case 'standing_job':
+        return 'runsOnItsOwn';
+      default:
+        return 'unmapped';
+    }
+  }
+  if (row.status === 'done') {
+    if (row.stop_reason === 'finished') {
+      return row.closed_at && row.closed_at >= sinceCairoMidnight ? 'finishedToday' : 'closedEarlier';
+    }
+    if (row.stop_reason === 'closed_unverified') {
+      return row.closed_at && row.closed_at >= sinceCairoMidnight ? 'closedUnverifiedToday' : 'closedEarlier';
+    }
+  }
+  return 'unmapped';
+}
+
 export async function GET(req: NextRequest) {
   const authResult = await verifyAdminRequest(req);
   if (!authResult.authenticated) {
@@ -94,7 +146,30 @@ export async function GET(req: NextRequest) {
     if (rowsError) throw new Error(rowsError.message);
 
     const all = (rows ?? []) as QueueRow[];
-    const pick = (test: (r: QueueRow) => boolean) => all.filter(test).slice(0, LANE_LIMIT);
+    const midnight = cairoMidnightUtc();
+    const buckets: Record<QueueLaneKey, QueueRow[]> = {
+      working: [],
+      ready: [],
+      waitingOnAhmed: [],
+      waitingOnOutside: [],
+      needsRepair: [],
+      runsOnItsOwn: [],
+      finishedToday: [],
+      closedUnverifiedToday: [],
+      closedEarlier: [],
+      unmapped: [],
+    };
+    for (const row of all) buckets[laneFor(row, midnight)].push(row);
+
+    // A lane longer than the limit says so, with both numbers, rather than
+    // printing 60 as if 60 were the answer.
+    const lane = (key: QueueLaneKey) => ({
+      rows: buckets[key].slice(0, LANE_LIMIT),
+      total: buckets[key].length,
+      truncated: buckets[key].length > LANE_LIMIT,
+    });
+    const laneRows = (key: QueueLaneKey) => lane(key).rows;
+    const returned = (Object.keys(buckets) as QueueLaneKey[]).reduce((sum, key) => sum + buckets[key].length, 0);
 
     const board = boardRow as Record<string, number | string | null>;
 
@@ -118,6 +193,40 @@ export async function GET(req: NextRequest) {
       logger.warn(`[admin/queue] the copy-gap count threw: ${err instanceof Error ? err.message : String(err)}`);
     }
 
+    // The total comes from the view and the arrays are built from work_queue.
+    // Two sources with no reconciliation is how two closed rows vanished from the
+    // board while the total still counted them, so the two numbers are compared
+    // here and a difference is shown as a defect rather than smoothed away.
+    const total = Number(board.total ?? 0);
+    let reconcileError: string | null = null;
+    if (total !== returned) {
+      try {
+        const { data: shape, error } = await db
+          .from('work_queue')
+          .select('status,stop_reason')
+          .limit(5000);
+        if (error) throw new Error(error.message);
+        const tally = new Map<string, number>();
+        for (const r of (shape ?? []) as Array<{ status: string; stop_reason: string | null }>) {
+          const key = `${r.status}/${r.stop_reason ?? 'none'}`;
+          tally.set(key, (tally.get(key) ?? 0) + 1);
+        }
+        const named = [...tally.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6)
+          .map(([key, n]) => `${key} ${n}`)
+          .join(', ');
+        reconcileError =
+          `the view says ${total} and the lanes returned ${returned}; ` +
+          `by status/stop_reason the table holds ${named}` +
+          (tally.size > 6 ? ` (+${tally.size - 6} more)` : '');
+      } catch (err) {
+        reconcileError =
+          `the view says ${total} and the lanes returned ${returned}; ` +
+          `the reasons could not be read: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    }
+
     return NextResponse.json({
       success: true,
       asOf: board.as_of ?? new Date().toISOString(),
@@ -126,37 +235,52 @@ export async function GET(req: NextRequest) {
         blockedStation: Number(board.blocked_station ?? 0),
         notActionable: Number(board.not_actionable ?? 0),
         runsOnItsOwn: Number(board.runs_on_its_own ?? 0),
-        total: Number(board.total ?? 0),
+        total,
         oldestWait: board.oldest_wait ?? null,
       },
-      // The five lanes as rows, each with the sentence that explains it.
-      working: pick((r) => r.status === 'claimed'),
-      ready: pick((r) => r.status === 'queued'),
-      waitingOnAhmed: pick(
-        (r) => r.status === 'waiting' && (r.stop_reason === 'needs_ahmed_decision' || r.stop_reason === 'worker_died'),
-      ),
-      waitingOnOutside: pick(
-        (r) =>
-          r.status === 'waiting' &&
-          (r.stop_reason === 'blocked_station' || r.stop_reason === 'blocked_third_party' || r.stop_reason === 'no_next_action'),
-      ),
+      // The lanes as rows, each with the sentence that explains it. Every row
+      // read lands in exactly one of these, so the sum is checkable against the
+      // view's total.
+      working: laneRows('working'),
+      ready: laneRows('ready'),
+      waitingOnAhmed: laneRows('waitingOnAhmed'),
+      waitingOnOutside: laneRows('waitingOnOutside'),
+      needsRepair: laneRows('needsRepair'),
+      runsOnItsOwn: laneRows('runsOnItsOwn'),
       // Only rows a worker closed with a check count as finished (2026-12-24).
       // A row closed because a failure record stopped is listed separately and
       // never adds to this number.
-      finishedToday: pick(
-        (r) =>
-          r.status === 'done' &&
-          r.stop_reason === 'finished' &&
-          !!r.closed_at &&
-          r.closed_at >= cairoMidnightUtc(),
-      ),
-      closedUnverifiedToday: pick(
-        (r) =>
-          r.status === 'done' &&
-          r.stop_reason === 'closed_unverified' &&
-          !!r.closed_at &&
-          r.closed_at >= cairoMidnightUtc(),
-      ),
+      finishedToday: laneRows('finishedToday'),
+      closedUnverifiedToday: laneRows('closedUnverifiedToday'),
+      closedEarlier: laneRows('closedEarlier'),
+      unmapped: laneRows('unmapped'),
+      // Both numbers for every lane, so a capped lane cannot pass for a short one.
+      laneTotals: {
+        working: lane('working').total,
+        ready: lane('ready').total,
+        waitingOnAhmed: lane('waitingOnAhmed').total,
+        waitingOnOutside: lane('waitingOnOutside').total,
+        needsRepair: lane('needsRepair').total,
+        runsOnItsOwn: lane('runsOnItsOwn').total,
+        finishedToday: lane('finishedToday').total,
+        closedUnverifiedToday: lane('closedUnverifiedToday').total,
+        closedEarlier: lane('closedEarlier').total,
+        unmapped: lane('unmapped').total,
+      },
+      truncated: {
+        working: lane('working').truncated,
+        ready: lane('ready').truncated,
+        waitingOnAhmed: lane('waitingOnAhmed').truncated,
+        waitingOnOutside: lane('waitingOnOutside').truncated,
+        needsRepair: lane('needsRepair').truncated,
+        runsOnItsOwn: lane('runsOnItsOwn').truncated,
+        finishedToday: lane('finishedToday').truncated,
+        closedUnverifiedToday: lane('closedUnverifiedToday').truncated,
+        closedEarlier: lane('closedEarlier').truncated,
+        unmapped: lane('unmapped').truncated,
+      },
+      reconcile: { total, returned, difference: total - returned },
+      reconcileError,
       reasons: REASON_LABELS,
       copyGap,
       copyGapError,

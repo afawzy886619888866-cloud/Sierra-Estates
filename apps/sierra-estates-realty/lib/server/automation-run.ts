@@ -21,6 +21,7 @@
  */
 import { getRecord, insertRecord, listRecords, updateRecord, updateRecordsWhere } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
+import { getAutomationJob } from '@/lib/server/automation-jobs';
 import { countIdenticalFailure, putFailureOnQueue, resolveFailureOnQueue } from '@/lib/server/work-queue-store';
 
 const DLQ_TABLE = 'failed_orchestrations';
@@ -109,10 +110,37 @@ export async function hasRecentSuccess(job: string, hours: number, now: Date = n
     }
 }
 
+/**
+ * R46 (2026-12-24): the sentence a green with no evidence carries.
+ *
+ * One sentence, one place. It is written into the ledger row, the DLQ row and
+ * the dispatch log, so the person reading any of them sees the same thing: the
+ * job answered, named nothing it changed, and the fix is one line in the
+ * registry. "As visible as failed" is only true if it is as readable as failed,
+ * which means it names its owner rather than its symptom.
+ */
+export function noEvidenceSentence(job: string): string {
+    return `no evidence: ${job} declares no work counter in lib/server/automation-jobs.ts, so its answer proves only that something responded. Owner: the registry entry - add counts: [...] naming the fields in this job's body that say what moved.`;
+}
+
+/** True when the job's registry entry names the fields that count what it moved. */
+export function declaresEvidence(job: string): boolean {
+    const counts = getAutomationJob(job)?.work?.counts;
+    return Array.isArray(counts) && counts.length > 0;
+}
+
 export interface AutomationRunRecord {
     job: string;
     triggerSource: string;
-    status: 'in_flight' | 'success' | 'failed' | 'skipped';
+    /**
+     * `no_evidence` (R46, 2026-12-24): the job answered 2xx and named nothing it
+     * changed. A green that names no effect is not a result, so it is its own
+     * state rather than success. The CHECK on automation_runs.status accepts it
+     * from migration 141; a database that has not taken that migration rejects
+     * the value, which is why the two writers that can produce it say so in
+     * their own comments.
+     */
+    status: 'in_flight' | 'success' | 'failed' | 'skipped' | 'no_evidence';
     startedAt: Date;
     finishedAt: Date;
     durationMs: number;
@@ -334,7 +362,18 @@ export async function markRunStarted(start: {
  */
 export async function closeHandoffRun(
     runId: string,
-    outcome: { ok: boolean; error?: string; durationMs?: number },
+    outcome: {
+        ok: boolean;
+        error?: string;
+        durationMs?: number;
+        /**
+         * The state to close the row with, when the caller knows better than
+         * ok/failed (R46). job-outcome passes `no_evidence` for a workflow that
+         * reported success for a job whose registry entry declares no counter:
+         * the handoff worked, the run said nothing about what it changed.
+         */
+        status?: 'success' | 'failed' | 'no_evidence';
+    },
 ): Promise<boolean> {
     try {
         const row = await getRecord<{ id: string; job: string; startedAt?: string | null }>(RUNS_TABLE, runId);
@@ -347,17 +386,30 @@ export async function closeHandoffRun(
         const durationMs = outcome.durationMs ?? Math.max(0, finishedAt.getTime() - startedMs);
         // A cause-less failure is named by failureCause inside recordAutomationFailure;
         // this close path passes the workflow's own words through untouched.
-        const error = outcome.ok ? null : failureCause(outcome.error);
+        // R46: a workflow that reports success for a job with no declared
+        // counter has reported nothing this system can check, so the row closes
+        // as `no_evidence`. The job name comes from the row, not the request:
+        // the report is addressed by run id and may not repeat the job.
+        const status =
+            outcome.status ?? (outcome.ok ? (declaresEvidence(row.job) ? 'success' : 'no_evidence') : 'failed');
+        const error =
+            status === 'failed'
+                ? failureCause(outcome.error)
+                : status === 'no_evidence'
+                  ? noEvidenceSentence(row.job)
+                  : (outcome.error ?? null);
         await updateRecord(RUNS_TABLE, runId, {
-            status: outcome.ok ? 'success' : 'failed',
+            status,
             finishedAt: finishedAt.toISOString(),
             durationMs,
             error,
             summary: { reportedBy: 'workflow' },
         });
-        if (outcome.ok) {
+        if (status === 'success') {
             await resolveAutomationFailures(row.job);
         } else {
+            // A failure and a green with no evidence open the same kind of row:
+            // the difference is the state and the sentence, not the visibility.
             await recordAutomationFailure(row.job, error ?? '', { reportedBy: 'workflow' });
         }
         return true;
