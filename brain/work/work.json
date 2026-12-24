@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T14:05:49Z",
-  "generated_at_cairo": "24 Dec 2026, 16:05",
-  "commit": "8830dcc43",
+  "generated_at": "2026-12-24T14:21:30Z",
+  "generated_at_cairo": "24 Dec 2026, 16:21",
+  "commit": "a6e548863",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
+    "queued_unclaimed": 0,
     "finished_24h": 17,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-22T19:01:05.75+00:00"
+      "detail": "28 jobs, window back to 2026-12-22T20:00:56.661+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2195,48 +2195,7 @@
       }
     ],
     "blocked": [],
-    "queued": [
-      {
-        "id": "b945d9ba-29d3-4644-a5ff-878c581ea6fb",
-        "source": "automation_runs",
-        "source_ref": "cline-automation",
-        "title": "cline-automation has failed twice in a row",
-        "detail": "Last failure 2026-12-24T12:46:00.025+00:00. Ledger says: cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC).",
-        "lane": "automation",
-        "next_action": "Open the last failed run of cline-automation (2026-12-24T12:46:00.025+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
-        "priority": 0,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 19,
-        "evidence": null,
-        "created_at": "2026-12-24T00:30:57.965214+00:00",
-        "updated_at": "2026-12-24T14:00:58.576+00:00",
-        "closed_at": null,
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "cline-automation فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل لـ cline-automation (2026-12-24T00:16:04.316+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ \"مستني\" مع السبب.",
-        "stop_note_ar": "شخص لازم يطبق التعديل المقترح على الـ workflow في المستودع، يدفع التحديث، ويراقب تشغيل الجدولة الجاي للتأكد من نجاحه.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "nextAction": "Open the last failed run of cline-automation (2026-12-24T12:46:00.025+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      }
-    ],
+    "queued": [],
     "finished": [
       {
         "id": "569496ef-65c1-4747-8229-19742b102359",
@@ -3166,37 +3125,49 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-24T14:03:21.514+00:00",
+      "started_at": "2026-12-24T14:20:49.402+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-24T14:03:12.136+00:00",
+      "started_at": "2026-12-24T14:20:33.561+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "success",
-      "started_at": "2026-12-24T14:01:03.225+00:00",
+      "started_at": "2026-12-24T14:15:58.86+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-24T14:15:56.7+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-24T14:15:54.746+00:00",
+      "error": null
+    },
+    {
+      "job": "client-followup",
+      "status": "skipped",
+      "started_at": "2026-12-24T14:10:39.77+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-24T14:10:35.353+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-24T14:00:58.957+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "success",
-      "started_at": "2026-12-24T14:00:57.335+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-24T14:00:55.92+00:00",
       "error": null
     },
     {
@@ -3233,18 +3204,6 @@
       "job": "stack-health",
       "status": "success",
       "started_at": "2026-12-24T13:12:42.919+00:00",
-      "error": null
-    },
-    {
-      "job": "client-followup",
-      "status": "skipped",
-      "started_at": "2026-12-24T13:10:39.456+00:00",
-      "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "skipped",
-      "started_at": "2026-12-24T13:10:35.601+00:00",
       "error": null
     },
     {
