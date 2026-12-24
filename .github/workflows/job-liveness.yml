@@ -58,3 +58,19 @@ jobs:
             exit 1
           fi
           echo "every scheduled job has run inside its window"
+
+      - name: Checkout (the ledger action is a local path)
+        if: always()
+        uses: actions/checkout@v7
+
+      # 2026-12-24: a scheduled workflow that leaves no row is invisible to the
+      # product - the admin board and the DLQ see GitHub jobs only through this
+      # action. Every other scheduled workflow in the repository already calls
+      # it; these three did not.
+      - name: Report the outcome to the ledger
+        if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          job: job-liveness
+          result: ${{ job.status }}
+          cron_secret: ${{ secrets.CRON_SECRET }}
