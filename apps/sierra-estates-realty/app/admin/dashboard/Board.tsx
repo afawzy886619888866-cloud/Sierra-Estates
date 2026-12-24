@@ -168,12 +168,26 @@ export default function Board({ stats, trends, lang }: Props) {
         href="/admin/properties"
         hrefLabel={t('the catalogue', 'الكتالوج')}
       >
-        <Big value={money(publish.book ?? 0)} unit={t('units', 'وحدة')} />
+        {/* A COUNT THAT DID NOT ANSWER IS NOT A ZERO (2026-12-24 16:31).
+            This card printed "0 units · 0% publishable" beside a card that
+            correctly said 231 on the site, because the listings count failed
+            and the null fell through `?? 0`. The owner reads a zero as "the
+            book is empty", which is the one thing it was not. When the count
+            does not come back the card says so and prints no number. */}
+        <Big
+          value={publish.book === null ? '—' : money(publish.book)}
+          unit={publish.book === null ? undefined : t('units', 'وحدة')}
+        />
         <Meaning>
-          {t(
-            `${money(publish.publishable ?? 0)} of them can be published (${publish.publishablePct ?? 0}%). ${money(publish.onSite ?? 0)} are on the site right now.`,
-            `${money(publish.publishable ?? 0)} منهم قابلين للنشر (${publish.publishablePct ?? 0}%). و${money(publish.onSite ?? 0)} على الموقع دلوقتي.`,
-          )}
+          {publish.book === null
+            ? t(
+                'The book could not be counted just now, so this card prints no number rather than a zero. The publish ratio needs that count; it is retried on every load.',
+                'الكتاب مقدرش يتعد دلوقتي، فالكارت مش بيطبع رقم بدل ما يطبع صفر. نسبة النشر محتاجة العد ده، وبيتعاد مع كل تحميل.',
+              )
+            : t(
+                `${money(publish.publishable ?? 0)} of them can be published (${publish.publishablePct ?? 0}%). ${money(publish.onSite ?? 0)} are on the site right now.`,
+                `${money(publish.publishable ?? 0)} منهم قابلين للنشر (${publish.publishablePct ?? 0}%). و${money(publish.onSite ?? 0)} على الموقع دلوقتي.`,
+              )}
         </Meaning>
       </Panel>
 
