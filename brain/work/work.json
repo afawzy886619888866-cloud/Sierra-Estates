@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-24T13:01:19Z",
-  "generated_at_cairo": "24 Dec 2026, 15:01",
-  "commit": "107cb1ec7",
+  "generated_at": "2026-12-24T13:19:41Z",
+  "generated_at_cairo": "24 Dec 2026, 15:19",
+  "commit": "2fda6427b",
   "counts": {
-    "waiting_on_him": 57,
+    "waiting_on_him": 56,
     "blocked_on_system": 0,
-    "queued_unclaimed": 5,
-    "finished_24h": 11,
+    "queued_unclaimed": 4,
+    "finished_24h": 12,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "26 jobs, window back to 2026-12-22T17:46:02.771+00:00"
+      "detail": "26 jobs, window back to 2026-12-22T18:00:58.819+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2194,46 +2194,6 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
-        "id": "560bed9f-b0b2-44b1-bc9d-870d972c5651",
-        "source": "automation_runs",
-        "source_ref": "cron:stack-health",
-        "title": "stack-health",
-        "detail": "stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC).",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix stack-health, then force one dispatch of stack-health and watch this row close",
-        "priority": 50,
-        "status": "waiting",
-        "stop_reason": "needs_ahmed_decision",
-        "stop_note": "Need the actual error details from the latest GitHub run and access to the repository to edit and push the fix, then a person must trigger the manual dispatch.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 2,
-        "evidence": null,
-        "created_at": "2026-12-22T17:46:07.351111+00:00",
-        "updated_at": "2026-12-24T12:46:09.017664+00:00",
-        "closed_at": null,
-        "failure_count": 8,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "صحة الستاك",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح stack-health، وبعدين شغّل stack-health مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "نحتاج تفاصيل الخطأ الأخيرة من آخر تشغيل على GitHub والوصول إلى المستودع لتعديل الكود ودفع التعديل، ثم شخص يفعّل الإرسال اليدوي.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "nextAction": "Read the last error above and fix stack-health, then force one dispatch of stack-health and watch this row close"
-      },
-      {
         "id": "44741469-91de-4a13-a71b-f3045fca67ee",
         "source": "automation_runs",
         "source_ref": "cron:cline-automation",
@@ -2293,9 +2253,9 @@
         "attempts": 1,
         "evidence": null,
         "created_at": "2026-12-24T01:31:02.01875+00:00",
-        "updated_at": "2026-12-24T13:01:05.751+00:00",
+        "updated_at": "2026-12-24T13:16:03.456+00:00",
         "closed_at": null,
-        "failure_count": 6,
+        "failure_count": 7,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
@@ -2317,46 +2277,6 @@
     "blocked": [],
     "queued": [
       {
-        "id": "bbfd81a1-676c-4b48-8c79-ad7529f9d143",
-        "source": "brain/known-defects",
-        "source_ref": "279cddd8264c75de",
-        "title": "ECC cannot persist on Cloudflare Workers",
-        "detail": "Where: packages/agents/tools/eccMemoryEngine.ts:274-282 (obsidian-store.json via fs)\nImpact: the Episodic Context Cache starts empty on every isolate and loses what it learns, which is why the Brain page shows thin memory",
-        "lane": "automation",
-        "next_action": "move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained",
-        "priority": 0,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 23,
-        "evidence": null,
-        "created_at": "2026-12-24T00:08:35.991698+00:00",
-        "updated_at": "2026-12-24T12:54:29.925+00:00",
-        "closed_at": null,
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "ECC مش قادر يثبت على Cloudflare Workers",
-        "next_action_ar": "حط الـ store ورا طبقة سجلات PostgREST اللي كل جدول تاني بيستعملها؛ نقاط القراءة والكتابة في الـ engine هي 3 نداءات fs، فالتغيير هيكون محصور",
-        "stop_note_ar": "مطور يجب أن يطبق التغييرات، يشغّل الاختبارات، ويدمج طلب السحب.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "nextAction": "move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained"
-      },
-      {
         "id": "b945d9ba-29d3-4644-a5ff-878c581ea6fb",
         "source": "automation_runs",
         "source_ref": "cline-automation",
@@ -2376,7 +2296,7 @@
         "attempts": 18,
         "evidence": null,
         "created_at": "2026-12-24T00:30:57.965214+00:00",
-        "updated_at": "2026-12-24T13:01:01.255+00:00",
+        "updated_at": "2026-12-24T13:16:01.417+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -2518,6 +2438,46 @@
       }
     ],
     "finished": [
+      {
+        "id": "560bed9f-b0b2-44b1-bc9d-870d972c5651",
+        "source": "automation_runs",
+        "source_ref": "cron:stack-health",
+        "title": "stack-health",
+        "detail": "stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC).",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix stack-health, then force one dispatch of stack-health and watch this row close",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 8 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden]",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 2,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden]",
+        "created_at": "2026-12-22T17:46:07.351111+00:00",
+        "updated_at": "2026-12-24T13:12:43.41339+00:00",
+        "closed_at": "2026-12-24T13:12:43.41339+00:00",
+        "failure_count": 8,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "صحة الستاك",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح stack-health، وبعدين شغّل stack-health مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "نحتاج تفاصيل الخطأ الأخيرة من آخر تشغيل على GitHub والوصول إلى المستودع لتعديل الكود ودفع التعديل، ثم شخص يفعّل الإرسال اليدوي.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "nextAction": "Read the last error above and fix stack-health, then force one dispatch of stack-health and watch this row close"
+      },
       {
         "id": "ea657247-e597-4ac3-bc7c-b8a059fc2cb4",
         "source": "automation_runs",
@@ -3204,9 +3164,51 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-24T13:19:13.921+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-24T13:18:59.435+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
-      "status": "in_flight",
-      "started_at": "2026-12-24T13:01:07.97+00:00",
+      "status": "success",
+      "started_at": "2026-12-24T13:16:04.814+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "failed",
+      "started_at": "2026-12-24T13:15:59.986+00:00",
+      "error": "Job reported an unsuccessful result (HTTP 200)"
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-24T13:15:56.297+00:00",
+      "error": null
+    },
+    {
+      "job": "stack-health",
+      "status": "success",
+      "started_at": "2026-12-24T13:12:42.919+00:00",
+      "error": null
+    },
+    {
+      "job": "client-followup",
+      "status": "skipped",
+      "started_at": "2026-12-24T13:10:39.456+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-24T13:10:35.601+00:00",
       "error": null
     },
     {
@@ -3214,36 +3216,6 @@
       "status": "success",
       "started_at": "2026-12-24T13:01:02.479+00:00",
       "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "failed",
-      "started_at": "2026-12-24T13:00:59.011+00:00",
-      "error": "Job reported an unsuccessful result (HTTP 200)"
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-24T13:00:56.529+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-24T12:55:22.45+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-24T12:55:05.53+00:00",
-      "error": null
-    },
-    {
-      "job": "stack-health",
-      "status": "failed",
-      "started_at": "2026-12-24T12:46:00.025+00:00",
-      "error": "stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC)."
     },
     {
       "job": "cline-automation",
@@ -3273,18 +3245,6 @@
       "job": "agent-fleet",
       "status": "success",
       "started_at": "2026-12-24T12:12:54.884+00:00",
-      "error": null
-    },
-    {
-      "job": "client-followup",
-      "status": "success",
-      "started_at": "2026-12-24T12:10:37.515+00:00",
-      "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "skipped",
-      "started_at": "2026-12-24T12:10:35.283+00:00",
       "error": null
     },
     {
