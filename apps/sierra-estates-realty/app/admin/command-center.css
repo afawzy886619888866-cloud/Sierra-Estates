@@ -296,3 +296,17 @@ select.cc-input option {
     animation: none;
   }
 }
+
+/* ── INSIDE THE CONSOLE SHELL (2026-12-24, 02:00) ───────────────────────────
+   CcPageShell used to be a page: 100dvh, its own header band, its own padding.
+   Now that the shell owns all three, a section contributes content and a
+   toolbar, and nothing that looks like a second title. */
+.cc-page-shell.is-in-shell { min-height: 0; }
+.cc-page-shell.is-in-shell .cc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}

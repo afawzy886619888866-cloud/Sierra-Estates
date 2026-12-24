@@ -46,10 +46,30 @@ import SierraMark from '@/components/brand/SierraMark';
  * before, until their turn comes. Moving a section in is adding its href here
  * and deleting its own wrapper - one list, no flag on each page.
  */
-const MIGRATED = ['/admin/dashboard', '/admin/office', '/admin/reports/commission'] as const;
+const MIGRATED = [
+  '/admin',
+  '/admin/dashboard',
+  '/admin/office',
+  '/admin/queue',
+  '/admin/leads',
+  '/admin/pipeline',
+  '/admin/properties',
+  '/admin/keys',
+  '/admin/client-requests',
+  '/admin/applicants',
+  '/admin/bots',
+  '/admin/client-followup',
+  '/admin/training',
+  '/admin/reports/commission',
+] as const;
 
+/**
+ * EXACT match, not a prefix. '/admin' as a prefix would match every admin route
+ * and the gate would stop meaning anything, and a section whose sub-route has
+ * not been pulled in yet must not silently inherit a header it did not earn.
+ */
 function isMigrated(pathname: string): boolean {
-  return MIGRATED.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  return (MIGRATED as readonly string[]).includes(pathname);
 }
 
 export default function ConsoleShell({
@@ -66,7 +86,9 @@ export default function ConsoleShell({
   // sectionCopy, not CONSOLE_SECTIONS[key]: a section without its own header
   // copy must fall back, not crash. It crashed on the second client navigation
   // until this was a function call with a fallback.
-  const section = sectionCopy(active.key);
+  // A route with no nav entry has no section key of its own, so its copy is
+  // looked up by path instead of falling back to the dashboard's words.
+  const section = sectionCopy(active.item ? active.key : pathname);
 
   return (
     <div className="iq-root">
