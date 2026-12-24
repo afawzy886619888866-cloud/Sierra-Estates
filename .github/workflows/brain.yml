@@ -222,7 +222,10 @@ jobs:
           else
             gh pr create --base main --head "$branch" \
               --title "brain: rebuild from ${GITHUB_SHA:0:8}" \
-              --body "Areas: docs. Generated rebuild of BRAIN.md at ${GITHUB_SHA:0:8}. Nobody typed this: it is what the system says about itself at this commit. Review the diff, not the prose."
+              --body "Areas: docs
+Lane: anti-gravity
+Order: keep the generated brain current with main
+Generated rebuild of BRAIN.md at ${GITHUB_SHA:0:8}. Nobody typed this: it is what the system says about itself at this commit. Review the diff, not the prose."
           fi
 
       - name: Fail the run if a source was unreadable
