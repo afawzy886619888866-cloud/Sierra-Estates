@@ -163,14 +163,18 @@ async function migrationLedger() {
 
 async function readListings() {
   const rows = [];
-  for (let offset = 0; ; offset += PAGE) {
-    const page = await get('listings', {
+  let lastId = null;
+  for (;;) {
+    const params = {
       select: 'id,sync_source,compound,property_type,bedrooms,owner_phone,broker_phone,dedupe_bucket,price,area_sqm,status,publish_status,dedupe_exempt,code',
       order: 'id.asc',
       limit: String(PAGE),
-      offset: String(offset),
-    });
+    };
+    if (lastId !== null) params.id = `gt.${lastId}`;
+    const page = await get('listings', params);
+    if (page.length === 0) break;
     rows.push(...page);
+    lastId = page[page.length - 1].id;
     if (page.length < PAGE) break;
   }
   return rows;
