@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-24T00:42:14Z",
-  "generated_at_cairo": "24 Dec 2026, 02:42",
-  "commit": "e13be386d",
+  "generated_at": "2026-12-24T00:48:40Z",
+  "generated_at_cairo": "24 Dec 2026, 02:48",
+  "commit": "3d5fff64a",
   "counts": {
-    "waiting_on_him": 54,
+    "waiting_on_him": 55,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 15,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "26 jobs, window back to 2026-12-22T08:11:15.61+00:00"
+      "detail": "26 jobs, window back to 2026-12-22T08:15:58.617+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2192,6 +2192,46 @@
         "output_truncated": false,
         "duration_ms": null,
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
+      },
+      {
+        "id": "bbfd81a1-676c-4b48-8c79-ad7529f9d143",
+        "source": "brain/known-defects",
+        "source_ref": "279cddd8264c75de",
+        "title": "ECC cannot persist on Cloudflare Workers",
+        "detail": "Where: packages/agents/tools/eccMemoryEngine.ts:274-282 (obsidian-store.json via fs)\nImpact: the Episodic Context Cache starts empty on every isolate and loses what it learns, which is why the Brain page shows thin memory",
+        "lane": "automation",
+        "next_action": "move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained",
+        "priority": 0,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "a developer must apply the code changes, create the PostgREST table/schema, run migrations, run tests, and deploy the updated worker.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 2,
+        "evidence": null,
+        "created_at": "2026-12-24T00:08:35.991698+00:00",
+        "updated_at": "2026-12-24T00:46:19.330345+00:00",
+        "closed_at": null,
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "ECC مش قادر يثبت على Cloudflare Workers",
+        "next_action_ar": "حط الـ store ورا طبقة سجلات PostgREST اللي كل جدول تاني بيستعملها؛ نقاط القراءة والكتابة في الـ engine هي 3 نداءات fs، فالتغيير هيكون محصور",
+        "stop_note_ar": "مطور لازم يطبق تغييرات الكود، ينشئ جدول/مخطط PostgREST، يشغّل الترقيات، يجرّب، وينشر العامل المحدث.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "nextAction": "move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained"
       }
     ],
     "blocked": [],
@@ -2217,7 +2257,7 @@
         "attempts": 0,
         "evidence": "automation_runs stopped reporting cron:llm-catalog-refresh as a repeated failure (ingest 2026-12-24T00:30:57.941Z)",
         "created_at": "2026-12-24T00:30:55.082498+00:00",
-        "updated_at": "2026-12-24T00:31:20.657916+00:00",
+        "updated_at": "2026-12-24T00:46:14.417405+00:00",
         "closed_at": "2026-12-24T00:30:57.941+00:00",
         "failure_count": 1,
         "last_failure": null,
@@ -3043,6 +3083,24 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-24T00:46:08.054+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-24T00:46:00.244+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-24T00:45:56.88+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
       "started_at": "2026-12-24T00:36:51.925+00:00",
@@ -3052,24 +3110,6 @@
       "job": "lead-timers",
       "status": "skipped",
       "started_at": "2026-12-24T00:36:38.664+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-24T00:30:59.973+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-24T00:30:57.026+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-24T00:30:55.311+00:00",
       "error": null
     },
     {
@@ -3091,12 +3131,6 @@
       "error": null
     },
     {
-      "job": "stack-health",
-      "status": "failed",
-      "started_at": "2026-12-24T00:16:04.316+00:00",
-      "error": "stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC)."
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-24T00:16:04.316+00:00",
@@ -3107,6 +3141,12 @@
       "status": "failed",
       "started_at": "2026-12-24T00:16:04.316+00:00",
       "error": "cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC)."
+    },
+    {
+      "job": "stack-health",
+      "status": "failed",
+      "started_at": "2026-12-24T00:16:04.316+00:00",
+      "error": "stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC)."
     },
     {
       "job": "expire-reservations",
