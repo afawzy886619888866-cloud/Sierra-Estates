@@ -63,4 +63,9 @@ jobs:
           name: dedupe-out
           path: dedupe-out/
           retention-days: 14
-          if-no-files-found: error
+          # 2026-12-24: a probe that finds nothing writes no plan file, and this
+          # step then failed the run with "No files were found with the provided
+          # path: dedupe-out/". Five probe runs are red for that alone - the
+          # counts above them were fine and the table was simply clean. The
+          # artefact is a by-product of the probe, so its absence is a warning.
+          if-no-files-found: warn
