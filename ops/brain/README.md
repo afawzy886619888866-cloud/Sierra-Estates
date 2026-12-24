@@ -36,7 +36,7 @@ the same list again in a terser form; the audit is always on, because a report
 whose numbers cannot be re-run is a report nobody can check.
 
 **It never writes to a production table.** The only write is its own snapshot
-file (`ops/brain/snapshots/<date>.json`). `lib/sources.mjs` can only issue GET
+file (`ops/brain/snapshots/<date>.json`, on the `brain-snapshots` branch). `lib/sources.mjs` can only issue GET
 requests — `assertReadOnly` throws if any other method is ever introduced.
 
 ## Data modes
@@ -234,10 +234,13 @@ What each run does:
    is public, so the log must not carry a real contact: the fixture replaces
    numbers and names one for one and leaves every count untouched, which is why
    the logged brief and the delivered brief agree on every number;
-4. commits `ops/brain/snapshots/<date>.json` — numbers only, path-guarded — so
-   tomorrow's run can say what changed. Exit 1 (BLOCKED) fails the run; exit 2
-   (DEGRADED) does not, because adverts cannot be computed until advert
-   performance is instrumented and every run is therefore at best partial.
+4. pushes `ops/brain/snapshots/<date>.json`, numbers only and path-guarded, to
+   the `brain-snapshots` branch, so tomorrow's run can say what changed. A push
+   that fails is recorded as its own ledger row (`brain-brief-snapshot`) and
+   does not fail the run: the brief was delivered or it was not, and that is the
+   verdict. Exit 1 (BLOCKED) fails the run; exit 2 (DEGRADED) does not, because
+   adverts cannot be computed until advert performance is instrumented and every
+   run is therefore at best partial.
 
 ## What changed since yesterday
 
@@ -247,9 +250,12 @@ different denominators (the publish-gated feed against the whole `listings`
 table), so the brief says why it is not comparing rather than printing a delta
 between two numbers that are not the same quantity.
 
-**Where yesterday's numbers live:** `ops/brain/snapshots/<YYYY-MM-DD>.json`
-(override with `BRAIN_SNAPSHOT_DIR`). One file per run, committed with the work,
-so the history is in git and a run needs no credentials to read it back.
+**Where yesterday's numbers live:** `ops/brain/snapshots/<YYYY-MM-DD>.json` on
+the `brain-snapshots` branch (override the directory with `BRAIN_SNAPSHOT_DIR`).
+One file per run, in git, so a run needs no credentials to read it back. It is
+not on main: main is protected, and a direct push to it answers GH006
+(2026-12-24). The workflow fetches that branch into the working tree before it
+builds.
 
 ```json
 {

@@ -3,7 +3,9 @@
  * yesterday" possible.
  * ─────────────────────────────────────────────────────────────────────────────
  * WHERE YESTERDAY'S NUMBERS LIVE
- *   ops/brain/snapshots/<YYYY-MM-DD>.json   (one file per run, committed)
+ *   ops/brain/snapshots/<YYYY-MM-DD>.json   (one file per run, on the
+ *   `brain-snapshots` branch: main is protected, so the workflow fetches that
+ *   branch into the working tree before it builds)
  *   override the directory with BRAIN_SNAPSHOT_DIR.
  *
  * Why a file and not a table: the brief must not write to a production table,
