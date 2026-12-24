@@ -89,7 +89,7 @@ export function verification(runs: RunRow[], scheduled: boolean): Verification {
         return {
             kind: 'verified',
             run: latest,
-            sentence: `The job's newest run succeeded at ${when} (run ${short(latest.id)}), after the failure this row was opened for.`,
+            sentence: `The job's newest run succeeded at ${when} (run ${latest.id}), after the failure this row was opened for.`,
         };
     }
     return {
@@ -99,7 +99,7 @@ export function verification(runs: RunRow[], scheduled: boolean): Verification {
         // older than the row: a note that says "no success since" without them
         // is the same unreadable sentence the old prune block wrote (2026-12-24).
         sentence:
-            `The job's newest run is ${latest.status} at ${when} (run ${short(latest.id)})` +
+            `The job's newest run is ${latest.status} at ${when} (run ${latest.id})` +
             `${latest.error ? ` — ${String(latest.error).slice(0, 200)}` : ''}. ` +
             'It has not reported a success since, so the failure is not shown to be gone.',
     };
