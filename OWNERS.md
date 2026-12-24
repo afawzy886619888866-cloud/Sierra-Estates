@@ -45,6 +45,7 @@ Keep this to one screen. A claim log nobody maintains is worse than none.
 | --- | --- | --- | --- |
 | whatsapp-channel: apps/agents/whatsapp-multi-session | Anti-Gravity (local PC) | 2026-12-22 | honor the selected platform in session-storage paths and fix cross-platform tests |
 | CI and deploy: .github/workflows/deploy-cloudflare.yml, scripts/ops/sierra/smoke_production.sh + smoke-allowlist.json | Instinct (cloud) | 2026-12-23 | record the deployment against the sha that was built, and allowlist five known-bad prices so the smoke gate stops drowning real failures |
+| runner workflows + app dispatcher: .github/workflows/inventory-sync.yml, memory-consolidation.yml · apps/sierra-estates-realty/lib/server/cron-dispatch.ts, automation-jobs.ts, job-expectations.ts, wrangler.jsonc, __tests__/cron-dispatch.test.ts | Anti-Gravity (local PC) | 2026-12-24 | move the last two GitHub crons onto the Cloudflare router and retire the stale GCP/Vercel scheduling notes |
 
 Empty is the normal state. One filled line looks like this:
 

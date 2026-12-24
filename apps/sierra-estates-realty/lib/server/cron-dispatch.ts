@@ -104,19 +104,34 @@ export const SNAPSHOT_CRON = '40 3 * * *';
  *   *\/15 * * * *            tasks-reminders
  *   10 10-17 * * *         whatsapp-dispatch + client-followup
  *   25 *\/3 * * *            lead-timers + check-availability-sla + llm-catalog-refresh
- *   5,10,40 2,3,6,10 * * * this router: ingest-tiers, night, snapshot, brain, morning, sync-leads
+ *   5,10,20,35,40 2,3,6,10 * * * this router: ingest-tiers, night, inventory-sync, memory-consolidation, snapshot, brain, morning, sync-leads
  *   15 4 1 * *             price-index
+ *
+ * 2026-12-24: the router gained minutes 20 and 35. The 03:20 slot dispatches
+ * inventory-sync.yml and the 03:35 slot memory-consolidation.yml — the last
+ * two workflows that still carried their own GitHub cron, which delivered
+ * about seven hours late (and failed 11 of 12 fires for the inventory sync).
+ * Both slots order deliberately around the 03:40 snapshot: the sync writes
+ * listings first, the snapshot reads them 20 minutes later, so the map does
+ * not carry yesterday's inventory. Minutes 20 and 35 in the router's other
+ * hours (02, 06, 10) are unmapped and answer as honest no-ops.
  *
  * A fire that lands in an unmapped slot is a no-op that says so; it is not an
  * error, because the trigger fires on every minute in its list.
  */
-export const ROUTER_CRON = '5,10,40 2,3,6,10 * * *';
+export const ROUTER_CRON = '5,10,20,35,40 2,3,6,10 * * *';
 
 /** A router target that means "dispatch the GitHub snapshot workflow". */
 export const SNAPSHOT_TARGET = '__snapshot__';
 
 /** A router target that means "dispatch the daily-brief (ops/brain) workflow". */
 export const BRAIN_TARGET = '__brain__';
+
+/** A router target that means "dispatch the inventory-sync (master sheet) workflow". */
+export const INVENTORY_SYNC_TARGET = '__inventory_sync__';
+
+/** A router target that means "dispatch the memory-consolidation workflow". */
+export const MEMORY_CONSOLIDATION_TARGET = '__memory_consolidation__';
 
 /** UTC `HH:MM` → what that fire runs. */
 export const ROUTED_JOBS: Record<string, string[]> = {
@@ -130,6 +145,15 @@ export const ROUTED_JOBS: Record<string, string[]> = {
     // it, and a skipped or failed 02:05 is followed by a real attempt.
     '10:40': ['ingest-tiers'],
     '02:10': ['night'],
+    // 2026-12-24: the master-sheet sync and the memory consolidation, the last
+    // two workflows that still carried their own GitHub cron (seven hours late,
+    // 11 of 12 sync fires failed). Both need a GitHub runner — the sync mints a
+    // Google OIDC token and the consolidation runs minutes of LLM work — so the
+    // router dispatches the workflows, exactly as it does the snapshot at 03:40
+    // and the brief at 06:05. 03:20 lands 20 minutes before the snapshot, so
+    // the map reads the sheet as of this morning, not yesterday.
+    '03:20': [INVENTORY_SYNC_TARGET],
+    '03:35': [MEMORY_CONSOLIDATION_TARGET],
     '03:40': [SNAPSHOT_TARGET],
     // 2026-12-21: the daily brief (ops/brain). 06:05 UTC is 08:05 Africa/Cairo,
     // before the working day, and it is a minute the router already fires in an
@@ -315,6 +339,32 @@ export function dispatchBrainWorkflow(
 }
 
 /**
+ * The master-sheet sync (inventory-sync.yml). It needs a GitHub runner to mint
+ * the Google Workload Identity token, so the Worker can only ask for it. The
+ * router's 03:20 slot is its schedule since 2026-12-24 — GitHub's own cron
+ * delivered the 03:20 fire about seven hours late and the sync failed on 11
+ * of its 12 delivered fires.
+ */
+export function dispatchInventorySyncWorkflow(
+    env: CronEnv,
+    fetchImpl: typeof fetch = fetch,
+): Promise<CronResult> {
+    return dispatchWorkflow('inventory-sync.yml', ROUTER_CRON, env, fetchImpl);
+}
+
+/**
+ * The broker-memory consolidation (memory-consolidation.yml). It runs minutes
+ * of LLM work a Worker invocation cannot host, so like the snapshot and the
+ * brief it runs on a runner and the router's 03:35 slot asks for it.
+ */
+export function dispatchMemoryConsolidationWorkflow(
+    env: CronEnv,
+    fetchImpl: typeof fetch = fetch,
+): Promise<CronResult> {
+    return dispatchWorkflow('memory-consolidation.yml', ROUTER_CRON, env, fetchImpl);
+}
+
+/**
  * Route one scheduled event to the right bridge.
  *
  * `at` is the fire time Cloudflare reports (`scheduledTime`). It only matters
@@ -334,6 +384,10 @@ export async function runScheduledCron(
         if (!jobs) return { cron, ok: true, skipped: `nothing scheduled at ${slot} UTC` };
         if (jobs.includes(SNAPSHOT_TARGET)) return dispatchSnapshotWorkflow(env, fetchImpl);
         if (jobs.includes(BRAIN_TARGET)) return dispatchBrainWorkflow(env, fetchImpl);
+        if (jobs.includes(INVENTORY_SYNC_TARGET)) return dispatchInventorySyncWorkflow(env, fetchImpl);
+        if (jobs.includes(MEMORY_CONSOLIDATION_TARGET)) {
+            return dispatchMemoryConsolidationWorkflow(env, fetchImpl);
+        }
         return dispatchCronJob(cron, env, fetchImpl, jobs);
     }
     return dispatchCronJob(cron, env, fetchImpl);

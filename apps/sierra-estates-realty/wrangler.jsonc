@@ -23,11 +23,16 @@
     // five triggers because the fourth one routes by UTC slot (see
     // lib/server/cron-dispatch.ts). The pair is asserted by
     // __tests__/cron-dispatch.test.ts, so a trigger cannot exist without a job.
+    // 2026-12-24: the router gained the 03:20 and 03:35 slots, which dispatch
+    // inventory-sync.yml and memory-consolidation.yml — the last two workflows
+    // that still carried their own (seven-hours-late) GitHub cron. Minutes 20
+    // and 35 fire in the router's other hours too; those slots are unmapped
+    // and answer as honest no-ops, the same trade the router already makes.
     "crons": [
       "*/15 * * * *",           // tasks-reminders, every 15 minutes
       "10 10-17 * * *",         // whatsapp-dispatch + client-followup, 12:10-19:10 Cairo
       "25 */3 * * *",           // lead-timers + check-availability-sla + llm-catalog-refresh
-      "5,10,40 2,3,6,10 * * *", // router: 02:05 ingest-tiers, 02:10 night, 03:40 snapshot, 06:10 morning, 10:10 sync-leads
+      "5,10,20,35,40 2,3,6,10 * * *", // router: 02:05 ingest-tiers, 02:10 night, 03:20 inventory-sync, 03:35 memory-consolidation, 03:40 snapshot, 06:10 morning, 10:10 sync-leads
       "15 4 1 * *"              // price-index, monthly on the 1st
     ]
   },

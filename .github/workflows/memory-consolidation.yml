@@ -17,6 +17,16 @@ name: Memory Consolidation
 #
 # It exits non-zero only when the consolidation itself fails, so green means a
 # digest was written or there was genuinely nothing to distill.
+#
+# The clock moved to the Cloudflare router (2026-12-24). GitHub's own cron
+# delivered 4 fires in 5 days, each about seven hours late, and the same
+# late-fire problem that emptied the inventory sync's schedule applies here.
+# The router's 03:35 UTC slot (apps/sierra-estates-realty/wrangler.jsonc +
+# lib/server/cron-dispatch.ts) now dispatches this workflow through
+# GITHUB_DISPATCH_TOKEN, the same way it dispatches inventory-snapshot.yml and
+# brain-brief.yml. The cron line below stays commented, not deleted;
+# workflow_dispatch stays, so Admin -> Super Broker Memory keeps its on-demand
+# path.
 
 on:
   workflow_dispatch:
@@ -28,9 +38,8 @@ on:
         options:
           - day
           - week
-  schedule:
-    # Daily, a quiet hour after the night window has finished writing.
-    - cron: '35 3 * * *'
+  # schedule:
+  #   - cron: '35 3 * * *'   # daily, a quiet hour after the night window — now fired by the Cloudflare router
 
 permissions:
   contents: read

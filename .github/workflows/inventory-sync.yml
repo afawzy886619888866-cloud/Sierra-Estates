@@ -5,11 +5,20 @@ name: Inventory Sync (master sheet → Supabase)
 # sheet in-process with a Google service-account key the Worker cannot hold, so
 # it never completed a write. /api/cron/sync-master-sheet and the admin console
 # now dispatch THIS workflow instead of reading the sheet themselves.
+#
+# The clock moved to the Cloudflare router (2026-12-24). GitHub's own cron
+# delivered 12 fires in 16 days, each about seven hours late, and 11 of the 12
+# failed - the sync it was promising was not happening. The router's 03:20 UTC
+# slot (apps/sierra-estates-realty/wrangler.jsonc +
+# lib/server/cron-dispatch.ts) now dispatches this workflow through
+# GITHUB_DISPATCH_TOKEN, the same way it has dispatched inventory-snapshot.yml
+# at 03:40 since 2026-12-21. The cron line below stays commented, not deleted;
+# workflow_dispatch stays, so /api/cron/sync-master-sheet and the admin console
+# keep their on-demand path.
 
 on:
-  schedule:
-    # 03:20 UTC = 05:20 Cairo, before the morning dispatch window.
-    - cron: '20 3 * * *'
+  # schedule:
+  #   - cron: '20 3 * * *'   # 03:20 UTC = 05:20 Cairo — now fired by the Cloudflare router
   workflow_dispatch:
     inputs:
       dry_run:

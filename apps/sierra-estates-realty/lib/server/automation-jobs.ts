@@ -2,20 +2,32 @@
  * Phase 11 (automation unification) — the single source of truth for what
  * scheduled work exists and how it is grouped.
  *
- * Scheduling topology (GCP migration era — infra/google-cloud):
+ * Scheduling topology (2026-12-24 — Cloudflare Cron Triggers):
  *
- *   · GCP Cloud Scheduler is the CANONICAL scheduler: 5 jobs drive the
- *     se-automation-dispatch Workflow, which calls the dispatcher windows
- *     and single jobs defined here (night 10 2 · morning 10 6 · whatsapp
- *     hourly at :10 · timers :25 every 3h · sync-leads 10 10, all UTC).
+ *   · Cloudflare Cron Triggers (apps/sierra-estates-realty/wrangler.jsonc)
+ *     are the CANONICAL scheduler: five triggers next to the Worker itself
+ *     fire the dispatcher windows and single jobs defined here (night 02:10 ·
+ *     morning 06:10 · whatsapp hourly 10:10-17:10 inside the Cairo send
+ *     window · timers at :25 every 3 h · sync-leads 10:10 · reminders every
+ *     15 minutes, all UTC — the mapping lives in lib/server/cron-dispatch.ts
+ *     and the pair is asserted by __tests__/cron-dispatch.test.ts, so a
+ *     trigger cannot exist without a job).
  *
- *   · Vercel Cron (deployed vercel.json) is capped at TWO entries on the
- *     Hobby plan. Those two slots fire the `night` + `morning` windows at
- *     02:45 / 06:45 UTC — a no-secrets FALLBACK 35 minutes behind GCP, so a
- *     healthy GCP day records honest `skipped` runs instead of double work.
+ *   · The router trigger also carries the schedules of the GitHub-runner
+ *     workflows the Worker cannot host: inventory-sync 03:20,
+ *     memory-consolidation 03:35, inventory-snapshot 03:40 and the daily
+ *     brief 06:05, each dispatched through GITHUB_DISPATCH_TOKEN. No
+ *     dispatcher job is scheduled by GitHub cron anymore: the workflows that
+ *     still carried one (tasks-reminders, whatsapp-outreach, inventory-sync,
+ *     memory-consolidation, brain-brief) have their cron lines commented and
+ *     keep workflow_dispatch.
  *
  *   · GitHub Actions (.github/workflows/automations.yml) is the MANUAL
  *     EMERGENCY trigger with a dispatch matrix over every job — plus CI.
+ *     The GitHub-native schedules that remain (brain.yml, codeql.yml,
+ *     protection-check.yml, mutation-log-guard.yml and runner-side probes
+ *     like stack-health and docs-rag-eval) are work that can only happen
+ *     inside GitHub, not dispatcher jobs.
  *
  *   · All schedulers call the same dispatcher, so jobs must be idempotent
  *     AND the dispatcher applies a per-job `dedupeHours` guard: when a fresh
@@ -61,7 +73,7 @@ export interface AutomationWork {
 export interface AutomationJob {
     /** Canonical job name — matches the /api/cron/<name> route directory. */
     name: string;
-    /** Which Vercel-cron fallback window includes this job (null = external/manual only). */
+    /** Which dispatcher window includes this job (night rides the router's 02:10 slot, morning the 06:10 one; null = a router slot of its own or manual only). */
     window: AutomationWindowName | null;
     /** Skip execution when a success fresher than this exists (dual-scheduler dedupe). */
     dedupeHours: number;
@@ -200,10 +212,15 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         // so every call answered 502 and the fix we asked the owner for was a
         // credential that must not exist. The route now asks the workflow to run
         // (lib/server/dispatch-workflow.ts), so a manual call works and still
-        // leaves one writer. No window runs it: the workflow owns the clock.
+        // leaves one writer.
+        //
+        // 2026-12-24: the clock moved to the Cloudflare router's 03:20 slot,
+        // which dispatches the workflow (cron-dispatch.ts) the same way it
+        // dispatches the 03:40 snapshot. The workflow's own GitHub cron line
+        // is commented out; this registry row stays manual-only as before.
         window: null,
         dedupeHours: 0, // manual-only and superseded: a deliberate dispatch must run, and 20h was a window with no cadence at all (R38)
-        description: 'Master spreadsheet sync. One writer: the Inventory Sync workflow (Workload Identity Federation, no key, daily 03:20 UTC). This job hands a manual call off to it and never reads the sheet itself.',
+        description: 'Master spreadsheet sync. One writer: the Inventory Sync workflow (Workload Identity Federation, no key), scheduled daily 03:20 UTC by the Cloudflare router. This job hands a manual call off to it and never reads the sheet itself.',
     },
     {
         name: 'sync-leads',
@@ -212,7 +229,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         dedupeHours: 6, // 6h of a 24h cadence: was 8h, above the quarter cap (R38)
         expectedEveryMinutes: 1440,
         scheduleNote: 'morning window 06:10 and 10:10 UTC',
-        description: 'Lead sources sync (CRM alignment). The morning fallback plus the 10:10 UTC GCP run both dedupe against this window.',
+        description: 'Lead sources sync (CRM alignment). The 06:10 morning window and the router\'s 10:10 slot both dedupe against this job.',
     },
     {
         name: 'whatsapp-dispatch',
@@ -221,7 +238,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         dedupeHours: 0.5,
         expectedEveryMinutes: 1440,
         scheduleNote: 'hourly 10:10-17:10 UTC',
-        description: 'Drains queued WhatsApp bot replies inside the Africa/Cairo outreach window (hourly via GCP Cloud Scheduler).',
+        description: 'Drains queued WhatsApp bot replies inside the Africa/Cairo outreach window (hourly via the Cloudflare 10 10-17 trigger).',
     },
     {
         name: 'tasks-reminders',
@@ -230,7 +247,7 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         dedupeHours: 0,
         expectedEveryMinutes: 15,
         scheduleNote: 'every 15 minutes, */15',
-        description: 'Staff task reminders — sweeps public.followups for rows whose remind_at has passed and sends the assignee exactly one Telegram message (dry run unless TASKS_REMINDERS_LIVE=true). Scheduled every 15 minutes by .github/workflows/tasks-reminders.yml.',
+        description: 'Staff task reminders — sweeps public.followups for rows whose remind_at has passed and sends the assignee exactly one Telegram message (dry run unless TASKS_REMINDERS_LIVE=true). Scheduled every 15 minutes by the Cloudflare */15 Cron Trigger; .github/workflows/tasks-reminders.yml is dispatch-only.',
     },
     {
         name: 'apply-migrations',
@@ -302,8 +319,8 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         window: null,
         dedupeHours: 6, // 6h of a 24h cadence: 12h was half the interval, the ratio that swallowed the ingest slot (R38)
         expectedEveryMinutes: 1440,
-        scheduleNote: 'daily 03:35 UTC (own workflow)',
-        description: 'Super Broker Memory growth pass: distills the period\'s entries into a digest + durable insights (LLM-routed via the free-provider router when enabled, stats-only otherwise). Dispatched via the 25 */3 automations window or Admin → Super Broker Memory.',
+        scheduleNote: 'daily 03:35 UTC via the Cloudflare router',
+        description: 'Super Broker Memory growth pass: distills the period\'s entries into a digest + durable insights (LLM-routed via the free-provider router when enabled, stats-only otherwise). The Cloudflare router\'s 03:35 slot dispatches the consolidation workflow (it needs a runner\'s time budget), and Admin → Super Broker Memory runs it on demand.',
     },
     {
         // R16. Free capacity that is idle is spent on the business: owner units
