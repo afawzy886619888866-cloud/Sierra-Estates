@@ -150,6 +150,16 @@ jobs:
       # product. This writes the outcome into automation_runs, so the admin
       # board and the DLQ see GitHub-scheduled jobs the same way they see
       # dispatched ones.
+      # 2026-12-24: this job never checked the repository out, and the step
+      # below loads a composite action from the repository's own tree. GitHub
+      # then fails the run with "Can't find 'action.yml' ... under
+      # .github/actions/report-outcome" - a red health check that says nothing
+      # about the health of the stack. The probe above needs no files, so the
+      # checkout sits here, next to the one step that does.
+      - name: Checkout (the ledger action is a local path)
+        if: always()
+        uses: actions/checkout@v7
+
       - name: Report the outcome to the ledger
         if: always()
         uses: ./.github/actions/report-outcome
