@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 14:24 Cairo · commit `f5d15c62d` · read 2026-12-24T12:24:59Z.
+> Generated 24 Dec 2026, 14:32 Cairo · commit `70d698375` · read 2026-12-24T12:32:05Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**55 waiting on him · 0 blocked on a system · 5 queued with nobody on them · 13 finished in the last 24h**
+**55 waiting on him · 0 blocked on a system · 4 queued with nobody on them · 13 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,7 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 2d 11h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 2d 11h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 2d 11h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| work-queue | Obtain the last error message from the automation run logs so the fix can be implemented and the dispatch forced. | automation | 10h | Read the last error above and fix work-queue, then force one dispatch of work-queue and watch this row close |
+| work-queue | Obtain the last error message from the automation run logs so the fix can be implemented and the dispatch forced. | automation | 11h | Read the last error above and fix work-queue, then force one dispatch of work-queue and watch this row close |
 
 ## 2. Blocked on a system
 
@@ -82,10 +82,9 @@ Queued for more than an hour. Any bot may pull these.
 
 | What | Lane | Waiting | Next action |
 |---|---|---|---|
-| ECC cannot persist on Cloudflare Workers | automation | 12h | move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained |
-| cline-automation has failed twice in a row | automation | 11h | Open the last failed run of cline-automation (2026-12-24T06:31:02.435+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
-| stack-health has failed twice in a row | automation | 11h | Open the last failed run of stack-health (2026-12-24T06:31:02.435+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
-| research-sweep has failed twice in a row | analytics | 5h | Open the last failed run of research-sweep (2026-12-24T09:25:37.62+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| cline-automation has failed twice in a row | automation | 12h | Open the last failed run of cline-automation (2026-12-24T06:31:02.435+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| stack-health has failed twice in a row | automation | 12h | Open the last failed run of stack-health (2026-12-24T06:31:02.435+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| research-sweep has failed twice in a row | analytics | 6h | Open the last failed run of research-sweep (2026-12-24T09:25:37.62+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 | client-followup has failed twice in a row | whatsapp-channel | 1h | Open the last failed run of client-followup (2026-12-24T11:10:37.731+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
 ## 4. Finished in the last 24h
@@ -96,16 +95,16 @@ Closed with evidence another person can open.
 |---|---|---|---|
 | client-followup | automation | 1h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) |
 | ingest-tiers | automation | 1h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
-| research-sweep | automation | 2h | automation_runs stopped reporting cron:research-sweep as a repeated failure (ingest 2026-12-24T09:31:01.075Z) |
+| research-sweep | automation | 3h | automation_runs stopped reporting cron:research-sweep as a repeated failure (ingest 2026-12-24T09:31:01.075Z) |
 | check-availability-sla | automation | 3h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
 | tasks-reminders | automation | 4h | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T07:45:57.915Z) |
 | stack-health | automation | 5h | automation_runs stopped reporting cron:stack-health as a repeated failure (ingest 2026-12-24T06:45:57.461Z) |
 | cline-automation | automation | 5h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T06:45:57.461Z) |
 | brain-brief | automation | 6h | automation_runs stopped reporting cron:brain-brief as a repeated failure (ingest 2026-12-24T06:15:57.252Z) |
 | lead-timers | automation | 8h | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T04:00:57.484Z) |
-| llm-catalog-refresh has failed twice in a row | automation | 8h | automation_runs stopped reporting llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:31:07.412Z) |
+| llm-catalog-refresh has failed twice in a row | automation | 9h | automation_runs stopped reporting llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:31:07.412Z) |
 | llm-catalog-refresh | automation | 9h | automation_runs stopped reporting cron:llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:16:01.804Z) |
-| agent-fleet | automation | 11h | automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
+| agent-fleet | automation | 12h | automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T00:30:57.941Z) |
 | production-smoke | automation | 14h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51450674574 |
 
 ## Malformed rows
@@ -126,24 +125,24 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 3m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| queue-executor | 9m ago | success | — |
-| work-queue | 9m ago | failed | Job reported an unsuccessful result (HTTP 200) |
-| tasks-reminders | 9m ago | skipped | — |
-| agent-fleet | 12m ago | success | — |
-| client-followup | 14m ago | success | — |
-| whatsapp-dispatch | 14m ago | skipped | — |
-| staleness-guard | 24m ago | success | — |
+| queue-executor | 1m ago | success | — |
+| work-queue | 1m ago | failed | Job reported an unsuccessful result (HTTP 200) |
+| tasks-reminders | 1m ago | skipped | — |
+| production-smoke | 6m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
+| research-sweep | 6m ago | success | — |
+| llm-catalog-refresh | 6m ago | success | — |
+| check-availability-sla | 6m ago | skipped | — |
+| agent-fleet | 19m ago | success | — |
+| client-followup | 21m ago | success | — |
+| whatsapp-dispatch | 22m ago | skipped | — |
+| staleness-guard | 31m ago | success | — |
 | inventory-snapshot | 1h ago | success | — |
 | docs-rag-eval | 1h ago | success | — |
 | ingest-tiers | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 2h ago | skipped | — |
-| research-sweep | 2h ago | failed | the job reported failure with no cause |
-| llm-catalog-refresh | 2h ago | success | — |
-| check-availability-sla | 2h ago | skipped | — |
-| stack-health | 5h ago | failed | stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC). |
-| cline-automation | 5h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
+| stack-health | 6h ago | failed | stack-health has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (daily 06:00 and 07:00 UTC). |
+| cline-automation | 6h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 | client-matches | 6h ago | skipped | — |
 | sync-listings | 6h ago | skipped | — |
 | brain-brief | 6h ago | failed | the job reported failure with no cause |
@@ -166,6 +165,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 86 rows |
-| automation_runs | ok | 26 jobs, window back to 2026-12-22T17:01:00.185+00:00 |
+| automation_runs | ok | 26 jobs, window back to 2026-12-22T17:13:07.068+00:00 |
 | brain/known-defects.jsonl | ok | 1 lines |
 | brain/decisions.jsonl | ok | 42 lines |
