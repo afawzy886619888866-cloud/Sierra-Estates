@@ -12,6 +12,14 @@ import ConsoleShell from '@/components/admin/ConsoleShell';
 // premium refinements win the cascade where both style the same selectors.
 import './diagnostic-overview.css';
 import './admin-premium.css';
+// The console shell's own stylesheet. The shell mounts HERE, once, so its styles
+// are imported HERE too (2026-12-24, owner: "import the shell stylesheet where
+// the shell is mounted, not per page"). Every rule in it is scoped to .iq-*, so
+// a route the shell does not wrap is unaffected. This is the fix for the queue
+// and the overview rendering the rail as a bare list of links: both mounted the
+// shell and neither imported its stylesheet, because the import lived on each
+// page and had to be remembered.
+import './itqane-console.css';
 // Tailwind's utility layer only (no preflight) so the routes that never
 // imported a Tailwind entry stop silently dropping utility classes.
 import './admin-utilities.css';
