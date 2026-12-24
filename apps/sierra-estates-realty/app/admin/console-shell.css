@@ -1,0 +1,418 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SIERRA ESTATES — THE ADMIN SHELL · six sections, one frame
+
+   The frame every admin page sits in: the rail, the breadcrumb bar and the
+   ground. It is the console's own chrome family (docs/admin-board-rules.md §11
+   — .iq-root → .iq-shell → .iq-sidebar + .iq-main), with this file changing the
+   colours of those classes and adding the six-section rail.
+
+   THE PALETTE IS NOT NEW. It is the navy and gold the console already ships on
+   its command-center pages (app/admin/command-center.css, "Luxury Minimal":
+   Deep Navy #0A192F + Royal Gold #D4AF37). Those are the pages behind Dashboard,
+   CRM and Inventory, so the frame and the page inside it are the same two
+   colours instead of two looks stacked on each other.
+
+   What this file does NOT do: it does not adopt the public site's pair
+   (#0B1A2E / #C8961A from app/tokens/colors.css), and it does not touch the
+   clay dark palette (#16113A ground + #00D2FF accent, the owner's 2026-12-23
+   22:09 direction) that the pages themselves still read. If the colour sheet he
+   was sent on 18 Dec is approved, the four values at the top of this block are
+   the only place the frame's colours are written.
+
+   Every rule is scoped to .iq-six-*, plus the suppression rules at the bottom
+   that keep a page from showing a second rail inside this one.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.iq-six {
+  --ss-navy: #0a192f;
+  --ss-navy-deep: #05133e;
+  --ss-navy-raised: #102542;
+  --ss-gold: #d4af37;
+  --ss-gold-lt: #e9c176;
+  --ss-ivory: #f5f3ec;
+  --ss-ivory-muted: rgba(245, 243, 236, 0.62);
+  --ss-ivory-faint: rgba(245, 243, 236, 0.4);
+  --ss-hair: rgba(212, 175, 55, 0.22);
+  --ss-hair-soft: rgba(245, 243, 236, 0.08);
+
+  background: var(--ss-navy);
+  color: var(--ss-ivory);
+  min-height: 100vh;
+}
+
+/* ── the rail ──────────────────────────────────────────────────────────── */
+.iq-six .iq-six-rail {
+  width: 268px;
+  flex: 0 0 268px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: linear-gradient(180deg, var(--ss-navy) 0%, var(--ss-navy-deep) 100%);
+  border-inline-end: 1px solid var(--ss-hair);
+  box-shadow: none;
+}
+
+.iq-six-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid var(--ss-hair-soft);
+  color: var(--ss-ivory);
+  text-decoration: none;
+}
+
+.iq-six-brand-text {
+  display: grid;
+  gap: 1px;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.iq-six-brand-text strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ss-ivory);
+}
+
+.iq-six-brand-text span {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ss-gold);
+}
+
+.iq-six-brand-text em {
+  font-size: 9.5px;
+  font-style: normal;
+  color: var(--ss-ivory-faint);
+  white-space: nowrap;
+}
+
+/* ── six sections ──────────────────────────────────────────────────────── */
+.iq-six .iq-six-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 10px 6px;
+}
+
+.iq-six-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.iq-six-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 8px 13px;
+  border-radius: 9px;
+  color: var(--ss-ivory-muted);
+  text-decoration: none;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.iq-six-item:hover {
+  color: var(--ss-ivory);
+  background: rgba(245, 243, 236, 0.045);
+}
+
+.iq-six-item.is-active {
+  color: var(--ss-gold-lt);
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.03));
+}
+
+.iq-six-item.is-active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--ss-gold);
+}
+
+.iq-six-glyph {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--ss-gold);
+  opacity: 0.85;
+}
+
+.iq-six-item.is-active .iq-six-glyph {
+  opacity: 1;
+}
+
+.iq-six-labels {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+.iq-six-ar {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.iq-six-en {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  opacity: 0.55;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the open section's own pages */
+.iq-six-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0 8px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--ss-hair-soft);
+  margin-inline-start: 19px;
+}
+
+.iq-six-sub-item {
+  display: grid;
+  gap: 0;
+  padding: 5px 10px;
+  border-radius: 7px;
+  color: var(--ss-ivory-faint);
+  text-decoration: none;
+  min-width: 0;
+}
+
+.iq-six-sub-item .iq-six-ar {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.iq-six-sub-item .iq-six-en {
+  font-size: 9px;
+  opacity: 0.45;
+}
+
+.iq-six-sub-item:hover {
+  color: var(--ss-ivory);
+  background: rgba(245, 243, 236, 0.04);
+}
+
+.iq-six-sub-item.is-on {
+  background: rgba(212, 175, 55, 0.1);
+  color: var(--ss-ivory);
+}
+
+.iq-six-sub-item.is-on .iq-six-en {
+  opacity: 0.7;
+}
+
+/* ── platform utilities, at the foot ───────────────────────────────────── */
+.iq-six-foot {
+  margin-top: auto;
+  padding: 14px 14px 18px;
+  border-top: 1px solid var(--ss-hair-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.iq-six-foot-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ss-ivory-faint);
+  padding: 0 6px 6px;
+}
+
+.iq-six-foot-item {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: var(--ss-ivory-faint);
+  text-decoration: none;
+}
+
+.iq-six-foot-item .iq-six-ar {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.iq-six-foot-item .iq-six-en {
+  font-size: 9px;
+  opacity: 0.45;
+}
+
+.iq-six-foot-item:hover,
+.iq-six-foot-item.is-on {
+  color: var(--ss-gold-lt);
+}
+
+.iq-six-foot-item.is-on {
+  background: rgba(212, 175, 55, 0.1);
+}
+
+/* ── the content column ────────────────────────────────────────────────── */
+.iq-six .iq-six-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ss-navy);
+}
+
+.iq-six-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--ss-hair);
+  background: var(--ss-navy);
+}
+
+.iq-six-crumb {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.iq-six-crumb-section {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ss-gold);
+}
+
+.iq-six-crumb-en {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ss-gold);
+  opacity: 0.7;
+}
+
+.iq-six-crumb-sep {
+  font-size: 11px;
+  color: var(--ss-ivory-faint);
+}
+
+.iq-six-crumb-page {
+  font-size: 11.5px;
+  color: var(--ss-ivory-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.iq-six-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+}
+
+.iq-six-clock {
+  font-size: 11px;
+  color: var(--ss-ivory-faint);
+  white-space: nowrap;
+}
+
+.iq-six-clock b {
+  color: var(--ss-ivory-muted);
+  font-weight: 600;
+}
+
+.iq-six .iq-six-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ONE RAIL, NOT TWO
+   The shell wraps every admin route now, including the pages that still draw
+   their own rail (the itqane .iq-sidebar on tasks / pf-leads / apps / whatsapp,
+   the .dg-side on the overview and the morning screen). Those pages keep their
+   content, their buttons and their refresh controls; only the second rail goes,
+   and the grid that reserved a column for it collapses.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.iq-six-content .iq-sidebar,
+.iq-six-content .dg-side {
+  display: none !important;
+}
+
+.iq-six-content .dg-root {
+  grid-template-columns: 1fr !important;
+}
+
+.iq-six-content .iq-shell {
+  display: block !important;
+}
+
+/* The page masthead (ch-band) repeats the product name the rail already carries.
+   It is the only chrome removed from a page. */
+.iq-six-content .ch-band {
+  display: none !important;
+}
+
+/* A page that assumed it owned the viewport must not force a second full-height
+   scroll inside the shell's content column. */
+.iq-six-content .iq-root,
+.iq-six-content .dg-root {
+  min-height: 0 !important;
+}
+
+/* ── narrow screens: the rail becomes a strip above the content ─────────── */
+@media (max-width: 960px) {
+  .iq-six .iq-shell {
+    flex-direction: column;
+  }
+
+  .iq-six .iq-six-rail {
+    position: static;
+    width: 100%;
+    flex: 0 0 auto;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--ss-hair);
+  }
+
+  .iq-six .iq-six-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 10px 10px 8px;
+  }
+
+  .iq-six-item {
+    white-space: nowrap;
+  }
+
+  .iq-six-sub,
+  .iq-six-foot {
+    display: none;
+  }
+}
