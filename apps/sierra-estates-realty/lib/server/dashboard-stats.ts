@@ -102,6 +102,32 @@ function pct(part: number, whole: number): number {
   return Math.round((part / whole) * 1000) / 10;
 }
 
+/**
+ * Count, once more if the first attempt fails.
+ *
+ * The listings count is the only one over a table with tens of thousands of
+ * rows, and it ran in the same Promise.all as nine other counts: when the pool
+ * is busy the exact count is the one that loses, `countRecords` throws, and the
+ * board used to print the failure as a zero. A second attempt 200ms later is
+ * cheap and turns most of those into a real number.
+ */
+async function countWithRetry(
+  label: string,
+  missing: string[],
+  table: string,
+  where: Parameters<typeof countRecords>[1] = [],
+): Promise<number | null> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      return await countRecords(table, where);
+    } catch {
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  }
+  if (!missing.includes(label)) missing.push(label);
+  return null;
+}
+
 async function safeCount(
   label: string,
   missing: string[],
@@ -305,11 +331,14 @@ export async function loadDashboardStats(now: Date = new Date()): Promise<Dashbo
   const viewingsAvailable = viewUpcoming !== null;
 
   // ── INVENTORY ────────────────────────────────────────────────────────────
-  const [invTotal, invPublishable, invStale] = await Promise.all([
-    safeCount('inventory.total', missing, 'listings'),
-    safeCount('inventory.publishable', missing, 'listings', [{ column: 'publishStatus', op: 'eq', value: 'PUBLISHABLE' }]),
-    safeCount('inventory.stale', missing, 'listings', [{ column: 'stale', op: 'eq', value: true }]),
+  // Sequential, not Promise.all: these three are the only counts over the big
+  // table, and running them beside each other was how one of them lost the
+  // connection pool and came back as a failure the card rendered as 0.
+  const invTotal = await countWithRetry('inventory.total', missing, 'listings');
+  const invPublishable = await countWithRetry('inventory.publishable', missing, 'listings', [
+    { column: 'publishStatus', op: 'eq', value: 'PUBLISHABLE' },
   ]);
+  const invStale = await countWithRetry('inventory.stale', missing, 'listings', [{ column: 'stale', op: 'eq', value: true }]);
   const inventoryAvailable = invTotal !== null;
   const inventoryTotal = invTotal ?? 0;
 

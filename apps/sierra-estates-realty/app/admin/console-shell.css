@@ -35,7 +35,13 @@
   --ss-hair: rgba(212, 175, 55, 0.22);
   --ss-hair-soft: rgba(245, 243, 236, 0.08);
 
-  background: var(--ss-navy);
+  /* The clay dark theme paints the console ground and rail with attribute-
+     qualified selectors (html[data-clay='on'][data-theme='dark'] .iq-sidebar,
+     specificity 0,3,1), so a plain .iq-six rule lost and the frame came out
+     #1a1544 / #272952 - the clay indigo, not this navy. The frame's two grounds
+     are declared important on purpose: they are the one place the identity is
+     painted, and every page below them still reads its own clay tokens. */
+  background: var(--ss-navy) !important;
   color: var(--ss-ivory);
   min-height: 100vh;
 }
@@ -51,7 +57,7 @@
   display: flex;
   flex-direction: column;
   padding: 0;
-  background: linear-gradient(180deg, var(--ss-navy) 0%, var(--ss-navy-deep) 100%);
+  background: linear-gradient(180deg, var(--ss-navy) 0%, var(--ss-navy-deep) 100%) !important;
   border-inline-end: 1px solid var(--ss-hair);
   box-shadow: none;
 }
