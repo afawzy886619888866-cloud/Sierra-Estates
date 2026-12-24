@@ -361,7 +361,16 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'client-followup',
-        work: { counts: ['considered'], idleReason: 'no client needed a plan' },
+        // 2026-12-24: this said ['considered'], and `considered` in the response is
+        // an object of three numbers ({leads, requests, units}), not a count. The
+        // dispatcher's readWork() accepts a number or a boolean, so it read null,
+        // called the body unreadable, and recorded the job as failed twice an hour
+        // while the plan was being built and stored: two queue rows, one closing as
+        // the other opened. The number that means the job did work is what it
+        // planned (counts.planned), not how many clients it looked at - a run that
+        // considered forty clients and planned nothing did no work, and must read
+        // as a skip with its idleReason, not as a success.
+        work: { counts: ['counts.planned'], idleReason: 'no client needed a plan' },
         window: null,
         // Once a day is the point. The hourly WhatsApp fire carries it, and the
         // dedupe guard collapses every later fire that day into an honest skip.
