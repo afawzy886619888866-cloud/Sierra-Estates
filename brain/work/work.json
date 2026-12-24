@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T20:39:12Z",
-  "generated_at_cairo": "24 Dec 2026, 22:39",
-  "commit": "c65569d9e",
+  "generated_at": "2026-12-24T20:48:37Z",
+  "generated_at_cairo": "24 Dec 2026, 22:48",
+  "commit": "1e173f1ac",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
+    "queued_unclaimed": 0,
     "finished_24h": 15,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T09:00:55.262+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T09:16:01.958+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -28,7 +28,7 @@
     {
       "name": "brain/decisions.jsonl",
       "ok": true,
-      "detail": "48 lines"
+      "detail": "49 lines"
     }
   ],
   "items": {
@@ -2303,50 +2303,7 @@
       }
     ],
     "blocked": [],
-    "queued": [
-      {
-        "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
-        "source": "automation_runs",
-        "source_ref": "cron:job-liveness",
-        "title": "job-liveness",
-        "detail": "3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close",
-        "priority": 50,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 5,
-        "evidence": null,
-        "created_at": "2026-12-24T14:47:03.521791+00:00",
-        "updated_at": "2026-12-24T20:34:38.430761+00:00",
-        "closed_at": null,
-        "failure_count": 4,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "حيوية الشغل",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح job-liveness، وبعدين شغّل job-liveness مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "قفلناها لأن السجل مبقاش يبلّغ عن الفشل المتكرر للشغل. مفيش حد راجع الحالة: مفيش صف نجاح، ولا قراءة حية، ولا SHA متقدَّم.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close"
-      }
-    ],
+    "queued": [],
     "finished": [
       {
         "id": "842aec4b-9858-4635-9817-6a4c9597cbfb",
@@ -3236,9 +3193,27 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-24T20:45:58.831+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-24T20:45:56.241+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-24T20:45:54.676+00:00",
+      "error": null
+    },
+    {
       "job": "docs-rag-eval",
       "status": "success",
-      "started_at": "2026-12-24T20:38:26.025+00:00",
+      "started_at": "2026-12-24T20:42:45.873+00:00",
       "error": null
     },
     {
@@ -3260,27 +3235,9 @@
       "error": "3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief"
     },
     {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-24T20:30:58.856+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-24T20:30:58.271+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-24T20:30:57.342+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-24T20:30:55.562+00:00",
       "error": null
     },
     {
