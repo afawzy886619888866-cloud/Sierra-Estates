@@ -24,8 +24,8 @@
       "role": "Ships every user-visible page on the public site: pages, components, styles, the map and the forms.",
       "owner": "client-pages",
       "owned_paths": [
-        "apps/sierra-estates-realty/app/(site)",
-        "apps/sierra-estates-realty/app/ar",
+        "apps/sierra-estates-realty/app/(en)/(site)",
+        "apps/sierra-estates-realty/app/(ar)/ar",
         "apps/sierra-estates-realty/components/site",
         "apps/sierra-estates-realty/components/client",
         "apps/sierra-estates-realty/public"
@@ -77,9 +77,9 @@
       "role": "Owns the admin application: roles, leads, listings, staff screens, and the access that guards them.",
       "owner": "admin-console",
       "owned_paths": [
-        "apps/sierra-estates-realty/app/admin",
+        "apps/sierra-estates-realty/app/(en)/admin",
         "apps/sierra-estates-realty/components/admin",
-        "apps/sierra-estates-realty/app/api/admin",
+        "apps/sierra-estates-realty/app/(en)/api/admin",
         "apps/sierra-estates-realty/lib/admin"
       ],
       "definition_of_done": [

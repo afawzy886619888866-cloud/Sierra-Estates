@@ -69,12 +69,12 @@ describe('Action Routing & Deployment Dispatch Test Suite', () => {
   // ==========================================================================
   describe('2. Admin Portal & Management Dispatch', () => {
     it('Admin portal routes exist in apps/sierra-estates-realty/app/admin', () => {
-      const adminDir = path.join(CLIENT_APP_DIR, 'app', 'admin');
+      const adminDir = path.join(CLIENT_APP_DIR, 'app', '(en)', 'admin');
       expect(fs.existsSync(adminDir)).toBe(true);
     });
 
     it('Admin API routes strictly enforce authentication guard', () => {
-      const adminApiDir = path.join(CLIENT_APP_DIR, 'app', 'api', 'admin');
+      const adminApiDir = path.join(CLIENT_APP_DIR, 'app', '(en)', 'api', 'admin');
       expect(fs.existsSync(adminApiDir)).toBe(true);
 
       function checkAdminRoutes(dir: string) {
@@ -196,7 +196,7 @@ describe('Action Routing & Deployment Dispatch Test Suite', () => {
         ).toBe(true);
       }
 
-      const dispatchRoute = path.join(CLIENT_APP_DIR, 'app', 'api', 'cron', 'dispatch', '[job]', 'route.ts');
+      const dispatchRoute = path.join(CLIENT_APP_DIR, 'app', '(en)', 'api', 'cron', 'dispatch', '[job]', 'route.ts');
       expect(fs.existsSync(dispatchRoute), 'the /api/cron/dispatch/[job] dispatcher route must exist').toBe(true);
       const routeContent = fs.readFileSync(dispatchRoute, 'utf-8');
       expect(routeContent).toContain('verifyCronRequest');

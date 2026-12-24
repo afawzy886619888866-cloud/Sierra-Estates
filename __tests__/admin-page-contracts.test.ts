@@ -6,7 +6,7 @@ import { isAdminConsoleRole } from '../apps/sierra-estates-realty/lib/server/aut
 
 describe('Admin Page & Portal Architecture Test Suite', () => {
   const ROOT_DIR = path.resolve(__dirname, '..');
-  const ADMIN_DIR = path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'app', 'admin');
+  const ADMIN_DIR = path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'app', '(en)', 'admin');
   const VIEWS_DIR = path.join(ADMIN_DIR, 'views');
 
   describe('Admin Portal File Structure & View Inventory', () => {
