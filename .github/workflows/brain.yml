@@ -215,6 +215,14 @@ jobs:
           git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
           # Pushed with the token as the identity, not through the checkout's
           # credential helper: a push by GITHUB_TOKEN starts no workflow either.
+          #
+          # 2026-12-24: naming the token in the URL was not enough. actions/checkout
+          # writes an http.https://github.com/.extraheader holding GITHUB_TOKEN, and
+          # git prefers it over the URL's credentials, so the push was still the
+          # bot's - the pull request timeline recorded `head_ref_force_pushed` by
+          # github-actions[bot] - and the run it started waited as `action_required`
+          # instead of running. The header is removed first.
+          git config --local --unset-all "http.https://github.com/.extraheader" || true
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
             "HEAD:refs/heads/${branch}"
           if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
