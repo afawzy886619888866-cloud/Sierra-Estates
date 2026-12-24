@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T17:59:24Z",
-  "generated_at_cairo": "24 Dec 2026, 19:59",
-  "commit": "cd1a725e6",
+  "generated_at": "2026-12-24T18:08:06Z",
+  "generated_at_cairo": "24 Dec 2026, 20:08",
+  "commit": "798a7f8b2",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
-    "queued_unclaimed": 2,
+    "queued_unclaimed": 1,
     "finished_24h": 17,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T03:25:30.568+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T03:45:55.994+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2305,48 +2305,6 @@
     "blocked": [],
     "queued": [
       {
-        "id": "e55e6777-3e70-4344-98f3-43b51a68e239",
-        "source": "automation_runs",
-        "source_ref": "deploy-staleness",
-        "title": "deploy-staleness has failed twice in a row",
-        "detail": "Last failure 2026-12-24T16:46:09.051+00:00. Ledger says: main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: \r\nRequest forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass.",
-        "lane": "automation",
-        "next_action": "Open the last failed run of deploy-staleness (2026-12-24T16:46:09.051+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
-        "priority": 0,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 6,
-        "evidence": null,
-        "created_at": "2026-12-24T15:30:58.42926+00:00",
-        "updated_at": "2026-12-24T17:46:01.238+00:00",
-        "closed_at": null,
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "deploy-staleness فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل لـ deploy-staleness (2026-12-24T15:16:22.232+00:00)، صلح السبب، وخلي التشغيل الجاي المتجدول يثبت إن المشكلة اتحلت. لو مش قادر تصلحه دلوقتي، اقفل الموضوع كـ waiting مع السبب.",
-        "stop_note_ar": null,
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Open the last failed run of deploy-staleness (2026-12-24T16:46:09.051+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      },
-      {
         "id": "643538b6-f0e7-4b59-9475-43788580bf9e",
         "source": "automation_runs",
         "source_ref": "job-liveness",
@@ -2366,7 +2324,7 @@
         "attempts": 5,
         "evidence": null,
         "created_at": "2026-12-24T16:00:57.229431+00:00",
-        "updated_at": "2026-12-24T17:46:01.238+00:00",
+        "updated_at": "2026-12-24T18:00:59.967+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -3364,37 +3322,37 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-24T17:56:44.944+00:00",
+      "started_at": "2026-12-24T18:06:25.606+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-24T17:56:34.448+00:00",
+      "started_at": "2026-12-24T18:06:05.948+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-24T17:46:06.67+00:00",
+      "status": "skipped",
+      "started_at": "2026-12-24T18:01:02.389+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-24T18:00:59.21+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-24T18:00:56.646+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-24T17:46:02.574+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-24T17:45:59.806+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-24T17:45:57.069+00:00",
       "error": null
     },
     {
