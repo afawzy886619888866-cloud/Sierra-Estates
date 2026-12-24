@@ -145,6 +145,14 @@ describe('bounded live inventory v2', () => {
     expect((await GET(new Request(`https://local.invalid/api/inventory/v2?pageSize=100&compound=other&cursor=${first.nextCursor}`))).status).toBe(400);
     expect((await GET(new Request('https://local.invalid/api/inventory/v2?pageSize=201'))).status).toBe(400);
   });
+  test('public inventory cursor has a matching partial database index',()=>{
+    const fs=require('fs');const path=require('path');
+    const migration=fs.readFileSync(path.join(process.cwd(),'..','..','supabase/migrations/20261224_134_public_inventory_cursor_index.sql'),'utf8');
+    expect(migration).toContain('CREATE INDEX IF NOT EXISTS idx_listings_public_inventory_cursor');
+    expect(migration).toContain('ON public.listings (id)');
+    expect(migration).toContain("status = 'active'");
+    expect(migration).toContain("publish_status = 'PUBLISHABLE'");
+  });
   test('DB failure returns 503 and empty successful database returns complete zero',async()=>{
     database([],true);expect((await GET(new Request('https://local.invalid/api/inventory/v2'))).status).toBe(503);
     database([]);const result=await (await GET(new Request('https://local.invalid/api/inventory/v2'))).json();expect(result.units).toEqual([]);expect(result.traversalComplete).toBe(true);
