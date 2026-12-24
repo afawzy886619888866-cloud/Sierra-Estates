@@ -664,6 +664,11 @@ jobs:
           # jq filter below drops the key, so the deploy still succeeds and the
           # Worker simply keeps whatever it had.
           LOCAL_HEARTBEAT_KEY: ${{ secrets.LOCAL_HEARTBEAT_KEY }}
+          # The PC runner's own door (2026-12-24). Absent repo secret -> empty
+          # env -> the jq filter below drops the key and the Worker keeps the
+          # value it already has; present -> every deploy re-asserts it, so a
+          # secret set out of band cannot be the one thing nobody re-checks.
+          TASK_RUNNER_TOKEN: ${{ secrets.TASK_RUNNER_TOKEN }}
         run: |
           set -euo pipefail
           # WHAT IS ACTUALLY BEING BUILT AND SHIPPED
@@ -735,7 +740,8 @@ jobs:
               PF_WEBHOOK_SECRET: env.PF_WEBHOOK_SECRET,
               UPSTASH_REDIS_REST_URL: env.UPSTASH_REDIS_REST_URL,
               UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN,
-              LOCAL_HEARTBEAT_KEY: env.LOCAL_HEARTBEAT_KEY
+              LOCAL_HEARTBEAT_KEY: env.LOCAL_HEARTBEAT_KEY,
+              TASK_RUNNER_TOKEN: env.TASK_RUNNER_TOKEN
             } | with_entries(select(.value != null and .value != ""))
           ' > /tmp/cf-secrets-clean.json
           npx wrangler secret bulk /tmp/cf-secrets-clean.json --name "$CF_WORKER_NAME"
@@ -761,6 +767,33 @@ jobs:
             exit 1
           fi
           node scripts/check-deploy-markers.mjs
+
+      - name: The runner door is configured, not merely deployed
+        # 2026-12-24. TASK_RUNNER_TOKEN is a Worker secret that can also be set
+        # out of band, and a secret that disappears on a deploy is worse than one
+        # never set: the route starts refusing every call and nothing says why.
+        # So the deploy asks the deployed Worker which state it is in.
+        #
+        # 401 is configured and rejecting an unauthenticated call, which is the
+        # only correct answer. 503 is the route saying its own token is missing.
+        # Anything else is the route not answering at all.
+        #
+        # Skipped when the tree being deployed does not contain the route: the
+        # gate can ship an older sha, and a check that cannot be satisfied by the
+        # tree it is checking is a false red, not a guard.
+        run: |
+          set -euo pipefail
+          if [ ! -f apps/sierra-estates-realty/app/api/runner/tasks/route.ts ]; then
+            echo "this tree predates the runner door; nothing to verify here"
+            exit 0
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://sierra-estates.net/api/runner/tasks || echo 000)
+          echo "GET /api/runner/tasks -> $code"
+          case "$code" in
+            401) echo "the runner door is configured and rejecting an unauthenticated call, as it must" ;;
+            503) echo "::error::TASK_RUNNER_TOKEN is missing from the deployed Worker, so the runner door refuses every call. Set the secret and redeploy."; exit 1 ;;
+            *) echo "::error::GET /api/runner/tasks answered $code, which is neither a configured 401 nor a missing-token 503"; exit 1 ;;
+          esac
 
       - name: Verify production serves the commit that was requested
         # THE READ-BACK (R30). A deploy that reports success is not evidence that

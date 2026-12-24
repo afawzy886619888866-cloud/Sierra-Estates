@@ -405,6 +405,15 @@
       ]
     },
     {
+      "name": "TASK_RUNNER_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "the PC runner's own door (app/api/runner/tasks). Never falls back to TASKS_API_TOKEN or CRON_SECRET, which can create and delete. A deploy probe fails when this is missing from the Worker."
+    },
+    {
       "name": "MASTER_SHEET_ID",
       "kind": "secret",
       "where": [
