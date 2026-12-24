@@ -1,4 +1,5 @@
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
+import { mediaUrls } from '@/lib/media/media-source';
 import { resolveLocation } from '@/lib/inventory/gazetteer';
 import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { getCompoundGisData } from '@/lib/gis/compound-polygons';
@@ -94,7 +95,10 @@ export function mapPublicInventoryPage(listingsData: any[], compoundsData: any[]
       // with the curated img column as the primary.
       // Pick best available photo: curated img > first from images[] array.
       // Then check with hasPendingPhoto so stock images don't count as real.
-      const imageLinks = listingPhotoLinks(listing.img, listing.images);
+      // Served from the media bucket when the photo has been moved there, and
+      // from its original host when it has not (2026-12-24). An empty map is a
+      // no-op: every URL stays exactly as it was.
+      const imageLinks = mediaUrls(listingPhotoLinks(listing.img, listing.images));
       const primaryImg = imageLinks[0] || null;
       const hasPhoto = Boolean(primaryImg);
 
