@@ -100,6 +100,26 @@ const SEEN_LIMIT = 2000;
 const LATEST_TTL = 60 * 60 * 24 * 30;
 const SEEN_TTL = 60 * 60 * 24 * 180;
 
+/**
+ * The reason this run failed, in the file the workflow's reporting step reads.
+ *
+ * WHY (2026-12-24). This was written on the normal return path only, so every
+ * throw before it - a missing Supabase key, a read that answered 500, anything
+ * the sweep could not survive - left no file at all. The reporting step then
+ * posted "workflow concluded failure" with an empty cause, the ledger normalized
+ * that to "the job reported failure with no cause", and the admin board showed
+ * the same row for a provider outage and for a broken sweep. The queue opened
+ * four attempts on research-sweep and not one of them named the cause.
+ *
+ * Now every exit that fails writes it, including the one that throws.
+ */
+async function writeOutcome(payload) {
+  const file = process.env.SWEEP_OUTCOME_FILE;
+  if (!file) return;
+  const { writeFile } = await import('node:fs/promises');
+  await writeFile(file, JSON.stringify(payload)).catch(() => undefined);
+}
+
 function rest(path, method = 'GET', body, prefer) {
   if (!SUPABASE_URL || !SERVICE_KEY) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are both required');
   return fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -431,14 +451,13 @@ async function main() {
       .join(' | ');
     const providerOutage = failed.length > 0 && failed.every((t) =>
       /HTTP (429|5\d\d)|UNAVAILABLE|high demand|rate limit|aborted due to timeout/i.test(String(t.error ?? '')));
-    const { writeFile } = await import('node:fs/promises');
-    await writeFile(outcomeFile, JSON.stringify({
+    await writeOutcome({
       status: result.status,
       provider: result.provider,
       lanes_failed: failed.map((t) => t.id),
       provider_outage: providerOutage,
       cause: cause.slice(0, 400),
-    })).catch(() => undefined);
+    });
   }
 
   return result.status === 'ok' ? 0 : 1;
@@ -451,6 +470,16 @@ main()
   .catch(async (err) => {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`research sweep threw: ${message}`);
+    // The throw is the case that reported nothing (2026-12-24): no cause file, so
+    // the workflow posted a blank failure and the board could not say why. The
+    // message that was only printed is now also written where the reporter reads.
+    await writeOutcome({
+      status: 'threw',
+      provider: null,
+      lanes_failed: [],
+      provider_outage: /HTTP (429|5\d\d)|UNAVAILABLE|high demand|rate limit|aborted due to timeout/i.test(message),
+      cause: message.slice(0, 400),
+    });
     await writeMemory(
       LATEST_KEY,
       { run_at: new Date().toISOString(), status: 'failed', cost_tier: 'free-$0', provider: null, targets: [], fetched: [], findings: [], dropped: { count: 0, reasons: {} }, book_scope: 'not reached', error: message.slice(0, 500) },
