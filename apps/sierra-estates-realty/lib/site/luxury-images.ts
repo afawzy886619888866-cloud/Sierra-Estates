@@ -382,6 +382,7 @@ function hashString(str: string): number {
 }
 
 import realPhotosBank from '../inventory/compound-real-photos.json';
+import { isDeadMediaUrl, migrateMediaUrl } from '@/lib/media/remote-media';
 
 const STOCK_DOMAINS = ['unsplash.com', 'pexels.com', 'pixabay.com'];
 
@@ -415,6 +416,9 @@ export function getCuratedListingImage(
     unit.img &&
     typeof unit.img === 'string' &&
     unit.img.startsWith('http') &&
+    // A source photo we already know is unrecoverable must fall through to the
+    // compound bank rather than win this check and render as a broken image.
+    !isDeadMediaUrl(unit.img) &&
     !unit.img.includes('default') &&
     !unit.img.includes('placeholder') &&
     !unit.img.includes('stock') &&
@@ -446,24 +450,26 @@ export function getCuratedListingImage(
   // If compound has photos in the bank, use them with non-repeating stride
   if (compoundPhotos.length > 0) {
     const pickIndex = (hash + indexOffset * 7) % compoundPhotos.length;
-    return compoundPhotos[pickIndex];
+    return migrateMediaUrl(compoundPhotos[pickIndex]) ?? compoundPhotos[pickIndex];
   }
 
   // Next: Property type real photos from bank
   const typePhotos = bankTypes[category] || [];
   if (typePhotos.length > 0) {
     const pickIndex = (hash + indexOffset * 5) % typePhotos.length;
-    return typePhotos[pickIndex];
+    return migrateMediaUrl(typePhotos[pickIndex]) ?? typePhotos[pickIndex];
   }
 
   // Fallback: LUXURY_CATALOG matching category
   const matchingCategoryPhotos = LUXURY_CATALOG.filter((p) => p.type === category);
   if (matchingCategoryPhotos.length > 0) {
-    return matchingCategoryPhotos[(hash + indexOffset * 3) % matchingCategoryPhotos.length].url;
+    const curated = matchingCategoryPhotos[(hash + indexOffset * 3) % matchingCategoryPhotos.length].url;
+    return migrateMediaUrl(curated) ?? curated;
   }
 
   // Universal Fallback
-  return LUXURY_CATALOG[(hash + indexOffset) % LUXURY_CATALOG.length].url;
+  const fallback = LUXURY_CATALOG[(hash + indexOffset) % LUXURY_CATALOG.length].url;
+  return migrateMediaUrl(fallback) ?? fallback;
 }
 
 /**

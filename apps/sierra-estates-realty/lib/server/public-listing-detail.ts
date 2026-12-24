@@ -4,6 +4,7 @@ import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 import { hasPublicPhoto, isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
+import { getCuratedListingImage } from '@/lib/site/luxury-images';
 
 // A public read that hangs takes the whole request with it. On the Worker that
 // surfaces as an empty 503 from Cloudflare with no page at all, which is what
@@ -68,6 +69,20 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
     // by nothing, so three live pages served rows that had been switched off.
     if (!isClientPublished(row)) return null;
     const images = listingPhotoLinks(row.img, row.images);
+    // Every photo this listing carries is a source URL we already know is dead
+    // (two WhatsApp units, one Eastown cover as of 2026-12-24). The site's rule
+    // is that a listing is shown with a photo, so take the curated compound
+    // photo instead of publishing an empty gallery. This is the same curated
+    // image the list pages already use for a unit with no photo of its own.
+    if (images.length === 0) {
+      const curated = getCuratedListingImage({
+        id: row.id ?? undefined,
+        code: row.code || row.sbr_code || row.ref_id || row.id || undefined,
+        compound: row.compound || row.location_area || '',
+        type: row.property_type ?? undefined,
+      });
+      if (curated) images.push(curated);
+    }
     return { id: row.id, code: row.code || row.sbr_code || row.ref_id || row.id,
       title: scrubOwnerContactText(row.title), compound: row.compound || row.location_area || '', locationArea: row.location_area || '',
       propertyType: row.property_type, type: row.property_type, bedrooms: row.bedrooms, beds: row.bedrooms,
