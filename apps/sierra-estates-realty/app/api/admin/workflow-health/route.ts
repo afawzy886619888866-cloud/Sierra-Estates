@@ -173,8 +173,53 @@ export async function GET(req: NextRequest) {
   const scheduled = new Set(listAutomationJobNames());
   const isScheduled = (job: unknown) => scheduled.size === 0 || scheduled.has(String(job ?? ''));
 
+  /**
+   * R49 (2026-12-24): a failure the job has since recovered from is not the
+   * latest failure, and the station printed one as if it were.
+   *
+   * On 2026-12-24 the WhatsApp station read "Latest workflow failure: work-queue
+   * - work-queue pump failed: ingest: close cron:agent-fleet..." for four hours
+   * after the pump had stopped failing. The sentence was true when it was
+   * written and false by the time he read it, which is the same defect as a zero
+   * where the count failed: a true sentence about a thing that is no longer true
+   * is a lie in practice.
+   *
+   * The rule: a failed run is only presented as a live failure when the job has
+   * not succeeded since it. `runs` is newest first, so one pass collects each
+   * job's latest success and the filter compares against it. A job with no
+   * success in the window keeps its failure - absence of a success is not
+   * recovery. A job that has recovered keeps the failure in `recovered`, so the
+   * page can say when it last failed instead of pretending it never did.
+   */
+  const lastSuccessAt = new Map<string, number>();
+  for (const run of runs) {
+    if (run.status !== 'success') continue;
+    const job = String(run.job ?? '');
+    const at = run.startedAt ? Date.parse(run.startedAt) : NaN;
+    if (!Number.isFinite(at)) continue;
+    const seen = lastSuccessAt.get(job);
+    if (seen === undefined || at > seen) lastSuccessAt.set(job, at);
+  }
+  const hasRecoveredSince = (run: (typeof runs)[number]): boolean => {
+    const at = run.startedAt ? Date.parse(run.startedAt) : NaN;
+    const ok = lastSuccessAt.get(String(run.job ?? ''));
+    // No success to point at, or a failure with no readable time: it stays a
+    // live failure, because "cannot tell" is not "recovered".
+    if (!Number.isFinite(at) || ok === undefined) return false;
+    return ok > at;
+  };
+
+  const recovered = runs
+    .filter((run) => run.status === 'failed' && isScheduled(run.job) && hasRecoveredSince(run))
+    .slice(0, 25)
+    .map((run) => ({
+      job: String(run.job ?? 'unknown'),
+      failedAt: run.startedAt ?? null,
+      error: (run.error ?? '').slice(0, 400) || null,
+    }));
+
   const failures = runs
-    .filter((run) => run.status === 'failed' && isScheduled(run.job))
+    .filter((run) => run.status === 'failed' && isScheduled(run.job) && !hasRecoveredSince(run))
     .slice(0, 25)
     .map((run) => ({
       job: String(run.job ?? 'unknown'),
@@ -293,7 +338,7 @@ export async function GET(req: NextRequest) {
       // Same filter as the failures list, or the number and the list disagree:
       // a count of 1 above an empty list is the kind of contradiction that
       // makes a reader stop trusting both (R48).
-      failed: runs.filter((run) => run.status === 'failed' && isScheduled(run.job)).length,
+      failed: runs.filter((run) => run.status === 'failed' && isScheduled(run.job) && !hasRecoveredSince(run)).length,
       skipped: runs.filter((run) => run.status === 'skipped').length,
       succeeded: runs.filter((run) => run.status === 'success').length,
       // Not in `succeeded`: a green that names no effect is not a run that did
@@ -302,6 +347,9 @@ export async function GET(req: NextRequest) {
       jobs: Array.from(byJob.values()).sort((a, b) => b.runs - a.runs),
     },
     failures,
+    // Failures the job has since succeeded past (R49). Kept so the page can say
+    // when it last failed instead of either hiding it or presenting it as now.
+    recovered,
     noEvidence: {
       count: runs.filter((run) => run.status === 'no_evidence').length,
       rows: noEvidenceRuns,
