@@ -162,7 +162,19 @@ async function main() {
   }
 
   let merged = 0;
-  for (const pr of candidates) {
+  for (const candidate of candidates) {
+    // The commit→pulls endpoint answers with the trimmed pull request shape,
+    // which has no head.sha (2026-12-24: it read `undefined` and the check-runs
+    // call 422'd "No commit found for SHA: undefined"). Read the pull request
+    // itself before deciding anything about it.
+    let pr = candidate;
+    if (!pr.head?.sha || !pr.base?.ref) {
+      pr = await call(`/repos/${owner}/${name}/pulls/${pr.number}`);
+    }
+    if (!pr?.head?.sha) {
+      log(`#${candidate.number} could not be read: no head sha; not merging.`);
+      continue;
+    }
     if (await mergeOne({ pr, readChecks, merge, log })) merged += 1;
   }
   log(`merged ${merged} of ${candidates.length}`);
