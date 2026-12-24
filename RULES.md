@@ -871,6 +871,16 @@ Found stated twice, and which version was kept:
   what it answered - and a rule that called that an accident would miss what the
   run-time half below is for. The baseline is the debt; the run-time half is
   what changes the default.
+
+  There is a fourth shape of the same failure, and this rule does not check it:
+  a green merge is not a deployment. On 2026-12-24 three merges landed in
+  minutes, the deploy queue kept only the newest pending run, and main sat ahead
+  of production with every light green - a run that never began cannot fail.
+  That is not a wrong line in a file, it is a gap between two systems that
+  changes with time, so no static check can see it. It has its own rule and its
+  own instrument (R47: main's head compared against the commit production says
+  it serves). Saying so here is the point: a rule that covers three shapes and
+  implies four is worse than one that names what it cannot see.
 - **Failure.** 2026-12-24, three at once. The queue executor's attempt ceiling
   closed a row as `needs_a_person`, `work_queue_close()` refused the reason (its
   own list still held migration 122's reasons), the executor caught that and
