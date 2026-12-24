@@ -150,3 +150,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 131 | 20261223_131_ingest_correction_merged_count.sql | - | claimed |
 | 132 | 20261223_132_backfill_owns_its_budget.sql | - | claimed |
 | 133 | 20261223_133_pc_job_runner.sql | - | claimed |
+| 134 | 20261224_134_public_inventory_cursor_index.sql | #898 | merged |
