@@ -1,17 +1,17 @@
 <!-- BRAIN-STAMP:START -->
-> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 4:32 م (توقيت القاهرة)**
-> **brain-20261224-1632-5e541075** · UTC 2026-12-24T14:32:43Z · content `5e541075`
+> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 6:46 م (توقيت القاهرة)**
+> **brain-20261224-1846-9c249cc1** · UTC 2026-12-24T16:46:06Z · content `9c249cc1`
 >
-> **اللي اتغيّر في التحديث ده:** أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · 4 كوميت في الريبو من ساعتها
-> **What changed in this update:** sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · 4 commits in the repo since then
-> **النسخة اللي قبله:** 2026-12-24T14:21:27Z · `a6e5488`
+> **اللي اتغيّر في التحديث ده:** 5 قرار جديد · أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Decisions and orders · 27 كوميت في الريبو من ساعتها
+> **What changed in this update:** 5 new decisions · sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Decisions and orders · 27 commits in the repo since then
+> **النسخة اللي قبله:** 2026-12-24T14:32:43Z · `0849681`
 
-- **Rebuilt:** 2026-12-24T14:32:43Z
-- **Commit:** `08496817696137297bf4392f4d58bf0cb42f5b69` — feat(admin): the workflow health panel counts no_evidence runs (#1001)
+- **Rebuilt:** 2026-12-24T16:46:06Z
+- **Commit:** `ca5aae7c33196a368f70134048d9fa1034732717` — fix(admin): every number in the admin is written in Latin digits (#1022)
 - **Sources:** 9 of 9 read
-- **Last update (Cairo):** 2026-12-24 16:32
-- **Version:** `brain-20261224-1632-5e541075`
-- **Content:** `5e541075`
+- **Last update (Cairo):** 2026-12-24 18:46
+- **Version:** `brain-20261224-1846-9c249cc1`
+- **Content:** `9c249cc1`
 - **Unconfirmed suggestions:** 1
 <!-- BRAIN-STAMP:END -->
 
@@ -238,62 +238,62 @@ Areas are the ones in [`AGENTS.md`](AGENTS.md): app, migrations, ops scripts, lo
 
 ## Dispatcher jobs
 
-`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-24T14:32:43Z)`
+`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-24T16:46:06Z)`
 
 <!-- measured -->
 _19 of 19 job records parsed from the registry_
 
 | job | window | dedupe | cadence | runs | ok | skipped | failed | last run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `maintenance` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:49.537+00:00 (12 h ago) |
-| `expire-reservations` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:57.75+00:00 (12 h ago) |
-| `lead-timers` | night | 0.75 h | every 3 h | 90 | 7% | 80 | 4 | 2026-12-24T14:29:22.333+00:00 (3 min ago) |
-| `check-availability-sla` | night | 0.75 h | every 3 h | 14 | 21% | 9 | 2 | 2026-12-24T13:25:50.666+00:00 (1 h ago) |
-| `queue-executor` | — | 0 h | every 15 min | 77 | 99% | 1 | 0 | 2026-12-24T14:31:13.853+00:00 (2 min ago) |
-| `sync-listings` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:04.727+00:00 (8 h ago) |
+| `maintenance` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:49.537+00:00 (15 h ago) |
+| `expire-reservations` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:57.75+00:00 (15 h ago) |
+| `lead-timers` | night | 0.75 h | every 3 h | 96 | 3% | 89 | 4 | 2026-12-24T16:43:43.247+00:00 (2 min ago) |
+| `check-availability-sla` | night | 0.75 h | every 3 h | 12 | 0% | 10 | 2 | 2026-12-24T16:25:55.886+00:00 (20 min ago) |
+| `queue-executor` | — | 0 h | every 15 min | 70 | 97% | 1 | 0 | 2026-12-24T16:46:05.809+00:00 (just now) |
+| `sync-listings` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:04.727+00:00 (11 h ago) |
 | `sync-master-sheet` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `sync-leads` | morning | 6 h | every 1 d | 4 | 25% | 3 | 0 | 2026-12-24T10:10:04.573+00:00 (4 h ago) |
-| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 5 | 0% | 5 | 0 | 2026-12-24T14:10:35.353+00:00 (22 min ago) |
-| `tasks-reminders` | — | 0 h | every 15 min | 79 | 24% | 58 | 2 | 2026-12-24T14:30:57.475+00:00 (2 min ago) |
+| `sync-leads` | morning | 6 h | every 1 d | 4 | 25% | 3 | 0 | 2026-12-24T10:10:04.573+00:00 (7 h ago) |
+| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 7 | 0% | 7 | 0 | 2026-12-24T16:10:34.622+00:00 (36 min ago) |
+| `tasks-reminders` | — | 0 h | every 15 min | 71 | 3% | 67 | 2 | 2026-12-24T16:45:55.631+00:00 (just now) |
 | `apply-migrations` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 13 | 62% | 3 | 2 | 2026-12-24T13:25:51.849+00:00 (1 h ago) |
+| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 11 | 64% | 2 | 2 | 2026-12-24T16:25:56.598+00:00 (20 min ago) |
 | `price-index` | — | 6 h | every 30 d | 0 | — | 0 | 0 | never |
-| `client-matches` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:05.949+00:00 (8 h ago) |
-| `ingest-tiers` | — | 2 h | every 1 d | 2 | 50% | 0 | 1 | 2026-12-24T10:40:05.358+00:00 (4 h ago) |
+| `client-matches` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:05.949+00:00 (11 h ago) |
+| `ingest-tiers` | — | 2 h | every 1 d | 2 | 50% | 0 | 1 | 2026-12-24T10:40:05.358+00:00 (6 h ago) |
 | `memory-consolidation` | — | 6 h | every 1 d | 0 | — | 0 | 0 | never |
-| `research-sweep` | — | 6 h | every 6 h | 7 | 29% | 1 | 4 | 2026-12-24T12:25:52.589+00:00 (2 h ago) |
-| `work-queue` | — | 0 h | every 15 min | 80 | 26% | 50 | 9 | 2026-12-24T14:31:05.713+00:00 (2 min ago) |
-| `client-followup` | — | 6 h | every 1 d | 5 | 20% | 2 | 2 | 2026-12-24T14:10:39.77+00:00 (22 min ago) |
+| `research-sweep` | — | 6 h | every 6 h | 7 | 14% | 2 | 4 | 2026-12-24T15:25:41.77+00:00 (1 h ago) |
+| `work-queue` | — | 0 h | every 15 min | 72 | 6% | 57 | 11 | 2026-12-24T16:45:58.446+00:00 (just now) |
+| `client-followup` | — | 6 h | every 1 d | 7 | 14% | 4 | 2 | 2026-12-24T16:10:36.074+00:00 (36 min ago) |
 
 ## GitHub workflows
 
-`source: .github/workflows (read) · GitHub Actions API (read 2026-12-24T14:32:43Z)`
+`source: .github/workflows (read) · GitHub Actions API (read 2026-12-24T16:46:06Z)`
 
 <!-- measured -->
 | workflow | cron | last delivery | status |
 | --- | --- | --- | --- |
-| Production agent fleet | `45 6 * * *`, `0 5 * * *` | 2026-12-24T14:24:59Z (8 min ago) | completed/failure |
+| Production agent fleet | `45 6 * * *`, `0 5 * * *` | never seen | never seen |
 | Run one fleet agent | — | never seen | never seen |
 | Arabic normalizer gate | — | never seen | never seen |
-| Auto-merge on green | — | 2026-12-24T14:32:36Z (just now) | queued/- |
-| Automations | — | 2026-12-24T14:29:13Z (4 min ago) | completed/success |
+| Auto-merge on green | — | 2026-12-24T16:45:10Z (1 min ago) | completed/success |
+| Automations | — | 2026-12-24T16:43:09Z (3 min ago) | completed/success |
 | Daily Brief (the brain) | — | never seen | never seen |
-| Brain | `17 * * * *` | 2026-12-24T14:31:18Z (1 min ago) | in_progress/- |
-| CI | — | 2026-12-24T14:32:16Z (just now) | in_progress/- |
+| Brain | `17 * * * *` | 2026-12-24T16:45:34Z (1 min ago) | in_progress/- |
+| CI | — | 2026-12-24T16:45:34Z (1 min ago) | in_progress/- |
 | Cline CLI automation | `0 5 * * 1` | never seen | never seen |
 | CodeQL Security Scan | `30 3 * * 0` | never seen | never seen |
 | Dependency Review | — | never seen | never seen |
-| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-24T14:27:17Z (5 min ago) | in_progress/- |
-| Deploy failure alert | — | 2026-12-24T14:29:13Z (4 min ago) | completed/skipped |
-| Deploy Supabase (schema + migrations) | — | 2026-12-24T14:30:28Z (2 min ago) | completed/success |
+| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-24T16:43:47Z (2 min ago) | pending/- |
+| Deploy failure alert | — | 2026-12-24T16:43:09Z (3 min ago) | completed/skipped |
+| Deploy Supabase (schema + migrations) | — | never seen | never seen |
 | docs-rag-eval | `0 4 * * *` | never seen | never seen |
 | Impossible-price sweep | — | never seen | never seen |
 | Inventory bucket writer | — | never seen | never seen |
 | Inventory Snapshot (database → Workers KV) | — | never seen | never seen |
 | Inventory Sync (master sheet → Supabase) | — | never seen | never seen |
-| Jira Sync | — | 2026-12-24T14:32:16Z (just now) | completed/success |
+| Jira Sync | — | 2026-12-24T16:45:34Z (1 min ago) | completed/success |
 | Job liveness | `7 * * * *` | never seen | never seen |
-| Lane guard | — | 2026-12-24T14:32:16Z (just now) | completed/success |
+| Lane guard | — | 2026-12-24T16:40:52Z (5 min ago) | completed/success |
 | Ledger check (read-only) | — | never seen | never seen |
 | Local Windows Control | — | never seen | never seen |
 | Media mirror | — | never seen | never seen |
@@ -304,14 +304,14 @@ _19 of 19 job records parsed from the registry_
 | Photo audit | — | never seen | never seen |
 | Photo-count repair | — | never seen | never seen |
 | Preview Cloudflare (branch) | — | never seen | never seen |
-| production-smoke | — | 2026-12-24T14:29:13Z (4 min ago) | completed/success |
+| production-smoke | — | 2026-12-24T16:43:09Z (3 min ago) | completed/success |
 | Branch protection (R13) | `17 6 * * *` | never seen | never seen |
 | R2 migrate | — | never seen | never seen |
 | R2 probe | — | never seen | never seen |
 | Research Sweep (R16) | — | never seen | never seen |
 | Data probe | — | never seen | never seen |
 | Sierra Evolution Engine | — | never seen | never seen |
-| stack-health | — | 2026-12-24T14:32:42Z (just now) | queued/- |
+| stack-health | — | never seen | never seen |
 | Sunday list | `0 6,7 * * 0` | never seen | never seen |
 | Supabase secrets check | — | never seen | never seen |
 | Tasks Reminders | — | never seen | never seen |
@@ -320,7 +320,7 @@ _19 of 19 job records parsed from the registry_
 
 ## Agents
 
-`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-24T14:32:43Z)`
+`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-24T16:46:06Z)`
 
 <!-- measured -->
 _5 agent directories on disk, 13 agents that are registry rows only; 13 registered, 9 with at least one execution_
@@ -348,10 +348,10 @@ _5 agent directories on disk, 13 agents that are registry rows only; 13 register
 
 ## Routes that touch production data
 
-`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at 084968176`
+`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at ca5aae7c3`
 
 <!-- measured -->
-_306 API routes; 109 write_
+_308 API routes; 109 write_
 
 | route | writes |
 | --- | --- |
@@ -467,23 +467,23 @@ _306 API routes; 109 write_
 
 ## Schema and migrations
 
-`source: supabase/migrations (read) · schema_migrations (read 2026-12-24T14:32:43Z)`
+`source: supabase/migrations (read) · schema_migrations (read 2026-12-24T16:46:06Z)`
 
 <!-- measured -->
-_146 migrations on disk, 0 without an app mirror, 146 recorded as applied_
+_147 migrations on disk, 0 without an app mirror, 147 recorded as applied_
 
 | migration | mirrored in app | recorded applied |
 | --- | --- | --- |
-| `20261224_137_queue_closed_unverified.sql` | yes | yes |
 | `20261224_138_queue_needs_a_person.sql` | yes | yes |
 | `20261224_139_atomic_whatsapp_sender_claim.sql` | yes | yes |
 | `20261224_140_queue_close_needs_a_person.sql` | yes | yes |
 | `20261224_141_automation_runs_no_evidence.sql` | yes | yes |
 | `20261224_142_repair_malformed_listing_media_urls.sql` | yes | yes |
+| `20261224_143_queue_verifies_before_closing.sql` | yes | yes |
 
 ## Decisions and orders
 
-`source: brain/decisions.jsonl · 42 lines`
+`source: brain/decisions.jsonl · 47 lines`
 
 <!-- measured -->
 - **2026-12-20** · ahmed · The nine-section structure is the one to use across the three departments
@@ -528,6 +528,11 @@ _146 migrations on disk, 0 without an app mirror, 146 recorded as applied_
 - **2026-12-24** · automation · when a credential cannot be removed, replace it rather than guess again — _Two runs tried to unset actions/checkout's credential header and the 11:54Z run reported it survived every scope, so the push stayed the bot's and the pull request it updated got no usable checks. A command-line `-c` value overrides the config files, so the header is replaced with the token's Basic auth and the push is the token's owner._ (fix/brain-push-header-override)
 - **2026-12-24** · automation · when the working copy will not speak for you, use one that will — _Four attempts to push as the token from the checkout failed: the credential header survived every scope, and overriding it sent two Authorization headers and got a 400. A fresh clone has none of that config, so the token in its URL is the only credential._ (fix/brain-push-from-fresh-clone)
 - **2026-12-24** · automation · a step that inherits code also inherits the identity that code needs — _The fresh-clone push replaced the pull-request step that held those two variables, so the first run after that merge died at 'GH_TOKEN: unbound variable' before it cloned anything. With `set -u` and no `-e`, a refused push would also have left the step green whenever the pull request already existed._ (fix/brain-commit-env)
+- **2026-12-24** · automation · a reporter younger than the job is not a job that stopped — _The hourly job-liveness check went red on main at 14:46Z naming cline-automation as silent. It is not silent: it fired on 2026-12-21 and exited early because CLINE_API_KEY is unset, and its reporter step only landed on 2026-12-22, so its first ledger row can only exist after the next weekly fire on 2026-12-28. The guard read that bootstrap gap as a dead job._ (fix/liveness-bootstrap-window)
+- **2026-12-24** · automation · A mechanism that gives up one second after a check completes is worse than none — _The inline version called #944 'not green: missing [Realty app + packages]' one second after that check completed, because the check run had not attached to the commit yet, and nothing re-triggered it. Inline YAML cannot be tested; the two bugs it shipped with (paginate page objects, no retry) were only visible in a run log._ (fix/merge-waits-for-checks)
+- **2026-12-24** · automation · A mechanism that gives up one second after a check completes is worse than none — _The inline version called #944 'not green: missing [Realty app + packages]' one second after that check completed, because the check run had not attached to the commit yet, and nothing re-triggered it. Inline YAML cannot be tested; the two bugs it shipped with (paginate page objects, no retry) were only visible in a run log._ (fix/merge-waits-for-checks)
+- **2026-12-24** · automation · ask about the head you are about to merge, not about nothing — _#1013 moved the retry into waitForGreen and dropped the sha on the way: mergeOne still computed head, but the reader received undefined, so every candidate pull request died on GET /commits/undefined/check-runs with a 422. Auto-merge on green has merged nothing since 15:13Z._ (fix/merge-reads-the-head-it-merges)
+- **2026-12-24** · automation · a source that says no is not a mirror that broke — _The run at 13:19Z copied 43 of 51 photos and failed on 8 that static.shared.propertyfinder.eg answers 403 for. Those files are not ours to fetch, so the job would fail every run for work it cannot do, and the red said nothing about the mirror being broken._ (fix/mirror-records-a-refused-source)
 
 ## Known defects
 
