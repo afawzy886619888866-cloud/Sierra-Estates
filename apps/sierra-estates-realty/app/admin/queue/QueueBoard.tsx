@@ -62,6 +62,8 @@ interface Payload {
   waitingOnAhmed: QueueRow[];
   waitingOnOutside: QueueRow[];
   finishedToday: QueueRow[];
+  /** Closed because a failure record stopped, with nothing re-checked. Never counted as finished. */
+  closedUnverifiedToday?: QueueRow[];
   /** Rows that would still show English on this Arabic board. */
   copyGap: number | null;
   /** True when that count could not be read — a failure, not a clean zero. */
@@ -218,6 +220,19 @@ export default function QueueBoard() {
             {card('waiting_on_ahmed', 'amber', { en: 'needs your word', ar: 'مستنية كلمتك' })}
             {card('waiting_on_outside', 'grey', { en: 'station, third party, or not actionable', ar: 'محطة أو طرف خارجي أو مش جاهزة' })}
             {card('finished', 'teal', { en: 'closed with evidence today', ar: 'خلصت بإثبات النهاردة' })}
+            {/* Not a lane: this count comes from the rows, not from the lane
+                read, so it is drawn directly rather than through card() —
+                card() would show "could not be read" for a key that is not a
+                lane, which is the opposite of the truth (2026-12-24). */}
+            <div className="q-card q-grey" key="closed_unverified">
+              <div className="q-card-count">{fmt((data.closedUnverifiedToday ?? []).length)}</div>
+              <div className="q-card-label">
+                {t('Closed without proof today', 'اتقفلت من غير دليل النهاردة')}
+              </div>
+              <div className="q-card-hint">
+                {t('a report stopped; nothing was checked', 'التقرير وقف، ومفيش حاجة اتأكدت')}
+              </div>
+            </div>
           </section>
 
           {lane('working')?.count === 0 && typeof readyCount === 'number' && readyCount > 0 && (
@@ -268,6 +283,24 @@ export default function QueueBoard() {
                 {t('Finished today', 'خلص النهاردة')} <span>{countText('finished')}</span>
               </h2>
               {rows(data.finishedToday, t('Nothing closed today yet.', 'مفيش حاجة خلصت النهاردة.'), 'evidence')}
+            </div>
+
+            <div className="q-panel">
+              <h2>
+                {t('Closed without proof', 'اتقفل من غير دليل')}{' '}
+                <span>{fmt((data.closedUnverifiedToday ?? []).length)}</span>
+              </h2>
+              <div className="q-mini">
+                {t(
+                  'Closed because a report stopped, not because anything was checked. Not counted as finished.',
+                  'اتقفلت لأن التقرير وقف، مش لأن حد اتأكد. مش محسوبة ضمن اللي خلص.',
+                )}
+              </div>
+              {rows(
+                data.closedUnverifiedToday ?? [],
+                t('Nothing closed this way today.', 'مفيش حاجة اتقفلت كده النهاردة.'),
+                'question',
+              )}
             </div>
           </section>
 
