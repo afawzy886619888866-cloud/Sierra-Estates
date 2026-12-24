@@ -150,20 +150,43 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # 2026-12-24: a protected main refuses a direct push, and that refusal was
+      # failing seven rebuilds a night with GH006 while the rebuild itself was
+      # correct. The fix is not to widen the protection but to use the path the
+      # repository's own rule asks for - branch, pull request, green CI - and to
+      # keep the direct push for the case where it is allowed: a run dispatched
+      # on a branch, or a main whose protection permits the bot.
+      #
+      # So the commit is made once, here, and the push decides the rest: pushed
+      # means done, refused means the same commit goes up as a pull request. The
+      # run is red only when neither worked.
       - name: Commit
-        if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true && inputs.open_pr != true
+        id: commit
+        if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true
         run: |
-          set -euo pipefail
+          set -uo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add BRAIN.md brain/work
           git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
+          if [ "${{ inputs.open_pr }}" = "true" ]; then
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # Push to the ref this run was dispatched from: a rebuild on main
           # updates main, a rebuild dispatched on a branch updates that branch.
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::the direct push was refused (a protected branch). The rebuild goes up as a pull request instead of failing the run."
+            # Undo the local commit so the pull-request step can make its own on
+            # a branch; the generated files stay in the working tree.
+            git reset --soft HEAD~1
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Open a pull request instead
-        if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true && inputs.open_pr == true
+        if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true && steps.commit.outputs.pushed == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
