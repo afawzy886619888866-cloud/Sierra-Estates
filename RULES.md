@@ -854,6 +854,53 @@ Found stated twice, and which version was kept:
   person reading this line. The failure is loud (the suite goes red naming the
   line), never silent, which is why a guard is not urgent.
 
+### R46 - A green names what it changed, and a red names why
+
+- **Rule.** A run's verdict comes from evidence of the effect, not from the fact
+  that something answered. Three shapes, all static: a cron route whose `success`
+  is computed must also carry an `error` field, because a computed success can be
+  false and the dispatcher reads `error` first; a worker that could not finish its
+  item must not return a run-level success (`ran: true` with a status that means
+  "nothing was closed"); and a deploy probe must name the commit it tested, or
+  its green is about whatever happened to be serving.
+
+  Twelve files carry this shape on the day the rule was written: the queue
+  executor, the pump, the smoke probe in both its copies, and eight cron routes
+  that answer `success: true` and name nothing. That is not twelve mistakes. It
+  is what this codebase does by default - a route answers, and nothing asks it
+  what it answered - and a rule that called that an accident would miss what the
+  run-time half below is for. The baseline is the debt; the run-time half is
+  what changes the default.
+- **Failure.** 2026-12-24, three at once. The queue executor's attempt ceiling
+  closed a row as `needs_a_person`, `work_queue_close()` refused the reason (its
+  own list still held migration 122's reasons), the executor caught that and
+  returned `ran: true, status: 'none'` - a green run that had closed nothing. The
+  row stayed claimed, the lease expired, the pump requeued it, and the same wall
+  was hit every fifteen minutes: attempts 22 to 24 in an hour with the board
+  showing working=1 and nothing moving. The work-queue pump answered 200 with
+  `success: false` and no error field, so the ledger recorded "Job reported an
+  unsuccessful result (HTTP 200)" eight times and the step that failed lived in a
+  response nobody kept. production-smoke passed a deploy it had not tested: it
+  probes the live site and never asks which commit is served.
+- **Fix.** The close is fixed by migration 139 (the function's half of the reason
+  list); the pump now writes its `errors[]` into `error`; the probe still has to
+  learn to name the commit, which is the one of the three not yet done.
+- **Check.** `scripts/guards/r46-a-green-names-its-evidence.mjs`. The three known
+  violations are named in its baseline, with the sentence that says what each is,
+  so a new one fails the build and the inherited ones do not redden main. The
+  run-time half of this rule - the dispatcher recording a green without evidence
+  as `no_evidence` rather than as success - is not something a static check can
+  see, and is tracked separately.
+- **The twelve, and when they are paid.** The baseline names twelve violations
+  in twelve files, each with the sentence that says what the file is and what
+  its green should name. They are paid inside the R46 run-time work - each route
+  learns to count what it moved - and the guard carries the date as `PAID_BY`
+  (2027-01-15): from that day the same entries are failures, and the guard says
+  how many are left. A baseline with no end date is how a rule quietly becomes
+  decoration, so this one has one. The number is only allowed to go down, and
+  the guard prints a `paid` line for any entry that no longer violates, so the
+  list cannot keep claiming debt the tree does not have.
+
 ## Numbering
 
 R23 does not exist, and R33 was used twice: for migration history (now R37) and for the paging loop. The migration-history rule moved because the paging rule is the one that shipped in a merged pull request; R23 is left as a documented hole, because renumbering the file to close it would break every reference and buy nothing.
