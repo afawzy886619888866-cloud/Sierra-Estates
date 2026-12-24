@@ -72,13 +72,6 @@ export default function AdminThemeSync({ dir }: { dir?: 'ltr' | 'rtl' } = {}) {
     document.documentElement.setAttribute('data-clay', 'on');
   };
 
-  const toggleLang = () => {
-    const next = lang === 'ar' ? 'en' : 'ar';
-    setLang(next);
-    write('admin_lang', next);
-    document.documentElement.setAttribute('dir', dir ?? (next === 'ar' ? 'rtl' : 'ltr'));
-  };
-
   const shell: React.CSSProperties = {
     position: 'fixed',
     insetInlineEnd: 16,
@@ -118,15 +111,13 @@ export default function AdminThemeSync({ dir }: { dir?: 'ltr' | 'rtl' } = {}) {
       >
         {theme === 'dark' ? '☀' : '☾'}
       </button>
-      <button
-        type="button"
-        onClick={toggleLang}
-        style={{ ...button, color: 'var(--clay-gold, #c9a84c)' }}
-        aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
-        title={lang === 'ar' ? 'English' : 'العربية'}
-      >
-        {lang === 'ar' ? 'EN' : 'ع'}
-      </button>
+      {/* The language toggle that used to sit here is gone (owner, 2026-12-24
+          04:05). It was a second control for one thing: every console page
+          already carries its own language switch - the shell's header on the
+          migrated sections, and each legacy section's own toolbar on the rest -
+          and the floating pill sat on top of the last card in the column. One
+          control per page, and it is the one in that page's own header. The
+          theme switch stays: nothing else in the console offers it. */}
     </div>
   );
 }
