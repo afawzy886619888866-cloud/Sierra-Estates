@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-24T23:09:34Z",
-  "generated_at_cairo": "25 Dec 2026, 01:09",
-  "commit": "8ed6cc979",
+  "generated_at": "2026-12-24T23:19:04Z",
+  "generated_at_cairo": "25 Dec 2026, 01:19",
+  "commit": "aaf7d9f38",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -13,12 +13,12 @@
     {
       "name": "work_queue",
       "ok": true,
-      "detail": "92 rows"
+      "detail": "93 rows"
     },
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T12:27:42.455+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T12:45:06.382+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,34 +2302,34 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
-        "id": "ef4b922a-fed6-4d40-aac9-54d1d64c66db",
+        "id": "89aec498-33ad-4fbe-8672-2c27c3418485",
         "source": "automation_runs",
-        "source_ref": "cron:memory-consolidation",
-        "title": "memory-consolidation",
-        "detail": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00.",
+        "source_ref": "memory-consolidation",
+        "title": "memory-consolidation has failed twice in a row",
+        "detail": "Last failure 2026-12-24T23:01:00.01+00:00. Ledger says: memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00.",
         "lane": "automation",
-        "next_action": "Read the last error above and fix memory-consolidation, then force one dispatch of memory-consolidation and watch this row close",
-        "priority": 50,
+        "next_action": "Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
         "status": "waiting",
         "stop_reason": "needs_ahmed_decision",
-        "stop_note": "A person must execute the plan: access the logs, apply the fix, run the job, and confirm closure.",
+        "stop_note": "Obtain the log files and error details from the failed run (2026-12-24T23:01:00.01+00:00) to determine the root cause and apply the appropriate fix.",
         "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 4,
+        "attempts": 1,
         "evidence": null,
-        "created_at": "2026-12-22T17:46:03.938309+00:00",
-        "updated_at": "2026-12-24T23:01:09.815323+00:00",
+        "created_at": "2026-12-24T23:16:01.380089+00:00",
+        "updated_at": "2026-12-24T23:16:22.597774+00:00",
         "closed_at": null,
-        "failure_count": 8,
+        "failure_count": 0,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
-        "title_ar": "تجميع الذاكرة",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح memory-consolidation، وبعدين شغّل memory-consolidation مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "شخص لازم ينفذ الخطة: يفتح السجلات، يطبق الإصلاح، يشغّل المهمة مرة واحدة، ويتأكد إن الصف قفل.",
+        "title_ar": "memory-consolidation فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل للـ memory-consolidation (2026-12-24T23:01:00.01+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ waiting واذكر السبب.",
+        "stop_note_ar": "الحصول على ملفات السجل وتفاصيل الخطأ من الفشل الأخير (2026-12-24T23:01:00.01+00:00) لتحديد السبب الجذري وتطبيق الإصلاح المناسب.",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2341,7 +2341,7 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Read the last error above and fix memory-consolidation, then force one dispatch of memory-consolidation and watch this row close"
+        "nextAction": "Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       }
     ],
     "blocked": [],
@@ -3151,46 +3151,46 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-24T23:16:06.48+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-24T23:16:03.961+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-24T23:15:59.293+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-24T23:15:56.75+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-24T23:04:30.367+00:00",
+      "started_at": "2026-12-24T23:13:32.698+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-24T23:04:11.141+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-24T23:01:03.052+00:00",
+      "started_at": "2026-12-24T23:13:12.447+00:00",
       "error": null
     },
     {
       "job": "memory-consolidation",
       "status": "failed",
       "started_at": "2026-12-24T23:01:00.01+00:00",
-      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00."
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-24T23:00:57.897+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-24T23:00:55.742+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-24T22:16:03.176+00:00",
-      "error": null
+      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00."
     },
     {
       "job": "research-sweep",

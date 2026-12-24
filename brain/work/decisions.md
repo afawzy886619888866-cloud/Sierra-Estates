@@ -1,15 +1,15 @@
 # Decisions
 
-> Generated 25 Dec 2026, 01:09 Cairo · commit `8ed6cc979`. The open questions come from the queue;
+> Generated 25 Dec 2026, 01:19 Cairo · commit `aaf7d9f38`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
 
-### memory-consolidation
+### memory-consolidation has failed twice in a row
 
-- **The question:** A person must execute the plan: access the logs, apply the fix, run the job, and confirm closure.
-- **Lane:** automation · **waiting:** 2d 5h · **source:** automation_runs cron:memory-consolidation
-- **Next action after his answer:** Read the last error above and fix memory-consolidation, then force one dispatch of memory-consolidation and watch this row close
+- **The question:** Obtain the log files and error details from the failed run (2026-12-24T23:01:00.01+00:00) to determine the root cause and apply the appropriate fix.
+- **Lane:** automation · **waiting:** 3m · **source:** automation_runs memory-consolidation
+- **Next action after his answer:** Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### PR #462 والـmerge queue
 
