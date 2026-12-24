@@ -27,6 +27,7 @@ import { listRecords } from '@sierra-estates/db';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { CRM_STAGE_META } from '@/lib/crm-stages';
 import { logger } from '@/lib/logger';
+import { listAutomationJobNames } from '@/lib/server/automation-jobs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -151,8 +152,29 @@ export async function GET(req: NextRequest) {
     byJob.set(job, entry);
   }
 
+  /**
+   * R48 (2026-12-24): a failure from a job that is no longer scheduled is not a
+   * live failure, and the station printed one as "Latest workflow failure" for
+   * hours after the job was taken out of its slot.
+   *
+   * `automation_runs` keeps history; the registry (`AUTOMATION_JOBS`) is what
+   * says a job is still meant to run. deploy-staleness was removed from the
+   * cron slot on 2026-12-24 and its last failed row kept surfacing on the
+   * WhatsApp station with an error from a job that no longer had anything to
+   * fail at. A true sentence about a thing that is no longer true is the same
+   * defect as a zero where the count failed.
+   *
+   * The registry is the filter, not a hand-kept list: a job that comes back to
+   * a slot starts reporting failures again the moment it is registered, and a
+   * job taken out of the registry stops the moment it is removed. Jobs that are
+   * absent because the registry could not be read are not filtered - an empty
+   * set here would blank every failure, so the read is guarded below.
+   */
+  const scheduled = new Set(listAutomationJobNames());
+  const isScheduled = (job: unknown) => scheduled.size === 0 || scheduled.has(String(job ?? ''));
+
   const failures = runs
-    .filter((run) => run.status === 'failed')
+    .filter((run) => run.status === 'failed' && isScheduled(run.job))
     .slice(0, 25)
     .map((run) => ({
       job: String(run.job ?? 'unknown'),
@@ -268,7 +290,10 @@ export async function GET(req: NextRequest) {
     runs: {
       read: runs.length,
       total: runs.length,
-      failed: runs.filter((run) => run.status === 'failed').length,
+      // Same filter as the failures list, or the number and the list disagree:
+      // a count of 1 above an empty list is the kind of contradiction that
+      // makes a reader stop trusting both (R48).
+      failed: runs.filter((run) => run.status === 'failed' && isScheduled(run.job)).length,
       skipped: runs.filter((run) => run.status === 'skipped').length,
       succeeded: runs.filter((run) => run.status === 'success').length,
       // Not in `succeeded`: a green that names no effect is not a run that did
