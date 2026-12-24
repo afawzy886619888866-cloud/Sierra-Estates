@@ -283,6 +283,10 @@ export default function InventoryCommandView({
   );
 
   const [allUnits, setAllUnits] = useState<any[]>(() => buildUnifiedBaseline());
+  /** The table's own counts (see /api/admin/listings `totals`). Null when the
+   *  API did not send them (a partner account), in which case the screen falls
+   *  back to what it loaded and says so. */
+  const [catalogTotals, setCatalogTotals] = useState<{ total: number; active: number } | null>(null);
   const [liveMerged, setLiveMerged] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   // Sheet sync state
@@ -330,7 +334,13 @@ export default function InventoryCommandView({
         cache: "no-store",
       });
       if (res.ok) {
-        const payload = (await res.json()) as { listings?: any[] };
+        const payload = (await res.json()) as {
+          listings?: any[];
+          totals?: { total: number; active: number };
+        };
+        if (payload.totals && Number.isFinite(payload.totals.total)) {
+          setCatalogTotals({ total: payload.totals.total, active: payload.totals.active });
+        }
         if (Array.isArray(payload.listings) && payload.listings.length > 0) {
           setAllUnits((prev) => {
             const map = new Map(
@@ -815,8 +825,12 @@ export default function InventoryCommandView({
               </span>
             </h1>
             <p className="text-slate-400 text-xs mt-0.5">
-              {kpis.total.toLocaleString()} units · {kpis.available} available ·{" "}
-              {kpis.unavailable} unavailable
+              {catalogTotals
+                ? catalogTotals.total.toLocaleString()
+                : kpis.total.toLocaleString()}{" "}
+              units in the table ·{" "}
+              {catalogTotals ? catalogTotals.active.toLocaleString() : kpis.available}{" "}
+              active · {allUnits.length.toLocaleString()} loaded here
             </p>
           </div>
         </div>
@@ -918,21 +932,23 @@ export default function InventoryCommandView({
               </div>
               <div className="mt-2.5 flex items-baseline gap-2">
                 <span className="text-2xl lg:text-3xl font-extrabold text-white font-mono tracking-tight">
-                  {executiveKpis.totalActive.toLocaleString()}
+                  {(catalogTotals ? catalogTotals.active : executiveKpis.totalActive).toLocaleString()}
                 </span>
                 <span className="text-xs text-emerald-400 font-medium font-mono">
-                  (
-                  {Math.round(
-                    (executiveKpis.totalActive / (allUnits.length || 1)) * 100,
-                  )}
-                  % live)
+                  {catalogTotals
+                    ? "(whole table)"
+                    : `(${Math.round(
+                        (executiveKpis.totalActive / (allUnits.length || 1)) * 100,
+                      )}% of loaded)`}
                 </span>
               </div>
               <div className="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
                 <span>Active portfolio</span>
                 <span className="text-slate-600">·</span>
                 <span className="text-[#E9C176] font-mono">
-                  {allUnits.length.toLocaleString()} total units
+                  {catalogTotals
+                    ? `${catalogTotals.total.toLocaleString()} rows in the table`
+                    : `${allUnits.length.toLocaleString()} total units`}
                 </span>
               </div>
             </div>
@@ -1201,7 +1217,13 @@ export default function InventoryCommandView({
                 <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono">
                   <Database className="w-3.5 h-3.5 text-[#E9C176]" />
                   Showing {sorted.length.toLocaleString()} of{" "}
-                  {allUnits.length.toLocaleString()}
+                  {allUnits.length.toLocaleString()} loaded
+                  {catalogTotals && (
+                    <span className="text-slate-500">
+                      {" "}
+                      · {catalogTotals.total.toLocaleString()} in the table
+                    </span>
+                  )}
                   {selectedIds.size > 0 && (
                     <span className="text-[#E9C176] font-bold">
                       · {selectedIds.size} selected
