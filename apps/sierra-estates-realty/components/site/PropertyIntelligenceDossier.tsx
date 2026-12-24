@@ -263,6 +263,9 @@ export default function PropertyIntelligenceDossier({
               <span style={{ color: 'var(--muted)', display: 'block', fontSize: 11 }}>{isAr ? 'العائد الإيجاري الصافي' : 'Net Cap Rate (Yield)'}</span>
               <strong style={{ fontSize: 15, color: '#10B981', fontFamily: 'var(--mono)' }}>
                 {metrics.netYield}%
+                <span style={{ fontSize: 15, color: 'var(--muted)', fontWeight: 400, display: 'block' }}>
+                  {isAr ? 'عائد إيجار مفترض ٧٫٥٪' : '7.5% assumed rent yield'}
+                </span>
               </strong>
             </div>
 
@@ -270,6 +273,9 @@ export default function PropertyIntelligenceDossier({
               <span style={{ color: 'var(--muted)', display: 'block', fontSize: 11 }}>{isAr ? 'فترة استرداد رأس المال' : 'Payback Period'}</span>
               <strong style={{ fontSize: 15, color: '#38BDF8', fontFamily: 'var(--mono)' }}>
                 {metrics.paybackPeriodYears > 0 ? `${metrics.paybackPeriodYears} ${isAr ? 'سنوات' : 'Years'}` : '—'}
+                <span style={{ fontSize: 15, color: 'var(--muted)', fontWeight: 400, display: 'block' }}>
+                  {isAr ? 'عائد إيجار مفترض ٧٫٥٪' : '7.5% assumed rent yield'}
+                </span>
               </strong>
             </div>
 
