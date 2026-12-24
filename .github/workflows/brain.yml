@@ -220,13 +220,14 @@ jobs:
           if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
             echo "the open rebuild pull request was updated in place"
           else
-            gh pr create --base main --head "$branch" \
-              --title "brain: rebuild from ${GITHUB_SHA:0:8}" \
-              --body "Areas: docs
-Lane: anti-gravity
-Order: keep the generated brain current with main
-Owner: automation
-Generated rebuild of BRAIN.md at ${GITHUB_SHA:0:8}. Nobody typed this: it is what the system says about itself at this commit. Review the diff, not the prose."
+          # The body states the lane, the order and the owner the guard requires,
+          # built on one line with printf: a literal block here would need every
+          # continuation line indented inside the YAML block scalar, and getting
+          # that wrong is what made this file invalid YAML on the first try.
+          body=$(printf 'Areas: docs\nLane: anti-gravity\nOrder: keep the generated brain current with main\nOwner: automation\n\nGenerated rebuild of BRAIN.md at %s. Nobody typed this: it is what the system says about itself at this commit. Review the diff, not the prose.' "${GITHUB_SHA:0:8}")
+          gh pr create --base main --head "$branch" \
+            --title "brain: rebuild from ${GITHUB_SHA:0:8}" \
+            --body "$body"
           fi
 
       - name: Fail the run if a source was unreadable
