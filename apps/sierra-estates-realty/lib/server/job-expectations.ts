@@ -56,6 +56,15 @@ const GUARD_BEAT_MS = 45 * 60_000;
 /** Don't re-alarm the same job more often than this. */
 export const ALARM_REPEAT_MS = 6 * 3_600_000;
 
+/**
+ * How far back the guard looks for a row that counts as life (2026-12-24).
+ *
+ * Two days covers a nightly job that skipped all night and the morning after it,
+ * which is the shape this read exists for; it is also a bounded read (500 rows),
+ * so the guard cannot turn into a table scan.
+ */
+const LIFE_WINDOW_MS = 48 * 3_600_000;
+
 export interface JobExpectation {
     job: string;
     /** How often the job is supposed to record a row. */
@@ -136,10 +145,55 @@ export interface SilentJob {
 }
 
 /**
+ * What counts as a run that means the job is alive.
+ *
+ * WHY (2026-12-24). The clock ran from the last SUCCESS row, and a job that runs
+ * and honestly answers "nothing to do" records status `skipped`. Overnight that
+ * made every quiet job look dead: work-queue and tasks-reminders last succeeded
+ * at 00:00Z, skipped every fire after it, and the guard wrote a failure row for
+ * each at 07:31Z - fifteen phantom failures that the queue then turned into work
+ * and the board showed as a fleet-wide outage.
+ *
+ * A skip that means "the dispatcher never asked the job to do anything" is still
+ * not life: the dedupe guard, a claim already in flight, and a dispatch that ran
+ * out of budget all record `skipped` without the job running at all.
+ */
+const NOT_LIFE_SKIP_REASONS = new Set(['recent_success', 'in_flight', 'dispatch-budget-exhausted']);
+
+export function countsAsLife(row: {
+    status?: string | null;
+    summary?: Record<string, unknown> | null;
+}): boolean {
+    if (row.status === 'success') return true;
+    if (row.status !== 'skipped') return false;
+    const reason = typeof row.summary?.reason === 'string' ? row.summary.reason : '';
+    // A skip with no reason cannot be told apart from a dedupe skip, so it does
+    // not count: the guard would rather stay quiet than call a dead job alive.
+    if (!reason) return false;
+    return !NOT_LIFE_SKIP_REASONS.has(reason);
+}
+
+/**
+ * "45 min", "1 h", "1.5 h", "8 h".
+ *
+ * Minutes under an hour, because the message this replaces said "expected at
+ * least every 0 h" for a fifteen-minute job, which reads like a schedule that
+ * does not exist.
+ */
+export function formatSpan(minutes: number): string {
+    if (!Number.isFinite(minutes) || minutes < 0) return 'an unknown time';
+    if (minutes < 60) return `${Math.round(minutes)} min`;
+    const hours = minutes / 60;
+    return Number.isInteger(hours) ? `${hours} h` : `${hours.toFixed(1)} h`;
+}
+
+/**
  * Pure: which jobs are silent, given what the ledger knows.
  *
  * `lastRuns` maps job → ISO timestamp of its newest non-guard row (null when it
- * has never recorded one).
+ * has never recorded one). `lastSuccess` maps job → the newest row that counts as
+ * life: a success, or a skip that says the job ran and had nothing to do
+ * (`countsAsLife`). Dedupe, in-flight and budget-exhausted skips are not life.
  */
 export function findSilentJobs(
     now: Date,
@@ -167,8 +221,8 @@ export function findSilentJobs(
                 silentMinutes: null,
                 lastStartedAt,
                 message: lastStartedAt
-                    ? `${expectation.job} has recorded rows but never a success (newest row ${lastStartedAt}). ` +
-                      `It is scheduled (${expectation.schedule}); a job that only skips or only fails is not a job that works.`
+                    ? `${expectation.job} has recorded rows but none that count as a run (newest row ${lastStartedAt}). ` +
+                      `It is scheduled (${expectation.schedule}); a job that only dedupes, only fails, or never reports a reason is not a job that works.`
                     : expectation.source === 'github'
                         ? `${expectation.job} has no ledger row at all. Its workflow may never have fired, or its ` +
                           `reporter step is not posting; GitHub's run history is where those two are told apart. ` +
@@ -190,9 +244,9 @@ export function findSilentJobs(
             silentMinutes,
             lastStartedAt: lastSuccessAt,
             message:
-                `${expectation.job} has not succeeded for ${Math.round(silentMinutes / 60)} h ` +
-                `(expected at least every ${Math.round(expectation.everyMinutes / 60)} h, ${expectation.schedule}). ` +
-                `Last success ${lastSuccessAt}` +
+                `${expectation.job} has not run for ${formatSpan(silentMinutes)} ` +
+                `(expected at least every ${formatSpan(expectation.everyMinutes)}, ${expectation.schedule}). ` +
+                `Last real run ${lastSuccessAt}` +
                 `${lastStartedAt && lastStartedAt !== lastSuccessAt ? `, newest row ${lastStartedAt}` : ''}.`,
         });
     }
@@ -223,6 +277,37 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
     for (const row of lastRunRows) {
         lastRuns.set(row.job, row.lastStartedAt ?? null);
         lastSuccess.set(row.job, row.lastSuccessAt ?? null);
+    }
+
+    // A skip is not evidence that a job works, but a skip that says "I ran and
+    // there was nothing to do" is evidence that it is running (2026-12-24). The
+    // view carries the last success only, so the newest row that counts as life
+    // is read from the rows themselves and wins when it is newer. Fail-soft: a
+    // read that does not work leaves the view's answer standing.
+    try {
+        const since = new Date(now.getTime() - LIFE_WINDOW_MS).toISOString();
+        const lifeRows = await listRecords<{
+            job: string;
+            status: string | null;
+            startedAt: string | null;
+            summary: Record<string, unknown> | null;
+        }>('automation_runs', {
+            select: 'job,status,startedAt,summary',
+            where: [{ column: 'startedAt', op: 'gte', value: since }],
+            orderBy: { column: 'startedAt', ascending: false },
+            limit: 500,
+        });
+        for (const row of lifeRows ?? []) {
+            if (!countsAsLife(row) || !row.startedAt) continue;
+            const known = lastSuccess.get(row.job) ?? null;
+            if (!known || new Date(row.startedAt).getTime() > new Date(known).getTime()) {
+                lastSuccess.set(row.job, row.startedAt);
+            }
+        }
+    } catch (err) {
+        logger.warn(
+            `[staleness] could not read honest skips (the view's last success stands): ${err instanceof Error ? err.message : String(err)}`,
+        );
     }
 
     // Beat first, then look: the guard's own row must not make it look silent, and
