@@ -42,6 +42,9 @@ interface QueueRow {
   evidence: string | null;
   created_at: string;
   closed_at: string | null;
+  /** Who dismissed the row. Only set when stop_reason is closed_unverified (migration 143). */
+  dismissed_by?: string | null;
+  dismissed_at?: string | null;
   source: string;
   source_ref: string;
 }
@@ -109,12 +112,12 @@ export async function GET(req: NextRequest) {
     const { data: boardRow, error: boardError } = await db.from('work_queue_board').select('*').single();
     if (boardError) throw new Error(boardError.message);
 
-    const COLUMNS = 'id,title,title_ar,lane,status,stop_reason,stop_note,stop_note_ar,waiting_on,next_action,next_action_ar,claimed_by,claimed_at,lease_expires_at,attempts,evidence,created_at,closed_at,source,source_ref';
+    const COLUMNS = 'id,title,title_ar,lane,status,stop_reason,stop_note,stop_note_ar,waiting_on,next_action,next_action_ar,claimed_by,claimed_at,lease_expires_at,attempts,evidence,created_at,closed_at,source,source_ref,dismissed_by,dismissed_at';
     // Migration 115 adds the Arabic columns, and the app deploy follows the schema
     // deploy by minutes. A board that 500s in that window is worse than a board with
     // no Arabic in it, so the read falls back to the columns that have always existed
     // and the rows then show their English, marked.
-    const COLUMNS_BEFORE_ARABIC = 'id,title,lane,status,stop_reason,stop_note,waiting_on,next_action,claimed_by,claimed_at,lease_expires_at,attempts,evidence,created_at,closed_at,source,source_ref';
+    const COLUMNS_BEFORE_ARABIC = 'id,title,lane,status,stop_reason,stop_note,waiting_on,next_action,claimed_by,claimed_at,lease_expires_at,attempts,evidence,created_at,closed_at,source,source_ref,dismissed_by,dismissed_at';
     let { data: rows, error: rowsError } = await db
       .from('work_queue')
       .select(COLUMNS)

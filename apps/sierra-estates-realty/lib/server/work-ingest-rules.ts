@@ -30,6 +30,81 @@ export interface LedgerRow {
     error: string | null;
 }
 
+/**
+ * What a row's job has actually done since the ingest stopped seeing it.
+ *
+ * WHY THIS EXISTS (2026-12-24). The prune block used to close any row whose job
+ * was missing from the batch it had just built, and call that done. Six rows
+ * closed that way in one day. Two of them were closed six and fourteen minutes
+ * after their own failure, with the failure still open in failed_orchestrations:
+ * the ingest had the answer on the board and read neither it nor the ledger.
+ *
+ * "Absent from my window" and "recovered" are different events, and this is the
+ * function that tells them apart. It is pure: it takes the job's own recent runs
+ * and the registry's answer about whether the job is scheduled, and returns one
+ * of three verdicts. Nothing else in the ingest is allowed to close a row.
+ */
+export interface RunRow {
+    status: string;
+    started_at: string;
+    id?: string | null;
+    error?: string | null;
+}
+
+export type Verification =
+    /** A success is the newest run: the only close the ingest may perform. */
+    | { kind: 'verified'; run: RunRow; sentence: string }
+    /** The newest run failed, or there are no runs at all. Keep it open. */
+    | { kind: 'unverified'; run: RunRow | null; sentence: string }
+    /** The job is not scheduled any more. A job that stopped is not a job that recovered. */
+    | { kind: 'not-scheduled'; sentence: string };
+
+const short = (value: string | null | undefined) => String(value ?? '').trim().slice(0, 8) || 'unknown';
+
+/**
+ * @param runs the job's own rows from automation_runs, newest first
+ * @param scheduled whether anything still runs this job
+ */
+export function verification(runs: RunRow[], scheduled: boolean): Verification {
+    if (!scheduled) {
+        return {
+            kind: 'not-scheduled',
+            sentence:
+                'Nothing is scheduled to run this job any more, so no run can prove the failure is gone. ' +
+                'A job that stopped is not a job that recovered.',
+        };
+    }
+    const latest = runs[0] ?? null;
+    if (!latest) {
+        return {
+            kind: 'unverified',
+            run: null,
+            sentence:
+                'The job has no rows in automation_runs at all. It may be waiting for its first scheduled run, ' +
+                'or it may never have reported: neither is evidence that the failure is gone.',
+        };
+    }
+    const when = String(latest.started_at);
+    if (latest.status === 'success') {
+        return {
+            kind: 'verified',
+            run: latest,
+            sentence: `The job's newest run succeeded at ${when} (run ${short(latest.id)}), after the failure this row was opened for.`,
+        };
+    }
+    return {
+        kind: 'unverified',
+        run: latest,
+        // The run id and the timestamp are always named, even when the run is
+        // older than the row: a note that says "no success since" without them
+        // is the same unreadable sentence the old prune block wrote (2026-12-24).
+        sentence:
+            `The job's newest run is ${latest.status} at ${when} (run ${short(latest.id)})` +
+            `${latest.error ? ` — ${String(latest.error).slice(0, 200)}` : ''}. ` +
+            'It has not reported a success since, so the failure is not shown to be gone.',
+    };
+}
+
 /** Which lane owns a job's failure. A lane is who fixes it, not what broke. */
 export function laneForJob(job: string): string {
     const name = job.toLowerCase();
